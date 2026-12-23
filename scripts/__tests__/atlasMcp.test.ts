@@ -652,6 +652,9 @@ describe('minutesInShownText (CIV-4266)', () => {
     expect(edgeBehindWait('every 30 min, with one 60 min gap', 45, 'every 30 min until 9 PM')).toBe(true);
     expect(waitAboveShown('every 30 min, with one 60 min gap', 61)).toBe(true);
     expect(waitAboveShown('every 5–60 min', 60)).toBe(false);
-    expect(edgeWait('every 5–10 min until 1:13 AM', 8)).toBe(true);
+    // Atlas-Internal#2077 (CIV-6859): this pinned 8 as an edge wait, because only the range's faster end was read. 8 is inside
+    // 5–10, so it is the range's own spacing; edgeWait means a wait longer than every figure shown, as edgeBehindWait reads it.
+    expect(edgeWait('every 5–10 min until 1:13 AM', 8)).toBe(false);
+    expect(edgeWait('every 5–10 min until 1:13 AM', 11)).toBe(true);
   });
 });

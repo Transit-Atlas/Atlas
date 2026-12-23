@@ -148,6 +148,7 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       } : {}),
       // CIV-4234: the list leaves out stretches at a line end, and says why, as Studio's list does.
       lineEnds: STUDIO_LIVE_PENDING.slowestLineEndNote,
+      stretchNote: MCP_ANSWER_NOTES.speedStretchRows,
       slowest: cut.rows.map(s => row(f, s, f.minWeekdays)),
       ...(cut.truncated ? { more: `${cut.leftOut} more stretches with a figure; ask with a higher limit (at most ${SPEED_LIST_MAX}).` } : {}),
       ...(notMeasured.length ? { withoutFigure: unmeasured.rows.map(s => ({ direction: directionName(f, s.directionId), from: s.fromName, to: s.toName, why: s.reason })) } : {}),

@@ -513,6 +513,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       asOf, dataAgeMin: sixtiethsToTenth(r.ageSec ?? 0), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       ...notRunning,
+      vehiclesEachNote: MCP_ANSWER_NOTES.vehiclesEach,
       // CIV-6645 (#1781, #1793, #1810-#1813): what an answer must carry comes first: each direction's counts and stretches
       // here, then the vehicle notes, then each direction with its vehicles and stretches ahead of its stop lists (about
       // 70 stop names on the 504, which buried them).

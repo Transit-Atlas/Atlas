@@ -119,6 +119,9 @@ export interface WindowReaders {
   typical(list: number[], start: number, end: number, minDeps: number, allDay: boolean): number | null;
 }
 
+/** The average gap between two or more departures in order. */
+export const averageGap = (list: readonly number[]): number => (list[list.length - 1] - list[0]) / (list.length - 1);
+
 export interface PooledReading { value: number | null; worstWait: number | null; typical?: number }
 
 /**
@@ -140,7 +143,7 @@ export function pooledReading(read: WindowReaders, times: readonly number[], sta
   if (inWindow.length < minDeps) return { value: null, worstWait: null };
   const typical = read.typical(inWindow, start, end, minDeps, allDay);
   if (typical == null || inWindow.length < 2) return { value: typical, worstWait: null };
-  const mean = (inWindow[inWindow.length - 1] - inWindow[0]) / (inWindow.length - 1);
+  const mean = averageGap(inWindow);
   let longest = 0;
   for (let i = 1; i < inWindow.length; i++) longest = Math.max(longest, inWindow[i] - inWindow[i - 1]);
   // Never worse than the own pattern's reading of the same window.

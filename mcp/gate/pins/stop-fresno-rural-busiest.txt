@@ -20,9 +20,9 @@ ok: true
    "name": "1012 — Southeast Transit",
    "destinations": [],
    "allDestinations": {
-    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠8 AM",
-    "Midday (9 AM–3 PM)": "2 trips from 9⁠–⁠11 AM and 2⁠–⁠3 PM",
-    "PM peak (3–7 PM)": "1 trip from 3⁠–⁠4 PM and 5⁠–⁠6 PM"
+    "AM peak (6–9 AM)": "1 trip from 8⁠–⁠9 AM",
+    "Midday (9 AM–3 PM)": "1 trip from 2⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "1 trip from 4⁠–⁠5 PM"
    }
   },
   {
@@ -30,9 +30,8 @@ ok: true
    "name": "1014 — Westside Transit",
    "destinations": [],
    "allDestinations": {
-    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠9 AM",
-    "Midday (9 AM–3 PM)": "1 trip from 9⁠–⁠10 AM, 11 AM⁠–⁠12 PM and 2⁠–⁠3 PM",
-    "PM peak (3–7 PM)": "1 trip from 5⁠–⁠6 PM"
+    "Midday (9 AM–3 PM)": "1 trip from 9⁠–⁠10 AM",
+    "PM peak (3–7 PM)": "1 trip from 4⁠–⁠5 PM"
    }
   },
   {
@@ -41,8 +40,8 @@ ok: true
    "destinations": [],
    "allDestinations": {
     "AM peak (6–9 AM)": "Irregular",
-    "Midday (9 AM–3 PM)": "1 trip from 10 AM⁠–⁠1 PM",
-    "PM peak (3–7 PM)": "1 trip from 5⁠–⁠6 PM"
+    "Midday (9 AM–3 PM)": "2 trips from 10⁠–⁠11 AM and 2⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "1 trip from 3⁠–⁠4 PM"
    }
   }
  ],

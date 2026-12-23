@@ -153,8 +153,18 @@ export function stopRouteLineHeadway(branches: readonly StopBranch[], period: Ti
  * the route line's figure, or where the card shows its destination rows alone because the stop's own value is no better than
  * the best row (TTC 504 east at King & Spadina, PM peak: Distillery every 5, Broadview every 10, the stop every 5), that stop
  * value, which counts every trip there. Null where the stop has no value of its own.
+ * Atlas-Internal#2089 (Strategy, 2026-12-22): where that figure is the long end of a range, its low end, the typical wait, as the
+ * weekly figures use the middle scheduled gap: TTC 504 west at King & John, weekday evening, is judged against 4, not 10. The low
+ * end counts even where the card prints the long end alone (headwayRangeShown leaves out a low end under 5 min).
  */
 export function stopRouteDirectionGap(branches: readonly StopBranch[], period: TimePeriod): number | null {
+  const gap = stopRouteDirectionFigure(branches, period);
+  if (gap == null) return null;
+  const lows = branches.filter(b => !b.overnightCard && b.rangeLow != null && b.rangeLow < gap && stopPeriodFigure(b, period) === gap).map(b => b.rangeLow!);
+  return lows.length ? Math.min(...lows) : gap;
+}
+
+function stopRouteDirectionFigure(branches: readonly StopBranch[], period: TimePeriod): number | null {
   if (branches.length === 1) return stopRowNumber(branches[0], period);
   const line = stopRouteLineHeadway(branches, period);
   if (line != null) return line;
