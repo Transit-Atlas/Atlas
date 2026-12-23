@@ -14,13 +14,16 @@
  * --kinds     some of: card rows, shared line, hovered hours, list text, dot colours, hide occasional, frequency filter,
  *             stop cards, mcp (quote the list; default all)
  * --change-src  another checkout as the changed side (card-compare-plant.ts uses it)
- * --data      where downloads are kept (default tmp/card-compare/data); --out the report folder
+ * --data      a folder to keep the downloads and their release in for reruns; left out, each agency's files are deleted once
+ *             compared, outside tmp/ so a cloud run doesn't send them back
+ * --out       the report folder (default tmp/card-compare/report; give each --shard its own)
  * A base checkout with no card-compare of its own gets a copy of this one. Exit 1 on any difference, error, agency not
  * compared, or kind with nothing compared.
  */
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
@@ -45,7 +48,8 @@ if (base === change) throw new Error('The base and the changed side are the same
 const kinds = (opt('--kinds')?.split(',').map(s => s.trim()) ?? [...KINDS]) as Kind[];
 const unknown = kinds.filter(k => !KINDS.includes(k));
 if (unknown.length) throw new Error(`Unknown kind: ${unknown.join(', ')}. Kinds: ${KINDS.join(', ')}.`);
-const dataDir = resolve(opt('--data') ?? join(ROOT, 'tmp/card-compare/data'));
+const kept = opt('--data');
+const dataDir = kept ? resolve(kept) : mkdtempSync(join(tmpdir(), 'card-compare-'));
 const outDir = resolve(opt('--out') ?? join(ROOT, 'tmp/card-compare/report'));
 const batchSize = Number(opt('--batch') ?? 4);
 
@@ -133,9 +137,11 @@ for (let at = 0; at < slugs.length; at += batchSize) {
     for (const slug of batch) compareOutputs(tally, slug, readLines(join(work, 'base', `${slug}.jsonl.gz`)), readLines(join(work, 'change', `${slug}.jsonl.gz`)));
   }
   rmSync(work, { recursive: true, force: true });
+  if (!kept) for (const slug of slugs.slice(at, at + batchSize)) for (const suffix of ['', '-stop-edges', '-timetable']) rmSync(join(dataDir, `${slug}${suffix}.json`), { force: true });
   console.error(`${Math.min(at + batchSize, slugs.length)}/${slugs.length}`);
 }
 
+if (!kept) rmSync(dataDir, { recursive: true, force: true });
 const why = failures(tally, kinds, skipped);
 const rows = kinds.map(k => `| ${k} | ${tally.compared[k] ?? 0} | ${tally.changed[k] ?? 0} |`);
 const examples = tally.examples.map(e => { const [b, c] = excerpt(e.base, e.change); return `### ${e.kind}: ${e.slug}\n\n\`${e.key}\`\n\n- base: ${JSON.stringify(b)}\n- change: ${JSON.stringify(c)}\n`; });
@@ -143,7 +149,6 @@ const report = [`# card-compare: ${why.length ? 'DIFFERENT or incomplete' : 'no 
   `Release ${pointer.releaseId}; ${slugs.length} agencies asked, ${noFile.length} with no published file, ${skipped.length} not compared.`,
   '', '| Output | Compared | Differ |', '|---|---|---|', ...rows, '',
   ...(why.length ? ['## Why', '', ...why.map(w => `- ${w}`), ''] : []), ...(examples.length ? ['## Examples', '', ...examples] : [])].join('\n');
-mkdirSync(dirname(join(outDir, 'report.md')), { recursive: true });
 writeFileSync(join(outDir, 'report.md'), report);
 writeFileSync(join(outDir, 'tally.json'), JSON.stringify({ release: pointer.releaseId, asked: slugs.length, noFile, skipped, ...tally }));
 console.log(report.split('## Examples')[0]);
