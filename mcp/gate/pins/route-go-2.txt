@@ -347,7 +347,8 @@ ok: true
        "label": "from Dundas St. @ Hwy. 407 Park & Ride",
        "value": "Irregular"
       }
-     ]
+     ],
+     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride"
     },
     {
      "direction": "Westbound",

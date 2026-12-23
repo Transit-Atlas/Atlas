@@ -360,3 +360,7 @@ export function busesMapTier(every: number | null): { mapTier?: string; mapTierN
   const tier = every == null ? null : studioTargetMapTier(every);
   return every != null && tier != null && tier !== every ? { mapTier: headwayEvery(tier), mapTierNote: MCP_ANSWER_NOTES.busesMapTier(every, tier) } : {};
 }
+
+/** CIV-6783: an answer in which any route names shorter buses before its first full-route bus also says what they are. */
+export const withShorterTripsNote = (answer: unknown): unknown =>
+  JSON.stringify(answer)?.includes('"shorterTripsFirst":') ? { ...(answer as object), shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirstRow } : answer;
