@@ -1,11 +1,12 @@
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { PERIOD_MINUTES } from '../../shared/rules/periods';
 import { cardGroupLines } from '../../shared/routeCardRows';
-import { branchesRunOppositeWays } from '../../shared/routeBranchGeometry';
+import { branchesRunOppositeWays, dirIdNum } from '../../shared/routeBranchGeometry';
 import { sharedRunEveryBranchServes, stopIdsEveryBranchServes } from '../../shared/routeCardTrunk';
 import { mainStretch } from '../../shared/routeReadingFields';
 import { feedPlaceName } from '../../shared/nameCase';
 import { cardModelFor, type CardDirectionContext } from './cardLines';
+import { isMoreThanOnePlace, mainStretchStops, stretchRunsOf, type StretchRun, type VisitsAt } from './stretchRuns';
 import type { RouteRows } from './routes';
 
 /**
@@ -34,6 +35,8 @@ export interface BranchSharedSource {
   parentOf?: (stopId: string) => string | null;
   /** `own` and `other` are the headsigns the route's rows give this direction and the other ones; the source drops a departure only where it is plainly the other way's. */
   startsAt: (stopId: string, stopName: string, headsigns: { own: ReadonlySet<string>; other: ReadonlySet<string> }) => Promise<number[] | null>;
+  /** CIV-6873: the route's trips at a stop, to tell which branches run on the stretch. Without it every card row is taken to. */
+  visitsAt?: VisitsAt;
   combinedReading: (starts: number[], start: number, end: number) => { trips: number; departures: number; every: string };
 }
 
@@ -54,27 +57,36 @@ export async function branchSharedFor(r: Pick<RouteRows, 'rows'>, period: TimePe
   const window = PERIOD_MINUTES[period as keyof typeof PERIOD_MINUTES];
   const out: BranchSharedStretch[] = [];
   for (const [gi, g] of model.groups.entries()) {
-    const features = g.rows.map(row => row.feature as ShapeProperties);
+    const cardFeatures = g.rows.map(row => row.feature as ShapeProperties);
     if (!window) continue;
     const lines = cardGroupLines(g, gi, model.limitedWord, false);
     const cardShared = lines.find(l => l.shared);
-    const eachBranch = lines.filter(l => !l.shared).map(({ label, value }) => ({ branch: label, every: value }));
     // CIV-6665 (#2454): a card Shared stretch line is the direction's main stretch's reading, so its ends are that stretch's
     // own first and last stop (CIV-6491); the stops every branch serves only where the release has no ends. A line with
     // neither (Sound Transit 1 Line: one row southbound) says where it is read and how many stops it has, never no word.
-    const main = cardShared ? features.map(f => mainStretch(f)).find(m => m != null) ?? null : null;
+    const main = cardShared ? cardFeatures.map(f => mainStretch(f)).find(m => m != null) ?? null : null;
+    // CIV-6873, CIV-6872: a branch whose trips don't run on the stretch is not one of its branches (Kingston 702 via Division); with one
+    // branch left there is no shared stretch to name. One that runs it the other way stays, with the opposite-ways words below, as
+    // the line's figure can count its buses too.
+    const mainStops = main ? mainStretchStops(r.rows as ShapeProperties[], dirIdNum(g.dirId), main.refStop) : [];
+    const station = (id: string) => src.parentOf?.(id) ?? id;
+    if (main && !isMoreThanOnePlace(mainStops, main.stops, station)) continue;
+    const runs: StretchRun[] = main && src.visitsAt && cardFeatures.length >= 2 ? await stretchRunsOf(cardFeatures, { stops: mainStops, size: main.stops, refStop: main.refStop }, dirIdNum(g.dirId), window, src.visitsAt) : cardFeatures.map(() => null);
+    const features = cardFeatures.filter((_, i) => runs[i] !== 'off');
+    if (features.length < cardFeatures.length && features.length < 2) continue;
+    // The card's lines are its rows in order, then its rows with no figure of their own.
+    const eachBranch = lines.filter(l => !l.shared).filter((_, i) => runs[i] !== 'off').map(({ label, value }) => ({ branch: label, every: value }));
     // CIV-6680: only a run every branch serves in a row, so branches that split and rejoin are not named as one stretch.
     const ids = features.length >= 2 ? sharedRunEveryBranchServes(features) : [];
     const ends = main?.first && main.last ? [main.first, main.last] : ids.length ? [ids[0], ids[ids.length - 1]] : [];
     const from = ends.length ? src.nameOf(ends[0]) : null, to = ends.length ? src.nameOf(ends[1]) : null;
     // CIV-6830 (#2052): branches that run opposite ways share no stretch. Where the card still prints a Shared stretch line, say
     // only where that line is read and that some branches run the other way; where it doesn't, there is nothing to give.
-    if (branchesRunOppositeWays(features)) {
+    if ((runs.includes('on') && runs.includes('opposite')) || branchesRunOppositeWays(features)) {
       const at = main ? src.nameOf(main.refStop) : null;
       if (cardShared && at) out.push({ readAt: feedPlaceName(at), someBranchesRunOppositeWays: true, combined: { every: cardShared.value }, eachBranch });
       continue;
     }
-    const station = (id: string) => src.parentOf?.(id) ?? id;
     if (!from || !to || from === to || station(ends[0]) === station(ends[1])) {
       const readAt = main ? src.nameOf(main.refStop) : null;
       if (cardShared && readAt) out.push({ readAt: feedPlaceName(readAt), stops: main!.stops, combined: { every: cardShared.value }, eachBranch });
