@@ -338,6 +338,9 @@ export interface SharedStretchPassResult {
  * serving the stop; `sharedStretches` says which stops those are. Features without stretches
  * give nothing, unless they are the single-pattern direction described below.
  *
+ * CIV-6813: under a filter, one stop with no opposite stop near enough also qualifies when it passes on its own, the
+ * stops on both sides qualify and the opposite direction passes all along the same part. Longer gaps stay.
+ *
  * A direction run as ONE pattern (its own stop values already count every trip, e.g. NYCT B
  * "Beach", CTA Green "Harlem-Green") draws along the stops that pair with the branched
  * direction's shared stretches. On that path a stop pairs only with a stop strictly inside a
@@ -407,6 +410,17 @@ export function sharedStretchStopPass(
     const values = new Map<number, number>();
     const ownValues = new Map<number, number>();
     const pairedAt = new Map<number, { stop: string; best: number }>();
+    /** Stops that pass on their own but have no opposite stop near enough. */
+    const unpaired: number[] = [];
+    /** The opposite direction's best passing value at one of its stops; null when nothing there passes. */
+    const oppositeBest = (stopId: string): number | null => {
+      let best: number | null = null;
+      for (const q of byStop!.get(stopId) ?? []) {
+        const v = stopFilterValue(ctx, q, stopId, period);
+        if (passes(v) && (best == null || v < best)) best = v;
+      }
+      return best;
+    };
     const qualifying: boolean[] = p.stopOrder.map((stopId, i) => {
       if (stretchIndices && !stretchIndices.has(i)) return false;
       const own = stopFilterValue(ctx, p, stopId, period);
@@ -418,18 +432,25 @@ export function sharedStretchStopPass(
         o = pairOppositeStop(stopId, candidates!, ctx.coords);
         ctx.pairCache.set(pairKey, o);
       }
-      if (o == null) return false;
-      let best: number | null = null;
-      for (const q of byStop!.get(o) ?? []) {
-        const v = stopFilterValue(ctx, q, o, period);
-        if (passes(v) && (best == null || v < best)) best = v;
-      }
+      if (o == null) { unpaired.push(i); return false; }
+      const best = oppositeBest(o);
       if (best == null) return false;
       values.set(i, Math.max(own, best));
       ownValues.set(i, own);
       pairedAt.set(i, { stop: o, best });
       return true;
     });
+    // CIV-6813. Two unpaired stops in a row never qualify: each needs the other to qualify already.
+    for (const i of maxHeadway === Infinity ? [] : unpaired) {
+      if (!qualifying[i - 1] || !qualifying[i + 1]) continue;
+      if (!single && !p.sharedStretches!.some(st => st.from < i && i < st.to)) continue;
+      const across = oppositePartValue(opposite, pairedAt.get(i + 1)!.stop, pairedAt.get(i - 1)!.stop, oppositeBest);
+      if (across == null) continue;
+      const own = stopFilterValue(ctx, p, p.stopOrder[i], period)!;
+      qualifying[i] = true;
+      values.set(i, Math.max(own, across));
+      ownValues.set(i, own);
+    }
     const ranges = findQualifyingStopRanges(p.stopOrder.map((_, i) => String(i)), i => (qualifying[Number(i)] ? 0 : null), 0);
     if (ranges.length === 0) continue;
     const colourValues = new Map(values);
@@ -461,6 +482,26 @@ export function sharedStretchStopPass(
     out.push({ feature: f, ranges, values, ownValues, colourValues, splitsAfter });
   }
   return out;
+}
+
+/**
+ * CIV-6813: the slowest value the opposite direction has from stop `from` to stop `to`, along one of its patterns that
+ * runs them in that order on one shared stretch (a lone unpooled pattern counts whole, as in oppositeSharedStops) with
+ * every stop passing (`bestAt` gives a value). The best such pattern; null when there is none.
+ */
+function oppositePartValue(opposite: readonly StretchProps[], from: string, to: string, bestAt: (stopId: string) => number | null): number | null {
+  const pooled = opposite.some(q => q.sharedStretches?.length);
+  let found: number | null = null;
+  for (const q of opposite) {
+    const order = q.stopOrder ?? [];
+    const a = order.indexOf(from), b = order.indexOf(to, a);
+    if (a < 0 || b < 0 || (pooled && !q.sharedStretches?.some(st => st.from <= a && b <= st.to))) continue;
+    const along = order.slice(a, b + 1).map(bestAt);
+    if (!along.every((v): v is number => v != null)) continue;
+    const slowest = Math.max(...along);
+    if (found == null || slowest < found) found = slowest;
+  }
+  return found;
 }
 
 export interface StretchPiece { from: number; to: number; headway: number }
