@@ -99,6 +99,9 @@ export const MCP_ANSWER_NOTES = {
   timetableOnlyTrips: 'some trips, from the timetable, but no regular frequency',
   timetableOnlyFirst: (time: string) => `The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at ${time}; Atlas has no frequency for it.`,
   timetableOnlyBoarding: (time: string, trips: number) => `The route's figures count no trip in this part of the day, because they count trips partway along the route, but ${trips > 1 ? `${trips} trips leave in it, the first at ${time}; Atlas has no frequency for them` : `a trip leaves at ${time}; Atlas has no frequency for it`}.`,
+  // CIV-7013 (Atlas-Internal#2182): never "no service" while a bus still leaves a stop. "No trip starts" only where the timetable says so.
+  stillRunning: 'a bus still leaves some stops, but no regular frequency',
+  stillRunningAtStops: (departures: number, noStarts: boolean) => `${noStarts ? 'No trip starts in this part of the day, but a bus that set off earlier still leaves some stops in it' : "The route's figures count no trip in this part of the day, but a bus still leaves some stops in it"}: ${departures === 1 ? '1 departure' : `${departures} departures`} at the busiest stop. Never say there is no service then; stop_frequency gives the times at a stop.`,
 
   /** Atlas-Internal#2084. */
   tripsByDirection: (rows: readonly { direction: string; trips: number; first?: string; last?: string }[]) => `Trips leaving their first stop in this part of the day, from the timetable: ${rows.map(r => `${r.direction}, ${r.trips === 0 ? 'none' : r.trips === 1 ? `1, at ${r.first}` : `${r.trips}, from ${r.first} to ${r.last}`}`).join('; ')}. Say which directions run.`,

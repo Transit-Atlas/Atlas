@@ -39,7 +39,7 @@ export async function routePeriods(r: data.RouteRows, { serviceFirst, tripStarts
     // so. periodFigure says it where "shown" is slower too; here the list reads the map's figure (Calgary 3: "every 8 min").
     const everyBus = figure.meaning || figure.warning || slower || !cardLeavesOutStretchBuses(r, p, figure.waitMinutes, cardContext) ? null : MCP_ANSWER_NOTES.mapCountsEveryBus(figure.waitMinutes!);
     const meaning = slower ?? everyBus;
-    const byDirection = figure.waitMinutes == null && figure.shown !== 'no service' ? directionTrips?.(p) ?? null : null;
+    const byDirection = figure.waitMinutes == null && figure.shown !== 'no service' && figure.shown !== MCP_ANSWER_NOTES.stillRunning ? directionTrips?.(p) ?? null : null;
     // CIV-5967 (Ryan): the schedule in plain words first; the map's figure last, for a question about the map.
     return data.periodScheduleFirst({ ...data.periodForAnswer(figure), ...(meaning ? { meaning } : {}), ...(byDirection ? { tripsByDirection: byDirection } : {}) }, schedule, { ...(cardLines.length ? { cardLines: withoutEstimates(cardLines) } : {}), ...(branchShared.length ? { branchShared } : {}) });
   }));
