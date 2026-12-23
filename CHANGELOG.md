@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Route lists no longer give one direction's start or end time for the whole route when the other direction starts before 6 AM**: the early direction counted as not running (Burlington 2 read "every 15 min from 6:26 AM" on weekday mornings).
 - **The map's Agencies menu leaves out agencies whose schedule ended over 90 days ago**: Taft and GATRA could be switched on there, and nothing loaded.
 - **The MCP says why a route's map figure can be more frequent than its card**: the map counts every bus on the shared stretch, each card line only its own (Calgary 3 on weekday afternoons is every 8 min on the map, every 10 and 11 on the card).
 - **A route card no longer says a route has no trips when a bus leaves just before the period ends**: it now says "This route runs only from 5–6 AM"; those trips were counted partway along the route, after the period (King County Metro 56).

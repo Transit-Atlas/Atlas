@@ -102,7 +102,7 @@ ok: true
     }
    ],
    "map": {
-    "shown": "every 20 min from 3:31 PM",
+    "shown": "every 20 min",
     "waitMinutes": 20,
     "filter": {
      "wait": 20,

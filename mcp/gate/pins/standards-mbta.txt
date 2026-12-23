@@ -325,11 +325,11 @@ ok: true
    "name": "11 — City Point - Chauncy Street & Summer Street",
    "figures": [
     "every 40 min",
-    "every 27 min until 9:59 PM"
+    "Irregular"
    ],
    "why": [
     "Midday: every 40 min (every 40 min), not every 15 min or better",
-    "Evening: every 61 min (every 27 min until 9:59 PM), not every 15 min or better"
+    "Evening: every 61 min (Irregular), not every 15 min or better"
    ],
    "first": "5:09 AM",
    "last": "1:15 AM (after midnight)"

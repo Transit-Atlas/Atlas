@@ -145,6 +145,10 @@ function cardRouteListDisplay(features: readonly ShapeProperties[], period: Time
       return { ...display, edgeText: withOneGap(routeListHeadwayText(display.headway, display.sharedHeadway, false, display), filter.headway!) };
     }
   }
+  // CIV-6933 (CIV-6246's fallback): a row whose words lost their time, because another direction runs on past it, never keeps a number past
+  // the last tier that is faster than the map's figure (GO 16 weekday midday: 65, the map 146). In a faster tier the checks above settle it.
+  if (card1?.words && !card.words && display.edgeText == null && display.sharedHeadway == null && followsMap
+    && tierOfHeadway(filter.headway) === 'infrequent' && filter.headway! > card.high) return { headway: null, limited: false, noRegular: true };
   // CIV-5403 (Ryan, 2026-12-13, "1 and next"): a range whose fast end only a part-period line sets keeps that line's words,
   // where no earlier rule has already worded the row (a one-gap note, the map's slower part, CIV-2969).
   if (display.sharedHeadway != null && display.edgeText == null && card.partWords) return { ...display, edgeText: card.partWords };
