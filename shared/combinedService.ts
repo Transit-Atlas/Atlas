@@ -17,7 +17,6 @@
  * Nothing here reads a feed; the pipeline passes its own window readers into pooledReading (pipeline/stopPools.ts).
  */
 import { POOLED_MAX_GAP_GRACE_MINUTES, POOLED_MAX_GAP_RATIO } from './rules/frequency.js';
-import { median } from './segmentStats.js';
 
 export { POOLED_MAX_GAP_GRACE_MINUTES, POOLED_MAX_GAP_RATIO };
 
@@ -121,14 +120,7 @@ export interface WindowReaders {
 }
 
 /** The average gap between two or more departures in order. */
-const averageGap = (list: readonly number[]): number => (list[list.length - 1] - list[0]) / (list.length - 1);
-
-/** CIV-6859 (Strategy, 2026-12-23): the middle wait between a window's departures, or the average where that is longer, whole; null under two departures. */
-export function middleOrAverageWait(inWindow: readonly number[]): number | null {
-  const list = collapseBunched(inWindow);
-  if (list.length < 2) return null;
-  return Math.round(Math.max(median(list.slice(1).map((t, i) => t - list[i]))!, averageGap(list)));
-}
+export const averageGap = (list: readonly number[]): number => (list[list.length - 1] - list[0]) / (list.length - 1);
 
 export interface PooledReading { value: number | null; worstWait: number | null; typical?: number }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allRoutesReading, combinedReading } from './tripData';
-import { middleOrAverageWait } from '../shared/combinedService';
+import { middleOrAverageWait } from '../shared/segmentStats';
 import { periodWithHours } from '../shared/config';
 
 // #1686 (CIV-5404): Halifax Mumford Terminal AM peak read combined "uneven: waits up to 19 min" while route 29 alone
