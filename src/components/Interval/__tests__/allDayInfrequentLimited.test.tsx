@@ -251,6 +251,8 @@ describe('Infrequent routes show "limited" on All day and in specific periods (#
           const text = row.textContent!;
           // The dot and the first word after it sit in one unbroken piece.
           for (const dot of row.querySelectorAll('.rounded-full')) { expect(dot.parentElement!.className).toContain('whitespace-nowrap'); expect(dot.parentElement!.textContent).not.toBe(''); }
+          // Compare's "·" starts side B's line, never ends side A's.
+          if (compare) expect([...row.querySelectorAll('.rounded-full')][1].parentElement!.textContent).toMatch(/^·\u00a0B\u00a0/);
           // Every place a line may break: never between a number and what it counts, nor after Compare's letter.
           expect(text).not.toMatch(/\d (min|AM|PM|trips?|and \d+\u00a0min)\b|min gaps?\b|every \d|· [AB] /i);
           expect(text.replace(/\u2060/g, '').replace(/\u00a0/g, ' ')).toContain(edgeText.slice(1));
