@@ -77,7 +77,7 @@ describe('the first full-route bus read from the timetable', () => {
   });
 
   it("nothing moves past a short bus that may be the night before's, but it is said to be short (Cincinnati 43)", () => {
-    const past = read([[53, 206, 2], ...Array.from({ length: 23 }, (_, i) => [80, 220 + i * 60, 2])], [0, null, null, null]);
+    const past = read([[53, 206, 2], ...Array.from({ length: 24 }, (_, i) => [80, 220 + i * 60, 2])], [0, null, null, null]);
     expect(past?.byDirection.size).toBe(0);
     expect(past?.stuckLine).toMatchObject({ start: 206, stops: 53, full: 220 });
   });
