@@ -6,7 +6,7 @@ import { headwayAbout } from './headwayText';
 import { frequencyShown, frequencyText, frequencyWithLowText } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, noNumberRowLabel } from './noticeCopy';
 import { UNEVEN_SHARED_RANGE_RULE } from './unevenSharedRange';
-import { type CardRow, type CardSharedRow, type CardGroup } from './routeCardRowTypes';
+import { type CardRow, type CardSharedFigure, type CardSharedRow, type CardGroup } from './routeCardRowTypes';
 
 export function matchesHoveredBranch(hoveredBranch: HoveredBranch | null, headsign: string | null | undefined, routeVariant: string | null | undefined): boolean {
   return (hoveredBranch?.headsign === headsign || hoveredBranch?.headsigns?.includes(headsign ?? '') === true)
@@ -81,6 +81,12 @@ export function sharedRowFigure(shared: Pick<CardSharedRow, 'headway' | 'edgeTex
   return shared.unevenTop != null
     ? { headway: shared.unevenTop, trunkHeadway: shared.headway }
     : { headway: shared.headway, headwayLabel: shared.edgeText ?? sharedUnevenText(shared) };
+}
+
+/** The Shared stretch line as shown: CIV-3491, a range like its stops ("every 15–28 min") keeps the dot of the row's number. */
+export function sharedShownFigure(shared: CardSharedRow, hour: number | null = null): CardSharedFigure {
+  if (hour != null && shared.atHour) return shared.atHour(hour);
+  return { ...sharedRowFigure(shared), ...(shared.unevenTop != null ? { colorHeadway: shared.headway } : {}) };
 }
 
 export function reportRowValueText(row: CardRow): string {
