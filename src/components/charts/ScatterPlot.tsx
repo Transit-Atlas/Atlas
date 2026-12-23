@@ -1,4 +1,4 @@
-import { useId, useMemo, type Key } from 'react';
+import { useId, useMemo, useState, type Key } from 'react';
 import DataTable from '../ui/DataTable';
 import Panel from '../ui/Panel';
 import { CURSOR_ARROW, Z_PANEL } from '../../styles';
@@ -164,6 +164,19 @@ const POPUP_W = 224;
 /** How far the popup sits from the dot's centre, clear of the dot and its halo. */
 const POPUP_GAP = 14;
 
+/** The part of the page on screen, down the chart's own pixels. */
+interface View { top: number; bottom: number }
+const WHOLE_PAGE: View = { top: -Infinity, bottom: Infinity };
+/** How far a popup held at the screen's edge stays from it. */
+const VIEW_GAP = 4;
+
+/** What of the page is on screen now, under the page's sticky header (its height is PageShell's --page-header-h). */
+function viewOf(chart: HTMLElement): View {
+  const { top } = chart.getBoundingClientRect();
+  const header = parseFloat(getComputedStyle(chart).getPropertyValue('--page-header-h')) || 0;
+  return { top: header - top, bottom: window.innerHeight - top };
+}
+
 type PlacedName = { x: number; y: number; anchor: 'start' | 'end' | 'middle' };
 type Rect = { x1: number; x2: number; y1: number; y2: number };
 const overlaps = (a: Rect, b: Rect) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
@@ -181,23 +194,25 @@ export function nameRect(label: string, at: PlacedName): Rect {
 /**
  * Where a dot's popup opens (CIV-4927, CIV-6679, CIV-6747): inside the chart's width, off the dot, clear of the axis numbers
  * first and of the names of the dots it is about second, and otherwise as near the dot as it can be,
- * beside it rather than over or under it.
+ * beside it rather than over or under it. Above all it stays in `view`, the part of the page on screen, in the chart's own
+ * pixels: near the top of a phone's screen a popup opening upwards lost its first lines (CIV-6752).
  */
-export function popupPlace({ x, y, names, texts, width, height }: { x: number; y: number; names: readonly Rect[]; texts: readonly (readonly string[])[]; width: number; height: number }) {
+export function popupPlace({ x, y, names, texts, width, height, view = WHOLE_PAGE }: { x: number; y: number; names: readonly Rect[]; texts: readonly (readonly string[])[]; width: number; height: number; view?: View }) {
   const lines = (t: string) => Math.ceil((t.length * LABEL_CHAR_W) / (POPUP_W - 24));
   // Its size, from its text: 16px lines, 8px between dots and around the text.
   const tall = 10 + texts.reduce((h, [who, says, note]) => h + 8 + 16 * (lines(`${who} ${says}`) + lines(note)), 0);
   const w = Math.min(POPUP_W, width);
   const axis = height - PAD.bottom;
   const lefts = [x + POPUP_GAP, x - POPUP_GAP - w, Math.max(0, Math.min(x - w / 2, width - w)), ...names.flatMap(n => [n.x2 + 6, n.x1 - 6 - w]), 0, width - w];
-  const tops = [y - tall / 2, axis - tall, y + POPUP_GAP, y - POPUP_GAP - tall, ...names.flatMap(n => [n.y2 + 4, n.y1 - 4 - tall])];
+  const tops = [y - tall / 2, axis - tall, y + POPUP_GAP, y - POPUP_GAP - tall, ...names.flatMap(n => [n.y2 + 4, n.y1 - 4 - tall]), ...[view.top + VIEW_GAP, view.bottom - VIEW_GAP - tall].filter(Number.isFinite)];
   const dot = { x1: x - 7, x2: x + 7, y1: y - 7, y2: y + 7 };
   let best = { box: { x1: 0, x2: w, y1: y + POPUP_GAP, y2: y + POPUP_GAP + tall }, cost: Infinity };
   for (const x1 of lefts) for (const y1 of tops) {
     const box = { x1, x2: x1 + w, y1, y2: y1 + tall };
     if (x1 < 0 || box.x2 > width || overlaps(box, dot)) continue;
     const away = Math.hypot(Math.max(x1 - x, 0, x - box.x2), Math.max(y1 - y, 0, y - box.y2));
-    const cost = (box.y2 > axis ? 10_000 + box.y2 - axis : 0) + (x1 < PAD.left ? 200 : 0) + 1000 * names.filter(n => overlaps(box, n)).length + Math.max(0, -y1) + away + (box.x1 >= x || box.x2 <= x ? 0 : 20);
+    const cut = Math.max(0, view.top - y1) + Math.max(0, box.y2 - view.bottom);
+    const cost = (cut ? 100_000 + 100 * cut : 0) + (box.y2 > axis ? 10_000 + box.y2 - axis : 0) + (x1 < PAD.left ? 200 : 0) + 1000 * names.filter(n => overlaps(box, n)).length + Math.max(0, -y1) + away + (box.x1 >= x || box.x2 <= x ? 0 : 20);
     if (cost < best.cost) best = { box, cost };
   }
   const { box } = best;
@@ -232,12 +247,14 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
   const tableId = useId();
   const part = useActivePart();
   const [ref, width] = useElementWidth();
+  const [view, setView] = useState(WHOLE_PAGE);
+  const look = (e: { currentTarget: HTMLElement }) => setView(viewOf(e.currentTarget));
   const { xa, ya, plotW, px, py, labels: placed } = useMemo(() => scatterLayout(points, { width, height, xMin, yMin, xLog, labelDots }), [points, width, height, xMin, yMin, xLog, labelDots]);
   const shown = points.find(p => p.key === part.active);
   const labels = placed;
   return (
     <figure className="m-0">
-      <div ref={ref} role="group" aria-label={label} aria-describedby={tableId} onMouseLeave={part.clear} className={`relative ${CURSOR_ARROW} select-none`}>
+      <div ref={ref} role="group" aria-label={label} aria-describedby={tableId} onMouseLeave={part.clear} onMouseOver={look} onFocus={look} onClick={look} className={`relative ${CURSOR_ARROW} select-none`}>
         {width > 0 && points.length > 0 && (
           <svg width={width} height={height} className="block overflow-visible">
             {ya.ticks.map(t => (
@@ -273,7 +290,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
               <circle
                 key={p.key} cx={px(p.x)} cy={py(p.y)} r={5} tabIndex={0} role="img" aria-label={`${p.label}: ${p.sentence}${p.note ? ` ${p.note}` : ''}`}
                 fill="var(--text-primary)" stroke="var(--bg-panel)" strokeWidth={1.5}
-                opacity={part.faded(p.key) ? FADED_OPACITY : 1} className="transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                opacity={part.faded(p.key) ? FADED_OPACITY : 1} className="transition-opacity [&:focus:not(:focus-visible)]:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                 {...part.partEvents(p.key)}
                 // CIV-6752: a tap always opens the dot's popup and a tap elsewhere closes it. On a phone, a tap on one of two
                 // close dots can land on the other, so a second tap closing it left that dot showing nothing.
@@ -290,15 +307,18 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
         {shown && width > 0 && (() => {
           const x = px(shown.x), y = py(shown.y);
           const here = [shown, ...points.filter(p => p.key !== shown.key && Math.hypot(px(p.x) - x, py(p.y) - y) < OVERLAP_PX)];
+          // CIV-6752: dots lying together are each named with their figures, but only the picked one keeps its longer note. With
+          // every note the popup ran off the top of a phone's screen.
+          const noteOf = (p: ScatterPoint) => (p.key === shown.key ? p.note : undefined);
           const names = here.flatMap(p => { const at = labels?.get(p.key); return at ? [nameRect(p.label, at)] : []; });
-          const { across, down } = popupPlace({ x, y, names, texts: here.map(p => [p.label, p.sentence, p.note ?? '']), width, height });
+          const { across, down } = popupPlace({ x, y, names, texts: here.map(p => [p.label, p.sentence, noteOf(p) ?? '']), width, height, view });
           return (
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none ${CURSOR_ARROW} px-3 py-2 ${CHART_TEXT}`}
               style={{ width: 'max-content', maxWidth: POPUP_W, ...down, ...across }}>
               {here.map((p, i) => (
                 <div key={p.key} className={i ? 'mt-2' : undefined}>
                   <span className={CHART_COUNT}>{p.label}</span> {p.sentence}
-                  {p.note && <span className="mt-1 block text-[var(--text-muted)]">{p.note}</span>}
+                  {noteOf(p) && <span className="mt-1 block text-[var(--text-muted)]">{noteOf(p)}</span>}
                 </div>
               ))}
             </Panel>

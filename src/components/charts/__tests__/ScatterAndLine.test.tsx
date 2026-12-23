@@ -84,6 +84,16 @@ describe('with a measured width the charts draw their marks', () => {
     expect(screen.getByTestId('scatter-popup')).toHaveTextContent(/^B two\s*A one$/);
   });
 
+  it('scatter: a popup naming several dots keeps only the picked dot\'s note, so it stays short (CIV-6752)', () => {
+    render(<ScatterPlot label="Tools" xTitle="Calls" yTitle="Time" formatX={String} formatY={String}
+      points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one', note: 'About A.' }, { key: 'b', label: 'B', x: 1, y: 10, sentence: 'two', note: 'About B.' }, { key: 'c', label: 'C', x: 100, y: 20, sentence: 'three' }]} />);
+    const dot = screen.getByRole('img', { name: /^B: two/ });
+    fireEvent.focus(dot);
+    expect(screen.getByTestId('scatter-popup')).toHaveTextContent(/^B two\s*About B\.\s*A one$/);
+    // A click or tap leaves no ring; only a dot reached by keyboard has one.
+    expect(dot.getAttribute('class')).toContain('[&:focus:not(:focus-visible)]:outline-none');
+  });
+
   it('scatter: tapping a dot whose popup is open keeps it open; leaving the dot closes it (CIV-6752)', () => {
     render(<ScatterPlot label="Two" xTitle="Calls" yTitle="Time" formatX={String} formatY={String} points={[
       { key: 'a', label: 'a', x: 10, y: 10, sentence: 'first' }, { key: 'b', label: 'b', x: 90, y: 90, sentence: 'second' }]} />);
@@ -105,7 +115,8 @@ describe('with a measured width the charts draw their marks', () => {
     expect(Number(b.getAttribute('opacity'))).toBe(1);
     // The dot is as dark as the accent, so a recoloured edge showed no focus at all once the popup closed.
     expect(a.getAttribute('class')).toContain('focus-visible:outline-[var(--accent)]');
-    expect(a.getAttribute('class')).not.toContain('outline-none');
+    // Only a click's or tap's focus may drop the outline (CIV-6752), never the keyboard's.
+    expect(a.getAttribute('class')!.replace('[&:focus:not(:focus-visible)]:outline-none', '')).not.toContain('outline-none');
     fireEvent.focus(b);
     expect(screen.getByTestId('scatter-popup')).toHaveTextContent('second');
   });
@@ -231,6 +242,17 @@ describe('Dot names beside the dots (CIV-4928)', () => {
       const boxOf = (p: typeof CHAT_DOTS[number]) => popupPlace({ x: px(p.x), y: py(p.y), names: [nameRect(p.label, labels!.get(p.key)!)], texts: [[p.label, 'Total 17.4B, Output 29.3M', '']], width, height: 280 }).box;
       expect([width, CHAT_DOTS.filter(p => boxOf(p).y2 > 280 - 34).map(p => p.key)]).toEqual([width, []]);
       expect([width, CHAT_DOTS.filter(p => { const b = boxOf(p), n = nameRect(p.label, labels!.get(p.key)!); return b.x1 < n.x2 && n.x1 < b.x2 && b.y1 < n.y2 && n.y1 < b.y2; }).map(p => p.key)]).toEqual([width, []]);
+    }
+  });
+  // Critic, at 390 wide with the chart near the top of the screen: the pop-up opened upwards and lost its first lines.
+  it('keeps the pop-up on screen, wherever the chart sits on it (CIV-6752)', () => {
+    const texts = ['route_history', 'buses_needed', 'trip_time'].map(n => [n, '1,234 calls, 456 ms on average', n === 'trip_time' ? 'How long a trip takes between two stops, by part of the day.' : '']);
+    for (const width of [345, 700]) for (const x of [60, width / 2, width - 30]) for (const y of [30, 120, 200]) for (const top of [-300, -60, 0]) {
+      const view = { top, bottom: top + 700 };
+      const { box } = popupPlace({ x, y, names: [], texts, width, height: 280, view });
+      expect([width, x, y, top, box.y1 >= view.top && box.y2 <= view.bottom]).toEqual([width, x, y, top, true]);
+      const low = popupPlace({ x, y, names: [], texts, width, height: 280, view: { top: -400, bottom: 290 } }).box;
+      expect([width, x, y, low.y2 <= 290]).toEqual([width, x, y, true]);
     }
   });
   // Critic, at 375 wide: "demo" is drawn 32px wide, was taken for 26, and its pop-up covered its last letter.
