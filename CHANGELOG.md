@@ -17,6 +17,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The MCP no longer says a route's service starts late or ends early when its waits only vary**: TTC 17's evening runs every 16 to 22 minutes throughout.
 - **The MCP no longer calls a route removed when today's schedule runs it**: YRT 360 read as gone on weekdays.
 - **The MCP says which part of the day changed most when asked if a route is getting later**: it gave both weeks' figures but not the biggest change (TTC 505, PM peak).
+- **The MCP's breaks in a direction's service start and end when a bus leaves**: some were the times it passed a later stop or arrived (Roam 8X toward Lake Louise read 5:22 to 7:32 PM, and buses leave at 4:30 and 6:50).
 - **First and last bus count full trips that use another stop at the terminal**: some routes started hours late or ended early (TTC 25 on Sunday read 7:13 AM, not 5:43).
 - **The MCP counts a stop once when the feed also holds the agency's next timetable**: STL lists every stop again under January's ids, so a stop in Laval was said to be 8 stops, half with no routes, and is 4; its bus times were already right.
 - **The MCP gives a route's first bus at the time it leaves**: on some routes it gave the time that bus passed a stop partway along (Union City 8 read 7:48 AM, not 7:31).

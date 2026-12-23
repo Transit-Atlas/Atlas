@@ -16,7 +16,7 @@ import { clockTime } from '../../shared/timeText';
 import { directionOrigins } from '../../shared/rowOriginLabel';
 import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, isHourInPeriod } from '../../shared/config';
-import { serviceClock, serviceClockMinutes, serviceSpan, withTimetableFirst, withTimetableLast } from './serviceSpan';
+import { exactFirstMinutes, serviceClock, serviceClockMinutes, serviceSpan, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import type { RouteRows } from './routes';
 
@@ -218,6 +218,20 @@ export function startBreaks(starts: readonly number[]): string[] {
 }
 
 /**
+ * Atlas-Internal#1890: the breaks in a direction's own starts, so they are on the same clock as its first and last. The rows'
+ * breaks are read at a stop along the line, and an end can even be an arrival (Roam 8X westbound read "5:22 PM–7:32 PM", where
+ * buses leave Banff High School at 4:30, 6:50 and 9:40 PM). `complete`: every trip of the direction is in the starts (they carry
+ * its direction), or they moved its first or last (#1606). Null where the rows' breaks stay: no starts, starts matched by
+ * headsign alone (one could be missing), or starts that may hold
+ * the night before's last trips, where the direction's own first isn't one of them to count from.
+ */
+function timetableBreaks(starts: readonly number[], first: number | null, complete: boolean): string[] | null {
+  if (!starts.length || !complete) return null;
+  if (!startsMayBeNightTail(starts)) return startBreaks(starts);
+  return first == null || !starts.includes(first) ? null : startBreaks(starts.filter(t => t >= first));
+}
+
+/**
  * CIV-5164 (#1595): a direction the card gives no heading (Kingston 2: two null directions) is named by where its trips go, in the
  * card's "to X" words, where all its rows go to one place; null otherwise.
  */
@@ -292,7 +306,7 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const atStop = best ? nameOf(best.stop) : null;
     return {
       direction: names.get(d) ?? null, first: span?.first ?? null, last: span?.last ?? null,
-      breaks: span && rowSpan && (span.first !== rowSpan.first || span.last !== rowSpan.last) && !startsMayBeNightTail(starts) ? startBreaks(starts) : span?.breaks ?? [],
+      breaks: timetableBreaks(starts, span ? exactFirstMinutes(span) : null, startsByDirection != null || span?.first !== rowSpan?.first || span?.last !== rowSpan?.last) ?? span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
       ...(originNames.length > 1 ? { origins: originNames } : {}),
       ...(best && atStop ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
