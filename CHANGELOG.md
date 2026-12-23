@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP's breaks in a whole route's service run from the last trip to start to the next one**: they were read at a stop along the line, so SunLine 5 read 11 AM to 2:47 PM when no bus sets off from 10:10 AM to 2:10 PM.
 - **The MCP's combined wait at a stop no longer comes from a route that runs only briefly**: three GO 71 buses around 9 PM made a stop read "every 5" all evening. Where the waits vary a lot, it gives the usual one and the longest ("usually every 4 min, with waits up to 12 min").
 - **Live answers call a gap too long against the usual wait, not the longest one**: King at John on the 504 was judged against 10 minutes, where a streetcar comes about every 4.
 - **The MCP counts a train once at stations that list their platforms and themselves**: Seattle's Westlake read 24 trips before 6 AM where 12 leave.

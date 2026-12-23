@@ -268,22 +268,29 @@ export interface DirectionSpan {
  * one or more clock hours with no start, from the start before it to the start after it, as the rows' breaks are drawn.
  */
 export function startBreaks(starts: readonly number[]): string[] {
+  return breakTimes(starts).map(([a, b]) => `${serviceClock(a)}–${serviceClock(b)}`);
+}
+function breakTimes(starts: readonly number[]): Array<[number, number]> {
   const t = [...starts].sort((a, b) => a - b);
-  return t.slice(1).flatMap((b, i) => (Math.floor(b / 60) - Math.floor(t[i] / 60) >= 2 ? [`${serviceClock(t[i])}–${serviceClock(b)}`] : []));
+  return t.slice(1).flatMap((b, i): Array<[number, number]> => (Math.floor(b / 60) - Math.floor(t[i] / 60) >= 2 ? [[t[i], b]] : []));
 }
 
 /**
- * Atlas-Internal#1890: the breaks in a direction's own starts, so they are on the same clock as its first and last. The rows'
- * breaks are read at a stop along the line, and an end can even be an arrival (Roam 8X westbound read "5:22 PM–7:32 PM", where
- * buses leave Banff High School at 4:30, 6:50 and 9:40 PM). `complete`: every trip of the direction is in the starts (they carry
- * its direction), or they moved its first or last (#1606). Null where the rows' breaks stay: no starts, starts matched by
- * headsign alone (one could be missing), or starts that may hold
- * the night before's last trips, where the direction's own first isn't one of them to count from.
+ * Atlas-Internal#1890: the breaks in the timetable's own trip starts, so they are on the same clock as first and last: a direction's
+ * from its starts, and the whole route's (CIV-7012) from every direction's starts together. The rows' breaks are read at a stop along
+ * the line, and an end can even be an arrival (Roam 8X westbound read "5:22 PM–7:32 PM", where buses leave Banff High School at 4:30,
+ * 6:50 and 9:40 PM; SunLine 5 read "11 AM–2:47 PM", where none leaves either way from 10:10 AM to 2:10 PM). Every start counts, a
+ * short trip's too. With several directions a break is given only where each has its own then (CIV-4985: the West Coast Express runs
+ * west in the morning and east in the afternoon, so its middle of the day is no break). Null where the rows' breaks stay: a direction
+ * with no starts, or starts that may hold the night before's last trips, where `first` isn't one of them to count from.
  */
-function timetableBreaks(starts: readonly number[], first: number | null, complete: boolean): string[] | null {
-  if (!starts.length || !complete) return null;
-  if (!startsMayBeNightTail(starts)) return startBreaks(starts);
-  return first == null || !starts.includes(first) ? null : startBreaks(starts.filter(t => t >= first));
+export function timetableBreaks(directions: ReadonlyArray<readonly number[]>, first: number | null): string[] | null {
+  if (!directions.length || directions.some(starts => !starts.length)) return null;
+  const all = directions.flat(), tail = startsMayBeNightTail(all);
+  if (tail && (first == null || !all.includes(first))) return null;
+  const own = directions.map(starts => (tail ? starts.filter(t => t >= first!) : starts));
+  const each = own.map(breakTimes);
+  return breakTimes(own.flat()).filter(([a, b]) => each.every(gaps => gaps.some(([c, d]) => c < b && d > a))).map(([a, b]) => `${serviceClock(a)}–${serviceClock(b)}`);
 }
 
 /**
@@ -361,7 +368,9 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const atStop = best ? nameOf(best.stop) : null;
     return {
       direction: names.get(d) ?? null, first: span?.first ?? null, last: span?.last ?? null,
-      breaks: timetableBreaks(starts, span ? exactFirstMinutes(span) : null, startsByDirection != null || span?.first !== rowSpan?.first || span?.last !== rowSpan?.last) ?? span?.breaks ?? [],
+      // Read from the starts where every trip of the direction is in them (they carry its direction), or they moved its first or last (#1606);
+      // starts matched by headsign alone could miss one.
+      breaks: (startsByDirection != null || span?.first !== rowSpan?.first || span?.last !== rowSpan?.last ? timetableBreaks([starts], span ? exactFirstMinutes(span) : null) : null) ?? span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
       ...shorterTrips(fullFirsts?.shortBefore.filter(t => t.dir === d)),
       ...(originNames.length > 1 ? { origins: originNames } : {}),
