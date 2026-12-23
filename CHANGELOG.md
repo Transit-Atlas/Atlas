@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The longest wait the MCP gives for an "Irregular" card line is that line's own**: it was the whole shared stretch's, other branches' buses included (TTC 25A on weekday middays read 10 min, with no 25A trip running).
 - **The MCP says why a route's map figure can be more frequent than its card**: the map counts every bus on the shared stretch, each card line only its own (Calgary 3 on weekday afternoons is every 8 min on the map, every 10 and 11 on the card).
 - **The longest wait the MCP gives for a route card line is never shorter than its usual wait**: it counted other branches' buses too (TTC 123 to Kipling via East Mall read every 14 min with a longest wait of 8, not 15).
 - **First and last bus count full trips that use another stop at the terminal**: some routes started hours late or ended early (TTC 25 on Sunday read 7:13 AM, not 5:43).
