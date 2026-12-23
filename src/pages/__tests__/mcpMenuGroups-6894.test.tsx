@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import McpPageLayout, { MCP_SUBPAGES } from '../McpPageLayout';
 import * as paths from '../../../shared/rules/paths';
 
@@ -15,6 +15,7 @@ const HOME = paths.MCP_DOCS_PATH;
 const SECTIONS = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }];
 
 describe('the one MCP side menu', () => {
+  afterEach(() => vi.unstubAllGlobals());
   it.each([HOME, ...MCP_SUBPAGES.map(p => p.href)])('%s shows the whole grouped list, with that page marked', page => {
     for (const items of [[], SECTIONS]) {
       const { container, unmount } = render(<MemoryRouter><McpPageLayout page={page} items={items}>text</McpPageLayout></MemoryRouter>);
@@ -29,6 +30,7 @@ describe('the one MCP side menu', () => {
   });
 
   it('on a phone is a closed box on every page, with or without sections (CIV-6921)', () => {
+    vi.stubGlobal('matchMedia', (media: string) => ({ matches: false, media, addEventListener() {}, removeEventListener() {} }));
     for (const items of [[], SECTIONS.slice(0, 1), SECTIONS]) {
       const { container, unmount } = render(<MemoryRouter><McpPageLayout page={HOME} items={items}>text</McpPageLayout></MemoryRouter>);
       const box = container.querySelector('details')!;
