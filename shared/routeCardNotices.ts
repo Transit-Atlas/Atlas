@@ -523,7 +523,7 @@ export function routeCardNoNumberWords(features: readonly ShapeProperties[], per
   const directions = [...features];
   const route = { routeShortName: directions[0].routeShortName ?? null, routeLongName: directions[0].routeLongName ?? null, directions };
   const model = buildRouteCardModel({
-    ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: undefined,
+    ...route, directionGroups: buildDirectionGroups(route, period, undefined, undefined, true), agencyFeatures: undefined,
     period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
     // CIV-995 (b): each row's own trips, so this stays as before the card read its stretches.
     stretchValues: false,
