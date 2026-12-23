@@ -88,7 +88,7 @@ function sameDestination(card: RouteCardModel, row: CardRow): CardRow | undefine
 }
 
 /** A "from X" row: buses that start partway, named from the stop where they join (CIV-4956). Its data is the destination's whole line. */
-const isFromRow = (row: CardRow) => !!row.borrowedFeature && NAMED_FROM.test(row.feature.routeVariant ?? '');
+const isFromRow = (row: CardRow) => NAMED_FROM.test(row.feature.routeVariant ?? '');
 
 /** The stop a "from X" row is read at, the destination's trips there in a part of the day and their hours; undefined where the data has no count there. */
 function tripsAtItsStop(d: ShapeProperties, part: PeriodKey): { stop: string; trips: number; byHour: Record<number, number> } | undefined {
@@ -126,7 +126,7 @@ function fromRowWords(row: CardRow, fromRows: CardRow[], paths: string[][], part
  * it. On another row's data it counts only where no other row of this card goes there, so the same trips are never listed twice.
  */
 function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string, samePlace: CardRow[]): string {
-  if (!row.borrowedFeature) return ownTripsWords(row.feature, part);
+  if (!row.borrowedFeature && !isFromRow(row)) return ownTripsWords(row.feature, part);
   const own = (route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId) && nameOf(d) === nameOf(row.feature));
   if (isFromRow(row)) return fromRowWords(row, samePlace.filter(isFromRow), own.map(d => d.stopOrder ?? []), part, noNumberWord);
   return samePlace.length === 1 && own.length === 1 && !row.originOnly ? ownTripsWords(own[0], part) : noNumberWord;

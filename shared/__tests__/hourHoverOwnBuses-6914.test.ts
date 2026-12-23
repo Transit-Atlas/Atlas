@@ -22,7 +22,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   stretchMeta: { main, tails: [] }, ...over,
 } as unknown as ShapeProperties);
 
-const cardIn = (d: ShapeProperties, period: TimePeriod, starts = 1) => {
+const cardIn = (d: ShapeProperties, period: TimePeriod, starts = 1, borrowed = true) => {
   const route = { directions: [readCardAtMapStop(d)], lastStopDirections: [d] };
   const input = {
     directions: route.directions, routeShortName: '57', routeLongName: null, directionGroups: buildDirectionGroups(route, period),
@@ -32,7 +32,7 @@ const cardIn = (d: ShapeProperties, period: TimePeriod, starts = 1) => {
   // A branch piece's row: the main line's data under another place's name (NJ Transit 1 to Communipaw Ave).
   const piece = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.map(r => ({ ...r, borrowedFeature: true as const, label: 'to Elsewhere', feature: { ...r.feature, headsign: 'Elsewhere' } })) })) };
   // The place's own row, then one per place its trips start from, each on the one line's data.
-  const from = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.flatMap(r => [r, ...Array.from({ length: starts }, (_, i) => ({ ...r, borrowedFeature: true as const, label: `from ${i}`, feature: { ...r.feature, routeVariant: `from ${i}`, stretchRole: 'tail' as const, stretchIndex: i } }))]) })) };
+  const from = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.flatMap(r => [r, ...Array.from({ length: starts }, (_, i) => ({ ...r, borrowedFeature: borrowed || undefined, label: `from ${i}`, feature: { ...r.feature, routeVariant: `from ${i}`, stretchRole: 'tail' as const, stretchIndex: i } }))]) })) };
   return { fromRows: withHoveredParts(route, input, from).groups[0].rows, shown: shown.groups[0].rows[0], hovered: withHoveredParts(route, input, shown).groups[0].rows[0], pieceRow: withHoveredParts(route, input, piece).groups[0].rows[0] };
 };
 const reads = (r: { display: (h: number | null) => { value: { headway?: number; headwayLabel?: string; isLimited: boolean }; limitedLabel?: string } }, hour: number | null) => {
@@ -115,6 +115,15 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
     expect(there).toBe(48);
     const rows = withHoveredParts(route, input('midday'), renamed).groups[0].rows;
     expect(reads(rows[fromRow(rows)], 20)).toBe(there);
+  });
+  it('counts a "from" row at its own stop on its own line’s data too (SEPTA 63 Saturday, Weccacoe Av: 8 at midday, not the destination’s 15)', () => {
+    const own = row({
+      departuresByHour: { 9: 7, 14: 8, 19: 2, 23: 1 }, stopOwnDepartures: { 17626: { late: 1 }, 30092: { midday: 8 } },
+      stretchMeta: { main, tails: [{ refStop: '30092', departuresByHour: { 9: 1, 14: 9 } }] },
+    });
+    const [, weccacoe] = cardIn(own, 'late', 1, false).fromRows;
+    expect(String(reads(weccacoe, 10)).replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' ')).toBe('8 trips from 9 AM–3 PM');
+    expect(String(reads(weccacoe, 20))).toMatch(/^No trips from 7/);
   });
   it('gives no count to a row whose data is another row’s', () => {
     const { pieceRow } = cardIn(row(), 'evening');
