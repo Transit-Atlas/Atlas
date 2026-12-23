@@ -60,7 +60,7 @@ export function runsPartOfItsStretch(d: ShapeProperties, period: PeriodKey): boo
   const stretch = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<string, number> } | null;
   const counts = stretch?.refStop != null ? d.stopOwnDepartures?.[stretch.refStop] : undefined;
   if (!stretch?.departuresByHour || !counts) return (rowStretchTripShare(d, period) ?? 1) < 1;
-  return (counts[period] ?? 0) < departuresInPeriodClockHours([stretch as { departuresByHour: Record<string, number> }], period);
+  return !counts[period] || counts[period] < departuresInPeriodClockHours([stretch as { departuresByHour: Record<string, number> }], period);
 }
 
 const rowsToward = (card: RouteCardModel, row: CardRow) => card.groups.filter(g => dirIdNum(g.dirId) === dirIdNum(row.dirId)).flatMap(g => g.rows);
