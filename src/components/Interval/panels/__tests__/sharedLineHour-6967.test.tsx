@@ -59,6 +59,25 @@ describe('the Shared stretch line reads the hovered hour (CIV-6967)', () => {
   });
 });
 
+// MBTA 95 eastbound, weekday Late card: its rows hold no evening trips, so 7 PM to 10 PM all read the whole evening's words.
+describe('an hour the chosen part’s rows leave out (CIV-6967)', () => {
+  const whole = readCardAtMapStop(branch('Dunbar'));
+  const late = { ...whole, stretchMeta: undefined, departuresByHour: { 23: 1 }, headwayByHour: {}, headwayByPeriod: {} } as unknown as ShapeProperties;
+  const route = { directions: [late], inFeedOrder: { directions: [whole], lastStopDirections: [whole] } };
+  const input = {
+    directions: [late], routeShortName: '2', routeLongName: null, directionGroups: buildDirectionGroups(route, 'late'),
+    period: 'late' as const, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+  };
+  const built = shownRouteCard(route, input);
+  const shared = { label: 'Shared stretch', headway: 30, hover: { directionId: 0 } } as NonNullable<(typeof built.groups)[number]['shared']>;
+  const line = withHoveredParts(route, input, { ...built, groups: built.groups.map(g => ({ ...g, shared })) }).groups[0].shared!;
+  it('reads that hour’s own figure, or its trips', () => {
+    expect(sharedShownFigure(line, 19)).toEqual({ headway: every('19') });
+    expect(sharedShownFigure(line, 15)).toEqual({ headway: every('15') }); // the PM peak's own is 7
+    expect(sharedShownFigure(line, 5)).toEqual({ limited: true, limitedLabel: '1 trip' });
+  });
+});
+
 describe('the Shared stretch line on the card', () => {
   afterEach(cleanup);
   const { model, chart } = card();

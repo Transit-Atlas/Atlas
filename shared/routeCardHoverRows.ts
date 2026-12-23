@@ -15,7 +15,7 @@ import type { CardGroup, CardRow, CardRowDisplay, CardSharedFigure, RouteCardMod
 import { ownTripsWords } from './routeCardRowValue';
 import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
-import { dirIdNum } from './routeCardTrunk';
+import { dirIdNum, mainStretchHour } from './routeCardTrunk';
 import { departuresInPeriodClockHours } from './routeRuns';
 import { rowStretchTripShare } from './stretchCard';
 
@@ -170,12 +170,17 @@ function sharedAtHour(route: CardRoute, group: CardGroup, readings: ReturnType<t
     const words = (limitedLabel: string): CardSharedFigure => ({ limited: true, limitedLabel });
     const trips = directionHourTrips(group.dirId, branches, hour, readings.headlineIn);
     if (trips > 0) return words(countOf(trips, 'trip'));
+    // An hour the chart leaves out can still have buses on the stretch where the chosen part's rows don't hold them (MBTA 95 eastbound,
+    // weekday Late card at 7 PM): the line reads that hour, whichever part of the day the card was opened on.
+    const direction = (route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(group.dirId));
+    const stretchTrips = mainStretchData([...branches, ...direction])?.departuresByHour;
+    if (stretchTrips?.[hour]) {
+      const own = mainStretchHour([...branches, ...direction], hour);
+      return own != null ? { headway: own } : words(countOf(stretchTrips[hour], 'trip'));
+    }
     const part = periodKeyForHour(hour) as PeriodKey;
     const there = part === period ? group.shared : cardIn(part).groups.find(g => dirIdNum(g.dirId) === dirIdNum(group.dirId))?.shared;
     if (there) return sharedShownFigure(there);
-    // The direction's own data where the group has no row in the chosen part (TransLink 14 to UBC Exchange, evening card).
-    const direction = (route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(group.dirId));
-    const stretchTrips = mainStretchData([...branches, ...direction])?.departuresByHour;
     if (!stretchTrips) return words(noNumberWord);
     const bounds = TIME_PERIODS.find(p => p.key === part)!;
     return words(departuresInPeriodClockHours([{ departuresByHour: stretchTrips }], part) > 0
