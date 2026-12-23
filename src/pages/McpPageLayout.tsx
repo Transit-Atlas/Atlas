@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
-import { MCP_ANALYTICS_PATH, MCP_ANALYTICS_COMBINED_PATH, MCP_QUESTIONS_PATH, MCP_TESTING_PATH, MCP_DOCS_PATH, MCP_GENERATE_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_USERS_PATH } from '../../shared/rules/paths';
+import { MCP_ANALYTICS_PATH, MCP_QUESTIONS_PATH, MCP_TESTING_PATH, MCP_DOCS_PATH, MCP_GENERATE_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_USERS_PATH } from '../../shared/rules/paths';
 import { PAGE_NAMES } from '../../shared/pageNames';
 import { recentDateTimeText, figuresUpdatedLine } from '../../shared/dateText';
 
@@ -14,8 +14,6 @@ export const MCP_SUBPAGES = [
   { href: MCP_TOOLS_PATH, label: C.contents.tools },
   { href: MCP_SETUP_PATH, label: C.contents.connect },
   { href: MCP_GENERATE_PATH, label: C.contents.generate },
-  // CIV-5775: the earlier page, kept until Ryan says to remove it.
-  { href: MCP_ANALYTICS_COMBINED_PATH, label: C.combinedPage },
 ] as const;
 
 /**

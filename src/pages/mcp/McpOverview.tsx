@@ -21,8 +21,8 @@ const perQuestionText = (t: McpOverviewTotals) => (t.questions > 0 ? decimalText
 
 /**
  * CIV-5591 (Ryan, 2026-12-14, on the site usage page's Overview tiles: "This is good - should we add smth like this to the mcp
- * page at the top too"): the same tiles at the top of Usage, from the hosted call log (`?overview`), for the links Include
- * picks. Until the hosted server has the route (its daily deploy), or while it can't be read, no tiles show: this says why
+ * page at the top too"): the same tiles at the top of Usage, from the hosted call log (`?overview`), for the page's
+ * links. Until the hosted server has the route (its daily deploy), or while it can't be read, no tiles show: this says why
  * when the server can't be read at all.
  *
  * Questions and Calls used to appear twice in this section, as plain tiles here and again as per-day charts below them.
@@ -31,11 +31,11 @@ const perQuestionText = (t: McpOverviewTotals) => (t.questions > 0 ? decimalText
  * what is counted does not change). Each tile keeps its change against the days before, or its share.
  */
 type TileKey = keyof McpOverviewTotals;
-/** The combined page's order; CIV-5775's Analytics puts Questions first and Calls on the second row (ANALYTICS_PAGES.md). */
-export const OVERVIEW_ORDER_COMBINED: { top: readonly TileKey[]; bottom: readonly TileKey[] } = { top: ['links', 'questions', 'calls'], bottom: ['perQuestion', 'returning'] };
+/** Testing's order; CIV-5775's Analytics puts Questions first and Calls on the second row (ANALYTICS_PAGES.md). */
+export const OVERVIEW_ORDER_TESTING: { top: readonly TileKey[]; bottom: readonly TileKey[] } = { top: ['links', 'questions', 'calls'], bottom: ['perQuestion', 'returning'] };
 export const OVERVIEW_ORDER_ANALYTICS: { top: readonly TileKey[]; bottom: readonly TileKey[] } = { top: ['questions', 'links', 'returning'], bottom: ['perQuestion', 'calls'] };
 
-export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_COMBINED, days: givenDays, onDays }: { include?: readonly McpInclude[]; who?: string; order?: typeof OVERVIEW_ORDER_COMBINED; days?: McpUsageDayChoice; onDays?: (days: McpUsageDayChoice) => void }) {
+export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_TESTING, days: givenDays, onDays }: { include?: readonly McpInclude[]; who: string; order?: typeof OVERVIEW_ORDER_TESTING; days?: McpUsageDayChoice; onDays?: (days: McpUsageDayChoice) => void }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?overview=1`, d => d as McpOverviewResponse);
   const [ownDays, setOwnDays] = useUsageDays();
   const days = givenDays ?? ownDays;
@@ -58,7 +58,7 @@ export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_C
           sparkline={k === 'questions' || k === 'calls' ? sparkline(k) : undefined} />);
   return (
     <>
-      <p className={PARAGRAPH}>{who ? O.introFor(f.days, who) : O.intro(f.days)}</p>
+      <p className={PARAGRAPH}>{O.introFor(f.days, who)}</p>
       <div className="mt-4 flex">
         <PillGroup outlined label={U.daysLabel} value={days} onChange={setDays} options={MCP_USAGE_DAY_CHOICES.map(d => [d, U.days(d)] as const)} />
       </div>
