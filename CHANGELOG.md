@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Route lists no longer put a line's earlier bus after its regular service**: a list read "every 16–33 min, then At 6:08 AM" (OC Transpo 10); it now gives the slower part first, then the frequent part with its start time.
 - **Hovering an hour on a route card's chart now gives the Shared stretch line that hour's figure**: it kept the whole part of the day's figure, so it could disagree with the chart above it (TransLink 2 to Dunbar at 5 PM).
 - **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
 - **Lines from dots to their names no longer cross other names on the internal scatter plots**: a line through a name looked like it was struck out (Build stats' Claude chats, the MCP tools chart).
