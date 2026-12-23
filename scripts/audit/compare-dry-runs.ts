@@ -88,11 +88,26 @@ const STOP_FIELDS = [['stopHeadways', 'stop figure'], ['stopTiers', 'stop tier']
 /** The fields the kinds above read off a row; card rows names every other field that changed. */
 const ROW_KIND_FIELDS = new Set<string>(['tier', 'departuresInDay', ...NIGHT_FIELDS, ...STOP_FIELDS.map(([f]) => f)]);
 
+const directionOf = (p: Props) => JSON.stringify([p.routeId, p.day, p.directionId ?? '']);
+
+/**
+ * CIV-6782: a stop's figure is read over the whole direction and stamped on each row that stops there. A row with no headline
+ * of its own only repeats it, so the line names the direction's row that has one and the same value at the stop.
+ */
+function stopFigureRow(p: Props, siblings: readonly Props[], field: string, stop: string): Props {
+  if (p.headway != null) return p;
+  const at = (r: Props) => JSON.stringify((r[field] as Record<string, unknown> | undefined)?.[stop] ?? null);
+  const own = at(p);
+  return siblings.find(s => s.headway != null && at(s) === own) ?? p;
+}
+
 /** One agency's route rows, base against change: map colours, trip counts, night values and stop figures. */
 export function diffAgencyRows(slug: string, base: readonly Feature[], change: readonly Feature[]): Diff[] {
   const out: Diff[] = [];
   const b = featureRows(base);
   const c = featureRows(change);
+  const [baseRows, changeRows] = [b, c].map(rows => Map.groupBy(rows.values(), directionOf));
+  const seenStops = new Set<string>();
   for (const [key, cp] of c) {
     const bp = b.get(key);
     if (!bp) { out.push({ kind: 'map colours', slug, where: rowName(cp), what: 'row', base: 'none', change: `tier ${show(cp.tier)}` }); continue; }
@@ -105,7 +120,13 @@ export function diffAgencyRows(slug: string, base: readonly Feature[], change: r
       const cs = (cp[field] ?? {}) as Record<string, unknown>;
       for (const stop of new Set([...Object.keys(bs), ...Object.keys(cs)])) {
         if (JSON.stringify(bs[stop] ?? null) !== JSON.stringify(cs[stop] ?? null)) {
-          out.push({ kind: 'stop figures', slug, where: `${where}, stop ${stop}`, what, base: show(bs[stop]), change: show(cs[stop]) });
+          const [own, rows] = cs[stop] != null ? [cp, changeRows] : [bp, baseRows];
+          const named = stopFigureRow(own, rows.get(directionOf(own)) ?? [], field, stop);
+          const diff: Diff = { kind: 'stop figures', slug, where: `${named === own ? where : rowName(named)}, stop ${stop}`, what, base: show(bs[stop]), change: show(cs[stop]) };
+          const once = JSON.stringify([diff.where, what, diff.base, diff.change]);
+          if (named !== own && seenStops.has(once)) continue;
+          seenStops.add(once);
+          out.push(diff);
         }
       }
     }
