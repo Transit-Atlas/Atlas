@@ -3,6 +3,7 @@ import type { ShapeProperties, TimePeriod } from '../cardTypes';
 import { buildDirectionGroups } from '../routeCardDirectionGroups';
 import { runsPartOfItsStretch, shownRouteCard, withHoveredParts } from '../routeCardHoverRows';
 import { readCardAtMapStop } from '../routeCardMapStop';
+import { ownTripsWords } from '../routeCardRowValue';
 
 // CIV-6914: hovering a chart hour on SEPTA 57 northbound turned the Fern Rock row from "every 61 min" to "every 15 min", the
 // Shared stretch's figure. Figures cut from release-mxyshaqh: weekday, measured at stop 17626.
@@ -55,5 +56,13 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
     const all = row({ stopOwnDepartures: { 17626: { midday: 24 } } });
     expect(runsPartOfItsStretch(readCardAtMapStop(all), 'midday')).toBe(false);
     expect(reads(cardIn(all, 'midday').hovered, 12)).toBe(15);
+  });
+  it('counts only its own trips in a part of the day whose card has no such row (SEPTA 22 Saturday evening: 1, not the stretch’s 4)', () => {
+    const d = readCardAtMapStop(row({ departuresByHour: { 12: 1, 19: 1 }, stopOwnDepartures: { 17626: { midday: 6 } } }));
+    expect(ownTripsWords(d, 'evening')).toMatch(/^1 trip from 7/);
+    expect(ownTripsWords(readCardAtMapStop(row({ departuresByHour: { 12: 1 }, stopOwnDepartures: { 17626: { midday: 6 } } })), 'evening')).toBe('Irregular');
+  });
+  it('stays as it is at an hour with no figure (NJ Transit 167 at 3 AM read midday’s words)', () => {
+    expect(hovered.display(3)).toEqual(hovered.display(null));
   });
 });

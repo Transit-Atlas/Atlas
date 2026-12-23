@@ -6,6 +6,9 @@ import { keepRowsThatWouldGo, keptRow } from './routeCardKeptRows';
 import { buildRouteCardModel } from './routeCardModel';
 import { routeCardDirectionOrder } from './routeCardRoute';
 import type { CardRow, CardRowDisplay, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
+import { ownTripsWords } from './routeCardRowValue';
+import { rowStretchHourValue } from './rowTrips';
+import { branchDisplayHourHeadway } from './routeFacts';
 import { dirIdNum } from './routeCardTrunk';
 import { departuresInPeriodClockHours } from './routeRuns';
 import { rowStretchTripShare } from './stretchCard';
@@ -65,13 +68,19 @@ function sameRow(card: RouteCardModel, row: CardRow): CardRow | undefined {
     ?? (alike.length === 1 ? alike[0] : undefined);
 }
 
+/** The hour's figure a row would read, as the row's own number does (rowNumber). */
+const hourFigure = (d: ShapeProperties, hour: number) => {
+  const stretch = rowStretchHourValue(d, hour);
+  return stretch !== undefined ? stretch : branchDisplayHourHeadway(d, hour);
+};
+
 const CHART_PERIODS = TIME_PERIODS.map(p => p.key).filter(key => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, key)));
 
 /**
  * CIV-6914: the hour chart's figures count every bus on a stretch, so a row whose buses are only some of its stretch's has no figure of its
  * own for one hour. While an hour is hovered it reads what the card itself reads with that hour's part of the day chosen: SEPTA 57 to
  * Fern Rock, weekday 12 PM, every 61, not the stretch's every 15. A row the card doesn't have in that part of the day reads its trips
- * and their hours, as any row the card keeps does (keptRow, CIV-3676). `hoverReadings` holds those readings, so the row can keep room for them.
+ * and their hours, as any row the card keeps does (keptRow, CIV-3676), counting only its own buses. An hour with no figure leaves the row as it is. `hoverReadings` holds those readings, so the row can keep room for them.
  */
 export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, card: RouteCardModel): RouteCardModel {
   const { period } = input;
@@ -87,14 +96,14 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     const atRest = row.display(null);
     const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
       if (part === period) return [part, atRest];
-      const there = (sameRow(cardIn(part), row) ?? keptRow(row, part, card.noRegularLabel)).display(null);
+      const there = (sameRow(cardIn(part), row) ?? keptRow(row, part, card.noRegularLabel, ownTripsWords(row.feature, part))).display(null);
       // A row with no name leaves the card where it has no figure (displayH), which would move the rows under it.
       return [part, { ...there, value: { ...there.value, displayH: there.value.displayH ?? atRest.value.displayH } }];
     }));
     return {
       ...row,
       hoverReadings: [...readings].filter(([part]) => part !== period).map(([part, display]) => ({ period: part, display })),
-      display: hour => (hour == null ? atRest : readings.get(periodKeyForHour(hour) as PeriodKey) ?? row.display(hour)),
+      display: hour => (hour == null ? atRest : readings.get(periodKeyForHour(hour) as PeriodKey) ?? (hourFigure(row.feature, hour) == null ? atRest : row.display(hour))),
     };
   };
   return { ...card, groups: card.groups.map(g => ({ ...g, rows: g.rows.map(held) })) };
