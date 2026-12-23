@@ -121,7 +121,7 @@ describe('LinearClient.createIssue', () => {
           };
       return new Response(JSON.stringify({ data }), { status: 200 });
     }) as unknown as typeof fetch;
-    const { LinearClient } = await import('../linear');
+    const { LinearClient } = await import('../../../../shared/linearClient');
     const out = await new LinearClient('k', fetchImpl).createIssue({ teamKey: 'CIV', title: 't', description: 'd', project: 'Atlas', labels: ['Claude'], state: 'Todo' });
     expect(out.identifier).toBe('CIV-1');
     expect(bodies[0].query).toMatch(/teams\(first: 1,/);
@@ -138,7 +138,7 @@ describe('LinearClient rate limits (CIV-4330)', () => {
     const answers = [limited(), limited(), ok()];
     const waits: number[] = [];
     const fetchImpl = (async () => answers.shift()!) as unknown as typeof fetch;
-    const { LinearClient } = await import('../linear');
+    const { LinearClient } = await import('../../../../shared/linearClient');
     const out = await new LinearClient('k', fetchImpl, async (ms) => { waits.push(ms); }).query<{ viewer: { id: string } }>('{ viewer { id } }');
     expect(out.viewer.id).toBe('v');
     expect(waits).toHaveLength(2);
@@ -148,7 +148,7 @@ describe('LinearClient rate limits (CIV-4330)', () => {
   it('gives up after the last retry with the original error', async () => {
     let calls = 0;
     const fetchImpl = (async () => { calls++; return limited(); }) as unknown as typeof fetch;
-    const { LinearClient, RATE_LIMIT_RETRIES } = await import('../linear');
+    const { LinearClient, RATE_LIMIT_RETRIES } = await import('../../../../shared/linearClient');
     await expect(new LinearClient('k', fetchImpl, async () => {}).query('{ viewer { id } }')).rejects.toThrow(/Linear 429: ratelimit exceeded/);
     expect(calls).toBe(RATE_LIMIT_RETRIES + 1);
   });
@@ -156,13 +156,13 @@ describe('LinearClient rate limits (CIV-4330)', () => {
   it('never retries other errors', async () => {
     let calls = 0;
     const fetchImpl = (async () => { calls++; return new Response(JSON.stringify({ errors: [{ message: 'bad query' }] }), { status: 400 }); }) as unknown as typeof fetch;
-    const { LinearClient } = await import('../linear');
+    const { LinearClient } = await import('../../../../shared/linearClient');
     await expect(new LinearClient('k', fetchImpl, async () => {}).query('{ x }')).rejects.toThrow(/bad query/);
     expect(calls).toBe(1);
   });
 
   it('follows Retry-After, else doubles from 2 s, capped at a minute', async () => {
-    const { rateLimitWaitMs } = await import('../linear');
+    const { rateLimitWaitMs } = await import('../../../../shared/linearClient');
     expect(rateLimitWaitMs(1, '7', () => 0)).toBe(7000);
     expect(rateLimitWaitMs(1, null, () => 0)).toBe(2000);
     expect(rateLimitWaitMs(3, null, () => 0)).toBe(8000);

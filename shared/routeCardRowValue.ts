@@ -20,7 +20,7 @@ import type { PeriodKey } from './config';
 
 /** The card-level facts every row of the route card reads (CIV-992). */
 export interface RouteCardRowContext {
-  /** CIV-6261: false leaves the wait across the period's end out of the words (the lists add it last). */
+  /** CIV-6261: false leaves the wait across the period's end out of the words (the lists add it last), and two long waits a line reads the longer of (CIV-6793). */
   waitAcross?: boolean;
   period: TimePeriod;
   /** The sparkline hour under the pointer, or null. */
@@ -81,6 +81,8 @@ export interface RouteCardRowValue {
   colorHeadway: number | null | undefined;
   trunkHeadway: number | null | undefined;
   dimmed: boolean;
+  /** CIV-6869: the row reads its own buses in place of its stretch's figure (ownBusesSwap), so its longest wait is theirs too. */
+  ownBuses?: true;
 }
 
 /**
@@ -281,6 +283,7 @@ function ownTripsOnly(d: ShapeProperties, ctx: RouteCardRowContext, number: RowN
     isLimited: true,
     rowNoRegular: false,
     edgeText: trips,
+    ownBuses: true,
     headwayLabel: undefined,
     colorHeadway: colour.colorHeadway,
     trunkHeadway: undefined,
@@ -311,6 +314,7 @@ function rowValueOf(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowV
     colorHeadway: colour.colorHeadway,
     trunkHeadway: shown.trunkHeadway,
     dimmed: colour.dimmed,
+    ...(swap != null ? { ownBuses: true as const } : {}),
   };
 }
 
@@ -342,7 +346,7 @@ function rowNumber(d: ShapeProperties, ctx: RouteCardRowContext): RowNumber {
   // line. The card reads rows at the map's stop (CIV-3676), which gives the row its stretch's trips, so rowStretchRunByOthers can't
   // tell; without this the own-buses re-read never ran on the real card (OC Transpo 40 to Elmvale kept the line's every 15).
   const underSharedWords = ctx.ownWordsUnderShared?.has(d) === true;
-  const trips = rowTrips(d, period, { stretch: ctx.stretchValues !== false, branchReadings: ctx.branchReadings, stretchRunByOthers: runByOthers || underSharedWords, ownWordsUnderShared: underSharedWords });
+  const trips = rowTrips(d, period, { stretch: ctx.stretchValues !== false, branchReadings: ctx.branchReadings, stretchRunByOthers: runByOthers || underSharedWords, ownWordsUnderShared: underSharedWords, namesLongerOfTwo: ctx.waitAcross !== false });
   // CIV-995 (b): the hovered hour reads the row's stretch where the row's value does, under the same checks.
   const stretchHour = hoveredHour != null && ctx.stretchValues !== false && !runByOthers ? rowStretchHourValue(d, hoveredHour) : undefined;
   const ownH = hoveredHour != null

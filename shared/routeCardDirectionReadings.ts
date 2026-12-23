@@ -61,7 +61,7 @@ function directionSharedStretchParts(group: RouteCardDirectionGroup, period: Tim
  * line for. Null pieces where the data names none. Only read when branch readings are on, in stretch mode, off the Night card.
  */
 function directionBranchPieces(group: RouteCardDirectionGroup, period: TimePeriod, limitedTrunk = false) {
-  const slotFeatures = stretchRowFeatures(group.directionFeatures ?? [], period).filter(d => d.stretchRole === 'tail');
+  const slotFeatures = stretchRowFeatures(group.directionFeatures ?? [], period, group.forList).filter(d => d.stretchRole === 'tail');
   // A branch with a feature of its own is named by it. One with none (#1636) is named by the pipeline's `to` (its terminus: a headsign, else a stop
   // name), the same "to <place>" row; a branch with neither (an origin leg, say) has no line, as today. With none that can be named, the card keeps today's rows.
   // CIV-3777 (limitedTrunk, Brampton only): a trunk with no number still lets its branches read their own lines.

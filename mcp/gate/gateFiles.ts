@@ -31,16 +31,11 @@ export interface GateCall {
 export interface GatePin { id: string; ok: boolean; text: string }
 
 /**
- * CIV-5200: one file per pin (pins/<id>.txt: an "ok: true|false" line, then the answer's text as the tool gave it), so two
+ * CIV-5200: one file per pin (pins/<id>.txt: an "ok: true|false" line, then the answer's text, one field per line: mcpAnswerLines), so two
  * branches that move different answers, or different lines of one answer, merge on their own. Overlapping edits to the
  * same lines still conflict; take either side and rerun npm run mcp-gate:update, and CI's gate checks the result.
  */
 export const PINS_DIR = 'pins';
-
-/** An answer's text laid out one field per line for its pin (the MCP sends it compact, CIV-6683); a plain-text answer as it is. */
-export function pinText(text: string): string {
-  try { return JSON.stringify(JSON.parse(text), null, 1); } catch { return text; }
-}
 
 export function formatPin(pin: GatePin): string {
   return `ok: ${pin.ok}\n${pin.text}\n`;

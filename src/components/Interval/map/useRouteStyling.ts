@@ -10,7 +10,7 @@ import { tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr } from '../../../../s
 import { buildFocusCase, selectionFadeOverlayOpacity } from '../../../utils/routeFocus';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
 import { selectedRouteFadeMatch } from './selectedRouteFadeMatch';
-import { agencyFocusShown, routeHitFilter } from './routeHitFilter';
+import { agencyFocusShown, routeHitFilter, zoomGateApplies } from './routeHitFilter';
 import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedSharedStretchRoutes } from '../../../../shared/frequencySegmentFilters';
 import { buildRouteSortKeyExpression } from '../../../utils/routeSort';
@@ -50,6 +50,7 @@ export interface RouteStylingInput {
   routesForStop?: RoutesForStop | null;
   /** The basemap theme, for the stop dots' colours (stopStyle). */
   lightMode: boolean;
+  /** 0: only a clicked stop's group shows; 1: one dot per group of stops; 2: every stop. */
   stopZoomTier: number;
   showRouteLayers: boolean;
   liveRoutesOnly: boolean;
@@ -430,7 +431,7 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
   setSelectedRouteOpacity(map, 1);
   // The focused route's width and opacity and the faded lines': one rule for a picked route,
   // a search hover and History's route (CIV-1117), routeStyle's selectedRouteFade (CIV-3837).
-  const headway = { expr: gateHeadwayExpr, mode: colorMode };
+  const headway = zoomGateApplies(fadeState) ? { expr: gateHeadwayExpr, mode: colorMode } : undefined;
   if (historyOverlay?.routeShortName) {
     // History uses its own route selection state; its route gets the Frequency map's fade.
     setRouteLayerFade(map, fadeMatch, headway);
@@ -601,10 +602,8 @@ export function applyStopVisibility(
     if (!showRouteLayers) {
       map.setFilter('stops-layer', ['==', ['get', 'agencySlug'], ''] as any);
     } else {
-      const showAllDetailed = stopZoomTier === 3;
-      const showConsolidated = stopZoomTier === 2;
-      // CIV-2025: at regional zoom, hubs show whatever their mode (rail stops showed there because they were rail).
-      const showHubs = stopZoomTier === 1;
+      const showAllDetailed = stopZoomTier === 2;
+      const showConsolidated = stopZoomTier === 1;
 
       // CIV-6694: agency and stop ID together, so another agency's stop with the same ID stays hidden.
       const siblingStopKeys = Object.entries(routesForStop?.siblingIdsByAgency ?? {})
@@ -614,9 +613,7 @@ export function applyStopVisibility(
         ? ['all']
         : showConsolidated
           ? ['==', ['get', 'isHubRef'], true]
-          : showHubs
-            ? ['==', ['get', 'isHub'], true]
-            : ['==', ['get', 'stopId'], ''];
+          : ['==', ['get', 'stopId'], ''];
 
       const filterExpr = (selectedStop && siblingStopKeys.length > 0)
         ? ['any', baseVisibility, ['in', STOP_KEY_EXPR, ['literal', siblingStopKeys]]]
