@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A frequency filter no longer hides or recolours the busiest part of some lines**: one long wait at a stop counted as how often buses come (TransLink 640 westbound at "15 or better" kept only its last stops, though its main stretch runs every 8 min).
 - **The longest wait the MCP gives for a route card line is never shorter than its usual wait**: it counted other branches' buses too (TTC 123 to Kipling via East Mall read every 14 min with a longest wait of 8, not 15).
 - **The MCP answers for Whitehorse Transit and the six 511NY agencies again**: a fresh read of their data terms found they allow it.
 - **Routes that run only some weekdays read "Irregular" on agency pages and in route lists, not a blank**: the lists read them as not running at all (Comox Valley 14).
