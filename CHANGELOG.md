@@ -19,6 +19,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The "% match" figure leaves out routes the map has hidden as irregular**: a few hidden routes were still counted (Space Coast 25 in the weekday AM peak: 60% where half the routes were drawn).
 - **The route card no longer says a route has no trips when it runs on some weekdays**: it now gives the hours of those trips, or "Irregular" where the hours aren't known (Comox Valley 14).
 - **Stop cards list only the destinations whose buses leave from the stop**: a route drawn as one whole loop listed both directions at every stop (Texarkana 1 at State Line Ave south of W 52nd St read Outbound every 60, though all its buses there are Inbound).
+- **Every MCP "Shared stretch" says where it is**: route answers printed a Shared stretch figure with no ends on routes like Sound Transit's 1 Line and the MBTA Red Line, so models guessed which stations it covered; each now names the stretch's first and last stop, or the stop its figure is read at and how many stops it covers.
 - **Toronto's Live report keeps updating when the TTC starts a new timetable**: it stopped after December 20, because the new timetable had to be added by hand.
 - **An agency's unchanged holiday timetable no longer stops the map's update**: routes that run only in the holiday week were counted as normal service lost.
 - **A four-week timetable that crosses the March clock change is read as four weeks**: it came out an hour short, so the map could pass over it for an older timetable.
