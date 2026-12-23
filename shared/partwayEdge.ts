@@ -84,6 +84,12 @@ function mainRowByDirection(features: readonly ShapeProperties[]): Map<string, S
 /** A clock hour or minute after midnight on the service day's own scale (2 AM is 26:00, as the periods count it). */
 const onServiceDay = (minute: number) => (minute < PERIOD_MINUTES.amPeak.start ? minute + MINUTES_PER_DAY : minute);
 
+/**
+ * CIV-6933: a direction's first departure on the period's scale. One before 6 AM starts the same day's service, so for every part of the day
+ * but Overnight it is that morning, never the next (New York Bx1's 5:59 AM read as 29:59, so the direction counted as not running).
+ */
+const firstOn = (first: number, period: PeriodKey) => (period === 'overnight' ? onServiceDay(first) : first);
+
 /** The minutes of the period a direction runs outside a route's stated time: after an end, or before a start. */
 function minutesPast(p: ShapeProperties, period: PeriodKey, edge: PeriodEdge): number {
   const main = directionReading(p);
@@ -94,7 +100,7 @@ function minutesPast(p: ShapeProperties, period: PeriodKey, edge: PeriodEdge): n
   for (const [hour, trips] of Object.entries(main?.departuresByHour ?? {})) {
     const hourStart = onServiceDay(Number(hour) * 60);
     if (!trips || hourStart < start || hourStart >= end) continue;
-    const from = Math.max(hourStart, first != null ? onServiceDay(first) : hourStart, edge.until != null ? onServiceDay(edge.until) : hourStart);
+    const from = Math.max(hourStart, first != null ? firstOn(first, period) : hourStart, edge.until != null ? onServiceDay(edge.until) : hourStart);
     const to = Math.min(hourStart + 60, last != null ? onServiceDay(last) : Infinity, edge.from != null ? onServiceDay(edge.from) : Infinity);
     past += Math.max(0, to - from);
   }
@@ -112,7 +118,7 @@ function lastInside(p: ShapeProperties, period: PeriodKey, every: number): numbe
 }
 function firstInside(p: ShapeProperties, period: PeriodKey, every: number): number | undefined {
   const first = directionReading(p)?.span?.first;
-  return first != null && onServiceDay(first) > PERIOD_MINUTES[period].start + every && runsAt(p, period, every) ? first : undefined;
+  return first != null && firstOn(first, period) > PERIOD_MINUTES[period].start + every && runsAt(p, period, every) ? first : undefined;
 }
 
 /**
