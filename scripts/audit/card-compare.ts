@@ -57,6 +57,8 @@ const batchSize = Number(opt('--batch') ?? 4);
 for (const side of [base, change]) {
   const tool = join(side, 'scripts/audit/card-compare');
   if (!existsSync(tool)) cpSync(join(ROOT, 'scripts/audit/card-compare'), tool, { recursive: true });
+  const tools = join(side, 'mcp/inProcessTools.ts');
+  if (!existsSync(tools)) cpSync(join(ROOT, 'mcp/inProcessTools.ts'), tools);
   if (!existsSync(join(side, 'node_modules'))) symlinkSync(join(ROOT, 'node_modules'), join(side, 'node_modules'));
 }
 

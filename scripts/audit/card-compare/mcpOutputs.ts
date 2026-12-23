@@ -5,6 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { inProcessTools } from '../../../mcp/inProcessTools';
 import { mcpAnswerLines } from '../../../shared/mcpAnswerLines';
 import { mayRedistribute } from '../../../shared/rules/redistribution';
 import { DAY_TYPES } from '../../../shared/rules/days';
@@ -47,16 +48,7 @@ export async function mcpOutputs(slugs: readonly string[], dataDir: string, work
 
   process.env.ATLAS_MCP_LIVE_BASE = LIVE_BASE;
   process.env.LIVE_SEGMENTS_DIR = process.env.ATLAS_MCP_NOW_DIR = join(work, 'no-live');
-  for (const key of ['R2_LIVE_READ_ACCESS_KEY_ID', 'R2_LIVE_READ_SECRET_ACCESS_KEY', 'MCP_LIVE_BUCKET', 'ATLAS_MCP_R2_READ_ACCOUNT_ID', 'ATLAS_MCP_R2_READ_KEY_ID', 'ATLAS_MCP_R2_READ_SECRET']) delete process.env[key];
-  const data = await import('../../../mcp/atlasData');
-  const { splitStore } = await import('../../../shared/mcpSplitStore');
-  const { folderReader } = await import('../../../mcp/folderReader');
-  const { splitLiveReader, useLiveReader } = await import('../../../mcp/liveData');
-  const { serverHandlers } = await import('../../../mcp/serverTools');
-  const { runTool } = await import('../../../mcp/rpc');
-  data.useStore(splitStore(folderReader(split)));
-  useLiveReader(splitLiveReader(async () => null));
-  const handlers = serverHandlers as Record<string, (args: Record<string, unknown>) => unknown>;
+  const { data, runTool, handlers } = await inProcessTools(split);
 
   for (const slug of served) {
     const lines = out.get(slug)!;
