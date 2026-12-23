@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../cardTypes';
 import { routePartwayEdge, routeWideEdge } from '../partwayEdge';
 import { routeListDisplay } from '../routeListDisplay';
+import routes from './fixtures/lost-time-6933.json';
 
 // CIV-6933: a direction whose first bus leaves before 6 AM runs all morning; it was read as starting the next morning, so a list took the
 // other direction's late start for the whole route.
@@ -28,13 +29,13 @@ describe('the other direction\'s first bus before 6 AM (CIV-6933)', () => {
 
 // CIV-6246's fallback: a list row whose words lose their time reads its figure as the map grades it.
 describe('a list row that loses its time', () => {
-  const list = (every: number, wait: number) => routeListDisplay([dir(0, wait, 440, [7, 8], { from: 440, every }), dir(1, 15, 351, [6, 7, 8])], 'amPeak');
-  it('reads Irregular where the map\'s figure is past the last tier and slower (GO 16 weekday midday: 65, the map 146)', () => {
-    expect(list(65, 146)).toMatchObject({ headway: null, noRegular: true });
+  const list = (route: keyof typeof routes, period: 'amPeak' | 'midday') => routeListDisplay(routes[route] as unknown as ShapeProperties[], period);
+  it('reads Irregular where the map\'s figure is past the last tier and slower: GO 16 weekday midday, 65 and the map 146', () => {
+    expect(list('go 16 Weekday', 'midday')).toEqual({ headway: null, limited: false, noRegular: true });
   });
-  it('keeps its number where the map\'s figure is the same', () => {
-    const row = list(15, 15);
-    expect(row.headway).toBe(15);
+  it('keeps its number where the map\'s figure is the same: TransLink 099 Saturday AM peak', () => {
+    const row = list('translink 099 Saturday', 'amPeak');
+    expect(row.headway).toBe(11);
     expect(row.edgeText).toBeUndefined();
   });
 });
