@@ -364,7 +364,7 @@ function dayTripsByLength(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: rea
   return { own, isShort: (x: { dir: number; stops: number }) => x.stops < longest.get(x.dir)! * SHORT_TURN_LEN_RATIO };
 }
 
-/** CIV-6956: a route's first bus as given today, and each direction's: [direction, today's first, its first full-route bus or null]. */
+/** CIV-6956: a route's first bus as given today (null where a direction has none known), and each direction's: [direction, today's first, its first full-route bus or null]. */
 export interface BranchFirsts { line: number | null; directions: Array<[direction: number, today: number, full: number | null]> }
 
 /**
@@ -387,8 +387,16 @@ export function firstsPastBranchFallback(t: Pick<TimetableIndex, 'routes' | 'tri
   }));
   if (!moved.size) return null;
   const now = new Map(firsts.directions.map(([dir, today]) => [dir, moved.get(dir) ?? today]));
-  const past = firsts.line != null && firsts.line < Math.min(...now.values()) ? firstsPastShortTrips(t, routeIds, day, now) : null;
-  if (past) return { ...past, moved: new Set(moved.keys()) };
+  if (firsts.line != null && firsts.line < Math.min(...now.values())) {
+    const past = firstsPastShortTrips(t, routeIds, day, now);
+    // A line that can't follow would start before every direction it has: then nothing moves, unless it already did (Bee-Line 1's 7:05).
+    if (past) return { ...past, moved: new Set(moved.keys()) };
+    if (firsts.line >= Math.min(...firsts.directions.map(([, today]) => today))) return null;
+  }
+  // A direction the rows give no first for: the line starts at its earliest trip, or, where a short trip we'd pass leaves before that, stays put.
+  // (LIRR 8's 12:22 AM is the night before's, so it is no such start.)
+  const unknown = own.filter(x => !now.has(x.dir)).map(x => x.start);
+  if (firsts.line == null && unknown.length && (dayFirstAfterNightTail(unknown) ?? Math.min(...unknown)) >= Math.min(...firsts.directions.map(([, today]) => today))) return null;
   const shortBefore = own.filter(x => x.start < (moved.get(x.dir) ?? -Infinity)).sort((a, b) => a.start - b.start);
   return { line: null, byDirection: moved, shortBefore, moved: new Set(moved.keys()) };
 }

@@ -159,12 +159,13 @@ function laterDirectionFirsts(r: RouteRows, runs: { first?: number } | null | un
 function branchFallbackFirsts(r: RouteRows, runs: { first?: number } | null | undefined): Pick<RouteSummary, 'branchFirsts'> {
   const rows = r.rows as ReadonlyArray<RouteRows['rows'][number] & WithBoardings>;
   if (!rows.some(row => row.fullTripFirst === undefined) || !rows.some(row => row.fullTripFirst != null)) return {};
-  const directions = [...new Set(rows.map(row => Number(row.directionId ?? 0)))].flatMap((dir): BranchFirsts['directions'] => {
+  const dirs = [...new Set(rows.map(row => Number(row.directionId ?? 0)))];
+  const directions = dirs.flatMap((dir): BranchFirsts['directions'] => {
     const own = rows.filter(row => Number(row.directionId ?? 0) === dir), today = routeRuns(own as never, undefined)?.first;
     const full = own.flatMap(row => row.fullTripFirst ?? []);
     return today == null ? [] : [[dir, today, full.length && own.some(row => row.fullTripFirst === undefined) ? Math.min(...full) : null]];
   });
-  return directions.some(([, today, full]) => full != null && full > today) ? { branchFirsts: { line: runs?.first ?? null, directions } } : {};
+  return directions.some(([, today, full]) => full != null && full > today) ? { branchFirsts: { line: directions.length === dirs.length ? runs?.first ?? null : null, directions } } : {};
 }
 
 /** Each route on a day as a summary: read ready-made where the store has them, else made from its rows. */
