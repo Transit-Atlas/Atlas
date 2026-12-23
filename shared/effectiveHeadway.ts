@@ -211,6 +211,9 @@ export interface RouteListDisplay {
   edge?: PeriodEdge;
 }
 
+/** Words that open with a capital ("At 9:02 AM, then every 15 min") read on from the side's letter: "A at 9:02 AM, ...". */
+const afterLetter = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
+
 /**
  * One compare side in a list row (CIV-844, Ryan's format "A every 3 · B every 4"): the side's letter and its number in the
  * shared words ("A every 3 min", CIV-3751 adds the unit), the words that name its late start or early end in place of the number
@@ -218,7 +221,7 @@ export interface RouteListDisplay {
  * nothing on that side.
  */
 export function compareSideListText(label: 'A' | 'B', display: RouteListDisplay): string | null {
-  if (display.headway != null && display.headway < HEADWAY_NO_SERVICE_FROM) return `${label} ${display.edgeText ?? headwayEvery(display.headway)}`;
+  if (display.headway != null && display.headway < HEADWAY_NO_SERVICE_FROM) return `${label} ${display.edgeText != null ? afterLetter(display.edgeText) : headwayEvery(display.headway)}`;
   if (display.noRegular) return `${label} ${IRREGULAR_PERIOD_SHORT_LABEL}`;
   if (display.limited) return `${label} ${LIMITED_SERVICE_LABEL}`;
   return null;
