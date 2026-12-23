@@ -4,7 +4,7 @@ import { WEEKDAYS, type DayType } from '../../shared/rules/days';
 import { seededShuffle } from '../../shared/seededRandom';
 import { clockTime, hourTime } from '../../shared/timeText';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
-import { boardsAt, tripsIn, waitOf, type Departure, type Feed, type Route, type Trip, type Wait } from './feed';
+import { firstBoarding, tripsIn, waitOf, type Departure, type Feed, type Route, type Trip, type Wait } from './feed';
 
 export interface Ctx {
   agency: string;
@@ -68,7 +68,7 @@ export const runningIn = (c: Ctx, trips: readonly Trip[], ymd: string, start: nu
 ];
 
 /** The stop most of these trips board at, the earliest along the way when several tie. */
-export function busiestStop(trips: readonly Trip[]): string | null {
+export function mostServedStop(trips: readonly Trip[]): string | null {
   const n = new Map<string, { trips: number; order: number }>();
   for (const t of trips) {
     const seen = new Set<string>();
@@ -82,7 +82,7 @@ export function busiestStop(trips: readonly Trip[]): string | null {
   return [...n].sort((a, b) => b[1].trips - a[1].trips || a[1].order / a[1].trips - b[1].order / b[1].trips || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
 }
 
-export const departures = (c: Ctx, trips: readonly Trip[], stops: ReadonlySet<string>, ymd: string, start: number, end: number): Departure[] => tripsIn(c.feed, trips, ymd, start, end, boardsAt(stops));
+export const departures = (c: Ctx, trips: readonly Trip[], stops: ReadonlySet<string>, ymd: string, start: number, end: number): Departure[] => tripsIn(c.feed, trips, ymd, start, end, firstBoarding(stops));
 export const waitAt = (c: Ctx, trips: readonly Trip[], stops: ReadonlySet<string>, ymd: string, p: Period): Wait => waitOf(departures(c, trips, stops, ymd, startOf(p), endOf(p)));
 
 /** Rule 2: each date worked out on its own, dates with the same answer together; null when any date doesn't suit. */

@@ -3,7 +3,7 @@
  * agencies, routes, stops and hours at random, fills Strategy's 20 templates, and works each answer out from the agency's own
  * timetable, so a wrong Atlas figure shows. Testing asks them beside the QUESTIONS.md bank, never instead of it.
  *
- *   npx tsx mcp/generate-questions.ts <out prefix> [--n 40] [--seed 1] [--agencies ttc,go] [--zips DIR]
+ *   npx tsx scripts/question-generator/generate.ts <out prefix> [--n 40] [--seed 1] [--agencies ttc,go] [--zips DIR]
  *     <out prefix>.md             the questions with their answers, for the grader
  *     <out prefix>.json           everything saved with each question (counts, waits, every time, seed, feed date)
  *     <out prefix>-questions.txt  one question a line (mcp/run-round.py reads it)
@@ -16,20 +16,19 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { seededRandom } from '../shared/seededRandom';
-import { agencyTodayYmd, isAgencyFeedExpired } from '../shared/feedAvailability';
-import { parseGtfsZip } from '../pipeline/parseGtfs';
-import * as data from './atlasData';
-import { useCurrentRelease } from './currentRelease';
-import { addDays, readFeed } from './questionGen/feed';
-import { matchWeek, MIN_AGREEMENT, WEEKS_AHEAD } from './questionGen/matchWeek';
-import { TEMPLATES } from './questionGen/templates';
-import { gradingNotes, planRound, type Question } from './questionGen/round';
-import type { Ctx } from './questionGen/kit';
+import { seededRandom } from '../../shared/seededRandom';
+import { agencyTodayYmd, isAgencyFeedExpired } from '../../shared/feedAvailability';
+import { parseGtfsZip } from '../../pipeline/parseGtfs';
+import * as data from '../../mcp/atlasData';
+import { useCurrentRelease } from '../../mcp/currentRelease';
+import { addDays, readFeed } from './feed';
+import { matchWeek, MIN_AGREEMENT, WEEKS_AHEAD } from './matchWeek';
+import { gradingNotes, planRound, type Question } from './round';
+import type { Ctx } from './kit';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { n: { type: 'string', default: '40' }, seed: { type: 'string' }, agencies: { type: 'string' }, zips: { type: 'string' } } });
 const prefix = positionals[0], n = Number(values.n), seed = Number(values.seed ?? Date.now() % 2 ** 31);
-if (!prefix || !(n > 0) || !Number.isInteger(seed)) { console.error('usage: generate-questions.ts <out prefix> [--n 40] [--seed 1] [--agencies ttc,go] [--zips DIR]'); process.exit(2); }
+if (!prefix || !(n > 0) || !Number.isInteger(seed)) { console.error('usage: generate.ts <out prefix> [--n 40] [--seed 1] [--agencies ttc,go] [--zips DIR]'); process.exit(2); }
 
 type IndexAgency = { slug: string; lastRawArchiveKey?: string | null; lastRefreshedAt?: string | null; lastFeedExpiry?: string | null; supplementalFeedUrls?: string[]; onDemandRoutes?: unknown };
 const own = new Map((JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: IndexAgency[] }).agencies.map(a => [a.slug, a]));
@@ -44,8 +43,8 @@ async function zipOf(a: { slug: string; lastRefreshedAt?: string | null; lastFee
   if (!mine?.lastRawArchiveKey) return 'no archived timetable named';
   // The agency list can be a refresh ahead of the release: then its archive key is not the timetable people see.
   if (mine.lastRefreshedAt !== a.lastRefreshedAt || mine.lastFeedExpiry !== a.lastFeedExpiry) return 'refreshed since the live release';
-  await import('../pipeline/loadEnv');
-  const { r2GetArchiveBuffer } = await import('../pipeline/r2');
+  await import('../../pipeline/loadEnv');
+  const { r2GetArchiveBuffer } = await import('../../pipeline/r2');
   const zip = await r2GetArchiveBuffer(`gtfs/archive/${a.slug}/${mine.lastRawArchiveKey}.zip`);
   return zip ? { zip, key: mine.lastRawArchiveKey } : 'archived timetable missing';
 }
@@ -89,7 +88,7 @@ for await (const slug of plan.agencies()) {
 }
 
 const missing = plan.missing();
-writeFileSync(`${prefix}.json`, `${JSON.stringify({ seed, release: { templates: TEMPLATES.length }, missing, skipped, questions }, null, 1)}\n`);
+writeFileSync(`${prefix}.json`, `${JSON.stringify({ seed, missing, skipped, questions }, null, 1)}\n`);
 writeFileSync(`${prefix}-questions.txt`, `${questions.map(q => q.question).join('\n')}\n`);
 writeFileSync(`${prefix}.ids.json`, `${JSON.stringify(questions.map(q => q.id))}\n`);
 writeFileSync(`${prefix}.md`, gradingNotes(questions, { seed, missing, skipped }));

@@ -56,7 +56,7 @@ jobs:
           args=(--n "$QUESTIONS")
           [ -n "$SEED" ] && args+=(--seed "$SEED")
           [ -n "$AGENCIES" ] && args+=(--agencies "$AGENCIES")
-          npx tsx mcp/generate-questions.ts "$RUNNER_TEMP/round/generated" "${args[@]}"
+          npx tsx scripts/question-generator/generate.ts "$RUNNER_TEMP/round/generated" "${args[@]}"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: generated-questions

@@ -6,7 +6,7 @@
 import type { TimetableIndex } from '../../shared/timetable';
 import { DAY_BIT } from '../../shared/timetable';
 import type { DayType } from '../../shared/rules/days';
-import { addDays, weekday, type Feed } from './feed';
+import { addDays, tripCountOn, weekday, type Feed } from './feed';
 
 /** Routes that must have the same trip count in the feed and the live release. The rest are saved as disagreements. */
 export const MIN_AGREEMENT = 0.8;
@@ -26,14 +26,15 @@ export function matchWeek(feed: Feed, index: Pick<TimetableIndex, 'routes' | 'tr
   const names = new Set(index.routes.map(r => r[1])), routes = feed.routes.filter(r => names.has(r.name));
   const days = (Object.keys(DAY_BIT) as DayType[]).filter(d => index.days[d] != null);
   if (!routes.length || !days.length) return null;
+  const everyTrip = routes.flatMap(r => r.trips);
   let best: WeekMatch | null = null, bestScore = -1;
   for (let w = -1; w <= WEEKS_AHEAD; w++) {
     const start = addDays(monday(today), 7 * w), disagree: WeekMatch['disagree'] = [];
     let same = 0, total = 0;
     for (const day of days) {
-      const on = feed.servicesOn(addDays(start, DAY_NUMBER[index.days[day]!] ?? 0));
+      const date = addDays(start, DAY_NUMBER[index.days[day]!] ?? 0);
       for (const r of routes) {
-        const inFeed = r.trips.reduce((n, t) => n + (on.has(t.service) ? t.shifts.length : 0), 0), inAtlas = atlas.get(`${r.name}|${day}`) ?? 0;
+        const inFeed = tripCountOn(feed, r.trips, date), inAtlas = atlas.get(`${r.name}|${day}`) ?? 0;
         if (!inFeed && !inAtlas) continue;
         total++;
         if (inFeed === inAtlas) same++; else disagree.push({ route: r.name, day, feed: inFeed, atlas: inAtlas });
@@ -42,7 +43,7 @@ export function matchWeek(feed: Feed, index: Pick<TimetableIndex, 'routes' | 'tr
     const agreement = total ? same / total : 0;
     // Of weeks that agree as well, one with no holiday among its weekdays, whose thin service would pass as a right answer (GO
     // 12's one Christmas Day trip); then the nearest to now.
-    const totals = [0, 1, 2, 3, 4].map(i => { const on = feed.servicesOn(addDays(start, i)); return routes.reduce((n, r) => n + r.trips.reduce((k, t) => k + (on.has(t.service) ? t.shifts.length : 0), 0), 0); });
+    const totals = [0, 1, 2, 3, 4].map(i => tripCountOn(feed, everyTrip, addDays(start, i)));
     const evenness = Math.max(...totals) ? Math.round((Math.min(...totals) / Math.max(...totals)) * 10) : 0;
     const score = Math.round(agreement * 100) * 100 + evenness;
     if (!best || score > bestScore) {

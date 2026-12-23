@@ -1,5 +1,5 @@
 /**
- * CIV-6875: an agency's timetable as its own GTFS says it, for the MCP test question generator (mcp/generate-questions.ts).
+ * CIV-6875: an agency's timetable as its own GTFS says it, for the MCP test question generator (scripts/question-generator/generate.ts).
  * Only the zip parser is shared with Atlas. How trips are counted, grouped and spaced is worked out here on purpose, never
  * with Atlas's frequency code (Strategy's rule 5): a bug in both would hide itself.
  */
@@ -122,8 +122,14 @@ export function tripsIn(feed: Feed, trips: readonly Trip[], ymd: string, start: 
   return out.sort((a, b) => a.at - b.at);
 }
 
+/** How many trips of the list run on a date. */
+export const tripCountOn = (feed: Feed, trips: readonly Trip[], ymd: string): number => {
+  const on = feed.servicesOn(ymd);
+  return trips.filter(t => on.has(t.service)).flatMap(t => t.shifts).length;
+};
+
 /** The first visit to one of these stops that riders can board at and that goes on to another stop (rule 3). */
-export const boardsAt = (stops: ReadonlySet<string>) => (t: Trip): number | null => {
+export const firstBoarding = (stops: ReadonlySet<string>) => (t: Trip): number | null => {
   const i = t.visits.findIndex((v, k) => stops.has(v.stop) && v.board && k < t.visits.length - 1);
   return i < 0 ? null : i;
 };

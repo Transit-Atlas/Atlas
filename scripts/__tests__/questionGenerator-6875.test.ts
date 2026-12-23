@@ -1,12 +1,12 @@
 /** CIV-6875: the test question generator reads trips, waits and nights from the agency's own timetable, by Strategy's rules. */
 import { describe, expect, it } from 'vitest';
-import type { GtfsData } from '../types/gtfs';
-import { boardsAt, readFeed, tripsIn, waitOf, weekday } from './questionGen/feed';
-import type { Ctx } from './questionGen/kit';
-import { matchWeek } from './questionGen/matchWeek';
-import { ALWAYS, gradingNotes, planRound, type Question } from './questionGen/round';
-import { TEMPLATES } from './questionGen/templates';
-import { seededRandom } from '../shared/seededRandom';
+import type { GtfsData } from '../../types/gtfs';
+import { firstBoarding, readFeed, tripsIn, waitOf, weekday } from '../question-generator/feed';
+import type { Ctx } from '../question-generator/kit';
+import { matchWeek } from '../question-generator/matchWeek';
+import { ALWAYS, gradingNotes, planRound, type Question } from '../question-generator/round';
+import { TEMPLATES } from '../question-generator/templates';
+import { seededRandom } from '../../shared/seededRandom';
 
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`;
 type T = { id: string; route: string; service?: string; dir: string; stops: string[]; start: number; pickup?: Record<string, string> };
@@ -34,11 +34,11 @@ describe('the timetable reader', () => {
     const feed = read(gtfs([...every('N', '0', ['A', 'B'], [1470, 1530]), ...every('N', '0', ['A', 'B'], [90], 'sat')]));
     expect(weekday(MON)).toBe(1);
     const friday = feed.addDays(MON, 4);
-    expect(tripsIn(feed, feed.routes[0].trips, friday, 1380, 1560, boardsAt(new Set(['A']))).map(d => d.at)).toEqual([1470, 1530, 1530]);
+    expect(tripsIn(feed, feed.routes[0].trips, friday, 1380, 1560, firstBoarding(new Set(['A']))).map(d => d.at)).toEqual([1470, 1530, 1530]);
   });
   it('leaves out arrivals: a trip ending at the stop, and a stop where nobody can board', () => {
     const feed = read(gtfs([...every('1', '0', ['A', 'B', 'C'], [480]), { id: 'x', route: '1', dir: '0', stops: ['A', 'B', 'C'], start: 500, pickup: { B: '1' } }]));
-    const at = (s: string) => tripsIn(feed, feed.routes[0].trips, MON, 0, 1440, boardsAt(new Set([s]))).length;
+    const at = (s: string) => tripsIn(feed, feed.routes[0].trips, MON, 0, 1440, firstBoarding(new Set([s]))).length;
     expect([at('A'), at('B'), at('C')]).toEqual([2, 1, 0]);
   });
   it('counts two trips in one minute twice as trips and once for the wait', () => {
@@ -46,7 +46,7 @@ describe('the timetable reader', () => {
   });
   it('expands frequency-based trips, and reads added and removed dates', () => {
     const feed = read(gtfs(every('1', '0', ['A', 'B'], [360]), { frequencies: [{ trip_id: '1-0-B-360', start_time: '06:00:00', end_time: '07:00:00', headway_secs: '900' }], calendarDates: [{ service_id: 'wk', date: MON, exception_type: '2' }, { service_id: 'wk', date: SUN, exception_type: '1' }] } as never));
-    const n = (d: string) => tripsIn(feed, feed.routes[0].trips, d, 0, 1440, boardsAt(new Set(['A']))).map(x => x.at);
+    const n = (d: string) => tripsIn(feed, feed.routes[0].trips, d, 0, 1440, firstBoarding(new Set(['A']))).map(x => x.at);
     expect(n(MON)).toEqual([]);
     expect(n(SUN)).toEqual([360, 375, 390, 405]);
   });
