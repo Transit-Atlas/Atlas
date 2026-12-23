@@ -359,7 +359,8 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     // CIV-5285 (#1644): one first stop is the direction's "from"; trips that start at several (GO Barrie southbound from
     // Allandale Waterfront, Aurora and Bradford) are named as several, never as whichever row came first.
     const firstStops = directionOrigins(rows);
-    const origin = firstStops.length === 1 ? firstStops[0] : null;
+    // CIV-6970: past a short trip, the stop its first full-route bus leaves (GO Kitchener: the short one starts at Mount Pleasant).
+    const origin = firstStops.length !== 1 ? null : fullFirsts?.startsAt?.has(d) ? fullFirsts.startsAt.get(d) ?? null : firstStops[0];
     const originNames = firstStops.length > 1 ? firstStops.map(nameOf).filter((n): n is string => !!n) : [];
     const best = rows.map(p => ({ stop: directionStretch(p)?.refStop, last: directionStretch(p)?.span?.last })).filter((x): x is { stop: string; last: number } => !!x.stop && x.last != null)
       .sort((a, b) => b.last - a.last)[0];

@@ -98,6 +98,8 @@ export interface TimetableIndex {
   shortTurns?: number[];
   /** CIV-6970: [trip, day mask] pairs (loneRuns): the days on which no other trip of its route and direction calls at the same stops. */
   loneRuns?: number[];
+  /** CIV-6970: where each direction's first full-route bus of a day type starts, as [trip, place] (tripPatterns). */
+  fullStarts?: Array<[trip: number, placeId: string]>;
 }
 
 /** Which shard holds a place: a stable hash, so the Worker finds it without a lookup file. */
@@ -187,8 +189,9 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
  * - `shortTurns`: its every stop is on a longer trip of its route and direction, in the same order, that runs on one of its day types: a
  *   short trip (GO 15's 10 of 16 stops), not a branch, which leaves the longer trip (London 13). Short is SHORT_TURN_LEN_RATIO's.
  * - `loneRuns`: the day types on which it is the only trip with those stops, as [trip, day mask] pairs.
+ * - `fullStarts`: the first stop of each direction's first full-route bus on each day type, as [trip, place] pairs.
  */
-export function tripPatterns(t: Pick<Timetable, 'trips'>, dirs: readonly number[]): Required<Pick<TimetableIndex, 'shortTurns' | 'loneRuns'>> {
+export function tripPatterns(t: Pick<Timetable, 'trips' | 'places'>, dirs: readonly number[]): Required<Pick<TimetableIndex, 'shortTurns' | 'loneRuns' | 'fullStarts'>> {
   const groups = new Map<string, Map<string, { places: number[]; mask: number; twice: number; trips: number[] }>>();
   t.trips.forEach(([route, , mask, v], i) => {
     const group = `${route}|${dirs[i]}`, places = v.filter((_, k) => k % VISIT_FIELDS === 0), key = places.join();
@@ -196,15 +199,21 @@ export function tripPatterns(t: Pick<Timetable, 'trips'>, dirs: readonly number[
     if (same) { same.twice |= same.mask & mask; same.mask |= mask; same.trips.push(i); } else patterns.set(key, { places, mask, twice: 0, trips: [i] });
   });
   const runsWithin = (part: number[], whole: number[]) => { let k = 0; for (const place of whole) if (place === part[k]) k++; return k === part.length; };
-  const shortTurns: number[] = [], loneRuns: number[] = [];
+  const shortTurns: number[] = [], loneRuns: number[] = [], fullStarts = new Map<number, string>();
   for (const patterns of groups.values()) {
     const all = [...patterns.values()];
     for (const p of all) {
       if (all.some(q => p.places.length < q.places.length * SHORT_TURN_LEN_RATIO && p.mask & q.mask && runsWithin(p.places, q.places))) shortTurns.push(...p.trips);
       for (const trip of p.trips) if (t.trips[trip][2] & ~p.twice) loneRuns.push(trip, t.trips[trip][2] & ~p.twice);
     }
+    for (const bit of Object.values(DAY_BIT)) {
+      const day = all.filter(p => p.mask & bit), longest = Math.max(...day.map(p => p.places.length));
+      const full = day.filter(p => p.places.length >= longest * SHORT_TURN_LEN_RATIO).flatMap(p => p.trips.filter(i => t.trips[i][2] & bit).map(i => ({ i, place: p.places[0] })));
+      const first = full.sort((a, b) => t.trips[a.i][3][1] - t.trips[b.i][3][1] || a.i - b.i)[0];
+      if (first) fullStarts.set(first.i, t.places[first.place]);
+    }
   }
-  return { shortTurns: shortTurns.sort((a, b) => a - b), loneRuns };
+  return { shortTurns: shortTurns.sort((a, b) => a - b), loneRuns, fullStarts: [...fullStarts] };
 }
 
 /** Each trip as the shard index lists it: [routeIdx, headsignIdx, dayMask, visit count, first departure] (CIV-3571). */
@@ -334,6 +343,8 @@ export interface FullRouteFirsts {
   shortBefore: ReadonlyArray<{ dir: number; start: number; stops: number }>;
   /** CIV-6956: the directions that start at their first full-route bus, past one short trip (firstsPastLoneShortTrips). */
   moved?: ReadonlySet<number>;
+  /** CIV-6970: where each of those directions' first full-route bus starts, null where the index doesn't say: the short bus can start elsewhere (GO Kitchener). */
+  startsAt?: ReadonlyMap<number, string | null>;
   /** CIV-6970: the directions whose first stays a short trip because the line can't start later with them (London 10 on Saturday) or it may be the night before's (Cincinnati 78 on weekdays). */
   stuck?: readonly StuckFirst[];
   /** CIV-6970: the line's first bus where it is one of those, `full` being the next full-route bus of either direction. */
@@ -412,7 +423,7 @@ export interface RowFirsts { line: number | null; directions: Array<[direction: 
  * whole route is (showsWholeRoute: CTtransit 272 on Saturday, MBTA B), one whose lone trip is the night before's last (TransLink N24 on Saturday), and one that
  * already gives neither bus. The line follows by firstsPastShortTrips' own test; where it can't, nothing moves and `stuck` says which firsts are short (London 10 on Saturday). Null when there is nothing to move or name; `moved` holds each such direction.
  */
-export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections' | 'shortTurns' | 'loneRuns'>, routeIds: readonly string[], day: DayType, rows: RowFirsts): FullRouteFirsts | null {
+export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections' | 'shortTurns' | 'loneRuns' | 'fullStarts'>, routeIds: readonly string[], day: DayType, rows: RowFirsts): FullRouteFirsts | null {
   const dirs = t.tripDirections;
   if (!dirs || dirs.length !== t.trips.length || !t.shortTurns) return null;
   const { own, isShort } = dayTripsByLength(t, dirs, routeIds, day);
@@ -431,11 +442,12 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
   const shortTurns = new Set(t.shortTurns), alone = new Set<number>();
   for (let k = 0; k < (t.loneRuns?.length ?? 0); k += 2) if (t.loneRuns![k + 1] & DAY_BIT[day]) alone.add(t.loneRuns![k]);
   const said = new Map(rows.directions);
+  const startPlace = new Map(t.fullStarts), startsAt = new Map<number, string | null>();
   const now = new Map<number, number>(), moved = new Map<number, number>(), moves: StuckFirst[] = [], stuck: StuckFirst[] = [];
   for (const dir of new Set(own.map(x => x.dir))) {
     const mine = own.filter(x => x.dir === dir).sort((a, b) => a.start - b.start), starts = mine.map(x => x.start), today = shown(said.get(dir) ?? null, starts);
     now.set(dir, today);
-    const full = mine.find(x => !isShort(x))!.start, before = mine.filter(x => x.start < full);
+    const fullTrip = mine.find(x => !isShort(x))!, full = fullTrip.start, before = mine.filter(x => x.start < full);
     if (!said.has(dir) || before.length !== 1 || (today !== before[0].start && today !== full)) continue;
     // A branch counts as full-route where it runs more than once that day. One that doesn't still stays where no full-route bus does either.
     if (today !== full && !shortTurns.has(before[0].trip) && (!alone.has(before[0].trip) || mine.every(x => isShort(x) || alone.has(x.trip)))) continue;
@@ -449,6 +461,7 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     }
     now.set(dir, full);
     moved.set(dir, full);
+    startsAt.set(dir, startPlace.get(fullTrip.trip) ?? null);
     if (today !== full) moves.push(short);
   }
   if (!moved.size && !stuck.length) return null;
@@ -461,14 +474,14 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
   const line = Math.min(...now.values());
   if (own.some(x => x.start < line)) {
     const past = firstsPastShortTrips(t, routeIds, day, now);
-    if (past && moved.size) return { ...past, moved: new Set(moved.keys()), ...stuckFields() };
+    if (past && moved.size) return { ...past, moved: new Set(moved.keys()), startsAt, ...stuckFields() };
     if (shown(rows.line, own.map(x => x.start)) < line) {
       stuck.push(...moves);
       for (const { dir } of moves) moved.delete(dir);
     }
   }
   const shortBefore = own.filter(x => x.start < (moved.get(x.dir) ?? -Infinity)).sort((a, b) => a.start - b.start);
-  return { line: null, byDirection: moved, shortBefore, moved: new Set(moved.keys()), ...stuckFields() };
+  return { line: null, byDirection: moved, shortBefore, moved: new Set(moved.keys()), startsAt, ...stuckFields() };
 }
 
 /** CIV-3557: a leg a reported feed problem names: [trip, from position, to position, minutes allowed, km]. */

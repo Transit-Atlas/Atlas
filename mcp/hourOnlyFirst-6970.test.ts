@@ -126,7 +126,7 @@ describe("route_frequency's Overnight words", () => {
 
 describe("what a trip's stops say of it (tripPatterns)", () => {
   const visits = (places: number[]) => places.flatMap((p, i) => [p, 400 + i, 400 + i]);
-  const patterns = (...trips: Array<[places: number[], mask: number]>) => tripPatterns({ trips: trips.map(([places, mask]) => [0, -1, mask, visits(places)]) as never }, trips.map(() => 0));
+  const patterns = (...trips: Array<[places: number[], mask: number]>) => tripPatterns({ trips: trips.map(([places, mask]) => [0, -1, mask, visits(places)]) as never, places: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'] }, trips.map(() => 0));
   const whole: [number[], number] = [[0, 1, 2, 3, 4], 7];
 
   it('a short trip is one a longer trip holds every stop of, in order (GO 15 on Sunday)', () => {
@@ -135,6 +135,11 @@ describe("what a trip's stops say of it (tripPatterns)", () => {
 
   it('not one that leaves the longer trip, runs in another order, or is nearly as long', () => {
     for (const places of [[2, 3, 9], [3, 2, 4], [1, 2, 3, 4]]) expect(patterns(whole, [places, 7]).shortTurns).toEqual([]);
+  });
+
+  it("the first full-route bus's own first stop is kept, not the short bus's (GO Kitchener on Saturday)", () => {
+    const { fullStarts } = tripPatterns({ places: ['Mount Pleasant', 'Union', 'Kitchener', 'Guelph', 'Brampton'], trips: [[0, -1, 2, [0, 467, 467, 1, 520, 520]], [0, -1, 2, [2, 470, 470, 3, 490, 490, 4, 520, 520, 0, 527, 527, 1, 580, 580]]] as never }, [0, 0]);
+    expect(fullStarts).toEqual([[1, 'Kitchener']]);
   });
 
   it('a lone run is the only trip with its stops on a day type', () => {
