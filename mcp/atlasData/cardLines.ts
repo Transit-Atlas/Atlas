@@ -20,6 +20,7 @@ import type { FullRouteFirsts } from '../../shared/timetable';
 import type { ShorterTrip } from '../../shared/mcpStore';
 import { exactFirstMinutes, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
+import { timetableBreaks } from './serviceBreaks';
 import type { RouteRows } from './routes';
 
 import { cutList } from '../listCut.js';
@@ -262,38 +263,6 @@ export interface DirectionSpan {
  * stop; the last trip leaves its first stop earlier, so lastAtLineStop gives that figure beside it. Empty for a one-direction route.
  */
 /**
- * CIV-5174 (Atlas-Internal#1606): a direction's breaks read from its timetable starts, where its first or last came from them: its
- * rows can't see those trips, so their breaks leave out the gaps around them (Kingston 2 "to Bus Terminal": trips at 4:42 AM,
- * 7:30 PM, 10:57 PM and 11:54 PM; its row saw only two, so it named 7:42-10:57 PM and not 4:42 AM-7:30 PM). A break is a run of
- * one or more clock hours with no start, from the start before it to the start after it, as the rows' breaks are drawn.
- */
-export function startBreaks(starts: readonly number[]): string[] {
-  return breakTimes(starts).map(([a, b]) => `${serviceClock(a)}–${serviceClock(b)}`);
-}
-function breakTimes(starts: readonly number[]): Array<[number, number]> {
-  const t = [...starts].sort((a, b) => a - b);
-  return t.slice(1).flatMap((b, i): Array<[number, number]> => (Math.floor(b / 60) - Math.floor(t[i] / 60) >= 2 ? [[t[i], b]] : []));
-}
-
-/**
- * Atlas-Internal#1890: the breaks in the timetable's own trip starts, so they are on the same clock as first and last: a direction's
- * from its starts, and the whole route's (CIV-7012) from every direction's starts together. The rows' breaks are read at a stop along
- * the line, and an end can even be an arrival (Roam 8X westbound read "5:22 PM–7:32 PM", where buses leave Banff High School at 4:30,
- * 6:50 and 9:40 PM; SunLine 5 read "11 AM–2:47 PM", where none leaves either way from 10:10 AM to 2:10 PM). Every start counts, a
- * short trip's too. With several directions a break is given only where each has its own then (CIV-4985: the West Coast Express runs
- * west in the morning and east in the afternoon, so its middle of the day is no break). Null where the rows' breaks stay: a direction
- * with no starts, or starts that may hold the night before's last trips, where `first` isn't one of them to count from.
- */
-export function timetableBreaks(directions: ReadonlyArray<readonly number[]>, first: number | null): string[] | null {
-  if (!directions.length || directions.some(starts => !starts.length)) return null;
-  const all = directions.flat(), tail = startsMayBeNightTail(all);
-  if (tail && (first == null || !all.includes(first))) return null;
-  const own = directions.map(starts => (tail ? starts.filter(t => t >= first!) : starts));
-  const each = own.map(breakTimes);
-  return breakTimes(own.flat()).filter(([a, b]) => each.every(gaps => gaps.some(([c, d]) => c < b && d > a))).map(([a, b]) => `${serviceClock(a)}–${serviceClock(b)}`);
-}
-
-/**
  * CIV-5164 (#1595): a direction the card gives no heading (Kingston 2: two null directions) is named by where its trips go, in the
  * card's "to X" words, where all its rows go to one place; null otherwise.
  */
@@ -368,7 +337,8 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const atStop = best ? nameOf(best.stop) : null;
     return {
       direction: names.get(d) ?? null, first: span?.first ?? null, last: span?.last ?? null,
-      // Read from the starts where every trip of the direction is in them (they carry its direction), or they moved its first or last (#1606);
+      // Read from the starts where every trip of the direction is in them (they carry its direction), or they moved its first or last (#1606:
+      // Kingston 2 "to Bus Terminal" also runs at 4:42 AM and 11:54 PM, which its rows can't see);
       // starts matched by headsign alone could miss one.
       breaks: (startsByDirection != null || span?.first !== rowSpan?.first || span?.last !== rowSpan?.last ? timetableBreaks([starts], span ? exactFirstMinutes(span) : null) : null) ?? span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
