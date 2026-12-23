@@ -7,6 +7,7 @@ import { clockTime } from '../shared/timeText';
 import type { DayType } from '../shared/rules/days';
 import type { NightServiceFrequency } from '../shared/nightService';
 import * as data from './atlasData';
+import { cardPeriodFor } from './atlasData/cardLines';
 import * as trips from './tripData';
 import { partialPeriodReadings } from './partialReadings';
 import { needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, window, type Args, FIGURE_LABELS, gradeFigure, pageOf, cutList } from './toolHelpers';
@@ -84,7 +85,10 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     const periods = split ? split.tested : PERIOD_KEYS.filter(k => asked.includes(k));
     if (!periods.length) throw inputError(MCP_ANSWER_NOTES.routeStandardsNeedSpan);
     // CIV-5419: the covered hours of a part of the day the span only partly covers, each direction at its measuring stop.
-    const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType), { periods: split?.edge ?? [], readingsOf: r => partialPeriodReadings(a, dayType, r) });
+    const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType), { periods: split?.edge ?? [], readingsOf: r => partialPeriodReadings(a, dayType, r) }, async r => {
+      const rows = await data.routeWithRows(a, dayType, r), context = await data.cardDirectionContext(a, rows);
+      return k => cardPeriodFor(rows, k, context).schedule;
+    });
     const names = (list: readonly { route: string }[]) => list.map(r => r.route);
     const pass = res.rows.filter(r => r.result === 'pass'), fail = res.rows.filter(r => r.result === 'fail');
     const spanText = `${clockTime(res.open)} to ${clockTime(res.close)}`;

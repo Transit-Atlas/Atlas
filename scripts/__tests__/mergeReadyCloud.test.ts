@@ -57,6 +57,12 @@ beforeEach(() => {
   // The stand-in gh: "run list" reports one finished run; "run download" runs the cloud half on the newest check/ tag
   // (as merge-check-tag.yml does), writes its result where asked, then deletes the tag (the workflow's last job).
   // FAKE_TREE swaps the result's tree line, to stand for a cloud that checked different files.
+  // CIV-6928: the test's own clock for "date +%s", a second later at every reading: tags are named by the second, and two quick
+  // runs in one real second made the same tag (exit 2, not the result under test).
+  const date = join(dir, 'bin', 'date'), now = join(dir, 'now');
+  writeFileSync(now, `${Math.floor(Date.now() / 1000)}\n`);
+  writeFileSync(date, `#!/bin/bash\n[ "$*" = +%s ] || exec /bin/date "$@"\nn=$(($(cat "${now}") + 1)); echo "$n" > "${now}"; echo "$n"\n`);
+  chmodSync(date, 0o755);
   const gh = join(dir, 'bin', 'gh');
   writeFileSync(gh, `#!/bin/bash
 set -e

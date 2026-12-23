@@ -577,7 +577,9 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
   /** CIV-4813: a route's trip starts on the day, for its first and last waits (null where the agency has no timetable). */
   startsOf: (r: RouteSummary) => Promise<readonly number[] | null> = async () => null,
   /** CIV-5419: the periods the span only partly covers, and a route's departures per direction (null where none can be read). */
-  partial: { periods: readonly PeriodKey[]; readingsOf: (r: RouteSummary) => Promise<readonly DirectionTimes[] | null> } = { periods: [], readingsOf: async () => null }) {
+  partial: { periods: readonly PeriodKey[]; readingsOf: (r: RouteSummary) => Promise<readonly DirectionTimes[] | null> } = { periods: [], readingsOf: async () => null },
+  /** Atlas-Internal#2158: a route's schedule in a part of the day by direction, as route_frequency gives it; asked only where the filter leaves the route out. */
+  scheduleOf: (r: RouteSummary) => Promise<(k: PeriodKey) => string | null> = async () => () => null) {
   const open = span?.start ?? Math.min(...periods.map(k => PERIOD_MINUTES[k].start));
   const close = span?.end ?? Math.max(...periods.map(k => PERIOD_MINUTES[k].end));
   const list = await routeList(agency, day);
@@ -606,9 +608,10 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     const startsAfterSpanOpens = startsAfter(sp, first, open);
     const endsBeforeSpanCloses = last != null && last < close;
     const why: string[] = [];
+    const leftOut = figs.some(({ f }) => leftOutByRule(f, every)) ? await scheduleOf(r) : null;
     const tested = figs.map(({ k, f }) => {
       const meets = figurePasses(f, every) && shownMeets(f.shown, every);
-      if (!meets) why.push(N.routeStandardsMiss(f.period, every, f.waitMinutes != null ? headwayEvery(f.waitMinutes) : null, f.shown, leftOutByRule(f, every), periodForAnswer(f).filter?.keptAt ?? null));
+      if (!meets) why.push(N.routeStandardsMiss(f.period, every, f.waitMinutes != null ? headwayEvery(f.waitMinutes) : null, f.shown, leftOutByRule(f, every), periodForAnswer(f).filter?.keptAt ?? null, leftOut?.(k) ?? null));
       return { period: f.period, hours: formatPeriodRange(k), waitMinutes: f.waitMinutes, shown: f.shown, meets };
     });
     if (edgesToRead) {
