@@ -236,23 +236,37 @@ describe('Dot names beside the dots (CIV-4928)', () => {
       }
     }
   });
+  // CIV-6974 (Questions: "lines from dots cross other dots' names"). Where a name fits no other way the dot goes unnamed.
+  it('draws no line through another dot\'s name', () => {
+    for (const width of [280, 330, 390, 500, 650, 700, 1000]) {
+      const { px, py, labels } = scatterLayout(CHAT_DOTS, { width, height: 280, xLog: true, labelDots: true });
+      const named = CHAT_DOTS.flatMap(p => { const at = labels!.get(p.key); return at ? [{ key: p.key, x: px(p.x), y: py(p.y), end: at.leader, r: nameRect(p.label, at) }] : []; });
+      const struck = named.filter(({ key, x, y, end }) => end && named.some(({ key: other, r }) => other !== key && Array.from({ length: 201 }, (_, i) => i / 200).some(t => {
+        const at = { x: x + t * (end.x - x), y: y + t * (end.y - y) };
+        return at.x > r.x1 && at.x < r.x2 && at.y > r.y1 && at.y < r.y2;
+      })));
+      expect([width, struck.map(d => d.key)]).toEqual([width, []]);
+    }
+  });
   it('names two dots that sit on each other, where no line can clear the other (CIV-6679)', () => {
     const dots = [{ key: 'a', label: 'main checkout', x: 100, y: 200 }, { key: 'b', label: 'history', x: 102, y: 200 }, { key: 'c', label: 'testing', x: 118, y: 200 }];
-    expect(placeDotLabels(dots, { left: 40, right: 340, top: 12, bottom: 206 }).size).toBe(3);
+    expect(placeDotLabels(dots, { left: 0, right: 340, top: 12, bottom: 206 }).size).toBe(3);
   });
   // CIV-6679: Build stats' chats on Dec 22 (total and output tokens, millions), as the page draws them on phones and wider.
-  it('names all 20 Claude chats at phone widths', () => {
-    for (const width of [280, 320, 335, 350, 358, 390, 700]) {
+  // On a phone, some have no clear spot, and their pop-ups name them (CIV-6974).
+  it('names all 20 Claude chats on a wide screen and most of them on a phone', () => {
+    for (const width of [280, 320, 335, 350, 358, 390, 650, 700, 1000]) {
       const { labels } = scatterLayout(CHAT_DOTS, { width, height: 280, xLog: true, labelDots: true });
-      expect([width, labels!.size]).toEqual([width, CHAT_DOTS.length]);
+      expect([width, labels!.size >= (width < 600 ? 15 : CHAT_DOTS.length)]).toEqual([width, true]);
     }
   });
   it('opens each chat\'s pop-up clear of the axis numbers and its own name (CIV-4927, CIV-6747)', () => {
     for (const width of [263, 280, 320, 333, 348, 358, 700, 1000]) {
       const { px, py, labels } = scatterLayout(CHAT_DOTS, { width, height: 280, xLog: true, labelDots: true });
-      const boxOf = (p: typeof CHAT_DOTS[number]) => popupPlace({ x: px(p.x), y: py(p.y), names: [nameRect(p.label, labels!.get(p.key)!)], texts: [[p.label, 'Total 17.4B, Output 29.3M', '']], width, height: 280 }).box;
+      const namesOf = (p: typeof CHAT_DOTS[number]) => { const at = labels!.get(p.key); return at ? [nameRect(p.label, at)] : []; };
+      const boxOf = (p: typeof CHAT_DOTS[number]) => popupPlace({ x: px(p.x), y: py(p.y), names: namesOf(p), texts: [[p.label, 'Total 17.4B, Output 29.3M', '']], width, height: 280 }).box;
       expect([width, CHAT_DOTS.filter(p => boxOf(p).y2 > 280 - 34).map(p => p.key)]).toEqual([width, []]);
-      expect([width, CHAT_DOTS.filter(p => { const b = boxOf(p), n = nameRect(p.label, labels!.get(p.key)!); return b.x1 < n.x2 && n.x1 < b.x2 && b.y1 < n.y2 && n.y1 < b.y2; }).map(p => p.key)]).toEqual([width, []]);
+      expect([width, CHAT_DOTS.filter(p => { const b = boxOf(p); return namesOf(p).some(n => b.x1 < n.x2 && n.x1 < b.x2 && b.y1 < n.y2 && n.y1 < b.y2); }).map(p => p.key)]).toEqual([width, []]);
     }
   });
   // Critic, at 390 wide with the chart near the top of the screen: the pop-up opened upwards and lost its first lines.

@@ -37,22 +37,51 @@ const END_DX = 6;
  */
 export function placeDotLabels(dots: readonly LabelDot[], box: LabelBox) {
   // CIV-6679: the last dots placed can find no clear spot left (a phone). Then the dots left without a name go first, and the
-  // search takes smaller steps and centred names too.
+  // search takes smaller steps and centred names too. CIV-6974: no line passes through another dot's name, as if to strike it
+  // out, or over another line; a dot whose name fits no other way stays unnamed, and its pop-up names it.
   let best = placeInOrder(dots, dots, box);
   let order = dots;
   if (best.size < dots.length * MOSTLY_NAMED) return best;
   for (let tries = 0; best.size < dots.length && tries < RETRIES; tries++) {
-    const placed = placeInOrder(dots, order, box, 3);
+    const placed = placeInOrder(dots, order, box, 2);
     if (placed.size > best.size) best = placed;
     order = [...order.filter(d => !placed.has(d.key)), ...order.filter(d => placed.has(d.key))];
   }
   return best;
 }
 
+type Spot = { x: number; y: number };
+type DotLabel = PlacedName & { leader?: Spot };
+
+/** Whether the straight line from `a` to `b` passes through `r`. */
+function lineHits(a: Spot, b: Spot, r: Rect) {
+  let from = 0, to = 1;
+  for (const [step, room] of [[a.x - b.x, a.x - r.x1], [b.x - a.x, r.x2 - a.x], [a.y - b.y, a.y - r.y1], [b.y - a.y, r.y2 - a.y]]) {
+    if (step === 0 && room < 0) return false;
+    if (step < 0) from = Math.max(from, room / step);
+    if (step > 0) to = Math.min(to, room / step);
+  }
+  return from < to;
+}
+
+/** Whether the lines `a`–`b` and `c`–`d` cross. */
+function linesCross(a: Spot, b: Spot, c: Spot, d: Spot) {
+  const side = (p: Spot, q: Spot, r: Spot) => Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  return side(a, b, c) !== side(a, b, d) && side(c, d, a) !== side(c, d, b);
+}
+
+/** Where the line from the dot `from` to `to` leaves the dot: lines from two dots that sit on each other may cross under them. */
+function offDot(from: Spot, to: Spot): Spot {
+  const t = Math.min(1, OVERLAP_PX / (Math.hypot(to.x - from.x, to.y - from.y) || 1));
+  return { x: from.x + t * (to.x - from.x), y: from.y + t * (to.y - from.y) };
+}
+
 /** How many more tries placeDotLabels makes to name every dot. */
-const RETRIES = 6;
+const RETRIES = 24;
+/** How far from its dot a name may sit. */
+const FAR_PX = 160;
 /** Under this share named on the first try, the chart is too full to name every dot, so it isn't tried again. */
-const MOSTLY_NAMED = 0.8;
+const MOSTLY_NAMED = 0.3;
 interface LabelDot { key: Key; label: string; x: number; y: number }
 interface LabelBox { left: number; right: number; top: number; bottom: number }
 
@@ -70,7 +99,17 @@ function placeInOrder(dots: readonly LabelDot[], order: readonly LabelDot[], box
   const leaderCrosses = (from: { key: Key; x: number; y: number }, x2: number, y2: number) =>
     dots.some(o => o.key !== from.key && Math.hypot(o.x - from.x, o.y - from.y) >= OVERLAP_PX && nearSegment(o.x, o.y, from.x, from.y, x2, y2) < 8);
   const taken: Rect[] = dots.map(d => ({ x1: d.x - 6, y1: d.y - 6, x2: d.x + 6, y2: d.y + 6 }));
-  const placed = new Map<Key, { x: number; y: number; anchor: 'start' | 'end' | 'middle'; leader?: { x: number; y: number } }>();
+  const placed = new Map<Key, DotLabel>();
+  // The names as drawn, and the lines, which stay off each other.
+  const names: Rect[] = [], lines: { from: Spot; to: Spot }[] = [];
+  const place = (d: LabelDot, r: Rect, at: DotLabel) => {
+    taken.push(r); placed.set(d.key, at); names.push(nameRect(d.label, at));
+    if (at.leader) lines.push({ from: d, to: at.leader });
+  };
+  const struck = (d: LabelDot, at: DotLabel) => {
+    const own = nameRect(d.label, at), to = at.leader;
+    return lines.some(l => lineHits(l.from, l.to, own) || (to && linesCross(offDot(l.from, l.to), l.to, offDot(d, to), to))) || (!!to && names.some(n => lineHits(d, to, n)));
+  };
   for (const d of order) {
     const w = d.label.length * LABEL_CHAR_W;
     const sides = [
@@ -80,26 +119,26 @@ function placeInOrder(dots: readonly LabelDot[], order: readonly LabelDot[], box
       { x: d.x, y: d.y + 19, anchor: 'middle' as const, r: { x1: d.x - w / 2, y1: d.y + 8, x2: d.x + w / 2, y2: d.y + 8 + LABEL_H } },
     ];
     const clear = (r: Rect) => r.x1 >= box.left && r.x2 <= box.right && r.y1 >= box.top && r.y2 <= box.bottom && !taken.some(t => hit(t, r));
-    const ok = sides.find(s => clear(s.r));
-    if (ok) { taken.push(ok.r); placed.set(d.key, { x: ok.x, y: ok.y, anchor: ok.anchor }); continue; }
+    const ok = sides.find(s => clear(s.r) && !struck(d, s));
+    if (ok) { place(d, ok.r, { x: ok.x, y: ok.y, anchor: ok.anchor }); continue; }
     // Further out, ring by ring in eight directions, the label's near end tied to the dot by a leader line.
-    let far: { x: number; y: number; anchor: 'start' | 'end' | 'middle'; r: Rect; lx: number; ly: number } | null = null;
-    for (let dist = 24; dist <= 400 && !far; dist += 12 / finer) {
+    let far: { r: Rect; at: DotLabel } | null = null;
+    for (let dist = 24; dist <= FAR_PX && !far; dist += 12 / finer) {
       for (let k = 0; k < 16 * finer && !far; k++) {
         const ux = Math.cos((k * Math.PI) / (8 * finer)), uy = Math.sin((k * Math.PI) / (8 * finer));
         const cx = d.x + ux * dist, cy = d.y + uy * dist * 0.6;
         const anchor = ux < 0 ? 'end' as const : 'start' as const;
         const r = anchor === 'start' ? { x1: cx, y1: cy - LABEL_H / 2, x2: cx + w, y2: cy + LABEL_H / 2 } : { x1: cx - w, y1: cy - LABEL_H / 2, x2: cx, y2: cy + LABEL_H / 2 };
-        if (clear(r) && !leaderCrosses(d, cx, cy)) far = { x: anchor === 'start' ? cx + 2 : cx - 2, y: cy + 4, anchor, r, lx: cx, ly: cy };
+        const leader = { x: cx, y: cy }, at = { x: anchor === 'start' ? cx + 2 : cx - 2, y: cy + 4, anchor, leader };
+        if (clear(r) && !leaderCrosses(d, cx, cy) && !struck(d, at)) far = { r, at };
         if (far || finer === 1 || Math.abs(uy) < Math.abs(ux)) continue;
         const up = uy < 0;
         const m = { x1: cx - w / 2, x2: cx + w / 2, y1: up ? cy - LABEL_H : cy, y2: up ? cy : cy + LABEL_H };
-        if (clear(m) && !leaderCrosses(d, cx, cy)) far = { x: cx, y: up ? cy - 3 : cy + LABEL_H - 3, anchor: 'middle', r: m, lx: cx, ly: cy };
+        const over = { x: cx, y: up ? cy - 3 : cy + LABEL_H - 3, anchor: 'middle' as const, leader };
+        if (clear(m) && !leaderCrosses(d, cx, cy) && !struck(d, over)) far = { r: m, at: over };
       }
     }
-    if (!far) continue;
-    taken.push(far.r);
-    placed.set(d.key, { x: far.x, y: far.y, anchor: far.anchor, leader: { x: far.lx, y: far.ly } });
+    if (far) place(d, far.r, far.at);
   }
   return placed;
 }
