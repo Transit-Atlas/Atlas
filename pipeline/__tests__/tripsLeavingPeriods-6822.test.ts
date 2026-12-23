@@ -7,8 +7,8 @@ const trip = (id: string, times: number[], closed: number[] = []) => times.map((
   trip_id: id, stop_id: `s${i}`, stop_sequence: String(i + 1), arrival_time: clock(m), departure_time: clock(m), ...(closed.includes(i) ? { pickup_type: '1', drop_off_type: '1' } : {}),
 }));
 const row = (day: string) => ({ route: '1367', dir: '1', day } as unknown as RawRouteDepartures);
-const mark = (rows: RawRouteDepartures[], own: string[][], all: string[], stopTimes: ReturnType<typeof trip>, starts: Record<string, number> = {}) => {
-  markLeavingPeriods(rows, new Map(rows.map((r, i) => [r, own[i]])), new Map(rows.map(r => [directionDayKey('1367', '1', r.day), all])), id => starts[id], stopTimes as unknown as GtfsData['stopTimes']);
+const mark = (rows: RawRouteDepartures[], own: string[][], all: string[], stopTimes: ReturnType<typeof trip>, starts: Record<string, number> = {}, partWeek = true) => {
+  markLeavingPeriods(rows, { tripIdsOf: new Map(rows.map((r, i) => [r, own[i]])), directionTrips: new Map(rows.map(r => [directionDayKey('1367', '1', r.day), all])), departureOf: id => starts[id] }, () => partWeek, stopTimes as unknown as GtfsData['stopTimes']);
   return rows.map(r => r.leavesInPeriods);
 };
 
@@ -28,9 +28,8 @@ describe('the periods a row\'s trips leave stops in (CIV-6822)', () => {
   it('moves a frequency-based trip to each of its starts', () => {
     expect(mark([row('Monday')], [['t__freq_0', 't__freq_1']], ['t__freq_0', 't__freq_1'], trip('t', [0, 10, 20]), { t__freq_0: 895, t__freq_1: 1200 })).toEqual([['midday', 'pmPeak', 'evening']]);
   });
-  it('reads nothing for a direction that runs every weekday', () => {
-    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(row);
-    expect(mark(days, days.map(() => ['t']), ['t'], trip('t', [400, 420])).every(p => p === undefined)).toBe(true);
+  it('reads nothing for a direction that is not part-week', () => {
+    expect(mark([row('Monday')], [['t']], ['t'], trip('t', [400, 420]), {}, false)).toEqual([undefined]);
   });
   it('keeps only what the flag leaves out, and reads past midnight', () => {
     expect(leavesBeyondFlag({ midday: true, pmPeak: false }, new Set(['midday', 'pmPeak'] as const))).toEqual(['pmPeak']);

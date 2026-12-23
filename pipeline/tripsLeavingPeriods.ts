@@ -7,11 +7,14 @@
  * Trips of the same direction that no row holds count for its rows too: a lone trip on another path (Kern Transit 1367's 7:40 PM to
  * Mojave) is left out of every figure, but the direction still has a trip then.
  */
-import { ALL_DAYS, DAY_TO_TYPE, type GtfsData, type RawRouteDepartures } from '../types/gtfs.js';
+import { DAY_TO_TYPE, type GtfsData, type RawRouteDepartures } from '../types/gtfs.js';
 import { MINUTES_PER_DAY, PERIOD_KEYS, TIME_PERIODS, type PeriodKey } from '../shared/rules/periods.js';
 import { isClosedStop } from './lastOpenStop.js';
 import { readStopTimes } from './stopTimesView.js';
 import { t2m } from './transit-utils.js';
+
+/** A route direction with service on fewer than 3 weekdays (phase 2's partialWeekday). */
+export const isPartWeekDirection = (serviceWeekdays: number): boolean => serviceWeekdays < 3;
 
 /** The part of the day a minute falls in; 12:30 AM (30) and 24:30 (1470) are both late. */
 export function periodOfMinute(minute: number): PeriodKey | undefined {
@@ -21,21 +24,24 @@ export function periodOfMinute(minute: number): PeriodKey | undefined {
 
 export const directionDayKey = (route: string, dir: string, day: string): string => `${route}::${dir}::${day}`;
 
-const WEEKDAY_COUNT = ALL_DAYS.filter(d => DAY_TO_TYPE[d] === 'Weekday').length;
 /** computeRawDepartures' id for one departure of a frequency-based trip. */
 const FREQUENCY_ID = /^(.*)__freq_\d+$/;
 
+/** The trips behind phase 1's rows, for markLeavingPeriods. */
+export interface RowTrips {
+  tripIdsOf: ReadonlyMap<RawRouteDepartures, readonly string[]>;
+  /** Every trip of a direction on a weekday (directionDayKey), those no row holds included. */
+  directionTrips: ReadonlyMap<string, readonly string[]>;
+  /** Each trip's own start, which moves a frequency-based trip's stop times. */
+  departureOf: (tripId: string) => number | undefined;
+}
+
 /**
- * Sets leavesInPeriods on the weekday rows of the route directions that don't run every weekday, the only rows that can be part-week
- * (phase 2 decides which are). `directionTrips` holds every trip of a direction on a day (directionDayKey), those no row holds
- * included. `departureOf` gives each trip's own start, which moves a frequency-based trip's stop times.
+ * Sets leavesInPeriods on the weekday rows of part-week route directions (`isPartWeek`, phase 2's own test: under 3 weekdays with 2
+ * or more trips, so a school route with one trip a day is one too).
  */
-export function markLeavingPeriods(rows: readonly RawRouteDepartures[], tripIdsOf: ReadonlyMap<RawRouteDepartures, readonly string[]>, directionTrips: ReadonlyMap<string, readonly string[]>, departureOf: (tripId: string) => number | undefined, stopTimes: GtfsData['stopTimes']): void {
-  const days = new Map<string, Set<string>>();
-  const slot = (r: RawRouteDepartures) => `${r.route}::${r.dir}`;
-  const weekdayRows = rows.filter(r => DAY_TO_TYPE[r.day] === 'Weekday');
-  for (const r of weekdayRows) days.set(slot(r), (days.get(slot(r)) ?? new Set()).add(r.day));
-  const wanted = weekdayRows.filter(r => days.get(slot(r))!.size < WEEKDAY_COUNT);
+export function markLeavingPeriods(rows: readonly RawRouteDepartures[], { tripIdsOf, directionTrips, departureOf }: RowTrips, isPartWeek: (route: string, dir: string) => boolean, stopTimes: GtfsData['stopTimes']): void {
+  const wanted = rows.filter(r => DAY_TO_TYPE[r.day] === 'Weekday' && isPartWeek(r.route, r.dir));
   if (wanted.length === 0) return;
   const held = new Set(rows.flatMap(r => (tripIdsOf.get(r) ?? []).map(id => `${r.day}::${id}`)));
   const tripsOf = new Map(wanted.map(r => [r, [...(tripIdsOf.get(r) ?? []), ...(directionTrips.get(directionDayKey(r.route, r.dir, r.day)) ?? []).filter(id => !held.has(`${r.day}::${id}`))]]));

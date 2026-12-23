@@ -14,7 +14,7 @@ import { TIME_PERIODS } from '../shared/config.js';
 import { FOLD_SAME_STOP_LONE_TRIPS } from '../shared/rules/flags.js';
 import { DEFAULT_CRITERIA } from './defaults';
 import { readStopTimes } from './stopTimesView.js';
-import { directionDayKey, markLeavingPeriods } from './tripsLeavingPeriods.js';
+import { directionDayKey, type RowTrips } from './tripsLeavingPeriods.js';
 
 /** CIV-1722: departures a day-pick pattern needs in a period to count as that period's service (MIN_SCHEDULE_DEPARTURES). */
 const MIN_DAY_PICK_PERIOD_DEPARTURES = 3;
@@ -266,6 +266,8 @@ export function computeRawDepartures(
         dayPickShapes?: Map<string, Set<string>>;
         /** CIV-4537: receives the lone groups #720 keeps out of the result, flagged lone, for the stop display only. */
         loneGroups?: RawRouteDepartures[];
+        /** CIV-6822: receives the trips behind the rows (markLeavingPeriods). */
+        onRowTrips?: (trips: RowTrips) => void;
         /** CIV-4537 same-stops fold; defaults to FOLD_SAME_STOP_LONE_TRIPS (off). */
         foldSameStopLoneTrips?: boolean;
     },
@@ -424,7 +426,7 @@ export function computeRawDepartures(
     if (options?.foldSameStopLoneTrips ?? FOLD_SAME_STOP_LONE_TRIPS) foldSameStopLoneTrips(results, isLone, tripIdsOf, gtfs.stopTimes);
     for (const r of results) if (isLone(r)) options?.loneGroups?.push({ ...r, lone: true, loneTripIds: tripIdsOf.get(r) ?? [] });
     const kept = results.filter(r => !isLone(r));
-    markLeavingPeriods(kept, tripIdsOf, directionTrips, id => tripData.get(id)?.depTime, gtfs.stopTimes);
+    options?.onRowTrips?.({ tripIdsOf, directionTrips, departureOf: id => tripData.get(id)?.depTime });
     return kept;
 }
 

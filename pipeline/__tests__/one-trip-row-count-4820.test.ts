@@ -9,7 +9,7 @@ import { processGtfsBuffer } from '../process-core';
 
 const csv = (rows: string[][]) => rows.map(r => r.join(',')).join('\n');
 
-async function feed(weekdayTrips: Array<[service: 'mon' | 'tue' | 'late', startMin: number]> = [['late', 21 * 60 + 30]]): Promise<Buffer> {
+async function feed(weekdayTrips: Array<[service: 'mon' | 'tue' | 'late' | 'wedfri', startMin: number]> = [['late', 21 * 60 + 30]]): Promise<Buffer> {
   const zip = new JSZip();
   const stops = ['a', 'b', 'c'];
   const trips: string[][] = [['route_id', 'service_id', 'trip_id', 'trip_headsign', 'direction_id']];
@@ -35,6 +35,7 @@ async function feed(weekdayTrips: Array<[service: 'mon' | 'tue' | 'late', startM
     ['mon', ...day(['monday']), '20260101', '20261231'],
     ['tue', ...day(['tuesday']), '20260101', '20261231'],
     ['late', ...day(['monday', 'tuesday']), '20260101', '20261231'],
+    ['wedfri', ...day(['wednesday', 'thursday', 'friday']), '20260101', '20261231'],
     ['sat', ...day(['saturday']), '20260101', '20261231'],
   ]));
   return zip.generateAsync({ type: 'nodebuffer' });
@@ -87,5 +88,10 @@ describe('a partial-weekday row of two or more trips counts them where its days 
     const row = await weekdayRow([['mon', 9 * 60], ['tue', 25 * 60 + 56]]);
     expect(row.partialWeekdayServiceByPeriod).toMatchObject({ midday: true, late: true, overnight: false });
     expect(row.partialWeekdayLeavesInPeriods).toEqual(['overnight']);
+  }, 60_000);
+
+  it('reads a school route with one trip every weekday too (RTS 350: 2:40 to 3:19 PM)', async () => {
+    const row = await weekdayRow([['mon', 14 * 60 + 56], ['tue', 14 * 60 + 56], ['wedfri', 14 * 60 + 56]]);
+    expect(row.partialWeekdayLeavesInPeriods).toEqual(['pmPeak']);
   }, 60_000);
 });
