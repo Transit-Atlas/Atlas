@@ -200,7 +200,7 @@ export interface RouteListDisplay {
   sharedHeadway?: number;
   /** CIV-2909: the range is wider than RANGE_MAX_RATIO and shows because its slow line has its own number; show it as is. */
   wideRange?: true;
-  /** CIV-1447: the number the dot is coloured by, where the card colours slower than `headway` (its rows' filter numbers). */
+  /** CIV-1447: the number the dot is coloured by, where the card colours slower than `headway` (its rows' filter numbers); HEADWAY_NO_SERVICE_FROM (grey) where the map has no number (#2196). */
   colorHeadway?: number;
   /** Compare (CIV-844): each map's own reading of the route, for "A every 3 · B every 4". */
   compare?: { A: RouteListDisplay; B: RouteListDisplay };
@@ -224,7 +224,7 @@ const afterLetter = (words: string) => words.charAt(0).toLowerCase() + words.sli
  * would hide the wait.
  */
 export function compareSide(display: RouteListDisplay): RouteListDisplay {
-  const named = display.edge?.before != null && display.colorHeadway != null && tierOfHeadway(display.colorHeadway) === 'infrequent';
+  const named = display.edge?.before != null && display.colorHeadway != null && display.colorHeadway < HEADWAY_NO_SERVICE_FROM && tierOfHeadway(display.colorHeadway) === 'infrequent';
   return named ? { headway: null, limited: false, noRegular: true } : display;
 }
 

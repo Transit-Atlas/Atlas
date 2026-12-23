@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The MCP no longer says "no service" while a bus still leaves a stop**: a last trip that set off before 7 PM can still be running after it, as PART 17's does, and only trips that start then were counted.
 - **The MCP's breaks in a whole route's service run from the last trip to start to the next one**: they were read at a stop along the line, so SunLine 5 read 11 AM to 2:47 PM when no bus sets off from 10:10 AM to 2:10 PM.
 - **The MCP says when a stop's trip count covers both directions**: the 3 at 96 St late on weekdays read as 20 trips, with no word that 11 run one way and 9 the other.
+- **The dot beside a route in the lists is grey wherever the map's line is**: with "from" or "until" words it took their number's colour even where the map has no number (TransLink 394 on weekday mornings).
 - **The MCP's combined range at a stop starts at a wait that happens**: one long gap made the average, so TTC Finch West overnight read "every 73–194 min" where buses come 10, 15 and 194 minutes apart.
 - **Route lists no longer put a line's earlier bus after its regular service**: a list read "every 16–33 min, then At 6:08 AM" (OC Transpo 10); it now gives the slower part first, then the frequent part with its start time.
 - **Nearby routes on a stop card says "Irregular" for a route with no regular wait**: those rows showed only a name and a distance (RTC 82 at rush hour).
