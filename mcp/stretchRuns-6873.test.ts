@@ -7,6 +7,7 @@ import { PERIOD_KEYS } from '../shared/config';
 import { branchSharedFor, type BranchSharedSource } from './atlasData/branchShared';
 import { isMoreThanOnePlace, stretchRunsOf, type StopVisits, type VisitsAt } from './atlasData/stretchRuns';
 import { combinedReading } from './tripData';
+import { MCP_ANSWER_NOTES } from './answerNotes';
 
 const row = (stopOrder: string[], more: Partial<ShapeProperties> = {}) => ({ stopOrder, ...more }) as ShapeProperties;
 const stretch = { stops: ['a', 'b', 'c', 'd', 'e'], size: 5, refStop: 'c' };
@@ -46,6 +47,28 @@ describe('a stretch is more than one place (UTA 830X at Provo Central)', () => {
   it('trusts the release\'s count where the rows list only some of its stops', () => {
     expect(isMoreThanOnePlace(['bay 1'], 9, () => 'station')).toBe(true);
     expect(isMoreThanOnePlace([], 9, own)).toBe(true);
+  });
+});
+
+describe('a card line read at one stop (UTA 830X)', () => {
+  it('keeps the figure, names the stop and gives the buses that leave it, never a stretch', async () => {
+    const FIX = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-52-saturday.json'), 'utf8')) as { features: Array<{ properties: Record<string, unknown> }> };
+    const oneStop = FIX.features.map(f => {
+      const copy = structuredClone(f.properties) as unknown as ShapeProperties & { stretchMeta?: { main?: { stops: number } | null } };
+      if (copy.stretchMeta?.main) copy.stretchMeta.main.stops = 1;
+      return copy;
+    });
+    const read = async (starts: number[]) => (await Promise.all(PERIOD_KEYS.map(p => branchSharedFor({ rows: oneStop }, p, { nameOf: id => `stop ${id}`, startsAt: async () => starts, combinedReading })))).flat().filter(s => s.combined);
+    const leaving = await read(Array.from({ length: 200 }, (_, i) => 300 + i * 8)), noneLeaves = await read([]);
+    expect(leaving.length).toBeGreaterThan(0);
+    for (const s of leaving) {
+      expect(s).toMatchObject({ oneStopOnly: true, readAt: expect.stringMatching(/^stop /) });
+      expect([s.from, s.to, s.stops]).toEqual([undefined, undefined, undefined]);
+    }
+    expect(leaving.some(s => s.combinedAtStop?.every === 'every 8 min')).toBe(true);
+    expect(noneLeaves.length).toBe(leaving.length);
+    noneLeaves.forEach(s => expect(s.combinedAtStop).toBeUndefined());
+    expect(MCP_ANSWER_NOTES.branchSharedOneStop).toMatch(/catch a bus there, answer with combinedAtStop, never combined/);
   });
 });
 

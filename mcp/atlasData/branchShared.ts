@@ -6,7 +6,7 @@ import { sharedRunEveryBranchServes, stopIdsEveryBranchServes } from '../../shar
 import { mainStretch } from '../../shared/routeReadingFields';
 import { feedPlaceName } from '../../shared/nameCase';
 import { cardModelFor, type CardDirectionContext } from './cardLines';
-import { isMoreThanOnePlace, mainStretchStops, stretchRunsOf, type StretchRun, type VisitsAt } from './stretchRuns';
+import { isMoreThanOnePlace, publishedStretchStops, stretchRunsOf, type StretchRun, type VisitsAt } from './stretchRuns';
 import type { RouteRows } from './routes';
 
 /**
@@ -23,6 +23,8 @@ export interface BranchSharedStretch {
   stops?: number;
   /** CIV-6830: some of these branches run the other way, so they share no stretch: `combined` is only the card's line, read at `readAt`. */
   someBranchesRunOppositeWays?: true;
+  /** CIV-6873: the branches meet only at the stop `readAt`, so they share no stretch: `combined` is the card's line read there, `combinedAtStop` the buses that leave it. */
+  oneStopOnly?: true;
   combined?: { every: string };
   combinedAtStop?: { at: string; trips: number; departures: number; every: string };
   eachBranch: Array<{ branch: string; every: string }>;
@@ -68,9 +70,22 @@ export async function branchSharedFor(r: Pick<RouteRows, 'rows'>, period: TimePe
     // CIV-6873, CIV-6872: a branch whose trips don't run on the stretch is not one of its branches (Kingston 702 via Division); with one
     // branch left there is no shared stretch to name. One that runs it the other way stays, with the opposite-ways words below, as
     // the line's figure can count its buses too.
-    const mainStops = main ? mainStretchStops(r.rows as ShapeProperties[], dirIdNum(g.dirId), main.refStop) : [];
+    const mainStops = main ? publishedStretchStops(r.rows as ShapeProperties[], dirIdNum(g.dirId), main.refStop) : [];
     const station = (id: string) => src.parentOf?.(id) ?? id;
-    if (main && !isMoreThanOnePlace(mainStops, main.stops, station)) continue;
+    // The stop's trips of this direction only: a station's platform can hold both ways, so a trip whose headsign only another direction's rows carry is left out.
+    const headsignsOf = (same: boolean) => new Set(r.rows.filter(row => (String(row.directionId ?? '0') === String(g.dirId)) === same && row.headsign).map(row => String(row.headsign)));
+    const leavingFrom = async (stopId: string, name: string) => {
+      const starts = await src.startsAt(stopId, name, { own: headsignsOf(true), other: headsignsOf(false) });
+      const reading = starts?.length ? src.combinedReading(starts, window.start, window.end) : null;
+      return reading && reading.departures > 0 ? { combinedAtStop: { at: feedPlaceName(name), ...reading } } : {};
+    };
+    // One stop is no stretch, but the card prints its line, so say what that figure is (CIV-6665): the line's own, and the buses leaving there.
+    if (main && !isMoreThanOnePlace(mainStops, main.stops, station)) {
+      const at = src.nameOf(main.refStop);
+      const branches = lines.filter(l => !l.shared).map(({ label, value }) => ({ branch: label, every: value }));
+      if (at) out.push({ readAt: feedPlaceName(at), oneStopOnly: true, combined: { every: cardShared!.value }, ...(await leavingFrom(main.refStop, at)), eachBranch: branches });
+      continue;
+    }
     const runs: StretchRun[] = main && src.visitsAt && cardFeatures.length >= 2 ? await stretchRunsOf(cardFeatures, { stops: mainStops, size: main.stops, refStop: main.refStop }, dirIdNum(g.dirId), window, src.visitsAt) : cardFeatures.map(() => null);
     const features = cardFeatures.filter((_, i) => runs[i] !== 'off');
     if (features.length < cardFeatures.length && features.length < 2) continue;
@@ -96,11 +111,7 @@ export async function branchSharedFor(r: Pick<RouteRows, 'rows'>, period: TimePe
     if (cardShared) { out.push({ ...stretch, combined: { every: cardShared.value }, eachBranch }); continue; }
     const ref = features.map(f => mainStretch(f)?.refStop).find((s): s is string => s != null && ids.includes(s)) ?? ids[Math.floor(ids.length / 2)];
     const refName = src.nameOf(ref);
-    // The stop's trips of this direction only: a station's platform can hold both ways, so a trip whose headsign only another direction's rows carry is left out.
-    const headsignsOf = (same: boolean) => new Set(r.rows.filter(row => (String(row.directionId ?? '0') === String(g.dirId)) === same && row.headsign).map(row => String(row.headsign)));
-    const starts = refName ? await src.startsAt(ref, refName, { own: headsignsOf(true), other: headsignsOf(false) }) : null;
-    const reading = starts?.length ? src.combinedReading(starts, window.start, window.end) : null;
-    out.push({ ...stretch, ...(refName && reading && reading.departures > 0 ? { combinedAtStop: { at: feedPlaceName(refName), ...reading } } : {}), eachBranch });
+    out.push({ ...stretch, ...(refName ? await leavingFrom(ref, refName) : {}), eachBranch });
   }
   return out;
 }

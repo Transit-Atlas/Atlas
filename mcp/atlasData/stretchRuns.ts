@@ -13,7 +13,7 @@ export type StretchRun = 'on' | 'opposite' | 'off' | null;
 const TRIP_MARGIN_MIN = 30;
 
 /** A direction's main stretch's stops in travel order, from its row that covers most of it. Its own rows only: a rail line's two ways share their stops. */
-export function mainStretchStops(rows: readonly ShapeProperties[], dirId: number, refStop: string): string[] {
+export function publishedStretchStops(rows: readonly ShapeProperties[], dirId: number, refStop: string): string[] {
   let best: string[] = [];
   for (const r of rows) {
     if (dirIdNum(r.directionId) !== dirId || directionStretch(r)?.refStop !== refStop || !r.trunkStopMask || !r.stopOrder?.includes(refStop)) continue;
