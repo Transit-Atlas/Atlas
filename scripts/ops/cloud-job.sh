@@ -45,7 +45,7 @@ also() {   # also <commit> <path>: a second checkout, with the same node_modules
 
 serve() {   # serve <port> <folder>: the dev server the critics use, with the public data and no settings file
   ( cd "$2" && ATLAS_SKIP_ENV_CHECK=1 R2_PUBLIC_URL="${ATLAS_CLOUD_DATA:-https://data.transitatlas.fyi}" \
-      exec node_modules/.bin/vite --host 127.0.0.1 --strictPort --port "$1" ) > "$out/server-$1.txt" 2>&1 &
+      exec node_modules/.bin/vite --base / --host 127.0.0.1 --strictPort --port "$1" ) > "$out/server-$1.txt" 2>&1 &
   servers+=("$!")
 }
 link_modules() {   # link_modules <…/node_modules path on the Mac>: another worktree's modules, which are the same shared ones there
