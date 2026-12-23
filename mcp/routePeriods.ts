@@ -10,6 +10,8 @@ type CardArgs = Parameters<typeof cardPeriodFor>;
 interface RoutePeriodsInput {
   /** The first trip the answer's service gives; null where the route runs all night. */
   serviceFirst: Parameters<typeof data.periodFigure>[2];
+  /** CIV-6970: that trip's stops where it is a short one before the first full-route bus. */
+  firstStops: Parameters<typeof data.periodFigure>[5];
   tripStarts: Parameters<typeof data.periodFigure>[4];
   cardContext: CardArgs[2];
   stopName: CardArgs[3];
@@ -22,12 +24,12 @@ interface RoutePeriodsInput {
  * route_frequency's figure and card lines for each part of the day, and the lines on their own for the worked-out-times note
  * (CIV-6221). The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
  */
-export async function routePeriods(r: data.RouteRows, { serviceFirst, tripStarts, cardContext, stopName, branchSource, directionTrips }: RoutePeriodsInput) {
+export async function routePeriods(r: data.RouteRows, { serviceFirst, firstStops, tripStarts, cardContext, stopName, branchSource, directionTrips }: RoutePeriodsInput) {
   const linesByPeriod: Array<{ period: PeriodKey; cardLines: Array<{ lines: Array<{ value: string; estimated?: readonly number[] }> }> }> = [];
   const periods = await Promise.all(PERIOD_KEYS.map(async p => {
     // Atlas-Internal#1581: Overnight's words name the timetable's first trip (service.first) where it starts before the rows' hours.
     // CIV-5171 (#1602): read with the card's direction context, so a meaning quotes the card's own labels, never "Direction 1".
-    const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst, cardContext, tripStarts) : data.periodFigure(r, p, null, cardContext, tripStarts);
+    const figure = p === 'overnight' && serviceFirst != null ? data.periodFigure(r, p, serviceFirst, cardContext, tripStarts, firstStops) : data.periodFigure(r, p, null, cardContext, tripStarts);
     // CIV-4734: the route card's own direction and branch lines beside the grade (cardLinesNote says which measure is which).
     const { cardLines, schedule } = cardPeriodFor(r, p, cardContext, stopName);
     linesByPeriod.push({ period: p, cardLines });

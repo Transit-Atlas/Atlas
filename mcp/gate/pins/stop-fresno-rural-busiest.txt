@@ -65,7 +65,7 @@ ok: true
      "Midday (9 AM–3 PM)": {
       "trips": 5,
       "departures": 5,
-      "every": "every 71–196 min"
+      "every": "uneven: waits up to 196 min"
      },
      "PM peak (3–7 PM)": {
       "trips": 4,

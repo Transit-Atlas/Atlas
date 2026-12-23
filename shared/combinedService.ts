@@ -160,6 +160,18 @@ export function pooledReading(read: WindowReaders, times: readonly number[], sta
 }
 
 /**
+ * CIV-6918 (Strategy, 2026-12-22): the wait an uneven list's range starts at. It is the reading pooledReading refused, never
+ * better than the average gap, so alternating waits (10, 18, 10, 18) don't read as every 10. Where all but one of the waits are
+ * shorter than that, one long gap made the average and nobody has the wait: the middle wait stands instead (the shorter of two),
+ * a wait that happens. TTC Finch West's waits of 10, 15 and 194 read "every 73–194".
+ */
+export function rangeLowEnd(typical: number, waits: readonly number[]): number {
+  const low = Math.round(typical);
+  if (waits.filter(w => w >= low).length > 1) return low;
+  return [...waits].sort((a, b) => a - b)[Math.floor((waits.length - 1) / 2)] ?? low;
+}
+
+/**
  * CIV-1092 (Atlas-Internal#1686): a combined wait held to the best of its parts alone: adding a route's trips can't make
  * anyone wait longer, so where a merged list reads worse (an uneven list's longest gap against a route's even every 10),
  * the best part's own wait stands (#690's rule for pooled stops, by whole routes). Null parts are ignored; returns the

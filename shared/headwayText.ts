@@ -278,6 +278,33 @@ export function headwayScheduleLine(text: string, start: string, end: string, fi
 export const firstBusNamed = (text: string): string | null => FIRST_BUS.exec(text)?.[1] ?? null;
 
 /**
+ * CIV-6957: a line's own regular spacing where its words open with what comes before it: "At 6:08 AM, then every 16 min from 6:39 AM"
+ * is "every 16 min from 6:39 AM", and "every 24 min, then every 9 from 7:23 AM" is "every 9 min from 7:23 AM" with "every 24 min"
+ * as its slower start. Words that open with the spacing itself come back as they are.
+ */
+export function regularPart(text: string): { regular: string; slowStart?: string } {
+  const rest = FIRST_BUS.exec(text)?.[2] ?? EARLY_TRIPS.exec(text)?.[3] ?? text;
+  const slow = SLOW_START.exec(rest);
+  return slow ? { regular: `every ${slow[2]} min from ${slow[3]}${slow[4]}`, slowStart: slow[1] } : { regular: rest };
+}
+
+/** Minutes after midnight of a clock time as clockTime writes it ("12:54 AM" is 54). */
+const clockMinutes = (clock: string): number => {
+  const [, h, m, half] = /^(\d+)(?::(\d+))? ([AP])M$/.exec(clock)!;
+  return (Number(h) % 12 + (half === 'P' ? 12 : 0)) * 60 + Number(m ?? 0);
+};
+
+/** CIV-6957: the longest wait among the early buses a line's words name, up to its regular service ("At 3:22 PM, then every 30 min from 5:14 PM" is 112); 0 where they name none. */
+export function namedEarlyWait(text: string): number {
+  const named = FIRST_BUS.exec(text)?.[1] ?? EARLY_TRIPS.exec(text)?.[1];
+  const { regular, slowStart } = regularPart(text);
+  const from = named && slowStart == null ? SPACING.exec(regular)?.[2] : undefined;
+  if (!named || !from) return 0;
+  const times = [...(named.match(new RegExp(CLOCK, 'g')) ?? []).slice(FIRST_BUS.test(text) ? 0 : -1), from].map(clockMinutes);
+  return Math.max(...times.slice(1).map((t, i) => (t - times[i] + MINUTES_PER_DAY) % MINUTES_PER_DAY));
+}
+
+/**
  * CIV-1772: a period's text split into its frequency and the note after it, so a table can put the note on a second
  * line: "every 20 min, with one 37 min gap" is "every 20 min" and "one 37 min gap" (CIV-1787, Ryan: the note drops its
  * "with"; the one-line text keeps it); "every 30 min from 7:05 AM" is
