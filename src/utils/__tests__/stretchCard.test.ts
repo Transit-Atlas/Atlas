@@ -93,8 +93,8 @@ describe('stretchRowFeatures', () => {
         // In a period both run, more stops wins, as before.
         const both = order.map(p => ({ ...p, noOwnServiceByPeriod: undefined }) as typeof p);
         expect(stretchRowFeatures(both, 'amPeak').map(r => r.headsign)).toEqual(['Main Street via East York Acres']);
-        // Three of its own buses at the measuring stop are a schedule, wherever its trips are counted (Victoria 61 to Grant & W Coast).
-        const atStop = order.map(p => ({ ...p, stretchMeta: { main: { refStop: 's1' } }, stopOwnDepartures: { s1: { amPeak: 3 } } }) as unknown as typeof p);
+        // Three of its own buses at one of its stops are a schedule, wherever its trips are counted (Victoria 61 to Grant & W Coast).
+        const atStop = order.map(p => ({ ...p, stopOwnDepartures: { s0: { amPeak: 1 }, s1: { amPeak: 3 } } }) as unknown as typeof p);
         expect(stretchRowFeatures(atStop, 'amPeak').map(r => r.headsign)).toEqual(['Main Street via East York Acres']);
       }
     });
