@@ -50,6 +50,17 @@ describe('middleStop (CIV-6060, CIV-6387)', () => {
     expect(middleStop(stops, trips, new Set(['1379', 'g']))).toBe('7700');
   });
 
+  it('CIV-6794: never moves to a stop where some trips end (Metra UP-N outbound to Winnetka)', () => {
+    const short = ['a', 'b', '1379'];
+    const trips = [viaHospital, viaHospital, viaHospital, direct, short];
+    expect(middleStop(stops, trips)).toBe('1379');
+    expect(middleStop(stops, trips, new Set(['1379', 'g']))).toBe('7700');
+  });
+
+  it('CIV-6794: the middle stop itself stays where some trips end there and none pass it by', () => {
+    expect(middleStop(stops, [viaHospital, viaHospital, ['a', 'b', '1379', '11597']], new Set(['11597', 'g']))).toBe('11597');
+  });
+
   it('CIV-6794: stays at the skipped middle stop when every other stop is out', () => {
     expect(middleStop(stops, [viaHospital, viaHospital, viaHospital, direct], new Set(stops))).toBe('11597');
   });
@@ -74,5 +85,16 @@ describe('main stretch measuring stop at a last stop (CIV-6794)', () => {
   it('stays off the stop every trip ends at, and moves there when trips leave from it', () => {
     expect(directionStretches('NH::1::Weekday', trips(true), coord).main!.refStop).toBe('s2');
     expect(['s2', 'end']).toContain(directionStretches('NH::1::Weekday', trips(false), coord).main!.refStop);
+  });
+
+  it('stays off a stop where only some trips end (Metra UP-N at Winnetka)', () => {
+    // s4 is the middle stop, which the express trips skip; the short trips end at s5, the nearest stop after it, and s3 is next.
+    const six = ['s1', 's2', 's3', 's4', 's5', 's6', 's7'];
+    const at = (id: string) => [40 + six.indexOf(id) * 0.01, -74] as [number, number];
+    const run = (i: number, ids: string[]): DirectionTrip => ({
+      tripId: `n${i}`, visits: ids.map((stopId, j) => ({ stopId, minutes: 360 + i * 15 + j * 5, ...(j === ids.length - 1 ? { final: true } : {}) })),
+    });
+    const all = Array.from({ length: 60 }, (_, i) => run(i, i % 3 === 0 ? six.filter(id => id !== 's4') : i % 3 === 1 ? six : six.slice(0, 5)));
+    expect(directionStretches('UPN::0::Weekday', all, at).main!.refStop).not.toBe('s5');
   });
 });
