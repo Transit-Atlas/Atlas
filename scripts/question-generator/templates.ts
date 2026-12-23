@@ -24,8 +24,8 @@ const ENOUGH_TRIPS = 4;
 /** Within this many minutes of a cut-off, either answer is right (T14, T20). */
 const NEAR_CUTOFF_MIN = 2;
 const BREAK_MIN = 120;
-/** The "every N or better" cut-offs asked about: the public grades, hourly left out. */
-const ASKED_TIERS = PUBLIC_TIER_MAXES.filter(t => t < 60);
+/** The "every N or better" cut-offs asked about are public grades. */
+const [TEN, FIFTEEN, TWENTY, THIRTY] = PUBLIC_TIER_MAXES;
 /** Stops of one name farther apart than this are two places, so the name alone has no one answer. */
 const ONE_PLACE_M = 400;
 
@@ -302,7 +302,7 @@ const t14: Template = c => {
   const stations = [...servedBy].filter(([, rs]) => rs.size >= 4 && rs.size <= 20).map(([id]) => id);
   if (!stations.length) return null;
   return tries(c, () => {
-    const name = stopName(c, pick(c, stations)), stops = placeNamed(c, name), day = drawDay(c), p = pick(c, DAY_PERIODS), n = pick(c, ASKED_TIERS.filter(t => t >= 15));
+    const name = stopName(c, pick(c, stations)), stops = placeNamed(c, name), day = drawDay(c), p = pick(c, DAY_PERIODS), n = pick(c, [FIFTEEN, TWENTY, THIRTY]);
     if (!stops) return null;
     const versions = perDate(c.dates[day], ymd => {
       const here = c.routes.map(r => ({ r, waits: routeWaits(c, r, ymd, p, stops) }));
@@ -419,7 +419,7 @@ const t19: Template = c => tries(c, () => {
 
 const t20: Template = c => {
   for (let i = 0; i < 6; i++) {
-    const day = drawDay(c), p = pick(c, DAY_PERIODS), n = pick(c, ASKED_TIERS.filter(t => t <= 20));
+    const day = drawDay(c), p = pick(c, DAY_PERIODS), n = pick(c, [TEN, FIFTEEN, TWENTY]);
     const versions = perDate(c.dates[day], ymd => {
       const all = c.routes.map(r => ({ route: r.name, waits: routeWaits(c, r, ymd, p) }));
       if (all.some(x => x.waits == null)) return null;
