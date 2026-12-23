@@ -361,6 +361,7 @@ src/__tests__/numberFirstGuard.test.ts
 src/__tests__/oneFrame.test.ts
 src/__tests__/previewAgencyPages.test.ts
 src/__tests__/retiredLiveTool.test.ts
+src/__tests__/routeNameCell.test.tsx
 src/__tests__/selfHostedFonts.test.ts
 src/__tests__/siteMode.test.ts
 src/__tests__/sparklineWordingGuard.test.ts

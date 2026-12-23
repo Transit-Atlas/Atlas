@@ -18,6 +18,7 @@ import { determineTierWithEdgeGapAllowance, determineTierWithEdgeGapAllowanceDet
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, BURST_SIBLING_WINDOW_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, peakBlockHoldsTier } from './scheduleShapeRules';
 import { computeHeadwayStats, computeResourceStats } from './headwayStats';
 import { representativeRollupEntry, representativeWeekdayIndex } from './representativeWeekday';
+import type { PartWeekRunDays } from './weekdayRunDays.js';
 import { previousNightTailDays } from './previousNightTail';
 
 /**
@@ -43,6 +44,11 @@ export function applyAnalysisCriteria(
      * (scripts and tests without geometry), nothing counts as covered and nothing is demoted.
      */
     isShapeCovered: (shapeId: string | undefined, coveringShapeIds: string[]) => boolean = () => false,
+    /**
+     * CIV-6368: the weekdays each route_id::dir runs on most weeks (weekdayRunDaysByRouteDir), for the label. When
+     * omitted (scripts and tests), the read week's own days are named where they agree with the part-week count.
+     */
+    weekdayRunDays?: ReadonlyMap<string, PartWeekRunDays>,
 ): AnalysisResult[] {
     const tailDays = previousNightTailDays(rawData);
     const rawWeekdays = new Map<string, Set<DayName>>();
@@ -440,6 +446,19 @@ export function applyAnalysisCriteria(
         // runs on all five. A pattern of a full-week route keeps the typical served-day rollup.
         const partialWeekday = dayType === 'Weekday'
             && routeDirWeekdays(entries[0].result.route, entries[0].result.dir) < 3;
+        // The weekdays themselves, for the card, agency page and MCP to name (#710): the route
+        // direction's set above, published below five weekdays (a 3-4 day route keeps its tier
+        // and still says which days). Only where the set agrees with the count the partial
+        // decision read, so a supplied count that overrules the raw days publishes nothing.
+        const directionWeekdays = rawWeekdays.get(`${entries[0].result.route}::${entries[0].result.dir}`);
+        const runDays = dayType === 'Weekday' ? weekdayRunDays?.get(`${entries[0].result.route}::${entries[0].result.dir}`) : undefined;
+        const publishedWeekdayDays = weekdayRunDays
+            ? runDays?.weekdayDays
+            : dayType === 'Weekday' && directionWeekdays != null
+            && directionWeekdays.size >= 1 && directionWeekdays.size < WEEKDAYS.length
+            && directionWeekdays.size === routeDirWeekdays(entries[0].result.route, entries[0].result.dir)
+            ? WEEKDAYS.filter(day => directionWeekdays.has(day))
+            : undefined;
         const repEntry = weekdayIndex != null && !partialWeekday
             ? entries.find(e => e.day === WEEKDAYS[weekdayIndex])!
             : representativeRollupEntry(entries);
@@ -500,6 +519,8 @@ export function applyAnalysisCriteria(
                 ? TIME_PERIODS.filter(p => ownServiceEntries.some(e =>
                     forCrossMidnightWindow(e.rawTimes, p.endHour * 60).some(t => t >= p.startHour * 60 && t < p.endHour * 60))).map(p => p.key)
                 : undefined,
+            weekdayDays: publishedWeekdayDays,
+            weekendDays: runDays?.weekendDays,
             previousNightTailOnly: previousNightTailOnly || undefined,
             // The rollup is rush-hour-only when every pattern-day it reads is (#720).
             rushHourOnly: classEntries.every(e => e.result.rushHourOnly) || undefined,
