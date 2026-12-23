@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Stop cards no longer count some trips twice**: where a line has only a few one-off trips at a stop, the card added them to a count that already had them (Vine 11 at La Homa Dr read 4 trips after 7 PM where 2 leave).
 - **The MCP says when a stop's trip count covers both directions**: the 3 at 96 St late on weekdays read as 20 trips, with no word that 11 run one way and 9 the other.
 - **The MCP's combined range at a stop starts at a wait that happens**: one long gap made the average, so TTC Finch West overnight read "every 73–194 min" where buses come 10, 15 and 194 minutes apart.
 - **Route lists no longer put a line's earlier bus after its regular service**: a list read "every 16–33 min, then At 6:08 AM" (OC Transpo 10); it now gives the slower part first, then the frequent part with its start time.
