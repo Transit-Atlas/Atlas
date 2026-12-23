@@ -7,11 +7,11 @@
  * already holding the slot; each is named after the case that introduced it. They are a pure
  * function of the two patterns' summaries, so the order and the exceptions are in one place.
  */
-import { stillRunning } from './tripsLeavingPeriods.js';
+import { leavesBeyondFlag } from './tripsLeavingPeriods.js';
 import { computeDepartureSpan, computeHourDepartureCounts, computeHourFigures, computeHourMaxGaps, computePeriodCoverageHeadways, computePeriodHeadwayRanges, computePeriodHeadways, computePeriodMaxGaps, computePeriodSustained, countDayDepartures, HEADLINE_WINDOWS, MIN_ALL_DAY_TERMINAL_DEPARTURES, sparseOvernightHeadway } from './headway-utils.js';
 import { haversineDistance } from './utils.js';
 import { WEEKDAYS, type AnalysisResult, type DayName, type GtfsData } from '../types/gtfs.js';
-import { PERIOD_KEYS, SPARKLINE_HOURS } from '../shared/config.js';
+import { PERIOD_KEYS, SPARKLINE_HOURS, type PeriodKey } from '../shared/config.js';
 import { resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
 import { headsignBranchCode, letterBranchCode } from '../shared/branchCode.js';
 import { deriveRouteBranch } from '../shared/routeBranch.js';
@@ -419,6 +419,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
   const dedupedFeatures = new Map<string, GeoJsonFeature>();
   // CIV-1456: the branch IDs the raw headsigns of each slot lead with (TTC 52A), before cleaning drops them.
   const slotBranchCodes = new Map<string, Set<string | null>>();
+  const slotLeavesInPeriods = new Map<string, Set<PeriodKey>>();
   // CIV-6260: where the file gives branch letters in a column of their own, the letters each headsign's trips carry.
   const letterKey = (route: string, dir: string, headsign: string | null | undefined) => JSON.stringify([route, dir, headsign?.trim() ?? '']);
   const lettersOf = new Map<string, Set<string>>();
@@ -478,6 +479,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
       ? `${groupName}::${result.dir}::${result.day}::${cleanedForDedup}::${branchKey}`
       : `${groupName}::${result.dir}::${result.day}::${branchKey}`;
     if (!slotBranchCodes.has(dedupeKey)) slotBranchCodes.set(dedupeKey, new Set());
+    if (result.leavesInPeriods?.length) slotLeavesInPeriods.set(dedupeKey, new Set([...(slotLeavesInPeriods.get(dedupeKey) ?? []), ...result.leavesInPeriods]));
     const letters = lettersOf.get(letterKey(result.route, String(result.dir), result.headsign));
     for (const code of letters ? [...letters].map(l => letterBranchCode(l, shortName)) : [headsignBranchCode(result.headsign, shortName)]) slotBranchCodes.get(dedupeKey)!.add(code);
     const existing = dedupedFeatures.get(dedupeKey);
@@ -616,8 +618,6 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
         partialWeekdayServiceByPeriod: result.partialWeekday
           ? Object.fromEntries(PERIOD_KEYS.map(key => [key, result.partialWeekdayPeriods?.includes(key) ?? false]))
           : undefined,
-        // CIV-6822: periods none of its trips starts in, where one from the period before still leaves stops.
-        partialWeekdayStillRunning: stillRunning(result),
         headwayByHour: computeHourFigures(result.times, SPARKLINE_HOURS),
         maxGapByHour: computeHourMaxGaps(result.times, SPARKLINE_HOURS),
         departuresByHour: computeHourDepartureCounts(result.ownTripTimes ?? result.times, SPARKLINE_HOURS),
@@ -658,6 +658,9 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
     const codes = slotBranchCodes.get(dedupeKey);
     const only = codes && codes.size === 1 ? [...codes][0] : null;
     if (only) feature.properties.branchCode = only;
+    // CIV-6822: periods the part-week flag leaves out where a trip still leaves stops (tripsLeavingPeriods.ts).
+    const leaves = leavesBeyondFlag(feature.properties.partialWeekdayServiceByPeriod as Partial<Record<PeriodKey, boolean>> | undefined, slotLeavesInPeriods.get(dedupeKey));
+    if (leaves) feature.properties.partialWeekdayLeavesInPeriods = leaves;
     if (options?.sharedLineNamesBranches === false) feature.properties.branchLetter = false;
   }
   // CIV-321 S4: a kept row whose slot has a rated pattern serving every stop it draws and more (GO KI

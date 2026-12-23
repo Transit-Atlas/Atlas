@@ -3,9 +3,12 @@
  * in everywhere else, so a bus that set off at 2:40 PM and still stops at 3:20 PM looked like no service from 3 PM (RTS's
  * Rochester school routes). Ryan's test (CIV-5144): a row runs in a part of the day while one of its own trips leaves any of its
  * stops then. Arriving at the last stop is no departure, and neither is passing a stop closed to riders.
+ *
+ * Trips of the same direction that no row holds count for its rows too: a lone trip on another path (Kern Transit 1367's 7:40 PM to
+ * Mojave) is left out of every figure, but the direction still has a trip then.
  */
 import { ALL_DAYS, DAY_TO_TYPE, type GtfsData, type RawRouteDepartures } from '../types/gtfs.js';
-import { MINUTES_PER_DAY, TIME_PERIODS, type PeriodKey } from '../shared/rules/periods.js';
+import { MINUTES_PER_DAY, PERIOD_KEYS, TIME_PERIODS, type PeriodKey } from '../shared/rules/periods.js';
 import { isClosedStop } from './lastOpenStop.js';
 import { readStopTimes } from './stopTimesView.js';
 import { t2m } from './transit-utils.js';
@@ -16,32 +19,37 @@ export function periodOfMinute(minute: number): PeriodKey | undefined {
   return inWindow(minute) ?? inWindow(minute + MINUTES_PER_DAY);
 }
 
+export const directionDayKey = (route: string, dir: string, day: string): string => `${route}::${dir}::${day}`;
+
 const WEEKDAY_COUNT = ALL_DAYS.filter(d => DAY_TO_TYPE[d] === 'Weekday').length;
 /** computeRawDepartures' id for one departure of a frequency-based trip. */
 const FREQUENCY_ID = /^(.*)__freq_\d+$/;
 
 /**
  * Sets leavesInPeriods on the weekday rows of the route directions that don't run every weekday, the only rows that can be part-week
- * (phase 2 decides which are). `departureOf` gives each trip's own start, which moves a frequency-based trip's stop times.
+ * (phase 2 decides which are). `directionTrips` holds every trip of a direction on a day (directionDayKey), those no row holds
+ * included. `departureOf` gives each trip's own start, which moves a frequency-based trip's stop times.
  */
-export function markLeavingPeriods(rows: readonly RawRouteDepartures[], tripIdsOf: ReadonlyMap<RawRouteDepartures, readonly string[]>, departureOf: (tripId: string) => number | undefined, stopTimes: GtfsData['stopTimes']): void {
+export function markLeavingPeriods(rows: readonly RawRouteDepartures[], tripIdsOf: ReadonlyMap<RawRouteDepartures, readonly string[]>, directionTrips: ReadonlyMap<string, readonly string[]>, departureOf: (tripId: string) => number | undefined, stopTimes: GtfsData['stopTimes']): void {
   const days = new Map<string, Set<string>>();
   const slot = (r: RawRouteDepartures) => `${r.route}::${r.dir}`;
   const weekdayRows = rows.filter(r => DAY_TO_TYPE[r.day] === 'Weekday');
   for (const r of weekdayRows) days.set(slot(r), (days.get(slot(r)) ?? new Set()).add(r.day));
   const wanted = weekdayRows.filter(r => days.get(slot(r))!.size < WEEKDAY_COUNT);
   if (wanted.length === 0) return;
+  const held = new Set(rows.flatMap(r => (tripIdsOf.get(r) ?? []).map(id => `${r.day}::${id}`)));
+  const tripsOf = new Map(wanted.map(r => [r, [...(tripIdsOf.get(r) ?? []), ...(directionTrips.get(directionDayKey(r.route, r.dir, r.day)) ?? []).filter(id => !held.has(`${r.day}::${id}`))]]));
   const baseId = (id: string) => FREQUENCY_ID.exec(id)?.[1] ?? id;
   const timesOf = new Map<string, Array<[sequence: number, minute: number | null]>>();
-  for (const r of wanted) for (const id of tripIdsOf.get(r) ?? []) timesOf.set(baseId(id), []);
+  for (const ids of tripsOf.values()) for (const id of ids) timesOf.set(baseId(id), []);
   for (const st of readStopTimes({ stopTimes })) {
     const list = timesOf.get(st.trip_id);
     if (list && !isClosedStop(st)) list.push([Number(st.stop_sequence), t2m(st.departure_time) ?? t2m(st.arrival_time)]);
   }
   for (const list of timesOf.values()) list.sort((a, b) => a[0] - b[0]);
-  for (const r of wanted) {
+  for (const [r, ids] of tripsOf) {
     const periods = new Set<PeriodKey>();
-    for (const id of tripIdsOf.get(r) ?? []) {
+    for (const id of ids) {
       const list = timesOf.get(baseId(id))!;
       const first = list.find(([, m]) => m !== null)?.[1];
       const start = baseId(id) === id ? first : departureOf(id);
@@ -55,8 +63,11 @@ export function markLeavingPeriods(rows: readonly RawRouteDepartures[], tripIdsO
   }
 }
 
-/** A part-week row's periods where no trip of its own starts but one still leaves stops; none on any other row. */
-export function stillRunning(row: { partialWeekday?: boolean; partialWeekdayPeriods?: readonly PeriodKey[]; leavesInPeriods?: readonly PeriodKey[] }): PeriodKey[] | undefined {
-  const periods = row.partialWeekday ? (row.leavesInPeriods ?? []).filter(p => !row.partialWeekdayPeriods?.includes(p)) : [];
+/**
+ * The periods a part-week row's flag leaves out where a trip still leaves stops; none on any other row. `leaves` joins every pattern
+ * that competed for the row's place (feature dedupe), as the trips of those that lost it are on no row.
+ */
+export function leavesBeyondFlag(flag: Partial<Record<PeriodKey, boolean>> | undefined, leaves: ReadonlySet<PeriodKey> | undefined): PeriodKey[] | undefined {
+  const periods = flag && leaves ? PERIOD_KEYS.filter(p => leaves.has(p) && !flag[p]) : [];
   return periods.length > 0 ? periods : undefined;
 }

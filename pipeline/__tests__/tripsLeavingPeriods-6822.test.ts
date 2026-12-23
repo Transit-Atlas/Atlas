@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { directionDayKey, leavesBeyondFlag, markLeavingPeriods, periodOfMinute } from '../tripsLeavingPeriods';
+import type { GtfsData, RawRouteDepartures } from '../../types/gtfs';
+
+const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`;
+const trip = (id: string, times: number[], closed: number[] = []) => times.map((m, i) => ({
+  trip_id: id, stop_id: `s${i}`, stop_sequence: String(i + 1), arrival_time: clock(m), departure_time: clock(m), ...(closed.includes(i) ? { pickup_type: '1', drop_off_type: '1' } : {}),
+}));
+const row = (day: string) => ({ route: '1367', dir: '1', day } as unknown as RawRouteDepartures);
+const mark = (rows: RawRouteDepartures[], own: string[][], all: string[], stopTimes: ReturnType<typeof trip>, starts: Record<string, number> = {}) => {
+  markLeavingPeriods(rows, new Map(rows.map((r, i) => [r, own[i]])), new Map(rows.map(r => [directionDayKey('1367', '1', r.day), all])), id => starts[id], stopTimes as unknown as GtfsData['stopTimes']);
+  return rows.map(r => r.leavesInPeriods);
+};
+
+describe('the periods a row\'s trips leave stops in (CIV-6822)', () => {
+  it("counts the direction's trip that no row holds: Kern Transit 1367's 7:40 PM to Mojave runs another path", () => {
+    const times = [...trip('am', [400, 445, 490]), ...trip('noon', [750, 795, 840]), ...trip('pm', [1180, 1250])];
+    expect(mark([row('Monday')], [['am', 'noon']], ['am', 'noon', 'pm'], times)).toEqual([['amPeak', 'midday', 'evening']]);
+  });
+  it("leaves out a trip another row holds, so each destination's row reads its own", () => {
+    const times = [...trip('a', [400, 420]), ...trip('b', [1000, 1020])];
+    expect(mark([row('Monday'), row('Monday')], [['a'], ['b']], ['a', 'b'], times)).toEqual([['amPeak'], ['pmPeak']]);
+  });
+  it('counts no arrival at the last stop, or at the last one riders can use', () => {
+    expect(mark([row('Monday')], [['t']], ['t'], trip('t', [880, 895, 905]))).toEqual([['midday']]);
+    expect(mark([row('Monday')], [['t']], ['t'], trip('t', [880, 905, 910], [2]))).toEqual([['midday']]);
+  });
+  it('moves a frequency-based trip to each of its starts', () => {
+    expect(mark([row('Monday')], [['t__freq_0', 't__freq_1']], ['t__freq_0', 't__freq_1'], trip('t', [0, 10, 20]), { t__freq_0: 895, t__freq_1: 1200 })).toEqual([['midday', 'pmPeak', 'evening']]);
+  });
+  it('reads nothing for a direction that runs every weekday', () => {
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'].map(row);
+    expect(mark(days, days.map(() => ['t']), ['t'], trip('t', [400, 420])).every(p => p === undefined)).toBe(true);
+  });
+  it('keeps only what the flag leaves out, and reads past midnight', () => {
+    expect(leavesBeyondFlag({ midday: true, pmPeak: false }, new Set(['midday', 'pmPeak'] as const))).toEqual(['pmPeak']);
+    expect(leavesBeyondFlag(undefined, new Set(['pmPeak'] as const))).toBeUndefined();
+    expect([periodOfMinute(30), periodOfMinute(1470), periodOfMinute(150)]).toEqual(['late', 'late', 'overnight']);
+  });
+});

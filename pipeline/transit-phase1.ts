@@ -14,7 +14,7 @@ import { TIME_PERIODS } from '../shared/config.js';
 import { FOLD_SAME_STOP_LONE_TRIPS } from '../shared/rules/flags.js';
 import { DEFAULT_CRITERIA } from './defaults';
 import { readStopTimes } from './stopTimesView.js';
-import { markLeavingPeriods } from './tripsLeavingPeriods.js';
+import { directionDayKey, markLeavingPeriods } from './tripsLeavingPeriods.js';
 
 /** CIV-1722: departures a day-pick pattern needs in a period to count as that period's service (MIN_SCHEDULE_DEPARTURES). */
 const MIN_DAY_PICK_PERIOD_DEPARTURES = 3;
@@ -282,6 +282,7 @@ export function computeRawDepartures(
         : readWeekOf(gtfs);
     const results: RawRouteDepartures[] = [];
     const tripIdsOf = new Map<RawRouteDepartures, string[]>();
+    const directionTrips = new Map<string, string[]>();
 
     for (const day of ALL_DAYS) {
         const activeServiceIds = getActiveServiceIds(calendar, calendarDates, day, refDate);
@@ -295,6 +296,9 @@ export function computeRawDepartures(
 
         for (const [tripId, data] of tripData) {
             if (!activeServiceIds.has(data.serviceId)) continue;
+            const directionDay = directionDayKey(data.routeId, data.dirId, day);
+            const inDirection = directionTrips.get(directionDay);
+            if (inDirection) inDirection.push(tripId); else if (DAY_TO_TYPE[day] === 'Weekday') directionTrips.set(directionDay, [tripId]);
             // Split by headsign and physical shape so two branches with the same displayed
             // destination cannot be interleaved into a falsely short frequency.
             const key = (data.headsign)
@@ -420,7 +424,7 @@ export function computeRawDepartures(
     if (options?.foldSameStopLoneTrips ?? FOLD_SAME_STOP_LONE_TRIPS) foldSameStopLoneTrips(results, isLone, tripIdsOf, gtfs.stopTimes);
     for (const r of results) if (isLone(r)) options?.loneGroups?.push({ ...r, lone: true, loneTripIds: tripIdsOf.get(r) ?? [] });
     const kept = results.filter(r => !isLone(r));
-    markLeavingPeriods(kept, tripIdsOf, id => tripData.get(id)?.depTime, gtfs.stopTimes);
+    markLeavingPeriods(kept, tripIdsOf, directionTrips, id => tripData.get(id)?.depTime, gtfs.stopTimes);
     return kept;
 }
 
