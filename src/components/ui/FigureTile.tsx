@@ -98,19 +98,18 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
   const hoveredDay = days.find(d => d.date === hovered);
   const partHeight = (v: number) => (v > 0 ? Math.max(PART_FLOOR, (v / top) * stackHeight) : 0);
   // CIV-6848 (Ryan: "show the number beside the day that ai used the most"): the picked part's busiest day, its figure just over
-  // the bars it spans, so it never sits on one.
+  // the bars it spans, so it never sits on one. A day under the pointer has its own caption there, so the figure gives way to it.
   const activeIndex = parts?.findIndex(p => p.label === active) ?? -1;
   const peakValue = activeIndex < 0 ? 0 : Math.max(0, ...days.map(d => d.parts?.[activeIndex] ?? 0));
   const peakIndex = peakValue > 0 ? days.findIndex(d => d.parts?.[activeIndex] === peakValue) : -1;
-  const peak = peakIndex >= 0 && sparkline?.partText && chartWidth > 0 ? (() => {
+  const peak = peakIndex >= 0 && !hoveredDay && sparkline?.partText && chartWidth > 0 ? (() => {
     const text = sparkline.partText(peakValue);
     const width = text.length * PEAK_CHAR_W, column = chartWidth / days.length;
     const left = Math.max(0, Math.min((peakIndex + 0.5) * column - width / 2, chartWidth - width));
     const under = days.slice(Math.floor(left / column), Math.ceil((left + width) / column));
     const stack = (d: SparkDay) => (d.parts ?? []).reduce((h, v) => h + (v > 0 ? partHeight(v) + PART_GAP : 0), 0);
-    return { date: days[peakIndex].date, text, left, width, bottom: Math.max(...under.map(stack)) + PEAK_GAP };
+    return { text, left, width, bottom: Math.max(...under.map(stack)) + PEAK_GAP };
   })() : null;
-  const lit = (date: string) => hovered === date || peak?.date === date;
   // A narrow tile can cut a short figure too (a source name, or a count like "12,345" four across), so the full text is always on hover.
   const valueTitle = unit ? `${value} ${unit}` : value;
   return (
@@ -144,13 +143,13 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
               columns={days.map(d => ({
                 key: d.date,
                 text: sparkline.dayText(d),
-                hovered: lit(d.date),
+                hovered: hovered === d.date,
                 bar: d.value <= 0 ? <SparkBar height={sparklineFloorHeight(height)} color={FALLBACK_GREY} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.dim} />
                   : parts && d.parts
                   ? <div className="flex w-full flex-col-reverse items-center gap-px">{d.parts.map((v, i) => v > 0 && parts[i] && (
-                      <div key={parts[i].label} className="flex w-full justify-center transition-opacity" style={faded(parts[i].label) ? { opacity: FADED_OPACITY } : undefined}><SparkBar height={partHeight(v)} color={parts[i].color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={lit(d.date)} /></div>
+                      <div key={parts[i].label} className="flex w-full justify-center transition-opacity" style={faded(parts[i].label) ? { opacity: FADED_OPACITY } : undefined}><SparkBar height={partHeight(v)} color={parts[i].color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} /></div>
                     ))}</div>
-                  : <SparkBar height={Math.max(sparklineFloorHeight(height), (d.value / top) * height)} color={color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={lit(d.date)} />,
+                  : <SparkBar height={Math.max(sparklineFloorHeight(height), (d.value / top) * height)} color={color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} />,
               }))} />
             </div>
           </div>

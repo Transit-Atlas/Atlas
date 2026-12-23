@@ -11,20 +11,27 @@ const tile = () => render(<FigureTile name="Tokens" sparkline={{ days, parts, da
 const litDays = () => screen.getAllByRole('listitem').flatMap((item, i) => (item.querySelector('[data-testid="sparkline-hover-column"]') ? [i] : []));
 
 describe("a legend entry's busiest day", () => {
-  it('shows its figure and lights its day while hovered, focused or tapped, and nothing after', () => {
+  it('shows its figure while hovered, focused or tapped, with no day shaded, and nothing after', () => {
     tile();
     expect(screen.queryByTestId('part-peak')).toBeNull();
-    for (const [name, text, day] of [['Claude', '90B', 1], ['Muse', '60B', 2]] as const) {
+    for (const [name, text] of [['Claude', '90B'], ['Muse', '60B']] as const) {
       const entry = screen.getByRole('button', { name });
       fireEvent.mouseEnter(entry);
       expect(screen.getByTestId('part-peak')).toHaveTextContent(text);
-      expect(litDays()).toEqual([day]);
+      expect(litDays()).toEqual([]);
       fireEvent.click(entry);
       expect(screen.getByTestId('part-peak')).toHaveTextContent(text);
       fireEvent.mouseLeave(entry);
       expect(screen.queryByTestId('part-peak')).toBeNull();
-      expect(litDays()).toEqual([]);
     }
+  });
+  it('gives way to the caption of a day under the pointer', () => {
+    tile();
+    fireEvent.focus(screen.getByRole('button', { name: 'Muse' }));
+    expect(screen.getByTestId('part-peak')).toHaveTextContent('60B');
+    fireEvent.mouseEnter(screen.getAllByRole('listitem')[2]);
+    expect(screen.getByTestId('hover-readout')).toHaveTextContent('Dec 3');
+    expect(screen.queryByTestId('part-peak')).toBeNull();
   });
   it('sits over its day, inside the chart and clear of the bars', () => {
     tile();
