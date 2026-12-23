@@ -207,6 +207,8 @@ export const toolsByUse = (totalOf: (tool: BuildStatsTool) => number): BuildStat
 /** The page's words (new UI text: internal page, marketing round before it ships wider). */
 export const BUILD_STATS_COPY = {
   title: 'Build stats',
+  /** CIV-6890 (Ryan: "studio live analytics build mcp"): its short name in the internal header. */
+  headerLabel: 'Build',
   card: 'AI tokens used to build Atlas, by tool, day and chat.',
   /** CIV-6070 (Ryan: "\"all time\" is incorrect because we only started tracking them Nov 21"): the first counted day, said once for the page. */
   lead: (since: string | null) => `The AI tokens, hours and commits behind Atlas${since ? ` since ${since}` : ''}, counted from this Mac through the day.`,

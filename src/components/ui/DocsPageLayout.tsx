@@ -19,7 +19,7 @@ type Props = {
        * so the text lines up with the menu pages.
        */
       width?: 'reading';
-      contents?: { title?: string; items: readonly ContentsItem[]; links?: readonly PageContentsLink[]; back?: { href: string; label: string }; updated?: string };
+      contents?: { title?: string; items: readonly ContentsItem[]; links?: readonly PageContentsLink[]; /** The menu's name where it holds only links to other pages (CIV-6921). */ pagesLabel?: string; back?: { href: string; label: string }; updated?: string };
     }
   | {
       /**
@@ -28,7 +28,7 @@ type Props = {
        * width (CIV-4614, Ryan: "I never asked for it to be wider"); wide tables scroll in ScrollX.
        */
       width: 'wide';
-      contents?: { title?: string; items: readonly ContentsItem[]; links?: readonly PageContentsLink[]; back?: { href: string; label: string }; updated?: string };
+      contents?: { title?: string; items: readonly ContentsItem[]; links?: readonly PageContentsLink[]; /** The menu's name where it holds only links to other pages (CIV-6921). */ pagesLabel?: string; back?: { href: string; label: string }; updated?: string };
     }
 );
 
@@ -103,7 +103,7 @@ function MenuGrid({ menu, columns, className = '', menuClassName = '', children 
 }) {
   return (
     <div className={`${className} lg:grid ${columns} lg:gap-12 lg:items-start`.trim()}>
-      {menu && <div data-contents-column className={`lg:self-stretch ${menuClassName}`.trim()}><PageContents title={menu.title} items={menu.items} links={menu.links} back={menu.back} updated={menu.updated} /></div>}
+      {menu && <div data-contents-column className={`lg:self-stretch ${menuClassName}`.trim()}><PageContents title={menu.title} items={menu.items} links={menu.links} pagesLabel={menu.pagesLabel} back={menu.back} updated={menu.updated} /></div>}
       {children}
     </div>
   );

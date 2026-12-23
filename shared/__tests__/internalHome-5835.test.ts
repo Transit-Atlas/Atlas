@@ -19,9 +19,9 @@ describe('internal home and header (CIV-5835, CIV-5785, CIV-6110)', () => {
     expect(INTERNAL_HEADINGS).not.toHaveProperty('planning');
   });
 
-  it('draws the arrow exactly on links that leave the internal area, and on More', () => {
+  it('draws the arrow exactly on links that leave the internal area', () => {
     const arrows = Object.fromEntries(INTERNAL_HEADER_LINKS.map(l => [l.label, internalLinkHasArrow(l)]));
-    expect(arrows).toEqual({ [PAGE_NAMES.studio]: true, Live: true, [MCP_DOCS.title]: false, [PAGE_NAMES.studioCoverage]: false, More: true });
+    expect(arrows).toEqual({ [PAGE_NAMES.studio]: true, Live: true, Analytics: false, Build: false, [MCP_DOCS.title]: false });
     expect(INTERNAL_HEADER_LINKS.filter(l => l.leaves).map(l => l.label)).toEqual([PAGE_NAMES.studio, 'Live']);
     expect(INTERNAL_GROUPS.flatMap(g => g.pages).filter(p => p.leaves).map(p => p.path)).toEqual([STUDIO_PATH]);
   });
