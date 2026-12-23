@@ -334,7 +334,7 @@ export interface FullRouteFirsts {
   shortBefore: ReadonlyArray<{ dir: number; start: number; stops: number }>;
   /** CIV-6956: the directions that start at their first full-route bus, past one short trip (firstsPastLoneShortTrips). */
   moved?: ReadonlySet<number>;
-  /** CIV-6970: the directions whose first stays a short trip because the line can't start later with them (London 10 on Saturday) or it may be the night before's (Cincinnati 43). */
+  /** CIV-6970: the directions whose first stays a short trip because the line can't start later with them (London 10 on Saturday) or it may be the night before's (Cincinnati 78 on weekdays). */
   stuck?: readonly StuckFirst[];
   /** CIV-6970: the line's first bus where it is one of those, `full` being the next full-route bus of either direction. */
   stuckLine?: StuckFirst;
@@ -442,7 +442,7 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     if (before[0].start < PERIOD_MINUTES.amPeak.start && full >= MINUTES_PER_DAY) continue; // the night before's last bus
     if (!showsWholeRoute(dir, Math.max(...mine.map(x => x.stops)), mine.length)) continue;
     const short = { dir, start: before[0].start, stops: before[0].stops, full };
-    // It may be the night before's last (Cincinnati 43's 3:26 AM), so nothing moves past it, but it is short either way.
+    // It may be the night before's last (Cincinnati 78's 3:50 AM on weekdays), so nothing moves past it, but it is short either way.
     if (startsMayBeNightTail(starts)) {
       if (today !== full) stuck.push(short);
       continue;

@@ -84,10 +84,10 @@ describe('the first full-route bus read from the timetable', () => {
     expect(past?.stuckLine).toMatchObject({ dir: 1, start: 403, stops: 20, full: 408 });
   });
 
-  it("nothing moves past a short bus that may be the night before's, but it is said to be short (Cincinnati 43)", () => {
-    const past = read([[53, 206, 2], ...Array.from({ length: 24 }, (_, i) => [80, 220 + i * 60, 2])], [0, null]);
+  it("nothing moves past a short bus that may be the night before's, but it is said to be short (Cincinnati 78 on weekdays)", () => {
+    const past = read([[46, 230, 2], ...Array.from({ length: 24 }, (_, i) => [94, 257 + i * 60, 2])], [0, null]);
     expect(past?.byDirection.size).toBe(0);
-    expect(past?.stuckLine).toMatchObject({ start: 206, stops: 53, full: 220 });
+    expect(past?.stuckLine).toMatchObject({ start: 230, stops: 46, full: 257 });
   });
 
   it('a branch counts as full-route where it runs more than once that day (London 13 on Saturday), not where it runs once (CTtransit 213)', () => {
