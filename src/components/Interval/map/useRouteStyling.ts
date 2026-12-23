@@ -1,7 +1,7 @@
 import { routeNumberSpellings, searchFold } from '../../../../shared/searchFold';
 import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, buildZoomHeadwayGateExpression, type ColorVisionMode } from '../../../../shared/colors';
+import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { Agency } from '../../../App';
 import type { TimePeriod, HoveredBranch } from '../../../hooks/useIntervalStats';
 import { historyOverlaySlugs, type HistoryMapOverlay } from '../../../context/HistoryMapOverlay';
@@ -9,7 +9,8 @@ import { LIVE_ANALYSE_ALL_ROUTES } from '../../../../shared/rules/live';
 import { tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr } from '../../../../shared/tileFilterExprs';
 import { buildFocusCase, selectionFadeOverlayOpacity } from '../../../utils/routeFocus';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
-import { selectedRouteFadeMatch, studioAgencyFocus } from './selectedRouteFadeMatch';
+import { selectedRouteFadeMatch } from './selectedRouteFadeMatch';
+import { agencyFocusShown, routeHitFilter, zoomGateApplies } from './routeHitFilter';
 import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedSharedStretchRoutes } from '../../../../shared/frequencySegmentFilters';
 import { buildRouteSortKeyExpression } from '../../../utils/routeSort';
@@ -314,6 +315,7 @@ interface RouteLayerFilterInput {
   period: TimePeriod;
   maxHeadway: number;
   fadeMatch: any;
+  fadeState: FadeState;
   liveRoutesOnly: boolean;
   onlyRoutes?: OnlyRoutes | null;
   headwayExpr: any;
@@ -328,7 +330,7 @@ interface RouteLayerFilterInput {
 
 /** The route lines' filters and draw order, the part-period lines and the click targets. */
 function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
-  routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes, historyOverlay,
+  routeFilter, lightMode, period, maxHeadway, fadeMatch, fadeState, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes, historyOverlay,
 }: RouteLayerFilterInput) {
   if (has.hasOverviewRoutes) map.setFilter('overview-routes-layer', routeFilter as any);
   if (has.hasRoutes) map.setFilter('routes-layer', routeFilter as any);
@@ -347,10 +349,7 @@ function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
   if (has.hasRoutes) map.setLayoutProperty('routes-layer', 'line-sort-key', routeSortKey as any);
   if (has.hasLocalRoutes) map.setLayoutProperty('local-routes-layer', 'line-sort-key', routeSortKey as any);
   if (has.hasOverviewRoutesHit || has.hasRoutesHit) {
-    // Keep the transparent hit target in sync with the route line's zoom/headway
-    // visibility gate. Without this, a route with no service in the active period
-    // has an invisible but clickable 18px-wide hitbox (e.g. GO 37 at midday).
-    const gated = concatFilters(routeFilter, buildZoomHeadwayGateExpression(gateHeadwayExpr));
+    const gated = routeHitFilter(routeFilter, gateHeadwayExpr, fadeState);
     const hitRouteFilter = nightServiceView || frequentServiceView ? routeFilter
       : FEATURES.partPeriodLines ? withPartPeriodHits(gated, period, routeFilter, maxHeadway, !!fadeMatch) : gated;
     if (has.hasOverviewRoutesHit) map.setFilter('overview-routes-hit-layer', hitRouteFilter as any);
@@ -431,7 +430,7 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
   setSelectedRouteOpacity(map, 1);
   // The focused route's width and opacity and the faded lines': one rule for a picked route,
   // a search hover and History's route (CIV-1117), routeStyle's selectedRouteFade (CIV-3837).
-  const headway = { expr: gateHeadwayExpr, mode: colorMode };
+  const headway = zoomGateApplies(fadeState) ? { expr: gateHeadwayExpr, mode: colorMode } : undefined;
   if (historyOverlay?.routeShortName) {
     // History uses its own route selection state; its route gets the Frequency map's fade.
     setRouteLayerFade(map, fadeMatch, headway);
@@ -442,7 +441,7 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
       map.setPaintProperty('history-routes-layer', 'line-opacity', ownShapeFade.opacity as any);
       setLineWidth(map, 'history-routes-layer', ownShapeFade.width);
     }
-  } else if (historyOverlay?.slug || studioAgencyFocus(fadeState)) {
+  } else if (agencyFocusShown(fadeState)) {
     // History agency selection keeps the whole agency visible while dimming
     // the surrounding network, matching route-level focus without hiding context. Studio with no page open does the
     // same for its remembered agency (#1744).
@@ -679,7 +678,7 @@ export function useRouteStyling(
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', liveRoutesOnly ? 'none' : 'visible');
     }
     applyRouteLayerFilters(map, has, {
-      routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
+      routeFilter, lightMode, period, maxHeadway, fadeMatch, fadeState, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
       liveRankExpr: mainLive?.rank, onlyRoutes, historyOverlay,
     });
 

@@ -5,6 +5,7 @@ import { routeKey } from '../../../hooks/useIntervalStats';
 import { historyFeatureKey } from '../../../../shared/historyYearMap';
 import { buildRouteKey, dedupeRouteKeysByDisplay } from '../../../../shared/routeKey';
 import { mapCursorAt, topMapHit } from './mapHitTargets';
+import { nearestLineHit } from './nearestLineHit';
 import { addMapPointerTest } from './mapPointer';
 import { pickLiveVehicles } from './liveVehiclePick';
 import { TRANSFER_POINT_SERVICE_TYPE, transferPointStop } from './transferPointStop';
@@ -121,8 +122,9 @@ export function useMapClickHandler(handleMapClickRef: Ref<(e: maplibregl.MapMous
 
         setSelectedStopRef.current(null);
         if (onHistoryRouteClickRef.current) {
-          const slug = props.agencySlug as string;
-          const rsn = historyFeatureKey(props);
+          const line = nearestLineHit(e.lngLat, map.getZoom(), routeHits).properties;
+          const slug = line.agencySlug as string;
+          const rsn = historyFeatureKey(line);
           if (slug && rsn) onHistoryRouteClickRef.current(slug, rsn);
         } else if (uniqueRouteKeys.length > 1) {
           if (map.getZoom() < 11) {
