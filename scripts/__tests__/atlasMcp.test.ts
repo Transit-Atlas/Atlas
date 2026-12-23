@@ -119,7 +119,7 @@ describe('time windows that start after midnight (CIV-1840)', () => {
     const rows = [{ directionId: 0, headsign: 'Downtown', departuresByHour: night, headwayByHour: { '5': 20, '25': 30, '26': 30, '27': 30, '28': 30 } }];
     const red = { key: 'r', name: 'RED LINE', shortName: 'RED LINE', longName: null, mode: 'Bus', rows } as unknown as Parameters<typeof hourlyFrequency>[0];
     expect(hourlyFrequency(red, 120, 360)[0].byHour.map(h => [h.hour, h.every])).toEqual([
-      ['2–3 AM', 'every 30 min'], ['3–4 AM', 'every 30 min'], ['4–5 AM', 'every 30 min'], ['5–6 AM', 'every 20 min'],
+      ['2–3 AM (after midnight)', 'every 30 min'], ['3–4 AM (after midnight)', 'every 30 min'], ['4–5 AM (after midnight)', 'every 30 min'], ['5–6 AM', 'every 20 min'],
     ]);
   });
   it('names the stop each hourly column reads: the end stop its trips reach (#2025, GO Barrie toward Allandale)', () => {

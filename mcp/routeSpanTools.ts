@@ -11,6 +11,7 @@ import * as trips from './tripData';
 import { partialPeriodReadings } from './partialReadings';
 import { needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, window, type Args, FIGURE_LABELS, gradeFigure, pageOf, cutList } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { historyJumps, HISTORY_JUMP_RATIO } from './historyJumps';
 import { inputError } from '../shared/mcpInputError';
 
 
@@ -36,6 +37,12 @@ export async function routeServiceSpan<S extends { first: string | null; last?: 
 export const historyShowsRange = (h: object): boolean =>
   'schedules' in h && Array.isArray(h.schedules) && h.schedules.some(r => Object.values(r as Record<string, unknown>).some(v => typeof v === 'string' && /^every \d+–\d+ min/.test(v)));
 
+/** CIV-6628: the parts of the day that jump between their neighbouring schedules, marked no claim (historyJumps.ts). */
+const noClaimOf = (h: object) => {
+  const jumps = 'schedules' in h && Array.isArray(h.schedules) ? historyJumps(h.schedules as Array<Record<string, unknown>>) : [];
+  return jumps.length ? { noClaim: jumps, noClaimNote: MCP_ANSWER_NOTES.historyNoClaim(HISTORY_JUMP_RATIO) } : {};
+};
+
 export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   route_history: async ({ agency: q, route, day: d, from_date, to_date }) => {
     const a = await needPublicAgency(q);
@@ -54,7 +61,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     // CIV-4539 (HD2): today's first and last trips, read as route_frequency reads them, so the answer can end on them.
     const found = data.findRoute(await data.routeList(a, dayType), String(route ?? ''));
     const today = found && !data.runsThroughNight(found.night) ? await routeServiceSpan(a.slug, found, dayType) : null;
-    return { agency: a.name, day: dayType, figureNote: MCP_ANSWER_NOTES.historyFigure(gradeFigure('Each figure is', 'route_frequency'), 'olderReading' in h && !!h.olderReading), ...h, ...('comparison' in h ? { comparisonNote: MCP_ANSWER_NOTES.historyTwoDates, historyRange: MCP_ANSWER_NOTES.historyRange } : historyShowsRange(h) ? { historyRange: MCP_ANSWER_NOTES.historyRange } : {}), ...(today ? { todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday } : {}), partsOfDay: PERIOD_KEYS.map(periodWithHours).join(', '), scheduleValidThrough: validThrough(a), note: MCP_ANSWER_NOTES.routeHistory, source: "Atlas's History data." };
+    return { agency: a.name, day: dayType, figureNote: MCP_ANSWER_NOTES.historyFigure(gradeFigure('Each figure is', 'route_frequency'), 'olderReading' in h && !!h.olderReading), ...h, ...('comparison' in h ? { comparisonNote: MCP_ANSWER_NOTES.historyTwoDates, historyRange: MCP_ANSWER_NOTES.historyRange } : historyShowsRange(h) ? { historyRange: MCP_ANSWER_NOTES.historyRange } : {}), ...noClaimOf(h), ...(today ? { todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday } : {}), partsOfDay: PERIOD_KEYS.map(periodWithHours).join(', '), scheduleValidThrough: validThrough(a), note: MCP_ANSWER_NOTES.routeHistory, source: "Atlas's History data." };
   },
   // CIV-4787: each route's figure, first and last trip, and pass or fail against "every N" over a span, from routes_at_frequency's own reading.
   route_standards: async (args) => {

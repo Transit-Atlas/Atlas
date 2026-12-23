@@ -10,6 +10,8 @@ import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../../shared/rules/days.js'
 import { towardHeadsignLabel } from '../../../shared/cleanHeadsign.js';
 import { AGENCY, EXCLUDE_HEADSIGN, FEEDS, LIVE, ROUTE, SEPARATE_SERVICE, gtfsSec, readCsvFile } from './setup.js';
 import { isNonPassengerHeadsign } from '../../../shared/nonPassengerHeadsign.js';
+import { nameTripsFromStopSigns } from '../../../pipeline/filterGtfs.js';
+import type { GtfsData } from '../../../types/gtfs.js';
 import { renamedStopName, renamesById } from '../../../shared/stopRenames.js';
 import { loadStopRenames } from '../live-agency-config.js';
 import { mapStopIdOf } from '../../../shared/liveStopIds.js';
@@ -21,6 +23,10 @@ export const excludedTripIds = new Set<string>();
 for (const feed of FEEDS) {
   const pre = (id: string) => prefixedId(FEEDS, feed, id);
   let feedTrips = readCsvFile(join(feed.dir, 'trips.txt'), r => r.route_id === ROUTE);
+  // CIV-6742: a trip headed "not in service" whose stops name a real destination carries passengers (Kingston 2 to the VIA
+  // station), so it is kept under that name, as on the map. Before the direction fill, which reads headsigns.
+  const marked = new Set(feedTrips.filter(t => isNonPassengerHeadsign(t.trip_headsign)).map(t => t.trip_id));
+  if (marked.size) feedTrips = nameTripsFromStopSigns({ trips: feedTrips, stopTimes: readCsvFile(stopTimesFileFor(feed.dir, ROUTE), r => marked.has(r.trip_id)) } as unknown as GtfsData).gtfs.trips as unknown as Record<string, string>[];
   // A timetable without direction_id (Kingston): the pipeline's own direction fill, so directions match the map.
   if (feedTrips.some(t => (t.direction_id ?? '').trim() === '')) {
     const ids = new Set(feedTrips.map(t => t.trip_id));

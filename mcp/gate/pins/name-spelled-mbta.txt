@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 10,
- "answerMustCover": "Your answer must name every route in these groups, each with its count: 14 meeting every 10 min or better; 19 with some trips but no regular frequency (10 of them listed here). Check your answer against these counts before you give it.",
+ "answerMustCover": "Your answer must name every route in these groups, each with its count: 14 meeting every 10 min or better; 19 with some trips but no regular frequency. Check your answer against these counts before you give it.",
  "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 182,
  "routesRunningInPeriod": 154,
@@ -59,9 +59,54 @@ ok: true
    "route": "131",
    "name": "131 — Melrose Highlands - Malden Center Station",
    "schedule": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "439",
+   "name": "439 — Nahant - Wonderland Station",
+   "schedule": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Lynn Ferry",
+   "name": "Lynn Ferry",
+   "schedule": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "456",
+   "name": "456 — Salem Depot - Central Square, Lynn",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "501",
+   "name": "501 — Brighton Center - Federal Street & Franklin Street",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Franklin Line Shuttle",
+   "name": "Franklin Line Shuttle — Forge Park/495 - Walpole",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Harbor Loop Ferry",
+   "name": "Harbor Loop Ferry",
+   "schedule": "Every 25 min from 9 AM to 11:30 AM"
+  },
+  {
+   "route": "Hingham Ferry",
+   "name": "Hingham Ferry",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Quincy Ferry",
+   "name": "Quincy Ferry",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Winthrop Ferry",
+   "name": "Winthrop Ferry",
+   "schedule": "Irregular"
   }
  ],
- "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names the first of them): give them, and never say these routes have no service.",
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency, each named in someTripsOnly with its schedule: give them all, and never say these routes have no service.",
  "meetingCount": 14,
  "meeting": [
   {

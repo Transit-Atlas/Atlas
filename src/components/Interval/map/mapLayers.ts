@@ -496,6 +496,14 @@ function addHistoryLayers(map: maplibregl.Map) {
       'line-join': 'round'
     }
   });
+  // CIV-6693: these lines had no click target, so on a past year most of an agency's lines took no click.
+  map.addLayer({
+    id: 'history-routes-hit-layer',
+    type: 'line',
+    source: 'history-routes',
+    paint: { ...HIT_LAYER_PAINT },
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+  });
 }
 
 /**

@@ -1,7 +1,7 @@
 import { routeNumberSpellings, searchFold } from '../../../../shared/searchFold';
 import { useEffect } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, buildZoomHeadwayGateExpression, type ColorVisionMode } from '../../../../shared/colors';
+import { getNightServiceColor, buildDefaultRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { Agency } from '../../../App';
 import type { TimePeriod, HoveredBranch } from '../../../hooks/useIntervalStats';
 import { historyOverlaySlugs, type HistoryMapOverlay } from '../../../context/HistoryMapOverlay';
@@ -9,20 +9,21 @@ import { LIVE_ANALYSE_ALL_ROUTES } from '../../../../shared/rules/live';
 import { tileDrawGateHeadwayExpr, tileEffectiveHeadwayExpr } from '../../../../shared/tileFilterExprs';
 import { buildFocusCase, selectionFadeOverlayOpacity } from '../../../utils/routeFocus';
 import { LIVE_CONTEXT_LAYER_IDS } from './mapLayers';
-import { selectedRouteFadeMatch, studioAgencyFocus } from './selectedRouteFadeMatch';
+import { selectedRouteFadeMatch } from './selectedRouteFadeMatch';
+import { agencyFocusShown, routeHitFilter, zoomGateApplies } from './routeHitFilter';
 import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildPartialMatchFilterExpression, broadenFilterForPartialMatches, selectedSharedStretchRoutes } from '../../../../shared/frequencySegmentFilters';
 import { buildRouteSortKeyExpression } from '../../../utils/routeSort';
 import type { OnDemandFocusTarget } from './onDemandFocus';
 import { FEATURES } from '../../../../shared/config';
-import { concatFilters, routeKeyMatchExpression, buildServingStopMatchExpression, buildEffectiveHeadwayColorExpression, buildLiveGapColourExpression, buildLiveGapRankExpression, buildFriendlyRouteWidthExpression, ROUTE_LINE_WIDTH_BY_ZOOM, SELECTED_ROUTE_WIDTH_BY_ZOOM, selectedRouteFade, setRouteLayerFade, liveContextPaint, hoveredBranchWidth, hoveredCoreRowWidth, stopServingWidth, agencyFocusWidth, setRouteLayerPaint, resetRoutesLayerDefaultPaint, frequentServiceColorExpression, researchOverlayPaint, RESEARCH_OVERLAY_LAYERS, PART_PERIOD_ROUTES_LAYER, NOT_MEASURED_LINE_COLOUR, partPeriodLine, partPeriodOpacityByZoom, withPartPeriodHits, setLineWidth, setRouteLayerWidth } from './routeStyle';
+import { concatFilters, routeKeyMatchExpression, buildServingStopMatchExpression, buildEffectiveHeadwayColorExpression, buildLiveGapColourExpression, buildLiveGapRankExpression, buildFriendlyRouteWidthExpression, ROUTE_LINE_WIDTH_BY_ZOOM, LOCAL_ROUTE_LINE_OPACITY, SELECTED_ROUTE_WIDTH_BY_ZOOM, selectedRouteFade, setRouteLayerFade, liveContextPaint, hoveredBranchWidth, hoveredCoreRowWidth, stopServingWidth, agencyFocusWidth, setRouteLayerPaint, frequentServiceColorExpression, researchOverlayPaint, RESEARCH_OVERLAY_LAYERS, PART_PERIOD_ROUTES_LAYER, NOT_MEASURED_LINE_COLOUR, partPeriodLine, partPeriodOpacityByZoom, withPartPeriodHits, setLineWidth, setRouteLayerWidth } from './routeStyle';
 import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
 import { liveNetworkColours } from '../../../utils/liveFrequencyColours';
 import type { NetworkGapsNow } from '../../../../shared/liveGapsNow';
 
 import { historyTileKeyExpression, historyYearColorExpression, onTodaysLines } from '../../../../shared/historyYearMap';
 import { hoveredLineMatch } from './hoveredLineMatch';
-import { stopDotPaint } from './stopStyle';
+import { STOP_KEY_EXPR, stopDotPaint } from './stopStyle';
 
 /** The routes serving the selected stop, which the map keeps lit (MapCanvas passes it through). */
 export interface RoutesForStop {
@@ -62,7 +63,6 @@ export interface RouteStylingInput {
   /** #1744: agencies kept at full strength while every other line is dimmed, as History's open agency is (Studio with no page open). */
   focusAgencySlugs?: string[] | null;
   frequencySegmentOverlay: ReturnType<typeof computeFrequencySegmentOverlay>;
-  frequencySegmentOverlayRef: React.RefObject<{ partialMatches: ReturnType<typeof computeFrequencySegmentOverlay>['partialMatches'] }>;
   colorMode: ColorVisionMode;
   colorVisionFriendly: boolean;
   onDemandFocus: OnDemandFocusTarget | null;
@@ -315,6 +315,7 @@ interface RouteLayerFilterInput {
   period: TimePeriod;
   maxHeadway: number;
   fadeMatch: any;
+  fadeState: FadeState;
   liveRoutesOnly: boolean;
   onlyRoutes?: OnlyRoutes | null;
   headwayExpr: any;
@@ -329,7 +330,7 @@ interface RouteLayerFilterInput {
 
 /** The route lines' filters and draw order, the part-period lines and the click targets. */
 function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
-  routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes, historyOverlay,
+  routeFilter, lightMode, period, maxHeadway, fadeMatch, fadeState, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView, liveRankExpr, onlyRoutes, historyOverlay,
 }: RouteLayerFilterInput) {
   if (has.hasOverviewRoutes) map.setFilter('overview-routes-layer', routeFilter as any);
   if (has.hasRoutes) map.setFilter('routes-layer', routeFilter as any);
@@ -348,10 +349,7 @@ function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
   if (has.hasRoutes) map.setLayoutProperty('routes-layer', 'line-sort-key', routeSortKey as any);
   if (has.hasLocalRoutes) map.setLayoutProperty('local-routes-layer', 'line-sort-key', routeSortKey as any);
   if (has.hasOverviewRoutesHit || has.hasRoutesHit) {
-    // Keep the transparent hit target in sync with the route line's zoom/headway
-    // visibility gate. Without this, a route with no service in the active period
-    // has an invisible but clickable 18px-wide hitbox (e.g. GO 37 at midday).
-    const gated = concatFilters(routeFilter, buildZoomHeadwayGateExpression(gateHeadwayExpr));
+    const gated = routeHitFilter(routeFilter, gateHeadwayExpr, fadeState);
     const hitRouteFilter = nightServiceView || frequentServiceView ? routeFilter
       : FEATURES.partPeriodLines ? withPartPeriodHits(gated, period, routeFilter, maxHeadway, !!fadeMatch) : gated;
     if (has.hasOverviewRoutesHit) map.setFilter('overview-routes-hit-layer', hitRouteFilter as any);
@@ -432,7 +430,7 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
   setSelectedRouteOpacity(map, 1);
   // The focused route's width and opacity and the faded lines': one rule for a picked route,
   // a search hover and History's route (CIV-1117), routeStyle's selectedRouteFade (CIV-3837).
-  const headway = { expr: gateHeadwayExpr, mode: colorMode };
+  const headway = zoomGateApplies(fadeState) ? { expr: gateHeadwayExpr, mode: colorMode } : undefined;
   if (historyOverlay?.routeShortName) {
     // History uses its own route selection state; its route gets the Frequency map's fade.
     setRouteLayerFade(map, fadeMatch, headway);
@@ -443,7 +441,7 @@ function applyRoutePaint(map: maplibregl.Map, has: RouteLayerPresence, input: Ro
       map.setPaintProperty('history-routes-layer', 'line-opacity', ownShapeFade.opacity as any);
       setLineWidth(map, 'history-routes-layer', ownShapeFade.width);
     }
-  } else if (historyOverlay?.slug || studioAgencyFocus(fadeState)) {
+  } else if (agencyFocusShown(fadeState)) {
     // History agency selection keeps the whole agency visible while dimming
     // the surrounding network, matching route-level focus without hiding context. Studio with no page open does the
     // same for its remembered agency (#1744).
@@ -526,7 +524,10 @@ function applyStopFocusPaint(
   }
 }
 
-/** Nothing focused: the regular widths and the zoom-gated opacity, partial-match routes dimmed (#317). */
+/**
+ * Nothing focused: the regular widths and the zoom-gated opacity, partial-match routes dimmed (#317). The one place the
+ * default paint is set: a second copy, run when a selection cleared, dropped the colour-vision-friendly widths (CIV-6691).
+ */
 function applyDefaultRoutePaint(
   map: maplibregl.Map, has: RouteLayerPresence,
   { colorVisionFriendly, headwayExpr, gateHeadwayExpr, frequencySegmentOverlay }: RoutePaintInput,
@@ -541,20 +542,12 @@ function applyDefaultRoutePaint(
   // this default state only: a selected/hovered/stop-focused route already gets its own
   // full-geometry-at-full-opacity treatment above by design (a selected route is drawn only
   // when it passes the map's filters, #1504), so this doesn't need to layer on top of those too.
-  if (frequencySegmentOverlay.partialMatches.length > 0) {
-    const partialMatch = buildPartialMatchFilterExpression(frequencySegmentOverlay.partialMatches);
-    if (has.hasRoutes) {
-      map.setPaintProperty('routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(gateHeadwayExpr, partialMatch) as any);
-    }
-    if (has.hasOverviewRoutes) {
-      map.setPaintProperty('overview-routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(gateHeadwayExpr, partialMatch) as any);
-    }
-    if (has.hasLocalRoutes) map.setPaintProperty('local-routes-layer', 'line-opacity', 0.9);
-  } else {
-    if (has.hasRoutes) map.setPaintProperty('routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(gateHeadwayExpr) as any);
-    if (has.hasOverviewRoutes) map.setPaintProperty('overview-routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(gateHeadwayExpr) as any);
-    if (has.hasLocalRoutes) map.setPaintProperty('local-routes-layer', 'line-opacity', 0.9);
-  }
+  const { partialMatches } = frequencySegmentOverlay;
+  const opacity: any = buildDefaultRouteLineOpacityExpression(
+    gateHeadwayExpr, partialMatches.length > 0 ? buildPartialMatchFilterExpression(partialMatches) : undefined);
+  if (has.hasRoutes) map.setPaintProperty('routes-layer', 'line-opacity', opacity);
+  if (has.hasOverviewRoutes) map.setPaintProperty('overview-routes-layer', 'line-opacity', opacity);
+  if (has.hasLocalRoutes) map.setPaintProperty('local-routes-layer', 'line-opacity', LOCAL_ROUTE_LINE_OPACITY);
 }
 
 /**
@@ -613,9 +606,9 @@ export function applyStopVisibility(
       // CIV-2025: at regional zoom, hubs show whatever their mode (rail stops showed there because they were rail).
       const showHubs = stopZoomTier === 1;
 
-      const allSiblingStopIds = routesForStop?.siblingIdsByAgency
-        ? Object.values(routesForStop.siblingIdsByAgency).flatMap(set => Array.from(set))
-        : [];
+      // CIV-6694: agency and stop ID together, so another agency's stop with the same ID stays hidden.
+      const siblingStopKeys = Object.entries(routesForStop?.siblingIdsByAgency ?? {})
+        .flatMap(([slug, ids]) => Array.from(ids, id => `${slug}::${id}`));
 
       const baseVisibility = showAllDetailed
         ? ['all']
@@ -625,16 +618,8 @@ export function applyStopVisibility(
             ? ['==', ['get', 'isHub'], true]
             : ['==', ['get', 'stopId'], ''];
 
-      const filterExpr = (selectedStop && allSiblingStopIds.length > 0)
-        ? [
-            'any',
-            baseVisibility,
-            [
-              'all',
-              ['in', ['get', 'agencySlug'], ['literal', Object.keys(routesForStop?.siblingIdsByAgency || {})]],
-              ['in', ['get', 'stopId'], ['literal', allSiblingStopIds]]
-            ]
-          ]
+      const filterExpr = (selectedStop && siblingStopKeys.length > 0)
+        ? ['any', baseVisibility, ['in', STOP_KEY_EXPR, ['literal', siblingStopKeys]]]
         : baseVisibility;
 
       map.setFilter('stops-layer', ['all', filterExpr] as any);
@@ -649,7 +634,7 @@ export function useRouteStyling(
     agencies, layers, q, period, maxHeadway, tileFilter, selectedRoute, hoveredSearchRoute, hoveredBranch,
     selectedStop, routesForStop, lightMode, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
-    frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs, liveGaps, onlyRoutes,
+    colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs, liveGaps, onlyRoutes,
   }: RouteStylingInput,
 ) {
   // Update Vector Tile Styling & Filters dynamically on parameters change
@@ -693,7 +678,7 @@ export function useRouteStyling(
       if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', liveRoutesOnly ? 'none' : 'visible');
     }
     applyRouteLayerFilters(map, has, {
-      routeFilter, lightMode, period, maxHeadway, fadeMatch, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
+      routeFilter, lightMode, period, maxHeadway, fadeMatch, fadeState, liveRoutesOnly, headwayExpr, gateHeadwayExpr, nightServiceView, frequentServiceView,
       liveRankExpr: mainLive?.rank, onlyRoutes, historyOverlay,
     });
 
@@ -717,14 +702,4 @@ export function useRouteStyling(
 
     applyStopVisibility(map, has.hasStops, { showRouteLayers, stopZoomTier, selectedStop, routesForStop, lightMode });
   }, [mapLoaded, q, selectedRoute, focusRoutes, hoveredSearchRoute, hoveredBranch, selectedStop, routesForStop, lightMode, maxHeadway, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies, agencyFilterSlugs, agencies, tileFilter, nightServiceView, frequentServiceView, historyOverlay, stopLayers, frequencySegmentOverlay, colorMode, onDemandFocus, focusAgencySlugs, colorVisionFriendly, mapRef, period, liveGaps, onlyRoutes]);
-
-  // Force-reset route paint when selection clears (guards against stuck highlight state).
-  useEffect(() => {
-    const map = mapRef.current;
-    // A selected on-demand zone keeps its own route fade from the main styling effect.
-    if (!map || !mapLoaded || selectedRoute || historyOverlay || onDemandFocus) return;
-    resetRoutesLayerDefaultPaint(map, period, frequencySegmentOverlayRef.current.partialMatches);
-    // CIV-5032: runs when a selection clears, reading the period then; a period change alone is repainted by the main effect.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedRoute, mapLoaded, historyOverlay, onDemandFocus, mapRef, frequencySegmentOverlayRef]);
 }

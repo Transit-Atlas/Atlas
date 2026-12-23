@@ -172,6 +172,8 @@ The script can miss words of his, so read the whole item below. Add any it misse
 
 ${record.steps.map((s, i) => `${i + 1}. ${s.step}`).join('\n')}
 
+Open every hover or hint box too, and check it can be read in full inside its card. One that is cut off is a FAIL.
+
 ## Fill in ${file}
 
 - Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy".
@@ -213,7 +215,8 @@ function templateText(t: string): string {
 /** The words, tags, classes and styles on one line of code: what a person could see change. */
 export function shownParts(line: string, path: string): string[] {
   const code = line.trim();
-  if (/^(\/\/|\/?\*|import\b|export .* from\b)/.test(code) || /\bnew Error\(|console\./.test(code)) return [];
+  // CIV-6826: a re-export ends in from "file". A notice that says "from" ("No routes pick up riders here from ...") is words.
+  if (/^(\/\/|\/?\*|import\b|export\b[^'"`]*\bfrom\s*['"])/.test(code) || /\bnew Error\(|console\./.test(code)) return [];
   if (/\.(css|html|svg|json|txt|webmanifest)$/.test(path)) return code ? [code] : [];
   const parts: string[] = [];
   for (const m of code.matchAll(/"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|`([^`]*)`/g)) {
@@ -248,9 +251,25 @@ export function shownChanges(diff: string): string[] {
   return [...count].filter(([, n]) => n !== 0).map(([p]) => p);
 }
 
-/** A branch that changes nothing visible says so in a commit: `Visible: no - <why>`. The reason, or null. */
+/** A commit that changes nothing visible says so: `Visible: no - <why>`. The reason, or null. One commit's message only. */
 export function saysNotVisible(messages: string): string | null {
   return /^Visible: no\s*[-–:,]\s*(\S.*)$/im.exec(messages)?.[1].trim() ?? null;
+}
+
+export interface BranchCommit { sha: string; message: string; /** It changes a file that can show on the site. */ canShow: boolean }
+
+/**
+ * CIV-6826: whether the whole branch says it changes nothing visible. A `Visible: no` line speaks for its own commit only, so
+ * every commit that changes a site file needs one, and a `Visible: yes` anywhere on the branch overrules them all (CIV-6453
+ * passed as "memory only" on an older commit's line, with stop cards changed after it). `why` is null when it doesn't say so;
+ * `unsaid` are the commits that lack the line and `yes` those that say it shows.
+ */
+export function branchNotVisible(commits: readonly BranchCommit[]): { why: string | null; unsaid: string[]; yes: string[] } {
+  const yes = commits.filter(c => /^Visible: yes\b/im.test(c.message)).map(c => c.sha);
+  const reasons = commits.filter(c => c.canShow).map(c => ({ sha: c.sha, why: saysNotVisible(c.message) }));
+  const unsaid = reasons.filter(r => !r.why).map(r => r.sha);
+  const why = reasons.length && !yes.length && !unsaid.length ? [...new Set(reasons.map(r => r.why))].join('; ') : null;
+  return { why, unsaid, yes };
 }
 
 /**
