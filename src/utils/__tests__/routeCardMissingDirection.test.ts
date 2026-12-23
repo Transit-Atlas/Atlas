@@ -10,6 +10,7 @@ import winnipeg31json from './fixtures/winnipeg-31-weekday.json';
 import ttc119json from './fixtures/ttc-119-weekday.json';
 import go30json from './fixtures/go-30-saturday.json';
 import levisL3json from './fixtures/levis-l3-saturday.json';
+import westcatJjson from './fixtures/westcat-j-weekday.json';
 
 // Winnipeg Transit 31, weekday (release-mwvbser2; per-stop fields left out). Toward The Forks the only feature is a tail
 // whose trips stop partway through the PM peak, so #1115 hid it and the card showed only "to Riverbend" (#1857).
@@ -71,5 +72,22 @@ describe('a route whose lines are all hidden both ways keeps both directions (At
       selectedRouteOutOfFilter: false, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '',
     } as never);
     expect(period?.text ?? '').not.toContain('runs only');
+  });
+  // WestCAT J, weekday (release-my07zmos): the returned Hercules row reads "Irregular". Without it every row gave its hours and the card had no
+  // period line; with it the line said "only from 11 PM–12 AM", and a Hercules bus runs until 12:46 AM.
+  it('a returned direction adds no "runs only from" line (WestCAT J weekday late)', () => {
+    const j = structuredClone(westcatJjson) as unknown as GeoJSON.FeatureCollection;
+    normalizeRouteFilterFeatures(j.features as never);
+    const route = buildCurrentRoute('westcat::2689', { westcat: j } as never, 'Weekday', 'late')!;
+    const model = buildRouteCardModel({
+      ...route, directionGroups: buildDirectionGroups(route, 'late'),
+      agencyFeatures: j.features as never, period: 'late', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    });
+    expect(model.groups.map(g => g.dirId).sort()).toEqual([0, 1]);
+    const { period } = routeCardNotices({
+      directions: route.directions, model, period: 'late', maxHeadway: Infinity, nightView: false, agencyFeatures: j.features as never,
+      selectedRouteOutOfFilter: false, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '',
+    } as never);
+    expect(period).toBeNull();
   });
 });

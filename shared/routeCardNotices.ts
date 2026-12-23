@@ -138,12 +138,14 @@ function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeI
   // from its period edge, the words the row prints (rowReadsPeriodEdge, as the stop card reads them).
   let shortRows = 0;
   let everyShortRowGivesEdge = true;
+  // CIV-6855: a returned direction's "Irregular" doesn't count here: the line it would call back is read at one stop, and named hours
+  // buses run past (WestCAT J weekday late: "only from 11 PM–12 AM", with a bus until 12:46 AM).
   for (const group of model.groups) {
     // CIV-1251 row 8: a Shared stretch row that gives its hours says when the shared stretch runs.
     if (group.shared) {
       rowNumbers.push(group.shared.headway);
       if (group.shared.edgeText) rowWords.push(group.shared.edgeText);
-      else everyRowGivesHours = false;
+      else if (!group.broughtBack) everyRowGivesHours = false;
     }
     for (const row of group.rows) {
       if (row.night) continue;
@@ -152,7 +154,7 @@ function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeI
       if (v.headwayLabel) rowWords.push(v.headwayLabel);
       if (shown.limitedLabel) rowWords.push(shown.limitedLabel);
       rowCount++;
-      if (!hoursText.test(`${v.headwayLabel ?? ''} ${shown.limitedLabel ?? ''}`)) everyRowGivesHours = false;
+      if (!hoursText.test(`${v.headwayLabel ?? ''} ${shown.limitedLabel ?? ''}`) && !group.broughtBack) everyRowGivesHours = false;
       // A row falls short when its own direction's filter value misses the filter (the route's dims every row).
       const own = period !== 'all' ? row.feature?.directionFilterHeadwayByPeriod?.[period] : undefined;
       if (typeof own === 'number' ? own > maxHeadway : v.dimmed) {

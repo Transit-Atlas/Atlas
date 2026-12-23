@@ -102,6 +102,8 @@ export interface CardGroup {
   hasVisibleRows: boolean;
   /** CIV-6218: the direction runs but had nothing to show, so its rows were filled in from its stretch or its trips. */
   filledIn?: true;
+  /** CIV-6855: a direction the card left out before #2060's fix. Its rows without hours don't call back a period line the others make needless. */
+  broughtBack?: true;
   /** CIV-6940: the rows, as the data names them, that came off or took another name because none of their own buses run then. */
   borrowed?: ShapeProperties[];
   /** CIV-6940: any row of the group was put right (borrowedRowFixes). */

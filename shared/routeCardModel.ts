@@ -101,8 +101,8 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
   const groupHeadway = (g: RouteCardDirectionGroup) => g.realTier[0]
     ? buildRouteServiceSummary(g.realTier[0]).branch.value
     : null;
-  const collapseGroups = allLackHeadsigns && directionGroups.length > 1 &&
-    directionGroups.every(g => groupHeadway(g) === groupHeadway(directionGroups[0]));
+  const sameHeadway = directionGroups.length > 1 && directionGroups.every(g => groupHeadway(g) === groupHeadway(directionGroups[0]));
+  const collapseGroups = allLackHeadsigns && sameHeadway;
   // The filter has no value and the route does not run in this period: no rows, no numbers, no "limited" (the map draws nothing).
   // #1277: a period the route only runs part of (TTC 110 Sunday AM, from 7:52 AM) still runs where a row reads its start or
   // end ("every 30 min from 7:53 AM", rowReadsPeriodEdge): the card shows those rows, and only those (no "limited" beside
@@ -590,7 +590,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     // A row whose trips all miss the map's stop in the period has none to count; it stays only where no other row has any.
     const counted = kept.filter(row => row.display(null).limitedLabel !== noRegularLabel);
     return kept.length === 0 ? g : filled(counted.length > 0 ? counted : kept.slice(0, 1));
-  });
+  }).map((g): CardGroup => (noRowNamed && !allLackHeadsigns && sameHeadway && partPeriodGroups.length === 0 && g.dirId !== directionGroups[0].dirId ? { ...g, broughtBack: true } : g));
   // #2060: a direction comes back only beside one that also shows something, so none reads "No trips" where its buses may run.
   if (noRowNamed && !allLackHeadsigns && groups.some(g => !g.hasVisibleRows)) return buildRouteCardModel(input, true);
 
