@@ -1,6 +1,6 @@
 import { useEffect, useId } from 'react';
 import {
-  ANALYTICS_API_URL, ANALYTICS_COPY as C, analyticsAsOfLine as asOfLine, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, pageViewsOverCounted, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
+  ANALYTICS_API_URL, ANALYTICS_COPY as C, analyticsAsOfLine as asOfLine, analyticsIntro, ANALYTICS_MAIN_DAYS, actionName, GA_REGION_ALIASES, PAGE_VIEWS_FIXED_ON, pageViewsOverCounted, TILE_MAP_COUNTRIES, placeName, renamedRows, shortLabel, sourceName,
   type AnalyticsResponse, type AnalyticsRow, type AnalyticsToday, type AnalyticsTotals, type AnalyticsWindow,
 } from '../../shared/analyticsReport';
 import DocsPageLayout from '../components/ui/DocsPageLayout';
@@ -284,13 +284,14 @@ export default function AnalyticsPage() {
     <DocsPageLayout contents={{ title: C.title, items: w ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [], updated: updatedLine }}>
       <PageTitle>{C.title}</PageTitle>
       {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
-      <p className={PAGE_LEAD}>{C.intro(ANALYTICS_MAIN_DAYS)}</p>
+      {w && data?.available && <p className={PAGE_LEAD}>{analyticsIntro(w, data.today)}</p>}
       {data == null ? <PageLoadState state="loading" what="analytics" loading={C.loading} onRetry={load.retry} />
         : !w ? <PageLoadState state="error" what="analytics" failed={!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable} onRetry={load.retry} />
           : (
             <>
-              {overCounted(w) && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.pageViewsNote(shortDate(PAGE_VIEWS_FIXED_ON) ?? PAGE_VIEWS_FIXED_ON)}</p>}
               <Period w={w} today={data.available ? data.today : undefined} />
+              {/* CIV-6851 (Ryan: "should be at the bottom too of the page not the top imo"). */}
+              {overCounted(w) && <p className="mt-8 text-sm leading-6 text-[var(--text-muted)]">{C.pageViewsNote(shortDate(PAGE_VIEWS_FIXED_ON) ?? PAGE_VIEWS_FIXED_ON)}</p>}
             </>
           )}
     </DocsPageLayout>

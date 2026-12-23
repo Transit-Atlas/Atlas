@@ -3,7 +3,7 @@ import { plural } from './overflowText.js';
 import { apiPath } from './rules/paths.js';
 import { LOADING_LABEL } from './noticeCopy/emptyStates.js';
 import type { AnalyticsFilterRow } from './analyticsFilters.js';
-import { recentDateTimeText, figuresUpdatedLine } from './dateText.js';
+import { isoDate, recentDateTimeText, figuresUpdatedLine, shortDate } from './dateText.js';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only). Ryan: "Well GA we have been using though", then picked 1: the
@@ -116,7 +116,12 @@ export const ANALYTICS_FRESH_HOURS = 1;
 export const ANALYTICS_COPY = {
   title: 'Analytics',
   card: 'Visits, top pages and countries from Google Analytics.',
-  intro: (days: number) => `Visits to the public site from Google Analytics over the last ${days} days, up to yesterday.`,
+  /**
+   * CIV-6850 (Ryan: the typed "up to yesterday" "is now wrong too"): the charts' own days and last day, which is older than
+   * yesterday when the page shows kept figures, and today where the page has its tile (CIV-6372). Not asked for: "plus today so far".
+   */
+  intro: (days: number, lastDay: string | null, hasToday: boolean) =>
+    `Visits to the public site from Google Analytics over the last ${days} days${lastDay ? `, up to ${lastDay}` : ''}${hasToday ? `${lastDay ? ',' : ''} plus today so far` : ''}.`,
   figuresHeading: 'Overview',
   /**
    * CIV-5781: the tiles' window, said once under Overview, and the two new tiles. Not asked for: the wording of these and
@@ -275,4 +280,9 @@ export function analyticsFailureReason(error: unknown): string {
 export function analyticsAsOfLine(asOf: string | undefined, staleBecause?: string): string {
   const when = asOf ? (recentDateTimeText(asOf) ?? asOf) : null;
   return staleBecause ? ANALYTICS_COPY.staleBecause(staleBecause, when ?? 'not recorded') : figuresUpdatedLine(when);
+}
+
+/** CIV-6850: the line under the title, from the same window and today figure the page draws. */
+export function analyticsIntro(w: Pick<AnalyticsWindow, 'days' | 'daily'>, today?: AnalyticsToday): string {
+  return ANALYTICS_COPY.intro(w.days, shortDate(isoDate(w.daily[w.daily.length - 1]?.date)), !!today);
 }
