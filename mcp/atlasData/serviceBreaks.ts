@@ -4,7 +4,7 @@ import { isHourInPeriod } from '../../shared/rules/periods';
 import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from '../../shared/rules/frequency';
 import { median } from '../../shared/segmentStats';
 import { MIN_UNSUSTAINED_EXCESS_MINUTES, MIN_UNSUSTAINED_RATIO } from '../../shared/unevenGap';
-import { serviceClock } from './serviceSpan';
+import { serviceClock, serviceClockMinutes } from './serviceSpan';
 
 /** From the last trip to start before a break to the next one, in minutes. */
 type Break = readonly [number, number];
@@ -72,4 +72,16 @@ export function timetableBreaks(directions: ReadonlyArray<readonly number[]>, fi
     const usual = then.flat().map(b => b.usual).filter((w): w is number => w != null);
     return then.every(breaks => breaks.length > 0) && isLongWait(gap, usual.length ? Math.max(...usual) : null);
   }).map(([a, b]) => `${serviceClock(a)}–${serviceClock(b)}`);
+}
+
+/**
+ * The route's breaks each direction has one of its own in (CIV-4985), read from the directions' breaks as the answer gives them. Metro-North
+ * Hudson's 1:50 to 3:08 AM lies between one night's last train and the next morning's first, so neither direction lists it (CIV-7012).
+ */
+export function breaksInEveryDirection(breaks: readonly string[], directions: ReadonlyArray<{ breaks: readonly string[] }>): string[] {
+  const minutes = (text: string) => { const [from, to] = text.split('–').map(serviceClockMinutes); return from != null && to != null ? ([from, to] as const) : null; };
+  return breaks.filter(text => {
+    const at = minutes(text);
+    return at == null || directions.every(d => d.breaks.some(own => { const b = minutes(own); return b == null || (b[0] < at[1] && b[1] > at[0]); }));
+  });
 }

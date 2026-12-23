@@ -1,7 +1,7 @@
 // CIV-7012 (Atlas-Internal#1890): the whole route's breaks come from when its trips start, as each direction's do. SunLine 5 on weekdays read
 // "11 AM–2:47 PM", times at a stop along the line; no trip starts either way from 10:10 AM to 2:10 PM.
 import { describe, expect, it } from 'vitest';
-import { timetableBreaks } from './atlasData/serviceBreaks';
+import { breaksInEveryDirection, timetableBreaks } from './atlasData/serviceBreaks';
 
 const at = (list: string) => list.split(' ').map(t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; });
 
@@ -41,5 +41,16 @@ describe('timetableBreaks', () => {
   it('leaves the rows\' breaks where a direction has no starts in the timetable', () => {
     expect(timetableBreaks([at('7:00 12:00'), []], 420)).toBeNull();
     expect(timetableBreaks([], null)).toBeNull();
+  });
+});
+
+describe('breaksInEveryDirection', () => {
+  it('Metro-North Hudson: the gap before the morning is no route break, as neither direction has it', () => {
+    expect(breaksInEveryDirection(['1:50 AM–3:08 AM'], [{ breaks: [] }, { breaks: [] }])).toEqual([]);
+  });
+  it('keeps one every direction has part of, after midnight too', () => {
+    expect(breaksInEveryDirection(['10:10 AM–2:10 PM'], [{ breaks: ['9 AM–2 PM'] }, { breaks: ['10:10 AM–2:20 PM'] }])).toEqual(['10:10 AM–2:10 PM']);
+    expect(breaksInEveryDirection(['1:50 AM (after midnight)–3 AM (after midnight)'], [{ breaks: ['1:10 AM (after midnight)–3:40 AM (after midnight)'] }, { breaks: ['1:50 AM (after midnight)–3 AM (after midnight)'] }])).toHaveLength(1);
+    expect(breaksInEveryDirection(['10 AM–2 PM'], [{ breaks: ['10 AM–2 PM'] }, { breaks: ['5 PM–7 PM'] }])).toEqual([]);
   });
 });
