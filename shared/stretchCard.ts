@@ -115,7 +115,8 @@ export function stretchRowFeatures(features: readonly ShapeProperties[], period:
     const current = best.get(key);
     if (!current) { best.set(key, f); continue; }
     if (!agencyNamedRow(f) && !agencyNamedRow(current) && runs(f) !== runs(current)) { if (runs(f) > runs(current)) best.set(key, f); continue; }
-    if (!forList && !agencyNamedRow(f) && !agencyNamedRow(current) && runs(f) === 2) {
+    // Not overnight: the number there is the direction's night verdict, no row's own.
+    if (!forList && period !== 'overnight' && !agencyNamedRow(f) && !agencyNamedRow(current) && runs(f) === 2) {
       if (beatsBorrowed(f, current)) { best.set(key, f); continue; }
       if (beatsBorrowed(current, f)) continue;
     }

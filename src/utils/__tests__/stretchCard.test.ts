@@ -109,6 +109,9 @@ describe('stretchRowFeatures', () => {
       const names = (rows: ReturnType<typeof f>[], forList?: boolean) => stretchRowFeatures(rows, 'amPeak', forList).map(r => r.headsign);
       for (const order of [[innovation, carling], [carling, innovation]]) {
         expect(names(order)).toEqual(['Carling Campus']);
+        // 2 to 6 AM picks as before.
+        const night = order.map(p => ({ ...p, headwayByPeriod: { overnight: 16 }, departuresByHour: p === carling ? { 2: 3, 3: 3, 4: 3 } : { 2: 1, 3: 1, 4: 1 }, ...(p === innovation ? { noOwnServiceByPeriod: ['overnight'], stopOwnDepartures: { s1: { overnight: 3 } } } : {}) }) as unknown as typeof p);
+        expect(stretchRowFeatures(night, 'overnight').map(r => r.headsign)).toEqual(['Innovation']);
         // The route lists and the hide setting pick as before.
         expect(names(order, true)).toEqual(['Innovation']);
         // Two numbers of their own: more stops still wins.
