@@ -8,7 +8,7 @@ import type { DayType } from '../shared/rules/days';
 import { STATION_KIND_WORDS, stopMatchText } from '../shared/stopNameText';
 import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/limits';
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
-import { frequencyShown, frequencyText, frequencyWithLowText } from '../shared/frequencyDisplay';
+import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
 import { dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, readsFullRouteFirst, type FullRouteFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
@@ -71,13 +71,14 @@ export function combinedReading(starts: number[], start: number, end: number, pa
     const { trips, departures } = departureMerge(starts, start, end);
     const route = own.find(p => p.wait === held.wait)!.route;
     // A range ("every 13–25") keeps its shorter end and only its longer end is held ("every 13–19"), read by the shared
-    // display rule (frequencyWithLowText): the merged trips do come that often at times, so a flat "every 19" would read worse.
+    // display rule (frequencyText): the merged trips do come that often at times, so a flat "every 19" would read worse.
     const best = Math.round(held.wait), usual = r.value == null && r.typical != null ? Math.round(r.typical) : null;
     // CIV-6859 (Strategy, 2026-12-23): where that leaves a real wait too long for the usual one unsaid, give both, neither held: Vail's Golden Peak,
     // weekday evening, read "every 18 min" with nothing boarding from 8:52 to 10:42 PM.
     if (usual != null && usual <= best && r.worstWait != null && frequencyShown(low, best)?.top == null && !gapFitsValue(r.worstWait, usual)) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(middleOrAverageWait(departuresInWindow(starts, start, end, true)) ?? usual, r.worstWait) };
-    // Where the rule shows no range and the longest wait fits, the held wait stands alone, never the shorter end.
-    const every = frequencyWithLowText(best, low);
+    // CIV-6918 (Strategy, 2026-12-23): where the rule shows no range and the longest wait fits, the usual wait stands alone, not the held one:
+    // TTC McCowan at Milner, weekday PM peak, comes every 4 min, and the held route alone every 8.
+    const every = frequencyShown(low, best)?.top != null ? frequencyText(low, best) : headwayEvery(usual != null && usual < best ? usual : best);
     return { trips, departures, every, heldToRoute: route, note: MCP_ANSWER_NOTES.combinedHeldToRoute(route) };
   }
   // #2026: departures is the count after the merge, the same list the wait is read from; trips is every trip listed.

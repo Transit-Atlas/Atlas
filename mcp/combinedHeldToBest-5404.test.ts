@@ -83,4 +83,9 @@ describe('a combined range starts at a wait that happens (CIV-6918)', () => {
   ])('%s', (_, waits, start, end, words) => {
     expect(combinedReading(at(start + 5, waits), start, end).every).toBe(words);
   });
+  it('a held line with no range gives the usual wait, not the held route\'s (Kingston S02075, weekday evening)', () => {
+    const r15 = [1148, 1178, 1208, 1266, 1326], others = [1155, 1215, 1274];
+    const r = combinedReading([...r15, ...others].sort((a, b) => a - b), 1140, 1380, new Map([['15', r15], ['others', others]]));
+    expect(r).toMatchObject({ heldToRoute: '15', every: 'every 41 min' });
+  });
 });
