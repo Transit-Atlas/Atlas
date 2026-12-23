@@ -14,6 +14,7 @@ import { TIME_PERIODS } from '../shared/config.js';
 import { FOLD_SAME_STOP_LONE_TRIPS } from '../shared/rules/flags.js';
 import { DEFAULT_CRITERIA } from './defaults';
 import { readStopTimes } from './stopTimesView.js';
+import { markLeavingPeriods } from './tripsLeavingPeriods.js';
 
 /** CIV-1722: departures a day-pick pattern needs in a period to count as that period's service (MIN_SCHEDULE_DEPARTURES). */
 const MIN_DAY_PICK_PERIOD_DEPARTURES = 3;
@@ -418,7 +419,9 @@ export function computeRawDepartures(
     const isLone = (r: RawRouteDepartures) => r.departureTimes.length < 2 && timetabled.has(slotOfDay(r));
     if (options?.foldSameStopLoneTrips ?? FOLD_SAME_STOP_LONE_TRIPS) foldSameStopLoneTrips(results, isLone, tripIdsOf, gtfs.stopTimes);
     for (const r of results) if (isLone(r)) options?.loneGroups?.push({ ...r, lone: true, loneTripIds: tripIdsOf.get(r) ?? [] });
-    return results.filter(r => !isLone(r));
+    const kept = results.filter(r => !isLone(r));
+    markLeavingPeriods(kept, tripIdsOf, id => tripData.get(id)?.depTime, gtfs.stopTimes);
+    return kept;
 }
 
 /**

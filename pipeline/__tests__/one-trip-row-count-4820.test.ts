@@ -73,4 +73,19 @@ describe('a partial-weekday row of two or more trips counts them where its days 
     expect(row.departuresByHour).toEqual({});
     expect(row.departuresInDay).toBe(0);
   }, 60_000);
+
+  // CIV-6822: stops are 5 minutes apart. From 2:56 PM it leaves b at 3:01 PM; from 2:52 PM only its last stop is after 3 PM.
+  it('names the period an earlier trip still leaves stops in, not one it only arrives in', async () => {
+    const running = await weekdayRow([['mon', 14 * 60 + 56], ['tue', 14 * 60 + 56]]);
+    expect(running.partialWeekdayServiceByPeriod).toMatchObject({ midday: true, pmPeak: false });
+    expect(running.partialWeekdayStillRunning).toEqual(['pmPeak']);
+    const arriving = await weekdayRow([['mon', 14 * 60 + 52], ['tue', 14 * 60 + 52]]);
+    expect(arriving.partialWeekdayStillRunning).toBeUndefined();
+  }, 60_000);
+
+  it('reads every weekday it runs, and past midnight', async () => {
+    const row = await weekdayRow([['mon', 9 * 60], ['tue', 25 * 60 + 56]]);
+    expect(row.partialWeekdayServiceByPeriod).toMatchObject({ midday: true, late: true, overnight: false });
+    expect(row.partialWeekdayStillRunning).toEqual(['overnight']);
+  }, 60_000);
 });

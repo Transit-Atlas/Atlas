@@ -9,7 +9,7 @@ import {
 } from '../types/gtfs';
 import { computePeriodHeadways, TIER_RANK } from './headway-utils';
 import { DEFAULT_CRITERIA } from './defaults';
-import { TIME_PERIODS } from '../shared/config.js';
+import { PERIOD_KEYS, TIME_PERIODS } from '../shared/config.js';
 import { publicTierOf, MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 import { isRailLikeRoute } from '../shared/modes.js';
 import { totalDepartures } from '../shared/combinedService.js';
@@ -296,6 +296,7 @@ export function applyAnalysisCriteria(
             modeName: raw.modeName,
             railLike: isRail,
             serviceIds: raw.serviceIds,
+            leavesInPeriods: raw.leavesInPeriods,
             warnings: isOvernightFallback
                 ? [...(raw.warnings ?? []), 'Overnight-only service (outside daytime analysis window)']
                 : raw.warnings,
@@ -502,6 +503,7 @@ export function applyAnalysisCriteria(
                 ? TIME_PERIODS.filter(p => ownServiceEntries.some(e =>
                     forCrossMidnightWindow(e.rawTimes, p.endHour * 60).some(t => t >= p.startHour * 60 && t < p.endHour * 60))).map(p => p.key)
                 : undefined,
+            leavesInPeriods: partialWeekday ? PERIOD_KEYS.filter(k => ownServiceEntries.some(e => e.result.leavesInPeriods?.includes(k))) : undefined,
             previousNightTailOnly: previousNightTailOnly || undefined,
             // The rollup is rush-hour-only when every pattern-day it reads is (#720).
             rushHourOnly: classEntries.every(e => e.result.rushHourOnly) || undefined,
