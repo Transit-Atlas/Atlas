@@ -151,8 +151,13 @@ export const atNamedPlace = (matched: McpStop[], exact: McpStop[]) => (exact.len
 
 /** One side of the street or platform at a stop: its most common destinations and every departure from it, in minutes. */
 /** byRoute (#1686, CIV-5404): each route's own starts here, so the every-route reading is held to the best route's own wait at this stop. */
+/** One departure for a count split by direction (directionSplit). */
+export interface DirectionTrip { route: string | null; start: number; direction?: number; towards: string }
+
 export interface StopDepartures {
   towards: string[]; starts: number[]; byRoute?: ReadonlyMap<string, number[]>;
+  /** CIV-7045: each departure's route, its direction in the timetable and where it goes, so a count over both directions says so. */
+  trips?: ReadonlyArray<DirectionTrip>;
   /** CIV-6221: the side's first or last departure, the times the answer gives (stopSideSpan), is one Atlas worked out. */
   estimated?: true;
 }
@@ -244,7 +249,8 @@ function endsEstimated(deps: ReadonlyArray<{ start: number; estimated?: true }>)
 export async function departuresAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<StopDepartures[] | null> {
   const raw = await rawDeparturesAtStop(slug, stopName, day, stopId, onlyRoutes, stopIds);
   const longNames = raw ? await routeLongNames(slug) : null;
-  const out = raw?.map(deps => ({ towards: mostCommon(deps.map(d => towardsOfDeparture(d.headsign, d.route, d.route ? longNames?.get(d.route) ?? null : null))), starts: deps.map(d => d.start), byRoute: startsByRoute(deps), ...(endsEstimated(deps) ? { estimated: true as const } : {}) })).filter(e => e.starts.length);
+  const towards = (d: { headsign: string | null; route: string | null }) => towardsOfDeparture(d.headsign, d.route, d.route ? longNames?.get(d.route) ?? null : null);
+  const out = raw?.map(deps => ({ towards: mostCommon(deps.map(towards)), starts: deps.map(d => d.start), byRoute: startsByRoute(deps), trips: deps.map(d => ({ route: d.route, start: d.start, direction: d.direction, towards: towards(d) })), ...(endsEstimated(deps) ? { estimated: true as const } : {}) })).filter(e => e.starts.length);
   return out?.length ? out : null;
 }
 
@@ -259,7 +265,7 @@ export async function timetableRouteNames(slug: string): Promise<ReadonlyMap<str
 }
 
 /** departuresAtStop's own read, before it keeps only each side's destinations and minutes: every departure with its feed headsign and route (CIV-4789 keeps one direction's by headsign). */
-export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null; estimated?: true }>> | null> {
+export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null; direction?: number; estimated?: true }>> | null> {
   const store = currentStore();
   const index = (await store.timetableIndex?.(slug)) ?? null;
   if (!index || !store.timetableShard) return null;
@@ -368,11 +374,28 @@ export function stopSideSpan(starts: readonly number[]) {
 }
 
 /** stop_frequency's every-route reading (CIV-2089): each side of the stop by part of the day, by the combined_frequency rule. */
+/**
+ * CIV-7045 (Atlas-Internal#2201; Strategy, 2026-12-23): how a count that covers both of a route's directions splits between them,
+ * each with its own trips and where they go; null where they all run one way or the timetable gives no direction.
+ */
+export function directionSplit(trips: readonly DirectionTrip[]): string | null {
+  const ways = new Map<number, DirectionTrip[]>();
+  for (const t of trips) { if (t.direction == null) return null; (ways.get(t.direction) ?? ways.set(t.direction, []).get(t.direction)!).push(t); }
+  if (ways.size < 2) return null;
+  return MCP_ANSWER_NOTES.bothDirections([...ways.entries()].sort(([a], [b]) => a - b).map(([, ts]) => ({ trips: ts.length, towards: ts.every(t => t.towards) ? mostCommon(ts.map(t => t.towards)).join(' or ') : null })));
+}
+
+/** CIV-7045: a stop side whose trips of the one route run both ways says so, over the whole day. */
+function sideSplit(s: StopDepartures): { directions?: string } {
+  const split = s.trips ? directionSplit(s.trips) : null;
+  return split ? { directions: split } : {};
+}
+
 export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = false, countsOnly = false) {
   // #1558 (West Coast Express at Waterfront: the stop card's "every 35" beside this reading's "every 38" for the same trains):
   // where the card has the route's own row here, the one-route reading gives counts only, so the MCP says what the card says.
   if (countsOnly) return {
-    stops: stops.map(s => ({ towards: s.towards, ...stopSideSpan(s.starts), periods: Object.fromEntries(periodReadings(s.starts).map(([label, { trips, departures }]) => [label, { trips, departures }])) })),
+    stops: stops.map(s => ({ towards: s.towards, ...sideSplit(s), ...stopSideSpan(s.starts), periods: Object.fromEntries(periodReadings(s.starts).map(([label, { trips, departures }]) => [label, { trips, departures }])) })),
     rule: `Only this route's departures at this stop, one entry per side of the street or platform, with ${MCP_ANSWER_NOTES.stopSideSpan}: trips listed, and departures after counting trips in the same minute as one. How often it comes is the stop card's figure (routes[].destinations), the one the site shows: give that, never a frequency worked out from these counts.`,
   };
   return {
@@ -380,6 +403,7 @@ export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = fa
       // CIV-2915: destinations in normal case, as everywhere else. #2178: through the cards' cleanup ("West: Downtown Los
       // Angeles" reads "Downtown Los Angeles"); several routes share a stop, so no one route's number is stripped.
       towards: s.towards,
+      ...(oneRoute ? sideSplit(s) : {}),
       ...stopSideSpan(s.starts),
       // #1686 (CIV-5404): every route together is held to the best route's own departures at this stop (never its card row,
       // which may be read at the route's measuring stop: Queen/Spadina's 501 row says 9, its departures here read 10).

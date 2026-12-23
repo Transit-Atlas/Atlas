@@ -466,6 +466,11 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5941 (#1744): a route whose trips end at this stop leaves from it only part of the day (MiWay 70 at Kipling: mornings), which is not the route's hours.
   /** Atlas-Internal#2104: Park Street's Red Line, 12 for each branch and 6 for both, read as two figures for one train. */
   sharedLineHere: (words: string) => `with every branch that shares this stretch counted together, ${words.replace(/^Every/, 'every')}`,
+  /** CIV-7045 (Atlas-Internal#2201): the 3 at 96 St read "20 trips from 11 PM–2 AM" with no word that 11 run one way and 9 the other. */
+  bothDirections: (ways: ReadonlyArray<{ trips: number; towards: string | null }>) => {
+    const named = ways.every(w => w.towards) && new Set(ways.map(w => w.towards)).size === ways.length;
+    return `both directions together: ${named ? ways.map(w => `${w.trips} toward ${w.towards}`).join(', ') : `${ways[0].trips} one way, ${ways.slice(1).map(w => w.trips).join(' and ')} the other`}`;
+  },
   /** Atlas-Internal#2087. */
   stopNightBefore: (n: number, first: string, last: string) => `${n === 1 ? `1 more departure on this day's date, at ${first}, is` : `${n} more departures on this day's date, ${first} to ${last}, are`} the end of the night before's service, before firstDeparture.`,
   stopSideSpan: `its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)`,
