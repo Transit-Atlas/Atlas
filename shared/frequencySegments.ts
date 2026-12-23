@@ -1,8 +1,7 @@
-import type { ShapeProperties, TimePeriod } from './cardTypes';
-import type { AgencyLayers } from './cardTypes';
+import type { AgencyLayers, ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { clipBetweenStopIndices, clipLinestring } from './lineClip';
-import { metresBetween, projectOntoSegment } from './geoDistance';
+import { metresBetween, metresToLine } from './geoDistance';
 import { headwayToTierColor, type ColorVisionMode } from './colors';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { rowHasNoOwnTrips } from './ownDepartures';
@@ -524,11 +523,10 @@ function metresToPart(ctx: SharedPassContext, q: StretchProps, here: StopPoint, 
   }
   const line = ctx.lines.get(q), at = q.stopPositions;
   const part = line && at?.length === q.stopOrder!.length ? clipLinestring(line, at[a], at[b]) : null;
-  return part ? Math.min(...part.slice(1).map((c, i) => projectOntoSegment(here, part[i], c).offM)) : Infinity;
+  return part ? metresToLine(here, part) : Infinity;
 }
 
 export interface StretchPiece { from: number; to: number; headway: number }
-
 
 /** The same-direction patterns whose shared stretches pool at a stop (empty off every shared stretch). */
 function patternsAt(features: readonly StretchProps[], stopId: string): Set<StretchProps> {
