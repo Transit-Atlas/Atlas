@@ -1,14 +1,17 @@
 /**
  * The service pattern a route card names for part-time and occasional routes (#720, CIV-1238): "Rush hour
  * only", "Evenings only", "Some days only" or "A few trips a day". Regular all-day routes get no
- * name. Exact day names ("Thu-Fri nights") need a pipeline field and come later.
+ * name. A route running on fewer than five weekdays names them instead ("Thu–Fri only", #710),
+ * from its published weekdayDays; data without the field keeps "Some days only".
  */
 import { PERIOD_KEYS, type PeriodKey } from '../../shared/config';
 import { isIrregularService, isLimitedService } from '../../shared/irregularRoutes';
+import { routeRunDays, weekdayOnlyLabel } from '../../shared/rules/days';
 import { hourlyHeadways } from '../../shared/routeReadingFields';
 import type { ShapeProperties } from '../hooks/useIntervalStats';
 
-export type RoutePatternLabel = 'Rush hour only' | 'Evenings only' | 'Some days only' | 'A few trips a day';
+/** The fixed names above, or a part-week route's days ("Thu–Fri only", #710). */
+export type RoutePatternLabel = string;
 /** The route card's rush-hour label; area and state pages use it for agencies that only run then (CIV-1814 item 15). */
 export const RUSH_HOUR_ONLY: RoutePatternLabel = 'Rush hour only';
 
@@ -60,6 +63,11 @@ function runsAFewTrips(d: ShapeProperties): boolean {
 
 export function routePatternLabel(directions: readonly ShapeProperties[]): RoutePatternLabel | null {
   if (directions.length === 0) return null;
+  // #710: fewer than five weekdays names them, tier or not (a 3-4 day route keeps its tier).
+  // The union over directions, with Saturday and Sunday where it runs then (CIV-6757); a direction with no days, or directions
+  // covering the whole week between them, name nothing here.
+  const runDays = routeRunDays(directions);
+  if (runDays) return weekdayOnlyLabel(runDays);
   const limited = directions.some(d => isLimitedService(d));
   const irregular = directions.every(runsAFewTrips);
   if (!limited && !irregular) return null;

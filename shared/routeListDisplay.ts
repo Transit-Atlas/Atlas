@@ -13,6 +13,7 @@ import { cardRowReadings, routeCardLowestHeadway, routeCardRange, type RangeRead
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
+import { estimatedMinutesOfCardText } from './routeEstimatedMinutes';
 import { routePartwayEdge, routeWideEdge, routeWideWords } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
 
@@ -46,6 +47,14 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
  * filter's number. A card showing no number keeps the filter's reading (routeListFilterDisplay).
  */
 export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
+  const display = waitAcrossListDisplay(features, period);
+  // CIV-6903: the card marks the clock times Atlas worked out "about" (CIV-6221), so a row in the card's words marks the same ones.
+  const estimated = display.edgeText ? estimatedMinutesOfCardText(features, period, display.edgeText) : undefined;
+  return estimated ? { ...display, estimated } : display;
+}
+
+/** The route list row before its worked-out times are marked. */
+function waitAcrossListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
   const display = settledListDisplay(features, period);
   // CIV-6261: a row showing only a plain number takes the card's words for the one long wait across the period's end, where a card row
   // at that number has them (the longest, as #1856 picks). Added last, so no number, range or other words change.
@@ -64,7 +73,16 @@ function settledListDisplay(features: readonly ShapeProperties[], period: TimePe
   // of the day (Irregular, or a slower number) reads the card's words for it ("every 30 min until 12:58 AM"). Its dot keeps the
   // map's colour (the filter's wait), and CIV-2954's Irregular stays for every other row with no number.
   if (period === 'all') return display;
-  const edge = routePartwayEdge(features, period);
+  // CIV-6903: a row still Irregular reads a start after named early buses, where a card row says those very words.
+  const early = () => {
+    const found = display.headway == null ? routePartwayEdge(features, period, true) : undefined;
+    // Only where the map grades the route: one it reads Irregular has a direction with no regular service, and keeps its grey dot (TTC 45).
+    if (!found || routeListFilterDisplay(features, period).headway == null) return undefined;
+    // Nor where a direction's card rows give no figure at all: the words would speak for it too (MTA Bus BM4's other way is Irregular).
+    const rows = cardRowReadings(features, period), figured = new Set(rows.filter(r => r.value.headway != null).map(r => r.feature.directionId));
+    return rows.every(r => figured.has(r.feature.directionId)) && rows.some(r => r.value.edgeText === periodEdgeText(found)) ? found : undefined;
+  };
+  const edge = routePartwayEdge(features, period) ?? early();
   // A row already worded with its own end or start time (CIV-5689's held Metromover words) keeps them.
   if (!edge || edgeHasTimes(display.edge) || (display.headway != null && display.headway <= edge.every)) return display;
   const wait = routeListFilterDisplay(features, period).headway;
@@ -145,6 +163,10 @@ function cardRouteListDisplay(features: readonly ShapeProperties[], period: Time
       return { ...display, edgeText: withOneGap(routeListHeadwayText(display.headway, display.sharedHeadway, false, display), filter.headway!) };
     }
   }
+  // CIV-6933 (CIV-6246's fallback): a row whose words lost their time, because another direction runs on past it, never keeps a number past
+  // the last tier that is faster than the map's figure (GO 16 weekday midday: 65, the map 146). In a faster tier the checks above settle it.
+  if (card1?.words && !card.words && display.edgeText == null && display.sharedHeadway == null && followsMap
+    && tierOfHeadway(filter.headway) === 'infrequent' && filter.headway! > card.high) return { headway: null, limited: false, noRegular: true };
   // CIV-5403 (Ryan, 2026-12-13, "1 and next"): a range whose fast end only a part-period line sets keeps that line's words,
   // where no earlier rule has already worded the row (a one-gap note, the map's slower part, CIV-2969).
   if (display.sharedHeadway != null && display.edgeText == null && card.partWords) return { ...display, edgeText: card.partWords };

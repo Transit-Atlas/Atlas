@@ -6,10 +6,12 @@
  */
 import { PERIOD_KEYS, periodWithHours, type PeriodKey } from '../shared/config';
 import { PERIOD_WORD } from '../shared/periodWords';
-import { DAY_TYPES, type DayType } from '../shared/rules/days';
+import { DAY_TYPES, routeWeekdayDays, type DayType } from '../shared/rules/days';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { timeRange } from '../shared/timeText';
 import * as data from './atlasData';
+import type { ShorterTrip } from '../shared/mcpStore';
+import { rowFullFirsts } from '../shared/timetable';
 import { directionSpansFor } from './atlasData/cardLines';
 import { routePeriods } from './routePeriods';
 import { headwayEvery, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
@@ -28,7 +30,7 @@ import { onDemandOnlyAgencies } from './onDemandTools';
 import * as trips from './tripData';
 import { stopOwnTrips } from './stopOwnTrips';
 import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
-import { busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
+import { withShorterTripsNote, busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
 import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
 import { heldNote, listNotes, noHitAnswer } from './listAgenciesSteps';
@@ -372,6 +374,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-4789: a stop's departures by the same read stop_frequency makes, and the one stop-combining rule combined_frequency uses.
     const branchSource = {
       nameOf: stopName,
+      parentOf: await data.stopParentOfRows(a, dayType, r),
       startsAt: async (stopId: string, name: string, headsigns: { own: ReadonlySet<string>; other: ReadonlySet<string> }) => {
         const clean = (set: ReadonlySet<string>) => new Set([...set].map(h => trips.towardsOfDeparture(h, r.shortName, r.longName)));
         const own = clean(headsigns.own), other = clean(headsigns.other);
@@ -381,12 +384,17 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       combinedReading: trips.combinedReading,
     };
     // The exact first trip service gives below (not "during the 5 AM hour"), for the Overnight words (Atlas-Internal#1581).
-    const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), await trips.routeStartsByDirection(a.slug, found.routeIds, dayType).catch(() => null));
+    const fullFirsts = allNight ? null : await trips.routeFullFirsts(a.slug, found.routeIds, dayType, rowFullFirsts(r.rows as never)).then(full => full ?? trips.routeFirstsPastShortTrips(a.slug, found, dayType)).catch(() => null);
+    const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), await trips.routeStartsByDirection(a.slug, found.routeIds, dayType).catch(() => null), fullFirsts);
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await routeServiceSpan(a.slug, found, dayType)), tripStarts = allNight ? null : await trips.routeTripStarts(a.slug, found.routeIds, dayType).catch(() => null);
-    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst, tripStarts, cardContext, stopName, branchSource });
+    // CIV-6937: the Overnight words count every bus, so a shorter one before the first full-route bus is still the morning's first (Fresno 26's 5:55 AM).
+    const firstOfAny = serviceFirst == null ? null : Math.min(serviceFirst, ...(fullFirsts?.shortBefore ?? []).map(t => t.start));
+    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst: firstOfAny, tripStarts, cardContext, stopName, branchSource });
     return {
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
       agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, scheduleNote: MCP_ANSWER_NOTES.scheduleFirst,
+      // #710: on Weekday, the weekdays it runs on where fewer than five (its figures are unchanged).
+      ...(dayType === 'Weekday' ? (() => { const weekdayDays = routeWeekdayDays(r.rows); return weekdayDays ? { weekdayDays } : {}; })() : {}),
       periodsRead: oneWay
         ? 'The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its consistent branches, and the branches may run opposite ways. Don\'t call this the slower direction. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).'
         : 'The whole route, not one stop: its slower direction\'s main stretch plus its consistent branches, read at that direction\'s measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction\'s wait across the part\'s edge, so it can be slower than departures at a terminal. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).',
@@ -396,10 +404,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // CIV-6221: the note only where a clock time in the card lines, or a direction's last at its line stop, is one Atlas worked out.
       ...estimatedTimesField(!allNight && estimatedLinesShown(await data.routeEstimatedTimes(a, r.rows), linesByPeriod, directionSpans)),
       ...(directionSpans.length ? { directionSpans, directionSpansNote: MCP_ANSWER_NOTES.directionSpans } : {}),
+      ...(directionSpans.some(d => d.shorterTripsFirst) ? { shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirst } : {}),
       runsAllNight: allNight,
       // CIV-4985: breaks read from the rows now, not the release's prebuilt summary, so a fix to them ships with the MCP.
       // Atlas-Internal#1653 (CIV-5380): the line's first is never later than a direction's own first (GO Barrie, Saturday).
-      service: allNight ? await data.allNightServiceOf(a, found) : data.withDirectionFirsts(await routeServiceSpan(a.slug, { ...found, span: found.span && { ...found.span, breaks: data.serviceSpan(r)?.breaks ?? [] } }, dayType), directionSpans),
+      service: allNight ? await data.allNightServiceOf(a, found) : data.withoutShorterTrips(data.withDirectionFirsts(await routeServiceSpan(a.slug, { ...found, span: found.span && { ...found.span, breaks: data.serviceSpan(r)?.breaks ?? [] } }, dayType), directionSpans, fullFirsts?.line)),
       branches: await data.branchesOf(a, dayType, r),
       branchesNote: MCP_ANSWER_NOTES.branches,
       ...(args.stops === true ? { stops: await data.stopsInOrderOf(a, dayType, r), stopsNote: MCP_ANSWER_NOTES.stopsInOrder } : {}),
@@ -515,7 +524,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (args.route != null && !asked) throw inputError(await data.routeNotFoundNote(a, String(args.route), dayType, validThrough(a)));
     const hours = sixtiethsToTenth;
     const addUp = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
-    const rows: Array<{ route: string; name: string; mode: string; trips: number; tripHours: number; km?: number; tripsWithoutKm?: number; first: string | null; last: string | null; runsAllNight?: true; firstMin: number | null; lastMin: number | null; minutes: number }> = [];
+    const rows: Array<{ route: string; name: string; mode: string; trips: number; tripHours: number; km?: number; tripsWithoutKm?: number; first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; runsAllNight?: true; firstMin: number | null; lastMin: number | null; minutes: number }> = [];
     const notCounted: string[] = [];
     for (const r of asked ? [asked] : all) {
       const parts = r.routeIds.map(id => amounts.byRoute.get(id)).filter(x => x != null);
@@ -525,7 +534,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const span = await routeServiceSpan(a.slug, r, dayType);
       // #1658: a route that runs all night has no first or last trip, so the network's span is read from the other routes.
       const allNight = data.runsThroughNight(r.night);
-      rows.push({ route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, trips: sum.trips, tripHours: hours(sum.tripMinutes), ...(amounts.kmMeasured ? { km: Math.round(sum.km), ...(sum.tripsWithoutKm ? { tripsWithoutKm: sum.tripsWithoutKm } : {}) } : {}), first: span?.first ?? null, last: span?.last ?? null, ...(allNight ? { runsAllNight: true as const } : {}),
+      rows.push({ route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, trips: sum.trips, tripHours: hours(sum.tripMinutes), ...(amounts.kmMeasured ? { km: Math.round(sum.km), ...(sum.tripsWithoutKm ? { tripsWithoutKm: sum.tripsWithoutKm } : {}) } : {}), first: span?.first ?? null, last: span?.last ?? null, ...data.shorterTripsOf(span), ...(allNight ? { runsAllNight: true as const } : {}),
         firstMin: allNight ? null : (span?.first != null ? data.serviceClockMinutes(span.first) : null) ?? r.bounds?.first ?? null, lastMin: allNight ? null : (span?.last != null ? data.serviceClockMinutes(span.last) : null) ?? r.bounds?.last ?? null, minutes: sum.tripMinutes });
     }
     const total = (list: typeof rows) => ({ routes: list.length, trips: totalDepartures(list.map(x => x.trips)), tripHours: hours(addUp(list.map(x => x.minutes))), ...(amounts.kmMeasured ? { km: addUp(list.map(x => x.km ?? 0)) } : {}) });
@@ -726,3 +735,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     return { agency: a.name, day: dayType, ...estimatedTimesField(!!departures?.some(d => d.estimated)), ...kept, ...served, ...nameNote, [trips.stopReadingKey(oneRoute)]: reading, ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
   },
 };
+
+// CIV-6783: every other tool that gives a route's first bus says what its shorterTripsFirst is; route_frequency's note names its directions.
+for (const tool of ['route_history', 'route_standards', 'routes_by_hours', 'service_amounts', 'routes_near']) {
+  const answer = handlers[tool];
+  handlers[tool] = async args => withShorterTripsNote(await answer(args));
+}

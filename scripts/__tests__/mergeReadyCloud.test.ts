@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -38,7 +38,7 @@ const merge = (extra: Record<string, string>, ...args: string[]) => spawnSync('b
   cwd: repo,
   env: {
     ...ENV, ...extra, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, ATLAS_TOOLS_DIR: tools, MERGE_CLOUD_POLL_SEC: '0',
-    MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md'),
+    MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md'), ATLAS_HEAVY_SLOTS_FILE: join(dir, 'slots'),
   },
   encoding: 'utf8',
 });
@@ -57,6 +57,12 @@ beforeEach(() => {
   // The stand-in gh: "run list" reports one finished run; "run download" runs the cloud half on the newest check/ tag
   // (as merge-check-tag.yml does), writes its result where asked, then deletes the tag (the workflow's last job).
   // FAKE_TREE swaps the result's tree line, to stand for a cloud that checked different files.
+  // CIV-6928: the test's own clock for "date +%s", a second later at every reading: tags are named by the second, and two quick
+  // runs in one real second made the same tag (exit 2, not the result under test).
+  const date = join(dir, 'bin', 'date'), now = join(dir, 'now');
+  writeFileSync(now, `${Math.floor(Date.now() / 1000)}\n`);
+  writeFileSync(date, `#!/bin/bash\n[ "$*" = +%s ] || exec /bin/date "$@"\nn=$(($(cat "${now}") + 1)); echo "$n" > "${now}"; echo "$n"\n`);
+  chmodSync(date, 0o755);
   const gh = join(dir, 'bin', 'gh');
   writeFileSync(gh, `#!/bin/bash
 set -e
@@ -123,6 +129,8 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
     expect(r.status, r.stdout + r.stderr).toBe(5);
     expect(r.stdout).toContain('Pushed check/civ-1-');
     expect(r.stdout).toContain('1 passed, 1 left out');
+    expect(r.stdout).toMatch(/^Steps: .*checks \(cloud\) \d+s /m);
+    expect(r.stdout).not.toContain('checks (Mac)');
     expect(r.stderr).toContain('admin/bad (CIV-2) does not pass the checks (the related tests)');
     expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
     expect(git('rev-parse', 'main^1')).toBe(head);
@@ -156,14 +164,14 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
 
   it('says "without a result" only when no job failed either (CIV-6282)', () => {
     branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
-    const r = merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud');
+    const r = merge({ NO_RESULT: 'none', MERGE_CLOUD_FALLBACK: '0', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud');
     expect(r.status, r.stdout + r.stderr).toBe(5);
     expect(r.stderr).toContain('The cloud run ended without a result (https://example.test/run/1)');
   });
 
   it('a merge that lost its result picks up the same run the next time (CIV-6282)', () => {
     branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
-    expect(merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud').status).toBe(5);
+    expect(merge({ NO_RESULT: 'none', MERGE_CLOUD_FALLBACK: '0', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud').status).toBe(5);
     const r = merge({}, 'admin/good', 'CIV-1', '--cloud');
     expect(r.status, r.stdout + r.stderr).toBe(0);
     expect(r.stdout).toContain('Picking up the cloud run already made for these commits');
@@ -172,7 +180,7 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
   });
 
   // CIV-6540: split so no test runs more than two merges; five in one test ran past its time limit on a loaded machine.
-  const loseResult = () => expect(merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud').status).toBe(5);
+  const loseResult = () => expect(merge({ NO_RESULT: 'none', MERGE_CLOUD_FALLBACK: '0', GH_WAIT_SLEEP: 'true' }, 'admin/good', 'CIV-1', '--cloud').status).toBe(5);
 
   it('checks again when main moved since the last check (CIV-6282)', () => {
     branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
@@ -192,6 +200,72 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
   it('checks again when the last run failed the branch (CIV-6282)', () => {
     branch('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');
     for (let k = 0; k < 2; k++) expect(merge({}, 'admin/bad', 'CIV-2', '--cloud').stdout).toContain('Pushed check/civ-2-');
+  });
+
+  describe('the cloud gives no result (CIV-6928)', () => {
+    const lost = (extra: Record<string, string> = {}, ...more: string[]) => merge({ NO_RESULT: 'none', GH_WAIT_SLEEP: 'true', ...extra }, ...more, '--cloud');
+    const ran = () => { try { return readFileSync(join(dir, 'ran.log'), 'utf8'); } catch { return ''; } };
+
+    it('runs the same checks on the Mac, the Vercel build included, and moves main when they pass', () => {
+      branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+      const r = lost({}, 'admin/good', 'CIV-1');
+      expect(r.status, r.stdout + r.stderr).toBe(0);
+      expect(r.stdout).toContain('The cloud gave no result: running the same checks on the Mac.');
+      expect(r.stdout).toMatch(/^Steps: .*checks \(cloud\) \d+s .*checks \(Mac\) \d+s /m);
+      expect(ran()).toContain('npm run check:vercel');
+      expect(git('show', 'main:src/x.ts')).toContain('x = 2');
+      expect(git('symbolic-ref', '--short', 'HEAD')).toBe('main');
+    });
+
+    it('leaves main alone when the checks fail on the Mac', () => {
+      branch('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');
+      const head = git('rev-parse', 'main');
+      const r = lost({}, 'admin/bad', 'CIV-2');
+      expect(r.status, r.stdout + r.stderr).toBe(5);
+      expect(r.stderr).toContain('admin/bad (CIV-2) does not pass the checks');
+      expect(git('rev-parse', 'main')).toBe(head);
+    });
+
+    it('runs them on the Mac when the tag cannot be pushed', () => {
+      branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+      git('remote', 'set-url', 'origin', join(dir, 'gone.git'));
+      const r = lost({}, 'admin/good', 'CIV-1');
+      expect(r.status, r.stdout + r.stderr).toBe(0);
+      expect(r.stderr).toContain('Could not push the tag');
+    });
+
+    it('stops when the Mac is held to one heavy job, unless told to go on or the hold is over 2 hours old', () => {
+      branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+      const head = git('rev-parse', 'main'), slots = join(dir, 'slots');
+      writeFileSync(slots, '1\n');
+      const held = lost({}, 'admin/good', 'CIV-1');
+      expect(held.status, held.stdout + held.stderr).toBe(5);
+      expect(held.stderr).toContain('it is held to one heavy job');
+      expect(ran()).toBe('');
+      expect(git('rev-parse', 'main')).toBe(head);
+      const old = new Date(Date.now() - 3 * 3600_000);
+      utimesSync(slots, old, old);
+      expect(lost({ MERGE_CLOUD_FALLBACK: '0' }, 'admin/good', 'CIV-1').status).toBe(5);
+      expect(lost({}, 'admin/good', 'CIV-1').status).toBe(0);
+    });
+
+    it('goes on to the Mac in quiet hours with MERGE_CLOUD_FALLBACK=1', () => {
+      branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+      writeFileSync(join(dir, 'slots'), '1\n');
+      expect(lost({ MERGE_CLOUD_FALLBACK: '1' }, 'admin/good', 'CIV-1').status).toBe(0);
+    });
+
+    it('stops, with nothing run on the Mac, when a cloud job failed or the batch changes the lockfile', () => {
+      branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+      const head = git('rev-parse', 'main');
+      expect(lost({ NO_RESULT: 'jobs' }, 'admin/good', 'CIV-1').status).toBe(5);
+      branch('admin/lock', 'package-lock.json', '{}\n');
+      const r = lost({}, 'admin/lock', 'CIV-3');
+      expect(r.status, r.stdout + r.stderr).toBe(5);
+      expect(r.stderr).toContain('admin/lock changes package-lock.json');
+      expect(ran()).toBe('');
+      expect(git('rev-parse', 'main')).toBe(head);
+    });
   });
 
   it('merges the tip the cloud checked when the branch moves during the wait, and keeps the branch', () => {

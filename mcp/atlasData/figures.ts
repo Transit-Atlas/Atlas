@@ -13,7 +13,7 @@ import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
-import { cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
+import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { serviceClock, serviceClockMinutes } from './serviceSpan';
 
@@ -167,7 +167,11 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   const splitMeaning = !split ? null
     : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
     : `None run through the night: the last boarding is at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
-  const meaning = [rangeMeaning, above, splitMeaning].filter(Boolean).join('. ');
+  // CIV-6878: a wait faster than everything shown because the card's lines leave out buses on the shared stretch says so, in place of
+  // the warning that no cause is known.
+  const everyBus = !edge && (waitBelowShown(shown, waitMinutes) || sameGradeBelowShown(shown, waitMinutes)) && cardLeavesOutStretchBuses(r, period, waitMinutes, context)
+    ? MCP_ANSWER_NOTES.mapCountsEveryBus(waitMinutes!) : null;
+  const meaning = [rangeMeaning, above, everyBus, splitMeaning].filter(Boolean).join('. ');
   // Atlas-Internal#1605: the route's rows count no trip in this part of the day, but its first trip, from the timetable,
   // leaves in it (Kingston Transit 2 weekday: a 4:42 AM trip to the Bus Terminal, Overnight 2–6 AM): not "no service".
   const timetableOnly = shown == null && trips === 0 && firstStart != null && isHourInPeriod(Math.floor(firstStart / 60), period);
@@ -191,7 +195,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     // "every 9 min", both ≤10) gets no warning, so the meaning says where the faster figure runs, from the card's own lines.
     ...(!edge && !meaning && sameGradeBelowShown(shown, waitMinutes) ? sameGradeMeaning(shown!, waitMinutes!, cardLinesFor(r, period, context)) : {}),
     ...(edge ? { meaning: `Atlas grades this part of the day as ${headwayEvery(waitMinutes)}, not by the trips that run: ${startsOrStopsIn(r, period) ? PARTWAY_WORDS : 'its first trip in it comes well after it starts, or its last well before it ends'}${cardEdge ? ` (the card: ${cardEdge})` : !edgeWait(shown, waitMinutes) && filter.edgeText ? ` (${filter.edgeText})` : ''}, and Atlas counts the wait to the edge of the period (${formatPeriodRange(period)}). This is Atlas's rule, not a data error.` } : {}),
-    ...(waitBelowShown(shown, waitMinutes) ? { warning: `waitMinutes (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
+    ...(!everyBus && waitBelowShown(shown, waitMinutes) ? { warning: `waitMinutes (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
     filter: reading.filter,
   };
 }
@@ -402,4 +406,4 @@ export function waitBelowShown(shown: string | null, waitMinutes: number | null)
   return grade(waitMinutes) < grade(Math.min(...shownMins));
 }
 
-export { serviceClock, serviceHourRange, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, withDirectionFirsts, withTimetableLast, serviceSpan } from './serviceSpan';
+export { serviceClock, serviceHourRange, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, shorterTrips, shorterTripsOf, withoutShorterTrips, withDirectionFirsts, withFullRouteFirst, withTimetableLast, serviceSpan } from './serviceSpan';

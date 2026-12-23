@@ -37,6 +37,15 @@ describe('CIV-6917: the filtered map reads each part of a line at its own figure
   const setReading = (fc: GeoJSON.FeatureCollection, reading: object) => {
     for (const f of lines(fc)) for (const piece of propsOf(f).pieceReadings?.pieces ?? []) piece.periods.amPeak = reading as typeof piece.periods.amPeak;
   };
+  it('a part whose own figure is slower than the filter is never drawn in a colour the filter leaves out', () => {
+    const fc = load();
+    delete row(fc, LADNER).stopPeriodRangeLows;
+    setReading(fc, { t: 'reading', v: 61 });
+    const today = overlay(fc, 15).segments.map(s => s.properties.color);
+    expect(today.length).toBeGreaterThan(0);
+    expect(today).not.toContain(headwayToTierColor(61));
+  });
+
   const passing = (fc: GeoJSON.FeatureCollection) => sharedStretchStopPass(lines(fc), fc.features, 'amPeak', 15, { includePassing: true, partFigures: true })
     .find(r => propsOf(r.feature).headsign === LADNER)?.ranges ?? [];
 

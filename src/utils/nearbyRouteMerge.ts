@@ -19,6 +19,8 @@ export interface NearbyRouteReading {
   wideRange?: true;
   /** #1292: the card's late-start or early-end words when they explain the value (routeReading's list). */
   edgeText?: string;
+  /** CIV-6903: edgeText's clock times Atlas worked out, marked "about". */
+  estimated?: readonly number[];
   /** CIV-1447: the number the dot is coloured by, where slower than `headway`. */
   colorHeadway?: number;
 }
@@ -42,6 +44,7 @@ export function mergeNearbyRouteReading(existing: NearbyRoute, reading: NearbyRo
     next.sharedHeadway = reading.sharedHeadway;
     next.wideRange = reading.wideRange;
     next.edgeText = reading.edgeText;
+    next.estimated = reading.estimated;
     next.colorHeadway = reading.colorHeadway;
   }
   next.limited = holdsWords && (next.limited || reading.limited);

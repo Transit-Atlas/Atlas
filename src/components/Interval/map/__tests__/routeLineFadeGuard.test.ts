@@ -3,7 +3,8 @@ import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type * as maplibregl from 'maplibre-gl';
 import { addMapLayers, LIVE_CONTEXT_LAYER_IDS } from '../mapLayers';
-import { RESEARCH_OVERLAY_LAYERS, ROUTE_LAYER_IDS, ROUTE_LINE_LAYER_FADE, routeKeyMatchExpression } from '../routeStyle';
+import { routeKeyMatchExpression } from '../../../../../shared/tileFilterExprs';
+import { RESEARCH_OVERLAY_LAYERS, ROUTE_LAYER_IDS, ROUTE_LINE_LAYER_FADE } from '../routeStyle';
 import { selectedRouteFadeMatch, studioAgencyFocus } from '../selectedRouteFadeMatch';
 
 /**
@@ -96,6 +97,7 @@ describe('Studio and History pick out their route with the same fade (CIV-3824)'
     expect(fades.length).toBeGreaterThanOrEqual(4);
     expect(fades.filter(arg => arg !== 'fadeMatch'), 'every setRouteLayerFade takes fadeMatch').toEqual([]);
     expect(styling).toMatch(/'route-segments-layer', 'line-opacity', \(fadeMatch\s*\? selectionFadeOverlayOpacity\(fadeMatch\)/);
+    expect(styling).toContain("'route-segments-layer', 'line-opacity', hoveredRowOverlayOpacity(branchMatch, routeMatch)");
     // CIV-6693: the agency focus's one rule (routeHitFilter.ts), which the click target reads too.
     expect(styling).toContain('} else if (agencyFocusShown(fadeState)) {');
   });

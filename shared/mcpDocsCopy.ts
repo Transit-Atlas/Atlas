@@ -163,7 +163,7 @@ export const MCP_DOCS = {
   // Atlas-Internal/docs/product/ANALYTICS_PAGES.md. Not asked for: these words.
   pages: {
     analyticsIntro: `People on External links: how many asked ${MCP_PRODUCT_NAME} questions and whether they came back. What they asked is on Questions; our own chats and test rounds are on Testing.`,
-    testingIntro: 'Our own use: test rounds and their scores, the test questions, the hosted server’s versions and our chats’ calls, this Mac’s local server included.',
+    testingIntro: 'Our own use: test rounds and their scores, the hosted server’s versions and our chats’ calls, this Mac’s local server included.',
     externalWho: 'External links',
     internalWho: 'Internal links',
     externalQuestionsIntro: 'The latest questions people on External links asked, newest first.',

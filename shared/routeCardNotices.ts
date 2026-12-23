@@ -2,7 +2,7 @@ import { partWeekRowsInPeriod } from './partWeekRows';
 import { temporaryScheduleUntil } from './feedAvailability';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
-import { formatPeriodHourLong, formatPeriodRangeLong, TIME_PERIODS, type PeriodKey } from './config';
+import { formatPeriodHourLong, formatPeriodRangeLong, MINUTES_PER_DAY, TIME_PERIODS, type PeriodKey } from './config';
 import { ROUTE_DATA_QUALITY_WARNING } from './routeDataQuality';
 import { joinList } from './overflowText';
 import { ownDeparturesInPeriod } from './ownDepartures';
@@ -32,6 +32,8 @@ export interface RouteCardNoticeInput {
   model: Pick<RouteCardModel, 'contract' | 'doesNotRun' | 'hasPeriodService' | 'hasPartialPeriodService' | 'activeRangeDirections' | 'rowHeadways' | 'unevenGap' | 'groups' | 'showDirectionSections'>;
   /** The Night mode's card has no direction notes. */
   nightView?: boolean;
+  /** The words are for a stop card (routeCardNoNumberWords): a trip's start at its terminal says nothing about when it reaches the stop. */
+  forStopCard?: boolean;
   agencyFeatures?: readonly GeoJSON.Feature[];
   period: TimePeriod;
   maxHeadway: number;
@@ -215,6 +217,25 @@ function periodWindow(input: RouteCardNoticeInput): PeriodWindow {
   return { selectedPeriod, periodRange, hasPartialPeriodService, allDirectionRanges, chartRanges, refDirections, periodRanges, periodRangeDirections, runsInPeriod };
 }
 
+/**
+ * CIV-6892 (#2134): the hours of the period in which a trip leaves its first stop and is still running when the period ends. The rows
+ * count trips at the stop the map measures, which such a trip reaches in the next period (King County Metro 56, weekday 2–6 AM: the
+ * first bus leaves at 5:53), so the card said the route has no trips.
+ */
+function tripStartRange(directions: readonly ShapeProperties[], { startHour, endHour }: { startHour: number; endHour: number }): [number, number] | null {
+  const starts = directions.flatMap(d => [[d.tripStartFirst, d.departureSpan?.first], [d.tripStartLast, d.departureSpan?.last]].flatMap(([start, passes]) => {
+    if (start == null || passes == null) return [];
+    // An early-morning start belongs to a period that runs past midnight (2–6 AM is hours 26–30).
+    const shift = [0, MINUTES_PER_DAY].find(m => start + m >= startHour * 60 && start + m < endHour * 60);
+    return shift != null && passes + shift >= endHour * 60 ? [start + shift] : [];
+  }));
+  if (starts.length === 0) return null;
+  // A null first start means a trip leaves before the hours the data counts (TriMet 77 from 4:13 AM, beside its 5:29): in the small hours
+  // no start can then be called the first, so the whole period is named, which reads as the card's word for no regular number (CIV-6220).
+  const earlierUnknown = endHour > 24 && directions.some(d => d.tripStartFirst === null);
+  return [earlierUnknown ? startHour : Math.floor(Math.min(...starts) / 60), endHour];
+}
+
 /** CIV-5641: the filter line, below the rows: why the route misses the filter. Also N13's run of service in the period
  * (its first and last hour) and the line itself, for "each fact once" in the drops. */
 function filterNotice(input: RouteCardNoticeInput, span: PeriodWindow): { filter: CardNotice | null; partPeriodRun: [number, number] | null; swapToPartPeriod: () => CardNotice | null } {
@@ -375,6 +396,15 @@ function dropRepeatedNotices(
     } else {
       periodLine = { code: 'N9', place: 3, text: '', activeRange: periodRange! };
     }
+  } else if (noTripsLine && selectedPeriod && !input.hideFilterNotices && !input.forStopCard && allDirectionRanges.length === 0) {
+    const started = tripStartRange(directions, selectedPeriod);
+    if (started) {
+      const why = 'a trip starts in the period; the period line says when';
+      if (periodLine?.code === 'N8') periodLine = drop(periodLine, why);
+      if (filter?.code === 'N11') filter = drop(filter, why);
+      const activeRange = formatPeriodRangeLong(started[0], started[1]);
+      periodLine = { code: 'N9', place: 3, text: periodServiceNotice(periodRange!, true, activeRange), activeRange };
+    }
   }
 
   if (periodLine?.code === 'N10') {
@@ -493,7 +523,7 @@ export function routeCardNoNumberWords(features: readonly ShapeProperties[], per
   const directions = [...features];
   const route = { routeShortName: directions[0].routeShortName ?? null, routeLongName: directions[0].routeLongName ?? null, directions };
   const model = buildRouteCardModel({
-    ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: undefined,
+    ...route, directionGroups: buildDirectionGroups(route, period, undefined, undefined, true), agencyFeatures: undefined,
     period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
     // CIV-995 (b): each row's own trips, so this stays as before the card read its stretches.
     stretchValues: false,
@@ -504,7 +534,7 @@ export function routeCardNoNumberWords(features: readonly ShapeProperties[], per
   // without one, the rows' label.
   const notices = routeCardNotices({
     directions, model, period, maxHeadway: Infinity, selectedRouteOutOfFilter: model.doesNotRun, hideFilterNotices: false,
-    unevenEnabled: false, routeIsStale: false, expDateStr: '', listingEndedDate: '', listingEnded: false,
+    unevenEnabled: false, routeIsStale: false, expDateStr: '', listingEndedDate: '', listingEnded: false, forStopCard: true,
   });
   // CIV-6756: the whole period with no trips counted gives no hours to name, so the row reads the card's word.
   if (notices.period?.wholePeriod && notices.period.trips == null) return notices.period.text;
