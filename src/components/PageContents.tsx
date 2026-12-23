@@ -207,8 +207,10 @@ export default function PageContents({ items, title, links, back, updated }: { i
   // Ryan, on the Generate page's menu: "No need for the on this page on this page bc there is only 1 thing": a page with one
   // heading shows only its links to the other pages, without "On this page" and its one entry.
   const single = items.length <= 1;
+  // CIV-6921: a menu of pages (the open one marked, CIV-6894) is the same closed box on phones with or without sections.
+  const boxed = !single || (!isDesktop && !!links?.some(link => link.current));
   const linksBox = ((links && links.length > 0) || back) ? (
-          <div data-contents-links className={single ? 'space-y-2 text-sm' : `${MENU_DIVIDER} space-y-2 text-sm`}>
+          <div data-contents-links className={single ? `${boxed ? 'mt-2 ' : ''}space-y-2 text-sm` : `${MENU_DIVIDER} space-y-2 text-sm`}>
             {/* CIV-6894: the arrow hangs in the margin (its width and gap), so the name lines up with the links below. */}
             {back && (
               <AppLink data-contents-back to={back.href} aria-label={backLinkLabel(back.label)} className="-ml-4 flex items-center gap-1 text-[var(--accent)] hover:underline">
@@ -236,7 +238,7 @@ export default function PageContents({ items, title, links, back, updated }: { i
   const updatedBox = updated ? (
           <p data-contents-updated className={`${linksBox || !single ? `${MENU_DIVIDER} ` : ''}hidden text-xs leading-5 text-[var(--text-muted)] lg:block`}>{updated}</p>
   ) : null;
-  if (single) {
+  if (!boxed) {
     return linksBox || updatedBox ? (
       <nav aria-label={ON_THIS_PAGE_LABEL} className={`mb-8 lg:sticky ${STICK_BELOW_HEADER} lg:mb-0 ${MENU_TOP}`}>{linksBox}{updatedBox}</nav>
     ) : null;
@@ -256,7 +258,7 @@ export default function PageContents({ items, title, links, back, updated }: { i
       )}
       <details key={isDesktop ? 'desktop' : 'compact'} open={isDesktop} className="group">
         <summary className={`flex list-none items-center justify-between ${MENU_HEADING} lg:pointer-events-none lg:mb-2 [&::-webkit-details-marker]:hidden`}>
-          On this page
+          {ON_THIS_PAGE_LABEL}
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 lg:hidden" aria-hidden="true" />
         </summary>
         {/*
@@ -267,7 +269,7 @@ export default function PageContents({ items, title, links, back, updated }: { i
           active item's left line and the focus outlines inside the box. A list that fits never scrolls and never
           fades, so nothing opens a faded band under "On this page" (CIV-4893).
         */}
-        <div ref={listRef} style={fade ? { maskImage: fade, WebkitMaskImage: fade } : undefined} className={`mt-2 grid gap-1.5 text-sm lg:-my-1 lg:-ml-[14px] lg:-mr-1 lg:block lg:max-h-[calc(100vh-11rem)] lg:space-y-2 lg:py-1 lg:pl-[14px] lg:pr-1 ${scrolls ? 'lg:overflow-y-auto lg:overflow-x-hidden lg:overscroll-contain' : 'lg:overflow-visible'}`}
+        {!single && <div ref={listRef} style={fade ? { maskImage: fade, WebkitMaskImage: fade } : undefined} className={`mt-2 grid gap-1.5 text-sm lg:-my-1 lg:-ml-[14px] lg:-mr-1 lg:block lg:max-h-[calc(100vh-11rem)] lg:space-y-2 lg:py-1 lg:pl-[14px] lg:pr-1 ${scrolls ? 'lg:overflow-y-auto lg:overflow-x-hidden lg:overscroll-contain' : 'lg:overflow-visible'}`}
           data-scrolls={scrolls ? 'true' : undefined}>
           {items.map((item) => (
             <a
@@ -280,7 +282,7 @@ export default function PageContents({ items, title, links, back, updated }: { i
               {item.label}
             </a>
           ))}
-        </div>
+        </div>}
         {linksBox}
       </details>
       {updatedBox}

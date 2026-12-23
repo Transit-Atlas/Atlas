@@ -74,3 +74,7 @@ export const questionColumns: DataTableColumn<QuestionTableRow>[] = [
   figureColumn({ key: 'cost', header: QC.cost, cell: r => (r.avgCostUsd === null ? MISSING_VALUE : `$${decimalText(r.avgCostUsd, 2)}`) }),
   figureColumn({ key: 'last', header: QC.lastAsked, cell: r => dateRange(r.lastAsked, r.lastAsked) }),
 ];
+/** CIV-6921: whether any test question has a saved cost; until one does, the table has no cost column and its intro names none. */
+export const questionsHaveCost = (rows: readonly TallyQuestionRow[]) => rows.some(r => r.avgCostUsd !== null);
+/** The columns for a tally: every one, less the cost while no question has one, which leaves its width to Question. */
+export const questionColumnsFor = (rows: readonly TallyQuestionRow[]) => (questionsHaveCost(rows) ? questionColumns : questionColumns.filter(c => c.key !== 'cost'));

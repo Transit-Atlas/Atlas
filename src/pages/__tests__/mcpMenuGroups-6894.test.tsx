@@ -28,6 +28,16 @@ describe('the one MCP side menu', () => {
     }
   });
 
+  it('on a phone is a closed box on every page, with or without sections (CIV-6921)', () => {
+    for (const items of [[], SECTIONS.slice(0, 1), SECTIONS]) {
+      const { container, unmount } = render(<MemoryRouter><McpPageLayout page={HOME} items={items}>text</McpPageLayout></MemoryRouter>);
+      const box = container.querySelector('details')!;
+      expect(box.open).toBe(false);
+      expect(box.querySelector('[data-contents-links] [aria-current="page"]')!.textContent).toBe('MCP');
+      unmount();
+    }
+  });
+
   it('every MCP page names itself to the shared layout, by a path the menu lists', () => {
     const dir = join(__dirname, '..');
     const pages = readdirSync(dir).filter(f => /^Mcp.*Page\.tsx$/.test(f));
