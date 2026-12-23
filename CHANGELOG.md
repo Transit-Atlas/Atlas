@@ -6,8 +6,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Route lists no longer put a line's earlier bus after its regular service**: a list read "every 16–33 min, then At 6:08 AM" (OC Transpo 10); it now gives the slower part first, then the frequent part with its start time.
-- **A frequency filter no longer hides or recolours the busiest part of some lines**: one long wait at a stop counted as how often buses come (TransLink 640 westbound at "15 or better" kept only its last stops, though its main stretch runs every 8 min).
-- **A line that meets the frequency filter is no longer dimmed beside another version of itself that only partly does**: both were faded together (Pace 331 to Cumberland on weekday mornings at "60 or better").
 - **Hovering an hour on a route card's chart now gives the Shared stretch line that hour's figure**: it kept the whole part of the day's figure, so it could disagree with the chart above it (TransLink 2 to Dunbar at 5 PM).
 - **The MCP's combined wait at a stop no longer comes from a route that runs only briefly**: three GO 71 buses around 9 PM made a stop read "every 5" all evening. Where the waits vary a lot, it gives the usual one and the longest ("usually every 4 min, with waits up to 12 min").
 - **Live answers call a gap too long against the usual wait, not the longest one**: King at John on the 504 was judged against 10 minutes, where a streetcar comes about every 4.
@@ -25,6 +23,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The MCP's breaks in a direction's service start and end when a bus leaves**: some were the times it passed a later stop or arrived (Roam 8X toward Lake Louise read 5:22 to 7:32 PM, and buses leave at 4:30 and 6:50).
 - **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
 - **Lines from dots to their names no longer cross other names on the internal scatter plots**: a line through a name looked like it was struck out (Build stats' Claude chats, the MCP tools chart).
+- **A frequency filter no longer hides or recolours the busiest part of some lines**: one long wait at a stop counted as how often buses come (TransLink 640 westbound at "15 or better" kept only its last stops, though its main stretch runs every 8 min).
+- **A line that meets the frequency filter is no longer dimmed beside another version of itself that only partly does**: both were faded together (Pace 331 to Cumberland on weekday mornings at "60 or better").
 - **Hovering an hour on a route card's chart no longer gives a destination the shared stretch's figure**: rows switched to every bus on the stretch, not just their own (SEPTA 57 to Fern Rock at noon read every 15 min, not 61).
 - **The MCP's first bus for a line is its first full-route bus, with any earlier shorter bus named beside it**: Hamilton 26 read 5:09 AM on weekdays, a 10-stop trip earlier than both directions' own firsts; now 5:22.
 - **Test questions are easier to read on the MCP Questions page, and every MCP page's menu starts closed on a phone**: the empty cost column took the questions' room, and four pages opened with the whole menu above their title.
