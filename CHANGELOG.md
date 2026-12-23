@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
+- **Cards also say "on a temporary schedule" where a schedule file starts partway through the week before the break**: Kingston's weekday routes showed their holiday service with no note.
+- **The MCP says when a route or agency is on a temporary schedule**: over the holidays it gave the break's trips with only the whole schedule's end date, so they read as the usual service.
 - **Hovering an hour on a route card's chart no longer gives a destination the shared stretch's figure**: rows switched to every bus on the stretch, not just their own (SEPTA 57 to Fern Rock at noon read every 15 min, not 61).
 - **The MCP's first bus for a line is its first full-route bus, with any earlier shorter bus named beside it**: Hamilton 26 read 5:09 AM on weekdays, a 10-stop trip earlier than both directions' own firsts; now 5:22.
 - **Test questions are easier to read on the MCP Questions page, and every MCP page's menu starts closed on a phone**: the empty cost column took the questions' room, and four pages opened with the whole menu above their title.

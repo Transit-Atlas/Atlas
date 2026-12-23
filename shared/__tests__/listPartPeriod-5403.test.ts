@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
-import { partPeriodWords } from '../routeListRange';
+import { markedByAll, partPeriodWords } from '../routeListRange';
 
 // CIV-5403 (Ryan, 2026-12-13, "1 and next"): a route list whose range's fast end comes only from a line that runs part of
 // the period keeps that line's "until" or "from", then the rest of the period, as the card says it.
@@ -22,5 +22,11 @@ describe('a list keeps a part-period line\'s words (CIV-5403)', () => {
   it('the list row says them: routeListDisplay reads the card range\'s part-period words', () => {
     const src = readFileSync('shared/routeListDisplay.ts', 'utf8');
     expect(src).toMatch(/card\.partWords\) return \{ \.\.\.display, edgeText: card\.partWords \}/);
+  });
+  it('its worked-out times are the ones every line that wrote the words marks (CIV-6523, OC Transpo 39 Sunday evening)', () => {
+    expect(markedByAll([{ estimated: [1311] }])).toEqual([1311]);
+    expect(markedByAll([{ estimated: [1311, 1265] }, { estimated: [1311] }])).toEqual([1311]);
+    expect(markedByAll([{ estimated: [1311] }, {}])).toBeUndefined();
+    expect(markedByAll([])).toBeUndefined();
   });
 });

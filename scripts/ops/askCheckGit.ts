@@ -63,6 +63,31 @@ export function builtOnChecked(branch: string, item: string, checked: string): b
   return !itemsOf('', git('log', '--no-merges', '--format=%s', `${checked}..${branch}`, '--not', 'main').split('\n')).includes(item);
 }
 
+/** The item a branch is named after ("ux/civ-6750-with-main"), as the merge is given it. */
+export const itemOfBranch = (branch: string): string | null => branch.match(/\bciv-\d+/i)?.[0].toUpperCase() ?? null;
+
+/**
+ * CIV-6949: the change a record must be of to count for this branch: the branch as it is now, or, for another item the branch was built
+ * on (`given` is its own), the change that was checked. The merge and `ask-check --status` both ask here, so they never disagree.
+ */
+export const patchThatCounts = (branch: string, item: string, given: string | null, record: AskRecord, change: { patch: string }): string =>
+  given && item !== given && builtOnChecked(branch, item, record.commit) ? record.patch : change.patch;
+
+/**
+ * CIV-6949: the record moved to the branch's present commit without a new look, or why it can't be. It moves only where the commit that was
+ * checked, set against main as it is now, makes the very change the branch makes: main was merged in, a lower branch it was built on
+ * merged, or a commit was reworded, and none of the branch's own lines changed.
+ */
+export function carriedRecord(record: AskRecord, branch: string, at: string): { record: AskRecord } | { refused: string } {
+  const short = (sha: string) => sha.slice(0, 7);
+  if (record.patch === MERGED) return { refused: `the check of ${record.item} is of main, not of a branch` };
+  try { git('cat-file', '-e', `${record.commit}^{commit}`); } catch { return { refused: `the checked commit ${short(record.commit)} is no longer in git: run ask-check again` }; }
+  const now = branchChange(branch, record.item);
+  if (branchChange(record.commit, record.item).patch !== now.patch) return { refused: `the branch's own lines changed since ${short(record.commit)}: run ask-check again` };
+  if (record.commit === now.commit && record.patch === now.patch) return { refused: `nothing to carry: the check is already of ${short(now.commit)}` };
+  return { record: { ...record, branch, commit: now.commit, patch: now.patch, carried: [...(record.carried ?? []), { from: record.commit, to: now.commit, at }] } };
+}
+
 /** An item that is already on main, checked as main is now. Throws when no commit on main names it. */
 export function mergedChange(item: string): { commit: string; patch: string } {
   const named = git('log', 'main', '--fixed-strings', `--grep=${item}`, '--format=%s%n%b').match(/\bCIV-\d+\b/g) ?? [];
