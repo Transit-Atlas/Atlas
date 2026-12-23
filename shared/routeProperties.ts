@@ -265,6 +265,8 @@ export interface RouteProperties {
   /** CIV-4411: the row's own period waits and trips by hour, kept by readCardAtMapStop when it swaps in its stretch's, so CIV-4280's own-wait rule still reads the row's own trips. Card-side only, never published. */
   ownHeadwayByPeriod?: HeadwayByPeriod;
   ownDeparturesByHour?: Record<number, number>;
+  /** CIV-6869: the row's own gap spread, kept the same way, so a row showing its own buses' wait gives their longest wait (rowLongestWait). */
+  ownPeriodGapSpread?: Partial<Record<PeriodKey, PeriodGapSpread>>;
   /** CIV-3808 (agency setting convergingOriginRows only): this row is one origin of a direction whose origins each read their own trips, so a stretch another origin's row runs does not stand in for it (rowStretchRunByOthers). */
   originRowOwnTrips?: true;
   /** CIV-3964 (agency setting originOwnTripRows only): this origin row stays on the card in every period of a day it runs, and reads "No trips" where its own trips do not run (its borrowed period values are cleared). */
