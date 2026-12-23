@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import PageContents from '../PageContents';
+import PageContents, { type PageContentsLink } from '../PageContents';
 import PageShell from './PageShell';
 
 type ContentsItem = { id: string; label: string };
@@ -19,7 +19,7 @@ type Props = {
        * so the text lines up with the menu pages.
        */
       width?: 'reading';
-      contents?: { title?: string; items: readonly ContentsItem[]; links?: readonly { href: string; label: string }[]; back?: { href: string; label: string }; updated?: string };
+      contents?: { title?: string; items: readonly ContentsItem[]; links?: readonly PageContentsLink[]; back?: { href: string; label: string }; updated?: string };
     }
   | {
       /**
@@ -28,7 +28,7 @@ type Props = {
        * width (CIV-4614, Ryan: "I never asked for it to be wider"); wide tables scroll in ScrollX.
        */
       width: 'wide';
-      contents?: { title?: string; items: readonly ContentsItem[]; links?: readonly { href: string; label: string }[]; back?: { href: string; label: string }; updated?: string };
+      contents?: { title?: string; items: readonly ContentsItem[]; links?: readonly PageContentsLink[]; back?: { href: string; label: string }; updated?: string };
     }
 );
 
