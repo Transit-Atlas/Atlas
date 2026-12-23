@@ -41,7 +41,7 @@ import type { ParentAgencyPageData } from '../../shared/parentAgencies';
 import ArrowLink from '../components/ui/ArrowLink';
 import { SubsectionTitle, PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import { MissingPage, useEmbeddedPageData } from './pageShell';
-import DataTable from '../components/ui/DataTable';
+import DataTable, { mutedCellNote } from '../components/ui/DataTable';
 import ScrollX from '../components/ui/ScrollX';
 import { applySeoToDocument, seoOrigin } from '../lib/seoDom';
 import { readEmbeddedJson } from '../lib/embeddedData';
@@ -125,7 +125,7 @@ function Intro({ data, figuresHidden }: { data: AgencyPageData; figuresHidden: b
  */
 function PeriodCell({ text }: { text: string }) {
   const { main, note } = periodShapeParts(text);
-  return <>{main}{note && <span className="block text-xs text-[var(--text-muted)]">{note}</span>}</>;
+  return <>{main}{note && mutedCellNote(note)}</>;
 }
 
 function cell(col: AgencyPageColumn, r: AgencyPageRoute): string {
@@ -215,7 +215,7 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
                     rows={group.routes}
                     rowKey={r => `${r.name}-${r.longName ?? ''}`}
                     columns={[
-                      { key: 'route', header: ROUTE_COLUMN, rowHeader: true, className: 'font-normal align-top', cell: r => <RouteNameCell shortName={r.name} feedShortName={r.shortName} longName={r.longName} mode={r.mode} agencyName={agency.name} /> },
+                      { key: 'route', header: ROUTE_COLUMN, rowHeader: true, className: 'font-normal align-top', cell: r => <RouteNameCell shortName={r.name} feedShortName={r.shortName} longName={r.longName} mode={r.mode} agencyName={agency.name} runDays={r.runDays} /> },
                       { key: 'am', header: PERIOD_LABELS.amPeak, className: 'align-top', cell: r => <PeriodCell text={cell('am', r)} /> },
                       { key: 'midday', header: PERIOD_LABELS.midday, className: 'align-top', cell: r => <PeriodCell text={cell('midday', r)} /> },
                       { key: 'pm', header: PERIOD_LABELS.pmPeak, className: 'align-top', cell: r => <PeriodCell text={cell('pm', r)} /> },

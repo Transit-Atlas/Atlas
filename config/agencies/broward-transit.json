@@ -100,6 +100,17 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3534/latest.zip",
   "lastRawArchiveKey": "20270116-9dec2a6ad7385747",
   "lastFeedContentKey": "f93e90dacba0d014",
+  "shows": {
+    "default": "public",
+    "mcp": "nowhere"
+  },
+  "exceptionNotes": {
+    "shows": {
+      "reason": "Its terms bar sharing with other tools without consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "issue": "#1693",
+      "date": "2026-12-22"
+    }
+  },
   "lastTimetableKey": "ab0e4aaf1106fcd2",
   "timetableChangedAt": "20261123",
   "lastProcessConfigKey": "f1c9f52653202fa3"

@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { backLinkLabel, pageTopLinkLabel } from '../../shared/backLinks';
 import AppLink from './ui/AppLink';
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { ON_THIS_PAGE_LABEL } from '../../shared/noticeCopy';
 import { STICK_BELOW_HEADER, TRANSITION_SLOW } from '../styles';
@@ -9,7 +9,8 @@ import { prefersReducedMotion } from '../utils/reducedMotion';
 
 type PageContentsItem = { id: string; label: string };
 /** A link to another page, listed under a line below the section links (CIV-4614), each with the in-Atlas › arrow. */
-type PageContentsLink = { href: string; label: string };
+/** CIV-6894: links given the same `group` in a row sit under that heading; the open page is marked (`current`), not a link. */
+export type PageContentsLink = { href: string; label: string; group?: string; current?: boolean };
 /**
  * CIV-4925 (Ryan: "these back links could be in the table of contents like the tools is on the main one with the arrow
  * pointing back instead"): a subpage's way back to its parent page, listed with the page links, the arrow pointing back.
@@ -118,6 +119,13 @@ export const MENU_TOP = 'lg:pt-14';
 /** The line between two parts of the menu, with the same space above and below it. */
 const MENU_DIVIDER = 'mt-3 border-t border-[var(--border-primary)] pt-3';
 
+/** A heading inside the menu: "On this page" and a group of page links. */
+const MENU_HEADING = 'text-xs font-black text-[var(--text-muted)]';
+/** An entry that can be marked: the 2px line plus its padding sit in a negative margin, so text lines up marked or not. */
+const MENU_ENTRY = '-ml-[10px] block border-l-2 pl-[8px]';
+/** The one mark in the menu: the section being read, or the open page among the page links (CIV-6894). */
+const ACTIVE_ENTRY = 'border-[var(--accent)] font-bold text-[var(--text-primary)]';
+
 export default function PageContents({ items, title, links, back, updated }: { items: readonly PageContentsItem[]; title?: string; links?: readonly PageContentsLink[]; back?: PageContentsBack; updated?: string }) {
   // Show the page title above the list once the real heading has scrolled up out of view.
   const [titleVisible, setTitleVisible] = useState(false);
@@ -201,17 +209,23 @@ export default function PageContents({ items, title, links, back, updated }: { i
   const single = items.length <= 1;
   const linksBox = ((links && links.length > 0) || back) ? (
           <div data-contents-links className={single ? 'space-y-2 text-sm' : `${MENU_DIVIDER} space-y-2 text-sm`}>
+            {/* CIV-6894: the arrow hangs in the margin (its width and gap), so the name lines up with the links below. */}
             {back && (
-              <AppLink data-contents-back to={back.href} aria-label={backLinkLabel(back.label)} className="flex items-center gap-1 text-[var(--accent)] hover:underline">
+              <AppLink data-contents-back to={back.href} aria-label={backLinkLabel(back.label)} className="-ml-4 flex items-center gap-1 text-[var(--accent)] hover:underline">
                 <ChevronLeft aria-hidden className="h-3 w-3 shrink-0" />
                 {back.label}
               </AppLink>
             )}
-            {(links ?? []).map(link => (
-              <AppLink key={link.href} to={link.href} className="flex items-center gap-1 text-[var(--accent)] hover:underline">
-                {link.label}
-                <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
-              </AppLink>
+            {(links ?? []).map((link, i) => (
+              <Fragment key={link.href}>
+                {link.group && link.group !== links?.[i - 1]?.group && <p data-contents-group className={`${MENU_HEADING} pt-2`}>{link.group}</p>}
+                {link.current ? <span aria-current="page" className={`${MENU_ENTRY} ${ACTIVE_ENTRY}`}>{link.label}</span> : (
+                  <AppLink to={link.href} className="flex items-center gap-1 text-[var(--accent)] hover:underline">
+                    {link.label}
+                    <ChevronRight aria-hidden className="h-3 w-3 shrink-0" />
+                  </AppLink>
+                )}
+              </Fragment>
             ))}
           </div>
   ) : null;
@@ -241,7 +255,7 @@ export default function PageContents({ items, title, links, back, updated }: { i
         </a>
       )}
       <details key={isDesktop ? 'desktop' : 'compact'} open={isDesktop} className="group">
-        <summary className="flex list-none items-center justify-between text-xs font-black text-[var(--text-muted)] lg:pointer-events-none lg:mb-2 [&::-webkit-details-marker]:hidden">
+        <summary className={`flex list-none items-center justify-between ${MENU_HEADING} lg:pointer-events-none lg:mb-2 [&::-webkit-details-marker]:hidden`}>
           On this page
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 lg:hidden" aria-hidden="true" />
         </summary>
@@ -258,8 +272,7 @@ export default function PageContents({ items, title, links, back, updated }: { i
           {items.map((item) => (
             <a
               key={item.id}
-              // The 2px line plus its padding sit in a negative margin, so text lines up whether or not an item is active.
-              className={`-ml-[10px] block border-l-2 pl-[8px] hover:underline ${item.id === active ? 'border-[var(--accent)] font-bold text-[var(--text-primary)]' : 'border-transparent text-[var(--accent)]'}`}
+              className={`${MENU_ENTRY} hover:underline ${item.id === active ? ACTIVE_ENTRY : 'border-transparent text-[var(--accent)]'}`}
               href={`#${item.id}`}
               aria-current={item.id === active ? 'location' : undefined}
               onClick={(event) => goTo(event, item.id)}

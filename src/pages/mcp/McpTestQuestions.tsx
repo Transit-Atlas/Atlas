@@ -20,17 +20,16 @@ const F = C.questions.filters;
 const UNSORTED_COLUMNS = questionColumns.map(c => ({ ...c, sortable: false }));
 
 /**
- * CIV-5979 (Ryan, of the Test Questions table on the Questions page: "should this rlly be in this part or no", picked 1): every
- * test question and how it did, on the Testing page with the rounds; the Questions page keeps what people asked through links.
- * Its filters came with it (CIV-5772: date, result, search). It opens on the first few, most failed first, with the rest one
- * click away, so Calls and Usage below stay in reach (Ryan, CIV-5772: "the questions go on forever").
+ * Every test question and how it did, under the link questions on the Questions page (CIV-6891, Ryan, of it on Testing: "it
+ * looks ugly and is inconvenient on a analytics page and we have a questions pag for mcp so idgi"; this replaces CIV-5979's
+ * move to Testing). It has its own filters (CIV-5772: date, result, search) and opens on the first few, most failed first,
+ * with the rest one click away (Ryan, CIV-5772: "the questions go on forever").
  */
-export function TestQuestions({ tally }: { tally: Pick<McpTestTally, 'questions'> | null }) {
+export function TestQuestions({ tally }: { tally: Pick<McpTestTally, 'questions'> }) {
   const [search, setSearch] = useState('');
   const [date, setDate] = useState<QuestionDateWindow>(QUESTION_DATE_DEFAULT);
   const [result, setResult] = useState<QuestionResult>(QUESTION_RESULT_DEFAULT);
   const [all, setAll] = useState(false);
-  if (!tally) return null;
   const rows = questionTableRows(tally.questions).filter(r => questionMatches(r, search) && matchesResult(r, result) && inDateWindow(r.lastAsked, date));
   const more = !all && rows.length > MCP_RECENT_QUESTIONS_SHOWN;
   return (

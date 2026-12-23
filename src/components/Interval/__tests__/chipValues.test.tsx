@@ -1,5 +1,5 @@
 import { createRef } from 'react';
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ChipMenu, ChipRowsTogether, ChipValues, useChipValuesFit } from '../ChipMenu';
 import { AgenciesChip, FilterChips } from '../FilterChips';
@@ -8,6 +8,8 @@ import { headwayAmount, headwayOrBetter, capitalizeFirst } from '../../../../sha
 import { countOf } from '../../../../shared/overflowText';
 import { AGENCIES_FILTER_LABEL, DAY_LABEL, FREQUENCY_LABEL, MODE_LABEL, NOW_PERIOD_LABEL, TIME_LABEL, PILL_VALUE_SEPARATOR, nowPeriodChipLabel } from '../../../../shared/noticeCopy';
 import { PERIOD_LABELS } from '../../../../shared/config';
+import { ENDED_SCHEDULE_HIDE_DAYS } from '../../../../shared/rules/limits';
+import { addDaysYmd } from '../../../../shared/ymdDates';
 import { PHONE_MEDIA_QUERY } from '../../../hooks/useMediaQuery';
 import type { Agency } from '../../../App';
 
@@ -126,6 +128,19 @@ describe('filter pills show the picked value', () => {
     const drawn = agencies.slice(1);
     render(<FilterChips {...props} agencies={agencies} mapAgencies={drawn} selectedAgencies={new Set(drawn.map(a => a.slug))} variant="full" />);
     expect(screen.getAllByRole('button').some(b => b.textContent?.trim() === AGENCIES_FILTER_LABEL)).toBe(true);
+  });
+
+  it('the Agencies list leaves out an agency whose schedule ended long ago, and keeps one that just ended (Atlas-Internal#2144)', () => {
+    const endedDaysAgo = (days: number) => addDaysYmd(new Date().toISOString().slice(0, 10).replaceAll('-', ''), -days);
+    const [long, recent, ...others] = agencies.map((a, i) => ({ ...a, lastFeedExpiry: i > 1 ? undefined : endedDaysAgo(i === 0 ? ENDED_SCHEDULE_HIDE_DAYS + 5 : 5) }));
+    const all = [long, recent, ...others];
+    render(<FilterChips {...props} agencies={all} mapAgencies={all} selectedAgencies={new Set([recent, ...others].map(a => a.slug))} variant="full" />);
+    const pill = screen.getAllByRole('button').find(b => b.textContent?.trim() === AGENCIES_FILTER_LABEL)!;
+    expect(dotOf(pill)?.className).toContain('opacity-0');
+    fireEvent.click(pill);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(`All agencies \\(${all.length - 1}\\)`) }));
+    expect(screen.queryByRole('button', { name: long.name })).toBeNull();
+    expect(screen.getByRole('button', { name: recent.name })).toBeTruthy();
   });
 });
 

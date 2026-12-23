@@ -13,18 +13,18 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 describe('MCP Overview when the hosted call log does not answer', () => {
   it('says the key figures could not load instead of showing nothing', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ available: false }))));
-    render(<Overview />);
+    render(<Overview who="us" />);
     expect(await screen.findByText(MCP_DOCS.overview.unavailable)).toBeTruthy();
   });
   it('says the same when the read fails outright', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('timed out'); }));
-    render(<Overview />);
+    render(<Overview who="us" />);
     expect(await screen.findByText(MCP_DOCS.overview.unavailable)).toBeTruthy();
   });
   it('the shared JSON read passes a timeout signal', async () => {
     const f = vi.fn(async (_url: string, _init?: RequestInit) => new Response('{}'));
     vi.stubGlobal('fetch', f);
-    render(<Overview />);
+    render(<Overview who="us" />);
     await screen.findByText(MCP_DOCS.overview.unavailable);
     if (typeof AbortSignal.timeout === 'function') expect(f.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
   });
