@@ -10,6 +10,7 @@ import {
 import { computePeriodHeadways, TIER_RANK } from './headway-utils';
 import { DEFAULT_CRITERIA } from './defaults';
 import { PERIOD_KEYS, TIME_PERIODS } from '../shared/config.js';
+import { isPartWeekDirection } from './tripsLeavingPeriods.js';
 import { publicTierOf, MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 import { isRailLikeRoute } from '../shared/modes.js';
 import { totalDepartures } from '../shared/combinedService.js';
@@ -440,7 +441,7 @@ export function applyAnalysisCriteria(
         // service its own shape, so every single pattern runs on one weekday although the route
         // runs on all five. A pattern of a full-week route keeps the typical served-day rollup.
         const partialWeekday = dayType === 'Weekday'
-            && routeDirWeekdays(entries[0].result.route, entries[0].result.dir) < 3;
+            && isPartWeekDirection(routeDirWeekdays(entries[0].result.route, entries[0].result.dir));
         const repEntry = weekdayIndex != null && !partialWeekday
             ? entries.find(e => e.day === WEEKDAYS[weekdayIndex])!
             : representativeRollupEntry(entries);
