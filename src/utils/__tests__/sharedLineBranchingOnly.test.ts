@@ -57,10 +57,7 @@ describe('CIV-6260: the Shared stretch line names only the buses its figure coun
   });
 
   it('CIV-6814: its hover carries every branch it names, one with an irregular row too', () => {
-    const rows = lettered(d => ({
-      headwayByPeriod: { ...d.headwayByPeriod!, midday: null }, headwayByPeriodSustained: { ...d.headwayByPeriodSustained!, midday: false },
-      periodCoverageHeadway: { ...d.periodCoverageHeadway!, midday: 178 },
-    } as Partial<ShapeProperties>));
+    const rows = oc40.map(d => ({ ...d, ...(/Greenboro/.test(d.headsign ?? '') ? { branchCode: '40A', departuresByHour: { 10: 1 } } : {}) }) as ShapeProperties);
     expect(rowIrregularInPeriod(rows.find(d => d.branchCode === '40A')!, 'midday')).toBe(true);
     const shared = group(rows, 'midday', 1).shared!;
     expect(shared.label).toBe('Shared stretch of 40 and 40A');
