@@ -292,11 +292,14 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
   });
   // CIV-6826: CIV-6725 changed only the MCP, but merged main after main had taken its first part: two merge bases.
   it('never reads main\'s own change as the branch\'s when the two have merged into each other', () => {
+    // Of two merge bases git reads the newer one, so the commits get set times: by the clock it depended on whether they fell in one second.
+    const start = Date.now(); let minute = 0;
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: { ...ENV, GIT_COMMITTER_DATE: new Date(start + minute * 60_000).toISOString() }, encoding: 'utf8' }).trim();
     const on = (b: string, f: string, text: string, msg: string) => { git('switch', '-q', b); write(f, text); git('add', f); git('commit', '-qm', msg); };
     git('switch', '-q', '-c', 'b', 'main');
-    on('b', 'mcp/a.ts', 'one\n', 'CIV-1: first part'); const first = git('rev-parse', 'HEAD');
-    on('main', 'src/card.tsx', '<p>9 buses</p>\n', 'CIV-2: main\'s own words'); const mains = git('rev-parse', 'HEAD');
-    git('switch', '-q', 'b'); git('merge', '-q', '--no-edit', mains);
+    minute = 2; on('b', 'mcp/a.ts', 'one\n', 'CIV-1: first part'); const first = git('rev-parse', 'HEAD');
+    minute = 1; on('main', 'src/card.tsx', '<p>9 buses</p>\n', 'CIV-2: main\'s own words'); const mains = git('rev-parse', 'HEAD');
+    minute = 3; git('switch', '-q', 'b'); git('merge', '-q', '--no-edit', mains);
     git('switch', '-q', 'main'); git('merge', '-q', '--no-ff', '--no-edit', first);
     on('b', 'mcp/a.ts', 'two\n', 'CIV-1: second part'); git('switch', '-q', 'main');
     expect(git('merge-base', '--all', 'main', 'b').split('\n')).toHaveLength(2);

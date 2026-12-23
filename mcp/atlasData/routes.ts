@@ -17,6 +17,7 @@ import { compareRouteNumber } from '../../shared/sortCompare';
 import { modeLabel, effectiveMode } from '../../shared/modes';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { routeRuns, runsEveryHour } from '../../shared/routeRuns';
+import type { WithBoardings } from '../../shared/routeReadingFields';
 import { ROUTE_TEXT_MATCH_MAX, ROUTE_TEXT_STARTS_MAX, routeTextMatchRank, stripLeadingZeros } from '../../shared/routeMatch';
 import { joinList } from '../../shared/overflowText';
 import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
@@ -131,6 +132,7 @@ export function summarize(r: RouteRows, slug: string): RouteSummary {
 
     night: nightGradeOf(r.rows),
     ...(readsFullRouteFirst(slug, r.rows.map(row => String(row.routeId))) ? hourOnlyFullFirsts(r, runs) : {}),
+    ...laterDirectionFirsts(r, runs),
     // #710: the weekdays it runs on, below five; Saturday/Sunday rows carry none.
     ...(() => { const weekdayDays = routeWeekdayDays(r.rows); return weekdayDays ? { weekdayDays } : {}; })(),
   };
@@ -141,6 +143,15 @@ function hourOnlyFullFirsts(r: RouteRows, runs: { first?: number } | null | unde
   const firsts = runs && runs.first == null ? rowFullFirsts(r.rows as never) : null;
   const known = [...firsts ?? []].filter((e): e is [number, number] => e[1] != null);
   return firsts && known.length === firsts.size ? { fullFirsts: known } : {};
+}
+
+/** CIV-6937 (Atlas-Internal#2153): RouteSummary.laterFirsts, where the line's first bus is earlier than every direction's and each direction has a full-route bus. */
+function laterDirectionFirsts(r: RouteRows, runs: { first?: number } | null | undefined): Pick<RouteSummary, 'laterFirsts'> {
+  if (runs?.first == null) return {};
+  const byDirection = new Map<number, RouteRows['rows']>();
+  for (const row of r.rows) byDirection.set(Number(row.directionId ?? 0), [...(byDirection.get(Number(row.directionId ?? 0)) ?? []), row]);
+  const firsts = [...byDirection].map(([dir, rows]) => [dir, rows.some(row => (row as WithBoardings).fullTripFirst != null) ? routeRuns(rows as never, undefined)?.first : undefined] as const);
+  return firsts.length > 1 && firsts.every((f): f is readonly [number, number] => f[1] != null && f[1] > runs.first!) ? { laterFirsts: firsts.map(([dir, at]) => [dir, at!]) } : {};
 }
 
 /** Each route on a day as a summary: read ready-made where the store has them, else made from its rows. */
@@ -548,6 +559,13 @@ export const hasTripIn = (starts: readonly number[] | null, periods: readonly Pe
   (starts ?? []).some(t => periods.some(k => isHourInPeriod(Math.floor(t / 60), k)));
 
 /**
+ * CIV-6937: whether a route's first bus leaves after `open`. route_standards gives this as a bare list of route numbers, with no
+ * place to name a shorter bus, so one that already runs by then counts (TTC 86's 4:57 AM, before its 5:08 full-route bus).
+ */
+export const startsAfter = (span: { shorterTripsFirst?: ShorterTrip[] } | null, first: number | null, open: number): boolean =>
+  first != null && Math.min(first, ...(span?.shorterTripsFirst ?? []).flatMap(t => serviceClockMinutes(t.leaves) ?? [])) > open;
+
+/**
  * CIV-4787 (route_standards): each route on a day against "every N min or better" in the tested periods. A period passes
  * exactly as routes_at_frequency's does (the map's filter, figurePasses, and the shown figure, shownMeets), so the two
  * tools cannot disagree. That test already counts each period's first and last waits (CIV-238, the edge-wait bit read by
@@ -587,7 +605,7 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     const firstText = sp?.first ?? null, lastText = sp?.last ?? null;
     const first = (firstText != null ? serviceClockMinutes(firstText) : null) ?? (firstText != null ? r.bounds?.first ?? null : null);
     const last = (lastText != null ? serviceClockMinutes(lastText) : null) ?? (lastText != null ? r.bounds?.last ?? null : null);
-    const startsAfterSpanOpens = first != null && first > open;
+    const startsAfterSpanOpens = startsAfter(sp, first, open);
     const endsBeforeSpanCloses = last != null && last < close;
     const why: string[] = [];
     const leftOut = figs.some(({ f }) => leftOutByRule(f, every)) ? await scheduleOf(r) : null;
