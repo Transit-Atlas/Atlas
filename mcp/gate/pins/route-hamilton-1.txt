@@ -45,9 +45,7 @@ ok: true
        "label": "to Hamilton GO Centre",
        "value": "every 15 min"
       }
-     ],
-     "readAt": "UNIVERSITY opposite LIFE SCIENCES",
-     "readAtLine": "Shared stretch"
+     ]
     }
    ],
    "branchShared": [
@@ -219,9 +217,7 @@ ok: true
        "label": "to Hamilton GO Centre",
        "value": "every 12 min"
       }
-     ],
-     "readAt": "UNIVERSITY opposite LIFE SCIENCES",
-     "readAtLine": "Shared stretch"
+     ]
     }
    ],
    "branchShared": [
@@ -355,7 +351,9 @@ ok: true
        "label": "to Eastgate Square",
        "value": "every 20 min until 1:21 AM"
       }
-     ]
+     ],
+     "readAt": "MAIN at GRAHAM",
+     "readAtLine": "Shared stretch"
     },
     {
      "direction": "Westbound",
