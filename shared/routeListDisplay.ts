@@ -14,7 +14,7 @@ import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
 import { estimatedOfEdge } from './routeEstimatedMinutes';
-import { routePartwayEdge, routeWideEdge, routeWideWords } from './partwayEdge';
+import { routePartwayEdge, routeWideEdge, routeWideWords, routeWideWordsEdge } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
 
 /**
@@ -61,7 +61,10 @@ function listEstimated(display: RouteListDisplay, features: readonly ShapeProper
   const card = routeCardRange(features, period);
   if (card && (card.words === display.edgeText || card.partWords === display.edgeText)) return card.estimated;
   const rows = cardRowReadings(features, period).filter(r => r.value.edgeText === display.edgeText).map(r => r.value);
-  return rows.length ? markedByAll(rows) : estimatedOfEdge(display.edge);
+  if (rows.length) return markedByAll(rows);
+  // The card's words with the route's own time (routeWideWords): no row says them and the row keeps no edge, so the edge that wrote them is asked.
+  const wide = display.edge ?? routeWideWordsEdge(features, period, card?.words)?.edge;
+  return wide && periodEdgeText(wide) === display.edgeText ? estimatedOfEdge(wide) : estimatedOfEdge(display.edge);
 }
 
 /** The route list row before its worked-out times are marked. */

@@ -27,7 +27,7 @@ type EdgeField = PeriodEdge & { partOfRoute?: boolean; stretch?: 'main' | number
 interface DirectionReading {
   value: (period: PeriodKey) => number | null | undefined;
   edge: (period: PeriodKey) => EdgeField | undefined;
-  span: { first?: number | null; last?: number | null } | null | undefined;
+  span: { first?: number | null; last?: number | null; est?: readonly number[] } | null | undefined;
   departuresByHour?: Record<string, number | null | undefined>;
   filter: (period: PeriodKey) => number | null | undefined;
 }
@@ -149,7 +149,8 @@ export function routeWideEdge<E extends PeriodEdge & { partOfRoute?: boolean }>(
   const route: E = { ...edge }, est = [...(edge.est ?? [])];
   for (const p of rows) {
     const own = partwayEdgeOf(p, k);
-    est.push(...(own?.est ?? []));
+    // CIV-6523: the route's time may be this direction's first or last trip rather than an edge, marked on its span.
+    est.push(...(own?.est ?? []), ...(directionReading(p)?.span?.est ?? []));
     const until = own?.until ?? lastInside(p, k, route.every), from = own?.from ?? firstInside(p, k, route.every);
     if (route.until != null && until != null && onServiceDay(until) > onServiceDay(route.until)) route.until = until;
     if (route.from != null && from != null && onServiceDay(from) < onServiceDay(route.from)) route.from = from;
@@ -157,16 +158,20 @@ export function routeWideEdge<E extends PeriodEdge & { partOfRoute?: boolean }>(
   return rows.some(p => minutesPast(p, k, route) > route.every) ? undefined : marked(route, est);
 }
 
-/** #1887: a card row's own words ("every 30 min until 5:53 PM") as the whole route's: the same, with the route's time, or none. */
-export function routeWideWords(features: readonly ShapeProperties[], period: TimePeriod, words: string | undefined): string | undefined {
-  if (!words || period === 'all') return words;
+/** #1887: the whole route's edge for a card row's own words ("every 30 min until 5:53 PM"): the same with the route's time, or none in it. Undefined where no edge wrote the words. */
+export function routeWideWordsEdge(features: readonly ShapeProperties[], period: TimePeriod, words: string | undefined): { edge?: PeriodEdge } | undefined {
+  if (!words || period === 'all') return undefined;
   for (const p of features) {
     const edge = p.stretchPeriodEdge?.[period as PeriodKey];
-    if (!edge?.every || periodEdgeText(copyPeriodEdge(edge)) !== words) continue;
-    const route = routeWideEdge(features, period, copyPeriodEdge(edge));
-    return route && periodEdgeText(route);
+    if (edge?.every && periodEdgeText(copyPeriodEdge(edge)) === words) return { edge: routeWideEdge(features, period, copyPeriodEdge(edge)) };
   }
-  return words;
+  return undefined;
+}
+
+/** #1887: a card row's own words as the whole route's: the same, with the route's time, or none. */
+export function routeWideWords(features: readonly ShapeProperties[], period: TimePeriod, words: string | undefined): string | undefined {
+  const found = routeWideWordsEdge(features, period, words);
+  return found ? found.edge && periodEdgeText(found.edge) : words;
 }
 
 /**
