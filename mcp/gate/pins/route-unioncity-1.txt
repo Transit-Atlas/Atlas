@@ -122,7 +122,8 @@ ok: true
        "label": "to Dyer St & Union City Bl",
        "value": "every 40 min"
       }
-     ]
+     ],
+     "readAt": "Dyer St & Cabello St"
     },
     {
      "direction": "Eastbound",
@@ -131,7 +132,8 @@ ok: true
        "label": "to Union City BART Stop 1",
        "value": "every 40 min"
       }
-     ]
+     ],
+     "readAt": "Alvarado-Niles & Almaden Bl"
     }
    ],
    "map": {

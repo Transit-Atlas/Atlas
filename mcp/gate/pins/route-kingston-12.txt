@@ -180,7 +180,9 @@ ok: true
        "label": "to St. Lawrence College",
        "value": "every 30 min until 6 PM"
       }
-     ]
+     ],
+     "readAt": "Union / Willingdon",
+     "readAtLine": "Shared stretch"
     },
     {
      "direction": "Eastbound",

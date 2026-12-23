@@ -20,7 +20,8 @@ ok: true
        "label": "to North Station via South Station",
        "value": "every 20 min"
       }
-     ]
+     ],
+     "readAt": "Atlantic Ave @ Seaport Blvd."
     },
     {
      "direction": "Eastbound",

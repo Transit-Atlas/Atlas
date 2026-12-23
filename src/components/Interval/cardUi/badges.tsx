@@ -5,7 +5,7 @@ import { fmtHeadway } from '../../../../shared/format';
 import { headwayToTierColor } from '../HeadwaySparkline';
 import { getTierColor } from '../../../../shared/colors';
 import { useColorMode } from '../../../hooks/useColorMode';
-import { LIVE_DATA_AVAILABLE_LABEL } from '../../../../shared/noticeCopy';
+import { keepFiguresTogether, LIVE_DATA_AVAILABLE_LABEL } from '../../../../shared/noticeCopy';
 import { badgeWords, type EstimatedTimes } from './estimatedTimes';
 
 const SUFFIX_TONE = {
@@ -74,6 +74,7 @@ export function HeadwayBadge({
   suffixTone = 'dim',
   className = '',
   secondLine = false,
+  lead,
   stacked = false,
   estimatedTimes = false,
 }: {
@@ -89,6 +90,8 @@ export function HeadwayBadge({
   className?: string;
   /** In a lighter second line of text (search suggestions): the dot and words take that line's own style. */
   secondLine?: boolean;
+  /** With `secondLine`: what comes right before the dot and stays on its line (Compare's "·" before side B). */
+  lead?: React.ReactNode;
   /**
    * A route list's value column (CIV-1300, Ryan): words in two parts ("every 15 min," "with one 32 min gap") always sit on
    * two lines, both right-aligned like the other rows' values, the dot beside the first, so the value keeps its column.
@@ -100,7 +103,7 @@ export function HeadwayBadge({
   const colorMode = useColorMode();
   const words = label ?? fmtHeadway(headway);
   const color = dotColor ?? headwayToTierColor(colorHeadway ?? headway, colorMode);
-  if (secondLine) return <SecondLineBadge color={color} words={words} />;
+  if (secondLine) return <SecondLineBadge color={color} words={words} lead={lead} />;
   const dot = <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />;
   const base = 'font-black text-[var(--text-primary)] text-xs leading-snug';
   return (
@@ -116,14 +119,16 @@ export function HeadwayBadge({
  * A route with no regular frequency to show: the grey dot and a word ("limited", "Irregular"), styled like HeadwayBadge.
  * With no label it is the grey dot alone, kept one text line tall so it sits beside the row's first line.
  */
-/** The tier dot and words inside a line of text that sets its own weight and colour (HeadwayBadge / LimitedBadge `secondLine`). */
-function SecondLineBadge({ color, words }: { color: string; words: string }) {
-  return <><span className="inline-block w-2 h-2 rounded-full shrink-0 mr-1 align-[1px]" style={{ background: color }} />{words}</>;
+/** The tier dot and words inside a line of text that sets its own weight and colour (HeadwayBadge / LimitedBadge `secondLine`): every route search row's value, so its figures never break across lines (CIV-6954). */
+function SecondLineBadge({ color, words, lead }: { color: string; words: string; lead?: React.ReactNode }) {
+  const [, start, rest] = /^([^ ]*)(.*)$/s.exec(keepFiguresTogether(words))!;
+  // The dot stays on the line its words start on: "● B every 30 min", never the dot alone at the end of the line above. So does what leads it (Compare's "·" before B).
+  return <><span className="whitespace-nowrap">{lead}<span className="inline-block w-2 h-2 rounded-full shrink-0 mr-1 align-[1px]" style={{ background: color }} />{start}</span>{rest}</>;
 }
 
-export function LimitedBadge({ label, className = '', secondLine = false, estimatedTimes = false }: { label?: string; className?: string; /** See HeadwayBadge. */ secondLine?: boolean; /** See HeadwayBadge. */ estimatedTimes?: EstimatedTimes }) {
+export function LimitedBadge({ label, className = '', secondLine = false, lead, estimatedTimes = false }: { label?: string; className?: string; /** See HeadwayBadge. */ secondLine?: boolean; /** See HeadwayBadge. */ lead?: React.ReactNode; /** See HeadwayBadge. */ estimatedTimes?: EstimatedTimes }) {
   const colorMode = useColorMode();
-  if (secondLine) return <SecondLineBadge color={getTierColor(null, colorMode)} words={label ?? ''} />;
+  if (secondLine) return <SecondLineBadge color={getTierColor(null, colorMode)} words={label ?? ''} lead={lead} />;
   const dot = <span className="w-2 h-2 rounded-full shrink-0" style={{ background: getTierColor(null, colorMode) }} />;
   if (label && twoPart(label)) return <TwoPartBadge dot={dot} text={label} estimatedTimes={estimatedTimes} className={`text-xs font-black text-[var(--text-primary)] leading-snug ${className}`} />;
   // A several-word label ("Runs irregularly overnight") breaks between words, right-aligned, where the row is

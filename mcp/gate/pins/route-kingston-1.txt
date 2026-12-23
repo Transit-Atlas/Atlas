@@ -29,7 +29,8 @@ ok: true
        "label": "to St. Lawrence College",
        "value": "every 30 min"
       }
-     ]
+     ],
+     "readAt": "Montreal / Stephen"
     }
    ],
    "map": {

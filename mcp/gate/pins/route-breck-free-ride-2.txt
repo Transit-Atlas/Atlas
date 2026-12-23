@@ -20,7 +20,8 @@ ok: true
        "label": "Loop",
        "value": "every 15 min"
       }
-     ]
+     ],
+     "readAt": "Flintstone Lane"
     }
    ],
    "map": {

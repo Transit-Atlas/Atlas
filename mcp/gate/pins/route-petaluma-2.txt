@@ -20,7 +20,8 @@ ok: true
        "label": "to Senior Ctr/SRJC/ Casa Grande HS/Frates Rd",
        "value": "every 60 min"
       }
-     ]
+     ],
+     "readAt": "Ely Blvd S at Gilrix St SB"
     }
    ],
    "map": {

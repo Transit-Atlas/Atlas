@@ -15,7 +15,7 @@ import {
   fadedRouteWidthAt,
   SELECTED_ROUTE_WIDTH_PX,
 } from '../routeStyle';
-import { FOCUS_DIM_OPACITY, selectionFadeOverlayOpacity } from '../../../../utils/routeFocus';
+import { FOCUS_DIM_OPACITY, hoveredRowOverlayOpacity, selectionFadeOverlayOpacity } from '../../../../utils/routeFocus';
 
 type Prop = 'line-opacity' | 'line-width' | 'line-color';
 
@@ -105,6 +105,10 @@ describe('a selected route stands out (CIV-3824)', () => {
   it('a layer drawn over the route lines shows only the selection, so the fade is not stacked twice', () => {
     expect(evaluate('line-opacity', selectionFadeOverlayOpacity(match), selected)).toBe(1);
     expect(evaluate('line-opacity', selectionFadeOverlayOpacity(match), other)).toBe(0);
+    // CIV-6749: hovering a row of its card never brings the other routes' pieces back.
+    expect(evaluate('line-opacity', hoveredRowOverlayOpacity(match, match), selected)).toBe(1);
+    expect(evaluate('line-opacity', hoveredRowOverlayOpacity(false, match), selected)).toBe(0.4);
+    expect(evaluate('line-opacity', hoveredRowOverlayOpacity(false, match), other)).toBe(0);
   });
 });
 

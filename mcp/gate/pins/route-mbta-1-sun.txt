@@ -20,7 +20,8 @@ ok: true
        "label": "to Nubian",
        "value": "every 14 min"
       }
-     ]
+     ],
+     "readAt": "Massachusetts Ave opp Christian Science Ctr"
     },
     {
      "direction": "Northbound",
@@ -29,7 +30,8 @@ ok: true
        "label": "to Harvard",
        "value": "every 15 min"
       }
-     ]
+     ],
+     "readAt": "Massachusetts Ave @ Newbury St"
     }
    ],
    "map": {

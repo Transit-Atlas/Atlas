@@ -20,7 +20,8 @@ ok: true
        "label": "to Transit Center Bay 3",
        "value": "every 58 min"
       }
-     ]
+     ],
+     "readAt": "E WILLIAM ST & N 25TH ST"
     },
     {
      "direction": "Eastbound",
@@ -95,7 +96,8 @@ ok: true
        "label": "to Walmart",
        "value": "every 60 min"
       }
-     ]
+     ],
+     "readAt": "WILLIAM ST & 27TH ST"
     }
    ],
    "map": {

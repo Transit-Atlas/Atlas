@@ -45,7 +45,9 @@ ok: true
        "label": "to Hamilton GO Centre",
        "value": "every 15 min"
       }
-     ]
+     ],
+     "readAt": "UNIVERSITY opposite LIFE SCIENCES",
+     "readAtLine": "Shared stretch"
     }
    ],
    "branchShared": [
@@ -217,7 +219,9 @@ ok: true
        "label": "to Hamilton GO Centre",
        "value": "every 12 min"
       }
-     ]
+     ],
+     "readAt": "UNIVERSITY opposite LIFE SCIENCES",
+     "readAtLine": "Shared stretch"
     }
    ],
    "branchShared": [

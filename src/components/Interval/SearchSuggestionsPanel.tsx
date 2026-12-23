@@ -68,6 +68,8 @@ function recentRouteLabel(r: RecentRoute & { labelShortName?: string }): RouteLa
 
 /** The dot between an agency and its frequency in a suggestion's second line. */
 const SEP = <span className="text-[var(--text-dim)] font-normal"> · </span>;
+/** The same dot before Compare's side B, on B's own line (CIV-6954): the space before it is where the line breaks. */
+const SEP_LEAD = <span className="text-[var(--text-dim)] font-normal">·{'\u00a0'}</span>;
 
 /** The row's agency and value on their own line under the route's name. */
 const STACKED_RIGHT = 'block max-w-full mt-1 ml-0 text-left';
@@ -87,16 +89,16 @@ export function routeRowRight(agencyName: string, headway?: number | null, stack
   // Compare (CIV-844): both maps' readings, "A every 3 · B every 4", each with its own tier dot.
   if (compare) {
     const sides = (['A', 'B'] as const)
-      .map(side => ({ side, text: compareSideListText(side, compare[side]), headway: compare[side].headway != null && compare[side].headway! < HEADWAY_NO_SERVICE_FROM ? compare[side].headway : null }))
-      .filter((s): s is { side: 'A' | 'B'; text: string; headway: number | null } => s.text != null);
+      .map(side => ({ side, text: compareSideListText(side, compare[side]), headway: compare[side].headway != null && compare[side].headway! < HEADWAY_NO_SERVICE_FROM ? compare[side].headway : null, colorHeadway: compare[side].colorHeadway }))
+      .filter((s): s is { side: 'A' | 'B'; text: string; headway: number | null; colorHeadway: number | undefined } => s.text != null);
     if (sides.length > 0) {
       return (
         <span className={`${LIST_ROW_DIM} ${layout}`}>
           {agency}
-          {sides.map(({ side, text, headway: h }) => (
+          {sides.map(({ side, text, headway: h, colorHeadway: c }, i) => (
             <React.Fragment key={side}>
-              {SEP}
-              {h != null ? <HeadwayBadge secondLine headway={h} label={text} /> : <LimitedBadge secondLine label={text} />}
+              {i === 0 ? SEP : ' '}
+              {h != null ? <HeadwayBadge secondLine lead={i > 0 && SEP_LEAD} headway={h} colorHeadway={c} label={text} /> : <LimitedBadge secondLine lead={i > 0 && SEP_LEAD} label={text} />}
             </React.Fragment>
           ))}
         </span>

@@ -162,7 +162,8 @@ ok: true
        "label": "to Hamilton GO Centre",
        "value": "every 20 min, with one 39 min gap"
       }
-     ]
+     ],
+     "readAt": "EDGEMONT at PIPELINE TRAIL"
     }
    ],
    "map": {

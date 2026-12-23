@@ -1,7 +1,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { mainStretchEdge } from './effectiveHeadway';
-import { groupTrunkHeadway, sharedStretchHeadway, shouldShowTrunkSummary, stretchSharedHeadway } from './routeCardTrunk';
+import { cardStretchLine, groupTrunkHeadway, sharedStretchHeadway, shouldShowTrunkSummary, stretchSharedHeadway } from './routeCardTrunk';
 import { hasStretchRoles, stretchRowFeatures } from './stretchCard';
 import { anyTrunkPieceTreatments, directionPieceTreatments } from './branchReadings';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
@@ -31,6 +31,8 @@ interface SharedStretchContext {
   maxHeadway: number;
   stretchMode: boolean;
   nightView: boolean;
+  /** CIV-6820: read for the route lists, which keep their own words: no line the card alone adds (cardStretchLine). */
+  forLists?: boolean;
 }
 
 function directionSharedStretchParts(group: RouteCardDirectionGroup, period: TimePeriod, ctx: SharedStretchContext): DirectionSharedStretchParts {
@@ -39,11 +41,13 @@ function directionSharedStretchParts(group: RouteCardDirectionGroup, period: Tim
   // data has them ("Shared stretch every N"; branch rows keep each branch's own M).
   const groupShared = stretchMode ? null : sharedStretchHeadway(agencyFeatures, group.realTier, period, maxHeadway);
   // CIV-937: with stretch data, the shared main stretch's own value ("Shared stretch every 15") above the branch rows.
-  const stretchShared = stretchMode && !nightView ? stretchSharedHeadway(group, period) : null;
+  // CIV-6820: or, on the card, where its rows leave the stretch's buses out.
+  const cardLine = stretchMode && !nightView && ctx.forLists !== true ? cardStretchLine(group, period) : null;
+  const stretchShared = stretchMode && !nightView ? stretchSharedHeadway(group, period) ?? cardLine?.headway ?? null : null;
   // CIV-1251 row 8 (Ryan, 2026-11-01): branches that take turns on a shared stretch that starts late or ends early. The
   // Shared stretch row carries the stretch's own edge ("Shared stretch every 15 min from 8:07 AM", TTC 110 Sunday AM) and
   // each branch row its own; the branches never read the shared one (rowReadsPeriodEdge).
-  const sharedEdge = sharedStretchEdge(group, period, stretchMode && !nightView);
+  const sharedEdge = sharedStretchEdge(group, period, stretchMode && !nightView) ?? cardLine?.edge;
   // A shared or combined value is a daytime reading: none on the Night card (CIV-934).
   const hasCoreSummary = !nightView && (stretchMode ? stretchShared != null || sharedEdge != null : groupShared != null || shouldShowTrunkSummary(group.realTier, period));
   const coreHeadway = sharedEdge?.every ?? groupShared?.headway ?? stretchShared ?? (hasCoreSummary
