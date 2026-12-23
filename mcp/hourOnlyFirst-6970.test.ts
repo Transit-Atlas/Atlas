@@ -8,6 +8,7 @@ import type { DayType } from '../shared/rules/days';
 import { firstsPastLoneShortTrips, tripPatterns, type RowFirsts } from '../shared/timetable';
 import * as data from './atlasData';
 import type { RouteRows } from './atlasData/routes';
+import { MCP_ANSWER_NOTES } from './answerNotes';
 import { directionSpansFor } from './atlasData/cardLines';
 import { routeServiceSpan } from './routeSpanTools';
 import { routeFirstsPastShortTrips, routeStartsByDirection } from './tripData';
@@ -140,4 +141,9 @@ describe("what a trip's stops say of it (tripPatterns)", () => {
     // The first pattern runs twice on Saturday (2) and once on weekdays (1).
     expect(patterns([[0, 1], 3], [[0, 1], 2]).loneRuns).toEqual([0, 1]);
   });
+});
+
+it("the short-bus note speaks only for the directions that name one: another can start with two short buses (GO Kitchener on Saturday)", () => {
+  expect(MCP_ANSWER_NOTES.shorterTripsFirst).toMatch(/^Where a direction has shorterTripsFirst, its first is the first bus that runs the whole route\./);
+  expect(MCP_ANSWER_NOTES.shorterTripsFirst).not.toContain('service.first');
 });
