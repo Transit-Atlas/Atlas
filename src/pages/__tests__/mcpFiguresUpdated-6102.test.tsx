@@ -45,7 +45,7 @@ describe('the MCP menu says when the figures were read (CIV-6102)', () => {
     // CIV-6102: sections report through McpPageLayout, so pages pass them no reporting prop.
     render(
       <McpPageLayout page="/internal/mcp/analytics" items={[{ id: 'a', label: 'A' }]} onFiguresRead={onReadAt}>
-        <Overview />
+        <Overview who="us" />
       </McpPageLayout>,
     );
     await waitFor(() => expect(onReadAt).toHaveBeenCalled());

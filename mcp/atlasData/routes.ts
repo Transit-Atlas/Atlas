@@ -8,7 +8,7 @@ import { standardEdgeMisses } from './standardEdges';
 import { partialPeriodMisses, type DirectionTimes } from './partialPeriods';
 import { headwayEvery } from '../../shared/headwayText';
 import { MCP_ANSWER_NOTES as N } from '../answerNotes';
-import { DAY_TYPES, type DayType } from '../../shared/rules/days';
+import { DAY_TYPES, routeWeekdayDays, type DayType } from '../../shared/rules/days';
 import { routeGroupKey } from '../../shared/routeGroupKey';
 import { readingPassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
@@ -129,6 +129,8 @@ export function summarize(r: RouteRows): RouteSummary {
     bounds: runs ? { first: runs.first ?? (runs.hours.length ? runs.hours[0] * 60 : null), last: runs.last ?? (runs.hours.length ? runs.hours[runs.hours.length - 1] * 60 + 59 : null) } : null,
 
     night: nightGradeOf(r.rows),
+    // #710: the weekdays it runs on, below five; Saturday/Sunday rows carry none.
+    ...(() => { const weekdayDays = routeWeekdayDays(r.rows); return weekdayDays ? { weekdayDays } : {}; })(),
   };
 }
 

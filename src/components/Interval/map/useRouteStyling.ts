@@ -50,6 +50,7 @@ export interface RouteStylingInput {
   routesForStop?: RoutesForStop | null;
   /** The basemap theme, for the stop dots' colours (stopStyle). */
   lightMode: boolean;
+  /** 0: only a clicked stop's group shows; 1: one dot per group of stops; 2: every stop. */
   stopZoomTier: number;
   showRouteLayers: boolean;
   liveRoutesOnly: boolean;
@@ -618,10 +619,8 @@ export function applyStopVisibility(
     if (!showRouteLayers) {
       map.setFilter('stops-layer', ['==', ['get', 'agencySlug'], ''] as any);
     } else {
-      const showAllDetailed = stopZoomTier === 3;
-      const showConsolidated = stopZoomTier === 2;
-      // CIV-2025: at regional zoom, hubs show whatever their mode (rail stops showed there because they were rail).
-      const showHubs = stopZoomTier === 1;
+      const showAllDetailed = stopZoomTier === 2;
+      const showConsolidated = stopZoomTier === 1;
 
       // CIV-6694: agency and stop ID together, so another agency's stop with the same ID stays hidden.
       const siblingStopKeys = Object.entries(routesForStop?.siblingIdsByAgency ?? {})
@@ -631,9 +630,7 @@ export function applyStopVisibility(
         ? ['all']
         : showConsolidated
           ? ['==', ['get', 'isHubRef'], true]
-          : showHubs
-            ? ['==', ['get', 'isHub'], true]
-            : ['==', ['get', 'stopId'], ''];
+          : ['==', ['get', 'stopId'], ''];
 
       const filterExpr = (selectedStop && siblingStopKeys.length > 0)
         ? ['any', baseVisibility, ['in', STOP_KEY_EXPR, ['literal', siblingStopKeys]]]

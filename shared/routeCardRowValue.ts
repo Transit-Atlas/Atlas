@@ -20,7 +20,7 @@ import type { PeriodKey } from './config';
 
 /** The card-level facts every row of the route card reads (CIV-992). */
 export interface RouteCardRowContext {
-  /** CIV-6261: false leaves the wait across the period's end out of the words (the lists add it last). */
+  /** CIV-6261: false leaves the wait across the period's end out of the words (the lists add it last), and two long waits a line reads the longer of (CIV-6793). */
   waitAcross?: boolean;
   period: TimePeriod;
   /** The sparkline hour under the pointer, or null. */
@@ -346,7 +346,7 @@ function rowNumber(d: ShapeProperties, ctx: RouteCardRowContext): RowNumber {
   // line. The card reads rows at the map's stop (CIV-3676), which gives the row its stretch's trips, so rowStretchRunByOthers can't
   // tell; without this the own-buses re-read never ran on the real card (OC Transpo 40 to Elmvale kept the line's every 15).
   const underSharedWords = ctx.ownWordsUnderShared?.has(d) === true;
-  const trips = rowTrips(d, period, { stretch: ctx.stretchValues !== false, branchReadings: ctx.branchReadings, stretchRunByOthers: runByOthers || underSharedWords, ownWordsUnderShared: underSharedWords });
+  const trips = rowTrips(d, period, { stretch: ctx.stretchValues !== false, branchReadings: ctx.branchReadings, stretchRunByOthers: runByOthers || underSharedWords, ownWordsUnderShared: underSharedWords, namesLongerOfTwo: ctx.waitAcross !== false });
   // CIV-995 (b): the hovered hour reads the row's stretch where the row's value does, under the same checks.
   const stretchHour = hoveredHour != null && ctx.stretchValues !== false && !runByOthers ? rowStretchHourValue(d, hoveredHour) : undefined;
   const ownH = hoveredHour != null
