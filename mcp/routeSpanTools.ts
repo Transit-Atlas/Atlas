@@ -2,7 +2,7 @@
  * route_history, route_standards and routes_by_hours, and the route service span route_frequency shares; moved from
  * mcp/tools.ts unchanged (its 800-line limit).
  */
-import type { BranchFirsts } from '../shared/timetable';
+import type { RowFirsts } from '../shared/timetable';
 import { PERIOD_KEYS, PERIOD_LABELS, periodWithHours } from '../shared/config';
 import { clockTime } from '../shared/timeText';
 import type { DayType } from '../shared/rules/days';
@@ -21,7 +21,7 @@ import { inputError } from '../shared/mcpInputError';
  * CIV-4464: a route's first and last trips with the timetable's first departure (withTimetableFirst, CIV-3571). The one
  * path route_frequency and routes_by_hours both read, so they give the same first trip.
  */
-export async function routeServiceSpan<S extends { first: string | null; last?: string | null }>(slug: string, r: { span: S | null; routeIds: readonly string[]; night?: NightServiceFrequency | null; fullFirsts?: ReadonlyArray<[number, number]>; laterFirsts?: ReadonlyArray<[number, number]>; branchFirsts?: BranchFirsts }, day: DayType): Promise<S | null> {
+export async function routeServiceSpan<S extends { first: string | null; last?: string | null }>(slug: string, r: { span: S | null; routeIds: readonly string[]; night?: NightServiceFrequency | null; fullFirsts?: ReadonlyArray<[number, number]>; laterFirsts?: ReadonlyArray<[number, number]>; rowFirsts?: RowFirsts }, day: DayType): Promise<S | null> {
   // Atlas-Internal#1658 (CIV-5385): a route that runs through the night has no first or last trip of the day (#1867), so the
   // timetable never fills one in. Durham's N1 read "first 1:15 AM" on Sunday from Saturday night's after-midnight trips.
   if (data.runsThroughNight(r.night)) return r.span;

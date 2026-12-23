@@ -33,7 +33,7 @@ describe("a direction's first bus past a branch's lone short trip", () => {
 
   it('CTA 53A on Sunday keeps 5:42 AM: nine short trips before the 9:00 are its regular early service', async () => {
     const { summary, past, directions } = await answer('cta');
-    expect(summary.branchFirsts).toBeDefined();
+    expect(summary.rowFirsts?.directions).toHaveLength(2);
     expect(past?.moved).toBeUndefined();
     expect(directions.map(d => d.first)).toContain('5:42 AM');
   });

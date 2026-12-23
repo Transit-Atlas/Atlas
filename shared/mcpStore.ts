@@ -1,4 +1,4 @@
-import type { BranchFirsts } from './timetable';
+import type { RowFirsts } from './timetable';
 import type { FeedCreditKey } from './feedCredits';
 import type { AgencyDataLicense } from './agencyCatalog';
 /**
@@ -73,8 +73,8 @@ export interface RouteSummary {
   fullFirsts?: Array<[direction: number, minutes: number]>;
   /** CIV-6937: each direction's own first bus, [direction, minutes], given only where the span's first is earlier than all of them. Absent in files built before it. */
   laterFirsts?: Array<[direction: number, minutes: number]>;
-  /** CIV-6956: given only where a direction's first is read with a branch that has no full-route bus, and another branch's first full-route bus is later. Absent in files built before it. */
-  branchFirsts?: BranchFirsts;
+  /** CIV-6970: what its rows say of its first bus, for the timetable to be read against. Absent in files built before it. */
+  rowFirsts?: RowFirsts;
   /** #710: the weekdays the route runs on (Weekday summaries only, below five); absent in files built before it and on full-week routes. */
   weekdayDays?: DayName[];
 }
