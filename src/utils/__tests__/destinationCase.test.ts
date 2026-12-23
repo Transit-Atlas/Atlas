@@ -60,7 +60,9 @@ describe('destinations in normal case (CIV-2915)', () => {
     const trip = readFileSync(resolve(__dirname, '../../../mcp/tripData.ts'), 'utf8');
     // CIV-5143: with the route's full name, so a headsign that is that name names nothing.
     expect(trip).toMatch(/function towardsOfDeparture[\s\S]*?branchRepeatsRouteName\(headsign, short, longName\)[\s\S]*?branchPlaceName\(headsign, short, longName\) \|\| feedPlaceName\(headsign\)/);
-    expect(trip).toMatch(/towards: mostCommon\(deps\.map\(d => towardsOfDeparture\(d\.headsign, d\.route, /);
+    // CIV-7045: one reading, for the side's destinations and for each trip's own.
+    expect(trip).toMatch(/const towards = \(d: [^)]*\) => towardsOfDeparture\(d\.headsign, d\.route, /);
+    expect(trip).toMatch(/towards: mostCommon\(deps\.map\(towards\)\)/);
   });
 });
 
