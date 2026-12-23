@@ -96,6 +96,12 @@ describe('stopRouteDirectionGap', () => {
     expect(stopRouteDirectionGap([branch(5, 10), branch(5, 10, { headsign: 'Distillery' })], 'midday')).toBe(5);
     expect(stopRouteDirectionGap([branch(null, 10), branch(null, 5, { headsign: 'Distillery' })], 'midday')).toBeNull();
   });
+  // Atlas-Internal#2089: 504 west at King & John, weekday evening, runs every 4 to 10; a gap there is judged against 4, not the branch row's 6.
+  it("is the typical wait where the stop's figure is a range", () => {
+    const king = [branch(10, 10, { rangeLow: 4 }), branch(10, 6, { headsign: 'Dundas West', rangeLow: 4 })];
+    expect(stopRouteDirectionGap(king, 'midday')).toBe(4);
+    expect(stopRouteDirectionGap([branch(10, 10, { rangeLow: 4 })], 'midday')).toBe(4);
+  });
   it("is the row's own figure for one row, words included", () => {
     expect(stopRouteDirectionGap([branch(5, 10)], 'midday')).toBe(stopRowHeadway(branch(5, 10), 'midday'));
     expect(stopRouteDirectionGap([branch(10, 10, { periodText: 'Irregular' })], 'midday')).toBeNull();

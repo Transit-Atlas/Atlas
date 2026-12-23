@@ -6,6 +6,20 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Hovering an hour on a route card's chart now gives the Shared stretch line that hour's figure**: it kept the whole part of the day's figure, so it could disagree with the chart above it (TransLink 2 to Dunbar at 5 PM).
+- **The MCP's combined wait at a stop no longer comes from a route that runs only briefly**: three GO 71 buses around 9 PM made a stop read "every 5" all evening. Where the waits vary a lot, it gives the usual one and the longest ("usually every 4 min, with waits up to 12 min").
+- **Live answers call a gap too long against the usual wait, not the longest one**: King at John on the 504 was judged against 10 minutes, where a streetcar comes about every 4.
+- **The MCP counts a train once at stations that list their platforms and themselves**: Seattle's Westlake read 24 trips before 6 AM where 12 leave.
+- **The MCP says which direction runs when a route has only a few trips**: YRT 360 has three westbound trips from 6 to 9 AM and none eastbound.
+- **The MCP starts a stop's day in the morning, not with the night before's last trips**: the Brown Line at Clark/Lake read as starting at 12:45 AM on Sundays.
+- **The MCP names the night routes that miss the frequency asked but run less often**: TransLink's N9, N10 and N35 were left out.
+- **The MCP no longer lists a change when a route's schedule reads the same before and after**, or calls a route removed when neither date counted its trips.
+- **The MCP finds the right stops when a street shares a station's name**: Westlake to Capitol Hill in Seattle counted only the buses on Westlake Ave N, and missed five that leave from beside the station.
+- **The MCP counts the ferries that leave a terminal, not the ones that arrive**: stops on routes with no route number gave the whole route's trips (Bainbridge Island before 6 AM: 2 sailings, not 1).
+- **The MCP names routes with an early trip instead of saying no service**: BC Ferries' 5:15 AM sailing to Duke Point was left out of its night and frequency answers.
+- **The MCP no longer says a route's service starts late or ends early when its waits only vary**: TTC 17's evening runs every 16 to 22 minutes throughout.
+- **The MCP no longer calls a route removed when today's schedule runs it**: YRT 360 read as gone on weekdays.
+- **The MCP says which part of the day changed most when asked if a route is getting later**: it gave both weeks' figures but not the biggest change (TTC 505, PM peak).
+- **The MCP's breaks in a direction's service start and end when a bus leaves**: some were the times it passed a later stop or arrived (Roam 8X toward Lake Louise read 5:22 to 7:32 PM, and buses leave at 4:30 and 6:50).
 - **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
 - **Lines from dots to their names no longer cross other names on the internal scatter plots**: a line through a name looked like it was struck out (Build stats' Claude chats, the MCP tools chart).
 - **Hovering an hour on a route card's chart no longer gives a destination the shared stretch's figure**: rows switched to every bus on the stretch, not just their own (SEPTA 57 to Fern Rock at noon read every 15 min, not 61).
