@@ -14,6 +14,14 @@ const feed = (trips: T[]): GtfsData => ({
 const dirs = (g: GtfsData) => Object.fromEntries(synthesizeMissingDirections(g).trips.map(t => [t.trip_id, t.direction_id]));
 
 describe('a route that labels only some trips: a trip its stops can\'t place reads direction 0 (CIV-7014)', () => {
+  it('still places a trip by its own stops when another trip of the route can\'t be placed (Cecil Transit GC)', () => {
+    expect(dirs(feed([
+      { id: 'labelled', dir: '1', stops: ['ches', 'a', 'b', 'judy'] },
+      { id: 'back', stops: ['judy', 'c', 'd', 'ches'] },
+      { id: 'elsewhere', stops: ['x', 'y', 'z'] }, { id: 'elsewhere2', stops: ['p', 'q', 'w'] },
+    ]))).toEqual({ labelled: '1', back: '0', elsewhere: '0', elsewhere2: '0' });
+  });
+
   it('writes 0, never a blank, when the stops say nothing or two labelled trips disagree', () => {
     expect(dirs(feed([
       { id: 'out', dir: '0', stops: ['a', 'b', 'c', 'd'] },

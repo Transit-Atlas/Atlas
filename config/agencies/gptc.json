@@ -75,7 +75,7 @@
   "lastProcessConfigKey": "3e54c56235df3ac5",
   "exceptionNotes": {
     "headsignFromSameStops": {
-      "reason": "The feed names most R4 trips toward Indy Blvd and Ridge Road (\"To South Hammond Walmart\") but leaves the weekday 10 AM and noon ones blank, so an hourly line was split over two rows; a blank trip takes the name the same stops carry.",
+      "reason": "The feed names most R4 trips toward Indy Blvd and Ridge Road (\"To South Hammond Walmart\") but leaves the weekday 10 AM and noon ones blank, so an hourly line was split over two rows; a blank trip takes the name the same stops carry. For R4 only: on R-BMX the same step would rename the 5:02 AM trip to Metro Center \"Roundtrip\".",
       "issue": "CIV-7014",
       "date": "2026-12-23"
     }

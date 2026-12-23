@@ -254,6 +254,42 @@ function placeBlankDirections(
   return blank.length;
 }
 
+/**
+ * CIV-7014: the trips still blank where the whole route couldn't be read (placeBlankDirections gives up when one trip can't
+ * be placed). Each takes the direction its own stops run in beside the labelled trips', so only the trips the stops can't
+ * place read direction 0 (Cecil Transit GC). None is left blank: the frequency pass read a blank as 0 and the stop pass as
+ * no direction, so its row had no stops and lost the trips before 7 AM. Returns how many trips it wrote.
+ */
+function placeEachBlankTrip(
+  trips: NonNullable<GtfsData['trips']>,
+  hasDir: (t: NonNullable<GtfsData['trips']>[number]) => boolean,
+  stopsByTrip: ReadonlyMap<string, readonly string[]>,
+): number {
+  const labelled = new Map<string, { stops: readonly string[]; dir: '0' | '1' }>();
+  for (const t of trips) {
+    const stops = stopsByTrip.get(t.trip_id);
+    if (!hasDir(t) || !stops) continue;
+    const dir = String(t.direction_id).trim() === '1' ? '1' : '0';
+    labelled.set(`${dir}\u0000${stops.join('\u0000')}`, { stops, dir });
+  }
+  const patterns = [...labelled.values()];
+  const blank = trips.filter(t => !hasDir(t));
+  for (const t of blank) t.direction_id = directionByStops(stopsByTrip.get(t.trip_id) ?? [], patterns) ?? '0';
+  return blank.length;
+}
+
+/** CIV-7014: the one direction a trip's stops run in beside the labelled patterns, or null when none says or two disagree. */
+function directionByStops(stops: readonly string[], labelled: readonly { stops: readonly string[]; dir: '0' | '1' }[]): '0' | '1' | null {
+  if (stops.length < 2) return null;
+  const all = labelled.map(p => p.stops);
+  const dirs = new Set<'0' | '1'>();
+  for (const p of labelled) {
+    const r = relation(p.stops, stops, all);
+    if (r) dirs.add(r === 'same' ? p.dir : p.dir === '0' ? '1' : '0');
+  }
+  return dirs.size === 1 ? [...dirs][0] : null;
+}
+
 export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
   if (!gtfs.trips || gtfs.trips.length === 0) return gtfs;
 
@@ -293,9 +329,7 @@ export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
       const placed = placeBlankDirections(rTrips, hasDir, stopsByTrip);
       if (placed > 0) (gtfs.inferredDirectionRouteIds ??= new Set()).add(rTrips[0].route_id);
       inferredCount += placed;
-      // CIV-7014: still blank, direction 0 is written: the frequency pass read a blank as 0 and the stop pass as no direction,
-      // so such a row had no stops (Glens Falls' North Trolley).
-      for (const t of rTrips) if (!hasDir(t)) t.direction_id = '0';
+      filledCount += placeEachBlankTrip(rTrips, hasDir, stopsByTrip);
       continue;
     }
 
