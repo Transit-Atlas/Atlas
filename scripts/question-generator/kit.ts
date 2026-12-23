@@ -4,7 +4,7 @@ import { WEEKDAYS, type DayType } from '../../shared/rules/days';
 import { seededShuffle } from '../../shared/seededRandom';
 import { clockTime, hourTime } from '../../shared/timeText';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
-import { firstBoarding, tripsIn, waitOf, type Departure, type Feed, type Route, type Trip, type Wait } from './feed';
+import { firstBoarding, isUneven, tripsIn, usualWait, waitIn, type Departure, type Feed, type Route, type Trip, type Wait } from './feed';
 
 export interface Ctx {
   agency: string;
@@ -38,7 +38,11 @@ export const routeWords = (name: string) => (/^[A-Za-z]{0,3}\d+[A-Za-z]{0,3}$|^[
 export const listWords = (list: readonly string[]) => (list.length < 2 ? list.join('') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`);
 
 /** The wait's own words: count, typical and longest, for an answer's sentence. */
-export const waitWords = (w: Wait) => `${every(w.typical)} typical, longest ${w.longest} min${w.longestFrom == null ? '' : ` (from ${at(w.longestFrom)})`}, ${w.trips} trips`;
+export const waitWords = (w: Wait) => `${typicalWords(w)}, longest ${w.longest} min${w.longestFrom == null ? '' : ` (from ${at(w.longestFrom)})`}, ${w.trips} trips${endWords(w)}`;
+/** The usual wait; where trips leave close together, the average, and that the short wait alone is wrong (CIV-6971). */
+export const typicalWords = (w: Wait) => (isUneven(w) ? `uneven, ${every(usualWait(w))} on average ("${every(w.typical)}" alone is wrong)` : `${every(w.typical)} typical`);
+/** Both answers where a departure falls at exactly the end of the hours. */
+export const endWords = (w: Wait) => (w.atEnd ? `; counting the one at exactly the end of those hours, longest ${w.atEnd.longest} min${w.atEnd.longestFrom == null ? '' : ` (from ${at(w.atEnd.longestFrom)})`}, ${w.atEnd.trips} trips (either is right)` : '');
 
 /** Where a trip goes, as its last stop is named. */
 export const lastStop = (c: Ctx, t: Trip) => c.feed.stops.get(t.visits[t.visits.length - 1].stop)?.name ?? '';
@@ -83,7 +87,7 @@ export function mostServedStop(trips: readonly Trip[]): string | null {
 }
 
 export const departures = (c: Ctx, trips: readonly Trip[], stops: ReadonlySet<string>, ymd: string, start: number, end: number): Departure[] => tripsIn(c.feed, trips, ymd, start, end, firstBoarding(stops));
-export const waitAt = (c: Ctx, trips: readonly Trip[], stops: ReadonlySet<string>, ymd: string, p: Period): Wait => waitOf(departures(c, trips, stops, ymd, startOf(p), endOf(p)));
+export const waitAt = (c: Ctx, trips: readonly Trip[], stops: ReadonlySet<string>, ymd: string, p: Period): Wait => waitIn((start, end) => departures(c, trips, stops, ymd, start, end), startOf(p), endOf(p));
 
 /** Rule 2: each date worked out on its own, dates with the same answer together; null when any date doesn't suit. */
 export function perDate<T>(dates: readonly string[], read: (ymd: string) => T | null): Array<{ dates: string[]; facts: T }> | null {
