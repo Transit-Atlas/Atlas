@@ -122,6 +122,21 @@ export function tripsIn(feed: Feed, trips: readonly Trip[], ymd: string, start: 
   return out.sort((a, b) => a.at - b.at);
 }
 
+/** Trips that leave close together, then nobody for a while (5, 55, 5, 55): the middle wait is one hardly anyone has (CIV-6971). */
+const UNEVEN_TIMES = 1.5;
+export const isUneven = (w: Pick<Wait, 'typical' | 'average'>): boolean => w.typical != null && w.average != null && w.average >= UNEVEN_TIMES * w.typical;
+/** The wait an "every N" stands for: the middle wait, or the average where the trips leave unevenly. */
+export const usualWait = (w: Pick<Wait, 'typical' | 'average'>): number | null => (isUneven(w) ? w.average : w.typical);
+
+/**
+ * The wait in some hours. A departure at exactly the end of them ("9 AM to 3 PM", a 3 PM sailing) is in them for some readers and
+ * for Atlas, so where counting it changes the answer both are saved (CIV-6971).
+ */
+export function waitIn(read: (start: number, end: number) => readonly Departure[], start: number, end: number): Wait {
+  const wait = waitOf(read(start, end)), closed = waitOf(read(start, end + 1));
+  return closed.trips === wait.trips ? wait : { ...wait, atEnd: { trips: closed.trips, longest: closed.longest, longestFrom: closed.longestFrom } };
+}
+
 /** How many trips of the list run on a date. */
 export const tripCountOn = (feed: Feed, trips: readonly Trip[], ymd: string): number => {
   const on = feed.servicesOn(ymd);
@@ -134,8 +149,11 @@ export const firstBoarding = (stops: ReadonlySet<string>) => (t: Trip): number |
   return i < 0 ? null : i;
 };
 
-/** The four numbers saved with every wait (rule 4). */
-export interface Wait { trips: number; typical: number | null; longest: number | null; longestFrom: number | null; times: number[] }
+/**
+ * The numbers saved with every wait (rule 4). CIV-6971: `average` is the time between the first and last departure shared out;
+ * `atEnd` is the same reading with a departure at exactly the end of the hours counted, where that changes it.
+ */
+export interface Wait { trips: number; typical: number | null; average: number | null; longest: number | null; longestFrom: number | null; times: number[]; atEnd?: { trips: number; longest: number | null; longestFrom: number | null } }
 
 /** Trips count every departure; waits count departures in the same minute once, between the first and last in the window. */
 export function waitOf(departures: readonly Departure[]): Wait {
@@ -143,7 +161,7 @@ export function waitOf(departures: readonly Departure[]): Wait {
   const gaps = times.slice(1).map((t, i) => t - times[i]), sorted = [...gaps].sort((a, b) => a - b), mid = sorted.length >> 1;
   const longest = gaps.length ? sorted[sorted.length - 1] : null;
   return {
-    trips: all.length, times: all, longest, longestFrom: longest == null ? null : times[gaps.indexOf(longest)],
+    trips: all.length, times: all, average: gaps.length ? (times[times.length - 1] - times[0]) / gaps.length : null, longest, longestFrom: longest == null ? null : times[gaps.indexOf(longest)],
     typical: !gaps.length ? null : sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2,
   };
 }

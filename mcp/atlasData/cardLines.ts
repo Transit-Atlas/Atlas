@@ -78,6 +78,25 @@ function directionDay(rows: RouteRows['rows'], dirId: string | number): { first:
   return { first, last, surelyFirst: hours.every(h => h >= Math.floor(first / 60)), firstStop: spans.find(s => s.first === first)?.stop, lastStop: spans.find(s => s.last === last)?.stop };
 }
 
+/**
+ * CIV-6963 (Atlas-Internal#2163): directionDay for a shared stretch's line: its first and last are the stretch's own, at the stop its
+ * frequency is read at, never a branch's tail (Centro Sy 68 weekday evening: 10:27 PM at E Fayette St & Irving Ave, not 10:39 at a stop
+ * only the 168 serves). Nor is a branch's last bus the stretch's (Bee-Line 2 weekday evening said to 7:51 PM; the
+ * stretch runs to 11:12). A stretch with no exact last keeps the direction's.
+ */
+function stretchDay(rows: RouteRows['rows'], dirId: string | number): ReturnType<typeof directionDay> {
+  const day = directionDay(rows, dirId);
+  const main = cardRows(rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId)).map(p => directionStretch(p)).find(s => s != null);
+  const { first, last } = main?.span ?? {}, stop = main?.refStop ?? undefined;
+  if (first == null && last == null) return day;
+  // No first beside a last means its first bus leaves before the day's hours: the stretch already runs when any part starts
+  // (Maryland 81 on Sunday read "from 8:16 AM", a branch's first; the stretch runs from 4:09).
+  const start = first != null ? { first, firstStop: stop, surelyFirst: !!day?.surelyFirst && first === day.first } : { first: 0, firstStop: undefined, surelyFirst: false };
+  // No last beside a first keeps the direction's, or none (the part's own end) where the direction has none either.
+  const end = last != null ? { last, lastStop: stop } : { last: day?.last ?? Infinity, lastStop: day?.lastStop };
+  return { ...start, ...end };
+}
+
 /** The clock times in a card line, in order, as minutes of the service day from `from` (a time before it is after midnight). */
 const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?::\d{2})? [AP]M/g) ?? [])
   .flatMap(t => { const m = serviceClockMinutes(t); return m == null ? [] : [m < from ? m + MINUTES_PER_DAY : m]; });
@@ -93,7 +112,7 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
   const part = PERIOD_MINUTES[period];
   const parts = dirs.flatMap(d => {
     const shared = d.lines.length > 1 && isSharedStretchLabel(d.lines[0].label);
-    const day = directionDay(rows, d.dirId);
+    const day = shared ? stretchDay(rows, d.dirId) : directionDay(rows, d.dirId);
     // Where the direction's day starts or ends inside this part, the line runs from or to that trip, not the part's own end. A
     // branch's own line keeps the part's ends: the direction's first trip may be another branch's.
     const whole = shared || d.lines.length === 1;
