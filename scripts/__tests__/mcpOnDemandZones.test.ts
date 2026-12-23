@@ -281,7 +281,9 @@ describe('on_demand_zones with many zones (#2247)', () => {
     const same = { service: 'On Demand', serviceHours: ['Mon–Fri 5 AM–1 AM'] };
     const r = groupedZones([{ zone: 'A', ...same }, { zone: 'B', ...same }, { zone: 'C', service: 'On Demand', noHours: 'x' }]);
     expect(r.zoneCount).toBe(3);
-    expect(r.zones).toEqual([{ zones: ['A', 'B'], ...same }, { zone: 'C', service: 'On Demand', noHours: 'x' }]);
+    // CIV-6143 part 2: the service every entry shares is given once at the top.
+    expect(r).toHaveProperty('service', 'On Demand');
+    expect(r.zones).toEqual([{ zones: ['A', 'B'], serviceHours: same.serviceHours }, { zone: 'C', noHours: 'x' }]);
     expect(r).not.toHaveProperty('more');
   });
 
