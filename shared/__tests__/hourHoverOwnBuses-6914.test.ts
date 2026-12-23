@@ -22,7 +22,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   stretchMeta: { main, tails: [] }, ...over,
 } as unknown as ShapeProperties);
 
-const cardIn = (d: ShapeProperties, period: TimePeriod) => {
+const cardIn = (d: ShapeProperties, period: TimePeriod, starts = 1) => {
   const route = { directions: [readCardAtMapStop(d)], lastStopDirections: [d] };
   const input = {
     directions: route.directions, routeShortName: '57', routeLongName: null, directionGroups: buildDirectionGroups(route, period),
@@ -31,7 +31,9 @@ const cardIn = (d: ShapeProperties, period: TimePeriod) => {
   const shown = shownRouteCard(route, input);
   // A branch piece's row: the main line's data under another place's name (NJ Transit 1 to Communipaw Ave).
   const piece = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.map(r => ({ ...r, borrowedFeature: true as const, label: 'to Elsewhere', feature: { ...r.feature, headsign: 'Elsewhere' } })) })) };
-  return { shown: shown.groups[0].rows[0], hovered: withHoveredParts(route, input, shown).groups[0].rows[0], pieceRow: withHoveredParts(route, input, piece).groups[0].rows[0] };
+  // The place's own row, then one per place its trips start from, each on the one line's data.
+  const from = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.flatMap(r => [r, ...Array.from({ length: starts }, (_, i) => ({ ...r, borrowedFeature: true as const, label: `from ${i}`, feature: { ...r.feature, routeVariant: `from ${i}`, stretchRole: 'tail' as const, stretchIndex: i } }))]) })) };
+  return { fromRows: withHoveredParts(route, input, from).groups[0].rows, shown: shown.groups[0].rows[0], hovered: withHoveredParts(route, input, shown).groups[0].rows[0], pieceRow: withHoveredParts(route, input, piece).groups[0].rows[0] };
 };
 const reads = (r: { display: (h: number | null) => { value: { headway?: number; headwayLabel?: string; isLimited: boolean }; limitedLabel?: string } }, hour: number | null) => {
   const { value, limitedLabel } = r.display(hour);
@@ -65,6 +67,32 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
   });
   it('never reads the chosen part’s words at an hour with no service (NJ Transit 167 at 3 AM read midday’s)', () => {
     expect(reads(hovered, 3)).toBe('Irregular');
+  });
+  describe('rows named from where their trips start (SEPTA 26 Saturday, NJ Transit 1 weekday)', () => {
+    // SEPTA 26 Saturday to Pulaski: 1 trip before 6 AM, at Olney Av (16739); One & Olney (30999) has trips from 9 AM only.
+    const olney = { refStop: '16739', departuresByHour: { 5: 1, 6: 2, 7: 2 } }, oneAndOlney = { refStop: '30999', departuresByHour: { 9: 1, 10: 1 } };
+    const from = (tails: { refStop: string; departuresByHour?: Record<string, number> }[], over: Record<string, unknown> = {}) => cardIn(row({
+      departuresByHour: { 5: 1, 6: 2, 7: 2, 9: 1, 10: 1, 12: 2 }, stopOrder: ['1', '16739', '9'], stretchMeta: { main, tails },
+      stopOwnDepartures: { 17626: { midday: 4 }, 16739: { overnight: 1, amPeak: 4 } }, stopLoneDepartures: { 30999: [540, 616] }, ...over,
+    }), 'midday', tails.length).fromRows.slice(1).map(r => String(reads(r, 5)).replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' '));
+    it('counts the trips at each row’s own stop, and says a row has none', () => {
+      expect(from([olney, oneAndOlney])).toEqual(['1 trip from 5–6 AM', 'No trips from 2–6 AM']);
+    });
+    it('gives the part of the day’s hours where the data can’t say which (Journal Square)', () => {
+      expect(from([{ refStop: '2886' }], { departuresByHour: { 2: 1, 3: 1, 4: 1 }, stopOwnDepartures: { 17626: { midday: 4 }, 2886: { overnight: 2 } } })).toEqual(['2 trips from 2–6 AM']);
+    });
+    it('keeps the no-number word where the data can’t say: no count at the stop, or other trips there (NJ Transit 167, Station Plaza)', () => {
+      expect(from([{ refStop: '404' }])).toEqual(['Irregular']);
+      expect(from([{ ...oneAndOlney, departuresByHour: { 5: 1, 9: 1 } }])).toEqual(['Irregular']);
+    });
+    it('never adds up to more than the destination’s own trips', () => {
+      expect(from([olney, { ...olney, refStop: '7' }], { stopOwnDepartures: { 17626: { midday: 4 }, 16739: { overnight: 1 }, 7: { overnight: 1 } } })).toEqual(['Irregular', 'Irregular']);
+    });
+    it('never counts one trip on two rows: two stops on one path', () => {
+      const own = { departuresByHour: { 4: 2, 5: 2 }, stopOwnDepartures: { 17626: { midday: 4 }, 16739: { overnight: 1 }, 9: { overnight: 1 } } };
+      expect(from([olney, { ...olney, refStop: '9' }], own)).toEqual(['Irregular', 'Irregular']);
+      expect(from([olney, { ...olney, refStop: '7' }], { ...own, stopOwnDepartures: { 17626: { midday: 4 }, 16739: { overnight: 1 }, 7: { overnight: 1 } } })).toEqual(['1 trip from 5–6 AM', '1 trip from 5–6 AM']);
+    });
   });
   it('gives no count to a row whose data is another row’s', () => {
     const { pieceRow } = cardIn(row(), 'evening');

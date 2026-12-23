@@ -1,6 +1,8 @@
 import type { ShapeProperties } from './cardTypes';
-import { isHourInPeriod, periodKeyForHour, SPARKLINE_HOURS, TIME_PERIODS, type PeriodKey } from './config';
+import { formatPeriodRangeLong, isHourInPeriod, periodKeyForHour, SPARKLINE_HOURS, TIME_PERIODS, type PeriodKey } from './config';
+import { tripsByHourWords, withLoneTrips } from './keptRowWords';
 import { rowStretch } from './measuringStop';
+import { noServiceInPeriodText } from './noticeCopy';
 import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keepRowsThatWouldGo, keptRow } from './routeCardKeptRows';
 import { buildRouteCardModel } from './routeCardModel';
@@ -60,12 +62,14 @@ export function runsPartOfItsStretch(d: ShapeProperties, period: PeriodKey): boo
   return (counts[period] ?? 0) < departuresInPeriodClockHours([stretch as { departuresByHour: Record<string, number> }], period);
 }
 
-/** The card's row for the same destination, under the same name. */
-function sameRow(card: RouteCardModel, row: CardRow): CardRow | undefined {
-  const alike = card.groups.filter(g => dirIdNum(g.dirId) === dirIdNum(row.dirId)).flatMap(g => g.rows).filter(r => r.label === row.label);
+const rowsToward = (card: RouteCardModel, row: CardRow) => card.groups.filter(g => dirIdNum(g.dirId) === dirIdNum(row.dirId)).flatMap(g => g.rows);
+
+/** The card's row for the same destination, under the same name; one under another name only where no other row of this card goes there (`alone`). */
+function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | undefined {
+  const alike = rowsToward(card, row).filter(r => r.label === row.label);
   const d = row.feature;
   return alike.find(r => r.feature === d) ?? alike.find(r => r.feature.headsign === d.headsign && r.feature.routeVariant === d.routeVariant)
-    ?? (alike.length === 1 ? alike[0] : undefined) ?? sameDestination(card, row);
+    ?? (alike.length === 1 ? alike[0] : undefined) ?? (alone ? sameDestination(card, row) : undefined);
 }
 
 const nameOf = (d: ShapeProperties) => (d.headsign ?? '').trim().toLowerCase();
@@ -73,15 +77,53 @@ const nameOf = (d: ShapeProperties) => (d.headsign ?? '').trim().toLowerCase();
 /** The card's one row to the same place where its name leads with another branch ID (NJ Transit "167Q · to New Milford", "167 · to New Milford"). */
 function sameDestination(card: RouteCardModel, row: CardRow): CardRow | undefined {
   if (row.originOnly) return undefined;
-  const there = card.groups.filter(g => dirIdNum(g.dirId) === dirIdNum(row.dirId)).flatMap(g => g.rows).filter(r => !r.originOnly && nameOf(r.feature) === nameOf(row.feature));
+  const there = rowsToward(card, row).filter(r => !r.originOnly && nameOf(r.feature) === nameOf(row.feature));
   return nameOf(row.feature) && there.length === 1 ? there[0] : undefined;
 }
 
-/** The row's trips and their hours in a part of the day whose card has no such row, or the no-number word where the data has no count for it. */
-function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string): string {
+/** A "from X" row: buses that start partway, named from the stop where they join (CIV-4956). Its data is the destination's whole line. */
+const isFromRow = (row: CardRow) => !!row.borrowedFeature && /^from /.test(row.feature.routeVariant ?? '');
+
+/** The stop a "from X" row is read at, the destination's trips there in a part of the day and their hours; undefined where the data has no count there. */
+function tripsAtItsStop(d: ShapeProperties, part: PeriodKey): { stop: string; trips: number; byHour: Record<number, number> } | undefined {
+  const piece = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<number, number> } | null;
+  const stop = piece?.refStop;
+  const counts = stop != null ? d.stopOwnDepartures?.[stop] : undefined, lone = stop != null ? d.stopLoneDepartures?.[stop] : undefined;
+  if (stop == null || (!counts && !lone)) return undefined;
+  const alone = (lone ?? []).filter(m => !d.stopLoneInOwn?.[stop]?.includes(m) && isHourInPeriod(Math.floor(m / 60), part));
+  const trips = (counts?.[part] ?? 0) + alone.length;
+  // Trips that run alone are only some of a stop's, and a missing count is no zero: without the stop's own count for the part, they must be
+  // every trip its hours hold, or the data can't say whose the rest are.
+  const all = piece?.departuresByHour && departuresInPeriodClockHours([{ departuresByHour: piece.departuresByHour }], part);
+  if (!counts?.[part] && all !== alone.length) return undefined;
+  return { stop, trips, byHour: counts ? piece?.departuresByHour ?? {} : withLoneTrips({}, alone) ?? {} };
+}
+
+/**
+ * What a "from X" row reads in a part of the day whose card has no such row (Strategy, 2026-12-23): the trips at its own stop and their
+ * hours, the part's own hours where the data can't say which, or that it has none. The destination's "from" rows are parts of its "to" row,
+ * so where they would add up to more than it, or two of the stops lie on one path and could count a trip twice, the data can't say.
+ */
+function fromRowWords(row: CardRow, fromRows: CardRow[], paths: string[][], part: PeriodKey, noNumberWord: string): string {
+  const d = row.feature, here = tripsAtItsStop(d, part);
+  if (!here) return noNumberWord;
+  const bounds = TIME_PERIODS.find(p => p.key === part)!;
+  if (!here.trips) return noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour));
+  const others = fromRows.filter(r => r !== row).flatMap(r => tripsAtItsStop(r.feature, part) ?? []).filter(o => o.trips);
+  const all = departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour ?? {} }], part);
+  if (others.reduce((n, o) => n + o.trips, here.trips) > all || others.some(o => paths.some(path => path.includes(here.stop) && path.includes(o.stop)))) return noNumberWord;
+  return tripsByHourWords(here.byHour, part, noNumberWord, here.trips);
+}
+
+/**
+ * The row's trips and their hours in a part of the day whose card has no such row, or the no-number word where the data has no count for
+ * it. On another row's data it counts only where no other row of this card goes there, so the same trips are never listed twice.
+ */
+function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string, samePlace: CardRow[]): string {
   if (!row.borrowedFeature) return ownTripsWords(row.feature, part);
   const own = (route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId) && nameOf(d) === nameOf(row.feature));
-  return own.length === 1 && !row.originOnly ? ownTripsWords(own[0], part) : noNumberWord;
+  if (isFromRow(row)) return fromRowWords(row, samePlace.filter(isFromRow), own.map(d => d.stopOrder ?? []), part, noNumberWord);
+  return samePlace.length === 1 && own.length === 1 && !row.originOnly ? ownTripsWords(own[0], part) : noNumberWord;
 }
 
 /** The hour's figure a row would read, as the row's own number does (rowNumber). */
@@ -114,10 +156,11 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     if (CHART_PERIODS.every(own)) return row;
     const atRest = row.display(null);
     const reads = (hour: number) => own(periodKeyForHour(hour) as PeriodKey) && hourFigure(row.feature, hour) != null;
+    const samePlace = rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature));
     const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && !reads(hour)));
     const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
       if (part === period) return [part, atRest];
-      const there = (sameRow(cardIn(part), row) ?? keptRow(row, part, card.noRegularLabel, tripsWords(route, row, part, card.noRegularLabel))).display(null);
+      const there = (sameRow(cardIn(part), row, samePlace.length === 1) ?? keptRow(row, part, card.noRegularLabel, tripsWords(route, row, part, card.noRegularLabel, samePlace))).display(null);
       // A row with no name leaves the card where it has no figure (displayH), which would move the rows under it.
       return [part, { ...there, value: { ...there.value, displayH: there.value.displayH ?? atRest.value.displayH } }];
     }));
