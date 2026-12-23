@@ -2,7 +2,48 @@ ok: true
 {
  "city": "Boston",
  "metros": [],
- "note": "Atlas has no coverage figure for Boston. It has one only for the metros in its coverage table: say so rather than estimating, and say which metros the table holds. Per country: the 10 largest metros by population, plus any other metro over 250,000 people where at least 20% of people live within the walk of service every 30 min but nobody lives within the walk of service every 15 min (where the stricter cut-off wipes out frequent service). Each country’s own figures count every metro measured (metrosCounted), not only the ones listed.",
+ "metrosInTable": [
+  {
+   "country": "Canada",
+   "metros": [
+    "Toronto",
+    "Montréal",
+    "Vancouver",
+    "Ottawa–Gatineau",
+    "Calgary",
+    "Edmonton",
+    "Québec",
+    "Winnipeg",
+    "Hamilton",
+    "Kitchener–Cambridge–Waterloo"
+   ]
+  },
+  {
+   "country": "United States",
+   "metros": [
+    "New York",
+    "Los Angeles",
+    "Chicago",
+    "Dallas",
+    "Houston",
+    "Washington",
+    "Philadelphia",
+    "Miami",
+    "Atlanta",
+    "Phoenix",
+    "Buffalo",
+    "Bridgeport",
+    "Albuquerque",
+    "Bakersfield",
+    "Vallejo",
+    "Santa Maria",
+    "Salinas",
+    "Anchorage",
+    "Santa Cruz"
+   ]
+  }
+ ],
+ "note": "Atlas has no coverage figure for Boston. It has one only for the metros in its coverage table: say so rather than estimating, and say which metros the table holds (metrosInTable). Per country: the 10 largest metros by population, plus any other metro over 250,000 people where at least 20% of people live within the walk of service every 30 min but nobody lives within the walk of service every 15 min (where the stricter cut-off wipes out frequent service). Each country’s own figures count every metro measured (metrosCounted), not only the ones listed.",
  "source": {
   "figuresAsOf": "2026-11-23",
   "run": "Coverage cloud run 45115615007 (rule window-frequent, code 63f6c3c0e), 2026-11-23",

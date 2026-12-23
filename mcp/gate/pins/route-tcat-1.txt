@@ -56,8 +56,7 @@ ok: true
     "filter": {
      "wait": 12,
      "keptAt": 15
-    },
-    "warning": "The map's figure (every 12 min) is more frequent than every line on the route's card (every 24 min at best). The two can count different trips: the map's counts every trip on the route's shared stretch, a card line only its own. Give both figures and say they differ; don't pick one."
+    }
    }
   },
   {
