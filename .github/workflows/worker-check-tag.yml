@@ -134,6 +134,7 @@ jobs:
     timeout-minutes: 55
     permissions:
       contents: read
+      actions: read   # CIV-7067: to read a dry run's files; only the step that does gets the token
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -164,6 +165,13 @@ jobs:
         run: |
           if grep -q '^feed=' "$RUNNER_TEMP/tag-message.txt"; then
             node_modules/.bin/tsx scripts/ops/cloud-job-feeds.ts "$RUNNER_TEMP/tag-message.txt"
+          fi
+      - name: Read the dry runs it asked for (read-only)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if grep -q '^dry-run=' "$RUNNER_TEMP/tag-message.txt"; then
+            bash scripts/ops/cloud-job-dry-run.sh "$RUNNER_TEMP/tag-message.txt"
           fi
       - id: wants
         run: if grep -q '^browser=1$' "$RUNNER_TEMP/tag-message.txt"; then echo "browser=1" >> "$GITHUB_OUTPUT"; fi
