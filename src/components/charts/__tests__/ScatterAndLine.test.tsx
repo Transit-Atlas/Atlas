@@ -69,7 +69,7 @@ describe('with a measured width the charts draw their marks', () => {
   });
 
   it('scatter: with no room on either side, the popup stays inside the chart (CIV-6679)', () => {
-    render(<ScatterPlot label="Chats" xTitle="Total" yTitle="Output" formatX={String} formatY={String} fitPopup
+    render(<ScatterPlot label="Chats" xTitle="Total" yTitle="Output" formatX={String} formatY={String}
       points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 50, y: 15, sentence: 'two' }, { key: 'c', label: 'C', x: 100, y: 20, sentence: 'three' }]} />);
     fireEvent.focus(screen.getByRole('img', { name: 'B: two' }));
     const left = parseFloat(screen.getByTestId('scatter-popup').style.left);
@@ -78,31 +78,20 @@ describe('with a measured width the charts draw their marks', () => {
   });
 
   it('scatter: a dot covering another names both in its popup (CIV-6679)', () => {
-    render(<ScatterPlot label="Chats" xTitle="Total" yTitle="Output" formatX={String} formatY={String} fitPopup
+    render(<ScatterPlot label="Chats" xTitle="Total" yTitle="Output" formatX={String} formatY={String}
       points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 1, y: 10, sentence: 'two' }, { key: 'c', label: 'C', x: 100, y: 20, sentence: 'three' }]} />);
     fireEvent.focus(screen.getByRole('img', { name: 'B: two' }));
     expect(screen.getByTestId('scatter-popup')).toHaveTextContent(/^B two\s*A one$/);
   });
 
   it('scatter: a popup naming several dots keeps only the picked dot\'s note, so it stays short (CIV-6752)', () => {
-    render(<ScatterPlot label="Tools" xTitle="Calls" yTitle="Time" formatX={String} formatY={String} fitPopup
+    render(<ScatterPlot label="Tools" xTitle="Calls" yTitle="Time" formatX={String} formatY={String}
       points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one', note: 'About A.' }, { key: 'b', label: 'B', x: 1, y: 10, sentence: 'two', note: 'About B.' }, { key: 'c', label: 'C', x: 100, y: 20, sentence: 'three' }]} />);
     const dot = screen.getByRole('img', { name: /^B: two/ });
     fireEvent.focus(dot);
     expect(screen.getByTestId('scatter-popup')).toHaveTextContent(/^B two\s*About B\.\s*A one$/);
     // A click or tap leaves no ring; only a dot reached by keyboard has one.
     expect(dot.getAttribute('class')).toContain('[&:focus:not(:focus-visible)]:outline-none');
-  });
-
-  it('scatter: without fitPopup the popup is about the one dot, level with it (the MCP charts, until CIV-6955)', () => {
-    render(<ScatterPlot label="Tools" xTitle="Calls" yTitle="Time" formatX={String} formatY={String}
-      points={[{ key: 'a', label: 'A', x: 1, y: 10, sentence: 'one' }, { key: 'b', label: 'B', x: 1, y: 10, sentence: 'two' }, { key: 'c', label: 'C', x: 100, y: 20, sentence: 'three' }]} />);
-    fireEvent.focus(screen.getByRole('img', { name: /^B: two/ }));
-    const popup = screen.getByTestId('scatter-popup');
-    expect(popup).toHaveTextContent(/^B two$/);
-    expect(popup.style.maxWidth).toBe('224px');
-    expect(popup.firstElementChild).toHaveClass('contents');
-    expect(popup.style.transform).toBe('translateY(-50%)');
   });
 
   it('scatter: tapping a dot whose popup is open keeps it open; leaving the dot closes it (CIV-6752)', () => {
@@ -281,6 +270,14 @@ describe('Dot names beside the dots (CIV-4928)', () => {
     for (const width of [326, 700]) for (const x of [60, width / 2, width - 30]) for (const y of [20, 140]) {
       const { box } = popupPlace({ x, y, names: [], texts, width, height: 190, view: { top: -400, bottom: 205 } });
       expect([width, x, y, box.y1 >= 0 && box.y2 <= 205]).toEqual([width, x, y, true]);
+    }
+  });
+  // The tools chart is 280 tall on a phone (McpCalls): there every pop-up fits inside it, off the title and the axis numbers.
+  it('fits inside the chart at its phone height (CIV-6955)', () => {
+    const texts = [['stop_frequency', '1,234 calls, 456 ms on average, 1.2% failed', 'How often each route comes at a stop, in each part of the day.']];
+    for (const width of [311, 326, 348]) for (const x of [60, width / 2, width - 30]) for (const y of [30, 90, 140, 200, 240]) {
+      const { box } = popupPlace({ x, y, names: [], texts, width, height: 280, view: { top: -300, bottom: 600 } });
+      expect([width, x, y, box.x1 >= 0 && box.x2 <= width && box.y1 >= 0 && box.y2 <= 280 - 34]).toEqual([width, x, y, true]);
     }
   });
   // Critic, at 375 wide: "demo" is drawn 32px wide, was taken for 26, and its pop-up covered its last letter.
