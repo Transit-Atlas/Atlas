@@ -37,6 +37,8 @@ export default function McpTestingPage() {
       <PageTitle>{C.contents.testing}</PageTitle>
       <McpFiguresUpdatedLine line={figures.line} />
       <p className={PARAGRAPH}>{C.pages.testingIntro}</p>
+      {/* CIV-6893 (Ryan, of Usage: "why is the most useful thing at the very bottom too lol"): Usage first, as in SECTIONS. */}
+      <Section id="mcp-usage"><Overview include={TESTING_INCLUDE} who={who} days={days} onDays={setDays} /></Section>
       <Section id="mcp-rounds">
         <p className={PARAGRAPH}>{TT.intro}</p>
         {tally && (
@@ -49,7 +51,6 @@ export default function McpTestingPage() {
       {/* CIV-5979 (Ryan picked 1): every test question here, with the rounds; the Questions page has only link questions. */}
       <Section id="mcp-questions"><TestQuestions tally={tally} /></Section>
       <Section id="mcp-calls"><Calls include={TESTING_INCLUDE} days={days} /></Section>
-      <Section id="mcp-usage"><Overview include={TESTING_INCLUDE} who={who} days={days} onDays={setDays} /></Section>
     </McpPageLayout>
   );
 }
