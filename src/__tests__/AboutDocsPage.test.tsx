@@ -8,7 +8,7 @@ import { ENDED_SCHEDULE_HIDE_DAYS } from '../../shared/rules/limits';
 it('says when a schedule with no end date, or long over, is flagged (CIV-6901, Atlas-Internal#2118)', () => {
   const { container } = render(<AboutDocsPage />);
   const text = [...container.querySelectorAll('p')].map(p => p.textContent!).find(t => t.startsWith('The interface then identifies'))!;
-  expect(text).toContain(`hasn’t changed its timetable in ${TIMETABLE_STALE_MONTHS} months, Atlas says it may be out of date.`);
+  expect(text).toContain(`hasn’t changed it in ${TIMETABLE_STALE_MONTHS} months, Atlas says it may be out of date.`);
   expect(text).toMatch(new RegExp(`over for more than ${ENDED_SCHEDULE_HIDE_DAYS} days, .* until a newer schedule is published\\.$`));
 });
 
