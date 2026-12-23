@@ -273,7 +273,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
               <circle
                 key={p.key} cx={px(p.x)} cy={py(p.y)} r={5} tabIndex={0} role="img" aria-label={`${p.label}: ${p.sentence}${p.note ? ` ${p.note}` : ''}`}
                 fill="var(--text-primary)" stroke="var(--bg-panel)" strokeWidth={1.5}
-                opacity={part.faded(p.key) ? FADED_OPACITY : 1} className="transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                opacity={part.faded(p.key) ? FADED_OPACITY : 1} className="transition-opacity [&:focus:not(:focus-visible)]:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                 {...part.partEvents(p.key)}
                 // CIV-6752: a tap always opens the dot's popup and a tap elsewhere closes it. On a phone, a tap on one of two
                 // close dots can land on the other, so a second tap closing it left that dot showing nothing.
@@ -290,15 +290,18 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
         {shown && width > 0 && (() => {
           const x = px(shown.x), y = py(shown.y);
           const here = [shown, ...points.filter(p => p.key !== shown.key && Math.hypot(px(p.x) - x, py(p.y) - y) < OVERLAP_PX)];
+          // CIV-6752: dots lying together are each named with their figures, but only the picked one keeps its longer note. With
+          // every note the popup ran off the top of a phone's screen.
+          const noteOf = (p: ScatterPoint) => (p.key === shown.key ? p.note : undefined);
           const names = here.flatMap(p => { const at = labels?.get(p.key); return at ? [nameRect(p.label, at)] : []; });
-          const { across, down } = popupPlace({ x, y, names, texts: here.map(p => [p.label, p.sentence, p.note ?? '']), width, height });
+          const { across, down } = popupPlace({ x, y, names, texts: here.map(p => [p.label, p.sentence, noteOf(p) ?? '']), width, height });
           return (
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none ${CURSOR_ARROW} px-3 py-2 ${CHART_TEXT}`}
               style={{ width: 'max-content', maxWidth: POPUP_W, ...down, ...across }}>
               {here.map((p, i) => (
                 <div key={p.key} className={i ? 'mt-2' : undefined}>
                   <span className={CHART_COUNT}>{p.label}</span> {p.sentence}
-                  {p.note && <span className="mt-1 block text-[var(--text-muted)]">{p.note}</span>}
+                  {noteOf(p) && <span className="mt-1 block text-[var(--text-muted)]">{noteOf(p)}</span>}
                 </div>
               ))}
             </Panel>

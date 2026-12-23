@@ -105,10 +105,11 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
           {/* The route card's bar row (SparkColumns), a column per day across the whole card (CIV-5976; Ryan: "so they look less
               empty"). The day under the pointer lights its column and is named above the bars, as an hour is on the card (CIV-6073);
               a day with none keeps a short grey mark, so the row reads as days. */}
-          <div className={note ? 'mt-auto' : 'mt-1'}>
+          <div className="mt-auto pt-1">
             {/* CIV-6849, CIV-6852 (Ryan: "these also kinda overlap w the actual chart"; "i cant read these captions lol"): the
                 caption has its own room above the bars and wraps, never cut. Every day's words, unseen, hold that room (the longest
-                by letters isn't always the one that wraps), so the bars stay put while the pointer moves. */}
+                by letters isn't always the one that wraps), so the bars stay put while the pointer moves.
+                The block sits at the tile's foot, so a tile whose words need two lines keeps its bars level with its row. */}
             <div className="grid justify-items-end pb-1 text-right" data-testid="tile-caption">
               {[...new Set(days.map(sparkline.dayText))].map(text => (
                 <span key={text} aria-hidden="true" className="invisible col-start-1 row-start-1"><HoverReadout testId="tile-caption-room">{text}</HoverReadout></span>

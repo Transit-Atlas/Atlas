@@ -24,6 +24,10 @@ describe("a figure tile's hover caption", () => {
     expect(screen.queryByTestId('hover-readout')).toBeNull();
     expect(screen.getAllByTestId('tile-caption-room').map(e => e.textContent)).toEqual(DAYS.map(dayText));
   });
+  it('sits at the foot of its tile, so bars stay level across a row when one caption needs two lines', () => {
+    render(<FigureTile name="Hours" value="7" sparkline={{ days: DAYS, dayText }} />);
+    expect(screen.getByTestId('tile-caption').parentElement).toHaveClass('mt-auto');
+  });
   it('keeps a stacked bar, with its gaps and least heights, inside the chart', () => {
     const parts = ['a', 'b', 'c', 'd', 'e'].map(label => ({ label, color: 'red' }));
     const days = [[1e9, 1, 1, 1, 1], [5e8, 4e8, 1e8, 1, 4], [2e8, 2e8, 2e8, 2e8, 2e8]].map((p, i) => ({ date: `Dec ${i + 1}`, value: p.reduce((a, b) => a + b), parts: p }));
