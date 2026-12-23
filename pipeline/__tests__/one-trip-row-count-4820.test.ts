@@ -78,14 +78,14 @@ describe('a partial-weekday row of two or more trips counts them where its days 
   it('names the period an earlier trip still leaves stops in, not one it only arrives in', async () => {
     const running = await weekdayRow([['mon', 14 * 60 + 56], ['tue', 14 * 60 + 56]]);
     expect(running.partialWeekdayServiceByPeriod).toMatchObject({ midday: true, pmPeak: false });
-    expect(running.partialWeekdayStillRunning).toEqual(['pmPeak']);
+    expect(running.partialWeekdayLeavesInPeriods).toEqual(['pmPeak']);
     const arriving = await weekdayRow([['mon', 14 * 60 + 52], ['tue', 14 * 60 + 52]]);
-    expect(arriving.partialWeekdayStillRunning).toBeUndefined();
+    expect(arriving.partialWeekdayLeavesInPeriods).toBeUndefined();
   }, 60_000);
 
   it('reads every weekday it runs, and past midnight', async () => {
     const row = await weekdayRow([['mon', 9 * 60], ['tue', 25 * 60 + 56]]);
     expect(row.partialWeekdayServiceByPeriod).toMatchObject({ midday: true, late: true, overnight: false });
-    expect(row.partialWeekdayStillRunning).toEqual(['overnight']);
+    expect(row.partialWeekdayLeavesInPeriods).toEqual(['overnight']);
   }, 60_000);
 });
