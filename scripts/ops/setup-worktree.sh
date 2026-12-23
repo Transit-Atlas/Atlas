@@ -1,7 +1,7 @@
 #!/bin/sh
 # CIV-4724: make a fresh Atlas worktree work (tsc, tests, dev server) without hand steps. Safe to run again: it only adds
 # what is missing and never replaces a file or link already there.
-#   - .env.local -> the main checkout's key-free .env.dev-public (never its full .env.local, which holds R2 write keys)
+#   - .env.local -> the main checkout's .env.dev-public (dev and read-only keys; never its full .env.local, which holds R2 write keys)
 #   - node_modules -> the main checkout's, when the two package-lock.json files match (else it says to run npm ci)
 #   - public/data/index.json and the catalogs, written from config/agencies (CIV-2975)
 # Runs by itself from the post-checkout hook when `git worktree add` makes a worktree (core.hooksPath=.githooks, set by
@@ -19,7 +19,7 @@ cd "$root" || exit 0
 
 if [ ! -e .env.local ] && [ ! -L .env.local ]; then
   if [ -f "$main/.env.dev-public" ]; then ln -s "$main/.env.dev-public" .env.local && echo "setup-worktree: .env.local -> $main/.env.dev-public" >&2
-  else echo "setup-worktree: no $main/.env.dev-public to link as .env.local (key-free dev settings); dev servers may lack them" >&2; fi
+  else echo "setup-worktree: no $main/.env.dev-public to link as .env.local (dev settings, no R2 write keys); dev servers may lack them" >&2; fi
 fi
 
 if [ ! -e node_modules ] && [ ! -L node_modules ]; then

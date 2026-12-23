@@ -168,7 +168,7 @@ describe('one builder (CIV-5229)', () => {
   it('serves the live tally from buildTally and the page reads it through the one hook', () => {
     expect(read('local-api/mcpTestTallyLive.ts')).toMatch(/buildTally\(defaultReportsDir\(\)/);
     expect(read('src/hooks/useLiveMcpTestTally.ts')).toContain('MCP_TEST_TALLY_DEV_URL');
-    expect(read('src/pages/McpAnalyticsCombinedPage.tsx')).toContain('useLiveMcpTestTally()');
+    expect(read('src/pages/McpTestingPage.tsx')).toContain('useLiveMcpTestTally()');
   });
   it('keeps the public pages on the committed tally', () => {
     for (const p of ['src/pages/McpSetupPage.tsx', 'src/pages/ProductPage.tsx']) expect(read(p)).not.toContain('useLiveMcpTestTally');

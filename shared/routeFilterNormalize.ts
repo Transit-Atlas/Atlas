@@ -2,6 +2,8 @@
  * CIV-5643: the route-filter normalising step on its own, so routeHeadwayFilter no longer imports the card model's
  * steadyCardRows (which reads routeHeadwayFilter); the two imported each other.
  */
+import type { ShapeProperties } from './cardTypes';
+import { nameFirstBuses } from './firstBusEdge';
 import { forgetRouteFilterTileViews } from './routeHeadwayFilter.js';
 import { stampSteadyRowHeadways } from './steadyCardRows';
 import { clearTooFewNoStretchPeriods, stampWorstDirectionHeadways } from './worstDirection.js';
@@ -19,6 +21,7 @@ export function normalizeRouteFilterFeatures(features: Array<{ properties?: Prop
     if (props && props.periodCoverageHeadway == null && props.maxGapByPeriod != null) {
       props.periodCoverageHeadway = props.maxGapByPeriod;
     }
+    if (props) nameFirstBuses(props as unknown as ShapeProperties);
   }
   stampWorstDirectionHeadways(features as Parameters<typeof stampWorstDirectionHeadways>[0]);
   clearTooFewNoStretchPeriods(features as Parameters<typeof clearTooFewNoStretchPeriods>[0]);

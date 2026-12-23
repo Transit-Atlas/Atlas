@@ -7,7 +7,7 @@ import type { AgencyDataLicense } from './agencyCatalog';
  */
 import type { NightServiceFrequency } from './nightService';
 import type { RouteFilterReading } from './routeHeadwayFilter';
-import type { DayType } from './rules/days';
+import type { DayName, DayType } from './rules/days';
 import type { AgencyStopEdges } from './stopEdges';
 import type { PeriodKey } from './config';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
@@ -65,6 +65,8 @@ export interface RouteSummary {
   bounds: { first: number | null; last: number | null } | null;
   /** The Night Service page's grade for the route (shared/nightService.ts): every 30, 60 or 90 min or better from 2 to 5 AM, null when it doesn't run through the night. Absent in files built before CIV-2080. */
   night?: NightServiceFrequency | null;
+  /** #710: the weekdays the route runs on (Weekday summaries only, below five); absent in files built before it and on full-week routes. */
+  weekdayDays?: DayName[];
 }
 
 /** One agency in the ranking list: what the size and kind filters read, without its routes. */

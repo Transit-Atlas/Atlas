@@ -1,6 +1,6 @@
 /**
  * Local only (CIV-2072; Ryan: "But that would still need us to intervene"): the local API dev server fills in the Live
- * feed keys by itself. A worktree's .env.local has no keys of its own, so the names Live's config asks for
+ * feed keys by itself. A worktree's .env.local may lack Live's feed keys, so the names Live's config asks for
  * (livePollingConfig: apiKeyParamEnvVar, apiKeyHeaderEnvVar) are copied from the main checkout's .env.local, and only
  * those: never R2_* or any other setting. A key already set in this process wins. A new Live city's key works on every
  * dev server as soon as it is in the main checkout's .env.local.

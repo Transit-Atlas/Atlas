@@ -214,6 +214,9 @@ export const wideFigureColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T
  */
 export const PAGE_NAME_COLUMN_REM = 10;
 export const nameColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> => ({ ...col, width: PAGE_NAME_COLUMN_REM });
+/** The small grey second line of a table cell: a wait's hours (CIV-1772), a part-week route's days (CIV-6757). */
+export const mutedCellNote = (text: ReactNode): ReactNode => <span className="block text-xs font-normal text-[var(--text-muted)]">{text}</span>;
+
 /** CIV-5532: a cell with no figure of its own ("Not scored", "Not recorded"), muted so the figures around it stand out. */
 export const mutedCell = (text: ReactNode): ReactNode => <span className="text-[var(--text-muted)]">{text}</span>;
 

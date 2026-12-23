@@ -8,6 +8,7 @@ import type { RouteProperties as ShapeProperties } from '../../shared/routePrope
 import type { AgencyPageRoute, AgencyPageSummary } from '../../shared/agencyPages';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { areasForStops, type AreaBoundaries } from '../../shared/areaBoundaries';
+import { routeRunDays } from '../../shared/rules/days';
 import type { Feature } from './agencyPageRelease';
 
 export function agencyPageSummary(
@@ -73,6 +74,9 @@ export function agencyPageSummary(
       if (shown != null && shown !== reading.filterText(true)) text[col] = shown;
     }
     if (limited.length) r.limited = limited;
+    // CIV-6757: the days a part-week route runs, as the route card names them; its numbers above are unchanged.
+    const runDays = routeRunDays(ps);
+    if (runDays) r.runDays = runDays;
     if (noRegular.length) r.noRegular = noRegular;
     if (Object.keys(shared).length) r.shared = shared;
     if (Object.keys(edge).length) r.edge = edge;
