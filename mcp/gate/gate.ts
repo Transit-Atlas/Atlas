@@ -21,6 +21,7 @@ import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { mayRedistribute } from '../../shared/rules/redistribution';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 import { mcpAnswerLines } from '../../shared/mcpAnswerLines';
+import { inProcessTools } from '../inProcessTools';
 import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, pinIds, readPins, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
 
 const flags = process.argv.slice(2);
@@ -138,21 +139,12 @@ async function runCalls(split: string, recording: boolean): Promise<GatePin[]> {
   mkdirSync(noLive, { recursive: true });
   process.env.LIVE_SEGMENTS_DIR = noLive;
   process.env.ATLAS_MCP_NOW_DIR = noLive;
-  for (const key of ['R2_LIVE_READ_ACCESS_KEY_ID', 'R2_LIVE_READ_SECRET_ACCESS_KEY', 'MCP_LIVE_BUCKET', 'ATLAS_MCP_R2_READ_ACCOUNT_ID', 'ATLAS_MCP_R2_READ_KEY_ID', 'ATLAS_MCP_R2_READ_SECRET']) delete process.env[key];
   const restore = installFetch(recording);
   try {
-    const data = await import('../atlasData');
-    const { splitStore } = await import('../../shared/mcpSplitStore');
-    const { folderReader } = await import('../folderReader');
-    const { splitLiveReader, useLiveReader } = await import('../liveData');
-    const { serverHandlers } = await import('../serverTools');
-    const { runTool } = await import('../rpc');
-    data.useStore(splitStore(folderReader(split)));
+    const { runTool, handlers } = await inProcessTools(split);
     // The coverage totals from the snapshot, not the committed file a data refresh rewrites (bot PRs #2353, #2354 stalled on it).
     const { useSiteCoverage } = await import('../regionTotals');
     useSiteCoverage(JSON.parse(ungz('atlas-coverage.json')));
-    useLiveReader(splitLiveReader(async () => null));
-    const handlers = serverHandlers as Record<string, (args: Record<string, unknown>) => unknown>;
     const out: GatePin[] = [];
     for (const c of calls) {
       if (only && !only.includes(c.id)) continue;

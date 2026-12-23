@@ -26,10 +26,9 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "3 trips from 7⁠–⁠9 AM",
-    "Midday (9 AM–3 PM)": "1 trip from 1⁠–⁠2 PM",
-    "Evening (7–11 PM)": "2 trips from 7⁠–⁠8 PM and 10⁠–⁠11 PM",
-    "Late (11 PM–2 AM)": "1 trip from 12⁠–⁠1 AM"
+    "AM peak (6–9 AM)": "1 trip from 6⁠–⁠7 AM",
+    "Midday (9 AM–3 PM)": "2 trips from 11 AM⁠–⁠12 PM and 1⁠–⁠2 PM",
+    "Evening (7–11 PM)": "2 trips from 8⁠–⁠9 PM and 10⁠–⁠11 PM"
    }
   },
   {
@@ -37,11 +36,9 @@ ok: true
    "name": "15694 — Park County Commuter",
    "destinations": [],
    "allDestinations": {
-    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠9 AM",
-    "Midday (9 AM–3 PM)": "2 trips from 12⁠–⁠3 PM",
-    "PM peak (3–7 PM)": "2 trips from 3⁠–⁠4 PM and 5⁠–⁠7 PM",
-    "Evening (7–11 PM)": "2 trips from 7⁠–⁠8 PM and 9⁠–⁠11 PM",
-    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠1 AM"
+    "Midday (9 AM–3 PM)": "2 trips from 11 AM⁠–⁠12 PM and 1⁠–⁠2 PM",
+    "PM peak (3–7 PM)": "2 trips from 5⁠–⁠7 PM",
+    "Evening (7–11 PM)": "2 trips from 8⁠–⁠9 PM and 10⁠–⁠11 PM"
    }
   },
   {
@@ -122,8 +119,8 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "1 trip from 8⁠–⁠9 AM",
-    "PM peak (3–7 PM)": "2 trips from 3⁠–⁠6 PM"
+    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠8 AM",
+    "PM peak (3–7 PM)": "2 trips from 3⁠–⁠4 PM and 5⁠–⁠6 PM"
    }
   },
   {
@@ -140,7 +137,7 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "2 trips from 7⁠–⁠9 AM"
+    "AM peak (6–9 AM)": "3 trips from 6⁠–⁠9 AM"
    }
   }
  ],

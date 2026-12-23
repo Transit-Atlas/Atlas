@@ -11,7 +11,7 @@ import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns'
 import { boardingFirst, boardingLast } from '../../shared/routeReadingFields';
 import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
-import { MINUTES_PER_DAY, PERIOD_MINUTES, isHourInPeriod } from '../../shared/rules/periods';
+import { MINUTES_PER_DAY, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
 import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
@@ -29,7 +29,8 @@ export const NO_TRIPS_IN_HOUR = 'no trips';
  */
 export function nightAndMorningTrips(rows: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>, period: PeriodKey, lastBoarding: number | undefined) {
   const only = (keep: (h: number) => boolean) => rows.map(row => ({ departuresByHour: Object.fromEntries(Object.entries(row.departuresByHour ?? {}).filter(([h]) => keep(+h))) }));
-  const isMorning = (h: number) => h < 24;
+  // Atlas-Internal#2107: the 11 PM hour is the night's own (Roam 3's Late read "4 morning trips"), so morning ends where the day's first period starts.
+  const isMorning = (h: number) => h < TIME_PERIODS[0].startHour;
   const night = departuresInPeriodClockHours(only(h => h >= 24), period, lastBoarding);
   const morning = departuresInPeriodClockHours(only(isMorning), period, lastBoarding);
   // Round 4 P5: a period with only the next morning's first trips (TTC 510 Overnight: 6 in the 5 AM hour, after the night's last
@@ -346,7 +347,8 @@ export function listFigure(r: RouteRows, period: PeriodKey): PeriodFigure {
 /** A wait longer than every figure shown, where the shown text says service starts or stops in the period: the wait to the period's edge counted (settled rule 3). */
 export function edgeWait(shown: string | null, waitMinutes: number | null): boolean {
   if (!shown || waitMinutes == null || !/\b(until|from)\b/.test(shown)) return false;
-  const shownMins = minutesInShownText(shown);
+  // Atlas-Internal#2077: a range by both ends: TTC 17's evening wait of 22 is "every 16–22 min"'s own slower end, not an edge.
+  const shownMins = minutesInShownText(shown, { ranges: true });
   return shownMins.length > 0 && waitMinutes > Math.max(...shownMins);
 }
 

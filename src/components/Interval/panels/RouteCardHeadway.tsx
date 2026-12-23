@@ -29,11 +29,11 @@ import CardDirectionRow from '../RouteDirectionRow';
 import { CARD_NOTE, CARD_NOTICE, CARD_NOTICE_FOOTER } from '../../../styles';
 import { FEATURES, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/config';
 import CardFigureRow from '../CardFigureRow';
-import { buildRouteCardModel, matchesHoveredBranch, sharedRowFigure, sharedRowEstimated, rowIsHovered, sharedIsHovered, directionReadings } from '../../../../shared/routeCardRows';
+import { cardChartReadings } from '../../../../shared/routeCardHoverRows';
+import { buildRouteCardModel, matchesHoveredBranch, sharedShownFigure, rowIsHovered, sharedIsHovered } from '../../../../shared/routeCardRows';
 import { routeCardNotices, type CardFooterNotice } from '../../../../shared/routeCardNotices';
 import { routeNoticeLearnMore } from './routeNoticeLearnMore';
 import { dirIdNum } from '../../../../shared/routeCardTrunk';
-import { buildDirectionGroups } from '../../../../shared/routeCardDirectionGroups';
 import { patternChartsFor, type PublishedRunningTimePatterns } from '../../../utils/servicePatterns';
 import type { VariantFamily } from '../../../../shared/routeVariants';
 import { explainerFor, FIRST_LAST_TRIP_ALLOWANCE_HINT, OVERNIGHT_PART_OF_ROUTE, scheduleEndedNoFiguresNotice } from '../../../../shared/noticeCopy';
@@ -279,14 +279,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
       {chart !== undefined ? chart : !nightView && (() => {
         const HOURS = SPARKLINE_HOURS;
         // CIV-3515, CIV-3890: each direction's bars come from its reading, which reads the card's own Shared stretch value for each hour's period.
-        const readings = directionReadings({
-          directions: currentRoute.directions,
-          agencyFeatures,
-          maxHeadway,
-          nightView,
-          hours: HOURS,
-          groupsFor: p => (p === period ? directionGroups : buildDirectionGroups(currentRoute, p)),
-        });
+        const readings = cardChartReadings(currentRoute, { agencyFeatures, maxHeadway, nightView, directionGroups, period });
         const branchColorOf = stableColors ? stableBranchColors(agencyFeatures, currentRoute.routeShortName) : undefined;
         const hoveredSingleBranch = hoveredBranch?.headsign != null;
         // One hourly series per direction (the direction pills), the inline chart's series, its gap colours,
@@ -501,23 +494,24 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
           <div className="space-y-1">
           {/* CIV-3524: on a live card, a direction with one destination row has no Shared stretch row: Live reads both
               over the same vehicles, so it would repeat that row's figure. */}
-          {group.shared && !(rowLive && soleDestinationRow([...group.rows, ...group.spanRows])) && (
-            <>
+          {group.shared && !(rowLive && soleDestinationRow([...group.rows, ...group.spanRows])) && (() => {
+            // CIV-6967: while a chart hour is hovered, the line reads that hour, as the rows do.
+            const figure = sharedShownFigure(group.shared, hoveredHour);
+            return (
               <CardFigureRow
                 label={group.shared.label}
-                {...sharedRowFigure(group.shared)}
-                estimatedTimes={sharedRowEstimated(group.shared)}
-                /* CIV-3491: the range like its stops ("every 15–28 min"); the dot keeps the row's number. */
-                colorHeadway={group.shared.unevenTop != null ? group.shared.headway : undefined}
-                {...(rowLive ? liveOrScheduleProps(sharedLive?.(group.dirId), sharedRowFigure(group.shared), { firstLine: true }) : {})}
+                {...figure}
+                estimatedTimes={figure.estimated}
+                {...(rowLive ? liveOrScheduleProps(sharedLive?.(group.dirId), figure, { firstLine: true }) : {})}
                 dimmed={group.shared.dimmed}
                 branchHovered={coreHovered}
                 branchDimmed={!!hoveredBranch && !coreHovered}
                 onHoverStart={() => setHoveredBranch(group.shared!.hover)}
                 onHoverEnd={() => setHoveredBranch(null)}
+                holdLayout={hoveredHour != null}
               />
-            </>
-          )}
+            );
+          })()}
             {group.rows.map((row, i) => {
               const d = row.feature;
               if (row.night) {

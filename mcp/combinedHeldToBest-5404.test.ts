@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allRoutesReading, combinedReading } from './tripData';
+import { middleOrAverageWait } from '../shared/segmentStats';
 import { periodWithHours } from '../shared/config';
 
 // #1686 (CIV-5404): Halifax Mumford Terminal AM peak read combined "uneven: waits up to 19 min" while route 29 alone
@@ -24,6 +25,19 @@ describe('combined frequency is never worse than one of its routes (#1686)', () 
     const a = even.filter((_, i) => i % 2 === 0), b = even.filter((_, i) => i % 2 === 1);
     expect(combinedReading(even, 360, 540, new Map([['A', a], ['B', b]]))).not.toHaveProperty('heldToRoute');
   });
+  // #2136: GO 71 leaves at 9:08, 9:13 and 9:18 PM only; TTC 320 from 1:37 to 1:59 AM only; TTC 7 stops at 1 AM, then 30 min to the 307.
+  it.each([
+    ['GO 71, evening', [1268, 1273, 1278], Array.from({ length: 8 }, (_, i) => 1145 + i * 30), 1140, 1380],
+    ['TTC 7, late', Array.from({ length: 13 }, (_, i) => 1380 + i * 10), [1530, 1559], 1380, 1560],
+    ['TTC 320, late', [1537, 1542, 1547, 1552, 1556, 1559], [1385, 1400, 1420, 1445, 1470, 1500], 1380, 1560],
+  ])('a route that runs only a short part of the window never holds it where riders wait longer outside its hours (%s)', (_, brief, other, start, end) => {
+    const all = [...brief, ...other].sort((x, y) => x - y);
+    expect(combinedReading(all, start, end, new Map([['brief', brief], ['other', other]])).heldToRoute).not.toBe('brief');
+  });
+  it('a steady route that starts 16 minutes in still holds it, where no long wait falls outside its hours', () => {
+    const steady = [376, ...r29.slice(2)], all = [...steady, ...r3].sort((x, y) => x - y);
+    expect(combinedReading(all, 360, 540, new Map([['29', steady], ['3', r3]])).heldToRoute).toBe('29');
+  });
 });
 
 describe('stop_frequency\'s every-route reading is held the same way (#1686, #1647)', () => {
@@ -46,5 +60,16 @@ describe('stop_frequency\'s every-route reading is held the same way (#1686, #16
   it('one route asked for is never held', () => {
     const [stop] = allRoutesReading([{ towards: ['East'], starts: merged, byRoute: new Map([['29', r29], ['3', r3]]) }], true).stops;
     expect(stop.periods[periodWithHours('amPeak')]).not.toHaveProperty('heldToRoute');
+  });
+  it('a held wait far longer than the usual one is said, never left out (CIV-6859: Vail Golden Peak, weekday evening)', () => {
+    const quick = Array.from({ length: 11 }, (_, i) => 1141 + i * 11), rare = [1147, 1252, 1362];
+    const r = combinedReading([...quick, ...rare].sort((x, y) => x - y), 1140, 1380, new Map([['INT', quick], ['GC', rare]]));
+    expect(r.every).toBe('usually every 17 min, with waits up to 110 min');
+    expect(r).not.toHaveProperty('heldToRoute');
+  });
+  it('the usual wait is the middle one, or the average if longer, never a slower reading (CAMBUS 2533934, weekday PM peak)', () => {
+    expect(middleOrAverageWait([0, 5, 10, 25, 30, 35, 50, 55, 60, 75])).toBe(8);
+    expect(middleOrAverageWait([0, 10, 20, 30, 31, 32])).toBe(10);
+    expect(middleOrAverageWait([5])).toBeNull();
   });
 });

@@ -538,9 +538,15 @@ export function meetingFromRoutes(all: readonly RouteSummary[], period: PeriodKe
   // CIV-4325 (#2218): the most frequent running route(s), ties included, so an answer with none meeting can still name the best.
   const bestWait = running.length ? Math.min(...running.map(f => f.waitMinutes as number)) : null;
   const best = running.filter(f => f.waitMinutes === bestWait);
-  return { routesOnDay: all.length, routesRunningInPeriod: running.length, someTripsOnly: figures.filter(hasSomeTripsOnly).sort((x, y) => tripsIn(y.shown) - tripsIn(x.shown)), meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)),
+  // Atlas-Internal#2077: TTC 989's evening has no wait on the map but its words give one ("every 16 min until 7:38 PM"): where
+  // that meets the bar it runs so for part of the period, and is never "no regular frequency" too.
+  const partWithoutWait = figures.filter(f => hasSomeTripsOnly(f) && shownMeets(f.shown, every));
+  const partOfPeriod = [...running.filter(f => !figurePasses(f, every) && !leftOutByRule(f, every) && shownMeets(f.shown, every) && startsOrEndsPartway(f)), ...partWithoutWait];
+  // Atlas-Internal#2088: Kingston 6 (every 61 against a bar of 60) was counted as running and in no list.
+  const slower = running.filter(f => !meeting.includes(f) && !leftOutByRule(f, every) && !partOfPeriod.includes(f)).sort((a, b) => (a.waitMinutes as number) - (b.waitMinutes as number));
+  return { routesOnDay: all.length, routesRunningInPeriod: running.length, slower, someTripsOnly: figures.filter(f => hasSomeTripsOnly(f) && !partWithoutWait.includes(f)).sort((x, y) => tripsIn(y.shown) - tripsIn(x.shown)), meeting, best, leftOut: figures.filter(f => leftOutByRule(f, every)),
     // CIV-5687 (Atlas-Internal#1767): TTC 501 Saturday Late, every 8 min until after 1 AM, was in no list at all.
-    partOfPeriod: running.filter(f => !figurePasses(f, every) && !leftOutByRule(f, every) && shownMeets(f.shown, every) && startsOrEndsPartway(f)) };
+    partOfPeriod };
 }
 
 /** The routes at or under `every` minutes in a period on a day, best first. */

@@ -7,7 +7,9 @@ const route = (name: string, night: 30 | 60 | 90 | null | undefined) => ({
   figures: { late: fig('every 30 min', 30), overnight: fig(night ? `every ${night} min` : 'no service', night ?? null) },
 });
 let routes: unknown[] = [];
-vi.mock('../../mcp/atlasData', () => ({ parseDay: () => 'Weekday', routeList: async () => routes }));
+vi.mock('../../mcp/atlasData', () => ({ parseDay: () => 'Weekday', routeList: async () => routes, hasTripIn: (starts: readonly number[] | null) => !!starts?.length }));
+// night_service also reads the timetable for trips the rows don't count (Atlas-Internal#2073); these fixtures have none.
+vi.mock('../../mcp/tripData', () => ({ routeTripStarts: async () => null }));
 vi.mock('../../mcp/toolHelpers', () => ({ needAgency: async () => ({ name: 'Test Transit' }), validThrough: () => '2027-01-01', SOURCE: 's' }));
 
 const call = async (args: Record<string, unknown>) => {
