@@ -118,10 +118,10 @@ export const ANALYTICS_COPY = {
   card: 'Visits, top pages and countries from Google Analytics.',
   /**
    * CIV-6850 (Ryan: the typed "up to yesterday" "is now wrong too"): the charts' own days and last day, which is older than
-   * yesterday when the page shows kept figures, and today where the page has its tile (CIV-6372). Not asked for: "plus today so far".
+   * yesterday when the page shows kept figures.
    */
-  intro: (days: number, lastDay: string | null, hasToday: boolean) =>
-    `Visits to the public site from Google Analytics over the last ${days} days${lastDay ? `, up to ${lastDay}` : ''}${hasToday ? `${lastDay ? ',' : ''} plus today so far` : ''}.`,
+  intro: (days: number, lastDay: string | null) =>
+    `Visits to the public site from Google Analytics over the last ${days} days${lastDay ? `, up to ${lastDay}` : ''}.`,
   figuresHeading: 'Overview',
   /**
    * CIV-5781: the tiles' window, said once under Overview, and the two new tiles. Not asked for: the wording of these and
@@ -282,7 +282,7 @@ export function analyticsAsOfLine(asOf: string | undefined, staleBecause?: strin
   return staleBecause ? ANALYTICS_COPY.staleBecause(staleBecause, when ?? 'not recorded') : figuresUpdatedLine(when);
 }
 
-/** CIV-6850: the line under the title, from the same window and today figure the page draws. */
-export function analyticsIntro(w: Pick<AnalyticsWindow, 'days' | 'daily'>, today?: AnalyticsToday): string {
-  return ANALYTICS_COPY.intro(w.days, shortDate(isoDate(w.daily[w.daily.length - 1]?.date)), !!today);
+/** CIV-6850: the line under the title, from the same window the page draws. */
+export function analyticsIntro(w: Pick<AnalyticsWindow, 'days' | 'daily'>): string {
+  return ANALYTICS_COPY.intro(w.days, shortDate(isoDate(w.daily[w.daily.length - 1]?.date)));
 }

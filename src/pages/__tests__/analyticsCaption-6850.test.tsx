@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-// CIV-6850 (Ryan: the caption's "up to yesterday" "is now wrong too"): the line under Analytics' title says the days, last day
-// and today figure the page itself shows. CIV-6851 (Ryan: "should be at the bottom too of the page not the top imo"): the page
+// CIV-6850 (Ryan: the caption's "up to yesterday" "is now wrong too"): the line under Analytics' title says the days and
+// last day the page itself shows. CIV-6851 (Ryan: "should be at the bottom too of the page not the top imo"): the page
 // views note is the last thing on the page.
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
@@ -22,16 +22,15 @@ const show = (body: unknown) => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 describe('Analytics caption (CIV-6850)', () => {
-  it('names the last day drawn and says today is there only where its tile is', () => {
+  it('names the last day drawn', () => {
     const w = windowOf(['20261220', '20261221']);
-    expect(analyticsIntro(w, { visitors: 4 })).toBe('Visits to the public site from Google Analytics over the last 28 days, up to Dec 21, 2026, plus today so far.');
     expect(analyticsIntro(w)).toBe('Visits to the public site from Google Analytics over the last 28 days, up to Dec 21, 2026.');
   });
 
   it('the page shows it from the figures it drew, kept ones included, never a typed day', async () => {
     const w = windowOf(['20261209', '20261210']);
     const { container } = show({ available: true, windows: [w], today: { visitors: 4 }, asOf: '2026-12-11T12:00:00Z', staleBecause: 'Google Analytics timed out' });
-    await waitFor(() => expect(screen.getByText(analyticsIntro(w, { visitors: 4 }))).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(analyticsIntro(w))).toBeTruthy());
     expect(container.textContent).toContain('up to Dec 10, 2026');
     expect(container.textContent).not.toMatch(/yesterday/i);
     expect(screen.getByText(C.today)).toBeTruthy();

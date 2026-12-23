@@ -284,7 +284,7 @@ export default function AnalyticsPage() {
     <DocsPageLayout contents={{ title: C.title, items: w ? SECTIONS.map(s => ({ id: s.id, label: s.nav })) : [], updated: updatedLine }}>
       <PageTitle>{C.title}</PageTitle>
       {updatedLine && <p data-page-updated className="mt-3 text-sm leading-6 text-[var(--text-muted)] lg:hidden">{updatedLine}</p>}
-      {w && data?.available && <p className={PAGE_LEAD}>{analyticsIntro(w, data.today)}</p>}
+      {w && data?.available && <p className={PAGE_LEAD}>{analyticsIntro(w)}</p>}
       {data == null ? <PageLoadState state="loading" what="analytics" loading={C.loading} onRetry={load.retry} />
         : !w ? <PageLoadState state="error" what="analytics" failed={!data.available && data.reason ? C.unavailableBecause(data.reason) : C.unavailable} onRetry={load.retry} />
           : (
