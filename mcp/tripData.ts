@@ -68,7 +68,10 @@ export function combinedReading(starts: number[], start: number, end: number, pa
     // A range ("every 13–25") keeps its shorter end and only its longer end is held ("every 13–19"), read by the shared
     // display rule (frequencyText): the merged trips do come that often at times, so a flat "every 19" would read worse.
     const best = Math.round(held.wait), low = r.value == null && r.typical != null ? Math.round(r.typical) : null;
-    const every = low != null && low < best ? frequencyText(low, best) : headwayEvery(best);
+    // CIV-6859: a held wait too long for the usual one is said, as an unheld list's is below: Vail's Golden Peak, weekday evening, read
+    // "every 18 min" with nothing boarding from 8:52 to 10:42 PM.
+    const hidden = low != null && low < best && frequencyShown(low, best)?.top == null && !gapFitsValue(best, low);
+    const every = hidden ? `uneven: waits up to ${headwayAmount(best)}` : low != null && low < best ? frequencyText(low, best) : headwayEvery(best);
     return { trips, departures, every, heldToRoute: route, note: MCP_ANSWER_NOTES.combinedHeldToRoute(route) };
   }
   // #2026: departures is the count after the merge, the same list the wait is read from; trips is every trip listed.

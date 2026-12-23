@@ -60,4 +60,10 @@ describe('stop_frequency\'s every-route reading is held the same way (#1686, #16
     const [stop] = allRoutesReading([{ towards: ['East'], starts: merged, byRoute: new Map([['29', r29], ['3', r3]]) }], true).stops;
     expect(stop.periods[periodWithHours('amPeak')]).not.toHaveProperty('heldToRoute');
   });
+  it('a held wait far longer than the usual one is said, never left out (CIV-6859: Vail Golden Peak, weekday evening)', () => {
+    const quick = Array.from({ length: 11 }, (_, i) => 1141 + i * 11), rare = [1147, 1252, 1357];
+    const r = combinedReading([...quick, ...rare].sort((x, y) => x - y), 1140, 1380, new Map([['INT', quick], ['GC', rare]]));
+    expect(r.heldToRoute).toBe('GC');
+    expect(r.every).toMatch(/^uneven: waits up to 1/);
+  });
 });
