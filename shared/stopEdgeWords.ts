@@ -95,6 +95,28 @@ export function rowOwnEdgeAtStop(p: ShapeProperties, period: TimePeriod, stopId:
 }
 
 /**
+ * CIV-6931: the row's own from / until at a stop where the direction's words don't hold: its measuring stop's edge there, else this stop's own
+ * first or last bus (rowOwnEdgeAtStop). Undefined where the row has no such edge, the data has no time of its own for this stop, or
+ * that bus is within one wait of the period's edge.
+ */
+export function rowOwnWordsAtStop(p: ShapeProperties, period: TimePeriod, stopId: string, atMeasuringStop: boolean, loneMinutes?: ReadonlySet<number>): PeriodEdge | undefined {
+  const pace = period === 'all' ? undefined : measuringStopEdges(p)?.[period];
+  if (!edgeHasTimes(pace)) return undefined;
+  // A change of pace ("every 27 min, then every 10 from 7:55 AM") isn't the first or last bus, so a lone trip never moves it here (TTC 45 at
+  // 4302, Sunday AM peak, read "from 7:28 AM").
+  const row = pace.before != null || pace.then != null ? p : withLoneEdges(p, period, loneMinutes);
+  const own = measuringStopEdges(row)?.[period as PeriodKey];
+  if (!edgeHasTimes(own)) return undefined;
+  const here = rowOwnEdgeAtStop(row, period, stopId, periodEdgeText(own), loneMinutes) ?? (atMeasuringStop ? own : undefined);
+  // A first or last bus here within one wait of the period's edge is neither a late start nor an early end at this stop (TTC 96 at 11576,
+  // Saturday evening: 10:56 PM, every 18, with the next at 11:16).
+  const plain = here != null && here.before == null && here.then == null;
+  const { start, end } = PERIOD_MINUTES[period as PeriodKey];
+  if (plain && ((here.from != null && here.from - start <= here.every) || (here.until != null && end - here.until <= here.every))) return undefined;
+  return here;
+}
+
+/**
  * CIV-6221: which clock times in a stop row's period words are ones Atlas worked out, as minutes after midnight (the card marks
  * exactly those "about"). The words are matched to the edge that wrote them (the row's measuring-stop, last-stop and stretch
  * edges, this stop's own edge, the substitute edge), whose `est` names them; words no edge wrote, and edges with none, name none.
