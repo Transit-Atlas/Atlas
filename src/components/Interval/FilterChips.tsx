@@ -297,6 +297,10 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   historyDayPicker: historyDayPickerOn = FEATURES.historyDayPicker,
   connectionsBar = null,
 }) => {
+  // #2144 (CIV-4830): an agency whose schedule is long over leaves the map's lists, this one included. Both lists can still
+  // hold it: the first is the whole catalog, and the map's keeps the ones History has.
+  const listed = useMemo(() => withoutLongEnded(agencies), [agencies]);
+  const listedOnMap = useMemo(() => mapAgencies && withoutLongEnded(mapAgencies), [mapAgencies]);
   const compactTopBar = useMediaQuery(COMPACT_TOP_BAR_QUERY);
   // The phone layout keeps the short pills exactly as they are; wider rows show a picked value while they fit.
   const phoneWidth = useMediaQuery(PHONE_MEDIA_QUERY);
@@ -436,10 +440,6 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     );
   };
 
-  // #2144 (CIV-4830): an agency whose schedule is long over leaves the map's lists, this one included. Both lists can still
-  // hold it: the first is the whole catalog, and the map's keeps the ones History has.
-  const listed = useMemo(() => withoutLongEnded(agencies), [agencies]);
-  const listedOnMap = useMemo(() => mapAgencies && withoutLongEnded(mapAgencies), [mapAgencies]);
   const agenciesChip = (
     <AgenciesChip agencies={listed} mapAgencies={listedOnMap} selectedAgencies={selectedAgencies} setSelectedAgencies={setSelectedAgencies} bounds={bounds}
       open={openChip === 'agencies'} onToggle={() => toggle('agencies')} />
