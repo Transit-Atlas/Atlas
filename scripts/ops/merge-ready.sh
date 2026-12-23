@@ -40,12 +40,17 @@
 #      CIV-6928: when the cloud gives no result (the tag can't go up, the run doesn't finish in time or is cancelled, its
 #      result is lost), the same checks run here instead, the .vercelignore build included. Not when the cloud did say
 #      something (a job of it failed, a "stop" line) nor when the batch changes package-lock.json (the checks here would
-#      use the old versions): those stop as before. MERGE_CLOUD_FALLBACK=0 stops instead of using the Mac.
+#      use the old versions): those stop as before. MERGE_CLOUD_FALLBACK=0 stops instead of using the Mac,
+#      and so does a Mac held to one heavy job (1 in /tmp/atlas-heavy.slots, written in the last 2 hours as fair-queue.zsh
+#      reads it: quiet hours), unless MERGE_CLOUD_FALLBACK=1.
 #   CIV-6361: before merging and again after main moves, node_modules here must hold package-lock.json's versions
 #      (scripts/ops/check-installed.mjs). When it doesn't (a merge changed the lockfile, or it was missed before), it runs
 #      npm ci here through run-heavy.sh and checks again; still wrong, it stops before merging (exit 9), or after main
 #      moved says so and ends with exit 9. Ten packages were left a Dependabot batch behind for three days without it.
-#   5. Deletes each merged branch (and a short-lived worktree holding it; chat homes stay and are named).
+#   5. Deletes each merged branch (and a short-lived worktree holding it; chat homes stay and are named). Such a worktree
+#      with git-ignored files that setup and the tools don't make again is listed in step 2 and stops the run there, since
+#      removing it deletes them without a word (CIV-6880's tool files went that way); --yes removes it. Files that turn up
+#      after that list keep the worktree.
 #   6. Brings the review bundle (worktree `bundle`) up to main.
 #   7. Prints each merge SHA and the Linear line to post: Ready to Ship only for an item whose check is complete with
 #      nothing still open; otherwise what is still open. The script only reads Linear.
@@ -144,9 +149,46 @@ done
 . "$here/merge-batch-lib.sh"
 msg_of() { merge_message "${B[$1]}" "${C[$1]}" "${S[$1]}" "${V[$1]}" "${REF[$1]:-${B[$1]}}"; }
 
+# CIV-6928: the git-ignored files in a worktree that nothing makes again (a chat's own notes and scripts, usually in tmp/),
+# one path a line. Left out: the node_modules and .env.local links, the agency data .githooks/agency-data writes, and what
+# builds, dry runs, the dev server and the MCP gate leave behind.
+leftovers() {
+  git -C "$1" ls-files --others --ignored --exclude-standard -- . ':(exclude)node_modules' ':(exclude,glob)**/node_modules/**' |
+    while IFS= read -r f; do
+      case "$f" in
+        public/data/index.json|public/data/catalog-*.json|dist/*|.prerender/*|tmp/vite-deps/*|tmp/mcp-gate/*|.DS_Store|*/.DS_Store) ;;
+        tmp/process-preview/*|tmp/mac-mcp/*|tmp/agency-pages-cache/*|workers/atlas-mcp/test-data/*) ;;
+        *.tsbuildinfo|.vercel/*|workers/*/.wrangler/*) ;;
+        .env.local) [ -L "$1/$f" ] || echo "$f" ;;
+        *) echo "$f" ;;
+      esac
+    done
+}
+worktree_of() { git worktree list --porcelain | awk -v b="refs/heads/$1" '/^worktree /{p=substr($0,10)} $0=="branch "b{print p}'; }
+# Chat homes are never removed (CIV-4362): every worktree named in the chat list (chats-linear.md, "worktree `name`"),
+# plus this built-in list in case the file is missing or a name is added there later than here. CIV-4568: and a worktree
+# is removed only when it was made for the branch (named after it, or carrying its item number, as admin2-2121 for
+# fix/gh-2121-... or rev4165 for review/civ-4165-...); any other worktree is a home (admin2, admin-b, ux-new ...)
+# whatever the list says, and a clean home is switched to a fresh branch from main so the merged branch can go.
+chats_file="${ATLAS_CHATS_FILE:-$HOME/Developer/Agents/on-demand/atlas/chats-linear.md}"
+homes=" live live2 history studio data data2 ux admin mcp bundle "
+if [ -r "$chats_file" ]; then
+  while IFS= read -r h; do homes+="$h "; done \
+    < <(grep -oE 'worktree `[A-Za-z0-9._-]+`' "$chats_file" | sed -E 's/^worktree `(.*)`$/\1/')
+fi
+# CIV-4568: a worktree made for this branch: its name is the branch's last part or the branch with / as -, or it
+# carries one of the branch's item numbers (3+ digits).
+made_for_branch() {
+  local name="$1" b="$2" n
+  [ "$name" = "${b##*/}" ] || [ "$name" = "${b//\//-}" ] && return 0
+  for n in $(grep -oE '[0-9]{3,}' <<<"$b"); do [[ "$name" == *"$n"* ]] && return 0; done
+  return 1
+}
+short_lived() { local name; name="$(basename "$1")"; [[ "$homes" != *" $name "* ]] && made_for_branch "$name" "$2"; }
+
 step "diffstat"
 # ---- Steps 1-2: each branch's diffstat and what needs a second look ---------------------------------
-flags=()
+flags=() left_named=$'\n'
 for i in "${!B[@]}"; do
   b="${B[$i]}"; base="$(git merge-base main "$b")"
   echo "== $b -> main (${C[$i]})"
@@ -173,6 +215,15 @@ for i in "${!B[@]}"; do
       fi
     done < <(git rev-list -n 200 "$base" -- "$f")
   done < <(git diff --name-only --diff-filter=AMR "main...$b")
+  wt="$(worktree_of "$b")"
+  if [ -n "$wt" ] && short_lived "$wt" "$b"; then
+    left="$(leftovers "$wt")"
+    if [ -n "$left" ]; then
+      while IFS= read -r f; do left_named+="$b:$f"$'\n'; done <<<"$left"
+      count="$(grep -c . <<<"$left")"
+      flags+=("${tag}only in the worktree $wt, which the merge removes (git ignores them, so no commit has them): $(head -n 12 <<<"$left" | paste -sd ' ' -)$([ "$count" -gt 12 ] && echo " and $((count - 12)) more")")
+    fi
+  fi
   if [ -n "${A[$i]}" ]; then
     while IFS= read -r f; do
       [ -n "$f" ] || continue
@@ -397,6 +448,9 @@ if [ ${#CLASH[@]} -gt 0 ] || [ ${#refused[@]} -gt 0 ]; then
   echo "Going on with the other ${n}."
 fi
 
+# The slot override as the Mac's queue reads it (fair-queue.zsh fq_override): only when written in the last 2 hours.
+heavy_slots_file="${ATLAS_HEAVY_SLOTS_FILE:-/tmp/atlas-heavy.slots}"
+heavy_slots() { [ -n "$(find "$heavy_slots_file" -mmin -120 2>/dev/null)" ] && tr -d '[:space:]' < "$heavy_slots_file"; }
 # ---- Step 4: checks (on the Mac, or with --cloud in GitHub Actions) ------------------------------
 on_mac=1 cloud_silent=0
 if [ "$cloud" = 1 ]; then
@@ -405,7 +459,13 @@ if [ "$cloud" = 1 ]; then
   cloud_checks; rc=$?
   if [ "$rc" != 0 ]; then
     # CIV-6928: no answer from the cloud: the Mac runs the same list.
-    [ "$cloud_silent" = 1 ] && [ "${MERGE_CLOUD_FALLBACK:-1}" = 1 ] || exit "$rc"
+    [ "$cloud_silent" = 1 ] || exit "$rc"
+    # Quiet hours (one heavy job at a time on the Mac): the whole list never starts here by itself.
+    if [ -z "${MERGE_CLOUD_FALLBACK:-}" ] && [ "$(heavy_slots)" = 1 ]; then
+      echo "Not checked on the Mac instead: it is held to one heavy job ($heavy_slots_file). Rerun later, or with MERGE_CLOUD_FALLBACK=1." >&2
+      exit "$rc"
+    fi
+    [ "${MERGE_CLOUD_FALLBACK:-1}" = 1 ] || exit "$rc"
     for i in "${!B[@]}"; do
       git diff --quiet "$before...${REF[$i]}" -- package-lock.json && continue
       echo "Not checked on the Mac instead: ${B[$i]} changes package-lock.json, and the checks here would use the old versions. Rerun with --cloud." >&2
@@ -449,34 +509,16 @@ fi
 
 step "cleanup"
 # ---- Step 5: delete the branches -----------------------------------------------------------------
-# Chat homes are never removed (CIV-4362): every worktree named in the chat list (chats-linear.md, "worktree `name`"),
-# plus this built-in list in case the file is missing or a name is added there later than here. CIV-4568: and a worktree
-# is removed only when it was made for the branch (named after it, or carrying its item number, as admin2-2121 for
-# fix/gh-2121-... or rev4165 for review/civ-4165-...); any other worktree is a home (admin2, admin-b, ux-new ...)
-# whatever the list says, and a clean home is switched to a fresh branch from main so the merged branch can go.
-chats_file="${ATLAS_CHATS_FILE:-$HOME/Developer/Agents/on-demand/atlas/chats-linear.md}"
-homes=" live live2 history studio data data2 ux admin mcp bundle "
-if [ -r "$chats_file" ]; then
-  while IFS= read -r h; do homes+="$h "; done \
-    < <(grep -oE 'worktree `[A-Za-z0-9._-]+`' "$chats_file" | sed -E 's/^worktree `(.*)`$/\1/')
-fi
-# CIV-4568: a worktree made for this branch: its name is the branch's last part or the branch with / as -, or it
-# carries one of the branch's item numbers (3+ digits).
-made_for_branch() {
-  local name="$1" b="$2" n
-  [ "$name" = "${b##*/}" ] || [ "$name" = "${b//\//-}" ] && return 0
-  for n in $(grep -oE '[0-9]{3,}' <<<"$b"); do [[ "$name" == *"$n"* ]] && return 0; done
-  return 1
-}
+# Which worktrees go and which stay: see made_for_branch above.
 for i in "${todo[@]}"; do
   b="${B[$i]}"; wt_left=""
   if [ -n "${REF[$i]:-}" ] && [ "$(git rev-parse "$b")" != "${REF[$i]}" ]; then
     echo "Kept $b: it moved during the cloud check, and its newer commits are not in main."; continue
   fi
-  wt="$(git worktree list --porcelain | awk -v b="refs/heads/$b" '/^worktree /{p=substr($0,10)} $0=="branch "b{print p}')"
+  wt="$(worktree_of "$b")"
   if [ -n "$wt" ]; then
     name="$(basename "$wt")"
-    if [[ "$homes" == *" $name "* ]] || ! made_for_branch "$name" "$b"; then
+    if ! short_lived "$wt" "$b"; then
       fresh="$name/next-$(git rev-parse --short main)"
       if [ -z "$(git -C "$wt" status --porcelain)" ] && ! git show-ref -q --verify "refs/heads/$fresh" \
         && git -C "$wt" switch -q -c "$fresh" main; then
@@ -485,6 +527,9 @@ for i in "${todo[@]}"; do
         echo "Branch $b is checked out in chat home $name: that chat switches to a fresh branch, then: git branch -d $b"
         wt_left="$name"
       fi
+    elif new_left="$(leftovers "$wt" | while IFS= read -r f; do [[ "$left_named" == *$'\n'"$b:$f"$'\n'* ]] || echo "$f"; done)"; [ -n "$new_left" ]; then
+      echo "Worktree $wt has files git ignores that weren't there at the start; left in place (the branch $b stays too): $(head -n 12 <<<"$new_left" | paste -sd ' ' -)"
+      wt_left="$name"
     elif git worktree remove "$wt"; then
       echo "Removed short-lived worktree $wt."
     else

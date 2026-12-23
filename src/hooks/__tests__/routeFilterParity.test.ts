@@ -3,7 +3,7 @@ import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import { passesRouteFilter, type ShapeProperties, type TimePeriod } from '../useIntervalStats';
 import { buildRouteTileFilter } from '../../../shared/routeTileFilter';
 import { routeFilterTileProps } from '../../../shared/routeHeadwayFilter';
-import { buildTileHeadwayFilterClause, tileRouteKeyExpr } from '../../../shared/tileFilterExprs';
+import { buildTileHeadwayFilterClause, routeKeyMatchExpression } from '../../../shared/tileFilterExprs';
 import { buildEffectiveHeadwayColorExpression } from '../../components/Interval/map/routeStyle';
 import { getHeadwayTiers } from '../../../shared/colors';
 import fixture from './fixtures/route-filter-parity.json';
@@ -81,8 +81,16 @@ describe('map filter and in-memory filter agree (CIV-1011 #8)', () => {
     expect(expr).toEqual(['all',
       ['in', ['get', 'agencySlug'], ['literal', ['ttc']]],
       ['==', ['get', 'day'], 'Weekday'],
-      ['case', ['==', tileRouteKeyExpr(), 'ttc::51'], ['==', ['get', 'directionId'], 1], ['==', ['get', 'directionId'], 0]],
+      ['case', routeKeyMatchExpression('ttc::51'), ['==', ['get', 'directionId'], 1], ['==', ['get', 'directionId'], 0]],
     ]);
+  });
+
+  // CIV-6692: a stop card's rows key Ride On's Flash Orange without its branch, so a hovered inbound row drew the outbound line.
+  it('a hovered row of a route with branches shows its own direction', () => {
+    const expr = buildRouteTileFilter({ agencies: new Set(['rideon']), day: 'Weekday', period: 'all', maxHeadway: Infinity, modes: new Set(), hoveredDirection: { routeKey: 'rideon::9129', directionId: 1 } });
+    const drawn = (directionId: number) => featureFilter(expr as never, {} as never)
+      .filter({ zoom: 10 } as never, { properties: { agencySlug: 'rideon', routeId: '9129', routeBranch: 'Orange', day: 'Weekday', directionId } } as never);
+    expect([drawn(0), drawn(1)]).toEqual([false, true]);
   });
 });
 

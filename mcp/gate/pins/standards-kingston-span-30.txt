@@ -124,9 +124,9 @@ ok: true
     "every 57 min"
    ],
    "why": [
-    "AM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min from 6:56 AM). This period fails by the map's rule, not by its typical wait",
-    "Midday: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min). This period fails by the map's rule, not by its typical wait",
-    "PM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min). This period fails by the map's rule, not by its typical wait",
+    "AM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out. Its schedule then is: to Division Street: Every 30 min from 6:56 AM to 9 AM; to Bus Terminal: Irregular. The filter counts the waits in every direction, with the one before the first trip and after the last. This period fails by the map's rule, not by its typical wait",
+    "Midday: every 30 min typical wait is within every 30 min, but the map's filter leaves it out. Its schedule then is: to Division Street: Every 30 min from 9 AM to 3 PM; to Bus Terminal: Irregular. The filter counts the waits in every direction, with the one before the first trip and after the last. This period fails by the map's rule, not by its typical wait",
+    "PM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out. Its schedule then is: to Division Street: Every 30 min from 3 PM to 7 PM; to Bus Terminal: Irregular. The filter counts the waits in every direction, with the one before the first trip and after the last. This period fails by the map's rule, not by its typical wait",
     "Evening: every 57 min (every 57 min), not every 30 min or better"
    ],
    "first": "4:42 AM",
@@ -161,7 +161,7 @@ ok: true
     "every 60 min"
    ],
    "why": [
-    "AM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min from 6:45 AM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
+    "AM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out. Its schedule then is: Eastbound: Every 30 min from 6:22 AM to 9 AM; Westbound: Every 30 min from 6:45 AM to 9 AM. The filter counts the waits in every direction, with the one before the first trip and after the last, and keeps the route only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
     "Evening: every 60 min (every 60 min), not every 30 min or better",
     "Last wait: 60 min from the last trip to start before 12 AM (11 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
@@ -235,7 +235,7 @@ ok: true
    ],
    "why": [
     "AM peak: every 31 min (every 31 min), not every 30 min or better",
-    "PM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
+    "PM peak: every 30 min typical wait is within every 30 min, but the map's filter leaves it out. Its schedule then is: Westbound, Shared stretch: Every 30 min from 3 PM to 6:20 PM; Eastbound, Shared stretch: Every 30 min from 3 PM to 6:02 PM. The filter counts the waits in every direction, with the one before the first trip and after the last, and keeps the route only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
     "Evening: no regular frequency (no service), so it does not meet every 30 min"
    ],
    "first": "6:25 AM",
@@ -308,7 +308,7 @@ ok: true
    ],
    "why": [
     "AM peak: every 33 min (every 33 min), not every 30 min or better",
-    "Evening: every 30 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 30 min until 10:24 PM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
+    "Evening: every 30 min typical wait is within every 30 min, but the map's filter leaves it out. Its schedule then is: Southbound: Every 30 min from 7 PM to 10:04 PM; Northbound: Every 30 min from 7 PM to 10:24 PM. The filter counts the waits in every direction, with the one before the first trip and after the last, and keeps the route only at every 60 min or better. This period fails by the map's rule, not by its typical wait",
     "Last wait: 105 min from the last trip to start before 12 AM (10:15 PM, either direction) to 12 AM, the end of the span, which breaks every 30 min or better under Atlas's first- and last-wait rule"
    ],
    "first": "5:47 AM",
@@ -416,7 +416,7 @@ ok: true
     "every 30 min"
    ],
    "why": [
-    "AM peak: every 24 min typical wait is within every 30 min, but the map's filter leaves it out because some waits in the period run longer (every 24 min, then every 11 min from 6:43 AM); the filter keeps it only at every 60 min or better. This period fails by the map's rule, not by its typical wait"
+    "AM peak: every 24 min typical wait is within every 30 min, but the map's filter leaves it out. Its schedule then is: Westbound: Every 11 min from 6:43 AM to 9 AM; Eastbound: Every 24 min from 6 AM to 9 AM. The filter counts the waits in every direction, with the one before the first trip and after the last, and keeps the route only at every 60 min or better. This period fails by the map's rule, not by its typical wait"
    ],
    "first": "5:30 AM",
    "last": "11:22 PM",
