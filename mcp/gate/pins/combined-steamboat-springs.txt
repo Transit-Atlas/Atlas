@@ -30,9 +30,7 @@ ok: true
    "combined": {
     "trips": 11,
     "departures": 11,
-    "every": "every 15 min",
-    "heldToRoute": "Blue Line",
-    "note": "The longest wait here is held to route Blue Line's own: read together, the routes' trips gave a longer wait than Blue Line alone, and adding trips can't make anyone wait longer."
+    "every": "every 15–30 min"
    },
    "eachRoute": {
     "Main Line": {
@@ -97,9 +95,7 @@ ok: true
    "combined": {
     "trips": 12,
     "departures": 12,
-    "every": "every 15 min",
-    "heldToRoute": "Blue Line",
-    "note": "The longest wait here is held to route Blue Line's own: read together, the routes' trips gave a longer wait than Blue Line alone, and adding trips can't make anyone wait longer."
+    "every": "every 20 min"
    },
    "eachRoute": {
     "Blue Line": {

@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP's combined wait at a stop no longer comes from a route that runs only briefly**: three GO 71 buses around 9 PM made a stop read "every 5" all evening.
+- **Live answers call a gap too long against the usual wait, not the longest one**: King at John on the 504 was judged against 10 minutes, where a streetcar comes about every 4.
 - **The longest wait the MCP gives for a route card line is never shorter than its usual wait**: it counted other branches' buses too (TTC 123 to Kipling via East Mall read every 14 min with a longest wait of 8, not 15).
 - **The MCP counts a train once at stations that list their platforms and themselves**: Seattle's Westlake read 24 trips before 6 AM where 12 leave.
 - **The MCP says which direction runs when a route has only a few trips**: YRT 360 has three westbound trips from 6 to 9 AM and none eastbound.

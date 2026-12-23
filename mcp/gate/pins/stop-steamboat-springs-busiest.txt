@@ -222,9 +222,7 @@ ok: true
      "AM peak (6–9 AM)": {
       "trips": 29,
       "departures": 24,
-      "every": "every 7–15 min",
-      "heldToRoute": "Green Line",
-      "note": "The longest wait here is held to route Green Line's own: read together, the routes' trips gave a longer wait than Green Line alone, and adding trips can't make anyone wait longer."
+      "every": "every 7–27 min"
      },
      "Midday (9 AM–3 PM)": {
       "trips": 115,
@@ -239,9 +237,7 @@ ok: true
      "Evening (7–11 PM)": {
       "trips": 34,
       "departures": 29,
-      "every": "every 8–15 min",
-      "heldToRoute": "Green Line",
-      "note": "The longest wait here is held to route Green Line's own: read together, the routes' trips gave a longer wait than Green Line alone, and adding trips can't make anyone wait longer."
+      "every": "every 8–27 min"
      },
      "Late (11 PM–2 AM)": {
       "trips": 5,

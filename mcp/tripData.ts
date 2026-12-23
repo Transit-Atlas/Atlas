@@ -18,7 +18,7 @@ import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
-import { closePairs, departureMerge, heldToBestPart } from '../shared/combinedService';
+import { closePairs, departureMerge, endsEarlyInWindow, heldToBestPart, startsLateInWindow } from '../shared/combinedService';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -35,6 +35,13 @@ const SAME_PLACE_METRES = 500;
  *  tools read the same limit (CIV-4827). */
 export const MAX_SHARD_READS = 30;
 
+/** A route's own even wait in a window, or null where it has none or doesn't run from within one wait of the start to within one of the end. */
+function waitThroughWindow(list: readonly number[], start: number, end: number): number | null {
+  const wait = pooledReadingInWindow(list, start, end).value;
+  const inside = list.filter(t => t >= start && t < end);
+  return wait == null || startsLateInWindow(Math.min(...inside), start, wait) || endsEarlyInWindow(Math.max(...inside), end, wait) ? null : wait;
+}
+
 /**
  * How often any of the departures leaves in a window, by the rule Atlas combines trips at a stop with (trips leaving in the same minute count as one; every other trip counts,
  * CIV-5146).
@@ -45,7 +52,9 @@ export function combinedReading(starts: number[], start: number, end: number, pa
   const r = pooledReadingInWindow(starts, start, end);
   // #1686 (CIV-5404): adding a route's trips can't make anyone wait longer, so the combined wait is held to the best route's
   // own even wait (heldToBestPart, the map's shared-stretch rule): Halifax 29 every 15 read "uneven: waits up to 19" merged.
-  const own = parts ? [...parts].map(([route, list]) => ({ route, wait: pooledReadingInWindow(list, start, end).value })) : [];
+  // #2136 (CIV-5418's words, "while that route is running"): only a route that runs through the window holds it. GO 71's
+  // departures at 9:08, 9:13 and 9:18 PM read "every 5" for all of 7-11 PM.
+  const own = parts ? [...parts].map(([route, list]) => ({ route, wait: waitThroughWindow(list, start, end) })) : [];
   const held = heldToBestPart(r.value ?? r.worstWait ?? null, own.map(p => p.wait));
   if (held.fromPart && held.wait != null) {
     const { trips, departures } = departureMerge(starts, start, end);

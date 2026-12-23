@@ -157,6 +157,13 @@ export function pooledReading(read: WindowReaders, times: readonly number[], sta
 }
 
 /**
+ * CIV-5418: more than one wait from the window's edge is early or late: a last bus at 10:56 PM in an evening that ends at 11 PM
+ * isn't an early end. The card's held line (stretchSpanEdge) and the MCP's combined figure (Atlas-Internal#2136) both read these.
+ */
+export const endsEarlyInWindow = (last: number, end: number, every: number): boolean => last < end - every;
+export const startsLateInWindow = (first: number, start: number, every: number): boolean => first > start + every;
+
+/**
  * CIV-1092 (Atlas-Internal#1686): a combined wait held to the best of its parts alone: adding a route's trips can't make
  * anyone wait longer, so where a merged list reads worse (an uneven list's longest gap against a route's even every 10),
  * the best part's own wait stands (#690's rule for pooled stops, by whole routes). Null parts are ignored; returns the

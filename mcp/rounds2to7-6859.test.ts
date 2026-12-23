@@ -55,8 +55,7 @@ describe('figures that disagree or lack a direction say so', () => {
   });
   it("#2087: a stop's first departure is the day's own, the night before's trips named apart (CTA Brown Line, Sunday)", () => {
     const span = stopSideSpan([45, 60, 75, 90, 345, 360, 1470]);
-    expect(span).toMatchObject({ firstDeparture: '5:45 AM', lastDeparture: '12:30 AM (after midnight)' });
-    expect(span.nightBefore).toContain('4 more departures');
+    expect(span).toMatchObject({ firstDeparture: '5:45 AM', lastDeparture: '12:30 AM (after midnight)', nightBefore: expect.stringContaining('4 more departures') });
     expect(stopSideSpan([360, 1200])).toEqual({ firstDeparture: '6 AM', lastDeparture: '8 PM' });
     expect(stopSideSpan([])).toEqual({});
   });

@@ -358,9 +358,7 @@ ok: true
      "AM peak (6–9 AM)": {
       "trips": 30,
       "departures": 27,
-      "every": "every 6–16 min",
-      "heldToRoute": "31",
-      "note": "The longest wait here is held to route 31's own: read together, the routes' trips gave a longer wait than 31 alone, and adding trips can't make anyone wait longer."
+      "every": "uneven: waits up to 27 min"
      },
      "Midday (9 AM–3 PM)": {
       "trips": 59,

@@ -459,9 +459,7 @@ ok: true
      "Late (11 PM–2 AM)": {
       "trips": 6,
       "departures": 6,
-      "every": "every 30 min",
-      "heldToRoute": "N1",
-      "note": "The longest wait here is held to route N1's own: read together, the routes' trips gave a longer wait than N1 alone, and adding trips can't make anyone wait longer."
+      "every": "every 35 min"
      },
      "Overnight (2–6 AM)": {
       "trips": 1,
@@ -605,9 +603,7 @@ ok: true
      "AM peak (6–9 AM)": {
       "trips": 13,
       "departures": 13,
-      "every": "every 12–21 min",
-      "heldToRoute": "702",
-      "note": "The longest wait here is held to route 702's own: read together, the routes' trips gave a longer wait than 702 alone, and adding trips can't make anyone wait longer."
+      "every": "every 12–23 min"
      },
      "Midday (9 AM–3 PM)": {
       "trips": 24,

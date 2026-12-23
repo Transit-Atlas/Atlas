@@ -12,7 +12,7 @@ import { copyPeriodEdge, edgeHasTimes, type PeriodEdge } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { PERIOD_MINUTES } from './rules/periods';
 import { ownDeparturesInPeriod } from './ownDepartures';
-import { heldToBestPart } from './combinedService';
+import { endsEarlyInWindow, heldToBestPart, startsLateInWindow } from './combinedService';
 import { rowTrips } from './rowTrips';
 import { directionHourSeries, type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
 import { type CardRow, type CardGroup } from './routeCardRowTypes';
@@ -139,8 +139,8 @@ function stretchSpanEdge(group: RouteCardDirectionGroup, period: TimePeriod, eve
   const { start, end } = PERIOD_MINUTES[period as PeriodKey];
   // Only an end (or start) more than one wait from the period's edge is early: a last bus at 10:56 PM in an evening that ends at
   // 11 PM isn't an early end, and 145 of the first dry run's 428 edges were that close.
-  if (span?.last != null && span.last > start && span.last < end - every) return { edge: { until: span.last, every } };
-  if (span?.first != null && span.first > start + every && span.first < end) return { edge: { from: span.first, every } };
+  if (span?.last != null && span.last > start && endsEarlyInWindow(span.last, end, every)) return { edge: { until: span.last, every } };
+  if (span?.first != null && startsLateInWindow(span.first, start, every) && span.first < end) return { edge: { from: span.first, every } };
   return {};
 }
 
