@@ -18,7 +18,7 @@ import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, isHourInPeriod } from '../../shared/config';
 import type { FullRouteFirsts } from '../../shared/timetable';
 import type { ShorterTrip } from '../../shared/mcpStore';
-import { exactFirstMinutes, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, spanFrom, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
+import { exactFirstMinutes, nextMorningStarts, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, spanFrom, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import { timetableBreaks } from './serviceBreaks';
 import type { RouteRows } from './routes';
@@ -291,10 +291,16 @@ function directionNames(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context
 export function directionTripsIn(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, startsByDirection: ReadonlyMap<number, readonly number[]> | null): (period: PeriodKey) => string | null {
   const names = startsByDirection ? directionNames(r, context) : new Map<number, string | null>();
   if (!names.size || [...names].some(([d, name]) => !name || !startsByDirection!.has(d))) return () => null;
-  return period => MCP_ANSWER_NOTES.tripsByDirection([...names].map(([d, name]) => {
-    const starts = startsByDirection!.get(d)!.filter(t => isHourInPeriod(Math.floor(t / 60), period));
-    return { direction: name!, trips: starts.length, ...(starts.length ? { first: serviceClock(Math.min(...starts)), last: serviceClock(Math.max(...starts)) } : {}) };
-  }));
+  return period => {
+    const own = [...names].map(([d]) => startsByDirection!.get(d)!.filter(t => isHourInPeriod(Math.floor(t / 60), period)));
+    // CIV-7013: where neither way has one, the trips are the next morning's (TTC 301's 6:08 AM, written 30:08), as periodFigure counts them.
+    const read = own.some(starts => starts.length) ? own : [...names].map(([d]) => nextMorningStarts(startsByDirection!.get(d)!, period) ?? []);
+    if (!read.some(starts => starts.length)) return null;
+    return MCP_ANSWER_NOTES.tripsByDirection([...names].map(([, name], i) => {
+      const starts = read[i];
+      return { direction: name!, trips: starts.length, ...(starts.length ? { first: serviceClock(Math.min(...starts)), last: serviceClock(Math.max(...starts)) } : {}) };
+    }));
+  };
 }
 
 export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null, startsByDirection?: ReadonlyMap<number, readonly number[]> | null, fullFirsts?: FullRouteFirsts | null): DirectionSpan[] {

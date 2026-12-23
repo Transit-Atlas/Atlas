@@ -4,7 +4,8 @@
  */
 import { clockTime, hourRange } from '../../shared/timeText';
 import { routeRuns } from '../../shared/routeRuns';
-import { MINUTES_PER_DAY, SPARKLINE_START_HOUR } from '../../shared/rules/periods';
+import type { PeriodKey } from '../../shared/config';
+import { MINUTES_PER_DAY, SPARKLINE_START_HOUR, isHourInPeriod } from '../../shared/rules/periods';
 import { nightGradeOf, runsThroughNight } from './night';
 import type { RouteRows } from './routes';
 import { cardRows } from './cardRows';
@@ -144,3 +145,10 @@ function lineBreaks(rows: RouteRows['rows'], gaps: ReadonlyArray<[number, number
   const own = dirs.map(d => routeRuns(feats.filter(p => Number(p.directionId ?? 0) === d) as never, undefined)?.gaps ?? []);
   return gaps.filter(([a, b]) => own.every(dirGaps => dirGaps.some(([c, d]) => c < b && d > a)));
 }
+
+/**
+ * The timetable's starts in a part of the day at their clock time, for the ones boardingIn leaves out: the next morning's in Overnight,
+ * and a night route's written past 6 AM of the next day (TTC 301's 6:08 AM, as 30:08). Null without the timetable's starts.
+ */
+export const nextMorningStarts = (tripStarts: readonly number[] | null, period: PeriodKey): number[] | null =>
+  !tripStarts?.length ? null : tripStarts.map(t => t % MINUTES_PER_DAY).filter(t => isHourInPeriod(Math.floor(t / 60), period));
