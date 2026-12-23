@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Route lists no longer put a line's earlier bus after its regular service**: a list read "every 16–33 min, then At 6:08 AM" (OC Transpo 10); it now gives the slower part first, then the frequent part with its start time.
+- **Hovering an hour on a route card's chart now gives the Shared stretch line that hour's figure**: it kept the whole part of the day's figure, so it could disagree with the chart above it (TransLink 2 to Dunbar at 5 PM).
 - **The MCP's combined wait at a stop no longer comes from a route that runs only briefly**: three GO 71 buses around 9 PM made a stop read "every 5" all evening. Where the waits vary a lot, it gives the usual one and the longest ("usually every 4 min, with waits up to 12 min").
 - **Live answers call a gap too long against the usual wait, not the longest one**: King at John on the 504 was judged against 10 minutes, where a streetcar comes about every 4.
 - **The MCP counts a train once at stations that list their platforms and themselves**: Seattle's Westlake read 24 trips before 6 AM where 12 leave.
@@ -20,7 +21,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The MCP no longer calls a route removed when today's schedule runs it**: YRT 360 read as gone on weekdays.
 - **The MCP says which part of the day changed most when asked if a route is getting later**: it gave both weeks' figures but not the biggest change (TTC 505, PM peak).
 - **The MCP's breaks in a direction's service start and end when a bus leaves**: some were the times it passed a later stop or arrived (Roam 8X toward Lake Louise read 5:22 to 7:32 PM, and buses leave at 4:30 and 6:50).
-- **Hovering an hour on a route card's chart now gives the Shared stretch line that hour's figure**: it kept the whole part of the day's figure, so it could disagree with the chart above it (TransLink 2 to Dunbar at 5 PM).
 - **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
 - **Lines from dots to their names no longer cross other names on the internal scatter plots**: a line through a name looked like it was struck out (Build stats' Claude chats, the MCP tools chart).
 - **Hovering an hour on a route card's chart no longer gives a destination the shared stretch's figure**: rows switched to every bus on the stretch, not just their own (SEPTA 57 to Fern Rock at noon read every 15 min, not 61).

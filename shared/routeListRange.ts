@@ -2,7 +2,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { buildDirectionGroups } from './routeCardDirectionGroups';
 import { buildRouteCardModel } from './routeCardRows';
 import { frequencyShown, frequencyText } from './frequencyDisplay';
-import { namedEarlyWait, periodShapeGap, steadyPart, untilRangeShape } from './headwayText';
+import { namedEarlyWait, periodShapeGap, regularPart, untilRangeShape } from './headwayText';
 import { routeCardDirectionOrder } from './routeCardRoute';
 import { rowOwnTripsEven } from './rowTrips';
 import { tierOfHeadway } from './colors';
@@ -206,11 +206,11 @@ export function partPeriodWords(parts: readonly PeriodPart[]): string | undefine
   const fast = fastestParts(parts), low = fast[0].h;
   const said = new Set(fast.map(p => p.timed));
   if (said.size !== 1 || fast.some(p => p.timed == null)) return undefined;
-  // CIV-6957: the fast end is the line's steady spacing, not the early bus or slow start its words can open with ("At 6:08 AM, then
+  // CIV-6957: the fast end is the line's regular spacing, not the early bus or slow start its words can open with ("At 6:08 AM, then
   // every 16 min from 6:39 AM"); a slow start is part of the rest of the period, as a later slower part is.
-  const { steady, slowStart } = steadyPart(fast[0].timed!);
-  const own = steady.replace(/,\s*then\b.*$/, '');
-  const change = slowStart ?? /,\s*then\s+(every\s+\d+)/.exec(steady)?.[1] ?? '';
+  const { regular, slowStart } = regularPart(fast[0].timed!);
+  const own = regular.replace(/,\s*then\b.*$/, '');
+  const change = slowStart ?? /,\s*then\s+(every\s+\d+)/.exec(regular)?.[1] ?? '';
   const rest = [...parts.map(p => p.h), ...fast.flatMap(p => (p.then != null ? [p.then] : [])), ...(change.match(/\d+/g) ?? []).map(Number)];
   const slower = rest.filter(h => h !== low);
   if (!slower.length) return undefined;
