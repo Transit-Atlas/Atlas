@@ -195,7 +195,9 @@ ok: true
        "label": "to Union City BART Stop 2",
        "value": "every 20 min until 7:40 PM"
       }
-     ]
+     ],
+     "readAt": "Whipple Rd & Railroad Ave",
+     "readAtLine": "Shared stretch"
     },
     {
      "direction": "Westbound",
