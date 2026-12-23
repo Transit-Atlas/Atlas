@@ -13,6 +13,10 @@
     "gost": "mac",
     "exo-sorel-varennes": "mac",
     "exo-sainte-julie": "mac",
+    "cata-lansing": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
     "mbta": {
       "liveMap": "mac"
     },
@@ -41,11 +45,19 @@
       "default": "public",
       "mcp": "nowhere"
     },
+    "embark": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
     "norta": {
       "default": "public",
       "mcp": "nowhere"
     },
     "elmonte": "mac",
+    "broward-transit": {
+      "default": "public",
+      "mcp": "nowhere"
+    },
     "pottstown": "mac",
     "cecil-transit": "mac",
     "wmata": {

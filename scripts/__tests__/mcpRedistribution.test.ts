@@ -17,19 +17,19 @@ describe('agencies the MCP may not serve', () => {
     // CIV-2124 (Whitehorse from CIV-2125, St. Cloud from CIV-3245, the 511NY six, Broward, Sun Tran and Flint Hills from CIV-3500):
     // group A (terms bar sharing) and group C (out until written permission), each with its own reason. Quinte, RTC Southern
     // Nevada and Rochester Public Transit from CIV-4687.
-    expect(new Set(redistributionExcludedSlugs())).toEqual(new Set(['quinte', 'rtcsnv', 'rochester-mn', 'wmata', 'des-moines', 'nyc-ferry', 'norta', 'trimet', 'vre', 'rtcwashoe', 'max-transit', 'citybus-lafayette', 'stcloud', 'sun-tran', 'flint-hills']));
+    expect(new Set(redistributionExcludedSlugs())).toEqual(new Set(['quinte', 'rtcsnv', 'rochester-mn', 'wmata', 'des-moines', 'embark', 'broward-transit', 'cata-lansing', 'nyc-ferry', 'norta', 'trimet', 'vre', 'rtcwashoe', 'max-transit', 'citybus-lafayette', 'stcloud', 'sun-tran', 'flint-hills']));
     for (const slug of ['sun-tran', 'flint-hills']) expect(redistributionExclusion(slug)?.reason).toMatch(/permission is given\.$|until the agency gives written permission\.$/);
     expect(new Set(Object.values(REDISTRIBUTION_REASONS)).size).toBe(redistributionExcludedSlugs().length);
     // CIV-4187: the reasons are kept beside the setting, never deciding it: exactly the agencies whose MCP setting is "nowhere" have one.
     expect(Object.keys(REDISTRIBUTION_REASONS).sort()).toEqual([...redistributionExcludedSlugs()].sort());
-    for (const slug of ['norta', 'trimet', 'vre']) expect(redistributionExclusion(slug)?.reason).toMatch(/until the agency gives written permission\.$/);
-    for (const slug of ['des-moines', 'nyc-ferry']) expect(redistributionExclusion(slug)?.reason).not.toMatch(/permission/);
+    for (const slug of ['norta', 'trimet', 'vre', 'embark', 'broward-transit', 'cata-lansing', 'des-moines']) expect(redistributionExclusion(slug)?.reason).toMatch(/until the agency gives written permission\.$/);
+    for (const slug of ['nyc-ferry']) expect(redistributionExclusion(slug)?.reason).not.toMatch(/permission/);
     expect(mayRedistribute('wmata')).toBe(false);
     expect(mayRedistribute('ttc')).toBe(true);
     // CIV-4845: terms that allow use (Strategy's re-check, 2026-12-09) put these four on the MCP.
     for (const slug of ['cherriots', 'mta-flint', 'uta', 'beeline', 'indygo']) expect(mayRedistribute(slug)).toBe(true);
-    // CIV-3721 (Strategy's sign-off, 2026-12-21): CATA Lansing, Broward, Embark, Whitehorse and the six 511NY feeds are on again.
-    for (const slug of ['cata-lansing', 'broward-transit', 'embark', 'whitehorse', 'part', 'tor', 'dutchess', 'hudsonlink', 'jfk-airtrain', 'chemung-county']) expect(mayRedistribute(slug)).toBe(true);
+    // CIV-3721 (Strategy, 2026-12-21, corrected 2026-12-22 on CIV-6817): Whitehorse and the six 511NY feeds are on again.
+    for (const slug of ['whitehorse', 'part', 'tor', 'dutchess', 'hudsonlink', 'jfk-airtrain', 'chemung-county']) expect(mayRedistribute(slug)).toBe(true);
     // CIV-3051: C-TRAN's agreement grants redistribution to anyone who uses the data, with its notice shown.
     expect(mayRedistribute('ctran')).toBe(true);
     expect(redistributionExclusion('wmata')?.reason).toMatch(/terms don’t allow an API/);
