@@ -286,7 +286,7 @@ export async function processGtfsBuffer(
   // CIV-4659: each row's lone trips by stop. They join the row's published per-stop figures (rowStopValues.ts), never a route figure.
   // CIV-5483: the routes with no direction_id in the feed, where a lone trip may sit in the other inferred direction.
   const noDirectionIdRouteIds = new Set([...(gtfs.inferredDirectionRouteIds ?? []), ...(gtfs.synthesizedDirectionRouteIds ?? [])]);
-  const loneByRow = loneStopDepartures(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
+  const loneByRow = loneStopDepartures(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds, tripGroupByTripId);
   const rowRunsAtNight = new Map<GeoJsonFeature, boolean>();
   const rowNightStops = new Map<GeoJsonFeature, string[]>();
   // CIV-5726: what the row pass reads (stopRowPass.ts), gathered once; processStopRow runs each row.
@@ -308,7 +308,7 @@ export async function processGtfsBuffer(
   // CIV-4165: each row's first/last boarding over only the trips running its whole line (needs the stopOrder set above).
   applyFullRouteBoardings(featureStopHeadwaySlots, tripStartEntriesByGroup, stopTimesByTripId, { coords: stopsById, parentOf: childToParent });
   // CIV-4537: a trip alone on its pattern that day, at the stops it serves (loneTripStops.ts): the field the lone-only stop row reads.
-  applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
+  applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds, tripGroupByTripId);
   // CIV-5720: at a stop no row lists, every departure the route makes there that day, not only its lone trips.
   addOffListDepartures(featureStopHeadwaySlots, tripGroupByTripId, stopTimesByTripId, frequencyTemplateTripIds);
 

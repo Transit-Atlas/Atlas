@@ -37,6 +37,32 @@ describe('applyLoneTripStops', () => {
     expect(same.properties.stopLoneDepartures).toEqual({ S1: [282], S2: [290] });
   });
 
+  describe('CIV-7059: a Weekday row lists one day of lone trips', () => {
+    // RTC 382 at Chauveau: 9:10 on two dates, 9:12 on the rest, and 11:12 every day.
+    const at = (id: string, time: string): [string, { stop_id: string; stop_sequence: string; departure_time: string }[]] =>
+      [id, [{ stop_id: 'S1', stop_sequence: '1', departure_time: time }, { stop_id: 'END', stop_sequence: '2', departure_time: '23:00:00' }]];
+    const trips = new Map([at('mon', '09:10:00'), at('rest', '09:12:00'), at('daily', '11:12:00'), at('usual', '10:00:00')]);
+    const on = (id: string, days: readonly string[]) => group([1], { headsign: 'Bus Terminal', lone: true, loneTripIds: [id] }).filter(g => days.includes(g.day));
+    const inGroup = (id: string, yes: boolean) => [id, [{ shortName: '2', dirId: '0', dayType: 'Weekday', inGroup: yes, displayHeadsign: 'Bus Terminal' }]] as const;
+    const read = (loneGroups: RawRouteDepartures[], groups: ReturnType<typeof inGroup>[]) => {
+      const feature = row('Bus Terminal');
+      applyLoneTripStops([[feature, slot]], loneGroups, trips, new Set(), new Map(groups));
+      return feature.properties.stopLoneDepartures;
+    };
+    const rest = ['Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+
+    it("keeps the trips of the row's own weekday", () => {
+      expect(read([...on('mon', ['Monday']), ...on('rest', rest), ...on('daily', WEEKDAYS)], [inGroup('mon', false), inGroup('rest', true), inGroup('daily', true)]))
+        .toEqual({ S1: [552, 672] });
+    });
+    it('keeps one other weekday where the row has no trip there on its own, so the line stays', () => {
+      expect(read([...on('mon', ['Monday']), ...on('rest', ['Friday'])], [inGroup('mon', false), inGroup('rest', false)])).toEqual({ S1: [550] });
+    });
+    it("leaves another weekday's trip out where the row's usual trips leave that part of the day", () => {
+      expect(read(on('mon', ['Monday']), [inGroup('mon', false), inGroup('usual', true)])).toBeUndefined();
+    });
+  });
+
   it('CIV-5483 (#1414): a raw "B - Bus Terminal" trip finds the row named by its display headsign, not the first row', () => {
     // Kingston 2 weekday: rows carry display names ("Division Street" first, "Bus Terminal"); the 04:42 lone trip carried the
     // feed's raw "B - Bus Terminal" and fell to Division Street, so the stop card filed it there and Bus Terminal had no row.

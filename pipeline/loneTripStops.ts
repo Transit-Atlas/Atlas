@@ -5,12 +5,24 @@
 // CIV-4659 (Ryan: "A trip that runs alone on its pattern counts in the figures at the stops it serves, never in the route's own
 // figure"): the same per-row map goes to computeRowStopValues, which adds these departures to the row's published per-stop
 // figures only (rowStopValues.ts). Nothing a route figure, grade, colour or trip count reads changes.
-import { DAY_TO_TYPE, type RawRouteDepartures } from '../types/gtfs.js';
+import { DAY_TO_TYPE, WEEKDAYS, type DayName, type RawRouteDepartures } from '../types/gtfs.js';
+import { oneDayDepartures, type LoneDeparture } from './loneTripDays.js';
 import { t2m } from './transit-utils.js';
 import { resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
 
 type StopTimeRow = { stop_id: string; stop_sequence: string | number; departure_time?: string; arrival_time?: string; pickup_type?: string };
 type Slot = { shortName: string; dirId: string; day: string };
+/** The part of a trip's stop group (StopTripGroup) read here: `inGroup`, whether it runs on its direction's own weekday. */
+type TripGroup = { shortName: string; dirId: string; dayType: string; inGroup: boolean; displayHeadsign?: string | null };
+
+/** The stop times a rider can board at, in order, as minutes: not a trip's last stop, not a drop-off-only one (pickup_type 1). */
+function boardings(stopTimes: readonly StopTimeRow[] | undefined): { stopId: string; mins: number }[] {
+  const ordered = [...(stopTimes ?? [])].sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
+  return ordered.slice(0, -1).flatMap(st => {
+    const mins = st.pickup_type === '1' ? null : t2m(st.departure_time || st.arrival_time || '');
+    return mins === null ? [] : [{ stopId: st.stop_id, mins }];
+  });
+}
 
 type Feature = { properties: Record<string, unknown> };
 
@@ -20,17 +32,24 @@ export function loneStopDepartures<F extends Feature>(
   loneGroups: readonly RawRouteDepartures[],
   stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
   noDirectionIdRouteIds: ReadonlySet<string> = new Set(),
+  tripGroupByTripId: ReadonlyMap<string, readonly TripGroup[]> = new Map(),
 ): Map<F, Record<string, number[]>> {
   const out = new Map<F, Record<string, number[]>>();
   if (loneGroups.length === 0) return out;
+  // CIV-7059: each lone departure of a Weekday row with the days it runs, read down to one day's below.
+  const weekday = new Map<F, { slot: Slot; byStop: Map<string, LoneDeparture[]> }>();
+  const onRowDay = (tripId: string): boolean => {
+    const own = tripGroupByTripId.get(tripId)?.find(g => g.dayType === 'Weekday');
+    return own?.inGroup ?? true;
+  };
   const rows = [...slots];
   // One entry per distinct trip: a lone group repeats on each weekday it runs, with the same trip.
-  const tripsByGroup = new Map<string, { route: string; dir: string; dayType: string; headsign?: string; tripIds: Set<string> }>();
+  const tripsByGroup = new Map<string, { route: string; dir: string; dayType: string; headsign?: string; tripIds: Map<string, Set<number>> }>();
   for (const g of loneGroups) {
     const dayType = DAY_TO_TYPE[g.day];
     const key = `${g.route}::${g.dir}::${dayType}::${g.headsign ?? ''}`;
-    const entry = tripsByGroup.get(key) ?? { route: g.route, dir: g.dir, dayType, headsign: g.headsign, tripIds: new Set<string>() };
-    for (const id of g.loneTripIds ?? []) entry.tripIds.add(id);
+    const entry = tripsByGroup.get(key) ?? { route: g.route, dir: g.dir, dayType, headsign: g.headsign, tripIds: new Map<string, Set<number>>() };
+    for (const id of g.loneTripIds ?? []) entry.tripIds.set(id, (entry.tripIds.get(id) ?? new Set<number>()).add(WEEKDAYS.indexOf(g.day as DayName)));
     tripsByGroup.set(key, entry);
   }
   for (const { route, dir, dayType, headsign, tripIds } of tripsByGroup.values()) {
@@ -53,22 +72,51 @@ export function loneStopDepartures<F extends Feature>(
       const longName = (feature.properties.routeLongName ?? feature.properties.longName ?? null) as string | null;
       return feature.properties.headsign === resolveDisplayHeadsign(headsign, slot.shortName, longName);
     };
-    const target = (candidates.find(rawMatch) ?? candidates.find(displayMatch) ?? otherDirections.find(rawMatch) ?? otherDirections.find(displayMatch) ?? candidates[0])?.[0];
-    if (!target) continue;
+    const found = candidates.find(rawMatch) ?? candidates.find(displayMatch) ?? otherDirections.find(rawMatch) ?? otherDirections.find(displayMatch) ?? candidates[0];
+    if (!found) continue;
+    const [target, slot] = found;
     const byStop = out.get(target) ?? {};
-    for (const tripId of tripIds) {
-      const stopTimes = [...(stopTimesByTripId.get(tripId) ?? [])].sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
-      // The last stop has no departure to board, and a drop-off-only stop time (pickup_type 1) is not one a rider can take.
-      stopTimes.slice(0, -1).forEach(st => {
-        if (st.pickup_type === '1') return;
-        const mins = t2m(st.departure_time || st.arrival_time || '');
-        if (mins === null) return;
-        const list = (byStop[st.stop_id] ??= []);
+    for (const [tripId, weekdays] of tripIds) {
+      for (const { stopId, mins } of boardings(stopTimesByTripId.get(tripId))) {
+        const list = (byStop[stopId] ??= []);
         if (!list.includes(mins)) list.push(mins);
-      });
+        if (dayType !== 'Weekday') continue;
+        const days = weekday.get(target) ?? weekday.set(target, { slot, byStop: new Map() }).get(target)!;
+        days.byStop.set(stopId, [...(days.byStop.get(stopId) ?? []), { mins, onRowDay: onRowDay(tripId), weekdays }]);
+      }
     }
     for (const list of Object.values(byStop)) list.sort((a, b) => a - b);
     if (Object.keys(byStop).length > 0) out.set(target, byStop);
+  }
+  const offDay = [...weekday].filter(([, { byStop }]) => [...byStop.values()].some(list => list.some(d => !d.onRowDay)));
+  if (offDay.length === 0) return out;
+  const usualAt = usualBoardings(new Set(offDay.map(([, { slot }]) => `${slot.shortName}::${slot.dirId}`)), tripGroupByTripId, stopTimesByTripId);
+  for (const [feature, { slot, byStop }] of offDay) {
+    const usual = usualAt.get(`${slot.shortName}::${slot.dirId}::${feature.properties.headsign ?? ''}`);
+    const lone = out.get(feature)!;
+    for (const [stopId, list] of byStop) {
+      const oneDay = oneDayDepartures(list, usual?.get(stopId) ?? []);
+      if (oneDay.length > 0) lone[stopId] = oneDay; else delete lone[stopId];
+    }
+    if (Object.keys(lone).length === 0) out.delete(feature);
+  }
+  return out;
+}
+
+/** The boardings by stop of every trip on its direction's own weekday, for the directions given, by the destination rows are named by. */
+function usualBoardings(
+  directions: ReadonlySet<string>,
+  tripGroupByTripId: ReadonlyMap<string, readonly TripGroup[]>,
+  stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
+): Map<string, Map<string, number[]>> {
+  const out = new Map<string, Map<string, number[]>>();
+  for (const [tripId, groups] of tripGroupByTripId) {
+    for (const g of groups) {
+      if (g.dayType !== 'Weekday' || !g.inGroup || !directions.has(`${g.shortName}::${g.dirId}`)) continue;
+      const key = `${g.shortName}::${g.dirId}::${g.displayHeadsign ?? ''}`;
+      const byStop = out.get(key) ?? out.set(key, new Map()).get(key)!;
+      for (const { stopId, mins } of boardings(stopTimesByTripId.get(tripId))) byStop.set(stopId, [...(byStop.get(stopId) ?? []), mins]);
+    }
   }
   return out;
 }
@@ -79,8 +127,9 @@ export function applyLoneTripStops<F extends Feature>(
   loneGroups: readonly RawRouteDepartures[],
   stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
   noDirectionIdRouteIds?: ReadonlySet<string>,
+  tripGroupByTripId?: ReadonlyMap<string, readonly TripGroup[]>,
 ): void {
-  for (const [feature, byStop] of loneStopDepartures(slots, loneGroups, stopTimesByTripId, noDirectionIdRouteIds)) feature.properties.stopLoneDepartures = byStop;
+  for (const [feature, byStop] of loneStopDepartures(slots, loneGroups, stopTimesByTripId, noDirectionIdRouteIds, tripGroupByTripId)) feature.properties.stopLoneDepartures = byStop;
 }
 
 /**

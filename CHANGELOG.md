@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A stop lists one day's trips, not several days' together**: a one-off trip timed a few minutes apart on different weekdays counted twice, in the trip count and in the wait at that stop (RTC 382 at Chauveau read 3 trips where 2 leave).
 - **The MCP no longer says "no service" while a bus still leaves a stop**: a last trip that set off before 7 PM can still be running after it, as PART 17's does, and only trips that start then were counted.
 - **The MCP's breaks in a whole route's service run from the last trip to start to the next one**: they were read at a stop along the line, so SunLine 5 read 11 AM to 2:47 PM when no bus sets off from 10:10 AM to 2:10 PM.
 - **The MCP says when a stop's trip count covers both directions**: the 3 at 96 St late on weekdays read as 20 trips, with no word that 11 run one way and 9 the other.
