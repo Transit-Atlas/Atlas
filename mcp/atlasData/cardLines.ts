@@ -146,6 +146,19 @@ function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, conte
 }
 
 /**
+ * CIV-6878 (Atlas-Internal#2083): the map's wait counts every bus on the stretch the route's trips share, and the card's lines leave
+ * some of them out: every line with a figure is slower than the wait and shows only its own buses (ownBusesSwap, CIV-4425).
+ * Calgary 3, weekday 3-7 PM: every 8 beside "every 10" and "every 11", which leave out the short trips. It reads that cause, never
+ * the gap between the figures, so a near miss (60 beside 61) is not one, and neither is a card with a Shared stretch line.
+ */
+export function cardLeavesOutStretchBuses(r: Pick<RouteRows, 'rows'>, period: TimePeriod, waitMinutes: number | null, context?: CardDirectionContext): boolean {
+  const model = waitMinutes == null ? null : cardModelFor(r, period, context);
+  if (!model || waitMinutes == null || model.groups.some(g => g.shared)) return false;
+  const values = model.groups.map(g => g.rows.map(row => row.display(null).value).filter(v => v.shownHeadway != null));
+  return values.length > 0 && values.every(vs => vs.length > 0 && vs.every(v => v.ownBuses === true && Math.round(v.shownHeadway!) > waitMinutes));
+}
+
+/**
  * The card's own labelling (labelDirectionGroups) of its direction groups: the agency's words first, then the stop-made lines, but
  * only where every direction in the period has a line. A direction with no stop list (Kingston 2's short span row) would leave the
  * card's label for the others to a guess it might not make, so then only the agency's words label. The card also reorders its
