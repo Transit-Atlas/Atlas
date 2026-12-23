@@ -51,6 +51,9 @@ describe('a route card row whose number is other buses\' (CIV-6940)', () => {
     ['norta-103', 'amPeak', ['to Cutoff Rec. Ctr. via N.O. Military Academy: every 40 min']],
     // One of its own buses is still out and another row has the rest: it reads its trips.
     ['nyct-subway-A', 'evening', ['Shared stretch: every 8 min', 'to Inwood-207 St: every 18 min', 'to Euclid Av: 1 trip from 7–11 PM']],
+    // The number is only in the row's words ("every 14 min until 5:49 PM", "every 21 min until 12:11 AM"): it counts as one.
+    ['cta-28', 'pmPeak', ['to Lake Park & 47th Street Terminal: every 14 min', 'to Union Station Transit Center: every 14 min from 4:32 PM']],
+    ['cta-35', 'late', ['to 36th Street & Kedzie Terminal: every 21 min until 12:11 AM']],
     // Buses that start partway keep their own row, under the place they go to.
     ['sfmta-1', 'midday', ['Shared stretch: every 4–5 min', 'to Drumm + Clay: every 9 min', 'from Sacramento St & Presidio Ave: every 9 min']],
     // Its own buses leave its stops then, though none leaves the first one: the row stays.

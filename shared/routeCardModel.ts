@@ -317,7 +317,9 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     const direction = directions.filter(d => dirIdNum(d.directionId) === dirIdNum(group.dirId));
     const fixesFor = (list: CardRow[]): Map<ShapeProperties, BorrowedRowFix> => nightView || input.forMap || !mendBorrowed ? new Map() : borrowedRowFixes(list.flatMap(row => {
       const { value } = row.display(null);
-      return value.isLimited || value.rowNoRegular || (value.headway == null && value.edgeText == null) ? [] : [{ feature: row.feature, shown: value.shownHeadway ?? value.headway, worded: value.edgeText != null || value.headwayLabel != null, timed: saysStartOrStop(value.headwayLabel ?? value.edgeText ?? '') }];
+      // A row whose number is only in its words ("every 14 min until 5:49 PM", CTA 28 to Adams & Canal, weekday 3-7 PM) shows one too.
+      const numbered = /\bevery \d/.test(value.edgeText ?? '') || !(value.isLimited || value.rowNoRegular || (value.headway == null && value.edgeText == null));
+      return !numbered ? [] : [{ feature: row.feature, shown: value.shownHeadway ?? value.headway, worded: value.edgeText != null || value.headwayLabel != null, timed: saysStartOrStop(value.headwayLabel ?? value.edgeText ?? '') }];
     }), list.map(row => row.feature), direction, period);
     const borrowing = fixesFor(rows);
     const speaking = rows.filter(row => !borrowing.has(row.feature));

@@ -123,7 +123,8 @@ export function borrowedRowFixes(rows: readonly BorrowedRowInput[], others: read
       // Devon & Kedzie, not Homan & Jackson, where the other buses end before it).
       const readAt = (rowStretch(feature) ?? directionStretch(feature))?.refStop;
       const there = (b: SignBuses) => (readAt != null ? b.at.get(readAt) ?? 0 : 0);
-      const passing = buses.filter(b => there(b) > 0);
+      // Its own buses there count too (TTC 306 Saturday Late at Gerrard & Woodbine: 2 to High Park, 2 to Coxwell and Queen).
+      const passing = [...buses, own].filter(b => there(b) > 0);
       // Counted there, a place's buses are those that pass that stop (CTA 80 weekday Late: 4 to Irving Park & Harlem, 2 to Forest Preserve,
       // not the 4 that leave earlier). With none counted there, a sign counted at other stops doesn't come by; one the data counts at no
       // stop may (DART Orange, Saturday Late at Victory: Fair Park, not Bachman).
@@ -132,7 +133,7 @@ export function borrowedRowFixes(rows: readonly BorrowedRowInput[], others: read
         ? placesServed(passing.map(b => ({ feature: b.feature, n: there(b) })))
         : placesServed((uncounted.length > 0 ? uncounted : buses).map(b => ({ feature: b.feature, n: Math.max(b.starts, b.most) })));
       const names = to.map(signOf).join('|');
-      if (to.length === 0) continue;
+      if (to.length === 0 || (to.length === 1 && to[0] === own.feature)) continue;
       // Two rows whose buses go to the same places are one row (LA Metro 4, Sunday late: both rows' buses end at 5th / Colorado).
       fixes.set(feature, named.has(names) ? { fix: 'leave' } : { fix: 'names', to });
       named.add(names);
