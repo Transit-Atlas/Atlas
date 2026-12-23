@@ -10,8 +10,7 @@ export {
   rowBranchCode,
   withBranchCode,
   cardGroupLines,
-  sharedRowFigure,
-  sharedRowEstimated,
+  sharedShownFigure,
   reportRowValueText,
   shortenUnderSameDestination,
 } from './routeCardRowHelpers';
