@@ -19,7 +19,7 @@ import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
 import { departuresInWindow } from '../pipeline/headway/windows';
-import { closePairs, collapseBunched, departureMerge, gapFitsValue, heldToBestPart, rangeLowEnd } from '../shared/combinedService';
+import { closePairs, departureMerge, gapFitsValue, heldToBestPart, rangeLowEnd } from '../shared/combinedService';
 import { middleOrAverageWait } from '../shared/segmentStats';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
@@ -62,8 +62,9 @@ export function combinedReading(starts: number[], start: number, end: number, pa
   // own even wait (heldToBestPart, the map's shared-stretch rule): Halifax 29 every 15 read "uneven: waits up to 19" merged.
   // #2136 (CIV-5418's words, "while that route is running"): a route holds it only where no wait outside its own hours is too long for its
   // figure. GO 71's departures at 9:08, 9:13 and 9:18 PM read "every 5" for all of 7-11 PM.
-  // CIV-6918: where an uneven list's range starts, one reading for the held line and the unheld one.
-  const list = collapseBunched(starts.filter(t => t >= start && t <= end).sort((a, b) => a - b));
+  // CIV-6918: where an uneven list's range starts, one reading for the held line and the unheld one, from the departures the wait
+  // itself is read from (Overnight's list ends with the 6 AM bus).
+  const list = departuresInWindow(starts, start, end, true);
   const low = r.value == null && r.typical != null ? rangeLowEnd(r.typical, list.slice(1).map((t, i) => t - list[i])) : null;
   const own = parts ? [...parts].map(([route, list]) => ({ route, wait: waitWhileRunning(starts, list, start, end) })) : [];
   const held = heldToBestPart(r.value ?? r.worstWait ?? null, own.map(p => p.wait));
