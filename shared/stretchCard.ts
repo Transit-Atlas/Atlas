@@ -91,15 +91,20 @@ export function stretchRowFeatures(features: readonly ShapeProperties[], period:
   const hasOwnNumber = (p: ShapeProperties) => period !== 'all' && !p.noOwnServiceByPeriod?.includes(period) && ownHeadway(p) != null;
   const tripsRun = (p: ShapeProperties) => Math.max(ownTrips(p), mostAtOneStop(p));
   const beatsBorrowed = (p: ShapeProperties, other: ShapeProperties) => hasOwnNumber(p) && !hasOwnNumber(other) && tripsRun(p) > tripsRun(other);
+  const noBusAtAll = (p: ShapeProperties) =>
+    period !== 'all' && p.stopOwnDepartures != null && (p.ownDeparturesByHour ?? p.departuresByHour) != null && ownTrips(p) === 0 && mostAtOneStop(p) === 0;
   // CIV-4797 (accuracy first): a pattern that runs regularly in the period (a number of its own, or MIN_SCHEDULE_DEPARTURES
   // trips) beats one that barely runs (Calgary MAX Purple weekday AM: 1 trip to Chestermere against every 20 to East Hills).
   const runs = (p: ShapeProperties): 0 | 1 | 2 => {
     if (period === 'all') return 0;
-    // #2056: the number of a pattern the pipeline marks as having no service of its own then (under MIN_SCHEDULE_DEPARTURES trips) is its
-    // neighbours', pooled on the stretch: TTC 87 weekday AM kept "via East York Acres", with no buses, over Main Street, every 10.
-    // It still counts as running where MIN_SCHEDULE_DEPARTURES of its own buses pass any one of its stops: trips are counted at their start,
+    // #2056: a pattern with under MIN_SCHEDULE_DEPARTURES of its own buses then carries its neighbours' number, pooled on the stretch: TTC 87
+    // weekday AM kept "via East York Acres", with no buses, over Main Street, every 10. The pipeline marks those periods (noOwnServiceByPeriod),
+    // but not one the stretch starts or ends in (TTC 87 Sunday AM: none before 9:32), so there a pattern with no bus at all, by its own
+    // hours and at every stop, borrows too. One with a bus or two keeps its place there: its number can be its own.
+    // A marked one still counts as running where that many of its own buses pass any one of its stops: trips are counted at their start,
     // so a long trip's first ones fall outside the period (Victoria 61 to Grant & W Coast, NJT 606 to Princeton).
-    const ownNumber = p.noOwnServiceByPeriod?.includes(period) && !passesAnyStop(p) ? null : ownHeadway(p);
+    const borrowed = p.noOwnServiceByPeriod?.includes(period) ? !passesAnyStop(p) : noBusAtAll(p);
+    const ownNumber = borrowed ? null : ownHeadway(p);
     if (ownNumber != null || ownTrips(p) >= MIN_SCHEDULE_DEPARTURES) return 2;
     return Number.isFinite(coverage(p)) || ownTrips(p) > 0 ? 1 : 0;
   };

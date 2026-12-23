@@ -81,9 +81,11 @@ describe('stretchRowFeatures', () => {
       // As the card sees them (readCardAtMapStop): the stretch's figures on both, own figures on own*.
       const mapped = [chestermere, eastHills].map(p => ({ ...p, ownHeadwayByPeriod: p.headwayByPeriod, ownDeparturesByHour: p.departuresByHour, headwayByPeriod: { amPeak: 20 }, departuresByHour: { 6: 3, 7: 3, 8: 3 } }) as typeof p);
       expect(stretchRowFeatures(mapped, 'amPeak').map(r => r.headsign)).toEqual(['East Hills']);
-      // Three trips is a schedule (MIN_SCHEDULE_DEPARTURES): then more stops wins again.
+      // Three trips is a schedule (MIN_SCHEDULE_DEPARTURES): then more stops wins again, in the lists; the card's row goes to
+      // the one with a number of its own and more trips (CIV-6844).
       const three = { ...chestermere, departuresByHour: { 6: 1, 7: 1, 8: 1 } } as typeof chestermere;
-      expect(stretchRowFeatures([three, eastHills], 'amPeak').map(r => r.headsign)).toEqual(['Chestermere']);
+      expect(stretchRowFeatures([three, eastHills], 'amPeak', true).map(r => r.headsign)).toEqual(['Chestermere']);
+      expect(stretchRowFeatures([three, eastHills], 'amPeak').map(r => r.headsign)).toEqual(['East Hills']);
     });
     it('a pattern with no service of its own then never beats the one running, though it carries the pooled number (#2056, TTC 87 weekday AM)', () => {
       const viaEastYork = f({ headsign: 'Main Street via East York Acres', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(36), headwayByPeriod: { amPeak: 10 }, noOwnServiceByPeriod: ['amPeak'], departuresByHour: { 9: 3, 10: 6 } });
@@ -93,9 +95,11 @@ describe('stretchRowFeatures', () => {
         // In a period both run, more stops wins, as before.
         const both = order.map(p => ({ ...p, noOwnServiceByPeriod: undefined }) as typeof p);
         expect(stretchRowFeatures(both, 'amPeak').map(r => r.headsign)).toEqual(['Main Street via East York Acres']);
-        // Three of its own buses at one of its stops are a schedule, wherever its trips are counted (Victoria 61 to Grant & W Coast).
+        // Three of its own buses at one of its stops are a schedule, wherever its trips are counted (Victoria 61 to Grant & W Coast);
+        // on the card, Main Street's own number and 17 trips still win (CIV-6844).
         const atStop = order.map(p => ({ ...p, stopOwnDepartures: { s0: { amPeak: 1 }, s1: { amPeak: 3 } } }) as unknown as typeof p);
-        expect(stretchRowFeatures(atStop, 'amPeak').map(r => r.headsign)).toEqual(['Main Street via East York Acres']);
+        expect(stretchRowFeatures(atStop, 'amPeak', true).map(r => r.headsign)).toEqual(['Main Street via East York Acres']);
+        expect(stretchRowFeatures(atStop, 'amPeak').map(r => r.headsign)).toEqual(['Main Street']);
       }
     });
     it('a destination with its own number and more trips beats a longer one that borrows its number (#2056, CIV-6844)', () => {
@@ -113,6 +117,11 @@ describe('stretchRowFeatures', () => {
         expect(names(order.map(p => (p === carling ? { ...p, departuresByHour: { 7: 3 } } : { ...p, stopOwnDepartures: atStop(5) }) as typeof p))).toEqual(['Innovation']);
         expect(names(order.map(p => ({ ...p, originRowStays: true }) as typeof p))).toEqual(['Innovation']);
       }
+    });
+    it('nor where the period is one the stretch starts in, which the pipeline does not mark (TTC 87 Sunday AM: its first bus is at 9:32)', () => {
+      const viaEastYork = f({ headsign: 'Main Street via East York Acres', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(34), headwayByPeriod: { amPeak: 12 }, noOwnServiceByPeriod: ['evening', 'late'], departuresByHour: { 9: 3, 10: 6 }, stopOwnDepartures: { s1: { midday: 6 } } } as never);
+      const mainStreet = f({ headsign: 'Main Street', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(33), headwayByPeriod: { amPeak: 11 }, departuresByHour: { 8: 5, 9: 3 }, stopOwnDepartures: { s1: { amPeak: 7 } } } as never);
+      for (const order of [[viaEastYork, mainStreet], [mainStreet, viaEastYork]]) expect(stretchRowFeatures(order, 'amPeak').map(r => r.headsign)).toEqual(['Main Street']);
     });
     // Guard: rows an agency setting names keep the order Ryan approved (SFMTA 38 origin rows CIV-3964, GO Lakeshore West
     // end sections CIV-3802, converging origins CIV-3808, Brampton branch lines CIV-3777).
