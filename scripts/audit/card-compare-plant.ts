@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 import { KINDS, type Kind } from './card-compare/diffOutputs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
-export const PLANTS: Record<Kind, { file: string; find: string; put: string }> = {
+const PLANTS: Record<Kind, { file: string; find: string; put: string }> = {
   'card rows': { file: 'shared/routeCardRowHelpers.ts', find: 'return value.headwayLabel ?? headwayAbout(value.headway);', put: 'return value.headwayLabel ?? headwayAbout(value.headway + 1);' },
   'shared line': { file: 'shared/routeCardRowHelpers.ts', find: ': { headway: shared.headway, headwayLabel:', put: ': { headway: shared.headway + 1, headwayLabel:' },
   'hovered hours': { file: 'shared/routeCardHoverRows.ts', find: 'reads(hour) ? row.display(hour) :', put: 'reads(hour) ? atRest :' },
