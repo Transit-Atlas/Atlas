@@ -387,16 +387,18 @@ export function firstsPastBranchFallback(t: Pick<TimetableIndex, 'routes' | 'tri
   }));
   if (!moved.size) return null;
   const now = new Map(firsts.directions.map(([dir, today]) => [dir, moved.get(dir) ?? today]));
-  if (firsts.line != null && firsts.line < Math.min(...now.values())) {
+  // A direction the rows give no first for starts at its earliest trip, and so does a line they give none for (LIRR 8's 12:22 AM is the night before's, so it is no such start).
+  const earliest = (list: readonly number[]) => dayFirstAfterNightTail(list) ?? Math.min(...list);
+  const today = Math.min(...firsts.directions.map(([, at]) => at)), unknown = own.filter(x => !now.has(x.dir)).map(x => x.start);
+  const line = firsts.line ?? (unknown.length ? null : earliest(own.map(x => x.start)));
+  if (line != null && line < Math.min(...now.values())) {
     const past = firstsPastShortTrips(t, routeIds, day, now);
     // A line that can't follow would start before every direction it has: then nothing moves, unless it already did (Bee-Line 1's 7:05).
     if (past) return { ...past, moved: new Set(moved.keys()) };
-    if (firsts.line >= Math.min(...firsts.directions.map(([, today]) => today))) return null;
+    if (line >= today) return null;
   }
-  // A direction the rows give no first for: the line starts at its earliest trip, or, where a short trip we'd pass leaves before that, stays put.
-  // (LIRR 8's 12:22 AM is the night before's, so it is no such start.)
-  const unknown = own.filter(x => !now.has(x.dir)).map(x => x.start);
-  if (firsts.line == null && unknown.length && (dayFirstAfterNightTail(unknown) ?? Math.min(...unknown)) >= Math.min(...firsts.directions.map(([, today]) => today))) return null;
+  // The same where a direction has no known first: the line can't start past a short trip that leaves before it.
+  if (line == null && earliest(unknown) >= today) return null;
   const shortBefore = own.filter(x => x.start < (moved.get(x.dir) ?? -Infinity)).sort((a, b) => a.start - b.start);
   return { line: null, byDirection: moved, shortBefore, moved: new Set(moved.keys()) };
 }

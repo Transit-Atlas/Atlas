@@ -18,7 +18,7 @@ import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES } from '../../shared/config';
 import type { FullRouteFirsts } from '../../shared/timetable';
 import type { ShorterTrip } from '../../shared/mcpStore';
-import { serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, spanFrom, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
+import { exactFirstMinutes, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, spanFrom, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import type { RouteRows } from './routes';
 
@@ -284,7 +284,8 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const starts = startsOf(d);
     const read = serviceSpan({ ...(r as RouteRows), rows });
     // CIV-6956: past the short trip its branch with no full-route bus gave it.
-    const rowSpan = read && fullFirsts?.moved?.has(d) ? spanFrom(read, fullFirsts.byDirection.get(d)!) : read;
+    const hourOnly = read != null && exactFirstMinutes(read) == null;
+    const rowSpan = read && !hourOnly && fullFirsts?.moved?.has(d) ? spanFrom(read, fullFirsts.byDirection.get(d)!) : read;
     // CIV-5164 (#1595): its last from the timetable as well (King County E Line southbound: rows read to 8 PM, trips run to 3:52 AM).
     const span = starts.length ? withTimetableLast(withFullRouteFirst(rowSpan, fullFirsts?.byDirection.get(d)) ?? withTimetableFirst(rowSpan, Math.min(...starts), startsMayBeNightTail(starts), dayFirstAfterNightTail(starts)), Math.max(...starts)) : rowSpan;
     // CIV-5285 (#1644): one first stop is the direction's "from"; trips that start at several (GO Barrie southbound from
@@ -297,7 +298,7 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const atStop = best ? nameOf(best.stop) : null;
     return {
       direction: labels.get(d) ?? towardsOf(rows), first: span?.first ?? null, last: span?.last ?? null,
-      breaks: span && rowSpan && (span.first !== rowSpan.first || span.last !== rowSpan.last) && !startsMayBeNightTail(starts) ? startBreaks(starts) : span?.breaks ?? [],
+      breaks: span && rowSpan && (span.first !== rowSpan.first || span.last !== rowSpan.last) && !startsMayBeNightTail(starts) ? startBreaks(hourOnly && fullFirsts?.moved?.has(d) ? starts.filter(s => s >= fullFirsts.byDirection.get(d)!) : starts) : span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
       ...shorterTrips(fullFirsts?.shortBefore.filter(t => t.dir === d)),
       ...(originNames.length > 1 ? { origins: originNames } : {}),

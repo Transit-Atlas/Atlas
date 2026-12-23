@@ -158,11 +158,14 @@ function laterDirectionFirsts(r: RouteRows, runs: { first?: number } | null | un
 /** CIV-6956 (Atlas-Internal#2162): RouteSummary.branchFirsts, where a direction has a row with no full-route bus (its field is absent, so it is read from every trip) beside one whose first full-route bus is later than the direction's first. */
 function branchFallbackFirsts(r: RouteRows, runs: { first?: number } | null | undefined): Pick<RouteSummary, 'branchFirsts'> {
   const rows = r.rows as ReadonlyArray<RouteRows['rows'][number] & WithBoardings>;
-  if (!rows.some(row => row.fullTripFirst === undefined) || !rows.some(row => row.fullTripFirst != null)) return {};
+  if (!rows.some(row => row.fullTripFirst != null)) return {};
   const dirs = [...new Set(rows.map(row => Number(row.directionId ?? 0)))];
   const directions = dirs.flatMap((dir): BranchFirsts['directions'] => {
     const own = rows.filter(row => Number(row.directionId ?? 0) === dir), today = routeRuns(own as never, undefined)?.first;
     const full = own.flatMap(row => row.fullTripFirst ?? []);
+    // CIV-6970 (#2169): said only by the hour, its first is its earliest trip of any length (GO 65 on Saturday).
+    const any = today == null ? own.flatMap(row => row.tripStartFirst ?? []) : [];
+    if (any.length) return [[dir, Math.min(...any), full.length ? Math.min(...full) : null]];
     return today == null ? [] : [[dir, today, full.length && own.some(row => row.fullTripFirst === undefined) ? Math.min(...full) : null]];
   });
   return directions.some(([, today, full]) => full != null && full > today) ? { branchFirsts: { line: directions.length === dirs.length ? runs?.first ?? null : null, directions } } : {};
