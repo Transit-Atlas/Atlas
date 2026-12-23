@@ -559,6 +559,13 @@ export const hasTripIn = (starts: readonly number[] | null, periods: readonly Pe
   (starts ?? []).some(t => periods.some(k => isHourInPeriod(Math.floor(t / 60), k)));
 
 /**
+ * CIV-6937: whether a route's first bus leaves after `open`. route_standards gives this as a bare list of route numbers, with no
+ * place to name a shorter bus, so one that already runs by then counts (TTC 86's 4:57 AM, before its 5:08 full-route bus).
+ */
+export const startsAfter = (span: { shorterTripsFirst?: ShorterTrip[] } | null, first: number | null, open: number): boolean =>
+  first != null && Math.min(first, ...(span?.shorterTripsFirst ?? []).flatMap(t => serviceClockMinutes(t.leaves) ?? [])) > open;
+
+/**
  * CIV-4787 (route_standards): each route on a day against "every N min or better" in the tested periods. A period passes
  * exactly as routes_at_frequency's does (the map's filter, figurePasses, and the shown figure, shownMeets), so the two
  * tools cannot disagree. That test already counts each period's first and last waits (CIV-238, the edge-wait bit read by
@@ -596,7 +603,7 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     const firstText = sp?.first ?? null, lastText = sp?.last ?? null;
     const first = (firstText != null ? serviceClockMinutes(firstText) : null) ?? (firstText != null ? r.bounds?.first ?? null : null);
     const last = (lastText != null ? serviceClockMinutes(lastText) : null) ?? (lastText != null ? r.bounds?.last ?? null : null);
-    const startsAfterSpanOpens = first != null && first > open;
+    const startsAfterSpanOpens = startsAfter(sp, first, open);
     const endsBeforeSpanCloses = last != null && last < close;
     const why: string[] = [];
     const tested = figs.map(({ k, f }) => {

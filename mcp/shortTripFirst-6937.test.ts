@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import fixture from '../shared/__tests__/fixtures/short-first-6937.json';
 import type { DayType } from '../shared/rules/days';
 import * as data from './atlasData';
-import type { RouteRows } from './atlasData/routes';
+import { startsAfter, type RouteRows } from './atlasData/routes';
 import { directionSpansFor } from './atlasData/cardLines';
 import { routeServiceSpan } from './routeSpanTools';
 import { routeFirstsPastShortTrips, routeStartsByDirection } from './tripData';
@@ -49,5 +49,15 @@ describe("route_frequency's Overnight words", () => {
     const src = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
     expect(src).toMatch(/const firstOfAny = .*fullFirsts\?\.shortBefore/);
     expect(src).toContain('routePeriods(r, { serviceFirst: firstOfAny,');
+  });
+});
+
+describe("route_standards' startsAfterSpanOpens", () => {
+  it('is not said of a route whose shorter bus already runs when the span opens (TTC 86)', () => {
+    const span = { shorterTripsFirst: [{ leaves: '4:57 AM', stops: 17 }] };
+    expect(startsAfter(span, 308, 300)).toBe(false);
+    expect(startsAfter(span, 308, 270)).toBe(true);
+    expect(startsAfter(null, 308, 300)).toBe(true);
+    expect(startsAfter(null, null, 300)).toBe(false);
   });
 });
