@@ -145,7 +145,8 @@ const CHART_PERIODS = TIME_PERIODS.map(p => p.key).filter(key => SPARKLINE_HOURS
  * own for one hour. While an hour is hovered it reads what the card itself reads with that hour's part of the day chosen: SEPTA 57 to
  * Fern Rock, weekday 12 PM, every 61, not the stretch's every 15. A row the card doesn't have in that part of the day reads its trips
  * and their hours, as any row the card keeps does (keptRow, CIV-3676), counting only its own buses. An hour with no figure of its own
- * reads the card the same way.
+ * reads the card the same way, and so does a row that would hold the chosen part's words there (Muni 38 from 48th Ave, midday card: "No trips
+ * from 9 AM–3 PM" at 11 PM too, when 9 run).
  */
 export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, card: RouteCardModel): RouteCardModel {
   const { period } = input;
@@ -155,13 +156,18 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     if (!cards.has(part)) cards.set(part, shownRouteCardIn(route, input, part));
     return cards.get(part)!;
   };
-  const held = (row: CardRow): CardRow => {
+  const hovered = (row: CardRow): CardRow => {
     if (row.night) return row;
     // A borrowed feature's hours are the main line's, never this row's.
     const own = (part: PeriodKey) => !row.borrowedFeature && !runsPartOfItsStretch(row.feature, part);
-    if (CHART_PERIODS.every(own)) return row;
+    // Some rows hold the chosen part's words or number at every hour: one the card keeps (keptRow), one read from its own piece.
+    const held = SPARKLINE_HOURS.filter(hour => {
+      const { value } = row.display(hour), figure = hourFigure(row.feature, hour);
+      return figure != null && (value.isLimited || value.headwayLabel != null || value.headway !== figure);
+    });
+    if (!held.length && CHART_PERIODS.every(own)) return row;
     const atRest = row.display(null);
-    const reads = (hour: number) => own(periodKeyForHour(hour) as PeriodKey) && hourFigure(row.feature, hour) != null;
+    const reads = (hour: number) => own(periodKeyForHour(hour) as PeriodKey) && hourFigure(row.feature, hour) != null && !held.includes(hour);
     const samePlace = rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature));
     const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && !reads(hour)));
     const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
@@ -175,5 +181,5 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       display: hour => (hour == null ? atRest : reads(hour) ? row.display(hour) : readings.get(periodKeyForHour(hour) as PeriodKey) ?? atRest),
     };
   };
-  return { ...card, groups: card.groups.map(g => ({ ...g, rows: g.rows.map(held) })) };
+  return { ...card, groups: card.groups.map(g => ({ ...g, rows: g.rows.map(hovered) })) };
 }

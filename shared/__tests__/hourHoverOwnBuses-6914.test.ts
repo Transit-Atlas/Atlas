@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ShapeProperties, TimePeriod } from '../cardTypes';
 import { buildDirectionGroups } from '../routeCardDirectionGroups';
 import { runsPartOfItsStretch, shownRouteCard, withHoveredParts } from '../routeCardHoverRows';
+import { keptRow } from '../routeCardKeptRows';
 import { readCardAtMapStop } from '../routeCardMapStop';
 import { ownTripsWords } from '../routeCardRowValue';
 
@@ -124,6 +125,19 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
     const [, weccacoe] = cardIn(own, 'late', 1, false).fromRows;
     expect(String(reads(weccacoe, 10)).replace(/[\u2060\u200b]/g, '').replace(/\u00a0/g, ' ')).toBe('8 trips from 9 AM–3 PM');
     expect(String(reads(weccacoe, 20))).toMatch(/^No trips from 7/);
+  });
+  it('never leaves a kept row on the chosen part’s words at another hour (Muni 38 from 48th Ave: no trips at midday, 9 after 11 PM)', () => {
+    const d = row({ stopOwnDepartures: { 17626: { amPeak: 12, pmPeak: 16, evening: 16, late: 4 } } }); // every bus on the stretch, but midday's
+    const route = { directions: [readCardAtMapStop(d)], lastStopDirections: [d] };
+    const input = {
+      directions: route.directions, routeShortName: '57', routeLongName: null, directionGroups: buildDirectionGroups(route, 'midday'),
+      period: 'midday' as const, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    };
+    const shown = shownRouteCard(route, input), words = 'No trips from 9 AM–3 PM';
+    const kept = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.map(r => keptRow(r, 'midday', 'Irregular', words)) })) };
+    const [hovered] = withHoveredParts(route, input, kept).groups[0].rows;
+    expect(reads(hovered, 12)).toBe(words);
+    for (const [part, hour] of [['amPeak', 7], ['late', 23]] as const) expect(reads(hovered, hour)).toBe(reads(cardIn(d, part).shown, null));
   });
   it('gives no count to a row whose data is another row’s', () => {
     const { pieceRow } = cardIn(row(), 'evening');
