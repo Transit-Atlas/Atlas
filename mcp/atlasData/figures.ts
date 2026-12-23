@@ -4,14 +4,16 @@ import { publicTierOf } from '../../shared/rules/frequency';
 import { readingKeptAt } from '../../shared/routeHeadwayFilter';
 import { clockTime, timeRange } from '../../shared/timeText';
 import { routeReading } from '../../shared/routeReading';
-import { listRangeOptions } from '../../shared/effectiveHeadway';
+import { partWeekListIrregular } from '../../shared/partWeekRows';
+import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../shared/noticeCopy';
+import { listRangeOptions, routeListNoRegularService } from '../../shared/effectiveHeadway';
 import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns';
 import { boardingFirst, boardingLast } from '../../shared/routeReadingFields';
 import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
-import { cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
+import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { serviceClock, serviceClockMinutes } from './serviceSpan';
 
@@ -127,11 +129,15 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // CIV-2953: the route's one reading (shared/routeReading.ts).
   const reading = routeReading(r.rows, period);
   const filter = reading.filterDisplay;
-  const shown = reading.text(false);
+  const text = reading.text(false);
   const waitMinutes = reading.wait;
   // #2190: no trips counted after the route's last boarding, the time serviceSpan gives as its last trip.
   const lastBoarding = routeRuns(r.rows as never, undefined, 'all')?.last;
   const trips = departuresInPeriodClockHours(r.rows as Array<{ departuresByHour?: Record<string, number> | null }>, period, lastBoarding);
+  // CIV-6761: a part-week row can read "Irregular" from its flag alone. The trip count and the timetable's own words (how many trips
+  // leave, the first at when) say more, so they come first and the list's word is used only without them.
+  const flagOnly = text === IRREGULAR_PERIOD_SHORT_LABEL && partWeekListIrregular(r.rows, period) && !routeListNoRegularService(r.rows, period);
+  const shown = flagOnly ? null : text;
   // #2204 (CIV-4253): a period that holds both the night's last trips and the next morning's first (Overnight 2–6 AM) says
   // which is which, so its count doesn't read as service after the last trip (TTC 504 Saturday: 18 in the 2 AM hour, all
   // boarded by 2:19 AM, and 6 in the 5 AM hour).
@@ -162,7 +168,11 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   const splitMeaning = !split ? null
     : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
     : `None run through the night: the last boarding is at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
-  const meaning = [rangeMeaning, above, splitMeaning].filter(Boolean).join('. ');
+  // CIV-6878: a wait faster than everything shown because the card's lines leave out buses on the shared stretch says so, in place of
+  // the warning that no cause is known.
+  const everyBus = !edge && (waitBelowShown(shown, waitMinutes) || sameGradeBelowShown(shown, waitMinutes)) && cardLeavesOutStretchBuses(r, period, waitMinutes, context)
+    ? MCP_ANSWER_NOTES.mapCountsEveryBus(waitMinutes!) : null;
+  const meaning = [rangeMeaning, above, everyBus, splitMeaning].filter(Boolean).join('. ');
   // Atlas-Internal#1605: the route's rows count no trip in this part of the day, but its first trip, from the timetable,
   // leaves in it (Kingston Transit 2 weekday: a 4:42 AM trip to the Bus Terminal, Overnight 2–6 AM): not "no service".
   const timetableOnly = shown == null && trips === 0 && firstStart != null && isHourInPeriod(Math.floor(firstStart / 60), period);
@@ -178,7 +188,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     period: PERIOD_LABELS[period],
     hours: formatPeriodRange(period),
     waitMinutes,
-    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : 'no service'),
+    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : flagOnly ? text! : 'no service'),
     ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!)) } : boardedOnly != null ? { meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(boardedOnly.first), boardedOnly.trips) } : {}),
     // #1711: a range in shown drops the card's edge words (TTC 501 Sunday Late "every 5–10 min" beside a 47 min wait), so
     // the edge the filter read is named here in the card's own words ("every 5 min until 1:13 AM").
@@ -186,7 +196,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     // "every 9 min", both ≤10) gets no warning, so the meaning says where the faster figure runs, from the card's own lines.
     ...(!edge && !meaning && sameGradeBelowShown(shown, waitMinutes) ? sameGradeMeaning(shown!, waitMinutes!, cardLinesFor(r, period, context)) : {}),
     ...(edge ? { meaning: `Atlas grades this part of the day as ${headwayEvery(waitMinutes)}, not by the trips that run: ${startsOrStopsIn(r, period) ? PARTWAY_WORDS : 'its first trip in it comes well after it starts, or its last well before it ends'}${cardEdge ? ` (the card: ${cardEdge})` : !edgeWait(shown, waitMinutes) && filter.edgeText ? ` (${filter.edgeText})` : ''}, and Atlas counts the wait to the edge of the period (${formatPeriodRange(period)}). This is Atlas's rule, not a data error.` } : {}),
-    ...(waitBelowShown(shown, waitMinutes) ? { warning: `waitMinutes (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
+    ...(!everyBus && waitBelowShown(shown, waitMinutes) ? { warning: `waitMinutes (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
     filter: reading.filter,
   };
 }
@@ -236,16 +246,6 @@ export function gradeSlowerThanCardLines(waitMinutes: number | null, directions:
   const from = directions.flatMap(d => d.lines.filter(l => minutesInShownText(l.value)[0] === waitMinutes).map(l => ({ dir: d.direction, l })))[0];
   if (!from) return null;
   return MCP_ANSWER_NOTES.gradeSlowerThanCardLines(waitMinutes, `"${from.l.label}" (${from.dir ? `${from.dir}, ` : ''}"${from.l.value}")`);
-}
-
-/** Atlas-Internal#2083: the grade is faster than every figure on every one of the card's lines, and nothing else says so. Null where a line has no figure to compare. */
-export function gradeFasterThanCardLines(waitMinutes: number | null, directions: ReadonlyArray<{ lines: ReadonlyArray<{ value: string }> }>): string | null {
-  const lines = directions.flatMap(d => d.lines);
-  if (waitMinutes == null || !lines.length) return null;
-  const figures = lines.map(l => minutesInShownText(l.value));
-  if (figures.some(f => !f.length)) return null;
-  const fastest = Math.min(...figures.flat());
-  return fastest > waitMinutes ? MCP_ANSWER_NOTES.gradeFasterThanCardLines(waitMinutes, fastest) : null;
 }
 
 /** CIV-5967: a route list's words for a part of the day as a schedule line, with both its times ("Every 15 min from 9 AM to 3 PM"). */

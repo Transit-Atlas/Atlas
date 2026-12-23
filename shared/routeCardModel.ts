@@ -211,14 +211,18 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     const unevenTop = groupHasCoreSummary && groupCoreHeadway != null && !sharedEdge && !nightView && period !== 'all'
       ? sharedStretchStopsTop(agencyFeatures, group, period, groupCoreHeadway) : null;
     // CIV-3865: a line read from a stretch that runs unevenly in the period says so ("every 15 min, with one 32 min gap").
-    const sharedGap = stretchMode && !nightView && !sharedEdge && groupShared == null ? stretchSharedGap(group, period, groupCoreHeadway, input.waitAcross !== false) : undefined;
-    // CIV-6261: the trunk line names only the one wait across the period's end; long waits inside the period are as before.
-    const trunkGap = (headway: number) => {
-      const gap = stretchMode && !nightView && input.waitAcross !== false ? stretchSharedGap(group, period, headway) : undefined;
-      return gap?.acrossEnd ? headwayPeriodShape(gap) : undefined;
-    };
-    const unevenLow = rowHeadline && stretchMode && !nightView && !rowHeadline.edge && !sharedGap && unevenTop == null && period !== 'all'
+    // CIV-6793: a line that reads the longer of two long waits names both too, unless it reads a range ("every 21–32 min"), which it keeps.
+    const ownGap = stretchMode && !nightView && !sharedEdge && groupShared == null ? stretchSharedGap(group, period, groupCoreHeadway, input.waitAcross !== false) : undefined;
+    const readsLongerWait = ownGap?.gaps != null && ownGap.every !== groupCoreHeadway;
+    const unevenLow = rowHeadline && stretchMode && !nightView && !rowHeadline.edge && (!ownGap || readsLongerWait) && unevenTop == null && period !== 'all'
       ? sharedStretchUnevenLow(group, period, rowHeadline.headway) : null;
+    const sharedGap = readsLongerWait && (unevenTop != null || unevenLow != null) ? undefined : ownGap;
+    // CIV-6261: the trunk line names the one wait across the period's end; of the long waits inside the period, only two on a line that
+    // reads the longer of them, where it reads no range (CIV-6793).
+    const trunkGap = (headway: number, readsRange: boolean) => {
+      const gap = stretchMode && !nightView && input.waitAcross !== false ? stretchSharedGap(group, period, headway) : undefined;
+      return gap?.acrossEnd || (gap?.gaps && gap.every !== headway && !readsRange) ? headwayPeriodShape(gap) : undefined;
+    };
     const sharedRow: CardSharedRow | null = rowHeadline
       ? {
         // CIV-1251: one name for the shared part of a route; how its number was worked out belongs in the glossary.
@@ -299,7 +303,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       // Branch pieces always give a trunk reading; a stamp that says none (a release that disagrees) never blanks the line.
       const trunkValue = pieces.trunk.t === 'limited' ? null : (headline ?? work.headline)!.headway;
       // The trunk is one line, always shown, unless a main row already reads exactly that number (Ryan, CIV-995 Q2: not twice).
-      const acrossWords = trunkValue != null ? trunkGap(trunkValue) : undefined;
+      // CIV-3491: the trunk line reads like its stops too. CIV-5368: and an uneven stretch's range, as the shared row does (it dropped it before).
+      const top = trunkValue != null && period !== 'all' ? sharedStretchStopsTop(agencyFeatures, group, period, trunkValue) : null;
+      const low = trunkValue != null && top == null && !nightView && period !== 'all' ? sharedStretchUnevenLow(group, period, trunkValue) : null;
+      const acrossWords = trunkValue != null ? trunkGap(trunkValue, top != null || low != null) : undefined;
       const mainRowIsTrunk = pieces.trunk.t === 'reading' && (plainRepeat(acrossWords) || rows.some(row => {
         if (row.feature.stretchRole !== 'main' || row.night) return false;
         const v = row.display(null).value;
@@ -312,14 +319,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
           // CIV-5418 (CIV-5287 case 2): a line held to its best route carries its edge here too ("every 15 min until 12:31 AM").
           : (headline ?? work.headline)?.edge ? { edgeText: periodEdgeText((headline ?? work.headline)!.edge!), edgeEvery: (headline ?? work.headline)!.edge!.every }
           : (headline ?? work.headline)?.words ? { edgeText: (headline ?? work.headline)!.words! }
-          : acrossWords && !mainRowWords ? { edgeText: acrossWords } : (() => {
-          // CIV-3491: the trunk line reads like its stops too.
-          const top = period !== 'all' ? sharedStretchStopsTop(agencyFeatures, group, period, trunkValue) : null;
-          if (top != null) return { unevenTop: top };
-          // CIV-5368: the trunk line reads an uneven stretch's range as the shared row does (it dropped it before).
-          const low = !nightView && period !== 'all' ? sharedStretchUnevenLow(group, period, trunkValue) : null;
-          return low != null ? { unevenLow: low } : {};
-        })()),
+          : acrossWords && !mainRowWords ? { edgeText: acrossWords } : top != null ? { unevenTop: top } : low != null ? { unevenLow: low } : {}),
         hover: sharedRow?.hover ?? { directionId: group.dirId, headsigns: coreHeadsigns, sharedStopIds: groupSharedStopIds, sharedHeadway: trunkValue, isCore: true },
       };
       const rowOf = (d: ShapeProperties, i: number): CardRow => {

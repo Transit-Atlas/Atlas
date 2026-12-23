@@ -8,6 +8,7 @@ import { type PeriodKey } from './config';
 import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown } from './frequencyDisplay';
+import { partWeekListIrregular } from './partWeekRows';
 import { cardRowReadings, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
@@ -24,6 +25,8 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
   const display: RouteListDisplay = { headway, limited: routeListDisplayLimited(features, period) };
   // CIV-1251: in a time period a row with no number reads Irregular, whichever check found it (one word, row 4).
   if (routeListNoRegularService(features, period) || (period !== 'all' && display.limited)) display.noRegular = true;
+  // CIV-6761 (Atlas-Internal#2021): a part-week route with no figure runs in the period too (Comox Valley 14, Tuesdays and Thursdays).
+  if (headway == null && period !== 'all' && partWeekListIrregular(features, period)) display.noRegular = true;
   // CIV-1227: a range only where the one range rule shows it, as the cards and History do.
   const low = lowEndBelow(features, period, headway, shared);
   if (low != null && frequencyShown(low, headway)?.top != null) display.sharedHeadway = low;
@@ -142,6 +145,10 @@ function cardRouteListDisplay(features: readonly ShapeProperties[], period: Time
       return { ...display, edgeText: withOneGap(routeListHeadwayText(display.headway, display.sharedHeadway, false, display), filter.headway!) };
     }
   }
+  // CIV-6933 (CIV-6246's fallback): a row whose words lost their time, because another direction runs on past it, never keeps a number past
+  // the last tier that is faster than the map's figure (GO 16 weekday midday: 65, the map 146). In a faster tier the checks above settle it.
+  if (card1?.words && !card.words && display.edgeText == null && display.sharedHeadway == null && followsMap
+    && tierOfHeadway(filter.headway) === 'infrequent' && filter.headway! > card.high) return { headway: null, limited: false, noRegular: true };
   // CIV-5403 (Ryan, 2026-12-13, "1 and next"): a range whose fast end only a part-period line sets keeps that line's words,
   // where no earlier rule has already worded the row (a one-gap note, the map's slower part, CIV-2969).
   if (display.sharedHeadway != null && display.edgeText == null && card.partWords) return { ...display, edgeText: card.partWords };
