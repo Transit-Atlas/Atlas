@@ -335,7 +335,8 @@ const t15: Template = c => tries(c, () => {
     const runs = (r: Route) => (start: number, end: number) => tripsIn(c.feed, r.trips, ymd, start, end, goes(a, b));
     const list = c.routes.filter(r => runs(r)(startOf(g.p), endOf(g.p)).length);
     if (list.length < 2 || list.length > 5) return null;
-    return { routes: list.map(r => ({ route: r.name, wait: waitIn(runs(r), startOf(g.p), endOf(g.p)) })), combined: waitIn((start, end) => list.flatMap(r => runs(r)(start, end)).sort((x, y) => x.at - y.at), startOf(g.p), endOf(g.p)) };
+    const combined = waitIn((start, end) => list.flatMap(r => runs(r)(start, end)).sort((x, y) => x.at - y.at), startOf(g.p), endOf(g.p));
+    return combined.trips >= ENOUGH_TRIPS ? { routes: list.map(r => ({ route: r.name, wait: waitIn(runs(r), startOf(g.p), endOf(g.p)) })), combined } : null;
   });
   return versions && drawn(null, `How often does any ${c.agency} route go from ${from} to ${to} ${when(g.day, g.p)}?`,
     sentence(c, versions, v => `Routes ${listWords(v.routes.map(r => r.route))}; together ${waitWords(v.combined)}`), versions, dayWords(g.day), hoursWords(g.p));
@@ -390,7 +391,7 @@ const t18: Template = c => {
     const versions = perDate(c.dates[day], ymd => {
       const sail = (start: number, end: number) => ferries.routes.flatMap(x => tripsIn(c.feed, x.trips, ymd, start, end, goes(a, b))).sort((x, y) => x.at - y.at);
       const all = sail(DAY_START, DAY_START + MINUTES_PER_DAY), wait = waitIn(sail, startOf(p), endOf(p));
-      return wait.trips >= 2 ? { wait, first: at(all[0].at), last: at(all[all.length - 1].at) } : null;
+      return wait.trips >= ENOUGH_TRIPS ? { wait, first: at(all[0].at), last: at(all[all.length - 1].at) } : null;
     });
     return versions && drawn(r, `How often does the ${c.agency} ${/ferr/i.test(c.agency) ? 'boat' : 'ferry'} leave ${from} for ${to} ${when(day, p)}, and when are the first and last sailings?`,
       sentence(c, versions, v => `${waitWords(v.wait)}; first sailing ${v.first}, last ${v.last}`), versions, dayWords(day), hoursWords(p));

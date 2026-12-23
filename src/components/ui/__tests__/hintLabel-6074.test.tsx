@@ -3,11 +3,11 @@
 // always comes with an explanation that shows at once, by mouse, keyboard or tap.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import HintLabel from '../HintLabel';
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 const SRC = resolve(__dirname, '../../..');
 const files = (dir: string): string[] => readdirSync(dir).flatMap(n => {
   const p = join(dir, n);
@@ -17,13 +17,63 @@ const isOpen = () => screen.queryByRole('tooltip')?.textContent === 'Why';
 
 describe('a dotted label shows its explanation (CIV-6074)', () => {
   it('opens on hover and closes on leaving', () => {
+    vi.useFakeTimers();
     render(<HintLabel hint="Why">Name</HintLabel>);
     const wrap = screen.getByText('Name').parentElement!;
     expect(isOpen()).toBe(false);
     fireEvent.pointerEnter(wrap);
     expect(isOpen()).toBe(true);
     fireEvent.pointerLeave(wrap);
+    act(() => { vi.advanceTimersByTime(1000); });
     expect(isOpen()).toBe(false);
+  });
+  // CIV-6829: a slanted move from a short name crosses a corner outside both.
+  it('stays when the pointer comes back at once, and closes at once when another name opens', () => {
+    vi.useFakeTimers();
+    render(<><HintLabel hint="Why">Name</HintLabel><HintLabel hint="Other">Next</HintLabel></>);
+    const [first, second] = ['Name', 'Next'].map(n => screen.getByText(n).parentElement!);
+    fireEvent.pointerEnter(first);
+    fireEvent.pointerLeave(first);
+    fireEvent.pointerEnter(first);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(isOpen()).toBe(true);
+    fireEvent.pointerLeave(first);
+    fireEvent.pointerEnter(second);
+    expect(screen.getAllByRole('tooltip').map(t => t.textContent)).toEqual(['Other']);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(screen.getAllByRole('tooltip').map(t => t.textContent)).toEqual(['Other']);
+  });
+  it('shows one box at a time when the keyboard opens one and the pointer another', () => {
+    render(<><HintLabel hint="Why">Name</HintLabel><HintLabel hint="Other">Next</HintLabel></>);
+    const [first, second] = ['Name', 'Next'].map(n => screen.getByRole('button', { name: n }));
+    const shown = () => screen.getAllByRole('tooltip').map(t => t.textContent);
+    fireEvent.pointerEnter(first.parentElement!);
+    act(() => first.focus());
+    act(() => second.focus()); // Tab, the pointer still on the first
+    expect(shown()).toEqual(['Other']);
+    fireEvent.pointerLeave(first.parentElement!);
+    fireEvent.pointerEnter(first.parentElement!);
+    expect(shown()).toEqual(['Why']);
+  });
+  it('Escape closes a box opened by hover, and nothing behind it', () => {
+    const behind = vi.fn();
+    window.addEventListener('keydown', behind);
+    render(<HintLabel hint="Why">Name</HintLabel>);
+    fireEvent.pointerEnter(screen.getByText('Name').parentElement!);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(isOpen()).toBe(false);
+    expect(behind).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(behind).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', behind);
+  });
+  it('a press on the box after a click on the name leaves it open', () => {
+    render(<HintLabel hint="Why">Name</HintLabel>);
+    const button = screen.getByRole('button', { name: 'Name' });
+    fireEvent.pointerEnter(button.parentElement!);
+    fireEvent.focus(button);
+    fireEvent.blur(button);
+    expect(isOpen()).toBe(true);
   });
   it('opens on keyboard focus, closes on Escape, opens on a tap', () => {
     render(<HintLabel hint="Why">Name</HintLabel>);
@@ -53,6 +103,9 @@ describe('a dotted label shows its explanation (CIV-6074)', () => {
     expect(row).not.toHaveBeenCalled();
     expect(isOpen()).toBe(true);
     expect(screen.getByRole('tooltip').className).toContain('right-0');
+    // CIV-6829: the open box lies over the rows; a click on it still opens the row's page.
+    fireEvent.click(screen.getByRole('tooltip'));
+    expect(row).toHaveBeenCalledTimes(1);
   });
   it('wraps a figure with its own markup, not only plain text (copies item 8)', () => {
     render(<HintLabel hint="Why">{'12%'} <span>late</span></HintLabel>);
