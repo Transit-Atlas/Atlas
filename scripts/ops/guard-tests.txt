@@ -159,6 +159,7 @@ scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/ciSupersededRuns-6187.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/cliArg-5655.test.ts
+scripts/__tests__/cloudJob-6880.test.ts
 scripts/__tests__/configKeysClassified-5468.test.ts
 scripts/__tests__/coverageGridImports-5504.test.ts
 scripts/__tests__/coverageGridWorkflow.test.ts
@@ -361,6 +362,7 @@ src/__tests__/numberFirstGuard.test.ts
 src/__tests__/oneFrame.test.ts
 src/__tests__/previewAgencyPages.test.ts
 src/__tests__/retiredLiveTool.test.ts
+src/__tests__/routeNameCell.test.tsx
 src/__tests__/selfHostedFonts.test.ts
 src/__tests__/siteMode.test.ts
 src/__tests__/sparklineWordingGuard.test.ts
