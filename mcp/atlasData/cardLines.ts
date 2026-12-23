@@ -15,14 +15,15 @@ import { firstBusNamed, headwayScheduleLine } from '../../shared/headwayText';
 import { clockTime } from '../../shared/timeText';
 import { directionOrigins } from '../../shared/rowOriginLabel';
 import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
-import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES } from '../../shared/config';
+import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, isHourInPeriod } from '../../shared/config';
 import type { FullRouteFirsts } from '../../shared/timetable';
 import type { ShorterTrip } from '../../shared/mcpStore';
-import { serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
+import { exactFirstMinutes, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import type { RouteRows } from './routes';
 
 import { cutList } from '../listCut.js';
+import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cardRows } from './cardRows';
 export { cardRows };
 
@@ -47,7 +48,7 @@ export function directionFeaturesFromStops(rows: readonly ShapeProperties[], sto
 /** A card line holding a clock time ("from 4:19 PM", "until 12:23 AM"). */
 const CLOCK_IN_LINE = /\b\d{1,2}(:\d{2})? (AM|PM)\b/;
 
-export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string; /** CIV-5240: the line's longest scheduled wait in the part of the day, in minutes. */ longestWaitMinutes?: number }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at; CIV-6947: or its schedule line's ("to 6:29 PM"). */ readAt?: string }
+export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string; /** CIV-5240: the line's longest scheduled wait in the part of the day, in minutes. */ longestWaitMinutes?: number; /** CIV-6523: the clock minutes in the line's words that Atlas worked out, from the edge that wrote them; route_frequency's note reads it and it is left out of the answer (withoutEstimates). */ estimated?: readonly number[] }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at; CIV-6947: or its schedule line's ("to 6:29 PM"). */ readAt?: string; /** Atlas-Internal#2106: the one line readAt is for, where the others can be read elsewhere. */ readAtLine?: string }
 
 /**
  * CIV-4734 (Atlas-Internal#1507): the route card's own lines for one part of the day, per direction, from the card's one
@@ -57,7 +58,7 @@ export interface CardLinesDirection { direction: string | null; lines: Array<{ l
  * Empty where the card shows no service in the period.
  */
 export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): CardLinesDirection[] {
-  return cardDirectionsFor(r, period, context, nameOf).map(({ dirId: _dirId, ...d }) => d);
+  return withoutEstimates(cardDirectionsFor(r, period, context, nameOf).map(({ dirId: _dirId, ...d }) => d));
 }
 
 /**
@@ -77,6 +78,25 @@ function directionDay(rows: RouteRows['rows'], dirId: string | number): { first:
   return { first, last, surelyFirst: hours.every(h => h >= Math.floor(first / 60)), firstStop: spans.find(s => s.first === first)?.stop, lastStop: spans.find(s => s.last === last)?.stop };
 }
 
+/**
+ * CIV-6963 (Atlas-Internal#2163): directionDay for a shared stretch's line: its first and last are the stretch's own, at the stop its
+ * frequency is read at, never a branch's tail (Centro Sy 68 weekday evening: 10:27 PM at E Fayette St & Irving Ave, not 10:39 at a stop
+ * only the 168 serves). Nor is a branch's last bus the stretch's (Bee-Line 2 weekday evening said to 7:51 PM; the
+ * stretch runs to 11:12). A stretch with no exact last keeps the direction's.
+ */
+function stretchDay(rows: RouteRows['rows'], dirId: string | number): ReturnType<typeof directionDay> {
+  const day = directionDay(rows, dirId);
+  const main = cardRows(rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId)).map(p => directionStretch(p)).find(s => s != null);
+  const { first, last } = main?.span ?? {}, stop = main?.refStop ?? undefined;
+  if (first == null && last == null) return day;
+  // No first beside a last means its first bus leaves before the day's hours: the stretch already runs when any part starts
+  // (Maryland 81 on Sunday read "from 8:16 AM", a branch's first; the stretch runs from 4:09).
+  const start = first != null ? { first, firstStop: stop, surelyFirst: !!day?.surelyFirst && first === day.first } : { first: 0, firstStop: undefined, surelyFirst: false };
+  // No last beside a first keeps the direction's, or none (the part's own end) where the direction has none either.
+  const end = last != null ? { last, lastStop: stop } : { last: day?.last ?? Infinity, lastStop: day?.lastStop };
+  return { ...start, ...end };
+}
+
 /** The clock times in a card line, in order, as minutes of the service day from `from` (a time before it is after midnight). */
 const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?::\d{2})? [AP]M/g) ?? [])
   .flatMap(t => { const m = serviceClockMinutes(t); return m == null ? [] : [m < from ? m + MINUTES_PER_DAY : m]; });
@@ -92,7 +112,7 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
   const part = PERIOD_MINUTES[period];
   const parts = dirs.flatMap(d => {
     const shared = d.lines.length > 1 && isSharedStretchLabel(d.lines[0].label);
-    const day = directionDay(rows, d.dirId);
+    const day = shared ? stretchDay(rows, d.dirId) : directionDay(rows, d.dirId);
     // Where the direction's day starts or ends inside this part, the line runs from or to that trip, not the part's own end. A
     // branch's own line keeps the part's ends: the direction's first trip may be another branch's.
     const whole = shared || d.lines.length === 1;
@@ -120,6 +140,10 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
   return { text: parts.map(p => `${p.where}: ${p.text}`).join('; '), stops };
 }
 
+/** CIV-6523: the lines as the answer gives them, without the minutes route_frequency's note reads. */
+export const withoutEstimates = (dirs: readonly CardLinesDirection[]): CardLinesDirection[] =>
+  dirs.map(d => ({ ...d, lines: d.lines.map(({ estimated: _estimated, ...line }) => line) }));
+
 /** CIV-5967: route_frequency's part of the day: the card's lines and the one schedule line made from them, from one read of the card. */
 export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): { cardLines: CardLinesDirection[]; schedule: string | null } {
   const dirs = cardDirectionsFor(r, period, context, nameOf);
@@ -127,7 +151,9 @@ export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, con
   // CIV-6947 (Atlas-Internal#2157): a time only the schedule line gives ("every 61 min from 3 PM to 6:29 PM") names its stop too.
   const cardLines = dirs.map(({ dirId, ...d }) => {
     const stop = d.readAt ? undefined : stops.get(dirId), at = stop && nameOf ? nameOf(stop) : null;
-    return at ? { ...d, readAt: at } : d;
+    // Beside a shared stretch, a branch line's own times can be read at another stop (Atlas-Internal#2106).
+    const sharedOnly = d.lines.length > 1 && isSharedStretchLabel(d.lines[0].label) && d.lines.slice(1).some(l => CLOCK_IN_LINE.test(l.value));
+    return at ? { ...d, readAt: at, ...(sharedOnly ? { readAtLine: d.lines[0].label } : {}) } : d;
   });
   return { cardLines, schedule: text };
 }
@@ -143,7 +169,7 @@ function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, conte
   };
   return model.groups
     .map((g, gi) => {
-      const lines: CardLinesDirection['lines'] = cardGroupLines(g, gi, model.limitedWord, false).map(({ label, value }) => ({ label, value }));
+      const lines: CardLinesDirection['lines'] = cardGroupLines(g, gi, model.limitedWord, false).map(({ label, value, estimated }) => ({ label, value, ...(estimated ? { estimated } : {}) }));
       // CIV-5240 (Ryan, 2026-12-12, picked 1): each row line's longest scheduled wait beside its typical one, from the gap
       // spread the card's own range reads (periodGapSpread.high, CIV-4731: between two of the row's departures inside the
       // part of the day, never the wait before its first or after its last), so no new measure. CIV-6869: read from the same buses
@@ -154,8 +180,11 @@ function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, conte
         const longest = row.night ? null : rowLongestWait(row.feature, period, row.display(null).value);
         if (longest != null && lines[rowStart + i]) lines[rowStart + i].longestWaitMinutes = longest;
       });
-      const at = lines.some(l => CLOCK_IN_LINE.test(l.value)) ? readAtOf(g.dirId) : null;
-      return { dirId: g.dirId, direction: g.boundLabel ?? null, lines, ...(at ? { readAt: at } : {}) };
+      // Atlas-Internal#2106: beside a shared stretch, a branch line's times can be read at another stop (TTC 510 to Spadina Station,
+      // "from 7:47 AM", at Harbourfront Centre), so readAt is the shared line's stop only.
+      const sharedLine = g.shared ? lines[0] : null, rowClock = lines.slice(rowStart).some(l => CLOCK_IN_LINE.test(l.value));
+      const at = (sharedLine ? CLOCK_IN_LINE.test(sharedLine.value) : rowClock) ? readAtOf(g.dirId) : null;
+      return { dirId: g.dirId, direction: g.boundLabel ?? null, lines, ...(at ? { readAt: at } : {}), ...(at && sharedLine && rowClock ? { readAtLine: sharedLine.label } : {}) };
     })
     .filter(d => d.lines.length > 0);
 }
@@ -244,6 +273,20 @@ export function startBreaks(starts: readonly number[]): string[] {
 }
 
 /**
+ * Atlas-Internal#1890: the breaks in a direction's own starts, so they are on the same clock as its first and last. The rows'
+ * breaks are read at a stop along the line, and an end can even be an arrival (Roam 8X westbound read "5:22 PM–7:32 PM", where
+ * buses leave Banff High School at 4:30, 6:50 and 9:40 PM). `complete`: every trip of the direction is in the starts (they carry
+ * its direction), or they moved its first or last (#1606). Null where the rows' breaks stay: no starts, starts matched by
+ * headsign alone (one could be missing), or starts that may hold
+ * the night before's last trips, where the direction's own first isn't one of them to count from.
+ */
+function timetableBreaks(starts: readonly number[], first: number | null, complete: boolean): string[] | null {
+  if (!starts.length || !complete) return null;
+  if (!startsMayBeNightTail(starts)) return startBreaks(starts);
+  return first == null || !starts.includes(first) ? null : startBreaks(starts.filter(t => t >= first));
+}
+
+/**
  * CIV-5164 (#1595): a direction the card gives no heading (Kingston 2: two null directions) is named by where its trips go, in the
  * card's "to X" words, where all its rows go to one place; null otherwise.
  */
@@ -252,12 +295,35 @@ const towardsOf = (rows: ReadonlyArray<{ headsign?: string | null }>): string | 
   return ends.length === 1 ? `to ${ends[0]}` : null;
 };
 
+/** Each direction's name by its id, in id order: the card's heading for it, else where its trips go; empty for a route of one direction. */
+function directionNames(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined): Map<number, string | null> {
+  const feats = cardRows(r.rows);
+  const dirs = [...new Set(feats.map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
+  if (dirs.length < 2) return new Map();
+  const labels = new Map<number, string>();
+  for (const period of PERIOD_KEYS) for (const g of cardModelFor(r, period, context)?.groups ?? []) if (g.boundLabel && !labels.has(g.dirId)) labels.set(g.dirId, g.boundLabel);
+  return new Map(dirs.map(d => [d, labels.get(d) ?? towardsOf(feats.filter(p => Number(p.directionId ?? 0) === d))]));
+}
+
+/**
+ * Atlas-Internal#2084 (YRT 360 weekday AM peak: "some trips (1)", with three westbound and no eastbound): each direction's trips
+ * that leave their first stop in a part of the day, from the timetable. Null where a direction has no name or the timetable
+ * doesn't tell the directions apart.
+ */
+export function directionTripsIn(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, startsByDirection: ReadonlyMap<number, readonly number[]> | null): (period: PeriodKey) => string | null {
+  const names = startsByDirection ? directionNames(r, context) : new Map<number, string | null>();
+  if (!names.size || [...names].some(([d, name]) => !name || !startsByDirection!.has(d))) return () => null;
+  return period => MCP_ANSWER_NOTES.tripsByDirection([...names].map(([d, name]) => {
+    const starts = startsByDirection!.get(d)!.filter(t => isHourInPeriod(Math.floor(t / 60), period));
+    return { direction: name!, trips: starts.length, ...(starts.length ? { first: serviceClock(Math.min(...starts)), last: serviceClock(Math.max(...starts)) } : {}) };
+  }));
+}
+
 export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null, startsByDirection?: ReadonlyMap<number, readonly number[]> | null, fullFirsts?: FullRouteFirsts | null): DirectionSpan[] {
   const feats = cardRows(r.rows);
   const dirs = [...new Set(feats.map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
   if (dirs.length < 2) return [];
-  const labels = new Map<number, string>();
-  for (const period of PERIOD_KEYS) for (const g of cardModelFor(r, period, context)?.groups ?? []) if (g.boundLabel && !labels.has(g.dirId)) labels.set(g.dirId, g.boundLabel);
+  const names = directionNames(r, context);
   // CIV-5103 (Atlas-Internal#1576): each direction's first from the timetable, as the whole line's service.first is (OC Transpo 7
   // weekday: service.first 4:30 AM beside both directions "during the 5 AM hour"). A timetable trip counts for the direction
   // whose rows carry its headsign; a headsign both directions carry is left out, so a direction never takes the other's trip.
@@ -294,8 +360,8 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
       .sort((a, b) => b.last - a.last)[0];
     const atStop = best ? nameOf(best.stop) : null;
     return {
-      direction: labels.get(d) ?? towardsOf(rows), first: span?.first ?? null, last: span?.last ?? null,
-      breaks: span && rowSpan && (span.first !== rowSpan.first || span.last !== rowSpan.last) && !startsMayBeNightTail(starts) ? startBreaks(starts) : span?.breaks ?? [],
+      direction: names.get(d) ?? null, first: span?.first ?? null, last: span?.last ?? null,
+      breaks: timetableBreaks(starts, span ? exactFirstMinutes(span) : null, startsByDirection != null || span?.first !== rowSpan?.first || span?.last !== rowSpan?.last) ?? span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
       ...shorterTrips(fullFirsts?.shortBefore.filter(t => t.dir === d)),
       ...(originNames.length > 1 ? { origins: originNames } : {}),

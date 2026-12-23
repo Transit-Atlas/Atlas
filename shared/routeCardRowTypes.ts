@@ -55,6 +55,19 @@ export interface CardSpanRow {
   hover: HoveredBranch | null;
 }
 
+/** What the Shared stretch line shows: a figure and its dot, or words with no figure. */
+export interface CardSharedFigure {
+  headway?: number;
+  trunkHeadway?: number;
+  headwayLabel?: string;
+  /** The dot's figure where it isn't the shown one. */
+  colorHeadway?: number;
+  limited?: true;
+  limitedLabel?: string;
+  /** CIV-6523: the clock minutes in `headwayLabel` that Atlas worked out. */
+  estimated?: readonly number[];
+}
+
 export interface CardSharedRow {
   label: string;
   headway: number;
@@ -62,6 +75,8 @@ export interface CardSharedRow {
   edgeText?: string;
   /** #1825: the in-service spacing edgeText names, where `headway` is the full-window wait the colour uses (a trunk tail). Lists read this. */
   edgeEvery?: number;
+  /** CIV-6523: the clock minutes in `edgeText` that Atlas worked out, from the edge that wrote those words. */
+  estimated?: readonly number[];
   /** CIV-3491: the slowest stop on the stretch where every stop reads slower than the row (sharedStretchStopsTop); the row reads "every headway–unevenTop min". */
   unevenTop?: number;
   /** CIV-5368: the shorter end where the stretch's trips come unevenly; the row reads "about unevenLow–headway min". */
@@ -69,6 +84,8 @@ export interface CardSharedRow {
   /** CIV-6758: the frequency filter dims the row, as it dims a destination row: the map draws none of the stretch. */
   dimmed?: true;
   hover: HoveredBranch;
+  /** CIV-6967: what the line shows while a chart hour is hovered (withHoveredParts); at rest it reads the fields above. */
+  atHour?: (hour: number) => CardSharedFigure;
 }
 
 export interface CardGroup {

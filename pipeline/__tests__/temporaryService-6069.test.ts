@@ -59,6 +59,20 @@ describe('routes on a temporary schedule (CIV-6069)', () => {
   it("Unitrans K: the file starts inside the break, so nothing shows which timetable is the temporary one, and it isn't marked", () => {
     expect(temporary('unitrans', '20261221')).toEqual({});
   });
+  // CIV-6870: Kingston's file starts on Wednesday December 16, so the Tuesday the card reads has no earlier Tuesday in it.
+  it('a file that starts part-way through the week before the break is read on the weekdays it does have', () => {
+    const kingston = (lines: Record<string, [before: number, now: number, after: number]>, starts = 16) => {
+      const range = (from: string, n: number) => Array.from({ length: n }, (_, i) => new Date(Date.UTC(+from.slice(0, 4), +from.slice(4, 6) - 1, +from.slice(6) + i)))
+        .filter(d => d.getUTCDay() % 6 !== 0).map(d => d.toISOString().slice(0, 10).replaceAll('-', ''));
+      const dates = { before: starts > 18 ? [] : range(`202612${starts}`, 19 - starts), now: range('20261221', 11).filter(d => d !== '20261225'), after: range('20270104', 60) };
+      const calendarDates = Object.entries(dates).flatMap(([service_id, ds]) => ds.map(date => ({ service_id, date, exception_type: '1' })));
+      const trips = Object.entries(lines).flatMap(([route_id, n]) => ['before', 'now', 'after'].flatMap((service_id, i) => Array.from({ length: n[i] }, () => ({ service_id, route_id }))));
+      return temporaryServiceByLine({ calendar: [], calendarDates, trips, routes: Object.keys(lines).map(r => ({ route_id: r, route_short_name: r })), region: 'Ontario', weekDates: ['20261221', '20261222', '20261223', '20261224', null, null, null] } as never);
+    };
+    // The 1 runs its usual trips; an 8 whose trips before the break aren't the ones that come back proves nothing.
+    expect(kingston({ 12: [48, 26, 48], 1: [71, 71, 71], 8: [30, 20, 48] })).toEqual({ 12: { Weekday: { until: '2027-01-03', now: 26, ordinary: 48 } } });
+    expect(kingston({ 12: [48, 26, 48] }, 19)).toEqual({});
+  });
   it('marks the rows of that day type only, never a stop, and both fields reach the map tiles', () => {
     const row = (day: string, more = {}) => ({ properties: { routeId: 'r66', routeShortName: '66', day, ...more } as Record<string, unknown> });
     const rows = [row('Weekday'), row('Saturday'), row('Weekday', { stopId: 's' }), row('Weekday', { routeId: 'r1', routeShortName: '1' })];

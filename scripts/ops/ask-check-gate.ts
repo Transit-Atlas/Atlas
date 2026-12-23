@@ -9,7 +9,7 @@
  */
 import { pathToFileURL } from 'node:url';
 import { FIGURES_WARNING, recordComment, recordProblems, branchNotVisible, shownChanges, stillOpen } from './askCheck';
-import { branchChange, builtOnChecked, readRecord } from './askCheckGit';
+import { branchChange, patchThatCounts, readRecord } from './askCheckGit';
 import { openStates } from './askCheckLinear';
 
 export async function gate(branch: string, given: string): Promise<{ ok: boolean; lines: string[]; comments: string[]; figures: string[] }> {
@@ -23,7 +23,7 @@ export async function gate(branch: string, given: string): Promise<{ ok: boolean
   const records = change.items.map(item => ({ item, record: readRecord(item) }));
   const isOpen = await openStates(records.flatMap(r => r.record ? [r.record] : []));
   const missing = records.flatMap(({ item, record }) => record
-    ? recordProblems(record, item !== given && builtOnChecked(branch, item, record.commit) ? record.patch : change.patch, isOpen).map(p => `${item}: ${p}`)
+    ? recordProblems(record, patchThatCounts(branch, item, given, record, change), isOpen).map(p => `${item}: ${p}`)
     : [`${item}: no check record. Run: npm run ask-check -- ${item} ${branch}`]);
   if (missing.length) {
     const hint = why

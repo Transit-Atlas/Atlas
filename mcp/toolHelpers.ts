@@ -17,7 +17,8 @@ import { isoDate } from '../shared/dateText';
 import { noEndDateValidThrough } from '../shared/agencyPages';
 import { NO_END_DATE_SHORT, ROLLING_END_SHORT } from '../shared/agencyPages/dates';
 import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS, LIST_PAGE_DEFAULT, LIST_PAGE_MAX } from '../shared/rules/limits';
-import { endedScheduleHidden, givesNoEndDate } from '../shared/feedAvailability';
+import { endedScheduleHidden, givesNoEndDate, temporaryScheduleUntil } from '../shared/feedAvailability';
+import { temporaryScheduleNotice } from '../shared/noticeCopy';
 import { PERIODS } from './toolDefs';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -71,14 +72,14 @@ export { cutList } from './listCut.js';
 /** CIV-6221: the stop card's explanation of a time Atlas worked out, as a note, when `estimated` says an answer gives one. */
 /**
  * CIV-6221: whether route_frequency gives a clock time Atlas worked out: in a card line's words, or a direction's last departure at
- * its line stop. `est` is what the route's rows name (data.routeEstimatedTimes), read per line by the edge that wrote its words.
+ * its line stop. `est` is what the route's rows name (data.routeEstimatedTimes); a line's own minutes are its `estimated`, from the edge that wrote its words.
  */
 export function estimatedLinesShown(
   est: RouteEstimates,
-  periods: ReadonlyArray<{ period: PeriodKey; cardLines?: Array<{ lines: Array<{ value: string }> }> }>,
+  periods: ReadonlyArray<{ period: PeriodKey; cardLines?: Array<{ lines: Array<{ value: string; estimated?: readonly number[] }> }> }>,
   directionSpans: ReadonlyArray<{ lastAtLineStop?: { time: string } }>,
 ): boolean {
-  const lineHit = periods.some(p => (p.cardLines ?? []).flatMap(d => d.lines).some(l => hasEstimatedClockTime(l.value, est.all || est.ofLine(p.period, l.value))));
+  const lineHit = periods.some(p => (p.cardLines ?? []).flatMap(d => d.lines).some(l => hasEstimatedClockTime(l.value, est.all || l.estimated)));
   return lineHit || directionSpans.some(d => !!d.lastAtLineStop && hasEstimatedClockTime(d.lastAtLineStop.time, est.all || est.spans));
 }
 
@@ -221,6 +222,25 @@ export async function withAgencyScheduleEnd(result: unknown, args: Args, agency?
   return a ? { ...result, scheduleValidThrough: validThrough(a) } : result;
 }
 
+/** CIV-6870: the tools whose figures come from the week the map reads. History, comparisons and the Live tools read other dates. */
+const READS_MAP_WEEK = new Set(['route_frequency', 'stop_frequency', 'combined_frequency', 'trip_time', 'transfer_waits', 'night_service', 'routes_by_hours',
+  'routes_at_frequency', 'route_standards', 'service_amounts', 'buses_needed']);
+
+/**
+ * CIV-6870 (#2101): the route card's and agency card's own sentence (N148) where the week read is a holiday or break week, beside the
+ * schedule's end date: Kingston 12's answer gave May 2, 2027 and never said its trips were the Christmas break's. A route named in
+ * the question reads its own rows for the day answered; with no route named, the agency's own note, which is about weekdays.
+ */
+export async function withTemporarySchedule(result: unknown, args: Args, tool: string, a: Awaited<ReturnType<typeof namedAgency>>): Promise<unknown> {
+  if (!a || !READS_MAP_WEEK.has(tool) || !result || typeof result !== 'object' || Array.isArray(result) || 'scheduleEnded' in result || 'figuresHidden' in result) return result;
+  const day = data.parseDay((result as { day?: unknown }).day ?? args.day);
+  const route = typeof args.route === 'string' && args.route.trim() ? args.route : null;
+  const found = route && data.findRoute(await data.routeList(a, day), route);
+  const until = found ? (await data.routeWithRows(a, day, found)).rows.map(row => temporaryScheduleUntil(row, a)).find(d => d != null)
+    : !route && day === 'Weekday' ? temporaryScheduleUntil(a, a) : null;
+  return until ? { ...result, temporarySchedule: temporaryScheduleNotice(found ? 'route' : 'agency', until), temporaryScheduleNote: MCP_ANSWER_NOTES.temporarySchedule } : result;
+}
+
 /** #1591: answers that use no agency's data (find_route's closest guesses), so they carry no feed credit. */
 const UNCREDITED = new WeakSet<object>();
 export const withoutCredit = <T extends object>(answer: T): T => { UNCREDITED.add(answer); return answer; };
@@ -232,7 +252,7 @@ export function withScheduleWarning<T extends Record<string, (args: Args) => unk
     // A one-agency answer's end-date wording reads that agency's own today, as the site does; multi-agency
     // answers keep the UTC default until each row can carry its zone.
     const named = await namedAgency(args);
-    const out = scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone));
+    const out = await withTemporarySchedule(scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone)), args, name, named);
     return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? out : withFeedCredits(out);
   }])) as T;
 }
@@ -313,7 +333,7 @@ const EARLY_WINDOW_NOTE = ' Before 6 AM a day type holds two mornings: an hour o
 export async function nowAt(a: { slug: string; name: string }): Promise<NowInfo> { return agencyNow(a, await data.timeZoneOf(a.slug)); }
 /** What "now" used, for the answer, plus a no-service note when nothing is scheduled in this period. */
 export const nowBlock = (n: NowInfo, noService = false) => ({
-  now: { used: n.used, holidays: n.holidays },
+  now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, holidays: n.holidays },
   ...(noService ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
 });
 /** A period argument that may be "now": the period and day to read, and the "now" used, if any. */
