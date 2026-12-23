@@ -31,3 +31,12 @@ describe('RouteNameCell with the feed short name (CIV-984)', () => {
     expect(html('2', '', null).textContent).toBe('2');
   });
 });
+
+describe('RouteNameCell with the days of a part-week route (CIV-6757)', () => {
+  it('names the days under the route name, and only where given', () => {
+    const withDays = render(<RouteNameCell shortName="24" feedShortName="24" longName="TL-24" mode={3} agencyName="Test" runDays={['Tuesday', 'Thursday']} />).container.textContent;
+    expect(withDays).toContain('Tue, Thu only');
+    const without = render(<RouteNameCell shortName="24" feedShortName="24" longName="TL-24" mode={3} agencyName="Test" />).container.textContent;
+    expect(without).not.toContain('only');
+  });
+});
