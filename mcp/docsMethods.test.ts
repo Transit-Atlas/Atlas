@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 describe('explain_method text', () => {
   it('says lists show the route card\'s numbers (Atlas-Internal#2071, CIV-1447)', async () => {
     const { DOCS_METHOD_TEXT } = await import('./docsMethods.generated');
-    expect(DOCS_METHOD_TEXT.figures).toMatch(/Route lists, agency pages, Compare and search show the route card’s numbers/);
+    expect(DOCS_METHOD_TEXT.figures).toMatch(/Route lists, including those on agency pages and in search, follow the route card’s numbers/);
     expect(DOCS_METHOD_TEXT.figures).not.toMatch(/show the filter’s value/);
   });
   it('matches the Docs page', async () => {
