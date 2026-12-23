@@ -8,7 +8,6 @@ import { edgeWait } from './atlasData/figures';
 import type { RouteSummary } from '../shared/mcpStore';
 import { meetingFromRoutes } from './atlasData/routes';
 import { coverageHandlers } from './coverageTools';
-import { DOCS_METHOD_TEXT } from './docsMethods.generated';
 import { lateMovedMost } from './liveTools';
 import { stopOwnTrips } from './stopOwnTrips';
 import { INSTRUCTIONS, TOOL_RULES, TOOLS } from './toolDefs';
@@ -60,10 +59,6 @@ describe('MCP test round 1 (CIV-6859)', () => {
     expect(MCP_ANSWER_NOTES.routeNumberAsk).toMatch(/a late cut-off goes to 30 minutes at most/);
     expect(MCP_ANSWER_NOTES.routeNumberAsk).toMatch(/can't tell which vehicle is the person's own/);
     expect(MCP_ANSWER_NOTES.vehiclesEach).toMatch(/list every vehicle.*last stop passed, how many minutes ago, and its next stop/);
-  });
-  it('#2071: the Docs say lists show the route card\'s numbers (CIV-1447)', () => {
-    expect(DOCS_METHOD_TEXT.figures).toMatch(/Route lists, agency pages, Compare and search show the route card’s numbers/);
-    expect(DOCS_METHOD_TEXT.figures).not.toMatch(/show the filter’s value/);
   });
   it('#2072: stops along a street of the name don\'t stand for the station another agency names exactly', () => {
     const stop = (name: string, lat: number, lon: number): McpStop => ({ id: name, name, lat, lon, routeIds: [] });

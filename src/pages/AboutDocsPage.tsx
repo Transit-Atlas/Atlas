@@ -408,7 +408,7 @@ export default function AboutDocsPage() {
               <p>Atlas exposes several legitimate views of service.</p>
               <ul className="list-disc pl-5 space-y-1">
                 <li><strong className="text-[var(--text-primary)]">Display frequency</strong> describes the route or destination a person is looking at.</li>
-                <li><strong className="text-[var(--text-primary)]">Filter frequency</strong> is the worst direction’s frequency. It decides whether a route qualifies for a selected frequency threshold and sets the line colour and the dot colour in the route chooser. Route lists, agency pages, Compare and search show the route card’s numbers, so a number in a list can differ from the filter’s. Where a route’s service in a period is irregular, they show “Irregular” instead of a number.</li>
+                <li><strong className="text-[var(--text-primary)]">Filter frequency</strong> is the worst direction’s frequency. It decides whether a route qualifies for a selected frequency threshold and sets the line colour and the dot colour in the route chooser. Route lists, agency and area pages, Compare and search show the filter’s value, so a number in a list always passes the filter at that number. Where a route doesn’t pass the filter’s check in a period, they show “Irregular” instead of a number.</li>
                 <li><strong className="text-[var(--text-primary)]">Stop frequency</strong> describes service at a specific boarding stop.</li>
                 <li><strong className="text-[var(--text-primary)]">Shared-stretch frequency</strong> describes the combined service where branches overlap.</li>
               </ul>
