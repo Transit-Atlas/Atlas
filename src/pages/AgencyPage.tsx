@@ -41,7 +41,7 @@ import type { ParentAgencyPageData } from '../../shared/parentAgencies';
 import ArrowLink from '../components/ui/ArrowLink';
 import { SubsectionTitle, PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import { MissingPage, useEmbeddedPageData } from './pageShell';
-import DataTable from '../components/ui/DataTable';
+import DataTable, { mutedCellNote } from '../components/ui/DataTable';
 import ScrollX from '../components/ui/ScrollX';
 import { applySeoToDocument, seoOrigin } from '../lib/seoDom';
 import { readEmbeddedJson } from '../lib/embeddedData';
@@ -125,7 +125,7 @@ function Intro({ data, figuresHidden }: { data: AgencyPageData; figuresHidden: b
  */
 function PeriodCell({ text }: { text: string }) {
   const { main, note } = periodShapeParts(text);
-  return <>{main}{note && <span className="block text-xs text-[var(--text-muted)]">{note}</span>}</>;
+  return <>{main}{note && mutedCellNote(note)}</>;
 }
 
 function cell(col: AgencyPageColumn, r: AgencyPageRoute): string {

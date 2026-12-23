@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
+import { mutedCellNote } from '../components/ui/DataTable';
 import { RouteNameCell } from '../pages/pageParts';
 
 const text = (shortName: string, longName: string | null) =>
@@ -38,5 +40,13 @@ describe('RouteNameCell with the days of a part-week route (CIV-6757)', () => {
     expect(withDays).toContain('Tue, Thu only');
     const without = render(<RouteNameCell shortName="24" feedShortName="24" longName="TL-24" mode={3} agencyName="Test" />).container.textContent;
     expect(without).not.toContain('only');
+  });
+
+  it('sets the days in the same small grey line as the hours under a wait', () => {
+    const days = render(<RouteNameCell shortName="24" longName="TL-24" mode={3} agencyName="Test" runDays={['Tuesday', 'Thursday']} />).getByText('Tue, Thu only');
+    const hours = render(<>{mutedCellNote('until 9:52 PM')}</>).getByText('until 9:52 PM');
+    expect(days.className).toBe(hours.className);
+    expect(days.className).toContain('text-xs');
+    expect(readFileSync('src/pages/AgencyPage.tsx', 'utf8')).toContain('mutedCellNote(note)');
   });
 });

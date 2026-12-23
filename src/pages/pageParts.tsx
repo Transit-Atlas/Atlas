@@ -2,6 +2,7 @@ import { FREQUENCY_BANDS, NO_MIDDAY_SHORT, noMiddayBarSentence } from '../../sha
 import { useHeadwayTiers } from '../hooks/useHeadwayTiers';
 import SplitBar from '../components/charts/SplitBar';
 import { CHART_COUNT } from '../components/charts/useActivePart';
+import { mutedCellNote } from '../components/ui/DataTable';
 import { plural } from '../../shared/overflowText';
 import { routeLabels } from '../../shared/format';
 import { ROUTES_BY_MIDDAY_FREQUENCY_LABEL } from '../../shared/noticeCopy';
@@ -50,7 +51,7 @@ export function RouteNameCell({ shortName, feedShortName, longName, mode, agency
   /** CIV-6757 (Ryan, 2026-12-22, picked 1): the days a part-week route runs, under its name ("Tue, Thu only"), as on its route card. */
   runDays?: DayName[];
 }) {
-  const daysNote = runDays?.length ? <span className="block font-normal text-[var(--text-muted)]">{weekdayOnlyLabel(runDays)}</span> : null;
+  const daysNote = runDays?.length ? mutedCellNote(weekdayOnlyLabel(runDays)) : null;
   // A route with neither a short nor a long name is named by its route ID (the page data's name).
   if (feedShortName !== undefined && (feedShortName || longName)) {
     const label = routeLabels({ shortName: feedShortName, longName: longName ?? null, mode, agencyName });
