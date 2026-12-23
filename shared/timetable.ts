@@ -94,6 +94,8 @@ export interface TimetableIndex {
   estimated?: number[];
   /** #1595: each trip's direction (Timetable.tripDirections), one per entry of trips. */
   tripDirections?: number[];
+  /** CIV-6970: the trips that only cover part of a longer one (shortTurnTrips). Missing from indexes released before it was added. */
+  shortTurns?: number[];
 }
 
 /** Which shard holds a place: a stable hash, so the Worker finds it without a lookup file. */
@@ -173,9 +175,28 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
     }
   }
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, shortTurns: shortTurnTrips(t, t.tripDirections) } : {}) },
     shards: out,
   };
+}
+
+/**
+ * CIV-6970 (Atlas-Internal#2169): the trips whose every stop is on a longer trip of their route and direction, in the same order, that runs
+ * on one of their day types: short trips (GO 15's 10 of 16 stops), not branches, which leave the longer trip (London 13). Short is
+ * SHORT_TURN_LEN_RATIO's.
+ */
+export function shortTurnTrips(t: Pick<Timetable, 'trips'>, dirs: readonly number[]): number[] {
+  const groups = new Map<string, Map<string, { places: number[]; mask: number; trips: number[] }>>();
+  t.trips.forEach(([route, , mask, v], i) => {
+    const group = `${route}|${dirs[i]}`, places = v.filter((_, k) => k % VISIT_FIELDS === 0), key = places.join();
+    const patterns = groups.get(group) ?? groups.set(group, new Map()).get(group)!, same = patterns.get(key);
+    if (same) { same.mask |= mask; same.trips.push(i); } else patterns.set(key, { places, mask, trips: [i] });
+  });
+  const runsWithin = (part: number[], whole: number[]) => { let k = 0; for (const place of whole) if (place === part[k]) k++; return k === part.length; };
+  return [...groups.values()].flatMap(patterns => {
+    const all = [...patterns.values()];
+    return all.filter(p => all.some(q => p.places.length < q.places.length * SHORT_TURN_LEN_RATIO && p.mask & q.mask && runsWithin(p.places, q.places))).flatMap(p => p.trips);
+  }).sort((a, b) => a - b);
 }
 
 /** Each trip as the shard index lists it: [routeIdx, headsignIdx, dayMask, visit count, first departure] (CIV-3571). */
@@ -365,7 +386,7 @@ export function firstsPastShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' 
 
 /** A route's trips on a day by direction, and whether one is a short turn of its direction's longest (SHORT_TURN_LEN_RATIO of its stops). */
 function dayTripsByLength(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: Iterable<string>, day: DayType) {
-  const own = tripsOf(t, routeIds, day).map(i => ({ dir: dirs[i] as number, stops: t.trips[i][3], start: t.trips[i][4] as number }));
+  const own = tripsOf(t, routeIds, day).map(i => ({ trip: i, dir: dirs[i] as number, stops: t.trips[i][3], start: t.trips[i][4] as number }));
   const longest = new Map<number, number>();
   for (const x of own) longest.set(x.dir, Math.max(longest.get(x.dir) ?? 0, x.stops));
   return { own, isShort: (x: { dir: number; stops: number }) => x.stops < longest.get(x.dir)! * SHORT_TURN_LEN_RATIO };
@@ -382,11 +403,11 @@ export interface RowFirsts { line: number | null; directions: Array<[direction: 
  * leaves a direction before its first full-route bus, and that trip is a short turn, the direction starts at the full-route bus and the
  * short trip is named (GO 65: 8:35 AM, past a 7-stop 7:07). Read from the timetable: the rows miss some of those buses. Left as they are:
  * a direction with more short trips first (they can be its regular early service, CTA 53A on Sunday), one whose lone trip runs its own
- * branch end to end (GO 15 on Sunday), one whose longer trip doesn't show what the
+ * branch end to end (London 13 on Saturday), one whose longer trip doesn't show what the
  * whole route is (showsWholeRoute: CTtransit 272 on Saturday, MBTA B), one whose lone trip is the night before's last (TransLink N24 on Saturday), and one that
  * already gives neither bus. The line follows by firstsPastShortTrips' own test; where it can't, nothing moves and `stuck` says which firsts are short (London 1 on weekdays). Null when there is nothing to move or name; `moved` holds each such direction.
  */
-export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections'>, routeIds: readonly string[], day: DayType, rows: RowFirsts): FullRouteFirsts | null {
+export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections' | 'shortTurns'>, routeIds: readonly string[], day: DayType, rows: RowFirsts): FullRouteFirsts | null {
   const dirs = t.tripDirections;
   if (!dirs || dirs.length !== t.trips.length) return null;
   const { own, isShort } = dayTripsByLength(t, dirs, routeIds, day);
@@ -402,6 +423,7 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     const others = (Object.keys(DAY_BIT) as DayType[]).filter(d => d !== day).map(runs);
     return runs(day) > 1 || others.some(n => n > 1) || (trips < LONE_LONG_TRIP_DAY_TRIPS && others.includes(1));
   };
+  const shortTurns = new Set(t.shortTurns);
   const said = new Map(rows.directions.map(([dir, ...rest]) => [dir, rest]));
   const now = new Map<number, number>(), moved = new Map<number, number>(), moves: StuckFirst[] = [], stuck: StuckFirst[] = [];
   for (const dir of new Set(own.map(x => x.dir))) {
@@ -411,7 +433,7 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     const full = mine.find(x => !isShort(x))!.start, before = mine.filter(x => x.start < full);
     if (!row || before.length !== 1 || (today !== before[0].start && today !== full)) continue;
     const [, fullTrip, stops] = row;
-    if (fullTrip === before[0].start && stops != null && before[0].stops >= stops * SHORT_TURN_LEN_RATIO) continue;
+    if (fullTrip === before[0].start && stops != null && before[0].stops >= stops * SHORT_TURN_LEN_RATIO && !shortTurns.has(before[0].trip)) continue;
     if (before[0].start < PERIOD_MINUTES.amPeak.start && full >= MINUTES_PER_DAY) continue; // the night before's last bus
     if (!showsWholeRoute(dir, Math.max(...mine.map(x => x.stops)), mine.length)) continue;
     const short = { dir, start: before[0].start, stops: before[0].stops, full };

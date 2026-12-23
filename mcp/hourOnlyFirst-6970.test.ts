@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../shared/__tests__/fixtures/hour-only-first-6970.json';
 import type { DayType } from '../shared/rules/days';
-import { firstsPastLoneShortTrips, type RowFirsts } from '../shared/timetable';
+import { firstsPastLoneShortTrips, shortTurnTrips, type RowFirsts } from '../shared/timetable';
 import * as data from './atlasData';
 import type { RouteRows } from './atlasData/routes';
 import { directionSpansFor } from './atlasData/cardLines';
@@ -82,7 +82,7 @@ describe('the first full-route bus read from the timetable', () => {
     expect(past?.stuckLine).toMatchObject({ start: 206, stops: 53, full: 220 });
   });
 
-  it("a trip that runs its own branch end to end counts as full-route (GO 15 on Sunday)", () => {
+  it("a trip that runs its own branch end to end counts as full-route (London 13 on Saturday)", () => {
     expect(read([[10, 391, 2], [16, 461, 2], [16, 521, 2]], [0, 391, 391, 10])).toBeNull();
   });
 
@@ -101,5 +101,26 @@ describe("route_frequency's Overnight words", () => {
     const r = { key: c.route, name: c.route, shortName: c.route, longName: null, mode: 'Bus', rows: c.rows.map(row => ({ ...row, departuresByHour: null })) } as unknown as RouteRows;
     expect(data.periodFigure(r, 'overnight', 334, undefined, null, 4).meaning).toContain('leaves at 5:34 AM and runs only part of the route (4 stops)');
     expect(data.periodFigure(r, 'overnight', 334).meaning).toContain('leaves at 5:34 AM; Atlas');
+  });
+});
+
+describe('the trips the index lists as short ones (shortTurns)', () => {
+  /** A 5-stop trip and one other, [places, day mask]. */
+  const listed = (places: number[], mask = 7) => shortTurnTrips({ trips: [[0, -1, 7, visits([0, 1, 2, 3, 4])], [0, -1, mask, visits(places)]] as never }, [0, 0]);
+  const visits = (places: number[]) => places.flatMap((p, i) => [p, 400 + i, 400 + i]);
+
+  it('are those a longer trip holds every stop of, in order (GO 15 on Sunday)', () => {
+    expect(listed([2, 3, 4])).toEqual([1]);
+  });
+
+  it('are not one that leaves the longer trip, runs in another order, or is nearly as long', () => {
+    expect(listed([2, 3, 9])).toEqual([]);
+    expect(listed([3, 2, 4])).toEqual([]);
+    expect(listed([1, 2, 3, 4])).toEqual([]);
+  });
+
+  it('move a first bus its rows call full-route', () => {
+    const t = { routes: [['r', 'R']], trips: [[10, 391], [16, 461], [16, 521]].map(([stops, start]) => [0, -1, 2, stops, start, start + 30, null]), tripDirections: [0, 0, 0], shortTurns: [0] };
+    expect(firstsPastLoneShortTrips(t as never, ['r'], 'Saturday', { line: 391, directions: [[0, 391, 391, 10]] })).toMatchObject({ line: 461, shortBefore: [{ start: 391, stops: 10 }] });
   });
 });
