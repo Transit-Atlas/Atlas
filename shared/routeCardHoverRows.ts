@@ -1,4 +1,5 @@
 import type { ShapeProperties } from './cardTypes';
+import { totalDepartures } from './combinedService';
 import { formatPeriodRangeLong, isHourInPeriod, periodKeyForHour, SPARKLINE_HOURS, TIME_PERIODS, type PeriodKey } from './config';
 import { tripsByHourWords, withLoneTrips } from './keptRowWords';
 import { rowStretch } from './measuringStop';
@@ -111,7 +112,7 @@ function fromRowWords(row: CardRow, fromRows: CardRow[], paths: string[][], part
   if (!here.trips) return noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour));
   const others = fromRows.filter(r => r !== row).flatMap(r => tripsAtItsStop(r.feature, part) ?? []).filter(o => o.trips);
   const all = departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour ?? {} }], part);
-  if (others.reduce((n, o) => n + o.trips, here.trips) > all || others.some(o => paths.some(path => path.includes(here.stop) && path.includes(o.stop)))) return noNumberWord;
+  if (totalDepartures([here, ...others].map(o => o.trips)) > all || others.some(o => paths.some(path => path.includes(here.stop) && path.includes(o.stop)))) return noNumberWord;
   return tripsByHourWords(here.byHour, part, noNumberWord, here.trips);
 }
 
