@@ -15,6 +15,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Route cards name both long waits instead of showing only the longest**: Akron 16 on weekday mornings read "every 30 min" though most buses come every 15; it now reads "every 15 min, with two 30 min gaps".
 - **MCP answers no longer name a shared stretch where branches don't run together**: branches running opposite ways, or meeting only inside one station, were given as one stretch (Norwalk Transit 4, PVTA G3).
 - **Part-week routes say which days they run**: a route running only on Tuesday and Thursday reads "Tue, Thu only" on its route card and its agency page, instead of "Some days only" or nothing, and one that also runs Saturdays says so; the MCP lists its weekdays.
+- **Route cards name the destination that is running**: on some routes the card kept one with no buses at that time and left out the one that had them (TTC 87 on weekday mornings read "Irregular", though a bus comes every 10 minutes).
 - **First and last bus count full trips that use another stop at the terminal**: some routes started hours late or ended early (TTC 25 on Sunday read 7:13 AM, not 5:43).
 - **The MCP counts a stop once when the feed also holds the agency's next timetable**: STL lists every stop again under January's ids, so a stop in Laval was said to be 8 stops, half with no routes, and is 4; its bus times were already right.
 - **The MCP gives a route's first bus at the time it leaves**: on some routes it gave the time that bus passed a stop partway along (Union City 8 read 7:48 AM, not 7:31).
