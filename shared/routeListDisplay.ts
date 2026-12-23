@@ -193,6 +193,8 @@ function listDisplayOf(features: readonly ShapeProperties[], period: TimePeriod,
     && tierOfHeadway(filter.headway) === 'infrequent' && filter.headway! > card.high) return { headway: null, limited: false, noRegular: true };
   // CIV-5403 (Ryan, 2026-12-13, "1 and next"): a range whose fast end only a part-period line sets keeps that line's words,
   // where no earlier rule has already worded the row (a one-gap note, the map's slower part, CIV-2969).
+  // CIV-6957: "Irregular" where those words would hide a wait of over an hour between the line's early buses, as for a slow part over 60 (CIV-5966).
+  if (display.sharedHeadway != null && display.edgeText == null && card.partHidesWait) return { headway: null, limited: false, noRegular: true };
   if (display.sharedHeadway != null && display.edgeText == null && card.partWords) return { ...display, edgeText: card.partWords };
   return display;
 }

@@ -145,8 +145,9 @@ const PARTWAY_WORDS = 'service starts or stops partway through it';
  * `firstStart` (Atlas-Internal#1581): the route's first trip of the day from the timetable, in minutes, as service.first gives
  * it (routeServiceSpan, the one first-trip reading). Where it comes before the hour the route rows' morning trips are counted
  * from, the Overnight words name it (OC Transpo 7 weekday: rows from the 5 AM hour, first trip 4:30 AM).
+ * `firstStops` (CIV-6970): that trip's stops where it is a short one before the first full-route bus, so the words say so.
  */
-export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number | null = null, context?: CardDirectionContext, tripStarts: readonly number[] | null = null): PeriodFigure {
+export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number | null = null, context?: CardDirectionContext, tripStarts: readonly number[] | null = null, firstStops: number | null = null): PeriodFigure {
   // CIV-2953: the route's one reading (shared/routeReading.ts).
   const reading = routeReading(r.rows, period);
   const filter = reading.filterDisplay;
@@ -181,7 +182,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     : null;
   const earlierFirst = split && firstStart != null && isHourInPeriod(Math.floor(firstStart / 60), period) && firstStart < split.firstHour * 60 ? firstStart : null;
   // CIV-5538 (Editorial, CIV-4304): "All 3 start the morning" read as "three morning-starting trips" overnight.
-  const firstOfMorning = earlierFirst ? `; the first of the morning, from the timetable, leaves at ${serviceClock(earlierFirst)}` : '';
+  const firstOfMorning = earlierFirst ? `; the first of the morning, from the timetable, leaves at ${serviceClock(earlierFirst)}${firstStops == null ? '' : ` and runs only part of the route (${firstStops} stops)`}` : '';
   const morningTrips = (m: number) => (m === 1 ? 'this 1 is a morning trip' : `these ${m} are morning trips`);
   // #1581 (CIV-5140): the hour is read at the route's measuring stop, so beside an earlier first trip from the timetable
   // (TTC 504 weekday: 4:03 AM) "in the 5 AM hour" read as a contradiction; with earlierFirst the hour is left out.
@@ -216,7 +217,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     hours: formatPeriodRange(period),
     waitMinutes,
     shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : flagOnly ? text! : running?.shown ?? 'no service'),
-    ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!)) } : boardedOnly != null ? { meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(boardedOnly.first), boardedOnly.trips) } : running ? { meaning: running.meaning } : {}),
+    ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!), firstStops) } : boardedOnly != null ? { meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(boardedOnly.first), boardedOnly.trips) } : running ? { meaning: running.meaning } : {}),
     // #1711: a range in shown drops the card's edge words (TTC 501 Sunday Late "every 5–10 min" beside a 47 min wait), so
     // the edge the filter read is named here in the card's own words ("every 5 min until 1:13 AM").
     // Atlas-Internal#1380 (CIV-4426): a wait below every shown figure but in the same public grade (TTC 510 Sunday Midday: 5 beside
@@ -435,4 +436,4 @@ export function waitBelowShown(shown: string | null, waitMinutes: number | null)
   return grade(waitMinutes) < grade(Math.min(...shownMins));
 }
 
-export { serviceClock, serviceHourRange, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, shorterTrips, shorterTripsOf, withoutShorterTrips, withDirectionFirsts, withFullRouteFirst, withTimetableLast, serviceSpan } from './serviceSpan';
+export { serviceClock, serviceHourRange, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, shorterTrips, shorterTripsOf, withoutShorterTrips, withDirectionFirsts, withFullRouteFirst, spanFrom, withTimetableLast, serviceSpan } from './serviceSpan';

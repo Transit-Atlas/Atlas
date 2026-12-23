@@ -2,10 +2,11 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { buildDirectionGroups } from './routeCardDirectionGroups';
 import { buildRouteCardModel } from './routeCardRows';
 import { frequencyShown, frequencyText } from './frequencyDisplay';
-import { periodShapeGap, saysStartOrStop, untilRangeShape } from './headwayText';
+import { namedEarlyWait, periodShapeGap, regularPart, saysStartOrStop, untilRangeShape } from './headwayText';
 import { routeCardDirectionOrder } from './routeCardRoute';
 import { rowOwnTripsEven } from './rowTrips';
 import { tierOfHeadway } from './colors';
+import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
 import { readCardAtMapStop } from './routeCardMapStop';
 import type { RouteCardRowValue } from './routeCardRowValue';
 
@@ -45,6 +46,8 @@ export interface RouteCardRange {
    * min until 8:17 PM, then every 27–30 min" (not "every 16–30 min").
    */
   partWords?: string;
+  /** CIV-6957: `partWords` would hide a wait of over an hour among the line's early buses, so the list reads "Irregular" (RTC 82 weekday PM peak: 3:22 PM, then 5:14 PM). */
+  partHidesWait?: true;
   /** CIV-6940: a card row came off, took another name or reads its own buses here (borrowedRowFixes), so the numbers aren't the data's rows'. */
   mended?: true;
   /** CIV-6523: the clock minutes in `words` or `partWords` that Atlas worked out, as every card line that wrote those words marks them. */
@@ -180,7 +183,7 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod, for
   const partWords = shownRange.range ? partPeriodWords(bare.parts) : undefined;
   const estimated = words ? markedByAll(atHigh.filter(w => w.words === words)) : partWords ? markedByAll(fastestParts(bare.parts)) : undefined;
   return {
-    ...(partWords ? { partWords } : {}), ...(estimated ? { estimated } : {}), ...(mended ? { mended: true as const } : {}),
+    ...(partWords ? { partWords } : {}), ...(partWords && hidesEarlyWait(bare.parts) ? { partHidesWait: true as const } : {}), ...(estimated ? { estimated } : {}), ...(mended ? { mended: true as const } : {}),
     low: Math.min(...shown), high, color: Math.max(color, high), ...(words ? { words } : {}), ...(words && untilRange ? { untilRange: true as const } : {}), ...(plainOverWords ? { plain: true as const } : {}), range: shownRange.range,
     ...(shownRange.wide ? { wide: true as const } : {}), ...(gaps.length ? { gap: Math.max(...gaps) } : {}),
   };
@@ -210,15 +213,23 @@ export function partPeriodWords(parts: readonly PeriodPart[]): string | undefine
   const fast = fastestParts(parts), low = fast[0].h;
   const said = new Set(fast.map(p => p.timed));
   if (said.size !== 1 || fast.some(p => p.timed == null)) return undefined;
-  const timed = fast[0].timed!;
-  const own = timed.replace(/,\s*then\b.*$/, '');
-  const rest = [...parts.filter(p => p.h !== low).map(p => p.h), ...fast.flatMap(p => (p.then != null ? [p.then] : []))];
-  const thenWords = /,\s*then\s+every\s+(\d+)/.exec(timed);
-  if (thenWords) rest.push(Number(thenWords[1]));
-  if (!rest.length) return undefined;
-  const restLow = Math.min(...rest), restHigh = Math.max(...rest);
+  // CIV-6957: the fast end is the line's regular spacing, not the early bus or slow start its words can open with ("At 6:08 AM, then
+  // every 16 min from 6:39 AM"); a slow start is part of the rest of the period, as a later slower part is.
+  const { regular, slowStart } = regularPart(fast[0].timed!);
+  const own = regular.replace(/,\s*then\b.*$/, '');
+  const change = slowStart ?? /,\s*then\s+(every\s+\d+)/.exec(regular)?.[1] ?? '';
+  const rest = [...parts.map(p => p.h), ...fast.flatMap(p => (p.then != null ? [p.then] : [])), ...(change.match(/\d+/g) ?? []).map(Number)];
+  const slower = rest.filter(h => h !== low);
+  if (!slower.length) return undefined;
+  const restLow = Math.min(...slower), restHigh = Math.max(...slower);
   const restText = restLow < restHigh ? frequencyText(restLow, restHigh, 'every', { settledRule: PART_PERIOD_REST_RULE }) : frequencyText(restHigh, null);
-  return /\buntil\b/.test(own) ? `${own}, then ${restText}` : `${restText}, then ${own}`;
+  return slowStart == null && /\buntil\b/.test(own) ? `${own}, then ${restText}` : `${restText}, then ${own}`;
+}
+
+/** CIV-6957: whether partPeriodWords leaves out a wait between early buses that is over an hour and longer than any number it says. */
+function hidesEarlyWait(parts: readonly PeriodPart[]): boolean {
+  const wait = Math.max(...fastestParts(parts).map(p => namedEarlyWait(p.timed ?? '')));
+  return wait > PERIOD_COVERAGE_MAX_HEADWAY && parts.every(p => wait > Math.max(p.h, p.then ?? 0));
 }
 
 /**

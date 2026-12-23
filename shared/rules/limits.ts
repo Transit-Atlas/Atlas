@@ -125,6 +125,12 @@ export const ON_DEMAND_ZONES_MAX = 20;
 export const STOP_DIRECTION_BEARING_SHARE = 0.5;
 
 /**
+ * CIV-6970 (Atlas-Internal#2169): on a day with this many trips one way or more, one longer trip is not the route's whole line because it runs
+ * once on other day types too: MBTA B has one 32-stop trip a day beside 135 of 23. Smaller days have 2 to 4 (Ontario Northland).
+ */
+export const LONE_LONG_TRIP_DAY_TRIPS = 10;
+
+/**
  * Within one route direction, a shape shorter than this share of the longest is a short turn: the map's analysis shapes
  * (pipeline/shape-selection.ts) leave it out, and History never takes it as the representative (pipeline/historyShapes.ts).
  * One number for both (it was typed twice).
