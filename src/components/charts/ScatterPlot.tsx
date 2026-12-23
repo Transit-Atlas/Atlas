@@ -196,8 +196,7 @@ export function nameRect(label: string, at: PlacedName): Rect {
 /**
  * Where a dot's popup opens (CIV-4927, CIV-6679, CIV-6747): inside the chart's width, off the dot, off the title and link above
  * the chart first, clear of the axis numbers second and of the names of the dots it is about third, and otherwise as near
- * the dot as it can be, beside it rather than over or under it. Where the chart has no such room (the short MCP chart on a
- * phone) it opens just under the axis. Above all it stays in `view`, the part of the page on screen, in the chart's own
+ * the dot as it can be, beside it rather than over or under it. Where the chart has no such room it opens just under the axis. Above all it stays in `view`, the part of the page on screen, in the chart's own
  * pixels: near the top of a phone's screen a popup opening upwards lost its first lines (CIV-6752).
  */
 export function popupPlace({ x, y, names, texts, width, height, view = WHOLE_PAGE }: { x: number; y: number; names: readonly Rect[]; texts: readonly (readonly string[])[]; width: number; height: number; view?: View }) {
@@ -224,10 +223,18 @@ export function popupPlace({ x, y, names, texts, width, height, view = WHOLE_PAG
   // Tied by the edge nearest the dot, so a popup smaller than its estimate still sits beside it.
   const across = box.x2 <= x ? { right: width - box.x2 } : { left: box.x1 };
   const down = Math.abs((box.y1 + box.y2) / 2 - y) < 0.01 ? { top: y, transform: 'translateY(-50%)' } : box.y2 <= y || box.y2 === axis ? { bottom: height - box.y2 } : { top: box.y1 };
-  return { box, across, down };
+  return { box, maxWidth: box.x2 - box.x1, ...across, ...down };
 }
 
-export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, formatY, formatXEnd, height = 280, xMin, yMin, labelDots = false, xLog = false }: {
+/** The popup level with its dot, on the side away from its name (CIV-4927). The MCP charts keep this until CIV-6955. */
+function besideDot(x: number, y: number, anchor: PlacedName['anchor'] | undefined, width: number) {
+  const roomRight = x + POPUP_GAP + POPUP_W <= width, roomLeft = x - POPUP_GAP - POPUP_W >= 0;
+  const left = anchor === 'end' ? !roomRight : roomLeft || !roomRight;
+  // A name above the dot ('middle'): the popup opens below the dot instead of level with it.
+  return { maxWidth: POPUP_W, ...(anchor === 'middle' ? { top: y + POPUP_GAP / 2 } : { top: y, transform: 'translateY(-50%)' }), ...(left ? { right: width - x + POPUP_GAP } : { left: x + POPUP_GAP }) };
+}
+
+export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, formatY, formatXEnd, height = 280, xMin, yMin, labelDots = false, xLog = false, fitPopup = false }: {
   points: readonly ScatterPoint[];
   /** What the chart shows, as its accessible name and the table's caption. */
   label: string;
@@ -248,6 +255,8 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
   labelDots?: boolean;
   /** The x axis on a log scale. */
   xLog?: boolean;
+  /** The popup finds room off the title, the axis numbers and the names, and names dots lying together (CIV-6679). */
+  fitPopup?: boolean;
 }) {
   const tableId = useId();
   const part = useActivePart();
@@ -311,15 +320,17 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
             takes the pointer, and the chart's text never shows a text cursor. */}
         {shown && width > 0 && (() => {
           const x = px(shown.x), y = py(shown.y);
-          const here = [shown, ...points.filter(p => p.key !== shown.key && Math.hypot(px(p.x) - x, py(p.y) - y) < OVERLAP_PX)];
+          const here = fitPopup ? [shown, ...points.filter(p => p.key !== shown.key && Math.hypot(px(p.x) - x, py(p.y) - y) < OVERLAP_PX)] : [shown];
           // CIV-6752: dots lying together are each named with their figures, but only the picked one keeps its longer note. With
           // every note the popup ran off the top of a phone's screen.
           const noteOf = (p: ScatterPoint) => (p.key === shown.key ? p.note : undefined);
           const names = here.flatMap(p => { const at = labels?.get(p.key); return at ? [nameRect(p.label, at)] : []; });
-          const { box, across, down } = popupPlace({ x, y, names, texts: here.map(p => [p.label, p.sentence, noteOf(p) ?? '']), width, height, view });
+          const place = fitPopup
+            ? popupPlace({ x, y, names, texts: here.map(p => [p.label, p.sentence, noteOf(p) ?? '']), width, height, view })
+            : besideDot(x, y, labels?.get(shown.key)?.anchor, width);
           return (
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none ${CURSOR_ARROW} px-3 py-2 ${CHART_TEXT}`}
-              style={{ width: 'max-content', maxWidth: box.x2 - box.x1, ...down, ...across }}>
+              style={{ width: 'max-content', ...place }}>
               {here.map((p, i) => (
                 <div key={p.key} className={i ? 'mt-2' : undefined}>
                   <span className={CHART_COUNT}>{p.label}</span> {p.sentence}
