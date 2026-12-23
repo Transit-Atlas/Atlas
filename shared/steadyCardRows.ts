@@ -11,7 +11,8 @@
  */
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { PERIOD_KEYS, type PeriodKey } from './config';
-import { cardRowLines, cardRowReadings, saysStartOrStop } from './routeListRange';
+import { saysStartOrStop } from './headwayText';
+import { cardRowLines, cardRowReadings } from './routeListRange';
 import { readCardAtMapStop } from './routeCardMapStop';
 import { routeFilterColourHeadway } from './routeHeadwayFilter';
 import { publicTierOf } from './rules/frequency';
@@ -49,7 +50,7 @@ export function steadyCardRows(features: readonly ShapeProperties[], period: Tim
 export function startStopCardRows(features: readonly ShapeProperties[], period: TimePeriod): Map<ShapeProperties, number> {
   const out = new Map<ShapeProperties, number>();
   if (period === 'all' || period === 'overnight') return out;
-  for (const { feature, value } of cardRowReadings(features, period)) {
+  for (const { feature, value } of cardRowReadings(features, period, true)) {
     if (value.rowNoRegular || value.edgeText == null || !saysStartOrStop(value.edgeText)) continue;
     const figure = value.shownHeadway;
     if (isNum(figure) && publicTierOf(figure) != null) out.set(feature, figure);

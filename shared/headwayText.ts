@@ -334,3 +334,6 @@ export function untilRangeShape(texts: readonly string[]): string | undefined {
 export function capitalizeFirst(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** #934 / D6: card words that say when a row's service starts or stops ("every 21 min until 12:10 AM", "… from 7:12 AM"). */
+export const saysStartOrStop = (words: string): boolean => /\b(from|until)\b/.test(words);
