@@ -71,6 +71,18 @@ describe('buildSharedHoverSegments', () => {
     expect(lit([branch('Main', ['a', 'b', 'd']), branch('Local', ['a', 'b', 'c', 'd'])], ['a', 'b', 'd'])[0]).toEqual(['Main', expect.closeTo(0, 6), expect.closeTo(0.03, 6), 0]);
   });
 
+  // Atlas-Internal#2053: TransLink 503's main stretch is run whole by one line only.
+  it('lights a main stretch no other line runs beside', () => {
+    const line = (headsign: string, stopOrder: string[], y: number) => ({
+      type: 'Feature' as const,
+      geometry: { type: 'LineString' as const, coordinates: stopOrder.map((_, i) => [i * 0.01, y]) },
+      properties: { agencySlug: 'translink', routeId: '503', directionId: 1, headsign, day: 'Weekday', stopOrder, stopPositions: stopOrder.map((_, i) => i / (stopOrder.length - 1)) },
+    });
+    const layers = { translink: { type: 'FeatureCollection' as const, features: [line('Langley', ['a', 'b', 'c'], 0), line('Aldergrove', ['x', 'y'], 1)] } };
+    const lit = buildSharedHoverSegments(layers, 'translink::503', { directionId: 1, headsigns: ['Langley'], isCore: true, sharedStopIds: ['a', 'b'], sharedHeadway: 15 }, 'Weekday');
+    expect(lit.map(f => f.properties!.headsign)).toEqual(['Langley']);
+  });
+
   it('returns nothing for a normal branch hover', () => {
     expect(buildSharedHoverSegments({}, 'ttc::94', { directionId: 0, headsign: 'Ossington' }, 'Weekday')).toEqual([]);
   });

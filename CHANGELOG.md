@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **A filtered line no longer breaks at a single stop with no opposite stop nearby**: TTC 123 northbound showed a gap near Long Branch, though every bus runs through it about every 14 minutes.
+- **Hovering a Shared stretch row lights its stretch on every route**: on many routes the map showed nothing, like TTC 17 or TransLink 320 in the PM peak.
 - **Hovering a Shared stretch row lights only the streets all its branches share**: it also lit streets only some of them use, like TTC 123's West Mall loop and Shorncliffe.
 - **The longest wait the MCP gives for a route card line is never shorter than its usual wait**: it counted other branches' buses too (TTC 123 to Kipling via East Mall read every 14 min with a longest wait of 8, not 15).
 - **Picking a route in History fades the year's other lines instead of hiding them (beta)**: in the latest year, lines too infrequent today for the zoom disappeared.

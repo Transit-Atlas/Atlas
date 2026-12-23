@@ -102,5 +102,7 @@ export function buildSharedHoverSegments(
     if (pieces.length > 0) return pieces;
   }
   // No two of the named branches share a street: the row's figure is of one branch's lines, or of one with an unnamed branch.
-  return litPieces(runners => branches.length === 1 || runners.length >= 2);
+  const pieces = litPieces(runners => runners.length >= 2);
+  // Atlas-Internal#2053: a main stretch only one line runs whole (TransLink 503) has no other branch to compare with.
+  return pieces.length > 0 ? pieces : litPieces(() => true);
 }
