@@ -20,7 +20,8 @@ ok: true
        "label": "to Vail Transportation Center",
        "value": "every 20 min"
       }
-     ]
+     ],
+     "readAt": "Meadow Drive"
     }
    ],
    "map": {

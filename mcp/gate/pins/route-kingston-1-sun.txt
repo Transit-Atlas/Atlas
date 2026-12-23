@@ -20,7 +20,8 @@ ok: true
        "label": "to St. Lawrence College",
        "value": "every 59 min"
       }
-     ]
+     ],
+     "readAt": "Montreal / Stephen"
     },
     {
      "direction": "Northbound",
@@ -29,7 +30,8 @@ ok: true
        "label": "to Montreal Street",
        "value": "every 61 min"
       }
-     ]
+     ],
+     "readAt": "Montreal / Joseph"
     }
    ],
    "map": {
