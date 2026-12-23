@@ -201,7 +201,7 @@ ok: true
    "weekdayRoutes": 23,
    "routesOnDay": 23,
    "routesMeeting": 0,
-   "routesRunningInPeriod": 0,
+   "noFigureInPeriod": true,
    "share": {
     "percent": null,
     "of": "None of its routes has a frequency figure on weekdays in the Late (11 PM–2 AM), so there is no share. That is not the same as no service: a route with only a few trips then has no figure. Never say no routes run then."
@@ -220,7 +220,7 @@ ok: true
    "weekdayRoutes": 6,
    "routesOnDay": 6,
    "routesMeeting": 0,
-   "routesRunningInPeriod": 0,
+   "noFigureInPeriod": true,
    "share": {
     "percent": null,
     "of": "None of its routes has a frequency figure on weekdays in the Late (11 PM–2 AM), so there is no share. That is not the same as no service: a route with only a few trips then has no figure. Never say no routes run then."
@@ -239,7 +239,7 @@ ok: true
    "weekdayRoutes": 7,
    "routesOnDay": 7,
    "routesMeeting": 0,
-   "routesRunningInPeriod": 0,
+   "noFigureInPeriod": true,
    "share": {
     "percent": null,
     "of": "None of its routes has a frequency figure on weekdays in the Late (11 PM–2 AM), so there is no share. That is not the same as no service: a route with only a few trips then has no figure. Never say no routes run then."
@@ -258,7 +258,7 @@ ok: true
    "weekdayRoutes": 16,
    "routesOnDay": 16,
    "routesMeeting": 0,
-   "routesRunningInPeriod": 0,
+   "noFigureInPeriod": true,
    "share": {
     "percent": null,
     "of": "None of its routes has a frequency figure on weekdays in the Late (11 PM–2 AM), so there is no share. That is not the same as no service: a route with only a few trips then has no figure. Never say no routes run then."
@@ -277,7 +277,7 @@ ok: true
    "weekdayRoutes": 3,
    "routesOnDay": 3,
    "routesMeeting": 0,
-   "routesRunningInPeriod": 0,
+   "noFigureInPeriod": true,
    "share": {
     "percent": null,
     "of": "None of its routes has a frequency figure on weekdays in the Late (11 PM–2 AM), so there is no share. That is not the same as no service: a route with only a few trips then has no figure. Never say no routes run then."
@@ -296,7 +296,7 @@ ok: true
    "weekdayRoutes": 7,
    "routesOnDay": 7,
    "routesMeeting": 0,
-   "routesRunningInPeriod": 0,
+   "noFigureInPeriod": true,
    "share": {
     "percent": null,
     "of": "None of its routes has a frequency figure on weekdays in the Late (11 PM–2 AM), so there is no share. That is not the same as no service: a route with only a few trips then has no figure. Never say no routes run then."
@@ -334,7 +334,7 @@ ok: true
    "weekdayRoutes": 4,
    "routesOnDay": 4,
    "routesMeeting": 0,
-   "routesRunningInPeriod": 0,
+   "noFigureInPeriod": true,
    "share": {
     "percent": null,
     "of": "None of its routes has a frequency figure on weekdays in the Late (11 PM–2 AM), so there is no share. That is not the same as no service: a route with only a few trips then has no figure. Never say no routes run then."
@@ -342,6 +342,7 @@ ok: true
    "routes": []
   }
  ],
+ "noFigureInPeriodNote": "A row marked noFigureInPeriod has no route with a frequency figure in that part of the day (a route with only a few trips then has none, such as an intercity coach). Say Atlas gives it no frequency then; never say it has no service or no routes running.",
  "countNote": "routesMeeting counts the routes Atlas's map keeps at this frequency. routes_at_frequency can list fewer as meeting: it puts a route whose schedule reads slower under shownSlowerThanAsked. If the two differ, say so and that this is why.",
  "shareNote": "A share is of the routes running in that part of the day, never of the whole network or the city. Say its base with it (\"12 of the 40 routes running on weekdays at midday\"), and give the percent as Atlas's.",
  "ownFiguresNote": "Atlas gives each agency's own count, not totals or ratios across agencies. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",

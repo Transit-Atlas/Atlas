@@ -15,17 +15,17 @@ interface StopCard { routes: StopRoute[]; servedWithoutDepartures?: string[]; se
 
 /**
  * `noNumber`: the route and part of the day of each such figure. `departures`: the stop's own, null when none could be read;
- * `oneStop` says one stop was read, so null with a timetable means none leave. `timetableRoutes`: the names the timetable has; a
+ * `oneStop` says one stop was read, so null with a timetable means none leave. `timetableRoutes`: the timetable's name for each route (timetableRouteNames); a
  * route it doesn't name, or a stop it couldn't read, keeps the card's words.
  */
-export function stopOwnTrips<T extends StopCard>(card: T, noNumber: ReadonlyArray<{ route: string; period: PeriodKey }>, departures: ReadonlyArray<{ byRoute?: ReadonlyMap<string, readonly number[]> }> | null, timetableRoutes: ReadonlySet<string> | null, oneStop: boolean): T {
+export function stopOwnTrips<T extends StopCard>(card: T, noNumber: ReadonlyArray<{ route: string; period: PeriodKey }>, departures: ReadonlyArray<{ byRoute?: ReadonlyMap<string, readonly number[]> }> | null, timetableRoutes: ReadonlyMap<string, string> | null, oneStop: boolean): T {
   if (!noNumber.length || !timetableRoutes || (!departures && !oneStop)) return card;
   const word = noNumberRowLabel({ nightView: false });
   const noneLeave: string[] = [];
   const routes = card.routes.flatMap(r => {
     const mine = noNumber.filter(n => n.route === r.route);
     if (!mine.length || !timetableRoutes.has(r.route)) return [r];
-    const starts = (departures ?? []).flatMap(d => [...(d.byRoute?.get(r.route) ?? [])]).map(onPeriodClock);
+    const starts = (departures ?? []).flatMap(d => [...(d.byRoute?.get(timetableRoutes.get(r.route)!) ?? [])]).map(onPeriodClock);
     const all = { ...r.allDestinations };
     for (const { period } of mine) {
       const here = starts.filter(m => isHourInPeriod(Math.floor(m / 60), period));

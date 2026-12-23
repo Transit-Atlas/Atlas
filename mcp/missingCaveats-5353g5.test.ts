@@ -4,6 +4,7 @@
  * one that meets the rule. #1821: the server instructions say Atlas has no alerts or cancellations.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { NIGHT_GRADE_WIDEST } from '../shared/nightService';
 
 const agency = { slug: 'metro-transit', name: 'Metro Transit' };
 const fig = (shown: string, waitMinutes: number | null) => ({ hours: '', shown, waitMinutes });
@@ -15,6 +16,8 @@ let list = [route('AIRPRT', 27, fig('every 27 min', 27)), route('5', null, fig('
 
 vi.mock('./toolHelpers', async orig => ({ ...(await orig<typeof import('./toolHelpers')>()), needAgency: async () => agency, validThrough: () => '2027-01-22' }));
 vi.mock('./atlasData', async orig => ({ ...(await orig<typeof import('./atlasData')>()), routeList: async () => list }));
+// night_service also reads the timetable for trips the rows don't count (Atlas-Internal#2073); these fixtures have none.
+vi.mock('./tripData', async orig => ({ ...(await orig<typeof import('./tripData')>()), routeTripStarts: async () => null }));
 
 const { nightHandlers } = await import('./nightTools');
 const { MCP_ANSWER_NOTES } = await import('./answerNotes');
@@ -29,12 +32,12 @@ describe('missing hours or caveat (CIV-5353 b3 group 5)', () => {
     expect(r.note).toMatch(/^Only 1 of the agency's 3 routes .* it is the only one/);
   });
 
-  it('#1832: every route meeting it, or none, keeps its old note', async () => {
+  it('#1832: every route meeting it gets no note; none meeting it also gives the loosest night grade (#2066)', async () => {
     const all = list;
     list = [all[0]];
     expect((await ask(60)).note).toBeUndefined();
     list = [route('9', 120 as never, fig('no service', null))];
-    expect((await ask(60)).note).toBe(MCP_ANSWER_NOTES.noNightRoute(agency, 60, 'Weekday'));
+    expect((await ask(60)).note).toBe(MCP_ANSWER_NOTES.noNightRoute(agency, 60, 'Weekday', NIGHT_GRADE_WIDEST));
   });
 
   it("#1837: a zone's last day says to give the date and its hours together", () => {

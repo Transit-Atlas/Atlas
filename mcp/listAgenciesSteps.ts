@@ -82,6 +82,17 @@ export async function noHitAnswer(c: NoHitContext) {
   return null;
 }
 
+/** The notes on listed agencies whose schedule has ended, for a name search and a near search alike (Atlas-Internal#1639). */
+export function endedNotes(hits: ReadonlyArray<{ name: string; slug: string; end: string | null; timezone?: string | null }>): { endedNote: { endedSchedules?: string }; endedRecentlyNote: { endedRecently?: string } } {
+  // CIV-4443 (Ryan picked 1): a listed agency whose schedule has been over 90 days ended says so; Atlas gives no figures for it.
+  const endedLong = cutList(hits.filter(h => endedLongIso(h.end, agencyTodayIso(h.slug, h.timezone))), 40).rows;
+  const endedNote = endedLong.length ? { endedSchedules: `${endedLong.map(h => `${h.name} (ended ${h.end})`).join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLong.length === 1 ? 'it' : 'them'} until a new schedule is published.` } : {};
+  // CIV-5280 (Atlas-Internal#1639): one whose schedule ended under 90 days ago still has figures, and says it has ended.
+  const endedRecently = cutList(hits.filter(h => endedRecentlyIso(h.end, agencyTodayIso(h.slug, h.timezone))), 40).rows;
+  const endedRecentlyNote = endedRecently.length ? { endedRecently: `${endedRecently.map(h => `${h.name} (ended ${h.end})`).join(', ')}: ${MCP_ANSWER_NOTES.scheduleEndedRecently(endedRecently.length)}` } : {};
+  return { endedNote, endedRecentlyNote };
+}
+
 /** The notes list_agencies adds beside the agencies it lists (CIV-5616): other servers, held, ended, on-demand, totals and route names. */
 export async function listNotes(c: { q: string; reg: string; ctry: string; query: unknown; all: ListedAgency[]; hits: Array<{ name: string; slug: string; end: string | null; timezone?: string | null }>; matches: (g: ListedGroup) => boolean; onDemand: unknown[]; onDemandRows: string[] }) {
   const { q, reg, ctry, query, all, hits, matches, onDemand, onDemandRows } = c;
@@ -94,12 +105,7 @@ export async function listNotes(c: { q: string; reg: string; ctry: string; query
   // Lafayette Transit System, not CityBus of Greater Lafayette).
   const held = q && hits.length ? (await data.heldNamed(q)).filter(a => inRegionAndCountry(a.region, reg, ctry)) : [];
   const heldMatching = heldNote(held, 'Also matching');
-  // CIV-4443 (Ryan picked 1): a listed agency whose schedule has been over 90 days ended says so; Atlas gives no figures for it.
-  const endedLong = cutList(hits.filter(h => endedLongIso(h.end, agencyTodayIso(h.slug, h.timezone))), 40).rows;
-  const endedNote = endedLong.length ? { endedSchedules: `${endedLong.map(h => `${h.name} (ended ${h.end})`).join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLong.length === 1 ? 'it' : 'them'} until a new schedule is published.` } : {};
-  // CIV-5280 (Atlas-Internal#1639): one whose schedule ended under 90 days ago still has figures, and says it has ended.
-  const endedRecently = cutList(hits.filter(h => endedRecentlyIso(h.end, agencyTodayIso(h.slug, h.timezone))), 40).rows;
-  const endedRecentlyNote = endedRecently.length ? { endedRecently: `${endedRecently.map(h => `${h.name} (ended ${h.end})`).join(', ')}: ${MCP_ANSWER_NOTES.scheduleEndedRecently(endedRecently.length)}` } : {};
+  const { endedNote, endedRecentlyNote } = endedNotes(hits);
   const onDemandNote = onDemand.length ? { onDemandOnly: onDemandRows, onDemandOnlyNote: MCP_ANSWER_NOTES.onDemandOnly } : {};
   const totals = !q && (reg || ctry) ? await networkTotals(reg, ctry) : null;
   const ROUTE_NAME_AGENCIES_SHOWN = 8;

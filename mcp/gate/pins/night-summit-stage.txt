@@ -10,17 +10,37 @@ ok: true
  "routesRunningThroughNight": 0,
  "routesOnDay": 13,
  "routes": [],
- "routesNotMeetingGrade": 1,
+ "routesNotMeetingGrade": 5,
  "routesWithSomeTripsNoRegularFrequency": [
   {
    "route": "Blue River Commuter",
    "name": "Blue River Commuter",
    "overnight": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Lake County Commuter",
+   "name": "Lake County Commuter",
+   "overnight": "some trips, from the timetable, but no regular frequency"
+  },
+  {
+   "route": "Park County Commuter",
+   "name": "Park County Commuter",
+   "overnight": "some trips, from the timetable, but no regular frequency"
+  },
+  {
+   "route": "Silverthorne - Dillon - Keystone",
+   "name": "Silverthorne - Dillon - Keystone",
+   "overnight": "some trips, from the timetable, but no regular frequency"
+  },
+  {
+   "route": "Silverthorne Loop",
+   "name": "Silverthorne Loop",
+   "overnight": "some trips, from the timetable, but no regular frequency"
   }
  ],
- "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: a route with some trips between 2 and 6 AM but no regular frequency, so it does not meet the grade. Name it; never say the agency has no night service while they are listed.",
- "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 12 routes have no Overnight service.",
- "note": "No Summit Stage route runs every 60 min or better from 2–5 AM on a weekday.",
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 5 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 8 routes have no Overnight service.",
+ "note": "No Summit Stage route runs every 60 min or better from 2–5 AM on a weekday, and none runs every 90 min or better then either, the loosest grade Atlas's night rule has: give that one. Say this is Atlas's night rule, not a claim that nothing runs late in the evening or early in the morning: routes_by_hours gives each route's first and last trips.",
  "scheduleValidThrough": "2027-04-17",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",
  "source": "Atlas's published schedule data for this agency."

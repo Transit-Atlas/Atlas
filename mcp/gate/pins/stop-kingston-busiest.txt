@@ -159,7 +159,7 @@ ok: true
      "direction": 1,
      "periods": {
       "AM peak (6–9 AM)": "Every 31 min from 6 AM to 9 AM",
-      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM; Every 30 min from 3 PM to 6:02 PM"
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM; with every branch that shares this stretch counted together, every 30 min from 3 PM to 6:02 PM"
      }
     },
     {
@@ -168,7 +168,7 @@ ok: true
      "direction": 1,
      "periods": {
       "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
-      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM; Every 30 min from 3 PM to 6:02 PM"
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM; with every branch that shares this stretch counted together, every 30 min from 3 PM to 6:02 PM"
      }
     }
    ],
@@ -301,21 +301,21 @@ ok: true
      "towards": "Express - Cataraqui Centre via Brock/Bath",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM; Every 15 min from 6:27 AM to 9 AM",
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM; with every branch that shares this stretch counted together, every 15 min from 6:27 AM to 9 AM",
       "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
       "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
-      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM; Every 15 min from 7 PM to 8:45 PM, then every 30 min to 11 PM",
-      "Late (11 PM–2 AM)": "Every 25 min from 11 PM to 2 AM; Every 25 min from 11 PM to 12:05 AM"
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM; with every branch that shares this stretch counted together, every 15 min from 7 PM to 8:45 PM, then every 30 min to 11 PM",
+      "Late (11 PM–2 AM)": "Every 25 min from 11 PM to 2 AM; with every branch that shares this stretch counted together, every 25 min from 11 PM to 12:05 AM"
      }
     },
     {
      "towards": "Express - Cataraqui Centre via Downtown",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "Every 18 min from 6 AM to 9 AM; Every 15 min from 6:27 AM to 9 AM",
+      "AM peak (6–9 AM)": "Every 18 min from 6 AM to 9 AM; with every branch that shares this stretch counted together, every 15 min from 6:27 AM to 9 AM",
       "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
       "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
-      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM; Every 15 min from 7 PM to 8:45 PM, then every 30 min to 11 PM"
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM; with every branch that shares this stretch counted together, every 15 min from 7 PM to 8:45 PM, then every 30 min to 11 PM"
      }
     }
    ],
@@ -459,9 +459,7 @@ ok: true
      "Late (11 PM–2 AM)": {
       "trips": 6,
       "departures": 6,
-      "every": "every 30 min",
-      "heldToRoute": "N1",
-      "note": "The longest wait here is held to route N1's own: read together, the routes' trips gave a longer wait than N1 alone, and adding trips can't make anyone wait longer."
+      "every": "every 35 min"
      },
      "Overnight (2–6 AM)": {
       "trips": 1,
