@@ -131,9 +131,12 @@ function mostLeavingAStop(rows: RouteRows['rows'], period: PeriodKey): number {
   }));
 }
 
-/** Whether the timetable says no trip starts in the part of the day; false without its starts. One written past 6 AM of the next day (TTC 301's 30:05) counts at its clock time. */
-const noneStartIn = (tripStarts: readonly number[] | null, period: PeriodKey): boolean =>
-  !!tripStarts?.length && !tripStarts.some(t => [t, t - MINUTES_PER_DAY].some(m => m >= 0 && isHourInPeriod(Math.floor(m / 60), period)));
+/**
+ * The timetable's starts in a part of the day at their clock time, for the ones boardingIn leaves out: the next morning's in Overnight,
+ * and a night route's written past 6 AM of the next day (TTC 301's 6:08 AM, as 30:08). Null without the timetable's starts.
+ */
+const nextMorningStarts = (tripStarts: readonly number[] | null, period: PeriodKey): number[] | null =>
+  !tripStarts?.length ? null : tripStarts.map(t => t % MINUTES_PER_DAY).filter(t => isHourInPeriod(Math.floor(t / 60), period));
 
 /** How a figure's meaning says its service doesn't cover the whole period. */
 const PARTWAY_WORDS = 'service starts or stops partway through it';
@@ -198,12 +201,12 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // passes the stops trips are counted at in another (TTC 304 Saturday: 1:40 AM, counted after 2, so Late read "no service").
   // `tripStarts` (the route's timetable starts that day, where the caller has them) also finds a trip in the middle of the day.
   const boardedOnly = shown == null && trips === 0 && !timetableOnly ? boardingIn(r.rows, period, tripStarts) : null;
-  // CIV-7013: "no service" only where no bus leaves any stop then. The next morning's first trips, which Overnight holds too, are counted as trips.
+  // CIV-7013: "no service" only where no bus leaves any stop then.
   const stillLeaving = shown == null && trips === 0 && !timetableOnly && boardedOnly == null && !flagOnly ? mostLeavingAStop(r.rows, period) : 0;
-  const morningStarts = stillLeaving && period === 'overnight' ? (tripStarts ?? []).filter(t => t < MINUTES_PER_DAY && isHourInPeriod(Math.floor(t / 60), period)) : [];
-  const running = !stillLeaving ? null : morningStarts.length
+  const morningStarts = stillLeaving ? nextMorningStarts(tripStarts, period) : null;
+  const running = !stillLeaving ? null : morningStarts?.length
     ? { shown: MCP_ANSWER_NOTES.timetableOnlyTrips, meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(Math.min(...morningStarts)), morningStarts.length) }
-    : { shown: MCP_ANSWER_NOTES.stillRunning, meaning: MCP_ANSWER_NOTES.stillRunningAtStops(stillLeaving, noneStartIn(tripStarts, period)) };
+    : { shown: MCP_ANSWER_NOTES.stillRunning, meaning: MCP_ANSWER_NOTES.stillRunningAtStops(stillLeaving, morningStarts != null) };
   // CIV-5924 (Atlas-Internal#1790; accuracy first, manager's pick 1): a wait slower than every shown figure but in the same
   // grade (STM 1 weekday Midday: "every 4 min" beside a wait of 6, the card "every 4 min until 9:17 AM, then every 6 min")
   // gives the card's whole line as shown, so the faster figure isn't read as the whole part of the day.

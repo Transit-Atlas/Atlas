@@ -22,9 +22,11 @@ describe('a last trip still running (CIV-7013)', () => {
     expect(f.shown).toBe(MCP_ANSWER_NOTES.stillRunning);
     expect(f.meaning).not.toMatch(/No trip starts/);
   });
-  it('a start written past 6 AM of the next day is no proof that none starts then', () => {
-    const night = route([{ day: 'Weekday', directionId: 0, departuresByHour: { '27': 2 }, stopOwnDepartures: { a: { amPeak: 1 } } }]);
-    expect(periodFigure(night, 'amPeak', null, undefined, [1620, 1805]).meaning).not.toMatch(/No trip starts/);
+  it('a night route\'s trips written past 6 AM of the next day are counted as trips (Muni LOWL)', () => {
+    const night = route([{ day: 'Weekday', directionId: 0, departuresByHour: { '27': 2 }, stopOwnDepartures: { a: { amPeak: 3 } } }]);
+    const f = periodFigure(night, 'amPeak', null, undefined, [1620, 1795, 1820, 1845]);
+    expect(f.shown).toBe(MCP_ANSWER_NOTES.timetableOnlyTrips);
+    expect(f.meaning).toContain('2 trips leave in it, the first at 6:20 AM');
   });
   it('Overnight: the next morning\'s first trips are counted as trips', () => {
     const f = periodFigure(route([{ day: 'Saturday', directionId: 0, departuresByHour: { '20': 2 }, stopOwnDepartures: { a: { overnight: 2 } } }]), 'overnight', null, undefined, [277, 301, 1200]);
