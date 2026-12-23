@@ -86,12 +86,14 @@ function directionDay(rows: RouteRows['rows'], dirId: string | number): { first:
 function stretchDay(rows: RouteRows['rows'], dirId: string | number): ReturnType<typeof directionDay> {
   const day = directionDay(rows, dirId);
   const main = cardRows(rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId)).map(p => directionStretch(p)).find(s => s != null);
-  if (!day || !main) return day;
-  const { first, last } = main.span ?? {}, stop = main.refStop ?? undefined;
+  const { first, last } = main?.span ?? {}, stop = main?.refStop ?? undefined;
+  if (first == null && last == null) return day;
   // No first beside a last means its first bus leaves before the day's hours: the stretch already runs when any part starts
   // (Maryland 81 on Sunday read "from 8:16 AM", a branch's first; the stretch runs from 4:09).
-  const running = first == null && last != null;
-  return { ...day, ...(running ? { first: 0, firstStop: undefined, surelyFirst: false } : first != null ? { first, firstStop: stop, surelyFirst: day.surelyFirst && first === day.first } : {}), ...(last != null ? { last, lastStop: stop } : {}) };
+  const start = first != null ? { first, firstStop: stop, surelyFirst: !!day?.surelyFirst && first === day.first } : { first: 0, firstStop: undefined, surelyFirst: false };
+  // No last beside a first keeps the direction's, or none (the part's own end) where the direction has none either.
+  const end = last != null ? { last, lastStop: stop } : { last: day?.last ?? Infinity, lastStop: day?.lastStop };
+  return { ...start, ...end };
 }
 
 /** The clock times in a card line, in order, as minutes of the service day from `from` (a time before it is after midnight). */

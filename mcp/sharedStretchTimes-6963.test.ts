@@ -22,4 +22,8 @@ describe("a shared stretch's own first and last times", () => {
     expect(schedule).toContain('from 6 AM to 9 AM');
     expect(schedule).not.toContain('8:16 AM');
   });
+  it('Maryland 53 on weekdays: southbound ends at the 1:12 AM bus, though nothing in that direction has both a first and a last', () => {
+    const { schedule } = cardPeriodFor({ rows: rows.maryland53 }, 'late', undefined, id => id);
+    expect(schedule).toContain('Every 70 min from 11 PM to 1:12 AM');
+  });
 });
