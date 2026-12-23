@@ -57,6 +57,9 @@ export const MCP_ANSWER_NOTES = {
     ? `Give the schedule's end date with the figures, in the same answer: the schedule runs until ${longDate(end)}.`
     : `Say with the figures that the agency's schedule gives ${end}.`,
 
+  // CIV-6870 (#2101): the figures are a holiday or break week's, so an answer that leaves it out reads as the usual service.
+  temporarySchedule: 'Say this with the figures, in the same answer: they are the temporary schedule\'s, not the usual service. The schedule\'s end date is the whole file\'s, not the temporary schedule\'s. Atlas doesn\'t know the reason for it.',
+
   // list_agencies
   // CIV-5509 (#1711 E6): a country no agency in Atlas has says so, with the countries Atlas does cover.
   noCountry: (ctry: string, covered: readonly string[]) => `Atlas has no agency in a country named "${ctry}". It has agencies in ${joinList([...covered])}.`,

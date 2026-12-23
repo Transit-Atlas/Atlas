@@ -6,6 +6,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Hovering an hour on a route card's chart now gives the Shared stretch line that hour's figure**: it kept the whole part of the day's figure, so it could disagree with the chart above it (TransLink 2 to Dunbar at 5 PM).
+- **Cards also say "on a temporary schedule" where a schedule file starts partway through the week before the break**: Kingston's weekday routes showed their holiday service with no note.
+- **The MCP says when a route or agency is on a temporary schedule**: over the holidays it gave the break's trips with only the whole schedule's end date, so they read as the usual service.
 - **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
 - **Hovering an hour on a route card's chart no longer gives a destination the shared stretch's figure**: rows switched to every bus on the stretch, not just their own (SEPTA 57 to Fern Rock at noon read every 15 min, not 61).
 - **The MCP's first bus for a line is its first full-route bus, with any earlier shorter bus named beside it**: Hamilton 26 read 5:09 AM on weekdays, a 10-stop trip earlier than both directions' own firsts; now 5:22.

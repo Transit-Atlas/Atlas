@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -259,6 +259,45 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     git('switch', '-q', 'b'); write('src/card.tsx', '<p>6 buses</p>\n'); git('commit', '-qam', 'CIV-5297: base again'); git('switch', '-q', 'main');
     record(CIV_5469, []);
     expect(merge('b', 'CIV-5469', '--check-only').stdout).toMatch(/CIV-5297: .*older version/);
+  });
+  // CIV-6949: the merge took a record that --status called an older version.
+  const ask = (...args: string[]) => spawnSync(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops/ask-check.ts'), ...args], { cwd: repo, encoding: 'utf8', env: { ...ENV, ASK_CHECK_STATES_FILE: join(dir, 'states.json') } });
+  const saved = (id: string) => JSON.parse(readFileSync(join(repo, `.git/ask-checks/${id}.json`), 'utf8')) as AskRecord;
+  const commitOn = (b: string, f: string, text: string, message: string) => { git('switch', '-q', b); write(f, text); git('add', f); git('commit', '-qm', message); git('switch', '-q', 'main'); };
+  it('says the same as --status, for a record that still counts and for one that doesn\'t', () => {
+    branch('<p>4 buses</p>\n', 'CIV-5297: base');
+    record(CIV_5297, []);
+    commitOn('b', 'src/card.tsx', '<p>5 buses</p>\n', 'CIV-5469: on top');
+    record(CIV_5469, []);
+    git('branch', '-m', 'b', 'ux/civ-5469-top');
+    const both = () => [merge('ux/civ-5469-top', 'CIV-5469', '--check-only').status === 0, ask('CIV-5297', 'ux/civ-5469-top', '--status').status === 0];
+    expect(both()).toEqual([true, true]);
+    commitOn('ux/civ-5469-top', 'src/card.tsx', '<p>6 buses</p>\n', 'CIV-5297: base again');
+    expect(both()).toEqual([false, false]);
+    expect(ask('CIV-5297', 'ux/civ-5469-top', '--status').stdout).toContain('older version');
+  });
+  it('carries a check when a lower branch or main merged, keeping what was seen, and never when the branch\'s own lines changed', () => {
+    git('switch', '-q', '-c', 'low', 'main'); git('switch', '-q', 'main');
+    commitOn('low', 'src/low.tsx', '<p>low</p>\n', 'CIV-1: lower');
+    git('branch', 'b', 'low');
+    commitOn('b', 'src/card.tsx', '<p>4 buses</p>\n', 'CIV-5469: on top');
+    record(CIV_5469, [{ what: 'no bus list', outcome: { open: 'CIV-9001' } }]);
+    const before = saved('CIV-5469');
+    git('merge', '-q', '--no-ff', '-m', 'Merge low', 'low');
+    expect(ask('CIV-5469', 'b', '--status').stdout).toContain('older version');
+    expect(ask('--carry', 'CIV-5469', 'b')).toMatchObject({ status: 0, stdout: expect.stringContaining('not re-checked') });
+    const after = saved('CIV-5469');
+    expect(after).toMatchObject({ quotes: before.quotes, steps: before.steps, differences: before.differences, carried: [{ from: before.commit, to: after.commit }] });
+    expect(after.patch).not.toBe(before.patch);
+    expect(ask('CIV-5469', 'b', '--status').stdout).toMatch(/Carried to [0-9a-f]{7}, not re-checked/);
+    write('src/other.tsx', '<p>main</p>\n'); git('add', 'src/other.tsx'); git('commit', '-qm', 'CIV-2: main moves');
+    git('switch', '-q', 'b'); git('merge', '-q', '--no-edit', 'main'); git('switch', '-q', 'main');
+    expect(ask('--carry', 'CIV-5469', 'b').status).toBe(0);
+    expect(saved('CIV-5469')).toMatchObject({ commit: git('rev-parse', 'b'), carried: [{ from: before.commit }, {}] });
+    commitOn('b', 'src/card.tsx', '<p>5 buses</p>\n', 'CIV-5469: more');
+    const kept = saved('CIV-5469');
+    expect(ask('--carry', 'CIV-5469', 'b')).toMatchObject({ status: 1, stdout: expect.stringContaining('own lines changed') });
+    expect(saved('CIV-5469')).toEqual(kept);
   });
   it('warns about a branch that can change figures, and still merges it', () => {
     git('switch', '-q', '-c', 'b', 'main'); write('pipeline/a.ts', 'one\n'); git('add', 'pipeline/a.ts'); git('commit', '-qm', 'CIV-1: rule'); git('switch', '-q', 'main');
