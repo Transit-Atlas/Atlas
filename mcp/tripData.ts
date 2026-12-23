@@ -10,7 +10,7 @@ import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/lim
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
-import { dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastShortTrips, readsFullRouteFirst, type FullRouteFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { DAY_BIT, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastShortTrips, readsFullRouteFirst, type FullRouteFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -25,6 +25,7 @@ import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { serviceClock } from './atlasData/serviceSpan';
+import type { VisitsAt } from './atlasData/stretchRuns';
 import { closestNamesIn, currentStore, routeLongNames, findRoute } from './atlasData';
 import { routeLabels } from '../shared/format';
 import { inputError } from '../shared/mcpInputError';
@@ -281,6 +282,31 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   const visitsAt = (k: string) => { const s = at.find(x => x.id === k && x.parent); return loaded.get(shardFor(index, s ? s.parent! : k))?.[k]; };
   const out = keys.map(p => departuresFrom(index, visitsAt, [p], day, routeIds)).filter(deps => deps.length);
   return out.length ? out : null;
+}
+
+/** CIV-6873: a reader of one route's trips at a stop, by direction, each stop read once; null with no timetable or no trip directions in it. */
+export function routeVisitsReader(slug: string, day: DayType, routeIds: readonly string[]): VisitsAt {
+  const read = new Map<string, Promise<Map<number, readonly [number, number]> | null>>();
+  const visits = async (stopId: string, dirId: number) => {
+    const store = currentStore();
+    const index = (await store.timetableIndex?.(slug)) ?? null;
+    if (!index?.tripDirections || !store.timetableShard) return null;
+    const place = (await store.stops(slug))?.find(s => s.id === stopId)?.parent ?? stopId;
+    const shard = await store.timetableShard(slug, shardFor(index, place));
+    const at = shard?.[stopId] ?? shard?.[place] ?? [];
+    const out = new Map<number, readonly [number, number]>();
+    for (let i = 0; i < at.length; i += 4) {
+      const trip = index.trips[at[i]];
+      if (!trip || !(trip[2] & DAY_BIT[day]) || !routeIds.includes(index.routes[trip[0]][0]) || index.tripDirections[at[i]] !== dirId) continue;
+      if (!out.has(at[i])) out.set(at[i], [at[i + 1], at[i + 2]]);
+    }
+    return out;
+  };
+  return (stopId, dirId) => {
+    const key = `${dirId}|${stopId}`;
+    if (!read.has(key)) read.set(key, visits(stopId, dirId));
+    return read.get(key)!;
+  };
 }
 
 /**

@@ -386,6 +386,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         const deps = ((await trips.rawDeparturesAtStop(a.slug, name, dayType, stopId, found.routeIds)) ?? []).flat();
         return deps.filter(d => { const h = trips.towardsOfDeparture(d.headsign, d.route ?? r.shortName, r.longName); return own.has(h) || !other.has(h); }).map(d => d.start);
       },
+      visitsAt: trips.routeVisitsReader(a.slug, dayType, found.routeIds),
       combinedReading: trips.combinedReading,
     };
     // The exact first trip service gives below (not "during the 5 AM hour"), for the Overnight words (Atlas-Internal#1581).
@@ -406,6 +407,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         : 'The whole route, not one stop: its slower direction\'s main stretch plus its consistent branches, read at that direction\'s measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction\'s wait across the part\'s edge, so it can be slower than departures at a terminal. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).',
       periods,
       branchSharedNote: MCP_ANSWER_NOTES.branchShared,
+      ...(periods.some(p => (p as { branchShared?: ReadonlyArray<{ oneStopOnly?: unknown }> }).branchShared?.some(b => b.oneStopOnly)) ? { oneStopOnlyNote: MCP_ANSWER_NOTES.branchSharedOneStop } : {}),
       cardLinesNote: MCP_ANSWER_NOTES.cardLines,
       // CIV-6221: the note only where a clock time in the card lines, or a direction's last at its line stop, is one Atlas worked out.
       ...estimatedTimesField(!allNight && estimatedLinesShown(await data.routeEstimatedTimes(a, r.rows), linesByPeriod, directionSpans)),
