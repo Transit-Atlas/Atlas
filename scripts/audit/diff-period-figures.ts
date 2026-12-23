@@ -143,6 +143,21 @@ export type Change = { slug: string; route: string; day: string; direction: stri
 const size = (c: Change) => (typeof c.before !== 'number' && c.before != null) || (typeof c.after !== 'number' && c.after != null) ? 0
   : (c.before == null || c.after == null ? Infinity : Math.abs((c.after as number) - (c.before as number)));
 
+const directionKey = (r: Row) => JSON.stringify([r.route, r.day, r.direction.split(' to ')[0]]);
+
+/**
+ * CIV-6782: a direction's figure is one value stamped on every row of the direction. A row with no figure of its own in the
+ * period (Kingston 2's few trips to Bus Terminal) only repeats it, so the line names the row whose own headline is nearest to
+ * it (Train Station, every 30): the row it was read from. No such row: the line keeps the row's own name.
+ */
+function figureDirection(row: Row, siblings: readonly Row[], period: string, value: number): string {
+  if (!row.headline || row.headline[period] != null) return row.direction;
+  let named: Row | undefined;
+  const off = (r: Row) => Math.abs(r.headline![period]! - value);
+  for (const s of siblings) if (s.headline?.[period] != null && (!named || off(s) < off(named))) named = s;
+  return named?.direction ?? row.direction;
+}
+
 export function diffSummaries(before: Summary, after: Summary): { report: string; changes: Change[] } {
   const slugs = Object.keys(after).filter(slug => before[slug]).sort();
   const oneSide = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(slug => !before[slug] || !after[slug]).sort();
@@ -151,6 +166,8 @@ export function diffSummaries(before: Summary, after: Summary): { report: string
   let figuresOnly = false;
   for (const slug of slugs) {
     const seenRoute = new Set<string>();
+    const seenDirection = new Set<string>();
+    const [beforeRows, afterRows] = [before[slug], after[slug]].map(rows => Map.groupBy(Object.values(rows), directionKey));
     for (const [key, a] of Object.entries(after[slug])) {
       const b = before[slug][key];
       if (!b) { unmatchedRows++; continue; }
@@ -171,9 +188,19 @@ export function diffSummaries(before: Summary, after: Summary): { report: string
             if (seenRoute.has(once)) continue;
             seenRoute.add(once);
           }
+          let direction = what === 'route figure' ? 'route' : a.direction;
+          if (what === 'direction figure') {
+            // The side that has the figure says which row it was read from; both, the change's.
+            const [own, rows, value] = to != null ? [a, afterRows, to] : [b, beforeRows, from];
+            direction = figureDirection(own, rows.get(directionKey(own)) ?? [], period, value as number);
+            // Two rows that repeat one figure are one line, once both name the row it came from.
+            const once = JSON.stringify([a.route, a.day, direction, period, from, to]);
+            if (direction !== a.direction && seenDirection.has(once)) continue;
+            seenDirection.add(once);
+          }
           const bw = b.words?.[period], aw = a.words?.[period];
           const words = what === 'headline' ? { ...(bw ? { beforeWords: bw } : {}), ...(aw ? { afterWords: aw } : {}) } : {};
-          changes.push({ slug, route: a.route, day: a.day, direction: what === 'route figure' ? 'route' : a.direction, period, what, before: from, after: to, ...words });
+          changes.push({ slug, route: a.route, day: a.day, direction, period, what, before: from, after: to, ...words });
         }
       }
     }

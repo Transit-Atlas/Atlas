@@ -132,7 +132,7 @@ function zonesEnding(entries: ReadonlyArray<Record<string, unknown>>) {
 
 /**
  * #2247 (CIV-4385): zones with the same service, hours and rules listed once with all their names (Edmonton's ~100 zones),
- * at most ON_DEMAND_ZONES_MAX entries; the rest are counted and asked for by place.
+ * at most ON_DEMAND_ZONES_MAX entries; the rest are named without their hours, to ask for by place.
  */
 export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
   const groups = new Map<string, { names: string[]; details: Record<string, unknown> }>();
@@ -145,12 +145,14 @@ export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
   // Atlas-Internal#1837: a zone with a last day is never cut, so its hours are there beside the date (Glenora West was 21st).
   const cut = cutList([...entries.filter(e => 'lastDay' in e), ...entries.filter(e => !('lastDay' in e))], ON_DEMAND_ZONES_MAX);
   const listed = entries.filter(e => cut.rows.includes(e));
-  const named = (e: (typeof entries)[number]) => ('zones' in e ? (e.zones as string[]).length : 1);
-  const left = entries.reduce((n, e) => n + named(e), 0) - cut.rows.reduce((n, e) => n + named(e), 0);
+  // CIV-6746: the zones past the cut are still named, so a question about one (Edmonton's 65 St & 106 Ave) isn't told there is none.
+  const zonesOf = (e: (typeof entries)[number]): string[] => ('zones' in e ? (e.zones as string[]) : 'zone' in e ? [e.zone as string] : []);
+  const past = entries.filter(e => !cut.rows.includes(e));
+  const left = past.reduce((n, e) => n + Math.max(1, zonesOf(e).length), 0), pastNames = past.flatMap(zonesOf);
   const shared = sharedZoneNotes(entries);
   return {
     zoneCount: list.length, ...zonesEnding(entries), ...shared, zones: withoutSharedNotes(listed, shared),
-    ...(left ? { more: `${left} more zones not listed here; ask with a place to get the zones there.` } : {}),
+    ...(left ? { more: MCP_ANSWER_NOTES.moreZones(left, pastNames) } : {}),
   };
 }
 
