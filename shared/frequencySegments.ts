@@ -1,7 +1,8 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { AgencyLayers } from './cardTypes';
 import type { PeriodKey } from './config';
-import { clipBetweenStopIndices } from './lineClip';
+import { clipBetweenStopIndices, clipLinestring } from './lineClip';
+import { metresBetween, projectOntoSegment } from './geoDistance';
 import { headwayToTierColor, type ColorVisionMode } from './colors';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { rowHasNoOwnTrips } from './ownDepartures';
@@ -12,6 +13,7 @@ import {
   buildSharedStopIndex,
   getPooledPeriod,
   getPooledStop,
+  OPPOSITE_STOP_MAX_M,
   oppositeSharedStops,
   pairOppositeStop,
   sharedStretchStopIds,
@@ -238,6 +240,8 @@ interface SharedPassContext {
   index: SharedStopIndex;
   coords: Map<string, StopPoint>;
   groups: Map<string, Map<number, StretchProps[]>>;
+  /** Each grouped row's own line. */
+  lines: WeakMap<object, number[][]>;
   pairCache: Map<string, string | null>;
   candidateCache: Map<string, string[]>;
   byStopCache: Map<string, Map<string, StretchProps[]>>;
@@ -251,6 +255,7 @@ function sharedPassContext(allFeatures: readonly GeoJSON.Feature[]): SharedPassC
   if (cached) return cached;
   const coords = new Map<string, StopPoint>();
   const groups = new Map<string, Map<number, StretchProps[]>>();
+  const lines = new WeakMap<object, number[][]>();
   for (const f of allFeatures) {
     const p = f.properties as any;
     if (f.geometry?.type === 'Point' && p?.stopId != null) {
@@ -262,12 +267,14 @@ function sharedPassContext(allFeatures: readonly GeoJSON.Feature[]): SharedPassC
       const dir = directionOf(p);
       byDir.set(dir, [...(byDir.get(dir) ?? []), p]);
       groups.set(key, byDir);
+      lines.set(p, (f.geometry as GeoJSON.LineString).coordinates);
     }
   }
   const ctx: SharedPassContext = {
     index: buildSharedStopIndex(allFeatures),
     coords,
     groups,
+    lines,
     pairCache: new Map(),
     candidateCache: new Map(),
     byStopCache: new Map(),
@@ -339,7 +346,8 @@ export interface SharedStretchPassResult {
  * give nothing, unless they are the single-pattern direction described below.
  *
  * CIV-6813: under a filter, one stop with no opposite stop near enough also qualifies when it passes on its own, the
- * stops on both sides qualify and the opposite direction passes all along the same part. Longer gaps stay.
+ * stops on both sides qualify and the opposite direction passes all along the same part, its line there no farther from
+ * the stop than an opposite stop may be (farther, it is on another street: a one-way detour). Longer gaps stay.
  *
  * A direction run as ONE pattern (its own stop values already count every trip, e.g. NYCT B
  * "Beach", CTA Green "Harlem-Green") draws along the stops that pair with the branched
@@ -444,7 +452,7 @@ export function sharedStretchStopPass(
     for (const i of maxHeadway === Infinity ? [] : unpaired) {
       if (!qualifying[i - 1] || !qualifying[i + 1]) continue;
       if (!single && !p.sharedStretches!.some(st => st.from < i && i < st.to)) continue;
-      const across = oppositePartValue(opposite, pairedAt.get(i + 1)!.stop, pairedAt.get(i - 1)!.stop, oppositeBest);
+      const across = oppositePartValue(ctx, opposite, p.stopOrder[i], pairedAt.get(i + 1)!.stop, pairedAt.get(i - 1)!.stop, oppositeBest);
       if (across == null) continue;
       const own = stopFilterValue(ctx, p, p.stopOrder[i], period)!;
       qualifying[i] = true;
@@ -487,9 +495,12 @@ export function sharedStretchStopPass(
 /**
  * CIV-6813: the slowest value the opposite direction has from stop `from` to stop `to`, along one of its patterns that
  * runs them in that order on one shared stretch (a lone unpooled pattern counts whole, as in oppositeSharedStops) with
- * every stop passing (`bestAt` gives a value). The best such pattern; null when there is none.
+ * every stop passing (`bestAt` gives a value) and its line between the two near `stopId`. The best such pattern; null
+ * when there is none.
  */
-function oppositePartValue(opposite: readonly StretchProps[], from: string, to: string, bestAt: (stopId: string) => number | null): number | null {
+function oppositePartValue(ctx: SharedPassContext, opposite: readonly StretchProps[], stopId: string, from: string, to: string, bestAt: (stopId: string) => number | null): number | null {
+  const here = ctx.coords.get(stopId);
+  if (!here) return null;
   const pooled = opposite.some(q => q.sharedStretches?.length);
   let found: number | null = null;
   for (const q of opposite) {
@@ -498,10 +509,22 @@ function oppositePartValue(opposite: readonly StretchProps[], from: string, to: 
     if (a < 0 || b < 0 || (pooled && !q.sharedStretches?.some(st => st.from <= a && b <= st.to))) continue;
     const along = order.slice(a, b + 1).map(bestAt);
     if (!along.every((v): v is number => v != null)) continue;
+    if (metresToPart(ctx, q, here, a, b) > OPPOSITE_STOP_MAX_M) continue;
     const slowest = Math.max(...along);
     if (found == null || slowest < found) found = slowest;
   }
   return found;
+}
+
+/** Metres from a point to a row's line between two of its stops (to the stop itself when they are the same one). */
+function metresToPart(ctx: SharedPassContext, q: StretchProps, here: StopPoint, a: number, b: number): number {
+  if (a === b) {
+    const stop = ctx.coords.get(q.stopOrder![a]);
+    return stop ? metresBetween(here, stop) : Infinity;
+  }
+  const line = ctx.lines.get(q), at = q.stopPositions;
+  const part = line && at?.length === q.stopOrder!.length ? clipLinestring(line, at[a], at[b]) : null;
+  return part ? Math.min(...part.slice(1).map((c, i) => projectOntoSegment(here, part[i], c).offM)) : Infinity;
 }
 
 export interface StretchPiece { from: number; to: number; headway: number }
