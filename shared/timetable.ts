@@ -195,16 +195,23 @@ export function firstDepartureOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, ro
   return starts.length ? Math.min(...starts) : null;
 }
 
+const tripsByRoute = new WeakMap<object, Map<number, number[]>>();
+/** CIV-6970: the positions of the routes' trips that run that day, in the file's order. The trips are sorted by route once: a list of routes read the whole file again for each (NJ Transit: 277 routes, 36,359 trips). */
+function tripsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
+  let byRoute = tripsByRoute.get(t.trips);
+  if (!byRoute) {
+    byRoute = new Map();
+    for (let i = 0; i < t.trips.length; i++) { const route = t.trips[i][0], list = byRoute.get(route); if (list) list.push(i); else byRoute.set(route, [i]); }
+    tripsByRoute.set(t.trips, byRoute);
+  }
+  const want = new Set(routeIds);
+  const lists = t.routes.flatMap(([id], i) => (want.has(id) ? [byRoute.get(i) ?? []] : [])), all = lists.length === 1 ? lists[0] : lists.flat().sort((a, b) => a - b);
+  return all.filter(i => t.trips[i][2] & DAY_BIT[day] && t.trips[i][4] != null);
+}
+
 /** Every start of the routes' trips that run that day (minutes after midnight of the service day). */
 export function dayStartsOf(t: Pick<TimetableIndex, 'routes' | 'trips'>, routeIds: Iterable<string>, day: DayType): number[] {
-  const want = new Set(routeIds);
-  const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
-  const starts: number[] = [];
-  for (const [route, , mask, , start] of t.trips) {
-    if (start == null || !routes.has(route) || !(mask & DAY_BIT[day])) continue;
-    starts.push(start);
-  }
-  return starts;
+  return tripsOf(t, routeIds, day).map(i => t.trips[i][4] as number);
 }
 
 /**
@@ -232,13 +239,8 @@ export function dayStartsByHeadsignOf(t: Pick<TimetableIndex, 'routes' | 'trips'
 export function dayStartsByDirectionOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections'>, routeIds: Iterable<string>, day: DayType): Map<number, number[]> | null {
   const dirs = t.tripDirections;
   if (!dirs || dirs.length !== t.trips.length) return null;
-  const want = new Set(routeIds);
-  const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
   const out = new Map<number, number[]>();
-  t.trips.forEach(([route, , mask, , start], i) => {
-    if (start == null || !routes.has(route) || !(mask & DAY_BIT[day])) return;
-    (out.get(dirs[i]) ?? out.set(dirs[i], []).get(dirs[i])!).push(start);
-  });
+  for (const i of tripsOf(t, routeIds, day)) (out.get(dirs[i]) ?? out.set(dirs[i], []).get(dirs[i])!).push(t.trips[i][4] as number);
   return out;
 }
 
@@ -356,9 +358,7 @@ export function firstsPastShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' 
 
 /** A route's trips on a day by direction, and whether one is a short turn of its direction's longest (SHORT_TURN_LEN_RATIO of its stops). */
 function dayTripsByLength(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: Iterable<string>, day: DayType) {
-  const want = new Set(routeIds);
-  const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
-  const own = t.trips.flatMap(([route, , mask, stops, start], i) => (start != null && routes.has(route) && mask & DAY_BIT[day] ? [{ dir: dirs[i] as number, stops, start }] : []));
+  const own = tripsOf(t, routeIds, day).map(i => ({ dir: dirs[i] as number, stops: t.trips[i][3], start: t.trips[i][4] as number }));
   const longest = new Map<number, number>();
   for (const x of own) longest.set(x.dir, Math.max(longest.get(x.dir) ?? 0, x.stops));
   return { own, isShort: (x: { dir: number; stops: number }) => x.stops < longest.get(x.dir)! * SHORT_TURN_LEN_RATIO };
