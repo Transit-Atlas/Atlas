@@ -7,6 +7,8 @@
  *  - the label is the set of weekdays most weeks share, and only where more than half the weeks share it (TTC 400,
  *    running only Dec 21-Jan 3, and Cata 33, Mon-Tue only in the fall semester's last week, get none);
  *  - only a set of one to four weekdays is published;
+ *  - none where the last week read adds a weekday, so a gap in the feed is no part-week route: Westmoreland's has no Friday trips
+ *    from January 1 to February 4, and 12 of its routes read "Mon–Thu only". A holiday week's moved day changes nothing (CIV-6757);
  *  - beside it, the Saturday and Sunday the route (either direction) runs on in more than half of the same weeks, so RTC 907
  *    reads "Fri–Sat only", never "Fri only" (CIV-6757).
  * A synthesized direction is a guess from shapes, so such routes are read as a whole (as weekdayServiceDaysByRouteDir).
@@ -73,6 +75,7 @@ export function weekdayRunDaysByRouteDir(
   }
   // Each week's weekday set per direction, as a key like "Thu,Fri", and the weeks each weekend day runs per route.
   const weekSets = new Map<string, Map<string, number>>();
+  const lastWeek = new Map<string, DayName[]>();
   const weekendWeeks = new Map<string, number>();
   for (let w = 0; w < weeks; w++) {
     const active = [...WEEKDAYS, ...WEEKEND].map((_, i) => { const d = new Date(start); d.setDate(start.getDate() + w * 7 + i); return activeOn(d); });
@@ -86,6 +89,7 @@ export function weekdayRunDaysByRouteDir(
       const setKey = days.join(',');
       tally.set(setKey, (tally.get(setKey) ?? 0) + 1);
       weekSets.set(key, tally);
+      if (w === weeks - 1) lastWeek.set(key, days);
     }
   }
   const out = new Map<string, PartWeekRunDays>();
@@ -94,6 +98,7 @@ export function weekdayRunDaysByRouteDir(
     if (count * 2 <= weeks || setKey === '') continue;
     const days = setKey.split(',') as DayName[];
     if (days.length < 1 || days.length >= WEEKDAYS.length) continue;
+    if (lastWeek.get(key)?.some(day => !days.includes(day))) continue;
     const routeId = key.slice(0, key.lastIndexOf('::'));
     const weekendDays = WEEKEND.filter(day => (weekendWeeks.get(`${routeId}::${day}`) ?? 0) * 2 > weeks);
     out.set(key, { weekdayDays: days, ...(weekendDays.length > 0 ? { weekendDays } : {}) });

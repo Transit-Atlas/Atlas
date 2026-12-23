@@ -41,6 +41,16 @@ describe('the weekdays a part-week route runs, read over the coming weeks (CIV-6
     } as never, '20261214');
     expect(days.get('33::0')).toBeUndefined();
   });
+  it('a feed with no Fridays for a month is no Mon–Thu route (Westmoreland: Fridays back on February 5)', () => {
+    const days = weekdayRunDaysByRouteDir({ calendar: [cal('gap', '11110', '20261221', '20270131'), cal('full', '11111', '20270201', '20271231')], calendarDates: [],
+      trips: [trip('14', 'gap'), trip('14', 'full')] } as never, '20261221');
+    expect(days.get('14::0')).toBeUndefined();
+  });
+  it('a day moved in the two holiday weeks keeps the label (Emery Go-Round Hollis: Thursdays then, Fridays after)', () => {
+    const days = weekdayRunDaysByRouteDir({ calendar: [cal('hol', '00010', '20261221', '20270103'), cal('fri', '00001', '20270104', '20271231')], calendarDates: [],
+      trips: [trip('H', 'hol'), trip('H', 'fri')] } as never, '20261221');
+    expect(days.get('H::0')).toEqual({ weekdayDays: ['Friday'] });
+  });
   it('a Friday-only route reads Friday', () => {
     const days = weekdayRunDaysByRouteDir({ calendar: [cal('fri', '00001')], calendarDates: [], trips: [trip('2', 'fri')] } as never, '20261214');
     expect(days.get('2::0')).toEqual({ weekdayDays: ['Friday'] });
