@@ -40,6 +40,14 @@ describe('a list row reading Irregular names the early buses (CIV-6903)', () => 
     expect(routePartwayEdge([dir(0, 'midday', 95, early), other([10])], 'midday', true)).toBeUndefined();
     expect(routePartwayEdge([dir(0, 'midday', 95, early), other([7])], 'midday', true)).toBeDefined();
   });
+  it('New York Bx1, Sunday AM peak: another direction every 20 since 5:59 AM keeps Irregular (CIV-6933)', () => {
+    const slow = dir(0, 'amPeak', 78, { from: 477, every: 21, before: 39, early: [438] }, 438);
+    const other = Object.assign(dir(1, 'amPeak', 20, undefined, 359));
+    other.stretchMeta!.main!.departuresByHour = { 5: 1, 6: 3, 7: 3, 8: 3 };
+    expect(routePartwayEdge([slow, other], 'amPeak', true)).toBeUndefined();
+    other.stretchMeta!.main!.departuresByHour = {};
+    expect(routePartwayEdge([slow, other], 'amPeak', true)).toBeDefined();
+  });
   it('GO 16, Saturday midday: a slow part that gives a number stays Irregular', () => {
     expect(routePartwayEdge([dir(0, 'midday', 70, { from: 693, every: 35, before: 70 })], 'midday', true)).toBeUndefined();
   });
@@ -70,6 +78,13 @@ describe('the day\'s first bus is named (CIV-6903, UGA B weekday AM peak)', () =
     nameFirstBuses(p);
     expect(p.pieceReadings!.pieces[0].periods.amPeak).toMatchObject({ early: [440] });
     expect(tail).not.toHaveProperty('early');
+  });
+  it('Edmonton 411 toward Bethel: a time read at the last stop is never named as the first bus of a direction read elsewhere', () => {
+    const row = (refStop: string) => ({ directionId: 1, stretchRole: 'main', departureSpan: { first: 400, last: 1450 }, rowPeriodEdgeStop: 'S8214',
+      rowPeriodEdge: { amPeak: { from: 430, every: 20, before: 30 } }, stretchMeta: { main: { refStop, span: { first: 375, last: 1433 }, period: {} } } }) as unknown as ShapeProperties;
+    const read = (refStop: string) => { const p = row(refStop); nameFirstBuses(p); return periodEdgeText(p.rowPeriodEdge!.amPeak!); };
+    expect(read('22225')).toBe('every 30 min, then every 20 from 7:10 AM');
+    expect(read('S8214')).toBe('At 6:40 AM, then every 20 min from 7:10 AM');
   });
   it('leaves a slow part with an earlier bus alone', () => {
     expect(words(uga(410))).toBe('every 30 min, then every 15 from 7:50 AM');

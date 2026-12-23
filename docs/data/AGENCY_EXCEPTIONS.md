@@ -6,11 +6,11 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1258 config exceptions across 408 agencies (254 with reason, link and date); 41 in code.
+1261 config exceptions across 411 agencies (257 with reason, link and date); 41 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
-| Not shown everywhere | `shows` | 215 | 215 | 68 | 68 | 63 |
+| Not shown everywhere | `shows` | 218 | 218 | 71 | 71 | 66 |
 | Mode corrected | `modeOverrides` | 44 | 119 | 119 | 36 | 2 |
 | Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
 | Route renamed | `routeRenames` | 7 | 97 | 6 | 6 | 6 |
@@ -158,12 +158,14 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | bourgoin | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | brest | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | brive | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
+| broward-transit | mcp nowhere | Its terms bar sharing with other tools without consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-12-22 |
 | caen | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | cahors | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | cannes | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | carcassonne | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | casco-bay-lines | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 10088). Dry run: 3 routes, schedule to 20270520. | CIV-3723 | 2026-12-01 |
 | castres | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
+| cata-lansing | mcp nowhere | Its terms bar sharing with other tools without consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-12-22 |
 | cavaillon | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | cecil-transit | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | New agency (CIV-1562 metro gate): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixtu… | CIV-5759 | 2026-12-14 |
 | chalons | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
@@ -194,6 +196,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | dreux | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | dunkirk | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | elmonte | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | no-route-lines | CIV-3238 | — |
+| embark | mcp nowhere | Its terms bar sharing with other tools without consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts). | #1693 | 2026-12-22 |
 | epinal | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | evreux | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | — | — | — |
 | exo-sainte-julie | map mac, agencyPages mac, history mac, night mac, liveMap mac, liveAnalysis mac, mcp mac,… | New agency (CIV-1562 metro gate): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixtu… | CIV-5757 | 2026-12-14 |

@@ -1,3 +1,4 @@
+import { partWeekRowsInPeriod } from './partWeekRows';
 import { temporaryScheduleUntil } from './feedAvailability';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
@@ -310,10 +311,6 @@ function periodNotice(input: RouteCardNoticeInput, span: PeriodWindow): CardNoti
 function variantsNotice(input: RouteCardNoticeInput): CardNotice | null {
   return input.variantShortNames?.length ? { code: 'N15', text: variantsIncludedNotice(input.variantShortNames.join(', ')), place: 1 } : null;
 }
-
-/** The part-week rows that run in the period, from the pipeline's own flag: such a row can have no trips by hour. */
-const partWeekRowsInPeriod = (directions: readonly ShapeProperties[], period: PeriodKey): ShapeProperties[] =>
-  directions.filter(d => d.partialWeekdayServiceByPeriod?.[period] === true);
 
 /**
  * CIV-5641: "each fact once" (CIV-1202): drops the filter and period lines the rows already say, and swaps N12 for the

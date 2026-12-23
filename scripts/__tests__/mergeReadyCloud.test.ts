@@ -99,6 +99,21 @@ esac
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
+  it('a Mac asleep during the wait is said once, and the same cloud run is picked up (CIV-6704)', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    writeFileSync(join(dir, 'batch.txt'), 'admin/good|CIV-1|x is 2\n');
+    // The first pause moves this clock on 110 minutes: the lid was closed.
+    writeFileSync(join(dir, 'clock'), '1000000');
+    const bin = (name: string, body: string) => { writeFileSync(join(dir, 'bin', name), `#!/bin/bash\n${body}\n`); chmodSync(join(dir, 'bin', name), 0o755); };
+    bin('fake-now', `cat "${join(dir, 'clock')}"`);
+    bin('fake-sleep', `echo $(( $(cat "${join(dir, 'clock')}") + 6600 )) > "${join(dir, 'clock')}"`);
+    const r = merge({ GH_WAIT_NOW: 'fake-now', GH_WAIT_SLEEP: 'fake-sleep', GH_SECURITY_BIN: 'no-keychain' }, '--batch', join(dir, 'batch.txt'), '--cloud');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stderr.match(/The Mac was asleep for 110 min of this wait/g)).toHaveLength(1);
+    expect(r.stdout.match(/^Pushed check\//gm)).toHaveLength(1);
+    expect(git('show', 'main:src/x.ts')).toContain('x = 2');
+  });
+
   it('merges the branches the cloud passed, leaves out the one it failed, and cleans up the tag', () => {
     branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
     branch('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');

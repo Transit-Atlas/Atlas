@@ -60,9 +60,11 @@ jobs:
           LINEAR_API_KEY_BUG_TRIAGE: ${{ secrets.LINEAR_API_KEY_BUG_TRIAGE }}
           LINEAR_API_KEY_DATA_WATCH: ${{ secrets.LINEAR_API_KEY_DATA_WATCH }}
           LINEAR_API_KEY_FEED_WATCH: ${{ secrets.LINEAR_API_KEY_FEED_WATCH }}
+          LINEAR_API_KEY_DECISION_CHECK: ${{ secrets.LINEAR_API_KEY_DECISION_CHECK }}
           ANTHROPIC_API_KEY_BUG_TRIAGE: ${{ secrets.ANTHROPIC_API_KEY_BUG_TRIAGE }}
           ANTHROPIC_API_KEY_DATA_WATCH: ${{ secrets.ANTHROPIC_API_KEY_DATA_WATCH }}
           ANTHROPIC_API_KEY_FEED_WATCH: ${{ secrets.ANTHROPIC_API_KEY_FEED_WATCH }}
           ANTHROPIC_API_KEY_LINK_FINDER: ${{ secrets.ANTHROPIC_API_KEY_LINK_FINDER }}
+          ATLAS_MCP_TESTS_ANTHROPIC_KEY: ${{ secrets.ATLAS_MCP_TESTS_ANTHROPIC_KEY }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then npx tsx scripts/ops/health-check.ts --dry-run; else npx tsx scripts/ops/health-check.ts; fi

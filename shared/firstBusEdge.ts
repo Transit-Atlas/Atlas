@@ -45,7 +45,10 @@ export function nameFirstBuses(p: ShapeProperties): void {
   const main = directionStretch(p)?.span;
   const row = p as ShapeProperties & { rowMeasuringStopEdge?: Edges };
   if (p.stretchPeriodEdge) p.stretchPeriodEdge = namedEdges(p.stretchPeriodEdge, e => (typeof e.stretch === 'number' ? tailStretches(p)[e.stretch]?.span : main)) as typeof p.stretchPeriodEdge;
-  if (p.rowPeriodEdge) p.rowPeriodEdge = namedEdges(p.rowPeriodEdge, () => p.departureSpan);
+  // A row's own edge is read at its last stop: where the direction is read at another stop, that time is an arrival there, not the first bus
+  // (Edmonton 411 toward Bethel, 6:40 AM at the last stop, 6:15 AM where the direction is read).
+  const readAt = directionStretch(p)?.refStop;
+  if (p.rowPeriodEdge && (readAt == null || readAt === p.rowPeriodEdgeStop)) p.rowPeriodEdge = namedEdges(p.rowPeriodEdge, () => p.departureSpan);
   if (row.rowMeasuringStopEdge) row.rowMeasuringStopEdge = namedEdges(row.rowMeasuringStopEdge, () => (rowStretch(p) as Stretch | null)?.span);
   // The pipeline's stamped headline (CIV-3885) is the main stretch's own edge.
   for (const [period, reading] of Object.entries(p.directionReading ?? {})) {

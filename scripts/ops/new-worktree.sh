@@ -3,7 +3,7 @@
 # origin/main, with a dev-only .env.local.
 #
 # The worktree's .env.local is a symlink to the main checkout's .env.dev-public
-# (R2_PUBLIC_URL, CARTO_BASEMAP_API_KEY and VITE_ flags only). It must never
+# (dev settings, with basemap, 511 and read-only Live keys; no R2 write keys). It must never
 # point at the main checkout's full .env.local: that file holds R2 write keys,
 # and worktrees rely on having none so pipeline runs there stay dry-runs.
 #
@@ -23,7 +23,7 @@ dev_env="$main_checkout/.env.dev-public"
 target="$(atlas_worktrees_dir)/$name"
 
 if [ ! -f "$dev_env" ]; then
-  echo "Missing $dev_env (R2_PUBLIC_URL, CARTO_BASEMAP_API_KEY and VITE_ flags only, no R2 write keys)." >&2
+  echo "Missing $dev_env (dev settings and read-only or dev keys, no R2 write keys)." >&2
   echo "Create it in the main checkout first." >&2
   exit 1
 fi
