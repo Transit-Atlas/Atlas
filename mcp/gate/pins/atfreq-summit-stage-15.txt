@@ -40,7 +40,7 @@ ok: true
    }
   }
  ],
- "runningLessOften": "9 other routes counted in routesRunningInPeriod run less often than every 15 min: Boreas Pass Loop, Copper Mountain, Frisco - Breckenridge, Frisco - Silverthorne, Silverthorne - Dillon - Keystone, Silverthorne Loop, Wildernest Loop, X Flyer and Swan Mountain Flyer. route_frequency gives how often.",
+ "runningLessOften": "9 other routes with service in this period run less often than every 15 min: Boreas Pass Loop, Copper Mountain, Frisco - Breckenridge, Frisco - Silverthorne, Silverthorne - Dillon - Keystone, Silverthorne Loop, Wildernest Loop, X Flyer and Swan Mountain Flyer. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=summit-stage&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2027-04-17",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",

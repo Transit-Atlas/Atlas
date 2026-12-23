@@ -40,7 +40,7 @@ ok: true
    }
   }
  ],
- "runningLessOften": "8 other routes counted in routesRunningInPeriod run less often than every 15 min: 10, 6, 7, 20, 20X, 21, 31 and 33. route_frequency gives how often.",
+ "runningLessOften": "8 other routes with service in this period run less often than every 15 min: 10, 6, 7, 20, 20X, 21, 31 and 33. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=whistler&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2027-04-17",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",

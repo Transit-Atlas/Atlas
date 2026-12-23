@@ -21,7 +21,7 @@ ok: true
    }
   }
  ],
- "runningLessOften": "15 other routes counted in routesRunningInPeriod run less often than every 15 min. route_frequency gives how often.",
+ "runningLessOften": "15 other routes with service in this period run less often than every 15 min. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=decatur&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2026-12-31",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",

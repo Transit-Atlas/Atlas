@@ -24,13 +24,19 @@ describe('combined frequency is never worse than one of its routes (#1686)', () 
     const a = even.filter((_, i) => i % 2 === 0), b = even.filter((_, i) => i % 2 === 1);
     expect(combinedReading(even, 360, 540, new Map([['A', a], ['B', b]]))).not.toHaveProperty('heldToRoute');
   });
-  // #2136: GO 71 leaves at 9:08, 9:13 and 9:18 PM only; TTC 320 from 1:37 to 1:59 AM only.
+  // #2136: GO 71 leaves at 9:08, 9:13 and 9:18 PM only; TTC 320 from 1:37 to 1:59 AM only; TTC 7 stops at 1 AM, then 30 min to the 307.
   it.each([
     ['GO 71, evening', [1268, 1273, 1278], Array.from({ length: 8 }, (_, i) => 1145 + i * 30), 1140, 1380],
+    ['TTC 7, late', Array.from({ length: 13 }, (_, i) => 1380 + i * 10), [1530, 1559], 1380, 1560],
     ['TTC 320, late', [1537, 1542, 1547, 1552, 1556, 1559], [1385, 1400, 1420, 1445, 1470, 1500], 1380, 1560],
-  ])('a route that runs only a short part of the window never holds it (%s)', (_, brief, other, start, end) => {
+  ])('a route that runs only a short part of the window never holds it where riders wait longer outside its hours (%s)', (_, brief, other, start, end) => {
     const all = [...brief, ...other].sort((x, y) => x - y);
     expect(combinedReading(all, start, end, new Map([['brief', brief], ['other', other]])).heldToRoute).not.toBe('brief');
+  });
+  it('a steady route that starts 12 minutes in still holds it, where no long wait falls outside its hours', () => {
+    const steady = Array.from({ length: 11 }, (_, i) => 372 + i * 15), other = [361, 379, 394, 440, 500];
+    const all = [...steady, ...other].sort((x, y) => x - y);
+    expect(combinedReading(all, 360, 540, new Map([['steady', steady], ['other', other]])).heldToRoute).toBe('steady');
   });
 });
 

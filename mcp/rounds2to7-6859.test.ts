@@ -21,8 +21,8 @@ describe('lists say what they counted', () => {
     expect(res.routesRunningInPeriod).toBe(2);
     expect(res.meeting.map(m => m.route)).toEqual(['2']);
     expect(res.slower.map(m => m.route)).toEqual(['6']);
-    expect(MCP_ANSWER_NOTES.runningLessOften(60, ['6'])).toContain('One other route counted in routesRunningInPeriod runs less often than every 60 min: 6.');
-    expect(MCP_ANSWER_NOTES.runningLessOften(10, Array.from({ length: 40 }, (_, i) => `${i}`))).toContain('40 other routes counted in routesRunningInPeriod run less often than every 10 min. ');
+    expect(MCP_ANSWER_NOTES.runningLessOften(60, ['6'])).toContain('One other route with service in this period runs less often than every 60 min: 6.');
+    expect(MCP_ANSWER_NOTES.runningLessOften(10, Array.from({ length: 40 }, (_, i) => `${i}`))).toContain('40 other routes with service in this period run less often than every 10 min. ');
   });
   it('#2111: failing routes that meet the bar in half the parts of the day or more are named', () => {
     const parts = (...meets: boolean[]) => meets.map(m => ({ meets: m }));

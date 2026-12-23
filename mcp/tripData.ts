@@ -18,7 +18,7 @@ import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
-import { closePairs, departureMerge, endsEarlyInWindow, heldToBestPart, startsLateInWindow } from '../shared/combinedService';
+import { closePairs, departureMerge, gapFitsValue, heldToBestPart } from '../shared/combinedService';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -35,11 +35,17 @@ const SAME_PLACE_METRES = 500;
  *  tools read the same limit (CIV-4827). */
 export const MAX_SHARD_READS = 30;
 
-/** A route's own even wait in a window, or null where it has none or doesn't run from within one wait of the start to within one of the end. */
-function waitThroughWindow(list: readonly number[], start: number, end: number): number | null {
+/**
+ * CIV-5418's words, "while that route is running" (#2136): a route's own wait holds the combined figure unless riders wait too
+ * long for it (gapFitsValue) while the route isn't running, outside its first to last departure.
+ */
+function waitWhileRunning(all: readonly number[], list: readonly number[], start: number, end: number): number | null {
   const wait = pooledReadingInWindow(list, start, end).value;
-  const inside = list.filter(t => t >= start && t < end);
-  return wait == null || startsLateInWindow(Math.min(...inside), start, wait) || endsEarlyInWindow(Math.max(...inside), end, wait) ? null : wait;
+  if (wait == null) return null;
+  const inside = (times: readonly number[]) => times.filter(t => t >= start && t <= end).sort((a, b) => a - b);
+  const own = inside(list), merged = inside(all), first = own[0], last = own[own.length - 1];
+  const longest = Math.max(0, ...merged.slice(1).map((t, i) => merged[i] >= first && t <= last ? 0 : t - merged[i]));
+  return gapFitsValue(longest, wait) ? wait : null;
 }
 
 /**
@@ -52,9 +58,9 @@ export function combinedReading(starts: number[], start: number, end: number, pa
   const r = pooledReadingInWindow(starts, start, end);
   // #1686 (CIV-5404): adding a route's trips can't make anyone wait longer, so the combined wait is held to the best route's
   // own even wait (heldToBestPart, the map's shared-stretch rule): Halifax 29 every 15 read "uneven: waits up to 19" merged.
-  // #2136 (CIV-5418's words, "while that route is running"): only a route that runs through the window holds it. GO 71's
-  // departures at 9:08, 9:13 and 9:18 PM read "every 5" for all of 7-11 PM.
-  const own = parts ? [...parts].map(([route, list]) => ({ route, wait: waitThroughWindow(list, start, end) })) : [];
+  // #2136 (CIV-5418's words, "while that route is running"): a route holds it only where no wait outside its own hours is too long for its
+  // figure. GO 71's departures at 9:08, 9:13 and 9:18 PM read "every 5" for all of 7-11 PM.
+  const own = parts ? [...parts].map(([route, list]) => ({ route, wait: waitWhileRunning(starts, list, start, end) })) : [];
   const held = heldToBestPart(r.value ?? r.worstWait ?? null, own.map(p => p.wait));
   if (held.fromPart && held.wait != null) {
     const { trips, departures } = departureMerge(starts, start, end);

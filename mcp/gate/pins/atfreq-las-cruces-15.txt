@@ -21,7 +21,7 @@ ok: true
    }
   }
  ],
- "runningLessOften": "9 other routes counted in routesRunningInPeriod run less often than every 15 min: Blue Aggie Shuttle, Route 2, Route 5, Route 1, Route 3, Route 4, Route 6, Route 7 and Route 8. route_frequency gives how often.",
+ "runningLessOften": "9 other routes with service in this period run less often than every 15 min: Blue Aggie Shuttle, Route 2, Route 5, Route 1, Route 3, Route 4, Route 6, Route 7 and Route 8. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=las-cruces&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2027-12-31",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2027.",

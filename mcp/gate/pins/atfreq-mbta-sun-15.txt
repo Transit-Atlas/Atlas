@@ -336,7 +336,7 @@ ok: true
    }
   }
  ],
- "runningLessOften": "95 other routes counted in routesRunningInPeriod run less often than every 15 min. route_frequency gives how often.",
+ "runningLessOften": "95 other routes with service in this period run less often than every 15 min. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=mbta&h=15&p=midday&day=Sunday",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's published schedule data for this agency.",

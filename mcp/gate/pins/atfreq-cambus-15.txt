@@ -32,7 +32,7 @@ ok: true
   }
  ],
  "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).",
- "runningLessOften": "6 other routes counted in routesRunningInPeriod run less often than every 15 min: 41, 31, 32, 52, 42 and 34. route_frequency gives how often.",
+ "runningLessOften": "6 other routes with service in this period run less often than every 15 min: 41, 31, 32, 52, 42 and 34. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=cambus&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2027-03-01",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",

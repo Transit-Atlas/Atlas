@@ -65,7 +65,7 @@ ok: true
    }
   }
  ],
- "runningLessOften": "One other route counted in routesRunningInPeriod runs less often than every 15 min: Purple Line. route_frequency gives how often.",
+ "runningLessOften": "One other route with service in this period runs less often than every 15 min: Purple Line. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=steamboat-springs&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2027-04-11",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",

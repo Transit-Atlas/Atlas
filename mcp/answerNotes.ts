@@ -139,7 +139,7 @@ export const MCP_ANSWER_NOTES = {
   partOfPeriod: (minutes: number) => `These routes run ${headwayOrBetter(minutes)} while they run, but their service starts or ends partway through this part of the day, so they don't count as ${headwayOrBetter(minutes)} for all of it. Name them with their times.`,
 
   // Atlas-Internal#2088
-  runningLessOften: (minutes: number, routes: readonly string[]) => `${routes.length === 1 ? 'One other route' : `${routes.length} other routes`} counted in routesRunningInPeriod ${routes.length === 1 ? 'runs' : 'run'} less often than ${headwayEvery(minutes)}${routes.length <= 12 ? `: ${joinList([...routes])}` : ''}. route_frequency gives how often.`,
+  runningLessOften: (minutes: number, routes: readonly string[]) => `${routes.length === 1 ? 'One other route' : `${routes.length} other routes`} with service in this period ${routes.length === 1 ? 'runs' : 'run'} less often than ${headwayEvery(minutes)}${routes.length <= 12 ? `: ${joinList([...routes])}` : ''}. route_frequency gives how often.`,
 
   // compare_agencies
   // #1409 (CIV-4538): an assistant said 2 of Brampton's 3 weekday routes stay on Sunday from the two counts; only 502 does.

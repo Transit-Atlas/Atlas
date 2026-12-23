@@ -31,7 +31,7 @@ ok: true
    }
   }
  ],
- "runningLessOften": "6 other routes counted in routesRunningInPeriod run less often than every 15 min: EV, SS, WVG, WVR, LRL and GC. route_frequency gives how often.",
+ "runningLessOften": "6 other routes with service in this period run less often than every 15 min: EV, SS, WVG, WVR, LRL and GC. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=vail-transit&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2027-04-18",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 18, 2027.",
