@@ -82,17 +82,17 @@ export function stretchRowFeatures(features: readonly ShapeProperties[], period:
   // departuresByHour; a pattern's own trips are on ownHeadwayByPeriod / ownDeparturesByHour (as rowOwnPeriodNumber reads them).
   const ownHeadway = (p: ShapeProperties) => (period !== 'all' ? (p.ownHeadwayByPeriod ?? p.headwayByPeriod)?.[period] : null);
   const ownTrips = (p: ShapeProperties) => (period !== 'all' ? departuresInPeriodClockHours([{ departuresByHour: p.ownDeparturesByHour ?? p.departuresByHour }], period) : 0);
+  const passesAnyStop = (p: ShapeProperties) =>
+    period !== 'all' && Object.values(p.stopOwnDepartures ?? {}).some(own => (own?.[period] ?? 0) >= MIN_SCHEDULE_DEPARTURES);
   // CIV-4797 (accuracy first): a pattern that runs regularly in the period (a number of its own, or MIN_SCHEDULE_DEPARTURES
   // trips) beats one that barely runs (Calgary MAX Purple weekday AM: 1 trip to Chestermere against every 20 to East Hills).
   const runs = (p: ShapeProperties): 0 | 1 | 2 => {
     if (period === 'all') return 0;
     // #2056: the number of a pattern the pipeline marks as having no service of its own then (under MIN_SCHEDULE_DEPARTURES trips) is its
     // neighbours', pooled on the stretch: TTC 87 weekday AM kept "via East York Acres", with no buses, over Main Street, every 10.
-    // Its own buses at the stretch's measuring stop still count (Victoria 61 to Grant & W Coast: counted from 8 AM where they start, three
-    // at the measuring stop from 6).
-    const ref = rowStretch(p)?.refStop;
-    const atStop = ref != null ? p.stopOwnDepartures?.[ref]?.[period] ?? 0 : 0;
-    const ownNumber = p.noOwnServiceByPeriod?.includes(period) && atStop < MIN_SCHEDULE_DEPARTURES ? null : ownHeadway(p);
+    // It still counts as running where MIN_SCHEDULE_DEPARTURES of its own buses pass any one of its stops: trips are counted at their start,
+    // so a long trip's first ones fall outside the period (Victoria 61 to Grant & W Coast, NJT 606 to Princeton).
+    const ownNumber = p.noOwnServiceByPeriod?.includes(period) && !passesAnyStop(p) ? null : ownHeadway(p);
     if (ownNumber != null || ownTrips(p) >= MIN_SCHEDULE_DEPARTURES) return 2;
     return Number.isFinite(coverage(p)) || ownTrips(p) > 0 ? 1 : 0;
   };
