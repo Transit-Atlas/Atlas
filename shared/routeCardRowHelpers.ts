@@ -6,7 +6,7 @@ import { headwayAbout } from './headwayText';
 import { frequencyShown, frequencyText, frequencyWithLowText } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, noNumberRowLabel } from './noticeCopy';
 import { UNEVEN_SHARED_RANGE_RULE } from './unevenSharedRange';
-import { type CardRow, type CardSharedRow, type CardGroup } from './routeCardRowTypes';
+import { type CardRow, type CardSharedFigure, type CardSharedRow, type CardGroup } from './routeCardRowTypes';
 
 export function matchesHoveredBranch(hoveredBranch: HoveredBranch | null, headsign: string | null | undefined, routeVariant: string | null | undefined): boolean {
   return (hoveredBranch?.headsign === headsign || hoveredBranch?.headsigns?.includes(headsign ?? '') === true)
@@ -83,8 +83,15 @@ export function sharedRowFigure(shared: Pick<CardSharedRow, 'headway' | 'edgeTex
     : { headway: shared.headway, headwayLabel: shared.edgeText ?? sharedUnevenText(shared) };
 }
 
+/** The Shared stretch line as shown: CIV-3491, a range like its stops ("every 15–28 min") keeps the dot of the row's number. */
+export function sharedShownFigure(shared: CardSharedRow, hour: number | null = null): CardSharedFigure {
+  if (hour != null && shared.atHour) return shared.atHour(hour);
+  const estimated = sharedRowEstimated(shared);
+  return { ...sharedRowFigure(shared), ...(shared.unevenTop != null ? { colorHeadway: shared.headway } : {}), ...(estimated ? { estimated } : {}) };
+}
+
 /** CIV-6523: the clock minutes in the words sharedRowFigure gives that Atlas worked out: the line's own `estimated`, only where those words are its edge words. */
-export function sharedRowEstimated(shared: Pick<CardSharedRow, 'edgeText' | 'estimated' | 'unevenTop'>): readonly number[] | undefined {
+function sharedRowEstimated(shared: Pick<CardSharedRow, 'edgeText' | 'estimated' | 'unevenTop'>): readonly number[] | undefined {
   return shared.unevenTop == null && shared.edgeText != null ? shared.estimated : undefined;
 }
 

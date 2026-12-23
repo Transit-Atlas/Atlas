@@ -1,18 +1,21 @@
 import type { ShapeProperties } from './cardTypes';
 import { totalDepartures } from './combinedService';
 import { formatPeriodRangeLong, isHourInPeriod, periodKeyForHour, SPARKLINE_HOURS, TIME_PERIODS, type PeriodKey } from './config';
+import { countOf } from './overflowText';
+import { directionHourTrips, stackBranches } from './hourChartModel';
 import { tripsByHourWords, withLoneTrips } from './keptRowWords';
-import { rowStretch } from './measuringStop';
+import { mainStretchData, rowStretch } from './measuringStop';
 import { noServiceInPeriodText } from './noticeCopy';
 import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keepRowsThatWouldGo, keptRow } from './routeCardKeptRows';
-import { buildRouteCardModel } from './routeCardModel';
+import { buildRouteCardModel, directionReadings } from './routeCardModel';
 import { routeCardDirectionOrder } from './routeCardRoute';
-import type { CardRow, CardRowDisplay, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
+import { sharedShownFigure } from './routeCardRowHelpers';
+import type { CardGroup, CardRow, CardRowDisplay, CardSharedFigure, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
 import { ownTripsWords } from './routeCardRowValue';
 import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
-import { dirIdNum } from './routeCardTrunk';
+import { dirIdNum, mainStretchHour } from './routeCardTrunk';
 import { departuresInPeriodClockHours } from './routeRuns';
 import { rowStretchTripShare } from './stretchCard';
 
@@ -129,7 +132,13 @@ function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWor
   if (!row.borrowedFeature && !isFromRow(row)) return ownTripsWords(row.feature, part);
   const own = (route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId) && nameOf(d) === nameOf(row.feature));
   if (isFromRow(row)) return fromRowWords(row, samePlace.filter(isFromRow), own.map(d => d.stopOrder ?? []), part, noNumberWord);
-  return samePlace.length === 1 && own.length === 1 && !row.originOnly ? ownTripsWords(own[0], part) : noNumberWord;
+  if (samePlace.length !== 1 || own.length !== 1 || row.originOnly) return noNumberWord;
+  // CIV-6940: a row named where its buses go in the chosen part has none in some others (CTA 82 to Devon & Kedzie, 9 AM-3 PM).
+  if (own[0].noOwnServiceByPeriod?.includes(part) && own[0].departuresByHour && !departuresInPeriodClockHours([{ departuresByHour: own[0].ownDeparturesByHour ?? own[0].departuresByHour }], part)) {
+    const bounds = TIME_PERIODS.find(p => p.key === part)!;
+    return noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour));
+  }
+  return ownTripsWords(own[0], part);
 }
 
 /** The hour's figure a row would read, as the row's own number does (rowNumber). */
@@ -139,6 +148,51 @@ const hourFigure = (d: ShapeProperties, hour: number) => {
 };
 
 const CHART_PERIODS = TIME_PERIODS.map(p => p.key).filter(key => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, key)));
+
+/** Each direction's hour figures as the card's chart draws them (CIV-3515, CIV-3890): its bars and the hovered Shared stretch line read these. */
+export function cardChartReadings(route: CardRoute, input: Pick<RouteCardModelInput, 'agencyFeatures' | 'maxHeadway' | 'nightView' | 'directionGroups' | 'period'>) {
+  return directionReadings({
+    directions: route.directions,
+    agencyFeatures: input.agencyFeatures,
+    maxHeadway: input.maxHeadway,
+    nightView: input.nightView,
+    hours: SPARKLINE_HOURS,
+    groupsFor: p => (p === input.period ? input.directionGroups : buildDirectionGroups(route, p)),
+  });
+}
+
+/**
+ * CIV-6967 (Ryan's hour rule, CIV-4252; Strategy, 2026-12-23): the Shared stretch line while an hour is hovered: the chart's own figure for
+ * the direction, or its trips where they have no gap figure ("1 trip"). An hour with no buses reads the line as the card shows it with that
+ * hour's part of the day chosen, else the stretch's trips there and their hours, or that nothing runs.
+ */
+function sharedAtHour(route: CardRoute, group: CardGroup, readings: ReturnType<typeof cardChartReadings>, period: PeriodKey, cardIn: (part: PeriodKey) => RouteCardModel, noNumberWord: string) {
+  const branches = stackBranches(group.source);
+  let byHour: Record<number, number | null> | undefined;
+  return (hour: number): CardSharedFigure => {
+    byHour ??= readings.of(group.source, period).byHour;
+    const figure = byHour[hour];
+    if (figure != null) return { headway: figure };
+    const words = (limitedLabel: string): CardSharedFigure => ({ limited: true, limitedLabel });
+    const trips = directionHourTrips(group.dirId, branches, hour, readings.headlineIn);
+    if (trips > 0) return words(countOf(trips, 'trip'));
+    // An hour the chart leaves out can still have buses on the stretch where the chosen part's rows don't hold them (MBTA 95 eastbound,
+    // weekday Late card at 7 PM): the line reads that hour, whichever part of the day the card was opened on.
+    const direction = (route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(group.dirId));
+    const stretchTrips = mainStretchData([...branches, ...direction])?.departuresByHour;
+    if (stretchTrips?.[hour]) {
+      const own = mainStretchHour([...branches, ...direction], hour);
+      return own != null ? { headway: own } : words(countOf(stretchTrips[hour], 'trip'));
+    }
+    const part = periodKeyForHour(hour) as PeriodKey;
+    const there = part === period ? group.shared : cardIn(part).groups.find(g => dirIdNum(g.dirId) === dirIdNum(group.dirId))?.shared;
+    if (there) return sharedShownFigure(there);
+    if (!stretchTrips) return words(noNumberWord);
+    const bounds = TIME_PERIODS.find(p => p.key === part)!;
+    return words(departuresInPeriodClockHours([{ departuresByHour: stretchTrips }], part) > 0
+      ? tripsByHourWords(stretchTrips, part, noNumberWord) : noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour)));
+  };
+}
 
 /**
  * CIV-6914: the hour chart's figures count every bus on a stretch, so a row whose buses are only some of its stretch's has no figure of its
@@ -181,5 +235,12 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       display: hour => (hour == null ? atRest : reads(hour) ? row.display(hour) : readings.get(periodKeyForHour(hour) as PeriodKey) ?? atRest),
     };
   };
-  return { ...card, groups: card.groups.map(g => ({ ...g, rows: g.rows.map(hovered) })) };
+  const readings = cardChartReadings(route, input);
+  return {
+    ...card,
+    groups: card.groups.map(g => ({
+      ...g, rows: g.rows.map(hovered),
+      ...(g.shared ? { shared: { ...g.shared, atHour: sharedAtHour(route, g, readings, period, cardIn, card.noRegularLabel) } } : {}),
+    })),
+  };
 }

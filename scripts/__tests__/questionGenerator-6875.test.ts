@@ -4,7 +4,7 @@ import type { GtfsData } from '../../types/gtfs';
 import { firstBoarding, isUneven, readFeed, tripsIn, usualWait, waitIn, waitOf, weekday } from '../question-generator/feed';
 import { waitWords, type Ctx } from '../question-generator/kit';
 import { matchWeek } from '../question-generator/matchWeek';
-import { ALWAYS, gradingNotes, planRound, type Question } from '../question-generator/round';
+import { ALWAYS, gradedFeedEnd, gradingNotes, planRound, type Question } from '../question-generator/round';
 import { TEMPLATES } from '../question-generator/templates';
 import { seededRandom } from '../../shared/seededRandom';
 
@@ -79,6 +79,14 @@ describe('the templates', () => {
     expect(draw('T5', gtfs(every('4', '0', ['A', 'B', 'C'], even)))).toBeNull();
     expect(draw('T5', gtfs(every('4', '0', ['A', 'B', 'C'], even.filter(t => t !== 660))))!.answer).toMatch(/longest 60 min \(from 10:30 AM\)/);
   });
+  it('T15 and T18 never ask how often with under 4 trips in the hours (CIV-7025)', () => {
+    const two = (starts: number[]) => gtfs([...every('3', '0', ['A', 'B', 'C'], starts), ...every('5', '0', ['A', 'B', 'C'], [starts[0] + 5])]);
+    const boat = (starts: number[]) => { const g = gtfs(every('F', '0', ['A', 'B'], starts)); g.routes[0].route_type = '4'; return g; };
+    expect(draw('T15', two([600, 640]))).toBeNull();
+    expect(draw('T15', two([600, 640, 680]))).not.toBeNull();
+    expect(draw('T18', boat([600, 660, 720]))).toBeNull();
+    expect(draw('T18', boat([600, 640, 680, 720]))).not.toBeNull();
+  });
   it('T6 counts the few trips and never says none', () => {
     const d = draw('T6', gtfs(every('9', '0', ['A', 'B', 'C'], [370, 430])))!;
     expect(d.answer).toBe('2: 6:10 AM from A St and 7:10 AM from A St');
@@ -135,6 +143,11 @@ describe('the week and the round', () => {
     expect(plan.templatesFor('a1').slice(0, ALWAYS.length).map(t => t.id).sort()).toEqual([...ALWAYS].sort());
     expect([plan.took('a1', 'T2'), plan.took('a1', 'T4')]).toEqual([true, false]);
     expect(plan.missing()).not.toContain('T2');
+  });
+  it('grades no end date where Atlas reads none: flagged, or a placeholder year (CIV-7025)', () => {
+    expect(gradedFeedEnd({ lastFeedExpiry: '20281231' }, '20261223')).toBeNull();
+    expect(gradedFeedEnd({ lastFeedExpiry: '20271231', noFeedEnd: true }, '20261223')).toBeNull();
+    expect(gradedFeedEnd({ lastFeedExpiry: '20270630' }, '20261223')).toBe('20270630');
   });
   it('shows the grader where the route\'s trip count differs from Atlas\'s', () => {
     const q = { id: 'G1-1', template: 'T9', templateName: 'Does it run that day?', question: 'Q?', answer: 'Yes', feedEnds: '20270630', atlasTripCounts: [{ route: '4', day: 'Weekday', feed: 9, atlas: 8 }] } as unknown as Question;
