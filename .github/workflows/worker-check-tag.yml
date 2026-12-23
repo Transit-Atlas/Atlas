@@ -191,6 +191,11 @@ jobs:
         env:
           ATLAS_SKIP_INTERNAL_TESTS: '1'
           ATLAS_CLOUD_DATA: http://127.0.0.1:47880
+          # A rebuild reads routes the way the published map does.
+          ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+          ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+          ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+          ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
           NODE_OPTIONS: --max-old-space-size=8192
         run: bash scripts/ops/cloud-job.sh "$RUNNER_TEMP/tag-message.txt" "$RUNNER_TEMP/out"
       - name: Upload what it made
