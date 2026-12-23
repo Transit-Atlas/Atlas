@@ -105,7 +105,7 @@ export const STUDIO_PRODUCT_PATH = '/products/studio';
 /** CIV-4543: the hosted MCP's product page (Ryan: "Why not /products/mcp"), hidden until the tool opens to the public (FEATURES.aiAssistant). */
 export const MCP_PRODUCT_PATH = '/products/mcp';
 
-/** CIV-1872: the local-only home page listing every local-only page; the "Internal" tag beside the Atlas name opens it. Dev server only. */
+/** CIV-1872: the local-only home page listing every local-only page. No header link opens it (CIV-6890). Dev server only. */
 export const INTERNAL_PATH = '/internal';
 /** CIV-1900: the Atlas Studio MCP's internal docs page (dev server only). */
 export const MCP_DOCS_PATH = '/internal/mcp';

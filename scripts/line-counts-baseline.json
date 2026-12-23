@@ -1072,7 +1072,7 @@
     "src/components/Interval/panels/StopRouteGroup.tsx": 145,
     "src/components/Interval/panels/cardAgency.ts": 34,
     "src/components/Interval/panels/routeCardReport.ts": 35,
-    "src/components/Interval/panels/useRouteCardModel.ts": 48,
+    "src/components/Interval/panels/useRouteCardModel.ts": 40,
     "src/components/Interval/pickers.tsx": 96,
     "src/components/Interval/sidebar/useRouteCardData.ts": 60,
     "src/components/Interval/sidebar/useSearchDisplay.ts": 80,

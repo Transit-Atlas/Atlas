@@ -393,7 +393,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         const origin = name.from ? originOnlyLabel(destination, d, [d, ...others]) : null;
         // CIV-5564: the piece has no map line of its own; its trips ride the direction's main line, which the map lights for it.
         const hover = base.hover ? { ...base.hover, mapLine: { headsign: mainFeature.headsign ?? '', routeVariant: mainFeature.routeVariant ?? '' } } : null;
-        return [{ ...base, hover, label, originOnly: origin ? { label: origin, destination } : undefined, id: `${group.dirId}:piece${index}:${(d.headsign ?? '').trim().toLowerCase()}`, display: (hoveredHour: number | null): CardRowDisplay => {
+        return [{ ...base, borrowedFeature: true, hover, label, originOnly: origin ? { label: origin, destination } : undefined, id: `${group.dirId}:piece${index}:${(d.headsign ?? '').trim().toLowerCase()}`, display: (hoveredHour: number | null): CardRowDisplay => {
           const shown = base.display(hoveredHour);
           // CIV-5512 (CIV-4255's rule): where the map gives the direction no value, the piece's number doesn't stand in; the row reads
           // as one with no number (RTD 15 weekday PM peak "to Tower Rd" read "every 30" beside no map line).
