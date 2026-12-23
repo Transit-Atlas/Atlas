@@ -67,7 +67,7 @@ describe('the first full-route bus read from the timetable', () => {
     expect(read([regular[0], [32, 306, 7], ...regular.slice(1), [32, 700, 1]], [0, 301, null, null])).toMatchObject({ line: 306 });
   });
 
-  it("says so where a direction's first is short but the line can't start later with it (London 1 on weekdays)", () => {
+  it("says so where a direction's first is short but the line can't start later with it", () => {
     const trips = [[11, 359, 0], [58, 364, 0], [58, 394, 0], [6, 361, 1], [48, 363, 1], [48, 393, 1]];
     const past = firstsPastLoneShortTrips({ routes: [['r', 'R']], trips: trips.map(([stops, start]) => [0, -1, 7, stops, start, start + 30, null]), tripDirections: trips.map(x => x[2]) } as never,
       ['r'], 'Weekday', { line: 359, directions: [[0, 359, 364, 55], [1, 361, 361, 5]] });

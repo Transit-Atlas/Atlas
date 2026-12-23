@@ -326,7 +326,7 @@ export interface FullRouteFirsts {
   shortBefore: ReadonlyArray<{ dir: number; start: number; stops: number }>;
   /** CIV-6956: the directions that start at their first full-route bus, past one short trip (firstsPastLoneShortTrips). */
   moved?: ReadonlySet<number>;
-  /** CIV-6970: the directions whose first stays a short trip because the line can't start later with them (London 1 on weekdays) or it may be the night before's (Cincinnati 43). */
+  /** CIV-6970: the directions whose first stays a short trip because the line can't start later with them (London 10 on Saturday) or it may be the night before's (Cincinnati 43). */
   stuck?: readonly StuckFirst[];
   /** CIV-6970: the line's first bus where it is one of those, `full` being the first full-route bus of either direction. */
   stuckLine?: StuckFirst;
@@ -405,7 +405,7 @@ export interface RowFirsts { line: number | null; directions: Array<[direction: 
  * a direction with more short trips first (they can be its regular early service, CTA 53A on Sunday), one whose lone trip runs its own
  * branch end to end (London 13 on Saturday), one whose longer trip doesn't show what the
  * whole route is (showsWholeRoute: CTtransit 272 on Saturday, MBTA B), one whose lone trip is the night before's last (TransLink N24 on Saturday), and one that
- * already gives neither bus. The line follows by firstsPastShortTrips' own test; where it can't, nothing moves and `stuck` says which firsts are short (London 1 on weekdays). Null when there is nothing to move or name; `moved` holds each such direction.
+ * already gives neither bus. The line follows by firstsPastShortTrips' own test; where it can't, nothing moves and `stuck` says which firsts are short (London 10 on Saturday). Null when there is nothing to move or name; `moved` holds each such direction.
  */
 export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections' | 'shortTurns'>, routeIds: readonly string[], day: DayType, rows: RowFirsts): FullRouteFirsts | null {
   const dirs = t.tripDirections;
