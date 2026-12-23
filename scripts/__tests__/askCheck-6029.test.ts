@@ -1,9 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { briefOf, canMoveFigures, itemsOf, MERGED, newRecord, partOf, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
+import { branchNotVisible, briefOf, canMoveFigures, itemsOf, MERGED, newRecord, partOf, recordComment, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
 
 // CIV-6029: a visible change isn't merged while a difference from Ryan's ask has no outcome. The cases are real ones,
 // with the item text and the reviewer's report as they were (CIV-6027's study).
@@ -30,6 +30,24 @@ const CIV_3188 = item('CIV-3188', 'No-data panel: name agencies and word it like
 const CIV_5469 = item('CIV-5469', 'Studio Live: "live 27 min" doesn\'t say what it is',
   'Ryan, 2026-12-13, on localhost:5182/studio/live/yrt/605 (midday): "what does \'live 27 min\' mean" and "why is the word \'live\' there". Then: "There is so many issues".',
   ['**Ryan\'s answer (Questions chat, 2026-12-13): "1"**, confirmed as "whatever option 1 is which i said 1 for lol"\n1. "27 min apart now" over "scheduled 21 min apart" (Recommended)']);
+
+// CIV-6907: CIV-6889's quote was replaced by his later "1", and the record had nowhere to say what 1 was.
+describe('a quote replaced by a bare pick (CIV-6907)', () => {
+  const CIV_6889 = item('CIV-6889', 'Remove the combined page', 'Ryan, 2026-12-20: "keep the old version for now too".', ['Ryan\'s answer: "1"\n1. Remove it now (Recommended)']);
+  const replaced = (by: Partial<AskRecord['quotes'][number]>): AskRecord => {
+    const r = passed(CIV_6889, []);
+    return { ...r, quotes: r.quotes.map((q, i) => i ? q : { ...q, result: 'FAIL' as const, ...by }) };
+  };
+  it('passes with the words of what he picked, and the comment names them', () => {
+    const r = replaced({ replacedBy: '1', replacedByOption: 'Remove it now' });
+    expect(recordProblems(r, 'p1', open)).toEqual([]);
+    expect(recordComment(r)).toContain('replaced by "1" (Remove it now)');
+  });
+  it('refuses the bare pick alone, and an option that is not on the item', () => {
+    expect(recordProblems(replaced({ replacedBy: '1' }), 'p1', open)).toEqual([expect.stringContaining('add "replacedByOption"')]);
+    expect(recordProblems(replaced({ replacedBy: '1', replacedByOption: 'Keep both' }), 'p1', open)).toEqual([expect.stringContaining('says he picked "Keep both"')]);
+  });
+});
 
 describe('replaying the old cases', () => {
   it('refuses CIV-5297: "it has no bus list" is written down but nobody settled it', () => {
@@ -80,6 +98,27 @@ describe('the record', () => {
   });
 });
 
+describe('lines we write for Ryan (CIV-7004)', () => {
+  // As they stand on CIV-6940, CIV-6917 and CIV-6859.
+  const DRAFT = 'Route cards no longer have rows for places a route\'s buses don\'t go to at that time of day.';
+  const item = (...bodies: string[]): AskItem => ({ ...CIV_5469, title: 'LA Metro 720', description: 'No words of his here.', comments: bodies.map((body, i) => ({ body, createdAt: `2026-12-2${i}T00:00:00.000Z` })) });
+  it('never takes a draft for his words', () => {
+    for (const line of [`**For Ryan, one line when it ships:** "${DRAFT}"`, `* **The sentence for Ryan becomes:** "${DRAFT}"`, `The manager can tell Ryan: "${DRAFT}"`, `Correction to Ryan's question: "${DRAFT}"`])
+      expect(ryanQuotes(line), line).toEqual([]);
+    expect(newRecord(item(`**For Ryan, one line when it ships:** "${DRAFT}"`), BRANCH, AT).quotes.map(q => q.words)).toEqual(['LA Metro 720']);
+  });
+  it('still takes his answer, his own rule and his plain words', () => {
+    for (const line of ['Asked Ryan, who picked "fold them".', 'According to Ryan: "fold them"', 'No question for Ryan: this follows his Dec 7 rule ("fold them").', 'Ryan, Dec 23: "fold them"', 'Ryan\'s exact words: "fold them"'])
+      expect(ryanQuotes(line), line).toEqual(['fold them']);
+  });
+  it('lets a failed draft on an older record go, but not a record with nothing else on it', () => {
+    const r = passed(item(`For Ryan, one line: "${DRAFT}"`, 'Ryan: "fold them"'), []);
+    const failed = { words: DRAFT, from: 'comment of 2026-12-20', result: 'FAIL' as const, saw: 'one row left' };
+    expect(recordProblems({ ...r, quotes: [failed, ...r.quotes] }, 'p1', open)).toEqual([]);
+    expect(recordProblems({ ...r, quotes: [failed] }, 'p1', open)).toEqual([expect.stringContaining('not his words')]);
+  });
+});
+
 describe('the reviewer\'s brief', () => {
   it('finds his words on the item and in its comments, and not the labels around them', () => {
     expect(newRecord(CIV_5297, BRANCH, AT).quotes.map(q => q.words)).toEqual(['like should the live card ui in studio look more like this for example', '1']);
@@ -90,6 +129,8 @@ describe('the reviewer\'s brief', () => {
   it('carries every quote, every step and the whole item', () => {
     const r = newRecord(CIV_5554, BRANCH, AT);
     const brief = briefOf(r, '/x/CIV-5554.json', 1);
+    // CIV-6221: a check passed a hint box its card had cut off.
+    expect(brief).toContain('Open every hover or hint box too');
     for (const part of [...r.quotes.map(q => q.words), ...STEPS, CIV_5554.description]) expect(brief).toContain(part);
   });
 });
@@ -123,6 +164,23 @@ describe('what counts as visible', () => {
   it('reads the commit line', () => {
     expect(saysNotVisible('Split the file\n\nVisible: no - moves code only')).toBe('moves code only');
     expect(saysNotVisible('Visible: no')).toBeNull();
+  });
+  // CIV-6826: CIV-6453's stop-card change passed as "memory only", an older commit's line.
+  it('reads a "Visible: no" line as speaking for its own commit only', () => {
+    const no = { sha: 'aaa', message: 'CIV-1: share a list\n\nVisible: no - memory only', canShow: true };
+    const unsaid = { sha: 'bbb', message: 'CIV-1: stop cards leave out arrivals', canShow: true };
+    const yes = { sha: 'ccc', message: 'CIV-1: figures\n\nVisible: yes - stop card figures', canShow: false };
+    expect(branchNotVisible([no])).toEqual({ why: 'memory only', unsaid: [], yes: [] });
+    expect(branchNotVisible([unsaid, no])).toEqual({ why: null, unsaid: ['bbb'], yes: [] });
+    expect(branchNotVisible([no, unsaid])).toMatchObject({ why: null, unsaid: ['bbb'] });
+    expect(branchNotVisible([no, yes])).toEqual({ why: null, unsaid: [], yes: ['ccc'] });
+    expect(branchNotVisible([no, { ...unsaid, canShow: false }]).why).toBe('memory only');
+    expect(branchNotVisible([no, { ...no, sha: 'ddd', message: 'x\n\nVisible: no - moves code only' }]).why).toBe('memory only; moves code only');
+    expect(branchNotVisible([]).why).toBeNull();
+  });
+  it('sees a notice whose words include "from", and still skips a re-export', () => {
+    expect(shownChanges(diff('shared/noticeCopy/a.ts', '+export const n = (p: string) => `No routes pick up riders here from ${p}.`;'))).not.toEqual([]);
+    for (const line of ["+export { a, b } from './long name';", '+export * from "./x y";', "+export type { A } from './a b';"]) expect(shownChanges(diff('shared/a.ts', line)), line).toEqual([]);
   });
 });
 
@@ -223,6 +281,45 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     record(CIV_5469, []);
     expect(merge('b', 'CIV-5469', '--check-only').stdout).toMatch(/CIV-5297: .*older version/);
   });
+  // CIV-6949: the merge took a record that --status called an older version.
+  const ask = (...args: string[]) => spawnSync(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops/ask-check.ts'), ...args], { cwd: repo, encoding: 'utf8', env: { ...ENV, ASK_CHECK_STATES_FILE: join(dir, 'states.json') } });
+  const saved = (id: string) => JSON.parse(readFileSync(join(repo, `.git/ask-checks/${id}.json`), 'utf8')) as AskRecord;
+  const commitOn = (b: string, f: string, text: string, message: string) => { git('switch', '-q', b); write(f, text); git('add', f); git('commit', '-qm', message); git('switch', '-q', 'main'); };
+  it('says the same as --status, for a record that still counts and for one that doesn\'t', () => {
+    branch('<p>4 buses</p>\n', 'CIV-5297: base');
+    record(CIV_5297, []);
+    commitOn('b', 'src/card.tsx', '<p>5 buses</p>\n', 'CIV-5469: on top');
+    record(CIV_5469, []);
+    git('branch', '-m', 'b', 'ux/civ-5469-top');
+    const both = () => [merge('ux/civ-5469-top', 'CIV-5469', '--check-only').status === 0, ask('CIV-5297', 'ux/civ-5469-top', '--status').status === 0];
+    expect(both()).toEqual([true, true]);
+    commitOn('ux/civ-5469-top', 'src/card.tsx', '<p>6 buses</p>\n', 'CIV-5297: base again');
+    expect(both()).toEqual([false, false]);
+    expect(ask('CIV-5297', 'ux/civ-5469-top', '--status').stdout).toContain('older version');
+  });
+  it('carries a check when a lower branch or main merged, keeping what was seen, and never when the branch\'s own lines changed', () => {
+    git('switch', '-q', '-c', 'low', 'main'); git('switch', '-q', 'main');
+    commitOn('low', 'src/low.tsx', '<p>low</p>\n', 'CIV-1: lower');
+    git('branch', 'b', 'low');
+    commitOn('b', 'src/card.tsx', '<p>4 buses</p>\n', 'CIV-5469: on top');
+    record(CIV_5469, [{ what: 'no bus list', outcome: { open: 'CIV-9001' } }]);
+    const before = saved('CIV-5469');
+    git('merge', '-q', '--no-ff', '-m', 'Merge low', 'low');
+    expect(ask('CIV-5469', 'b', '--status').stdout).toContain('older version');
+    expect(ask('--carry', 'CIV-5469', 'b')).toMatchObject({ status: 0, stdout: expect.stringContaining('not re-checked') });
+    const after = saved('CIV-5469');
+    expect(after).toMatchObject({ quotes: before.quotes, steps: before.steps, differences: before.differences, carried: [{ from: before.commit, to: after.commit }] });
+    expect(after.patch).not.toBe(before.patch);
+    expect(ask('CIV-5469', 'b', '--status').stdout).toMatch(/Carried to [0-9a-f]{7}, not re-checked/);
+    write('src/other.tsx', '<p>main</p>\n'); git('add', 'src/other.tsx'); git('commit', '-qm', 'CIV-2: main moves');
+    git('switch', '-q', 'b'); git('merge', '-q', '--no-edit', 'main'); git('switch', '-q', 'main');
+    expect(ask('--carry', 'CIV-5469', 'b').status).toBe(0);
+    expect(saved('CIV-5469')).toMatchObject({ commit: git('rev-parse', 'b'), carried: [{ from: before.commit }, {}] });
+    commitOn('b', 'src/card.tsx', '<p>5 buses</p>\n', 'CIV-5469: more');
+    const kept = saved('CIV-5469');
+    expect(ask('--carry', 'CIV-5469', 'b')).toMatchObject({ status: 1, stdout: expect.stringContaining('own lines changed') });
+    expect(saved('CIV-5469')).toEqual(kept);
+  });
   it('warns about a branch that can change figures, and still merges it', () => {
     git('switch', '-q', '-c', 'b', 'main'); write('pipeline/a.ts', 'one\n'); git('add', 'pipeline/a.ts'); git('commit', '-qm', 'CIV-1: rule'); git('switch', '-q', 'main');
     const r = merge('b', 'CIV-1');
@@ -243,6 +340,46 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     expect(status()).toMatchObject({ status: 0, stdout: expect.stringContaining('still open: no bus list (CIV-9001). Keep it In Progress.') });
     save([]);
     expect(status().stdout).toContain('CIV-5297: the check is complete.');
+  });
+  it('wants a check when a later commit changes a site file without its own "Visible: no" (CIV-6826)', () => {
+    branch('const n = 3;\n<p>3 buses</p>\n', 'CIV-1: share a list\n\nVisible: no - memory only');
+    expect(merge('b', 'CIV-1', '--check-only').status).toBe(0);
+    git('switch', '-q', 'b'); write('src/card.tsx', 'const n = 4;\n<p>3 buses</p>\n'); git('commit', '-qam', 'CIV-1: another count'); git('switch', '-q', 'main');
+    const r = merge('b', 'CIV-1', '--check-only');
+    expect(r.status).toBe(10);
+    expect(r.stdout).toContain('CIV-1: no check record');
+    expect(r.stdout).toMatch(/Missing on [0-9a-f]{7}/);
+  });
+  // CIV-6826: CIV-6725 changed only the MCP, but merged main after main had taken its first part: two merge bases.
+  it('never reads main\'s own change as the branch\'s when the two have merged into each other', () => {
+    // Of two merge bases git reads the newer one, so the commits get set times: by the clock it depended on whether they fell in one second.
+    const start = Date.now(); let minute = 0;
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: { ...ENV, GIT_COMMITTER_DATE: new Date(start + minute * 60_000).toISOString() }, encoding: 'utf8' }).trim();
+    const on = (b: string, f: string, text: string, msg: string) => { git('switch', '-q', b); write(f, text); git('add', f); git('commit', '-qm', msg); };
+    git('switch', '-q', '-c', 'b', 'main');
+    minute = 2; on('b', 'mcp/a.ts', 'one\n', 'CIV-1: first part'); const first = git('rev-parse', 'HEAD');
+    minute = 1; on('main', 'src/card.tsx', '<p>9 buses</p>\n', 'CIV-2: main\'s own words'); const mains = git('rev-parse', 'HEAD');
+    minute = 3; git('switch', '-q', 'b'); git('merge', '-q', '--no-edit', mains);
+    git('switch', '-q', 'main'); git('merge', '-q', '--no-ff', '--no-edit', first);
+    on('b', 'mcp/a.ts', 'two\n', 'CIV-1: second part'); git('switch', '-q', 'main');
+    expect(git('merge-base', '--all', 'main', 'b').split('\n')).toHaveLength(2);
+    expect(git('diff', '--name-only', 'main...b')).toContain('src/card.tsx');
+    const r = merge('b', 'CIV-1', '--check-only');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    // Its own change to a site file is still seen, and the commit is named.
+    on('b', 'src/other.tsx', 'const n = 1;\n', 'CIV-1: third part'); const third = git('rev-parse', '--short', 'HEAD'); git('switch', '-q', 'main');
+    const seen = merge('b', 'CIV-1', '--check-only');
+    expect(seen.status).toBe(10);
+    expect(seen.stdout).toContain(`Missing on ${third}.`);
+  });
+  it('names the merge when only a merge changed a site file', () => {
+    git('switch', '-q', '-c', 'b', 'main'); write('mcp/a.ts', 'one\n'); git('add', 'mcp/a.ts'); git('commit', '-qm', 'CIV-1: a part');
+    git('switch', '-q', 'main'); write('mcp/b.ts', 'x\n'); git('add', 'mcp/b.ts'); git('commit', '-qm', 'CIV-2: main moves');
+    git('switch', '-q', 'b'); git('merge', '-q', '--no-ff', '--no-commit', 'main'); write('src/other.tsx', 'const n = 1;\n'); git('add', 'src/other.tsx'); git('commit', '-qm', 'Merge main into b');
+    const sha = git('rev-parse', '--short', 'HEAD'); git('switch', '-q', 'main');
+    const r = merge('b', 'CIV-1', '--check-only');
+    expect(r.status).toBe(10);
+    expect(r.stdout).toContain(`Missing on ${sha}.`);
   });
   it('lets a refactor through without a record, but not one whose words changed', () => {
     branch('<p>4 buses</p>\n', 'CIV-1: tidy\n\nVisible: no - moves code only');

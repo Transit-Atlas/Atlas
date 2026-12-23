@@ -44,7 +44,7 @@ describe('every tool description carries the key rules (CIV-4972)', () => {
   // CIV-5153 (#1584): the rules that were instructions-only and went missing in r1808 ride on every description too.
   it('names the end date, the summary-claim check and facts from memory', () => {
     expect(TOOL_RULES).toMatch(/Give the schedule's end date \(scheduleValidThrough\) with the figures/);
-    expect(TOOL_RULES).toMatch(/Before a summary claim \(only, every, none, all, the latest, the most\), check it against every row/);
+    expect(TOOL_RULES).toMatch(/Before a summary claim \(only, every, none, all, except, the latest, the most, the three lowest\), check it against every row/);
     expect(TOOL_RULES).toMatch(/A fact from your own knowledge .* label it the same way/);
   });
 });

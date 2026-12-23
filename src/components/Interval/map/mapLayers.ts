@@ -427,6 +427,20 @@ function addFrequencySegmentLayers(map: maplibregl.Map) {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] }
   });
+  // CIV-6767: a selected route that passes the filter only on its shared stretch draws these pieces of it, under the stops as
+  // the other selected-route lines are.
+  map.addLayer({
+    id: 'selected-route-stretch-layer',
+    type: 'line',
+    source: 'frequency-qualifying-segments',
+    paint: {
+      'line-color': ['get', 'color'],
+      ...lineWidthPaint(SELECTED_ROUTE_WIDTH_BY_ZOOM),
+      'line-opacity': 1,
+    },
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    filter: ['==', ['get', 'routeId'], ''] as any,
+  }, 'stops-layer');
   map.addLayer({
     id: 'frequency-qualifying-segments-layer',
     type: 'line',
@@ -495,6 +509,14 @@ function addHistoryLayers(map: maplibregl.Map) {
       'line-cap': dash.cap,
       'line-join': 'round'
     }
+  });
+  // CIV-6693: these lines had no click target, so on a past year most of an agency's lines took no click.
+  map.addLayer({
+    id: 'history-routes-hit-layer',
+    type: 'line',
+    source: 'history-routes',
+    paint: { ...HIT_LAYER_PAINT },
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
   });
 }
 

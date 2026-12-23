@@ -2,7 +2,7 @@
  * Local only (CIV-1871): what the daily mcp-live job wrote to the private bucket, for the coverage page's MCP column:
  * `live/<slug>/coverage.json` for each agency Live records (the focus list's Live set). Reads only, with the READ-ONLY keys
  * (R2_RO_ACCESS_KEY_ID, R2_RO_SECRET_ACCESS_KEY), the bucket name (MCP_LIVE_BUCKET) and the account (R2_ACCOUNT_ID). They are
- * read from the main checkout's .env.local, because a worktree's .env.local has no R2 keys on purpose, and only those four
+ * read from the main checkout's .env.local, because a worktree's .env.local has no R2 write keys on purpose, and only those four
  * are picked out of it: the write keys are never read into this process. Without them it answers `available: false` and
  * the page leaves the status out.
  */

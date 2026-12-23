@@ -10,7 +10,7 @@ import { compareHeadwayThenNumber } from '../../../utils/sortCompare';
 
 /** CIV-5212: the list reading's fields (headway, limited, noRegular, the shared-stretch range, the dot's colour number and
  * the edge words) come from RouteListDisplay, which routeReading's `list` fills for each row. */
-export interface RouteRow extends Pick<RouteListDisplay, 'headway' | 'limited' | 'noRegular' | 'sharedHeadway' | 'wideRange' | 'colorHeadway' | 'edgeText'> {
+export interface RouteRow extends Pick<RouteListDisplay, 'headway' | 'limited' | 'noRegular' | 'sharedHeadway' | 'wideRange' | 'colorHeadway' | 'edgeText' | 'estimated'> {
   routeId: string;
   agencySlug: string;
   shortName: string;
@@ -53,7 +53,6 @@ export function getRoutes(
     hideSpan: filters.hideSpan,
     hideLimitedService: filters.hideLimitedService,
     livePollingOnly: false,
-    showCorridorBand: false,
     selectedRoute: null,
   };
 

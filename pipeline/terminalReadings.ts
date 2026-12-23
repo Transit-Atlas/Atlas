@@ -10,7 +10,7 @@ import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 import { routeGroupKey } from '../shared/routeGroupKey.js';
 import { PERIOD_MINUTES as PERIODS } from '../shared/config.js';
 import { tallyDepartures } from '../shared/combinedService.js';
-import { dateToYmd } from '../shared/ymdDates.js';
+import { dayIndex, dayNumber, ymdOf } from './service-days/days.js';
 import { WEEKDAYS, type DayName, type DayType } from '../types/gtfs.js';
 import { t2m } from './transit-utils.js';
 import { departureBoundsInHour, type DepartureSpan, HEADLINE_MIN_DEPARTURES, HEADLINE_WINDOWS, headlineWindowValue, MIN_ALL_DAY_TERMINAL_DEPARTURES, nightServiceDepartureTimes, sustainedMedianHeadwayInWindow } from './headway-utils.js';
@@ -198,9 +198,8 @@ export function weekdayServiceDaysByRouteDir(
   // Mon+Tue night route with 00:00-form tails must not count Wednesday as a service day.
   previousNightTails: ReadonlySet<string> = new Set(),
 ): Map<string, number> {
-  const ymd = (date: string) => new Date(Number(date.slice(0, 4)), Number(date.slice(4, 6)) - 1, Number(date.slice(6, 8)));
-  const reference = ymd(referenceDate).getTime();
-  const DAY = 86400000;
+  // Whole day numbers: local midnights repeat or skip a date across a clock change (Atlas-Internal#2008).
+  const reference = dayNumber(referenceDate);
   /** CIV-3680: how far each side of the reference date calendar_dates removals are counted. */
   const CALENDAR_REMOVAL_WINDOW_DAYS = 90;
   // Regular weekly pattern: a calendar.txt service whose range covers the reference date
@@ -212,18 +211,16 @@ export function weekdayServiceDaysByRouteDir(
   const regular = new Map<string, boolean[]>();
   for (const cal of gtfs.calendar ?? []) {
     if (cal.start_date > referenceDate || cal.end_date < referenceDate) continue;
-    const from = Math.max(ymd(cal.start_date).getTime(), reference - CALENDAR_REMOVAL_WINDOW_DAYS * DAY);
-    const to = Math.min(ymd(cal.end_date).getTime(), reference + CALENDAR_REMOVAL_WINDOW_DAYS * DAY);
+    const from = Math.max(dayNumber(cal.start_date), reference - CALENDAR_REMOVAL_WINDOW_DAYS);
+    const to = Math.min(dayNumber(cal.end_date), reference + CALENDAR_REMOVAL_WINDOW_DAYS);
     const flags = WEEKDAY_CALENDAR_FIELDS.map((field, index) => {
       if (cal[field] !== '1') return false;
       let total = 0;
       let kept = 0;
-      for (let t = from; t <= to; t += DAY) {
-        const date = new Date(t);
-        if (date.getDay() !== index + 1) continue;
+      for (let date = from; date <= to; date++) {
+        if (dayIndex(date) !== index) continue;
         total += 1;
-        const key = dateToYmd(date);
-        if (!removed.has(`${cal.service_id}|${key}`)) kept += 1;
+        if (!removed.has(`${cal.service_id}|${ymdOf(date)}`)) kept += 1;
       }
       return total > 0 && kept * 2 > total;
     });
@@ -233,14 +230,14 @@ export function weekdayServiceDaysByRouteDir(
   const calendarRange = new Map((gtfs.calendar ?? []).map(cal => [cal.service_id, [cal.start_date, cal.end_date] as const]));
   for (const cd of gtfs.calendarDates ?? []) {
     if (cd.exception_type !== '1') continue;
-    const date = ymd(cd.date);
-    if (Math.abs(date.getTime() - reference) / DAY > additionRule.windowDays) continue;
+    const date = dayNumber(cd.date);
+    if (Math.abs(date - reference) > additionRule.windowDays) continue;
     const range = additionRule.withinCalendarRange ? calendarRange.get(cd.service_id) : undefined;
     if (range && (cd.date < range[0] || cd.date > range[1])) continue;
-    const dow = date.getDay();
-    if (dow === 0 || dow === 6) continue;
+    const weekday = dayIndex(date);
+    if (weekday > 4) continue;
     const counts = additions.get(cd.service_id) ?? [0, 0, 0, 0, 0];
-    counts[dow - 1] += 1;
+    counts[weekday] += 1;
     additions.set(cd.service_id, counts);
   }
   const departuresByTrip = new Map<string, number>();

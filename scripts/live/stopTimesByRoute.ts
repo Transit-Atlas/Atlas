@@ -8,6 +8,8 @@ import { join } from 'node:path';
 import { readCsv } from './live-agency-summary.js';
 
 const SUFFIX = '-stop_times.txt';
+const LINE_END = Buffer.from('\n');
+const NEWLINE = LINE_END[0];
 
 /** The stop_times file to read for one route: its own when the timetable was cut, else the whole one. */
 export function stopTimesFileFor(dir: string, route: string): string {
@@ -21,13 +23,16 @@ export function stopTimesFileFor(dir: string, route: string): string {
  * timetable this can't cut safely keeps only its whole file: a quoted field that runs over a line end (a line is then not a
  * row), one before the trip id, or no trip_id column.
  * A route whose id can't name a file, or differs from another's only by case, is left to the whole file too.
+ *
+ * CIV-6738: the file is worked on as bytes, never as one string: the TTC's timetable of 2026-12-20 is 545 MB and JavaScript
+ * holds no string over 512 MB, so every Live report run failed here.
  */
 export function cutStopTimesByRoute(dir: string): number {
   for (const f of readdirSync(dir)) if (f.endsWith(SUFFIX)) rmSync(join(dir, f));
-  const text = readFileSync(join(dir, 'stop_times.txt'), 'utf8');
-  const headEnd = text.indexOf('\n');
+  const file = readFileSync(join(dir, 'stop_times.txt'));
+  const headEnd = file.indexOf(NEWLINE);
   if (headEnd < 0) return 0;
-  const column = text.slice(0, headEnd).replace(/^﻿/, '').split(',').findIndex(h => h.trim().replace(/^"|"$/g, '') === 'trip_id');
+  const column = file.toString('utf8', 0, headEnd).replace(/^﻿/, '').split(',').findIndex(h => h.trim().replace(/^"|"$/g, '') === 'trip_id');
   if (column < 0) return 0;
   const routesOf = new Map<string, string[]>();
   const spellings = new Map<string, Set<string>>();
@@ -38,12 +43,13 @@ export function cutStopTimesByRoute(dir: string): number {
     if (!routes) routesOf.set(t.trip_id, [t.route_id]);
     else if (!routes.includes(t.route_id)) routes.push(t.route_id);
   }
-  const lines = new Map<string, string[]>();
+  const lines = new Map<string, Buffer[]>();
   for (const [, ids] of spellings) if (ids.size === 1) { const [id] = ids; if (/^[A-Za-z0-9_-]+$/.test(id)) lines.set(id, []); }
-  for (let at = headEnd + 1; at < text.length;) {
-    const next = text.indexOf('\n', at);
-    const end = next < 0 ? text.length : next;
-    const line = text.slice(at, end);
+  for (let at = headEnd + 1; at < file.length;) {
+    const next = file.indexOf(NEWLINE, at);
+    const end = next < 0 ? file.length : next;
+    const bytes = file.subarray(at, end);
+    const line = bytes.toString('utf8');
     at = end + 1;
     let from = 0;
     for (let i = 0; i < column && from >= 0; i++) from = line.indexOf(',', from) + 1 || -1;
@@ -51,9 +57,9 @@ export function cutStopTimesByRoute(dir: string): number {
     if (quote >= 0 && (quote < from || line.split('"').length % 2 === 0)) return 0;
     if (from < 0) continue;
     const id = line[from] === '"' ? line.slice(from + 1, line.indexOf('"', from + 1)) : line.slice(from).split(',', 1)[0];
-    for (const route of routesOf.get(id.trim()) ?? []) lines.get(route)?.push(line);
+    for (const route of routesOf.get(id.trim()) ?? []) lines.get(route)?.push(bytes, LINE_END);
   }
-  const head = text.slice(0, headEnd);
-  for (const [route, own] of lines) writeFileSync(join(dir, `${route}${SUFFIX}`), `${[head, ...own].join('\n')}\n`);
+  const head = file.subarray(0, headEnd + 1);
+  for (const [route, own] of lines) writeFileSync(join(dir, `${route}${SUFFIX}`), Buffer.concat([head, ...own]));
   return lines.size;
 }

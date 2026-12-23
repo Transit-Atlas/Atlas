@@ -6,13 +6,11 @@ import { splitRouteKey } from './routeKey';
 import { cardIrregularLines } from './routeListRange';
 
 /**
- * The selected route's shared-stretch-only features (#850). Selecting a route draws its full
- * geometry from the base route layer, whose filter drops routes that fail the frequency filter,
- * so a route visible only through its CIV-82 shared stretch drew nothing when selected and its
- * branch rows had nothing to highlight. Only the selected route is added back; unselected
- * failing routes still show just their passing stretches.
+ * The selected route's shared-stretch-only features (#850): it fails the frequency filter, so its own line is off the map
+ * and only its CIV-82 shared stretch is drawn. Selected, it still draws that stretch and nothing more (CIV-6767): branches
+ * stay hidden (CIV-6137), as a selected route obeys the map's filters (#1504).
  */
-export function selectedSharedStretchRoutes(
+function selectedSharedStretchRoutes(
   keys: readonly SharedStretchRouteKey[],
   selectedRoute: string | null | undefined,
 ): FrequencySegmentRouteKey[] {
@@ -21,6 +19,12 @@ export function selectedSharedStretchRoutes(
   return keys.filter(k => k.agencySlug === agencySlug
     && k.routeId === routeId
     && (routeBranch === undefined || (k.routeBranch ?? '') === routeBranch));
+}
+
+/** The picked route's passing stretches among the frequency-qualifying-segments pieces, where they are all it draws (CIV-6767). */
+export function selectedStretchFilter(keys: readonly SharedStretchRouteKey[], selectedRoute: string | null | undefined): any {
+  const own = selectedSharedStretchRoutes(keys, selectedRoute);
+  return own.length > 0 ? buildPartialMatchFilterExpression(own) : ['==', ['get', 'routeId'], ''];
 }
 
 /** MapLibre filter expression matching exactly the partial-match route features (direction + headsign + day scoped). */
@@ -59,7 +63,6 @@ export function cardIrregularFeatures(layers: AgencyLayers, period: TimePeriod):
   const out = new Map<ShapeProperties, string>();
   if (period === 'all') return out;
   for (const [slug, fc] of Object.entries(layers)) {
-    if (slug.endsWith('-corridors')) continue;
     for (const [p, lineSlug] of agencyCardIrregularLines(slug, fc, period)) out.set(p, lineSlug);
   }
   return out;
@@ -87,7 +90,13 @@ function agencyCardIrregularLines(slug: string, fc: GeoJSON.FeatureCollection, p
     if (group) group.push(p);
     else groups.set(k, [p]);
   }
-  for (const rows of groups.values()) for (const p of cardIrregularLines(rows, period)) lines.set(p, p.agencySlug ?? slug);
+  // CIV-6770: the count and the lists look a line up here, and the card can hand back a stand-in for one (missingDirectionRow),
+  // so the feed's own lines are listed, matched the way the map matches them (cardIrregularRouteKeys).
+  const lineKey = (p: ShapeProperties) => JSON.stringify([p.routeId, p.directionId, p.headsign ?? null]);
+  for (const rows of groups.values()) {
+    const irregular = new Set([...cardIrregularLines(rows, period)].map(lineKey));
+    if (irregular.size) for (const p of rows) if (irregular.has(lineKey(p))) lines.set(p, p.agencySlug ?? slug);
+  }
   if (!byPeriod) agencyIrregularCache.set(fc, byPeriod = new Map());
   byPeriod.set(key, lines);
   return lines;
