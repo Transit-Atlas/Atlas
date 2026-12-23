@@ -44,7 +44,7 @@ export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_T
   const readAt = load.state === 'ready' && load.data?.available && Array.isArray(load.data.rows) ? load.readAt : null;
   const reportReadAt = useMcpFiguresReadReport();
   useEffect(() => { if (readAt) reportReadAt(readAt); }, [readAt, reportReadAt]);
-  if (load.state === 'loading') return null; // The sections below say they're loading
+  if (load.state === 'loading') return <PageLoadState state="loading" what="usage" loading={C.testers.loading} onRetry={load.retry} />;
   const data = load.data;
   if (!data?.available || !Array.isArray(data.rows)) return <PageLoadState state="error" what="usage" failed={O.unavailable} onRetry={load.retry} />;
   const f = overviewFigures(data, include, days);
