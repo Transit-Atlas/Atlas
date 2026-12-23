@@ -5,8 +5,8 @@ import type { PeriodEdge } from './periodEdgeWords';
 /**
  * CIV-6523: the clock times in an edge's words that Atlas worked out, as minutes after midnight (the edge's `est`), or none. Each
  * card line takes this from the very edge that wrote its words, so a time is marked "about" only where that edge is flagged, never
- * because another edge with the same words is. The route card, Studio's Live card and the MCP's route_frequency all read the line's
- * own `estimated`; nothing matches a line to an edge by its words.
+ * because another edge with the same words is. The route card, the route lists, Studio's Live card and the MCP's route_frequency
+ * all read the line's own `estimated`; nothing matches a line to an edge by its words.
  */
 export function estimatedOfEdge(edge: Pick<PeriodEdge, 'est'> | null | undefined): readonly number[] | undefined {
   return edge?.est?.length ? edge.est : undefined;

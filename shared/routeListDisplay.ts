@@ -13,7 +13,7 @@ import { cardRowReadings, routeCardLowestHeadway, routeCardRange, type RangeRead
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
-import { estimatedMinutesOfCardText } from './routeEstimatedMinutes';
+import { estimatedOfEdge } from './routeEstimatedMinutes';
 import { routePartwayEdge, routeWideEdge, routeWideWords } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
 
@@ -49,8 +49,18 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
 export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
   const display = waitAcrossListDisplay(features, period);
   // CIV-6903: the card marks the clock times Atlas worked out "about" (CIV-6221), so a row in the card's words marks the same ones.
-  const estimated = display.edgeText ? estimatedMinutesOfCardText(features, period, display.edgeText) : undefined;
+  const estimated = display.edgeText ? listEstimated(display, features, period) : undefined;
   return estimated ? { ...display, estimated } : display;
+}
+
+/**
+ * CIV-6523: a list row marks the times the card rows saying its words mark (each from the edge that wrote it). Where several rows say
+ * them, only a time every one of them marks; where none does, the list's own edge.
+ */
+function listEstimated(display: RouteListDisplay, features: readonly ShapeProperties[], period: TimePeriod): readonly number[] | undefined {
+  const [first, ...rest] = cardRowReadings(features, period).filter(r => r.value.edgeText === display.edgeText).map(r => r.value.estimated ?? []);
+  const named = first ? first.filter(m => rest.every(r => r.includes(m))) : estimatedOfEdge(display.edge);
+  return named?.length ? named : undefined;
 }
 
 /** The route list row before its worked-out times are marked. */
