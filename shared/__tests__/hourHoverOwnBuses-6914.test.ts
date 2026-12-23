@@ -9,7 +9,7 @@ const hours = Object.fromEntries(Array.from({ length: 19 }, (_, i) => [i + 6, 4]
 const main = {
   stops: 127, refStop: '17626', trips: 76, departuresByHour: hours,
   hourly: Object.fromEntries(Object.keys(hours).map(h => [h, 15])),
-  rows: { cadence: { amPeak: 15, midday: 15, pmPeak: 15, evening: 20, late: 30 }, consistent: ['amPeak', 'midday', 'pmPeak', 'evening', 'late'], hourly: Object.fromEntries(Object.keys(hours).map(h => [h, 15])) },
+  rows: { longestGap: {}, cadence: { amPeak: 15, midday: 15, pmPeak: 15, evening: 20, late: 30 }, consistent: ['amPeak', 'midday', 'pmPeak', 'evening', 'late'], hourly: Object.fromEntries(Object.keys(hours).map(h => [h, 15])) },
 };
 const row = (over: Record<string, unknown> = {}) => readCardAtMapStop({
   stretchRole: 'main', tier: '15', headwayByPeriod: { midday: 61 }, departuresByHour: Object.fromEntries(Object.keys(hours).map(h => [h, 1])),
