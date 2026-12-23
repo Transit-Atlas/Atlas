@@ -301,6 +301,8 @@ export interface FullRouteFirsts {
   byDirection: ReadonlyMap<number, number>;
   /** The short trips before each direction's first full-route bus, earliest first, so an answer can still name them. */
   shortBefore: ReadonlyArray<{ dir: number; start: number; stops: number }>;
+  /** CIV-6956: the directions whose own first moved past a short trip (firstsPastBranchFallback). */
+  moved?: ReadonlySet<number>;
 }
 
 /**
@@ -344,17 +346,51 @@ export function fullRouteFirstsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | '
 export function firstsPastShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections'>, routeIds: Iterable<string>, day: DayType, firsts: ReadonlyMap<number, number>): FullRouteFirsts | null {
   const dirs = t.tripDirections;
   if (!firsts.size || !dirs || dirs.length !== t.trips.length) return null;
-  const want = new Set(routeIds);
-  const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
-  const own = t.trips.flatMap(([route, , mask, stops, start], i) => (start != null && routes.has(route) && mask & DAY_BIT[day] ? [{ dir: dirs[i], stops, start }] : []));
-  const longest = new Map<number, number>();
-  for (const x of own) longest.set(x.dir, Math.max(longest.get(x.dir) ?? 0, x.stops));
-  const isShort = (x: { dir: number; stops: number }) => x.stops < longest.get(x.dir)! * SHORT_TURN_LEN_RATIO;
+  const { own, isShort } = dayTripsByLength(t, dirs, routeIds, day);
   const line = Math.min(...firsts.values());
   const before = own.filter(x => x.start < line);
   if (!before.length || !before.every(isShort) || !own.some(x => x.start === line && firsts.get(x.dir) === line && !isShort(x))) return null;
   const shortBefore = own.filter(x => x.start < (firsts.get(x.dir) ?? -Infinity) && isShort(x)).sort((a, b) => a.start - b.start);
   return { line, byDirection: firsts, shortBefore };
+}
+
+/** A route's trips on a day by direction, and whether one is a short turn of its direction's longest (SHORT_TURN_LEN_RATIO of its stops). */
+function dayTripsByLength(t: Pick<TimetableIndex, 'routes' | 'trips'>, dirs: readonly (number | null)[], routeIds: Iterable<string>, day: DayType) {
+  const want = new Set(routeIds);
+  const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
+  const own = t.trips.flatMap(([route, , mask, stops, start], i) => (start != null && routes.has(route) && mask & DAY_BIT[day] ? [{ dir: dirs[i] as number, stops, start }] : []));
+  const longest = new Map<number, number>();
+  for (const x of own) longest.set(x.dir, Math.max(longest.get(x.dir) ?? 0, x.stops));
+  return { own, isShort: (x: { dir: number; stops: number }) => x.stops < longest.get(x.dir)! * SHORT_TURN_LEN_RATIO };
+}
+
+/** CIV-6956: a route's first bus as given today, and each direction's: [direction, today's first, its first full-route bus or null]. */
+export interface BranchFirsts { line: number | null; directions: Array<[direction: number, today: number, full: number | null]> }
+
+/**
+ * CIV-6956 (Atlas-Internal#2162): a branch with no full-route bus is read from every trip, so its direction's first can be a short trip
+ * (London 1 on Sunday: a 7-stop trip at 8:12 AM, 23 minutes before either long branch's first). Such a direction takes its first
+ * full-route bus only where exactly one trip leaves before it, that trip is short and the bus is not. Any other keeps today's: several
+ * short trips can be the regular early service (CTA 53A on Sunday: nine 30-stop trips before the 9:00 AM).
+ * The line follows by firstsPastShortTrips' own test. Null when no direction moves; `moved` names those that do.
+ */
+export function firstsPastBranchFallback(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections'>, routeIds: readonly string[], day: DayType, firsts: BranchFirsts): FullRouteFirsts | null {
+  const dirs = t.tripDirections;
+  if (!dirs || dirs.length !== t.trips.length) return null;
+  const { own, isShort } = dayTripsByLength(t, dirs, routeIds, day);
+  const moved = new Map(firsts.directions.flatMap(([dir, today, full]) => {
+    if (full == null || full <= today) return [];
+    const mine = own.filter(x => x.dir === dir), before = mine.filter(x => x.start < full);
+    // The night before's trips written as 0:xx come before no morning bus, so a direction that may have them is left as it is.
+    const plain = !startsMayBeNightTail(mine.map(x => x.start));
+    return plain && before.length === 1 && isShort(before[0]) && mine.some(x => x.start === full && !isShort(x)) ? [[dir, full] as const] : [];
+  }));
+  if (!moved.size) return null;
+  const now = new Map(firsts.directions.map(([dir, today]) => [dir, moved.get(dir) ?? today]));
+  const past = firsts.line != null && firsts.line < Math.min(...now.values()) ? firstsPastShortTrips(t, routeIds, day, now) : null;
+  if (past) return { ...past, moved: new Set(moved.keys()) };
+  const shortBefore = own.filter(x => x.start < (moved.get(x.dir) ?? -Infinity)).sort((a, b) => a.start - b.start);
+  return { line: null, byDirection: moved, shortBefore, moved: new Set(moved.keys()) };
 }
 
 /** CIV-3557: a leg a reported feed problem names: [trip, from position, to position, minutes allowed, km]. */

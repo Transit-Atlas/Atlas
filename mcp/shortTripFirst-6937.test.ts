@@ -38,7 +38,7 @@ describe("a line's first bus past its short trips", () => {
   it.each([['omahametro', '5:36 AM', 'its earlier buses run every stop'], ['beeline', '7:05 AM', 'the later bus is a short trip too']])('%s keeps %s: %s', async (agency, first) => {
     const { summary, past, line } = await answer(agency);
     expect(summary.laterFirsts).toBeDefined();
-    expect(past).toBeNull();
+    expect(past?.line ?? null).toBeNull(); // CIV-6956 moves one Bee-Line 1 direction past its own short trip; the line stays
     expect(line?.first).toBe(first);
     expect(line).not.toHaveProperty('shorterTripsFirst');
   });

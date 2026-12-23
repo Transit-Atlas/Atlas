@@ -73,6 +73,10 @@ export const withoutShorterTrips = <S extends { first: string | null; shorterTri
   return rest;
 };
 
+/** CIV-6956: a span that starts at a later first bus: a break that began before it is no longer one. */
+export const spanFrom = <S extends { first: string | null; breaks?: string[] }>(span: S, first: number): S =>
+  ({ ...span, first: serviceClock(first), ...(span.breaks ? { breaks: span.breaks.filter(b => (serviceClockMinutes(b.split('–')[0]) ?? first) >= first) } : {}) });
+
 /** CIV-6783: a span said by the hour with its first full-route bus (fullRouteFirstsOf) in place of the hour; null where it has none, or the span has another exact first (CIV-6937: one that is that bus stays, so an earlier short trip never replaces it). */
 export function withFullRouteFirst<S extends { first: string | null }>(span: S | null, fullFirst: number | null | undefined): S | null {
   return span?.first != null && fullFirst != null && (span.first.startsWith(DURING_HOUR) || span.first === serviceClock(fullFirst)) ? { ...span, first: serviceClock(fullFirst) } : null;
