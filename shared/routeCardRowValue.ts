@@ -242,6 +242,20 @@ function ownBusesSwap(d: ShapeProperties, ctx: RouteCardRowContext, number: RowN
   return reading && 'own' in reading && words.edgeText != null ? undefined : reading;
 }
 
+/** A row's own trips in a period and the hours they run, never its stretch's: at the stop the card reads where the data has them there. */
+export function ownTripsWords(d: ShapeProperties, period: TimePeriod): string {
+  const ref = (rowStretch(d) as { refStop?: string | null } | null)?.refStop;
+  const key = period as PeriodKey;
+  const ownCount = ref != null ? d.stopOwnDepartures?.[ref]?.[key] ?? 0 : 0;
+  const edge = ref != null ? d.stopPeriodEdges?.[ref]?.[key] : undefined;
+  const ownTrips = { ...d, departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour, departuresInDay: undefined } as ShapeProperties;
+  const noNumber = noNumberRowLabel({ nightView: false });
+  const words = keptRowWords(ownTrips, period, noNumber, edge);
+  // Its buses do pass the stop then, but their hours there aren't in the data (its own trips are counted where they start):
+  // say how many, never "Irregular" for buses that run.
+  return words === noNumber && ownCount > 0 ? countOf(ownCount, 'trip') : words;
+}
+
 /**
  * CIV-4425: what a destination row reads in place of its stretch's figure `shown`, from its own buses at the stretch's measuring
  * stop, the stop the card reads (the pipeline's per-stop own counts, stopOwnDepartures and stopOwnPeriodHeadways, #2121): their
@@ -268,13 +282,7 @@ export function ownBusesReading(d: ShapeProperties, period: TimePeriod, shown: n
   if (ownCount === 0) return undefined;
   const hw = d.stopOwnPeriodHeadways?.[ref]?.[key];
   if (ownCount >= MIN_SCHEDULE_DEPARTURES && typeof hw === 'number') return hw > shown ? { own: hw } : undefined;
-  const edge = d.stopPeriodEdges?.[ref]?.[key];
-  const ownTrips = { ...d, departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour, departuresInDay: undefined } as ShapeProperties;
-  const noNumber = noNumberRowLabel({ nightView: false });
-  const words = keptRowWords(ownTrips, period, noNumber, edge);
-  // Its buses do pass the stop then, but their hours there aren't in the data (its own trips are counted where they start):
-  // say how many, never "Irregular" for buses that run.
-  return { trips: words === noNumber && ownCount > 0 ? countOf(ownCount, 'trip') : words };
+  return { trips: ownTripsWords(d, period) };
 }
 
 /** CIV-4425: a row with too few of its own buses for a number reads their trips and hours, never the stretch's figure. */

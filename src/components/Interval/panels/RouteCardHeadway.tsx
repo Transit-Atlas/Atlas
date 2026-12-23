@@ -183,7 +183,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
   const figuresHidden = !!routeAgency && scheduleEndedLong(routeAgency);
   const { agencyDisplayName, listingEndedDate, listingEnded, routeOverrideNote, noticeAgency } = cardAgencyFacts({ currentRoute, routeSlug: agencySlug, routeAgency, routeIsStale });
   // The card's rows, built once (CIV-987): every part below reads this model.
-  const model = useRouteCardModel({ currentRoute, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan });
+  const model = useRouteCardModel({ currentRoute, routeAgency, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan });
   const { displayGroups, primaryMultiBranch } = model;
   // The destinations whose live vehicles a row carries (rowLive, #1877), known before the rows draw so `extra` lists only the rest.
   const claimedLive = new Set<string>(rowLive ? model.groups.flatMap(g => [...g.rows.map(r => r.feature), ...g.spanRows.map(s => s.feature)]).flatMap(f => { const k = f ? rowLive(f)?.key : null; return k ? [k] : []; }) : []);

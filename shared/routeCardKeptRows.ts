@@ -17,8 +17,7 @@ type CardGroup = RouteCardModel['groups'][number];
 const destinationKey = (dirId: number | string, d: ShapeProperties) => `${dirIdNum(dirId)}|${(d.headsign ?? '').trim().toLowerCase()}`;
 
 /** A card row reading its trips and the hours they run in, in place of a figure. */
-export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string): CardRow & { kept: true } {
-  const words = keptRowWords(row.feature, period, noNumberWord);
+export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string, words = keptRowWords(row.feature, period, noNumberWord)): CardRow & { kept: true } {
   return {
     ...row,
     id: `${row.id}|kept`,

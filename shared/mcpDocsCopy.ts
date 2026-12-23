@@ -197,7 +197,8 @@ export const MCP_DOCS = {
   // CIV-5500 (Ryan: "So why the fuck would we not make this a section on the page"): one row per test question. Not asked for:
   // these words, the column names and the intro line.
   questions: {
-    intro: 'Each test question, how often it was asked across every round and AI, and how it did, most failed first. Calls and cost average only the askings whose round saved them.',
+    // CIV-6921: cost is named only while the table has a cost column.
+    intro: (cost: boolean) => `Each test question, how often it was asked across every round and AI, and how it did, most failed first. ${cost ? 'Calls and cost average' : 'Calls average'} only the askings whose round saved them.`,
     question: 'Question', asked: 'Times asked', calls: 'Avg calls', cost: 'Avg cost', lastAsked: 'Last asked',
     // CIV-5772: the search box.
     search: 'Search questions',
