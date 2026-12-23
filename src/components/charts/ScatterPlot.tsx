@@ -193,8 +193,9 @@ export function nameRect(label: string, at: PlacedName): Rect {
 
 /**
  * Where a dot's popup opens (CIV-4927, CIV-6679, CIV-6747): inside the chart's width, off the dot, clear of the axis numbers
- * first and of the names of the dots it is about second, and otherwise as near the dot as it can be,
- * beside it rather than over or under it. Above all it stays in `view`, the part of the page on screen, in the chart's own
+ * first, of the title and link above the chart second and of the names of the dots it is about third, and otherwise as near
+ * the dot as it can be, beside it rather than over or under it. Where the chart has no such room (the short MCP chart on a
+ * phone) it opens just under the axis. Above all it stays in `view`, the part of the page on screen, in the chart's own
  * pixels: near the top of a phone's screen a popup opening upwards lost its first lines (CIV-6752).
  */
 export function popupPlace({ x, y, names, texts, width, height, view = WHOLE_PAGE }: { x: number; y: number; names: readonly Rect[]; texts: readonly (readonly string[])[]; width: number; height: number; view?: View }) {
@@ -204,7 +205,7 @@ export function popupPlace({ x, y, names, texts, width, height, view = WHOLE_PAG
   const w = Math.min(POPUP_W, width);
   const axis = height - PAD.bottom;
   const lefts = [x + POPUP_GAP, x - POPUP_GAP - w, Math.max(0, Math.min(x - w / 2, width - w)), ...names.flatMap(n => [n.x2 + 6, n.x1 - 6 - w]), 0, width - w];
-  const tops = [y - tall / 2, axis - tall, y + POPUP_GAP, y - POPUP_GAP - tall, ...names.flatMap(n => [n.y2 + 4, n.y1 - 4 - tall]), ...[view.top + VIEW_GAP, view.bottom - VIEW_GAP - tall].filter(Number.isFinite)];
+  const tops = [y - tall / 2, axis - tall, 0, height, y + POPUP_GAP, y - POPUP_GAP - tall, ...names.flatMap(n => [n.y2 + 4, n.y1 - 4 - tall]), ...[view.top + VIEW_GAP, view.bottom - VIEW_GAP - tall].filter(Number.isFinite)];
   const dot = { x1: x - 7, x2: x + 7, y1: y - 7, y2: y + 7 };
   let best = { box: { x1: 0, x2: w, y1: y + POPUP_GAP, y2: y + POPUP_GAP + tall }, cost: Infinity };
   for (const x1 of lefts) for (const y1 of tops) {
@@ -212,7 +213,7 @@ export function popupPlace({ x, y, names, texts, width, height, view = WHOLE_PAG
     if (x1 < 0 || box.x2 > width || overlaps(box, dot)) continue;
     const away = Math.hypot(Math.max(x1 - x, 0, x - box.x2), Math.max(y1 - y, 0, y - box.y2));
     const cut = Math.max(0, view.top - y1) + Math.max(0, box.y2 - view.bottom);
-    const cost = (cut ? 100_000 + 100 * cut : 0) + (box.y2 > axis ? 10_000 + box.y2 - axis : 0) + (x1 < PAD.left ? 200 : 0) + 1000 * names.filter(n => overlaps(box, n)).length + Math.max(0, -y1) + away + (box.x1 >= x || box.x2 <= x ? 0 : 20);
+    const cost = (cut ? 100_000 + 100 * cut : 0) + (box.y2 > axis && y1 < height ? 10_000 + box.y2 - axis : 0) + (x1 < PAD.left ? 200 : 0) + 1000 * names.filter(n => overlaps(box, n)).length + (y1 < 0 ? 5000 - y1 : y1 >= height ? 3000 : 0) + away + (box.x1 >= x || box.x2 <= x ? 0 : 20);
     if (cost < best.cost) best = { box, cost };
   }
   const { box } = best;

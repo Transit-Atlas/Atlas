@@ -255,6 +255,15 @@ describe('Dot names beside the dots (CIV-4928)', () => {
       expect([width, x, y, low.y2 <= 290]).toEqual([width, x, y, true]);
     }
   });
+  // Critic, at 390 wide: the pop-up rose over the panel's title and its "All 30 tools" link (the MCP chart is 190 tall).
+  it('never covers what is above the chart, on a short chart too (CIV-6747)', () => {
+    const texts = [['route_history', '1,234 calls, 456 ms on average', 'How a route has changed over the years, from History, in each part of the day.'], ['trip_time', '1,234 calls, 456 ms on average', '']];
+    for (const width of [326, 700]) for (const x of [60, width / 2, width - 30]) for (const y of [30, 80, 140]) {
+      const { box } = popupPlace({ x, y, names: [], texts, width, height: 190, view: { top: -300, bottom: 600 } });
+      expect([width, x, y, box.y1 >= 0]).toEqual([width, x, y, true]);
+      expect([width, x, y, box.y2 <= 190 - 34 || box.y1 >= 190]).toEqual([width, x, y, true]);
+    }
+  });
   // Critic, at 375 wide: "demo" is drawn 32px wide, was taken for 26, and its pop-up covered its last letter.
   it('takes a name of wide letters to be at least as wide as it is drawn (CIV-6679)', () => {
     const drawn: [string, number][] = [['demo', 32], ['main checkout', 78], ['manager', 51]];
