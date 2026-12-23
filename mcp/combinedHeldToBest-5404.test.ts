@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allRoutesReading, combinedReading } from './tripData';
+import { middleOrAverageWait } from '../shared/segmentStats';
 import { periodWithHours } from '../shared/config';
 
 // #1686 (CIV-5404): Halifax Mumford Terminal AM peak read combined "uneven: waits up to 19 min" while route 29 alone
@@ -59,6 +60,17 @@ describe('stop_frequency\'s every-route reading is held the same way (#1686, #16
   it('one route asked for is never held', () => {
     const [stop] = allRoutesReading([{ towards: ['East'], starts: merged, byRoute: new Map([['29', r29], ['3', r3]]) }], true).stops;
     expect(stop.periods[periodWithHours('amPeak')]).not.toHaveProperty('heldToRoute');
+  });
+  it('a held wait far longer than the usual one is said, never left out (CIV-6859: Vail Golden Peak, weekday evening)', () => {
+    const quick = Array.from({ length: 11 }, (_, i) => 1141 + i * 11), rare = [1147, 1252, 1362];
+    const r = combinedReading([...quick, ...rare].sort((x, y) => x - y), 1140, 1380, new Map([['INT', quick], ['GC', rare]]));
+    expect(r.every).toBe('usually every 17 min, with waits up to 110 min');
+    expect(r).not.toHaveProperty('heldToRoute');
+  });
+  it('the usual wait is the middle one, or the average if longer, never a slower reading (CAMBUS 2533934, weekday PM peak)', () => {
+    expect(middleOrAverageWait([0, 5, 10, 25, 30, 35, 50, 55, 60, 75])).toBe(8);
+    expect(middleOrAverageWait([0, 10, 20, 30, 31, 32])).toBe(10);
+    expect(middleOrAverageWait([5])).toBeNull();
   });
 });
 

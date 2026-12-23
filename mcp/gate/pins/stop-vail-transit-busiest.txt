@@ -173,9 +173,7 @@ ok: true
      "Evening (7–11 PM)": {
       "trips": 36,
       "departures": 21,
-      "every": "every 15 min",
-      "heldToRoute": "WVE",
-      "note": "The longest wait here is held to route WVE's own: read together, the routes' trips gave a longer wait than WVE alone, and adding trips can't make anyone wait longer."
+      "every": "usually every 11 min, with waits up to 20 min"
      },
      "Late (11 PM–2 AM)": {
       "trips": 11,

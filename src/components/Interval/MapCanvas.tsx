@@ -143,9 +143,9 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [zoom, setZoom] = useState(11);
-  // Stop visibility only changes at zoom 12/14/17, so the style/filter effect depends on this tier
+  // Stop visibility only changes at zoom 14 and 17, so the style/filter effect depends on this tier
   // rather than raw zoom and doesn't rebuild on every zoom tick (CIV-104).
-  const stopZoomTier = zoom >= 17 ? 3 : zoom >= 14 ? 2 : zoom >= 12 ? 1 : 0;
+  const stopZoomTier = zoom >= 17 ? 2 : zoom >= 14 ? 1 : 0;
   // A map hint, and whether it reports an error: on phones errors collapse into the one "Error" pill (CIV-1057).
   const [mapHint, setMapHint] = useState<{ text: string; error: boolean } | null>(null);
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);

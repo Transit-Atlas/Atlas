@@ -1,3 +1,4 @@
+import { partWeekListIrregular } from '../partWeekRows';
 import { describe, expect, it } from 'vitest';
 import { buildRouteFacts } from '../routeFacts';
 import { buildCurrentRoute } from '../routeCardRoute';
@@ -24,12 +25,12 @@ const row = (directionId: number, partial: Record<string, boolean>, departuresBy
 const oneTrip = row(1, { amPeak: true }, { 7: 1 }, { stretchRole: 'variant', noOwnServiceByPeriod: ['amPeak'] });
 const middayOnly = row(0, { midday: true }, {});
 
-const cardFor = (features: GeoJSON.Feature[], selectedRouteOutOfFilter = true) => {
+const cardFor = (features: GeoJSON.Feature[], selectedRouteOutOfFilter = true, period: 'amPeak' | 'overnight' = 'amPeak') => {
   normalizeRouteFilterFeatures(features as never);
   const key = buildRouteFacts({ ...features[0].properties, agencySlug: 'calgary' } as never).key;
-  const route = buildCurrentRoute(key, { calgary: { type: 'FeatureCollection', features } }, 'Weekday', 'amPeak')!;
-  const model = buildRouteCardModel({ directions: route.directions, routeShortName: '699', routeLongName: null, directionGroups: buildDirectionGroups(route, 'amPeak'), period: 'amPeak', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
-  return routeCardNotices({ directions: route.directions, model, period: 'amPeak', maxHeadway: Infinity, selectedRouteOutOfFilter, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '', listingEndedDate: '', listingEnded: false });
+  const route = buildCurrentRoute(key, { calgary: { type: 'FeatureCollection', features } }, 'Weekday', period)!;
+  const model = buildRouteCardModel({ directions: route.directions, routeShortName: '699', routeLongName: null, directionGroups: buildDirectionGroups(route, period), period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
+  return routeCardNotices({ directions: route.directions, model, period, maxHeadway: Infinity, selectedRouteOutOfFilter, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '', listingEndedDate: '', listingEnded: false });
 };
 
 describe('a one-trip partial-weekday row runs in its period on the route card (CIV-4820)', () => {
@@ -70,6 +71,17 @@ describe('a part-week row never reads "no trips" in a period it runs in (CIV-675
     const notices = cardFor([oneTrip], false);
     expect(notices.filter).toBeNull();
     expect(notices.period).toMatchObject({ code: 'N9', activeRange: '7–8 AM', trips: 1 });
+  });
+
+  // CIV-6761: the flag is set overnight only by a trip between 2 and 6 AM (AC Transit 702, one 4:04 AM trip), so "no trips from 2–6 AM"
+  // would be false. The card says it runs; a list stays blank there, as for any route that doesn't run through the night (#1322).
+  it('says so overnight too, where a list stays blank', () => {
+    const early = row(1, { overnight: true }, {}, { tier: 'infrequent', serviceClass: 'time-limited' });
+    const notices = cardFor([early], true, 'overnight');
+    expect(notices.filter).toBeNull();
+    expect(notices.period).toMatchObject({ code: 'N9', text: 'Irregular', wholePeriod: true });
+    expect(partWeekListIrregular([early.properties as never], 'overnight')).toBe(false);
+    expect(cardFor([row(1, { amPeak: true }, {}, { tier: 'infrequent', serviceClass: 'time-limited' })], true, 'overnight').filter?.code).toBe('N11');
   });
 
   it('gives the stop card the same word', () => {

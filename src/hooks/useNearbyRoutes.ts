@@ -106,7 +106,7 @@ export function useNearbyRoutes(
           })
           .map(candidate => candidate.properties as unknown as ShapeProperties);
         const reading = routeReading(routeFeatures, period).list;
-        const { headway, limited, sharedHeadway, wideRange, noRegular, edgeText, colorHeadway } = reading;
+        const { headway, limited, sharedHeadway, wideRange, noRegular, edgeText, estimated, colorHeadway } = reading;
 
         if (!routeMap.has(mapKey)) {
           const label = routeLabels({ shortName: p.routeShortName, longName: p.routeLongName as string | null, routeType: p.routeType, agencySlug: slug, agencyName: p.agencyName });
@@ -124,6 +124,7 @@ export function useNearbyRoutes(
             sharedHeadway,
             ...(wideRange ? { wideRange } : {}),
             edgeText,
+            ...(estimated ? { estimated } : {}),
             colorHeadway,
             tier: (p.tier as string | null) ?? null,
             nearestStopName: stop.stopName,

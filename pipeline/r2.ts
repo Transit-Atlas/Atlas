@@ -22,7 +22,7 @@ const R2_WRITE_KEYS = new Set(['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_A
 
 /**
  * Worktrees link .env.local to the main checkout's .env.dev-public, which has no
- * R2 keys on purpose, so pipeline writes there stop here instead of touching R2.
+ * R2 write keys on purpose, so pipeline writes there stop here instead of touching R2.
  */
 /** The public bucket, refusing a staging run (ATLAS_ENV=staging) that would use production (#1129). */
 export function publicBucketName(): string {
@@ -50,7 +50,7 @@ export function requireEnv(key: string): string {
   if (R2_WRITE_KEYS.has(key)) {
     throw new Error(
       `Missing env var: ${key}. Refusing to talk to R2 without write keys. ` +
-      'This is expected in a worktree (its .env.local is the key-free .env.dev-public): ' +
+      'This is expected in a worktree (its .env.local is .env.dev-public, which has no R2 write keys): ' +
       'use --dry-run there, or run real uploads from the main checkout.',
     );
   }

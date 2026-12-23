@@ -97,9 +97,7 @@ ok: true
    "combined": {
     "trips": 44,
     "departures": 44,
-    "every": "every 13 min",
-    "heldToRoute": "30",
-    "note": "The longest wait here is held to route 30's own: read together, the routes' trips gave a longer wait than 30 alone, and adding trips can't make anyone wait longer."
+    "every": "usually every 9 min, with waits up to 15 min"
    },
    "eachRoute": {
     "11": {

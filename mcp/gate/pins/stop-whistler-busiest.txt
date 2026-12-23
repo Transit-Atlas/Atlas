@@ -324,9 +324,7 @@ ok: true
      "PM peak (3–7 PM)": {
       "trips": 73,
       "departures": 59,
-      "every": "every 11 min",
-      "heldToRoute": "4",
-      "note": "The longest wait here is held to route 4's own: read together, the routes' trips gave a longer wait than 4 alone, and adding trips can't make anyone wait longer."
+      "every": "usually every 4 min, with waits up to 12 min"
      },
      "Evening (7–11 PM)": {
       "trips": 42,

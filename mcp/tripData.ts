@@ -18,7 +18,9 @@ import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
+import { departuresInWindow } from '../pipeline/headway/windows';
 import { closePairs, collapseBunched, departureMerge, gapFitsValue, heldToBestPart, rangeLowEnd } from '../shared/combinedService';
+import { middleOrAverageWait } from '../shared/segmentStats';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -70,8 +72,12 @@ export function combinedReading(starts: number[], start: number, end: number, pa
     const route = own.find(p => p.wait === held.wait)!.route;
     // A range ("every 13–25") keeps its shorter end and only its longer end is held ("every 13–19"), read by the shared
     // display rule (frequencyWithLowText): the merged trips do come that often at times, so a flat "every 19" would read worse.
-    // Where the rule shows no range, the held wait stands alone, never the shorter end.
-    const every = frequencyWithLowText(Math.round(held.wait), low);
+    const best = Math.round(held.wait), usual = r.value == null && r.typical != null ? Math.round(r.typical) : null;
+    // CIV-6859 (Strategy, 2026-12-23): where that leaves a real wait too long for the usual one unsaid, give both, neither held: Vail's Golden Peak,
+    // weekday evening, read "every 18 min" with nothing boarding from 8:52 to 10:42 PM.
+    if (usual != null && usual <= best && r.worstWait != null && frequencyShown(low, best)?.top == null && !gapFitsValue(r.worstWait, usual)) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(middleOrAverageWait(departuresInWindow(starts, start, end, true)) ?? usual, r.worstWait) };
+    // Where the rule shows no range and the longest wait fits, the held wait stands alone, never the shorter end.
+    const every = frequencyWithLowText(best, low);
     return { trips, departures, every, heldToRoute: route, note: MCP_ANSWER_NOTES.combinedHeldToRoute(route) };
   }
   // #2026: departures is the count after the merge, the same list the wait is read from; trips is every trip listed.

@@ -61,6 +61,18 @@ export function sharesOrderedTrunk(branchA: ShapeProperties, branchB: ShapePrope
 }
 
 /**
+ * CIV-6830 (#2052): true when two of these branches serve the stops they share in opposite orders: a feed that gives both ways
+ * of a route one direction (Norwalk Transit 4), or one branch starting where another ends (PVTA G3). They run no stretch together.
+ */
+export function branchesRunOppositeWays(branches: readonly ShapeProperties[]): boolean {
+  const withStops = branches.filter(d => (d.stopOrder?.length ?? 0) >= 2);
+  return withStops.some((a, i) => withStops.slice(i + 1).some(b => {
+    const inB = new Set(b.stopOrder);
+    return !sharesOrderedTrunk(a, b, [...new Set(a.stopOrder)].filter(id => inB.has(id)));
+  }));
+}
+
+/**
  * True when at least one same-direction pair between two groups of shapes shares a real trunk
  * (enough stops, in the same relative order). Used to gate whether two lettered route variants
  * should be treated as branches of one logical route at all (routeVariants.ts's

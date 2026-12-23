@@ -48,8 +48,10 @@ describe('MCP test round 1 (CIV-6859)', () => {
     expect(TOOLS.find(t => t.name === 'explain_method')!.description).toMatch(/^Use this when someone asks why two Atlas figures differ.*single stop's included/);
   });
   it('#2068: a city with no coverage figure hears which metros the table holds', async () => {
-    const out = await coverageHandlers.frequent_coverage({ city: 'Kingston' }) as { note: string };
-    expect(out.note).toContain(COVERAGE_METROS_RULE_TEXT);
+    const out = await coverageHandlers.frequent_coverage({ city: 'Kingston' }) as { note: string; source: { whichMetrosNote: string }; metrosInTable: Array<{ country: string; metros: string[] }> };
+    expect(out.source.whichMetrosNote).toBe(COVERAGE_METROS_RULE_TEXT);
+    expect(out.metrosInTable.map(c => c.metros.length > 5)).toEqual([true, true]);
+    expect(out.metrosInTable.flatMap(c => c.metros)).toContain('Toronto');
   });
   it('#2069: who may ride is never given, from a web search either', () => {
     for (const text of [TOOL_RULES, INSTRUCTIONS]) expect(text).toMatch(/who may ride \(ages, riding alone\), even from your own knowledge or a web search/);

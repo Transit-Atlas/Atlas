@@ -26,9 +26,6 @@ describe('a card row gives the longest wait of the buses its figure is read from
     expect(v.ownBuses).toBeUndefined();
     expect(rowLongestWait(d, 'amPeak', v)).toBe(8);
   });
-  it('the spread its range is worded from, where the row reads Irregular', () => {
-    expect(rowLongestWait(row(spread(3, 14, 40, 13)), 'amPeak', { shownHeadway: undefined, rowNoRegular: true })).toBe(8);
-  });
   it('is never shorter than the figure shown: none is given instead', () => {
     expect(rowLongestWait(row(spread(5, 9, 12, 13)), 'amPeak', { shownHeadway: 14, ownBuses: true, rowNoRegular: false })).toBeNull();
     expect(rowLongestWait(row(undefined), 'amPeak', { shownHeadway: 14, rowNoRegular: false })).toBeNull();
@@ -38,5 +35,29 @@ describe('a card row gives the longest wait of the buses its figure is read from
         if (longest != null) expect(longest).toBeGreaterThanOrEqual(every);
       }
     }
+  });
+});
+
+describe('a line that reads Irregular gives the longest wait between its own trips, or none (CIV-6884)', () => {
+  const irregular = { shownHeadway: undefined, rowNoRegular: true, edgeText: undefined, headwayLabel: undefined };
+  it('none with no spread of its own, never the stretch\'s (TTC 25A weekday midday: 10 min, the 25B\'s buses)', () => {
+    const d = row(undefined, 0);
+    expect(d.periodGapSpread?.amPeak?.high).toBe(8);
+    expect(rowLongestWait(d, 'amPeak', irregular)).toBeNull();
+  });
+  it('the gap between its two trips', () => {
+    expect(rowLongestWait(row(spread(95, 95, 95, 2), 2), 'amPeak', irregular)).toBe(95);
+  });
+  it('the stretch\'s, where every bus on it is the line\'s own and the line publishes no spread (STL 903 weekday AM peak: 2 of 2)', () => {
+    expect(rowLongestWait(row(undefined, 33), 'amPeak', irregular)).toBe(8);
+    expect(rowLongestWait(row(undefined, 32), 'amPeak', irregular)).toBeNull();
+  });
+  it('the spread it already has, where the row was never read at a stretch', () => {
+    const d = readCardAtMapStop({ periodGapSpread: spread(20, 45, 70, 4) } as unknown as ShapeProperties);
+    expect(d.stretchRowPeriods).toBeUndefined();
+    expect(rowLongestWait(d, 'amPeak', irregular)).toBe(70);
+  });
+  it('is unchanged where the line says when its buses run instead', () => {
+    expect(rowLongestWait(row(spread(3, 14, 40, 13)), 'amPeak', { ...irregular, edgeText: 'every 30 min until 8 AM' })).toBe(8);
   });
 });

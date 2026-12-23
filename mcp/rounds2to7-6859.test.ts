@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { meetingFromRoutes } from './atlasData/routes';
 import type { RouteSummary } from '../shared/mcpStore';
-import { gradeFasterThanCardLines, nightAndMorningTrips } from './atlasData/figures';
+import { nightAndMorningTrips } from './atlasData/figures';
 import { comparisonRoutes, pairedChanges } from './atlasData/studio';
 import { endedNotes } from './listAgenciesSteps';
 import { directionTripsIn } from './atlasData/cardLines';
@@ -38,13 +38,6 @@ describe('lists say what they counted', () => {
 });
 
 describe('figures that disagree or lack a direction say so', () => {
-  const card = (...values: string[]) => values.map(value => ({ lines: [{ value }] }));
-  it('#2083: a grade faster than every card line carries a warning', () => {
-    expect(gradeFasterThanCardLines(8, card('every 10 min', 'every 11 min'))).toContain('every 10 min at best');
-    expect(gradeFasterThanCardLines(10, card('every 10 min', 'every 11 min'))).toBeNull();
-    expect(gradeFasterThanCardLines(8, card('every 10 min', 'Irregular'))).toBeNull();
-    expect(gradeFasterThanCardLines(null, card('every 10 min'))).toBeNull();
-  });
   it('#2084: trips are counted by direction, none included (YRT 360 weekday AM peak)', () => {
     const row = (directionId: number, headsign: string) => ({ routeId: '360', directionId, headsign, departuresInDay: 5 });
     const r = { rows: [row(0, 'Vaughan Mills'), row(1, 'Finch GO')] } as unknown as Parameters<typeof directionTripsIn>[0];

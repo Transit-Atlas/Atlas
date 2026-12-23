@@ -4,11 +4,11 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "answerMustCover": "Your answer must name every route in these groups, each with its count: 4 with some trips but no regular frequency. Check your answer against these counts before you give it.",
+ "answerMustCover": "Your answer must name every route in these groups, each with its count: 5 with some trips but no regular frequency. Check your answer against these counts before you give it.",
  "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are in leftOutByRule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 23,
  "routesRunningInPeriod": 18,
- "routesWithSomeTripsOnly": 4,
+ "routesWithSomeTripsOnly": 5,
  "someTripsOnly": [
   {
    "route": "Chemainus - Thetis Island - Penelakut Island",
@@ -24,6 +24,11 @@ ok: true
    "route": "Haida Gwaii (Prince Rupert - Skidegate)",
    "name": "Haida Gwaii (Prince Rupert - Skidegate)",
    "schedule": "some trips, from the timetable, but no regular frequency"
+  },
+  {
+   "route": "Inside Passage",
+   "name": "Inside Passage",
+   "schedule": "Irregular"
   },
   {
    "route": "Southern Gulf Islands",

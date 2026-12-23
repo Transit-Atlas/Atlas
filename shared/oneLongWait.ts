@@ -1,4 +1,8 @@
 import { LONG_WAIT_MIN_EXTRA_MINUTES, ROW_GAP_WORDS_RATIO } from './rules/frequency';
+import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
+
+/** CIV-4831: a card names up to two long waits; with three or more it names none. */
+const MAX_LONG_WAITS_NAMED = 2;
 
 /**
  * CIV-4837 (Ryan, 2026-12-09, picked 1): "name one long wait when it's at least 1.5x the usual and at least 10 min longer".
@@ -22,5 +26,16 @@ export function oneLongWait(gaps: readonly number[], usual: number): { every: nu
  */
 export function namedLongWaits(topGaps: readonly number[], usual: number): number[] | null {
   const long = topGaps.filter(g => g > 0 && isLongWait(g, usual));
-  return long.length >= 3 ? null : long;
+  return long.length > MAX_LONG_WAITS_NAMED ? null : long;
+}
+
+/**
+ * Whether a line showing `shown` takes a stretch's words for its two long waits ("every 15 min, with two 30 min gaps"): where it
+ * already shows the usual wait (CIV-5037), and where it shows the longer of the two, up to an hour (CIV-6793: Akron 16 to Superior / Downtown,
+ * weekday AM peak, buses at 6:25, 6:55 and 7:25, then every 15, read a bare "every 30 min"). Words only: the line's value, and so
+ * its colour and the filter, stay.
+ */
+export function namesTwoLongWaits(two: { every: number; gaps: readonly number[] }, shown: number | null): boolean {
+  const longest = Math.max(...two.gaps);
+  return shown === two.every || (shown === longest && longest <= PERIOD_COVERAGE_MAX_HEADWAY);
 }

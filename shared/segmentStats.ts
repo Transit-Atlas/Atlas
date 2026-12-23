@@ -1,4 +1,5 @@
 /** Per-segment running-time observations, time bands and the shared median/percentile helpers. Split from segmentDelay.ts (CIV-4113). */
+import { averageGap, collapseBunched } from './combinedService.js';
 import { TIME_PERIODS, type PeriodKey } from './config.js';
 import type { Pattern, StopPassage } from './segmentProjection.js';
 
@@ -58,6 +59,13 @@ export function medianHeadway(values: readonly number[]): number {
 export function median(xs: readonly number[]): number | null {
   if (xs.length === 0) return null;
   return medianOfSorted([...xs].sort((a, b) => a - b));
+}
+
+/** CIV-6859 (Strategy, 2026-12-23): the middle wait between a window's departures, or the average where that is longer, whole; null under two departures. */
+export function middleOrAverageWait(inWindow: readonly number[]): number | null {
+  const list = collapseBunched(inWindow);
+  if (list.length < 2) return null;
+  return Math.round(Math.max(median(list.slice(1).map((t, i) => t - list[i]))!, averageGap(list)));
 }
 
 /** Nearest-rank percentile (p in 0..1). */
