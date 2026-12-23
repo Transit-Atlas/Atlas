@@ -32,6 +32,18 @@ describe('agencyPageSummary', () => {
     expect(s.span).toEqual({ first: 6, last: 25 });
   });
 
+  // CIV-6757: a part-week route names its days on the page, its Saturday too (RTC 907); its numbers are unchanged.
+  it('records the days a part-week route runs on, weekend days included', () => {
+    const s = agencyPageSummary([
+      line('A', 0, 10, { weekdayDays: ['Thursday', 'Friday'] }),
+      line('A', 1, 10, { weekdayDays: ['Thursday', 'Friday'], weekendDays: ['Saturday'] }),
+      line('B', 0, 8),
+    ], 'x', '2026-10-01');
+    expect(s.routes.find(r => r.name === 'A')?.runDays).toEqual(['Thursday', 'Friday', 'Saturday']);
+    expect(s.routes.find(r => r.name === 'A')?.midday).toBe(10);
+    expect(s.routes.find(r => r.name === 'B')?.runDays).toBeUndefined();
+  });
+
   it('ignores other days and stops, and keeps routes with no midday service', () => {
     const s = agencyPageSummary([line('A', 0, 10), line('A', 1, 10), line('N', 0, null), line('S', 0, 5, { day: 'Saturday' }), { geometry: { type: 'Point' }, properties: { day: 'Weekday' } }], 'x', null);
     expect(s.routeCount).toBe(2);
@@ -142,6 +154,16 @@ describe('stretch filter fields (frequency focus step 7)', () => {
     const r = agencyPageSummary([stretch('X', 0, 20, f, {}, { routeRunsByPeriod: runs }), stretch('X', 1, 20, f, {}, { routeRunsByPeriod: runs })], 'x', null).routes[0];
     expect(r.midday).toBeNull();
     expect(r.noRegular).toBeUndefined();
+  });
+
+  it('a route that runs some weekdays is irregular where it runs, never a blank (CIV-6761, Comox Valley 14)', () => {
+    const none = { amPeak: null, midday: null, pmPeak: null, evening: null, late: null, overnight: null };
+    const flags = { amPeak: true, midday: true, pmPeak: true, evening: false, late: false, overnight: true };
+    const row = (dir: number) => stretch('14', dir, 0, none, {}, { partialWeekdayServiceByPeriod: flags, routeRunsByPeriod: undefined, routeFilterHeadwayByPeriod: undefined, stretchPeriodRange: undefined, headway: null, headwayByPeriod: none, periodCoverageHeadway: none, tier: 'infrequent', serviceClass: 'time-limited', departuresByHour: {} });
+    const r = agencyPageSummary([row(0), row(1)], 'x', null).routes[0];
+    // Overnight stays blank: the flag is also set by an early first trip (#1322).
+    expect(r.noRegular).toEqual(['midday', 'am', 'pm']);
+    expect(r.midday).toBeNull();
   });
 });
 

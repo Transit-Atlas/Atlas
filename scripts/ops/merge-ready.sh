@@ -37,6 +37,10 @@
 #      passing branch, in order, holding the files the cloud checked (exit 8 if not). So no merge, hook or rebuild runs
 #      on the Mac before main moves, and nothing here waits in the check queues. The tag deletes itself;
 #      MERGE_CLOUD_WAIT_MIN caps the wait (120).
+#      CIV-6928: when the cloud gives no result (the tag can't go up, the run doesn't finish in time or is cancelled, its
+#      result is lost), the same checks run here instead, the .vercelignore build included. Not when the cloud did say
+#      something (a job of it failed, a "stop" line) nor when the batch changes package-lock.json (the checks here would
+#      use the old versions): those stop as before. MERGE_CLOUD_FALLBACK=0 stops instead of using the Mac.
 #   CIV-6361: before merging and again after main moves, node_modules here must hold package-lock.json's versions
 #      (scripts/ops/check-installed.mjs). When it doesn't (a merge changed the lockfile, or it was missed before), it runs
 #      npm ci here through run-heavy.sh and checks again; still wrong, it stops before merging (exit 9), or after main
@@ -314,8 +318,12 @@ cloud_checks() {
   msg+=$'\n'"ident=$ident"
   cloud_tag="$name"
   local waited_from=$SECONDS
-  cloud_run_tag "$name" "$msg" "$tip" || { rc=$?; echo "main is unchanged." >&2; return "$rc"; }
+  cloud_run_tag "$name" "$msg" "$tip"; rc=$?
   cloud_wait=$((SECONDS - waited_from))
+  if [ "$rc" != 0 ]; then
+    [ "$CLOUD_JOB_FAILED" = 1 ] || cloud_silent=1
+    echo "main is unchanged." >&2; return "$rc"
+  fi
   url="$CLOUD_URL" dir="$(dirname "$CLOUD_RESULT")"
   todo=() bad=() WHY=() WHY_LOG=()
   while read -r kind i rest; do
@@ -389,11 +397,28 @@ if [ ${#CLASH[@]} -gt 0 ] || [ ${#refused[@]} -gt 0 ]; then
   echo "Going on with the other ${n}."
 fi
 
-step "checks"
 # ---- Step 4: checks (on the Mac, or with --cloud in GitHub Actions) ------------------------------
+on_mac=1 cloud_silent=0
 if [ "$cloud" = 1 ]; then
-  cloud_checks || exit $?
+  on_mac=0
+  step "checks (cloud)"
+  cloud_checks; rc=$?
+  if [ "$rc" != 0 ]; then
+    # CIV-6928: no answer from the cloud: the Mac runs the same list.
+    [ "$cloud_silent" = 1 ] && [ "${MERGE_CLOUD_FALLBACK:-1}" = 1 ] || exit "$rc"
+    for i in "${!B[@]}"; do
+      git diff --quiet "$before...${REF[$i]}" -- package-lock.json && continue
+      echo "Not checked on the Mac instead: ${B[$i]} changes package-lock.json, and the checks here would use the old versions. Rerun with --cloud." >&2
+      exit "$rc"
+    done
+    echo "The cloud gave no result: running the same checks on the Mac."
+    on_mac=1; export VERCEL_BUILD=1
+    step "checks (Mac)"
+  fi
 else
+  step "checks"
+fi
+if [ "$on_mac" = 1 ]; then
   if [ ! -x "$checks" ] || [ ! -x "$heavy" ]; then
     echo "FAILED: run-checks.sh / run-heavy.sh not found in $tools (set ATLAS_TOOLS_DIR). main is unchanged." >&2; exit 5
   fi

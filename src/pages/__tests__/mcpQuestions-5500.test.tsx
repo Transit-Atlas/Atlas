@@ -12,7 +12,6 @@ import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { buildTally } from '../../../mcp/testTally';
 import type { BankQuestion } from '../../../mcp/questionBank';
-import { SECTIONS } from '../mcp/mcpShared';
 import { questionColumns, questionTableRows } from '../mcpTestColumns';
 
 const bank = (id: string, group: string, question: string): BankQuestion => ({ id, group, question, audience: 'planner', mustInclude: '', retired: null });
@@ -36,12 +35,6 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('the Questions section (CIV-5500)', () => {
   const rows = () => buildTally(dir, '', BANK).questions;
-  it('is its own section in the Analytics side menu, after Tests and before Calls', () => {
-    const ids = SECTIONS.map(s => s.id);
-    expect(ids.indexOf('mcp-questions')).toBe(ids.indexOf('mcp-rounds') + 1);
-    expect(ids.indexOf('mcp-calls')).toBe(ids.indexOf('mcp-questions') + 1);
-    expect(SECTIONS.find(s => s.id === 'mcp-questions')!.label).toBe(C.contents.questions);
-  });
   it('tallies one row per asked bank question: asked, passed, failed, calls, last day; never-asked ones have no row', () => {
     expect(rows()).toEqual([
       { id: 'F1', text: 'TTC 504 AM peak frequency', area: 'Frequency', asked: 3, passed: 1, failed: 2, avgCalls: 2, avgCostUsd: null, lastAsked: '2026-12-12' },

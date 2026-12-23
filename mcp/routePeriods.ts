@@ -1,6 +1,7 @@
 import * as data from './atlasData';
-import { cardPeriodFor, withoutEstimates } from './atlasData/cardLines';
+import { cardLeavesOutStretchBuses, cardPeriodFor, withoutEstimates } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
+import { MCP_ANSWER_NOTES } from './answerNotes';
 import { PERIOD_KEYS, type PeriodKey } from '../shared/config';
 
 type CardArgs = Parameters<typeof cardPeriodFor>;
@@ -32,8 +33,12 @@ export async function routePeriods(r: data.RouteRows, { serviceFirst, tripStarts
     const branchShared = await branchSharedFor(r, p, branchSource, cardContext);
     // CIV-5287: a grade slower than every direction's first card line, with nothing else saying why, names the line it comes from.
     const slower = figure.meaning || figure.warning ? null : data.gradeSlowerThanCardLines(figure.waitMinutes, cardLines);
+    // CIV-6878 (Atlas-Internal#2083): a map figure faster than every card line because the lines leave out buses on the shared stretch says
+    // so. periodFigure says it where "shown" is slower too; here the list reads the map's figure (Calgary 3: "every 8 min").
+    const everyBus = figure.meaning || figure.warning || slower || !cardLeavesOutStretchBuses(r, p, figure.waitMinutes, cardContext) ? null : MCP_ANSWER_NOTES.mapCountsEveryBus(figure.waitMinutes!);
+    const meaning = slower ?? everyBus;
     // CIV-5967 (Ryan): the schedule in plain words first; the map's figure last, for a question about the map.
-    return data.periodScheduleFirst({ ...data.periodForAnswer(figure), ...(slower ? { meaning: slower } : {}) }, schedule, { ...(cardLines.length ? { cardLines: withoutEstimates(cardLines) } : {}), ...(branchShared.length ? { branchShared } : {}) });
+    return data.periodScheduleFirst({ ...data.periodForAnswer(figure), ...(meaning ? { meaning } : {}) }, schedule, { ...(cardLines.length ? { cardLines: withoutEstimates(cardLines) } : {}), ...(branchShared.length ? { branchShared } : {}) });
   }));
   return { periods, linesByPeriod };
 }
