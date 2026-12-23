@@ -553,9 +553,11 @@ export const MCP_ANSWER_NOTES = {
   transferStopsTogether: (n: number) => `${n} stops share this name (often each side of the street or each platform); arrivals and departures at all of them are read together. Call again with stop_id for one of them alone.`,
 
   // route_standards (CIV-4787: new wording, pending Ryan's OK)
-  routeStandardsMiss: (period: string, every: number, wait: string | null, shown: string, leftOut: boolean, keptAt: number | null = null) =>
+  routeStandardsMiss: (period: string, every: number, wait: string | null, shown: string, leftOut: boolean, keptAt: number | null = null, schedule: string | null = null) =>
     wait == null && partwayMiss(shown, every) != null ? `${period}: ${partwayMiss(shown, every)}`
     : wait == null ? `${period}: no regular frequency (${shown}), so it does not meet ${headwayEvery(every)}`
+    // Atlas-Internal#2158: each direction's own schedule, which holds the long wait or early end; the list's words can hide it (Hamilton 51, evening).
+    : leftOut && schedule ? `${period}: ${wait} typical wait is within ${headwayEvery(every)}, but the map's filter leaves it out. Its schedule then is: ${schedule}. The filter counts the waits in every direction, with the one before the first trip and after the last${keptAt != null ? `, and keeps the route only at ${headwayOrBetter(keptAt)}` : ''}. This period fails by the map's rule, not by its typical wait`
     : leftOut ? `${period}: ${wait} typical wait is within ${headwayEvery(every)}, but the map's filter leaves it out because some waits in the period run longer (${shown})${keptAt != null ? `; the filter keeps it only at ${headwayOrBetter(keptAt)}` : ''}. This period fails by the map's rule, not by its typical wait`
     : `${period}: ${wait} (${shown}), not ${headwayOrBetter(every)}`,
   routeStandardsPeriods: (every: number, periods: string, span: string, edgesRead = false) => `Tested against ${headwayOrBetter(every)} in these Atlas periods, which stand for ${span}: ${periods}. A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown "until" a time): the map's filter leaves it out, and its why says so. ${edgesRead
