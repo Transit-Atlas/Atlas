@@ -16,7 +16,7 @@ import { MINUTES_PER_DAY, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '.
 import type { RouteRows } from './routes';
 import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
-import { serviceClock, serviceClockMinutes } from './serviceSpan';
+import { nextMorningStarts, serviceClock, serviceClockMinutes } from './serviceSpan';
 
 /** A part of the day with departures but no regular frequency, in route_frequency's words (its periods and its hours, #1788). */
 export const someTripsText = (trips: number) => `some trips (${trips}), but no regular frequency`;
@@ -130,13 +130,6 @@ function mostLeavingAStop(rows: RouteRows['rows'], period: PeriodKey): number {
     return Object.entries(p.stopOwnDepartures ?? {}).filter(([id]) => !closed.has(id)).map(([, own]) => own[period] ?? 0);
   }));
 }
-
-/**
- * The timetable's starts in a part of the day at their clock time, for the ones boardingIn leaves out: the next morning's in Overnight,
- * and a night route's written past 6 AM of the next day (TTC 301's 6:08 AM, as 30:08). Null without the timetable's starts.
- */
-export const nextMorningStarts = (tripStarts: readonly number[] | null, period: PeriodKey): number[] | null =>
-  !tripStarts?.length ? null : tripStarts.map(t => t % MINUTES_PER_DAY).filter(t => isHourInPeriod(Math.floor(t / 60), period));
 
 /** How a figure's meaning says its service doesn't cover the whole period. */
 const PARTWAY_WORDS = 'service starts or stops partway through it';
@@ -436,4 +429,4 @@ export function waitBelowShown(shown: string | null, waitMinutes: number | null)
   return grade(waitMinutes) < grade(Math.min(...shownMins));
 }
 
-export { serviceClock, serviceHourRange, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, shorterTrips, shorterTripsOf, withoutShorterTrips, withDirectionFirsts, withFullRouteFirst, spanFrom, withTimetableLast, serviceSpan } from './serviceSpan';
+export { nextMorningStarts, serviceClock, serviceHourRange, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, shorterTrips, shorterTripsOf, withoutShorterTrips, withDirectionFirsts, withFullRouteFirst, spanFrom, withTimetableLast, serviceSpan } from './serviceSpan';

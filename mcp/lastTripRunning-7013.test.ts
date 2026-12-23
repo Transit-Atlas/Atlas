@@ -1,6 +1,7 @@
 // CIV-7013 (Atlas-Internal#2182): PART 17 weekdays read "no service" from 7 to 11 PM, though its 6:50 PM trip still leaves stops then.
 import { describe, expect, it, vi } from 'vitest';
 import { periodFigure } from './atlasData/figures';
+import { directionTripsIn } from './atlasData/cardLines';
 import type { RouteRows } from './atlasData/routes';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { timetableOnlyRoutes } from './timetableOnly';
@@ -46,5 +47,11 @@ describe('a last trip still running (CIV-7013)', () => {
     const list = [row('301'), row('17')] as unknown as Parameters<typeof timetableOnlyRoutes>[1];
     expect([...await timetableOnlyRoutes('x', list, 'Weekday', 'amPeak')].map(r => r.name)).toEqual(['301', '17']);
     expect([...await timetableOnlyRoutes('x', list, 'Weekday', 'evening')]).toEqual([]);
+  });
+  it('names each way\'s trips past 6 AM of the next day, never "none" both ways beside "2 trips leave" (TTC 301)', () => {
+    const way = (directionId: number, headsign: string) => ({ routeId: '301', directionId, headsign, departuresInDay: 5 });
+    const both = directionTripsIn(route([way(0, 'Long Branch'), way(1, 'Neville Park')]), undefined, new Map([[0, [1500, 1808]], [1, [1510, 1700]]]));
+    expect(both('amPeak')).toMatch(/Long Branch, 1, .*6:08 AM.*Neville Park, none/);
+    expect(both('evening')).toBeNull();
   });
 });
