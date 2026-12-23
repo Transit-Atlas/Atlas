@@ -3,7 +3,7 @@
 // and today figure the page itself shows. CIV-6851 (Ryan: "should be at the bottom too of the page not the top imo"): the page
 // views note is the last thing on the page.
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ANALYTICS_COPY as C, analyticsIntro, PAGE_VIEWS_FIXED_ON, type AnalyticsWindow } from '../../../shared/analyticsReport';
 import { shortDate } from '../../../shared/dateText';
