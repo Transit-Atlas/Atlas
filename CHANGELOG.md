@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Route search rows never split a number or time across two lines**: a narrow row could read "until 5" with "PM" alone below it.
 - **The longest wait the MCP gives for an "Irregular" card line is that line's own**: it was the whole shared stretch's, other branches' buses included (TTC 25A on weekday middays read 10 min, with no 25A trip running).
 - **Route lists no longer give one direction's start or end time for the whole route when the other direction starts before 6 AM**: the early direction counted as not running (Burlington 2 read "every 15 min from 6:26 AM" on weekday mornings).
 - **Route cards name the busier destination over one that borrows its number**: OC Transpo 566 on weekday mornings read "Irregular" for its 3 buses to Innovation, and left out the 9 to Carling Campus.

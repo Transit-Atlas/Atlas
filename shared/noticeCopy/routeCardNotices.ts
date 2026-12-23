@@ -40,8 +40,16 @@ export function keepRangeTogether(range: string): string {
     .replace(/ (AM|PM|a\.m\.|p\.m\.)/gi, '\u00a0$1');
 }
 
-/** keepRangeTogether for words that also give a wait: "30 min" never breaks before its unit, so "min" can't sit alone on a line, nor "gap" in "one 28 min gap". */
-export const keepFiguresTogether = (words: string): string => keepRangeTogether(words).replace(/(\d) min\b(?: (gaps?)\b)?/g, (_all, n: string, gap?: string) => `${n}\u00a0min${gap ? `\u00a0${gap}` : ''}`);
+/**
+ * A route search row's words with every figure kept whole where the row wraps (CIV-6936, CIV-6954): "every 6 min", "22 and
+ * 24 min", "one 60 min gap", "5 PM", and Compare's letter with its first word ("B every 6 min"). Only where a line may break
+ * changes: the spaces become no-break spaces, so the words read and copy the same.
+ */
+export const keepFiguresTogether = (words: string): string => keepRangeTogether(words)
+  .replace(/(\d) and (\d+) min\b/g, '$1\u00a0and\u00a0$2 min')
+  .replace(/(\d) min\b(?: (gaps?)\b)?/g, (_all, n: string, gap?: string) => `${n}\u00a0min${gap ? `\u00a0${gap}` : ''}`)
+  .replace(/\b(every) (\d)/gi, '$1\u00a0$2')
+  .replace(/^([AB]) /, '$1\u00a0');
 
 // N13 part-period-filter. CIV-1251 (Ryan, 2026-11-01): one sentence shape with N9, "This route runs every 45 min, only from
 // 9 AM–1 PM.", and the rest of the period as a second sentence ("It has no trips from 6–7 AM.", "It runs less often after

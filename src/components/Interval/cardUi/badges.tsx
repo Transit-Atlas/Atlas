@@ -5,7 +5,7 @@ import { fmtHeadway } from '../../../../shared/format';
 import { headwayToTierColor } from '../HeadwaySparkline';
 import { getTierColor } from '../../../../shared/colors';
 import { useColorMode } from '../../../hooks/useColorMode';
-import { LIVE_DATA_AVAILABLE_LABEL } from '../../../../shared/noticeCopy';
+import { keepFiguresTogether, LIVE_DATA_AVAILABLE_LABEL } from '../../../../shared/noticeCopy';
 import { badgeWords, type EstimatedTimes } from './estimatedTimes';
 
 const SUFFIX_TONE = {
@@ -116,9 +116,9 @@ export function HeadwayBadge({
  * A route with no regular frequency to show: the grey dot and a word ("limited", "Irregular"), styled like HeadwayBadge.
  * With no label it is the grey dot alone, kept one text line tall so it sits beside the row's first line.
  */
-/** The tier dot and words inside a line of text that sets its own weight and colour (HeadwayBadge / LimitedBadge `secondLine`). */
+/** The tier dot and words inside a line of text that sets its own weight and colour (HeadwayBadge / LimitedBadge `secondLine`): every route search row's value, so its figures never break across lines (CIV-6954). */
 function SecondLineBadge({ color, words }: { color: string; words: string }) {
-  return <><span className="inline-block w-2 h-2 rounded-full shrink-0 mr-1 align-[1px]" style={{ background: color }} />{words}</>;
+  return <><span className="inline-block w-2 h-2 rounded-full shrink-0 mr-1 align-[1px]" style={{ background: color }} />{keepFiguresTogether(words)}</>;
 }
 
 export function LimitedBadge({ label, className = '', secondLine = false, estimatedTimes = false }: { label?: string; className?: string; /** See HeadwayBadge. */ secondLine?: boolean; /** See HeadwayBadge. */ estimatedTimes?: EstimatedTimes }) {

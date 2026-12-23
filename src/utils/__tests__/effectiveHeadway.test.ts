@@ -307,28 +307,19 @@ describe('route filter headway and card display', () => {
 });
 
 describe('compareSideListText (CIV-844)', () => {
-  const plain = (t: string | null) => t?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ') ?? null;
   it('reads each side in Ryan\'s format, "A every 3 · B every 4"', () => {
-    expect(plain(compareSideListText('A', { headway: 3, limited: false }))).toBe('A every 3 min');
-    expect(plain(compareSideListText('B', { headway: 4, limited: false, sharedHeadway: 2 }))).toBe('B every 4 min');
+    expect(compareSideListText('A', { headway: 3, limited: false })).toBe('A every 3 min');
+    expect(compareSideListText('B', { headway: 4, limited: false, sharedHeadway: 2 })).toBe('B every 4 min');
   });
   it('keeps the words that name a late start or early end, as the list row does (Atlas-Internal#2148)', () => {
-    expect(plain(compareSideListText('A', { headway: 15, limited: false, edgeText: 'every 30 min, then every 15 from 7:22 AM' }))).toBe('A every 30 min, then every 15 from 7:22 AM');
-    expect(plain(compareSideListText('B', { headway: 30, limited: false, edgeText: 'every 30 min until 12:58 AM' }))).toBe('B every 30 min until 12:58 AM');
-    expect(plain(compareSideListText('A', { headway: 15, limited: false, edgeText: 'At 9:02 AM and 9:35 AM, then every 15 min from 10:05 AM' }))).toBe('A at 9:02 AM and 9:35 AM, then every 15 min from 10:05 AM');
+    expect(compareSideListText('A', { headway: 15, limited: false, edgeText: 'every 30 min, then every 15 from 7:22 AM' })).toBe('A every 30 min, then every 15 from 7:22 AM');
+    expect(compareSideListText('B', { headway: 30, limited: false, edgeText: 'every 30 min until 12:58 AM' })).toBe('B every 30 min until 12:58 AM');
+    expect(compareSideListText('A', { headway: 15, limited: false, edgeText: 'At 9:02 AM and 9:35 AM, then every 15 min from 10:05 AM' })).toBe('A at 9:02 AM and 9:35 AM, then every 15 min from 10:05 AM');
   });
   it('uses the existing words for a side without a number, and nothing for a side without the route', () => {
-    expect(plain(compareSideListText('A', { headway: null, limited: false, noRegular: true }))).toBe('A Irregular');
-    expect(plain(compareSideListText('B', { headway: 999, limited: true }))).toBe('B limited');
-    expect(plain(compareSideListText('B', { headway: null, limited: false }))).toBeNull();
-  });
-  it('never breaks a number from its unit or a time from its AM, so neither sits alone on the last line of a narrow row', () => {
-    for (const edgeText of [undefined, 'every 30 min, then every 15 from 7:22 AM', 'every 23 min until 10:08 PM, then every 30–60 min', 'every 30 min, with one 60 min gap', 'every 15 min, with two 30 min gaps']) {
-      const text = compareSideListText('A', { headway: 30, limited: false, edgeText })!;
-      expect(text).not.toMatch(/\d (min|AM|PM)\b/);
-      expect(text).not.toMatch(/ gaps?\b/);
-      expect(text).toMatch(/\d\u00a0min\b/);
-    }
+    expect(compareSideListText('A', { headway: null, limited: false, noRegular: true })).toBe('A Irregular');
+    expect(compareSideListText('B', { headway: 999, limited: true })).toBe('B limited');
+    expect(compareSideListText('B', { headway: null, limited: false })).toBeNull();
   });
 });
 
