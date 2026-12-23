@@ -422,6 +422,7 @@ src/components/Interval/map/__tests__/firstVisit-5748.test.ts
 src/components/Interval/map/__tests__/historyApproxDash-6429.test.ts
 src/components/Interval/map/__tests__/historyLineClicks-6693.test.ts
 src/components/Interval/map/__tests__/hoveredLineMatch-5564.test.ts
+src/components/Interval/map/__tests__/hubStopVisibility-6694.test.ts
 src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
 src/components/Interval/map/__tests__/mapPointerGuard-5734.test.ts

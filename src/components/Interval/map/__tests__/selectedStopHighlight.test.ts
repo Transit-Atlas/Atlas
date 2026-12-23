@@ -56,7 +56,7 @@ describe('the selected stop dot (highlight paint reads its own feature, not feat
     const setFilter = vi.fn();
     const setPaintProperty = vi.fn();
     const map = { setFilter, setPaintProperty } as unknown as maplibregl.Map;
-    const base = { showRouteLayers: true, stopZoomTier: 3, routesForStop: null, lightMode: true };
+    const base = { showRouteLayers: true, stopZoomTier: 2, routesForStop: null, lightMode: true };
     applyStopVisibility(map, true, { ...base, selectedStop: 'ttc::1234' });
     expect(setPaintProperty).toHaveBeenCalledWith('stops-layer', 'circle-color', stopDotPaint(true, 'ttc::1234')['circle-color']);
     expect(setPaintProperty).toHaveBeenCalledWith('stops-layer', 'circle-stroke-color', stopDotPaint(true, 'ttc::1234')['circle-stroke-color']);
