@@ -53,7 +53,7 @@ function directionReading(p: ShapeProperties): DirectionReading | undefined {
 
 /** A direction's main-stretch edge for the period when it is a plain end or start, or a start whose words name the buses before it. */
 type PartwayEdge = PeriodEdge & { partOfRoute?: true };
-function partwayEdgeOf(p: ShapeProperties, period: PeriodKey, earlyBuses: boolean): PartwayEdge | undefined {
+function partwayEdgeOf(p: ShapeProperties, period: PeriodKey, earlyBuses = false): PartwayEdge | undefined {
   const e = directionReading(p)?.edge(period);
   if (!e?.every || (e.stretch !== undefined && e.stretch !== 'main')) return undefined;
   // #1888: a time other trips run on past without serving the stop stays marked as part of the route's.
@@ -91,7 +91,8 @@ const onServiceDay = (minute: number) => (minute < PERIOD_MINUTES.amPeak.start ?
 function minutesPast(p: ShapeProperties, period: PeriodKey, edge: PeriodEdge): number {
   const main = directionReading(p);
   const { start, end } = PERIOD_MINUTES[period];
-  const own = partwayEdgeOf(p, period);
+  // CIV-6903: against a start after named early buses, a direction's own such start counts from its steady service, not its early buses.
+  const own = partwayEdgeOf(p, period, edge.before != null);
   const first = own?.from ?? main?.span?.first, last = own?.until ?? main?.span?.last;
   let past = 0;
   for (const [hour, trips] of Object.entries(main?.departuresByHour ?? {})) {
@@ -177,6 +178,10 @@ export function routePartwayEdge(features: readonly ShapeProperties[], period: T
   // The time is the edged direction's: where another direction runs slower all along, in another tier (TransLink 250 Saturday AM
   // peak: every 16 from 7:08 AM one way, every 30 the other), "every 30 min from 7:08 AM" would be wrong, so the row keeps its words.
   if (tierOfHeadway(pick.every) !== tierOfHeadway(worstRunning)) return undefined;
+  // CIV-6903: routeWideEdge leaves a start with buses before it alone, so its check is made here: a direction already running steadily
+  // before the time would make "At 9:46 AM, then every 40 min from 11:21 AM" wrong for the route.
+  const early = pick;
+  if (early.before != null && [...byDirection.values()].some(p => minutesPast(p, k, early) > worstRunning)) return undefined;
   return routeWideEdge(features, period, { ...copyPeriodEdge({ ...pick, every: worstRunning }), ...(pick.partOfRoute ? { partOfRoute: true as const } : {}) });
 }
 

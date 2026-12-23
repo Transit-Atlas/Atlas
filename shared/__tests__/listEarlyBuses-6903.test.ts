@@ -21,6 +21,16 @@ describe('a list row reading Irregular names the early buses (CIV-6903)', () => 
   it('keeps CIV-5966\'s check: a slower other direction keeps Irregular', () => {
     expect(routePartwayEdge([dir(0, 'midday', 95, early), dir(1, 'midday', 90)], 'midday', true)).toBeUndefined();
   });
+  it('keeps Irregular where the other direction already runs before the time, not where it starts the same way', () => {
+    const at = (p: ShapeProperties, first: number, hours: number[]) => {
+      Object.assign(p.stretchMeta!.main!, { span: { first, last: 1400 }, departuresByHour: Object.fromEntries(hours.map(h => [h, 1])) });
+      return p;
+    };
+    const slow = () => at(dir(0, 'midday', 95, early), 586, [9, 11, 12, 13, 14]);
+    expect(routePartwayEdge([slow(), at(dir(1, 'midday', 40), 545, [9, 10, 11, 12, 13, 14])], 'midday', true)).toBeUndefined();
+    const same = at(dir(1, 'midday', 95, { ...early, from: 676 }), 581, [9, 11, 12, 13, 14]);
+    expect(routePartwayEdge([slow(), same], 'midday', true)).toBeDefined();
+  });
   it('GO 16, Saturday midday: a slow part that gives a number stays Irregular', () => {
     expect(routePartwayEdge([dir(0, 'midday', 70, { from: 693, every: 35, before: 70 })], 'midday', true)).toBeUndefined();
   });
