@@ -48,6 +48,8 @@ export interface NearbyConnection {
   wideRange?: true;
   colorHeadway?: number;
   edgeText?: string;
+  /** CIV-6903: edgeText's clock times Atlas worked out, marked "about". */
+  estimated?: readonly number[];
   nearestStopName: string;
   distanceMeters: number;
 }
@@ -235,7 +237,7 @@ export const StopCard: React.FC<StopCardProps> = ({
 
       {nearbyConnections.length > 0 && (
         <SidebarCardSection label={NEARBY_ROUTES_LABEL}>
-          {nearbyConnections.map(({ rKey, label: route, headway, sharedHeadway, wideRange, colorHeadway, edgeText, nearestStopName, distanceMeters }) => {
+          {nearbyConnections.map(({ rKey, label: route, headway, sharedHeadway, wideRange, colorHeadway, edgeText, estimated, nearestStopName, distanceMeters }) => {
             // Hovering shows the whole route on the map, as the stop's own route lines do (CIV-1053).
             const hovered = !!hoveredBranch && hoveredBranch.routeKey === rKey && hoveredBranch.directionId == null;
             return (
@@ -252,6 +254,7 @@ export const StopCard: React.FC<StopCardProps> = ({
                 colorHeadway={colorHeadway}
                 // CIV-3338: a route that runs in the period with no number reads "Irregular", as every list does ("61, 68 and ONTC").
                 headwayLabel={headway != null ? edgeText ?? routeListHeadwayText(headway, sharedHeadway, false, { wideRange }) : IRREGULAR_PERIOD_SHORT_LABEL}
+                estimatedTimes={estimated}
                 onClick={() => openRoute(rKey)}
                 {...(setHoveredBranch ? {
                   onHoverStart: () => setHoveredBranch({ routeKey: rKey }),

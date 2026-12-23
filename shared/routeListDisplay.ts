@@ -12,6 +12,7 @@ import { cardRowReadings, routeCardLowestHeadway, routeCardRange, type RangeRead
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
+import { estimatedMinutesOfCardText } from './routeEstimatedMinutes';
 import { routePartwayEdge, routeWideEdge, routeWideWords } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
 
@@ -43,6 +44,14 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
  * filter's number. A card showing no number keeps the filter's reading (routeListFilterDisplay).
  */
 export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
+  const display = waitAcrossListDisplay(features, period);
+  // CIV-6903: the card marks the clock times Atlas worked out "about" (CIV-6221), so a row in the card's words marks the same ones.
+  const estimated = display.edgeText ? estimatedMinutesOfCardText(features, period, display.edgeText) : undefined;
+  return estimated ? { ...display, estimated } : display;
+}
+
+/** The route list row before its worked-out times are marked. */
+function waitAcrossListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
   const display = settledListDisplay(features, period);
   // CIV-6261: a row showing only a plain number takes the card's words for the one long wait across the period's end, where a card row
   // at that number has them (the longest, as #1856 picks). Added last, so no number, range or other words change.
@@ -61,7 +70,13 @@ function settledListDisplay(features: readonly ShapeProperties[], period: TimePe
   // of the day (Irregular, or a slower number) reads the card's words for it ("every 30 min until 12:58 AM"). Its dot keeps the
   // map's colour (the filter's wait), and CIV-2954's Irregular stays for every other row with no number.
   if (period === 'all') return display;
-  const edge = routePartwayEdge(features, period, display.headway == null);
+  // CIV-6903: a row still Irregular reads a start after named early buses, where a card row says those very words.
+  const early = () => {
+    const found = display.headway == null ? routePartwayEdge(features, period, true) : undefined;
+    // Only where the map grades the route: one it reads Irregular has a direction with no regular service, and keeps its grey dot (TTC 45).
+    return found && routeListFilterDisplay(features, period).headway != null && cardRowReadings(features, period).some(r => r.value.edgeText === periodEdgeText(found)) ? found : undefined;
+  };
+  const edge = routePartwayEdge(features, period) ?? early();
   // A row already worded with its own end or start time (CIV-5689's held Metromover words) keeps them.
   if (!edge || edgeHasTimes(display.edge) || (display.headway != null && display.headway <= edge.every)) return display;
   const wait = routeListFilterDisplay(features, period).headway;

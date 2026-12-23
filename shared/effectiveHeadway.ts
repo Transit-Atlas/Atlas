@@ -207,6 +207,8 @@ export interface RouteListDisplay {
    * so a list never shows the full-period wait ("every 72") the card already explains. The number stays the filter's.
    */
   edgeText?: string;
+  /** CIV-6903: edgeText's clock times Atlas worked out (minutes); a list marks them "about", as the route card does (CIV-6221). */
+  estimated?: readonly number[];
   /** The edge behind edgeText, for data that is rendered later (agency pages). */
   edge?: PeriodEdge;
 }
@@ -251,7 +253,7 @@ export function routeListBadgeLabel(display: Pick<RouteListDisplay, 'headway' | 
 }
 
 /** The flag a list row's range is read with (routeListDisplay): CIV-2909's wide range (CIV-2967's widening sets it too). */
-export type ListRangeFlags = Pick<RouteListDisplay, 'wideRange'>;
+export type ListRangeFlags = Pick<RouteListDisplay, 'wideRange' | 'estimated'>;
 
 /**
  * CIV-3751: how frequencyDisplay reads a list row's range. A wide range (CIV-2909, and CIV-2967's widening to the map's wait)

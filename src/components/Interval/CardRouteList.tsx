@@ -1,5 +1,6 @@
 import type React from 'react';
 import CardDirectionRow from './RouteDirectionRow';
+import type { EstimatedTimes } from './cardUi/estimatedTimes';
 import { CARD_ROUTE_ROW_INSET, HOVER_TRANSITION } from '../../styles';
 import type { routeLabels } from '../../../shared/format';
 
@@ -9,6 +10,8 @@ export interface CardRouteListRow {
   route: Pick<ReturnType<typeof routeLabels>, 'primary' | 'secondary'>;
   headway?: number;
   headwayLabel?: string;
+  /** The label's clock times Atlas worked out, marked "about" (CIV-6903). */
+  estimatedTimes?: EstimatedTimes;
   /** A fixed dot colour for the headway (the Night list's night shades, CIV-1329). */
   dotColor?: string;
   /** The number the dot is coloured by, where slower than `headway` (CIV-1447). */
@@ -50,6 +53,7 @@ export default function CardRouteList({ rows, onSelect, dimmed = false }: {
             dotColor={row.dotColor}
             colorHeadway={row.colorHeadway}
             headwayLabel={row.headwayLabel}
+            estimatedTimes={row.estimatedTimes}
             limited={row.limited}
             limitedLabel={row.limitedLabel}
             subLabel={row.subLabel}

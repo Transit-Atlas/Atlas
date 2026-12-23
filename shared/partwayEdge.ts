@@ -157,7 +157,7 @@ export function routeWideWords(features: readonly ShapeProperties[], period: Tim
  * figure while it runs is no faster than the route's figure, or where it is itself past the last tier (still Irregular: the
  * study's 992), or where a direction without an edge runs slower, in another tier. With directions ending at different times, the slower direction's edge, and among equals the
  * latest end (or earliest start): when the route stops (or starts) running. `earlyBuses` counts a start whose words name the buses before it
- * (CIV-6903): for a row reading Irregular only, as one with a number or a range already says how often the route runs.
+ * (CIV-6903), and answers only with one, in the card's exact words: asked for a row still Irregular after the plain ends and starts.
  */
 export function routePartwayEdge(features: readonly ShapeProperties[], period: TimePeriod, earlyBuses = false): PartwayEdge | undefined {
   if (period === 'all') return undefined;
@@ -180,8 +180,9 @@ export function routePartwayEdge(features: readonly ShapeProperties[], period: T
   if (tierOfHeadway(pick.every) !== tierOfHeadway(worstRunning)) return undefined;
   // CIV-6903: routeWideEdge leaves a start with buses before it alone, so its check is made here: a direction already running steadily
   // before the time would make "At 9:46 AM, then every 40 min from 11:21 AM" wrong for the route.
+  // Nor do the words change on the way: another direction's longer wait beside these buses would be words no card row has (OC Transpo 24).
   const early = pick;
-  if (early.before != null && [...byDirection.values()].some(p => minutesPast(p, k, early) > worstRunning)) return undefined;
+  if (earlyBuses && (early.before == null || early.every !== worstRunning || [...byDirection.values()].some(p => minutesPast(p, k, early) > worstRunning))) return undefined;
   return routeWideEdge(features, period, { ...copyPeriodEdge({ ...pick, every: worstRunning }), ...(pick.partOfRoute ? { partOfRoute: true as const } : {}) });
 }
 

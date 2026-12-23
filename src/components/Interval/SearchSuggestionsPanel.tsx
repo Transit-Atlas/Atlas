@@ -108,7 +108,7 @@ export function routeRowRight(agencyName: string, headway?: number | null, stack
       <span className={`${LIST_ROW_DIM} ${layout}`}>
         {agency}
         {SEP}
-        <HeadwayBadge secondLine headway={headway} colorHeadway={colorHeadway} label={edgeText ?? routeListHeadwayText(headway, sharedHeadway, false, range)} />
+        <HeadwayBadge secondLine headway={headway} colorHeadway={colorHeadway} label={edgeText ?? routeListHeadwayText(headway, sharedHeadway, false, range)} estimatedTimes={range.estimated} />
       </span>
     );
   }

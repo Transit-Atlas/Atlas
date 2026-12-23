@@ -31,6 +31,9 @@ describe('a list row reading Irregular names the early buses (CIV-6903)', () => 
     const same = at(dir(1, 'midday', 95, { ...early, from: 676 }), 581, [9, 11, 12, 13, 14]);
     expect(routePartwayEdge([slow(), same], 'midday', true)).toBeDefined();
   });
+  it('OC Transpo 24, Sunday midday: a longer wait in the other direction keeps Irregular, never words no card row has', () => {
+    expect(routePartwayEdge([dir(0, 'midday', 61, { from: 642, every: 31, before: 61 }), dir(1, 'midday', 60)], 'midday', true)).toBeUndefined();
+  });
   it('GO 16, Saturday midday: a slow part that gives a number stays Irregular', () => {
     expect(routePartwayEdge([dir(0, 'midday', 70, { from: 693, every: 35, before: 70 })], 'midday', true)).toBeUndefined();
   });
@@ -44,6 +47,15 @@ describe('the day\'s first bus is named (CIV-6903, UGA B weekday AM peak)', () =
     expect(words(p)).toBe('At 7:20 AM, then every 15 min from 7:50 AM');
     expect(p.stretchPeriodEdge!.amPeak!.est).toEqual([470, 440]);
     expect(periodEdgeText(routePartwayEdge([p], 'amPeak', true)!)).toBe('At 7:20 AM, then every 15 min from 7:50 AM');
+  });
+  it('replaces the fields it changes and never the objects in them, and names the stamped headline too', () => {
+    const edge = { from: 470, every: 15, before: 30 };
+    const p = Object.assign(uga(440), { directionReading: { amPeak: { headway: 15, edge } } }) as ShapeProperties;
+    const before = p.stretchPeriodEdge!.amPeak!;
+    nameFirstBuses(p);
+    expect(before.early).toBeUndefined();
+    expect(edge).not.toHaveProperty('early');
+    expect(p.directionReading!.amPeak!.edge!.early).toEqual([440]);
   });
   it('leaves a slow part with an earlier bus alone', () => {
     expect(words(uga(410))).toBe('every 30 min, then every 15 from 7:50 AM');

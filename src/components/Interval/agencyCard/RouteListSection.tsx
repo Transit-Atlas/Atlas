@@ -21,6 +21,7 @@ export function RouteListSection({
     headway: r.headway ?? undefined,
     colorHeadway: r.colorHeadway,
     headwayLabel: routeListBadgeLabel(r),
+    estimatedTimes: r.estimated,
     limited: r.limited || r.noRegular === true,
     limitedLabel: r.noRegular ? IRREGULAR_PERIOD_SHORT_LABEL : undefined,
     live: FEATURES.live && liveShortNames.has(r.shortName),

@@ -97,6 +97,7 @@ export const NearbyRoutesPanel = forwardRef<HTMLDivElement, NearbyRoutesPanelPro
                       headway={r.headway}
                       colorHeadway={r.colorHeadway}
                       label={routeListBadgeLabel(r)}
+                      estimatedTimes={r.estimated}
                       stacked
                       className="ml-auto"
                     />

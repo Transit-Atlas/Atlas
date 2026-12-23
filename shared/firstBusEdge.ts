@@ -5,27 +5,51 @@
  * asks only whether another bus could fit before it); the first departure where the edge was read can.
  */
 import type { ShapeProperties } from './cardTypes';
-import { allStretches, directionStretch, rowStretch, tailStretches } from './measuringStop';
+import { directionStretch, mapStretches, rowStretch, tailStretches } from './measuringStop';
 import type { PeriodEdge } from './periodEdge';
 import { oneSlowWait } from './periodEdgeWords';
 
 type Span = { first?: number | null } | null | undefined;
-type Edges = Partial<Record<string, PeriodEdge & { stretch?: 'main' | number }>> | null | undefined;
+type Edge = PeriodEdge & { stretch?: 'main' | number };
+type Edges = Partial<Record<string, Edge>>;
+type Stretch = { edge?: Edges; span?: Span };
 
 /** `before` is the longest wait between the buses ahead of `from`, so a day's first bus exactly that far ahead is the only one. */
-function nameFirstBus(edge: PeriodEdge | undefined, span: Span): void {
-  if (edge?.from == null || edge.before == null || edge.early || span?.first == null || oneSlowWait(edge)) return;
+function withFirstBus<E extends PeriodEdge>(edge: E, span: Span): E {
+  if (edge.from == null || edge.before == null || edge.early || span?.first == null || oneSlowWait(edge)) return edge;
   const bus = edge.from - edge.before;
-  if (Math.abs(bus - span.first) < 1) edge.early = [bus];
+  return Math.abs(bus - span.first) < 1 ? { ...edge, early: [bus] } : edge;
 }
 
-/** Writes the day's first bus on every edge of a row it opens, each against the first departure at the stop that edge is read at. */
+/** The edges with each day's first bus named, or the same object where none is. */
+function namedEdges(edges: Edges, spanOf: (edge: Edge) => Span): Edges {
+  let out = edges;
+  for (const [period, edge] of Object.entries(edges)) {
+    const named = edge && withFirstBus(edge, spanOf(edge));
+    if (named !== edge) out = { ...out, [period]: named };
+  }
+  return out;
+}
+
+const namedStretch = (stretch: Stretch): Stretch => {
+  const edge = stretch.edge && namedEdges(stretch.edge, () => stretch.span);
+  return edge === stretch.edge ? stretch : { ...stretch, edge };
+};
+
+/**
+ * Names the day's first bus on every edge a row carries, each against the first departure at the stop that edge is read at. Replaces the
+ * fields it changes, never the objects in them (the pipeline reads shallow copies of the rows it writes).
+ */
 export function nameFirstBuses(p: ShapeProperties): void {
-  const each = (edges: Edges, spanOf: (edge: { stretch?: 'main' | number }) => Span) => {
-    for (const edge of Object.values(edges ?? {})) if (edge) nameFirstBus(edge, spanOf(edge));
-  };
-  each(p.stretchPeriodEdge, e => (typeof e.stretch === 'number' ? tailStretches(p)[e.stretch] : directionStretch(p))?.span);
-  for (const stretch of allStretches<{ edge?: Edges; span?: Span }>(p as never)) each(stretch.edge, () => stretch.span);
-  each(p.rowPeriodEdge, () => p.departureSpan);
-  each((p as { rowMeasuringStopEdge?: Edges }).rowMeasuringStopEdge, () => (rowStretch(p) as { span?: Span } | null)?.span);
+  const main = directionStretch(p)?.span;
+  const row = p as ShapeProperties & { rowMeasuringStopEdge?: Edges };
+  if (p.stretchPeriodEdge) p.stretchPeriodEdge = namedEdges(p.stretchPeriodEdge, e => (typeof e.stretch === 'number' ? tailStretches(p)[e.stretch]?.span : main)) as typeof p.stretchPeriodEdge;
+  if (p.rowPeriodEdge) p.rowPeriodEdge = namedEdges(p.rowPeriodEdge, () => p.departureSpan);
+  if (row.rowMeasuringStopEdge) row.rowMeasuringStopEdge = namedEdges(row.rowMeasuringStopEdge, () => (rowStretch(p) as Stretch | null)?.span);
+  // The pipeline's stamped headline (CIV-3885) is the main stretch's own edge.
+  for (const [period, reading] of Object.entries(p.directionReading ?? {})) {
+    const edge = reading?.edge && withFirstBus(reading.edge, main);
+    if (reading && edge !== reading.edge) p.directionReading = { ...p.directionReading, [period]: { ...reading, edge } };
+  }
+  mapStretches(p, s => namedStretch(s as Stretch) as typeof s);
 }
