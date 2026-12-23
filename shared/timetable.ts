@@ -439,7 +439,7 @@ export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) =>
  * Every departure from the places on the day type: each trip's first visit there that has a later stop to go to. With
  * `routeIds`, only trips on those routes (#2227, #2228: a platform's own routes, or the one route asked for).
  */
-export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, places: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string> | null): Array<{ start: number; headsign: string | null; route: string | null; estimated?: true }> {
+export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, places: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string> | null): Array<{ start: number; headsign: string | null; route: string | null; direction?: number; estimated?: true }> {
   const bit = DAY_BIT[day];
   const first = new Map<number, Visit>();
   const noPickup = noPickupOf(index);
@@ -452,7 +452,7 @@ export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) 
     if (routeIds && !routeIds.has(index.routes[t[0]]?.[0] ?? '')) continue;
     if (!first.has(v.trip) || v.pos < first.get(v.trip)!.pos) first.set(v.trip, v);
   }
-  return [...first.entries()].map(([trip, v]) => { const h = index.trips[trip][1]; return { start: v.dep, headsign: h >= 0 ? index.headsigns[h] : null, route: index.routes[index.trips[trip][0]]?.[1] ?? null, ...(visitEstimated(estimated, v) ? { estimated: true as const } : {}) }; }).sort((a, b) => a.start - b.start);
+  return [...first.entries()].map(([trip, v]) => { const h = index.trips[trip][1]; return { start: v.dep, headsign: h >= 0 ? index.headsigns[h] : null, route: index.routes[index.trips[trip][0]]?.[1] ?? null, ...(index.tripDirections ? { direction: index.tripDirections[trip] } : {}), ...(visitEstimated(estimated, v) ? { estimated: true as const } : {}) }; }).sort((a, b) => a.start - b.start);
 }
 
 /**
