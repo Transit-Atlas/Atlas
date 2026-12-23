@@ -97,7 +97,8 @@ export function stretchRowFeatures(features: readonly ShapeProperties[], period:
     // hours and at every stop, borrows too. One with a bus or two keeps its place there: its number can be its own.
     // A marked one still counts as running where that many of its own buses pass any one of its stops: trips are counted at their start,
     // so a long trip's first ones fall outside the period (Victoria 61 to Grant & W Coast, NJT 606 to Princeton).
-    const borrowed = p.noOwnServiceByPeriod?.includes(period) ? !passesAnyStop(p) : noBusAtAll(p);
+    // Overnight stays as it was: its number is the direction's night verdict, not a row's (TTC 334 to Kennedy, Sunday, would read "every 17").
+    const borrowed = period !== 'overnight' && (p.noOwnServiceByPeriod?.includes(period) ? !passesAnyStop(p) : noBusAtAll(p));
     const ownNumber = borrowed ? null : ownHeadway(p);
     if (ownNumber != null || ownTrips(p) >= MIN_SCHEDULE_DEPARTURES) return 2;
     return Number.isFinite(coverage(p)) || ownTrips(p) > 0 ? 1 : 0;
