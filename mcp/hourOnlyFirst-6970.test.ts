@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import fixture from '../shared/__tests__/fixtures/hour-only-first-6970.json';
 import type { DayType } from '../shared/rules/days';
+import { firstsPastLoneShortTrips, type RowFirsts } from '../shared/timetable';
 import * as data from './atlasData';
 import type { RouteRows } from './atlasData/routes';
 import { directionSpansFor } from './atlasData/cardLines';
@@ -40,5 +41,30 @@ describe('a first bus said only by the hour, past a lone short trip', () => {
     const { directions } = await answer('go', [[7, 440, 460, 0]]);
     expect(directions.map(d => d.first)).toContain('7:07 AM');
     expect(directions.some(d => d.shorterTripsFirst)).toBe(false);
+  });
+});
+
+describe('the first full-route bus read from the timetable', () => {
+  /** One direction's trips [stops, start, day mask] (Weekday 1, Saturday 2), read for Saturday. */
+  const read = (trips: number[][], row: RowFirsts['directions'][number]) => firstsPastLoneShortTrips({
+    routes: [['r', 'R']], trips: trips.map(([stops, start, mask]) => [0, -1, mask, stops, start, start + 30, null]), tripDirections: trips.map(() => 0),
+  } as never, ['r'], 'Saturday', { line: row[1], directions: [row] });
+
+  it('a longer trip that runs once that day and on no other day type moves nothing (CTtransit 272 on Saturday)', () => {
+    expect(read([[8, 470, 2], [16, 1185, 2]], [0, 470, null, null])).toBeNull();
+  });
+
+  it('it moves where that trip runs again that day, or on another day type', () => {
+    for (const again of [[16, 1245, 2], [16, 700, 1]]) {
+      expect(read([[8, 470, 2], [16, 1185, 2], again], [0, 470, null, null])).toMatchObject({ line: 1185, shortBefore: [{ dir: 0, start: 470, stops: 8 }] });
+    }
+  });
+
+  it("a trip that runs its own branch end to end counts as full-route (GO 15 on Sunday)", () => {
+    expect(read([[10, 391, 2], [16, 461, 2], [16, 521, 2]], [0, 391, 391, 10])).toBeNull();
+  });
+
+  it('a one-direction route already at its full-route bus still names the short one (Barrie 7A)', () => {
+    expect(read([[2, 329, 2], [40, 334, 2], [40, 364, 2]], [0, 334, 334, 40])).toMatchObject({ byDirection: new Map([[0, 334]]), shortBefore: [{ start: 329, stops: 2 }] });
   });
 });

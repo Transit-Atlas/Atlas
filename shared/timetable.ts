@@ -375,7 +375,8 @@ export interface RowFirsts { line: number | null; directions: Array<[direction: 
  * leaves a direction before its first full-route bus, and that trip is a short turn, the direction starts at the full-route bus and the
  * short trip is named (GO 65: 8:35 AM, past a 7-stop 7:07). Read from the timetable: the rows miss some of those buses. Left as they are:
  * a direction with more short trips first (they can be its regular early service, CTA 53A on Sunday), one whose lone trip runs its own
- * branch end to end (GO 15 on Sunday), and one that already gives neither bus. The line follows by firstsPastShortTrips' own test; where
+ * branch end to end (GO 15 on Sunday), one whose only longer trip runs once that day and on no other day type (it doesn't show what the
+ * whole route is: CTtransit 272 on Saturday), and one that already gives neither bus. The line follows by firstsPastShortTrips' own test; where
  * it can't, nothing moves (London 1 on weekdays). Null when nothing moves or is named; `moved` holds each such direction.
  */
 export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections'>, routeIds: readonly string[], day: DayType, rows: RowFirsts): FullRouteFirsts | null {
@@ -388,6 +389,8 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     const earliest = dayFirstAfterNightTail(starts) ?? Math.min(...starts);
     return first == null || (earliest < first && earliest < SPARKLINE_START_HOUR * 60 && !startsMayBeNightTail(starts)) ? earliest : first;
   };
+  const runsAnotherDay = (dir: number, longest: number) => (Object.keys(DAY_BIT) as DayType[]).some(other =>
+    other !== day && tripsOf(t, routeIds, other).some(i => dirs[i] === dir && t.trips[i][3] >= longest * SHORT_TURN_LEN_RATIO));
   const said = new Map(rows.directions.map(([dir, ...rest]) => [dir, rest]));
   const now = new Map<number, number>(), moved = new Map<number, number>();
   for (const dir of new Set(own.map(x => x.dir))) {
@@ -398,13 +401,16 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     if (!row || before.length !== 1 || startsMayBeNightTail(starts) || (today !== before[0].start && today !== full)) continue;
     const [, fullTrip, stops] = row;
     if (fullTrip === before[0].start && stops != null && before[0].stops >= stops * SHORT_TURN_LEN_RATIO) continue;
+    if (mine.filter(x => !isShort(x)).length < 2 && !runsAnotherDay(dir, Math.max(...mine.map(x => x.stops)))) continue;
     now.set(dir, full);
     moved.set(dir, full);
   }
   if (!moved.size) return null;
-  if (shown(rows.line, own.map(x => x.start)) < Math.min(...now.values())) {
+  const line = Math.min(...now.values());
+  if (own.some(x => x.start < line)) {
     const past = firstsPastShortTrips(t, routeIds, day, now);
-    return past && { ...past, moved: new Set(moved.keys()) };
+    if (past) return { ...past, moved: new Set(moved.keys()) };
+    if (shown(rows.line, own.map(x => x.start)) < line) return null;
   }
   const shortBefore = own.filter(x => x.start < (moved.get(x.dir) ?? -Infinity)).sort((a, b) => a.start - b.start);
   return { line: null, byDirection: moved, shortBefore, moved: new Set(moved.keys()) };
