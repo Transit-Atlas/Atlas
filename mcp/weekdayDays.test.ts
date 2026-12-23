@@ -23,10 +23,10 @@ const routeRows = (withDays: boolean): RouteRows => ({
 describe('MCP route summaries name part-week weekdays (#710)', () => {
   it('carries the weekdays from the route rows', () => {
     expect(rows.length).toBeGreaterThan(0);
-    expect(summarize(routeRows(true)).weekdayDays).toEqual(['Thursday', 'Friday']);
+    expect(summarize(routeRows(true), 'ttc').weekdayDays).toEqual(['Thursday', 'Friday']);
   });
 
   it('names none where the rows publish no weekdays', () => {
-    expect(summarize(routeRows(false)).weekdayDays).toBeUndefined();
+    expect(summarize(routeRows(false), 'ttc').weekdayDays).toBeUndefined();
   });
 });
