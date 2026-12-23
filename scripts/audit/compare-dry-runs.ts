@@ -15,7 +15,7 @@
  *
  * Kinds:
  * - Headways: the map and filter figures, direction figures and card headlines, as diff-period-figures.ts reads them.
- * - Map colours (CIV-7046): each line's colour on the map, All day and in every part of the day, by the map's own rule run by each
+ * - Map colours (CIV-7046): each line's colour on the map, for the whole day and in every part of the day, by the map's own rule run by each
  *   side's own code (mapColourDiffs.ts), and route rows added or gone. The stored tier is a card-rows field.
  * - Map overlays (CIV-4519): the stretches the max-headway filter draws on a row that doesn't fully meet it, per period
  *   and setting, each side drawn by its own code (overlayDiffs.ts).
@@ -405,7 +405,7 @@ function append<T>(to: T[], list: readonly T[]): void {
 export function mapColourNote(diffs: readonly Diff[]): string {
   const sel = diffs.filter(d => d.kind === 'map colours' && d.what !== 'row');
   const routes = new Set(sel.map(d => `${d.slug}|${d.where.split(/ (?:Weekday|Saturday|Sunday)? ?dir /)[0]}`));
-  return `Map colours (the map's own rule, All day and each part of the day): ${n(sel.length, 'line colour', 'line colours')} changed on ${n(routes.size, 'route', 'routes')} at ${n(new Set(sel.map(d => d.slug)).size, 'agency', 'agencies')}.`;
+  return `Map colours (the map's own rule, whole day and each part of the day): ${n(sel.length, 'line colour', 'line colours')} changed on ${n(routes.size, 'route', 'routes')} at ${n(new Set(sel.map(d => d.slug)).size, 'agency', 'agencies')}.`;
 }
 
 export function compareSides(base: Side, change: Side, overlays?: { base: OverlayFn; change: OverlayFn; sameCode?: boolean }, stopCards?: { base: StopCardCode; change: StopCardCode; sameCode?: boolean }, colours?: { base: MapColourCode; change: MapColourCode; sameCode?: boolean }): { diffs: Diff[]; compared: number; notes: string[]; sizes: string[]; counts: string[] } {

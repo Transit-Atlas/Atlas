@@ -22,7 +22,7 @@ describe('the dry-run report reads map colours by the map\'s own rule (CIV-7046)
   it('gives the colour the map\'s paint expression gives, in every part of the day', () => {
     const met = new Set<string>();
     for (const period of MAP_COLOUR_PERIODS) {
-      const made = createExpression(buildEffectiveHeadwayColorExpression(period, 'default'));
+      const made = createExpression(buildEffectiveHeadwayColorExpression(period, 'default'), 'layers[0].paint.line-color');
       if (made.result !== 'success') throw new Error(JSON.stringify(made.value));
       for (const h of HEADWAYS) {
         const p = loaded(row(h)).properties;

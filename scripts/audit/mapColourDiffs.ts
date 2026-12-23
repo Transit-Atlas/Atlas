@@ -2,8 +2,8 @@
  * CIV-7046: the map colours kind for compare-dry-runs.ts. A route line is coloured by the frequency filter's own answer in the
  * part of the day picked (CIV-3685), not by its stored `tier`, so a report that compared tiers said 3 changes where the map
  * changed 253 (CIV-5837). Each side's rows go through that side's own copy of the map's rule (routeFilterColourHeadway, then
- * localRouteHeadwayColor, which mapColourDiffs-7046.test.ts holds to the map's paint expression), for All day and every part
- * of the day. A part of the day where the filter draws no line reads "no line"; All day draws every line.
+ * localRouteHeadwayColor, which mapColourDiffs-7046.test.ts holds to the map's paint expression), for the whole day and every part
+ * of the day. A part of the day where the filter draws no line reads "no line"; the whole day draws every line.
  * Not covered here: section colours (the sections files' own line in the report), fading, width and the zoom a line appears at.
  */
 import { resolve } from 'node:path';
