@@ -19,6 +19,8 @@ export interface AskRecord {
   quotes: Judged[]; steps: Step[]; differences: Difference[];
   /** The reviewer says so when there are none, so an empty list is never a forgotten one. */
   noDifferences: boolean;
+  /** Each time the record was moved to a new commit without a new look (ask-check --carry). */
+  carried?: Array<{ from: string; to: string; at: string }>;
 }
 
 export interface AskItem { id: string; title: string; description: string; comments: Array<{ body: string; createdAt: string }> }
@@ -145,7 +147,7 @@ export const stillOpen = (record: AskRecord): string[] =>
 export function recordComment(record: AskRecord): string {
   const outcome = (o: Outcome | null) => !o ? 'no outcome' : 'open' in o ? `still open, ${o.open}` : `Ryan: "${o.ryan}"${o.option ? ` (${o.option})` : ''}`;
   return [
-    `Check of ${record.branch} at ${record.commit.slice(0, 7)}.`,
+    `Check of ${record.branch} at ${(record.carried?.[0]?.from ?? record.commit).slice(0, 7)}.${record.carried?.length ? ` Carried to ${record.commit.slice(0, 7)}, not re-checked: the branch's own lines are the same.` : ''}`,
     ...record.quotes.map(q => `- "${q.words}": ${q.replacedBy ? `replaced by "${q.replacedBy}"${q.replacedByOption ? ` (${q.replacedByOption})` : ''}` : q.result}. ${q.saw}`.trim()),
     ...record.steps.map(s => `- ${s.step.split('. ')[0].replace(/\.$/, '')}: ${s.saw}`),
     ...(record.differences.length ? record.differences.map(d => `- Difference: ${d.what}. ${outcome(d.outcome)}.`) : ['- No differences found.']),
