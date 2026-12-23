@@ -41,9 +41,11 @@ export function buildCurrentRoute(selectedRoute: string | null, nonCorridorLayer
 
   // CIV-3676: the card's rows and hour bars read at the map's stop, not at each row's own end stop. Today's reading (each row
   // at its last stop) stays alongside, so a row the map-stop reading would drop is kept (routeCardKeptRows).
-  const lastStopDirections = routeCardDirectionOrder(features.map(f => f.properties as unknown as ShapeProperties), period);
+  const atLastStop = features.map(f => f.properties as unknown as ShapeProperties);
+  const lastStopDirections = routeCardDirectionOrder(atLastStop, period);
   features = features.map(f => ({ ...f, properties: readCardAtMapStop(f.properties as unknown as ShapeProperties) as unknown as typeof f.properties }));
-  const directions = routeCardDirectionOrder(features.map(f => f.properties as unknown as ShapeProperties), period);
+  const atMapStop = features.map(f => f.properties as unknown as ShapeProperties);
+  const directions = routeCardDirectionOrder(atMapStop, period);
   return {
     ...first,
     agencySlug: slug,
@@ -52,6 +54,8 @@ export function buildCurrentRoute(selectedRoute: string | null, nonCorridorLayer
     routeLongName: firstFacts.longName,
     directions,
     lastStopDirections,
+    // Both readings as the feed lists them: the order above keeps it between equals, so the card of another part of the day starts from here (CIV-6914).
+    inFeedOrder: { directions: atMapStop, lastStopDirections: atLastStop },
     features,
   };
 }
