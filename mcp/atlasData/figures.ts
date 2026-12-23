@@ -4,7 +4,9 @@ import { publicTierOf } from '../../shared/rules/frequency';
 import { readingKeptAt } from '../../shared/routeHeadwayFilter';
 import { clockTime, timeRange } from '../../shared/timeText';
 import { routeReading } from '../../shared/routeReading';
-import { listRangeOptions } from '../../shared/effectiveHeadway';
+import { partWeekListIrregular } from '../../shared/partWeekRows';
+import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../shared/noticeCopy';
+import { listRangeOptions, routeListNoRegularService } from '../../shared/effectiveHeadway';
 import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns';
 import { boardingFirst, boardingLast } from '../../shared/routeReadingFields';
 import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
@@ -126,11 +128,15 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // CIV-2953: the route's one reading (shared/routeReading.ts).
   const reading = routeReading(r.rows, period);
   const filter = reading.filterDisplay;
-  const shown = reading.text(false);
+  const text = reading.text(false);
   const waitMinutes = reading.wait;
   // #2190: no trips counted after the route's last boarding, the time serviceSpan gives as its last trip.
   const lastBoarding = routeRuns(r.rows as never, undefined, 'all')?.last;
   const trips = departuresInPeriodClockHours(r.rows as Array<{ departuresByHour?: Record<string, number> | null }>, period, lastBoarding);
+  // CIV-6761: a part-week row can read "Irregular" from its flag alone. The trip count and the timetable's own words (how many trips
+  // leave, the first at when) say more, so they come first and the list's word is used only without them.
+  const flagOnly = text === IRREGULAR_PERIOD_SHORT_LABEL && partWeekListIrregular(r.rows, period) && !routeListNoRegularService(r.rows, period);
+  const shown = flagOnly ? null : text;
   // #2204 (CIV-4253): a period that holds both the night's last trips and the next morning's first (Overnight 2–6 AM) says
   // which is which, so its count doesn't read as service after the last trip (TTC 504 Saturday: 18 in the 2 AM hour, all
   // boarded by 2:19 AM, and 6 in the 5 AM hour).
@@ -177,7 +183,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     period: PERIOD_LABELS[period],
     hours: formatPeriodRange(period),
     waitMinutes,
-    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : 'no service'),
+    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : flagOnly ? text! : 'no service'),
     ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!)) } : boardedOnly != null ? { meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(boardedOnly.first), boardedOnly.trips) } : {}),
     // #1711: a range in shown drops the card's edge words (TTC 501 Sunday Late "every 5–10 min" beside a 47 min wait), so
     // the edge the filter read is named here in the card's own words ("every 5 min until 1:13 AM").
@@ -396,4 +402,4 @@ export function waitBelowShown(shown: string | null, waitMinutes: number | null)
   return grade(waitMinutes) < grade(Math.min(...shownMins));
 }
 
-export { serviceClock, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, withFullRouteFirst, withDirectionFirsts, withTimetableLast, serviceSpan } from './serviceSpan';
+export { serviceClock, serviceHourRange, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, withDirectionFirsts, withFullRouteFirst, withTimetableLast, serviceSpan } from './serviceSpan';

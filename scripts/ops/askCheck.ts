@@ -9,7 +9,7 @@
 
 /** A difference is settled only by one of these. `option` goes with a bare pick ("1"): the words of what he picked. */
 export type Outcome = { ryan: string; option?: string } | { open: string };
-export interface Judged { words: string; from: string; result: 'PASS' | 'FAIL' | null; saw: string; /** His later words that replace this ask. */ replacedBy?: string }
+export interface Judged { words: string; from: string; result: 'PASS' | 'FAIL' | null; saw: string; /** His later words that replace this ask. */ replacedBy?: string; /** With a bare pick as those words: the words of what he picked (CIV-6907). */ replacedByOption?: string }
 export interface Step { step: string; saw: string }
 export interface Difference { what: string; outcome: Outcome | null }
 export interface AskRecord {
@@ -82,12 +82,12 @@ const plain = (s: string) => s.toLowerCase().replace(/\\(.)/g, '$1').replace(/[â
 const BARE_PICK = /^[\W\d]*(?:yes|yeah|yep|ok|okay|sure)?[\W\d]*$/i;
 
 /** Why these aren't his words on the item, or null. */
-function notHisWords(words: string, option: string | undefined, record: AskRecord): string | null {
+function notHisWords(words: string, option: string | undefined, record: AskRecord, field = 'option'): string | null {
   const w = plain(words);
   if (!w) return 'gives no words of his';
   if (!ryanQuotes(record.source).some(q => plain(q).includes(w))) return `quotes "${words}", which isn't in his words on ${record.item}`;
   if (BARE_PICK.test(words)) {
-    if (!option) return `rests on "${words}" alone: add "option", the words of what he picked`;
+    if (!option) return `rests on "${words}" alone: add "${field}", the words of what he picked`;
     if (!plain(record.source).includes(plain(option))) return `says he picked "${option}", which isn't on ${record.item}`;
   }
   return null;
@@ -115,7 +115,7 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
   for (const q of record.quotes) {
     const his = `"${q.words}"`;
     if (q.replacedBy) {
-      const why = notHisWords(q.replacedBy, undefined, record);
+      const why = notHisWords(q.replacedBy, q.replacedByOption, record, 'replacedByOption');
       if (why) out.push(`${his} is marked as replaced, but that ${why}`);
     } else if (q.result === 'FAIL') out.push(`not met: ${his}${q.saw ? ` (${q.saw})` : ''}`);
     else if (q.result !== 'PASS') out.push(`not judged: ${his}`);
@@ -146,7 +146,7 @@ export function recordComment(record: AskRecord): string {
   const outcome = (o: Outcome | null) => !o ? 'no outcome' : 'open' in o ? `still open, ${o.open}` : `Ryan: "${o.ryan}"${o.option ? ` (${o.option})` : ''}`;
   return [
     `Check of ${record.branch} at ${record.commit.slice(0, 7)}.`,
-    ...record.quotes.map(q => `- "${q.words}": ${q.replacedBy ? `replaced by "${q.replacedBy}"` : q.result}. ${q.saw}`.trim()),
+    ...record.quotes.map(q => `- "${q.words}": ${q.replacedBy ? `replaced by "${q.replacedBy}"${q.replacedByOption ? ` (${q.replacedByOption})` : ''}` : q.result}. ${q.saw}`.trim()),
     ...record.steps.map(s => `- ${s.step.split('. ')[0].replace(/\.$/, '')}: ${s.saw}`),
     ...(record.differences.length ? record.differences.map(d => `- Difference: ${d.what}. ${outcome(d.outcome)}.`) : ['- No differences found.']),
   ].join('\n');
@@ -172,9 +172,11 @@ The script can miss words of his, so read the whole item below. Add any it misse
 
 ${record.steps.map((s, i) => `${i + 1}. ${s.step}`).join('\n')}
 
+Open every hover or hint box too, and check it can be read in full inside its card. One that is cut off is a FAIL.
+
 ## Fill in ${file}
 
-- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy".
+- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy" (for a bare pick like "1", add "replacedByOption": the words of what he picked).
 - Each step: "saw" is what you did and saw.
 - "differences": every difference you found, and anything you couldn't check, as { "what": "...", "outcome": null }. If there are none at all, set "noDifferences" to true.
 - Leave an outcome null unless he has already accepted that difference in his own words on the item: { "ryan": "his words" } (for a bare pick like "1", add "option": the words of what he picked). "It differs by context" is not an outcome. The manager settles the rest: { "open": "CIV-123" } for an item that is still open.
@@ -213,7 +215,8 @@ function templateText(t: string): string {
 /** The words, tags, classes and styles on one line of code: what a person could see change. */
 export function shownParts(line: string, path: string): string[] {
   const code = line.trim();
-  if (/^(\/\/|\/?\*|import\b|export .* from\b)/.test(code) || /\bnew Error\(|console\./.test(code)) return [];
+  // CIV-6826: a re-export ends in from "file". A notice that says "from" ("No routes pick up riders here from ...") is words.
+  if (/^(\/\/|\/?\*|import\b|export\b[^'"`]*\bfrom\s*['"])/.test(code) || /\bnew Error\(|console\./.test(code)) return [];
   if (/\.(css|html|svg|json|txt|webmanifest)$/.test(path)) return code ? [code] : [];
   const parts: string[] = [];
   for (const m of code.matchAll(/"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|`([^`]*)`/g)) {
@@ -248,9 +251,25 @@ export function shownChanges(diff: string): string[] {
   return [...count].filter(([, n]) => n !== 0).map(([p]) => p);
 }
 
-/** A branch that changes nothing visible says so in a commit: `Visible: no - <why>`. The reason, or null. */
+/** A commit that changes nothing visible says so: `Visible: no - <why>`. The reason, or null. One commit's message only. */
 export function saysNotVisible(messages: string): string | null {
   return /^Visible: no\s*[-â€“:,]\s*(\S.*)$/im.exec(messages)?.[1].trim() ?? null;
+}
+
+export interface BranchCommit { sha: string; message: string; /** It changes a file that can show on the site. */ canShow: boolean }
+
+/**
+ * CIV-6826: whether the whole branch says it changes nothing visible. A `Visible: no` line speaks for its own commit only, so
+ * every commit that changes a site file needs one, and a `Visible: yes` anywhere on the branch overrules them all (CIV-6453
+ * passed as "memory only" on an older commit's line, with stop cards changed after it). `why` is null when it doesn't say so;
+ * `unsaid` are the commits that lack the line and `yes` those that say it shows.
+ */
+export function branchNotVisible(commits: readonly BranchCommit[]): { why: string | null; unsaid: string[]; yes: string[] } {
+  const yes = commits.filter(c => /^Visible: yes\b/im.test(c.message)).map(c => c.sha);
+  const reasons = commits.filter(c => c.canShow).map(c => ({ sha: c.sha, why: saysNotVisible(c.message) }));
+  const unsaid = reasons.filter(r => !r.why).map(r => r.sha);
+  const why = reasons.length && !yes.length && !unsaid.length ? [...new Set(reasons.map(r => r.why))].join('; ') : null;
+  return { why, unsaid, yes };
 }
 
 /**

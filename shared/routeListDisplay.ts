@@ -8,6 +8,7 @@ import { type PeriodKey } from './config';
 import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown } from './frequencyDisplay';
+import { partWeekListIrregular } from './partWeekRows';
 import { cardRowReadings, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
@@ -24,6 +25,8 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
   const display: RouteListDisplay = { headway, limited: routeListDisplayLimited(features, period) };
   // CIV-1251: in a time period a row with no number reads Irregular, whichever check found it (one word, row 4).
   if (routeListNoRegularService(features, period) || (period !== 'all' && display.limited)) display.noRegular = true;
+  // CIV-6761 (Atlas-Internal#2021): a part-week route with no figure runs in the period too (Comox Valley 14, Tuesdays and Thursdays).
+  if (headway == null && period !== 'all' && partWeekListIrregular(features, period)) display.noRegular = true;
   // CIV-1227: a range only where the one range rule shows it, as the cards and History do.
   const low = lowEndBelow(features, period, headway, shared);
   if (low != null && frequencyShown(low, headway)?.top != null) display.sharedHeadway = low;
@@ -194,7 +197,7 @@ function routeValueEdge(features: readonly ShapeProperties[], period: TimePeriod
     // #1510: an edge read on a tail (a numbered stretch) is a time for part of the route only, and says so.
     // #1888: so does a main-stretch time that other trips run on past without serving the stop it is read at.
     const partOfRoute = typeof edge.stretch === 'number' || edge.partOfRoute === true;
-    edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, edge.early ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });
+    edges.set(JSON.stringify([edge.from ?? null, edge.until ?? null, edge.every, edge.then ?? null, edge.thenGap ?? null, edge.before ?? null, edge.early ?? null, edge.est ?? null, partOfRoute]), { ...copyPeriodEdge(edge), ...(partOfRoute ? { partOfRoute: true } : {}) });
   }
   // #1887: one direction's end or start isn't the route's where another runs on past it.
   return edges.size === 1 ? routeWideEdge(features, period, [...edges.values()][0]) : undefined;

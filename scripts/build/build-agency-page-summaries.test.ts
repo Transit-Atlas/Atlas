@@ -143,6 +143,16 @@ describe('stretch filter fields (frequency focus step 7)', () => {
     expect(r.midday).toBeNull();
     expect(r.noRegular).toBeUndefined();
   });
+
+  it('a route that runs some weekdays is irregular where it runs, never a blank (CIV-6761, Comox Valley 14)', () => {
+    const none = { amPeak: null, midday: null, pmPeak: null, evening: null, late: null, overnight: null };
+    const flags = { amPeak: true, midday: true, pmPeak: true, evening: false, late: false, overnight: true };
+    const row = (dir: number) => stretch('14', dir, 0, none, {}, { partialWeekdayServiceByPeriod: flags, routeRunsByPeriod: undefined, routeFilterHeadwayByPeriod: undefined, stretchPeriodRange: undefined, headway: null, headwayByPeriod: none, periodCoverageHeadway: none, tier: 'infrequent', serviceClass: 'time-limited', departuresByHour: {} });
+    const r = agencyPageSummary([row(0), row(1)], 'x', null).routes[0];
+    // Overnight stays blank: the flag is also set by an early first trip (#1322).
+    expect(r.noRegular).toEqual(['midday', 'am', 'pm']);
+    expect(r.midday).toBeNull();
+  });
 });
 
 describe('agencyPageSummary: areas per route (CIV-274)', () => {

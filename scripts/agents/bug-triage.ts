@@ -25,7 +25,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { hasLeakedMarkup, runAgent, SONNET_MODEL, type AgentTool, type RunAgentResult } from './lib/claude';
 import { CODE_REPO, getGithubIssue, githubIssueRefs, ISSUES_REPO, issuesToken, type GithubIssue } from './lib/github';
-import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from './lib/linear';
+import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../../shared/linearClient';
 import { arg } from '../lib/cliArg';
 import { runSummaryLines, writeSummary } from './lib/summary';
 import { recordSpend } from './lib/spend.js';

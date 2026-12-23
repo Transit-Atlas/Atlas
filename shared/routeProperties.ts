@@ -265,6 +265,8 @@ export interface RouteProperties {
   /** CIV-4411: the row's own period waits and trips by hour, kept by readCardAtMapStop when it swaps in its stretch's, so CIV-4280's own-wait rule still reads the row's own trips. Card-side only, never published. */
   ownHeadwayByPeriod?: HeadwayByPeriod;
   ownDeparturesByHour?: Record<number, number>;
+  /** CIV-6869: the row's own gap spread, kept the same way, so a row showing its own buses' wait gives their longest wait (rowLongestWait). */
+  ownPeriodGapSpread?: Partial<Record<PeriodKey, PeriodGapSpread>>;
   /** CIV-3808 (agency setting convergingOriginRows only): this row is one origin of a direction whose origins each read their own trips, so a stretch another origin's row runs does not stand in for it (rowStretchRunByOthers). */
   originRowOwnTrips?: true;
   /** CIV-3964 (agency setting originOwnTripRows only): this origin row stays on the card in every period of a day it runs, and reads "No trips" where its own trips do not run (its borrowed period values are cleared). */
@@ -287,8 +289,8 @@ export interface RouteProperties {
   stretchNamedRow?: true;
   /** CIV-321 S2: period = each stretch's own filter value per period (same rules as a whole route); maxGap = the longest gap of the same departures (CIV-1069); noRegular = periods its card row reads "Irregular" (one gap, or under three departures). */
   stretchMeta?: {
-    main: { stops: number; refStop: string; trips: number; /** #1343: departures per clock hour at refStop. */ departuresByHour?: Record<number, number>; /** CIV-5368: combined_frequency's reading of the same departures, per part of the day (pooledReadingInWindow). */ pooled?: Partial<Record<PeriodKey, number>>; /** CIV-1611: first and last departure at refStop (minutes). */ span?: RouteDepartureSpan; period?: Partial<Record<PeriodKey, number | null>>; maxGap?: Partial<Record<PeriodKey, number | null>>; noRegular?: PeriodKey[]; /** CIV-1251: this stretch's own late start or early end per period ({from|until, every}). */ edge?: Partial<Record<PeriodKey, PeriodEdge>>; rows?: StretchRowValues; /** CIV-3513: on every row but the main one, a copy of the main stretch's rows.hourly (shared/measuringStop.ts directionHourly). */ hourly?: StretchRowValues['hourly'] } | null;
-    tails: Array<{ refStop: string; stops: number; km: number; trips: number; /** #1343: departures per clock hour at refStop. */ departuresByHour?: Record<number, number>; /** CIV-1611: first and last departure at refStop (minutes). */ span?: RouteDepartureSpan; period?: Partial<Record<PeriodKey, number | null>>; maxGap?: Partial<Record<PeriodKey, number | null>>; noRegular?: PeriodKey[]; /** CIV-1251: this stretch's own late start or early end per period ({from|until, every}). */ edge?: Partial<Record<PeriodKey, PeriodEdge>>; notThrough?: PeriodKey[]; /** #1710: a tail that exists only because of ATLAS_PIECES_BY_TRIPS (a piece under the legacy size, not a branch). */ byTrips?: true; rows?: StretchRowValues }>;
+    main: { stops: number; /** CIV-6491: the stretch's first and last stop (absent on older releases). */ first?: string; last?: string; refStop: string; trips: number; /** #1343: departures per clock hour at refStop. */ departuresByHour?: Record<number, number>; /** CIV-5368: combined_frequency's reading of the same departures, per part of the day (pooledReadingInWindow). */ pooled?: Partial<Record<PeriodKey, number>>; /** CIV-1611: first and last departure at refStop (minutes). */ span?: RouteDepartureSpan; period?: Partial<Record<PeriodKey, number | null>>; maxGap?: Partial<Record<PeriodKey, number | null>>; noRegular?: PeriodKey[]; /** CIV-1251: this stretch's own late start or early end per period ({from|until, every}). */ edge?: Partial<Record<PeriodKey, PeriodEdge>>; rows?: StretchRowValues; /** CIV-3513: on every row but the main one, a copy of the main stretch's rows.hourly (shared/measuringStop.ts directionHourly). */ hourly?: StretchRowValues['hourly'] } | null;
+    tails: Array<{ refStop: string; stops: number; first?: string; last?: string; km: number; trips: number; /** #1343: departures per clock hour at refStop. */ departuresByHour?: Record<number, number>; /** CIV-1611: first and last departure at refStop (minutes). */ span?: RouteDepartureSpan; period?: Partial<Record<PeriodKey, number | null>>; maxGap?: Partial<Record<PeriodKey, number | null>>; noRegular?: PeriodKey[]; /** CIV-1251: this stretch's own late start or early end per period ({from|until, every}). */ edge?: Partial<Record<PeriodKey, PeriodEdge>>; notThrough?: PeriodKey[]; /** #1710: a tail that exists only because of ATLAS_PIECES_BY_TRIPS (a piece under the legacy size, not a branch). */ byTrips?: true; rows?: StretchRowValues }>;
   };
   /**
    * CIV-3885 (refactor P4-b): the direction's route card headline per period, stamped by the pipeline from directionReading
@@ -312,4 +314,10 @@ export interface RouteProperties {
  * CIV-1611, CIV-1605: a list's exact first and last departure (minutes), each left out when the list runs earlier or later
  * than the counted hours, and each empty run of hours inside the day as [last departure before, first after].
  */
-export interface RouteDepartureSpan { first?: number; last?: number; gaps?: Array<[number, number]> }
+export interface RouteDepartureSpan {
+  first?: number;
+  last?: number;
+  gaps?: Array<[number, number]>;
+  /** CIV-6221: of first and last, the minutes Atlas worked out between a trip's timed stops; written only where there is one (a stretch's span at its measuring stop). */
+  est?: number[];
+}

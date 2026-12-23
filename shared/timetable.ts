@@ -327,6 +327,8 @@ export interface TimetableRun {
   route: string; routeId: string; headsign: string | null; start: number; minutes: number;
   /** CIV-3557: the run passes a leg whose scheduled time the agency's feed has wrong (TimetableIndex.flagged). */
   flagged?: true;
+  /** CIV-6221: the run's departure or arrival time is one Atlas worked out (TimetableIndex.estimated). */
+  estimated?: true;
   /** CIV-3557: those legs' minutes allowed and km, where the timetable has them. */
   flaggedLegs?: Array<{ minutes: number; km: number }>;
 }
@@ -345,6 +347,19 @@ function noPickupOf(index: Pick<TimetableIndex, 'noPickup'>): Map<number, Set<nu
   }
   return m;
 }
+/** CIV-6221: each trip's estimated positions (TimetableIndex.estimated), worked out once per index, as noPickupOf reads its pairs. */
+const estimatedMemo = new WeakMap<object, Map<number, Set<number>>>();
+function estimatedOf(index: Pick<TimetableIndex, 'estimated'>): Map<number, Set<number>> | null {
+  if (!index.estimated?.length) return null;
+  let m = estimatedMemo.get(index);
+  if (!m) {
+    m = new Map();
+    for (let k = 0; k < index.estimated.length; k += 2) (m.get(index.estimated[k]) ?? m.set(index.estimated[k], new Set()).get(index.estimated[k])!).add(index.estimated[k + 1]);
+    estimatedMemo.set(index, m);
+  }
+  return m;
+}
+const visitEstimated = (est: Map<number, Set<number>> | null, v: Visit) => !!est?.get(v.trip)?.has(v.pos);
 const visitsOf = (list: readonly number[] | undefined): Visit[] => {
   const out: Visit[] = [];
   for (let i = 0; list && i < list.length; i += 4) out.push({ trip: list[i], pos: list[i + 1], dep: list[i + 2], arr: list[i + 3] });
@@ -370,13 +385,14 @@ export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) =>
   const legs = new Map<number, Array<[number, number, number?, number?]>>();
   for (const [trip, a, b, minutes, km] of index.flagged ?? []) (legs.get(trip) ?? legs.set(trip, []).get(trip)!).push([a, b, minutes, km]);
   const runs: TimetableRun[] = [];
+  const estimated = estimatedOf(index);
   for (const [trip, b] of firstTo) {
     const a = firstFrom.get(trip)!;
     if (!(b.arr > a.dep)) continue;
     const [r, h] = index.trips[trip];
     const passed = (legs.get(trip) ?? []).filter(([from, to]) => from >= a.pos && to <= b.pos);
     const measured = passed.flatMap(([, , minutes, km]) => (minutes != null && km != null ? [{ minutes, km }] : []));
-    runs.push({ route: index.routes[r][1], routeId: index.routes[r][0], headsign: h >= 0 ? index.headsigns[h] : null, start: a.dep, minutes: b.arr - a.dep, ...(passed.length ? { flagged: true as const } : {}), ...(measured.length ? { flaggedLegs: measured } : {}) });
+    runs.push({ route: index.routes[r][1], routeId: index.routes[r][0], headsign: h >= 0 ? index.headsigns[h] : null, start: a.dep, minutes: b.arr - a.dep, ...(visitEstimated(estimated, a) || visitEstimated(estimated, b) ? { estimated: true as const } : {}), ...(passed.length ? { flagged: true as const } : {}), ...(measured.length ? { flaggedLegs: measured } : {}) });
   }
   return runs.sort((x, y) => x.start - y.start);
 }
@@ -385,10 +401,11 @@ export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) =>
  * Every departure from the places on the day type: each trip's first visit there that has a later stop to go to. With
  * `routeIds`, only trips on those routes (#2227, #2228: a platform's own routes, or the one route asked for).
  */
-export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, places: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string> | null): Array<{ start: number; headsign: string | null; route: string | null }> {
+export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, places: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string> | null): Array<{ start: number; headsign: string | null; route: string | null; estimated?: true }> {
   const bit = DAY_BIT[day];
   const first = new Map<number, Visit>();
   const noPickup = noPickupOf(index);
+  const estimated = estimatedOf(index);
   for (const p of places) for (const v of visitsOf(visitsAt(p))) {
     const t = index.trips[v.trip];
     if (!t || (t[2] & bit) === 0 || v.pos >= t[3] - 1) continue;
@@ -397,7 +414,7 @@ export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) 
     if (routeIds && !routeIds.has(index.routes[t[0]]?.[0] ?? '')) continue;
     if (!first.has(v.trip) || v.pos < first.get(v.trip)!.pos) first.set(v.trip, v);
   }
-  return [...first.entries()].map(([trip, v]) => { const h = index.trips[trip][1]; return { start: v.dep, headsign: h >= 0 ? index.headsigns[h] : null, route: index.routes[index.trips[trip][0]]?.[1] ?? null }; }).sort((a, b) => a.start - b.start);
+  return [...first.entries()].map(([trip, v]) => { const h = index.trips[trip][1]; return { start: v.dep, headsign: h >= 0 ? index.headsigns[h] : null, route: index.routes[index.trips[trip][0]]?.[1] ?? null, ...(visitEstimated(estimated, v) ? { estimated: true as const } : {}) }; }).sort((a, b) => a.start - b.start);
 }
 
 /**
