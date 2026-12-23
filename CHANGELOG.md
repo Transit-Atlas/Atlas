@@ -6,8 +6,17 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The MCP names the stop for a time in its schedule line**: "every 61 min from 3 PM to 6:29 PM" didn't say where the 6:29 bus is (ABQ RIDE 52 on Saturdays).
+- **Route lists and cards name the early buses before regular service starts**: lists said "Irregular" where the card gave the times (BC Transit Fraser Valley 34 on Saturday: 9:46 AM, then every 40 min from 11:21 AM), and some cards hid that the first bus of the day leaves partway through.
+- **A filtered line no longer breaks at a single stop with no opposite stop nearby**: TTC 123 northbound showed a gap near Long Branch, though every bus runs through it about every 14 minutes.
+- **Hovering a Shared stretch row lights its stretch on every route**: on many routes the map showed nothing, like TTC 17 or TransLink 320 in the PM peak.
+- **Hovering a Shared stretch row lights only the streets all its branches share**: it also lit streets only some of them use, like TTC 123's West Mall loop and Shorncliffe.
+- **Hovering a dimmed Shared stretch row no longer draws it on the map**: the stretch appeared though the frequency filter hides it.
+- **Picking a route under a frequency filter draws only the part that meets it**: a route whose shared stretch alone qualifies drew its slower branches too (Metro Transit 54, evening, 15 minutes).
+- **Beta: hovering a row on a card fades the section colours with their lines**: the other direction's and other branches' coloured sections stayed bright on the map.
+- **Clicking a stop on Ride On's Flash Orange line highlights it**: the line faded with the routes that don't stop there, and at an Orange-only stop Flash Blue lit up instead. Hovering a row on the stop card now shows that direction's line too.
+- **Stop cards say when a destination's buses start or stop partway through the period**: on many routes they gave only the frequency (Metra's Heritage Corridor at Lemont read every 50 min for 3–7 PM, though the first train to Joliet is at 4:31).
 - **The longest wait the MCP gives for an "Irregular" card line is that line's own**: it was the whole shared stretch's, other branches' buses included (TTC 25A on weekday middays read 10 min, with no 25A trip running).
-- **Route lists no longer give one direction's start or end time for the whole route when the other direction starts before 6 AM**: the early direction counted as not running (Burlington 2 read "every 15 min from 6:26 AM" on weekday mornings).
+- **Route lists no longer give one direction's start or end time for the whole route when the other direction starts before 6 AM**: the early direction counted as not running (Burlington 2 read "every 15 min from 6:26 AM" on weekday mornings). Some of these rows now read "Irregular" where one direction stops early or starts late (LA Metro 720 on weekday nights).
 - **Route cards name the busier destination over one that borrows its number**: OC Transpo 566 on weekday mornings read "Irregular" for its 3 buses to Innovation, and left out the 9 to Carling Campus.
 - **Route cards name the destination that is running**: on some routes the card kept one with no buses at that time and left out the one that had them (TTC 87 on weekday mornings read "Irregular", though a bus comes every 10 minutes).
 - **The map's Agencies menu leaves out agencies whose schedule ended over 90 days ago**: Taft and GATRA could be switched on there, and nothing loaded.

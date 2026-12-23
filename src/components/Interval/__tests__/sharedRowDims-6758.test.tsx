@@ -9,6 +9,7 @@ import { routePartMeetsFilter } from '../../../../shared/routeCardTrunk';
 import { SHARED_STRETCH_LABEL } from '../../../../shared/noticeCopy';
 import { buildRouteFacts } from '../../../../shared/routeFacts';
 import type { ShapeProperties, TimePeriod } from '../../../../shared/cardTypes';
+import { buildSharedHoverSegments } from '../../../utils/sharedHoverSegments';
 import { RouteCardHeadway } from '../panels/RouteCardHeadway';
 
 // CIV-6758: under the 15-minute filter, OC Transpo 161's "Shared stretch, every 30 min" stayed at full strength beside dimmed
@@ -45,6 +46,16 @@ describe('the Shared stretch row under the frequency filter (CIV-6758)', () => {
     expect(routePartMeetsFilter(c.features, c.route.directions, 'evening', 15)).toContain(g.dirId);
     expect(rowsDim(g)).toEqual(g.rows.map(() => true));
     expect(g.shared!.dimmed).toBeUndefined();
+  });
+
+  // CIV-6800: hovering TransLink 320's dimmed Shared stretch row drew the stretch the filter hides.
+  it('draws the stretch on hover only while the row is not dimmed', () => {
+    const c = card('octranspo-40-weekday.json', 'pmPeak');
+    const key = buildRouteFacts(c.features[0].properties as never, c.slug).key;
+    const drawn = (maxHeadway: number) => groupsAt(c, 'pmPeak', maxHeadway).map(g =>
+      buildSharedHoverSegments({ [c.slug]: { type: 'FeatureCollection', features: c.features } } as never, key, g.shared!.hover, 'Weekday').length > 0);
+    expect(drawn(Infinity)).toContain(true);
+    expect(drawn(10)).not.toContain(true);
   });
 
   it('is drawn dimmed on the card', () => {

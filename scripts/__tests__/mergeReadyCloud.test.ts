@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -38,7 +38,7 @@ const merge = (extra: Record<string, string>, ...args: string[]) => spawnSync('b
   cwd: repo,
   env: {
     ...ENV, ...extra, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, ATLAS_TOOLS_DIR: tools, MERGE_CLOUD_POLL_SEC: '0',
-    MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md'),
+    MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md'), ATLAS_HEAVY_SLOTS_FILE: join(dir, 'slots'),
   },
   encoding: 'utf8',
 });
@@ -226,6 +226,27 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
       const r = lost({}, 'admin/good', 'CIV-1');
       expect(r.status, r.stdout + r.stderr).toBe(0);
       expect(r.stderr).toContain('Could not push the tag');
+    });
+
+    it('stops when the Mac is held to one heavy job, unless told to go on or the hold is over 2 hours old', () => {
+      branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+      const head = git('rev-parse', 'main'), slots = join(dir, 'slots');
+      writeFileSync(slots, '1\n');
+      const held = lost({}, 'admin/good', 'CIV-1');
+      expect(held.status, held.stdout + held.stderr).toBe(5);
+      expect(held.stderr).toContain('it is held to one heavy job');
+      expect(ran()).toBe('');
+      expect(git('rev-parse', 'main')).toBe(head);
+      const old = new Date(Date.now() - 3 * 3600_000);
+      utimesSync(slots, old, old);
+      expect(lost({ MERGE_CLOUD_FALLBACK: '0' }, 'admin/good', 'CIV-1').status).toBe(5);
+      expect(lost({}, 'admin/good', 'CIV-1').status).toBe(0);
+    });
+
+    it('goes on to the Mac in quiet hours with MERGE_CLOUD_FALLBACK=1', () => {
+      branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+      writeFileSync(join(dir, 'slots'), '1\n');
+      expect(lost({ MERGE_CLOUD_FALLBACK: '1' }, 'admin/good', 'CIV-1').status).toBe(0);
     });
 
     it('stops, with nothing run on the Mac, when a cloud job failed or the batch changes the lockfile', () => {
