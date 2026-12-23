@@ -8,6 +8,8 @@ import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import McpPageLayout, { MCP_SUBPAGES } from '../McpPageLayout';
+import { ON_THIS_PAGE_LABEL } from '../../../shared/noticeCopy';
+import { PAGE_NAMES } from '../../../shared/pageNames';
 import * as paths from '../../../shared/rules/paths';
 
 const LIST = ['MCP', '# Dashboards', 'Analytics', 'Testing', 'Users', 'Questions', '# Setup', 'Connect', 'Generate', '# Reference', 'Tools'];
@@ -35,6 +37,10 @@ describe('the one MCP side menu', () => {
       const { container, unmount } = render(<MemoryRouter><McpPageLayout page={HOME} items={items}>text</McpPageLayout></MemoryRouter>);
       const box = container.querySelector('details')!;
       expect(box.open).toBe(false);
+      // Named "MCP" where it holds only the pages' links, "On this page" where the page has sections above them.
+      const name = items.length > 1 ? ON_THIS_PAGE_LABEL : PAGE_NAMES.mcpDocs;
+      expect(box.querySelector('summary')!.textContent).toBe(name);
+      expect(container.querySelector('nav')!.getAttribute('aria-label')).toBe(name);
       expect(box.querySelector('[data-contents-links] [aria-current="page"]')!.textContent).toBe('MCP');
       unmount();
     }

@@ -126,7 +126,7 @@ const MENU_ENTRY = '-ml-[10px] block border-l-2 pl-[8px]';
 /** The one mark in the menu: the section being read, or the open page among the page links (CIV-6894). */
 const ACTIVE_ENTRY = 'border-[var(--accent)] font-bold text-[var(--text-primary)]';
 
-export default function PageContents({ items, title, links, back, updated }: { items: readonly PageContentsItem[]; title?: string; links?: readonly PageContentsLink[]; back?: PageContentsBack; updated?: string }) {
+export default function PageContents({ items, title, links, pagesLabel, back, updated }: { items: readonly PageContentsItem[]; title?: string; pagesLabel?: string; links?: readonly PageContentsLink[]; back?: PageContentsBack; updated?: string }) {
   // Show the page title above the list once the real heading has scrolled up out of view.
   const [titleVisible, setTitleVisible] = useState(false);
   useEffect(() => {
@@ -209,6 +209,8 @@ export default function PageContents({ items, title, links, back, updated }: { i
   const single = items.length <= 1;
   // CIV-6921: a menu of pages (the open one marked, CIV-6894) is the same closed box on phones with or without sections.
   const boxed = !single || (!isDesktop && !!links?.some(link => link.current));
+  // Strategy, CIV-6921: a menu holding only links to other pages is named for those pages ("MCP"), as nothing in it is on this page.
+  const menuLabel = (single && pagesLabel) || ON_THIS_PAGE_LABEL;
   const linksBox = ((links && links.length > 0) || back) ? (
           <div data-contents-links className={single ? `${boxed ? 'mt-2 ' : ''}space-y-2 text-sm` : `${MENU_DIVIDER} space-y-2 text-sm`}>
             {/* CIV-6894: the arrow hangs in the margin (its width and gap), so the name lines up with the links below. */}
@@ -240,11 +242,11 @@ export default function PageContents({ items, title, links, back, updated }: { i
   ) : null;
   if (!boxed) {
     return linksBox || updatedBox ? (
-      <nav aria-label={ON_THIS_PAGE_LABEL} className={`mb-8 lg:sticky ${STICK_BELOW_HEADER} lg:mb-0 ${MENU_TOP}`}>{linksBox}{updatedBox}</nav>
+      <nav aria-label={menuLabel} className={`mb-8 lg:sticky ${STICK_BELOW_HEADER} lg:mb-0 ${MENU_TOP}`}>{linksBox}{updatedBox}</nav>
     ) : null;
   }
   return (
-    <nav aria-label={ON_THIS_PAGE_LABEL} className={`mb-8 rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-btn)] p-4 lg:sticky ${STICK_BELOW_HEADER} lg:mb-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 ${MENU_TOP}`}>
+    <nav aria-label={menuLabel} className={`mb-8 rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-btn)] p-4 lg:sticky ${STICK_BELOW_HEADER} lg:mb-0 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 ${MENU_TOP}`}>
       {title && (
         <a
           href="#"
@@ -258,7 +260,7 @@ export default function PageContents({ items, title, links, back, updated }: { i
       )}
       <details key={isDesktop ? 'desktop' : 'compact'} open={isDesktop} className="group">
         <summary className={`flex list-none items-center justify-between ${MENU_HEADING} lg:pointer-events-none lg:mb-2 [&::-webkit-details-marker]:hidden`}>
-          {ON_THIS_PAGE_LABEL}
+          {menuLabel}
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 lg:hidden" aria-hidden="true" />
         </summary>
         {/*

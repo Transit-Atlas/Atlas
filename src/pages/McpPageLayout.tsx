@@ -48,7 +48,7 @@ export default function McpPageLayout({ page, title, items = [], updated, figure
   // CIV-6102: the shared "Figures as of …" line under the menu's sections, from when the page's figures were read.
   const updatedLine = updated ?? (figuresReadAt ? figuresUpdatedLine(recentDateTimeText(figuresReadAt) ?? figuresReadAt) : undefined);
   return (
-    <DocsPageLayout width="wide" contents={{ title, items, links, updated: updatedLine, ...(isHome ? {} : { back: home }) }}>
+    <DocsPageLayout width="wide" contents={{ title, items, links, pagesLabel: home.label, updated: updatedLine, ...(isHome ? {} : { back: home }) }}>
       <MCP_FIGURES_READ_REPORT.Provider value={onFiguresRead ?? NO_FIGURES_READ_REPORT}>
         {children}
       </MCP_FIGURES_READ_REPORT.Provider>
