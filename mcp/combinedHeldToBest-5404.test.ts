@@ -33,10 +33,9 @@ describe('combined frequency is never worse than one of its routes (#1686)', () 
     const all = [...brief, ...other].sort((x, y) => x - y);
     expect(combinedReading(all, start, end, new Map([['brief', brief], ['other', other]])).heldToRoute).not.toBe('brief');
   });
-  it('a steady route that starts 12 minutes in still holds it, where no long wait falls outside its hours', () => {
-    const steady = Array.from({ length: 11 }, (_, i) => 372 + i * 15), other = [361, 379, 394, 440, 500];
-    const all = [...steady, ...other].sort((x, y) => x - y);
-    expect(combinedReading(all, 360, 540, new Map([['steady', steady], ['other', other]])).heldToRoute).toBe('steady');
+  it('a steady route that starts 16 minutes in still holds it, where no long wait falls outside its hours', () => {
+    const steady = [376, ...r29.slice(2)], all = [...steady, ...r3].sort((x, y) => x - y);
+    expect(combinedReading(all, 360, 540, new Map([['29', steady], ['3', r3]])).heldToRoute).toBe('29');
   });
 });
 
