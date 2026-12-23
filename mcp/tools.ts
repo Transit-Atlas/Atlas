@@ -384,7 +384,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       combinedReading: trips.combinedReading,
     };
     // The exact first trip service gives below (not "during the 5 AM hour"), for the Overnight words (Atlas-Internal#1581).
-    const fullFirsts = allNight ? null : await trips.routeFullFirsts(a.slug, found.routeIds, dayType, rowFullFirsts(r.rows as never)).catch(() => null);
+    const fullFirsts = allNight ? null : await trips.routeFullFirsts(a.slug, found.routeIds, dayType, rowFullFirsts(r.rows as never)).then(full => full ?? trips.routeFirstsPastShortTrips(a.slug, found, dayType)).catch(() => null);
     const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), await trips.routeStartsByDirection(a.slug, found.routeIds, dayType).catch(() => null), fullFirsts);
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await routeServiceSpan(a.slug, found, dayType)), tripStarts = allNight ? null : await trips.routeTripStarts(a.slug, found.routeIds, dayType).catch(() => null);
     const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst, tripStarts, cardContext, stopName, branchSource });

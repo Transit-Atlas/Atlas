@@ -6,6 +6,7 @@
  */
 import type { DayType } from './rules/days.js';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN } from './rules/periods.js';
+import { SHORT_TURN_LEN_RATIO } from './rules/limits.js';
 import { totalDepartures } from './combinedService.js';
 
 export const TIMETABLE_VERSION = 1;
@@ -331,6 +332,29 @@ export function fullRouteFirstsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | '
   const shortBefore = own.filter(x => x.start < (byDirection.get(x.dir) ?? -Infinity)).sort((a, b) => a.start - b.start)
     .map(x => ({ dir: x.dir, start: x.start, stops: x.visits }));
   return { line, byDirection, shortBefore };
+}
+
+/**
+ * CIV-6937 (Atlas-Internal#2153): a line whose first bus is a short trip, earlier than every direction's own first (Hamilton 26: a
+ * 10-stop trip at 5:09 AM, beside 5:30 and 5:22). `firsts` is each direction's own first; the earliest of them is the line's first
+ * full-route bus where the timetable bears it out: every trip before it is a short turn of its direction (SHORT_TURN_LEN_RATIO of the
+ * day's longest trip's stops) and the new first bus is not. Null otherwise, and the line keeps its earlier bus: Omaha 4's
+ * runs every stop, and TTC 35's 5:03 all but one.
+ */
+export function firstsPastShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections'>, routeIds: Iterable<string>, day: DayType, firsts: ReadonlyMap<number, number>): FullRouteFirsts | null {
+  const dirs = t.tripDirections;
+  if (!firsts.size || !dirs || dirs.length !== t.trips.length) return null;
+  const want = new Set(routeIds);
+  const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
+  const own = t.trips.flatMap(([route, , mask, stops, start], i) => (start != null && routes.has(route) && mask & DAY_BIT[day] ? [{ dir: dirs[i], stops, start }] : []));
+  const longest = new Map<number, number>();
+  for (const x of own) longest.set(x.dir, Math.max(longest.get(x.dir) ?? 0, x.stops));
+  const isShort = (x: { dir: number; stops: number }) => x.stops < longest.get(x.dir)! * SHORT_TURN_LEN_RATIO;
+  const line = Math.min(...firsts.values());
+  const before = own.filter(x => x.start < line);
+  if (!before.length || !before.every(isShort) || !own.some(x => x.start === line && firsts.get(x.dir) === line && !isShort(x))) return null;
+  const shortBefore = own.filter(x => x.start < (firsts.get(x.dir) ?? -Infinity) && isShort(x)).sort((a, b) => a.start - b.start);
+  return { line, byDirection: firsts, shortBefore };
 }
 
 /** CIV-3557: a leg a reported feed problem names: [trip, from position, to position, minutes allowed, km]. */

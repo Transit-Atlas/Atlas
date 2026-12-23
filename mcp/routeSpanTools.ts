@@ -19,16 +19,18 @@ import { inputError } from '../shared/mcpInputError';
  * CIV-4464: a route's first and last trips with the timetable's first departure (withTimetableFirst, CIV-3571). The one
  * path route_frequency and routes_by_hours both read, so they give the same first trip.
  */
-export async function routeServiceSpan<S extends { first: string | null; last?: string | null }>(slug: string, r: { span: S | null; routeIds: readonly string[]; night?: NightServiceFrequency | null; fullFirsts?: ReadonlyArray<[number, number]> }, day: DayType): Promise<S | null> {
+export async function routeServiceSpan<S extends { first: string | null; last?: string | null }>(slug: string, r: { span: S | null; routeIds: readonly string[]; night?: NightServiceFrequency | null; fullFirsts?: ReadonlyArray<[number, number]>; laterFirsts?: ReadonlyArray<[number, number]> }, day: DayType): Promise<S | null> {
   // Atlas-Internal#1658 (CIV-5385): a route that runs through the night has no first or last trip of the day (#1867), so the
   // timetable never fills one in. Durham's N1 read "first 1:15 AM" on Sunday from Saturday night's after-midnight trips.
   if (data.runsThroughNight(r.night)) return r.span;
   const [f, starts] = await Promise.all([trips.routeFirstDeparture(slug, r.routeIds, day), trips.routeTripStarts(slug, r.routeIds, day)]);
   // CIV-6783: the first full-route bus (CIV-4165) before the timetable's first of any trip: Decatur 52 reads 6:15, not its 5:45 short trip.
   const full = r.fullFirsts?.length ? await trips.routeFullFirsts(slug, r.routeIds, day, new Map(r.fullFirsts)) : null;
-  const atFull = data.withFullRouteFirst(r.span, full?.line);
+  // CIV-6937 (Atlas-Internal#2153): and where the line's first is a short trip before every direction's own (Hamilton 26's 5:09).
+  const past = full ? null : await trips.routeFirstsPastShortTrips(slug, r, day);
+  const atFull = past && r.span ? { ...r.span, first: data.serviceClock(past.line!) } : data.withFullRouteFirst(r.span, full?.line);
   // Its shorter buses go with it, so every tool that gives this first can name them.
-  const span = (atFull && { ...atFull, ...data.shorterTrips(full!.shortBefore.filter(t => t.start < full!.line!)) }) ?? data.withTimetableFirst(r.span, f.first, f.mayBeNightTail, f.dayFirst);
+  const span = (atFull && { ...atFull, ...data.shorterTrips((past ?? full)!.shortBefore.filter(t => t.start < (past ?? full)!.line!)) }) ?? data.withTimetableFirst(r.span, f.first, f.mayBeNightTail, f.dayFirst);
   // CIV-5164 (#1595): the last trip from the timetable too, so the line's last is never earlier than a direction's.
   return span && typeof span.last === 'string' && starts?.length ? data.withTimetableLast(span as S & { last: string | null }, starts[starts.length - 1]) : span;
 }
