@@ -65,10 +65,15 @@ export function runsPartOfItsStretch(d: ShapeProperties, period: PeriodKey): boo
 
 const rowsToward = (card: RouteCardModel, row: CardRow) => card.groups.filter(g => dirIdNum(g.dirId) === dirIdNum(row.dirId)).flatMap(g => g.rows);
 
+const NAMED_FROM = /^from /i;
+
 /** The card's row for the same destination, under the same name; one under another name only where no other row of this card goes there (`alone`). */
 function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | undefined {
-  const alike = rowsToward(card, row).filter(r => r.label === row.label);
   const d = row.feature;
+  // A row named from where its buses start drops its destination under a row that names it (shortenUnderSameDestination), so its label isn't its name.
+  const starting = NAMED_FROM.test(d.routeVariant ?? '') ? rowsToward(card, row).filter(r => r.feature.routeVariant === d.routeVariant && nameOf(r.feature) === nameOf(d)) : [];
+  if (starting.length === 1) return starting[0];
+  const alike = rowsToward(card, row).filter(r => r.label === row.label);
   return alike.find(r => r.feature === d) ?? alike.find(r => r.feature.headsign === d.headsign && r.feature.routeVariant === d.routeVariant)
     ?? (alike.length === 1 ? alike[0] : undefined) ?? (alone ? sameDestination(card, row) : undefined);
 }
@@ -83,18 +88,18 @@ function sameDestination(card: RouteCardModel, row: CardRow): CardRow | undefine
 }
 
 /** A "from X" row: buses that start partway, named from the stop where they join (CIV-4956). Its data is the destination's whole line. */
-const isFromRow = (row: CardRow) => !!row.borrowedFeature && /^from /.test(row.feature.routeVariant ?? '');
+const isFromRow = (row: CardRow) => !!row.borrowedFeature && NAMED_FROM.test(row.feature.routeVariant ?? '');
 
 /** The stop a "from X" row is read at, the destination's trips there in a part of the day and their hours; undefined where the data has no count there. */
 function tripsAtItsStop(d: ShapeProperties, part: PeriodKey): { stop: string; trips: number; byHour: Record<number, number> } | undefined {
   const piece = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<number, number> } | null;
   const stop = piece?.refStop;
   const counts = stop != null ? d.stopOwnDepartures?.[stop] : undefined, lone = stop != null ? d.stopLoneDepartures?.[stop] : undefined;
-  if (stop == null || (!counts && !lone)) return undefined;
+  if (stop == null) return undefined;
   const alone = (lone ?? []).filter(m => !d.stopLoneInOwn?.[stop]?.includes(m) && isHourInPeriod(Math.floor(m / 60), part));
   const trips = (counts?.[part] ?? 0) + alone.length;
   // Trips that run alone are only some of a stop's, and a missing count is no zero: without the stop's own count for the part, they must be
-  // every trip its hours hold, or the data can't say whose the rest are.
+  // every trip its hours hold, or the data can't say whose the rest are. Hours that hold none are no trips, whoever's they'd be.
   const all = piece?.departuresByHour && departuresInPeriodClockHours([{ departuresByHour: piece.departuresByHour }], part);
   if (!counts?.[part] && all !== alone.length) return undefined;
   return { stop, trips, byHour: counts ? piece?.departuresByHour ?? {} : withLoneTrips({}, alone) ?? {} };

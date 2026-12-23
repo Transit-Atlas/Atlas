@@ -85,6 +85,9 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
       expect(from([{ refStop: '404' }])).toEqual(['Irregular']);
       expect(from([{ ...oneAndOlney, departuresByHour: { 5: 1, 9: 1 } }])).toEqual(['Irregular']);
     });
+    it('says none run where the stop has no bus at all in that part, whoever’s it would be (SEPTA 58 Saturday, Neshaminy Mall)', () => {
+      expect(from([{ refStop: '23209', departuresByHour: { 9: 2, 22: 1 } }])).toEqual(['No trips from 2–6 AM']);
+    });
     it('never adds up to more than the destination’s own trips', () => {
       expect(from([olney, { ...olney, refStop: '7' }], { stopOwnDepartures: { 17626: { midday: 4 }, 16739: { overnight: 1 }, 7: { overnight: 1 } } })).toEqual(['Irregular', 'Irregular']);
     });
@@ -93,6 +96,25 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
       expect(from([olney, { ...olney, refStop: '9' }], own)).toEqual(['Irregular', 'Irregular']);
       expect(from([olney, { ...olney, refStop: '7' }], { ...own, stopOwnDepartures: { 17626: { midday: 4 }, 16739: { overnight: 1 }, 7: { overnight: 1 } } })).toEqual(['1 trip from 5–6 AM', '1 trip from 5–6 AM']);
     });
+  });
+  it('finds the row in the other card though its name is shorter there, under a row that names the destination (SEPTA 26 Saturday, Olney Av)', () => {
+    const tails = [{ stops: 40, refStop: '5', trips: 20, departuresByHour: Object.fromEntries(keys.map(h => [h, 1])), period: { midday: 61, evening: 48 }, rows: { longestGap: {}, cadence: { midday: 61, evening: 48 }, consistent: ['midday', 'evening'], hourly: {} } }];
+    const directions = [
+      row({ stopOrder: ['1', '9'], stretchMeta: { main, tails } }),
+      row({ stopOrder: ['5', '9'], stretchMeta: { main, tails }, routeVariant: 'from Olney', stretchRole: 'tail', stretchIndex: 0, stopOwnDepartures: { 5: { midday: 6, evening: 3 } }, stopOwnPeriodHeadways: { 5: { midday: 61, evening: 48 } } }),
+    ].map(readCardAtMapStop);
+    const route = { directions };
+    const input = (period: TimePeriod) => ({
+      directions, routeShortName: '57', routeLongName: null, directionGroups: buildDirectionGroups(route, period),
+      period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    });
+    const fromRow = (rows: { feature: ShapeProperties }[]) => rows.findIndex(r => r.feature.routeVariant === 'from Olney');
+    const shown = shownRouteCard(route, input('midday')), evening = shownRouteCard(route, input('evening')).groups[0].rows;
+    const renamed = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.map(r => (r.feature.routeVariant ? { ...r, label: 'from Olney to Fern Rock, in full' } : r)) })) };
+    const there = reads(evening[fromRow(evening)], null);
+    expect(there).toBe(48);
+    const rows = withHoveredParts(route, input('midday'), renamed).groups[0].rows;
+    expect(reads(rows[fromRow(rows)], 20)).toBe(there);
   });
   it('gives no count to a row whose data is another row’s', () => {
     const { pieceRow } = cardIn(row(), 'evening');
