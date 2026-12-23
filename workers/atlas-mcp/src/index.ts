@@ -23,7 +23,7 @@ import { dailyCapFor, overDailyCap } from './dailyCap';
 import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, logRefused, type RefusalReason } from './connections';
 import { addressBlocked, addressHashOf, noteFailedAttempt } from './addressLimit';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
-import { LinearClient } from '../../../scripts/agents/lib/linear';
+import { LinearClient } from '../../../shared/linearClient';
 import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
 import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
