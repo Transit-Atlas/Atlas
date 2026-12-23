@@ -11,9 +11,9 @@ ok: true
   {
    "period": "AM peak",
    "hours": "6–9 AM",
-   "schedule": "no service",
+   "schedule": "Irregular",
    "map": {
-    "shown": "no service",
+    "shown": "Irregular",
     "waitMinutes": null,
     "filter": {
      "wait": null,
@@ -24,9 +24,9 @@ ok: true
   {
    "period": "Midday",
    "hours": "9 AM–3 PM",
-   "schedule": "no service",
+   "schedule": "Irregular",
    "map": {
-    "shown": "no service",
+    "shown": "Irregular",
     "waitMinutes": null,
     "filter": {
      "wait": null,
@@ -37,9 +37,9 @@ ok: true
   {
    "period": "PM peak",
    "hours": "3–7 PM",
-   "schedule": "no service",
+   "schedule": "Irregular",
    "map": {
-    "shown": "no service",
+    "shown": "Irregular",
     "waitMinutes": null,
     "filter": {
      "wait": null,
@@ -50,9 +50,9 @@ ok: true
   {
    "period": "Evening",
    "hours": "7–11 PM",
-   "schedule": "no service",
+   "schedule": "Irregular",
    "map": {
-    "shown": "no service",
+    "shown": "Irregular",
     "waitMinutes": null,
     "filter": {
      "wait": null,
