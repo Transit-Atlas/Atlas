@@ -94,7 +94,8 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     .sort((a, b) => b.realTier.length - a.realTier.length)[0];
   const activeRangeDirections = sparklineSourceDirections(directions, primaryMultiBranch?.realTier);
 
-  const allLackHeadsigns = directionGroups.every(g => g.realTier.every(d => !d.headsign));
+  // A direction whose rows are all hidden for the period (#1115) is judged by its lines' names, or none left reads as none named (#2060).
+  const allLackHeadsigns = directionGroups.every(g => (g.realTier.length > 0 ? g.realTier : g.directionFeatures ?? []).every(d => !d.headsign));
   const groupHeadway = (g: RouteCardDirectionGroup) => g.realTier[0]
     ? buildRouteServiceSummary(g.realTier[0]).branch.value
     : null;
