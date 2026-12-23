@@ -55,6 +55,11 @@ export interface RouteProperties {
   headwayByPeriodSustained?: HeadwayByPeriodSustained;
   /** Partial-weekday routes (#710): periods with service on the weekdays the route runs. */
   partialWeekdayServiceByPeriod?: HeadwayByPeriodSustained;
+  /**
+   * CIV-6822: periods where that flag is false, as no trip starts then, but one that started earlier still leaves stops. For the
+   * card's "no trips" only: the map and the lists read the flag.
+   */
+  partialWeekdayStillRunning?: PeriodKey[];
   routeDataQualityWarning?: RouteDataQualityWarning;
   /** The feed has schedule data for this route but no usable line geometry. */
   noRouteShape?: boolean;
