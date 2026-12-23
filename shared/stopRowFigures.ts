@@ -45,7 +45,7 @@ export interface StopBranch {
    * (Ryan's CIV-3676 answer, 2026-12-02: a row that would go stays on the card).
    */
   poolsWithWords?: true;
-  /** CIV-6794: the row's words are its own number with its own from / until time added, so the number still counts in the route line's figure. */
+  /** CIV-6931: the row's words are its own number with its own from / until time added, so the number still counts in the route line's figure. */
   wordsAddTime?: true;
   /**
    * The row's trips in the period and their hours ("2 trips from 9–11 AM"), read where the row has no figure then (CIV-3966,
@@ -60,7 +60,7 @@ export interface StopBranch {
 }
 
 /** The stop's own value for a branch in the period: every trip of the direction at the stop, pooled where patterns share it. */
-export function stopBranchHeadway(branch: StopBranch, period: TimePeriod): number | null {
+function stopBranchHeadway(branch: StopBranch, period: TimePeriod): number | null {
   return metricValueForPeriod(branch.service, period);
 }
 
@@ -128,7 +128,7 @@ export function stopRowRangeLow(branch: StopBranch, period: TimePeriod): number 
 }
 
 /** The row's number for comparing rows: a row whose words only add its own time to it (wordsAddTime) still has one. */
-function stopRowNumber(branch: StopBranch, period: TimePeriod): number | null {
+export function stopRowNumber(branch: StopBranch, period: TimePeriod): number | null {
   return stopRowHeadway(branch.wordsAddTime ? { ...branch, periodText: undefined } : branch, period);
 }
 

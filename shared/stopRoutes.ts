@@ -25,7 +25,7 @@ import { edgeHasTimes } from './periodEdge';
 import { estimatedMinutesOfWords, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOwnEdgeText, stopPeriodEdge, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, type StopBranch } from './stopRowFigures';
 
-export { stopBranchHeadway, stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
+export { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, stopRouteDirectionGap, stopRouteBestHeadway, type StopBranch } from './stopRowFigures';
 
 /**
  * The stop card's routes and destination rows, and the rule for the frequency each row shows (CIV-997). One
@@ -205,7 +205,7 @@ function stampSharedEdges(routeMap: RouteMap, directionFeaturesByKey: Map<string
 }
 
 /**
- * CIV-6794: a row left with a bare number gets its own from / until (Branch.ownEdge), only where those words give the same number and the row
+ * CIV-6931: a row left with a bare number gets its own from / until (Branch.ownEdge), only where those words give the same number and the row
  * shows no range: it adds a time and moves no figure. Never a row of several patterns with trips here: the time is one
  * pattern's, and another's buses may run outside it.
  */
@@ -482,10 +482,10 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const ownEdgeWords = periodText == null && !overnight ? stopOwnEdgeText(p, matchingStopId, period) ?? substituteEdgeText(p, period, substituteBesideFigure(p, period, ownTrips)) : undefined;
       // CIV-4437: the stop's own first/last bus, else CIV-4430's rule; CIV-6221: its worked-out times from the edge that wrote the words.
       const atStopEdge = periodText ? rowOwnEdgeAtStop(stopRow, period, matchingStopId, periodText, lone.get(loneKey(slug, p))?.minutes) : undefined;
-      // CIV-6794: where the direction's words don't hold at this stop, the row's own from / until does, with this stop's own time (Metra UP-N to
-      // Kenosha, weekday PM peak: the direction has early trains from Chicago, the Kenosha ones start at 4:39 PM at Glencoe).
+      // CIV-6931: where the direction's words don't hold for this row, its own from / until does, with this stop's own time (Metra HC to Joliet at
+      // Lemont, weekday PM peak: every 50 from 4:31 PM, not a bare every 50 for 3-7 PM).
       const ownEdge = !atStopEdge && !words && !ownEdgeWords && rowRuleWords(trips) != null && branchReadings && !overnight && newHeadway != null
-        ? rowOwnWordsAtStop(stopRow, period, matchingStopId, refStop != null && siblingIds.has(refStop), lone.get(loneKey(slug, p))?.minutes) : undefined;
+        ? rowOwnWordsAtStop(p, period, matchingStopId, refStop != null && siblingIds.has(refStop), lone.get(loneKey(slug, p))?.minutes) : undefined;
       const shown = atStopEdge ? periodEdgeText(atStopEdge) : words ?? ownEdgeWords;
       const shownEst = shown != null && !overnight ? estimatedMinutesOfWords(stopRow, period, matchingStopId, shown, atStopEdge) : undefined, shownWords = shown != null ? { periodText: shown, ...(shownEst ? { estimatedMinutes: shownEst } : {}) } : {};
       const existing = entry.branches.get(branchKey);

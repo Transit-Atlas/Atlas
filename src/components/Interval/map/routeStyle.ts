@@ -1,8 +1,8 @@
 import * as maplibregl from 'maplibre-gl';
 import { getHeadwayTiers, getTierColor, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
-import { tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
-import { splitRouteKey } from '../../../../shared/routeKey';
+import { routeKeyMatchExpression, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
+import { buildRouteKey } from '../../../../shared/routeKey';
 import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
 import { CONTEXT_LINE_COLOUR, FALLBACK_GREY, PART_PERIOD_LINE_DARK } from '../../../../shared/rules/colours';
@@ -317,12 +317,6 @@ export function concatFilters(...parts: any[]): any {
   return clauses.length === 1 ? clauses[0] : ['all', ...clauses];
 }
 
-export function routeKeyMatchExpression(key: string): any {
-  const { agencySlug, routeId, routeBranch } = splitRouteKey(key);
-  if (routeBranch) return ['==', tileRouteKeyExpr(), key];
-  return ['==', ['concat', ['coalesce', ['get', 'agencySlug'], ''], '::', ['coalesce', ['get', 'routeId'], '']], `${agencySlug}::${routeId}`];
-}
-
 /**
  * True when a route feature serves any sibling stop of the selected hub.
  *
@@ -352,7 +346,7 @@ export function buildServingStopMatchExpression(
       if (!routeId || !stopHeadways) continue;
       for (const id of stopIds) {
         if (Object.prototype.hasOwnProperty.call(stopHeadways, id)) {
-          keys.add(`${slug}::${routeId}`);
+          keys.add(buildRouteKey(slug, routeId, p?.routeBranch as string | null | undefined));
           break;
         }
       }
@@ -470,6 +464,7 @@ export const ROUTE_LINE_LAYER_FADE: Record<string, RouteLineFade> = {
   'selected-route-layer': 'the-selection',
   'selected-local-route-layer': 'the-selection',
   'selected-route-segments-layer': 'the-selection',
+  'selected-route-stretch-layer': 'the-selection',
   'shared-hover-segments-layer': 'the-selection',
   'overview-routes-hit-layer': 'click-target',
   'routes-hit-layer': 'click-target',

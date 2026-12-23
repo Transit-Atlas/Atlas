@@ -160,7 +160,11 @@ describe('Weekday stop groups use one representative weekday (#710)', () => {
 
     expect(weekday.tier).toBe('infrequent');
     expect(weekday.headway).toBeNull();
+    // #710, CIV-6368: the label counts any trip, so Mon-Wed's one trip is a day it runs and no part-week days are named
+    // (the tier still reads Mon-Wed as no service, by the two-departure floor). Saturday publishes none.
+    expect(weekday.weekdayDays).toBeUndefined();
     expect(saturday.tier).toBe('20');
+    expect(saturday.weekdayDays).toBeUndefined();
   });
 
   it('clemson-cat TL-24: a Thu+Fri night route gets the weekday tier infrequent, not 30', async () => {
@@ -176,6 +180,8 @@ describe('Weekday stop groups use one representative weekday (#710)', () => {
     expect(weekday.headway).toBeNull();
     expect(Object.values(weekday.headwayByPeriod).every(v => v == null)).toBe(true);
     expect(weekday.stopHeadways ?? {}).toEqual({});
+    // #710: Thu+Fri publishes, so the card reads "Thu–Fri only" instead of "Some days only".
+    expect(weekday.weekdayDays).toEqual(['Thursday', 'Friday']);
     // Saturday keeps its own timetable.
     expect(features.find(p => p.day === 'Saturday').tier).toBe('30');
   });
@@ -190,6 +196,8 @@ describe('Weekday stop groups use one representative weekday (#710)', () => {
       expect(weekday.tier, days).toBe('15');
       expect(weekday.headwayByPeriod.midday, days).toBe(15);
       expect(Object.keys(weekday.stopHeadways ?? {}), days).toEqual(expect.arrayContaining(['s1', 's2', 's3']));
+      // #710: Wed-Fri keeps tier 15 and names its days; the full week publishes none.
+      expect(weekday.weekdayDays, days).toEqual(days === '0011100' ? ['Wednesday', 'Thursday', 'Friday'] : undefined);
     }
   });
 
@@ -397,7 +405,10 @@ describe('Weekday stop groups use one representative weekday (#710)', () => {
     expect(fri.length).toBeGreaterThan(0);
     expect(wk.length).toBeGreaterThan(0);
     for (const p of fri) expect(p.tier).toBe('infrequent');
+    // #710: Friday-only publishes its one day; the Mon-Fri route publishes none.
+    for (const p of fri) expect(p.weekdayDays).toEqual(['Friday']);
     for (const p of wk) expect(p.partialWeekdayServiceByPeriod).toBeUndefined();
+    for (const p of wk) expect(p.weekdayDays).toBeUndefined();
   });
 });
 

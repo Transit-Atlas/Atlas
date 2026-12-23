@@ -27,6 +27,8 @@ export interface RouteCardDirectionGroup {
   idleStretchFeatures?: ShapeProperties[];
   /** #1185: the one row of a main stretch several patterns to one destination share, and the pooled value it reads. */
   pooledMain?: { feature: ShapeProperties; headway: number };
+  /** CIV-6844: read for the route lists or the hide setting, which pick a row's destination without the card's own-number rule. */
+  forList?: true;
 }
 
 /** An agency's per-route direction overrides, keyed by route short name (config `directionLabels`, `directionHeadsigns`). */
@@ -57,6 +59,8 @@ export function buildDirectionGroups(
   directionLabelOverrides?: Record<string, string>,
   /** The agency's destination per GTFS direction_id where its trip headsign names the wrong end (RFTA HC, CIV-974). */
   directionHeadsigns?: Record<string, string>,
+  /** The route lists and the hide setting (RouteCardDirectionGroup.forList). */
+  forList = false,
 ): RouteCardDirectionGroup[] {
   if (!currentRoute) return [];
   if (directionHeadsigns) currentRoute = withDirectionHeadsigns(currentRoute, directionHeadsigns);
@@ -65,7 +69,7 @@ export function buildDirectionGroups(
   const map = new Map<number, Group>();
   for (const d of currentRoute.directions) {
     const dirId = d.directionId ?? 0;
-    if (!map.has(dirId)) map.set(dirId, { dirId, realTier: [], span: [] });
+    if (!map.has(dirId)) map.set(dirId, { dirId, realTier: [], span: [], ...(forList ? { forList } : {}) });
     const g = map.get(dirId)!;
     // A span branch can still contain a numeric period gap when a few
     // short-turn trips are clustered together (e.g. LA Metro 182). The
@@ -99,9 +103,9 @@ export function buildDirectionGroups(
       byRoute.set(id, [...(byRoute.get(id) ?? []), d]);
     }
     const members = [...byRoute.values()].filter(hasStretchRoles);
-    const parts = members.length > 1 ? members.map(f => stretchRowsFor(f, period, false)) : [stretchRowsFor(directionFeatures, period, true)];
+    const parts = members.length > 1 ? members.map(f => stretchRowsFor(f, period, false, forList)) : [stretchRowsFor(directionFeatures, period, true, forList)];
     const notThroughCount = parts.reduce((n, p) => n + p.notThrough, 0);
-    const missingRow = parts.every(p => p.rows.length === 0) && notThroughCount > 0 ? missingDirectionRow(directionFeatures, period) : null;
+    const missingRow = parts.every(p => p.rows.length === 0) && notThroughCount > 0 ? missingDirectionRow(directionFeatures, period, forList) : null;
     const rows = missingRow ? [missingRow] : parts.flatMap(p => p.rows);
     if (parts.length === 1 && parts[0].pooledMain) g.pooledMain = parts[0].pooledMain;
     if (rows.length > 0 || notThroughCount > 0) { g.realTier = rows; g.span = []; g.directionFeatures = directionFeatures; }
@@ -182,10 +186,10 @@ function outboundFirst(order: number[], labels: Map<number, string>): number[] {
  * direction whose main stretch runs every 60 min or better (the last public grade) keeps one row, read as its main stretch
  * (Winnipeg 31 weekday PM toward The Forks: every 28, no row before).
  */
-function missingDirectionRow(directionFeatures: ShapeProperties[], period: TimePeriod): ShapeProperties | null {
+function missingDirectionRow(directionFeatures: ShapeProperties[], period: TimePeriod, forList: boolean): ShapeProperties | null {
   if (period === 'all') return null;
   const key = period as PeriodKey;
-  const tails = stretchRowFeatures(directionFeatures, period).filter(d => d.stretchRole === 'tail');
+  const tails = stretchRowFeatures(directionFeatures, period, forList).filter(d => d.stretchRole === 'tail');
   const hidden = tails.filter(d => tailNotThroughPeriod(d, period) && !notThroughRowSaysWhen(d, period));
   if (hidden.length === 0) return null;
   const pieces = BRANCH_READINGS_ENABLED ? directionPieceTreatments(directionFeatures, period) : null;
@@ -207,12 +211,12 @@ export function originRowStays(d: ShapeProperties, period: TimePeriod): boolean 
   return d.originRowStays === true && (d.departuresInDay ?? 0) > 0;
 }
 
-function stretchRowsFor(directionFeatures: ShapeProperties[], period: TimePeriod, pool: boolean): { rows: ShapeProperties[]; notThrough: number; pooledMain?: RouteCardDirectionGroup['pooledMain'] } {
+function stretchRowsFor(directionFeatures: ShapeProperties[], period: TimePeriod, pool: boolean, forList: boolean): { rows: ShapeProperties[]; notThrough: number; pooledMain?: RouteCardDirectionGroup['pooledMain'] } {
   // #1115: a branch that does not run through the period has no row for it, unless the row says when it runs there from
   // its own trips (#1277, notThroughRowSaysWhen).
-  const notThrough = stretchRowFeatures(directionFeatures, period).filter(d => tailNotThroughPeriod(d, period) && !notThroughRowSaysWhen(d, period) && !originRowStays(d, period));
+  const notThrough = stretchRowFeatures(directionFeatures, period, forList).filter(d => tailNotThroughPeriod(d, period) && !notThroughRowSaysWhen(d, period) && !originRowStays(d, period));
   let pooledMain: RouteCardDirectionGroup['pooledMain'] | undefined;
-  let rows = stretchRowFeatures(directionFeatures, period).filter(d => !notThrough.includes(d) && (
+  let rows = stretchRowFeatures(directionFeatures, period, forList).filter(d => !notThrough.includes(d) && (
     metricValueForPeriod(buildRouteServiceSummary(d).branch, period) != null || hasDirectionPeriodService(d, period) || originRowStays(d, period)));
   // With tails, the shared main stretch is the trunk they hang off: it gets a row only when it has a cadence of its own to show.
   const variantRow = variantOnlyRow(directionFeatures);
@@ -246,7 +250,7 @@ export function runningRowsOf(group: RouteCardDirectionGroup, directions: readon
   const own = directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId) && !!d.headsign?.trim() && trips(d) > 0 && !rowHasNoOwnTrips(d, period));
   const listed = group.realTier.filter(d => own.includes(d));
   if (listed.length > 0) return listed;
-  const stretches = stretchRowFeatures(own, period);
+  const stretches = stretchRowFeatures(own, period, group.forList);
   if (stretches.length > 0) return stretches;
   if (own.length > 0) return [own.reduce((a, b) => (trips(b) > trips(a) ? b : a))];
   // Every trip runs under another sign (OC Transpo 24 Saturday late: 2 trips to Blair, none to St-Laurent): the direction's main row, or its
@@ -262,7 +266,7 @@ export function runningRowsOf(group: RouteCardDirectionGroup, directions: readon
  */
 export function stretchReadRowOf(group: RouteCardDirectionGroup, directions: readonly ShapeProperties[], period: TimePeriod): ShapeProperties | null {
   if (period === 'all') return null;
-  const main = stretchRowFeatures(directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId)), period).find(d => d.stretchRole === 'main');
+  const main = stretchRowFeatures(directions.filter(d => Number(d.directionId ?? 0) === Number(group.dirId)), period, group.forList).find(d => d.stretchRole === 'main');
   if (!main || directionStretch(main)?.period?.[period as PeriodKey] == null) return null;
   const t = rowTrips(main, period, { stretch: true });
   return t.value != null || rowRuleWords(t) != null ? main : null;
