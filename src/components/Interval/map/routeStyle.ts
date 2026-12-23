@@ -156,8 +156,8 @@ export function selectedRouteFade(match: unknown, options: SelectedRouteFadeOpti
 /** The main route layers (overview, tiles, local shapes): setRouteLayerPaint and setRouteLayerFade paint them together. */
 export const ROUTE_LAYER_IDS = ['overview-routes-layer', 'routes-layer', 'local-routes-layer'] as const;
 
-/** The main route layers behind a selection: the shared fade under their zoom gate. */
-export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway: { expr: unknown; mode: ColorVisionMode }) {
+/** The main route layers behind a selection: the shared fade, under their zoom gate where they have one (History's have none). */
+export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway?: { expr: unknown; mode: ColorVisionMode }) {
   const fade = selectedRouteFade(match, { headway });
   setRouteLayerPaint(map, 'line-opacity', fade.opacity);
   setRouteLayerWidth(map, fade.width);
@@ -478,6 +478,7 @@ export const ROUTE_LINE_LAYER_FADE: Record<string, RouteLineFade> = {
   'frequent-service-routes-hit-layer': 'click-target',
   'frequency-qualifying-segments-hit-layer': 'click-target',
   'route-segments-hit-layer': 'click-target',
+  'history-routes-hit-layer': 'click-target',
   'on-demand-service-area-line': 'not-a-route-line',
   'debug-highlight-layer': 'not-a-route-line',
   // CIV-4269: hidden while a route is picked (useRouteStyling), so only the selection stands out.

@@ -84,6 +84,8 @@ export interface RouteCardRowValue {
   colorHeadway: number | null | undefined;
   trunkHeadway: number | null | undefined;
   dimmed: boolean;
+  /** CIV-6869: the row reads its own buses in place of its stretch's figure (ownBusesSwap), so its longest wait is theirs too. */
+  ownBuses?: true;
 }
 
 /**
@@ -285,6 +287,7 @@ function ownTripsOnly(d: ShapeProperties, ctx: RouteCardRowContext, number: RowN
     isLimited: true,
     rowNoRegular: false,
     edgeText: trips,
+    ownBuses: true,
     headwayLabel: undefined,
     colorHeadway: colour.colorHeadway,
     trunkHeadway: undefined,
@@ -316,6 +319,7 @@ function rowValueOf(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowV
     colorHeadway: colour.colorHeadway,
     trunkHeadway: shown.trunkHeadway,
     dimmed: colour.dimmed,
+    ...(swap != null ? { ownBuses: true as const } : {}),
   };
 }
 
