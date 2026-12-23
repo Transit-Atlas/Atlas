@@ -40,7 +40,7 @@ describe('the one MCP side menu', () => {
       // Named "MCP" where it holds only the pages' links, "On this page" where the page has sections above them.
       const name = items.length > 1 ? ON_THIS_PAGE_LABEL : PAGE_NAMES.mcpDocs;
       expect(box.querySelector('summary')!.textContent).toBe(name);
-      expect(container.querySelector('nav')!.getAttribute('aria-label')).toBe(name);
+      expect(box.closest('nav')!.getAttribute('aria-label')).toBe(name);
       expect(box.querySelector('[data-contents-links] [aria-current="page"]')!.textContent).toBe('MCP');
       unmount();
     }
