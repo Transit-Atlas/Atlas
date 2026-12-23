@@ -46,12 +46,16 @@ export interface FigureSparkline {
   color?: string;
   /** Stacks each day's bar by these parts, with a legend under the dates. */
   parts?: readonly SparkPart[];
+  /** The bars' full height in pixels; the route card's by default. */
+  height?: number;
 }
 
 // CIV-5526 (Ryan: "Why do the sparklines look slightly different than in the route card"): the card's height, bar, gap and floor.
 const H = SPARKLINE_CARD_HEIGHT;
 /** CIV-6117: the least height of one part of a stacked bar: just enough to see, so a few million never looks like billions. */
 const PART_FLOOR = 2;
+/** The gap between a stacked bar's parts (its `gap-px`). */
+const PART_GAP = 1;
 /** A figure longer than this (a source's name, not a count) is set smaller, so it fits its tile on one line. */
 const LONG_FIGURE = 7;
 
@@ -75,8 +79,11 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
 }) {
   const days = sparkline?.days ?? [];
   const parts = sparkline?.parts;
+  const height = sparkline?.height ?? H;
   const color = sparkline?.color ?? 'var(--color-brand)';
   const top = Math.max(1, ...days.map(d => d.value));
+  // CIV-6849: a stack's least heights and the gaps between its parts come out of the bar's height, so it never grows past the chart.
+  const stackHeight = height - Math.max(0, ...days.map(d => (d.parts ?? []).filter(v => v > 0).length - 1)) * (PART_FLOOR + PART_GAP);
   // The legend picks a part, as every chart's does (VISUAL.md): the others fade in every bar.
   const { active, clear, faded, partEvents } = useActivePart();
   const [hovered, setHovered] = useState<string | null>(null);
@@ -98,19 +105,28 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
           {/* The route card's bar row (SparkColumns), a column per day across the whole card (CIV-5976; Ryan: "so they look less
               empty"). The day under the pointer lights its column and is named above the bars, as an hour is on the card (CIV-6073);
               a day with none keeps a short grey mark, so the row reads as days. */}
-          <div className={`relative ${note ? 'mt-auto' : 'mt-1'} pt-5`}>
-            {hoveredDay && <HoverReadout className="absolute right-0 top-0 max-w-full truncate">{sparkline.dayText(hoveredDay)}</HoverReadout>}
-            <SparkColumns height={H} listLabel={name} onHover={k => setHovered(k as string | null)}
+          <div className="mt-auto pt-1">
+            {/* CIV-6849, CIV-6852 (Ryan: "these also kinda overlap w the actual chart"; "i cant read these captions lol"): the
+                caption has its own room above the bars and wraps, never cut. Every day's words, unseen, hold that room (the longest
+                by letters isn't always the one that wraps), so the bars stay put while the pointer moves.
+                The block sits at the tile's foot, so a tile whose words need two lines keeps its bars level with its row. */}
+            <div className="grid justify-items-end pb-1 text-right" data-testid="tile-caption">
+              {[...new Set(days.map(sparkline.dayText))].map(text => (
+                <span key={text} aria-hidden="true" className="invisible col-start-1 row-start-1"><HoverReadout testId="tile-caption-room">{text}</HoverReadout></span>
+              ))}
+              {hoveredDay && <span className="col-start-1 row-start-1 self-end"><HoverReadout>{sparkline.dayText(hoveredDay)}</HoverReadout></span>}
+            </div>
+            <SparkColumns height={height} listLabel={name} onHover={k => setHovered(k as string | null)}
               columns={days.map(d => ({
                 key: d.date,
                 text: sparkline.dayText(d),
                 hovered: hovered === d.date,
-                bar: d.value <= 0 ? <SparkBar height={sparklineFloorHeight(H)} color={FALLBACK_GREY} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.dim} />
+                bar: d.value <= 0 ? <SparkBar height={sparklineFloorHeight(height)} color={FALLBACK_GREY} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.dim} />
                   : parts && d.parts
                   ? <div className="flex w-full flex-col-reverse items-center gap-px">{d.parts.map((v, i) => v > 0 && parts[i] && (
-                      <div key={parts[i].label} className="flex w-full justify-center transition-opacity" style={faded(parts[i].label) ? { opacity: FADED_OPACITY } : undefined}><SparkBar height={Math.max(PART_FLOOR, (v / top) * H)} color={parts[i].color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} /></div>
+                      <div key={parts[i].label} className="flex w-full justify-center transition-opacity" style={faded(parts[i].label) ? { opacity: FADED_OPACITY } : undefined}><SparkBar height={Math.max(PART_FLOOR, (v / top) * stackHeight)} color={parts[i].color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} /></div>
                     ))}</div>
-                  : <SparkBar height={Math.max(sparklineFloorHeight(H), (d.value / top) * H)} color={color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} />,
+                  : <SparkBar height={Math.max(sparklineFloorHeight(height), (d.value / top) * height)} color={color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} />,
               }))} />
           </div>
           {days.length > 1 && (
