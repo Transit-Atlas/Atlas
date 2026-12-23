@@ -182,7 +182,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       ? { ...directionGroup, realTier: directionGroup.realTier.filter(d => !(d.originRowStays === true && rowNightGrade(d) == null)) }
       : directionGroup;
     // CIV-3890: the card's headline comes from the direction's reading (directionReading), as the hour chart's bars do.
-    const work = directionHeadlineWork(group, period, { agencyFeatures, maxHeadway, stretchMode, nightView, branchReadings });
+    const work = directionHeadlineWork(group, period, { agencyFeatures, maxHeadway, stretchMode, nightView, branchReadings, forLists: input.waitAcross === false });
     const { groupShared, sharedEdge, hasCoreSummary: groupHasCoreSummary, coreHeadway: groupCoreHeadway } = work.parts;
     // CIV-3886: the headline is the one the release stamped (CIV-3885) where it has one for this view, else the reading's own.
     const stamped = readStamp ? stampedHeadline(group, period, { maxHeadway, nightView, agencyFeatures, branchReadings }) : undefined;
@@ -443,6 +443,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         try { return row.display(hoveredHour); } finally { ownWordsUnderShared.delete(row.feature); }
       } }));
     }
+
+    // CIV-6820: a direction's only row that still says the line's very words needs no line.
+    if (shared?.edgeText && stretchValues && group.realTier.length === 1 && finalRows.length === 1 && finalRows[0].feature.stretchRole === 'main'
+      && !finalRows[0].night && finalRows[0].display(null).value.edgeText === shared.edgeText) shared = null;
 
     const realHeadsignKeys = new Set(
       group.realTier.map(d => (d.headsign ?? '').trim().toLowerCase()).filter(Boolean),
