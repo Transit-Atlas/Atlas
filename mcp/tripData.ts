@@ -166,7 +166,7 @@ export async function routeFirstsPastShortTrips(slug: string, r: { routeIds: rea
   const lone = r.rowFirsts ? firstsPastLoneShortTrips(index, r.routeIds, day, r.rowFirsts) : null;
   if (lone?.moved?.size || !r.laterFirsts?.length) return lone;
   const later = firstsPastShortTrips(index, r.routeIds, day, new Map(r.laterFirsts));
-  return later ? { ...later, stuck: lone?.stuck } : lone;
+  return later ? { ...later, stuck: lone?.stuck, stuckLine: lone?.stuckLine } : lone;
 }
 
 /** CIV-5103 (#1576): every trip start of a route on a day type by headsign, for each direction's first; null without a timetable. */

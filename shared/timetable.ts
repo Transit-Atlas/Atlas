@@ -305,8 +305,10 @@ export interface FullRouteFirsts {
   shortBefore: ReadonlyArray<{ dir: number; start: number; stops: number }>;
   /** CIV-6956: the directions that start at their first full-route bus, past one short trip (firstsPastLoneShortTrips). */
   moved?: ReadonlySet<number>;
-  /** CIV-6970: the directions whose first stays a short trip because the line can't start later with them (London 1 on weekdays). */
+  /** CIV-6970: the directions whose first stays a short trip because the line can't start later with them (London 1 on weekdays) or it may be the night before's (Cincinnati 43). */
   stuck?: readonly StuckFirst[];
+  /** CIV-6970: the line's first bus where it is one of those, `full` being the first full-route bus of either direction. */
+  stuckLine?: StuckFirst;
 }
 
 /** A direction's first bus that is a short trip, with its stops and when the first full-route bus leaves. */
@@ -401,34 +403,45 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     return runs(day) > 1 || others.some(n => n > 1) || (trips < LONE_LONG_TRIP_DAY_TRIPS && others.includes(1));
   };
   const said = new Map(rows.directions.map(([dir, ...rest]) => [dir, rest]));
-  const now = new Map<number, number>(), moved = new Map<number, number>(), moves: StuckFirst[] = [];
+  const now = new Map<number, number>(), moved = new Map<number, number>(), moves: StuckFirst[] = [], stuck: StuckFirst[] = [];
   for (const dir of new Set(own.map(x => x.dir))) {
     const mine = own.filter(x => x.dir === dir).sort((a, b) => a.start - b.start), starts = mine.map(x => x.start), row = said.get(dir);
     const today = shown(row?.[0] ?? null, starts);
     now.set(dir, today);
     const full = mine.find(x => !isShort(x))!.start, before = mine.filter(x => x.start < full);
-    if (!row || before.length !== 1 || startsMayBeNightTail(starts) || (today !== before[0].start && today !== full)) continue;
+    if (!row || before.length !== 1 || (today !== before[0].start && today !== full)) continue;
     const [, fullTrip, stops] = row;
     if (fullTrip === before[0].start && stops != null && before[0].stops >= stops * SHORT_TURN_LEN_RATIO) continue;
     if (before[0].start < PERIOD_MINUTES.amPeak.start && full >= MINUTES_PER_DAY) continue; // the night before's last bus
     if (!showsWholeRoute(dir, Math.max(...mine.map(x => x.stops)), mine.length)) continue;
+    const short = { dir, start: before[0].start, stops: before[0].stops, full };
+    // It may be the night before's last (Cincinnati 43's 3:26 AM), so nothing moves past it, but it is short either way.
+    if (startsMayBeNightTail(starts)) {
+      if (today !== full) stuck.push(short);
+      continue;
+    }
     now.set(dir, full);
     moved.set(dir, full);
-    if (today !== full) moves.push({ dir, start: today, stops: before[0].stops, full });
+    if (today !== full) moves.push(short);
   }
-  if (!moved.size) return null;
-  let stuck: StuckFirst[] = [];
+  if (!moved.size && !stuck.length) return null;
+  // The line's own first where it is one of them, with the first full-route bus either way.
+  const stuckFields = (): Pick<FullRouteFirsts, 'stuck' | 'stuckLine'> => {
+    if (!stuck.length) return {};
+    const earliest = Math.min(...own.map(x => x.start)), full = Math.min(...own.filter(x => !isShort(x)).map(x => x.start)), at = stuck.find(x => x.start === earliest);
+    return { stuck, ...(at && full > earliest ? { stuckLine: { ...at, full } } : {}) };
+  };
   const line = Math.min(...now.values());
   if (own.some(x => x.start < line)) {
     const past = firstsPastShortTrips(t, routeIds, day, now);
-    if (past) return { ...past, moved: new Set(moved.keys()) };
+    if (past && moved.size) return { ...past, moved: new Set(moved.keys()), ...stuckFields() };
     if (shown(rows.line, own.map(x => x.start)) < line) {
-      stuck = moves;
+      stuck.push(...moves);
       for (const { dir } of moves) moved.delete(dir);
     }
   }
   const shortBefore = own.filter(x => x.start < (moved.get(x.dir) ?? -Infinity)).sort((a, b) => a.start - b.start);
-  return { line: null, byDirection: moved, shortBefore, moved: new Set(moved.keys()), ...(stuck.length ? { stuck } : {}) };
+  return { line: null, byDirection: moved, shortBefore, moved: new Set(moved.keys()), ...stuckFields() };
 }
 
 /** CIV-3557: a leg a reported feed problem names: [trip, from position, to position, minutes allowed, km]. */

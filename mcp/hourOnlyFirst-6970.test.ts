@@ -73,6 +73,13 @@ describe('the first full-route bus read from the timetable', () => {
       ['r'], 'Weekday', { line: 359, directions: [[0, 359, 364, 55], [1, 361, 361, 5]] });
     expect(past).toMatchObject({ line: null, shortBefore: [], stuck: [{ dir: 0, start: 359, stops: 11, full: 364 }] });
     expect(past?.byDirection.size).toBe(0);
+    expect(past?.stuckLine).toMatchObject({ start: 359, stops: 11, full: 363 });
+  });
+
+  it("nothing moves past a short bus that may be the night before's, but it is said to be short (Cincinnati 43)", () => {
+    const past = read([[53, 206, 2], ...Array.from({ length: 23 }, (_, i) => [80, 220 + i * 60, 2])], [0, null, null, null]);
+    expect(past?.byDirection.size).toBe(0);
+    expect(past?.stuckLine).toMatchObject({ start: 206, stops: 53, full: 220 });
   });
 
   it("a trip that runs its own branch end to end counts as full-route (GO 15 on Sunday)", () => {

@@ -32,7 +32,10 @@ export async function routeServiceSpan<S extends { first: string | null; last?: 
   const past = full ? null : await trips.routeFirstsPastShortTrips(slug, r, day);
   const atFull = past?.line != null && r.span ? data.spanFrom(r.span, past.line) : data.withFullRouteFirst(r.span, full?.line);
   // Its shorter buses go with it, so every tool that gives this first can name them.
-  const span = (atFull && { ...atFull, ...data.shorterTrips((past ?? full)!.shortBefore.filter(t => t.start < (past ?? full)!.line!)) }) ?? data.withTimetableFirst(r.span, f.first, f.mayBeNightTail, f.dayFirst);
+  const read = (atFull && { ...atFull, ...data.shorterTrips((past ?? full)!.shortBefore.filter(t => t.start < (past ?? full)!.line!)) }) ?? data.withTimetableFirst(r.span, f.first, f.mayBeNightTail, f.dayFirst);
+  // CIV-6970: a line whose first stays a short bus says so (London 1 on weekdays).
+  const short = past?.stuckLine;
+  const span = read && short && read.first === data.serviceClock(short.start) ? { ...read, firstIsShort: MCP_ANSWER_NOTES.firstIsShort(short.stops, data.serviceClock(short.full)) } : read;
   // CIV-5164 (#1595): the last trip from the timetable too, so the line's last is never earlier than a direction's.
   return span && typeof span.last === 'string' && starts?.length ? data.withTimetableLast(span as S & { last: string | null }, starts[starts.length - 1]) : span;
 }
