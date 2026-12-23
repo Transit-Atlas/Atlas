@@ -31,10 +31,10 @@ export interface CardRow {
   originOnly?: { label: string; destination: string };
   /** The Night mode's grade (CIV-934): 30, 60, or none. */
   night?: { grade: NightServiceFrequency | null; partOfRoute: boolean };
+  /** A branch piece with no line of its own in the feed's data for the period: `feature` is the direction's main line under the piece's name, so its trips aren't this row's. */
+  borrowedFeature?: true;
   /** The daytime row's number, words, colour and layout, for the chart hour under the pointer (null: none). */
   display: (hoveredHour: number | null) => CardRowDisplay;
-  /** CIV-6914: what the row reads while an hour of another part of the day is hovered, where that isn't the hour's own figure (withHoveredParts). */
-  hoverReadings?: readonly { period: TimePeriod; display: CardRowDisplay }[];
 }
 
 export interface CardRowDisplay {

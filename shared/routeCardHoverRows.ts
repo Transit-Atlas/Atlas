@@ -65,7 +65,23 @@ function sameRow(card: RouteCardModel, row: CardRow): CardRow | undefined {
   const alike = card.groups.filter(g => dirIdNum(g.dirId) === dirIdNum(row.dirId)).flatMap(g => g.rows).filter(r => r.label === row.label);
   const d = row.feature;
   return alike.find(r => r.feature === d) ?? alike.find(r => r.feature.headsign === d.headsign && r.feature.routeVariant === d.routeVariant)
-    ?? (alike.length === 1 ? alike[0] : undefined);
+    ?? (alike.length === 1 ? alike[0] : undefined) ?? sameDestination(card, row);
+}
+
+const nameOf = (d: ShapeProperties) => (d.headsign ?? '').trim().toLowerCase();
+
+/** The card's one row to the same place where its name leads with another branch ID (NJ Transit "167Q · to New Milford", "167 · to New Milford"). */
+function sameDestination(card: RouteCardModel, row: CardRow): CardRow | undefined {
+  if (row.originOnly) return undefined;
+  const there = card.groups.filter(g => dirIdNum(g.dirId) === dirIdNum(row.dirId)).flatMap(g => g.rows).filter(r => !r.originOnly && nameOf(r.feature) === nameOf(row.feature));
+  return nameOf(row.feature) && there.length === 1 ? there[0] : undefined;
+}
+
+/** The row's trips and their hours in a part of the day whose card has no such row, or the no-number word where the data has no count for it. */
+function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string): string {
+  if (!row.borrowedFeature) return ownTripsWords(row.feature, part);
+  const own = (route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId) && nameOf(d) === nameOf(row.feature));
+  return own.length === 1 && !row.originOnly ? ownTripsWords(own[0], part) : noNumberWord;
 }
 
 /** The hour's figure a row would read, as the row's own number does (rowNumber). */
@@ -80,7 +96,8 @@ const CHART_PERIODS = TIME_PERIODS.map(p => p.key).filter(key => SPARKLINE_HOURS
  * CIV-6914: the hour chart's figures count every bus on a stretch, so a row whose buses are only some of its stretch's has no figure of its
  * own for one hour. While an hour is hovered it reads what the card itself reads with that hour's part of the day chosen: SEPTA 57 to
  * Fern Rock, weekday 12 PM, every 61, not the stretch's every 15. A row the card doesn't have in that part of the day reads its trips
- * and their hours, as any row the card keeps does (keptRow, CIV-3676), counting only its own buses. An hour with no figure leaves the row as it is. `hoverReadings` holds those readings, so the row can keep room for them.
+ * and their hours, as any row the card keeps does (keptRow, CIV-3676), counting only its own buses. An hour with no figure of its own
+ * reads the card the same way.
  */
 export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, card: RouteCardModel): RouteCardModel {
   const { period } = input;
@@ -91,19 +108,22 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     return cards.get(part)!;
   };
   const held = (row: CardRow): CardRow => {
-    const parts = row.night ? [] : CHART_PERIODS.filter(part => runsPartOfItsStretch(row.feature, part));
-    if (parts.length === 0) return row;
+    if (row.night) return row;
+    // A borrowed feature's hours are the main line's, never this row's.
+    const own = (part: PeriodKey) => !row.borrowedFeature && !runsPartOfItsStretch(row.feature, part);
+    if (CHART_PERIODS.every(own)) return row;
     const atRest = row.display(null);
+    const reads = (hour: number) => own(periodKeyForHour(hour) as PeriodKey) && hourFigure(row.feature, hour) != null;
+    const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && !reads(hour)));
     const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
       if (part === period) return [part, atRest];
-      const there = (sameRow(cardIn(part), row) ?? keptRow(row, part, card.noRegularLabel, ownTripsWords(row.feature, part))).display(null);
+      const there = (sameRow(cardIn(part), row) ?? keptRow(row, part, card.noRegularLabel, tripsWords(route, row, part, card.noRegularLabel))).display(null);
       // A row with no name leaves the card where it has no figure (displayH), which would move the rows under it.
       return [part, { ...there, value: { ...there.value, displayH: there.value.displayH ?? atRest.value.displayH } }];
     }));
     return {
       ...row,
-      hoverReadings: [...readings].filter(([part]) => part !== period).map(([part, display]) => ({ period: part, display })),
-      display: hour => (hour == null ? atRest : readings.get(periodKeyForHour(hour) as PeriodKey) ?? (hourFigure(row.feature, hour) == null ? atRest : row.display(hour))),
+      display: hour => (hour == null ? atRest : reads(hour) ? row.display(hour) : readings.get(periodKeyForHour(hour) as PeriodKey) ?? atRest),
     };
   };
   return { ...card, groups: card.groups.map(g => ({ ...g, rows: g.rows.map(held) })) };

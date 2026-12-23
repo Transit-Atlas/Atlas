@@ -29,7 +29,9 @@ const cardIn = (d: ShapeProperties, period: TimePeriod) => {
     period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
   };
   const shown = shownRouteCard(route, input);
-  return { shown: shown.groups[0].rows[0], hovered: withHoveredParts(route, input, shown).groups[0].rows[0] };
+  // A branch piece's row: the main line's data under another place's name (NJ Transit 1 to Communipaw Ave).
+  const piece = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.map(r => ({ ...r, borrowedFeature: true as const, label: 'to Elsewhere', feature: { ...r.feature, headsign: 'Elsewhere' } })) })) };
+  return { shown: shown.groups[0].rows[0], hovered: withHoveredParts(route, input, shown).groups[0].rows[0], pieceRow: withHoveredParts(route, input, piece).groups[0].rows[0] };
 };
 const reads = (r: { display: (h: number | null) => { value: { headway?: number; headwayLabel?: string; isLimited: boolean }; limitedLabel?: string } }, hour: number | null) => {
   const { value, limitedLabel } = r.display(hour);
@@ -50,7 +52,6 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
   });
   it('keeps the card’s own words, trips and hours included', () => {
     expect(String(reads(hovered, 16))).toMatch(/^\d+ trips? from /);
-    expect(hovered.hoverReadings?.map(r => r.period)).toEqual(expect.arrayContaining(['amPeak', 'pmPeak', 'evening', 'late']));
   });
   it('still reads the hour’s own figure where every bus on the stretch is the row’s', () => {
     const all = row({ stopOwnDepartures: { 17626: { midday: 24 } } });
@@ -62,7 +63,11 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
     expect(ownTripsWords(d, 'evening')).toMatch(/^1 trip from 7/);
     expect(ownTripsWords(readCardAtMapStop(row({ departuresByHour: { 12: 1 }, stopOwnDepartures: { 17626: { midday: 6 } } })), 'evening')).toBe('Irregular');
   });
-  it('stays as it is at an hour with no figure (NJ Transit 167 at 3 AM read midday’s words)', () => {
-    expect(hovered.display(3)).toEqual(hovered.display(null));
+  it('never reads the chosen part’s words at an hour with no service (NJ Transit 167 at 3 AM read midday’s)', () => {
+    expect(reads(hovered, 3)).toBe('Irregular');
+  });
+  it('gives no count to a row whose data is another row’s', () => {
+    const { pieceRow } = cardIn(row(), 'evening');
+    for (const hour of [7, 12, 16, 23]) expect(reads(pieceRow, hour)).toBe('Irregular');
   });
 });

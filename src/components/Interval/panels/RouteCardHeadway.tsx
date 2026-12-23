@@ -29,7 +29,6 @@ import CardDirectionRow from '../RouteDirectionRow';
 import { CARD_NOTE, CARD_NOTICE, CARD_NOTICE_FOOTER } from '../../../styles';
 import { FEATURES, periodKeyForHour, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/config';
 import CardFigureRow from '../CardFigureRow';
-import { RowHoverRoom } from './RowHoverRoom';
 import { buildRouteCardModel, matchesHoveredBranch, sharedRowFigure, rowIsHovered, sharedIsHovered, directionReadings } from '../../../../shared/routeCardRows';
 import { routeCardNotices, type CardFooterNotice } from '../../../../shared/routeCardNotices';
 import { routeNoticeLearnMore } from './routeNoticeLearnMore';
@@ -551,7 +550,6 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
               const live = liveProps(d, { headway: shown.value.headway, trunkHeadway: shown.value.trunkHeadway, headwayLabel: shown.value.headwayLabel, limited: shown.value.isLimited, limitedLabel: shown.limitedLabel });
               return (
                 <React.Fragment key={`r${i}`}>
-                <RowHoverRoom label={row.label} atRest={row.display(null)} readings={rowLive ? undefined : row.hoverReadings} estimatedOf={estimatedOf}>
                 <FlaggableValue reason={REPORT_REASON.frequency} labelReason={REPORT_REASON.name} reportRef={reportRef} className="block w-full text-left">
                   <CardFigureRow
                     labelWeight="regular"
@@ -570,7 +568,6 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                     holdLayout={hoveredHour != null}
                   />
                 </FlaggableValue>
-                </RowHoverRoom>
                 {live.below}
                 </React.Fragment>
               );
