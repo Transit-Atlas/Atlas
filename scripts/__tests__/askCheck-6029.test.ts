@@ -98,6 +98,27 @@ describe('the record', () => {
   });
 });
 
+describe('lines we write for Ryan (CIV-7004)', () => {
+  // As they stand on CIV-6940, CIV-6917 and CIV-6859.
+  const DRAFT = 'Route cards no longer have rows for places a route\'s buses don\'t go to at that time of day.';
+  const item = (...bodies: string[]): AskItem => ({ ...CIV_5469, title: 'LA Metro 720', description: 'No words of his here.', comments: bodies.map((body, i) => ({ body, createdAt: `2026-12-2${i}T00:00:00.000Z` })) });
+  it('never takes a draft for his words', () => {
+    for (const line of [`**For Ryan, one line when it ships:** "${DRAFT}"`, `* **The sentence for Ryan becomes:** "${DRAFT}"`, `The manager can tell Ryan: "${DRAFT}"`, `Correction to Ryan's question: "${DRAFT}"`])
+      expect(ryanQuotes(line), line).toEqual([]);
+    expect(newRecord(item(`**For Ryan, one line when it ships:** "${DRAFT}"`), BRANCH, AT).quotes.map(q => q.words)).toEqual(['LA Metro 720']);
+  });
+  it('still takes his answer, his own rule and his plain words', () => {
+    for (const line of ['Asked Ryan, who picked "fold them".', 'According to Ryan: "fold them"', 'No question for Ryan: this follows his Dec 7 rule ("fold them").', 'Ryan, Dec 23: "fold them"', 'Ryan\'s exact words: "fold them"'])
+      expect(ryanQuotes(line), line).toEqual(['fold them']);
+  });
+  it('lets a failed draft on an older record go, but not a record with nothing else on it', () => {
+    const r = passed(item(`For Ryan, one line: "${DRAFT}"`, 'Ryan: "fold them"'), []);
+    const failed = { words: DRAFT, from: 'comment of 2026-12-20', result: 'FAIL' as const, saw: 'one row left' };
+    expect(recordProblems({ ...r, quotes: [failed, ...r.quotes] }, 'p1', open)).toEqual([]);
+    expect(recordProblems({ ...r, quotes: [failed] }, 'p1', open)).toEqual([expect.stringContaining('not his words')]);
+  });
+});
+
 describe('the reviewer\'s brief', () => {
   it('finds his words on the item and in its comments, and not the labels around them', () => {
     expect(newRecord(CIV_5297, BRANCH, AT).quotes.map(q => q.words)).toEqual(['like should the live card ui in studio look more like this for example', '1']);
