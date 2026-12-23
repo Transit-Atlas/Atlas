@@ -2,6 +2,8 @@
  * CIV-6937 (Transit-Atlas/Atlas-Internal#2153): a line's first bus is never a short trip earlier than every direction's own first; the
  * shorter bus is named beside it, as Decatur 52's are (CIV-6783). Rows and trips from the Dec 2026 schedules.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import fixture from '../shared/__tests__/fixtures/short-first-6937.json';
 import type { DayType } from '../shared/rules/days';
@@ -39,5 +41,13 @@ describe("a line's first bus past its short trips", () => {
     expect(past).toBeNull();
     expect(line?.first).toBe(first);
     expect(line).not.toHaveProperty('shorterTripsFirst');
+  });
+});
+
+describe("route_frequency's Overnight words", () => {
+  it('count a shorter bus before the first full-route bus (Fresno 26 read "no service" before 6 AM beside its 5:55 trip)', () => {
+    const src = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
+    expect(src).toMatch(/const firstOfAny = .*fullFirsts\?\.shortBefore/);
+    expect(src).toContain('routePeriods(r, { serviceFirst: firstOfAny,');
   });
 });
