@@ -93,7 +93,7 @@ describe('the day\'s first bus is named (CIV-6903, UGA B weekday AM peak)', () =
 
 describe('a list marks worked-out times "about" in plain text (CIV-6903)', () => {
   it('a trimmed edge keeps the marks its own words name, a slow start\'s among them, and no others (CIV-6523)', () => {
-    const est = (edge: Edge) => routePartwayEdge([dir(0, 'amPeak', 80, edge)], 'amPeak', true)?.est;
+    const est = (edge: Edge) => routePartwayEdge([dir(0, 'amPeak', 80, edge)], 'amPeak', edge.before != null)?.est;
     expect(est({ from: 470, every: 15, est: [470, 999] })).toEqual([470]);
     expect(est({ from: 470, every: 15, before: 30, early: [440], est: [440] })).toEqual([440]);
     expect(est({ from: 470, every: 15 })).toBeUndefined();

@@ -55,7 +55,7 @@ function directionReading(p: ShapeProperties): DirectionReading | undefined {
 type PartwayEdge = PeriodEdge & { partOfRoute?: true };
 /** CIV-6523: an edge with the worked-out times (`est`) its own words name, and no others. */
 function marked<E extends PeriodEdge>({ est: _, ...edge }: E, est: readonly number[] | undefined): E {
-  const named = edgeClockMinutes(edge as E).filter(m => est?.includes(m));
+  const named = [...new Set(edgeClockMinutes(edge as E))].filter(m => est?.includes(m));
   return { ...edge, ...(named.length ? { est: named } : {}) } as E;
 }
 function partwayEdgeOf(p: ShapeProperties, period: PeriodKey, earlyBuses = false): PartwayEdge | undefined {
