@@ -7,8 +7,8 @@ import { FOOTER_HEADINGS, INTERNAL_HEADINGS, PAGE_NAMES } from './pageNames';
 import { INTERNAL_RESEARCH_COPY } from './internalResearch';
 
 /**
- * The local-only pages (CIV-1872): the /internal home page lists each once, in groups, and the content-page header's
- * internal links take the first few. The wording is new UI text (Ryan signs it off word for word), so it all lives here.
+ * The local-only pages (CIV-1872): the /internal home page lists each once, in groups, and the content-page header has
+ * its own short list (INTERNAL_HEADER_LINKS). The wording is new UI text (Ryan signs it off word for word), so it all lives here.
  * Every address is the page's own, read from where it is defined.
  */
 
