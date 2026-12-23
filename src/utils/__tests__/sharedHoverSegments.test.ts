@@ -60,6 +60,11 @@ describe('buildSharedHoverSegments', () => {
     expect(lit([branch('Main', ['a', 'b', 'c', 'd']), branch('Loop', ['a', 'b', 'x', 'c', 'd'])], ['a', 'b', 'c', 'd'])).toEqual([
       ['Main', 0, 0.01, 0], ['Main', 0.02, 0.03, 0], ['Loop', 0, 0.01, 0], ['Loop', 0.02, 0.03, 0],
     ].map(row => row.map(v => (typeof v === 'number' ? expect.closeTo(v, 6) : v))));
+    // Three branches: the street only two of them run is not the row's shared stretch (TTC 123's Shorncliffe, which 123F leaves).
+    const three = [branch('Main', ['a', 'b', 'c', 'd']), branch('Long', ['a', 'b', 'c', 'd', 'e']), branch('Loop', ['a', 'b', 'x'])];
+    expect(lit(three, ['a', 'b', 'c', 'd']).map(row => row.slice(0, 3))).toEqual(['Main', 'Long', 'Loop'].map(name => [name, expect.closeTo(0, 6), expect.closeTo(0.01, 6)]));
+    // Where no street has all three, the street two of them run is lit, so the row never lights nothing.
+    expect(lit([branch('Main', ['a', 'b', 'c']), branch('Long', ['b', 'c', 'd']), branch('Far', ['d', 'e'])], ['b', 'c', 'd', 'e']).map(row => row[0])).toEqual(['Main', 'Long']);
     // It leaves it with no stop on the way, so only the lines differ.
     expect(lit([branch('Main', ['a', 'b', 'c', 'd']), branch('Loop', ['a', 'b', 'c', 'd'], { c: [0.015, 0.01] })], ['a', 'b', 'c', 'd'])).toHaveLength(4);
     // A stop one branch skips on the same street breaks nothing for the branch that skips it.
