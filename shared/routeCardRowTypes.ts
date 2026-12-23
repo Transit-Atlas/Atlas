@@ -33,6 +33,8 @@ export interface CardRow {
   night?: { grade: NightServiceFrequency | null; partOfRoute: boolean };
   /** The daytime row's number, words, colour and layout, for the chart hour under the pointer (null: none). */
   display: (hoveredHour: number | null) => CardRowDisplay;
+  /** CIV-6914: what the row reads while an hour of another part of the day is hovered, where that isn't the hour's own figure (withHoveredParts). */
+  hoverReadings?: readonly { period: TimePeriod; display: CardRowDisplay }[];
 }
 
 export interface CardRowDisplay {

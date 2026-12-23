@@ -16,7 +16,7 @@ import { countOf } from './overflowText';
 import { rowStretch } from './measuringStop';
 import { departuresInPeriodClockHours } from './routeRuns';
 import { noNumberRowLabel } from './noticeCopy/routeLabels';
-import { periodKeyForHour, type PeriodKey } from './config';
+import type { PeriodKey } from './config';
 
 /** The card-level facts every row of the route card reads (CIV-992). */
 export interface RouteCardRowContext {
@@ -273,24 +273,11 @@ export function ownBusesReading(d: ShapeProperties, period: TimePeriod, shown: n
   return { trips: words === noNumber && ownCount > 0 ? countOf(ownCount, 'trip') : words };
 }
 
-/**
- * CIV-6914: while an hour is hovered, a row whose buses are only some of its stretch's keeps to its own buses too (CIV-4425), as they
- * run in that hour's part of the day: the data has no hour-by-hour figure for them alone at the stop the card reads. SEPTA 57 to
- * Fern Rock, weekday 12 PM: every 61, not the stretch's every 15. A row with no buses of its own then ('none') reads Irregular, as
- * it does with no hour hovered (CIV-1069), and no piece's number stands in for it (mapNoCadence, CIV-4255).
- */
-function ownBusesInHour(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumber): ReturnType<typeof ownBusesReading> | 'none' {
-  const period = ctx.hoveredHour == null || ctx.stretchValues === false ? null : periodKeyForHour(ctx.hoveredHour);
-  if (!period || typeof number.displayH !== 'number') return undefined;
-  return d.noOwnServiceByPeriod?.includes(period) ? 'none' : ownBusesReading(d, period, number.displayH);
-}
-
 /** CIV-4425: a row with too few of its own buses for a number reads their trips and hours, never the stretch's figure. */
 function ownTripsOnly(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumber, trips: string): RouteCardRowValue {
   const colour = rowColour(d, ctx, true, undefined, undefined);
   return {
-    // While an hour is hovered the row keeps its place: one with no label and no displayH would leave the card.
-    displayH: ctx.hoveredHour == null ? undefined : number.displayH,
+    displayH: undefined,
     headway: undefined,
     shownHeadway: undefined,
     isLimited: true,
@@ -306,9 +293,7 @@ function ownTripsOnly(d: ShapeProperties, ctx: RouteCardRowContext, number: RowN
 function rowValueOf(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowValue {
   const unswapped = rowNumber(d, ctx);
   const plainWords0 = rowWords(d, ctx, unswapped);
-  const inHour = ownBusesInHour(d, ctx, unswapped);
-  if (inHour === 'none') return { ...ownTripsOnly(d, ctx, unswapped, ''), edgeText: undefined, rowNoRegular: true, mapNoCadence: true };
-  const swap = inHour ?? ownBusesSwap(d, ctx, unswapped, plainWords0);
+  const swap = ownBusesSwap(d, ctx, unswapped, plainWords0);
   if (swap && 'trips' in swap) return ownTripsOnly(d, ctx, unswapped, swap.trips);
   const number = swap != null ? { ...unswapped, displayH: swap.own } : unswapped;
   const plainWords = swap != null ? { ...plainWords0, headwayLabel: undefined, edgeText: undefined } : plainWords0;

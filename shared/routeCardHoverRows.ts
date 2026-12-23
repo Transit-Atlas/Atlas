@@ -1,0 +1,101 @@
+import type { ShapeProperties } from './cardTypes';
+import { isHourInPeriod, periodKeyForHour, SPARKLINE_HOURS, TIME_PERIODS, type PeriodKey } from './config';
+import { rowStretch } from './measuringStop';
+import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
+import { keepRowsThatWouldGo, keptRow } from './routeCardKeptRows';
+import { buildRouteCardModel } from './routeCardModel';
+import { routeCardDirectionOrder } from './routeCardRoute';
+import type { CardRow, CardRowDisplay, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
+import { dirIdNum } from './routeCardTrunk';
+import { departuresInPeriodClockHours } from './routeRuns';
+import { rowStretchTripShare } from './stretchCard';
+
+export type CardRoute = {
+  directions: ShapeProperties[];
+  lastStopDirections?: ShapeProperties[];
+  /** Both lists before they were put in the chosen part of the day's order. */
+  inFeedOrder?: { directions: ShapeProperties[]; lastStopDirections: ShapeProperties[] };
+  /** The agency's destination per direction where its trip headsign names the wrong end (RFTA, CIV-974), as the card's own groups were built. */
+  directionHeadsigns?: Record<string, string>;
+};
+
+/** Directions named as the card's own groups name them (its overrides live with those groups). */
+const namedAs = (groups: RouteCardDirectionGroup[], card: RouteCardDirectionGroup[]) => groups.map(g => {
+  const named = card.find(d => dirIdNum(d.dirId) === dirIdNum(g.dirId));
+  return named?.boundLabel ? { ...g, boundLabel: named.boundLabel } : g;
+});
+
+/** The route card as it is shown: its rows read at the map's stop, with any row today's card (read at its last stop) would lose kept (CIV-3676). */
+export function shownRouteCard(route: CardRoute, input: RouteCardModelInput): RouteCardModel {
+  const atMapStop = buildRouteCardModel(input);
+  const lastStop = route.lastStopDirections;
+  if (!lastStop || input.nightView) return atMapStop;
+  const todayGroups = namedAs(buildDirectionGroups({ ...route, directions: lastStop }, input.period), input.directionGroups);
+  return keepRowsThatWouldGo(atMapStop, buildRouteCardModel({ ...input, directions: lastStop, directionGroups: todayGroups }), input.period);
+}
+
+/** The same card with another part of the day chosen. */
+function shownRouteCardIn(route: CardRoute, input: RouteCardModelInput, period: PeriodKey): RouteCardModel {
+  const { directions, lastStopDirections } = route.inFeedOrder ?? route;
+  const inOrder = {
+    ...route, directions: routeCardDirectionOrder(directions, period),
+    ...(lastStopDirections ? { lastStopDirections: routeCardDirectionOrder(lastStopDirections, period) } : {}),
+  };
+  const groups = buildDirectionGroups(inOrder, period, undefined, route.directionHeadsigns);
+  return shownRouteCard(inOrder, { ...input, directions: inOrder.directions, period, directionGroups: namedAs(groups, input.directionGroups) });
+}
+
+/**
+ * Whether a row's buses are only some of its stretch's in the period, by the own counts at the stop the card reads, else by its trips'
+ * share of the stretch's. A row with none of its own there counts too.
+ */
+export function runsPartOfItsStretch(d: ShapeProperties, period: PeriodKey): boolean {
+  if (d.noOwnServiceByPeriod?.includes(period)) return true;
+  const stretch = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<string, number> } | null;
+  const counts = stretch?.refStop != null ? d.stopOwnDepartures?.[stretch.refStop] : undefined;
+  if (!stretch?.departuresByHour || !counts) return (rowStretchTripShare(d, period) ?? 1) < 1;
+  return (counts[period] ?? 0) < departuresInPeriodClockHours([stretch as { departuresByHour: Record<string, number> }], period);
+}
+
+/** The card's row for the same destination, under the same name. */
+function sameRow(card: RouteCardModel, row: CardRow): CardRow | undefined {
+  const alike = card.groups.filter(g => dirIdNum(g.dirId) === dirIdNum(row.dirId)).flatMap(g => g.rows).filter(r => r.label === row.label);
+  const d = row.feature;
+  return alike.find(r => r.feature === d) ?? alike.find(r => r.feature.headsign === d.headsign && r.feature.routeVariant === d.routeVariant)
+    ?? (alike.length === 1 ? alike[0] : undefined);
+}
+
+const CHART_PERIODS = TIME_PERIODS.map(p => p.key).filter(key => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, key)));
+
+/**
+ * CIV-6914: the hour chart's figures count every bus on a stretch, so a row whose buses are only some of its stretch's has no figure of its
+ * own for one hour. While an hour is hovered it reads what the card itself reads with that hour's part of the day chosen: SEPTA 57 to
+ * Fern Rock, weekday 12 PM, every 61, not the stretch's every 15. A row the card doesn't have in that part of the day reads its trips
+ * and their hours, as any row the card keeps does (keptRow, CIV-3676). `hoverReadings` holds those readings, so the row can keep room for them.
+ */
+export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, card: RouteCardModel): RouteCardModel {
+  const { period } = input;
+  if (period === 'all' || input.nightView) return card;
+  const cards = new Map<PeriodKey, RouteCardModel>();
+  const cardIn = (part: PeriodKey) => {
+    if (!cards.has(part)) cards.set(part, shownRouteCardIn(route, input, part));
+    return cards.get(part)!;
+  };
+  const held = (row: CardRow): CardRow => {
+    const parts = row.night ? [] : CHART_PERIODS.filter(part => runsPartOfItsStretch(row.feature, part));
+    if (parts.length === 0) return row;
+    const atRest = row.display(null);
+    const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
+      if (part === period) return [part, atRest];
+      const there = (sameRow(cardIn(part), row) ?? keptRow(row, part, card.noRegularLabel)).display(null);
+      // A row with no name leaves the card where it has no figure (displayH), which would move the rows under it.
+      return [part, { ...there, value: { ...there.value, displayH: there.value.displayH ?? atRest.value.displayH } }];
+    }));
+    return {
+      ...row,
+      hoverReadings: [...readings].filter(([part]) => part !== period).map(([part, display]) => ({ period: part, display })),
+      display: hour => (hour == null ? atRest : readings.get(periodKeyForHour(hour) as PeriodKey) ?? row.display(hour)),
+    };
+  };
+  return { ...card, groups: card.groups.map(g => ({ ...g, rows: g.rows.map(held) })) };
+}
