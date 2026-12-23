@@ -220,6 +220,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     routeNumberFromLongName: agency.routeNumberFromLongName,
     headsignFromLastStop: agency.headsignFromLastStop,
     headsignFromLongName: agency.headsignFromLongName,
+    headsignFromSameStops: agency.headsignFromSameStops,
     lastOpenStopNames: agency.lastOpenStopNames,
     stopIdsFromCodes: agency.stopIdsFromCodes,
     stopRenames: agency.stopRenames,

@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1261 config exceptions across 411 agencies (257 with reason, link and date); 42 in code.
+1262 config exceptions across 411 agencies (258 with reason, link and date); 42 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -32,6 +32,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
 | Headsign from the last stop | `headsignFromLastStop` | 10 | 10 | 3 | 3 | 3 |
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
+| Unnamed trips take the name of trips over the same stops | `headsignFromSameStops` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
 | Direction labels set | `directionLabels` | 5 | 37 | 35 | 35 | 35 |
@@ -1281,6 +1282,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | bangor | — | The feed has no headsigns and its stops are named by code ("A - 300", "000 Transit Center"), so cards read "to 300"; each outer end reads the place in the rout… | CIV-5143 | 2026-12-11 |
+
+## Unnamed trips take the name of trips over the same stops (`headsignFromSameStops`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| gptc | 7 | The feed names most R4 trips toward Indy Blvd and Ridge Road ("To South Hammond Walmart") but leaves the weekday 10 AM and noon ones blank, so an hourly line w… | CIV-7014 | 2026-12-23 |
 
 ## Destination skips a closed layover stop (`lastOpenStopNames`)
 

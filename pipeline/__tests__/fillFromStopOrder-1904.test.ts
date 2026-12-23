@@ -37,18 +37,18 @@ describe('a route with one labelled trip (#1904)', () => {
     ]).dirs).toEqual(['0', '1', '1']);
   });
 
-  it('leaves the blanks alone when the labelled trips disagree with the stop order', () => {
+  it('reads the blanks as direction 0 when the labelled trips disagree with the stop order (CIV-7014)', () => {
     expect(directions([
       { dir: '0', headsign: 'College', stops: OUT }, { dir: '0', headsign: 'Front Avenue', stops: BACK },
       { headsign: 'Short', stops: ['b', 'c', 'college'] },
-    ])).toEqual({ dirs: ['0', '0', ''], inferred: false });
+    ])).toEqual({ dirs: ['0', '0', '0'], inferred: false });
   });
 
-  it('leaves the blanks alone when one trip cannot be placed', () => {
+  it('reads the blanks as direction 0 when one trip cannot be placed (CIV-7014)', () => {
     expect(directions([
       { dir: '0', headsign: 'College', stops: OUT }, { headsign: 'College', stops: OUT },
       { dir: '1', headsign: 'Front Avenue', stops: BACK }, { headsign: 'Airport', stops: ['x', 'y', 'z'] },
       { headsign: 'Mall', stops: ['p', 'q', 'w'] },
-    ]).dirs).toEqual(['0', '0', '1', '', '']);
+    ]).dirs).toEqual(['0', '0', '1', '0', '0']);
   });
 });

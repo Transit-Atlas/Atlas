@@ -293,6 +293,9 @@ export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
       const placed = placeBlankDirections(rTrips, hasDir, stopsByTrip);
       if (placed > 0) (gtfs.inferredDirectionRouteIds ??= new Set()).add(rTrips[0].route_id);
       inferredCount += placed;
+      // CIV-7014: still blank, direction 0 is written: the frequency pass read a blank as 0 and the stop pass as no direction,
+      // so such a row had no stops (Glens Falls' North Trolley).
+      for (const t of rTrips) if (!hasDir(t)) t.direction_id = '0';
       continue;
     }
 

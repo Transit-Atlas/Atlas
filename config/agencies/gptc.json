@@ -14,6 +14,7 @@
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "",
   "referenceDateFromRunDate": true,
+  "headsignFromSameStops": ["7"],
   "lastRefreshedAt": "2026-11-30",
   "cities": [
     "Gary, Indiana",
@@ -71,5 +72,12 @@
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20300129-b9b3812a09a3ce1b",
   "lastFeedContentKey": "c8aa9d979a80692d",
-  "lastProcessConfigKey": "3e54c56235df3ac5"
+  "lastProcessConfigKey": "3e54c56235df3ac5",
+  "exceptionNotes": {
+    "headsignFromSameStops": {
+      "reason": "The feed names most R4 trips toward Indy Blvd and Ridge Road (\"To South Hammond Walmart\") but leaves the weekday 10 AM and noon ones blank, so an hourly line was split over two rows; a blank trip takes the name the same stops carry.",
+      "issue": "CIV-7014",
+      "date": "2026-12-23"
+    }
+  }
 }
