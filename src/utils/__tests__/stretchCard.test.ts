@@ -98,6 +98,11 @@ describe('stretchRowFeatures', () => {
         expect(stretchRowFeatures(atStop, 'amPeak').map(r => r.headsign)).toEqual(['Main Street via East York Acres']);
       }
     });
+    it('nor where the period is one the stretch starts in, which the pipeline does not mark (TTC 87 Sunday AM: its first bus is at 9:32)', () => {
+      const viaEastYork = f({ headsign: 'Main Street via East York Acres', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(34), headwayByPeriod: { amPeak: 12 }, noOwnServiceByPeriod: ['evening', 'late'], departuresByHour: { 9: 3, 10: 6 }, stopOwnDepartures: { s1: { midday: 6 } } } as never);
+      const mainStreet = f({ headsign: 'Main Street', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(33), headwayByPeriod: { amPeak: 11 }, departuresByHour: { 8: 5, 9: 3 }, stopOwnDepartures: { s1: { amPeak: 7 } } } as never);
+      for (const order of [[viaEastYork, mainStreet], [mainStreet, viaEastYork]]) expect(stretchRowFeatures(order, 'amPeak').map(r => r.headsign)).toEqual(['Main Street']);
+    });
     // Guard: rows an agency setting names keep the order Ryan approved (SFMTA 38 origin rows CIV-3964, GO Lakeshore West
     // end sections CIV-3802, converging origins CIV-3808, Brampton branch lines CIV-3777).
     for (const flag of ['originRowStays', 'originRowOwnTrips', 'stretchNamedRow', 'branchLinesUnderNoNumberTrunk']) {
