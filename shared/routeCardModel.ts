@@ -4,11 +4,11 @@ import { resolveBranchLabel } from './format';
 import { hasDirectionPeriodService, periodEdgeText, rowIrregularInPeriod } from './effectiveHeadway';
 import { copyPeriodEdge } from './periodEdge';
 import { estimatedOfEdge } from './routeEstimatedMinutes';
-import { headwayPeriodShape } from './headwayText';
+import { headwayPeriodShape, saysStartOrStop } from './headwayText';
 import { buildRouteServiceSummary } from './routeFacts';
 import { unevenPeriodMaxGap } from './routeCardUneven';
 import { rowOwnTreatment, rowOwnTripsEven, rowRuleWords, rowTrips } from './rowTrips';
-import { routeCardRowValue, startingLegStopOrder, mapGivesNoValue } from './routeCardRowValue';
+import { isStartingLegRow, routeCardRowValue, startingLegStopOrder, mapGivesNoValue } from './routeCardRowValue';
 import { rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
 import { dirIdNum, mainStretchHover, oneRowMainStretchHeadway, routePartMeetsFilter, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
@@ -23,7 +23,8 @@ import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
-import { keptRow } from './routeCardKeptRows';
+import { keptRow, keptRowWords } from './routeCardKeptRows';
+import { borrowedRowFixes, type BorrowedRowFix } from './borrowedRowNumbers';
 import { type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
 import { rowNightGrade } from './nightService';
 import { keepLastWordsTogether, type CardRow, type CardRowDisplay, type CardSpanRow, type CardSharedRow, type CardGroup, type RouteCardModelInput, type RouteCardModel } from './routeCardRowTypes';
@@ -182,7 +183,38 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     return !stretchMeets.some(dir => dirIdNum(dir) === dirIdNum(group.dirId));
   };
 
-  const buildGroup = (directionGroup: RouteCardDirectionGroup, gi: number, readStamp = true): CardGroup => {
+  /** CIV-6940: a row whose number is other buses', put right (borrowedRowFixes): off the card, under the places its buses go to, or read from its own. */
+  const mendBorrowedRow = (group: RouteCardDirectionGroup, gi: number, row: CardRow, fix: BorrowedRowFix, all: readonly CardRow[]): CardRow[] => {
+    const d = row.feature;
+    if (fix.fix === 'leave') return [];
+    if (fix.fix === 'trips') {
+      const own: ShapeProperties = { ...d, departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour, departuresInDay: undefined };
+      return [keptRow(row, period, noRegularLabel, keptRowWords(own, period, noRegularLabel, d.stopPeriodEdges?.[fix.stop]?.[period as PeriodKey], undefined, fix.trips))];
+    }
+    if (fix.fix === 'own') {
+      const { every } = fix;
+      return [{ ...row, display: (hoveredHour: number | null): CardRowDisplay => {
+        const shown = row.display(hoveredHour);
+        if (hoveredHour != null) return shown;
+        const { colorHeadway } = shown.value;
+        return { ...shown, value: { ...shown.value, displayH: every, headway: every, shownHeadway: every, shownThen: undefined, trunkHeadway: undefined, edgeText: undefined, estimated: undefined, headwayLabel: undefined, colorHeadway: colorHeadway == null ? colorHeadway : Math.max(colorHeadway, every) } };
+      } }];
+    }
+    const [first, ...rest] = fix.to;
+    const places = [destinationLabel(group, first, gi), ...rest.map(to => destinationLabel(group, to, gi).replace(/^to /i, ''))].filter(Boolean).join(' / ');
+    const starts = isStartingLegRow(d);
+    // A row for buses that start partway keeps its "from A"; any other is named as a row of the pattern that runs.
+    const names = fix.to.map(to => to.headsign ?? '');
+    const feature: ShapeProperties = { ...d, headsign: names.join(' / '), routeVariant: starts ? d.routeVariant : first.routeVariant };
+    const peers = starts ? [feature, ...all.filter(r => r !== row).map(r => r.feature)] : group.realTier;
+    const label = withBranchCode(rowLabelWithOrigin(places, feature, peers), rest.length === 0 ? rowLeadCode(group, first) : null);
+    const origin = starts ? originOnlyLabel(places, feature, peers) : null;
+    const hover = rest.length > 0 ? { directionId: group.dirId, headsigns: [feature.headsign!, ...names] } : rowHover(group.dirId, first.headsign, starts ? d.routeVariant : first.routeVariant);
+    // The hour hover (CIV-6914) never counts d's own trips as the renamed row's; a "from" row counts the ones at its own stop.
+    return [{ ...row, ...(starts ? {} : { borrowedFeature: true as const }), feature, line: d, label, originOnly: origin ? { label: origin, destination: places } : undefined, hover: hover && row.hover?.mapLine ? { ...hover, mapLine: { headsign: first.headsign ?? '', routeVariant: first.routeVariant ?? '' } } : hover }];
+  };
+
+  const buildGroup = (directionGroup: RouteCardDirectionGroup, gi: number, readStamp = true, mendBorrowed = true): CardGroup => {
     // CIV-3964 (agency setting originOwnTripRows only): on the Night card an origin row the agency named shows only where its own
     // trips run at night (it kept its row for the period views' "No trips" words, originRowStays).
     const group = nightView && directionGroup.realTier.some(d => d.originRowStays === true && rowNightGrade(d) == null)
@@ -288,12 +320,22 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     // no-number words and the lists read the model as before.
     // CIV-6261: a main row that names the wait across the period's end says it for the line too: the line keeps its plain number, and
     // stays off where it would have repeated the row without the words.
-    const mainRowWords = rows.some(row => row.feature.stretchRole === 'main' && !row.night && row.display(null).value.edgeText != null);
-    const rowNames = (words: string | undefined) => words == null ? undefined : rows.find(row => row.feature.stretchRole === 'main' && !row.night && row.display(null).value.edgeText === words);
+    // CIV-6940: a row whose number is other buses' is mended below, so it never speaks for the Shared stretch line here.
+    const direction = directions.filter(d => dirIdNum(d.directionId) === dirIdNum(group.dirId));
+    const fixesFor = (list: CardRow[]): Map<ShapeProperties, BorrowedRowFix> => nightView || input.forMap || !mendBorrowed ? new Map() : borrowedRowFixes(list.flatMap(row => {
+      const { value } = row.display(null);
+      // A row whose number is only in its words ("every 14 min until 5:49 PM", CTA 28 to Adams & Canal, weekday 3-7 PM) shows one too.
+      const numbered = /\bevery \d/.test(value.edgeText ?? '') || !(value.isLimited || value.rowNoRegular || (value.headway == null && value.edgeText == null));
+      return !numbered ? [] : [{ feature: row.feature, shown: value.shownHeadway ?? value.headway, worded: value.edgeText != null || value.headwayLabel != null, timed: saysStartOrStop(value.headwayLabel ?? value.edgeText ?? '') }];
+    }), list.map(row => row.feature), direction, period);
+    const borrowing = fixesFor(rows);
+    const speaking = rows.filter(row => !borrowing.has(row.feature));
+    const mainRowWords = speaking.some(row => row.feature.stretchRole === 'main' && !row.night && row.display(null).value.edgeText != null);
+    const rowNames = (words: string | undefined) => words == null ? undefined : speaking.find(row => row.feature.stretchRole === 'main' && !row.night && row.display(null).value.edgeText === words);
     const plainRepeat = (words: string | undefined) => rowNames(words) != null;
     const acrossEndWords = sharedGap?.acrossEnd ? headwayPeriodShape(sharedGap) : undefined;
     if (sharedRow && acrossEndWords && mainRowWords) { delete sharedRow.edgeText; delete sharedRow.estimated; }
-    const repeats = sharedRow != null && stretchValues && !sharedRow.edgeText && sharedRow.unevenLow == null && (plainRepeat(acrossEndWords) || rows.some(row => {
+    const repeats = sharedRow != null && stretchValues && !sharedRow.edgeText && sharedRow.unevenLow == null && (plainRepeat(acrossEndWords) || speaking.some(row => {
       if (row.feature.stretchRole !== 'main' || row.night) return false;
       const v = row.display(null).value;
       // A main row reading the range from that number to its short end (#1502) repeats it too.
@@ -318,7 +360,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       const top = trunkValue != null && period !== 'all' ? sharedStretchStopsTop(agencyFeatures, group, period, trunkValue) : null;
       const low = trunkValue != null && top == null && !nightView && period !== 'all' ? sharedStretchUnevenLow(group, period, trunkValue) : null;
       const acrossWords = trunkValue != null ? trunkGap(trunkValue, top != null || low != null) : undefined;
-      const mainRowIsTrunk = pieces.trunk.t === 'reading' && (plainRepeat(acrossWords) || rows.some(row => {
+      const mainRowIsTrunk = pieces.trunk.t === 'reading' && (plainRepeat(acrossWords) || speaking.some(row => {
         if (row.feature.stretchRole !== 'main' || row.night) return false;
         const v = row.display(null).value;
         return !v.isLimited && !v.headwayLabel && (v.trunkHeadway ?? v.headway) === trunkValue;
@@ -451,6 +493,13 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
       } }));
     }
 
+    const fixes = fixesFor(finalRows);
+    if (fixes.size > 0) finalRows = finalRows.flatMap(row => { const fix = fixes.get(row.feature); return fix ? mendBorrowedRow(group, gi, row, fix, finalRows) : [row]; });
+
+    // With one row left at the Shared stretch line's number, the line says nothing the row doesn't.
+    const loneRow = finalRows.length === 1 && [...fixes.values()].some(f => f.fix === 'leave') ? finalRows[0].display(null).value : null;
+    if (shared && loneRow && !loneRow.isLimited && !loneRow.rowNoRegular && loneRow.headway === shared.headway) shared = null;
+
     // CIV-6820: a direction's only row that still says the line's very words needs no line.
     if (shared?.edgeText && stretchValues && group.realTier.length === 1 && finalRows.length === 1 && finalRows[0].feature.stretchRole === 'main'
       && !finalRows[0].night && finalRows[0].display(null).value.edgeText === shared.edgeText) shared = null;
@@ -496,6 +545,7 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
         : sharedRowDrawn,
       onlySharedPasses,
       rows: shortenUnderSameDestination(finalRows),
+      ...(fixes.size > 0 ? { mended: true as const, borrowed: [...fixes].filter(([, f]) => f.fix === 'leave' || f.fix === 'names').flatMap(([d, f]) => (f.fix === 'names' ? [d, ...f.to] : [d])) } : {}),
       spanRows,
       hasVisibleRows: groupHasCoreSummary || pieces != null || trunkOnly || group.realTier.length > 0 || exclusiveSpans.length > 0,
     };
@@ -525,12 +575,12 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
   const groups = nightView ? visibleGroups : visibleGroups.map((g, gi) => {
     const tripsRow = tripsOnly.get(g.dirId);
     if (!tripsRow && g.hasVisibleRows) return g;
-    const fillIn = (realTier: ShapeProperties[]) => buildGroup({ ...g.source, realTier, span: [] }, gi, false).rows;
+    const fillIn = (realTier: ShapeProperties[], mendBorrowed = true) => buildGroup({ ...g.source, realTier, span: [] }, gi, false, mendBorrowed).rows;
     const filled = (rows: CardRow[]): CardGroup => ({ ...g, shared: null, onlySharedPasses: false, rows, spanRows: [], hasVisibleRows: true, filledIn: true });
     const main = tripsRow ? null : stretchReadRowOf(g.source, directions, period);
     const read = main ? fillIn([main]).filter(row => !rowShowsNothing(row.display(null).value)) : [];
     if (read.length > 0) return filled(read);
-    const kept = fillIn(tripsRow?.realTier ?? runningRowsOf(g.source, directions, period)).map(row => (rowHasNoOwnTrips(row.feature, period)
+    const kept = fillIn(tripsRow?.realTier ?? runningRowsOf(g.source, directions, period), false).map(row => (rowHasNoOwnTrips(row.feature, period)
       // Its trips run under another sign, so the direction's own hours count and no destination is named.
       ? { ...keptRow(row, period, noRegularLabel), label: '', originOnly: undefined, unnamed: true as const }
       : keptRow(row, period, noRegularLabel)));

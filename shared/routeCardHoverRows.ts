@@ -132,7 +132,13 @@ function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWor
   if (!row.borrowedFeature && !isFromRow(row)) return ownTripsWords(row.feature, part);
   const own = (route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId) && nameOf(d) === nameOf(row.feature));
   if (isFromRow(row)) return fromRowWords(row, samePlace.filter(isFromRow), own.map(d => d.stopOrder ?? []), part, noNumberWord);
-  return samePlace.length === 1 && own.length === 1 && !row.originOnly ? ownTripsWords(own[0], part) : noNumberWord;
+  if (samePlace.length !== 1 || own.length !== 1 || row.originOnly) return noNumberWord;
+  // CIV-6940: a row named where its buses go in the chosen part has none in some others (CTA 82 to Devon & Kedzie, 9 AM-3 PM).
+  if (own[0].noOwnServiceByPeriod?.includes(part) && own[0].departuresByHour && !departuresInPeriodClockHours([{ departuresByHour: own[0].ownDeparturesByHour ?? own[0].departuresByHour }], part)) {
+    const bounds = TIME_PERIODS.find(p => p.key === part)!;
+    return noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour));
+  }
+  return ownTripsWords(own[0], part);
 }
 
 /** The hour's figure a row would read, as the row's own number does (rowNumber). */
