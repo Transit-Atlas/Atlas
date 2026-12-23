@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
 import { feedRequests } from '../ops/cloudJobFeeds';
 
@@ -126,10 +127,10 @@ describe('the public data a cloud job reads', () => {
     expect(publicDataAnswer({ ContentLength: 9, ContentType: 'application/json' }).status).toBe(200);
   });
   it("sends a script's reads of the public address to the copy, and no others", () => {
-    const script = "globalThis.fetch = async u => String(u?.url ?? u); await import(process.argv[1]); const f = globalThis.fetch; console.log(await f('https://data.transitatlas.fyi/atlas/x.json?v=2'), await f(new URL('https://data.transitatlas.fyi/y')), await f(new Request('https://data.transitatlas.fyi/z')), await f('https://example.com/a'))";
-    const run = (copy: string) => spawnSync('node', ['--input-type=module', '-e', script, resolve('scripts/ops/cloud-job-fetch.mjs')], { encoding: 'utf8', env: { ...process.env, ATLAS_CLOUD_DATA: copy } }).stdout.trim();
+    const script = `globalThis.fetch = async u => String(u?.url ?? u); await import(process.argv[1]); const f = globalThis.fetch; console.log(await f('${DEFAULT_R2_PUBLIC_URL}/atlas/x.json?v=2'), await f(new URL('${DEFAULT_R2_PUBLIC_URL}/y')), await f(new Request('${DEFAULT_R2_PUBLIC_URL}/z')), await f('https://example.com/a'))`;
+    const run = (copy: string) => spawnSync('node', ['--input-type=module', '-e', script, resolve('scripts/ops/cloud-job-fetch.mjs')], { encoding: 'utf8', env: { ...process.env, ATLAS_CLOUD_DATA: copy, ATLAS_PUBLIC_DATA: DEFAULT_R2_PUBLIC_URL } }).stdout.trim();
     expect(run('http://127.0.0.1:1')).toBe('http://127.0.0.1:1/atlas/x.json?v=2 http://127.0.0.1:1/y http://127.0.0.1:1/z https://example.com/a');
-    expect(run('')).toBe('https://data.transitatlas.fyi/atlas/x.json?v=2 https://data.transitatlas.fyi/y https://data.transitatlas.fyi/z https://example.com/a');
+    expect(run('')).toBe(`${DEFAULT_R2_PUBLIC_URL}/atlas/x.json?v=2 ${DEFAULT_R2_PUBLIC_URL}/y ${DEFAULT_R2_PUBLIC_URL}/z https://example.com/a`);
   });
 });
 
