@@ -24,7 +24,7 @@ import { isEntryPoint } from '../../../pipeline/historyPublishLib.js';
 import { downloadFeedBuffer } from '../../../pipeline/downloadFeed.js';
 import { agencyTodayYmd } from '../../../shared/feedAvailability.js';
 import { hasLeakedMarkup, runAgent, SONNET_MODEL, type RunAgentResult } from '../lib/claude.js';
-import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../lib/linear.js';
+import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../../../shared/linearClient.js';
 import { runSummaryLines, writeSummary } from '../lib/summary.js';
 import { recordSpend } from '../lib/spend.js';
 import { lineEvidence, readTables, heldFeedTargets, type FeedEvidence, type WatchTarget } from './evidence.js';

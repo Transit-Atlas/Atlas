@@ -7,6 +7,7 @@ import { nowDirections, type NowRouteRow } from '../../shared/liveNow';
 import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
 import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
+import { rowLongestWait } from '../../shared/rowLongestWait';
 import { dirIdNum } from '../../shared/routeCardTrunk';
 import { isSharedStretchLabel } from '../../shared/noticeCopy';
 import { directionStretch, rowReadStop, tailStretches } from '../../shared/measuringStop';
@@ -131,12 +132,13 @@ function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, conte
       const lines: CardLinesDirection['lines'] = cardGroupLines(g, gi, model.limitedWord, false).map(({ label, value }) => ({ label, value }));
       // CIV-5240 (Ryan, 2026-12-12, picked 1): each row line's longest scheduled wait beside its typical one, from the gap
       // spread the card's own range reads (periodGapSpread.high, CIV-4731: between two of the row's departures inside the
-      // part of the day, never the wait before its first or after its last), so no new measure. The shared stretch line has
+      // part of the day, never the wait before its first or after its last), so no new measure. CIV-6869: read from the same buses
+      // as the line's own figure (rowLongestWait), so it is never shorter than that figure. The shared stretch line has
       // no spread of its own and gets none. Row lines follow the shared line, in the group's row order (cardGroupLines).
       const rowStart = g.shared ? 1 : 0;
       g.rows.forEach((row, i) => {
-        const high = row.night ? undefined : row.feature.periodGapSpread?.[period as PeriodKey]?.high;
-        if (high != null && high > 0 && lines[rowStart + i]) lines[rowStart + i].longestWaitMinutes = Math.round(high);
+        const longest = row.night ? null : rowLongestWait(row.feature, period, row.display(null).value);
+        if (longest != null && lines[rowStart + i]) lines[rowStart + i].longestWaitMinutes = longest;
       });
       // Atlas-Internal#2106: beside a shared stretch, a branch line's times can be read at another stop (TTC 510 to Spadina Station,
       // "from 7:47 AM", at Harbourfront Centre), so readAt is the shared line's stop only.
