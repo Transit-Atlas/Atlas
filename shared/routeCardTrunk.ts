@@ -5,6 +5,7 @@ import { hasDirectionPeriodService } from './effectiveHeadway';
 import { MIN_SHARED_STOPS_FOR_TRUNK, dirIdNum, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
 import { failingRouteSharedRanges, sharedStretchStopPass } from './frequencySegments';
 import { rowTrips } from './rowTrips';
+import { namesTwoLongWaits } from './oneLongWait';
 import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
 import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
@@ -227,7 +228,7 @@ export function stretchSharedGap(
   group: { directionFeatures?: ShapeProperties[] },
   period: TimePeriod,
   headway: number | null,
-  /** CIV-6261: false leaves out the wait across the period's end (the lists add it last). */
+  /** False in the lists: they leave out the wait across the period's end (CIV-6261, added last) and the longer of two long waits (CIV-6793). */
   waitAcross = true,
 ): { every: number; gap: number; gaps?: readonly number[]; acrossEnd?: true } | undefined {
   if (period === 'all' || headway == null || !group.directionFeatures) return undefined;
@@ -235,8 +236,9 @@ export function stretchSharedGap(
   const gap = meta?.stretchPeriodGap?.[period];
   if (gap) return gap.every === headway && gap.gap > gap.every ? gap : undefined;
   // CIV-5037: two long waits are both named ("every 15 min, with gaps of 32 and 40 min"), on the line's own number.
+  // CIV-6793: on the card, also where the line reads the longer of the two; its value stays. The lists keep their own words.
   const two = meta?.stretchPeriodTwoGaps?.[period];
-  if (two) return two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
+  if (two) return (waitAcross ? namesTwoLongWaits(two, headway) : two.every === headway) ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
   // CIV-6261: else the one long wait that starts in the period and ends after it.
   const across = waitAcross ? meta?.stretchPeriodWaitAcross?.[period] : undefined;
   return across && across.every === headway ? { ...across, acrossEnd: true } : undefined;
