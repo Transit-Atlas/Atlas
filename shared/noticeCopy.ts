@@ -23,6 +23,7 @@ export {
   stopRouteNoTripsNotice,
   NO_ROUTE_SHAPE_NOTICE,
   EXPIRED_FEED_EXPLANATION,
+  keepFiguresTogether,
 } from './noticeCopy/routeCardNotices';
 export {
   searchPlaceholder,

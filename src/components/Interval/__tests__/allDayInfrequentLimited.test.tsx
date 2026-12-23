@@ -246,8 +246,9 @@ describe('Infrequent routes show "limited" on All day and in specific periods (#
       const late = { headway: 15, limited: false, edgeText: 'every 30 min, then every 15 from 7:22 AM', colorHeadway: 30 }, plain = { headway: 12, limited: false };
       const off = render(<>{routeRowRight('UGA', 15, true, false, undefined, false, undefined, late.edgeText, 30)}</>).container;
       const on = render(<>{routeRowRight('UGA', 15, true, false, undefined, false, { A: late, B: plain }, late.edgeText, 30)}</>).container;
-      expect(on.textContent).toContain('A every 30 min, then every 15 from 7:22 AM');
-      expect(on.textContent).toContain('B every 12 min');
+      const words = on.textContent?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
+      expect(words).toContain('A every 30 min, then every 15 from 7:22 AM');
+      expect(words).toContain('B every 12 min');
       const dot = (c: HTMLElement) => c.querySelector<HTMLElement>('.rounded-full')!.style.background;
       expect(dot(on)).toBe(dot(off));
     });

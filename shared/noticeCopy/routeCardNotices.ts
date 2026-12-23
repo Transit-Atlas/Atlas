@@ -40,6 +40,9 @@ export function keepRangeTogether(range: string): string {
     .replace(/ (AM|PM|a\.m\.|p\.m\.)/gi, '\u00a0$1');
 }
 
+/** keepRangeTogether for words that also give a wait: "30 min" never breaks before its unit, so "min" can't sit alone on a line. */
+export const keepFiguresTogether = (words: string): string => keepRangeTogether(words).replace(/(\d) min\b/g, '$1\u00a0min');
+
 // N13 part-period-filter. CIV-1251 (Ryan, 2026-11-01): one sentence shape with N9, "This route runs every 45 min, only from
 // 9 AM–1 PM.", and the rest of the period as a second sentence ("It has no trips from 6–7 AM.", "It runs less often after
 // 9 AM."). A part the data can't tell about adds nothing: the sentence just stops.
