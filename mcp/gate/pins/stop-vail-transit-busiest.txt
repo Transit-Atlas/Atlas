@@ -178,7 +178,7 @@ ok: true
      "Late (11 PM–2 AM)": {
       "trips": 11,
       "departures": 8,
-      "every": "every 23–40 min"
+      "every": "every 20–40 min"
      },
      "Overnight (2–6 AM)": {
       "trips": 3,

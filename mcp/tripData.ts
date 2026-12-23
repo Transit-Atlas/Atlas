@@ -19,7 +19,7 @@ import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
 import { departuresInWindow } from '../pipeline/headway/windows';
-import { closePairs, departureMerge, gapFitsValue, heldToBestPart } from '../shared/combinedService';
+import { closePairs, departureMerge, gapFitsValue, heldToBestPart, rangeLowEnd } from '../shared/combinedService';
 import { middleOrAverageWait } from '../shared/segmentStats';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
@@ -63,6 +63,10 @@ export function combinedReading(starts: number[], start: number, end: number, pa
   // own even wait (heldToBestPart, the map's shared-stretch rule): Halifax 29 every 15 read "uneven: waits up to 19" merged.
   // #2136 (CIV-5418's words, "while that route is running"): a route holds it only where no wait outside its own hours is too long for its
   // figure. GO 71's departures at 9:08, 9:13 and 9:18 PM read "every 5" for all of 7-11 PM.
+  // CIV-6918: where an uneven list's range starts, one reading for the held line and the unheld one, from the departures the wait
+  // itself is read from (Overnight's list ends with the 6 AM bus).
+  const list = departuresInWindow(starts, start, end, true);
+  const low = r.value == null && r.typical != null ? rangeLowEnd(r.typical, list.slice(1).map((t, i) => t - list[i])) : null;
   const own = parts ? [...parts].map(([route, list]) => ({ route, wait: waitWhileRunning(starts, list, start, end) })) : [];
   const held = heldToBestPart(r.value ?? r.worstWait ?? null, own.map(p => p.wait));
   if (held.fromPart && held.wait != null) {
@@ -70,16 +74,19 @@ export function combinedReading(starts: number[], start: number, end: number, pa
     const route = own.find(p => p.wait === held.wait)!.route;
     // A range ("every 13–25") keeps its shorter end and only its longer end is held ("every 13–19"), read by the shared
     // display rule (frequencyText): the merged trips do come that often at times, so a flat "every 19" would read worse.
-    const best = Math.round(held.wait), low = r.value == null && r.typical != null ? Math.round(r.typical) : null;
+    const best = Math.round(held.wait), usual = r.value == null && r.typical != null ? Math.round(r.typical) : null;
+    const ranged = (from: number | null) => frequencyShown(from, best)?.top != null, fits = (wait: number) => gapFitsValue(r.worstWait!, wait);
     // CIV-6859 (Strategy, 2026-12-23): where that leaves a real wait too long for the usual one unsaid, give both, neither held: Vail's Golden Peak,
-    // weekday evening, read "every 18 min" with nothing boarding from 8:52 to 10:42 PM.
-    if (low != null && low <= best && r.worstWait != null && frequencyShown(low, best)?.top == null && !gapFitsValue(r.worstWait, low)) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(middleOrAverageWait(departuresInWindow(starts, start, end, true)) ?? low, r.worstWait) };
-    const every = low != null && low < best ? frequencyText(low, best) : headwayEvery(best);
+    // weekday evening, read "every 18 min" with nothing boarding from 8:52 to 10:42 PM. CIV-6918: also where a range's held end hides one
+    // (CTA Halsted & Madison, weekday late: "every 12–18" with a 29 min wait).
+    if (usual != null && usual <= best && r.worstWait != null && (!fits(best) || (!fits(usual) && !(ranged(low) && ranged(usual))))) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(middleOrAverageWait(departuresInWindow(starts, start, end, true)) ?? usual, r.worstWait) };
+    // CIV-6918 (Strategy, 2026-12-23): where the new low end shows no range, the line reads from the usual wait, never the held one alone:
+    // TTC McCowan at Milner, weekday PM peak, comes every 4 min, and the held route alone every 8.
+    const every = ranged(low) ? frequencyText(low, best) : usual != null && usual < best ? frequencyText(usual, best) : headwayEvery(best);
     return { trips, departures, every, heldToRoute: route, note: MCP_ANSWER_NOTES.combinedHeldToRoute(route) };
   }
   // #2026: departures is the count after the merge, the same list the wait is read from; trips is every trip listed.
   const { trips, departures: n } = departureMerge(starts, start, end);
-  const low = r.typical != null ? Math.round(r.typical) : null;
   const uneven = r.worstWait == null ? null
     : frequencyShown(low, r.worstWait)?.top != null ? frequencyText(low, r.worstWait)
     : `uneven: waits up to ${headwayAmount(r.worstWait)}`;

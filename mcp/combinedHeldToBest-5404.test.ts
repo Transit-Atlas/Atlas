@@ -73,3 +73,31 @@ describe('stop_frequency\'s every-route reading is held the same way (#1686, #16
     expect(middleOrAverageWait([5])).toBeNull();
   });
 });
+
+describe('a combined range starts at a wait that happens (CIV-6918)', () => {
+  const at = (first: number, waits: number[]) => waits.reduce((list, w) => [...list, list[list.length - 1] + w], [first]);
+  it.each([
+    ['TTC Finch West', [10, 15, 194], 120, 360, 'uneven: waits up to 194 min'],
+    ['Spokane Maple at Indiana', [...Array<number>(10).fill(15), 30], 900, 1140, 'every 15–30 min'],
+    ['Hamilton Gray at Roxborough', [30, 32, 30, 30, 58], 1140, 1380, 'every 30–58 min'],
+  ])('%s', (_, waits, start, end, words) => {
+    expect(combinedReading(at(start + 5, waits), start, end).every).toBe(words);
+  });
+  it('counts the wait to the 6 AM bus overnight, as the reading does (King County 5th Ave NE & NE 103rd St, weekday)', () => {
+    const r67 = [360, 1602, 1662], other = [1564];
+    expect(combinedReading([...r67, ...other], 1560, 1800, new Map([['67', r67], ['other', other]])).every).toBe('every 60–99 min');
+  });
+  it.each<[string, Array<[string, number[]]>, number, number, string]>([
+    ["a range's held end hides a longer wait (TCAT 1530, Sunday midday)", [['30', [550, 580, 610, 640, 670, 700, 734, 755, 770, 785, 800, 815, 830, 845, 860, 875, 890]], ['51', [564, 629, 694, 759, 831]], ['92', [816, 846, 876]]], 540, 900, 'usually every 14 min, with waits up to 34 min'],
+    ["the new low end shows no range (Union City 79134, Saturday evening)", [['4', [1166]], ['2', [1143, 1159, 1173]], ['3', [1163]]], 1140, 1380, 'usually every 8 min, with waits up to 16 min'],
+  ])('gives the usual and the longest wait where %s (CIV-6918)', (_, parts, start, end, words) => {
+    const r = combinedReading(parts.flatMap(([, list]) => list).sort((a, b) => a - b), start, end, new Map(parts));
+    expect(r.every).toBe(words);
+    expect(r).not.toHaveProperty('heldToRoute');
+  });
+  it('a held line with no range gives the usual wait, not the held route\'s (Kingston S02075, weekday evening)', () => {
+    const r15 = [1148, 1178, 1208, 1266, 1326], others = [1155, 1215, 1274];
+    const r = combinedReading([...r15, ...others].sort((a, b) => a - b), 1140, 1380, new Map([['15', r15], ['others', others]]));
+    expect(r).toMatchObject({ heldToRoute: '15', every: 'every 41 min' });
+  });
+});

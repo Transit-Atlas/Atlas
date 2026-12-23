@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP's combined range at a stop starts at a wait that happens**: one long gap made the average, so TTC Finch West overnight read "every 73–194 min" where buses come 10, 15 and 194 minutes apart.
 - **Route cards no longer give a destination a number when none of its buses run then**: the row showed how often the other buses on its shared stretch come (LA Metro 720 on weekend evenings read "every 16 min" to Sepulveda, after that branch's last trip); it now comes off, or names where the buses really go.
 - **Escape now closes a name's explanation, not the card under it**: one opened by pointing ignored the key and the card closed instead.
 - **Hovering an hour on a route card's chart now gives the Shared stretch line that hour's figure**: it kept the whole part of the day's figure, so it could disagree with the chart above it (TransLink 2 to Dunbar at 5 PM).
