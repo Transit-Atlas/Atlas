@@ -107,6 +107,26 @@ export function stopIdsEveryBranchServes(branches: ShapeProperties[]): string[] 
   return [...new Set(withStops[0].stopOrder)].filter(id => sets.every(set => set.has(id)));
 }
 
+/**
+ * CIV-6680: the longest run of stops every real, non-limited branch serves one after another, in the same order, with no
+ * stop of its own between: the stretch they truly run together. stopIdsEveryBranchServes keeps every shared stop, so
+ * branches that split and rejoin ([1,2,3,4,5] and [1,2,9,4,5]) read as one stretch 1–5; this reads 1–2 (or 4–5).
+ */
+export function sharedRunEveryBranchServes(branches: ShapeProperties[]): string[] {
+  const withStops = branches.filter(d => !isLimitedBranch(d) && (d.stopOrder?.length ?? 0) >= 2);
+  if (withStops.length < 2) return [];
+  const positions = withStops.map(d => { const at = new Map<string, number>(); d.stopOrder!.forEach((id, i) => { if (!at.has(id)) at.set(id, i); }); return at; });
+  const shared = (id: string) => positions.every(at => at.has(id));
+  const follows = (prev: string, id: string) => positions.every(at => at.get(id)! === at.get(prev)! + 1);
+  let best: string[] = [], run: string[] = [];
+  for (const id of withStops[0].stopOrder!) {
+    if (!shared(id)) { run = []; continue; }
+    run = run.length && follows(run[run.length - 1], id) ? [...run, id] : [id];
+    if (run.length > best.length) best = run;
+  }
+  return best;
+}
+
 // CIV-4879: medianHeadway lives in segmentStats beside the one median, so effectiveHeadway can read it without an import cycle.
 export { medianHeadway } from './segmentStats';
 

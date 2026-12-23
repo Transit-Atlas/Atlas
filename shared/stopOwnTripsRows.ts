@@ -6,6 +6,21 @@ import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 /** The stop card's own-trips tests for one row at a stop and its siblings (moved from stopRoutes for its size cap). */
 
 /**
+ * A stop on the row's line where none of its buses leave, so the stop card lists no destination there:
+ * - its trips only arrive (their last stop, arriveOnlyStops; #2271, CIV-4429);
+ * - CIV-6774 (Atlas-Internal#2025): the line is drawn through the stop but the row's own buses never come (Texarkana 1 is drawn as one
+ *   whole loop for both destinations: stop 124 read "Outbound every 60" where all 11 buses are Inbound). stopOwnDepartures lists
+ *   only the stops they leave from, and is counted at every stop of stopOrder. A stop off that list (a pattern folded into the
+ *   row, GCRTA 26 past the 26A split) was never counted, so it says nothing there; nor does a row with no counts (older data)
+ *   or a stop the row's lone trips serve (stopLoneDepartures, CIV-4537).
+ */
+export function noRowBusesLeave(p: ShapeProperties, stopId: string): boolean {
+  if (p.arriveOnlyStops?.includes(stopId)) return true;
+  return p.stopOwnDepartures != null && p.stopOwnDepartures[stopId] == null
+    && !p.stopLoneDepartures?.[stopId]?.length && p.stopOrder?.includes(stopId) === true;
+}
+
+/**
  * CIV-5408: a destination whose own buses pass the stop 1 or 2 times in the period. CIV-4832 B gives it no number ("a number only
  * when 3 or more buses come there") but a row that reads its trips and their hours, so its buses never go missing from the card
  * (RIPTA 54 at Canal after Smith, weekday midday: Greystone's 2 trips were on the route's count and on no row).
