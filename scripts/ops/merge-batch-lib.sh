@@ -55,13 +55,14 @@ cloud_run_tag() {
   # CIV-5567: paced polls (gh_poll_delay), and a spent API limit waits for its reset instead of reading as "no run yet".
   while [ "$status" != completed ] && [ "$waited" -lt "$limit" ]; do
     pause=${MERGE_CLOUD_POLL_SEC:-$(gh_poll_delay "$waited")}
-    sleep "$pause"; waited=$((waited + pause + 1))
+    gh_pause "$pause"; waited=$((waited + pause + 1))
     line="$(gh_poll run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
       -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' | head -1)"
     [ -n "$line" ] || continue
     read -r run_id status CLOUD_URL <<<"$line"
     [ "$status" = completed ] && break
   done
+  gh_asleep_note >&2
   if [ "$status" != completed ]; then
     echo "The cloud run did not finish within ${MERGE_CLOUD_WAIT_MIN:-120} minutes${CLOUD_URL:+ ($CLOUD_URL)}." >&2
     git push --quiet origin --delete "refs/tags/$name" 2>/dev/null

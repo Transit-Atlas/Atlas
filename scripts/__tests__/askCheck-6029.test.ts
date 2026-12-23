@@ -272,6 +272,34 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     expect(r.stdout).toContain('CIV-1: no check record');
     expect(r.stdout).toMatch(/Missing on [0-9a-f]{7}/);
   });
+  // CIV-6826: CIV-6725 changed only the MCP, but merged main after main had taken its first part: two merge bases.
+  it('never reads main\'s own change as the branch\'s when the two have merged into each other', () => {
+    const on = (b: string, f: string, text: string, msg: string) => { git('switch', '-q', b); write(f, text); git('add', f); git('commit', '-qm', msg); };
+    git('switch', '-q', '-c', 'b', 'main');
+    on('b', 'mcp/a.ts', 'one\n', 'CIV-1: first part'); const first = git('rev-parse', 'HEAD');
+    on('main', 'src/card.tsx', '<p>9 buses</p>\n', 'CIV-2: main\'s own words'); const mains = git('rev-parse', 'HEAD');
+    git('switch', '-q', 'b'); git('merge', '-q', '--no-edit', mains);
+    git('switch', '-q', 'main'); git('merge', '-q', '--no-ff', '--no-edit', first);
+    on('b', 'mcp/a.ts', 'two\n', 'CIV-1: second part'); git('switch', '-q', 'main');
+    expect(git('merge-base', '--all', 'main', 'b').split('\n')).toHaveLength(2);
+    expect(git('diff', '--name-only', 'main...b')).toContain('src/card.tsx');
+    const r = merge('b', 'CIV-1', '--check-only');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    // Its own change to a site file is still seen, and the commit is named.
+    on('b', 'src/other.tsx', 'const n = 1;\n', 'CIV-1: third part'); const third = git('rev-parse', '--short', 'HEAD'); git('switch', '-q', 'main');
+    const seen = merge('b', 'CIV-1', '--check-only');
+    expect(seen.status).toBe(10);
+    expect(seen.stdout).toContain(`Missing on ${third}.`);
+  });
+  it('names the merge when only a merge changed a site file', () => {
+    git('switch', '-q', '-c', 'b', 'main'); write('mcp/a.ts', 'one\n'); git('add', 'mcp/a.ts'); git('commit', '-qm', 'CIV-1: a part');
+    git('switch', '-q', 'main'); write('mcp/b.ts', 'x\n'); git('add', 'mcp/b.ts'); git('commit', '-qm', 'CIV-2: main moves');
+    git('switch', '-q', 'b'); git('merge', '-q', '--no-ff', '--no-commit', 'main'); write('src/other.tsx', 'const n = 1;\n'); git('add', 'src/other.tsx'); git('commit', '-qm', 'Merge main into b');
+    const sha = git('rev-parse', '--short', 'HEAD'); git('switch', '-q', 'main');
+    const r = merge('b', 'CIV-1', '--check-only');
+    expect(r.status).toBe(10);
+    expect(r.stdout).toContain(`Missing on ${sha}.`);
+  });
   it('lets a refactor through without a record, but not one whose words changed', () => {
     branch('<p>4 buses</p>\n', 'CIV-1: tidy\n\nVisible: no - moves code only');
     const r = merge('b', 'CIV-1');

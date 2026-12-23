@@ -26,8 +26,9 @@ function runsAlong(piece: number[][], other: Branch, from: string, to: string): 
 
 /**
  * Build clipped GeoJSON for the shared section of a hovered multi-branch direction. CIV-6814: a branch's line is lit only
- * from shared stop to shared stop, and only where another branch runs the same street between the two, so a street one
- * branch has to itself (TTC 123's West Mall loop) stays unlit.
+ * from shared stop to shared stop, and only where every branch the row names runs the same street between the two, so a
+ * street only some of them use (TTC 123's West Mall loop, and Shorncliffe, which 123F leaves) stays unlit. Where no street
+ * has them all, as with three branches that meet in pairs, the streets the most of them run are lit.
  */
 export function buildSharedHoverSegments(
   layers: AgencyLayers | undefined,
@@ -57,24 +58,27 @@ export function buildSharedHoverSegments(
     branches.push({ coords: feature.geometry.coordinates, p: p as Branch['p'] });
   }
 
-  const features: GeoJSON.Feature<GeoJSON.LineString>[] = [];
-  for (const branch of branches) {
+  const named = branches.filter(b => b.p.headsign && headsigns.has(b.p.headsign));
+  // One branch can have several lines (its short trips), so a street counts once per headsign.
+  const headsignCount = (list: readonly Branch[]) => new Set(list.map(b => b.p.headsign)).size;
+
+  /** The pieces of each named branch's line whose street is shared enough, by the branches that run it (itself included). */
+  const litPieces = (enough: (runners: readonly Branch[]) => boolean): GeoJSON.Feature<GeoJSON.LineString>[] => named.flatMap(branch => {
     const { coords, p } = branch;
-    if (!p.headsign || !headsigns.has(p.headsign)) continue;
-    const others = branches.filter(b => b !== branch);
     const sharedOn = (i: number): boolean => {
       const from = p.stopOrder[i], to = p.stopOrder[i + 1];
       if (to === undefined || !sharedStops.has(from) || !sharedStops.has(to)) return false;
       const piece = clipLinestring(coords, p.stopPositions[i], p.stopPositions[i + 1]);
-      return !piece || others.length === 0 || others.some(other => runsAlong(piece, other, from, to));
+      return !piece || enough(branches.filter(b => b === branch || runsAlong(piece, b, from, to)));
     };
+    const pieces: GeoJSON.Feature<GeoJSON.LineString>[] = [];
     for (let from = 0; from < p.stopOrder.length - 1; from++) {
       if (!sharedOn(from)) continue;
       let to = from + 1;
       while (sharedOn(to)) to++;
       const coordinates = clipLinestring(coords, p.stopPositions[from], p.stopPositions[to]);
       if (coordinates) {
-        features.push({
+        pieces.push({
           type: 'Feature',
           geometry: { type: 'LineString', coordinates },
           properties: {
@@ -89,7 +93,14 @@ export function buildSharedHoverSegments(
       }
       from = to - 1;
     }
-  }
+    return pieces;
+  });
 
-  return features;
+  const isNamed = (b: Branch) => named.includes(b);
+  for (let least = headsignCount(named); least >= 2; least--) {
+    const pieces = litPieces(runners => headsignCount(runners.filter(isNamed)) >= least);
+    if (pieces.length > 0) return pieces;
+  }
+  // No two of the named branches share a street: the row's figure is of one branch's lines, or of one with an unnamed branch.
+  return litPieces(runners => branches.length === 1 || runners.length >= 2);
 }

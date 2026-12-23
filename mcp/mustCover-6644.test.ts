@@ -33,5 +33,7 @@ describe('a list answer says up front what it must cover', () => {
     expect(out.zones).toHaveLength(ON_DEMAND_ZONES_MAX);
     expect(out.zones.at(-1)).toMatchObject({ zone: 'Z30', lastDay: '2026-12-31', serviceHours: ['Mon-Fri 30'] });
     expect(out.more).toContain(`${30 - ON_DEMAND_ZONES_MAX} more zones`);
+    // CIV-6746: the ones past the cut are still named (Edmonton's 65 St & 106 Ave).
+    for (let i = ON_DEMAND_ZONES_MAX; i < 30; i++) expect(out.more).toContain(`Z${i}`);
   });
 });

@@ -112,7 +112,9 @@ function directionNoServiceNotices(input: RouteCardNoticeInput, selectedPeriod: 
   // passing part is the shared section.
   const directionNotices: CardDirectionNotice[] = [];
   for (const group of model.groups) {
-    if (model.showDirectionSections && group.boundLabel && !group.hasVisibleRows && selectedPeriod && !input.nightView) {
+    // CIV-6756: nor under a direction whose part-week row runs in the period.
+    if (model.showDirectionSections && group.boundLabel && !group.hasVisibleRows && selectedPeriod && !input.nightView
+      && !partWeekRowsInPeriod(input.directions, input.period as PeriodKey).some(d => d.directionId === group.dirId)) {
       directionNotices.push({ dirId: group.dirId, kind: 'no-service', text: noServiceInPeriodText(formatPeriodRangeLong(selectedPeriod.startHour, selectedPeriod.endHour)), place: 2 });
     }
   }
@@ -309,6 +311,10 @@ function variantsNotice(input: RouteCardNoticeInput): CardNotice | null {
   return input.variantShortNames?.length ? { code: 'N15', text: variantsIncludedNotice(input.variantShortNames.join(', ')), place: 1 } : null;
 }
 
+/** The part-week rows that run in the period, from the pipeline's own flag: such a row can have no trips by hour. */
+const partWeekRowsInPeriod = (directions: readonly ShapeProperties[], period: PeriodKey): ShapeProperties[] =>
+  directions.filter(d => d.partialWeekdayServiceByPeriod?.[period] === true);
+
 /**
  * CIV-5641: "each fact once" (CIV-1202): drops the filter and period lines the rows already say, and swaps N12 for the
  * part-period line where that says why. Returns the lines that remain and what was dropped, with why.
@@ -353,14 +359,24 @@ function dropRepeatedNotices(
   // CIV-4820: a row whose whole service is one trip on a partial-weekday day has trips in the period (Calgary 699 toward School
   // Service, one 7:36 AM trip) but no figure, so the card's other rows leave it reading "no trips". It runs: the period line
   // says when and how many, in the stop card's own words (stopRunsOnlyText, CIV-3966), and the no-trips line goes.
-  if (filter?.code === 'N11' && periodLine == null && selectedPeriod && !input.hideFilterNotices) {
-    const ownTrips = directions.filter(d => d.partialWeekdayServiceByPeriod != null && d.departuresByHour);
-    const ranges = periodTripRanges(ownTrips.filter(d => ownDeparturesInPeriod(d.departuresByHour as Record<string, number>, period as PeriodKey) > 0), selectedPeriod.startHour, selectedPeriod.endHour);
+  // CIV-6756 (Atlas-Internal#2020): both no-trips lines, the filter's (N11) and the period's (N8). A part-week row of 2 or more
+  // trips has no trips by hour, only which periods it runs in (Comox Valley 14, Tuesdays and Thursdays: 3 midday trips read "no
+  // trips from 9 AM–3 PM"). Where any such row runs, no hours are named, since they'd leave its trips out: the period line names
+  // the whole period, which reads as the card's word for no regular number (CIV-6220).
+  const partWeek = selectedPeriod ? partWeekRowsInPeriod(directions, period as PeriodKey) : [];
+  const noTripsLine = periodLine?.code === 'N8' || (filter?.code === 'N11' && periodLine == null);
+  if (noTripsLine && selectedPeriod && partWeek.length > 0 && !input.hideFilterNotices) {
+    const hoursKnown = partWeek.every(d => ownDeparturesInPeriod((d.departuresByHour ?? {}) as Record<string, number>, period as PeriodKey) > 0);
+    const ranges = hoursKnown ? periodTripRanges(partWeek, selectedPeriod.startHour, selectedPeriod.endHour) : [];
+    const why = 'a part-week row runs in the period; the period line says when';
+    if (periodLine?.code === 'N8') periodLine = drop(periodLine, why);
+    if (filter?.code === 'N11') filter = drop(filter, why);
     if (ranges.length > 0) {
       const activeRange = joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end)));
-      const trips = Math.max(...ownTrips.map(d => ownDeparturesInPeriod(d.departuresByHour as Record<string, number>, period as PeriodKey)));
+      const trips = Math.max(...partWeek.map(d => ownDeparturesInPeriod(d.departuresByHour as Record<string, number>, period as PeriodKey)));
       periodLine = { code: 'N9', place: 3, text: periodServiceNotice(periodRange!, true, activeRange), activeRange, trips };
-      filter = drop(filter, 'a one-trip row runs in the period; the period line says when');
+    } else {
+      periodLine = { code: 'N9', place: 3, text: '', activeRange: periodRange! };
     }
   }
 
@@ -493,6 +509,8 @@ export function routeCardNoNumberWords(features: readonly ShapeProperties[], per
     directions, model, period, maxHeadway: Infinity, selectedRouteOutOfFilter: model.doesNotRun, hideFilterNotices: false,
     unevenEnabled: false, routeIsStale: false, expDateStr: '', listingEndedDate: '', listingEnded: false,
   });
+  // CIV-6756: the whole period with no trips counted gives no hours to name, so the row reads the card's word.
+  if (notices.period?.wholePeriod && notices.period.trips == null) return notices.period.text;
   if (notices.period?.code === 'N9') return stopRunsOnlyText(notices.period.activeRange!, notices.period.trips);
   return rows.length > 0 ? model.noRegularLabel : null;
 }
