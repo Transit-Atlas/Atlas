@@ -20,7 +20,8 @@ ok: true
        "label": "to Bowen Island (Snug Cove)",
        "value": "every 75 min"
       }
-     ]
+     ],
+     "readAt": "Bowen Island (Snug Cove)"
     },
     {
      "direction": "Eastbound",

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MISSING_VALUE } from '../../../shared/missingValue';
-import { localDayText, shortDate } from '../../../shared/dateText';
+import { localDayText, monthDay } from '../../../shared/dateText';
 import { countText, percentText } from '../../../shared/numberText';
 import { MCP_TESTERS_API_URL, MCP_DAILY_CALL_CAP_DEFAULT, type McpTester, type McpUsageResponse } from '../../../shared/mcpTesters';
 import { linkAppShares } from '../../../shared/mcpTestTally';
@@ -129,7 +129,7 @@ function LinkUsage({ name }: { name: string }) {
     const latest = days.length ? days[days.length - 1].value : 0;
     return (
       <FigureTile key={label} name={label} value={countText(total)} note={L.latest(latest)}
-        sparkline={{ days, dayText: d => L.day(shortDate(d.date) ?? d.date, d.value) }} />
+        sparkline={{ days, dayText: d => L.day(monthDay(d.date) ?? d.date, d.value) }} />
     );
   };
   return (

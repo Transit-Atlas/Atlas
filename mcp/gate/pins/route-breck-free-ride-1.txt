@@ -20,7 +20,8 @@ ok: true
        "label": "to Green/Verde",
        "value": "every 30 min"
       }
-     ]
+     ],
+     "readAt": "Golf Course"
     },
     {
      "direction": "Southbound",
@@ -29,7 +30,8 @@ ok: true
        "label": "Southbound",
        "value": "every 30 min"
       }
-     ]
+     ],
+     "readAt": "Sol Center"
     }
    ],
    "map": {

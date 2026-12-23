@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP says which direction fails when the map's filter leaves a route out**: it gave only the route's usual wait, which met the frequency asked (Hamilton 51 on weekday evenings: one direction ends at 10:33 PM).
+- **Route search rows never split a number or time across two lines**: a narrow row could read "until 5" with "PM" alone below it.
+- **Route search rows keep their full words with Compare on**: a late start, early end or long gap was dropped, so UGA C read "A every 15 min" where the list says "every 30 min, then every 15 from 7:22 AM".
+- **A route card with one destination no longer hides the route's other buses**: where some buses on the shared part go elsewhere, the card adds the Shared stretch line (SEPTA 57 northbound at midday said only "every 61 min", though a bus comes every 15).
+- **The MCP names the stop for a time in its schedule line**: "every 61 min from 3 PM to 6:29 PM" didn't say where the 6:29 bus is (ABQ RIDE 52 on Saturdays).
+- **A filtered line no longer breaks at a single stop with no opposite stop nearby**: TTC 123 northbound showed a gap near Long Branch, though every bus runs through it about every 14 minutes.
+- **Hovering a Shared stretch row lights its stretch on every route**: on many routes the map showed nothing, like TTC 17 or TransLink 320 in the PM peak.
+- **Hovering a Shared stretch row lights only the streets all its branches share**: it also lit streets only some of them use, like TTC 123's West Mall loop and Shorncliffe.
+- **Hovering a dimmed Shared stretch row no longer draws it on the map**: the stretch appeared though the frequency filter hides it.
+- **Picking a route under a frequency filter draws only the part that meets it**: a route whose shared stretch alone qualifies drew its slower branches too (Metro Transit 54, evening, 15 minutes).
+- **Beta: hovering a row on a card fades the section colours with their lines**: the other direction's and other branches' coloured sections stayed bright on the map.
+- **Clicking a stop on Ride On's Flash Orange line highlights it**: the line faded with the routes that don't stop there, and at an Orange-only stop Flash Blue lit up instead. Hovering a row on the stop card now shows that direction's line too.
+- **Escape clears a chart's highlighted part, and a chart dot reached by keyboard shows an outline**: a dot's pop-up couldn't be closed without moving away, and nothing marked the dot as focused.
+- **Build stats shows the Claude chats as a scatter plot**: a dot per chat, with numbered chats of one role joined, shows which write the most for what they read, in place of a long table.
+- **A small chart's hover line can be read in full and stays off the bars**: on Build stats and MCP analytics it was cut short (“Dec 11, 2026: 2....”) or sat on the tallest bars.
+- **Pointing at an AI under Build stats' “Tokens by day” shows its busiest day**: that day's number appears over its bar, so there's no need to try each one.
+- **Build stats' “Tokens by day” is easier to read**: the bars are twice as tall, so small days stand apart, and the hover line is short enough to fit (“Dec 15: Claude 2.8B, Muse 3.6B”).
 - **The MCP's first bus for a line is its first full-route bus, with any earlier shorter bus named beside it**: Hamilton 26 read 5:09 AM on weekdays, a 10-stop trip earlier than both directions' own firsts; now 5:22.
 - **A direction's first bus in the MCP is a full-route bus when only one short trip leaves before it**: London 1 on Sunday read 8:12 AM, a 7-stop trip; now 8:35, with the short one named beside it.
 - **Stop cards say when a destination's buses start or stop partway through the period**: on many routes they gave only the frequency (Metra's Heritage Corridor at Lemont read every 50 min for 3–7 PM, though the first train to Joliet is at 4:31).
