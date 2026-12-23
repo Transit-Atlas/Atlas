@@ -9,9 +9,9 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Route lists no longer put a line's earlier bus after its regular service**: a list read "every 16–33 min, then At 6:08 AM" (OC Transpo 10); it now gives the slower part first, then the frequent part with its start time.
 - **Nearby routes on a stop card says "Irregular" for a route with no regular wait**: those rows showed only a name and a distance (RTC 82 at rush hour).
 - **Route cards no longer give a destination a number when none of its buses run then**: the row showed how often the other buses on its shared stretch come (LA Metro 720 on weekend evenings read "every 16 min" to Sepulveda, after that branch's last trip); it now comes off, or names where the buses really go.
+- **The MCP lists only the branches that run on a shared stretch, and says when it is one stop**: it listed every branch of the direction (Kingston 702 via Division never runs on the stretch named).
 - **Escape now closes a name's explanation, not the card under it**: one opened by pointing ignored the key and the card closed instead.
 - **Hovering an hour on a route card's chart now gives the Shared stretch line that hour's figure**: it kept the whole part of the day's figure, so it could disagree with the chart above it (TransLink 2 to Dunbar at 5 PM).
-- **The MCP lists only the branches that run on a shared stretch, and says when it is one stop**: it listed every branch of the direction (Kingston 702 via Division never runs on the stretch named).
 - **The MCP's combined wait at a stop no longer comes from a route that runs only briefly**: three GO 71 buses around 9 PM made a stop read "every 5" all evening. Where the waits vary a lot, it gives the usual one and the longest ("usually every 4 min, with waits up to 12 min").
 - **Live answers call a gap too long against the usual wait, not the longest one**: King at John on the 504 was judged against 10 minutes, where a streetcar comes about every 4.
 - **The MCP counts a train once at stations that list their platforms and themselves**: Seattle's Westlake read 24 trips before 6 AM where 12 leave.
@@ -26,16 +26,15 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The MCP no longer calls a route removed when today's schedule runs it**: YRT 360 read as gone on weekdays.
 - **The MCP says which part of the day changed most when asked if a route is getting later**: it gave both weeks' figures but not the biggest change (TTC 505, PM peak).
 - **The MCP's breaks in a direction's service start and end when a bus leaves**: some were the times it passed a later stop or arrived (Roam 8X toward Lake Louise read 5:22 to 7:32 PM, and buses leave at 4:30 and 6:50).
-- **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
-- **Lines from dots to their names no longer cross other names on the internal scatter plots**: a line through a name looked like it was struck out (Build stats' Claude chats, the MCP tools chart).
 - **A frequency filter no longer hides or recolours the busiest part of some lines**: one long wait at a stop counted as how often buses come (TransLink 640 westbound at "15 or better" kept only its last stops, though its main stretch runs every 8 min).
 - **A line that meets the frequency filter is no longer dimmed beside another version of itself that only partly does**: both were faded together (Pace 331 to Cumberland on weekday mornings at "60 or better").
-- **The MCP gives a shared stretch's own first and last times**: some came from one branch's buses, so service read shorter or longer than it is (Bee-Line 2 on weekday evenings read to 7:51 PM; the stretch runs past 11).
+- **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
+- **Lines from dots to their names no longer cross other names on the internal scatter plots**: a line through a name looked like it was struck out (Build stats' Claude chats, the MCP tools chart).
 - **Cards also say "on a temporary schedule" where a schedule file starts partway through the week before the break**: Kingston's weekday routes showed their holiday service with no note.
 - **The MCP says when a route or agency is on a temporary schedule**: over the holidays it gave the break's trips with only the whole schedule's end date, so they read as the usual service.
 - **Hovering an hour on a route card's chart no longer gives a destination the shared stretch's figure**: rows switched to every bus on the stretch, not just their own (SEPTA 57 to Fern Rock at noon read every 15 min, not 61).
-- **The MCP's first bus for a line is its first full-route bus, with any earlier shorter bus named beside it**: Hamilton 26 read 5:09 AM on weekdays, a 10-stop trip earlier than both directions' own firsts; now 5:22.
 - **Test questions are easier to read on the MCP Questions page, and every MCP page's menu starts closed on a phone**: the empty cost column took the questions' room, and four pages opened with the whole menu above their title.
+- **The MCP gives a shared stretch's own first and last times**: some came from one branch's buses, so service read shorter or longer than it is (Bee-Line 2 on weekday evenings read to 7:51 PM; the stretch runs past 11).
 - **The MCP says which direction fails when the map's filter leaves a route out**: it gave only the route's usual wait, which met the frequency asked (Hamilton 51 on weekday evenings: one direction ends at 10:33 PM).
 - **Route search rows never split a number or time across two lines**: a narrow row could read "until 5" with "PM" alone below it.
 - **Route search rows keep their full words with Compare on**: a late start, early end or long gap was dropped, so UGA C read "A every 15 min" where the list says "every 30 min, then every 15 from 7:22 AM".
@@ -53,6 +52,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A small chart's hover line can be read in full and stays off the bars**: on Build stats and MCP analytics it was cut short (“Dec 11, 2026: 2....”) or sat on the tallest bars.
 - **Pointing at an AI under Build stats' “Tokens by day” shows its busiest day**: that day's number appears over its bar, so there's no need to try each one.
 - **Build stats' “Tokens by day” is easier to read**: the bars are twice as tall, so small days stand apart, and the hover line is short enough to fit (“Dec 15: Claude 2.8B, Muse 3.6B”).
+- **The MCP's first bus for a line is its first full-route bus, with any earlier shorter bus named beside it**: Hamilton 26 read 5:09 AM on weekdays, a 10-stop trip earlier than both directions' own firsts; now 5:22.
+- **The MCP says when a direction's first bus runs only part of the route**: one short bus no longer sets the start of the day. London 1 on Sunday read 8:12 AM, a 7-stop trip; now 8:35, with the 8:12 named beside it.
 - **Stop cards say when a destination's buses start or stop partway through the period**: on many routes they gave only the frequency (Metra's Heritage Corridor at Lemont read every 50 min for 3–7 PM, though the first train to Joliet is at 4:31).
 - **The longest wait the MCP gives for an "Irregular" card line is that line's own**: it was the whole shared stretch's, other branches' buses included (TTC 25A on weekday middays read 10 min, with no 25A trip running).
 - **Route lists no longer give one direction's start or end time for the whole route when the other direction starts before 6 AM**: the early direction counted as not running (Burlington 2 read "every 15 min from 6:26 AM" on weekday mornings). Some of these rows now read "Irregular" where one direction stops early or starts late (LA Metro 720 on weekday nights).

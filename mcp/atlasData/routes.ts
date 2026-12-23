@@ -1,6 +1,6 @@
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
 import { routeName as mapRouteName } from '../routeName';
-import { readsFullRouteFirst, rowFullFirsts } from '../../shared/timetable';
+import { readsFullRouteFirst, rowFullFirsts, type RowFirsts } from '../../shared/timetable';
 import type { McpAgency, McpFeature, PeriodFigure, RouteSummary, ShorterTrip } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
 import { edgeWaitBit } from '../../shared/rules/frequency';
@@ -133,6 +133,7 @@ export function summarize(r: RouteRows, slug: string): RouteSummary {
     night: nightGradeOf(r.rows),
     ...(readsFullRouteFirst(slug, r.rows.map(row => String(row.routeId))) ? hourOnlyFullFirsts(r, runs) : {}),
     ...laterDirectionFirsts(r, runs),
+    rowFirsts: rowFirstsOf(r, runs),
     // #710: the weekdays it runs on, below five; Saturday/Sunday rows carry none.
     ...(() => { const weekdayDays = routeWeekdayDays(r.rows); return weekdayDays ? { weekdayDays } : {}; })(),
   };
@@ -152,6 +153,18 @@ function laterDirectionFirsts(r: RouteRows, runs: { first?: number } | null | un
   for (const row of r.rows) byDirection.set(Number(row.directionId ?? 0), [...(byDirection.get(Number(row.directionId ?? 0)) ?? []), row]);
   const firsts = [...byDirection].map(([dir, rows]) => [dir, rows.some(row => (row as WithBoardings).fullTripFirst != null) ? routeRuns(rows as never, undefined)?.first : undefined] as const);
   return firsts.length > 1 && firsts.every((f): f is readonly [number, number] => f[1] != null && f[1] > runs.first!) ? { laterFirsts: firsts.map(([dir, at]) => [dir, at!]) } : {};
+}
+
+/** CIV-6970 (Atlas-Internal#2169): RouteSummary.rowFirsts, what the rows say of each direction's first bus. */
+function rowFirstsOf(r: RouteRows, runs: { first?: number } | null | undefined): RowFirsts {
+  const rows = r.rows as ReadonlyArray<RouteRows['rows'][number] & WithBoardings>;
+  return {
+    line: runs?.first ?? null,
+    directions: [...new Set(rows.map(row => Number(row.directionId ?? 0)))].map(dir => {
+      const own = rows.filter(row => Number(row.directionId ?? 0) === dir);
+      return [dir, routeRuns(own as never, undefined)?.first ?? null];
+    }),
+  };
 }
 
 /** Each route on a day as a summary: read ready-made where the store has them, else made from its rows. */
