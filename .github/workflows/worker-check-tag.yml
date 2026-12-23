@@ -130,8 +130,8 @@ jobs:
     name: Heavy job
     if: startsWith(github.ref_name, 'wcheck/job-')
     runs-on: ubuntu-latest
-    # cloud-job.sh stops the job itself at 50 minutes, so its output still comes back.
-    timeout-minutes: 60
+    # cloud-job.sh stops the job itself at 45 minutes, so its output still comes back.
+    timeout-minutes: 55
     permissions:
       contents: read
     steps:
@@ -153,6 +153,7 @@ jobs:
       - name: Read the tag's message
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ATLAS_SKIP_INTERNAL_TESTS: '1'   # CIV-4572: a job never gets Atlas-Internal, since what it makes is public
         run: bash scripts/ops/merge-check-tag-message.sh "$RUNNER_TEMP/tag-message.txt"
       - name: Read the feeds it asked for (read-only)
         env:
@@ -174,8 +175,22 @@ jobs:
       - name: Install the browser
         if: steps.wants.outputs.browser == '1'
         run: npx playwright install chromium
+      # Cloudflare challenges the runners on the public data address (HTTP 403, CIV-3971), so the job reads the public bucket
+      # through this read-only copy on the runner. It keeps running for the job's step, which has no keys itself.
+      - name: Serve the public data (read-only)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          nohup node_modules/.bin/tsx scripts/ops/cloud-job-data.ts 47880 > "$RUNNER_TEMP/data-server.txt" 2>&1 &
+          for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:47880/ && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/data-server.txt"; exit 1
       - name: Run the job
         env:
+          ATLAS_SKIP_INTERNAL_TESTS: '1'
+          ATLAS_CLOUD_DATA: http://127.0.0.1:47880
           NODE_OPTIONS: --max-old-space-size=8192
         run: bash scripts/ops/cloud-job.sh "$RUNNER_TEMP/tag-message.txt" "$RUNNER_TEMP/out"
       - name: Upload what it made

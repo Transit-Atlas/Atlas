@@ -1,11 +1,12 @@
 // CIV-6880: scripts/ops/cloud-job.sh runs a heavy job named by a tag's message in GitHub Actions and hands back what it made.
 // These run the real script in a small git repo, so what comes back (and what never does) is checked, not described.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
+import { publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
 import { feedRequests } from '../ops/cloudJobFeeds';
 
 const SCRIPT = resolve('scripts/ops/cloud-job.sh');
@@ -22,7 +23,9 @@ function runJob(message: string, files: Record<string, string>) {
     writeFileSync(join(repo, path), body);
   }
   if (files['bin/vite']) { mkdirSync(join(repo, 'node_modules/.bin'), { recursive: true }); writeFileSync(join(repo, 'node_modules/.bin/vite'), files['bin/vite'], { mode: 0o755 }); }
+  if (files['bin/tsx']) writeFileSync(join(repo, 'node_modules/.bin/tsx'), files['bin/tsx'], { mode: 0o755 });
   git('init', '-q'); git('add', '-A', '-f'); git('commit', '-qm', 'x');
+  if (files.hook) writeFileSync(join(repo, '.git/hooks/post-checkout'), files.hook, { mode: 0o755 });
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim();
   writeFileSync(join(base, 'message.txt'), message.replaceAll('HEAD_SHA', head));
   let code = 0;
@@ -67,6 +70,15 @@ describe('cloud-job.sh', { timeout: 30_000 }, () => {
     expect(r.read('changes.patch')).not.toContain('also');
   });
 
+  it("gives the other version its own modules when the repo's checkout hook linked them first", () => {
+    const r = runJob('tool=bash\nalso=HEAD_SHA tmp/also/main\narg=job.sh\n', {
+      'job.sh': '[ -d tmp/also/main/node_modules ] && [ ! -L tmp/also/main/node_modules ] && echo own; ls node_modules\n',
+      'bin/vite': 'x', 'bin/tsx': '#!/bin/sh\n', hook: '#!/bin/sh\n[ -e node_modules ] || ln -s "$(git worktree list --porcelain | head -1 | cut -c10-)/node_modules" node_modules\n',
+    });
+    expect(r.read('output.txt')).toMatch(/^own\n/);
+    expect(r.read('output.txt')).not.toContain('node_modules');
+  });
+
   it('starts the dev server before the job, and refuses when it does not start', () => {
     const vite = "#!/usr/bin/env node\nif (process.env.ATLAS_SKIP_ENV_CHECK !== '1') process.exit(1);\nrequire('node:http').createServer((q, r) => r.end('page')).listen(+process.argv[process.argv.indexOf('--port') + 1], '127.0.0.1');\n";
     const port = 20000 + (process.pid % 20000);
@@ -102,6 +114,25 @@ describe('the feeds a cloud job asks for', () => {
   });
 });
 
+describe('the public data a cloud job reads', () => {
+  it('serves plain reads of one file only', () => {
+    expect(publicDataKey('GET', '/atlas/release.json?v=1')).toBe('atlas/release.json');
+    expect(publicDataKey('HEAD', '/atlas/a%20b.json')).toBe('atlas/a b.json');
+    expect(publicDataKey('PUT', '/atlas/release.json')).toBeNull();
+    expect(publicDataKey('GET', '/')).toBeNull();
+  });
+  it('answers part of a file as a part, which map tiles need', () => {
+    expect(publicDataAnswer({ ContentLength: 5, ContentRange: 'bytes 0-4/9' })).toMatchObject({ status: 206, headers: { 'content-length': '5', 'content-range': 'bytes 0-4/9' } });
+    expect(publicDataAnswer({ ContentLength: 9, ContentType: 'application/json' }).status).toBe(200);
+  });
+  it("sends a script's reads of the public address to the copy, and no others", () => {
+    const script = "globalThis.fetch = async u => String(u?.url ?? u); await import(process.argv[1]); const f = globalThis.fetch; console.log(await f('https://data.transitatlas.fyi/atlas/x.json?v=2'), await f(new URL('https://data.transitatlas.fyi/y')), await f(new Request('https://data.transitatlas.fyi/z')), await f('https://example.com/a'))";
+    const run = (copy: string) => spawnSync('node', ['--input-type=module', '-e', script, resolve('scripts/ops/cloud-job-fetch.mjs')], { encoding: 'utf8', env: { ...process.env, ATLAS_CLOUD_DATA: copy } }).stdout.trim();
+    expect(run('http://127.0.0.1:1')).toBe('http://127.0.0.1:1/atlas/x.json?v=2 http://127.0.0.1:1/y http://127.0.0.1:1/z https://example.com/a');
+    expect(run('')).toBe('https://data.transitatlas.fyi/atlas/x.json?v=2 https://data.transitatlas.fyi/y https://data.transitatlas.fyi/z https://example.com/a');
+  });
+});
+
 describe('worker-check-tag.yml', () => {
   type Step = { name?: string; run?: string; env?: Record<string, string> };
   const wf = load(readFileSync('.github/workflows/worker-check-tag.yml', 'utf8')) as { jobs: Record<string, { if?: string; needs?: string[]; steps: Step[] }> };
@@ -110,10 +141,12 @@ describe('worker-check-tag.yml', () => {
     expect(wf.jobs.check.if).toBe("${{ !startsWith(github.ref_name, 'wcheck/job-') }}");
     expect(wf.jobs['delete-tag'].needs).toEqual(['check', 'job']);
   });
-  it('gives only the feed step keys, and only the read-only ones', () => {
+  it('gives the job itself no keys, and the two reading steps only the read-only ones', () => {
     const keyed = wf.jobs.job.steps.filter(s => JSON.stringify(s.env ?? {}).includes('secrets.R2_'));
-    expect(keyed.map(s => s.name)).toEqual(['Read the feeds it asked for (read-only)']);
-    expect(keyed[0].env?.R2_ACCESS_KEY_ID).toBe('${{ secrets.R2_RO_ACCESS_KEY_ID }}');
-    expect(keyed[0].env?.R2_SECRET_ACCESS_KEY).toBe('${{ secrets.R2_RO_SECRET_ACCESS_KEY }}');
+    expect(keyed.map(s => s.name)).toEqual(['Read the feeds it asked for (read-only)', 'Serve the public data (read-only)']);
+    for (const step of keyed) {
+      expect(step.env?.R2_ACCESS_KEY_ID).toBe('${{ secrets.R2_RO_ACCESS_KEY_ID }}');
+      expect(step.env?.R2_SECRET_ACCESS_KEY).toBe('${{ secrets.R2_RO_SECRET_ACCESS_KEY }}');
+    }
   });
 });

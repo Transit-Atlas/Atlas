@@ -25,6 +25,8 @@
 set -uo pipefail
 message="${1:?tag message file}" out="${2:?output folder}"
 mkdir -p "$out" tmp
+# Where the workflow serves the public data (cloud-job-data.ts): every node script's reads of the public address go there.
+[ -z "${ATLAS_CLOUD_DATA:-}" ] || export NODE_OPTIONS="${NODE_OPTIONS:-} --import=$PWD/scripts/ops/cloud-job-fetch.mjs"
 TMP_ROOT="${CLOUD_JOB_TMP:-/tmp}"   # tests only: a stand-in for /tmp
 refuse() { echo "::error::$1"; echo "cloud job refused: $1" > "$out/output.txt"; echo 2 > "$out/exit-code.txt"; exit 2; }
 
@@ -32,6 +34,8 @@ also() {   # also <commit> <path>: a second checkout, with the same node_modules
   local top="$PWD" copy="$(mktemp -d)/also" lift=""
   { git cat-file -e "$1^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$1"; } && git worktree add -q --detach "$copy" "$1" || return 1
   if [ -d "$top/node_modules" ]; then
+    # The repo's checkout hook has already linked node_modules here; a second link would land inside the shared folder.
+    [ ! -L "$copy/node_modules" ] || rm "$copy/node_modules"
     # Its own copy (hard links), since two dev servers on one node_modules would share vite's cache.
     { cp -al "$top/node_modules" "$copy/node_modules" 2>/dev/null || ln -s "$top/node_modules" "$copy/node_modules"; } && (cd "$copy" && node_modules/.bin/tsx scripts/write-agency-data.ts >/dev/null) || return 1
   fi
@@ -40,7 +44,7 @@ also() {   # also <commit> <path>: a second checkout, with the same node_modules
 }
 
 serve() {   # serve <port> <folder>: the dev server the critics use, with the public data and no settings file
-  ( cd "$2" && ATLAS_SKIP_ENV_CHECK=1 R2_PUBLIC_URL=https://data.transitatlas.fyi \
+  ( cd "$2" && ATLAS_SKIP_ENV_CHECK=1 R2_PUBLIC_URL="${ATLAS_CLOUD_DATA:-https://data.transitatlas.fyi}" \
       exec node_modules/.bin/vite --host 127.0.0.1 --strictPort --port "$1" ) > "$out/server-$1.txt" 2>&1 &
   servers+=("$!")
 }
@@ -116,11 +120,11 @@ done
 
 marker="$(mktemp)"; sleep 1   # so a file written at once is newer than the marker on any file system
 limit=()
-command -v timeout >/dev/null 2>&1 && limit=(timeout -k 10 "${CLOUD_JOB_MINUTES:-50}m")
+command -v timeout >/dev/null 2>&1 && limit=(timeout -k 10 "${CLOUD_JOB_MINUTES:-45}m")
 began=$(date +%s)
 env ${envs[@]+"${envs[@]}"} ${limit[@]+"${limit[@]}"} "${cmd[@]}" "${args[@]}" > "$out/output.txt" 2>&1
 code=$?
-[ "$code" = 124 ] && echo "cloud job: stopped after ${CLOUD_JOB_MINUTES:-50} minutes" >> "$out/output.txt"
+[ "$code" = 124 ] && echo "cloud job: stopped after ${CLOUD_JOB_MINUTES:-45} minutes" >> "$out/output.txt"
 echo "$(( $(date +%s) - began ))" > "$out/seconds.txt"
 
 # What the job changed. A job that can't hand its files back failed, whatever its own exit code says.
