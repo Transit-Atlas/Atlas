@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../cardTypes';
 import { routePartwayEdge, routeWideEdge } from '../partwayEdge';
+import { routeListDisplay } from '../routeListDisplay';
 
 // CIV-6933: a direction whose first bus leaves before 6 AM runs all morning; it was read as starting the next morning, so a list took the
 // other direction's late start for the whole route.
@@ -22,5 +23,18 @@ describe('the other direction\'s first bus before 6 AM (CIV-6933)', () => {
   });
   it('a direction that starts with the first keeps the time', () => {
     expect(routeWideEdge([dir(0, 80, 440, [7, 8], late), dir(1, 15, 438, [7, 8])], 'amPeak', late)).toBeDefined();
+  });
+});
+
+// CIV-6246's fallback: a list row whose words lose their time reads its figure as the map grades it.
+describe('a list row that loses its time', () => {
+  const list = (every: number, wait: number) => routeListDisplay([dir(0, wait, 440, [7, 8], { from: 440, every }), dir(1, 15, 351, [6, 7, 8])], 'amPeak');
+  it('reads Irregular where the map\'s figure is past the last tier and slower (GO 16 weekday midday: 65, the map 146)', () => {
+    expect(list(65, 146)).toMatchObject({ headway: null, noRegular: true });
+  });
+  it('keeps its number where the map\'s figure is the same', () => {
+    const row = list(15, 15);
+    expect(row.headway).toBe(15);
+    expect(row.edgeText).toBeUndefined();
   });
 });
