@@ -168,9 +168,12 @@ type PlacedName = { x: number; y: number; anchor: 'start' | 'end' | 'middle' };
 type Rect = { x1: number; x2: number; y1: number; y2: number };
 const overlaps = (a: Rect, b: Rect) => a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2;
 
+/** A name's width letter by letter, on the wide side: by the average letter "demo" came out 6px short, under its popup (CIV-6679). */
+const nameWidth = (label: string) => [...label].reduce((w, c) => w + (/[mwMW]/.test(c) ? 11 : /[A-Z]/.test(c) ? 9 : /[ijlftr ]/.test(c) ? 5 : 7.6), 0);
+
 /** The room a dot's name takes, as drawn. */
 export function nameRect(label: string, at: PlacedName): Rect {
-  const w = label.length * LABEL_CHAR_W;
+  const w = nameWidth(label);
   const x1 = at.anchor === 'start' ? at.x : at.anchor === 'end' ? at.x - w : at.x - w / 2;
   return { x1, x2: x1 + w, y1: at.y - LABEL_H + 3, y2: at.y + 3 };
 }

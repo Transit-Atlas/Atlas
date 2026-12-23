@@ -226,11 +226,19 @@ describe('Dot names beside the dots (CIV-4928)', () => {
     }
   });
   it('opens each chat\'s pop-up clear of the axis numbers and its own name (CIV-4927, CIV-6747)', () => {
-    for (const width of [280, 320, 358, 700, 1000]) {
+    for (const width of [263, 280, 320, 333, 348, 358, 700, 1000]) {
       const { px, py, labels } = scatterLayout(CHAT_DOTS, { width, height: 280, xLog: true, labelDots: true });
       const boxOf = (p: typeof CHAT_DOTS[number]) => popupPlace({ x: px(p.x), y: py(p.y), names: [nameRect(p.label, labels!.get(p.key)!)], texts: [[p.label, 'Total 17.4B, Output 29.3M', '']], width, height: 280 }).box;
       expect([width, CHAT_DOTS.filter(p => boxOf(p).y2 > 280 - 34).map(p => p.key)]).toEqual([width, []]);
       expect([width, CHAT_DOTS.filter(p => { const b = boxOf(p), n = nameRect(p.label, labels!.get(p.key)!); return b.x1 < n.x2 && n.x1 < b.x2 && b.y1 < n.y2 && n.y1 < b.y2; }).map(p => p.key)]).toEqual([width, []]);
+    }
+  });
+  // Critic, at 375 wide: "demo" is drawn 32px wide, was taken for 26, and its pop-up covered its last letter.
+  it('takes a name of wide letters to be at least as wide as it is drawn (CIV-6679)', () => {
+    const drawn: [string, number][] = [['demo', 32], ['main checkout', 78], ['manager', 51]];
+    for (const [label, wide] of drawn) {
+      const r = nameRect(label, { x: 100, y: 100, anchor: 'start' });
+      expect([label, r.x2 - r.x1 >= wide]).toEqual([label, true]);
     }
   });
   it('names all 10 dots of a tight cluster like the MCP tools plot, none by a line through another dot', () => {

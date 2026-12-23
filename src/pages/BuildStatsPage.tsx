@@ -10,7 +10,7 @@ import { tabTitle } from '../../shared/pageNames';
 import { compactCountShort, compactCountText, countText, decimalText, percentText, usdShortText, usdText } from '../../shared/numberText';
 import { BRANCH_STACK_COLORS } from '../../shared/rules/colours';
 import { shiftDay } from '../../shared/mcpTesters';
-import { figuresUpdatedLine, monthDay, recentDateTimeText, shortDate } from '../../shared/dateText';
+import { figuresUpdatedLine, monthDay, recentDateTimeText } from '../../shared/dateText';
 import { buildStatsStale, chatFamily, BUILD_STATS_DEV_URL, BUILD_STATS_COPY as C, BUILD_STATS_JOIN_GAP_MINUTES as GAP, BUILD_STATS_TOOLS, NO_TOKENS, sumBy, tokenTotal, toolsByUse, type BuildStatsResponse, type BuildStatsTool, type TokenCounts } from '../../shared/buildStats';
 import PageLoadState from '../components/ui/PageLoadState';
 
@@ -34,7 +34,8 @@ function everyDay(first: string, last: string): string[] {
 /** Hours from minutes: whole hours for a total, one decimal for a day. */
 const hoursText = (minutes: number) => countText(minutes / 60);
 const dayHoursText = (minutes: number) => decimalText(minutes / 60, 1);
-const dayName = (date: string) => shortDate(date) ?? date;
+/** A tile's day as its axis names it, without the year (CIV-6852: "Dec 11, 2026: 2...." was cut). */
+const dayName = (date: string) => monthDay(date) ?? date;
 
 /** CIV-5971: each tool's colour in the stacked bars, from the shared stack colours, in the tiles' order. */
 /** Each tool keeps its colour, wherever its use puts it. */
@@ -60,7 +61,7 @@ export default function BuildStatsPage() {
       return { date, value: parts.reduce((n, v) => n + v, 0), parts };
     });
   // CIV-6677 (Ryan picked 2): the day without its year and short figures, "Dec 15: Claude 2.8B, Muse 3.6B".
-  const tokenDayText = (d: SparkDay) => C.dayTokens(monthDay(d.date) ?? d.date, tools.flatMap(tool => {
+  const tokenDayText = (d: SparkDay) => C.dayTokens(dayName(d.date), tools.flatMap(tool => {
     const t: TokenCounts | undefined = byDay.get(`${d.date}|${tool}`);
     return t && tokenTotal(t) ? [C.toolTokens(tool, compactCountShort(tokenTotal(t)))] : [];
   }).join(', '));
