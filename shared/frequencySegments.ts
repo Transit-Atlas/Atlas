@@ -22,7 +22,7 @@ import { dirIdNum } from './routeBranchGeometry';
 import { decodeStopRuns } from './stopRuns';
 import { edgeWaitBit } from './rules/frequency';
 import { partFigures } from './partFigure';
-import { stopShowsRange } from './stopRange';
+import { stopRangeLow } from './stopRange';
 
 /** Identifies one route feature (a single direction/headsign/day shape) for MapLibre filter matching. */
 export interface FrequencySegmentRouteKey {
@@ -229,7 +229,9 @@ export function sharedStopFilterView(
  *   it is drawn, never in a colour the filter leaves out (SEPTA 114, weekday midday: 61 on "60 or better").
  * - `drawn`: the value held against the filter. It is the stop's own, except where the stop shows a range: its value is then the
  *   longest wait, which the filter never reads (#1667), so the part's figure stands in (TransLink 640 westbound, weekday AM peak:
- *   every 8, but 18 at 34 of its stops, so "15 or better" hid its busiest part). A part that starts late or ends early keeps
+ *   every 8, but 18 at 34 of its stops, so "15 or better" hid its busiest part), never better than the stop's own usual wait,
+ *   the range's low end (TTC 79 northbound, Saturday evening: the part reads 15, its stops 17–30). A stop whose longest wait meets
+ *   the filter still passes, however slow its part. A part that starts late or ends early keeps
  *   the stop's own value where that wait fails the route at this filter (CIV-238).
  */
 interface StopReader { drawn: (stopId: string, own: number | null) => number | null; colour: (stopId: string, own: number | null) => number | null }
@@ -240,8 +242,10 @@ function stopReader(p: ShapeProperties, period: TimePeriod, maxHeadway: number, 
   const edgeWaitFails = ((p.routeEdgeWaitFailByPeriod?.[period as PeriodKey] ?? 0) >= (edgeWaitBit(maxHeadway) ?? Infinity));
   const reads = (stopId: string) => { const t = parts.readingAt(stopId)?.t; return t === 'reading' || (t === 'tail' && !edgeWaitFails); };
   return {
-    drawn: (stopId, own) => (own != null && reads(stopId) && stopShowsRange(sameDirection, stopId, period)
-      ? parts.figureAt(stopId) : own),
+    drawn: (stopId, own) => {
+      const low = own != null && reads(stopId) ? stopRangeLow(sameDirection, stopId, period) : null, figure = low == null ? null : parts.figureAt(stopId);
+      return low == null || figure == null ? own : Math.min(own!, Math.max(figure, low));
+    },
     colour: (stopId, own) => {
       const figure = own == null ? null : parts.figureAt(stopId);
       return figure == null || figure > maxHeadway ? own : figure;
@@ -674,7 +678,12 @@ export function failingRouteSharedRanges(
   maxHeadway: number,
 ): SharedStretchPassResult[] {
   if (maxHeadway === Infinity || !routeFeatures.some(f => (f.properties as any)?.sharedStretches)) return [];
-  return sharedStretchStopPass(routeFeatures, allFeatures, period, maxHeadway, { partFigures: true }).map(result => wholeMainStretch(result, period, maxHeadway));
+  // CIV-6917: range stops reading their part's figure draw themselves, never the whole main stretch, which can hold a part few of
+  // its buses serve (NJ Transit 166, Saturday AM peak: every 12 to where its two lines split, every 20 past it).
+  const own = new Map(sharedStretchStopPass(routeFeatures, allFeatures, period, maxHeadway).map(result => [result.feature, result]));
+  const drawsWhole = (feature: GeoJSON.Feature) => { const result = own.get(feature); return result != null && wholeMainStretch(result, period, maxHeadway) !== result; };
+  return sharedStretchStopPass(routeFeatures, allFeatures, period, maxHeadway, { partFigures: true })
+    .map(result => (drawsWhole(result.feature) ? wholeMainStretch(result, period, maxHeadway) : result));
 }
 
 /**

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { computeFrequencySegmentOverlay, sharedStretchStopPass } from '../../../shared/frequencySegments';
+import { computeFrequencySegmentOverlay, failingRouteSharedRanges, sharedStretchStopPass } from '../../../shared/frequencySegments';
 import { partFigures } from '../../../shared/partFigure';
 import { headwayToTierColor } from '../../../shared/colors';
 import type { AgencyLayers, ShapeProperties } from '../../../shared/cardTypes';
@@ -34,9 +34,22 @@ describe('CIV-6917: the filtered map reads each part of a line at its own figure
     expect(overlay(fc, 15).partialMatches.map(m => m.headsign)).toEqual([LADNER]);
   });
 
+  it('a range stop is never drawn better than its own usual wait, the range\'s low end', () => {
+    const fc = load(), p = row(fc, LADNER);
+    expect(overlay(fc, 15).partialMatches).toEqual([]);
+    for (const periods of Object.values(p.stopPeriodRangeLows!)) if (periods.amPeak != null) periods.amPeak = 17;
+    expect(overlay(fc, 15).partialMatches.map(m => m.headsign)).toEqual([LADNER]);
+  });
+
   const setReading = (fc: GeoJSON.FeatureCollection, reading: object) => {
     for (const f of lines(fc)) for (const piece of propsOf(f).pieceReadings?.pieces ?? []) piece.periods.amPeak = reading as typeof piece.periods.amPeak;
   };
+  it('a range stop whose longest wait meets the filter stays drawn where its part\'s figure is slower', () => {
+    const fc = load();
+    setReading(fc, { t: 'reading', v: 61 });
+    expect(overlay(fc, 20).partialMatches).toEqual([]);
+  });
+
   it('a part whose own figure is slower than the filter is never drawn in a colour the filter leaves out', () => {
     const fc = load();
     delete row(fc, LADNER).stopPeriodRangeLows;
@@ -83,6 +96,24 @@ describe('CIV-6917: the filtered map reads each part of a line at its own figure
     expect(o.partialMatches.map(m => m.headsign)).toEqual([LADNER]);
     const start = (f.geometry as GeoJSON.LineString).coordinates[0];
     expect(o.segments.some(s => s.properties.headsign === LADNER && Math.hypot(s.geometry.coordinates[0][0] - start[0], s.geometry.coordinates[0][1] - start[1]) < 0.002)).toBe(true);
+  });
+
+  it('range stops alone never draw the main stretch whole (CIV-6137\'s rule), only themselves: NJ Transit 166, Saturday AM peak', () => {
+    const fc = load(), ladner = row(fc, LADNER);
+    for (const f of lines(fc)) {
+      const p = propsOf(f);
+      p.routeEdgeWaitFailByPeriod = { amPeak: 15 };
+      p.trunkStopMask = `1*${p.stopOrder!.length}`;
+    }
+    // Past its tenth stop every wait is too long and none is a range.
+    for (const stop of ladner.stopOrder!.slice(10)) for (const f of lines(fc)) {
+      const p = propsOf(f);
+      if (p.stopPeriodHeadways?.[stop]) p.stopPeriodHeadways[stop].amPeak = 20;
+      delete p.stopPeriodRangeLows?.[stop];
+    }
+    const drawn = failingRouteSharedRanges(lines(fc), fc.features, 'amPeak', 15).find(r => propsOf(r.feature).headsign === LADNER)?.ranges ?? [];
+    expect(drawn.length).toBeGreaterThan(0);
+    expect(Math.max(...drawn.map(([, to]) => to))).toBeLessThan(10);
   });
 
   it('the route card still reads the stops\' own values', () => {
