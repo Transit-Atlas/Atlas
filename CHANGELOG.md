@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP says why a route's map figure can be more frequent than its card**: the map counts every bus on the shared stretch, each card line only its own (Calgary 3 on weekday afternoons is every 8 min on the map, every 10 and 11 on the card).
+- **A route card no longer says a route has no trips when a bus leaves just before the period ends**: it now says "This route runs only from 5–6 AM"; those trips were counted partway along the route, after the period (King County Metro 56).
 - **The map's Agencies menu leaves out agencies whose schedule ended over 90 days ago**: Taft and GATRA could be switched on there, and nothing loaded.
 - **Route cards name both long waits instead of showing only the longest**: Akron 16 on weekday mornings read "every 30 min" though most buses come every 15; it now reads "every 15 min, with two 30 min gaps".
 - **MCP answers no longer name a shared stretch where branches don't run together**: branches running opposite ways, or meeting only inside one station, were given as one stretch (Norwalk Transit 4, PVTA G3).
