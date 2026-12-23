@@ -1,10 +1,10 @@
 /** CIV-6875: the test question generator reads trips, waits and nights from the agency's own timetable, by Strategy's rules. */
 import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../types/gtfs';
-import { firstBoarding, readFeed, tripsIn, waitOf, weekday } from '../question-generator/feed';
-import type { Ctx } from '../question-generator/kit';
+import { firstBoarding, isUneven, readFeed, tripsIn, usualWait, waitIn, waitOf, weekday } from '../question-generator/feed';
+import { waitWords, type Ctx } from '../question-generator/kit';
 import { matchWeek } from '../question-generator/matchWeek';
-import { ALWAYS, gradingNotes, planRound, type Question } from '../question-generator/round';
+import { ALWAYS, gradedFeedEnd, gradingNotes, planRound, type Question } from '../question-generator/round';
 import { TEMPLATES } from '../question-generator/templates';
 import { seededRandom } from '../../shared/seededRandom';
 
@@ -44,6 +44,21 @@ describe('the timetable reader', () => {
   it('counts two trips in one minute twice as trips and once for the wait', () => {
     expect(waitOf([600, 600, 610, 650].map(at => ({ at, trip: {} as never, index: 0 })))).toMatchObject({ trips: 4, typical: 25, longest: 40, longestFrom: 610 });
   });
+  const leaves = (times: number[]) => (start: number, end: number) => times.filter(t => t >= start && t < end).map(at => ({ at, trip: {} as never, index: 0 }));
+  it('never calls buses that leave in pairs an hour apart every 5 min (CIV-6971)', () => {
+    // Bay Town Trolley 6 and 7, weekdays 3 to 7 PM.
+    const pairs = waitOf(leaves([906, 911, 966, 971, 1026, 1031, 1087, 1091])(0, 1440));
+    expect([pairs.typical, isUneven(pairs), Math.round(usualWait(pairs)!)]).toEqual([5, true, 26]);
+    expect(waitWords(pairs)).toBe('uneven, every 26.4 min on average ("every 5 min" alone is wrong), longest 56 min (from 5:11 PM), 8 trips');
+    expect(isUneven(waitOf(leaves([600, 630, 660, 720])(0, 1440)))).toBe(false);
+  });
+  it('gives both answers where a departure falls at exactly the end of the hours (CIV-6971)', () => {
+    // BC Ferries, Langdale, weekdays 9 AM to 3 PM, with its 3 PM sailing.
+    const w = waitIn(leaves([620, 640, 655, 655, 670, 760, 780, 900]), 540, 900);
+    expect(w).toMatchObject({ trips: 7, longest: 90, atEnd: { trips: 8, longest: 120, longestFrom: 780 } });
+    expect(waitWords(w)).toContain('counting the one at exactly the end of those hours, longest 120 min (from 1 PM), 8 trips (either is right)');
+    expect(waitIn(leaves([620, 640]), 540, 900)).not.toHaveProperty('atEnd');
+  });
   it('expands frequency-based trips, and reads added and removed dates', () => {
     const feed = read(gtfs(every('1', '0', ['A', 'B'], [360]), { frequencies: [{ trip_id: '1-0-B-360', start_time: '06:00:00', end_time: '07:00:00', headway_secs: '900' }], calendarDates: [{ service_id: 'wk', date: MON, exception_type: '2' }, { service_id: 'wk', date: SUN, exception_type: '1' }] } as never));
     const n = (d: string) => tripsIn(feed, feed.routes[0].trips, d, 0, 1440, firstBoarding(new Set(['A']))).map(x => x.at);
@@ -63,6 +78,14 @@ describe('the templates', () => {
     const even = Array.from({ length: 12 }, (_, i) => 540 + i * 30);
     expect(draw('T5', gtfs(every('4', '0', ['A', 'B', 'C'], even)))).toBeNull();
     expect(draw('T5', gtfs(every('4', '0', ['A', 'B', 'C'], even.filter(t => t !== 660))))!.answer).toMatch(/longest 60 min \(from 10:30 AM\)/);
+  });
+  it('T15 and T18 never ask how often with under 4 trips in the hours (CIV-7025)', () => {
+    const two = (starts: number[]) => gtfs([...every('3', '0', ['A', 'B', 'C'], starts), ...every('5', '0', ['A', 'B', 'C'], [starts[0] + 5])]);
+    const boat = (starts: number[]) => { const g = gtfs(every('F', '0', ['A', 'B'], starts)); g.routes[0].route_type = '4'; return g; };
+    expect(draw('T15', two([600, 640]))).toBeNull();
+    expect(draw('T15', two([600, 640, 680]))).not.toBeNull();
+    expect(draw('T18', boat([600, 660, 720]))).toBeNull();
+    expect(draw('T18', boat([600, 640, 680, 720]))).not.toBeNull();
   });
   it('T6 counts the few trips and never says none', () => {
     const d = draw('T6', gtfs(every('9', '0', ['A', 'B', 'C'], [370, 430])))!;
@@ -102,6 +125,15 @@ describe('the week and the round', () => {
     // Dec 14 is before the dates read here; the weeks of Dec 21 and 28 each have a day off.
     expect(matchWeek(feed, index(2), '20261229')).toMatchObject({ agreement: 1, monday: MON });
   });
+  it('reads a holiday\'s weekday on the nearest usual one, even where only the holiday week matches (CIV-6971)', () => {
+    // Fraser Valley: a timetable that ends December 31, Christmas Day thin, and one more trip a day from January 4.
+    const weekdays = { monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '0', sunday: '0' };
+    const feed = read(gtfs([...every('4', '0', ['A', 'B'], [360, 420, 480, 540, 600]), ...every('4', '0', ['A', 'B'], [365, 425, 485, 545, 605, 665], 'jan'), ...every('4', '0', ['A', 'B'], [700], 'xmas')], {
+      calendar: [{ service_id: 'wk', ...weekdays, start_date: '20261221', end_date: '20261231' }, { service_id: 'jan', ...weekdays, start_date: '20270104', end_date: '20270630' }],
+      calendarDates: [{ service_id: 'wk', date: '20261225', exception_type: '2' }, { service_id: 'xmas', date: '20261225', exception_type: '1' }, { service_id: 'xmas', date: '20270101', exception_type: '1' }],
+    } as never));
+    expect(matchWeek(feed, index(5), '20261223')!.dates.Weekday).toEqual(['20261221', '20261222', '20261223', '20261224', '20270108']);
+  });
   it('gives the same plan for the same seed, large and small agencies in turn, at most two questions each', () => {
     const list = Array.from({ length: 120 }, (_, i) => ({ slug: `a${i}`, size: 200 - i }));
     const names = (seed: number) => [...planRound(list, 10, seededRandom(seed)).agencies()];
@@ -111,6 +143,11 @@ describe('the week and the round', () => {
     expect(plan.templatesFor('a1').slice(0, ALWAYS.length).map(t => t.id).sort()).toEqual([...ALWAYS].sort());
     expect([plan.took('a1', 'T2'), plan.took('a1', 'T4')]).toEqual([true, false]);
     expect(plan.missing()).not.toContain('T2');
+  });
+  it('grades no end date where Atlas reads none: flagged, or a placeholder year (CIV-7025)', () => {
+    expect(gradedFeedEnd({ lastFeedExpiry: '20281231' }, '20261223')).toBeNull();
+    expect(gradedFeedEnd({ lastFeedExpiry: '20271231', noFeedEnd: true }, '20261223')).toBeNull();
+    expect(gradedFeedEnd({ lastFeedExpiry: '20270630' }, '20261223')).toBe('20270630');
   });
   it('shows the grader where the route\'s trip count differs from Atlas\'s', () => {
     const q = { id: 'G1-1', template: 'T9', templateName: 'Does it run that day?', question: 'Q?', answer: 'Yes', feedEnds: '20270630', atlasTripCounts: [{ route: '4', day: 'Weekday', feed: 9, atlas: 8 }] } as unknown as Question;

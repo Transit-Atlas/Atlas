@@ -19,6 +19,8 @@ export interface AskRecord {
   quotes: Judged[]; steps: Step[]; differences: Difference[];
   /** The reviewer says so when there are none, so an empty list is never a forgotten one. */
   noDifferences: boolean;
+  /** Each time the record was moved to a new commit without a new look (ask-check --carry). */
+  carried?: Array<{ from: string; to: string; at: string }>;
 }
 
 export interface AskItem { id: string; title: string; description: string; comments: Array<{ body: string; createdAt: string }> }
@@ -44,6 +46,10 @@ const JOIN = /^[\s.,;:/*]*(?:(?:and|then|also|confirmed as)[\s.,;:/*]*)*$/i;
 const SENTENCE_END = /(?<!\b(?:St|Ste|Dr|Mt|Ave|Rd|Blvd|No|Jr|Sr|Mr|Ms|Mrs|vs|e\.g|i\.e))[.!?][)\]*]*\s+(?=[A-Z*\[(])/;
 /** CIV-6640: words that say a quote in the same sentence isn't his. */
 const NOT_HIS = /\b(?:claim(?:s|ed)?|chat line|not his|isn't his|no words of his|not Ryan's|isn't Ryan's)\b/i;
+/** CIV-7004: his name as the one a line is written for ("For Ryan, one line when it ships: ..."), so what it quotes is our draft. */
+const WRITTEN_FOR_HIM = /(?<!\baccording )\b(?:for|to|tell(?:s|ing)?|told|ask(?:s|ed|ing)?)[\s*]+$/i;
+/** CIV-7004: ...unless it goes on to give his answer ("Asked Ryan, who picked "1"") or his own rule ("No question for Ryan: his Dec 7 rule ("...")"). */
+const HE_ANSWERS = /\b(?:who|his|said|says|picked|picks|chose|answer(?:s|ed)?|repl(?:y|ies|ied)|wrote|typed|confirmed)\b/i;
 /** A line's text with every quote blanked to the same length, so a quoted label's full stop or words never count. */
 const unquoted = (line: string): string => line.replace(QUOTED, m => ' '.repeat(m.length));
 
@@ -51,8 +57,11 @@ const unquoted = (line: string): string => line.replace(QUOTED, m => ' '.repeat(
  * Every quote attributed to Ryan in the text, in order, without repeats. A line can quote a label before it gets to him
  * ('Ryan, when told the "All routes" card is an agency card: "lmfao ..."'), so the first quote after a colon wins.
  */
-export function ryanQuotes(text: string): string[] {
-  const out: string[] = [];
+export const ryanQuotes = (text: string): string[] => quotesNearHim(text).his;
+
+/** The quotes beside Ryan's name: his own words, and the lines we wrote for him (never his, whatever a check made of them). */
+function quotesNearHim(text: string): { his: string[]; ours: string[] } {
+  const his: string[] = [], ours: string[] = [];
   for (const line of text.split('\n')) {
     const bare = unquoted(line);
     const quotes = [...line.matchAll(QUOTED)].map(q => ({ start: q.index, end: q.index + q[0].length, words: (q[1] ?? q[2]).replace(/\\(.)/g, '$1').trim() }));
@@ -64,14 +73,15 @@ export function ryanQuotes(text: string): string[] {
       const stop = ends < 0 ? line.length : from + ends + 1;
       const begins = Math.max(0, ...[...bare.slice(0, lead.index).matchAll(new RegExp(SENTENCE_END.source, 'g'))].map(m => m.index + 1));
       if (NOT_HIS.test(bare.slice(begins, stop))) continue;
+      const draft = (start: number) => WRITTEN_FOR_HIM.test(bare.slice(begins, lead.index)) && !HE_ANSWERS.test(bare.slice(from, start));
       // The first quote must sit in that sentence; JOIN may then carry on past it ("x". Then: "y").
       const after = quotes.filter(q => q.start >= from);
       let at = after.findIndex(q => q.start < stop && /:[\s*]*$/.test(line.slice(from - 1, q.start)));
       if (at < 0) at = after.length && after[0].start < stop && after[0].start - from <= NEAR ? 0 : after.length;
-      for (let k = at; k < after.length && (k === at || JOIN.test(line.slice(after[k - 1].end, after[k].start))); k++) out.push(after[k].words);
+      for (let k = at; k < after.length && (k === at || JOIN.test(line.slice(after[k - 1].end, after[k].start))); k++) (draft(after[at].start) ? ours : his).push(after[k].words);
     }
   }
-  return [...new Set(out)];
+  return { his: [...new Set(his)], ours: [...new Set(ours)].filter(q => !his.includes(q)) };
 }
 
 export const sourceText = (item: AskItem): string =>
@@ -112,7 +122,11 @@ export function newRecord(item: AskItem, branch: { name: string; commit: string;
 export function recordProblems(record: AskRecord, patch: string, isOpen: (id: string) => boolean | null): string[] {
   const out: string[] = [];
   if (record.patch !== patch) out.push(`the check is of an older version of this branch (${record.commit.slice(0, 7)}): run ask-check again`);
-  for (const q of record.quotes) {
+  // A record made before CIV-7004 can list a line we wrote for him. It isn't an ask, but the record still needs a real one.
+  const { ours } = quotesNearHim(record.source);
+  const asks = record.quotes.filter(q => !ours.includes(q.words));
+  if (record.quotes.length && !asks.length) out.push('its only quote is a line we wrote for Ryan, not his words: run ask-check again');
+  for (const q of asks) {
     const his = `"${q.words}"`;
     if (q.replacedBy) {
       const why = notHisWords(q.replacedBy, q.replacedByOption, record, 'replacedByOption');
@@ -145,7 +159,7 @@ export const stillOpen = (record: AskRecord): string[] =>
 export function recordComment(record: AskRecord): string {
   const outcome = (o: Outcome | null) => !o ? 'no outcome' : 'open' in o ? `still open, ${o.open}` : `Ryan: "${o.ryan}"${o.option ? ` (${o.option})` : ''}`;
   return [
-    `Check of ${record.branch} at ${record.commit.slice(0, 7)}.`,
+    `Check of ${record.branch} at ${(record.carried?.[0]?.from ?? record.commit).slice(0, 7)}.${record.carried?.length ? ` Carried to ${record.commit.slice(0, 7)}, not re-checked: the branch's own lines are the same.` : ''}`,
     ...record.quotes.map(q => `- "${q.words}": ${q.replacedBy ? `replaced by "${q.replacedBy}"${q.replacedByOption ? ` (${q.replacedByOption})` : ''}` : q.result}. ${q.saw}`.trim()),
     ...record.steps.map(s => `- ${s.step.split('. ')[0].replace(/\.$/, '')}: ${s.saw}`),
     ...(record.differences.length ? record.differences.map(d => `- Difference: ${d.what}. ${outcome(d.outcome)}.`) : ['- No differences found.']),

@@ -11,7 +11,7 @@ ok: true
   {
    "period": "AM peak",
    "hours": "6–9 AM",
-   "schedule": "Eastbound, Shared stretch: Every 8 min from 6:52 AM to 9 AM; Westbound, Shared stretch: Every 8 min from 6:40 AM to 9 AM",
+   "schedule": "Shared stretch: Every 8 min from 6 AM to 9 AM",
    "cardLines": [
     {
      "direction": "Eastbound",
@@ -45,9 +45,7 @@ ok: true
        "label": "to Hamilton GO Centre",
        "value": "every 15 min"
       }
-     ],
-     "readAt": "UNIVERSITY opposite LIFE SCIENCES",
-     "readAtLine": "Shared stretch"
+     ]
     }
    ],
    "branchShared": [
@@ -185,7 +183,7 @@ ok: true
   {
    "period": "PM peak",
    "hours": "3–7 PM",
-   "schedule": "Eastbound, Shared stretch: Every 6 min from 3 PM to 6:40 PM; Westbound, Shared stretch: Every 6 min from 3 PM to 6:21 PM",
+   "schedule": "Shared stretch: Every 6 min from 3 PM to 7 PM",
    "cardLines": [
     {
      "direction": "Eastbound",
@@ -219,9 +217,7 @@ ok: true
        "label": "to Hamilton GO Centre",
        "value": "every 12 min"
       }
-     ],
-     "readAt": "UNIVERSITY opposite LIFE SCIENCES",
-     "readAtLine": "Shared stretch"
+     ]
     }
    ],
    "branchShared": [
@@ -342,7 +338,7 @@ ok: true
   {
    "period": "Late",
    "hours": "11 PM–2 AM",
-   "schedule": "Eastbound, Shared stretch: Every 20 min from 11 PM to 2 AM; Westbound, Shared stretch: Every 20 min from 11 PM to 12:53 AM, then every 36 min to 2 AM",
+   "schedule": "Eastbound, Shared stretch: Every 20 min from 11 PM to 1:35 AM; Westbound, Shared stretch: Every 20 min from 11 PM to 12:53 AM, then every 36 min to 1:52 AM",
    "cardLines": [
     {
      "direction": "Eastbound",
@@ -355,7 +351,9 @@ ok: true
        "label": "to Eastgate Square",
        "value": "every 20 min until 1:21 AM"
       }
-     ]
+     ],
+     "readAt": "MAIN at GRAHAM",
+     "readAtLine": "Shared stretch"
     },
     {
      "direction": "Westbound",

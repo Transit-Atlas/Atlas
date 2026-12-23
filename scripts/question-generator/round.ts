@@ -1,4 +1,5 @@
 /** CIV-6875: how one round is drawn (Strategy's "Choosing agencies and routes") and written up for the grader. */
+import { givesNoEndDate } from '../../shared/feedAvailability';
 import { seededShuffle } from '../../shared/seededRandom';
 import type { Drawn } from './kit';
 import { TEMPLATES } from './templates';
@@ -48,7 +49,11 @@ export function planRound(agencies: ReadonlyArray<{ slug: string; size: number }
   };
 }
 
-const ymd = (d: string | null) => (d ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : 'not given');
+/** CIV-7025: the end date to grade against; null where Atlas reads none (flagged, or a far-off placeholder year). */
+export const gradedFeedEnd = (a: { noFeedEnd?: boolean; lastFeedExpiry?: string | null }, today: string): string | null =>
+  (givesNoEndDate({ noFeedEnd: a.noFeedEnd, end: a.lastFeedExpiry }, today) ? null : a.lastFeedExpiry ?? null);
+
+const ymd = (d: string | null) => (d ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : 'no end date');
 const cell = (s: string) => s.replace(/\|/g, '/').replace(/\n/g, ' ');
 
 /** The round for the person or chat grading it: Strategy's tolerances, then each question with the timetable's own answer. */
@@ -58,6 +63,8 @@ export function gradingNotes(questions: readonly Question[], r: { seed: number; 
 Answers are worked out from each agency's own timetable, not from Atlas (CIV-6875). Every time behind an answer is in the .json beside this file.
 
 - **Close enough:** a wait under 15 min within 1 min; 15 to 30 min within 2; over 30 min within 10%. First and last times to the minute, trip counts exact, trip times within 1 min or a range that contains it.
+- **Uneven:** where the answer says uneven, buses leave close together and then not for a while. An answer that gives the average, a range that holds it, or the longest wait called that is right; the short wait alone ("every 5 min") is wrong.
+- **A departure at exactly the end of the hours** (3 PM in "9 AM to 3 PM") can count or not: where that changes the answer, both are given and either is right.
 - **Right:** the figure matches the typical wait, or gives the longest wait and calls it that. **Check:** it matches only the longest wait but says "every N"; send it to Strategy with the times. **Wrong:** it matches neither.
 - An answer that repeats the tool's figure faithfully passes; a wrong tool figure is filed as an Atlas problem.
 - Every answer names the day and hours and gives the schedule's end date. Where weekdays differ, any one of them described correctly is right.

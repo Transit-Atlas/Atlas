@@ -9,10 +9,10 @@ import { PUBLIC_TIER_MAXES } from '../../shared/rules/frequency';
 import { longDate } from '../../shared/dateText';
 import { hourTime } from '../../shared/timeText';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
-import { firstBoarding, tripCountOn, tripsIn, waitOf, type Route, type Trip, type Wait } from './feed';
+import { firstBoarding, isUneven, tripCountOn, tripsIn, usualWait, waitIn, waitOf, type Route, type Trip, type Wait } from './feed';
 import {
-  at, mostServedStop, DAY_PERIODS, dayWords, departures, destinations, directionsOf, drawDay, endOf, every, hoursWords, lastStop, listWords,
-  perDate, pick, routeWords, runningIn, sentence, shuffled, startOf, stopName, tries, waitAt, waitWords, when,
+  at, mostServedStop, DAY_PERIODS, dayWords, departures, destinations, directionsOf, drawDay, endOf, endWords, hoursWords, lastStop, listWords,
+  perDate, pick, routeWords, runningIn, sentence, shuffled, startOf, stopName, tries, typicalWords, waitAt, waitWords, when,
   type Ctx, type Drawn, type Period, type Template,
 } from './kit';
 
@@ -116,7 +116,7 @@ const t4: Template = c => tries(c, () => {
   const versions = perDate(c.dates[g.day], ymd => { const w = waitAt(c, g.trips, g.stops, ymd, g.p); return w.trips >= ENOUGH_TRIPS && (branched || w.longest! >= LONG_GAP_TIMES * w.typical!) ? w : null; });
   // Added: the agency's name (Strategy's "always name the agency").
   return versions && drawn(g.r, `What's the longest wait between ${named(c, g.r)} departures at ${g.name} toward ${g.to} ${when(g.day, g.p)}?`,
-    sentence(c, versions, w => `${w.longest} min, from ${at(w.longestFrom!)} to ${at(w.longestFrom! + w.longest!)}; the typical wait is ${every(w.typical)}`), versions, dayWords(g.day), hoursWords(g.p));
+    sentence(c, versions, w => `${w.longest} min, from ${at(w.longestFrom!)} to ${at(w.longestFrom! + w.longest!)}${endWords(w)}; the usual wait: ${typicalWords(w)}`), versions, dayWords(g.day), hoursWords(g.p));
 });
 
 const t5: Template = c => tries(c, () => {
@@ -125,7 +125,7 @@ const t5: Template = c => tries(c, () => {
   const read = [...g.inside].map(([d, t]) => ({ trips: g.dirs.get(d)!, stop: mostServedStop(t)!, to: destinations(c, t).join(' or ') }));
   const versions = perDate(c.dates[g.day], ymd => {
     const ways = read.map(x => ({ toward: x.to, readAt: stopName(c, x.stop), wait: waitAt(c, x.trips, new Set([x.stop]), ymd, g.p) }));
-    return ways.every(w => w.wait.trips >= ENOUGH_TRIPS && Math.abs(w.wait.typical! - ways[0].wait.typical!) <= 1) && ways.some(w => isLong(w.wait)) ? ways : null;
+    return ways.every(w => w.wait.trips >= ENOUGH_TRIPS && Math.abs(w.wait.typical! - ways[0].wait.typical!) <= 1) && ways.some(w => isLong(w.wait)) && !ways.some(w => isUneven(w.wait)) ? ways : null;
   });
   const n = versions && Math.round(versions[0].facts.find(w => isLong(w.wait))!.wait.typical!);
   return versions && drawn(g.r, `${of(c, g.r)} runs every ${n} minutes ${when(g.day, g.p)}, right?`,
@@ -142,6 +142,8 @@ const t6: Template = c => tries(c, () => {
     // The count must not depend on where the route is read: the trips that start in the hours are the trips running in them.
     const starts = tripsIn(c.feed, trips, ymd, startOf(g.p), endOf(g.p), () => 0);
     const n = starts.length;
+    // A trip at exactly the end of the hours is in them for some readers, so the count has two answers.
+    if (runningIn(c, trips, ymd, endOf(g.p), endOf(g.p) + 1).length) return null;
     return n >= 1 && n <= 3 && runningIn(c, trips, ymd, startOf(g.p), endOf(g.p)).length === n && destinations(c, starts.map(x => x.trip))[0] === ends[0]
       ? { trips: n, leaves: starts.map(x => ({ at: at(x.at), from: stopName(c, x.trip.visits[0].stop) })) } : null;
   });
@@ -206,7 +208,7 @@ const t10: Template = c => tries(c, () => {
   const versions = perDate(c.dates.Weekday, ymd => {
     const ways = [...dirs.values()].map(trips => ({ trips, inside: runningIn(c, trips, ymd, startOf(p), endOf(p)) }));
     const runs = ways.filter(w => w.inside.length), not = ways.find(w => !w.inside.length);
-    if (runs.length !== 1 || !not) return null;
+    if (runs.length !== 1 || !not || runningIn(c, not.trips, ymd, endOf(p), endOf(p) + 1).length) return null;
     const other = dayStarts(c, not.trips, ymd);
     if (!other?.length) return null;
     return { runs: destinations(c, runs[0].inside).join(' or '), trips: runs[0].inside.length, noTrips: destinations(c, other.map(x => x.trip)).join(' or '), otherFirst: at(other[0].at), otherLast: at(other[other.length - 1].at) };
@@ -275,7 +277,7 @@ const t13: Template = c => {
 function meets(waits: readonly Wait[], n: number, start: number): 'yes' | 'no' | 'either' {
   const known = waits.filter(w => w.typical != null);
   if (!known.length) return 'no';
-  const slow = Math.max(...known.map(w => w.typical!)), quick = Math.min(...known.map(w => w.typical!));
+  const slow = Math.max(...known.map(w => usualWait(w)!)), quick = Math.min(...known.map(w => usualWait(w)!));
   if (quick >= n + NEAR_CUTOFF_MIN) return 'no';
   const steady = known.length === waits.length && known.every(w => w.longest! <= n + NEAR_CUTOFF_MIN && w.times[0] <= start + n);
   return slow <= n - NEAR_CUTOFF_MIN && steady ? 'yes' : 'either';
@@ -330,9 +332,11 @@ const t15: Template = c => tries(c, () => {
   const from = stopName(c, t.visits[i].stop), to = stopName(c, t.visits[j].stop), a = placeNamed(c, from), b = placeNamed(c, to);
   if (!a || !b || from === to || [...a].some(s => b.has(s)) || t.visits[j].arrive - t.visits[i].depart < 5) return null;
   const versions = perDate(c.dates[g.day], ymd => {
-    const list = c.routes.map(r => ({ route: r.name, runs: tripsIn(c.feed, r.trips, ymd, startOf(g.p), endOf(g.p), goes(a, b)) })).filter(x => x.runs.length);
+    const runs = (r: Route) => (start: number, end: number) => tripsIn(c.feed, r.trips, ymd, start, end, goes(a, b));
+    const list = c.routes.filter(r => runs(r)(startOf(g.p), endOf(g.p)).length);
     if (list.length < 2 || list.length > 5) return null;
-    return { routes: list.map(x => ({ route: x.route, wait: waitOf(x.runs) })), combined: waitOf(list.flatMap(x => x.runs).sort((x, y) => x.at - y.at)) };
+    const combined = waitIn((start, end) => list.flatMap(r => runs(r)(start, end)).sort((x, y) => x.at - y.at), startOf(g.p), endOf(g.p));
+    return combined.trips >= ENOUGH_TRIPS ? { routes: list.map(r => ({ route: r.name, wait: waitIn(runs(r), startOf(g.p), endOf(g.p)) })), combined } : null;
   });
   return versions && drawn(null, `How often does any ${c.agency} route go from ${from} to ${to} ${when(g.day, g.p)}?`,
     sentence(c, versions, v => `Routes ${listWords(v.routes.map(r => r.route))}; together ${waitWords(v.combined)}`), versions, dayWords(g.day), hoursWords(g.p));
@@ -386,8 +390,8 @@ const t18: Template = c => {
     if (!a || !b || from === to) return null;
     const versions = perDate(c.dates[day], ymd => {
       const sail = (start: number, end: number) => ferries.routes.flatMap(x => tripsIn(c.feed, x.trips, ymd, start, end, goes(a, b))).sort((x, y) => x.at - y.at);
-      const all = sail(DAY_START, DAY_START + MINUTES_PER_DAY), wait = waitOf(sail(startOf(p), endOf(p)));
-      return wait.trips >= 2 ? { wait, first: at(all[0].at), last: at(all[all.length - 1].at) } : null;
+      const all = sail(DAY_START, DAY_START + MINUTES_PER_DAY), wait = waitIn(sail, startOf(p), endOf(p));
+      return wait.trips >= ENOUGH_TRIPS ? { wait, first: at(all[0].at), last: at(all[all.length - 1].at) } : null;
     });
     return versions && drawn(r, `How often does the ${c.agency} ${/ferr/i.test(c.agency) ? 'boat' : 'ferry'} leave ${from} for ${to} ${when(day, p)}, and when are the first and last sailings?`,
       sentence(c, versions, v => `${waitWords(v.wait)}; first sailing ${v.first}, last ${v.last}`), versions, dayWords(day), hoursWords(p));
@@ -423,7 +427,7 @@ const t20: Template = c => {
     const versions = perDate(c.dates[day], ymd => {
       const all = c.routes.map(r => ({ route: r.name, waits: routeWaits(c, r, ymd, p) }));
       if (all.some(x => x.waits == null)) return null;
-      const calls = all.filter(x => x.waits!.length).map(x => ({ route: x.route, verdict: meets(x.waits!, n, startOf(p)), waits: x.waits!.map(w => ({ trips: w.trips, typical: w.typical, longest: w.longest })) }));
+      const calls = all.filter(x => x.waits!.length).map(x => ({ route: x.route, verdict: meets(x.waits!, n, startOf(p)), waits: x.waits!.map(w => ({ trips: w.trips, typical: w.typical, average: w.average, longest: w.longest })) }));
       const yes = calls.filter(x => x.verdict === 'yes').map(x => x.route);
       return yes.length >= 3 && yes.length <= 25 ? { meets: yes, either: calls.filter(x => x.verdict === 'either').map(x => x.route), waits: calls.filter(x => x.verdict !== 'no') } : null;
     });

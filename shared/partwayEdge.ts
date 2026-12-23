@@ -12,7 +12,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { tierOfHeadway } from './colors';
-import { copyPeriodEdge, type PeriodEdge } from './periodEdge';
+import { copyPeriodEdge, edgeClockMinutes, type PeriodEdge } from './periodEdge';
 import { earlyBusesNamed, periodEdgeText } from './periodEdgeWords';
 import { allStretches, directionStretch } from './measuringStop';
 import { MINUTES_PER_DAY, PERIOD_MINUTES } from './rules/periods';
@@ -27,7 +27,7 @@ type EdgeField = PeriodEdge & { partOfRoute?: boolean; stretch?: 'main' | number
 interface DirectionReading {
   value: (period: PeriodKey) => number | null | undefined;
   edge: (period: PeriodKey) => EdgeField | undefined;
-  span: { first?: number | null; last?: number | null } | null | undefined;
+  span: { first?: number | null; last?: number | null; est?: readonly number[] } | null | undefined;
   departuresByHour?: Record<string, number | null | undefined>;
   filter: (period: PeriodKey) => number | null | undefined;
 }
@@ -53,16 +53,21 @@ function directionReading(p: ShapeProperties): DirectionReading | undefined {
 
 /** A direction's main-stretch edge for the period when it is a plain end or start, or a start whose words name the buses before it. */
 type PartwayEdge = PeriodEdge & { partOfRoute?: true };
+/** CIV-6523: an edge with the worked-out times (`est`) its own words name, and no others. */
+function marked<E extends PeriodEdge>({ est: _, ...edge }: E, est: readonly number[] | undefined): E {
+  const named = [...new Set(edgeClockMinutes(edge as E))].filter(m => est?.includes(m));
+  return { ...edge, ...(named.length ? { est: named } : {}) } as E;
+}
 function partwayEdgeOf(p: ShapeProperties, period: PeriodKey, earlyBuses = false): PartwayEdge | undefined {
   const e = directionReading(p)?.edge(period);
   if (!e?.every || (e.stretch !== undefined && e.stretch !== 'main')) return undefined;
   // #1888: a time other trips run on past without serving the stop stays marked as part of the route's.
   const part = e.partOfRoute ? { partOfRoute: true as const } : {};
-  if (e.until != null && e.then == null) return { until: e.until, every: e.every, ...part };
-  if (e.from != null && e.before == null) return { from: e.from, every: e.every, ...part };
+  if (e.until != null && e.then == null) return marked({ until: e.until, every: e.every, ...part }, e.est);
+  if (e.from != null && e.before == null) return marked({ from: e.from, every: e.every, ...part }, e.est);
   // CIV-6903 (Ryan's CIV-5882 pick, "1 and next", lost to the lists in a branch split): a slow start whose words name its early buses
   // ("At 9:46 AM, then every 40 min from 11:21 AM"). One whose words give the slow part a number ("every 70 min, then every 35") isn't one.
-  if (earlyBuses && e.from != null && earlyBusesNamed(e)) return { from: e.from, every: e.every, before: e.before, ...(e.early ? { early: e.early } : {}), ...part };
+  if (earlyBuses && e.from != null && earlyBusesNamed(e)) return marked({ from: e.from, every: e.every, before: e.before, ...(e.early ? { early: e.early } : {}), ...part }, e.est);
   return undefined;
 }
 
@@ -141,26 +146,32 @@ export function routeWideEdge<E extends PeriodEdge & { partOfRoute?: boolean }>(
   if (!edge || period === 'all' || edge.partOfRoute || edge.then != null || edge.before != null || (edge.until == null) === (edge.from == null)) return edge;
   const k = period as PeriodKey;
   const rows = [...mainRowByDirection(features).values()];
-  const route: E = { ...edge };
+  const route: E = { ...edge }, est = [...(edge.est ?? [])];
   for (const p of rows) {
     const own = partwayEdgeOf(p, k);
+    // CIV-6523: the route's time may be this direction's first or last trip rather than an edge, marked on its span.
+    est.push(...(own?.est ?? []), ...(directionReading(p)?.span?.est ?? []));
     const until = own?.until ?? lastInside(p, k, route.every), from = own?.from ?? firstInside(p, k, route.every);
     if (route.until != null && until != null && onServiceDay(until) > onServiceDay(route.until)) route.until = until;
     if (route.from != null && from != null && onServiceDay(from) < onServiceDay(route.from)) route.from = from;
   }
-  return rows.some(p => minutesPast(p, k, route) > route.every) ? undefined : route;
+  return rows.some(p => minutesPast(p, k, route) > route.every) ? undefined : marked(route, est);
 }
 
-/** #1887: a card row's own words ("every 30 min until 5:53 PM") as the whole route's: the same, with the route's time, or none. */
-export function routeWideWords(features: readonly ShapeProperties[], period: TimePeriod, words: string | undefined): string | undefined {
-  if (!words || period === 'all') return words;
+/** #1887: the whole route's edge for a card row's own words ("every 30 min until 5:53 PM"): the same with the route's time, or none in it. Undefined where no edge wrote the words. */
+export function routeWideWordsEdge(features: readonly ShapeProperties[], period: TimePeriod, words: string | undefined): { edge?: PeriodEdge } | undefined {
+  if (!words || period === 'all') return undefined;
   for (const p of features) {
     const edge = p.stretchPeriodEdge?.[period as PeriodKey];
-    if (!edge?.every || periodEdgeText(copyPeriodEdge(edge)) !== words) continue;
-    const route = routeWideEdge(features, period, copyPeriodEdge(edge));
-    return route && periodEdgeText(route);
+    if (edge?.every && periodEdgeText(copyPeriodEdge(edge)) === words) return { edge: routeWideEdge(features, period, copyPeriodEdge(edge)) };
   }
-  return words;
+  return undefined;
+}
+
+/** #1887: a card row's own words as the whole route's: the same, with the route's time, or none. */
+export function routeWideWords(features: readonly ShapeProperties[], period: TimePeriod, words: string | undefined): string | undefined {
+  const found = routeWideWordsEdge(features, period, words);
+  return found ? found.edge && periodEdgeText(found.edge) : words;
 }
 
 /**

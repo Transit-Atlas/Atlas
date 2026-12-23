@@ -9,12 +9,12 @@ import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown } from './frequencyDisplay';
 import { partWeekListIrregular } from './partWeekRows';
-import { cardRowReadings, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
+import { cardRowReadings, markedByAll, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
-import { estimatedMinutesOfCardText } from './routeEstimatedMinutes';
-import { routePartwayEdge, routeWideEdge, routeWideWords } from './partwayEdge';
+import { estimatedOfEdge } from './routeEstimatedMinutes';
+import { routePartwayEdge, routeWideEdge, routeWideWords, routeWideWordsEdge } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
 
 /**
@@ -49,8 +49,22 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
 export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
   const display = waitAcrossListDisplay(features, period);
   // CIV-6903: the card marks the clock times Atlas worked out "about" (CIV-6221), so a row in the card's words marks the same ones.
-  const estimated = display.edgeText ? estimatedMinutesOfCardText(features, period, display.edgeText) : undefined;
+  const estimated = display.edgeText ? listEstimated(display, features, period) : undefined;
   return estimated ? { ...display, estimated } : display;
+}
+
+/**
+ * CIV-6523: a list row marks the times its words' own writer marks: the card's range (routeCardRange), else the card rows saying them,
+ * else the list's own edge.
+ */
+function listEstimated(display: RouteListDisplay, features: readonly ShapeProperties[], period: TimePeriod): readonly number[] | undefined {
+  const card = routeCardRange(features, period);
+  if (card && (card.words === display.edgeText || card.partWords === display.edgeText)) return card.estimated;
+  const rows = cardRowReadings(features, period).filter(r => r.value.edgeText === display.edgeText).map(r => r.value);
+  if (rows.length) return markedByAll(rows);
+  // The card's words with the route's own time (routeWideWords): no row says them and the row keeps no edge, so the edge that wrote them is asked.
+  const wide = display.edge ?? routeWideWordsEdge(features, period, card?.words)?.edge;
+  return wide && periodEdgeText(wide) === display.edgeText ? estimatedOfEdge(wide) : estimatedOfEdge(display.edge);
 }
 
 /** The route list row before its worked-out times are marked. */
@@ -92,8 +106,18 @@ function settledListDisplay(features: readonly ShapeProperties[], period: TimePe
 
 /** The route list row from the card's own numbers (routeListDisplay before CIV-5966's partway words). */
 function cardRouteListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
+  const range = routeCardRange(features, period);
+  const display = listDisplayOf(features, period, range);
+  // CIV-6940: a row mended on the card (borrowedRowFixes) never turns the list to "Irregular" where the data's rows gave it a number and
+  // buses come evenly (GCRTA 19 Saturday 6-9 AM: two branches, an hour apart each). A mended card may show no number at all (NCTD 371).
+  if (!display.noRegular || (range && !range.mended)) return display;
+  const before = listDisplayOf(features, period, routeCardRange(features, period, 'mainStretch', true));
+  return before.noRegular ? display : before;
+}
+
+function listDisplayOf(features: readonly ShapeProperties[], period: TimePeriod, cardRange: RouteCardRange | undefined): RouteListDisplay {
   const filter = routeListFilterDisplay(features, period);
-  const card0 = filter.headway != null ? routeCardRange(features, period) : undefined;
+  const card0 = filter.headway != null ? cardRange : undefined;
   // CIV-5689 (held by the manager, 2026-12-14): a range of end times never changes the number a row's words name. Where the
   // filter's own edge names another spacing (Miami-Dade Metromover evening "every 2 min until 10:02 PM" beside the card's 5),
   // the row keeps today's words.

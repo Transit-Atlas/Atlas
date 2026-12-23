@@ -23,7 +23,7 @@ import * as data from '../../mcp/atlasData';
 import { useCurrentRelease } from '../../mcp/currentRelease';
 import { addDays, readFeed } from './feed';
 import { matchWeek, MIN_AGREEMENT, WEEKS_AHEAD } from './matchWeek';
-import { gradingNotes, planRound, type Question } from './round';
+import { gradedFeedEnd, gradingNotes, planRound, type Question } from './round';
 import type { Ctx } from './kit';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { n: { type: 'string', default: '40' }, seed: { type: 'string' }, agencies: { type: 'string' }, zips: { type: 'string' } } });
@@ -68,7 +68,10 @@ for await (const slug of plan.agencies()) {
   if (!index) { skip('no timetable in the live release'); continue; }
   const gtfs = await parseGtfsZip(got.zip.buffer.slice(got.zip.byteOffset, got.zip.byteOffset + got.zip.byteLength) as ArrayBuffer, undefined, { agencySlug: slug }).catch((e: Error) => e);
   if (gtfs instanceof Error) { skip(`unreadable: ${gtfs.message}`); continue; }
+  const inFeed = gtfs.trips.length > 0;
   const today = agencyTodayYmd(a), feed = readFeed(gtfs, addDays(today, -14), addDays(today, 7 * (WEEKS_AHEAD + 1))), week = matchWeek(feed, index, today);
+  // Bangor and Amarillo time only their main stops: a trip with a blank time can't be checked from the feed alone (readFeed).
+  if (inFeed && !feed.routes.length) { skip('its timetable leaves times blank at some stops on every route'); continue; }
   if (!week || week.agreement < MIN_AGREEMENT) { skip(`trip counts agree with the live release on ${Math.round((week?.agreement ?? 0) * 100)}% of routes`); continue; }
   const listed = new Set(index.routes.map(r => r[1]));
   const ctx: Ctx = { agency: a.name, feed, today, dates: week.dates, random, routes: feed.routes.filter(r => listed.has(r.name) && !SCHOOL.test(`${r.name} ${r.longName}`)) };
@@ -76,7 +79,7 @@ for await (const slug of plan.agencies()) {
     const got1 = t.draw(ctx);
     if (!got1 || (got1.route && questions.some(q => q.slug === slug && q.route === got1.route))) continue;
     const q: Question = {
-      id: `G${seed}-${questions.length + 1}`, template: t.id, templateName: t.name, agency: a.name, slug, feed: got.key, feedEnds: a.lastFeedExpiry ?? null, seed, ...got1,
+      id: `G${seed}-${questions.length + 1}`, template: t.id, templateName: t.name, agency: a.name, slug, feed: got.key, feedEnds: gradedFeedEnd(a, today), seed, ...got1,
       // A route whose trip count differs from Atlas's is where a wrong figure is likeliest: the grader sees both.
       atlasTripCounts: week.disagree.filter(d => d.route === got1.route),
     };
