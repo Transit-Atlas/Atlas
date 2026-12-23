@@ -88,6 +88,13 @@ describe('a card row with 1 to 3 of its own buses says its trips (CIV-6775)', ()
   it('gets no number back from the row\'s own reading under a branch piece (NJ Transit 400, weekday PM peak)', () => {
     expect(rowTo(card('njt-400-Weekday', 'Weekday', 'pmPeak'), 'BLACKWOOD CAMDN COLLEGE')).toMatchObject({ label: '3 trips from 3–7 PM', headway: undefined });
   });
+  // CIV-6925: the Belmawr row's own buses gave "3 trips from 3–4 PM and 5–7 PM" on the same card as Blackwood's "3 trips from 3–7 PM".
+  it('names one span on every row, so a card has one style for its hours (NJ Transit 400, weekday PM peak)', () => {
+    const rows = [...card('njt-400-Weekday', 'Weekday', 'pmPeak'), ...card('njt-400', 'Weekday', 'pmPeak')];
+    const said = rows.map(r => (r.words ?? r.label ?? '').replace(/\u2060/g, '').replace(/\s/g, ' ')).filter(w => /^[123] trips? from /.test(w));
+    expect(rowTo(rows, 'PHILADELPHIA BELMWR IND PK')?.words?.replace(/\u2060/g, '').replace(/\s/g, ' ')).toBe('3 trips from 3–7 PM');
+    expect(said.filter(w => w.includes(' and '))).toEqual([]);
+  });
   it('says its trips where the card gave an uneven period\'s range (Space Coast 8 weekday PM peak: 3 buses, "every 92–154 min")', () => {
     expect(rowTo(card('space-coast-8', 'Weekday', 'pmPeak'), 'West Cocoa Loop')).toMatchObject({ label: expect.stringMatching(/^3 trips from /), headway: undefined });
   });
