@@ -44,8 +44,8 @@ function runKm(stops: readonly string[], stopCoord: (stopId: string) => Coord | 
  * CIV-6060 (#1873): among those, a stop some trip passes by alone (it serves the stops either side of it but not it)
  * is left out while another stop remains: TTC 133 southbound read at 11597, which the version without Centenary
  * Hospital skips, so the AM peak, run only by that version, had no figure though a bus came every 12 min.
- * `tripEnds`: the stops where any trip ends (CIV-6794); a move never lands on one. */
-export function middleStop(stops: readonly string[], tripSequences: readonly (readonly string[])[], tripEnds: ReadonlySet<string> = new Set()): string {
+ * `barred`: stops a move never lands on, as trips end there (CIV-6794). */
+export function middleStop(stops: readonly string[], tripSequences: readonly (readonly string[])[], barred: ReadonlySet<string> = new Set()): string {
   const ids = new Set(stops);
   const servingSeqs = tripSequences.filter(seq => seq.some(id => ids.has(id)));
   const serving = servingSeqs.map(seq => new Set(seq));
@@ -64,7 +64,7 @@ export function middleStop(stops: readonly string[], tripSequences: readonly (re
   for (let d = 0; d < pool.length; d++) {
     for (const i of d === 0 ? [mid] : [mid - d, mid + d]) {
       if (i < 0 || i >= pool.length || passedBy.has(pool[i])) continue;
-      if (d === 0 || (!tripEnds.has(pool[i]) && atMiddle.every(set => set.has(pool[i])))) return pool[i];
+      if (d === 0 || (!barred.has(pool[i]) && atMiddle.every(set => set.has(pool[i])))) return pool[i];
     }
   }
   return pool[mid];
@@ -354,7 +354,12 @@ export function directionStretches(
   const variantTripCount = withVisits.length - totalDepartures(regular.map(p => p.trips.length));
 
   const tripStops = withVisits.map(trip => trip.visits.map(v => v.stopId));
+  // CIV-6794: the stops a measuring stop never moves to. On the main stretch, any stop where some trip ends (Ryan's rule, "a route's middle
+  // stop"); on a branch, only one every trip just arrives at. Metro-North's Harlem Line past North White Plains stays at Mt Kisco: at
+  // Katonah, with one train fewer from 11 PM, it lost its 66-minute wait and the line passed the 60-minute filter.
   const tripEnds = new Set(withVisits.flatMap(trip => trip.visits.filter(v => v.final === true).map(v => v.stopId)));
+  const left = new Set(withVisits.flatMap(trip => trip.visits.filter(v => v.final !== true).map(v => v.stopId)));
+  const arrivalOnly = new Set(tripStops.flat().filter(id => !left.has(id)));
   // Main stretch: the stops every regular pattern serves, in the longest regular pattern's order.
   const longestRegular = regular.reduce((x, y) => (y.stops.length > x.stops.length ? y : x));
   let mainStops = mainBy === 'shared' ? longestRegular.stops.filter(stop => regular.every(p => p.stops.includes(stop))) : [];
@@ -407,7 +412,7 @@ export function directionStretches(
   };
   const stretch = (kind: Stretch['kind'], stops: readonly string[], lengthKm: number, keepRef?: string): Stretch => {
     const refStop = kind === 'main' && mainRefStop != null && stops.includes(mainRefStop) ? mainRefStop
-      : keepRef != null && stops.includes(keepRef) ? keepRef : middleStop(stops, tripStops, tripEnds);
+      : keepRef != null && stops.includes(keepRef) ? keepRef : middleStop(stops, tripStops, kind === 'main' ? tripEnds : arrivalOnly);
     const all: Stretch = { kind, stops, refStop, lengthKm, ...timesAt(refStop) };
     const departing: Stretch = { kind, stops, refStop, lengthKm, ...timesAt(refStop, stops) };
     if (departing.tripCount === all.tripCount) return all;

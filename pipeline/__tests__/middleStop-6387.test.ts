@@ -97,4 +97,18 @@ describe('main stretch measuring stop at a last stop (CIV-6794)', () => {
     const all = Array.from({ length: 60 }, (_, i) => run(i, i % 3 === 0 ? six.filter(id => id !== 's4') : i % 3 === 1 ? six : six.slice(0, 5)));
     expect(directionStretches('UPN::0::Weekday', all, at).main!.refStop).not.toBe('s5');
   });
+
+  it('a branch may still move to a stop where some trips end (Metro-North Harlem Line at Mt Kisco)', () => {
+    // Half the trips end at m4, the rest run the branch b1-b11. A few express trips skip b6, its middle stop; two short trips end at b5.
+    const trunk = ['m1', 'm2', 'm3', 'm4'], branch = Array.from({ length: 11 }, (_, i) => `b${i + 1}`), all = [...trunk, ...branch];
+    const at = (id: string) => [40 + all.indexOf(id) * 0.02, -74] as [number, number];
+    const run = (i: number, ids: string[]): DirectionTrip => ({
+      tripId: `h${i}`, visits: ids.map((stopId, j) => ({ stopId, minutes: 360 + i * 9 + j * 5, ...(j === ids.length - 1 ? { final: true } : {}) })),
+    });
+    const odd = new Map([[41, all.slice(0, 9)], [71, all.slice(0, 9)], [21, all.filter(id => id !== 'b6')], [51, all.filter(id => id !== 'b6')]]);
+    const trips = Array.from({ length: 90 }, (_, i) => run(i, odd.get(i) ?? (i % 2 === 0 ? trunk : all)));
+    const { main, tails } = directionStretches('H::0::Weekday', trips, at);
+    expect(main?.stops).toEqual(trunk);
+    expect(tails.find(t => t.stops.includes('b6'))?.refStop).toBe('b5');
+  });
 });
