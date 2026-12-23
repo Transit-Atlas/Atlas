@@ -7,6 +7,7 @@ import type { PeriodKey } from '../../../shared/config';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import winnipeg31json from './fixtures/winnipeg-31-weekday.json';
 import ttc119json from './fixtures/ttc-119-weekday.json';
+import go30json from './fixtures/go-30-saturday.json';
 
 // Winnipeg Transit 31, weekday (release-mwvbser2; per-stop fields left out). Toward The Forks the only feature is a tail
 // whose trips stop partway through the PM peak, so #1115 hid it and the card showed only "to Riverbend" (#1857).
@@ -43,12 +44,14 @@ describe('a route whose lines are all hidden both ways keeps both directions (At
     expect(shown.map(g => g.dirId).sort()).toEqual([0, 1]);
     expect(shown.flatMap(g => g.rows).filter(r => /Wilson/.test(r.label))).toHaveLength(2);
   });
-  it('a direction the data has no midday trips for stays off the card, never an unproven "No trips" (LA Metro 10 late at night)', () => {
-    const early = properties.map(p => (p.directionId === 1 ? { ...p, stopOwnDepartures: undefined, departuresByHour: { 7: 2, 8: 2 } } as unknown as ShapeProperties : p));
-    expect(groups(early, 'midday').every(g => g.hasVisibleRows)).toBe(true);
-  });
   it('a route with no destination names still shows one line for both ways', () => {
     const unnamed = properties.filter(p => p.stretchRole === 'tail' && p.stretchIndex === 0).map(p => ({ ...p, headsign: undefined }) as unknown as ShapeProperties);
     expect(groups(unnamed, 'midday')).toHaveLength(1);
+  });
+  // GO 30, Saturday (release-my07zmos): the 8:26 AM bus from Bramalea GO isn't in the direction's own hours, so its heading would read "No trips from 6–9 AM".
+  it('a direction with nothing to show is not brought back to say "No trips" (GO 30 Saturday AM peak)', () => {
+    const go30 = structuredClone(go30json) as unknown as GeoJSON.FeatureCollection;
+    normalizeRouteFilterFeatures(go30.features as never);
+    expect(groups(go30.features.map(f => f.properties as unknown as ShapeProperties), 'amPeak')).toHaveLength(1);
   });
 });
