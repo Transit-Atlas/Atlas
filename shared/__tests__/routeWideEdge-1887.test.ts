@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../cardTypes';
 import type { PeriodKey } from '../config';
-import { routePartwayEdge, routeWideEdge } from '../partwayEdge';
+import { routePartwayEdge, routeWideEdge, routeWideWords, routeWideWordsEdge } from '../partwayEdge';
+import { periodEdgeText } from '../periodEdgeWords';
 import { routeListDisplay, routeListFilterDisplay } from '../routeListDisplay';
 import routes from './fixtures/route-wide-edge-1887.json';
 
@@ -31,6 +32,24 @@ describe("a route list's until or from time (#1887)", () => {
   it('directions that end (or start) at different times give the later end and the earlier start', () => {
     expect(routeWideEdge([dir(0, { until: 720, every: 15 }, 6, 12), dir(1, { until: 780, every: 10 }, 6, 13)], 'midday', { until: 720, every: 15 })).toEqual({ until: 780, every: 15 });
     expect(routeWideEdge([dir(0, { from: 720, every: 15 }, 12, 20), dir(1, { from: 660, every: 10 }, 11, 20)], 'midday', { from: 720, every: 15 })).toEqual({ from: 660, every: 15 });
+  });
+
+  it("a time taken from the other direction's own first trip keeps that trip's worked-out mark (CIV-6523, SamTrans 260 weekday AM peak)", () => {
+    const other = (est?: number[]) => {
+      const p = dir(1, null, 6, 12, 'amPeak') as unknown as { stretchMeta: { main: { span?: unknown } }; directionFilterHeadwayByPeriod?: unknown };
+      p.stretchMeta.main.span = { first: 396, last: 700, ...(est ? { est } : {}) };
+      p.directionFilterHeadwayByPeriod = { amPeak: 30 };
+      return p as unknown as ShapeProperties;
+    };
+    const edged = dir(0, { from: 422, every: 30 }, 7, 12, 'amPeak');
+    expect(routeWideEdge([edged, other([396])], 'amPeak', { from: 422, every: 30 })).toEqual({ from: 396, every: 30, est: [396] });
+    expect(routeWideEdge([edged, other([700])], 'amPeak', { from: 422, every: 30 })).toEqual({ from: 396, every: 30 });
+    expect(routeWideEdge([edged, other()], 'amPeak', { from: 422, every: 30, est: [422] })).toEqual({ from: 396, every: 30 });
+    // Words widened from a card row keep the mark too (SamTrans 296 Sunday AM peak).
+    const said = periodEdgeText({ from: 422, every: 30 });
+    const plain = (t?: string) => t?.replace(/\u00a0/g, ' ');
+    expect(plain(routeWideWords([edged, other([396])], 'amPeak', said) ?? '')).toBe('every 30 min from 6:36 AM');
+    expect(routeWideWordsEdge([edged, other([396])], 'amPeak', said)?.edge?.est).toEqual([396]);
   });
 
   it('Spokane 1 weekday Late keeps its time: both directions end', () => {

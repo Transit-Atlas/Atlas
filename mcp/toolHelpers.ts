@@ -71,14 +71,14 @@ export { cutList } from './listCut.js';
 /** CIV-6221: the stop card's explanation of a time Atlas worked out, as a note, when `estimated` says an answer gives one. */
 /**
  * CIV-6221: whether route_frequency gives a clock time Atlas worked out: in a card line's words, or a direction's last departure at
- * its line stop. `est` is what the route's rows name (data.routeEstimatedTimes), read per line by the edge that wrote its words.
+ * its line stop. `est` is what the route's rows name (data.routeEstimatedTimes); a line's own minutes are its `estimated`, from the edge that wrote its words.
  */
 export function estimatedLinesShown(
   est: RouteEstimates,
-  periods: ReadonlyArray<{ period: PeriodKey; cardLines?: Array<{ lines: Array<{ value: string }> }> }>,
+  periods: ReadonlyArray<{ period: PeriodKey; cardLines?: Array<{ lines: Array<{ value: string; estimated?: readonly number[] }> }> }>,
   directionSpans: ReadonlyArray<{ lastAtLineStop?: { time: string } }>,
 ): boolean {
-  const lineHit = periods.some(p => (p.cardLines ?? []).flatMap(d => d.lines).some(l => hasEstimatedClockTime(l.value, est.all || est.ofLine(p.period, l.value))));
+  const lineHit = periods.some(p => (p.cardLines ?? []).flatMap(d => d.lines).some(l => hasEstimatedClockTime(l.value, est.all || l.estimated)));
   return lineHit || directionSpans.some(d => !!d.lastAtLineStop && hasEstimatedClockTime(d.lastAtLineStop.time, est.all || est.spans));
 }
 

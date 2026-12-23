@@ -48,6 +48,8 @@ export interface RouteCardRange {
    * min until 8:17 PM, then every 27–30 min" (not "every 16–30 min").
    */
   partWords?: string;
+  /** CIV-6523: the clock minutes in `words` or `partWords` that Atlas worked out, as every card line that wrote those words marks them. */
+  estimated?: readonly number[];
 }
 
 /**
@@ -93,9 +95,9 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
     const shown: number[] = [];
     let color = 0;
     // `full`: the row's own number for the period (its colour), where `h` can be the spacing its words name (#1825).
-    const worded: Array<{ g: number; h: number; full: number; words: string; gap?: number }> = [];
+    const worded: Array<{ g: number; h: number; full: number; words: string; gap?: number; estimated?: readonly number[] }> = [];
     // CIV-5403: each number the list reads, with the card's words where its line runs only part of the period ("until"/"from").
-    const parts: Array<{ h: number; timed?: string; then?: number }> = [];
+    const parts: PeriodPart[] = [];
     // CIV-2909: each row number with whether its row's own trips pass rule D (3 or more, evenly spaced).
     const ownNumbers: Array<{ h: number; own: boolean }> = [];
     // #1946: per direction (card group), the best number its Shared stretch or a row reads plainly ("every 10 min", no words).
@@ -107,7 +109,7 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
       // evening: "every 18 min until 9:45 PM", not its full-window 75).
       if (typeof group.shared?.headway === 'number') {
         shown.push(group.shared.edgeEvery ?? group.shared.headway);
-        parts.push({ h: group.shared.edgeEvery ?? group.shared.headway, ...(group.shared.edgeEvery != null && group.shared.edgeText && saysStartOrStop(group.shared.edgeText) ? { timed: group.shared.edgeText } : {}) });
+        parts.push({ h: group.shared.edgeEvery ?? group.shared.headway, ...(group.shared.edgeEvery != null && group.shared.edgeText && saysStartOrStop(group.shared.edgeText) ? { timed: group.shared.edgeText, estimated: group.shared.estimated } : {}) });
         if (group.shared.edgeEvery == null) plainSeen(group.shared.headway);
       }
       for (const row of group.rows) {
@@ -125,13 +127,13 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
         const slowSetsGrade = v.shownThen != null && v.shownHeadway != null && tierOfHeadway(v.colorHeadway ?? v.headway) !== tierOfHeadway(v.shownHeadway);
         const h = v.edgeText != null && v.shownHeadway != null ? (bare && slowSetsGrade ? Math.max(v.shownHeadway, v.shownThen!) : v.shownHeadway) : v.headway;
         shown.push(h);
-        parts.push({ h, ...(v.edgeText != null && v.shownHeadway != null && h === v.shownHeadway && v.headwayLabel && saysStartOrStop(v.headwayLabel) ? { timed: v.headwayLabel, ...(v.shownThen != null ? { then: v.shownThen } : {}) } : {}) });
+        parts.push({ h, ...(v.edgeText != null && v.shownHeadway != null && h === v.shownHeadway && v.headwayLabel && saysStartOrStop(v.headwayLabel) ? { timed: v.headwayLabel, estimated: v.estimated, ...(v.shownThen != null ? { then: v.shownThen } : {}) } : {}) });
         ownNumbers.push({ h, own: shownRow.pieceNumber === true || rowOwnTripsEven(row.feature, period) });
         color = Math.max(color, h, v.colorHeadway ?? 0);
         const range = frequencyShown(v.trunkHeadway, h)?.top != null;
         if (range) { shown.push(v.trunkHeadway!); parts.push({ h: v.trunkHeadway! }); }
         else if (!v.headwayLabel) plainSeen(h);
-        else worded.push({ g: gi, h, full: v.headway, words: v.headwayLabel, ...(periodShapeGap(v.headwayLabel) != null ? { gap: periodShapeGap(v.headwayLabel)! } : {}) });
+        else worded.push({ g: gi, h, full: v.headway, words: v.headwayLabel, estimated: v.estimated, ...(periodShapeGap(v.headwayLabel) != null ? { gap: periodShapeGap(v.headwayLabel)! } : {}) });
       }
       plainBest[gi] = best;
     }
@@ -169,11 +171,22 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
   const gaps = shownRange.range ? bare.worded.filter(w => w.full === high && w.gap != null).map(w => w.gap!) : [];
   // The numbers the list actually reads (the bare read where it shows a range), so the words name the range's own fast end.
   const partWords = shownRange.range ? partPeriodWords(bare.parts) : undefined;
+  const estimated = words ? markedByAll(atHigh.filter(w => w.words === words)) : partWords ? markedByAll(fastestParts(bare.parts)) : undefined;
   return {
-    ...(partWords ? { partWords } : {}),
+    ...(partWords ? { partWords } : {}), ...(estimated ? { estimated } : {}),
     low: Math.min(...shown), high, color: Math.max(color, high), ...(words ? { words } : {}), ...(words && untilRange ? { untilRange: true as const } : {}), ...(plainOverWords ? { plain: true as const } : {}), range: shownRange.range,
     ...(shownRange.wide ? { wide: true as const } : {}), ...(gaps.length ? { gap: Math.max(...gaps) } : {}),
   };
+}
+
+/** CIV-5403: a number the list reads, with the card's words where its line runs only part of the period, and the times in them Atlas worked out. */
+interface PeriodPart { h: number; timed?: string; then?: number; estimated?: readonly number[] }
+const fastestParts = (parts: readonly PeriodPart[]) => { const low = Math.min(...parts.map(p => p.h)); return parts.filter(p => p.h === low); };
+
+/** CIV-6523: the worked-out minutes every one of these lines marks. */
+export function markedByAll(lines: ReadonlyArray<{ estimated?: readonly number[] }>): readonly number[] | undefined {
+  const marked = lines[0]?.estimated?.filter(m => lines.every(l => l.estimated?.includes(m)));
+  return marked?.length ? marked : undefined;
 }
 
 /**
@@ -185,10 +198,9 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod): Ro
 /** CIV-5403: the rest of the period reads its own lowest to highest, as Ryan's pick words it ("then every 27–30 min"). */
 const PART_PERIOD_REST_RULE = 'CIV-5403 (Ryan, 2026-12-13): after a part-period line, the list reads the rest of the period lowest to highest';
 
-export function partPeriodWords(parts: ReadonlyArray<{ h: number; timed?: string; then?: number }>): string | undefined {
+export function partPeriodWords(parts: readonly PeriodPart[]): string | undefined {
   if (parts.length < 2) return undefined;
-  const low = Math.min(...parts.map(p => p.h));
-  const fast = parts.filter(p => p.h === low);
+  const fast = fastestParts(parts), low = fast[0].h;
   const said = new Set(fast.map(p => p.timed));
   if (said.size !== 1 || fast.some(p => p.timed == null)) return undefined;
   const timed = fast[0].timed!;

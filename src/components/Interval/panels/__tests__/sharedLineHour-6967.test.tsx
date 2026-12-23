@@ -30,7 +30,7 @@ const card = (period: TimePeriod = 'midday') => {
     period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
   };
   const built = shownRouteCard(route, input);
-  const shared = { label: 'Shared stretch', headway: 12, edgeText: 'every 12 min until 2:40 PM', hover: { directionId: 0 } } as NonNullable<(typeof built.groups)[number]['shared']>;
+  const shared = { label: 'Shared stretch', headway: 12, edgeText: 'every 12 min until 2:40 PM', estimated: [880], hover: { directionId: 0 } } as NonNullable<(typeof built.groups)[number]['shared']>;
   const plain = { ...built, groups: built.groups.map(g => ({ ...g, shared: g.shared ?? shared })) };
   const model = withHoveredParts(route, input, plain);
   return { plain, model, chart: cardChartReadings(route, input).of(model.groups[0].source, period).byHour };
@@ -55,7 +55,13 @@ describe('the Shared stretch line reads the hovered hour (CIV-6967)', () => {
   });
   it('is unchanged off the chart', () => {
     expect(sharedShownFigure(line)).toEqual(sharedShownFigure(plain.groups[0].shared!));
-    expect(sharedShownFigure(line)).toEqual({ headway: 12, headwayLabel: 'every 12 min until 2:40 PM' });
+    expect(sharedShownFigure(line)).toEqual({ headway: 12, headwayLabel: 'every 12 min until 2:40 PM', estimated: [880] });
+  });
+  it('keeps a worked-out time marked at an hour that reads the part’s own words, and marks no other hour (CIV-6523)', () => {
+    const evening = card('evening').model.groups[0].shared!;
+    expect(sharedShownFigure(evening, 22)).toEqual(sharedShownFigure(evening));
+    expect(sharedShownFigure(evening, 22).estimated).toEqual([880]);
+    expect(sharedShownFigure(evening, 19).estimated).toBeUndefined();
   });
 });
 
@@ -83,7 +89,7 @@ describe('the Shared stretch line on the card', () => {
   const { model, chart } = card();
   const text = (hoveredHour: number | null) => clean(render(<RouteCardRows model={model} hoveredHour={hoveredHour} reportRef={{ current: null }} />).container.firstElementChild?.textContent);
   it('shows the hour’s figure while an hour is hovered, and the card’s own words again after', () => {
-    expect(text(null)).toContain('every 12 min until 2:40 PM');
+    expect(text(null)).toContain('every 12 min until about 2:40 PM');
     cleanup();
     expect(text(17)).toContain(`every ${chart[17]} min`);
     cleanup();

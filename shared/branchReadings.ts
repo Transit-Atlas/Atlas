@@ -11,6 +11,7 @@ import { copyPeriodEdge } from './periodEdge';
 import { periodEdgeText } from './effectiveHeadway';
 import type { RouteCardRowValue } from './routeCardRowValue';
 import { noNumberRowLabel } from './noticeCopy';
+import { estimatedOfEdge } from './routeEstimatedMinutes';
 
 /** A direction's trunk and branch treatments in one period, or null when the card keeps today's rows (no data, no trunk reading, or no branch to show). */
 export interface DirectionPieceTreatments {
@@ -75,7 +76,7 @@ export function tailText(t: Extract<PieceTreatment, { t: 'tail' }>): string {
  * full-window wait for colour; a piece with too few or uneven trips (rule D) reads as any row with no number does (noNumberRowLabel).
  */
 export function branchRowValue(base: RouteCardRowValue, t: PieceTreatment, noNumberLabel: string): { value: RouteCardRowValue; limitedLabel?: string } {
-  const own = { ...base, trunkHeadway: undefined, edgeText: undefined, rowNoRegular: false, dimmed: base.dimmed };
+  const own = { ...base, trunkHeadway: undefined, edgeText: undefined, estimated: undefined, rowNoRegular: false, dimmed: base.dimmed };
   if (t.t === 'limited') {
     return { value: { ...own, isLimited: true, headway: undefined, displayH: undefined, headwayLabel: undefined, shownHeadway: undefined, colorHeadway: null }, limitedLabel: noNumberLabel };
   }
@@ -83,7 +84,7 @@ export function branchRowValue(base: RouteCardRowValue, t: PieceTreatment, noNum
     // #1825: the tail's words are its edge words, so a list reads their number (routeCardRange), never the full-window wait the
     // colour uses (TTC 52 Saturday evening: "every 20 min until 7:45 PM" made the list read 195).
     const text = tailText(t);
-    return { value: { ...own, isLimited: false, headway: t.v, displayH: t.v, headwayLabel: text, edgeText: text, shownHeadway: t.every, ...(t.then != null ? { shownThen: t.then } : {}), colorHeadway: t.v } };
+    return { value: { ...own, isLimited: false, headway: t.v, displayH: t.v, headwayLabel: text, edgeText: text, ...(estimatedOfEdge(t) ? { estimated: estimatedOfEdge(t) } : {}), shownHeadway: t.every, ...(t.then != null ? { shownThen: t.then } : {}), colorHeadway: t.v } };
   }
   return { value: { ...own, isLimited: false, headway: t.v, displayH: t.v, headwayLabel: undefined, shownHeadway: t.v, colorHeadway: t.v } };
 }
