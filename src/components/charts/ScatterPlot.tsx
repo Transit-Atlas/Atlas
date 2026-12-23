@@ -332,7 +332,8 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none ${CURSOR_ARROW} px-3 py-2 ${CHART_TEXT}`}
               style={{ width: 'max-content', ...place }}>
               {here.map((p, i) => (
-                <div key={p.key} className={i ? 'mt-2' : undefined}>
+                // Without fitPopup the name keeps its own line, as each part is then the panel's own child ('contents').
+                <div key={p.key} className={fitPopup ? (i ? 'mt-2' : undefined) : 'contents'}>
                   <span className={CHART_COUNT}>{p.label}</span> {p.sentence}
                   {noteOf(p) && <span className="mt-1 block text-[var(--text-muted)]">{noteOf(p)}</span>}
                 </div>

@@ -101,6 +101,7 @@ describe('with a measured width the charts draw their marks', () => {
     const popup = screen.getByTestId('scatter-popup');
     expect(popup).toHaveTextContent(/^B two$/);
     expect(popup.style.maxWidth).toBe('224px');
+    expect(popup.firstElementChild).toHaveClass('contents');
     expect(popup.style.transform).toBe('translateY(-50%)');
   });
 
