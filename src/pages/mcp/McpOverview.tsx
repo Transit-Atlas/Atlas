@@ -2,7 +2,7 @@ import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { MCP_INCLUDES, type McpInclude } from '../../../shared/mcpInclude';
 import { overviewDaily, overviewFigures, type McpOverviewResponse, type McpOverviewTotals } from '../../../shared/mcpOverview';
 import { MCP_TESTERS_API_URL, MCP_USAGE_DAY_CHOICES, type McpUsageDayChoice } from '../../../shared/mcpTesters';
-import { shortDate } from '../../../shared/dateText';
+import { monthDay } from '../../../shared/dateText';
 import { countText, decimalText, percentText } from '../../../shared/numberText';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import FigureTile, { changeLine, FigureGrid, type SparkDay } from '../../components/ui/FigureTile';
@@ -49,7 +49,7 @@ export function Overview({ include = MCP_INCLUDES, who, order = OVERVIEW_ORDER_T
   if (!data?.available || !Array.isArray(data.rows)) return <PageLoadState state="error" what="usage" failed={O.unavailable} onRetry={load.retry} />;
   const f = overviewFigures(data, include, days);
   const daily = overviewDaily(data, include, days);
-  const sparkline = (key: 'questions' | 'calls') => ({ days: daily.map(d => ({ date: d.date, value: d[key] })), dayText: (d: SparkDay) => C.testers.linkUsage.day(shortDate(d.date) ?? d.date, d.value) });
+  const sparkline = (key: 'questions' | 'calls') => ({ days: daily.map(d => ({ date: d.date, value: d[key] })), dayText: (d: SparkDay) => C.testers.linkUsage.day(monthDay(d.date) ?? d.date, d.value) });
   const tile = (k: TileKey) => (k === 'perQuestion'
     ? <FigureTile key={k} name={O.totals.perQuestion} value={perQuestionText(f.main)} note={changeLine(f.main.perQuestion, f.previous.perQuestion)} />
     : k === 'returning'
