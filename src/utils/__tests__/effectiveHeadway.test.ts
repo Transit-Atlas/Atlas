@@ -323,9 +323,10 @@ describe('compareSideListText (CIV-844)', () => {
     expect(plain(compareSideListText('B', { headway: null, limited: false }))).toBeNull();
   });
   it('never breaks a number from its unit or a time from its AM, so neither sits alone on the last line of a narrow row', () => {
-    for (const edgeText of [undefined, 'every 30 min, then every 15 from 7:22 AM', 'every 23 min until 10:08 PM, then every 30–60 min', 'every 30 min, with one 60 min gap']) {
+    for (const edgeText of [undefined, 'every 30 min, then every 15 from 7:22 AM', 'every 23 min until 10:08 PM, then every 30–60 min', 'every 30 min, with one 60 min gap', 'every 15 min, with two 30 min gaps']) {
       const text = compareSideListText('A', { headway: 30, limited: false, edgeText })!;
       expect(text).not.toMatch(/\d (min|AM|PM)\b/);
+      expect(text).not.toMatch(/ gaps?\b/);
       expect(text).toMatch(/\d\u00a0min\b/);
     }
   });
