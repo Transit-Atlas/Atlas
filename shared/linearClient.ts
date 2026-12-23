@@ -2,6 +2,8 @@
  * Minimal Linear GraphQL client for Atlas background agents (CIV-4024, CIV-4025).
  * The key comes from the caller (each agent has its own secret, e.g.
  * LINEAR_API_KEY_REVIEW_CRITIC, LINEAR_API_KEY_BUG_TRIAGE). Logs nothing.
+ * CIV-6489: in shared/, not scripts/agents/lib/, because the hosted MCP Worker uses it too, and code that deploys may not
+ * import a file .vercelignore leaves out (CIV-5079's import boundary; its three exceptions were this file).
  */
 
 const ENDPOINT = 'https://api.linear.app/graphql';

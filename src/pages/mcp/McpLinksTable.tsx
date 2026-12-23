@@ -4,6 +4,7 @@ import { dateTimeText, recentDateTimeText, shortDate } from '../../../shared/dat
 import { listIn, MCP_TESTERS_API_URL, MCP_CALL_TOOLS_SHOWN, type McpTester, groupCallsByQuestion, type McpQuestionCalls, type McpTesterCall } from '../../../shared/mcpTesters';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KINDS, MCP_LINK_KIND_AGENCY, type McpAgencyCall, type McpLinkKind } from '../../../shared/mcpLinks';
+import { mcpAnswerLines } from '../../../shared/mcpAnswerLines';
 import { closeLabel } from '../../../shared/noticeCopy';
 import { truncateAtWord } from '../../../shared/seoText';
 import Tabs from '../../components/ui/Tabs';
@@ -155,7 +156,7 @@ function AgencyCalls() {
     { key: 'link', header: AG.link, rowHeader: true, align: 'left', className: 'font-normal', cell: c => c.tester },
     { key: 'question', header: AG.question, align: 'left', cell: c => c.question ?? T.noQuestion },
     { key: 'tool', header: AG.tool, align: 'left', cell: c => <>{c.tool}{Number(c.ok) ? '' : ` (${T.failed})`}</> },
-    { key: 'answer', header: AG.answer, align: 'left', cell: c => <details><summary className="text-xs">{answerPreview(c.result)}</summary><pre className={`${CODE} mt-2 max-h-80 whitespace-pre-wrap`}>{c.result}</pre></details> },
+    { key: 'answer', header: AG.answer, align: 'left', cell: c => <details><summary className="text-xs">{answerPreview(mcpAnswerLines(c.result))}</summary><pre className={`${CODE} mt-2 max-h-80 whitespace-pre-wrap`}>{mcpAnswerLines(c.result)}</pre></details> },
   ];
   return (
     <>

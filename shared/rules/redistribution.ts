@@ -14,8 +14,6 @@ export interface RedistributionExclusion { slug: string; reason: string }
 export const REDISTRIBUTION_REASONS: Readonly<Record<string, string>> = {
   // WMATA's Transit Data Terms of Use bar "creating an application programming interface that enables access to Transit Data".
   'wmata': 'WMATA’s terms don’t allow an API that gives other tools access to its data.',
-  // CIV-2124, group A: the terms don't allow sharing the data with other tools (_reports/civ-462/agencies-v2.tsv has each clause).
-  'des-moines': 'DART’s data terms don’t allow sharing its data with other tools.',
   // NYC Ferry (#1898): its Developer Terms (ferry.nyc/developer-tools) only grant "revocable rights to use the provided
   // Developer Tools to test, design, and support your products and services", "Subject to the Terms and Conditions of
   // this Website" (ferry.nyc/legal). Those say, Item 3: "Any copying, redistribution, use or publication by you of any
@@ -34,10 +32,16 @@ export const REDISTRIBUTION_REASONS: Readonly<Record<string, string>> = {
   // CIV-4845 (Strategy's re-check on CIV-4824, 2026-12-09): UTA, MTA Flint, Cherriots and Bee-Line have terms that allow
   // use, so they are on the MCP with any credit line their terms ask for (config dataLicense).
   // CIV-5049: IndyGo has no written terms (its terms page is gone), so rule 1 puts it on the MCP.
-  // CIV-3721 (Strategy's browser re-read and sign-off, 2026-12-21): CATA Lansing (cata.org/gtfs offers the zip with no
-  // terms, rule 1), Broward (no data terms, rule 1), Embark (its terms grant "use, reproduce, redistribute and display", rule 2),
-  // Whitehorse (open-data terms bar only commercial dissemination and don't name the GTFS) and the six 511NY feeds (NYSDOT's
-  // agreement: "may redistribute, enhance, repackage", rule 2; no 511NY branding) are on the MCP again.
+  // CIV-3721 (Strategy's browser re-read, 2026-12-21): Whitehorse (open-data terms bar only commercial dissemination and don't
+  // name the GTFS) and the six 511NY feeds (NYSDOT's agreement: "may redistribute, enhance, repackage", rule 2; no 511NY
+  // branding) are on the MCP again.
+  // CIV-6817 (Strategy's correction on CIV-3721, 2026-12-22, rule 3): a licence that covers only an agency's live-data service
+  // doesn't cover its schedule file, and the same terms need consent for any other sharing (Embark's Web Services API, DART
+  // Des Moines's "DART Data"). Broward's schedule file links to site terms that need written permission to distribute.
+  'embark': 'Embark’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  'des-moines': 'DART’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  'broward-transit': 'Broward County Transit’s data terms don’t allow sharing its data with other tools without its consent, so it’s left out until the agency gives written permission.',
+  'cata-lansing': 'CATA’s terms allow only personal, non-commercial use of its schedules, so it’s left out until the agency gives written permission.',
   // CIV-3245: Metro Bus's site terms (ridemetrobus.com/terms-of-use-privacy-policy, read 2026-11-28): "You also may not, without
   // Metro Bus's prior express written permission, "mirror" any material on any other server"; its content is for personal use only.
   // The TriMet ruling (2026-11-22) applies: on the map and in History, out of the MCP until it gives written permission.

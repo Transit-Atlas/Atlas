@@ -1,7 +1,7 @@
 /**
  * CIV-3199 (Ryan, 2026-12-10, picked 1: "Think long-term"): the MCP's fixed-answer deploy gate. No AI: every call in
  * calls.json runs against a frozen snapshot of open agencies' published files (data/), rebuilt into the MCP's split files
- * with this checkout's code, and its text, laid out one field per line, must match its pin (pins/<id>.txt) exactly. The data never moves between rolls, so
+ * with this checkout's code, and its text must match its pin (pins/<id>.txt) exactly. The data never moves between rolls, so
  * only a code change can change an answer; the daily deploy stops before the MCP deploys when one does.
  *
  *   npx tsx mcp/gate/gate.ts                 check every call against its pin (CI, the daily deploy)
@@ -20,7 +20,8 @@ import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { mayRedistribute } from '../../shared/rules/redistribution';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
-import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, pinIds, pinText, readPins, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
+import { mcpAnswerLines } from '../../shared/mcpAnswerLines';
+import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, pinIds, readPins, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
 
 const flags = process.argv.slice(2);
 assertKnownFlags(flags, { '--update': 'flag', '--roll': 'value', '--only': 'value' });
@@ -157,7 +158,7 @@ async function runCalls(split: string, recording: boolean): Promise<GatePin[]> {
       if (only && !only.includes(c.id)) continue;
       const handler = handlers[c.tool];
       const result = handler ? await runTool(handler, c.args) : { ok: false, text: `No tool named ${c.tool}.` };
-      out.push({ id: c.id, ok: result.ok, text: pinText(result.text) });
+      out.push({ id: c.id, ok: result.ok, text: mcpAnswerLines(result.text) });
     }
     return out;
   } finally { restore(); }

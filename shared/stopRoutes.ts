@@ -21,7 +21,7 @@ import { ownDeparturesInPeriod, stretchRowWithoutOwnTrips } from './ownDeparture
 import { keptRowWords, loneTripWords } from './keptRowWords';
 import { rowStretch } from './measuringStop';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
-import { fewOwnTripsAtStop, keptByOwnTripsAtStop, variantOwnTripsRow } from './stopOwnTripsRows';
+import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
 import { estimatedMinutesOfWords, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOwnEdgeText, stopPeriodEdge, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 
@@ -535,7 +535,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const dirKey = `${slug}::${p.routeId}::${(p as any).directionId ?? 0}`;
       // A late feature's direction list and headsign were recorded on its first pass.
       if (!late.has(f) && (p as any).stopId == null) (directionFeaturesByKey.get(dirKey) ?? directionFeaturesByKey.set(dirKey, []).get(dirKey)!).push(p);
-      if (!late.has(f) && [...siblingIds].some(sId => p.stopHeadways?.[sId] != null && !p.arriveOnlyStops?.includes(sId))) {
+      if (!late.has(f) && [...siblingIds].some(sId => p.stopHeadways?.[sId] != null && !noRowBusesLeave(p, sId))) {
         (headsignsAtStop.get(dirKey) ?? headsignsAtStop.set(dirKey, new Set()).get(dirKey)!).add(p.headsign ?? '');
       }
       // #934: a direction the route only runs on one side of the period shows the route card's
@@ -580,8 +580,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       let stopHw: number | undefined = undefined;
       let matchingStopId: string | undefined = undefined;
       for (const sId of [...siblingIds].sort()) {
-        // #2271 (CIV-4429): no destination where this row's trips only arrive (their last stop).
-        if (p.arriveOnlyStops?.includes(sId)) continue;
+        // #2271 (CIV-4429), CIV-6774: no destination where none of this row's buses leave.
+        if (noRowBusesLeave(p, sId)) continue;
         const service = buildRouteStopMetric(p, sId, sharedIndexBySlug.get(slug));
         const hw = metricValueForPeriod(service, period);
         const fewHere = !periodText && !keepLine && period !== 'all' && period !== 'overnight' && (p.stopOwnDepartures?.[sId]?.[period as PeriodKey] ?? 0) > 0
@@ -606,7 +606,13 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const facts = buildRouteFacts(p, slug);
       const entry = routeEntry(slug, facts);
       const branchKey = `${dirId}::${p.headsign ?? ''}`;
-      if (late.has(f) && entry.branches.has(branchKey)) continue;
+      if (late.has(f) && entry.branches.has(branchKey)) {
+        // CIV-6526: its buses still stop here, so the destination's row is more than one pattern's and reads the stop's own figure
+        // (poolOneDestinationRows): NFTA 2 toward Downtown, weekday evening, read one origin's 2 trips where 4 come every 60.
+        // A variant kept only for its own buses (CIV-6578) leaves a destination already listed as it was.
+        if (!ownTripsVariant && period !== 'all' && period !== 'overnight' && (ownTripsAtStop(p, matchingStopId, period as PeriodKey) ?? 0) > 0) entry.branches.get(branchKey)!.patterns += 1;
+        continue;
+      }
       if (ownTripsVariant && [...entry.branches.values()].some(b => b.directionId === dirId && b.served > 0)) continue;
       // CIV-1764: Overnight reads the route card's Overnight row (the night verdict) where the data carries it, as the card does.
       // CIV-6506: kept only for its own overnight buses, it reads its trips, never the direction's verdict (ownOvernightTripsAt).
