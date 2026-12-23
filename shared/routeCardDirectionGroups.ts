@@ -200,13 +200,13 @@ function missingDirectionRow(directionFeatures: ShapeProperties[], period: TimeP
 
 /**
  * CIV-6822 (Atlas-Internal#2046): a one-off row that runs only some weekdays (partialWeekdayServiceByPeriod) and by the data has
- * no trips in the period: none starts then, none from the period before still leaves stops, and none is counted by hour or at a
- * stop. It is no "Irregular" row there (Vernon 41 ran 8 AM-3 PM and read "Irregular" at night). A row without the flag stays: its
+ * no trips in the period: none starts then, none leaves a stop then (one from the period before, or on a path no row shows), and none is counted by hour or
+ * at a stop. It is no "Irregular" row there (Vernon 41 ran 8 AM-3 PM and read "Irregular" at night). A row without the flag stays: its
  * trips by hour can miss some of its trips.
  */
 export function spanRowIdle(d: ShapeProperties, period: TimePeriod): boolean {
   if (period === 'all' || d.partialWeekdayServiceByPeriod?.[period] !== false) return false;
-  if (d.partialWeekdayStillRunning?.includes(period)) return false;
+  if (d.partialWeekdayLeavesInPeriods?.includes(period)) return false;
   if (Object.values(d.stopOwnDepartures ?? {}).some(stop => (stop[period] ?? 0) > 0)) return false;
   return ownDeparturesInPeriod((d.departuresByHour ?? {}) as Record<string, number>, period) === 0;
 }

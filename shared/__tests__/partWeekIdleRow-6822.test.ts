@@ -9,7 +9,7 @@ import vernon41 from './fixtures/vernon-41-weekday-6822.json';
 
 /**
  * CIV-6822 (Atlas-Internal#2046): BC Transit Vernon 41 runs two trips each way on some weekdays, from 8:20 AM to about 3 PM. Its card
- * read "Irregular" at night. Real rows, dry run 51178972547; partialWeekdayStillRunning is added by hand (the 2:22 PM trip to
+ * read "Irregular" at night. Real rows, dry run 51178972547; partialWeekdayLeavesInPeriods is added by hand (the 2:22 PM trip to
  * Salmon Arm still leaves stops after 3 PM).
  */
 const rows = vernon41 as unknown as ShapeProperties[];
