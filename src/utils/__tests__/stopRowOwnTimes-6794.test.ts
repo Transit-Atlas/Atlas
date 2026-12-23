@@ -42,6 +42,12 @@ describe('a stop row whose direction has other words says its own times (CIV-679
     expect(stopRowHeadway(row, 'pmPeak')).toBe(34);
   });
 
+  it('a row that reads all the buses to its destination keeps their number (NJ Transit 107)', () => {
+    const row = kenosha('CLYBOURN', p => { p.stopPeriodDeparturesToward = { CLYBOURN: { pmPeak: 15 } }; });
+    expect(row.periodText).toBeUndefined();
+    expect(stopRowHeadway(row, 'pmPeak')).toBe(15);
+  });
+
   it('the added time moves no figure: the row still counts by its number on the route line and for live gaps', () => {
     const rows = rowsAt('CLYBOURN');
     const bare = rows.map(b => (b.wordsAddTime ? { ...b, periodText: undefined, wordsAddTime: undefined } : b));

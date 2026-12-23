@@ -366,12 +366,13 @@ function stampSharedEdges(routeMap: RouteMap, directionFeaturesByKey: Map<string
 
 /**
  * CIV-6794: a row left with a bare number gets its own from / until (Branch.ownEdge), only where those words give the same number and the row
- * shows no range: it adds a time and moves no figure.
+ * shows no range: it adds a time and moves no figure. Never a row of several patterns with trips here: the time is one
+ * pattern's, and another's buses may run outside it.
  */
 function addOwnTimes(routeMap: RouteMap, period: TimePeriod): void {
   for (const entry of routeMap.values()) {
     for (const b of entry.branches.values()) {
-      if (!b.ownEdge || b.periodText || stopRowHeadway(b, period) !== b.ownEdge.every || stopRowRangeLow(b, period) != null) continue;
+      if (!b.ownEdge || b.served > 1 || b.periodText || stopRowHeadway(b, period) !== b.ownEdge.every || stopRowRangeLow(b, period) != null) continue;
       b.periodText = periodEdgeText(b.ownEdge);
       b.wordsAddTime = true;
       if (b.ownEdge.est?.length) b.estimatedMinutes = b.ownEdge.est;
@@ -725,9 +726,10 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
   stampSharedEdges(routeMap, directionFeaturesByKey, headsignsAtStop, period);
   // CIV-1959 B3 (BRANCH_READINGS_ENABLED): a stop on a branch shows its own piece, never the trunk's figure.
   if (branchReadings && period !== 'all') applyBranchReadings(routeMap, directionFeaturesByKey, period);
-  if (period !== 'all') addOwnTimes(routeMap, period);
   poolOneDestinationRows(routeMap, headsignsAtStop, period);
   dropUnservedRows(routeMap, period);
+  // Last, once every row's number is settled (NJ Transit 107's rows are pooled just above).
+  if (period !== 'all') addOwnTimes(routeMap, period);
   // A route that serves the stop but has no trips here in the whole period is left off the card (Ryan, 2026-11-03,
   // reversing CIV-1052's "No trips from" row); if none of the stop's routes run, the card shows N35.
   // #1278: the stop's own route with trips here in the period that got no row (#750: no number in the period) is listed
