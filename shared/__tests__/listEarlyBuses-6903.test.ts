@@ -34,6 +34,11 @@ describe('a list row reading Irregular names the early buses (CIV-6903)', () => 
   it('OC Transpo 24, Sunday midday: a longer wait in the other direction keeps Irregular, never words no card row has', () => {
     expect(routePartwayEdge([dir(0, 'midday', 61, { from: 642, every: 31, before: 61 }), dir(1, 'midday', 60)], 'midday', true)).toBeUndefined();
   });
+  it('MTA Bus BM4: another direction running with no figure keeps Irregular; one with no trips then does not', () => {
+    const other = (hours: number[]) => ({ directionId: 1, stretchRole: 'main', stretchMeta: { main: { period: { midday: null }, departuresByHour: Object.fromEntries(hours.map(h => [h, 1])) } } }) as unknown as ShapeProperties;
+    expect(routePartwayEdge([dir(0, 'midday', 95, early), other([10])], 'midday', true)).toBeUndefined();
+    expect(routePartwayEdge([dir(0, 'midday', 95, early), other([7])], 'midday', true)).toBeDefined();
+  });
   it('GO 16, Saturday midday: a slow part that gives a number stays Irregular', () => {
     expect(routePartwayEdge([dir(0, 'midday', 70, { from: 693, every: 35, before: 70 })], 'midday', true)).toBeUndefined();
   });
@@ -56,6 +61,14 @@ describe('the day\'s first bus is named (CIV-6903, UGA B weekday AM peak)', () =
     expect(before.early).toBeUndefined();
     expect(edge).not.toHaveProperty('early');
     expect(p.directionReading!.amPeak!.edge!.early).toEqual([440]);
+  });
+  it('names it on the card\'s Shared stretch line, read from pieceReadings (SamTrans 130)', () => {
+    const p = uga(440), tail = { t: 'tail', v: 80, from: 470, every: 15, before: 30 };
+    p.stretchMeta!.main!.refStop = 'S1';
+    p.pieceReadings = { pieces: [{ kind: 'trunk', index: 0, stopCount: 9, refStop: 'S1', periods: { amPeak: tail } }] } as unknown as ShapeProperties['pieceReadings'];
+    nameFirstBuses(p);
+    expect(p.pieceReadings!.pieces[0].periods.amPeak).toMatchObject({ early: [440] });
+    expect(tail).not.toHaveProperty('early');
   });
   it('leaves a slow part with an earlier bus alone', () => {
     expect(words(uga(410))).toBe('every 30 min, then every 15 from 7:50 AM');

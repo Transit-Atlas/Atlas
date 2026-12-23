@@ -87,6 +87,12 @@ function mainRowByDirection(features: readonly ShapeProperties[]): Map<string, S
 /** A clock hour or minute after midnight on the service day's own scale (2 AM is 26:00, as the periods count it). */
 const onServiceDay = (minute: number) => (minute < PERIOD_MINUTES.amPeak.start ? minute + MINUTES_PER_DAY : minute);
 
+/** Whether a direction has any departure in the period, by its counted hours. */
+const runsIn = (p: ShapeProperties, period: PeriodKey): boolean => Object.entries(directionReading(p)?.departuresByHour ?? {}).some(([hour, trips]) => {
+  const start = onServiceDay(Number(hour) * 60);
+  return !!trips && start >= PERIOD_MINUTES[period].start && start < PERIOD_MINUTES[period].end;
+});
+
 /** The minutes of the period a direction runs outside a route's stated time: after an end, or before a start. */
 function minutesPast(p: ShapeProperties, period: PeriodKey, edge: PeriodEdge): number {
   const main = directionReading(p);
@@ -167,6 +173,8 @@ export function routePartwayEdge(features: readonly ShapeProperties[], period: T
   let pick: PartwayEdge | undefined;
   for (const p of byDirection.values()) {
     const now = directionReading(p)?.value(k);
+    // CIV-6903: nor does a list name one direction's early buses where another runs in the period with no figure of its own (MTA Bus BM4).
+    if (now == null && earlyBuses && runsIn(p, k)) return undefined;
     if (now == null) continue;
     const edge = partwayEdgeOf(p, k, earlyBuses);
     const running = edge ? edge.every : now;

@@ -74,7 +74,10 @@ function settledListDisplay(features: readonly ShapeProperties[], period: TimePe
   const early = () => {
     const found = display.headway == null ? routePartwayEdge(features, period, true) : undefined;
     // Only where the map grades the route: one it reads Irregular has a direction with no regular service, and keeps its grey dot (TTC 45).
-    return found && routeListFilterDisplay(features, period).headway != null && cardRowReadings(features, period).some(r => r.value.edgeText === periodEdgeText(found)) ? found : undefined;
+    if (!found || routeListFilterDisplay(features, period).headway == null) return undefined;
+    // Nor where a direction's card rows give no figure at all: the words would speak for it too (MTA Bus BM4's other way is Irregular).
+    const rows = cardRowReadings(features, period), figured = new Set(rows.filter(r => r.value.headway != null).map(r => r.feature.directionId));
+    return rows.every(r => figured.has(r.feature.directionId)) && rows.some(r => r.value.edgeText === periodEdgeText(found)) ? found : undefined;
   };
   const edge = routePartwayEdge(features, period) ?? early();
   // A row already worded with its own end or start time (CIV-5689's held Metromover words) keeps them.

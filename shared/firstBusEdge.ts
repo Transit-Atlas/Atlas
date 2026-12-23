@@ -5,6 +5,7 @@
  * asks only whether another bus could fit before it); the first departure where the edge was read can.
  */
 import type { ShapeProperties } from './cardTypes';
+import type { PeriodKey } from './config';
 import { directionStretch, mapStretches, rowStretch, tailStretches } from './measuringStop';
 import type { PeriodEdge } from './periodEdge';
 import { oneSlowWait } from './periodEdgeWords';
@@ -50,6 +51,17 @@ export function nameFirstBuses(p: ShapeProperties): void {
   for (const [period, reading] of Object.entries(p.directionReading ?? {})) {
     const edge = reading?.edge && withFirstBus(reading.edge, main);
     if (reading && edge !== reading.edge) p.directionReading = { ...p.directionReading, [period]: { ...reading, edge } };
+  }
+  // The card's Shared stretch and branch lines read their own copies (CIV-1959): the trunk's at the main stretch's stop, a branch's at its tail's.
+  const readings = p.pieceReadings;
+  if (readings) {
+    const pieces = readings.pieces.map(piece => {
+      const stretch = piece.kind === 'trunk' ? directionStretch(p) : tailStretches(p)[piece.index];
+      if (!stretch || stretch.refStop !== piece.refStop) return piece;
+      const periods = Object.fromEntries(Object.entries(piece.periods).map(([period, t]) => [period, t?.t === 'tail' ? withFirstBus(t, stretch.span) : t]));
+      return Object.entries(periods).some(([period, t]) => t !== piece.periods[period as PeriodKey]) ? { ...piece, periods } : piece;
+    });
+    if (pieces.some((piece, i) => piece !== readings.pieces[i])) p.pieceReadings = { ...readings, pieces };
   }
   mapStretches(p, s => namedStretch(s as Stretch) as typeof s);
 }
