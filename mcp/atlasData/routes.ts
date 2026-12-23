@@ -1,6 +1,6 @@
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
 import { routeName as mapRouteName } from '../routeName';
-import { rowFullFirsts } from '../../shared/timetable';
+import { readsFullRouteFirst, rowFullFirsts } from '../../shared/timetable';
 import type { McpAgency, McpFeature, PeriodFigure, RouteSummary } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
 import { edgeWaitBit } from '../../shared/rules/frequency';
@@ -120,7 +120,7 @@ export async function routesOn(agency: CatalogAgency, day: DayType): Promise<Rou
   return [...byKey.values()].sort((a, b) => compareRouteNumber(a.name, b.name, a.longName, b.longName));
 }
 
-export function summarize(r: RouteRows): RouteSummary {
+export function summarize(r: RouteRows, slug: string): RouteSummary {
   const runs = routeRuns(r.rows as never, undefined);
   return {
     key: r.key, name: r.name, shortName: r.shortName, longName: r.longName, mode: r.mode,
@@ -130,7 +130,7 @@ export function summarize(r: RouteRows): RouteSummary {
     bounds: runs ? { first: runs.first ?? (runs.hours.length ? runs.hours[0] * 60 : null), last: runs.last ?? (runs.hours.length ? runs.hours[runs.hours.length - 1] * 60 + 59 : null) } : null,
 
     night: nightGradeOf(r.rows),
-    ...hourOnlyFullFirsts(r, runs),
+    ...(readsFullRouteFirst(slug, r.rows.map(row => String(row.routeId))) ? hourOnlyFullFirsts(r, runs) : {}),
   };
 }
 
@@ -151,7 +151,7 @@ export async function routeList(agency: CatalogAgency, day: DayType): Promise<Ro
     const ready = await summaries.get(id)!;
     if (ready) return ready;
   }
-  if (!daySummaries.has(id)) daySummaries.set(id, (await routesOn(agency, day)).map(summarize));
+  if (!daySummaries.has(id)) daySummaries.set(id, (await routesOn(agency, day)).map(r => summarize(r, agency.slug)));
   return daySummaries.get(id)!;
 }
 

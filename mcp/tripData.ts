@@ -10,7 +10,7 @@ import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/lim
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
-import { tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, type FullRouteFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, readsFullRouteFirst, type FullRouteFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -150,8 +150,9 @@ export async function routeFirstDeparture(slug: string, routeIds: readonly strin
     : { first: null, mayBeNightTail: false, dayFirst: null };
 }
 
-/** CIV-6783: the route's first full-route buses the timetable bears out (fullRouteFirstsOf); null without a timetable. */
+/** CIV-6783: the route's first full-route buses the timetable bears out (fullRouteFirstsOf), on the routes read that way (readsFullRouteFirst); null on any other, or without a timetable. */
 export async function routeFullFirsts(slug: string, routeIds: readonly string[], day: DayType, firsts: ReadonlyMap<number, number | null> | null): Promise<FullRouteFirsts | null> {
+  if (!readsFullRouteFirst(slug, routeIds)) return null;
   const index = (await currentStore().timetableIndex?.(slug)) ?? null;
   return index && fullRouteFirstsOf(index, routeIds, day, firsts);
 }

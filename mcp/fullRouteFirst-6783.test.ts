@@ -1,6 +1,6 @@
 /**
- * CIV-6783 (Transit-Atlas/Atlas-Internal#2013): the MCP's first bus is the first full-route bus (CIV-4165), read from the rows and
- * borne out by the timetable. Rows and trips from the Dec 2026 schedules; pinned here because the MCP gate's snapshot is older.
+ * CIV-6783 (Transit-Atlas/Atlas-Internal#2013): Decatur 52's first bus is its first full-route bus (CIV-4165), read from the rows and
+ * borne out by the timetable; no other route is read this way. Rows and trips from the Dec 2026 schedules; pinned here because the MCP gate's snapshot is older.
  */
 import { describe, expect, it } from 'vitest';
 import fixture from '../shared/__tests__/fixtures/full-first-6783.json';
@@ -26,10 +26,10 @@ function setup(agency: string) {
 }
 async function answers(agency: string) {
   const { r, day, firsts } = setup(agency);
-  const summary = data.summarize(r);
+  const summary = data.summarize(r, agency);
   const line = await routeServiceSpan(agency, summary, day);
   const full = await routeFullFirsts(agency, summary.routeIds, day, firsts);
-  const directions = directionSpansFor(r, undefined, () => null, null, await routeStartsByDirection(agency, summary.routeIds, day), full?.byDirection);
+  const directions = directionSpansFor(r, undefined, () => null, null, await routeStartsByDirection(agency, summary.routeIds, day), full);
   return { line, directions, service: data.withDirectionFirsts(line, directions, full?.line) };
 }
 
@@ -40,22 +40,24 @@ describe('the MCP\'s first bus is the first full-route bus (CIV-6783)', () => {
     expect(service?.first).toBe('6:15 AM');
     expect(directions.map(d => d.first)).toEqual(['6:47 AM', '6:15 AM']);
     const { r, day } = setup('decatur');
-    const { fullFirsts, ...before } = data.summarize(r);
+    const { fullFirsts, ...before } = data.summarize(r, 'decatur');
     expect(fullFirsts).toEqual(expect.arrayContaining([[1, 375], [0, 407]]));
     expect(line?.last).toBe((await routeServiceSpan('decatur', before, day))?.last);
   });
 
-  it('MBTA 60: a morning of normal trips is never skipped, though its rows say 12:30 PM', async () => {
-    const { line } = await answers('mbta');
-    expect(line?.first).not.toBe('12:30 PM');
-    const { index, firsts, day, r } = setup('mbta');
-    expect(fullRouteFirstsOf(index, [String(r.rows[0].routeId)], day, firsts).line).toBeNull();
+  it('Decatur 52 still names the shorter buses before it', async () => {
+    const { directions } = await answers('decatur');
+    expect(directions.map(d => d.shorterTripsFirst?.map(t => t.leaves))).toEqual([['6 AM'], ['5:45 AM']]);
   });
 
-  it('TTC 154, Sunday: route_frequency and routes_by_hours both give 6:13 AM, not the other direction\'s 21-stop trip at 5:56', async () => {
-    const { line, service } = await answers('ttc');
-    expect(line?.first).toBe('6:13 AM');
-    expect(service?.first).toBe('6:13 AM');
+  it('no other route is read this way: MBTA 60 and TTC 154 keep the timetable\'s first trip', async () => {
+    for (const agency of ['mbta', 'ttc']) {
+      const { r, day, firsts } = setup(agency);
+      const summary = data.summarize(r, agency);
+      expect(summary).not.toHaveProperty('fullFirsts');
+      expect(await routeFullFirsts(agency, summary.routeIds, day, firsts)).toBeNull();
+    }
+    expect((await answers('ttc')).line?.first).toBe('5:56 AM');
   });
 
   it('a trip one terminal stop shorter is a normal trip, and a timetable without trip directions gives none', () => {

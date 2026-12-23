@@ -29,7 +29,7 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   };
   for (const day of DAY_TYPES) {
     const routes = await routesOn(a, day);
-    files.push([splitPaths.summary(a.slug, day), routes.map(summarize)]);
+    files.push([splitPaths.summary(a.slug, day), routes.map(r => summarize(r, a.slug))]);
     for (const r of routes) {
       const names: Record<string, string> = {};
       const parents: Record<string, string> = {};

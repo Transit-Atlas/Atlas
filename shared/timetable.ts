@@ -295,7 +295,19 @@ export function rowFullFirsts(rows: ReadonlyArray<{ directionId?: unknown; fullT
 }
 
 /** The first full-route bus of the whole line and of each direction, where the timetable bears it out. */
-export interface FullRouteFirsts { line: number | null; byDirection: ReadonlyMap<number, number> }
+export interface FullRouteFirsts {
+  line: number | null;
+  byDirection: ReadonlyMap<number, number>;
+  /** The short trips before each direction's first full-route bus, earliest first, so an answer can still name them. */
+  shortBefore: ReadonlyArray<{ dir: number; start: number; stops: number }>;
+}
+
+/**
+ * CIV-6783: the only routes (agency: route ids) whose first bus is read this way. For every agency the same rule moved TTC firsts
+ * from morning to afternoon where the morning runs a slightly shorter regular pattern (134 Sunday: 31 of 33 stops).
+ */
+const FULL_ROUTE_FIRST_ROUTES: Readonly<Record<string, readonly string[]>> = { decatur: ['10'] }; // Decatur 52
+export const readsFullRouteFirst = (slug: string, routeIds: Iterable<string>): boolean => [...routeIds].some(id => FULL_ROUTE_FIRST_ROUTES[slug]?.includes(id));
 
 /**
  * CIV-6783 (Atlas-Internal#2013): the first bus that runs a route's whole line, where the day opens with short trips (Decatur
@@ -306,7 +318,7 @@ export interface FullRouteFirsts { line: number | null; byDirection: ReadonlyMap
 export function fullRouteFirstsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections'>, routeIds: Iterable<string>, day: DayType, firsts: ReadonlyMap<number, number | null> | null): FullRouteFirsts {
   const dirs = t.tripDirections;
   const byDirection = new Map<number, number>();
-  if (!firsts || !dirs || dirs.length !== t.trips.length) return { line: null, byDirection };
+  if (!firsts || !dirs || dirs.length !== t.trips.length) return { line: null, byDirection, shortBefore: [] };
   const want = new Set(routeIds);
   const routes = new Set(t.routes.flatMap(([id], i) => (want.has(id) ? [i] : [])));
   const own = t.trips.flatMap(([route, , mask, visits, start], i) => (start != null && routes.has(route) && mask & DAY_BIT[day] ? [{ dir: dirs[i], visits, start }] : []));
@@ -316,7 +328,9 @@ export function fullRouteFirstsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | '
   const times = [...firsts.values()];
   const first = times.every(at => at != null) ? Math.min(...(times as number[])) : null;
   const line = first != null && [...fullVisits.values()].every(n => n > 0) && own.every(x => x.start >= first || isShort(x)) ? first : null;
-  return { line, byDirection };
+  const shortBefore = own.filter(x => x.start < (byDirection.get(x.dir) ?? -Infinity)).sort((a, b) => a.start - b.start)
+    .map(x => ({ dir: x.dir, start: x.start, stops: x.visits }));
+  return { line, byDirection, shortBefore };
 }
 
 /** CIV-3557: a leg a reported feed problem names: [trip, from position, to position, minutes allowed, km]. */
