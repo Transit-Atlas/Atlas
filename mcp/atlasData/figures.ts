@@ -135,7 +135,7 @@ function mostLeavingAStop(rows: RouteRows['rows'], period: PeriodKey): number {
  * The timetable's starts in a part of the day at their clock time, for the ones boardingIn leaves out: the next morning's in Overnight,
  * and a night route's written past 6 AM of the next day (TTC 301's 6:08 AM, as 30:08). Null without the timetable's starts.
  */
-const nextMorningStarts = (tripStarts: readonly number[] | null, period: PeriodKey): number[] | null =>
+export const nextMorningStarts = (tripStarts: readonly number[] | null, period: PeriodKey): number[] | null =>
   !tripStarts?.length ? null : tripStarts.map(t => t % MINUTES_PER_DAY).filter(t => isHourInPeriod(Math.floor(t / 60), period));
 
 /** How a figure's meaning says its service doesn't cover the whole period. */

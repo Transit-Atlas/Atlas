@@ -1,8 +1,11 @@
 // CIV-7013 (Atlas-Internal#2182): PART 17 weekdays read "no service" from 7 to 11 PM, though its 6:50 PM trip still leaves stops then.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { periodFigure } from './atlasData/figures';
 import type { RouteRows } from './atlasData/routes';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { timetableOnlyRoutes } from './timetableOnly';
+
+vi.mock('./tripData', async original => ({ ...await original<typeof import('./tripData')>(), routeTripStarts: async (_: string, [id]: string[]) => ({ '301': [1788, 1808], '17': [370, 1130] })[id] ?? null }));
 
 const route = (rows: unknown[]) => ({ key: 'x', name: '17', shortName: '17', longName: null, mode: 'bus', rows }) as unknown as RouteRows;
 const part = (more = {}) => route([{
@@ -37,5 +40,11 @@ describe('a last trip still running (CIV-7013)', () => {
     expect(periodFigure(part({ arriveOnlyStops: ['a'] }), 'evening').shown).toBe('no service');
     expect(periodFigure(part({ dropOffOnlyStops: ['a'] }), 'evening').shown).toBe('no service');
     expect(periodFigure(part(), 'late').shown).toBe('no service');
+  });
+  it('a list gives the trips route_frequency does: TTC 301\'s 6:08 AM, and none for PART 17\'s evening', async () => {
+    const row = (id: string) => ({ name: id, routeIds: [id], figures: { amPeak: { shown: MCP_ANSWER_NOTES.stillRunning }, evening: { shown: MCP_ANSWER_NOTES.stillRunning } } });
+    const list = [row('301'), row('17')] as unknown as Parameters<typeof timetableOnlyRoutes>[1];
+    expect([...await timetableOnlyRoutes('x', list, 'Weekday', 'amPeak')].map(r => r.name)).toEqual(['301', '17']);
+    expect([...await timetableOnlyRoutes('x', list, 'Weekday', 'evening')]).toEqual([]);
   });
 });
