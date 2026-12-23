@@ -64,6 +64,10 @@ describe('the first full-route bus read from the timetable', () => {
     expect(read([[10, 391, 2], [16, 461, 2], [16, 521, 2]], [0, 391, 391, 10])).toBeNull();
   });
 
+  it("a night route's one early bus, before a full-route bus after midnight, is the night before's (TransLink N24 on Saturday)", () => {
+    expect(read([[24, 315, 2], [50, 1501, 2], [50, 1524, 2]], [0, 315, null, null])).toBeNull();
+  });
+
   it('a one-direction route already at its full-route bus still names the short one (Barrie 7A)', () => {
     expect(read([[2, 329, 2], [40, 334, 2], [40, 364, 2]], [0, 334, 334, 40])).toMatchObject({ byDirection: new Map([[0, 334]]), shortBefore: [{ start: 329, stops: 2 }] });
   });
