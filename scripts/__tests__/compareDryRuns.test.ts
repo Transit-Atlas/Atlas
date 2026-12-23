@@ -15,10 +15,10 @@ describe('compare-dry-runs (CIV-3951)', () => {
   it('reads each kind off a route row', () => {
     const diffs = diffAgencyRows('ripta', [row()], [row({ tier: '30', departuresInDay: 24, nightService30: true, stopHeadways: { a: 15, b: 30 } })]);
     expect(diffs.map(d => [d.kind, d.what, d.base, d.change])).toEqual([
-      ['map colours', 'tier', '15', '30'],
       ['trip counts', 'departures in the day', '57', '24'],
       ['night values', 'nightService30', 'false', 'true'],
       ['stop figures', 'stop figure', '15', '30'],
+      ['card rows', 'tier', 'tier 15', 'tier 30'],
     ]);
   });
 
@@ -46,7 +46,7 @@ describe('compare-dry-runs (CIV-3951)', () => {
     const diffs = diffAgencyRows('go', [base], [change]);
     expect(diffs.map(d => [d.kind, d.what])).toEqual([['card rows', 'pieceReadings, stretchNamedRow, stretchRole']]);
     // Fields another kind already reports are not repeated here.
-    expect(diffAgencyRows('go', [row()], [row({ tier: '30' })]).map(d => d.kind)).toEqual(['map colours']);
+    expect(diffAgencyRows('go', [row()], [row({ departuresInDay: 24 })]).map(d => d.kind)).toEqual(['trip counts']);
   });
 
   it("CIV-6782: a stop's figure is named by the row it was read from, not a few-trip row that repeats it (Kingston 2)", () => {
@@ -104,7 +104,7 @@ describe('compare-dry-runs (CIV-3951)', () => {
     };
     const { diffs, compared, notes } = compareSides(readSide(side('base', '15')), readSide(side('change', '30')));
     expect(compared).toBe(1);
-    expect(diffs.map(d => d.kind)).toEqual(['map colours']);
+    expect(diffs.map(d => d.kind)).toEqual(['card rows']);
     expect(notes[0]).toMatch(/no period-figures\.json/);
   });
 

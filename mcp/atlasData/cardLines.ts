@@ -18,8 +18,9 @@ import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, isHourInPeriod } from '../../shared/config';
 import type { FullRouteFirsts } from '../../shared/timetable';
 import type { ShorterTrip } from '../../shared/mcpStore';
-import { exactFirstMinutes, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, spanFrom, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
+import { exactFirstMinutes, nextMorningStarts, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, spanFrom, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
+import { timetableBreaks } from './serviceBreaks';
 import type { RouteRows } from './routes';
 
 import { cutList } from '../listCut.js';
@@ -264,31 +265,6 @@ export interface DirectionSpan {
  * stop; the last trip leaves its first stop earlier, so lastAtLineStop gives that figure beside it. Empty for a one-direction route.
  */
 /**
- * CIV-5174 (Atlas-Internal#1606): a direction's breaks read from its timetable starts, where its first or last came from them: its
- * rows can't see those trips, so their breaks leave out the gaps around them (Kingston 2 "to Bus Terminal": trips at 4:42 AM,
- * 7:30 PM, 10:57 PM and 11:54 PM; its row saw only two, so it named 7:42-10:57 PM and not 4:42 AM-7:30 PM). A break is a run of
- * one or more clock hours with no start, from the start before it to the start after it, as the rows' breaks are drawn.
- */
-export function startBreaks(starts: readonly number[]): string[] {
-  const t = [...starts].sort((a, b) => a - b);
-  return t.slice(1).flatMap((b, i) => (Math.floor(b / 60) - Math.floor(t[i] / 60) >= 2 ? [`${serviceClock(t[i])}–${serviceClock(b)}`] : []));
-}
-
-/**
- * Atlas-Internal#1890: the breaks in a direction's own starts, so they are on the same clock as its first and last. The rows'
- * breaks are read at a stop along the line, and an end can even be an arrival (Roam 8X westbound read "5:22 PM–7:32 PM", where
- * buses leave Banff High School at 4:30, 6:50 and 9:40 PM). `complete`: every trip of the direction is in the starts (they carry
- * its direction), or they moved its first or last (#1606). Null where the rows' breaks stay: no starts, starts matched by
- * headsign alone (one could be missing), or starts that may hold
- * the night before's last trips, where the direction's own first isn't one of them to count from.
- */
-function timetableBreaks(starts: readonly number[], first: number | null, complete: boolean): string[] | null {
-  if (!starts.length || !complete) return null;
-  if (!startsMayBeNightTail(starts)) return startBreaks(starts);
-  return first == null || !starts.includes(first) ? null : startBreaks(starts.filter(t => t >= first));
-}
-
-/**
  * CIV-5164 (#1595): a direction the card gives no heading (Kingston 2: two null directions) is named by where its trips go, in the
  * card's "to X" words, where all its rows go to one place; null otherwise.
  */
@@ -315,10 +291,16 @@ function directionNames(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context
 export function directionTripsIn(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, startsByDirection: ReadonlyMap<number, readonly number[]> | null): (period: PeriodKey) => string | null {
   const names = startsByDirection ? directionNames(r, context) : new Map<number, string | null>();
   if (!names.size || [...names].some(([d, name]) => !name || !startsByDirection!.has(d))) return () => null;
-  return period => MCP_ANSWER_NOTES.tripsByDirection([...names].map(([d, name]) => {
-    const starts = startsByDirection!.get(d)!.filter(t => isHourInPeriod(Math.floor(t / 60), period));
-    return { direction: name!, trips: starts.length, ...(starts.length ? { first: serviceClock(Math.min(...starts)), last: serviceClock(Math.max(...starts)) } : {}) };
-  }));
+  return period => {
+    const own = [...names].map(([d]) => startsByDirection!.get(d)!.filter(t => isHourInPeriod(Math.floor(t / 60), period)));
+    // CIV-7013: where neither way has one, the trips are the next morning's (TTC 301's 6:08 AM, written 30:08), as periodFigure counts them.
+    const read = own.some(starts => starts.length) ? own : [...names].map(([d]) => nextMorningStarts(startsByDirection!.get(d)!, period) ?? []);
+    if (!read.some(starts => starts.length)) return null;
+    return MCP_ANSWER_NOTES.tripsByDirection([...names].map(([, name], i) => {
+      const starts = read[i];
+      return { direction: name!, trips: starts.length, ...(starts.length ? { first: serviceClock(Math.min(...starts)), last: serviceClock(Math.max(...starts)) } : {}) };
+    }));
+  };
 }
 
 export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null, startsByDirection?: ReadonlyMap<number, readonly number[]> | null, fullFirsts?: FullRouteFirsts | null): DirectionSpan[] {
@@ -368,7 +350,10 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const stuck = fullFirsts?.stuck?.find(x => x.dir === d);
     return {
       direction: names.get(d) ?? null, first: span?.first ?? null, last: span?.last ?? null,
-      breaks: timetableBreaks(fullFirsts?.moved?.has(d) ? starts.filter(s => s >= fullFirsts.byDirection.get(d)!) : starts, span ? exactFirstMinutes(span) : null, startsByDirection != null || span?.first !== rowSpan?.first || span?.last !== rowSpan?.last) ?? span?.breaks ?? [],
+      // Read from the starts where every trip of the direction is in them (they carry its direction), or they moved its first or last (#1606:
+      // Kingston 2 "to Bus Terminal" also runs at 4:42 AM and 11:54 PM, which its rows can't see);
+      // starts matched by headsign alone could miss one.
+      breaks: (startsByDirection != null || span?.first !== rowSpan?.first || span?.last !== rowSpan?.last ? timetableBreaks([fullFirsts?.moved?.has(d) ? starts.filter(s => s >= fullFirsts.byDirection.get(d)!) : starts], span ? exactFirstMinutes(span) : null) : null) ?? span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
       ...shorterTrips(fullFirsts?.shortBefore.filter(t => t.dir === d)),
       ...(stuck && span?.first === serviceClock(stuck.start) ? { firstIsShort: MCP_ANSWER_NOTES.firstIsShort(stuck.stops, serviceClock(stuck.full)) } : {}),
