@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Hovering an hour on a route card's chart no longer gives a destination the shared stretch's figure**: rows switched to every bus on the stretch, not just their own (SEPTA 57 to Fern Rock at noon read every 15 min, not 61).
 - **The longest wait the MCP gives for a route card line is never shorter than its usual wait**: it counted other branches' buses too (TTC 123 to Kipling via East Mall read every 14 min with a longest wait of 8, not 15).
 - **First and last bus count full trips that use another stop at the terminal**: some routes started hours late or ended early (TTC 25 on Sunday read 7:13 AM, not 5:43).
 - **The MCP counts a stop once when the feed also holds the agency's next timetable**: STL lists every stop again under January's ids, so a stop in Laval was said to be 8 stops, half with no routes, and is 4; its bus times were already right.
