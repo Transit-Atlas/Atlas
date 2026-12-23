@@ -95,6 +95,16 @@ export function rowOwnEdgeAtStop(p: ShapeProperties, period: TimePeriod, stopId:
 }
 
 /**
+ * CIV-6794: the row's own from / until at a stop where the direction's words don't hold: its measuring stop's edge there, else this stop's own
+ * first or last bus (rowOwnEdgeAtStop). Undefined where the row has no such edge, or the data has no time of its own for this stop.
+ */
+export function rowOwnWordsAtStop(p: ShapeProperties, period: TimePeriod, stopId: string, atMeasuringStop: boolean, loneMinutes?: ReadonlySet<number>): PeriodEdge | undefined {
+  const own = period === 'all' ? undefined : measuringStopEdges(p)?.[period];
+  if (!edgeHasTimes(own)) return undefined;
+  return rowOwnEdgeAtStop(p, period, stopId, periodEdgeText(own), loneMinutes) ?? (atMeasuringStop ? own : undefined);
+}
+
+/**
  * CIV-6221: which clock times in a stop row's period words are ones Atlas worked out, as minutes after midnight (the card marks
  * exactly those "about"). The words are matched to the edge that wrote them (the row's measuring-stop, last-stop and stretch
  * edges, this stop's own edge, the substitute edge), whose `est` names them; words no edge wrote, and edges with none, name none.
