@@ -1,7 +1,7 @@
 import { temporaryScheduleUntil } from './feedAvailability';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
-import { formatPeriodHourLong, formatPeriodRangeLong, TIME_PERIODS, type PeriodKey } from './config';
+import { formatPeriodHourLong, formatPeriodRangeLong, MINUTES_PER_DAY, TIME_PERIODS, type PeriodKey } from './config';
 import { ROUTE_DATA_QUALITY_WARNING } from './routeDataQuality';
 import { joinList } from './overflowText';
 import { ownDeparturesInPeriod } from './ownDepartures';
@@ -225,7 +225,7 @@ function tripStartRange(directions: readonly ShapeProperties[], { startHour, end
   const starts = directions.flatMap(d => [[d.tripStartFirst, d.departureSpan?.first], [d.tripStartLast, d.departureSpan?.last]].flatMap(([start, passes]) => {
     if (start == null || passes == null) return [];
     // An early-morning start belongs to a period that runs past midnight (2–6 AM is hours 26–30).
-    const shift = [0, 24 * 60].find(m => start + m >= startHour * 60 && start + m < endHour * 60);
+    const shift = [0, MINUTES_PER_DAY].find(m => start + m >= startHour * 60 && start + m < endHour * 60);
     return shift != null && passes + shift >= endHour * 60 ? [start + shift] : [];
   }));
   if (starts.length === 0) return null;
