@@ -68,3 +68,12 @@ describe('the first full-route bus read from the timetable', () => {
     expect(read([[2, 329, 2], [40, 334, 2], [40, 364, 2]], [0, 334, 334, 40])).toMatchObject({ byDirection: new Map([[0, 334]]), shortBefore: [{ start: 329, stops: 2 }] });
   });
 });
+
+describe("route_frequency's Overnight words", () => {
+  it('say so where the first trip they name is a short one (CTtransit 532: 5:34 AM, 4 stops)', () => {
+    const c = fixture.cases.find(x => x.agency === 'cttransit')!;
+    const r = { key: c.route, name: c.route, shortName: c.route, longName: null, mode: 'Bus', rows: c.rows.map(row => ({ ...row, departuresByHour: null })) } as unknown as RouteRows;
+    expect(data.periodFigure(r, 'overnight', 334, undefined, null, 4).meaning).toContain('leaves at 5:34 AM and runs only part of the route (4 stops)');
+    expect(data.periodFigure(r, 'overnight', 334).meaning).toContain('leaves at 5:34 AM; Atlas');
+  });
+});
