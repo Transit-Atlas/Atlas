@@ -64,7 +64,7 @@ function withPartOfRoute(shared: CardSharedRow, group: RouteCardDirectionGroup, 
   return { ...shared, edgeText: periodEdgeText({ ...copyPeriodEdge(edge), partOfRoute: true }) };
 }
 
-export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel {
+export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = false): RouteCardModel {
   const { directions, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors } = input;
   const stretchValues = input.stretchValues !== false;
   const branchReadings = input.branchReadings ?? BRANCH_READINGS_ENABLED;
@@ -94,8 +94,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     .sort((a, b) => b.realTier.length - a.realTier.length)[0];
   const activeRangeDirections = sparklineSourceDirections(directions, primaryMultiBranch?.realTier);
 
-  // A direction whose rows are all hidden for the period (#1115) is judged by its lines' names, or none left reads as none named (#2060).
-  const allLackHeadsigns = directionGroups.every(g => (g.realTier.length > 0 ? g.realTier : g.directionFeatures ?? []).every(d => !d.headsign));
+  // A direction whose rows are all hidden for the period (#1115) is judged by its lines' names, or none left reads as none named
+  // (#2060). `foldHidden` folds it as before, where a direction would come back with nothing to show (the end of this function).
+  const noRowNamed = directionGroups.every(g => g.realTier.every(d => !d.headsign));
+  const allLackHeadsigns = noRowNamed && (foldHidden || directionGroups.every(g => g.realTier.length > 0 || (g.directionFeatures ?? []).every(d => !d.headsign)));
   const groupHeadway = (g: RouteCardDirectionGroup) => g.realTier[0]
     ? buildRouteServiceSummary(g.realTier[0]).branch.value
     : null;
@@ -589,6 +591,8 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     const counted = kept.filter(row => row.display(null).limitedLabel !== noRegularLabel);
     return kept.length === 0 ? g : filled(counted.length > 0 ? counted : kept.slice(0, 1));
   });
+  // #2060: a direction comes back only beside one that also shows something, so none reads "No trips" where its buses may run.
+  if (noRowNamed && !allLackHeadsigns && groups.some(g => !g.hasVisibleRows)) return buildRouteCardModel(input, true);
 
   // #1230: the issue report states what the card shows, row by row, read from the same groups and rows (it used to
   // recompute its own values: TTC 100 AM read "every 32" beside the card's "Shared stretch every 5").

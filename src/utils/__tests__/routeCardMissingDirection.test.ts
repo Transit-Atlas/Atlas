@@ -43,6 +43,10 @@ describe('a route whose lines are all hidden both ways keeps both directions (At
     expect(shown.map(g => g.dirId).sort()).toEqual([0, 1]);
     expect(shown.flatMap(g => g.rows).filter(r => /Wilson/.test(r.label))).toHaveLength(2);
   });
+  it('a direction the data has no midday trips for stays off the card, never an unproven "No trips" (LA Metro 10 late at night)', () => {
+    const early = properties.map(p => (p.directionId === 1 ? { ...p, stopOwnDepartures: undefined, departuresByHour: { 7: 2, 8: 2 } } as unknown as ShapeProperties : p));
+    expect(groups(early, 'midday').every(g => g.hasVisibleRows)).toBe(true);
+  });
   it('a route with no destination names still shows one line for both ways', () => {
     const unnamed = properties.filter(p => p.stretchRole === 'tail' && p.stretchIndex === 0).map(p => ({ ...p, headsign: undefined }) as unknown as ShapeProperties);
     expect(groups(unnamed, 'midday')).toHaveLength(1);
