@@ -41,6 +41,19 @@ describe('CIV-6917: the filtered map reads each part of a line at its own figure
     expect(overlay(fc, 15).partialMatches.map(m => m.headsign)).toEqual([LADNER]);
   });
 
+  it('a range stop with one wait far longer than its usual one keeps its own value: NJ Transit 31, weekday PM peak', () => {
+    const drawnAt = (longest: number) => {
+      const fc = load(), ladner = row(fc, LADNER);
+      for (const stop of Object.keys(ladner.stopPeriodRangeLows!)) for (const f of lines(fc)) {
+        const p = propsOf(f);
+        if (p.directionId === ladner.directionId && p.stopPeriodHeadways?.[stop]?.amPeak != null) p.stopPeriodHeadways[stop].amPeak = longest;
+      }
+      return overlay(fc, 15).partialMatches.map(m => m.headsign);
+    };
+    expect(drawnAt(22)).toEqual([]);
+    expect(drawnAt(62)).toEqual([LADNER]);
+  });
+
   const setReading = (fc: GeoJSON.FeatureCollection, reading: object) => {
     for (const f of lines(fc)) for (const piece of propsOf(f).pieceReadings?.pieces ?? []) piece.periods.amPeak = reading as typeof piece.periods.amPeak;
   };

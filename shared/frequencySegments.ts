@@ -23,6 +23,7 @@ import { decodeStopRuns } from './stopRuns';
 import { edgeWaitBit } from './rules/frequency';
 import { partFigures } from './partFigure';
 import { stopRangeLow } from './stopRange';
+import { isRiderMeaningfulGap } from './unevenGap';
 
 /** Identifies one route feature (a single direction/headsign/day shape) for MapLibre filter matching. */
 export interface FrequencySegmentRouteKey {
@@ -231,8 +232,9 @@ export function sharedStopFilterView(
  *   longest wait, which the filter never reads (#1667), so the part's figure stands in (TransLink 640 westbound, weekday AM peak:
  *   every 8, but 18 at 34 of its stops, so "15 or better" hid its busiest part), never better than the stop's own usual wait,
  *   the range's low end (TTC 79 northbound, Saturday evening: the part reads 15, its stops 17–30). A stop whose longest wait meets
- *   the filter still passes, however slow its part. A part that starts late or ends early keeps
- *   the stop's own value where that wait fails the route at this filter (CIV-238).
+ *   the filter still passes, however slow its part. The stop's own value stays where its longest wait is far longer than its usual
+ *   one (isRiderMeaningfulGap; NJ Transit 31, weekday PM peak: 10, with one wait of 62), and where a part that starts late or ends
+ *   early fails the route at this filter by that wait (CIV-238).
  */
 interface StopReader { drawn: (stopId: string, own: number | null) => number | null; colour: (stopId: string, own: number | null) => number | null }
 
@@ -244,7 +246,7 @@ function stopReader(p: ShapeProperties, period: TimePeriod, maxHeadway: number, 
   return {
     drawn: (stopId, own) => {
       const low = own != null && reads(stopId) ? stopRangeLow(sameDirection, stopId, period) : null, figure = low == null ? null : parts.figureAt(stopId);
-      return low == null || figure == null ? own : Math.min(own!, Math.max(figure, low));
+      return low == null || figure == null || isRiderMeaningfulGap(own!, low) ? own : Math.min(own!, Math.max(figure, low));
     },
     colour: (stopId, own) => {
       const figure = own == null ? null : parts.figureAt(stopId);
