@@ -161,6 +161,8 @@ export function scatterLayout(points: readonly ScatterPoint[], { width, height, 
 
 /** CIV-4927: the popup's width, so it can open on the dot's left where the right side has no room. */
 const POPUP_W = 224;
+/** The wider one a short chart falls back to, so the same words take fewer lines. */
+const POPUP_WIDE_W = 340;
 /** How far the popup sits from the dot's centre, clear of the dot and its halo. */
 const POPUP_GAP = 14;
 
@@ -192,34 +194,36 @@ export function nameRect(label: string, at: PlacedName): Rect {
 }
 
 /**
- * Where a dot's popup opens (CIV-4927, CIV-6679, CIV-6747): inside the chart's width, off the dot, clear of the axis numbers
- * first, of the title and link above the chart second and of the names of the dots it is about third, and otherwise as near
+ * Where a dot's popup opens (CIV-4927, CIV-6679, CIV-6747): inside the chart's width, off the dot, off the title and link above
+ * the chart first, clear of the axis numbers second and of the names of the dots it is about third, and otherwise as near
  * the dot as it can be, beside it rather than over or under it. Where the chart has no such room (the short MCP chart on a
  * phone) it opens just under the axis. Above all it stays in `view`, the part of the page on screen, in the chart's own
  * pixels: near the top of a phone's screen a popup opening upwards lost its first lines (CIV-6752).
  */
 export function popupPlace({ x, y, names, texts, width, height, view = WHOLE_PAGE }: { x: number; y: number; names: readonly Rect[]; texts: readonly (readonly string[])[]; width: number; height: number; view?: View }) {
-  const lines = (t: string) => Math.ceil((t.length * LABEL_CHAR_W) / (POPUP_W - 24));
-  // Its size, from its text: 16px lines, 8px between dots and around the text.
-  const tall = 10 + texts.reduce((h, [who, says, note]) => h + 8 + 16 * (lines(`${who} ${says}`) + lines(note)), 0);
-  const w = Math.min(POPUP_W, width);
   const axis = height - PAD.bottom;
-  const lefts = [x + POPUP_GAP, x - POPUP_GAP - w, Math.max(0, Math.min(x - w / 2, width - w)), ...names.flatMap(n => [n.x2 + 6, n.x1 - 6 - w]), 0, width - w];
-  const tops = [y - tall / 2, axis - tall, 0, height, y + POPUP_GAP, y - POPUP_GAP - tall, ...names.flatMap(n => [n.y2 + 4, n.y1 - 4 - tall]), ...[view.top + VIEW_GAP, view.bottom - VIEW_GAP - tall].filter(Number.isFinite)];
   const dot = { x1: x - 7, x2: x + 7, y1: y - 7, y2: y + 7 };
-  let best = { box: { x1: 0, x2: w, y1: y + POPUP_GAP, y2: y + POPUP_GAP + tall }, cost: Infinity };
-  for (const x1 of lefts) for (const y1 of tops) {
-    const box = { x1, x2: x1 + w, y1, y2: y1 + tall };
-    if (x1 < 0 || box.x2 > width || overlaps(box, dot)) continue;
-    const away = Math.hypot(Math.max(x1 - x, 0, x - box.x2), Math.max(y1 - y, 0, y - box.y2));
-    const cut = Math.max(0, view.top - y1) + Math.max(0, box.y2 - view.bottom);
-    const cost = (cut ? 100_000 + 100 * cut : 0) + (box.y2 > axis && y1 < height ? 10_000 + box.y2 - axis : 0) + (x1 < PAD.left ? 200 : 0) + 1000 * names.filter(n => overlaps(box, n)).length + (y1 < 0 ? 5000 - y1 : y1 >= height ? 3000 : 0) + away + (box.x1 >= x || box.x2 <= x ? 0 : 20);
-    if (cost < best.cost) best = { box, cost };
+  let best = { box: { x1: 0, x2: Math.min(POPUP_W, width), y1: y + POPUP_GAP, y2: y + POPUP_GAP }, cost: Infinity };
+  // A wider popup is a shorter one: on a phone it fits over or under a dot where the usual one has no room.
+  for (const w of new Set([Math.min(POPUP_W, width), Math.min(POPUP_WIDE_W, width)])) {
+    const lines = (t: string) => Math.ceil((t.length * LABEL_CHAR_W) / (w - 24));
+    // Its size, from its text: 16px lines, 8px between dots and around the text.
+    const tall = 10 + texts.reduce((h, [who, says, note]) => h + 8 + 16 * (lines(`${who} ${says}`) + lines(note)), 0);
+    const lefts = [x + POPUP_GAP, x - POPUP_GAP - w, Math.max(0, Math.min(x - w / 2, width - w)), ...names.flatMap(n => [n.x2 + 6, n.x1 - 6 - w]), 0, width - w];
+    const tops = [y - tall / 2, axis - tall, 0, height, y + POPUP_GAP, y - POPUP_GAP - tall, ...names.flatMap(n => [n.y2 + 4, n.y1 - 4 - tall]), ...[view.top + VIEW_GAP, view.bottom - VIEW_GAP - tall].filter(Number.isFinite)];
+    for (const x1 of lefts) for (const y1 of tops) {
+      const box = { x1, x2: x1 + w, y1, y2: y1 + tall };
+      if (x1 < 0 || box.x2 > width || overlaps(box, dot)) continue;
+      const away = Math.hypot(Math.max(x1 - x, 0, x - box.x2), Math.max(y1 - y, 0, y - box.y2));
+      const cut = Math.max(0, view.top - y1) + Math.max(0, box.y2 - view.bottom);
+      const cost = (cut ? 100_000 + 100 * cut : 0) + (box.y2 > axis && y1 < height ? 10_000 + box.y2 - axis : 0) + (x1 < PAD.left ? 200 : 0) + 1000 * names.filter(n => overlaps(box, n)).length + (y1 < 0 ? 50_000 - y1 : y1 >= height ? 3000 : 0) + (w > POPUP_W ? 300 : 0) + away + (box.x1 >= x || box.x2 <= x ? 0 : 20);
+      if (cost < best.cost) best = { box, cost };
+    }
   }
   const { box } = best;
   // Tied by the edge nearest the dot, so a popup smaller than its estimate still sits beside it.
   const across = box.x2 <= x ? { right: width - box.x2 } : { left: box.x1 };
-  const down = box.y1 === y - tall / 2 ? { top: y, transform: 'translateY(-50%)' } : box.y2 <= y || box.y2 === axis ? { bottom: height - box.y2 } : { top: box.y1 };
+  const down = Math.abs((box.y1 + box.y2) / 2 - y) < 0.01 ? { top: y, transform: 'translateY(-50%)' } : box.y2 <= y || box.y2 === axis ? { bottom: height - box.y2 } : { top: box.y1 };
   return { box, across, down };
 }
 
@@ -312,10 +316,10 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
           // every note the popup ran off the top of a phone's screen.
           const noteOf = (p: ScatterPoint) => (p.key === shown.key ? p.note : undefined);
           const names = here.flatMap(p => { const at = labels?.get(p.key); return at ? [nameRect(p.label, at)] : []; });
-          const { across, down } = popupPlace({ x, y, names, texts: here.map(p => [p.label, p.sentence, noteOf(p) ?? '']), width, height, view });
+          const { box, across, down } = popupPlace({ x, y, names, texts: here.map(p => [p.label, p.sentence, noteOf(p) ?? '']), width, height, view });
           return (
             <Panel role="status" aria-hidden="true" data-testid="scatter-popup" className={`absolute ${Z_PANEL} pointer-events-none select-none ${CURSOR_ARROW} px-3 py-2 ${CHART_TEXT}`}
-              style={{ width: 'max-content', maxWidth: POPUP_W, ...down, ...across }}>
+              style={{ width: 'max-content', maxWidth: box.x2 - box.x1, ...down, ...across }}>
               {here.map((p, i) => (
                 <div key={p.key} className={i ? 'mt-2' : undefined}>
                   <span className={CHART_COUNT}>{p.label}</span> {p.sentence}

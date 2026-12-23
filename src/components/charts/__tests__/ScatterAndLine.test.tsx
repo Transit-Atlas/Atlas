@@ -264,6 +264,14 @@ describe('Dot names beside the dots (CIV-4928)', () => {
       expect([width, x, y, box.y2 <= 190 - 34 || box.y1 >= 190]).toEqual([width, x, y, true]);
     }
   });
+  // Critic, with the chart at the bottom of a phone's screen: no room under it, so the pop-up rose over the title instead.
+  it('widens the pop-up rather than cover the title, with the chart at the bottom of the screen (CIV-6747)', () => {
+    const texts = [['stop_frequency', '1,234 calls, 456 ms on average, 1.2% failed', 'How often each route comes at a stop, in each part of the day.']];
+    for (const width of [326, 700]) for (const x of [60, width / 2, width - 30]) for (const y of [20, 140]) {
+      const { box } = popupPlace({ x, y, names: [], texts, width, height: 190, view: { top: -400, bottom: 205 } });
+      expect([width, x, y, box.y1 >= 0 && box.y2 <= 205]).toEqual([width, x, y, true]);
+    }
+  });
   // Critic, at 375 wide: "demo" is drawn 32px wide, was taken for 26, and its pop-up covered its last letter.
   it('takes a name of wide letters to be at least as wide as it is drawn (CIV-6679)', () => {
     const drawn: [string, number][] = [['demo', 32], ['main checkout', 78], ['manager', 51]];
