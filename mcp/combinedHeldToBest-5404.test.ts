@@ -64,7 +64,7 @@ describe('stop_frequency\'s every-route reading is held the same way (#1686, #16
   it('a held wait far longer than the usual one is said, never left out (CIV-6859: Vail Golden Peak, weekday evening)', () => {
     const quick = Array.from({ length: 11 }, (_, i) => 1141 + i * 11), rare = [1147, 1252, 1362];
     const r = combinedReading([...quick, ...rare].sort((x, y) => x - y), 1140, 1380, new Map([['INT', quick], ['GC', rare]]));
-    expect(r.every).toBe('usually every 18 min, with waits up to 110 min');
+    expect(r.every).toBe('usually every 17 min, with waits up to 110 min');
     expect(r).not.toHaveProperty('heldToRoute');
   });
   it('the usual wait is the middle one, or the average if longer, never a slower reading (CAMBUS 2533934, weekday PM peak)', () => {

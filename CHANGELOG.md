@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **The MCP's combined wait at a stop no longer comes from a route that runs only briefly**: three GO 71 buses around 9 PM made a stop read "every 5" all evening.
+- **The MCP's combined wait at a stop no longer comes from a route that runs only briefly**: three GO 71 buses around 9 PM made a stop read "every 5" all evening. Where the waits vary a lot, it gives the usual one and the longest ("usually every 4 min, with waits up to 12 min").
 - **Live answers call a gap too long against the usual wait, not the longest one**: King at John on the 504 was judged against 10 minutes, where a streetcar comes about every 4.
 - **Stop cards say when a destination's buses start or stop partway through the period**: on many routes they gave only the frequency (Metra's Heritage Corridor at Lemont read every 50 min for 3–7 PM, though the first train to Joliet is at 4:31).
 - **Route lists and cards name the early buses before regular service starts**: lists said "Irregular" where the card gave the times (BC Transit Fraser Valley 34 on Saturday: 9:46 AM, then every 40 min from 11:21 AM), and some cards hid that the first bus of the day leaves partway through.
