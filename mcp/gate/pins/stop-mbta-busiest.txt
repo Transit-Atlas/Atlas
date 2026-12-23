@@ -273,7 +273,7 @@ ok: true
      "direction": 0,
      "periods": {
       "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
-      "Evening (7–11 PM)": "Every 53 min from 7 PM to 8:51 PM; Every 53 min from 7 PM to 8:51 PM"
+      "Evening (7–11 PM)": "Every 53 min from 7 PM to 8:51 PM"
      }
     },
     {
@@ -282,7 +282,7 @@ ok: true
      "periods": {
       "Midday (9 AM–3 PM)": "Every 40 min from 9 AM to 3 PM",
       "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
-      "Evening (7–11 PM)": "3 trips from 7⁠–⁠10 PM; Every 53 min from 7 PM to 8:51 PM"
+      "Evening (7–11 PM)": "3 trips from 7⁠–⁠10 PM; with every branch that shares this stretch counted together, every 53 min from 7 PM to 8:51 PM"
      }
     }
    ],

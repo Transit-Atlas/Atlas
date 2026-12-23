@@ -10,7 +10,7 @@ import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/lim
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
-import { tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -239,7 +239,11 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   // CIV-5928 (Atlas-Internal#1786): where the station's stops are filed one by one, a stop with no visits of its own (OC Transpo's old
   // "HURDMAN D" id beside the one in use) has no departures; read as the whole station it counted the route a second time.
   const filedByStop = new Set(allStops.filter(s => s.parent && loaded.get(shardFor(index, s.parent))?.[s.id]).map(s => s.parent));
-  const keys = [...new Set(at.filter(s => !s.parent || !filedByStop.has(s.parent) || keyOf(s) === s.id).map(keyOf))];
+  const allKeys = [...new Set(at.filter(s => !s.parent || !filedByStop.has(s.parent) || keyOf(s) === s.id).map(keyOf))];
+  // Atlas-Internal#2116: a station's own record holds its platforms' visits too (Sound Transit's Westlake: C03 beside 1108 and
+  // 1121), so where a matched platform reads its own, the station's is left out, or every train counts twice.
+  const readByPlatform = new Set(at.filter(s => s.parent && keyOf(s) === s.id).map(s => s.parent));
+  const keys = allKeys.filter(k => !readByPlatform.has(k));
   const visitsAt = (k: string) => { const s = at.find(x => x.id === k && x.parent); return loaded.get(shardFor(index, s ? s.parent! : k))?.[k]; };
   const out = keys.map(p => departuresFrom(index, visitsAt, [p], day, routeIds)).filter(deps => deps.length);
   return out.length ? out : null;
@@ -279,9 +283,17 @@ const periodReadings = (starts: readonly number[], byRoute?: ReadonlyMap<string,
  * of the day): a stop side's first and last departure of the service day, on the service clock (a GTFS time past midnight
  * reads "(after midnight)"), so the hours this stop is served are stated, not pieced together from the period rows.
  */
-export const stopSideSpan = (starts: readonly number[]) => starts.length
-  ? { firstDeparture: serviceClock(Math.min(...starts)), lastDeparture: serviceClock(Math.max(...starts)) }
-  : {};
+export function stopSideSpan(starts: readonly number[]) {
+  if (!starts.length) return {};
+  // Atlas-Internal#2087: a day's list can open with the night before's trips past midnight (CTA Brown Line at Clark/Lake, Sunday:
+  // 12:45 AM, then the morning), by the same rule the route's own first trip is read by.
+  const dayFirst = dayFirstAfterNightTail(starts);
+  const night = dayFirst == null ? [] : starts.filter(t => t < dayFirst);
+  return {
+    firstDeparture: serviceClock(dayFirst ?? Math.min(...starts)), lastDeparture: serviceClock(Math.max(...starts)),
+    ...(night.length ? { nightBefore: MCP_ANSWER_NOTES.stopNightBefore(night.length, serviceClock(Math.min(...night)), serviceClock(Math.max(...night))) } : {}),
+  };
+}
 
 /** stop_frequency's every-route reading (CIV-2089): each side of the stop by part of the day, by the combined_frequency rule. */
 export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = false, countsOnly = false) {

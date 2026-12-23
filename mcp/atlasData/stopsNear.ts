@@ -241,9 +241,9 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
     const w = onDay.get(name);
     const closest = [...at.entries()].sort((x, y) => x[1] - y[1]);
     const none = `none: this route does not run on ${dayPlural(day)}`;
-    const dayService = day === 'Weekday'
-      ? { weekdayService: w ? await weekdayServiceOf(agency, w, spanOf) : none }
-      : { service: w ? await weekdayServiceOf(agency, w, spanOf) : none };
+    // Atlas-Internal#2120: a route in the day's list with no trips on it (Roam X on weekdays) has no span to give.
+    const hours = (w ? await weekdayServiceOf(agency, w, spanOf) : null) ?? none;
+    const dayService = day === 'Weekday' ? { weekdayService: hours } : { service: hours };
     return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: cutList(closest, 4, x => x[1]).rows.map(([n]) => n), ...dayService, ...(w && isNightRoute(w) ? { nightRoute: true } : {}) };
   }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
   const matched = matchedStopsOf(seeds);
@@ -593,7 +593,7 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
         // #1667: a shared stop whose combined trips aren't even reads as a range, its sparse low end to the longest gap.
         const low = hw != null ? stopRowRangeLow(b, period) : null;
         const text = stopRowText(b, hw, low);
-        if (text) d.periods[label] = b.sharedEdge ? `${line(text)}; ${line(b.sharedEdge.text)}` : line(text);
+        if (text) d.periods[label] = b.sharedEdge && line(b.sharedEdge.text) !== line(text) ? `${line(text)}; ${MCP_ANSWER_NOTES.sharedLineHere(line(b.sharedEdge.text))}` : line(text);
         // CIV-6221: the note only where a clock time the answer gives is one Atlas worked out (the row's own estimatedMinutes; where it
         // names none, every time at the stop being estimated still counts).
         if (text && hasEstimatedClockTime(text, b.estimatedMinutes ?? estimatedTimes)) estimatedShown = true;
@@ -713,13 +713,13 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
     return m.center ? metresBetween(at, { lat: m.center[0], lon: m.center[1] }) / 1000 : Infinity;
   };
   // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row at its nearest feed's distance.
-  const entries = groupAgencies(all).map(g => ({ name: agencyGroupName(g, a => a.name), region: groupHome(g).region ?? null, d: Math.min(...g.members.map(dist)), here: g.members.some(m => have.has(m.slug)) }));
+  const entries = groupAgencies(all).map(g => ({ name: agencyGroupName(g, a => a.name), region: groupHome(g).region ?? null, members: g.members, d: Math.min(...g.members.map(dist)), here: g.members.some(m => have.has(m.slug)) }));
   // CIV-5440 (Atlas-Internal#1691): the agencies left out by their data terms within the distance (from their area centre,
   // as no stops of theirs are served), so "near Poughkeepsie" says Dutchess County is held, as a name search does (#2135).
   const held = (await excludedCatalog()).map(a => ({ a, d: dist(a) })).filter(x => x.d <= km).sort((x, y) => x.d - y.d).map(x => x.a);
   return {
     near, centredOn, km, ...(notes.length ? { note: notes.join(' ') } : {}), serverHas: have.size, atlasHas: all.length,
-    agencies: entries.filter(x => x.d <= km).sort((x, y) => x.d - y.d).map(x => ({ name: x.name, region: x.region, km: Math.round(x.d), here: x.here })),
+    agencies: entries.filter(x => x.d <= km).sort((x, y) => x.d - y.d).map(x => ({ name: x.name, region: x.region, km: Math.round(x.d), here: x.here, members: x.members })),
     held,
   };
 }

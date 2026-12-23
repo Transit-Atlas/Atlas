@@ -16,7 +16,7 @@ export const USE_WHEN: Readonly<Record<string, string>> = {
   route_reliability: 'Use this when someone asks how late or reliable a route is, or how late it runs: call it even when the person may mean the last trip, and give both.',
   // CIV-5871 (#1781): "stretches where nothing has come for half an hour" never said "right now", so it went to
   // route_bunching's past week and the model's own cut-off, never route_now's noneSeen over its last half hour.
-  route_now: 'Use this when someone asks how a route is running right now, where its vehicles are, or whether a stretch has had nothing come for half an hour ("are there stretches where nothing has come for half an hour").',
+  route_now: 'Use this when someone asks how a route is running right now, where its vehicles are, or whether a stretch has had nothing come for half an hour ("are there stretches where nothing has come for half an hour"), or whether a vehicle has just passed a stop ("the 504 passed Spadina 2 minutes ago, right?"): stop_now only looks ahead.',
   // Atlas-Internal#1839, #1826, #1818, #1820, #1824, #1836 (round b3): questions these tools answer went to route_frequency,
   // stop_frequency, service_amounts or no tool at all, since their descriptions opened with what they return, not when to call them.
   // Atlas-Internal#1807 (round b3 T4): a shuttle question got a bus count built on the train's trip time, given as fact.
@@ -28,7 +28,7 @@ export const USE_WHEN: Readonly<Record<string, string>> = {
   // CIV-6250: an assistant that searches for tools never found this one for "night bus" questions (Muse round, CIV-6093).
   night_service: 'Use this when someone asks about night buses, overnight, all-night or 24-hour service ("which routes run all night", "is there a night bus", "which routes run every 30 minutes at night").',
   // Atlas-Internal#2067: "a route card says every 8 but the list says every 10" was answered from code read with a shell, with no Atlas tool called.
-  explain_method: 'Use this when someone asks why two Atlas figures differ ("a route card says every 8 but the route list says every 10"), which one is right, or what a term means: give every view it lists, the single stop\'s included.',
+  explain_method: 'Use this when someone asks why two Atlas figures differ ("a route card says every 8 but the route list says every 10"), which one is right, why Atlas says a schedule may be out of date (topic quality), or what a term means: give every view it lists, the single stop\'s included.',
   network_now: 'Use this when someone asks how many of an agency\'s vehicles are out right now. For whether anything is running on an agency right now, also call routes_at_frequency with period "now" and give what is scheduled then, with the day and time used.',
 };
 

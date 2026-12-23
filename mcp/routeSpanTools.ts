@@ -29,6 +29,13 @@ export async function routeServiceSpan<S extends { first: string | null; last?: 
   return span && typeof span.last === 'string' && starts?.length ? data.withTimetableLast(span as S & { last: string | null }, starts[starts.length - 1]) : span;
 }
 
+/** Atlas-Internal#2111: the failing routes that meet the standard in at least half the parts of the day tested, most first, so "none came close" is never said over them (Calgary 128 and 145: both peaks). */
+export function closestToStandard(fail: ReadonlyArray<{ route: string; periods: ReadonlyArray<{ meets: boolean }> }>, parts: number): Array<{ meets: number; routes: string[] }> {
+  const byCount = new Map<number, string[]>();
+  for (const r of fail) { const meets = r.periods.filter(p => p.meets).length; if (meets > 0 && meets * 2 >= parts) byCount.set(meets, [...(byCount.get(meets) ?? []), r.route]); }
+  return [...byCount].sort((a, b) => b[0] - a[0]).map(([meets, routes]) => ({ meets, routes }));
+}
+
 /**
  * CIV-4970 (Transit-Atlas/Atlas-Internal#1531): a year-by-year route_history answer where a schedule shows a range ("every
  * 8–16 min") gets historyRange, as the two-date comparison does, so TTC 29's range in 2024 and 2026 beside a single 8 in 2025
@@ -99,7 +106,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
       // counted from the failing rows (HSR: the answer said 6 and left out the 52). Span-edge misses (first and last trips) aren't a part of the day's.
       missesByPartOfDay: Object.fromEntries(periods.map(k => { const label = PERIOD_LABELS[k]; const miss = fail.filter(r => r.periods.some(t => t.period === label && !t.meets)).map(r => r.route); return [label, { count: miss.length, routes: miss }]; })),
       chosenNote: MCP_ANSWER_NOTES.routeStandardsChosen, ownCountNote: MCP_ANSWER_NOTES.ownCountRows,
-      totalsNote: MCP_ANSWER_NOTES.routeStandardsTotals(res.rows.length, pass.length, fail.length, res.notRunning.length, res.routesOnDay),
+      totalsNote: MCP_ANSWER_NOTES.routeStandardsTotals(res.rows.length, pass.length, fail.length, res.notRunning.length, res.routesOnDay, closestToStandard(fail, periods.length), periods.length),
       periodsNote: MCP_ANSWER_NOTES.routeStandardsPeriods(minutes, periods.map(periodWithHours).join(', '), w ? `the clock span ${w.label}` : 'the span of the periods asked for', res.edgesRead),
       ...(res.edgesUnread ? { edgeWaitsNote: MCP_ANSWER_NOTES.routeStandardsEdgeWaitsUnchecked(res.edgesUnread) } : {}),
       ...(res.partialUnread.length /* CIV-5419: never a silent skip */ ? { partlyCoveredNotGraded: res.partialUnread, partlyCoveredNotGradedNote: MCP_ANSWER_NOTES.routeStandardsPartUnread(res.partialUnread.length) } : {}),

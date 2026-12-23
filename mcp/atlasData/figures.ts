@@ -9,7 +9,7 @@ import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns'
 import { boardingFirst, boardingLast } from '../../shared/routeReadingFields';
 import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
-import { MINUTES_PER_DAY, PERIOD_MINUTES, isHourInPeriod } from '../../shared/rules/periods';
+import { MINUTES_PER_DAY, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
 import { cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
@@ -27,7 +27,8 @@ export const NO_TRIPS_IN_HOUR = 'no trips';
  */
 export function nightAndMorningTrips(rows: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>, period: PeriodKey, lastBoarding: number | undefined) {
   const only = (keep: (h: number) => boolean) => rows.map(row => ({ departuresByHour: Object.fromEntries(Object.entries(row.departuresByHour ?? {}).filter(([h]) => keep(+h))) }));
-  const isMorning = (h: number) => h < 24;
+  // Atlas-Internal#2107: the 11 PM hour is the night's own (Roam 3's Late read "4 morning trips"), so morning ends where the day's first period starts.
+  const isMorning = (h: number) => h < TIME_PERIODS[0].startHour;
   const night = departuresInPeriodClockHours(only(h => h >= 24), period, lastBoarding);
   const morning = departuresInPeriodClockHours(only(isMorning), period, lastBoarding);
   // Round 4 P5: a period with only the next morning's first trips (TTC 510 Overnight: 6 in the 5 AM hour, after the night's last
@@ -235,6 +236,16 @@ export function gradeSlowerThanCardLines(waitMinutes: number | null, directions:
   const from = directions.flatMap(d => d.lines.filter(l => minutesInShownText(l.value)[0] === waitMinutes).map(l => ({ dir: d.direction, l })))[0];
   if (!from) return null;
   return MCP_ANSWER_NOTES.gradeSlowerThanCardLines(waitMinutes, `"${from.l.label}" (${from.dir ? `${from.dir}, ` : ''}"${from.l.value}")`);
+}
+
+/** Atlas-Internal#2083: the grade is faster than every figure on every one of the card's lines, and nothing else says so. Null where a line has no figure to compare. */
+export function gradeFasterThanCardLines(waitMinutes: number | null, directions: ReadonlyArray<{ lines: ReadonlyArray<{ value: string }> }>): string | null {
+  const lines = directions.flatMap(d => d.lines);
+  if (waitMinutes == null || !lines.length) return null;
+  const figures = lines.map(l => minutesInShownText(l.value));
+  if (figures.some(f => !f.length)) return null;
+  const fastest = Math.min(...figures.flat());
+  return fastest > waitMinutes ? MCP_ANSWER_NOTES.gradeFasterThanCardLines(waitMinutes, fastest) : null;
 }
 
 /** CIV-5967: a route list's words for a part of the day as a schedule line, with both its times ("Every 15 min from 9 AM to 3 PM"). */

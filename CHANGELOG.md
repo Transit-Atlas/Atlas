@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP counts a train once at stations that list their platforms and themselves**: Seattle's Westlake read 24 trips before 6 AM where 12 leave.
+- **The MCP says which direction runs when a route has only a few trips**: YRT 360 has three westbound trips from 6 to 9 AM and none eastbound.
+- **The MCP starts a stop's day in the morning, not with the night before's last trips**: the Brown Line at Clark/Lake read as starting at 12:45 AM on Sundays.
+- **The MCP names the night routes that miss the frequency asked but run less often**: TransLink's N9, N10 and N35 were left out.
+- **The MCP no longer lists a change when a route's schedule reads the same before and after**, or calls a route removed when neither date counted its trips.
 - **The MCP finds the right stops when a street shares a station's name**: Westlake to Capitol Hill in Seattle counted only the buses on Westlake Ave N, and missed five that leave from beside the station.
 - **The MCP counts the ferries that leave a terminal, not the ones that arrive**: stops on routes with no route number gave the whole route's trips (Bainbridge Island before 6 AM: 2 sailings, not 1).
 - **The MCP names routes with an early trip instead of saying no service**: BC Ferries' 5:15 AM sailing to Duke Point was left out of its night and frequency answers.

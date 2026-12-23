@@ -110,7 +110,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
           const today = m.kind === 'removed' ? await removedRunsOtherDays(a, file.day, [m.route]) : {};
           const otherDays = today.runsOtherDays?.[0]?.days;
           const day = file.day ?? 'one day';
-          const result = m.kind === 'added' ? MCP_ANSWER_NOTES.changesRouteAdded : m.kind === 'removed' ? (today.runsSameDayTodayNote ? MCP_ANSWER_NOTES.changesRouteNoneCounted(day) : MCP_ANSWER_NOTES.changesRouteRemoved)
+          const result = m.kind === 'uncounted' ? MCP_ANSWER_NOTES.changesRouteUncounted(day) : m.kind === 'added' ? MCP_ANSWER_NOTES.changesRouteAdded : m.kind === 'removed' ? (today.runsSameDayTodayNote ? MCP_ANSWER_NOTES.changesRouteNoneCounted(day) : MCP_ANSWER_NOTES.changesRouteRemoved)
             : m.kind === 'unchanged' ? MCP_ANSWER_NOTES.changesRouteUnchanged : stepRows.length ? MCP_ANSWER_NOTES.changesRouteChanged(stepRows.length, day) : own.length ? MCP_ANSWER_NOTES.changesRouteSameOnMap(day) : MCP_ANSWER_NOTES.changesRouteNoStep(day);
           return { route: m.route, ...(m.name ? { name: m.name } : {}), result, ...(otherDays ? { runsOtherDays: otherDays, runsOtherDaysNote: MCP_ANSWER_NOTES.changesRemovedOtherDays(file.day ?? 'one day') } : {}), ...(today.runsSameDayTodayNote ? { runsSameDayToday: true, runsSameDayTodayNote: today.runsSameDayTodayNote } : {}), ...(own.length ? { frequencyChanges: own } : {}) };
         })),

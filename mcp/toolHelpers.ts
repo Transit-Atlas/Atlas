@@ -313,7 +313,7 @@ const EARLY_WINDOW_NOTE = ' Before 6 AM a day type holds two mornings: an hour o
 export async function nowAt(a: { slug: string; name: string }): Promise<NowInfo> { return agencyNow(a, await data.timeZoneOf(a.slug)); }
 /** What "now" used, for the answer, plus a no-service note when nothing is scheduled in this period. */
 export const nowBlock = (n: NowInfo, noService = false) => ({
-  now: { used: n.used, holidays: n.holidays },
+  now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, holidays: n.holidays },
   ...(noService ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
 });
 /** A period argument that may be "now": the period and day to read, and the "now" used, if any. */

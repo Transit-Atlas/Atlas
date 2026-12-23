@@ -34,7 +34,7 @@ describe('MCP test round 1 (CIV-6859)', () => {
   });
   it('#2064: with no History, nothing about the past comes from memory, even labelled', () => {
     expect(MCP_ANSWER_NOTES.noHistoryAgency('OC Transpo')).toMatch(/from your own knowledge, even labelled as yours: no dates/);
-    expect(INSTRUCTIONS).toMatch(/no past schedule for a route or a year, say so and give no date or figure for it from memory, even labelled/);
+    expect(INSTRUCTIONS).toMatch(/no past schedule for a route or a year, or can't serve an agency at all, say so and give no date, event or figure for it from memory, even labelled/);
   });
   it('#2065: a Late answer carries what runs from 2 to 6 AM (MBTA Saturday: none every 30, 81 with some trips)', () => {
     expect(MCP_ANSWER_NOTES.overnightToo(30, 0, 81)).toBe(`This part of the day ends when ${periodWithHours('overnight')} starts. There, no route runs every 30 min or better, and 81 run some trips with no regular frequency. Asked about service at night, give this too.`);

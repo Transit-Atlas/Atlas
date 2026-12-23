@@ -45,6 +45,8 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const leavesThen = await timetableOnlyRoutes(a.slug, list, day, 'overnight');
     const overnightShown = (r: Route) => (leavesThen.has(r) ? MCP_ANSWER_NOTES.timetableOnlyTrips : r.figures.overnight.shown);
     const notMeeting = list.filter(r => !meets.includes(r) && (r.figures.overnight.shown !== 'no service' || leavesThen.has(r))).sort(byNumber);
+    // Atlas-Internal#2122, #2139: the routes that miss the grade asked but meet a looser one, named with it (TransLink at 30: N10, N9, N35).
+    const looser = every < NIGHT_GRADE_WIDEST ? list.filter(r => r.night != null && r.night > every && r.night <= NIGHT_GRADE_WIDEST).sort((x, y) => x.night! - y.night! || byNumber(x, y)) : [];
     const listMissing = args.not_meeting === true || args.not_meeting === 'true';
     // CIV-5510 (Atlas-Internal#1712 F6): the routes with some overnight trips but no regular frequency are named by default.
     const someTripsOnly = listMissing ? [] : notMeeting.filter(r => r.figures.overnight.waitMinutes == null);
@@ -58,6 +60,8 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
         : notMeeting.length,
       ...(someTripsOnly.length ? { routesWithSomeTripsNoRegularFrequency: someTripsOnly.map(r => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: overnightShown(r) })), routesWithSomeTripsNoRegularFrequencyNote: MCP_ANSWER_NOTES.nightSomeTripsOnly(someTripsOnly.length) } : {}),
       routesNotMeetingGradeNote: MCP_ANSWER_NOTES.nightNotMeeting(every, list.length - meets.length - notMeeting.length, listMissing),
+      ...(looser.length ? { routesAtLooserGrade: looser.map(row) } : {}),
+      ...(meets.length && every < NIGHT_GRADE_WIDEST ? { looserGradeNote: MCP_ANSWER_NOTES.nightLooserGrade(looser.length, NIGHT_GRADE_WIDEST) } : {}),
       ...(meets.length ? (meets.length < list.length ? { note: MCP_ANSWER_NOTES.onlyNightRoutes(meets.length, list.length) } : {}) : { note: MCP_ANSWER_NOTES.noNightRoute(a, every, day, list.some(r => r.night != null && r.night <= NIGHT_GRADE_WIDEST) ? null : NIGHT_GRADE_WIDEST) }),
       scheduleValidThrough: validThrough(a), source: SOURCE,
     };
