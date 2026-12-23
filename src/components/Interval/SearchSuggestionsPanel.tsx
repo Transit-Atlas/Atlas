@@ -87,16 +87,16 @@ export function routeRowRight(agencyName: string, headway?: number | null, stack
   // Compare (CIV-844): both maps' readings, "A every 3 · B every 4", each with its own tier dot.
   if (compare) {
     const sides = (['A', 'B'] as const)
-      .map(side => ({ side, text: compareSideListText(side, compare[side]), headway: compare[side].headway != null && compare[side].headway! < HEADWAY_NO_SERVICE_FROM ? compare[side].headway : null }))
-      .filter((s): s is { side: 'A' | 'B'; text: string; headway: number | null } => s.text != null);
+      .map(side => ({ side, text: compareSideListText(side, compare[side]), headway: compare[side].headway != null && compare[side].headway! < HEADWAY_NO_SERVICE_FROM ? compare[side].headway : null, colorHeadway: compare[side].colorHeadway }))
+      .filter((s): s is { side: 'A' | 'B'; text: string; headway: number | null; colorHeadway: number | undefined } => s.text != null);
     if (sides.length > 0) {
       return (
         <span className={`${LIST_ROW_DIM} ${layout}`}>
           {agency}
-          {sides.map(({ side, text, headway: h }) => (
+          {sides.map(({ side, text, headway: h, colorHeadway: c }) => (
             <React.Fragment key={side}>
               {SEP}
-              {h != null ? <HeadwayBadge secondLine headway={h} label={text} /> : <LimitedBadge secondLine label={text} />}
+              {h != null ? <HeadwayBadge secondLine headway={h} colorHeadway={c} label={text} /> : <LimitedBadge secondLine label={text} />}
             </React.Fragment>
           ))}
         </span>

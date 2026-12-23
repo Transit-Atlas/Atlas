@@ -242,5 +242,14 @@ describe('Infrequent routes show "limited" on All day and in specific periods (#
       expect(frequentRow.textContent).toContain('every 12 min');
       expect(frequentRow.textContent).not.toContain('limited');
     });
+    it('Compare keeps each side\'s own words and dot colour, as the row reads with Compare off (Atlas-Internal#2148)', () => {
+      const late = { headway: 15, limited: false, edgeText: 'every 30 min, then every 15 from 7:22 AM', colorHeadway: 30 }, plain = { headway: 12, limited: false };
+      const off = render(<>{routeRowRight('UGA', 15, true, false, undefined, false, undefined, late.edgeText, 30)}</>).container;
+      const on = render(<>{routeRowRight('UGA', 15, true, false, undefined, false, { A: late, B: plain }, late.edgeText, 30)}</>).container;
+      expect(on.textContent).toContain('A every 30 min, then every 15 from 7:22 AM');
+      expect(on.textContent).toContain('B every 12 min');
+      const dot = (c: HTMLElement) => c.querySelector<HTMLElement>('.rounded-full')!.style.background;
+      expect(dot(on)).toBe(dot(off));
+    });
   });
 });
