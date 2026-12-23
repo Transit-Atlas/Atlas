@@ -244,6 +244,17 @@ describe('Dot names beside the dots (CIV-4928)', () => {
       expect([width, CHAT_DOTS.filter(p => { const b = boxOf(p), n = nameRect(p.label, labels!.get(p.key)!); return b.x1 < n.x2 && n.x1 < b.x2 && b.y1 < n.y2 && n.y1 < b.y2; }).map(p => p.key)]).toEqual([width, []]);
     }
   });
+  // Critic, at 390 wide with the chart near the top of the screen: the pop-up opened upwards and lost its first lines.
+  it('keeps the pop-up on screen, wherever the chart sits on it (CIV-6752)', () => {
+    const texts = ['route_history', 'buses_needed', 'trip_time'].map(n => [n, '1,234 calls, 456 ms on average', n === 'trip_time' ? 'How long a trip takes between two stops, by part of the day.' : '']);
+    for (const width of [345, 700]) for (const x of [60, width / 2, width - 30]) for (const y of [30, 120, 200]) for (const top of [-300, -60, 0]) {
+      const view = { top, bottom: top + 700 };
+      const { box } = popupPlace({ x, y, names: [], texts, width, height: 280, view });
+      expect([width, x, y, top, box.y1 >= view.top && box.y2 <= view.bottom]).toEqual([width, x, y, top, true]);
+      const low = popupPlace({ x, y, names: [], texts, width, height: 280, view: { top: -400, bottom: 290 } }).box;
+      expect([width, x, y, low.y2 <= 290]).toEqual([width, x, y, true]);
+    }
+  });
   // Critic, at 375 wide: "demo" is drawn 32px wide, was taken for 26, and its pop-up covered its last letter.
   it('takes a name of wide letters to be at least as wide as it is drawn (CIV-6679)', () => {
     const drawn: [string, number][] = [['demo', 32], ['main checkout', 78], ['manager', 51]];
