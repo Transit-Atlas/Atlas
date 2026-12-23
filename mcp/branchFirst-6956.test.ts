@@ -14,7 +14,7 @@ import { routeFirstsPastShortTrips, routeStartsByDirection } from './tripData';
 async function answer(agency: string) {
   const c = fixture.cases.find(x => x.agency === agency)!, day = c.day as DayType;
   const index = {
-    routes: [[c.routeId, c.route]], trips: c.trips.map(([stops, start, end]) => [0, -1, 7, stops, start, end, null]), tripDirections: c.trips.map(t => t[3]),
+    routes: [[c.routeId, c.route]], trips: c.trips.map(([stops, start, end]) => [0, -1, 7, stops, start, end, null]), tripDirections: c.trips.map(t => t[3]), shortTurns: c.trips.map((_, i) => i),
   };
   data.useStore({ timetableIndex: async () => index } as never);
   const r = { key: c.route, name: c.route, shortName: c.route, longName: null, mode: 'Bus', rows: c.rows } as unknown as RouteRows;

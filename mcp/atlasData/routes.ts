@@ -162,8 +162,7 @@ function rowFirstsOf(r: RouteRows, runs: { first?: number } | null | undefined):
     line: runs?.first ?? null,
     directions: [...new Set(rows.map(row => Number(row.directionId ?? 0)))].map(dir => {
       const own = rows.filter(row => Number(row.directionId ?? 0) === dir);
-      const full = own.flatMap(row => (row.fullTripFirst != null ? [{ at: row.fullTripFirst, stops: row.stopOrder?.length ?? null }] : [])).sort((a, b) => a.at - b.at || (a.stops ?? 0) - (b.stops ?? 0))[0];
-      return [dir, routeRuns(own as never, undefined)?.first ?? null, full?.at ?? null, full?.stops || null];
+      return [dir, routeRuns(own as never, undefined)?.first ?? null];
     }),
   };
 }
