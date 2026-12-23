@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP's first bus for a line is its first full-route bus, with any earlier shorter bus named beside it**: Hamilton 26 read 5:09 AM on weekdays, a 10-stop trip earlier than both directions' own firsts; now 5:22.
 - **The longest wait the MCP gives for an "Irregular" card line is that line's own**: it was the whole shared stretch's, other branches' buses included (TTC 25A on weekday middays read 10 min, with no 25A trip running).
 - **Route lists no longer give one direction's start or end time for the whole route when the other direction starts before 6 AM**: the early direction counted as not running (Burlington 2 read "every 15 min from 6:26 AM" on weekday mornings). Some of these rows now read "Irregular" where one direction stops early or starts late (LA Metro 720 on weekday nights).
 - **Route cards name the busier destination over one that borrows its number**: OC Transpo 566 on weekday mornings read "Irregular" for its 3 buses to Innovation, and left out the 9 to Carling Campus.
