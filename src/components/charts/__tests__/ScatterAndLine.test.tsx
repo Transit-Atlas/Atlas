@@ -236,17 +236,25 @@ describe('Dot names beside the dots (CIV-4928)', () => {
       }
     }
   });
-  // CIV-6974 (Questions: "lines from dots cross other dots' names"). Where a name fits no other way the dot goes unnamed.
+  // CIV-6974 (Questions: "lines from dots cross other dots' names"): the MCP chart's ten tools, all named wherever they were before.
+  const TEN = Object.entries({ route_frequency: [2091, 467], list_agencies: [926, 1213], stop_frequency: [613, 653], routes_at_frequency: [485, 165], route_reliability: [392, 598], on_demand_zones: [378, 321], route_history: [293, 362], buses_needed: [291, 239], route_now: [284, 2381], rank_agencies: [271, 817] })
+    .map(([key, [x, y]]) => ({ key, label: key, x, y, sentence: '' }));
+  const struckNames = (dots: typeof TEN, options: Parameters<typeof scatterLayout>[1]) => {
+    const { px, py, labels } = scatterLayout(dots, { xLog: true, labelDots: true, ...options });
+    const named = dots.flatMap(p => { const at = labels!.get(p.key); return at ? [{ key: p.key, line: at.leader ? [{ x: px(p.x), y: py(p.y) }, ...(at.bend ? [at.bend] : []), at.leader] : [], r: nameRect(p.label, at) }] : []; });
+    const passes = (line: { x: number; y: number }[], r: typeof named[number]['r']) => line.slice(1).some((to, i) => Array.from({ length: 201 }, (_, k) => k / 200).some(t => {
+      const at = { x: line[i].x + t * (to.x - line[i].x), y: line[i].y + t * (to.y - line[i].y) };
+      return at.x > r.x1 && at.x < r.x2 && at.y > r.y1 && at.y < r.y2;
+    }));
+    return { named: named.length, struck: named.filter(({ key, line }) => named.some(o => o.key !== key && passes(line, o.r))).map(d => d.key) };
+  };
   it('draws no line through another dot\'s name', () => {
-    for (const width of [280, 330, 390, 500, 650, 700, 1000]) {
-      const { px, py, labels } = scatterLayout(CHAT_DOTS, { width, height: 280, xLog: true, labelDots: true });
-      const named = CHAT_DOTS.flatMap(p => { const at = labels!.get(p.key); return at ? [{ key: p.key, x: px(p.x), y: py(p.y), end: at.leader, r: nameRect(p.label, at) }] : []; });
-      const struck = named.filter(({ key, x, y, end }) => end && named.some(({ key: other, r }) => other !== key && Array.from({ length: 201 }, (_, i) => i / 200).some(t => {
-        const at = { x: x + t * (end.x - x), y: y + t * (end.y - y) };
-        return at.x > r.x1 && at.x < r.x2 && at.y > r.y1 && at.y < r.y2;
-      })));
-      expect([width, struck.map(d => d.key)]).toEqual([width, []]);
-    }
+    for (const width of [280, 330, 390, 500, 650, 700, 1000]) expect([width, struckNames(CHAT_DOTS, { width, height: 280 }).struck]).toEqual([width, []]);
+    for (const width of [312, 503, 640]) expect([width, struckNames(TEN, { width, height: 190, yMin: 0 }).struck]).toEqual([width, []]);
+  });
+  it('names all ten tools on a tablet and a computer, and most of them on a phone', () => {
+    for (const width of [503, 640]) expect([width, struckNames(TEN, { width, height: 190, yMin: 0 }).named]).toEqual([width, 10]);
+    expect(struckNames(TEN, { width: 312, height: 190, yMin: 0 }).named).toBeGreaterThanOrEqual(8);
   });
   it('names two dots that sit on each other, where no line can clear the other (CIV-6679)', () => {
     const dots = [{ key: 'a', label: 'main checkout', x: 100, y: 200 }, { key: 'b', label: 'history', x: 102, y: 200 }, { key: 'c', label: 'testing', x: 118, y: 200 }];
