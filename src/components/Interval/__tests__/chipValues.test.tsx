@@ -132,7 +132,7 @@ describe('filter pills show the picked value', () => {
 
   it('the Agencies list leaves out an agency whose schedule ended long ago, and keeps one that just ended (Atlas-Internal#2144)', () => {
     const endedDaysAgo = (days: number) => addDaysYmd(new Date().toISOString().slice(0, 10).replaceAll('-', ''), -days);
-    const [long, recent, ...others] = agencies.map((a, i) => ({ ...a, feedExpiry: i > 1 ? undefined : endedDaysAgo(i === 0 ? ENDED_SCHEDULE_HIDE_DAYS + 5 : 5) }));
+    const [long, recent, ...others] = agencies.map((a, i) => ({ ...a, lastFeedExpiry: i > 1 ? undefined : endedDaysAgo(i === 0 ? ENDED_SCHEDULE_HIDE_DAYS + 5 : 5) }));
     const all = [long, recent, ...others];
     render(<FilterChips {...props} agencies={all} mapAgencies={all} selectedAgencies={new Set([recent, ...others].map(a => a.slug))} variant="full" />);
     const pill = screen.getAllByRole('button').find(b => b.textContent?.trim() === AGENCIES_FILTER_LABEL)!;
