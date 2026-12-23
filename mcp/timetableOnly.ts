@@ -3,7 +3,8 @@
  * in it (BC Ferries' 5:15 AM sailing to Duke Point), as route_frequency and route_standards read it. The one place
  * night_service and routes_at_frequency find them.
  */
-import type { DayType, PeriodKey } from '../shared/config';
+import type { PeriodKey } from '../shared/config';
+import type { DayType } from '../shared/rules/days';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import * as trips from './tripData';

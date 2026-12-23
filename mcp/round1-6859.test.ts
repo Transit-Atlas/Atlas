@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { edgeWait } from './atlasData/figures';
-import { meetingFromRoutes, type RouteSummary } from './atlasData/routes';
+import type { RouteSummary } from '../shared/mcpStore';
+import { meetingFromRoutes } from './atlasData/routes';
 import { coverageHandlers } from './coverageTools';
 import { DOCS_METHOD_TEXT } from './docsMethods.generated';
 import { lateMovedMost } from './liveTools';
