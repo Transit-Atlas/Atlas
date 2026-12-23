@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Route cards name the busier destination over one that borrows its number**: OC Transpo 566 on weekday mornings read "Irregular" for its 3 buses to Innovation, and left out the 9 to Carling Campus.
 - **Route cards name the destination that is running**: on some routes the card kept one with no buses at that time and left out the one that had them (TTC 87 on weekday mornings read "Irregular", though a bus comes every 10 minutes).
 - **First and last bus count full trips that use another stop at the terminal**: some routes started hours late or ended early (TTC 25 on Sunday read 7:13 AM, not 5:43).
 - **The MCP counts a stop once when the feed also holds the agency's next timetable**: STL lists every stop again under January's ids, so a stop in Laval was said to be 8 stops, half with no routes, and is 4; its bus times were already right.

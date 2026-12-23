@@ -98,6 +98,22 @@ describe('stretchRowFeatures', () => {
         expect(stretchRowFeatures(atStop, 'amPeak').map(r => r.headsign)).toEqual(['Main Street via East York Acres']);
       }
     });
+    it('a destination with its own number and more trips beats a longer one that borrows its number (#2056, CIV-6844)', () => {
+      const atStop = (n: number) => ({ s1: { amPeak: n } });
+      const innovation = f({ headsign: 'Innovation', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(40), headwayByPeriod: { amPeak: 16 }, noOwnServiceByPeriod: ['amPeak'], departuresByHour: { 6: 1, 7: 1, 8: 1 }, stopOwnDepartures: atStop(3) } as never);
+      const carling = f({ headsign: 'Carling Campus', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(30), headwayByPeriod: { amPeak: 16 }, departuresByHour: { 6: 3, 7: 3, 8: 3 } });
+      const names = (rows: ReturnType<typeof f>[], forList?: boolean) => stretchRowFeatures(rows, 'amPeak', forList).map(r => r.headsign);
+      for (const order of [[innovation, carling], [carling, innovation]]) {
+        expect(names(order)).toEqual(['Carling Campus']);
+        // The route lists and the hide setting pick as before.
+        expect(names(order, true)).toEqual(['Innovation']);
+        // Two numbers of their own: more stops still wins.
+        expect(names(order.map(p => ({ ...p, noOwnServiceByPeriod: undefined }) as typeof p))).toEqual(['Innovation']);
+        // Fewer trips never takes the row (Victoria 61 to Grant & W Coast, against a 3-trip short run).
+        expect(names(order.map(p => (p === carling ? { ...p, departuresByHour: { 7: 3 } } : { ...p, stopOwnDepartures: atStop(5) }) as typeof p))).toEqual(['Innovation']);
+        expect(names(order.map(p => ({ ...p, originRowStays: true }) as typeof p))).toEqual(['Innovation']);
+      }
+    });
     // Guard: rows an agency setting names keep the order Ryan approved (SFMTA 38 origin rows CIV-3964, GO Lakeshore West
     // end sections CIV-3802, converging origins CIV-3808, Brampton branch lines CIV-3777).
     for (const flag of ['originRowStays', 'originRowOwnTrips', 'stretchNamedRow', 'branchLinesUnderNoNumberTrunk']) {
