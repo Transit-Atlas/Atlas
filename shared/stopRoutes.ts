@@ -18,6 +18,7 @@ import type { DayType } from './dayTypes';
 import type { PeriodKey } from './config';
 import { ownDeparturesInPeriod, stretchRowWithoutOwnTrips } from './ownDepartures';
 import { keptRowWords, loneTripWords } from './keptRowWords';
+import { isHourInPeriod, MINUTES_PER_DAY } from './rules/periods';
 import { rowStretch } from './measuringStop';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, variantOwnTripsRow } from './stopOwnTripsRows';
@@ -94,6 +95,27 @@ export function stopOwnTripsFigure(p: ShapeProperties, stopId: string, period: T
 function ownTripsAtStop(p: ShapeProperties, stopId: string, period: PeriodKey): number | undefined {
   const counts = p.stopOwnDepartures?.[stopId];
   return counts == null ? undefined : counts[period] ?? 0;
+}
+
+/**
+ * The words of a row with no number at the card's stops, from its own trips there and its lone trips.
+ * CIV-7055 (Atlas-Internal study civ-7045): on a row with lone trips there, no count of its own and a path that misses the stop, every
+ * other count holds the lone trips already: its trips by hour, counted elsewhere on the route (Portland 2 at Riverside St + Hannaford,
+ * Saturday 3-7 PM: 4 + 2 read "6 trips" where 2 leave), and the stop's own edge (Collier 24 at Basik & US 41, weekday midday: 1 + 1). So
+ * they are never added to one: the larger of the edge and the lone trips is the count.
+ */
+function noNumberWords(p: ShapeProperties, stopId: string, period: PeriodKey, siblingIds: ReadonlySet<string>, lone: readonly number[]): string {
+  const word = noNumberRowLabel({ nightView: false });
+  const edge = stopPeriodEdge(p, stopId, period);
+  const ids = [...siblingIds];
+  // A trip a feed writes in clock time after midnight (0:46) is in the late part's last hours (24:46).
+  const times = lone.map(mins => (period === 'late' && mins < 6 * 60 ? mins + MINUTES_PER_DAY : mins));
+  const here = times.filter(mins => isHourInPeriod(Math.floor(mins / 60), period)).length;
+  // A stop on the row's own path has its usual buses too, counted there or, on older data, not at all: the lone trips still add.
+  if (!here || ids.some(id => p.stopOwnDepartures?.[id] != null || p.stopOrder?.includes(id))) {
+    return keptRowWords(p, period, word, edge, lone, ownTripsAtStop(p, stopId, period), p.stopLoneInOwn?.[stopId]);
+  }
+  return edge && edge[2] > here ? keptRowWords(p, period, word, edge, lone, undefined, lone) : loneTripWords(times, period, word);
 }
 
 /**
@@ -438,7 +460,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // Overnight on night-verdict data reads the route card's row instead (CIV-1764).
       // A row kept for its line alone (keepLine) that can name no trips either goes by the same rule: at a stop none of its buses come
       // to in the period it only said "Irregular" (Chapel Hill FCX westbound at 8552246, weekday AM peak; CIV-3861).
-      const tripsText = period === 'all' ? undefined : keptRowWords(p, period, noNumberRowLabel({ nightView: false }), stopPeriodEdge(p, matchingStopId, period), [...(lone.get(loneKey(slug, p))?.minutes ?? [])], ownTripsAtStop(p, matchingStopId, period), p.stopLoneInOwn?.[matchingStopId]);
+      const tripsText = period === 'all' ? undefined : noNumberWords(p, matchingStopId, period, siblingIds, [...(lone.get(loneKey(slug, p))?.minutes ?? [])]);
       const namesTrips = tripsText !== noNumberRowLabel({ nightView: false });
       const served = !noOwnTripsHere(p, period, siblingIds)
         && (periodText || (keepLine && namesTrips) || (period === 'overnight' && p.directionFilterHeadwayByPeriod !== undefined) || !noTripsAtStopInPeriod(p, matchingStopId, period)) ? 1 : 0;
