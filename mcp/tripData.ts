@@ -18,7 +18,8 @@ import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
-import { closePairs, departureMerge, gapFitsValue, heldToBestPart } from '../shared/combinedService';
+import { departuresInWindow } from '../pipeline/headway/windows';
+import { closePairs, departureMerge, gapFitsValue, heldToBestPart, middleOrAverageWait } from '../shared/combinedService';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -70,7 +71,7 @@ export function combinedReading(starts: number[], start: number, end: number, pa
     const best = Math.round(held.wait), low = r.value == null && r.typical != null ? Math.round(r.typical) : null;
     // CIV-6859 (Strategy, 2026-12-23): where that leaves a real wait too long for the usual one unsaid, give both, neither held: Vail's Golden Peak,
     // weekday evening, read "every 18 min" with nothing boarding from 8:52 to 10:42 PM.
-    if (low != null && low <= best && r.worstWait != null && frequencyShown(low, best)?.top == null && !gapFitsValue(r.worstWait, low)) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(low, r.worstWait) };
+    if (low != null && low <= best && r.worstWait != null && frequencyShown(low, best)?.top == null && !gapFitsValue(r.worstWait, low)) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(middleOrAverageWait(departuresInWindow(starts, start, end, true)) ?? low, r.worstWait) };
     const every = low != null && low < best ? frequencyText(low, best) : headwayEvery(best);
     return { trips, departures, every, heldToRoute: route, note: MCP_ANSWER_NOTES.combinedHeldToRoute(route) };
   }

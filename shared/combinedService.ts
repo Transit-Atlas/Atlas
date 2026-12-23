@@ -17,6 +17,7 @@
  * Nothing here reads a feed; the pipeline passes its own window readers into pooledReading (pipeline/stopPools.ts).
  */
 import { POOLED_MAX_GAP_GRACE_MINUTES, POOLED_MAX_GAP_RATIO } from './rules/frequency.js';
+import { median } from './segmentStats.js';
 
 export { POOLED_MAX_GAP_GRACE_MINUTES, POOLED_MAX_GAP_RATIO };
 
@@ -119,6 +120,16 @@ export interface WindowReaders {
   typical(list: number[], start: number, end: number, minDeps: number, allDay: boolean): number | null;
 }
 
+/** The average gap between two or more departures in order. */
+const averageGap = (list: readonly number[]): number => (list[list.length - 1] - list[0]) / (list.length - 1);
+
+/** CIV-6859 (Strategy, 2026-12-23): the middle wait between a window's departures, or the average where that is longer, whole; null under two departures. */
+export function middleOrAverageWait(inWindow: readonly number[]): number | null {
+  const list = collapseBunched(inWindow);
+  if (list.length < 2) return null;
+  return Math.round(Math.max(median(list.slice(1).map((t, i) => t - list[i]))!, averageGap(list)));
+}
+
 export interface PooledReading { value: number | null; worstWait: number | null; typical?: number }
 
 /**
@@ -140,7 +151,7 @@ export function pooledReading(read: WindowReaders, times: readonly number[], sta
   if (inWindow.length < minDeps) return { value: null, worstWait: null };
   const typical = read.typical(inWindow, start, end, minDeps, allDay);
   if (typical == null || inWindow.length < 2) return { value: typical, worstWait: null };
-  const mean = (inWindow[inWindow.length - 1] - inWindow[0]) / (inWindow.length - 1);
+  const mean = averageGap(inWindow);
   let longest = 0;
   for (let i = 1; i < inWindow.length; i++) longest = Math.max(longest, inWindow[i] - inWindow[i - 1]);
   // Never worse than the own pattern's reading of the same window.
