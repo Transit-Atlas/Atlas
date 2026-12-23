@@ -398,10 +398,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-6937: the Overnight words count every bus, so a shorter one before the first full-route bus is still the morning's first (Fresno 26's 5:55 AM).
     const firstOfAny = serviceFirst == null ? null : Math.min(serviceFirst, ...(fullFirsts?.shortBefore ?? []).map(t => t.start));
     // Atlas-Internal#1653 (CIV-5380): the line's first is never later than a direction's own first (GO Barrie, Saturday).
-    const span = allNight ? null : data.withoutShorterTrips(data.withDirectionFirsts(await routeServiceSpan(a.slug, found, dayType), directionSpans, fullFirsts?.line));
+    const span = allNight ? null : (directionSpans.length ? data.withoutShorterTrips : <T,>(own: T) => own)(data.withDirectionFirsts(await routeServiceSpan(a.slug, found, dayType), directionSpans, fullFirsts?.line));
     // CIV-7012: the line's breaks from the timetable's starts, as a direction's are; CIV-4985: else from the rows now, not the release's prebuilt summary.
     const service = span && { ...span, breaks: breaksInEveryDirection(timetableBreaks([...(startsByDirection?.values() ?? [])], data.exactFirstMinutes(span)) ?? data.serviceSpan(r)?.breaks ?? [], directionSpans) };
-    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst: firstOfAny, tripStarts, cardContext, stopName, branchSource, directionTrips: directionTripsIn(r, cardContext, startsByDirection) });
+    const firstStops = (fullFirsts?.shortBefore.find(t => t.start === firstOfAny && t.start !== serviceFirst) ?? [fullFirsts?.stuckLine].find(t => t?.start === firstOfAny))?.stops ?? null;
+    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst: firstOfAny, firstStops, tripStarts, cardContext, stopName, branchSource, directionTrips: directionTripsIn(r, cardContext, startsByDirection) });
     return {
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
       agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, scheduleNote: MCP_ANSWER_NOTES.scheduleFirst,
@@ -417,7 +418,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // CIV-6221: the note only where a clock time in the card lines, or a direction's last at its line stop, is one Atlas worked out.
       ...estimatedTimesField(!allNight && estimatedLinesShown(await data.routeEstimatedTimes(a, r.rows), linesByPeriod, directionSpans)),
       ...(directionSpans.length ? { directionSpans, directionSpansNote: MCP_ANSWER_NOTES.directionSpans } : {}),
-      ...(directionSpans.some(d => d.shorterTripsFirst) ? { shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirst } : {}),
+      // CIV-6956: a route with no directions listed names them in service, and a route of the same name can carry its own (TTC 386 quotes the 86's).
+      ...(directionSpans.some(d => d.shorterTripsFirst) ? { shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirst }
+        : (!directionSpans.length && fullFirsts?.shortBefore.length) || JSON.stringify(sameRoutes).includes('"shorterTripsFirst":') ? { shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirstRow } : {}),
       runsAllNight: allNight,
       service: allNight ? await data.allNightServiceOf(a, found) : service,
       branches: await data.branchesOf(a, dayType, r),

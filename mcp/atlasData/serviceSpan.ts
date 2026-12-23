@@ -60,18 +60,25 @@ export function withTimetableFirst<S extends { first: string | null }>(span: S |
   return { ...span, first: serviceClock(first) };
 }
 
+/** What a span says of short buses: those before its first full-route bus, or that its first is one itself (CIV-6970). */
+interface ShortFirstFields { shorterTripsFirst?: ShorterTrip[]; firstIsShort?: string }
+
 /** CIV-6783: the shorter buses before a first full-route bus, as every tool names them. */
 export const shorterTrips = (list: ReadonlyArray<{ start: number; stops: number }> | undefined): { shorterTripsFirst?: ShorterTrip[] } =>
   list?.length ? { shorterTripsFirst: list.map(t => ({ leaves: serviceClock(t.start), stops: t.stops })) } : {};
 /** CIV-6783: a span's shorter buses for a tool that lists first and last on the row itself. */
-export const shorterTripsOf = (span: { shorterTripsFirst?: ShorterTrip[] } | null | undefined): { shorterTripsFirst?: ShorterTrip[] } =>
-  span?.shorterTripsFirst ? { shorterTripsFirst: span.shorterTripsFirst } : {};
-/** CIV-6783: route_frequency's whole-line span, whose shorter buses are named on their own directions instead. */
-export const withoutShorterTrips = <S extends { first: string | null; shorterTripsFirst?: ShorterTrip[] }>(span: S | null): Omit<S, 'shorterTripsFirst'> | null => {
+export const shorterTripsOf = (span: ShortFirstFields | null | undefined): ShortFirstFields => ({
+  ...(span?.shorterTripsFirst ? { shorterTripsFirst: span.shorterTripsFirst } : {}), ...(span?.firstIsShort ? { firstIsShort: span.firstIsShort } : {}),
+});
+export const withoutShorterTrips = <S extends { first: string | null } & ShortFirstFields>(span: S | null): Omit<S, keyof ShortFirstFields> | null => {
   if (!span) return null;
-  const { shorterTripsFirst: _shorter, ...rest } = span;
+  const { shorterTripsFirst: _shorter, firstIsShort: _short, ...rest } = span;
   return rest;
 };
+
+/** CIV-6956: a span that starts at a later first bus: a break that began before it is no longer one. */
+export const spanFrom = <S extends { first: string | null; breaks?: string[] }>(span: S, first: number): S =>
+  ({ ...span, first: serviceClock(first), ...(span.breaks ? { breaks: span.breaks.filter(b => (serviceClockMinutes(b.split('–')[0]) ?? first) >= first) } : {}) });
 
 /** CIV-6783: a span said by the hour with its first full-route bus (fullRouteFirstsOf) in place of the hour; null where it has none, or the span has another exact first (CIV-6937: one that is that bus stays, so an earlier short trip never replaces it). */
 export function withFullRouteFirst<S extends { first: string | null }>(span: S | null, fullFirst: number | null | undefined): S | null {

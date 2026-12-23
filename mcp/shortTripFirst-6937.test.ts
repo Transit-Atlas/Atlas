@@ -16,7 +16,7 @@ import { routeFirstsPastShortTrips, routeStartsByDirection } from './tripData';
 async function answer(agency: string) {
   const c = fixture.cases.find(x => x.agency === agency)!, day = c.day as DayType;
   const index = {
-    routes: [[c.routeId, c.route]], trips: c.trips.map(([stops, start, end]) => [0, -1, 7, stops, start, end, null]), tripDirections: c.trips.map(t => t[3]),
+    routes: [[c.routeId, c.route]], trips: c.trips.map(([stops, start, end]) => [0, -1, 7, stops, start, end, null]), tripDirections: c.trips.map(t => t[3]), shortTurns: c.trips.map((_, i) => i),
   };
   data.useStore({ timetableIndex: async () => index } as never);
   const r = { key: c.route, name: c.route, shortName: c.route, longName: null, mode: 'Bus', rows: c.rows } as unknown as RouteRows;
@@ -38,7 +38,7 @@ describe("a line's first bus past its short trips", () => {
   it.each([['omahametro', '5:36 AM', 'its earlier buses run every stop'], ['beeline', '7:05 AM', 'the later bus is a short trip too']])('%s keeps %s: %s', async (agency, first) => {
     const { summary, past, line } = await answer(agency);
     expect(summary.laterFirsts).toBeDefined();
-    expect(past).toBeNull();
+    expect(past?.line ?? null).toBeNull(); // CIV-6956 moves one Bee-Line 1 direction past its own short trip; the line stays
     expect(line?.first).toBe(first);
     expect(line).not.toHaveProperty('shorterTripsFirst');
   });

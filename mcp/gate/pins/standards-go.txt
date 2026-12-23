@@ -118,11 +118,11 @@ ok: true
    "route": "12",
    "name": "12 — Niagara Falls / Burlington",
    "figures": [
-    "every 35–63 min, then At 9:10 AM",
+    "Irregular",
     "Irregular"
    ],
    "why": [
-    "Midday: every 67 min (every 35–63 min, then At 9:10 AM), not every 15 min or better",
+    "Midday: every 67 min (Irregular), not every 15 min or better",
     "Evening: every 64 min (Irregular), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",

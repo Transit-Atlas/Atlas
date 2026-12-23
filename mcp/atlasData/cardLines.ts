@@ -18,7 +18,7 @@ import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, isHourInPeriod } from '../../shared/config';
 import type { FullRouteFirsts } from '../../shared/timetable';
 import type { ShorterTrip } from '../../shared/mcpStore';
-import { exactFirstMinutes, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
+import { exactFirstMinutes, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, spanFrom, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import { timetableBreaks } from './serviceBreaks';
 import type { RouteRows } from './routes';
@@ -252,6 +252,8 @@ export interface DirectionSpan {
   origins?: string[];
   /** CIV-6783: where first is the first full-route bus (Decatur 52), the shorter trips that leave before it. */
   shorterTripsFirst?: ShorterTrip[];
+  /** CIV-6970: where first is itself a short trip (FullRouteFirsts.stuck), said with the first full-route bus. */
+  firstIsShort?: string;
   /** The same last trip's departure at the stop the card's period figures are read at ("until 12:23 AM" on the card), with that stop's name. */
   lastAtLineStop?: { stop: string; time: string };
 }
@@ -324,25 +326,31 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
   return dirs.map(d => {
     const rows = feats.filter(p => Number(p.directionId ?? 0) === d);
     const starts = startsOf(d);
-    const rowSpan = serviceSpan({ ...(r as RouteRows), rows });
+    const read = serviceSpan({ ...(r as RouteRows), rows });
+    // CIV-6956: past the short trip its branch with no full-route bus gave it.
+    const hourOnly = read != null && exactFirstMinutes(read) == null;
+    const rowSpan = read && !hourOnly && fullFirsts?.moved?.has(d) ? spanFrom(read, fullFirsts.byDirection.get(d)!) : read;
     // CIV-5164 (#1595): its last from the timetable as well (King County E Line southbound: rows read to 8 PM, trips run to 3:52 AM).
     const span = starts.length ? withTimetableLast(withFullRouteFirst(rowSpan, fullFirsts?.byDirection.get(d)) ?? withTimetableFirst(rowSpan, Math.min(...starts), startsMayBeNightTail(starts), dayFirstAfterNightTail(starts)), Math.max(...starts)) : rowSpan;
     // CIV-5285 (#1644): one first stop is the direction's "from"; trips that start at several (GO Barrie southbound from
     // Allandale Waterfront, Aurora and Bradford) are named as several, never as whichever row came first.
     const firstStops = directionOrigins(rows);
-    const origin = firstStops.length === 1 ? firstStops[0] : null;
+    // CIV-6970: past a short trip, the stop its first full-route bus leaves (GO Kitchener: the short one starts at Mount Pleasant).
+    const origin = firstStops.length !== 1 ? null : fullFirsts?.startsAt?.has(d) ? fullFirsts.startsAt.get(d) ?? null : firstStops[0];
     const originNames = firstStops.length > 1 ? firstStops.map(nameOf).filter((n): n is string => !!n) : [];
     const best = rows.map(p => ({ stop: directionStretch(p)?.refStop, last: directionStretch(p)?.span?.last })).filter((x): x is { stop: string; last: number } => !!x.stop && x.last != null)
       .sort((a, b) => b.last - a.last)[0];
     const atStop = best ? nameOf(best.stop) : null;
+    const stuck = fullFirsts?.stuck?.find(x => x.dir === d);
     return {
       direction: names.get(d) ?? null, first: span?.first ?? null, last: span?.last ?? null,
       // Read from the starts where every trip of the direction is in them (they carry its direction), or they moved its first or last (#1606:
       // Kingston 2 "to Bus Terminal" also runs at 4:42 AM and 11:54 PM, which its rows can't see);
       // starts matched by headsign alone could miss one.
-      breaks: (startsByDirection != null || span?.first !== rowSpan?.first || span?.last !== rowSpan?.last ? timetableBreaks([starts], span ? exactFirstMinutes(span) : null) : null) ?? span?.breaks ?? [],
+      breaks: (startsByDirection != null || span?.first !== rowSpan?.first || span?.last !== rowSpan?.last ? timetableBreaks([fullFirsts?.moved?.has(d) ? starts.filter(s => s >= fullFirsts.byDirection.get(d)!) : starts], span ? exactFirstMinutes(span) : null) : null) ?? span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
       ...shorterTrips(fullFirsts?.shortBefore.filter(t => t.dir === d)),
+      ...(stuck && span?.first === serviceClock(stuck.start) ? { firstIsShort: MCP_ANSWER_NOTES.firstIsShort(stuck.stops, serviceClock(stuck.full)) } : {}),
       ...(originNames.length > 1 ? { origins: originNames } : {}),
       ...(best && atStop ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
     };
