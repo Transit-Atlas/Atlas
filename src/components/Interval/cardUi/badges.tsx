@@ -118,7 +118,9 @@ export function HeadwayBadge({
  */
 /** The tier dot and words inside a line of text that sets its own weight and colour (HeadwayBadge / LimitedBadge `secondLine`): every route search row's value, so its figures never break across lines (CIV-6954). */
 function SecondLineBadge({ color, words }: { color: string; words: string }) {
-  return <><span className="inline-block w-2 h-2 rounded-full shrink-0 mr-1 align-[1px]" style={{ background: color }} />{keepFiguresTogether(words)}</>;
+  const [, start, rest] = /^([^ ]*)(.*)$/s.exec(keepFiguresTogether(words))!;
+  // The dot stays on the line its words start on: "● B every 30 min", never the dot alone at the end of the line above.
+  return <><span className="whitespace-nowrap"><span className="inline-block w-2 h-2 rounded-full shrink-0 mr-1 align-[1px]" style={{ background: color }} />{start}</span>{rest}</>;
 }
 
 export function LimitedBadge({ label, className = '', secondLine = false, estimatedTimes = false }: { label?: string; className?: string; /** See HeadwayBadge. */ secondLine?: boolean; /** See HeadwayBadge. */ estimatedTimes?: EstimatedTimes }) {

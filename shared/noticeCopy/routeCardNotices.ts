@@ -49,6 +49,7 @@ export const keepFiguresTogether = (words: string): string => keepRangeTogether(
   .replace(/(\d) and (\d+) min\b/g, '$1\u00a0and\u00a0$2 min')
   .replace(/(\d) min\b(?: (gaps?)\b)?/g, (_all, n: string, gap?: string) => `${n}\u00a0min${gap ? `\u00a0${gap}` : ''}`)
   .replace(/\b(every) (\d)/gi, '$1\u00a0$2')
+  .replace(/(\d) (trips?)\b/g, '$1\u00a0$2')
   .replace(/^([AB]) /, '$1\u00a0');
 
 // N13 part-period-filter. CIV-1251 (Ryan, 2026-11-01): one sentence shape with N9, "This route runs every 45 min, only from

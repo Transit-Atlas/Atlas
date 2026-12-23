@@ -243,13 +243,16 @@ describe('Infrequent routes show "limited" on All day and in specific periods (#
       expect(frequentRow.textContent).not.toContain('limited');
     });
     it('never breaks a figure across lines, with Compare on or off (CIV-6954)', () => {
-      const words = ['every 30 min, then every 15 from 7:22 AM', 'every 15 min until 5 PM', 'every 23 min until 10:08 PM, then every 30–60 min', 'every 30 min, with one 60 min gap', 'every 15 min, with gaps of 22 and 24 min', 'At 9:02 AM and 9:35 AM, then every 15 min from 10:05 AM'];
+      const words = ['every 30 min, then every 15 from 7:22 AM', 'every 15 min until 5 PM', 'every 23 min until 10:08 PM, then every 30–60 min', 'every 30 min, with one 60 min gap', 'every 15 min, with gaps of 22 and 24 min', 'At 9:02 AM and 9:35 AM, then every 15 min from 10:05 AM', '5 trips from 9:04 AM–12:24 PM'];
       for (const edgeText of words) {
         const side = { headway: 30, limited: false, edgeText };
         for (const compare of [undefined, { A: side, B: side }]) {
-          const text = render(<>{routeRowRight('UGA', 30, true, false, undefined, false, compare, edgeText)}</>).container.textContent!;
+          const row = render(<>{routeRowRight('UGA', 30, true, false, undefined, false, compare, edgeText)}</>).container;
+          const text = row.textContent!;
+          // The dot and the first word after it sit in one unbroken piece.
+          for (const dot of row.querySelectorAll('.rounded-full')) { expect(dot.parentElement!.className).toContain('whitespace-nowrap'); expect(dot.parentElement!.textContent).not.toBe(''); }
           // Every place a line may break: never between a number and what it counts, nor after Compare's letter.
-          expect(text).not.toMatch(/\d (min|AM|PM|and \d+\u00a0min)\b|min gaps?\b|every \d|· [AB] /i);
+          expect(text).not.toMatch(/\d (min|AM|PM|trips?|and \d+\u00a0min)\b|min gaps?\b|every \d|· [AB] /i);
           expect(text.replace(/\u2060/g, '').replace(/\u00a0/g, ' ')).toContain(edgeText.slice(1));
         }
       }
