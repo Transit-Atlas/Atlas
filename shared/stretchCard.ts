@@ -86,7 +86,10 @@ export function stretchRowFeatures(features: readonly ShapeProperties[], period:
   // trips) beats one that barely runs (Calgary MAX Purple weekday AM: 1 trip to Chestermere against every 20 to East Hills).
   const runs = (p: ShapeProperties): 0 | 1 | 2 => {
     if (period === 'all') return 0;
-    if (ownHeadway(p) != null || ownTrips(p) >= MIN_SCHEDULE_DEPARTURES) return 2;
+    // #2056: the number of a pattern the pipeline marks as having no service of its own then (under MIN_SCHEDULE_DEPARTURES trips) is its
+    // neighbours', pooled on the stretch: TTC 87 weekday AM kept "via East York Acres", with no buses, over Main Street, every 10.
+    const ownNumber = p.noOwnServiceByPeriod?.includes(period) ? null : ownHeadway(p);
+    if (ownNumber != null || ownTrips(p) >= MIN_SCHEDULE_DEPARTURES) return 2;
     return Number.isFinite(coverage(p)) || ownTrips(p) > 0 ? 1 : 0;
   };
   for (const f of features) {

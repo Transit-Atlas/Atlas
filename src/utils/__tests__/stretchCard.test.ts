@@ -85,6 +85,16 @@ describe('stretchRowFeatures', () => {
       const three = { ...chestermere, departuresByHour: { 6: 1, 7: 1, 8: 1 } } as typeof chestermere;
       expect(stretchRowFeatures([three, eastHills], 'amPeak').map(r => r.headsign)).toEqual(['Chestermere']);
     });
+    it('a pattern with no service of its own then never beats the one running, though it carries the pooled number (#2056, TTC 87 weekday AM)', () => {
+      const viaEastYork = f({ headsign: 'Main Street via East York Acres', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(36), headwayByPeriod: { amPeak: 10 }, noOwnServiceByPeriod: ['amPeak'], departuresByHour: { 9: 3, 10: 6 } });
+      const mainStreet = f({ headsign: 'Main Street', stretchRole: 'main', stretchIndex: 0, stopOrder: stops(33), headwayByPeriod: { amPeak: 10 }, departuresByHour: { 6: 5, 7: 6, 8: 6, 9: 3 } });
+      for (const order of [[viaEastYork, mainStreet], [mainStreet, viaEastYork]]) {
+        expect(stretchRowFeatures(order, 'amPeak').map(r => r.headsign)).toEqual(['Main Street']);
+        // In a period both run, more stops wins, as before.
+        const both = order.map(p => ({ ...p, noOwnServiceByPeriod: undefined }) as typeof p);
+        expect(stretchRowFeatures(both, 'amPeak').map(r => r.headsign)).toEqual(['Main Street via East York Acres']);
+      }
+    });
     // Guard: rows an agency setting names keep the order Ryan approved (SFMTA 38 origin rows CIV-3964, GO Lakeshore West
     // end sections CIV-3802, converging origins CIV-3808, Brampton branch lines CIV-3777).
     for (const flag of ['originRowStays', 'originRowOwnTrips', 'stretchNamedRow', 'branchLinesUnderNoNumberTrunk']) {
