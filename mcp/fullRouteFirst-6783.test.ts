@@ -9,7 +9,9 @@ import type { DayType } from '../shared/rules/days';
 import * as data from './atlasData';
 import type { RouteRows } from './atlasData/routes';
 import { directionSpansFor } from './atlasData/cardLines';
+import { MCP_ANSWER_NOTES } from './answerNotes';
 import { routeServiceSpan } from './routeSpanTools';
+import { withShorterTripsNote } from './toolHelpers';
 import { routeFullFirsts, routeStartsByDirection } from './tripData';
 
 const DAY_MASK = 7;
@@ -48,6 +50,16 @@ describe('the MCP\'s first bus is the first full-route bus (CIV-6783)', () => {
   it('Decatur 52 still names the shorter buses before it', async () => {
     const { directions } = await answers('decatur');
     expect(directions.map(d => d.shorterTripsFirst?.map(t => t.leaves))).toEqual([['6 AM'], ['5:45 AM']]);
+  });
+
+  it('every tool that gives the first bus names the same shorter buses, with one note', async () => {
+    const both = [{ leaves: '5:45 AM', stops: 33 }, { leaves: '6 AM', stops: 33 }];
+    const { line } = await answers('decatur');
+    expect(line).toMatchObject({ shorterTripsFirst: both });
+    const row = data.failingStandardRow({ route: '52', name: '52', first: '6:15 AM', last: null, ...data.shorterTripsOf(line) });
+    expect(row).toMatchObject({ shorterTripsFirst: both });
+    expect(withShorterTripsNote({ routes: [row] })).toMatchObject({ shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirstRow });
+    expect(withShorterTripsNote({ routes: [{ first: '5 AM' }] })).not.toHaveProperty('shorterTripsFirstNote');
   });
 
   it('no other route is read this way: MBTA 60 and TTC 154 keep the timetable\'s first trip', async () => {

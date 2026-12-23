@@ -1,7 +1,7 @@
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../../shared/rules/periods';
 import { routeName as mapRouteName } from '../routeName';
 import { readsFullRouteFirst, rowFullFirsts } from '../../shared/timetable';
-import type { McpAgency, McpFeature, PeriodFigure, RouteSummary } from '../../shared/mcpStore';
+import type { McpAgency, McpFeature, PeriodFigure, RouteSummary, ShorterTrip } from '../../shared/mcpStore';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, periodWithHours, type PeriodKey } from '../../shared/config';
 import { edgeWaitBit } from '../../shared/rules/frequency';
 import { isHourInPeriod } from '../../shared/rules/periods';
@@ -22,7 +22,7 @@ import { joinList } from '../../shared/overflowText';
 import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
 import { nameWords } from '../../shared/agencyNameMatch';
 import { availableAgencies, findAgency, hasWholeWords, operatorNamed, parentNamed } from './catalog';
-import { listFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shownMeets, startsOrEndsPartway } from './figures';
+import { listFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shorterTripsOf, shownMeets, startsOrEndsPartway } from './figures';
 import { allNightService, isNightRoute, nightGradeOf, runsThroughNight } from './night';
 import { daySummaries, loaded, store, summaries } from './state';
 
@@ -441,7 +441,7 @@ export async function allNightRoutesByHours(agency: CatalogAgency, day: DayType,
 }
 
 export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span, endsAfter: number | null = null) {
-  const out: Array<{ route: string; name: string | null; first: string | null; last: string | null; runsAllNight?: true }> = [];
+  const out: Array<{ route: string; name: string | null; first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; runsAllNight?: true }> = [];
   for (const r of await routeList(agency, day)) {
     if (!r.bounds) continue;
     // CIV-5510: a route that runs all night has no first trip to start after (first and last read null): named in allNightRoutes.
@@ -458,7 +458,7 @@ export async function routesByHours(agency: CatalogAgency, day: DayType, endsBef
     // CIV-5536 (Atlas-Internal#1721): "which routes run later than 1:30 AM" reads the last trip, as the answer gives it.
     if (endsAfter != null && !(last != null && last > endsAfter)) continue;
     if (startsAfter != null && !(first != null && startsAfterClock(first, startsAfter) > startsAfter)) continue;
-    out.push({ route: r.name, name: mapRouteName(agency, r.name, r.longName), first: span?.first ?? null, last: span?.last ?? null, ...(span?.first == null && span?.last == null && runsThroughNight(r.night) ? { runsAllNight: true as const } : {}) });
+    out.push({ route: r.name, name: mapRouteName(agency, r.name, r.longName), first: span?.first ?? null, last: span?.last ?? null, ...shorterTripsOf(span), ...(span?.first == null && span?.last == null && runsThroughNight(r.night) ? { runsAllNight: true as const } : {}) });
   }
   return out.sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
 }
@@ -604,7 +604,7 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     }
     rows.push({
       route: r.name, name: mapRouteName(agency, r.name, r.longName), mode: r.mode, result: why.length ? 'fail' as const : 'pass' as const,
-      ...(why.length ? { why } : {}), periods: tested, first: firstText, last: lastText,
+      ...(why.length ? { why } : {}), periods: tested, first: firstText, last: lastText, ...shorterTripsOf(sp),
       ...(startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}),
     });
   }
@@ -616,11 +616,11 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
  * #1511: a failing route's row trimmed to what an answer needs: the route, its name, why it fails (the figures
  * of the periods it misses), its first and last trip and the span flags. A passing route is its name alone, in the answer.
  */
-export function failingStandardRow(r: { route: string; name: string; why?: string[]; periods?: ReadonlyArray<{ period: string; shown: string }>; first: string | null; last: string | null; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean }) {
+export function failingStandardRow(r: { route: string; name: string; why?: string[]; periods?: ReadonlyArray<{ period: string; shown: string }>; first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; startsAfterSpanOpens?: boolean; endsBeforeSpanCloses?: boolean }) {
   // Atlas-Internal#1749 (CIV-5939): each tested period's figure, as route_frequency shows it, in periodsTested's order (a list, to
   // keep a big agency's answer under #1511's size bar), so a per-route table needs no other call.
   const figures = r.periods?.length ? { figures: r.periods.map(t => t.shown) } : {};
-  return { route: r.route, name: r.name, ...figures, ...(r.why?.length ? { why: r.why } : {}), first: r.first, last: r.last, ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
+  return { route: r.route, name: r.name, ...figures, ...(r.why?.length ? { why: r.why } : {}), first: r.first, last: r.last, ...shorterTripsOf(r), ...(r.startsAfterSpanOpens ? { startsAfterSpanOpens: true } : {}), ...(r.endsBeforeSpanCloses ? { endsBeforeSpanCloses: true } : {}) };
 }
 
 /**

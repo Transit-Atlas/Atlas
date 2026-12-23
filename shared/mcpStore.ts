@@ -52,6 +52,9 @@ export interface PeriodFigure {
   schedule?: string;
 }
 
+/** CIV-6783: a bus that runs only part of the route, before its first full-route bus (Decatur 52): when it leaves and its stop count. */
+export interface ShorterTrip { leaves: string; stops: number }
+
 /**
  * Everything the list-style tools need about one route on one day, so they never read its rows: its names and mode,
  * each period's figure, its first and last trips, and the route ids it carries (routes near a place).
@@ -60,7 +63,7 @@ export interface RouteSummary {
   key: string; name: string; shortName: string; longName: string | null; mode: string;
   routeIds: string[];
   figures: Record<PeriodKey, PeriodFigure>;
-  span: { first: string | null; last: string | null; breaks: string[] } | null;
+  span: { first: string | null; last: string | null; breaks: string[]; shorterTripsFirst?: ShorterTrip[] } | null;
   /** First and last trip in minutes after midnight, as routes_by_hours compares them; null when the data has no per-hour departures. */
   bounds: { first: number | null; last: number | null } | null;
   /** The Night Service page's grade for the route (shared/nightService.ts): every 30, 60 or 90 min or better from 2 to 5 AM, null when it doesn't run through the night. Absent in files built before CIV-2080. */

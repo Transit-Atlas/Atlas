@@ -8,6 +8,7 @@ import { MINUTES_PER_DAY, SPARKLINE_START_HOUR } from '../../shared/rules/period
 import { nightGradeOf, runsThroughNight } from './night';
 import type { RouteRows } from './routes';
 import { cardRows } from './cardRows';
+import type { ShorterTrip } from '../../shared/mcpStore';
 
 /** The first and last departures of the day, and any break inside it, as clock times. */
 /** A clock time in the service day, said as a rider hears it: a trip at 28:23 leaves at 4:23 AM after midnight (CIV-1840: the 329's last trip read as before its first). */
@@ -58,6 +59,19 @@ export function withTimetableFirst<S extends { first: string | null }>(span: S |
   if (span.first != null && !span.first.startsWith(DURING_HOUR) && (given == null || first >= given || first >= SPARKLINE_START_HOUR * 60 || mayBeNightTail)) return span;
   return { ...span, first: serviceClock(first) };
 }
+
+/** CIV-6783: the shorter buses before a first full-route bus, as every tool names them. */
+export const shorterTrips = (list: ReadonlyArray<{ start: number; stops: number }> | undefined): { shorterTripsFirst?: ShorterTrip[] } =>
+  list?.length ? { shorterTripsFirst: list.map(t => ({ leaves: serviceClock(t.start), stops: t.stops })) } : {};
+/** CIV-6783: a span's shorter buses for a tool that lists first and last on the row itself. */
+export const shorterTripsOf = (span: { shorterTripsFirst?: ShorterTrip[] } | null | undefined): { shorterTripsFirst?: ShorterTrip[] } =>
+  span?.shorterTripsFirst ? { shorterTripsFirst: span.shorterTripsFirst } : {};
+/** CIV-6783: route_frequency's whole-line span, whose shorter buses are named on their own directions instead. */
+export const withoutShorterTrips = <S extends { first: string | null; shorterTripsFirst?: ShorterTrip[] }>(span: S | null): Omit<S, 'shorterTripsFirst'> | null => {
+  if (!span) return null;
+  const { shorterTripsFirst: _shorter, ...rest } = span;
+  return rest;
+};
 
 /** CIV-6783: a span said by the hour with its first full-route bus (fullRouteFirstsOf) in place of the hour; null where it has none, or the span has an exact first. */
 export function withFullRouteFirst<S extends { first: string | null }>(span: S | null, fullFirst: number | null | undefined): S | null {

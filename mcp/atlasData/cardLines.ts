@@ -17,7 +17,8 @@ import { directionOrigins } from '../../shared/rowOriginLabel';
 import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES } from '../../shared/config';
 import type { FullRouteFirsts } from '../../shared/timetable';
-import { serviceClock, serviceClockMinutes, serviceSpan, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
+import type { ShorterTrip } from '../../shared/mcpStore';
+import { serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import type { RouteRows } from './routes';
 
@@ -194,7 +195,7 @@ export interface DirectionSpan {
   /** CIV-5285: where a direction's trips start at more than one stop, each of them (GO Barrie southbound). */
   origins?: string[];
   /** CIV-6783: where first is the first full-route bus (Decatur 52), the shorter trips that leave before it. */
-  shorterTripsFirst?: Array<{ leaves: string; stops: number }>;
+  shorterTripsFirst?: ShorterTrip[];
   /** The same last trip's departure at the stop the card's period figures are read at ("until 12:23 AM" on the card), with that stop's name. */
   lastAtLineStop?: { stop: string; time: string };
 }
@@ -252,7 +253,6 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const keysOf = (h: string) => { const shown = resolveDisplayHeadsign(h, first?.routeShortName ?? null, first?.routeLongName ?? null); return shown ? [key(h), key(shown)] : [key(h)]; };
     return [...startsByHeadsign].filter(([h]) => keysOf(h).some(k => own.has(k)) && !keysOf(h).some(k => others.some(o => o.has(k)))).flatMap(([, s]) => s);
   };
-  const shorter = (d: number) => (fullFirsts?.shortBefore ?? []).filter(t => t.dir === d).map(t => ({ leaves: serviceClock(t.start), stops: t.stops }));
   return dirs.map(d => {
     const rows = feats.filter(p => Number(p.directionId ?? 0) === d);
     const starts = startsOf(d);
@@ -271,7 +271,7 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
       direction: labels.get(d) ?? towardsOf(rows), first: span?.first ?? null, last: span?.last ?? null,
       breaks: span && rowSpan && (span.first !== rowSpan.first || span.last !== rowSpan.last) && !startsMayBeNightTail(starts) ? startBreaks(starts) : span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
-      ...(shorter(d).length ? { shorterTripsFirst: shorter(d) } : {}),
+      ...shorterTrips(fullFirsts?.shortBefore.filter(t => t.dir === d)),
       ...(originNames.length > 1 ? { origins: originNames } : {}),
       ...(best && atStop ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
     };

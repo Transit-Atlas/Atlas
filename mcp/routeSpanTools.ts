@@ -26,7 +26,9 @@ export async function routeServiceSpan<S extends { first: string | null; last?: 
   const [f, starts] = await Promise.all([trips.routeFirstDeparture(slug, r.routeIds, day), trips.routeTripStarts(slug, r.routeIds, day)]);
   // CIV-6783: the first full-route bus (CIV-4165) before the timetable's first of any trip: Decatur 52 reads 6:15, not its 5:45 short trip.
   const full = r.fullFirsts?.length ? await trips.routeFullFirsts(slug, r.routeIds, day, new Map(r.fullFirsts)) : null;
-  const span = data.withFullRouteFirst(r.span, full?.line) ?? data.withTimetableFirst(r.span, f.first, f.mayBeNightTail, f.dayFirst);
+  const atFull = data.withFullRouteFirst(r.span, full?.line);
+  // Its shorter buses go with it, so every tool that gives this first can name them.
+  const span = (atFull && { ...atFull, ...data.shorterTrips(full!.shortBefore.filter(t => t.start < full!.line!)) }) ?? data.withTimetableFirst(r.span, f.first, f.mayBeNightTail, f.dayFirst);
   // CIV-5164 (#1595): the last trip from the timetable too, so the line's last is never earlier than a direction's.
   return span && typeof span.last === 'string' && starts?.length ? data.withTimetableLast(span as S & { last: string | null }, starts[starts.length - 1]) : span;
 }
