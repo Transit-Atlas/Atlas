@@ -62,17 +62,16 @@ export function combinedReading(starts: number[], start: number, end: number, pa
   // figure. GO 71's departures at 9:08, 9:13 and 9:18 PM read "every 5" for all of 7-11 PM.
   const own = parts ? [...parts].map(([route, list]) => ({ route, wait: waitWhileRunning(starts, list, start, end) })) : [];
   const held = heldToBestPart(r.value ?? r.worstWait ?? null, own.map(p => p.wait));
-  // CIV-6859: a route's wait too long for the usual one holds nothing: the merged list says how long the waits get, below. Vail's Golden Peak,
-  // weekday evening, read "every 18 min" held to a route every 105, with nothing boarding from 8:52 to 10:42 PM.
-  const usual = r.value == null && r.typical != null ? Math.round(r.typical) : null, heldWait = held.wait == null ? null : Math.round(held.wait);
-  const hidesLongWait = usual != null && heldWait != null && usual < heldWait && frequencyShown(usual, heldWait)?.top == null && !gapFitsValue(heldWait, usual);
-  if (held.fromPart && held.wait != null && !hidesLongWait) {
+  if (held.fromPart && held.wait != null) {
     const { trips, departures } = departureMerge(starts, start, end);
     const route = own.find(p => p.wait === held.wait)!.route;
     // A range ("every 13–25") keeps its shorter end and only its longer end is held ("every 13–19"), read by the shared
     // display rule (frequencyText): the merged trips do come that often at times, so a flat "every 19" would read worse.
     const best = Math.round(held.wait), low = r.value == null && r.typical != null ? Math.round(r.typical) : null;
-    const every = low != null && low < best ? frequencyText(low, best) : headwayEvery(best);
+    // CIV-6859: a held wait too long for the usual one to show as a range is said too, still held (Whistler: route 4's own 11): Vail's Golden
+    // Peak, weekday evening, read "every 18 min" with nothing boarding from 8:52 to 10:42 PM.
+    const hidden = low != null && low < best && frequencyShown(low, best)?.top == null && !gapFitsValue(best, low);
+    const every = hidden ? `uneven: waits up to ${headwayAmount(best)}` : low != null && low < best ? frequencyText(low, best) : headwayEvery(best);
     return { trips, departures, every, heldToRoute: route, note: MCP_ANSWER_NOTES.combinedHeldToRoute(route) };
   }
   // #2026: departures is the count after the merge, the same list the wait is read from; trips is every trip listed.

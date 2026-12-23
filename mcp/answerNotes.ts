@@ -12,7 +12,6 @@ import { countOf, joinList } from '../shared/overflowText';
 import { CLOSE_PAIR_MAX_MINUTES } from '../shared/combinedService';
 import { NIGHT_HOURS_LABEL } from '../shared/nightService';
 import { periodWithHours } from '../shared/config';
-import { COVERAGE_METROS_RULE_TEXT } from '../shared/frequentCoverageMetrosRule';
 import { ALONG_ROUTE_METRES, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
 import { longDate } from '../shared/dateText';
@@ -474,7 +473,7 @@ export const MCP_ANSWER_NOTES = {
 
   // coverageTools.ts
   coverageCountries: (COUNTRY_LABEL: Readonly<Record<string, string>>) => `Atlas has coverage figures for ${Object.values(COUNTRY_LABEL).join(' and ')} only.`,
-  noCoverage: (q: string) => `Atlas has no coverage figure for ${q}. It has one only for the metros in its coverage table: say so rather than estimating, and say which metros the table holds (metrosInTable). ${COVERAGE_METROS_RULE_TEXT}`,
+  noCoverage: (q: string) => `Atlas has no coverage figure for ${q}. It has one only for the metros in its coverage table: say so rather than estimating, and say which metros the table holds (metrosInTable; whichMetrosNote says how they were picked).`,
   coverageRun: 'Give the date and the rule with the figures: they come from one coverage run, not a live calculation.',
   // CIV-4902 (round 5 FC6): an answer ranked metros "highest" and "lowest" as if the share graded their service.
   // Atlas-Internal#1834 (CIV-5353 round b3 FC5): an answer ranked Canadian metros by people counts it worked out itself
