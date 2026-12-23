@@ -10,6 +10,13 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Route cards name the busier destination over one that borrows its number**: OC Transpo 566 on weekday mornings read "Irregular" for its 3 buses to Innovation, and left out the 9 to Carling Campus.
 - **Route cards name the destination that is running**: on some routes the card kept one with no buses at that time and left out the one that had them (TTC 87 on weekday mornings read "Irregular", though a bus comes every 10 minutes).
 - **Route lists and cards name the early buses before regular service starts**: lists said "Irregular" where the card gave the times (BC Transit Fraser Valley 34 on Saturday: 9:46 AM, then every 40 min from 11:21 AM), and some cards hid that the first bus of the day leaves partway through.
+- **A filtered line no longer breaks at a single stop with no opposite stop nearby**: TTC 123 northbound showed a gap near Long Branch, though every bus runs through it about every 14 minutes.
+- **Hovering a Shared stretch row lights its stretch on every route**: on many routes the map showed nothing, like TTC 17 or TransLink 320 in the PM peak.
+- **Hovering a Shared stretch row lights only the streets all its branches share**: it also lit streets only some of them use, like TTC 123's West Mall loop and Shorncliffe.
+- **Hovering a dimmed Shared stretch row no longer draws it on the map**: the stretch appeared though the frequency filter hides it.
+- **Picking a route under a frequency filter draws only the part that meets it**: a route whose shared stretch alone qualifies drew its slower branches too (Metro Transit 54, evening, 15 minutes).
+- **Beta: hovering a row on a card fades the section colours with their lines**: the other direction's and other branches' coloured sections stayed bright on the map.
+- **Clicking a stop on Ride On's Flash Orange line highlights it**: the line faded with the routes that don't stop there, and at an Orange-only stop Flash Blue lit up instead. Hovering a row on the stop card now shows that direction's line too.
 - **The map's Agencies menu leaves out agencies whose schedule ended over 90 days ago**: Taft and GATRA could be switched on there, and nothing loaded.
 - **A route card no longer says a route has no trips when a bus leaves just before the period ends**: it now says "This route runs only from 5–6 AM"; those trips were counted partway along the route, after the period (King County Metro 56).
 - **Atlas Studio's on-demand answers give what every zone shares once**: a note, service name, pickup or trip rule was repeated on each zone; what only some zones carry stays on them.

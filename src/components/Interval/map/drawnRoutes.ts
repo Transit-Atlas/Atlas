@@ -16,6 +16,7 @@ export const DRAWN_ROUTE_LAYERS = [
   'selected-route-layer',
   'selected-local-route-layer',
   'selected-route-segments-layer',
+  'selected-route-stretch-layer',
   'night-service-routes-layer',
   'frequent-service-routes-layer',
   'frequency-qualifying-segments-layer',
