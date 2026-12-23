@@ -11,6 +11,8 @@
 #   arg=--update
 #   feed=barrie            (optional; read by cloud-job-feeds.ts, not here)
 #   root=/Users/x/Atlas    (the worktree's path on the Mac: linked to this checkout, so a script naming it still works)
+#   also=<commit> <path>   (another version to compare with: checked out, and linked at <path>, a worktree's path on the Mac or
+#                           tmp/also/<name> here)
 #   dir=/tmp/civ-1234      (a scratch folder the job uses; what the snapshot carries for it is under _cloud-job/tmp/)
 #
 # <out folder> gets output.txt, exit-code.txt, changes.patch (every file the job changed that git tracks or would
@@ -21,6 +23,16 @@ message="${1:?tag message file}" out="${2:?output folder}"
 mkdir -p "$out" tmp
 TMP_ROOT="${CLOUD_JOB_TMP:-/tmp}"   # tests only: a stand-in for /tmp
 refuse() { echo "::error::$1"; echo "cloud job refused: $1" > "$out/output.txt"; echo 2 > "$out/exit-code.txt"; exit 2; }
+
+also() {   # also <commit> <path>: a second checkout, with the same node_modules and its own agency files
+  local top="$PWD" copy="$(mktemp -d)/also" lift=""
+  { git cat-file -e "$1^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$1"; } && git worktree add -q --detach "$copy" "$1" || return 1
+  if [ -d "$top/node_modules" ]; then
+    ln -s "$top/node_modules" "$copy/node_modules" && (cd "$copy" && node_modules/.bin/tsx scripts/write-agency-data.ts >/dev/null) || return 1
+  fi
+  case "$2" in /*) lift=sudo ;; esac
+  $lift mkdir -p "$(dirname "$2")" && $lift ln -s "$copy" "$2"
+}
 
 tool="" args=() envs=() dirs=()
 while IFS= read -r line || [ -n "$line" ]; do
@@ -35,6 +47,11 @@ while IFS= read -r line || [ -n "$line" ]; do
       root="${line#root=}"
       [[ "$root" =~ ^/Users/[A-Za-z0-9._/-]+$ && "$root" != *..* ]] || refuse "not a worktree path: $root"
       [ -e "$root" ] || { sudo mkdir -p "$(dirname "$root")" && sudo ln -s "$PWD" "$root"; } || refuse "could not link $root" ;;
+    also=*)
+      read -r sha at <<< "${line#also=}"
+      [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || refuse "not a full commit: $sha"
+      [[ "$at" =~ ^(/Users|tmp/also)/[A-Za-z0-9._/-]+$ && "$at" != *..* ]] || refuse "not a place for another version: $at"
+      also "$sha" "$at" || refuse "could not check out $sha" ;;
     dir=*)
       dir="${line#dir=/tmp/}"
       [[ "$dir" =~ ^[A-Za-z0-9_-][A-Za-z0-9._-]*$ ]] || refuse "not a folder directly under /tmp: ${line#dir=}"
@@ -70,7 +87,7 @@ collect() {   # collect <from folder> <to folder> <find's start...>
   while IFS= read -r -d '' f; do
     mkdir -p "$to/$(dirname "$f")" && cp "$from/$f" "$to/$f" \
       || { echo "cloud job: could not collect $f" >> "$out/output.txt"; [ "$code" = 0 ] && code=2; }
-  done < <(cd "$from" && find "$@" -type f -newer "$marker" ! -path 'tmp/feeds/*' ! -name '*.zip' -print0)
+  done < <(cd "$from" && find "$@" -type f -newer "$marker" ! -path 'tmp/feeds/*' ! -path 'tmp/also/*' ! -name '*.zip' -print0)
 }
 collect . "$out" tmp
 [ ${#dirs[@]} -gt 0 ] && collect "$TMP_ROOT" "$out/scratch" "${dirs[@]}"
