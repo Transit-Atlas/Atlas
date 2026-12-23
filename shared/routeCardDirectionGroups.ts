@@ -13,7 +13,7 @@ import type { PeriodKey } from './config';
 import { firstMainStretch } from './routeReadingFields';
 import { directionStretch } from './measuringStop';
 import { departuresInPeriodClockHours } from './routeRuns';
-import { rowHasNoOwnTrips } from './ownDepartures';
+import { ownDeparturesInPeriod, rowHasNoOwnTrips } from './ownDepartures';
 
 export interface RouteCardDirectionGroup {
   dirId: number;
@@ -72,7 +72,7 @@ export function buildDirectionGroups(
     // pipeline marks that pattern as limited service; do not promote it to
     // a normal route-card row just because the gap is numerically defined.
     if (d.tier === 'span') {
-      g.span.push(d);
+      if (!spanRowIdle(d, period)) g.span.push(d);
     } else if (
       metricValueForPeriod(buildRouteServiceSummary(d).branch, period) != null
       || hasDirectionPeriodService(d, period)
@@ -196,6 +196,17 @@ function missingDirectionRow(directionFeatures: ShapeProperties[], period: TimeP
   // The row needs a name ("to <place>") and a number of its own: a row with neither would not say the direction runs every 60 or better.
   const row: ShapeProperties = { ...hidden[0], stretchRole: 'main' };
   return row.headsign?.trim() && routeCardDisplayHeadway(row, period) != null ? row : null;
+}
+
+/**
+ * CIV-6822 (Atlas-Internal#2046): a one-off row that runs only some weekdays (partialWeekdayServiceByPeriod) and by the data has
+ * no trips in the period: none by that flag, by its trips by hour or at any stop. It is no "Irregular" row there (Vernon 41 ran
+ * 8 AM-3 PM and read "Irregular" at night). A row without the flag stays: its trips by hour can miss some of its trips.
+ */
+export function spanRowIdle(d: ShapeProperties, period: TimePeriod): boolean {
+  if (period === 'all' || d.partialWeekdayServiceByPeriod?.[period] !== false) return false;
+  if (Object.values(d.stopOwnDepartures ?? {}).some(stop => (stop[period] ?? 0) > 0)) return false;
+  return ownDeparturesInPeriod((d.departuresByHour ?? {}) as Record<string, number>, period) === 0;
 }
 
 /**
