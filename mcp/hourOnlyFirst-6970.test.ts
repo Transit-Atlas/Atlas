@@ -60,6 +60,21 @@ describe('the first full-route bus read from the timetable', () => {
     }
   });
 
+  it('one longer trip among many buses, once on every day type, is not the whole route (MBTA B)', () => {
+    const regular = Array.from({ length: 12 }, (_, i) => [23, 301 + i * 10, 7]);
+    expect(read([regular[0], [32, 306, 7], ...regular.slice(1)], [0, 301, null, null])).toBeNull();
+    // RTD 76 on Sunday: the longer trip runs all day on weekdays, so it is.
+    expect(read([regular[0], [32, 306, 7], ...regular.slice(1), [32, 700, 1]], [0, 301, null, null])).toMatchObject({ line: 306 });
+  });
+
+  it("says so where a direction's first is short but the line can't start later with it (London 1 on weekdays)", () => {
+    const trips = [[11, 359, 0], [58, 364, 0], [58, 394, 0], [6, 361, 1], [48, 363, 1], [48, 393, 1]];
+    const past = firstsPastLoneShortTrips({ routes: [['r', 'R']], trips: trips.map(([stops, start]) => [0, -1, 7, stops, start, start + 30, null]), tripDirections: trips.map(x => x[2]) } as never,
+      ['r'], 'Weekday', { line: 359, directions: [[0, 359, 364, 55], [1, 361, 361, 5]] });
+    expect(past).toMatchObject({ line: null, shortBefore: [], stuck: [{ dir: 0, start: 359, stops: 11, full: 364 }] });
+    expect(past?.byDirection.size).toBe(0);
+  });
+
   it("a trip that runs its own branch end to end counts as full-route (GO 15 on Sunday)", () => {
     expect(read([[10, 391, 2], [16, 461, 2], [16, 521, 2]], [0, 391, 391, 10])).toBeNull();
   });

@@ -23,6 +23,7 @@ import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timet
 import type { RouteRows } from './routes';
 
 import { cutList } from '../listCut.js';
+import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cardRows } from './cardRows';
 export { cardRows };
 
@@ -241,6 +242,8 @@ export interface DirectionSpan {
   origins?: string[];
   /** CIV-6783: where first is the first full-route bus (Decatur 52), the shorter trips that leave before it. */
   shorterTripsFirst?: ShorterTrip[];
+  /** CIV-6970: where first is itself a short trip (FullRouteFirsts.stuck), said with the first full-route bus. */
+  firstIsShort?: string;
   /** The same last trip's departure at the stop the card's period figures are read at ("until 12:23 AM" on the card), with that stop's name. */
   lastAtLineStop?: { stop: string; time: string };
 }
@@ -315,11 +318,13 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const best = rows.map(p => ({ stop: directionStretch(p)?.refStop, last: directionStretch(p)?.span?.last })).filter((x): x is { stop: string; last: number } => !!x.stop && x.last != null)
       .sort((a, b) => b.last - a.last)[0];
     const atStop = best ? nameOf(best.stop) : null;
+    const stuck = fullFirsts?.stuck?.find(x => x.dir === d);
     return {
       direction: labels.get(d) ?? towardsOf(rows), first: span?.first ?? null, last: span?.last ?? null,
       breaks: span && rowSpan && (span.first !== rowSpan.first || span.last !== rowSpan.last) && !startsMayBeNightTail(starts) ? startBreaks(hourOnly && fullFirsts?.moved?.has(d) ? starts.filter(s => s >= fullFirsts.byDirection.get(d)!) : starts) : span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
       ...shorterTrips(fullFirsts?.shortBefore.filter(t => t.dir === d)),
+      ...(stuck && span?.first === serviceClock(stuck.start) ? { firstIsShort: MCP_ANSWER_NOTES.firstIsShort(stuck.stops, serviceClock(stuck.full)) } : {}),
       ...(originNames.length > 1 ? { origins: originNames } : {}),
       ...(best && atStop ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
     };

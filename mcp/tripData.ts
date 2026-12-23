@@ -162,7 +162,11 @@ export async function routeFirstsPastShortTrips(slug: string, r: { routeIds: rea
   if (!r.laterFirsts?.length && !r.rowFirsts) return null;
   const index = (await currentStore().timetableIndex?.(slug)) ?? null;
   // CIV-6956: a direction's own short first is put right before the line is read against it.
-  return index && ((r.rowFirsts && firstsPastLoneShortTrips(index, r.routeIds, day, r.rowFirsts)) ?? (r.laterFirsts?.length ? firstsPastShortTrips(index, r.routeIds, day, new Map(r.laterFirsts)) : null));
+  if (!index) return null;
+  const lone = r.rowFirsts ? firstsPastLoneShortTrips(index, r.routeIds, day, r.rowFirsts) : null;
+  if (lone?.moved?.size || !r.laterFirsts?.length) return lone;
+  const later = firstsPastShortTrips(index, r.routeIds, day, new Map(r.laterFirsts));
+  return later ? { ...later, stuck: lone?.stuck } : lone;
 }
 
 /** CIV-5103 (#1576): every trip start of a route on a day type by headsign, for each direction's first; null without a timetable. */

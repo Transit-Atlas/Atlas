@@ -6,7 +6,7 @@
  */
 import type { DayType } from './rules/days.js';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN, SPARKLINE_START_HOUR } from './rules/periods.js';
-import { SHORT_TURN_LEN_RATIO } from './rules/limits.js';
+import { LONE_LONG_TRIP_DAY_TRIPS, SHORT_TURN_LEN_RATIO } from './rules/limits.js';
 import { totalDepartures } from './combinedService.js';
 
 export const TIMETABLE_VERSION = 1;
@@ -305,7 +305,12 @@ export interface FullRouteFirsts {
   shortBefore: ReadonlyArray<{ dir: number; start: number; stops: number }>;
   /** CIV-6956: the directions that start at their first full-route bus, past one short trip (firstsPastLoneShortTrips). */
   moved?: ReadonlySet<number>;
+  /** CIV-6970: the directions whose first stays a short trip because the line can't start later with them (London 1 on weekdays). */
+  stuck?: readonly StuckFirst[];
 }
+
+/** A direction's first bus that is a short trip, with its stops and when the first full-route bus leaves. */
+export interface StuckFirst { dir: number; start: number; stops: number; full: number }
 
 /**
  * CIV-6783: the only routes (agency: route ids) whose first bus is read this way. For every agency the same rule moved TTC firsts
@@ -375,9 +380,9 @@ export interface RowFirsts { line: number | null; directions: Array<[direction: 
  * leaves a direction before its first full-route bus, and that trip is a short turn, the direction starts at the full-route bus and the
  * short trip is named (GO 65: 8:35 AM, past a 7-stop 7:07). Read from the timetable: the rows miss some of those buses. Left as they are:
  * a direction with more short trips first (they can be its regular early service, CTA 53A on Sunday), one whose lone trip runs its own
- * branch end to end (GO 15 on Sunday), one whose only longer trip runs once that day and on no other day type (it doesn't show what the
- * whole route is: CTtransit 272 on Saturday), one whose lone trip is the night before's last (TransLink N24 on Saturday), and one that
- * already gives neither bus. The line follows by firstsPastShortTrips' own test; where it can't, nothing moves (London 1 on weekdays). Null when nothing moves or is named; `moved` holds each such direction.
+ * branch end to end (GO 15 on Sunday), one whose longer trip doesn't show what the
+ * whole route is (showsWholeRoute: CTtransit 272 on Saturday, MBTA B), one whose lone trip is the night before's last (TransLink N24 on Saturday), and one that
+ * already gives neither bus. The line follows by firstsPastShortTrips' own test; where it can't, nothing moves and `stuck` says which firsts are short (London 1 on weekdays). Null when there is nothing to move or name; `moved` holds each such direction.
  */
 export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections'>, routeIds: readonly string[], day: DayType, rows: RowFirsts): FullRouteFirsts | null {
   const dirs = t.tripDirections;
@@ -389,10 +394,14 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     const earliest = dayFirstAfterNightTail(starts) ?? Math.min(...starts);
     return first == null || (earliest < first && earliest < SPARKLINE_START_HOUR * 60 && !startsMayBeNightTail(starts)) ? earliest : first;
   };
-  const runsAnotherDay = (dir: number, longest: number) => (Object.keys(DAY_BIT) as DayType[]).some(other =>
-    other !== day && tripsOf(t, routeIds, other).some(i => dirs[i] === dir && t.trips[i][3] >= longest * SHORT_TURN_LEN_RATIO));
+  /** Whether a direction's longest trips show what the whole route is: they run more than once on some day type or, on a small day, once on another too. */
+  const showsWholeRoute = (dir: number, longest: number, trips: number) => {
+    const runs = (d: DayType) => tripsOf(t, routeIds, d).filter(i => dirs[i] === dir && t.trips[i][3] >= longest * SHORT_TURN_LEN_RATIO).length;
+    const others = (Object.keys(DAY_BIT) as DayType[]).filter(d => d !== day).map(runs);
+    return runs(day) > 1 || others.some(n => n > 1) || (trips < LONE_LONG_TRIP_DAY_TRIPS && others.includes(1));
+  };
   const said = new Map(rows.directions.map(([dir, ...rest]) => [dir, rest]));
-  const now = new Map<number, number>(), moved = new Map<number, number>(), moves: number[] = [];
+  const now = new Map<number, number>(), moved = new Map<number, number>(), moves: StuckFirst[] = [];
   for (const dir of new Set(own.map(x => x.dir))) {
     const mine = own.filter(x => x.dir === dir).sort((a, b) => a.start - b.start), starts = mine.map(x => x.start), row = said.get(dir);
     const today = shown(row?.[0] ?? null, starts);
@@ -402,21 +411,24 @@ export function firstsPastLoneShortTrips(t: Pick<TimetableIndex, 'routes' | 'tri
     const [, fullTrip, stops] = row;
     if (fullTrip === before[0].start && stops != null && before[0].stops >= stops * SHORT_TURN_LEN_RATIO) continue;
     if (before[0].start < PERIOD_MINUTES.amPeak.start && full >= MINUTES_PER_DAY) continue; // the night before's last bus
-    if (mine.filter(x => !isShort(x)).length < 2 && !runsAnotherDay(dir, Math.max(...mine.map(x => x.stops)))) continue;
+    if (!showsWholeRoute(dir, Math.max(...mine.map(x => x.stops)), mine.length)) continue;
     now.set(dir, full);
     moved.set(dir, full);
-    if (today !== full) moves.push(dir);
+    if (today !== full) moves.push({ dir, start: today, stops: before[0].stops, full });
   }
   if (!moved.size) return null;
+  let stuck: StuckFirst[] = [];
   const line = Math.min(...now.values());
   if (own.some(x => x.start < line)) {
     const past = firstsPastShortTrips(t, routeIds, day, now);
     if (past) return { ...past, moved: new Set(moved.keys()) };
-    if (shown(rows.line, own.map(x => x.start)) < line) for (const dir of moves) moved.delete(dir);
-    if (!moved.size) return null;
+    if (shown(rows.line, own.map(x => x.start)) < line) {
+      stuck = moves;
+      for (const { dir } of moves) moved.delete(dir);
+    }
   }
   const shortBefore = own.filter(x => x.start < (moved.get(x.dir) ?? -Infinity)).sort((a, b) => a.start - b.start);
-  return { line: null, byDirection: moved, shortBefore, moved: new Set(moved.keys()) };
+  return { line: null, byDirection: moved, shortBefore, moved: new Set(moved.keys()), ...(stuck.length ? { stuck } : {}) };
 }
 
 /** CIV-3557: a leg a reported feed problem names: [trip, from position, to position, minutes allowed, km]. */
