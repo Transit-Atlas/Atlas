@@ -16,8 +16,8 @@ describe('routeRuns: the first bus (CIV-6737)', () => {
   });
 
   it('Decatur 52: the hour stands, never a later exact time, where trips run in the hour before the first full-route bus', () => {
-    // 5:45 AM is a short trip and the first full-route bus is 6:15. The data can't tell that apart from TTC 25 on a Sunday, whose
-    // full-route field misses six normal trips, so the first is left to the hour.
+    // 5:45 AM is a short trip and the first full-route bus is 6:15. The rows can't tell that apart from TTC 25 on a Sunday, whose
+    // full-route field misses six normal trips, so the first is left to the hour (the MCP checks it on the timetable, CIV-6783).
     const rows = [
       { directionId: 1, departuresByHour: { 5: 1, 6: 1, 7: 1, 18: 1 }, departureSpan: { first: 357, last: 1122 }, tripStartFirst: 345, tripStartLast: 1095, fullTripFirst: 375, fullTripLast: 1095 },
     ] as unknown as Rows;
