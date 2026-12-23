@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
+- **Lines from dots to their names no longer cross other names on the internal scatter plots**: a line through a name looked like it was struck out (Build stats' Claude chats, the MCP tools chart).
 - **Cards also say "on a temporary schedule" where a schedule file starts partway through the week before the break**: Kingston's weekday routes showed their holiday service with no note.
 - **The MCP says when a route or agency is on a temporary schedule**: over the holidays it gave the break's trips with only the whole schedule's end date, so they read as the usual service.
 - **Hovering an hour on a route card's chart no longer gives a destination the shared stretch's figure**: rows switched to every bus on the stretch, not just their own (SEPTA 57 to Fern Rock at noon read every 15 min, not 61).
