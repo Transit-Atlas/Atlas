@@ -1,5 +1,5 @@
 import * as data from './atlasData';
-import { cardLeavesOutStretchBuses, cardPeriodFor } from './atlasData/cardLines';
+import { cardLeavesOutStretchBuses, cardPeriodFor, withoutEstimates } from './atlasData/cardLines';
 import { branchSharedFor } from './atlasData/branchShared';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { PERIOD_KEYS, type PeriodKey } from '../shared/config';
@@ -21,7 +21,7 @@ interface RoutePeriodsInput {
  * (CIV-6221). The summary holds these, made by the same functions from the same rows: a hosted call doesn't work them out again.
  */
 export async function routePeriods(r: data.RouteRows, { serviceFirst, tripStarts, cardContext, stopName, branchSource }: RoutePeriodsInput) {
-  const linesByPeriod: Array<{ period: PeriodKey; cardLines: Array<{ lines: Array<{ value: string }> }> }> = [];
+  const linesByPeriod: Array<{ period: PeriodKey; cardLines: Array<{ lines: Array<{ value: string; estimated?: readonly number[] }> }> }> = [];
   const periods = await Promise.all(PERIOD_KEYS.map(async p => {
     // Atlas-Internal#1581: Overnight's words name the timetable's first trip (service.first) where it starts before the rows' hours.
     // CIV-5171 (#1602): read with the card's direction context, so a meaning quotes the card's own labels, never "Direction 1".
@@ -38,7 +38,7 @@ export async function routePeriods(r: data.RouteRows, { serviceFirst, tripStarts
     const everyBus = figure.meaning || figure.warning || slower || !cardLeavesOutStretchBuses(r, p, figure.waitMinutes, cardContext) ? null : MCP_ANSWER_NOTES.mapCountsEveryBus(figure.waitMinutes!);
     const meaning = slower ?? everyBus;
     // CIV-5967 (Ryan): the schedule in plain words first; the map's figure last, for a question about the map.
-    return data.periodScheduleFirst({ ...data.periodForAnswer(figure), ...(meaning ? { meaning } : {}) }, schedule, { ...(cardLines.length ? { cardLines } : {}), ...(branchShared.length ? { branchShared } : {}) });
+    return data.periodScheduleFirst({ ...data.periodForAnswer(figure), ...(meaning ? { meaning } : {}) }, schedule, { ...(cardLines.length ? { cardLines: withoutEstimates(cardLines) } : {}), ...(branchShared.length ? { branchShared } : {}) });
   }));
   return { periods, linesByPeriod };
 }

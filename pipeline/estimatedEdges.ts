@@ -60,6 +60,12 @@ export function annotateRowEstimated(p: Props, estimatedDeps: EstimatedDeps, gro
       else delete span.est;
     }
   }
+  // CIV-6523: a piece's tail reading ("every 28 min until 12:48 AM") words the same kind of edge, read at the piece's reference stop
+  // over the direction's trips, so it names the estimated minutes among its own times the same way. Absent where none is.
+  for (const piece of (p.pieceReadings as { pieces?: Array<{ refStop?: string; periods?: Partial<Record<PeriodKey, { t: string } & PeriodEdge>> }> } | undefined)?.pieces ?? []) {
+    const minutes = piece.refStop ? byGroup?.get(piece.refStop) : undefined;
+    for (const treatment of Object.values(piece.periods ?? {})) if (treatment?.t === 'tail') markEdge(treatment, minutes);
+  }
   // The row's own readings, over its destination's trips.
   const rowStop = (p.rowPeriodEdgeStop as string | undefined);
   for (const edge of Object.values((p.rowPeriodEdge as EdgeMap | undefined) ?? {})) markEdge(edge, rowStop ? byHeadsign?.get(rowStop) : undefined);
