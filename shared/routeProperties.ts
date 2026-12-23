@@ -11,6 +11,7 @@ import type { SharedStop, SharedStretch } from './sharedStops.js';
 import type { PieceReadings } from './pieceReadings.js';
 import type { PeriodEdge } from './periodEdge.js';
 import type { StopEdgesByPeriod } from './stopEdges.js';
+import type { DayName } from './rules/days.js';
 
 export type HeadwayByHour = Partial<Record<number, number | null>>;
 
@@ -55,6 +56,10 @@ export interface RouteProperties {
   headwayByPeriodSustained?: HeadwayByPeriodSustained;
   /** Partial-weekday routes (#710): periods with service on the weekdays the route runs. */
   partialWeekdayServiceByPeriod?: HeadwayByPeriodSustained;
+  /** #710: the weekdays this route direction runs on, Weekday rows only and only below five; absent on older releases and full-week routes. The card, agency page and MCP name them (weekdayOnlyLabel). Agency JSON only: tiles would only stringify it. */
+  weekdayDays?: DayName[];
+  /** CIV-6757: beside weekdayDays, the Saturday and Sunday the route runs on, so the label names every day it runs (routeRunDays). */
+  weekendDays?: DayName[];
   routeDataQualityWarning?: RouteDataQualityWarning;
   /** The feed has schedule data for this route but no usable line geometry. */
   noRouteShape?: boolean;

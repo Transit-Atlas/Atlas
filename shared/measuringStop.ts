@@ -60,6 +60,14 @@ export function allStretches<S>(p: (HasMain<S> & HasTails<S>) | null | undefined
   return [...(main ? [main] : []), ...tailStretches(p)];
 }
 
+/** Replaces each of a row's stretches with what `change` makes of it, keeping the row's own object where none changes (CIV-6903). */
+export function mapStretches(p: { stretchMeta?: Meta | null }, change: <S extends MainStretch | TailStretch>(stretch: S) => S): void {
+  const meta = p.stretchMeta;
+  if (!meta) return;
+  const main = meta.main && change(meta.main), tails = (meta.tails ?? []).map(t => change(t));
+  if (main !== meta.main || tails.some((t, i) => t !== meta.tails[i])) p.stretchMeta = { ...meta, main, tails };
+}
+
 /** The stretch a main or tail row stands for; null for a variant or data without it. */
 export function rowStretch<M = MainStretch, T = TailStretch>(p: (HasMain<M> & HasTails<T> & HasRole) | null | undefined): M | T | null {
   if (p?.stretchRole === 'main') return directionStretch(p);

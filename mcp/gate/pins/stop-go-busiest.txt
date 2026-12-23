@@ -155,7 +155,7 @@ ok: true
       "AM peak (6–9 AM)": "Every 63 min from 6 AM to 9 AM",
       "Midday (9 AM–3 PM)": "Every 120 min from 9 AM to 3 PM",
       "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM",
-      "Evening (7–11 PM)": "Every 58 min from 7 PM to 11 PM"
+      "Evening (7–11 PM)": "Every 58 min from 7 PM to 9:32 PM"
      }
     }
    ],

@@ -3,6 +3,7 @@ import type { ShapeProperties, TimePeriod } from '../../hooks/useIntervalStats';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel } from '../../../shared/routeCardRows';
 import { SHARED_LINE_BRANCHING_ONLY_AGENCIES } from '../../../shared/routeCardModel';
+import { rowIrregularInPeriod } from '../../../shared/rowHeadwayRules';
 import oc40json from './fixtures/octranspo-40-weekday-civ3965.json';
 
 // OC Transpo 40 weekday (release-mx9g1u6i), geometry cut to two points. Northbound (direction 0) is one pattern to St-Laurent;
@@ -53,6 +54,15 @@ describe('CIV-6260: the Shared stretch line names only the buses its figure coun
 
   it('names both where they run the same stretch', () => {
     expect(group(lettered(), 'midday', 1).shared?.label).toBe('Shared stretch of 40 and 40A');
+  });
+
+  it('CIV-6814: its hover carries every branch it names, one with an irregular row too', () => {
+    const rows = oc40.map(d => ({ ...d, ...(/Greenboro/.test(d.headsign ?? '') ? { branchCode: '40A', departuresByHour: { 10: 1 } } : {}) }) as ShapeProperties);
+    expect(rowIrregularInPeriod(rows.find(d => d.branchCode === '40A')!, 'midday')).toBe(true);
+    const shared = group(rows, 'midday', 1).shared!;
+    expect(shared.label).toBe('Shared stretch of 40 and 40A');
+    expect(shared.hover.headsigns!.some(h => /Elmvale/.test(h))).toBe(true);
+    expect(shared.hover.headsigns!.some(h => /Greenboro/.test(h))).toBe(true);
   });
 
   it("names none where the lettered bus is a route of its own, with its own stretch (Richmond's 1A beside the 1)", () => {

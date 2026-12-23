@@ -9,7 +9,7 @@
 
 /** A difference is settled only by one of these. `option` goes with a bare pick ("1"): the words of what he picked. */
 export type Outcome = { ryan: string; option?: string } | { open: string };
-export interface Judged { words: string; from: string; result: 'PASS' | 'FAIL' | null; saw: string; /** His later words that replace this ask. */ replacedBy?: string }
+export interface Judged { words: string; from: string; result: 'PASS' | 'FAIL' | null; saw: string; /** His later words that replace this ask. */ replacedBy?: string; /** With a bare pick as those words: the words of what he picked (CIV-6907). */ replacedByOption?: string }
 export interface Step { step: string; saw: string }
 export interface Difference { what: string; outcome: Outcome | null }
 export interface AskRecord {
@@ -82,12 +82,12 @@ const plain = (s: string) => s.toLowerCase().replace(/\\(.)/g, '$1').replace(/[â
 const BARE_PICK = /^[\W\d]*(?:yes|yeah|yep|ok|okay|sure)?[\W\d]*$/i;
 
 /** Why these aren't his words on the item, or null. */
-function notHisWords(words: string, option: string | undefined, record: AskRecord): string | null {
+function notHisWords(words: string, option: string | undefined, record: AskRecord, field = 'option'): string | null {
   const w = plain(words);
   if (!w) return 'gives no words of his';
   if (!ryanQuotes(record.source).some(q => plain(q).includes(w))) return `quotes "${words}", which isn't in his words on ${record.item}`;
   if (BARE_PICK.test(words)) {
-    if (!option) return `rests on "${words}" alone: add "option", the words of what he picked`;
+    if (!option) return `rests on "${words}" alone: add "${field}", the words of what he picked`;
     if (!plain(record.source).includes(plain(option))) return `says he picked "${option}", which isn't on ${record.item}`;
   }
   return null;
@@ -115,7 +115,7 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
   for (const q of record.quotes) {
     const his = `"${q.words}"`;
     if (q.replacedBy) {
-      const why = notHisWords(q.replacedBy, undefined, record);
+      const why = notHisWords(q.replacedBy, q.replacedByOption, record, 'replacedByOption');
       if (why) out.push(`${his} is marked as replaced, but that ${why}`);
     } else if (q.result === 'FAIL') out.push(`not met: ${his}${q.saw ? ` (${q.saw})` : ''}`);
     else if (q.result !== 'PASS') out.push(`not judged: ${his}`);
@@ -146,7 +146,7 @@ export function recordComment(record: AskRecord): string {
   const outcome = (o: Outcome | null) => !o ? 'no outcome' : 'open' in o ? `still open, ${o.open}` : `Ryan: "${o.ryan}"${o.option ? ` (${o.option})` : ''}`;
   return [
     `Check of ${record.branch} at ${record.commit.slice(0, 7)}.`,
-    ...record.quotes.map(q => `- "${q.words}": ${q.replacedBy ? `replaced by "${q.replacedBy}"` : q.result}. ${q.saw}`.trim()),
+    ...record.quotes.map(q => `- "${q.words}": ${q.replacedBy ? `replaced by "${q.replacedBy}"${q.replacedByOption ? ` (${q.replacedByOption})` : ''}` : q.result}. ${q.saw}`.trim()),
     ...record.steps.map(s => `- ${s.step.split('. ')[0].replace(/\.$/, '')}: ${s.saw}`),
     ...(record.differences.length ? record.differences.map(d => `- Difference: ${d.what}. ${outcome(d.outcome)}.`) : ['- No differences found.']),
   ].join('\n');
@@ -176,7 +176,7 @@ Open every hover or hint box too, and check it can be read in full inside its ca
 
 ## Fill in ${file}
 
-- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy".
+- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy" (for a bare pick like "1", add "replacedByOption": the words of what he picked).
 - Each step: "saw" is what you did and saw.
 - "differences": every difference you found, and anything you couldn't check, as { "what": "...", "outcome": null }. If there are none at all, set "noDifferences" to true.
 - Leave an outcome null unless he has already accepted that difference in his own words on the item: { "ryan": "his words" } (for a bare pick like "1", add "option": the words of what he picked). "It differs by context" is not an outcome. The manager settles the rest: { "open": "CIV-123" } for an item that is still open.

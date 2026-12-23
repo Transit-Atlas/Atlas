@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { branchNotVisible, briefOf, canMoveFigures, itemsOf, MERGED, newRecord, partOf, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
+import { branchNotVisible, briefOf, canMoveFigures, itemsOf, MERGED, newRecord, partOf, recordComment, recordProblems, ryanQuotes, saysNotVisible, shownChanges, stillOpen, STEPS, type AskItem, type AskRecord, type Difference } from '../ops/askCheck';
 
 // CIV-6029: a visible change isn't merged while a difference from Ryan's ask has no outcome. The cases are real ones,
 // with the item text and the reviewer's report as they were (CIV-6027's study).
@@ -30,6 +30,24 @@ const CIV_3188 = item('CIV-3188', 'No-data panel: name agencies and word it like
 const CIV_5469 = item('CIV-5469', 'Studio Live: "live 27 min" doesn\'t say what it is',
   'Ryan, 2026-12-13, on localhost:5182/studio/live/yrt/605 (midday): "what does \'live 27 min\' mean" and "why is the word \'live\' there". Then: "There is so many issues".',
   ['**Ryan\'s answer (Questions chat, 2026-12-13): "1"**, confirmed as "whatever option 1 is which i said 1 for lol"\n1. "27 min apart now" over "scheduled 21 min apart" (Recommended)']);
+
+// CIV-6907: CIV-6889's quote was replaced by his later "1", and the record had nowhere to say what 1 was.
+describe('a quote replaced by a bare pick (CIV-6907)', () => {
+  const CIV_6889 = item('CIV-6889', 'Remove the combined page', 'Ryan, 2026-12-20: "keep the old version for now too".', ['Ryan\'s answer: "1"\n1. Remove it now (Recommended)']);
+  const replaced = (by: Partial<AskRecord['quotes'][number]>): AskRecord => {
+    const r = passed(CIV_6889, []);
+    return { ...r, quotes: r.quotes.map((q, i) => i ? q : { ...q, result: 'FAIL' as const, ...by }) };
+  };
+  it('passes with the words of what he picked, and the comment names them', () => {
+    const r = replaced({ replacedBy: '1', replacedByOption: 'Remove it now' });
+    expect(recordProblems(r, 'p1', open)).toEqual([]);
+    expect(recordComment(r)).toContain('replaced by "1" (Remove it now)');
+  });
+  it('refuses the bare pick alone, and an option that is not on the item', () => {
+    expect(recordProblems(replaced({ replacedBy: '1' }), 'p1', open)).toEqual([expect.stringContaining('add "replacedByOption"')]);
+    expect(recordProblems(replaced({ replacedBy: '1', replacedByOption: 'Keep both' }), 'p1', open)).toEqual([expect.stringContaining('says he picked "Keep both"')]);
+  });
+});
 
 describe('replaying the old cases', () => {
   it('refuses CIV-5297: "it has no bus list" is written down but nobody settled it', () => {

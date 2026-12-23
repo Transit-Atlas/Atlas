@@ -237,7 +237,7 @@ export const BUILD_STATS_COPY = {
   dayTokens: (date: string, tools: string) => `${date}: ${tools}`,
   toolTokens: (tool: string, total: string) => `${tool} ${total}`,
   /** CIV-5971 "Not asked for": Claude's cache reads dwarf the other tools, so every tool with any tokens keeps a visible sliver. */
-  smallToolsNote: 'A small count still shows as a thin line, not to scale. Hover a day for the numbers.',
+  smallToolsNote: 'A small count still shows as a thin line, not to scale. Hover a day for the real numbers.',
   /** Ryan asked for emails sent and spend (CIV-5812); emails was dropped (CIV-6070) and spend is recorded by the AI jobs (CIV-6105). */
   apiSpend: 'API spend',
   /** CIV-6676: Anthropic's cost report for Atlas's keys (ATLAS_API_WORKSPACES), the figure the console shows. */

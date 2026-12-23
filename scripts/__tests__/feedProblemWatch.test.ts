@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import JSZip from 'jszip';
-import { commentBody, earlyTrips, lastPosted, notices, oldTimetable, runCheck, sharedDates, stopOffByKm, tripProblems, type Problem, type Result } from '../feeds/feed-problem-watch';
+import { commentBody, earlyTrips, feedEndResult, hasWeekdayTrips, lastPosted, notices, oldTimetable, runCheck, sharedDates, stopOffByKm, tripProblems, type Problem, type Result } from '../feeds/feed-problem-watch';
 
 // CIV-3267: post the first week a reported problem reads fixed, and once if it breaks again; never repeat.
 const problems: Problem[] = [
@@ -39,8 +39,35 @@ describe('feed problem watch (CIV-3267)', () => {
   });
   it('fixed problems are retired, and MATA stays so the watch catches its next lapse (CIV-5668)', () => {
     const ids = (JSON.parse(readFileSync(resolve(__dirname, '../../shared/data/reported-problems.json'), 'utf8')) as { problems: Problem[] }).problems.map(p => p.id);
-    for (const id of ['evansville-blocked', 'lowell-expired', 'cheyenne-expired', 'tor-expired', 'appalcart-expired', 'guadalajara-doubled-stops']) expect(ids).not.toContain(id);
+    for (const id of ['evansville-blocked', 'lowell-expired', 'cheyenne-expired', 'tor-expired', 'appalcart-expired', 'guadalajara-doubled-stops',
+      'srta-expired', 'tart-expired', 'ecat-expired', 'path-expired', 'lawa-flyaway-gone', 'lax-flyaway-truncated-zip', 'via-boulder-doubled-timetables']) expect(ids).not.toContain(id);
     expect(ids).toContain('mata-expired');
+  });
+  // CIV-6857 (Atlas-Internal#2061): the watch posted these three as fixed on December 15 and 21, 2026; none was.
+  describe('never calls an unrenewed feed fixed (CIV-6857)', () => {
+    it("Simi Valley's and Carson Circuit's own end dates have passed, though their calendars run for years", () => {
+      const simi = feedEndResult({ feedInfoEnd: '20230601', feedExpiry: '20301231', calendarOnlyEnd: '20301231' }, '20261221');
+      expect(simi).toEqual({ status: 'broken', detail: "the feed's own end date is still 20230601" });
+      expect(feedEndResult({ feedInfoEnd: '20261126', feedExpiry: '20320103', calendarOnlyEnd: '20320103' }, '20261221').status).toBe('broken');
+      expect(feedEndResult({ feedInfoEnd: null, feedExpiry: '20991231', calendarOnlyEnd: '20991231' }, '20261221').status).toBe('broken');
+    });
+    it('a feed whose own end date is still to come is fixed, by feed_info or by its calendar', () => {
+      expect(feedEndResult({ feedInfoEnd: '20270313', feedExpiry: '20320103', calendarOnlyEnd: '20320103' }, '20261221')).toEqual({ status: 'fixed', detail: 'the feed now runs to 20270313' });
+      expect(feedEndResult({ feedInfoEnd: '20261126', feedExpiry: '20270409', calendarOnlyEnd: '20270409' }, '20261221').status).toBe('fixed');
+      expect(feedEndResult({ feedInfoEnd: '20261126', feedExpiry: '20261130', calendarOnlyEnd: '20261130' }, '20261221').status).toBe('broken');
+    });
+    it('a weekday calendar with no trips is not weekday service (Moose Jaw: Saturday trips only)', () => {
+      const cal = (service_id: string, weekday: string, saturday: string) => ({ service_id, monday: weekday, tuesday: weekday, wednesday: weekday, thursday: weekday, friday: weekday, saturday, sunday: '0', start_date: '20261201', end_date: '20280408' });
+      const calendar = [cal('2432', '1', '0'), cal('sat', '0', '1')];
+      const trip = (service_id: string) => ({ route_id: 'r', service_id, trip_id: `t-${service_id}` });
+      // Saturday service on Christmas Day, a Friday, doesn't make weekday service.
+      const calendarDates = [{ service_id: 'sat', date: '20261225', exception_type: '1' }];
+      const feed = (trips: unknown[]) => ({ trips, calendar, calendarDates }) as Parameters<typeof hasWeekdayTrips>[0];
+      expect(hasWeekdayTrips(feed([trip('sat')]), '20261221')).toBe(false);
+      expect(hasWeekdayTrips(feed([trip('sat'), trip('2432')]), '20261221')).toBe(true);
+      const moose = (JSON.parse(readFileSync(resolve(__dirname, '../../shared/data/reported-problems.json'), 'utf8')) as { problems: Problem[] }).problems.find(p => p.id === 'moose-jaw-expired');
+      expect(moose?.check).toEqual({ type: 'feed-end-date', slug: 'moose-jaw', weekdayTrips: true });
+    });
   });
   describe('a newer timetable (CIV-6309)', () => {
     const days = { monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '1', sunday: '1' };
