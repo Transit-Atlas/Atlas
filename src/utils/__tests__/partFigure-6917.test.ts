@@ -34,12 +34,46 @@ describe('CIV-6917: the filtered map reads each part of a line at its own figure
     expect(overlay(fc, 15).partialMatches.map(m => m.headsign)).toEqual([LADNER]);
   });
 
-  it('a part that starts late or has no figure keeps its stops\' own values', () => {
-    for (const reading of [{ t: 'tail', v: 8, from: 400, every: 8 }, { t: 'limited' }]) {
-      const fc = load();
-      for (const f of lines(fc)) for (const piece of propsOf(f).pieceReadings?.pieces ?? []) piece.periods.amPeak = reading as typeof piece.periods.amPeak;
-      expect(overlay(fc, 15).partialMatches.map(m => m.headsign)).toEqual([LADNER]);
-    }
+  const setReading = (fc: GeoJSON.FeatureCollection, reading: object) => {
+    for (const f of lines(fc)) for (const piece of propsOf(f).pieceReadings?.pieces ?? []) piece.periods.amPeak = reading as typeof piece.periods.amPeak;
+  };
+  const passing = (fc: GeoJSON.FeatureCollection) => sharedStretchStopPass(lines(fc), fc.features, 'amPeak', 15, { includePassing: true, partFigures: true })
+    .find(r => propsOf(r.feature).headsign === LADNER)?.ranges ?? [];
+
+  it('a part with no figure keeps its stops\' own values', () => {
+    const fc = load();
+    setReading(fc, { t: 'limited' });
+    expect(overlay(fc, 15).partialMatches.map(m => m.headsign)).toEqual([LADNER]);
+  });
+
+  it('a part that starts late keeps them only where that wait fails the route at this filter', () => {
+    const fc = load();
+    setReading(fc, { t: 'tail', v: 8, from: 400, every: 8 });
+    const drawn = passing(fc);
+    expect(drawn.length).toBeGreaterThan(0);
+    for (const f of lines(fc)) propsOf(f).routeEdgeWaitFailByPeriod = { amPeak: 15 };
+    expect(passing(fc)).not.toEqual(drawn);
+  });
+
+  it('a line drawn whole because none of its stops meets the filter is never cut by its range stops', () => {
+    const fc = load(), p = row(fc, LADNER);
+    for (const [stop, periods] of Object.entries(p.stopPeriodHeadways!)) if (periods.amPeak != null) p.stopPeriodHeadways![stop].amPeak = 21;
+    for (const stop of Object.keys(p.stopPeriodRangeLows!).slice(3)) delete p.stopPeriodRangeLows![stop];
+    expect(overlay(fc, 15).partialMatches).toEqual([]);
+  });
+
+  it('a row that qualifies whole draws its own line where a row of the same name is partial, as the map dims both', () => {
+    const fc = load(), f = lines(fc).find(l => propsOf(l).headsign === LADNER)!;
+    const twin = structuredClone(f);
+    delete propsOf(twin).stopPeriodRangeLows;
+    propsOf(twin).stopOrder = propsOf(twin).stopOrder!.map(id => `t${id}`);
+    propsOf(twin).stopPeriodHeadways = Object.fromEntries(Object.entries(propsOf(twin).stopPeriodHeadways!).map(([id, v]) => [`t${id}`, v]));
+    propsOf(twin).dropOffOnlyStops = propsOf(twin).dropOffOnlyStops?.map(id => `t${id}`);
+    fc.features.push(twin);
+    const o = overlay(fc, 15);
+    expect(o.partialMatches.map(m => m.headsign)).toEqual([LADNER]);
+    const start = (f.geometry as GeoJSON.LineString).coordinates[0];
+    expect(o.segments.some(s => s.properties.headsign === LADNER && Math.hypot(s.geometry.coordinates[0][0] - start[0], s.geometry.coordinates[0][1] - start[1]) < 0.002)).toBe(true);
   });
 
   it('the route card still reads the stops\' own values', () => {

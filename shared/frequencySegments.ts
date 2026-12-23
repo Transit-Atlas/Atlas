@@ -222,15 +222,17 @@ export function sharedStopFilterView(
  * - `drawn`: the value held against the filter. It is the stop's own, except where the stop shows a range: its value is then the
  *   longest wait, which the filter never reads (#1667), so the part's figure stands in (TransLink 640 westbound, weekday AM peak:
  *   every 8, but 18 at 34 of its stops, so "15 or better" hid its busiest part). A part that starts late or ends early keeps
- *   the stop's own value.
+ *   the stop's own value where that wait fails the route at this filter (CIV-238).
  */
 interface StopReader { drawn: (stopId: string, own: number | null) => number | null; colour: (stopId: string, own: number | null) => number | null }
 
-function stopReader(p: ShapeProperties, period: TimePeriod, sameDirection: readonly ShapeProperties[]): StopReader {
+function stopReader(p: ShapeProperties, period: TimePeriod, maxHeadway: number, sameDirection: readonly ShapeProperties[]): StopReader {
   if (period === 'all') return { drawn: (_, own) => own, colour: (_, own) => own };
   const parts = partFigures(p, period);
+  const edgeWaitFails = ((p.routeEdgeWaitFailByPeriod?.[period as PeriodKey] ?? 0) >= (edgeWaitBit(maxHeadway) ?? Infinity));
+  const reads = (stopId: string) => { const t = parts.readingAt(stopId)?.t; return t === 'reading' || (t === 'tail' && !edgeWaitFails); };
   return {
-    drawn: (stopId, own) => (own != null && parts.readingAt(stopId)?.t === 'reading' && stopShowsRange(sameDirection, stopId, period)
+    drawn: (stopId, own) => (own != null && reads(stopId) && stopShowsRange(sameDirection, stopId, period)
       ? parts.figureAt(stopId) : own),
     colour: (stopId, own) => (own == null ? null : parts.figureAt(stopId) ?? own),
   };
@@ -423,7 +425,7 @@ export function sharedStretchStopPass(
 
     const reader = (q: StretchProps) => {
       let read = readers.get(q);
-      if (!read) readers.set(q, read = stopReader(q, period, byDir.get(directionOf(q)) ?? [q]));
+      if (!read) readers.set(q, read = stopReader(q, period, maxHeadway, byDir.get(directionOf(q)) ?? [q]));
       return read;
     };
     const drawnValue = (q: StretchProps, stopId: string) => {
@@ -685,16 +687,20 @@ export function computeFrequencySegmentOverlay(
   if (maxHeadway === Infinity) return { segments, partialMatches, sharedStretchRoutes };
 
   const partialKeys = new Map<string, FrequencySegmentRouteKey>();
+  const rowKey = (p: ShapeProperties, slug: string): FrequencySegmentRouteKey => ({
+    agencySlug: p.agencySlug ?? slug,
+    routeId: p.routeId,
+    directionId: p.directionId,
+    headsign: p.headsign ?? null,
+    day: p.day ?? null,
+  });
   const markPartial = (p: ShapeProperties, slug: string) => {
-    const key: FrequencySegmentRouteKey = {
-      agencySlug: p.agencySlug ?? slug,
-      routeId: p.routeId,
-      directionId: p.directionId,
-      headsign: p.headsign ?? null,
-      day: p.day ?? null,
-    };
+    const key = rowKey(p, slug);
     partialKeys.set(featureKey(key), key);
   };
+  // Rows that qualify whole. The map dims a partial row's base line by route, direction and headsign, so another row with the
+  // same three is dimmed with it and needs its own bright line (Hamilton 34 to Downtown, weekday AM peak: two starting points).
+  const wholeRows: Array<{ key: FrequencySegmentRouteKey; draw: () => void }> = [];
 
   for (const [slug, fc] of Object.entries(layers)) {
     const groups = new Map<string, GeoJSON.Feature[]>();
@@ -715,36 +721,43 @@ export function computeFrequencySegmentOverlay(
       if (!stopOrder || !stopPositions || stopOrder.length < 2 || stopPositions.length !== stopOrder.length) continue;
 
       const sameDirection = sharedPassContext((allLayers[slug] ?? fc).features).groups.get(`${p.routeId}|${p.day ?? ''}`)?.get(directionOf(p)) ?? [];
-      const read = stopReader(p, period, sameDirection.length ? sameDirection : [p]);
+      const read = stopReader(p, period, maxHeadway, sameDirection.length ? sameDirection : [p]);
       const lineValues = lineStopHeadways(p, period, read.drawn);
-      const ranges = findQualifyingStopRanges(stopOrder.map((_, i) => String(i)), i => lineValues[Number(i)], maxHeadway);
-      if (ranges.length === 0) continue; // no on-shape stop data supports a qualifying stretch -- leave as-is, don't guess
+      const rangesOf = (values: Array<number | null>) => findQualifyingStopRanges(stopOrder.map((_, i) => String(i)), i => values[Number(i)], maxHeadway);
+      // No on-shape stop data supports a qualifying stretch: leave the line as is, don't guess. Asked of the stops' own values, so
+      // a few range stops reading their part's figure never cut a line that was drawn whole (TransLink 320, Sunday evening).
+      if (rangesOf(lineStopHeadways(p, period, (_, own) => own)).length === 0) continue;
+      const ranges = rangesOf(lineValues);
       const fullyQualifies = ranges.length === 1 && ranges[0][0] === 0 && ranges[0][1] === stopOrder.length - 1;
-      if (fullyQualifies) continue; // whole route already qualifies -- base rendering is already correct
-
       const coords = f.geometry.coordinates;
       const colours = lineStopHeadways(p, period, read.colour);
       // CIV-1565: the colour changes only where this direction's pooled patterns change (a branch split or short turn).
       const splitsAfter = serviceSplitsAfter(p as StretchProps, sameDirection.length ? sameDirection : [p as StretchProps]);
-      for (const [from, to] of ranges) {
-        for (const piece of branchSplitPieces(period, from, to, i => colours[i], splitsAfter)) {
-          const clipped = clipBetweenStopIndices(coords, stopPositions, piece.from, piece.to);
-          if (!clipped) continue;
-          segments.push({
-            type: 'Feature',
-            geometry: { type: 'LineString', coordinates: clipped },
-            properties: {
-              color: headwayToTierColor(piece.headway, colorMode),
-              routeBranch: (p as any).routeBranch ?? null,
-              ...routePieceProperties(p, slug),
-            },
-          });
+      const draw = () => {
+        for (const [from, to] of ranges) {
+          for (const piece of branchSplitPieces(period, from, to, i => colours[i], splitsAfter)) {
+            const clipped = clipBetweenStopIndices(coords, stopPositions, piece.from, piece.to);
+            if (!clipped) continue;
+            segments.push({
+              type: 'Feature',
+              geometry: { type: 'LineString', coordinates: clipped },
+              properties: {
+                color: headwayToTierColor(piece.headway, colorMode),
+                routeBranch: (p as any).routeBranch ?? null,
+                ...routePieceProperties(p, slug),
+              },
+            });
+          }
         }
-      }
-
+      };
+      // The whole line qualifies, so its base line is right, unless a row of the same name below is partial (wholeRows).
+      if (fullyQualifies) { wholeRows.push({ key: rowKey(p, slug), draw }); continue; }
+      draw();
       markPartial(p, slug);
     }
   }
+
+  for (const { key, draw } of wholeRows) if (partialKeys.has(featureKey(key))) draw();
 
   // CIV-82: failing routes may draw only their passing shared stretches. They are deliberately
   // not partial matches: the route's own line stays filtered out and it still counts as failing.
