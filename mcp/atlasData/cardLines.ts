@@ -48,7 +48,7 @@ export function directionFeaturesFromStops(rows: readonly ShapeProperties[], sto
 /** A card line holding a clock time ("from 4:19 PM", "until 12:23 AM"). */
 const CLOCK_IN_LINE = /\b\d{1,2}(:\d{2})? (AM|PM)\b/;
 
-export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string; /** CIV-5240: the line's longest scheduled wait in the part of the day, in minutes. */ longestWaitMinutes?: number }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at; CIV-6947: or its schedule line's ("to 6:29 PM"). */ readAt?: string; /** Atlas-Internal#2106: the one line readAt is for, where the others can be read elsewhere. */ readAtLine?: string }
+export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string; /** CIV-5240: the line's longest scheduled wait in the part of the day, in minutes. */ longestWaitMinutes?: number; /** CIV-6523: the clock minutes in the line's words that Atlas worked out, from the edge that wrote them; route_frequency's note reads it and it is left out of the answer (withoutEstimates). */ estimated?: readonly number[] }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at; CIV-6947: or its schedule line's ("to 6:29 PM"). */ readAt?: string; /** Atlas-Internal#2106: the one line readAt is for, where the others can be read elsewhere. */ readAtLine?: string }
 
 /**
  * CIV-4734 (Atlas-Internal#1507): the route card's own lines for one part of the day, per direction, from the card's one
@@ -58,7 +58,7 @@ export interface CardLinesDirection { direction: string | null; lines: Array<{ l
  * Empty where the card shows no service in the period.
  */
 export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): CardLinesDirection[] {
-  return cardDirectionsFor(r, period, context, nameOf).map(({ dirId: _dirId, ...d }) => d);
+  return withoutEstimates(cardDirectionsFor(r, period, context, nameOf).map(({ dirId: _dirId, ...d }) => d));
 }
 
 /**
@@ -140,6 +140,10 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
   return { text: parts.map(p => `${p.where}: ${p.text}`).join('; '), stops };
 }
 
+/** CIV-6523: the lines as the answer gives them, without the minutes route_frequency's note reads. */
+export const withoutEstimates = (dirs: readonly CardLinesDirection[]): CardLinesDirection[] =>
+  dirs.map(d => ({ ...d, lines: d.lines.map(({ estimated: _estimated, ...line }) => line) }));
+
 /** CIV-5967: route_frequency's part of the day: the card's lines and the one schedule line made from them, from one read of the card. */
 export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): { cardLines: CardLinesDirection[]; schedule: string | null } {
   const dirs = cardDirectionsFor(r, period, context, nameOf);
@@ -165,7 +169,7 @@ function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, conte
   };
   return model.groups
     .map((g, gi) => {
-      const lines: CardLinesDirection['lines'] = cardGroupLines(g, gi, model.limitedWord, false).map(({ label, value }) => ({ label, value }));
+      const lines: CardLinesDirection['lines'] = cardGroupLines(g, gi, model.limitedWord, false).map(({ label, value, estimated }) => ({ label, value, ...(estimated ? { estimated } : {}) }));
       // CIV-5240 (Ryan, 2026-12-12, picked 1): each row line's longest scheduled wait beside its typical one, from the gap
       // spread the card's own range reads (periodGapSpread.high, CIV-4731: between two of the row's departures inside the
       // part of the day, never the wait before its first or after its last), so no new measure. CIV-6869: read from the same buses

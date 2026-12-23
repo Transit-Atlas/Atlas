@@ -27,9 +27,9 @@ import {
 } from '../cardUi';
 import CardDirectionRow from '../RouteDirectionRow';
 import { CARD_NOTE, CARD_NOTICE, CARD_NOTICE_FOOTER } from '../../../styles';
-import { FEATURES, periodKeyForHour, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/config';
+import { FEATURES, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/config';
 import CardFigureRow from '../CardFigureRow';
-import { buildRouteCardModel, matchesHoveredBranch, sharedRowFigure, rowIsHovered, sharedIsHovered, directionReadings } from '../../../../shared/routeCardRows';
+import { buildRouteCardModel, matchesHoveredBranch, sharedRowFigure, sharedRowEstimated, rowIsHovered, sharedIsHovered, directionReadings } from '../../../../shared/routeCardRows';
 import { routeCardNotices, type CardFooterNotice } from '../../../../shared/routeCardNotices';
 import { routeNoticeLearnMore } from './routeNoticeLearnMore';
 import { dirIdNum } from '../../../../shared/routeCardTrunk';
@@ -45,7 +45,6 @@ import { liveOrScheduleProps, type RowSchedule } from '../../../utils/liveRowVal
 import { soleDestinationRow } from '../../../../shared/liveGrouping';
 import { cardAgencyFacts, cardAgencySlug } from './cardAgency';
 import { useRouteCardModel } from './useRouteCardModel';
-import { estimatedMinutesOfCardText } from '../../../../shared/routeEstimatedMinutes';
 import { routeCardReport } from './routeCardReport';
 
 /**
@@ -185,8 +184,6 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
   const { agencyDisplayName, listingEndedDate, listingEnded, routeOverrideNote, noticeAgency } = cardAgencyFacts({ currentRoute, routeSlug: agencySlug, routeAgency, routeIsStale });
   // The card's rows, built once (CIV-987): every part below reads this model.
   const model = useRouteCardModel({ currentRoute, routeAgency, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan });
-  // CIV-6221: a clock time in a row's words that the edge that wrote those words names as worked out reads "about" (the MCP asks the same function).
-  const estimatedOf = React.useCallback((text: string, part: TimePeriod = period) => estimatedMinutesOfCardText([...currentRoute.directions, ...((currentRoute as { lastStopDirections?: ShapeProperties[] }).lastStopDirections ?? [])], part, text), [currentRoute, period]);
   const { displayGroups, primaryMultiBranch } = model;
   // The destinations whose live vehicles a row carries (rowLive, #1877), known before the rows draw so `extra` lists only the rest.
   const claimedLive = new Set<string>(rowLive ? model.groups.flatMap(g => [...g.rows.map(r => r.feature), ...g.spanRows.map(s => s.feature)]).flatMap(f => { const k = f ? rowLive(f)?.key : null; return k ? [k] : []; }) : []);
@@ -407,7 +404,6 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
           rowLive={rowLive}
           sharedLive={sharedLive}
           directionExtra={directionExtra}
-          estimatedOf={estimatedOf}
         />
         {notices.filter && (
           <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
@@ -448,9 +444,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
  * The route card's destination rows, by direction: the one row list the map's card, Live's card and Studio's Live panel
  * draw (Ryan, 2026-11-27: "Using the same code perhaps"). `rowLive` adds a row's live vehicles and gaps.
  */
-export function RouteCardRows({ model, directionNotices = [], hoveredBranch = null, setHoveredBranch = () => {}, hoveredHour = null, reportRef, rowLive, sharedLive, directionExtra, estimatedOf }: {
-  /** CIV-6221: the clock times in the rows' words that Atlas worked out (minutes after midnight) read "about". */
-  estimatedOf?: (text: string, part?: TimePeriod) => readonly number[] | undefined;
+export function RouteCardRows({ model, directionNotices = [], hoveredBranch = null, setHoveredBranch = () => {}, hoveredHour = null, reportRef, rowLive, sharedLive, directionExtra }: {
   model: ReturnType<typeof buildRouteCardModel>;
   directionNotices?: ReturnType<typeof routeCardNotices>['directions'];
   hoveredBranch?: HoveredBranch | null;
@@ -512,7 +506,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
               <CardFigureRow
                 label={group.shared.label}
                 {...sharedRowFigure(group.shared)}
-                estimatedTimes={estimatedOf?.(sharedRowFigure(group.shared).headwayLabel ?? '')}
+                estimatedTimes={sharedRowEstimated(group.shared)}
                 /* CIV-3491: the range like its stops ("every 15–28 min"); the dot keeps the row's number. */
                 colorHeadway={group.shared.unevenTop != null ? group.shared.headway : undefined}
                 {...(rowLive ? liveOrScheduleProps(sharedLive?.(group.dirId), sharedRowFigure(group.shared), { firstLine: true }) : {})}
@@ -545,8 +539,6 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
               const shown = row.display(hoveredHour);
               // CIV-6218: a filled-in direction keeps its row under the heading even with no name to add (TTC 99: "8 trips from 3–4 PM and 5–7 PM").
               if (!row.label && !model.collapseGroups && !group.filledIn && shown.value.displayH == null) return null;
-              // CIV-6914: the hovered hour's part of the day, whose clock times the words may name.
-              const part = hoveredHour == null ? undefined : periodKeyForHour(hoveredHour) ?? undefined;
               const live = liveProps(d, { headway: shown.value.headway, trunkHeadway: shown.value.trunkHeadway, headwayLabel: shown.value.headwayLabel, limited: shown.value.isLimited, limitedLabel: shown.limitedLabel });
               return (
                 <React.Fragment key={`r${i}`}>
@@ -559,7 +551,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                     limitedLabel={shown.limitedLabel}
                     colorHeadway={shown.value.colorHeadway}
                     headwayLabel={shown.value.headwayLabel}
-                    estimatedTimes={estimatedOf?.(shown.value.headwayLabel ?? '', part)}
+                    estimatedTimes={shown.value.estimated}
                     trunkHeadway={shown.value.trunkHeadway}
                     dimmed={shown.value.dimmed}
                     limited={shown.value.isLimited}

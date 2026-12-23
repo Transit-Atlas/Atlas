@@ -9,12 +9,12 @@ import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown } from './frequencyDisplay';
 import { partWeekListIrregular } from './partWeekRows';
-import { cardRowReadings, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
+import { cardRowReadings, markedByAll, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
-import { estimatedMinutesOfCardText } from './routeEstimatedMinutes';
-import { routePartwayEdge, routeWideEdge, routeWideWords } from './partwayEdge';
+import { estimatedOfEdge } from './routeEstimatedMinutes';
+import { routePartwayEdge, routeWideEdge, routeWideWords, routeWideWordsEdge } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
 
 /**
@@ -49,8 +49,22 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
 export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
   const display = waitAcrossListDisplay(features, period);
   // CIV-6903: the card marks the clock times Atlas worked out "about" (CIV-6221), so a row in the card's words marks the same ones.
-  const estimated = display.edgeText ? estimatedMinutesOfCardText(features, period, display.edgeText) : undefined;
+  const estimated = display.edgeText ? listEstimated(display, features, period) : undefined;
   return estimated ? { ...display, estimated } : display;
+}
+
+/**
+ * CIV-6523: a list row marks the times its words' own writer marks: the card's range (routeCardRange), else the card rows saying them,
+ * else the list's own edge.
+ */
+function listEstimated(display: RouteListDisplay, features: readonly ShapeProperties[], period: TimePeriod): readonly number[] | undefined {
+  const card = routeCardRange(features, period);
+  if (card && (card.words === display.edgeText || card.partWords === display.edgeText)) return card.estimated;
+  const rows = cardRowReadings(features, period).filter(r => r.value.edgeText === display.edgeText).map(r => r.value);
+  if (rows.length) return markedByAll(rows);
+  // The card's words with the route's own time (routeWideWords): no row says them and the row keeps no edge, so the edge that wrote them is asked.
+  const wide = display.edge ?? routeWideWordsEdge(features, period, card?.words)?.edge;
+  return wide && periodEdgeText(wide) === display.edgeText ? estimatedOfEdge(wide) : estimatedOfEdge(display.edge);
 }
 
 /** The route list row before its worked-out times are marked. */

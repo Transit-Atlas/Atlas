@@ -9,8 +9,6 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
  */
 /** The least room a hint box keeps from the page's edge, in px (CIV-6399). */
 const HINT_EDGE_GAP = 8;
-/** The space between the name and its box, in px (Tailwind's mt-1 and mb-1 below). */
-const HINT_NAME_GAP = 4;
 
 /** The edges the box must stay between: the page's, or those of a box around it that cuts off what sticks out (CIV-6221). */
 function visibleEdges(el: HTMLElement, page: { width: number; height: number }) {
@@ -36,10 +34,12 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
   // side (the Live agency page's Late column at 390px) opened 42px past the left edge, its text cut off. CIV-6221: and inside
   // the map's card, which cuts off anything past its own edges.
   const [shift, setShift] = useState(0);
-  // CIV-6221: it opens above the name where the card has no room for it below.
+  // CIV-6221: it opens above the name where the card has no room for it below. CIV-6750: where neither side has room for all of
+  // it, it moves over the name by what would be cut off, so its first line is never lost.
   const [above, setAbove] = useState(false);
+  const [drop, setDrop] = useState(0);
   useLayoutEffect(() => {
-    if (!open || !tip.current) { setAlignRight(false); setShift(0); setAbove(false); return; }
+    if (!open || !tip.current) { setAlignRight(false); setShift(0); setAbove(false); setDrop(0); return; }
     const box = tip.current.parentElement?.closest('figure, section, main') ?? document.documentElement;
     const anchor = tip.current.parentElement!.getBoundingClientRect();
     setAlignRight(anchor.left + tip.current.offsetWidth > box.getBoundingClientRect().right);
@@ -57,7 +57,11 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
     const name = el.parentElement!.getBoundingClientRect();
     const roomAbove = name.top - edges.top;
     const roomBelow = edges.bottom - name.bottom;
-    setAbove(roomBelow < tall + HINT_NAME_GAP && roomAbove > roomBelow);
+    // The box's height counts its gap to the name.
+    const opensAbove = roomBelow < tall && roomAbove > roomBelow;
+    setAbove(opensAbove);
+    const cut = Math.max(0, tall - (opensAbove ? roomAbove : roomBelow) - HINT_EDGE_GAP);
+    setDrop(opensAbove ? cut : -cut);
     setShift(left < edges.left ? edges.left - left : right > edges.right ? Math.max(edges.left - left, edges.right - right) : 0);
   }, [open, alignRight]);
   return (
@@ -74,8 +78,12 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
         {children}
       </button>
       {open && (
-        <span ref={tip} id={id} role="tooltip" style={shift ? { transform: `translateX(${shift}px)` } : undefined} className={`absolute ${align === 'right' || alignRight ? 'right-0' : 'left-0'} ${above ? 'bottom-full mb-1' : 'top-full mt-1'} z-20 block w-56 max-w-[calc(100vw-2rem)] whitespace-normal break-words rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]`}>
-          {hint}
+        // CIV-6750: the gap to the name is the box's own padding, so a pointer moving onto the box never leaves the name and
+        // closes it. A click on the box stays here too, as one on the name does.
+        <span ref={tip} id={id} role="tooltip" onClick={e => e.stopPropagation()} style={shift || drop ? { transform: `translate(${shift}px, ${drop}px)` } : undefined} className={`absolute ${align === 'right' || alignRight ? 'right-0' : 'left-0'} ${above ? 'bottom-full pb-1' : 'top-full pt-1'} z-20 block w-56 max-w-[calc(100vw-2rem)] whitespace-normal break-words`}>
+          <span className="block rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]">
+            {hint}
+          </span>
         </span>
       )}
     </span>
