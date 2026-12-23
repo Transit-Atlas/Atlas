@@ -3,7 +3,7 @@ import type { ShapeProperties } from '../cardTypes';
 import { nameFirstBuses } from '../firstBusEdge';
 import { routePartwayEdge } from '../partwayEdge';
 import { periodEdgeText } from '../periodEdgeWords';
-import { listEdgeText } from '../effectiveHeadway';
+import { compareSide, listEdgeText } from '../effectiveHeadway';
 
 // CIV-6903: route lists name the early buses again (Ryan's CIV-5882 pick), and a day's first bus is named, not read as a slow part.
 type Edge = { from: number; every: number; before?: number; early?: number[]; est?: number[]; stretch?: 'main' };
@@ -83,4 +83,10 @@ describe('a list marks worked-out times "about" in plain text (CIV-6903)', () =>
     expect(listEdgeText(words, [470])).toBe('At 7:20 AM, then every 15 min from about 7:50 AM');
     expect(listEdgeText(words, undefined)).toBe(words);
   });
+});
+
+it('a compare row, which shows a number only, keeps Irregular for a route that names its early buses (CIV-6903)', () => {
+  const row = { headway: 15, limited: false, colorHeadway: 80, edge: { from: 470, every: 15, before: 30, early: [440] }, edgeText: 'x' };
+  expect(compareSide(row)).toEqual({ headway: null, limited: false, noRegular: true });
+  expect(compareSide({ ...row, colorHeadway: 30 }).headway).toBe(15);
 });

@@ -2,7 +2,7 @@ import { useMemo, useCallback } from 'react';
 import type { ShapeProperties, TimePeriod, DayType } from '../../../hooks/useIntervalStats';
 import { routeLabels } from '../../../../shared/format';
 import { agencyNames } from '../../../../shared/agencyName';
-import { type RouteListDisplay } from '../../../../shared/effectiveHeadway';
+import { compareSide, type RouteListDisplay } from '../../../../shared/effectiveHeadway';
 import { routeReading } from '../../../../shared/routeReading';
 import { combineSuggestedRouteNames, suggestedRouteGroupKey, suggestedRouteLabelShortName } from '../../../utils/routeSuggestion';
 import { buildRouteFacts, labelShortNameOf } from '../../../../shared/routeFacts';
@@ -118,7 +118,7 @@ export function useSuggestedRoutes({ layers, searchFocused, drawnAgencySlugs, cu
       .map(candidate => candidate.properties as ShapeProperties) ?? [], onPeriod).list;
     const display = displayOn(currentDay, period);
     // Compare (CIV-844): the row reads both maps, each on its own day and time.
-    return compareListSideB ? { ...display, compare: { A: display, B: displayOn(compareListSideB.day, compareListSideB.period) } } : display;
+    return compareListSideB ? { ...display, compare: { A: compareSide(display), B: compareSide(displayOn(compareListSideB.day, compareListSideB.period)) } } : display;
   }, [layers, period, currentDay, compareListSideB]);
   return { notableRoutes, suggestedRoutes, displayForRouteKey };
 }

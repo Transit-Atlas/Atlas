@@ -8,6 +8,7 @@ import { frequencyShown, frequencyWithLowText, type FrequencyShownOptions } from
 import { ESTIMATED_TIME_PREFIX, LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from './noticeCopy';
 import { clockTimeMatcher, estimatedClockTest } from './timeText';
 import { headwayEvery } from './headwayText';
+import { tierOfHeadway } from './colors';
 import { routeCardDisplayHeadway, hasDirectionPeriodService, rowIrregularInPeriod, rowTooFewInPeriod } from './rowHeadwayRules';
 import { routeFilterAllDayContract, routeFilterContract, routeValueIsOneGap } from './routeContract';
 import type { PeriodEdge } from './periodEdgeWords';
@@ -212,6 +213,16 @@ export interface RouteListDisplay {
   estimated?: readonly number[];
   /** The edge behind edgeText, for data that is rendered later (agency pages). */
   edge?: PeriodEdge;
+}
+
+/**
+ * CIV-6903: a route's reading as one side of a compare row, which has room for a number only. A row that names its early buses because the
+ * map grades it past the last tier ("At 7:20 AM, then every 15 min from 7:50 AM", grey dot) stays Irregular there: "A every 15 min" alone
+ * would hide the wait.
+ */
+export function compareSide(display: RouteListDisplay): RouteListDisplay {
+  const named = display.edge?.before != null && display.colorHeadway != null && tierOfHeadway(display.colorHeadway) === 'infrequent';
+  return named ? { headway: null, limited: false, noRegular: true } : display;
 }
 
 /**
