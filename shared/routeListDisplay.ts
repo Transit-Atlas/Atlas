@@ -9,7 +9,7 @@ import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown } from './frequencyDisplay';
 import { partWeekListIrregular } from './partWeekRows';
-import { cardRowReadings, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
+import { cardRowReadings, markedByAll, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
@@ -54,13 +54,14 @@ export function routeListDisplay(features: readonly ShapeProperties[], period: T
 }
 
 /**
- * CIV-6523: a list row marks the times the card rows saying its words mark (each from the edge that wrote it). Where several rows say
- * them, only a time every one of them marks; where none does, the list's own edge.
+ * CIV-6523: a list row marks the times its words' own writer marks: the card's range (routeCardRange), else the card rows saying them,
+ * else the list's own edge.
  */
 function listEstimated(display: RouteListDisplay, features: readonly ShapeProperties[], period: TimePeriod): readonly number[] | undefined {
-  const [first, ...rest] = cardRowReadings(features, period).filter(r => r.value.edgeText === display.edgeText).map(r => r.value.estimated ?? []);
-  const named = first ? first.filter(m => rest.every(r => r.includes(m))) : estimatedOfEdge(display.edge);
-  return named?.length ? named : undefined;
+  const card = routeCardRange(features, period);
+  if (card && (card.words === display.edgeText || card.partWords === display.edgeText)) return card.estimated;
+  const rows = cardRowReadings(features, period).filter(r => r.value.edgeText === display.edgeText).map(r => r.value);
+  return rows.length ? markedByAll(rows) : estimatedOfEdge(display.edge);
 }
 
 /** The route list row before its worked-out times are marked. */
