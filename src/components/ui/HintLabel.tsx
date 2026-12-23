@@ -12,8 +12,8 @@ import { useEscapeKey } from '../../hooks/useEscapeKey';
 const HINT_EDGE_GAP = 8;
 /** How long a box stays after the pointer leaves, so a slanted move from a short name reaches it, in ms (CIV-6829). */
 const HINT_LEAVE_MS = 150;
-/** Closes the box a pointer is just leaving, when it opens another: two never show at once. */
-let closeLeaving: (() => void) | null = null;
+/** Closes the open box. Another that opens, by pointer, key or tap, calls it first: two never show at once (CIV-6829). */
+let closeOpen: (() => void) | null = null;
 
 /** The edges the box must stay between: the page's, or those of a box around it that cuts off what sticks out (CIV-6221). */
 function visibleEdges(el: HTMLElement, page: { width: number; height: number }) {
@@ -35,21 +35,23 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
   useEscapeKey(() => setOpen(false), open);
   const over = useRef(false);
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const stay = () => { clearTimeout(leaving.current); if (closeLeaving === close.current) closeLeaving = null; };
-  const close = useRef(() => { clearTimeout(leaving.current); closeLeaving = null; setOpen(false); });
-  useEffect(() => stay, []);
+  useEffect(() => {
+    if (!open) return;
+    const close = () => setOpen(false);
+    closeOpen?.();
+    closeOpen = close;
+    return () => { clearTimeout(leaving.current); if (closeOpen === close) closeOpen = null; };
+  }, [open]);
   const enter = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return;
     over.current = true;
-    stay();
-    closeLeaving?.();
+    clearTimeout(leaving.current);
     setOpen(true);
   };
   const leave = (e: PointerEvent) => {
     if (e.pointerType === 'touch') return;
     over.current = false;
-    closeLeaving = close.current;
-    leaving.current = setTimeout(close.current, HINT_LEAVE_MS);
+    leaving.current = setTimeout(() => setOpen(false), HINT_LEAVE_MS);
   };
   // CIV-6105: a name near its box's right edge (the last tile in a row) opens its explanation leftward, so it stays inside;
   // it wraps on its own lines even inside a name set on one line (a tile's name is whitespace-nowrap, which it would inherit).

@@ -43,6 +43,18 @@ describe('a dotted label shows its explanation (CIV-6074)', () => {
     act(() => { vi.advanceTimersByTime(1000); });
     expect(screen.getAllByRole('tooltip').map(t => t.textContent)).toEqual(['Other']);
   });
+  it('shows one box at a time when the keyboard opens one and the pointer another', () => {
+    render(<><HintLabel hint="Why">Name</HintLabel><HintLabel hint="Other">Next</HintLabel></>);
+    const [first, second] = ['Name', 'Next'].map(n => screen.getByRole('button', { name: n }));
+    const shown = () => screen.getAllByRole('tooltip').map(t => t.textContent);
+    fireEvent.pointerEnter(first.parentElement!);
+    act(() => first.focus());
+    act(() => second.focus()); // Tab, the pointer still on the first
+    expect(shown()).toEqual(['Other']);
+    fireEvent.pointerLeave(first.parentElement!);
+    fireEvent.pointerEnter(first.parentElement!);
+    expect(shown()).toEqual(['Why']);
+  });
   it('Escape closes a box opened by hover, and nothing behind it', () => {
     const behind = vi.fn();
     window.addEventListener('keydown', behind);
