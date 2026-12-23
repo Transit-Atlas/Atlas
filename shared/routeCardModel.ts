@@ -464,7 +464,13 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     const lineRows = rowsOnSharedStretch([...finalRows.map(r => r.feature), ...group.span]);
     const sharedCodes = !namesBranches(lineRows) ? [] : [...new Set(lineRows.map(d => rowLeadCode(group, d)).filter((c): c is string => c != null))]
       .sort((x, y) => (x === base ? -1 : y === base ? 1 : x.localeCompare(y)));
-    const sharedRowDrawn = shared && { ...withPartOfRoute(shared, group, period), label: sharedStretchLabel(sharedCodes) };
+    // CIV-6814: a line that names its branches lights the streets those branches share, a named branch with an irregular row included
+    // (TTC 123's 123F), or hovering it lit streets a branch in its own name never runs.
+    const sharedNamed = sharedCodes.length < 2 ? [] : lineRows.filter(d => rowLeadCode(group, d) != null).map(d => d.headsign).filter((h): h is string => !!h);
+    const sharedRowDrawn = shared && {
+      ...withPartOfRoute(shared, group, period), label: sharedStretchLabel(sharedCodes),
+      ...(sharedNamed.length ? { hover: { ...shared.hover, headsigns: [...new Set([...(shared.hover.headsigns ?? []), ...sharedNamed])] } } : {}),
+    };
     return {
       source: group,
       dirId: group.dirId,
