@@ -20,7 +20,8 @@ ok: true
        "label": "to Loop",
        "value": "every 15 min"
       }
-     ]
+     ],
+     "readAt": "Levitt Center"
     }
    ],
    "map": {

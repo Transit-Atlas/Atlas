@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1261 config exceptions across 411 agencies (257 with reason, link and date); 41 in code.
+1261 config exceptions across 411 agencies (257 with reason, link and date); 42 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -95,6 +95,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ttc | `shared/liveDashboard.ts` | adds a note on route 510 that first-stop delay is less exact | streetcars report location less often in the Union Station tunnel | — | — |
 | ttc | `shared/liveDashboard.ts` | leaves route 510's first 4 stops (direction 1) out of delay ranking | streetcars report location less often in the Union Station tunnel | — | — |
 | ttc | `shared/liveDashboard.ts` | holds route 509 weekly figures during bus replacement of streetcars | diversion Spadina Avenue to Union Station; its dates live once, in LIVE_DIVERSIONS (shared/liveDashboard.ts) | CIV-3478 | 2026-11-23 |
+| decatur | `shared/timetable.ts` | gives route 52's first full-route bus as its first bus in the MCP, with the shorter buses before it named beside it | its day opens with 33-stop trips (5:45 and 6:00 AM) before the 48-stop line starts at 6:15; the same rule for every agency moved TTC firsts to the afternoon | https://github.com/Transit-Atlas/Atlas-Internal/issues/2013 | 2026-12-23 |
 | carta | `shared/routeCardRowValue.ts` | XP1's card rows read their stretch's spacing to their own buses' as a range where the stretch reads faster | XP1 to James Island read every 28 mid-line while its buses reach James Island every 32 (Ryan's CIV-4201 pick: a range, XP1 only) | #2191 | 2026-12-06 |
 | octranspo | `shared/routeCardModel.ts` | shows the Shared stretch line only in a route card direction that splits | a one-destination direction's line repeated its only row (Ryan's CIV-3965 pick 1: OC Transpo only; every agency is CIV-4206) | CIV-3965 | 2026-12-05 |
 | rideon | `shared/routeBranch.ts` | derives Orange/Blue branch for Ride On route FLASH from the headsign | Ride On publishes Flash Orange and Flash Blue under one GTFS route record | — | — |

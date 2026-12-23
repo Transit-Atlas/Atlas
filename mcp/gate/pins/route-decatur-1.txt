@@ -20,7 +20,8 @@ ok: true
        "label": "to Transit Center Bay 3",
        "value": "every 30 min, with one 57 min gap"
       }
-     ]
+     ],
+     "readAt": "N MARTIN LUTHER KING DR & E MCKINLEY AVE"
     },
     {
      "direction": "Northbound",
@@ -97,7 +98,8 @@ ok: true
        "label": "to Tanager Dr & Il 48",
        "value": "every 30 min"
       }
-     ]
+     ],
+     "readAt": "E PERSHING RD AT REGIONS BANK"
     }
    ],
    "map": {

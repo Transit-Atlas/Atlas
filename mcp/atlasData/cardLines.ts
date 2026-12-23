@@ -16,7 +16,9 @@ import { clockTime } from '../../shared/timeText';
 import { directionOrigins } from '../../shared/rowOriginLabel';
 import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, isHourInPeriod } from '../../shared/config';
-import { exactFirstMinutes, serviceClock, serviceClockMinutes, serviceSpan, withTimetableFirst, withTimetableLast } from './serviceSpan';
+import type { FullRouteFirsts } from '../../shared/timetable';
+import type { ShorterTrip } from '../../shared/mcpStore';
+import { exactFirstMinutes, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
 import { dayFirstAfterNightTail, startsMayBeNightTail } from '../../shared/timetable';
 import type { RouteRows } from './routes';
 
@@ -46,7 +48,7 @@ export function directionFeaturesFromStops(rows: readonly ShapeProperties[], sto
 /** A card line holding a clock time ("from 4:19 PM", "until 12:23 AM"). */
 const CLOCK_IN_LINE = /\b\d{1,2}(:\d{2})? (AM|PM)\b/;
 
-export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string; /** CIV-5240: the line's longest scheduled wait in the part of the day, in minutes. */ longestWaitMinutes?: number }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at. */ readAt?: string; /** Atlas-Internal#2106: the one line readAt is for, where the others can be read elsewhere. */ readAtLine?: string }
+export interface CardLinesDirection { direction: string | null; lines: Array<{ label: string; value: string; /** CIV-5240: the line's longest scheduled wait in the part of the day, in minutes. */ longestWaitMinutes?: number }>; /** #1558: the stop a line's own time ("from 4:19 PM") is read at; CIV-6947: or its schedule line's ("to 6:29 PM"). */ readAt?: string; /** Atlas-Internal#2106: the one line readAt is for, where the others can be read elsewhere. */ readAtLine?: string }
 
 /**
  * CIV-4734 (Atlas-Internal#1507): the route card's own lines for one part of the day, per direction, from the card's one
@@ -61,18 +63,19 @@ export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
 
 /**
  * CIV-5967: a direction's first and last departures of the day at its reading stops, or null where its rows hold none. `surelyFirst`
- * is false where a row counts a trip in an hour before `first`, so nothing is called the day's first on it.
+ * is false where a row counts a trip in an hour before `first`, so nothing is called the day's first on it. `firstStop` and `lastStop`
+ * are the stops those two times are read at (CIV-6947).
  */
-function directionDay(rows: RouteRows['rows'], dirId: string | number): { first: number; last: number; surelyFirst: boolean } | null {
+function directionDay(rows: RouteRows['rows'], dirId: string | number): { first: number; last: number; surelyFirst: boolean; firstStop?: string; lastStop?: string } | null {
   const own = cardRows(rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId));
   const stretches = own.flatMap(p => [directionStretch(p), ...tailStretches(p)]).filter(s => s != null);
-  const spans = stretches.map(s => s.span).filter(s => s?.first != null && s.last != null);
+  const spans = stretches.flatMap(s => (s.span?.first != null && s.span.last != null ? [{ first: s.span.first, last: s.span.last, stop: s.refStop ?? undefined }] : []));
   if (!spans.length) return null;
-  const first = Math.min(...spans.map(s => s!.first!)), last = Math.max(...spans.map(s => s!.last!));
+  const first = Math.min(...spans.map(s => s.first)), last = Math.max(...spans.map(s => s.last));
   // Hours before the Overnight part starts are the night before's last trips, not this day's first.
   const nightEnds = (PERIOD_MINUTES.overnight.start % MINUTES_PER_DAY) / 60;
   const hours = [...own, ...stretches].flatMap(s => Object.entries(s.departuresByHour ?? {})).filter(([h, n]) => n > 0 && Number(h) >= nightEnds).map(([h]) => Number(h));
-  return { first, last, surelyFirst: hours.every(h => h >= Math.floor(first / 60)) };
+  return { first, last, surelyFirst: hours.every(h => h >= Math.floor(first / 60)), firstStop: spans.find(s => s.first === first)?.stop, lastStop: spans.find(s => s.last === last)?.stop };
 }
 
 /** The clock times in a card line, in order, as minutes of the service day from `from` (a time before it is after midnight). */
@@ -82,9 +85,11 @@ const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?
 /**
  * CIV-5967 (Ryan: "The MCP could reply with Starts at X Then every X minutes from X to X"): a part of the day as one line, from
  * the card's own lines and times. Directions that run alike are said once; otherwise each is named. A direction whose branches share
- * a stretch gives that stretch's line (its branches stay in cardLines). Null where the card shows no service.
+ * a stretch gives that stretch's line (its branches stay in cardLines). Null where the card shows no service. `stops`: the stop each
+ * direction's own first or last time in the line is read at (CIV-6947); none where its two times are read at different stops.
  */
-function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number }>, rows: RouteRows['rows'], period: PeriodKey): string | null {
+function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number }>, rows: RouteRows['rows'], period: PeriodKey): { text: string | null; stops: ReadonlyMap<string | number, string> } {
+  const stops = new Map<string | number, string>();
   const part = PERIOD_MINUTES[period];
   const parts = dirs.flatMap(d => {
     const shared = d.lines.length > 1 && isSharedStretchLabel(d.lines[0].label);
@@ -100,22 +105,34 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
       const named = timesIn(l.value, part.start);
       const start = within(named.some(t => day != null && t < day.first) ? undefined : day?.first, part.start);
       const end = within(named.some(t => day != null && t > day.last) ? undefined : day?.last, part.end);
+      const text = headwayScheduleLine(l.value, start, end, bus != null && day != null && day.surelyFirst && clockTime(day.first) === bus);
+      const said = (t: string, at: number) => t !== clockTime(at) && text.includes(t);
+      const at = [...(said(start, part.start) ? [day?.firstStop] : []), ...(said(end, part.end) ? [day?.lastStop] : [])];
+      if (at[0] && at.every(stop => stop === at[0])) stops.set(d.dirId, at[0]);
       return {
         where: [d.direction, d.lines.length > 1 || !d.direction ? l.label : null].filter(Boolean).join(', '),
         alone: d.lines.length === 1 ? '' : shared ? `${l.label}: ` : null,
-        text: headwayScheduleLine(l.value, start, end, bus != null && day != null && day.surelyFirst && clockTime(day.first) === bus),
+        text,
       };
     });
   });
-  if (!parts.length) return null;
-  if (parts[0].alone != null && parts.every(p => p.alone === parts[0].alone && p.text === parts[0].text)) return `${parts[0].alone}${parts[0].text}`;
-  return parts.map(p => `${p.where}: ${p.text}`).join('; ');
+  if (!parts.length) return { text: null, stops };
+  if (parts[0].alone != null && parts.every(p => p.alone === parts[0].alone && p.text === parts[0].text)) return { text: `${parts[0].alone}${parts[0].text}`, stops };
+  return { text: parts.map(p => `${p.where}: ${p.text}`).join('; '), stops };
 }
 
 /** CIV-5967: route_frequency's part of the day: the card's lines and the one schedule line made from them, from one read of the card. */
 export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): { cardLines: CardLinesDirection[]; schedule: string | null } {
   const dirs = cardDirectionsFor(r, period, context, nameOf);
-  return { cardLines: dirs.map(({ dirId: _dirId, ...d }) => d), schedule: scheduleOf(dirs, r.rows, period) };
+  const { text, stops } = scheduleOf(dirs, r.rows, period);
+  // CIV-6947 (Atlas-Internal#2157): a time only the schedule line gives ("every 61 min from 3 PM to 6:29 PM") names its stop too.
+  const cardLines = dirs.map(({ dirId, ...d }) => {
+    const stop = d.readAt ? undefined : stops.get(dirId), at = stop && nameOf ? nameOf(stop) : null;
+    // Beside a shared stretch, a branch line's own times can be read at another stop (Atlas-Internal#2106).
+    const sharedOnly = d.lines.length > 1 && isSharedStretchLabel(d.lines[0].label) && d.lines.slice(1).some(l => CLOCK_IN_LINE.test(l.value));
+    return at ? { ...d, readAt: at, ...(sharedOnly ? { readAtLine: d.lines[0].label } : {}) } : d;
+  });
+  return { cardLines, schedule: text };
 }
 
 function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): Array<CardLinesDirection & { dirId: string | number }> {
@@ -209,6 +226,8 @@ export interface DirectionSpan {
   from: string | null;
   /** CIV-5285: where a direction's trips start at more than one stop, each of them (GO Barrie southbound). */
   origins?: string[];
+  /** CIV-6783: where first is the first full-route bus (Decatur 52), the shorter trips that leave before it. */
+  shorterTripsFirst?: ShorterTrip[];
   /** The same last trip's departure at the stop the card's period figures are read at ("until 12:23 AM" on the card), with that stop's name. */
   lastAtLineStop?: { stop: string; time: string };
 }
@@ -277,7 +296,7 @@ export function directionTripsIn(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>
   }));
 }
 
-export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null, startsByDirection?: ReadonlyMap<number, readonly number[]> | null): DirectionSpan[] {
+export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null, startsByDirection?: ReadonlyMap<number, readonly number[]> | null, fullFirsts?: FullRouteFirsts | null): DirectionSpan[] {
   const feats = cardRows(r.rows);
   const dirs = [...new Set(feats.map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
   if (dirs.length < 2) return [];
@@ -308,7 +327,7 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
     const starts = startsOf(d);
     const rowSpan = serviceSpan({ ...(r as RouteRows), rows });
     // CIV-5164 (#1595): its last from the timetable as well (King County E Line southbound: rows read to 8 PM, trips run to 3:52 AM).
-    const span = starts.length ? withTimetableLast(withTimetableFirst(rowSpan, Math.min(...starts), startsMayBeNightTail(starts), dayFirstAfterNightTail(starts)), Math.max(...starts)) : rowSpan;
+    const span = starts.length ? withTimetableLast(withFullRouteFirst(rowSpan, fullFirsts?.byDirection.get(d)) ?? withTimetableFirst(rowSpan, Math.min(...starts), startsMayBeNightTail(starts), dayFirstAfterNightTail(starts)), Math.max(...starts)) : rowSpan;
     // CIV-5285 (#1644): one first stop is the direction's "from"; trips that start at several (GO Barrie southbound from
     // Allandale Waterfront, Aurora and Bradford) are named as several, never as whichever row came first.
     const firstStops = directionOrigins(rows);
@@ -321,6 +340,7 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
       direction: names.get(d) ?? null, first: span?.first ?? null, last: span?.last ?? null,
       breaks: timetableBreaks(starts, span ? exactFirstMinutes(span) : null, startsByDirection != null || span?.first !== rowSpan?.first || span?.last !== rowSpan?.last) ?? span?.breaks ?? [],
       from: origin ? nameOf(origin) : null,
+      ...shorterTrips(fullFirsts?.shortBefore.filter(t => t.dir === d)),
       ...(originNames.length > 1 ? { origins: originNames } : {}),
       ...(best && atStop ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
     };
