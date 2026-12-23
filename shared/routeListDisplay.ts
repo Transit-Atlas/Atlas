@@ -61,7 +61,7 @@ function settledListDisplay(features: readonly ShapeProperties[], period: TimePe
   // of the day (Irregular, or a slower number) reads the card's words for it ("every 30 min until 12:58 AM"). Its dot keeps the
   // map's colour (the filter's wait), and CIV-2954's Irregular stays for every other row with no number.
   if (period === 'all') return display;
-  const edge = routePartwayEdge(features, period);
+  const edge = routePartwayEdge(features, period, display.headway == null);
   // A row already worded with its own end or start time (CIV-5689's held Metromover words) keeps them.
   if (!edge || edgeHasTimes(display.edge) || (display.headway != null && display.headway <= edge.every)) return display;
   const wait = routeListFilterDisplay(features, period).headway;

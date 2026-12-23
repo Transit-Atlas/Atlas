@@ -7,13 +7,13 @@
  * The one test every reader asks, read from the release's own fields as the study counted it
  * (Atlas-Internal studies/2026-12-15-civ-5966-service-ends-partway): each direction's main stretch value for the period
  * (stretchMeta.main.period), and its main-stretch edge (stretchPeriodEdge) where service ends (`until`, no `then`) or starts
- * (`from`, no `before`) inside the period, whose `every` is the spacing while it runs.
+ * (`from`, with no `before` or with its early buses named, CIV-6903) inside the period, whose `every` is the spacing while it runs.
  */
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { tierOfHeadway } from './colors';
 import { copyPeriodEdge, type PeriodEdge } from './periodEdge';
-import { periodEdgeText } from './periodEdgeWords';
+import { earlyBusesNamed, periodEdgeText } from './periodEdgeWords';
 import { allStretches, directionStretch } from './measuringStop';
 import { MINUTES_PER_DAY, PERIOD_MINUTES } from './rules/periods';
 import { periodFilterValue } from './periodEligibility';
@@ -51,15 +51,18 @@ function directionReading(p: ShapeProperties): DirectionReading | undefined {
   return { value, edge: k => p.rowPeriodEdge?.[k], span: p.departureSpan, filter: value };
 }
 
-/** A direction's main-stretch edge for the period when it is a plain end or start (no slower part after or before it). */
+/** A direction's main-stretch edge for the period when it is a plain end or start, or a start whose words name the buses before it. */
 type PartwayEdge = PeriodEdge & { partOfRoute?: true };
-function partwayEdgeOf(p: ShapeProperties, period: PeriodKey): PartwayEdge | undefined {
+function partwayEdgeOf(p: ShapeProperties, period: PeriodKey, earlyBuses: boolean): PartwayEdge | undefined {
   const e = directionReading(p)?.edge(period);
   if (!e?.every || (e.stretch !== undefined && e.stretch !== 'main')) return undefined;
   // #1888: a time other trips run on past without serving the stop stays marked as part of the route's.
   const part = e.partOfRoute ? { partOfRoute: true as const } : {};
   if (e.until != null && e.then == null) return { until: e.until, every: e.every, ...part };
   if (e.from != null && e.before == null) return { from: e.from, every: e.every, ...part };
+  // CIV-6903 (Ryan's CIV-5882 pick, "1 and next", lost to the lists in a branch split): a slow start whose words name its early buses
+  // ("At 9:46 AM, then every 40 min from 11:21 AM"). One whose words give the slow part a number ("every 70 min, then every 35") isn't one.
+  if (earlyBuses && e.from != null && earlyBusesNamed(e)) return { from: e.from, every: e.every, before: e.before, ...(e.early ? { early: e.early } : {}), ...part };
   return undefined;
 }
 
@@ -152,9 +155,10 @@ export function routeWideWords(features: readonly ShapeProperties[], period: Tim
  * an edge whose `every` is the route's slower direction while it runs. Undefined where no direction has such an edge, where the
  * figure while it runs is no faster than the route's figure, or where it is itself past the last tier (still Irregular: the
  * study's 992), or where a direction without an edge runs slower, in another tier. With directions ending at different times, the slower direction's edge, and among equals the
- * latest end (or earliest start): when the route stops (or starts) running.
+ * latest end (or earliest start): when the route stops (or starts) running. `earlyBuses` counts a start whose words name the buses before it
+ * (CIV-6903): for a row reading Irregular only, as one with a number or a range already says how often the route runs.
  */
-export function routePartwayEdge(features: readonly ShapeProperties[], period: TimePeriod): PartwayEdge | undefined {
+export function routePartwayEdge(features: readonly ShapeProperties[], period: TimePeriod, earlyBuses = false): PartwayEdge | undefined {
   if (period === 'all') return undefined;
   const k = period as PeriodKey;
   const byDirection = mainRowByDirection(features);
@@ -163,7 +167,7 @@ export function routePartwayEdge(features: readonly ShapeProperties[], period: T
   for (const p of byDirection.values()) {
     const now = directionReading(p)?.value(k);
     if (now == null) continue;
-    const edge = partwayEdgeOf(p, k);
+    const edge = partwayEdgeOf(p, k, earlyBuses);
     const running = edge ? edge.every : now;
     worstNow = Math.max(worstNow, now);
     worstRunning = Math.max(worstRunning, running);

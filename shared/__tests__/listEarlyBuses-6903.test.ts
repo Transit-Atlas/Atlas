@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import type { ShapeProperties } from '../cardTypes';
+import { nameFirstBuses } from '../firstBusEdge';
+import { routePartwayEdge } from '../partwayEdge';
+import { periodEdgeText } from '../periodEdgeWords';
+
+// CIV-6903: route lists name the early buses again (Ryan's CIV-5882 pick), and a day's first bus is named, not read as a slow part.
+type Edge = { from: number; every: number; before?: number; early?: number[]; est?: number[]; stretch?: 'main' };
+const dir = (directionId: number, period: string, value: number, edge?: Edge, first?: number) => ({
+  directionId, stretchRole: 'main', stretchMeta: { main: { period: { [period]: value }, ...(first != null ? { span: { first, last: 1400 } } : {}) } },
+  ...(edge ? { stretchPeriodEdge: { [period]: { stretch: 'main', ...edge } } } : {}),
+}) as unknown as ShapeProperties;
+
+describe('a list row reading Irregular names the early buses (CIV-6903)', () => {
+  const early = { from: 681, every: 40, before: 95 };
+  it('BC Transit Fraser Valley 34, Saturday midday: reads the card words, only when asked for', () => {
+    const rows = [dir(0, 'midday', 95, early)];
+    expect(periodEdgeText(routePartwayEdge(rows, 'midday', true)!)).toBe('At 9:46 AM, then every 40 min from 11:21 AM');
+    expect(routePartwayEdge(rows, 'midday')).toBeUndefined();
+  });
+  it('keeps CIV-5966\'s check: a slower other direction keeps Irregular', () => {
+    expect(routePartwayEdge([dir(0, 'midday', 95, early), dir(1, 'midday', 90)], 'midday', true)).toBeUndefined();
+  });
+  it('GO 16, Saturday midday: a slow part that gives a number stays Irregular', () => {
+    expect(routePartwayEdge([dir(0, 'midday', 70, { from: 693, every: 35, before: 70 })], 'midday', true)).toBeUndefined();
+  });
+});
+
+describe('the day\'s first bus is named (CIV-6903, UGA B weekday AM peak)', () => {
+  const uga = (first: number) => dir(0, 'amPeak', 80, { from: 470, every: 15, before: 30, est: [470, 440] }, first);
+  const words = (p: ShapeProperties) => { nameFirstBuses(p); return periodEdgeText(p.stretchPeriodEdge!.amPeak!); };
+  it('names 7:20 AM on the card, and the list follows', () => {
+    const p = uga(440);
+    expect(words(p)).toBe('At 7:20 AM, then every 15 min from 7:50 AM');
+    expect(p.stretchPeriodEdge!.amPeak!.est).toEqual([470, 440]);
+    expect(periodEdgeText(routePartwayEdge([p], 'amPeak', true)!)).toBe('At 7:20 AM, then every 15 min from 7:50 AM');
+  });
+  it('leaves a slow part with an earlier bus alone', () => {
+    expect(words(uga(410))).toBe('every 30 min, then every 15 from 7:50 AM');
+  });
+});
