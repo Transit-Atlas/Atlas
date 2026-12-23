@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel } from '../../../shared/routeCardRows';
-import { routeCardDirectionOrder } from '../../../shared/routeCardRoute';
+import { buildCurrentRoute, routeCardDirectionOrder } from '../../../shared/routeCardRoute';
+import { routeCardNotices } from '../../../shared/routeCardNotices';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import type { PeriodKey } from '../../../shared/config';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import winnipeg31json from './fixtures/winnipeg-31-weekday.json';
 import ttc119json from './fixtures/ttc-119-weekday.json';
 import go30json from './fixtures/go-30-saturday.json';
+import levisL3json from './fixtures/levis-l3-saturday.json';
 
 // Winnipeg Transit 31, weekday (release-mwvbser2; per-stop fields left out). Toward The Forks the only feature is a tail
 // whose trips stop partway through the PM peak, so #1115 hid it and the card showed only "to Riverbend" (#1857).
@@ -53,5 +55,21 @@ describe('a route whose lines are all hidden both ways keeps both directions (At
     const go30 = structuredClone(go30json) as unknown as GeoJSON.FeatureCollection;
     normalizeRouteFilterFeatures(go30.features as never);
     expect(groups(go30.features.map(f => f.properties as unknown as ShapeProperties), 'amPeak')).toHaveLength(1);
+  });
+  // Lévis L3, Saturday (release-my07zmos): both rows end at 7 PM at their own stops, and the shared stretch runs every 29 min until 11 PM.
+  it('the period line counts the Shared stretch line\'s buses (Lévis L3 Saturday evening)', () => {
+    const l3 = structuredClone(levisL3json) as unknown as GeoJSON.FeatureCollection;
+    normalizeRouteFilterFeatures(l3.features as never);
+    const route = buildCurrentRoute('stlevis::L3', { stlevis: l3 } as never, 'Saturday', 'evening')!;
+    const model = buildRouteCardModel({
+      ...route, directionGroups: buildDirectionGroups(route, 'evening'),
+      agencyFeatures: l3.features as never, period: 'evening', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    });
+    expect(model.groups.map(g => g.dirId).sort()).toEqual([0, 1]);
+    const { period } = routeCardNotices({
+      directions: route.directions, model, period: 'evening', maxHeadway: Infinity, nightView: false, agencyFeatures: l3.features as never,
+      selectedRouteOutOfFilter: false, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '',
+    } as never);
+    expect(period?.text ?? '').not.toContain('runs only');
   });
 });

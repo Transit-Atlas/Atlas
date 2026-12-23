@@ -206,11 +206,16 @@ function periodWindow(input: RouteCardNoticeInput): PeriodWindow {
   // CIV-6218: a direction filled in with its own trips and hours is on the card, so the route's hours read every direction, or the line
   // contradicts it (OC Transpo 24 Saturday late: "2 trips from 11 PM–1 AM" beside "runs only from 11 PM–12 AM").
   const filledIn = model.groups.some(group => group.filledIn);
-  const periodRanges = chartRanges.length > 0 && !filledIn ? chartRanges : allDirectionRanges;
+  // CIV-6855: the buses on a Shared stretch line count too, which a row read past the stretch's end leaves out (Lévis L3 Saturday evening:
+  // "runs only from 7–8 PM" under "Shared stretch: every 29 min").
+  const sharedDirs = new Set(model.groups.filter(group => group.shared).map(group => group.dirId));
+  const sharedHours = filledIn ? refStopHourDirections(directions.filter(d => sharedDirs.has(d.directionId ?? 0))) ?? [] : [];
+  const everyDirection = [...directions, ...sharedHours];
+  const periodRanges = chartRanges.length > 0 && !filledIn ? chartRanges : sharedHours.length > 0 ? tripRangesOf(everyDirection) : allDirectionRanges;
   // CIV-4063: the trips are counted on the directions the hours came from. Hours named from every direction (the chart's
   // direction has none in the period) were counted on the chart's direction alone, found 0, and read "Runs only from 9–10 AM"
   // (Foothill 490 weekday midday, whose 9 AM trip runs the other way) instead of "1 trip from 9–10 AM".
-  const periodRangeDirections = chartRanges.length > 0 && !filledIn ? (refDirections ?? model.activeRangeDirections) : directions;
+  const periodRangeDirections = chartRanges.length > 0 && !filledIn ? (refDirections ?? model.activeRangeDirections) : everyDirection;
   // #1277: a route the filter says doesn't run (no rows) can still have trips inside the period: TTC 110 Sunday AM, first
   // trip 7:52: its directions carry AM values, but the route reads as not running. It has trips there, so it never reads "no scheduled trips".
   const runsInPeriod = (hasPartialPeriodService || (selectedPeriod != null && model.doesNotRun)) && allDirectionRanges.length > 0;
