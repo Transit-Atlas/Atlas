@@ -60,7 +60,7 @@ const H = SPARKLINE_CARD_HEIGHT;
 const PART_FLOOR = 2;
 /** The gap between a stacked bar's parts (its `gap-px`). */
 const PART_GAP = 1;
-/** The room a busiest day's figure takes: its rough width per character, and the space between it and the bars under it. */
+/** A busiest day's figure: its rough width per character, and the space between it and its bar. */
 const PEAK_CHAR_W = 8;
 const PEAK_GAP = 2;
 /** A figure longer than this (a source's name, not a count) is set smaller, so it fits its tile on one line. */
@@ -97,18 +97,16 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
   const [hovered, setHovered] = useState<string | null>(null);
   const hoveredDay = days.find(d => d.date === hovered);
   const partHeight = (v: number) => (v > 0 ? Math.max(PART_FLOOR, (v / top) * stackHeight) : 0);
-  // CIV-6848 (Ryan: "show the number beside the day that ai used the most"): the picked part's busiest day, its figure just over
-  // the bars it spans, so it never sits on one. A day under the pointer has its own caption there, so the figure gives way to it.
+  // CIV-6848 (Ryan: "show the number beside the day that ai used the most"): the picked part's busiest day, its figure centred just
+  // over that day's bar and no wider than its column, so it never reads as a neighbour's: where a column is too narrow for it (a
+  // phone) it reads upwards. A day under the pointer has its own caption there, so the figure gives way to it.
   const activeIndex = parts?.findIndex(p => p.label === active) ?? -1;
   const peakValue = activeIndex < 0 ? 0 : Math.max(0, ...days.map(d => d.parts?.[activeIndex] ?? 0));
   const peakIndex = peakValue > 0 ? days.findIndex(d => d.parts?.[activeIndex] === peakValue) : -1;
   const peak = peakIndex >= 0 && !hoveredDay && sparkline?.partText && chartWidth > 0 ? (() => {
-    const text = sparkline.partText(peakValue);
-    const width = text.length * PEAK_CHAR_W, column = chartWidth / days.length;
-    const left = Math.max(0, Math.min((peakIndex + 0.5) * column - width / 2, chartWidth - width));
-    const under = days.slice(Math.floor(left / column), Math.ceil((left + width) / column));
-    const stack = (d: SparkDay) => (d.parts ?? []).reduce((h, v) => h + (v > 0 ? partHeight(v) + PART_GAP : 0), 0);
-    return { text, left, width, bottom: Math.max(...under.map(stack)) + PEAK_GAP };
+    const text = sparkline.partText(peakValue), column = chartWidth / days.length;
+    const stack = (days[peakIndex].parts ?? []).reduce((h, v) => h + (v > 0 ? partHeight(v) + PART_GAP : 0), 0);
+    return { text, center: (peakIndex + 0.5) * column, upwards: text.length * PEAK_CHAR_W > column, bottom: stack + PEAK_GAP };
   })() : null;
   // A narrow tile can cut a short figure too (a source name, or a count like "12,345" four across), so the full text is always on hover.
   const valueTitle = unit ? `${value} ${unit}` : value;
@@ -139,7 +137,7 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
               {hoveredDay && <span className="col-start-1 row-start-1 self-end"><HoverReadout>{sparkline.dayText(hoveredDay)}</HoverReadout></span>}
             </div>
             <div ref={chartRef} className="relative">
-            {peak && <span data-testid="part-peak" className={`${CARD_NOTE} pointer-events-none absolute whitespace-nowrap text-center`} style={{ left: peak.left, width: peak.width, bottom: peak.bottom }}>{peak.text}</span>}
+            {peak && <span data-testid="part-peak" className={`${CARD_NOTE} pointer-events-none absolute -translate-x-1/2 whitespace-nowrap leading-none ${peak.upwards ? 'rotate-180 [writing-mode:vertical-rl]' : ''}`} style={{ left: peak.center, bottom: peak.bottom }}>{peak.text}</span>}
             <SparkColumns height={height} listLabel={name} onHover={k => setHovered(k as string | null)}
               columns={days.map(d => ({
                 key: d.date,

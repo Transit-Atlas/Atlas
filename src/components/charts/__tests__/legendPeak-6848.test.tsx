@@ -2,7 +2,8 @@
 // ai used the most in the last whatever this chart shows").
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-vi.mock('../../../hooks/useElementWidth', () => ({ useElementWidth: () => [() => {}, 300] }));
+const chart = vi.hoisted(() => ({ width: 300 }));
+vi.mock('../../../hooks/useElementWidth', () => ({ useElementWidth: () => [() => {}, chart.width] }));
 import FigureTile from '../../ui/FigureTile';
 
 const parts = [{ label: 'Claude', color: 'red' }, { label: 'Muse', color: 'blue' }, { label: 'Codex', color: 'green' }];
@@ -33,15 +34,28 @@ describe("a legend entry's busiest day", () => {
     expect(screen.getByTestId('hover-readout')).toHaveTextContent('Dec 3');
     expect(screen.queryByTestId('part-peak')).toBeNull();
   });
-  it('sits over its day, inside the chart and clear of the bars', () => {
+  it('is centred over its own day and just clear of its bar, however tall the day beside it', () => {
     tile();
-    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Muse' }));
-    const style = screen.getByTestId('part-peak').style;
-    const left = parseFloat(style.left), width = parseFloat(style.width);
-    expect(left).toBeGreaterThanOrEqual(200);
-    expect(left + width).toBeLessThanOrEqual(300);
-    const bars = [...screen.getAllByRole('listitem')[2].querySelectorAll<HTMLElement>('[style*="background"]')].map(b => parseFloat(b.style.height));
-    expect(parseFloat(style.bottom)).toBeGreaterThan(bars.reduce((a, b) => a + b) + bars.length - 1);
+    // Muse's most is Dec 3, the last day; Dec 2 beside it is as tall as the chart gets for Claude.
+    for (const [name, index] of [['Claude', 1], ['Muse', 2]] as const) {
+      fireEvent.mouseEnter(screen.getByRole('button', { name }));
+      const { left, bottom } = screen.getByTestId('part-peak').style;
+      expect(parseFloat(left)).toBe((index + 0.5) * 100);
+      const bars = [...screen.getAllByRole('listitem')[index].querySelectorAll<HTMLElement>('[style*="background"]')].map(b => parseFloat(b.style.height));
+      const top = bars.reduce((sum, h) => sum + h) + bars.length - 1;
+      expect(parseFloat(bottom)).toBeGreaterThan(top);
+      expect(parseFloat(bottom)).toBeLessThanOrEqual(top + 4);
+    }
+  });
+  it('reads upwards where a day is too narrow for it, so it never spans the days beside it', () => {
+    for (const [width, upwards] of [[300, false], [27, true]] as const) {
+      chart.width = width;
+      const { unmount } = tile();
+      fireEvent.mouseEnter(screen.getByRole('button', { name: 'Claude' }));
+      expect(screen.getByTestId('part-peak').className.includes('vertical-rl')).toBe(upwards);
+      unmount();
+    }
+    chart.width = 300;
   });
   it('says nothing for an entry with no figures', () => {
     tile();
