@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 /**
  * CIV-6074 (Ryan, of "Engaged visits" and its dotted underline: "Hovering over this shows me nothing"): a name with a dotted
@@ -9,6 +10,10 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
  */
 /** The least room a hint box keeps from the page's edge, in px (CIV-6399). */
 const HINT_EDGE_GAP = 8;
+/** How long a box stays after the pointer leaves, so a slanted move from a short name reaches it, in ms (CIV-6829). */
+const HINT_LEAVE_MS = 150;
+/** Closes the box a pointer is just leaving, when it opens another: two never show at once. */
+let closeLeaving: (() => void) | null = null;
 
 /** The edges the box must stay between: the page's, or those of a box around it that cuts off what sticks out (CIV-6221). */
 function visibleEdges(el: HTMLElement, page: { width: number; height: number }) {
@@ -26,6 +31,26 @@ function visibleEdges(el: HTMLElement, page: { width: number; height: number }) 
 export default function HintLabel({ hint, children, align = 'left' }: { hint: string; children: ReactNode; /** Which edge the box hangs from; right for a figure at a table's right side. */ align?: 'left' | 'right' }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  // CIV-6829: Escape closes the box however it was opened, before the card or panel it sits in.
+  useEscapeKey(() => setOpen(false), open);
+  const over = useRef(false);
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const stay = () => { clearTimeout(leaving.current); if (closeLeaving === close.current) closeLeaving = null; };
+  const close = useRef(() => { clearTimeout(leaving.current); closeLeaving = null; setOpen(false); });
+  useEffect(() => stay, []);
+  const enter = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return;
+    over.current = true;
+    stay();
+    closeLeaving?.();
+    setOpen(true);
+  };
+  const leave = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return;
+    over.current = false;
+    closeLeaving = close.current;
+    leaving.current = setTimeout(close.current, HINT_LEAVE_MS);
+  };
   // CIV-6105: a name near its box's right edge (the last tile in a row) opens its explanation leftward, so it stays inside;
   // it wraps on its own lines even inside a name set on one line (a tile's name is whitespace-nowrap, which it would inherit).
   const tip = useRef<HTMLSpanElement>(null);
@@ -65,22 +90,22 @@ export default function HintLabel({ hint, children, align = 'left' }: { hint: st
     setShift(left < edges.left ? edges.left - left : right > edges.right ? Math.max(edges.left - left, edges.right - right) : 0);
   }, [open, alignRight]);
   return (
-    <span className="relative inline-block" onPointerEnter={e => { if (e.pointerType !== 'touch') setOpen(true); }} onPointerLeave={e => { if (e.pointerType !== 'touch') setOpen(false); }}>
+    <span className="relative inline-block" onPointerEnter={enter} onPointerLeave={leave}>
       <button
         type="button"
         aria-describedby={open ? id : undefined}
         onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
+        // A press on the box takes the focus from the name; the pointer is still on it, so it stays (CIV-6829).
+        onBlur={() => { if (!over.current) setOpen(false); }}
         onClick={e => { e.stopPropagation(); setOpen(true); }}
-        onKeyDown={e => { if (e.key === 'Escape') setOpen(false); }}
         className="cursor-help rounded-sm border-0 bg-transparent p-0 text-left font-[inherit] text-inherit underline decoration-dotted underline-offset-2 focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
       >
         {children}
       </button>
       {open && (
         // CIV-6750: the gap to the name is the box's own padding, so a pointer moving onto the box never leaves the name and
-        // closes it. A click on the box stays here too, as one on the name does.
-        <span ref={tip} id={id} role="tooltip" onClick={e => e.stopPropagation()} style={shift || drop ? { transform: `translate(${shift}px, ${drop}px)` } : undefined} className={`absolute ${align === 'right' || alignRight ? 'right-0' : 'left-0'} ${above ? 'bottom-full pb-1' : 'top-full pt-1'} z-20 block w-56 max-w-[calc(100vw-2rem)] whitespace-normal break-words`}>
+        // closes it. CIV-6829: a click on the box goes to what is under it, so a table row still opens its page.
+        <span ref={tip} id={id} role="tooltip" style={shift || drop ? { transform: `translate(${shift}px, ${drop}px)` } : undefined} className={`absolute ${align === 'right' || alignRight ? 'right-0' : 'left-0'} ${above ? 'bottom-full pb-1' : 'top-full pt-1'} z-20 block w-56 max-w-[calc(100vw-2rem)] whitespace-normal break-words`}>
           <span className="block rounded-md border border-[var(--border-primary)] bg-[var(--bg-header)] px-3 py-2 text-xs font-normal leading-5 text-[var(--text-primary)]">
             {hint}
           </span>
