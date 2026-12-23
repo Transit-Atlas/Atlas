@@ -5,6 +5,7 @@
  */
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { type PeriodKey } from './config';
+import { HEADWAY_NO_SERVICE_FROM } from './rules/limits';
 import { copyPeriodEdge, edgeHasTimes } from './periodEdge';
 import { directionStretch } from './measuringStop';
 import { frequencyShown } from './frequencyDisplay';
@@ -100,7 +101,8 @@ function settledListDisplay(features: readonly ShapeProperties[], period: TimePe
   // A row already worded with its own end or start time (CIV-5689's held Metromover words) keeps them.
   if (!edge || edgeHasTimes(display.edge) || (display.headway != null && display.headway <= edge.every)) return display;
   const wait = routeListFilterDisplay(features, period).headway;
-  const colour = Math.max(wait ?? 0, display.colorHeadway ?? 0, display.headway ?? 0);
+  // #2196: where the map has no number for the route its dot is grey, never the colour of the words' own number (TransLink 394 weekday AM).
+  const colour = wait == null ? HEADWAY_NO_SERVICE_FROM : Math.max(wait, display.colorHeadway ?? 0, display.headway ?? 0);
   return { headway: edge.every, limited: false, edge, edgeText: periodEdgeText(edge), ...(colour > edge.every ? { colorHeadway: colour } : {}) };
 }
 
