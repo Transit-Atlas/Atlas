@@ -61,3 +61,14 @@ describe('stop_frequency\'s every-route reading is held the same way (#1686, #16
     expect(stop.periods[periodWithHours('amPeak')]).not.toHaveProperty('heldToRoute');
   });
 });
+
+describe('a combined range starts at a wait that happens (CIV-6918)', () => {
+  const at = (first: number, waits: number[]) => waits.reduce((list, w) => [...list, list[list.length - 1] + w], [first]);
+  it.each([
+    ['TTC Finch West', [10, 15, 194], 120, 360, 'uneven: waits up to 194 min'],
+    ['Spokane Maple at Indiana', [...Array<number>(10).fill(15), 30], 900, 1140, 'every 15–30 min'],
+    ['Hamilton Gray at Roxborough', [30, 32, 30, 30, 58], 1140, 1380, 'every 30–58 min'],
+  ])('%s', (_, waits, start, end, words) => {
+    expect(combinedReading(at(start + 5, waits), start, end).every).toBe(words);
+  });
+});

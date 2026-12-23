@@ -8,7 +8,7 @@ import type { DayType } from '../shared/rules/days';
 import { STATION_KIND_WORDS, stopMatchText } from '../shared/stopNameText';
 import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/limits';
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
-import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
+import { frequencyShown, frequencyText, frequencyWithLowText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
 import { dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
@@ -18,7 +18,7 @@ import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
-import { closePairs, departureMerge, gapFitsValue, heldToBestPart } from '../shared/combinedService';
+import { closePairs, collapseBunched, departureMerge, gapFitsValue, heldToBestPart, rangeLowEnd } from '../shared/combinedService';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -60,20 +60,22 @@ export function combinedReading(starts: number[], start: number, end: number, pa
   // own even wait (heldToBestPart, the map's shared-stretch rule): Halifax 29 every 15 read "uneven: waits up to 19" merged.
   // #2136 (CIV-5418's words, "while that route is running"): a route holds it only where no wait outside its own hours is too long for its
   // figure. GO 71's departures at 9:08, 9:13 and 9:18 PM read "every 5" for all of 7-11 PM.
+  // CIV-6918: where an uneven list's range starts, one reading for the held line and the unheld one.
+  const list = collapseBunched(starts.filter(t => t >= start && t <= end).sort((a, b) => a - b));
+  const low = r.value == null && r.typical != null ? rangeLowEnd(r.typical, list.slice(1).map((t, i) => t - list[i])) : null;
   const own = parts ? [...parts].map(([route, list]) => ({ route, wait: waitWhileRunning(starts, list, start, end) })) : [];
   const held = heldToBestPart(r.value ?? r.worstWait ?? null, own.map(p => p.wait));
   if (held.fromPart && held.wait != null) {
     const { trips, departures } = departureMerge(starts, start, end);
     const route = own.find(p => p.wait === held.wait)!.route;
     // A range ("every 13–25") keeps its shorter end and only its longer end is held ("every 13–19"), read by the shared
-    // display rule (frequencyText): the merged trips do come that often at times, so a flat "every 19" would read worse.
-    const best = Math.round(held.wait), low = r.value == null && r.typical != null ? Math.round(r.typical) : null;
-    const every = low != null && low < best ? frequencyText(low, best) : headwayEvery(best);
+    // display rule (frequencyWithLowText): the merged trips do come that often at times, so a flat "every 19" would read worse.
+    // Where the rule shows no range, the held wait stands alone, never the shorter end.
+    const every = frequencyWithLowText(Math.round(held.wait), low);
     return { trips, departures, every, heldToRoute: route, note: MCP_ANSWER_NOTES.combinedHeldToRoute(route) };
   }
   // #2026: departures is the count after the merge, the same list the wait is read from; trips is every trip listed.
   const { trips, departures: n } = departureMerge(starts, start, end);
-  const low = r.typical != null ? Math.round(r.typical) : null;
   const uneven = r.worstWait == null ? null
     : frequencyShown(low, r.worstWait)?.top != null ? frequencyText(low, r.worstWait)
     : `uneven: waits up to ${headwayAmount(r.worstWait)}`;
