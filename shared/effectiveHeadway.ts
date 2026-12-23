@@ -5,7 +5,8 @@ import { isHourInPeriod, PERIOD_KEYS } from './config';
 import { filterHeadway, hourlyHeadways } from './routeReadingFields';
 import { pairedTripSafeHeadway } from './pairedTripFloor';
 import { frequencyShown, frequencyWithLowText, type FrequencyShownOptions } from './frequencyDisplay';
-import { LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from './noticeCopy';
+import { ESTIMATED_TIME_PREFIX, LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from './noticeCopy';
+import { clockTimeMatcher, estimatedClockTest } from './timeText';
 import { headwayEvery } from './headwayText';
 import { routeCardDisplayHeadway, hasDirectionPeriodService, rowIrregularInPeriod, rowTooFewInPeriod } from './rowHeadwayRules';
 import { routeFilterAllDayContract, routeFilterContract, routeValueIsOneGap } from './routeContract';
@@ -247,9 +248,19 @@ export function routeListCellText(display: RouteListDisplay, compact = false): s
  * The badge words on the agency card's and Near You's route rows (CIV-3751): the card's words, else the list's range where
  * the row has one. Undefined leaves the badge its own number.
  */
-export function routeListBadgeLabel(display: Pick<RouteListDisplay, 'headway' | 'sharedHeadway' | 'edgeText' | 'wideRange'>): string | undefined {
+export function routeListBadgeLabel(display: Pick<RouteListDisplay, 'headway' | 'sharedHeadway' | 'edgeText' | 'wideRange' | 'estimated'>): string | undefined {
   if (display.headway == null) return undefined;
-  return display.edgeText ?? (display.sharedHeadway != null ? routeListHeadwayText(display.headway, display.sharedHeadway, false, display) : undefined);
+  return listEdgeText(display.edgeText, display.estimated) ?? (display.sharedHeadway != null ? routeListHeadwayText(display.headway, display.sharedHeadway, false, display) : undefined);
+}
+
+/**
+ * CIV-6903: a list row's words with the clock times Atlas worked out marked "about", as the route card marks them (CIV-6221). Plain text,
+ * without the card's hint: the whole row is one button, and a hint inside it would take the press that opens the route.
+ */
+export function listEdgeText(text: string | undefined, estimated: readonly number[] | undefined): string | undefined {
+  if (!text || !estimated?.length) return text;
+  const isEstimated = estimatedClockTest(estimated);
+  return text.replace(clockTimeMatcher(), time => (isEstimated(time) ? `${ESTIMATED_TIME_PREFIX}${time}` : time));
 }
 
 /** The flag a list row's range is read with (routeListDisplay): CIV-2909's wide range (CIV-2967's widening sets it too). */

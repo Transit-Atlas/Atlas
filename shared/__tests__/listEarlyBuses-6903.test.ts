@@ -3,6 +3,7 @@ import type { ShapeProperties } from '../cardTypes';
 import { nameFirstBuses } from '../firstBusEdge';
 import { routePartwayEdge } from '../partwayEdge';
 import { periodEdgeText } from '../periodEdgeWords';
+import { listEdgeText } from '../effectiveHeadway';
 
 // CIV-6903: route lists name the early buses again (Ryan's CIV-5882 pick), and a day's first bus is named, not read as a slow part.
 type Edge = { from: number; every: number; before?: number; early?: number[]; est?: number[]; stretch?: 'main' };
@@ -72,5 +73,14 @@ describe('the day\'s first bus is named (CIV-6903, UGA B weekday AM peak)', () =
   });
   it('leaves a slow part with an earlier bus alone', () => {
     expect(words(uga(410))).toBe('every 30 min, then every 15 from 7:50 AM');
+  });
+});
+
+describe('a list marks worked-out times "about" in plain text (CIV-6903)', () => {
+  const words = 'At 7:20 AM, then every 15 min from 7:50 AM';
+  it('marks exactly the times Atlas worked out', () => {
+    expect(listEdgeText(words, [440, 470])).toBe('At about 7:20 AM, then every 15 min from about 7:50 AM');
+    expect(listEdgeText(words, [470])).toBe('At 7:20 AM, then every 15 min from about 7:50 AM');
+    expect(listEdgeText(words, undefined)).toBe(words);
   });
 });

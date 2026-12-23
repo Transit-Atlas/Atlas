@@ -100,7 +100,7 @@ export function HeadwayBadge({
   const colorMode = useColorMode();
   const words = label ?? fmtHeadway(headway);
   const color = dotColor ?? headwayToTierColor(colorHeadway ?? headway, colorMode);
-  if (secondLine) return <SecondLineBadge color={color} words={words} estimatedTimes={estimatedTimes} />;
+  if (secondLine) return <SecondLineBadge color={color} words={words} />;
   const dot = <span className="w-2 h-2 rounded-full shrink-0" style={{ background: color }} />;
   const base = 'font-black text-[var(--text-primary)] text-xs leading-snug';
   return (
@@ -117,8 +117,8 @@ export function HeadwayBadge({
  * With no label it is the grey dot alone, kept one text line tall so it sits beside the row's first line.
  */
 /** The tier dot and words inside a line of text that sets its own weight and colour (HeadwayBadge / LimitedBadge `secondLine`). */
-function SecondLineBadge({ color, words, estimatedTimes }: { color: string; words: string; estimatedTimes?: EstimatedTimes }) {
-  return <><span className="inline-block w-2 h-2 rounded-full shrink-0 mr-1 align-[1px]" style={{ background: color }} />{badgeWords(words, estimatedTimes)}</>;
+function SecondLineBadge({ color, words }: { color: string; words: string }) {
+  return <><span className="inline-block w-2 h-2 rounded-full shrink-0 mr-1 align-[1px]" style={{ background: color }} />{words}</>;
 }
 
 export function LimitedBadge({ label, className = '', secondLine = false, estimatedTimes = false }: { label?: string; className?: string; /** See HeadwayBadge. */ secondLine?: boolean; /** See HeadwayBadge. */ estimatedTimes?: EstimatedTimes }) {
