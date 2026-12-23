@@ -164,6 +164,16 @@ jobs:
           if grep -q '^feed=' "$RUNNER_TEMP/tag-message.txt"; then
             node_modules/.bin/tsx scripts/ops/cloud-job-feeds.ts "$RUNNER_TEMP/tag-message.txt"
           fi
+      - id: wants
+        run: if grep -q '^browser=1$' "$RUNNER_TEMP/tag-message.txt"; then echo "browser=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.wants.outputs.browser == '1'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install the browser
+        if: steps.wants.outputs.browser == '1'
+        run: npx playwright install chromium
       - name: Run the job
         env:
           NODE_OPTIONS: --max-old-space-size=8192

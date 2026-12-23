@@ -17,12 +17,14 @@ function runJob(message: string, files: Record<string, string>) {
   const out = join(base, 'out');
   mkdirSync(repo); mkdirSync(scratch);
   const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: repo, stdio: 'pipe' });
-  for (const [path, body] of Object.entries({ '.gitignore': 'tmp\n', ...files })) {
+  for (const [path, body] of Object.entries({ '.gitignore': 'tmp\nnode_modules\n', ...files })) {
     mkdirSync(join(repo, path, '..'), { recursive: true });
     writeFileSync(join(repo, path), body);
   }
+  if (files['bin/vite']) { mkdirSync(join(repo, 'node_modules/.bin'), { recursive: true }); writeFileSync(join(repo, 'node_modules/.bin/vite'), files['bin/vite'], { mode: 0o755 }); }
   git('init', '-q'); git('add', '-A', '-f'); git('commit', '-qm', 'x');
-  writeFileSync(join(base, 'message.txt'), message);
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim();
+  writeFileSync(join(base, 'message.txt'), message.replaceAll('HEAD_SHA', head));
   let code = 0;
   try {
     execFileSync('bash', [SCRIPT, join(base, 'message.txt'), out], { cwd: repo, stdio: 'pipe', env: { ...process.env, CLOUD_JOB_TMP: scratch } });
@@ -55,6 +57,27 @@ describe('cloud-job.sh', { timeout: 30_000 }, () => {
     expect(r.read('changes.patch')).toBe('');
   });
 
+  it('checks out another version beside this one, and returns none of its files', () => {
+    const r = runJob('tool=bash\nalso=HEAD_SHA tmp/also/main\narg=job.sh\n', {
+      'job.sh': 'echo changed > a.txt; cat tmp/also/main/a.txt a.txt; echo x > tmp/also/main/new.txt\n', 'a.txt': 'first\n',
+    });
+    expect(r.read('output.txt')).toBe('first\nchanged\n');
+    expect(r.code).toBe(0);
+    expect(r.read('tmp/also/main/new.txt')).toBeNull();
+    expect(r.read('changes.patch')).not.toContain('also');
+  });
+
+  it('starts the dev server before the job, and refuses when it does not start', () => {
+    const vite = "#!/usr/bin/env node\nif (process.env.ATLAS_SKIP_ENV_CHECK !== '1') process.exit(1);\nrequire('node:http').createServer((q, r) => r.end('page')).listen(+process.argv[process.argv.indexOf('--port') + 1], '127.0.0.1');\n";
+    const port = 20000 + (process.pid % 20000);
+    const job = { 'job.sh': `curl -s http://127.0.0.1:${port}/x\n` };
+    const up = runJob(`tool=bash\nserve=${port}\nbrowser=1\narg=job.sh\n`, { ...job, 'bin/vite': vite });
+    expect(up.read('output.txt')).toBe('page');
+    const down = runJob(`tool=bash\nserve=${port}\narg=job.sh\n`, { ...job, 'bin/vite': '#!/bin/sh\necho no port; exit 1\n' });
+    expect(down.code).toBe(2);
+    expect(down.read('output.txt')).toMatch(/did not start: .*no port/);
+  });
+
   it("keeps a failing job's exit code and still hands back its files", () => {
     const r = runJob('tool=bash\narg=job.sh\n', { 'job.sh': 'mkdir -p tmp; echo half > tmp/half.txt; exit 3\n' });
     expect(r.code).toBe(3);
@@ -63,7 +86,7 @@ describe('cloud-job.sh', { timeout: 30_000 }, () => {
   });
 
   it('refuses another tool, an inline script, a variable that is not ATLAS_*, and an odd folder', () => {
-    for (const message of ['tool=curl\narg=job.sh\n', 'tool=bash\narg=-c\narg=ls\n', 'tool=bash\nenv=PATH=/x\narg=job.sh\n', 'tool=bash\ndir=/tmp/..\narg=job.sh\n', 'tool=bash\nrm=1\narg=job.sh\n']) {
+    for (const message of ['tool=curl\narg=job.sh\n', 'tool=bash\narg=-c\narg=ls\n', 'tool=bash\nenv=PATH=/x\narg=job.sh\n', 'tool=bash\ndir=/tmp/..\narg=job.sh\n', 'tool=bash\nserve=80;x\narg=job.sh\n', 'tool=bash\nalso=main tmp/also/main\narg=job.sh\n', 'tool=bash\nalso=HEAD_SHA /etc/x\narg=job.sh\n', 'tool=bash\nrm=1\narg=job.sh\n']) {
       const r = runJob(message, { 'job.sh': 'echo ran\n' });
       expect(r.code).toBe(2);
       expect(r.read('output.txt')).toMatch(/^cloud job refused/);

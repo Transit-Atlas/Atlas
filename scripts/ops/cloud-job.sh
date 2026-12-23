@@ -13,7 +13,11 @@
 #   root=/Users/x/Atlas    (the worktree's path on the Mac: linked to this checkout, so a script naming it still works)
 #   also=<commit> <path>   (another version to compare with: checked out, and linked at <path>, a worktree's path on the Mac or
 #                           tmp/also/<name> here)
+#   serve=5460 [path]      (start the dev server on that port before the job, from this checkout or an also= path)
+#   browser=1              (the workflow installs a headless Chromium; not read here)
 #   dir=/tmp/civ-1234      (a scratch folder the job uses; what the snapshot carries for it is under _cloud-job/tmp/)
+#
+# _cloud-job/_tools/ in the snapshot is files of the Mac's shared _tools folder, placed at tools=<its path> so their own paths work.
 #
 # <out folder> gets output.txt, exit-code.txt, changes.patch (every file the job changed that git tracks or would
 # track), tmp/ (every file it wrote under tmp/) and scratch/ (every file it wrote in a dir=). Zips never come back: the
@@ -28,13 +32,23 @@ also() {   # also <commit> <path>: a second checkout, with the same node_modules
   local top="$PWD" copy="$(mktemp -d)/also" lift=""
   { git cat-file -e "$1^{commit}" 2>/dev/null || git fetch -q --depth=1 origin "$1"; } && git worktree add -q --detach "$copy" "$1" || return 1
   if [ -d "$top/node_modules" ]; then
-    ln -s "$top/node_modules" "$copy/node_modules" && (cd "$copy" && node_modules/.bin/tsx scripts/write-agency-data.ts >/dev/null) || return 1
+    # Its own copy (hard links), since two dev servers on one node_modules would share vite's cache.
+    { cp -al "$top/node_modules" "$copy/node_modules" 2>/dev/null || ln -s "$top/node_modules" "$copy/node_modules"; } && (cd "$copy" && node_modules/.bin/tsx scripts/write-agency-data.ts >/dev/null) || return 1
   fi
   case "$2" in /*) lift=sudo ;; esac
   $lift mkdir -p "$(dirname "$2")" && $lift ln -s "$copy" "$2"
 }
 
-tool="" args=() envs=() dirs=()
+serve() {   # serve <port> <folder>: the dev server the critics use, with the public data and no settings file
+  ( cd "$2" && ATLAS_SKIP_ENV_CHECK=1 R2_PUBLIC_URL=https://data.transitatlas.fyi \
+      exec node_modules/.bin/vite --host 127.0.0.1 --strictPort --port "$1" ) > "$out/server-$1.txt" 2>&1 &
+  servers+=("$!")
+}
+link_modules() {   # link_modules <…/node_modules path on the Mac>: another worktree's modules, which are the same shared ones there
+  [ -e "$1" ] || { sudo mkdir -p "$(dirname "$1")" && sudo ln -s "$PWD/node_modules" "$1"; }
+}
+
+tool="" args=() envs=() dirs=() root="" tools="" ports=() folders=() servers=()
 while IFS= read -r line || [ -n "$line" ]; do
   case "$line" in
     tool=*) tool="${line#tool=}" ;;
@@ -52,11 +66,19 @@ while IFS= read -r line || [ -n "$line" ]; do
       [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || refuse "not a full commit: $sha"
       [[ "$at" =~ ^(/Users|tmp/also)/[A-Za-z0-9._/-]+$ && "$at" != *..* ]] || refuse "not a place for another version: $at"
       also "$sha" "$at" || refuse "could not check out $sha" ;;
+    tools=*)
+      tools="${line#tools=}"
+      [[ "$tools" =~ ^/Users/[A-Za-z0-9._/-]+/_tools$ && "$tools" != *..* ]] || refuse "not a _tools path: $tools" ;;
+    serve=*)
+      read -r port at <<< "${line#serve=}"
+      [[ "$port" =~ ^[1-9][0-9]{3,4}$ ]] || refuse "not a port: $port"
+      [[ -z "$at" || ( "$at" =~ ^(/Users|tmp/also)/[A-Za-z0-9._/-]+$ && "$at" != *..* ) ]] || refuse "not a place to serve: $at"
+      ports+=("$port"); folders+=("${at:-.}") ;;
     dir=*)
       dir="${line#dir=/tmp/}"
       [[ "$dir" =~ ^[A-Za-z0-9_-][A-Za-z0-9._-]*$ ]] || refuse "not a folder directly under /tmp: ${line#dir=}"
       dirs+=("$dir"); mkdir -p "$TMP_ROOT/$dir" ;;
-    feed=*|'') ;;
+    feed=*|browser=*|'') ;;
     *) refuse "unknown line in the tag message: $line" ;;
   esac
 done < "$message"
@@ -66,9 +88,31 @@ case "$tool" in
   *) refuse "only tsx, node, python3 or bash may run here, not '$tool'" ;;
 esac
 script="${args[0]:-}"
+if [ -d _cloud-job/_tools ]; then
+  [ -n "$tools" ] || refuse "_tools needs a tools= line"
+  { sudo mkdir -p "$tools" && sudo cp -R _cloud-job/_tools/. "$tools/"; } || refuse "could not place the _tools files"
+fi
 case "$script" in ''|-*|*..*) refuse "the first word must be a script, not '$script'" ;; esac
-if [ -d _cloud-job/tmp ]; then cp -R _cloud-job/tmp/. "$TMP_ROOT/" && rm -rf _cloud-job || refuse "could not place the scratch files"; fi
+if [ -d _cloud-job/tmp ]; then
+  # Scripts load playwright from whichever worktree they were written in (…/ux/node_modules/playwright): the same modules here.
+  if [ -n "$root" ] && [ -d node_modules ]; then
+    { grep -rhoE '/Users/[A-Za-z0-9._/-]+/node_modules' _cloud-job || true; } | sort -u | while IFS= read -r named; do
+      case "$named" in *..*) ;; *) link_modules "$named" ;; esac
+    done
+  fi
+  cp -R _cloud-job/tmp/. "$TMP_ROOT/" || refuse "could not place the scratch files"
+fi
+if [ -n "$tools" ] && [ -d node_modules ]; then link_modules "$(dirname "$tools")/ux/node_modules"; fi
+rm -rf _cloud-job
 [ -f "$script" ] || refuse "no such script: $script"
+
+for i in ${ports[@]+"${!ports[@]}"}; do serve "${ports[$i]}" "${folders[$i]}"; done
+trap '[ ${#servers[@]} -eq 0 ] || kill "${servers[@]}" 2>/dev/null' EXIT
+for i in ${ports[@]+"${!ports[@]}"}; do
+  port="${ports[$i]}" up=""
+  for _ in $(seq 1 90); do curl -sf -m 5 -o /dev/null "http://127.0.0.1:$port/" && { up=1; break; }; kill -0 "${servers[$i]}" 2>/dev/null || break; sleep 1; done
+  [ -n "$up" ] || { tail -20 "$out/server-$port.txt"; refuse "the dev server on port $port did not start: $(tail -3 "$out/server-$port.txt" | tr '\n' ' ')"; }
+done
 
 marker="$(mktemp)"; sleep 1   # so a file written at once is newer than the marker on any file system
 limit=()
@@ -80,7 +124,7 @@ code=$?
 echo "$(( $(date +%s) - began ))" > "$out/seconds.txt"
 
 # What the job changed. A job that can't hand its files back failed, whatever its own exit code says.
-{ git add -A . && git diff --cached --binary HEAD -- . ':!_cloud-job' > "$out/changes.patch"; } \
+{ git add -A . && git diff --cached --binary HEAD -- . ':(exclude)_cloud-job' > "$out/changes.patch"; } \
   || { echo "cloud job: could not collect the changed files" >> "$out/output.txt"; [ "$code" = 0 ] && code=2; }
 collect() {   # collect <from folder> <to folder> <find's start...>
   local from="$1" to="$2" f; shift 2
