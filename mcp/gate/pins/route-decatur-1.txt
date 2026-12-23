@@ -141,7 +141,7 @@ ok: true
    "period": "Overnight",
    "hours": "2–6 AM",
    "schedule": "some trips (1), but no regular frequency",
-   "meaning": "None run through the night: the last boarding is at 6:42 PM, and this 1 is a morning trip, in the 5 AM hour",
+   "meaning": "None run through the night: the last trip leaves at 6:42 PM, and this 1 is a morning trip, in the 5 AM hour",
    "map": {
     "shown": "some trips (1), but no regular frequency",
     "waitMinutes": null,

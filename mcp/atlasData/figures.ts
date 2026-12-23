@@ -181,8 +181,8 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // (TTC 504 weekday: 4:03 AM) "in the 5 AM hour" read as a contradiction; with earlierFirst the hour is left out.
   const morningHours = earlierFirst ? '' : `, ${split?.morningHours ?? ''}`;
   const splitMeaning = !split ? null
-    : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
-    : `None run through the night: the last boarding is at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
+    : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last trip leaving at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
+    : `None run through the night: the last trip leaves at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
   // CIV-6878: a wait faster than everything shown because the card's lines leave out buses on the shared stretch says so, in place of
   // the warning that no cause is known.
   const everyBus = !edge && (waitBelowShown(shown, waitMinutes) || sameGradeBelowShown(shown, waitMinutes)) && cardLeavesOutStretchBuses(r, period, waitMinutes, context)
