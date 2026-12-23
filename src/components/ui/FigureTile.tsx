@@ -11,6 +11,8 @@ import { signedPercentText } from '../../../shared/numberText';
 import { SPARK_BAR_OPACITY, SparkBar, SparkColumns } from '../charts/SparkBar';
 import HoverReadout from '../charts/HoverReadout';
 import { ACTIVE_BG, FADED_OPACITY, useActivePart } from '../charts/useActivePart';
+import { useElementWidth } from '../../hooks/useElementWidth';
+import { CARD_NOTE } from '../../styles';
 import { CARD_BAR_SHAPE } from '../Interval/TripTimeStrip';
 import { SPARKLINE_CARD_HEIGHT } from '../Interval/HeadwaySparkline';
 
@@ -46,6 +48,8 @@ export interface FigureSparkline {
   color?: string;
   /** Stacks each day's bar by these parts, with a legend under the dates. */
   parts?: readonly SparkPart[];
+  /** A part's figure, written at its busiest day while its legend entry is picked (CIV-6848). */
+  partText?: (value: number) => string;
   /** The bars' full height in pixels; the route card's by default. */
   height?: number;
 }
@@ -56,6 +60,9 @@ const H = SPARKLINE_CARD_HEIGHT;
 const PART_FLOOR = 2;
 /** The gap between a stacked bar's parts (its `gap-px`). */
 const PART_GAP = 1;
+/** The room a busiest day's figure takes: its rough width per character, and the space between it and the bars under it. */
+const PEAK_CHAR_W = 8;
+const PEAK_GAP = 2;
 /** A figure longer than this (a source's name, not a count) is set smaller, so it fits its tile on one line. */
 const LONG_FIGURE = 7;
 
@@ -86,8 +93,24 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
   const stackHeight = height - Math.max(0, ...days.map(d => (d.parts ?? []).filter(v => v > 0).length - 1)) * (PART_FLOOR + PART_GAP);
   // The legend picks a part, as every chart's does (VISUAL.md): the others fade in every bar.
   const { active, clear, faded, partEvents } = useActivePart();
+  const [chartRef, chartWidth] = useElementWidth();
   const [hovered, setHovered] = useState<string | null>(null);
   const hoveredDay = days.find(d => d.date === hovered);
+  const partHeight = (v: number) => (v > 0 ? Math.max(PART_FLOOR, (v / top) * stackHeight) : 0);
+  // CIV-6848 (Ryan: "show the number beside the day that ai used the most"): the picked part's busiest day, its figure just over
+  // the bars it spans, so it never sits on one.
+  const activeIndex = parts?.findIndex(p => p.label === active) ?? -1;
+  const peakValue = activeIndex < 0 ? 0 : Math.max(0, ...days.map(d => d.parts?.[activeIndex] ?? 0));
+  const peakIndex = peakValue > 0 ? days.findIndex(d => d.parts?.[activeIndex] === peakValue) : -1;
+  const peak = peakIndex >= 0 && sparkline?.partText && chartWidth > 0 ? (() => {
+    const text = sparkline.partText(peakValue);
+    const width = text.length * PEAK_CHAR_W, column = chartWidth / days.length;
+    const left = Math.max(0, Math.min((peakIndex + 0.5) * column - width / 2, chartWidth - width));
+    const under = days.slice(Math.floor(left / column), Math.ceil((left + width) / column));
+    const stack = (d: SparkDay) => (d.parts ?? []).reduce((h, v) => h + (v > 0 ? partHeight(v) + PART_GAP : 0), 0);
+    return { date: days[peakIndex].date, text, left, width, bottom: Math.max(...under.map(stack)) + PEAK_GAP };
+  })() : null;
+  const lit = (date: string) => hovered === date || peak?.date === date;
   // A narrow tile can cut a short figure too (a source name, or a count like "12,345" four across), so the full text is always on hover.
   const valueTitle = unit ? `${value} ${unit}` : value;
   return (
@@ -115,18 +138,21 @@ export default function FigureTile({ name, value, unit, note, hint, sparkline }:
               ))}
               {hoveredDay && <span className="col-start-1 row-start-1 self-end"><HoverReadout>{sparkline.dayText(hoveredDay)}</HoverReadout></span>}
             </div>
+            <div ref={chartRef} className="relative">
+            {peak && <span data-testid="part-peak" className={`${CARD_NOTE} pointer-events-none absolute whitespace-nowrap text-center`} style={{ left: peak.left, width: peak.width, bottom: peak.bottom }}>{peak.text}</span>}
             <SparkColumns height={height} listLabel={name} onHover={k => setHovered(k as string | null)}
               columns={days.map(d => ({
                 key: d.date,
                 text: sparkline.dayText(d),
-                hovered: hovered === d.date,
+                hovered: lit(d.date),
                 bar: d.value <= 0 ? <SparkBar height={sparklineFloorHeight(height)} color={FALLBACK_GREY} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.dim} />
                   : parts && d.parts
                   ? <div className="flex w-full flex-col-reverse items-center gap-px">{d.parts.map((v, i) => v > 0 && parts[i] && (
-                      <div key={parts[i].label} className="flex w-full justify-center transition-opacity" style={faded(parts[i].label) ? { opacity: FADED_OPACITY } : undefined}><SparkBar height={Math.max(PART_FLOOR, (v / top) * stackHeight)} color={parts[i].color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} /></div>
+                      <div key={parts[i].label} className="flex w-full justify-center transition-opacity" style={faded(parts[i].label) ? { opacity: FADED_OPACITY } : undefined}><SparkBar height={partHeight(v)} color={parts[i].color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={lit(d.date)} /></div>
                     ))}</div>
-                  : <SparkBar height={Math.max(sparklineFloorHeight(height), (d.value / top) * height)} color={color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={hovered === d.date} />,
+                  : <SparkBar height={Math.max(sparklineFloorHeight(height), (d.value / top) * height)} color={color} shape={CARD_BAR_SHAPE} opacity={SPARK_BAR_OPACITY.active} hovered={lit(d.date)} />,
               }))} />
+            </div>
           </div>
           {days.length > 1 && (
             <div className="flex justify-between mt-1 text-xs text-[var(--text-dim)] whitespace-nowrap" aria-hidden="true">

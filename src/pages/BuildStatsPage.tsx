@@ -121,7 +121,7 @@ export default function BuildStatsPage() {
               </PageSection>
               <PageSection id={SECTIONS[1].id} title={SECTIONS[1].label}>
                 {/* CIV-5971 (Ryan: "this could be a stacked bar sparkline or smth"): one bar per day stacked by tool; hovering a bar names each tool's tokens. */}
-                <FigureGrid tiles={[<FigureTile key="tokens" name={C.tokensByDay} sparkline={{ days: tokenDays, parts: tools.map(toolPart), dayText: tokenDayText, height: TOKEN_CHART_HEIGHT }} />]} />
+                <FigureGrid tiles={[<FigureTile key="tokens" name={C.tokensByDay} sparkline={{ days: tokenDays, parts: tools.map(toolPart), dayText: tokenDayText, partText: compactCountShort, height: TOKEN_CHART_HEIGHT }} />]} />
                 <p className="mt-2 text-xs leading-5 text-[var(--text-muted)]">{C.smallToolsNote}</p>
               </PageSection>
               <PageSection id={SECTIONS[2].id} title={SECTIONS[2].label}>

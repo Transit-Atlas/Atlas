@@ -14,7 +14,7 @@ describe("a figure tile's hover caption", () => {
     const caption = screen.getByTestId('hover-readout');
     expect(caption).toHaveTextContent('Dec 11: 2 hours');
     const box = screen.getByTestId('tile-caption');
-    expect(box.nextElementSibling).toBe(screen.getByRole('list'));
+    expect(box.nextElementSibling?.contains(screen.getByRole('list'))).toBe(true);
     for (let el: Element | null = caption; el && el !== box.parentElement; el = el.parentElement) {
       expect(el.className).not.toMatch(/truncate|absolute|overflow-|line-clamp|whitespace-nowrap|(^| )-m|max-h-|(^| )h-/);
     }
