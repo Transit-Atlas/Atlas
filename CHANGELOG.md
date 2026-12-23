@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Stop cards list only the destinations whose buses leave from the stop**: a route drawn as one whole loop listed both directions at every stop (Texarkana 1 at State Line Ave south of W 52nd St read Outbound every 60, though all its buses there are Inbound).
+- **Every MCP "Shared stretch" says where it is**: route answers printed a Shared stretch figure with no ends on routes like Sound Transit's 1 Line and the MBTA Red Line, so models guessed which stations it covered; each now names the stretch's first and last stop, or the stop its figure is read at and how many stops it covers.
+- **A stop card counts every bus to a destination**: where a route has several versions going to the same place, a quiet period could show only one version's few trips instead of how often the bus really comes.
 - **The MCP gives a route's first bus at the time it leaves**: on some routes it gave the time that bus passed a stop partway along (Union City 8 read 7:48 AM, not 7:31).
 - **Picking a route in History fades the year's other lines instead of hiding them (beta)**: in the latest year, lines too infrequent today for the zoom disappeared.
 - **Every line on History's year map can be clicked (beta)**: lines drawn from a past year's own shapes ignored clicks, and so did today's lines with little or no service at the time picked.
