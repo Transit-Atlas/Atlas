@@ -29,9 +29,19 @@ describe('a route Atlas has only on other days (#2216)', () => {
     expect(await note('305', 'Weekday')).not.toMatch(/holiday/);
   });
 
+  it('says nothing of a US-only holiday for a Canadian agency', async () => {
+    data.useStore({ ...storeOn('20261125'), catalog: async () => [{ ...galveston, region: 'Ontario' }] } as never);
+    const canadian = { ...galveston, region: 'Ontario' } as never;
+    expect(await data.routeNotFoundNote(canadian, 'Downtown', 'Weekday', '2027-12-31')).not.toMatch(/holiday/);
+    expect(await data.routeNotFoundNote(canadian, '305', 'Weekday', '2027-12-31')).not.toMatch(/holiday/);
+  });
+
   it('reads the holiday by the agency\'s own region', () => {
     expect(holidayWeekOf('20261014', 'Ontario')).toBe('Oct 12–18');
     expect(holidayWeekOf('20261209', 'Ontario')).toBeNull();
+    // US Thanksgiving is an ordinary Thursday in Canada.
+    expect(holidayWeekOf('20261125', 'Texas')).toBe('Nov 23–29');
+    expect(holidayWeekOf('20261125', 'Ontario')).toBeNull();
     expect(holidayWeekOf('20261227', 'Texas')).toBe('Dec 21–27');
   });
 });
