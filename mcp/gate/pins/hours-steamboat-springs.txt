@@ -63,7 +63,7 @@ ok: true
    "last": "5 PM"
   }
  ],
- "occasionalNote": "The routes in occasionalRoutes also fit, but they are occasional: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.",
+ "occasionalNote": "The occasional routes listed apart from the rest also fit: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "2027-04-11",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",
