@@ -13,7 +13,7 @@ import type { AgencyPageSummary } from './types';
  * Stops are unique places (same-name stops within 150 m count once); the connects-with clause drops when there are none.
  */
 export function agencyIntroSentence(
-  a: Pick<AgencyPageSummary, 'name' | 'city' | 'routes' | 'stops' | 'resumesOn' | 'timezone'>,
+  a: Pick<AgencyPageSummary, 'name' | 'city' | 'routes' | 'stops' | 'resumesOn' | 'timezone' | 'commonName'>,
   place: string,
   connections: ReadonlyArray<{ name: string }> = [],
   modes: ReadonlyArray<{ label: string; routes: number }> = [],
@@ -23,8 +23,8 @@ export function agencyIntroSentence(
   todayYmd: string = agencyTodayYmd(a),
 ): string {
   const n = a.routes.length;
-  // CIV-6177: an agency with no service at all until a later day says so; once that day comes, the plain words are back.
-  if (n === 0 && a.resumesOn && a.resumesOn > todayYmd) return agencyStoppedText(agencySentenceStart(title), a.resumesOn);
+  // CIV-6177: an agency with no service at all until a later day says so, by its common name (a town hasn't stopped, its bus has); once that day comes, the plain words are back.
+  if (n === 0 && a.resumesOn && a.resumesOn > todayYmd) return agencyStoppedText(agencySentenceStart(a.commonName ?? title), a.resumesOn);
   if (n === 0) return `${agencySentenceStart(title)} has no weekday routes in the data.`;
   let s = `${introLead(a, place, modes, title, parentName)}${place}`;
   if (a.stops) s += ` with ${countText(a.stops)} ${plural(a.stops, 'stop')}`;

@@ -9,7 +9,7 @@ import { agencyNames } from '../../shared/agencyName';
 export type CatalogAgency = AgencyPageIdentity & SupplementalFeedExpiryEntry & { lastRefreshedAt?: string | null; listingEndedOn?: string | null; displayArea?: string; timezone?: string | null; noFeedEnd?: boolean; noFeedEndRolling?: boolean; timetableChangedAt?: string | null };
 
 /** The agency's own config file: the source for its short name, label place and primary area. */
-function readConfig(slug: string): { shortName?: string; labelPlace?: string; displayArea?: string; parentAgency?: string; pageSlug?: string; pageTitleQualifier?: string } {
+function readConfig(slug: string): { commonName?: string; shortName?: string; labelPlace?: string; displayArea?: string; parentAgency?: string; pageSlug?: string; pageTitleQualifier?: string } {
   try {
     return JSON.parse(readFileSync(`config/agencies/${slug}.json`, 'utf8'));
   } catch {
@@ -46,6 +46,7 @@ export function identityFor(a: CatalogAgency) {
   return {
     slug: a.slug,
     name: a.name,
+    ...(cfg.commonName ? { commonName: cfg.commonName } : {}),
     region: a.region,
     displayName: displayNameFor(full),
     city: primaryCity(full),
