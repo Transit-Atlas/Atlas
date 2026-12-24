@@ -176,6 +176,7 @@ scripts/__tests__/decisionCheck-5841.test.ts
 scripts/__tests__/decisionsSplit.test.ts
 scripts/__tests__/deployBetweenMornings-5857.test.ts
 scripts/__tests__/docsIndex.test.ts
+scripts/__tests__/docsIndexCheck-6134.test.ts
 scripts/__tests__/dryRunArtifactKinds-5556.test.ts
 scripts/__tests__/dryrunTagBase-5047.test.ts
 scripts/__tests__/endedScheduleHiddenGuard.test.ts
