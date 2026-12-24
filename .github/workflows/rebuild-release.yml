@@ -40,9 +40,9 @@ on:
         default: '1'
         type: string
       shards:
-        description: 'Separate reprocess processes, one per core (1-4; CIV-1110). The release diff gate still runs once over every agency before any R2 write.'
+        description: 'Separate reprocess processes, one per core (1-4; CIV-1110). Three can run a machine out of memory (CIV-7106). The release diff gate still runs once over every agency before any R2 write.'
         required: false
-        default: '3'
+        default: '2'
         type: string
       start_at:
         description: 'Publish only. Resume a stopped run: reprocess (everything), pmtiles (the earlier run staged its agency files), history, publish, or promote (the release is public; copy its files to top-level). Every step after reprocess needs resume_run_id.'
@@ -107,7 +107,7 @@ on:
         type: string
       shards:
         required: false
-        default: '3'
+        default: '2'
         type: string
       agencies:
         required: false
