@@ -63,6 +63,10 @@
   "noFeedEndRolling": true,
   "noFeedEnd": true,
   "preprocess": "fill-partly-timed-stops",
+  "keepBlankDirections": [
+    "6155",
+    "6164"
+  ],
   "refStopOverrides": [
     {
       "routeShortName": "50",
@@ -74,6 +78,11 @@
     }
   ],
   "exceptionNotes": {
+    "keepBlankDirections": {
+      "reason": "Routes 20 and BJS stay as the feed has them. It leaves some of their stop times blank too, and nobody has checked that those buses stop there, so only route 50 is filled in.",
+      "issue": "CIV-7161",
+      "date": "2026-12-24"
+    },
     "preprocess": {
       "reason": "The feed times some stops of route 50 on only some of its buses, so a bus about every 30 minutes read as one every 60. The buses without a time take the same minutes over the same streets, so they do stop there. Only those stops are filled in.",
       "issue": "CIV-7161",
