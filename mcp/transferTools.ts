@@ -10,7 +10,7 @@ import { arrivalsAt, departuresFrom, shardFor } from '../shared/timetable';
 import * as data from './atlasData';
 import { currentStore } from './atlasData';
 import { caseTwinKeyOf, onePerStop, stopById, withoutCaseTwins } from './atlasData/stopsNear';
-import { routesByName } from './atlasData/routes';
+import { routeAskedFor } from './atlasData/routes';
 import { cutList, needAgency, validThrough, SOURCE, stopIdNameNote, type Args } from './toolHelpers';
 import type { McpStop } from '../shared/mcpStore';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
@@ -183,10 +183,10 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     }
     // The two routes, through the shared route matcher (findRoute), each with every route id of its name, in its own agency.
     const idNames = await data.routeIdNames(a), toIdNames = cross ? await data.routeIdNames(toA) : idNames;
-    const from = data.findRoute([...routesByName(idNames).values()], fromRoute), to = data.findRoute([...routesByName(toIdNames).values()], toRoute);
+    const [from, to] = await Promise.all([routeAskedFor(a, idNames, fromRoute), routeAskedFor(toA, toIdNames, toRoute)]);
     const notFound = [...(from ? [] : [fromRoute]), ...(to ? [] : [toRoute])];
     if (notFound.length) return { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), stop: name, ...nameNote, routeNotFound: notFound, note: N.transferRouteNotFound };
-    if (!cross && from!.name === to!.name) return { agency: a.name, stop: name, ...nameNote, sameRoute: from!.name, note: N.transferSameRoute };
+    if (!cross && from!.routeIds.some(id => to!.routeIds.includes(id))) return { agency: a.name, stop: name, ...nameNote, sameRoute: from!.name, note: N.transferSameRoute };
     // CIV-5420: the other agency's stops are the ones of the name there, else its stops a short walk from these.
     const toPlace = cross ? await otherAgencyStops(toA, stopQ, at) : at;
     const serves = (r: { routeIds: string[] }) => (s: McpStop) => r.routeIds.some(id => s.routeIds.includes(id));
@@ -217,7 +217,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     // either way). Each pair of directions is its own row, most arrivals first; the blend stays only where there is one.
     // A trip's direction is its route's own (the route rows' directionId by headsign), so short turns and branches one way
     // (Expo Line to King George, Production Way, Edmonds) read as one direction, named for its headsigns.
-    const [inDirs, outDirs] = await Promise.all([directionsByHeadsign(a, day, from!.name), directionsByHeadsign(toA, day, to!.name)]);
+    const [inDirs, outDirs] = await Promise.all([directionsByHeadsign(a, day, fromRoute), directionsByHeadsign(toA, day, toRoute)]);
     const inbound = byDirection(arrivals, inDirs), outbound = byDirection(departures, outDirs);
     const pairList = [...inbound.values()].flatMap(i => [...outbound.values()].map(o => ({ arriving: i.label, leaving: o.label, arr: i.items, dep: o.items })))
       .sort((x, y) => y.arr.length - x.arr.length || y.dep.length - x.dep.length);

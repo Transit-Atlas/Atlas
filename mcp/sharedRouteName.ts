@@ -26,7 +26,7 @@ type Handlers = Record<string, (args: Args) => unknown | Promise<unknown>>;
 /** Whether a tool can answer for a route at all; null where the tool has nothing to narrow by. */
 type Fits = ((r: Route) => boolean) | null;
 /** Where each tool takes a route name, and which routes its question can mean. */
-interface NameUse { args: readonly string[]; agency?: (arg: string) => string; fits?: (a: Agency, args: Args, day: DayType) => Promise<Fits>; everyDay?: true; now?: true; /** What a route left out by `fits` lacks, for the note naming it. */ lacks?: string }
+interface NameUse { args: readonly string[]; agency?: (arg: string) => string; fits?: (a: Agency, args: Args, day: DayType) => Promise<Fits>; everyDay?: true; now?: true; /** What a route left out by `fits` lacks, for the note naming it. */ lacks?: string; /** What none of them does, where `fits` leaves out every one. */ none?: string }
 
 const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
 const NONE = () => false;
@@ -35,12 +35,12 @@ const hasId = (ids: ReadonlySet<string>) => (r: Route) => r.routeIds.some(id => 
 /** The routes that serve the stop asked about, or any of the stops its name could be; none where no stop is found, which the tool says. */
 async function atStop(a: Agency, args: Args): Promise<Fits> {
   const id = text(args.stop_id), stop = text(args.stop);
-  if (id) { const one = await stopById(a, id); return hasId(new Set(one?.routeIds ?? [])); }
+  if (id) { const one = await stopById(a, id); return one ? hasId(new Set(one.routeIds)) : NONE; }
   if (!stop) return NONE;
   const m = await data.matchStopPlace(a, stop);
   const choices = new Set(m.matched === null ? m.choices : []);
   const at = m.matched !== null ? m.at : choices.size ? (await data.stopsOf(a)).filter(s => choices.has(s.name)) : [];
-  return hasId(new Set(at.flatMap(s => s.routeIds)));
+  return at.length ? hasId(new Set(at.flatMap(s => s.routeIds))) : NONE;
 }
 
 async function historyFits(a: Agency): Promise<Fits> {
@@ -59,9 +59,9 @@ const NAME_USES: Readonly<Record<string, NameUse>> = {
   route_frequency: { args: ['route'] },
   service_amounts: { args: ['route'] },
   buses_needed: { args: ['route'] },
-  stop_frequency: { args: ['route'], fits: atStop },
-  stop_now: { args: ['route'], fits: async (a, args) => (isLiveEligibleSlug(a.slug) ? atStop(a, args) : NONE), now: true },
-  transfer_waits: { args: ['from_route', 'to_route'], agency: arg => (arg === 'to_route' ? 'to_agency' : 'agency'), fits: atStop },
+  stop_frequency: { args: ['route'], fits: atStop, none: 'stops there' },
+  stop_now: { args: ['route'], fits: async (a, args) => (isLiveEligibleSlug(a.slug) ? atStop(a, args) : NONE), now: true, none: 'stops there' },
+  transfer_waits: { args: ['from_route', 'to_route'], agency: arg => (arg === 'to_route' ? 'to_agency' : 'agency'), fits: atStop, none: 'stops there' },
   route_history: { args: ['route'], fits: historyFits, everyDay: true, lacks: 'past schedules' },
   route_now: { args: ['route'], fits: async a => (recordingSlugsNow().includes(a.slug) ? null : NONE), now: true },
   route_reliability: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings' },
@@ -100,7 +100,7 @@ async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args
   const fits = use.fits ? await use.fits(a, args, day) : null;
   const running = use.everyDay ? all : today;
   const left = fits ? running.filter(fits) : running;
-  if (!left.length) return null;
+  if (!left.length) return use.none && fits !== NONE && running.length > 1 ? { use: typed, first: MCP_ANSWER_NOTES.sharedNameNoneFit(typed, running.map(r => routeName(a, r.name, r.longName)), use.none) } : null;
   if (left.length === 1) {
     const others = all.filter(r => r.key !== left[0].key).map(r => routeName(a, r.name, r.longName));
     if (use.lacks && others.length) {

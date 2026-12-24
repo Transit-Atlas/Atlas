@@ -22,6 +22,8 @@ beforeAll(async () => {
     ...lines('r-504', '504', 'King'), ...lines('r-504', '504', 'King', 'Saturday'), ...lines('r-304', '304', 'King'),
     ...lines('LibAmes', 'Liberty', 'to Ames'), ...lines('Liberty', '', 'Liberty'),
     ...lines('10', '10', 'Harbour'), ...lines('11', '11', 'Harbour', 'Saturday'),
+    ...lines('AM', '', 'DRC Express'), ...lines('PM', '', 'DRC Express'),
+    stop('drc', 'Depot', ['PM', '10']), stop('drc2', 'Campus', ['AM', 'PM', '10']), stop('none', 'Lakeview', ['10']),
     stop('both', 'King at Portland', ['r-504', 'r-304']), stop('one', 'King at Yonge', ['r-504']),
   ] }, history: [{ slug: 'fixture', name: 'Fixture Transit', routes: [{ routeShortName: '504', routeName: 'King', snapshots: [] }] }] } as never));
   const { serverHandlers } = await import('./serverTools');
@@ -63,6 +65,23 @@ describe('a route name two routes share (CIV-7103)', () => {
     expect(Object.keys(res)[0]).toBe('sayFirst');
     expect(res.sayFirst).toMatch(/no past schedules for 304.*Every figure here is for 504/);
     expect(res.route).toBe('504');
+  });
+  it('routes with no number are asked about by a code every stop tool takes, each for that route alone (Eau Claire DRC Express)', async () => {
+    const asked = await ask('stop_frequency', { route: 'DRC Express', stop: 'Campus' });
+    expect(asked.matches!.map(m => m.askWith).sort()).toEqual(['id:AM', 'id:PM']);
+    expect(await ask('stop_frequency', { route: 'id:AM', stop: 'Depot' })).toHaveProperty('routeNotHere');
+    for (const res of [await ask('stop_frequency', { route: 'id:PM', stop: 'Depot' }), await ask('stop_frequency', { route: 'DRC Express', stop: 'Depot' })]) {
+      expect(res).not.toHaveProperty('routeNotFound');
+      expect(res).not.toHaveProperty('routeNotHere');
+    }
+    expect(await ask('transfer_waits', { from_route: 'id:PM', to_route: '10', stop: 'Depot' })).not.toHaveProperty('routeNotFound');
+    expect(await ask('transfer_waits', { from_route: 'DRC Express', to_route: '10', stop: 'Depot' })).toMatchObject({ from: 'DRC Express', to: '10' });
+  });
+  it('at a stop none of them serves, it names every one, not only the first', async () => {
+    for (const res of [await ask('stop_frequency', { route: 'King', stop: 'Lakeview' }), await ask('transfer_waits', { from_route: 'King', to_route: '10', stop: 'Lakeview' })]) {
+      expect(res.sayFirst).toMatch(/304.*504.*none of them stops there/);
+    }
+    expect(await ask('stop_frequency', { route: 'King', stop: 'Nowhere at all' })).not.toHaveProperty('sayFirst');
   });
   it('a number other routes only have in a longer name is that route alone', () => {
     const r = (shortName: string, longName: string) => ({ shortName, name: shortName || longName, longName });

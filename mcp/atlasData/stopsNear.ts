@@ -22,7 +22,7 @@ import { withoutOwnStationRecords } from '../../shared/ownStationRecords';
 import { withoutUndrawnTwins } from '../../shared/undrawnStopTwins';
 import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
-import { allNightServiceOf, findRoute, routeIdNames, routeList, routeWithRows, routesByName, type SpanOf } from './routes';
+import { allNightServiceOf, findRoute, routeAskedFor, routeIdNames, routeList, routeWithRows, type SpanOf } from './routes';
 import { store } from './state';
 import { cardRows } from './cardRows';
 import { hasEstimatedClockTime } from '../../shared/timeText';
@@ -286,7 +286,7 @@ export const onePerStop = async (agency: CatalogAgency, matched: readonly McpSto
 export async function matchForRoute(agency: CatalogAgency, m: Awaited<ReturnType<typeof matchStopPlace>>, route: string): Promise<Awaited<ReturnType<typeof matchStopPlace>> & { routeNotHere?: { route: string; nearest: Array<{ stop: string; metresAway: number }> } }> {
   const r = findRoute(await routeList(agency, 'Weekday'), route) ?? findRoute(await routeList(agency, 'Saturday'), route) ?? findRoute(await routeList(agency, 'Sunday'), route);
   if (!r) return m;
-  const ids = new Set([...(await routeIdNames(agency))].filter(([, v]) => v.name === r.name).map(([id]) => id));
+  const ids = new Set((await routeAskedFor(agency, await routeIdNames(agency), route))?.routeIds ?? r.routeIds);
   const serves = (stops: readonly McpStop[]) => stops.some(s => s.routeIds.some(id => ids.has(id)));
   if (m.matched !== null && serves(m.at)) return m;
   const candidates = m.matched === null ? m.choices : (m.alsoNamed ?? []);
@@ -548,9 +548,8 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
     : null;
   // #2207: each route carries its route ids, so findRoute's id match finds a route asked for by id ("CR-Newburyport"), as
   // route_frequency does, instead of answering routeNotFound and then listing every route at the stop.
-  const candidates = routesByName(routeNames);
-  const wanted = routeName ? findRoute([...candidates.values()], routeName)?.name ?? null : null;
-  const routeIds = new Set(at.flatMap(s => s.routeIds).filter(id => !wanted || routeNames.get(id)?.name === wanted));
+  const asked = routeName ? await routeAskedFor(agency, routeNames, routeName) : null, wanted = asked?.name ?? null;
+  const routeIds = new Set(at.flatMap(s => s.routeIds).filter(id => !asked || asked.routeIds.includes(id)));
   const atNames = new Set([...routeIds].map(id => routeNames.get(id)?.name).filter(Boolean));
   const layers = await stopCardLayers(agency, day, at.map(s => s.id), routeIds, routeNames);
   // CIV-6221: every stop read has all its times worked out by Atlas (stopTimesEstimated): the fallback for a row that names none of its own.

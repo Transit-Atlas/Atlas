@@ -7,6 +7,7 @@ import { headwayEvery } from '../shared/headwayText';
 import { publicTierOf } from '../shared/rules/frequency';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import * as data from './atlasData';
+import { exactRouteMatches } from './atlasData/routes';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { agencyTodayIso } from './nowClock';
 import { cutList, gradeFigure, needPublicAgency, pageOf, validThrough, type Args } from './toolHelpers';
@@ -90,8 +91,15 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       let matches = data.comparisonRoutes(file, String(routeQuery));
       // Atlas-Internal#1816: an unchanged route is listed by its number alone ("02"), so "2 Barton" matched nothing there and the
       // answer said the route was in neither schedule. The name is read as route_frequency reads it, then looked up by number.
+      // CIV-7103 (Atlas-Internal#2232): an unchanged route is listed without its name, so one sharing the name asked for (TTC "King": the 504
+      // beside the 304) was left out. Every route of the name today is looked up by number.
+      const list = await data.routeList(a, file.day ?? DAY_TYPES[0]), sameName = exactRouteMatches(list, String(routeQuery));
+      const add = (more: typeof matches) => { matches = [...matches, ...more.filter(m => !matches.some(x => x.route === m.route))]; };
+      const stale = comparisonIsStale(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone)));
+      if (sameName.length > 1) for (const r of sameName) add(data.comparisonRoutes(file, r.shortName || r.name));
+      if (sameName.length > 1 && !Array.isArray(file.unchanged) && !stale) add(sameName.map(r => ({ route: r.shortName || r.name, name: null, kind: 'unchanged' as const })));
       if (!matches.length) {
-        const current = data.findRoute(await data.routeList(a, file.day ?? DAY_TYPES[0]), String(routeQuery));
+        const current = data.findRoute(list, String(routeQuery));
         if (current) matches = data.comparisonRoutes(file, current.shortName);
         // CIV-6054 (#1872): a file built before the unchanged list was written has none, so an unchanged route (TTC 29)
         // matched nothing and read as in neither schedule. The route is in the agency's own routes and not among the
@@ -99,7 +107,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
         // the comparison is stale: a route launched after its later schedule is in today's routes but in neither
         // compared schedule, so today's list must not speak for it then. A route drawn on both sides is already
         // matched above from the file's own lines, stale or not.
-        if (!matches.length && current && !Array.isArray(file.unchanged) && !comparisonIsStale(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone)))) matches = [{ route: current.shortName || current.name, name: null, kind: 'unchanged' }];
+        if (!matches.length && current && !Array.isArray(file.unchanged) && !stale) matches = [{ route: current.shortName || current.name, name: null, kind: 'unchanged' }];
       }
       if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
       return {

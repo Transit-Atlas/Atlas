@@ -133,8 +133,9 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
   routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or its askWith where it has one. askWith is only for calling again: never read it out as the route's name.`,
   /** CIV-7103: a shared name where only one of its routes runs on the day asked. */
-  sharedNameNotToday: (others: readonly string[], day: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name but no service on a ${day.toLowerCase()}: say so in a few words.`,
+  sharedNameNotToday: (others: readonly string[], day: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name but no service on ${day === 'Weekday' ? 'weekdays' : `${day}s`}: say so in a few words.`,
   /** CIV-7103: a shared name where Atlas has the tool's figures for only one of its routes. */
+  sharedNameNoneFit: (typed: string, routes: readonly string[], lack: string) => `Open the answer with this: ${joinList(routes)} all go by "${typed}", and none of them ${lack}. Say so for each, not only for the route named below.`,
   sharedNameNoFigures: (typed: string, others: readonly string[], what: string, only: string) => `Open the answer with this, before any figure: Atlas has no ${what} for ${joinList(others)}, which ${others.length === 1 ? 'shares' : 'share'} the name "${typed}". Every figure here is for ${only} only: name it with each figure, and never give one as the answer for "${typed}" or for ${joinList(others)}.`,
   // Atlas-Internal#1783 (CIV-5353 b3): a mistyped name loosely matched a route and the answer never said no route matches it.
   routeAskedNoExactMatch: (asked: unknown, found: string) => `No route is named "${asked}"; these figures are for ${found}, the closest match. Say both when you give them.`,

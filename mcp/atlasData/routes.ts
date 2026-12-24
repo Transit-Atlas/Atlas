@@ -721,6 +721,20 @@ export function routesByName(idNames: ReadonlyMap<string, { name: string; longNa
   return byName;
 }
 
+/**
+ * CIV-7103: the route a stop tool is asked for, with every route id it has. Asked by name, the ids are the name's (routesByName). Asked by id
+ * ("id:PM", or "LibAmes"), only that route's own, so two routes that share a name (Eau Claire's two "DRC Express") aren't read as one.
+ */
+export async function routeAskedFor(agency: CatalogAgency, idNames: Parameters<typeof routesByName>[0], query: string): Promise<NamedRoute | null> {
+  const q = query.trim().toLowerCase(), named = [...routesByName(idNames).values()];
+  const id = [...idNames.keys()].find(k => q === `id:${k.toLowerCase()}` || q === k.toLowerCase());
+  if (id === undefined || named.some(r => [r.name, r.longName ?? ''].some(n => n.toLowerCase() === q))) return findRoute(named, query);
+  const own = new Set([id]);
+  for (const d of DAY_TYPES) for (const r of await routeList(agency, d)) if (r.routeIds.includes(id)) for (const x of r.routeIds) own.add(x);
+  const { name, longName, mode } = idNames.get(id)!;
+  return { shortName: name, name, longName, mode, routeIds: [...own] };
+}
+
 /** Each route id's names and mode (the last day a route appears wins, as the map's days run Weekday, Saturday, Sunday): from the store's ready-made list, else from the rows. */
 export async function routeIdNames(agency: CatalogAgency): Promise<Map<string, { name: string; longName: string | null; mode: string }>> {
   const out = new Map<string, { name: string; longName: string | null; mode: string }>();
