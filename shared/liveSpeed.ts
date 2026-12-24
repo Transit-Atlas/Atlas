@@ -193,6 +193,8 @@ export interface SpeedFile {
   timeZone: string;
   /** The weekday service dates the figures count (good days only). */
   dates: string[];
+  /** The weekday service dates in the window left out for bad recordings; absent in files built before it was carried. */
+  leftOutDates?: string[];
   directionLabels: Record<string, string>;
   /** CIV-5258: every stop ID is the map's (shared/liveStopIds.ts); older files: absent. */
   stopIdsOnMap?: true;
@@ -220,6 +222,8 @@ export interface SpeedNetworkFile {
   timeZone: string;
   /** Every weekday service date any route's figures count. */
   dates: string[];
+  /** The weekday dates every route in the file left out for bad recordings; absent when none were left out by all, or a route file predates it. */
+  leftOutDates?: string[];
   /** CIV-4488: as SpeedFile.minWeekdays, the lowest any route's figures used; absent when every route used SPEED_MINIMUMS.weekdays. */
   minWeekdays?: number;
   routes: Array<{
@@ -248,15 +252,23 @@ export const speedNetworkFileName = (slug: string) => `${slug}${SPEED_NETWORK_FI
 export function speedNetworkFile(agency: string, files: readonly SpeedFile[], titleOf: (route: string) => string | undefined = () => undefined, generatedAt = new Date().toISOString()): SpeedNetworkFile {
   const routes: SpeedNetworkFile['routes'] = [];
   const dates = new Set<string>();
+  // The days every route in the file left out, as the agency page names only the days every route left out; a route file without them leaves the network's unstated.
+  let leftOut: Set<string> | null = null;
+  let leftOutKnown = true;
   const demoMins = files.flatMap(f => (f.minWeekdays != null ? [f.minWeekdays] : []));
   for (const f of [...files].sort((a, b) => a.route.localeCompare(b.route, undefined, { numeric: true }))) {
     const stretches = f.stretches.filter(s => !s.notMeasured).map(({ coordinates: _drop, ...s }) => s);
     if (!stretches.length) continue;
     for (const d of f.dates) dates.add(d);
+    if (f.leftOutDates) {
+      const own = new Set(f.leftOutDates);
+      if (leftOut) { for (const d of leftOut) if (!own.has(d)) leftOut.delete(d); }
+      else leftOut = own;
+    } else leftOutKnown = false;
     const title = titleOf(f.route);
     routes.push({ route: f.route, ...(title ? { title } : {}), directionLabels: f.directionLabels, ...(f.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}), stretches, lineEnds: [...lineEndStops(f.stretches)].sort() });
   }
-  return { schema: SPEED_FILE_SCHEMA, agency, generatedAt, timeZone: files[0]?.timeZone ?? '', dates: [...dates].sort(), ...(demoMins.length ? { minWeekdays: Math.min(...demoMins) } : {}), routes };
+  return { schema: SPEED_FILE_SCHEMA, agency, generatedAt, timeZone: files[0]?.timeZone ?? '', dates: [...dates].sort(), ...(leftOutKnown && leftOut?.size ? { leftOutDates: [...leftOut].sort() } : {}), ...(demoMins.length ? { minWeekdays: Math.min(...demoMins) } : {}), routes };
 }
 
 /**

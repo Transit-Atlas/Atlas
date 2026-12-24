@@ -10,6 +10,7 @@
 #   arg=mcp/gate/gate.ts   (the first is a script in this checkout)
 #   arg=--update
 #   feed=barrie            (optional; read by cloud-job-feeds.ts, not here)
+#   dry-run=51435739378    (optional; read by cloud-job-dry-run.sh, not here)
 #   root=/Users/x/Atlas    (the worktree's path on the Mac: linked to this checkout, so a script naming it still works)
 #   also=<commit> <path>   (another version to compare with: checked out, and linked at <path>, a worktree's path on the Mac or
 #                           tmp/also/<name> here)
@@ -83,7 +84,7 @@ while IFS= read -r line || [ -n "$line" ]; do
       dir="${line#dir=/tmp/}"
       [[ "$dir" =~ ^[A-Za-z0-9_-][A-Za-z0-9._-]*$ ]] || refuse "not a folder directly under /tmp: ${line#dir=}"
       dirs+=("$dir"); mkdir -p "$TMP_ROOT/$dir" ;;
-    feed=*|browser=*|'') ;;
+    feed=*|dry-run=*|browser=*|'') ;;
     *) refuse "unknown line in the tag message: $line" ;;
   esac
 done < "$message"
@@ -136,7 +137,7 @@ collect() {   # collect <from folder> <to folder> <find's start...>
   while IFS= read -r -d '' f; do
     mkdir -p "$to/$(dirname "$f")" && cp "$from/$f" "$to/$f" \
       || { echo "cloud job: could not collect $f" >> "$out/output.txt"; [ "$code" = 0 ] && code=2; }
-  done < <(cd "$from" && find "$@" -type f -newer "$marker" ! -path 'tmp/feeds/*' ! -path 'tmp/also/*' ! -name '*.zip' -print0)
+  done < <(cd "$from" && find "$@" -type f -newer "$marker" ! -path 'tmp/feeds/*' ! -path 'tmp/dry-run/*' ! -path 'tmp/also/*' ! -name '*.zip' -print0)
 }
 collect . "$out" tmp
 [ ${#dirs[@]} -gt 0 ] && collect "$TMP_ROOT" "$out/scratch" "${dirs[@]}"

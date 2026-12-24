@@ -6,6 +6,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **A route card now shows a row wherever its list gives a figure for true service**: a few cards had none in a part of the day, though buses run (TTC 354 to Starspray, weekdays from 6 to 9 AM: every 10 min until 6:26 AM).
+- **The MCP's Live answers name the days they leave out**: reliability, bunching, speed and the agency ranking now say "Excluding Nov 27" where a day's recording was too incomplete to count, as the Live pages do.
+- **A new timetable that renumbers an agency's stops no longer holds up its update**: stops counted twice while the old and new timetables overlapped, so the next update looked like a big loss of service (Santa Cruz METRO).
+- **Stop cards no longer count some trips twice**: where a line has only a few one-off trips at a stop, the card added them to a count that already had them (Vine 11 at La Homa Dr read 4 trips after 7 PM where 2 leave).
+- **The dot beside a route in the lists is grey wherever the map's line is**: with "from" or "until" words it took their number's colour even where the map has no number (TransLink 394 on weekday mornings).
 - **The MCP no longer says "no service" while a bus still leaves a stop**: a last trip that set off before 7 PM can still be running after it, as PART 17's does, and only trips that start then were counted.
 - **The MCP's breaks in a whole route's service run from the last trip to start to the next one**: they were read at a stop along the line, so SunLine 5 read 11 AM to 2:47 PM when no bus sets off from 10:10 AM to 2:10 PM.
 - **The MCP says when a stop's trip count covers both directions**: the 3 at 96 St late on weekdays read as 20 trips, with no word that 11 run one way and 9 the other.

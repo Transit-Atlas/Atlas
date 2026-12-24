@@ -115,6 +115,32 @@ describe('the feeds a cloud job asks for', () => {
   });
 });
 
+describe('the dry runs a cloud job asks for (CIV-7067)', () => {
+  const read = (message: string, names: string[]) => {
+    const base = mkdtempSync(join(tmpdir(), 'cloud-dry-run-'));
+    mkdirSync(join(base, 'bin'));
+    // A stand-in gh: lists the run's files, and "downloads" one by writing its name into the folder asked for.
+    writeFileSync(join(base, 'bin/gh'), '#!/usr/bin/env bash\nif [ "$1" = api ]; then printf "%s\\n" $NAMES; else while [ $# -gt 0 ]; do case "$1" in -n) n=$2 ;; -D) d=$2 ;; esac; shift; done; mkdir -p "$d"; echo "$n" > "$d/a.json"; fi\n', { mode: 0o755 });
+    writeFileSync(join(base, 'message.txt'), message);
+    const r = spawnSync('bash', [resolve('scripts/ops/cloud-job-dry-run.sh'), join(base, 'message.txt')], { cwd: base, encoding: 'utf8', env: { ...process.env, NAMES: names.join(' '), PATH: `${join(base, 'bin')}:${process.env.PATH}` } });
+    const at = (dir: string) => existsSync(join(base, 'tmp/dry-run/77', dir, 'a.json')) ? readFileSync(join(base, 'tmp/dry-run/77', dir, 'a.json'), 'utf8').trim() : null;
+    return { code: r.status, text: r.stdout, at };
+  };
+  const names = ['dryrun-compare-77', 'rebuild-all-agency-json-77-change', 'rebuild-all-agency-json-77-base', 'rebuild-report-dry-run-77-base', 'rebuild-day-files-77-change', 'archive-listing-77'];
+  it("saves each version's files in a folder of its own, and the day files only when asked", () => {
+    const r = read('tool=tsx\ndry-run=77\narg=a.ts', names);
+    expect(r.code).toBe(0);
+    expect([r.at('base'), r.at('change'), r.at('compare'), r.at('report-base'), r.at('days-change')])
+      .toEqual(['rebuild-all-agency-json-77-base', 'rebuild-all-agency-json-77-change', 'dryrun-compare-77', 'rebuild-report-dry-run-77-base', null]);
+    expect(read('dry-run=77@days', names).at('days-change')).toBe('rebuild-day-files-77-change');
+    expect(read('dry-run=77', ['rebuild-all-agency-json-77']).at('change')).toBe('rebuild-all-agency-json-77');
+  });
+  it('fails, saying why, on a run with no agency files, and on anything but a run number', () => {
+    expect(read('dry-run=77', ['archive-listing-77'])).toMatchObject({ code: 1, text: expect.stringMatching(/no agency files/) });
+    expect(read('dry-run=../x', names)).toMatchObject({ code: 2, text: expect.stringMatching(/Not a dry run/) });
+  });
+});
+
 describe('the public data a cloud job reads', () => {
   it('serves plain reads of one file only', () => {
     expect(publicDataKey('GET', '/atlas/release.json?v=1')).toBe('atlas/release.json');
@@ -136,11 +162,15 @@ describe('the public data a cloud job reads', () => {
 
 describe('worker-check-tag.yml', () => {
   type Step = { name?: string; run?: string; env?: Record<string, string> };
-  const wf = load(readFileSync('.github/workflows/worker-check-tag.yml', 'utf8')) as { jobs: Record<string, { if?: string; needs?: string[]; steps: Step[] }> };
+  const wf = load(readFileSync('.github/workflows/worker-check-tag.yml', 'utf8')) as { jobs: Record<string, { if?: string; needs?: string[]; permissions?: Record<string, string>; steps: Step[] }> };
   it('runs a tag as a check or as a job, never both, and deletes the tag after either', () => {
     expect(wf.jobs.job.if).toBe("startsWith(github.ref_name, 'wcheck/job-')");
     expect(wf.jobs.check.if).toBe("${{ !startsWith(github.ref_name, 'wcheck/job-') }}");
     expect(wf.jobs['delete-tag'].needs).toEqual(['check', 'job']);
+  });
+  it("gives this repo's token only to the steps that read the tag and a dry run, and lets it write nothing (CIV-7067)", () => {
+    expect(wf.jobs.job.permissions).toEqual({ contents: 'read', actions: 'read' });
+    expect(wf.jobs.job.steps.filter(s => JSON.stringify(s).includes('secrets.GITHUB_TOKEN')).map(s => s.name)).toEqual(["Read the tag's message", 'Read the dry runs it asked for (read-only)']);
   });
   it('gives the job itself no keys, and the two reading steps only the read-only ones', () => {
     const keyed = wf.jobs.job.steps.filter(s => JSON.stringify(s.env ?? {}).includes('secrets.R2_'));
