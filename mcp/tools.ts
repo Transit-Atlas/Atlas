@@ -360,15 +360,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const list = await data.routeList(a, dayType);
     const found = data.findRoute(list, String(args.route ?? ''));
     if (!found) throw inputError(await data.routeNotFoundNote(a, String(args.route ?? ''), dayType, validThrough(a)));
-    const also = data.otherExactMatches(list, String(args.route ?? ''), found);
-    // CIV-5481 (#1698, accuracy first): a name that is exactly two routes' (GO's bus 18 and the LW train, both "Lakeshore
-    // West") answers for neither: the first in the list was a guess. Every mode alike (CIV-2025); the short name typed
-    // ("18", "LW") still picks its route.
-    if (also.length) return { agency: a.name, route: args.route, matches: [found, ...also].map(o => ({ route: o.name, name: mapLabel(a, o.name, o.longName), mode: o.mode })), note: MCP_ANSWER_NOTES.routeNameTie(args.route), scheduleValidThrough: validThrough(a) };
     const r = await data.routeWithRows(a, dayType, found);
     const sameRoutes = await data.sameNameRoutes(a, dayType, r, o => routeServiceSpan(a.slug, o, dayType));
     const othersAlong = await data.otherAgenciesAlong(a, found.routeIds);
-    const variants = data.letterVariants(list, found).filter(v => !also.includes(v) && !sameRoutes.some(s => s.route === v.name));
+    const variants = data.letterVariants(list, found).filter(v => !sameRoutes.some(s => s.route === v.name));
     // #1867: a route that runs all night says so, with its Overnight figure, in place of a first or last time.
     const allNight = data.runsThroughNight(found.night);
     // #2095: a feed that gives every trip of a route one direction (STL's 12: both ways as direction 0) has no slower

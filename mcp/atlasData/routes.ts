@@ -202,12 +202,20 @@ export async function routeWithRows(agency: CatalogAgency, day: DayType, s: Rout
  * answer can name them. Empty when the query was the picked route's own short name, or nothing else shares it.
  */
 export function otherExactMatches<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName' | 'mode'>>(routes: R[], query: string, picked: R): R[] {
+  return exactRouteMatches(routes, query).filter(r => r !== picked && (!r.shortName || r.shortName !== picked.shortName));
+}
+
+/**
+ * CIV-7103 (Atlas-Internal#2232): every route a typed name is exactly the name of. A route's own number means that route alone, with
+ * any route that has no number and shows under those same words (Brazos's "Liberty" is one route's number and another's name).
+ */
+export function exactRouteMatches<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName'>>(routes: readonly R[], query: string): R[] {
   const q = query.trim().toLowerCase();
-  if (picked.shortName.toLowerCase() === q) return [];
+  if (!q) return [];
+  if (routes.some(r => r.shortName.toLowerCase() === q)) return routes.filter(r => (r.shortName || r.name).toLowerCase() === q);
   // CIV-5279 (Atlas-Internal#1638): a name that differs only by the word "Line" is the same name: TTC "Finch West" is bus 36
   // and Line 6's "Finch West Line", and the answer for the bus names the line too.
-  const sameName = (n: string) => n === q || withoutLine(n) === withoutLine(q);
-  return routes.filter(r => r !== picked && r.name !== picked.name && [r.shortName, r.name, r.longName ?? ''].map(n => n.toLowerCase()).some(sameName));
+  return routes.filter(r => [r.shortName, r.name, r.longName ?? ''].map(n => n.toLowerCase()).some(n => n === q || (!!n && withoutLine(n) === withoutLine(q))));
 }
 
 /** A route name without a leading or trailing word "Line" ("finch west line" and "line finch west" are "finch west"). */

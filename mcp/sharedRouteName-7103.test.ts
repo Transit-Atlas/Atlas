@@ -1,0 +1,65 @@
+/**
+ * CIV-7103 (Atlas-Internal#2232): a route name two routes share asks which is meant in every tool, never the first match alone
+ * (stop_frequency gave only the 304 night streetcar for the TTC's "King" at a stop the 504 serves).
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { memoryStore } from '../shared/mcpMemoryStore';
+import { exactRouteMatches } from './atlasData/routes';
+
+type Feature = { geometry: unknown; properties: Record<string, unknown> };
+const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Feature[] };
+const lines = (id: string, short: string, long: string, day = 'Weekday') => FIXTURE.features.map(f => ({ geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] }, properties: { ...f.properties, routeId: id, routeShortName: short, routeLongName: long, day } }));
+const stop = (id: string, name: string, routeIds: string[]) => ({ geometry: { type: 'Point', coordinates: [-79.4, 43.6] }, properties: { stopId: id, stopName: name, routeIds } });
+const AGENCY = { slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.65, -79.38] as [number, number] };
+type Answer = Record<string, unknown> & { matches?: Array<{ route: string; askWith?: string; goesTo: string[]; service: unknown }> };
+let ask: (tool: string, args: Record<string, unknown>) => Promise<Answer>;
+
+beforeAll(async () => {
+  const data = await import('./atlasData');
+  data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: [
+    ...lines('r-504', '504', 'King'), ...lines('r-504', '504', 'King', 'Saturday'), ...lines('r-304', '304', 'King'),
+    ...lines('LibAmes', 'Liberty', 'to Ames'), ...lines('Liberty', '', 'Liberty'),
+    ...lines('10', '10', 'Harbour'), ...lines('11', '11', 'Harbour', 'Saturday'),
+    stop('both', 'King at Portland', ['r-504', 'r-304']), stop('one', 'King at Yonge', ['r-504']),
+  ] } } as never));
+  const { serverHandlers } = await import('./serverTools');
+  ask = async (tool, args) => await serverHandlers[tool]({ agency: 'FX', ...args }) as Answer;
+});
+const routes = (a: Answer) => a.matches?.map(m => m.route).sort();
+
+describe('a route name two routes share (CIV-7103)', () => {
+  it.each(['route_frequency', 'stop_frequency'])('%s asks which is meant, with where each goes and its hours', async tool => {
+    const res = await ask(tool, { route: 'King', stop: 'King at Portland' });
+    expect(routes(res)).toEqual(['304', '504']);
+    expect(res.matches!.some(m => m.askWith)).toBe(false);
+    expect(res.matches!.every(m => m.goesTo.length > 0 && m.service != null)).toBe(true);
+    expect(res).not.toHaveProperty('periods');
+  });
+  it('at a stop only one of them serves, it answers for that one', async () => {
+    const res = await ask('stop_frequency', { route: 'King', stop: 'King at Yonge' });
+    expect(res).not.toHaveProperty('matches');
+    expect(res.matched).toBe('King at Yonge');
+  });
+  it('a number never asks', async () => {
+    expect(await ask('route_frequency', { route: '504' })).toMatchObject({ route: '504' });
+    expect(await ask('stop_frequency', { route: '304', stop: 'King at Portland' })).not.toHaveProperty('matches');
+  });
+  it("one route's number that is another's name asks, and each can be asked for (Brazos's two \"Liberty\")", async () => {
+    const res = await ask('route_frequency', { route: 'Liberty' });
+    expect(res.matches!.map(m => m.askWith).sort()).toEqual(['LibAmes', 'id:Liberty']);
+    expect((await ask('route_frequency', { route: 'LibAmes' })).name).toContain('to Ames');
+    expect((await ask('route_frequency', { route: 'id:Liberty' })).name).toBe('Liberty');
+  });
+  it("where only one runs that day it answers for it and says the other doesn't", async () => {
+    const res = await ask('route_frequency', { route: 'Harbour' });
+    expect(res).not.toHaveProperty('matches');
+    expect(res.route).toBe('10');
+    expect(res.sharedNameNote).toMatch(/11.*no service on a weekday/);
+  });
+  it('a number other routes only have in a longer name is that route alone', () => {
+    const r = (shortName: string, longName: string) => ({ shortName, name: shortName || longName, longName });
+    expect(exactRouteMatches([r('1', 'Main'), r('2', '1')], '1').map(x => x.shortName)).toEqual(['1']);
+  });
+});

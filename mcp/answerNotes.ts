@@ -131,7 +131,9 @@ export const MCP_ANSWER_NOTES = {
   // CIV-6873: only in an answer with such a line.
   branchSharedOneStop: "Where a branchShared entry has oneStopOnly, the branches meet only at the readAt stop and share no stretch: combined is the card's figure read at that one stop, where it can count buses that end there, and combinedAtStop is how often the route's buses leave it, all branches together (absent where none leaves). Asked how often someone can catch a bus there, answer with combinedAtStop, never combined, which can be more frequent than the buses that leave. Say it is one stop and never call it a shared stretch, even where the card's line does.",
   // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
-  routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode), or call again with its route number as listed.`,
+  routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or its askWith where it has one. askWith is only for calling again: never read it out as the route's name.`,
+  /** CIV-7103: a shared name where only one of its routes runs on the day asked. */
+  sharedNameNotToday: (others: readonly string[], day: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name but no service on a ${day.toLowerCase()}: say so in a few words.`,
   // Atlas-Internal#1783 (CIV-5353 b3): a mistyped name loosely matched a route and the answer never said no route matches it.
   routeAskedNoExactMatch: (asked: unknown, found: string) => `No route is named "${asked}"; these figures are for ${found}, the closest match. Say both when you give them.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
