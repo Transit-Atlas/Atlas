@@ -7,7 +7,6 @@ import { pairedTripSafeHeadway } from './pairedTripFloor';
 import { frequencyShown, frequencyWithLowText, type FrequencyShownOptions } from './frequencyDisplay';
 import { ESTIMATED_TIME_PREFIX, LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from './noticeCopy';
 import { clockTimeMatcher, estimatedClockTest } from './timeText';
-import { headwayEvery } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { routeCardDisplayHeadway, hasDirectionPeriodService, rowIrregularInPeriod, rowTooFewInPeriod } from './rowHeadwayRules';
 import { routeFilterAllDayContract, routeFilterContract, routeValueIsOneGap } from './routeContract';
@@ -229,13 +228,12 @@ export function compareSide(display: RouteListDisplay): RouteListDisplay {
 }
 
 /**
- * One compare side in a list row (CIV-844, Ryan's format "A every 3 · B every 4"): the side's letter and its number in the
- * shared words ("A every 3 min", CIV-3751 adds the unit), the words that name its late start or early end in place of the number
- * where the list row has them (Atlas-Internal#2148), or its existing limited / irregular-period word. Null when the route has
- * nothing on that side.
+ * One compare side in a list row (CIV-844, Ryan's format "A every 3 · B every 4"): the side's letter, then the words the
+ * list row has without Compare (routeListCellText): its number, its range ("A every 15–30 min", CIV-6944), or the words that name its
+ * late start or early end (Atlas-Internal#2148); or its limited / irregular-period word. Null when the route has nothing on that side.
  */
 export function compareSideListText(label: 'A' | 'B', display: RouteListDisplay): string | null {
-  if (display.headway != null && display.headway < HEADWAY_NO_SERVICE_FROM) return `${label} ${display.edgeText != null ? afterLetter(display.edgeText) : headwayEvery(display.headway)}`;
+  if (display.headway != null && display.headway < HEADWAY_NO_SERVICE_FROM) return `${label} ${afterLetter(routeListCellText(display)!)}`;
   if (display.noRegular) return `${label} ${IRREGULAR_PERIOD_SHORT_LABEL}`;
   if (display.limited) return `${label} ${LIMITED_SERVICE_LABEL}`;
   return null;
