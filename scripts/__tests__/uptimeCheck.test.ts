@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest';
 import { downMarker, downReason, issueBody, markerNames, UPTIME_TARGETS } from '../ops/uptime-check';
@@ -7,6 +8,13 @@ import { oneIssueAction } from '../ops/oneIssue';
 describe('the uptime check', () => {
   it('checks the site and beta (each at its address and its Worker), the data bucket, the hosted MCP and atlas-live-read, one GET each', () => {
     expect(UPTIME_TARGETS.map(t => t.name)).toEqual(['Site', 'Site (Cloudflare Worker)', 'Beta site', 'Beta site (Cloudflare Worker)', 'Data (release pointer)', 'Hosted MCP', 'Live read server (atlas-live-read)']);
+  });
+  it('both site Workers keep the workers.dev address the check asks (CIV-6012)', () => {
+    for (const site of ['live', 'beta']) {
+      const config = readFileSync(`workers/atlas-site-test/wrangler.${site}.jsonc`, 'utf8');
+      expect(config, site).toMatch(/^\s*"workers_dev": true,$/m);
+      expect(UPTIME_TARGETS.some(t => new URL(t.url).host.startsWith(`${/"name": "([^"]+)"/.exec(config)![1]}.`)), site).toBe(true);
+    }
   });
   it('marks every request as Atlas\'s own visit, so no analytics counts it', () => {
     for (const t of UPTIME_TARGETS) expect(new URL(t.url).searchParams.get(INTERNAL_TEST_PARAM), t.name).toBe('1');
