@@ -31,7 +31,8 @@ esac
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-describe('move-team-issue.sh (CIV-5399)', () => {
+// Each test starts about ten small programs: 0.1 s in all, but one took 6 s on a busy runner (run 51540977595, Dec 24, 2026).
+describe('move-team-issue.sh (CIV-5399)', { timeout: 30_000 }, () => {
   it('files a team account\'s issue in Atlas-Internal with the internal token, then links and closes the public one', () => {
     const { out, calls } = run('ryanphanna');
     expect(calls).toContain('issue create -R Transit-Atlas/Atlas-Internal --title Some team issue --body-file');

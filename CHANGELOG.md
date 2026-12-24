@@ -6,6 +6,9 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **The MCP says when Live has no recordings of a route**: asked how the TTC's Line 2 is running now, it said no train had been seen along the line, though the agency's live feed never includes the subway.
+- **Area and state pages name every agency in Atlas with no regular midday service**: rural and intercity agencies now appear under the table with a link to their page, instead of vanishing from pages browsed by place.
+- **Internal Research page shows each story's stage and filters by it**: a story's free-text status varied from file to file and couldn't be filtered.
+- **A route card now shows a row wherever its list gives a figure for true service**: a few cards had none in a part of the day, though buses run (TTC 354 to Starspray, weekdays from 6 to 9 AM: every 10 min until 6:26 AM).
 - **The MCP asks which route you mean when two share a name, in every tool that takes one**: most answered for the first match alone, so the TTC's "King" at a stop gave only the 304 night streetcar and not the 504.
 - **The MCP no longer says a route runs only on the days Atlas has for it**: Galveston's Downtown route read "It runs on Saturday and Sunday" though it also runs on Fridays, and Christmas Day was the Friday of the week Atlas read.
 - **The MCP's Live answers name the days they leave out**: reliability, bunching, speed and the agency ranking now say "Excluding Nov 27" where a day's recording was too incomplete to count, as the Live pages do.

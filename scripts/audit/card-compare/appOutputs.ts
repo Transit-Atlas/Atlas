@@ -50,16 +50,20 @@ export async function appOutputs(slug: string, collection: GeoJSON.FeatureCollec
   const out: Line[] = [];
   const add = (kind: Kind, key: string, make: () => string) => { if (kinds.has(kind)) out.push([kind, key, attempt(make)]); };
 
+  // The site's rows carry their agency (useAgencyData), which the card's rules for one agency or route read.
+  const stamped = () => { const copy = structuredClone(collection); for (const f of copy.features) f.properties = { ...f.properties, agencySlug: slug }; return copy; };
+
   // The stop card normalises its own copy, so it reads the file before this side's normalise touches it.
   if (kinds.has('stop cards')) {
     try {
-      const rows = stopCardRows(await loadStopCardCode(), slug, collection.features as never, edges);
+      const rows = stopCardRows(await loadStopCardCode(), slug, stamped().features as never, edges);
       for (const [key, stops] of rows) for (const [stop, row] of stops) out.push(['stop cards', `${key}|stop ${stop}`, stable(row)]);
     } catch (e) { out.push(['stop cards', 'all', `ERROR ${String((e as Error).message).slice(0, 200)}`]); }
   }
 
   const fc = structuredClone(collection);
   normalizeRouteFilterFeatures(fc.features as never);
+  for (const f of fc.features) f.properties = { ...f.properties, agencySlug: slug };
   // Without the release's stamped figure the card works it out itself, which is the code a refactor changes.
   for (const f of fc.features) delete (f.properties as Record<string, unknown> | null)?.directionReading;
   const layers = { [slug]: fc };

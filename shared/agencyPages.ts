@@ -10,8 +10,8 @@ export { agencySpansArea, connectionNames, CONNECTS_WITH, PART_OF, namesList, PL
 export { agencyTitle, sharedOfficialNames, agencyMention, agencyPageTitle, agencyPageH1, agencyShortLabel, trimRedundantCity } from './agencyPages/titles';
 export { agencyIntroSentence, introLead, modesText, agencyLeadSentence } from './agencyPages/intro';
 export { agencyPageDescription } from './agencyPages/description';
-export { FREQUENCY_BANDS, noMiddayIntroSentence, noMiddayBarSentence, NO_MIDDAY_SHORT, hasMiddayService, rushHourOnlyAgency, bandCounts, routesByMode, agencyStats, bestRoute } from './agencyPages/bands';
-export { regionRushHourOnly, regionMembers, regionPageHref, areaAgencySummaries, areaRushHourOnly, areaPageStatus } from './agencyPages/regions';
+export { FREQUENCY_BANDS, noMiddayIntroSentence, noMiddayBarSentence, NO_MIDDAY_SHORT, NO_MIDDAY_AGENCIES_LEAD, hasMiddayService, rushHourOnlyAgency, noMiddayServiceAgency, bandCounts, routesByMode, agencyStats, bestRoute } from './agencyPages/bands';
+export { regionRushHourOnly, regionNoMiddayService, regionMembers, regionPageHref, areaAgencySummaries, areaRushHourOnly, areaNoMiddayService, areaPageStatus } from './agencyPages/regions';
 export { listingEndedNotice, listingEndHasPassed, listingEndedPageLine, NO_END_DATE_LEAD, timetableStaleLine, noEndDateValidThrough, agencyDatesText, formatIso } from './agencyPages/dates';
 export { AGENCY_DATA_SCRIPT_ID, agencyPageData, agencyMapHref, nearbyAgencies } from './agencyPages/page';
 export { agencyBreadcrumbs, resolveAgencySeo, agencyPageJsonLd } from './agencyPages/seo';
