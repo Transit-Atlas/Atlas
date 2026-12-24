@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1274 config exceptions across 412 agencies (270 with reason, link and date); 49 in code.
+1275 config exceptions across 412 agencies (271 with reason, link and date); 49 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
-| Feed preprocessing fix | `preprocess` | 17 | 18 | 3 | 3 | 3 |
+| Feed preprocessing fix | `preprocess` | 18 | 19 | 4 | 4 | 4 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
@@ -1218,6 +1218,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | eugene-ltd | eugene-emx-patterns | — | — | — |
 | eugene-ltd | interpolate-untimed-stops | — | — | — |
 | evansville | interpolate-untimed-stops | The feed times only each trip's first and last stop, so every stop between them was dropped (stops 373 to 0) | CIV-4443 | 2026-12-07 |
+| frederick | fill-partly-timed-stops | The feed times some stops of route 50 on only some of its buses, so a bus about every 30 minutes read as one every 60. The buses without a time take the same m… | CIV-7161 | 2026-12-24 |
 | gptc | fill-partly-timed-stops | The feed times 5 stops of route R4 on only 6 of its 13 weekday buses, so an hourly line read "Irregular" and "no trips from 7–11 PM". Only those stops are fill… | CIV-6277 | 2026-12-24 |
 | london | london-route-names | — | — | — |
 | lynx | interpolate-untimed-stops | — | — | — |

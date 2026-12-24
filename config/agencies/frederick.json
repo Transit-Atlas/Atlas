@@ -62,7 +62,13 @@
   "timetableChangedAt": "20261127",
   "noFeedEndRolling": true,
   "noFeedEnd": true,
+  "preprocess": "fill-partly-timed-stops",
   "exceptionNotes": {
+    "preprocess": {
+      "reason": "The feed times some stops of route 50 on only some of its buses, so a bus about every 30 minutes read as one every 60. The buses without a time take the same minutes over the same streets, so they do stop there. Only those stops are filled in.",
+      "issue": "CIV-7161",
+      "date": "2026-12-24"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",
