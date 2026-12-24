@@ -4,8 +4,7 @@
  * (CIV-5481); where only one of them fits the question (runs that day, stops there, has figures) it answers for that one.
  * A number or an id never asks.
  */
-import { dayPlural } from '../shared/dayTypes';
-import { DAY_TYPES, type DayType } from '../shared/rules/days';
+import { DAY_TYPES, dayInSentence, type DayType } from '../shared/rules/days';
 import { hasYet, MCP_ANSWER_NOTES } from './answerNotes';
 import * as data from './atlasData';
 import { exactRouteMatches, sameNameService } from './atlasData/routes';
@@ -135,7 +134,7 @@ async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args
   if (byKey.size < 2) return null;
   const all = [...byKey.values()], today = lists.find(([d]) => d === day)![1];
   // None of them runs that day: said first, or the answer is another route's (GO "Richmond Hill" on a Saturday gave the 40, Hamilton / Richmond Hill).
-  if (!use.everyDay && !today.length) return { ...await onlyOneThere(a, all, use, args, day, typed), noService: true, first: MCP_ANSWER_NOTES.sharedNameNoneFit(typed, all.map(r => routeName(a, r.name, r.longName)), `runs on ${dayPlural(day)}`) };
+  if (!use.everyDay && !today.length) return { ...await onlyOneThere(a, all, use, args, day, typed), noService: true, first: MCP_ANSWER_NOTES.sharedNameNoneFit(typed, all.map(r => routeName(a, r.name, r.longName)), `has ${dayInSentence(day)} figures in Atlas (never say they don't run then)`) };
   const fits = use.fits ? await use.fits(a, args, day) : null;
   const running = use.everyDay ? all : today;
   const left = fits ? running.filter(fits) : running;

@@ -729,11 +729,17 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-7155: a route Atlas has only on other days isn't one whose trips end here (GO's RH train at Union on a Saturday). Told by
     // route ID, as a route with no number goes by its ID here (CTA's Green Line, "G"); the words are route_frequency's own.
     if (oneRoute && !departures && 'servedWithoutDepartures' in shown) {
-      const days = await data.daysOfRoute(a, routeIdsRead);
-      const otherDays = days.figures.has(dayType) ? null : await data.otherDaysNote(a, String(route).trim(), dayType, d => days.listed.has(d));
-      if (otherDays) {
+      const days = await data.daysOfRoute(a, routeIdsRead), today = days.get(dayType);
+      // Its trips end here only where Atlas has the day's figures under an ID that stops here; else the note says what Atlas has at this stop.
+      const endsHere = today?.some(id => routeIdsRead.includes(id)) && (await data.routeList(a, dayType)).some(r => r.bounds != null && r.routeIds.some(id => today.includes(id)));
+      if (!endsHere) {
+        const timetable = await trips.timetableRouteNames(a.slug).catch(() => null);
+        const here = new Set<DayType>();
+        for (const [d, ids] of days) if (d !== dayType && (!timetable || await trips.departuresAtStop(a.slug, res.matched, d, stopId, ids, stopIdsRead).catch(() => null))) here.add(d);
+        const asked = String(route).trim();
         const { servedWithoutDepartures: _without, servedWithoutDeparturesNote: _guess, ...rest } = shown;
-        return { agency: a.name, day: dayType, ...rest, ...stopIdNameNote(stopId, String(res.matched), stop), noServiceNote: otherDays, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
+        const noFiguresNote = (!today && await data.otherDaysNote(a, asked, dayType, d => here.has(d))) || MCP_ANSWER_NOTES.stopNoDepartures(asked, dayType, [...here]);
+        return { agency: a.name, day: dayType, ...rest, ...stopIdNameNote(stopId, String(res.matched), stop), noFiguresNote, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
       }
     }
     if (oneRoute && departures && 'servedWithoutDepartures' in shown) {
