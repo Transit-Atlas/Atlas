@@ -9,7 +9,7 @@ import { ALL_DAY_LABEL } from './allDayLabel';
 import * as data from './atlasData';
 import { liveReader } from './liveData';
 import { liveArchiveSlugsNow, liveHeldBack } from '../shared/liveAccess';
-import { coverageLimits, recordedRouteNames, routeIsRecorded } from '../shared/liveCoverage';
+import { coverageLimits, recordedRouteNames, recordsWholeFeed, routeIsRecorded } from '../shared/liveCoverage';
 import { RELIABILITY_BANDS, reliabilityDefinitionText, thinEvidence } from '../shared/liveReliability';
 import { needPublicAgency, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -178,14 +178,28 @@ async function liveNameFor(a: Parameters<typeof data.routeList>[0], route: unkno
   }
   return null;
 }
-async function inSchedule(a: Parameters<typeof data.routeList>[0], route: unknown): Promise<boolean> {
-  for (const day of DAY_TYPES) if (data.findRoute(await data.routeList(a, day).catch(() => []), String(route ?? '').trim())) return true;
-  return false;
+async function inSchedule(a: Parameters<typeof data.routeList>[0], route: unknown) {
+  for (const day of DAY_TYPES) { const found = data.findRoute(await data.routeList(a, day).catch(() => []), String(route ?? '').trim()); if (found) return found; }
+  return null;
 }
 /** CIV-5258: the schedule's name for a stop ID (stop_frequency's), for Live files built with the map's stop IDs. */
 export async function scheduleStopName(a: Parameters<typeof data.stopsOf>[0]): Promise<(id: string) => string | undefined> {
   const names = new Map((await data.stopsOf(a).catch(() => [])).map(s => [s.id, s.name]));
   return id => names.get(id);
+}
+/**
+ * CIV-7150 (Atlas-Internal#2249): whether Live has any recordings of a route. Where the recorder names its routes, that is the answer (MBTA's
+ * B, recorded but neither ranked nor held). Where it keeps whatever the feed sends (the TTC's), a route the feed never sends (the
+ * subway) has no figures and isn't held back for too few either.
+ * True where the files that would say can't be read: "not recorded" is never a guess.
+ */
+export async function routeHasRecordings(slug: string, route: { shortName: string; routeIds: readonly string[] }): Promise<boolean> {
+  if (!recordsWholeFeed(slug)) return routeIsRecorded(slug, route.routeIds);
+  const reader = liveReader();
+  const [manifest, ranking] = await Promise.all([reader.manifest(slug), reader.ranking(slug)]).catch(() => [null, null] as const);
+  if (!manifest || !ranking) return true;
+  const own = new Set([route.shortName, ...route.routeIds].filter(Boolean).map(n => n.toLowerCase()));
+  return [...manifest.routes, ...ranking.held.map(h => h.route)].some(n => own.has(n.toLowerCase()));
 }
 async function liveRoute(a: Parameters<typeof data.routeList>[0], m: { routes: string[] }, route: unknown, limits?: string[]) {
   const q = String(route ?? '').trim().toLowerCase();
@@ -198,7 +212,9 @@ async function liveRoute(a: Parameters<typeof data.routeList>[0], m: { routes: s
     const held = heldRoutes.find(h => h.route.toLowerCase() === q) ?? heldRoutes.find(h => h.route === heldName);
     if (held) return { none: { agency: a.name, route: held.route, live: null, held: true, ...(held.reason ? { note: held.reason } : {}), ...(limits ? { limits } : {}) } };
     // CIV-5248: a recorder that keeps every route (the TTC's) matches any name, so the route must also be in the schedule.
-    if (q && routeIsRecorded(a.slug, [String(route).trim()]) && await inSchedule(a, route)) return { none: { agency: a.name, live: null, note: MCP_ANSWER_NOTES.noLiveRoute(String(route).trim()), ...(limits ? { limits } : {}) } };
+    // CIV-7150: one with neither figures nor a held reason was never in the feed (TTC Line 2), so it isn't "yet": it falls to "doesn't record".
+    const found = q && routeIsRecorded(a.slug, [String(route).trim()]) ? await inSchedule(a, route) : null;
+    if (found && await routeHasRecordings(a.slug, found)) return { none: { agency: a.name, live: null, note: MCP_ANSWER_NOTES.noLiveRoute(String(route).trim()), ...(limits ? { limits } : {}) } };
     return { none: { agency: a.name, live: null, routesWithFigures: m.routes, note: MCP_ANSWER_NOTES.liveRoutesOnly(a, route), ...(limits ? { limits } : {}) } };
   }
   const raw = await liveReader().route(a.slug, id);

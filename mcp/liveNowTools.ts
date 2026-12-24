@@ -5,6 +5,7 @@
  * wait) come from shared/liveNow.ts. Served by the local MCP and the hosted Worker (workers/atlas-mcp).
  */
 import { periodWithHours } from '../shared/config';
+import { routeHasRecordings } from './liveTools';
 import { routeName } from './routeName';
 import { clockMinutesBetween, clockTime } from '../shared/timeText';
 import { weekdayDate } from '../shared/dateText';
@@ -469,6 +470,9 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // A route Atlas Live doesn't record has no readings at all, which is not the same as a recorded route with no vehicles on it.
     if (!routeIsRecorded(a.slug, routeIds)) return { agency: a.name, route: routeName(a, s.name, s.longName), live: null, ...noExactName, note: MCP_ANSWER_NOTES.routeNotRecorded };
     const snapshots = await snapshotsRead;
+    // CIV-7150 (Atlas-Internal#2249): nor does one the agency's feed never sends (TTC Line 2), whose stops read as "none seen" at peak.
+    const seenNow = snapshots.some(sn => sn.vehicles.some(v => routeIds.includes(v.r)));
+    if (!seenNow && !await routeHasRecordings(a.slug, { shortName: s.shortName, routeIds })) return { agency: a.name, route: routeName(a, s.name, s.longName), live: null, ...noExactName, note: MCP_ANSWER_NOTES.routeNotRecorded };
     // CIV-3242: each vehicle's number and next stop as the Live map's vehicle card shows them, from the map's own reader.
     // CIV-4314, CIV-4350: read first, so each vehicle's last stop passed comes before the next stop the map gives it.
     const mapVehicles = new Map((await vehiclesRead ?? []).map(v => [v.id, v]));
