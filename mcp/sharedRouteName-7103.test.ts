@@ -25,6 +25,7 @@ beforeAll(async () => {
     ...lines('61', '61', 'Richmond Hill'), ...lines('RH', 'RH', 'Richmond Hill'), ...lines('40', '40', 'Hamilton / Richmond Hill', 'Saturday'),
     ...lines('10', '10', 'Harbour'), ...lines('11', '11', 'Harbour', 'Saturday'),
     ...lines('G', '', 'Green Line'), stop('ashland', 'Ashland', ['G', '61']),
+    ...lines('5829', '12', 'B-Line'), ...lines('5934', '12', 'B-Line', 'Sunday'), stop('ottawa', 'Ottawa', ['5829', '61']),
     ...lines('AM', '', 'DRC Express'), ...lines('PM', '', 'DRC Express'),
     stop('drc', 'Depot', ['PM', '10']), stop('drc2', 'Campus', ['AM', 'PM', '10']), stop('none', 'Lakeview', ['10']), stop('pier', 'Pier', ['11', '61']), stop('depot-pm', 'Garage', ['PM', '61']),
     stop('both', 'King at Portland', ['r-504', 'r-304']), stop('one', 'King at Yonge', ['r-504']),
@@ -128,6 +129,10 @@ describe('a route name two routes share (CIV-7103)', () => {
   it("a route with no number is never told it doesn't run on a day it does (CIV-7155, CTA's Green Line at Ashland/63rd)", async () => {
     for (const at of [{ stop: 'Ashland' }, { stop_id: 'ashland' }]) expect(await ask('stop_frequency', { route: 'Green Line', ...at })).not.toHaveProperty('noServiceNote');
     expect((await ask('stop_frequency', { route: 'Green Line', stop: 'Ashland', day: 'Saturday' })).noServiceNote).toMatch(/^Atlas has no Saturday figures for a route matching "Green Line"/);
+  });
+  it('a route that goes by another ID on another day still runs that day (CIV-7155, Hamilton 10 on a Sunday)', async () => {
+    expect(await ask('stop_frequency', { route: '12', stop: 'Ottawa', day: 'Sunday' })).not.toHaveProperty('noServiceNote');
+    expect((await ask('stop_frequency', { route: '12', stop: 'Ottawa', day: 'Saturday' })).noServiceNote).toMatch(/it has weekday and Sunday figures/);
   });
   it('where neither route of the name stops at a transfer, each gets its own nearest stops (CIV-7155, GO Milton)', async () => {
     const res = await ask('transfer_waits', { from_route: 'King', to_route: '10', stop: 'Lakeview' });

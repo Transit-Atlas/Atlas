@@ -42,13 +42,19 @@ export async function noStopAnswer<E extends object>(agency: CatalogAgency, stop
     : { agency: agency.name, stop, matched: null, note: MCP_ANSWER_NOTES.noStopMatch, ...extra };
 }
 
-/** Whether Atlas has figures for any of these route IDs on the day (a route listed without any has none to give). */
-export async function runsOn(agency: CatalogAgency, routeIds: readonly string[], day: DayType): Promise<boolean> {
-  return (await routeList(agency, day)).some(r => r.bounds != null && r.routeIds.some(id => routeIds.includes(id)));
+/**
+ * CIV-7155: the days Atlas lists the line with these route IDs, and those it has figures for it. A line can go by another ID on another
+ * day (Hamilton's 10: 5829 on weekdays and Saturdays, 5934 on Sundays), so every ID of a row that shares one counts.
+ */
+export async function daysOfRoute(agency: CatalogAgency, routeIds: readonly string[]): Promise<{ listed: Set<DayType>; figures: Set<DayType> }> {
+  const lists = await Promise.all(DAY_TYPES.map(async day => [day, await routeList(agency, day)] as const));
+  const keys = new Set(lists.flatMap(([, rows]) => rows.filter(r => r.routeIds.some(id => routeIds.includes(id))).map(r => r.key)));
+  const on = (figures: boolean) => new Set(lists.filter(([, rows]) => rows.some(r => keys.has(r.key) && (!figures || r.bounds != null))).map(([day]) => day));
+  return { listed: on(false), figures: on(true) };
 }
 
 /** The words for a route Atlas has no figures for on the day asked but has on others (`has`), or null where it has none on those either. */
-export async function otherDaysNote(agency: CatalogAgency, route: string, day: DayType, has: (day: DayType) => Promise<boolean>): Promise<string | null> {
+export async function otherDaysNote(agency: CatalogAgency, route: string, day: DayType, has: (day: DayType) => boolean | Promise<boolean>): Promise<string | null> {
   const days: DayType[] = [];
   for (const d of DAY_TYPES) if (d !== day && await has(d)) days.push(d);
   return days.length ? MCP_ANSWER_NOTES.routeOnOtherDays(route, agency.name, day, days, day === 'Weekday' ? await holidayWeekRead(agency) : null) : null;

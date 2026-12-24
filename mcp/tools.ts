@@ -728,8 +728,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // (TTC 63 at stop 5916, whose card has no row because the feed splits its trips at Ossington).
     // CIV-7155: a route Atlas has only on other days isn't one whose trips end here (GO's RH train at Union on a Saturday). Told by
     // route ID, as a route with no number goes by its ID here (CTA's Green Line, "G"); the words are route_frequency's own.
-    if (oneRoute && !departures && 'servedWithoutDepartures' in shown && !(await data.runsOn(a, routeIdsRead, dayType))) {
-      const otherDays = await data.otherDaysNote(a, String(route).trim(), dayType, d => data.runsOn(a, routeIdsRead, d));
+    if (oneRoute && !departures && 'servedWithoutDepartures' in shown) {
+      const days = await data.daysOfRoute(a, routeIdsRead);
+      const otherDays = days.figures.has(dayType) ? null : await data.otherDaysNote(a, String(route).trim(), dayType, d => days.listed.has(d));
       if (otherDays) {
         const { servedWithoutDepartures: _without, servedWithoutDeparturesNote: _guess, ...rest } = shown;
         return { agency: a.name, day: dayType, ...rest, ...stopIdNameNote(stopId, String(res.matched), stop), noServiceNote: otherDays, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
