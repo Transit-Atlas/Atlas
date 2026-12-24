@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The MCP no longer says "no service" overnight for a route with an early bus**: a trip before 6 AM was missed where the route's hourly counts leave it out, so AC Transit 701, with buses at 3:55 and 4:05 AM, read as not running at all.
 - **A stuck upload no longer holds up timetable refreshes and site updates for hours**: one the storage service never answered was waited on forever; it's now dropped and sent again.
 - **Route search shows a route's full range on each side of Compare**: Akron 8 on weekday mornings read "A every 30 min" and now reads "A every 15–30 min", as the list does without Compare.
 - **The MCP no longer says no TTC subway train has been seen**: asked how Line 2 is running now, it called the whole line empty at peak, though the agency's live feed doesn't include it; it now says Live has no figures for the line.

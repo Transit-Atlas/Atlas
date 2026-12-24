@@ -196,9 +196,11 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // `tripStarts` (the route's timetable starts that day, where the caller has them) also finds a trip in the middle of the day.
   const boardedOnly = shown == null && trips === 0 && !timetableOnly ? boardingIn(r.rows, period, tripStarts) : null;
   // CIV-7013: "no service" only where no bus leaves any stop then.
-  const stillLeaving = shown == null && trips === 0 && !timetableOnly && boardedOnly == null && !flagOnly ? mostLeavingAStop(r.rows, period) : 0;
-  const morningStarts = stillLeaving ? nextMorningStarts(tripStarts, period) : null;
-  const running = !stillLeaving ? null : morningStarts?.length
+  const uncounted = shown == null && trips === 0 && !timetableOnly && boardedOnly == null && !flagOnly;
+  const stillLeaving = uncounted ? mostLeavingAStop(r.rows, period) : 0;
+  // CIV-7221 (Atlas-Internal#2267): a trip the timetable starts then counts whether or not the rows hold a departure for it (AC Transit 701: 3:55 AM).
+  const morningStarts = uncounted ? nextMorningStarts(tripStarts, period) : null;
+  const running = !stillLeaving && !morningStarts?.length ? null : morningStarts?.length
     ? { shown: MCP_ANSWER_NOTES.timetableOnlyTrips, meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(Math.min(...morningStarts)), morningStarts.length) }
     : { shown: MCP_ANSWER_NOTES.stillRunning, meaning: MCP_ANSWER_NOTES.stillRunningAtStops(stillLeaving, morningStarts != null) };
   // CIV-5924 (Atlas-Internal#1790; accuracy first, manager's pick 1): a wait slower than every shown figure but in the same
