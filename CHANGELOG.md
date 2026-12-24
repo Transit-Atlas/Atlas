@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A tab left open while the site updates loads itself again instead of going blank**: opening a page or panel for the first time after an update asked for a file that was gone. If it still can’t load, the page says so.
 - **A stuck upload no longer holds up timetable refreshes and site updates for hours**: one the storage service never answered was waited on forever; it's now dropped and sent again.
 - **The MCP no longer says no TTC subway train has been seen**: asked how Line 2 is running now, it called the whole line empty at peak, though the agency's live feed doesn't include it; it now says Live has no figures for the line.
 - **Area and state pages name every agency in Atlas with no regular midday service**: rural and intercity agencies now appear under the table with a link to their page, instead of vanishing from pages browsed by place.
