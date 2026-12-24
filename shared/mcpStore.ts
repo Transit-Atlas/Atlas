@@ -91,6 +91,9 @@ export interface McpHistoryRoute {
 }
 export interface McpHistoryAgency { slug: string; routes: McpHistoryRoute[]; /** The years History has a schedule for the agency, when published (routesForYear). */ coverageYears?: number[] }
 
+/** CIV-6292: a route out for a holiday week or a break, as each agency's file lists it (pipeline/stoppedRoutes.ts). `backOn`: the first day it runs again, YYYY-MM-DD. */
+export interface McpStoppedRoute { routeId: string; shortName: string; longName: string; routeType: number; backOn: string }
+
 export interface AtlasStore {
   /** Every public agency (the catalog the public site shows), with or without route data here. */
   catalog(): Promise<McpAgency[]>;
@@ -102,6 +105,10 @@ export interface AtlasStore {
   routeFeatures(slug: string): Promise<McpFeature[] | null>;
   /** An agency's stops, or null when this store has none. */
   stops(slug: string): Promise<McpStop[] | null>;
+  /** Optional (CIV-6292): an agency's routes out for a break, or null when it has none or the release was built before the list. */
+  stoppedRoutes?(slug: string): Promise<McpStoppedRoute[] | null>;
+  /** Optional: the agencies that have any, for a store that holds every agency's in one file. */
+  agenciesWithStopped?(): Promise<Set<string>>;
   /** The ranking index, or null when it hasn't been built for the current data. */
   index(): Promise<IndexedAgency[] | null>;
   /** The routes History has for an agency, in order, as [short name, name]; null when it has none. */
