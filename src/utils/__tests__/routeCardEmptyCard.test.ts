@@ -55,6 +55,10 @@ describe('a card with no row where the list gives a figure keeps the row the fig
     const { rows, list } = read(sault3json, 'sault-ste-marie', '3', 'Sunday', 'amPeak');
     expect(rows).toEqual(['to Westside 1 CW: 2 trips from 7–9 AM', 'to Westside 2 CCW: 1 trip from 7–9 AM']);
     expect(list).toMatchObject({ headway: null, noRegular: true });
+    // Only on that day: its weekday list keeps its number.
+    const weekday = structuredClone(sault3json);
+    for (const f of weekday.features) f.properties.day = 'Weekday';
+    expect(read(weekday, 'sault-ste-marie', '3', 'Weekday', 'amPeak').list.headway).not.toBeNull();
   });
   it('adds no row where the list itself gives no figure (Kingston 4 Saturday 6-9 AM: one way has too few buses)', () => {
     const { rows, list } = read(kingston4json, 'kingston', '4', 'Saturday', 'amPeak');

@@ -13,22 +13,24 @@ import { isHourInPeriod } from './rules/periods';
 import { readCardAtMapStop } from './routeCardMapStop';
 import { rowHasNoOwnTrips } from './ownDepartures';
 
-/** Keyed agency::route short name::part of the day, from the timetable check of all 29 cards (#2060, 2026-12-23). */
+/** Keyed agency::route short name::day::part of the day, from the timetable check of all 29 cards (#2060, 2026-12-23). */
 type NamedCards = ReadonlySet<string>;
 /**
  * Cards whose list figure is true of no one place's buses: each place's row gives its own trips and the list reads "Irregular". Centro
  * Sy974: four buses to four addresses at 7:13-7:15. Sault Ste. Marie 3: 7:44, 8:10 and 8:14, on two loops run opposite ways.
  */
-export const OWN_TRIPS_CARDS: NamedCards = new Set(['centro::Sy974::amPeak', 'sault-ste-marie::3::amPeak']);
+export const OWN_TRIPS_CARDS: NamedCards = new Set(['centro::Sy974::Weekday::amPeak', 'sault-ste-marie::3::Sunday::amPeak']);
 /**
  * Cards whose list figure isn't true, so the card doesn't repeat it: it counts buses that end at the stop it is read at (Texarkana 1, 6 and
  * 7, The Rapid 0; #2215 takes them off here) or both ways at once (MTD 50), or the timetable has more buses after its end time (GPTC R-BMX, SMAT 30).
  */
 export const UNTRUE_FIGURE_CARDS: NamedCards = new Set([
-  'texarkana::1::pmPeak', 'texarkana::6::pmPeak', 'texarkana::7::pmPeak', 'the-rapid::0::evening', 'mtd-champaign::50::late',
-  'gptc::R-BMX::evening', 'smat::30::amPeak',
+  'texarkana::1::Weekday::pmPeak', 'texarkana::1::Saturday::pmPeak', 'texarkana::6::Weekday::pmPeak', 'texarkana::6::Saturday::pmPeak',
+  'texarkana::7::Weekday::pmPeak', 'texarkana::7::Saturday::pmPeak',
+  'the-rapid::0::Sunday::evening', 'mtd-champaign::50::Saturday::late',
+  'gptc::R-BMX::Weekday::evening', 'smat::30::Weekday::amPeak',
 ]);
-const isNamed = (cards: NamedCards, rows: readonly ShapeProperties[], period: TimePeriod) => rows.some(d => cards.has(`${d.agencySlug}::${d.routeShortName}::${period}`));
+const isNamed = (cards: NamedCards, rows: readonly ShapeProperties[], period: TimePeriod) => rows.some(d => cards.has(`${d.agencySlug}::${d.routeShortName}::${d.day}::${period}`));
 export const readsOwnTripsOnly = (rows: readonly ShapeProperties[], period: TimePeriod): boolean => isNamed(OWN_TRIPS_CARDS, rows, period);
 
 const signOf = (d: ShapeProperties) => (d.headsign ?? '').trim();
