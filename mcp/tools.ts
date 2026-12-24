@@ -726,11 +726,14 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const noRowFields = noRow.length ? { destinationsWithoutRow: noRow, destinationsWithoutRowNote: MCP_ANSWER_NOTES.destinationsWithoutRow(noRow) } : {};
     // #1405 (CIV-4512): a route asked for that the timetable has leaving here is never also "no trip leaves from this stop"
     // (TTC 63 at stop 5916, whose card has no row because the feed splits its trips at Ossington).
-    // CIV-7155: a route with no service that day isn't one whose trips end here (GO's RH train at Union on a Saturday).
-    const off = oneRoute && !departures && 'servedWithoutDepartures' in shown ? shown.servedWithoutDepartures?.[0] : undefined;
-    if (off && 'servedWithoutDepartures' in shown && !(await data.routeList(a, dayType)).some(r => r.name === off && r.bounds != null)) {
-      const { servedWithoutDeparturesNote: _guess, ...rest } = shown;
-      return { agency: a.name, day: dayType, ...rest, ...stopIdNameNote(stopId, String(res.matched), stop), noServiceNote: MCP_ANSWER_NOTES.routeOffTodayHere(off, dayType), mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
+    // CIV-7155: a route Atlas has only on other days isn't one whose trips end here (GO's RH train at Union on a Saturday). Told by
+    // route ID, as a route with no number goes by its ID here (CTA's Green Line, "G"); the words are route_frequency's own.
+    if (oneRoute && !departures && 'servedWithoutDepartures' in shown && !(await data.runsOn(a, routeIdsRead, dayType))) {
+      const otherDays = await data.otherDaysNote(a, String(route).trim(), dayType, d => data.runsOn(a, routeIdsRead, d));
+      if (otherDays) {
+        const { servedWithoutDepartures: _without, servedWithoutDeparturesNote: _guess, ...rest } = shown;
+        return { agency: a.name, day: dayType, ...rest, ...stopIdNameNote(stopId, String(res.matched), stop), noServiceNote: otherDays, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
+      }
     }
     if (oneRoute && departures && 'servedWithoutDepartures' in shown) {
       const { servedWithoutDepartures: _without, servedWithoutDeparturesNote: _note, ...rest } = shown;

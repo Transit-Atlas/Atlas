@@ -144,7 +144,6 @@ export const MCP_ANSWER_NOTES = {
   /** CIV-7155: the Fleet page's file has nothing for the route at any time, so its hours are no reason. A new route can be missing only until the file is next worked out. */
   busesRouteNotInFile: (route: string, figures: string) => `${noneYet(figures, `route ${route}`)}; they are worked out ahead of time, so it may be added later. Say so, and don't estimate a number yourself.`,
   /** CIV-7155: a route asked for at a stop it serves on other days. */
-  routeOffTodayHere: (route: string, day: string) => `Route ${route} stops here on other days, but has no service on ${day === 'Weekday' ? 'weekdays' : `${day}s`}. Say so, and give no figure for it.`,
   changesSameNameLeftOut: (names: readonly string[]) => `${joinList(names)} ${names.length === 1 ? 'has' : 'have'} the same name, and this comparison doesn't say whether ${names.length === 1 ? 'it' : 'they'} changed: say so.`,
   changesSameNameTogether: (name: string) => `Two or more routes are called ${name}, and this comparison lists them as one: say its result can't be put on either one alone.`,
   sharedNameNoneFit: (typed: string, routes: readonly string[], lack: string) => `Open the answer with this: ${joinList(routes)} ${routes.length === 2 ? 'both' : 'all'} go by "${typed}", and ${routes.length === 2 ? 'neither' : 'none of them'} ${lack}. Say so for each. A route named below that isn't one of these isn't the one asked for: never give its figures as theirs.`,

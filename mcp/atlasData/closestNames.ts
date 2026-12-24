@@ -42,6 +42,18 @@ export async function noStopAnswer<E extends object>(agency: CatalogAgency, stop
     : { agency: agency.name, stop, matched: null, note: MCP_ANSWER_NOTES.noStopMatch, ...extra };
 }
 
+/** Whether Atlas has figures for any of these route IDs on the day (a route listed without any has none to give). */
+export async function runsOn(agency: CatalogAgency, routeIds: readonly string[], day: DayType): Promise<boolean> {
+  return (await routeList(agency, day)).some(r => r.bounds != null && r.routeIds.some(id => routeIds.includes(id)));
+}
+
+/** The words for a route Atlas has no figures for on the day asked but has on others (`has`), or null where it has none on those either. */
+export async function otherDaysNote(agency: CatalogAgency, route: string, day: DayType, has: (day: DayType) => Promise<boolean>): Promise<string | null> {
+  const days: DayType[] = [];
+  for (const d of DAY_TYPES) if (d !== day && await has(d)) days.push(d);
+  return days.length ? MCP_ANSWER_NOTES.routeOnOtherDays(route, agency.name, day, days, day === 'Weekday' ? await holidayWeekRead(agency) : null) : null;
+}
+
 /**
  * #2273 (CIV-4431): the answer when a route isn't found on the day asked. A route Atlas has on other days says which,
  * and never that those are the only days it runs (#2216: in a week with a public holiday, a route that runs on one weekday can be missing); one on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
@@ -55,10 +67,9 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   if (ownAgency) return MCP_ANSWER_NOTES.routeIsAgency(route, agency.name, ownAgency.name);
   const ownName = await agencyOwnNameNote(agency, route);
   if (ownName) return ownName;
-  const days: DayType[] = [];
-  for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
+  const otherDays = await otherDaysNote(agency, route, day, async d => findRoute(await routeList(agency, d), route) != null);
+  if (otherDays) return otherDays;
   const holidayWeek = await holidayWeekRead(agency);
-  if (days.length) return MCP_ANSWER_NOTES.routeOnOtherDays(route, agency.name, day, days, day === 'Weekday' ? holidayWeek : null);
   // CIV-5280 (Atlas-Internal#1639): a schedule that has ended is not "current" (Simi Valley Transit, ended 2025-06-01).
   const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < agencyTodayIso(agency.slug, agency.timezone);
   const through = validThrough ? ` (valid through ${validThrough})` : '';

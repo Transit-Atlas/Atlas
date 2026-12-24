@@ -24,6 +24,7 @@ beforeAll(async () => {
     ...lines('LibAmes', 'Liberty', 'to Ames'), ...lines('Liberty', '', 'Liberty'),
     ...lines('61', '61', 'Richmond Hill'), ...lines('RH', 'RH', 'Richmond Hill'), ...lines('40', '40', 'Hamilton / Richmond Hill', 'Saturday'),
     ...lines('10', '10', 'Harbour'), ...lines('11', '11', 'Harbour', 'Saturday'),
+    ...lines('G', '', 'Green Line'), stop('ashland', 'Ashland', ['G', '61']),
     ...lines('AM', '', 'DRC Express'), ...lines('PM', '', 'DRC Express'),
     stop('drc', 'Depot', ['PM', '10']), stop('drc2', 'Campus', ['AM', 'PM', '10']), stop('none', 'Lakeview', ['10']), stop('pier', 'Pier', ['11', '61']), stop('depot-pm', 'Garage', ['PM', '61']),
     stop('both', 'King at Portland', ['r-504', 'r-304']), stop('one', 'King at Yonge', ['r-504']),
@@ -118,11 +119,15 @@ describe('a route name two routes share (CIV-7103)', () => {
     expect(res).not.toHaveProperty('servedWithoutDeparturesNote');
     expect(res).not.toHaveProperty('thisRoute');
   });
-  it('asked by number on a day it has no service, a stop says that, not that its trips end there (CIV-7155, GO RH at Union on a Saturday)', async () => {
+  it('asked by number on a day Atlas has no figures for it, a stop says that in route_frequency\'s words, not that its trips end there (CIV-7155, GO RH at Union on a Saturday)', async () => {
     const res = await ask('stop_frequency', { route: '61', stop: 'Pier', day: 'Saturday' });
-    expect(res.noServiceNote).toMatch(/^Route 61 stops here on other days, but has no service on Saturdays/);
+    expect(res.noServiceNote).toMatch(/^Atlas has no Saturday figures for a route matching "61".*it has weekday figures.*Never say it doesn't run on Saturdays\.$/);
     expect(res).not.toHaveProperty('servedWithoutDeparturesNote');
     expect(await ask('stop_frequency', { route: '61', stop: 'Pier' })).not.toHaveProperty('noServiceNote');
+  });
+  it("a route with no number is never told it doesn't run on a day it does (CIV-7155, CTA's Green Line at Ashland/63rd)", async () => {
+    for (const at of [{ stop: 'Ashland' }, { stop_id: 'ashland' }]) expect(await ask('stop_frequency', { route: 'Green Line', ...at })).not.toHaveProperty('noServiceNote');
+    expect((await ask('stop_frequency', { route: 'Green Line', stop: 'Ashland', day: 'Saturday' })).noServiceNote).toMatch(/^Atlas has no Saturday figures for a route matching "Green Line"/);
   });
   it('where neither route of the name stops at a transfer, each gets its own nearest stops (CIV-7155, GO Milton)', async () => {
     const res = await ask('transfer_waits', { from_route: 'King', to_route: '10', stop: 'Lakeview' });
