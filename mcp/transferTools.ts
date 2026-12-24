@@ -87,7 +87,7 @@ async function stationStops(a: Awaited<ReturnType<typeof needAgency>>, names: re
 }
 
 /** CIV-5420: another agency's stops at the place: those of the name there (or one station's), else its stops a short walk from `near`. */
-async function otherAgencyStops(b: Awaited<ReturnType<typeof needAgency>>, stopQ: string, near: readonly McpStop[]): Promise<McpStop[]> {
+export async function otherAgencyStops(b: Awaited<ReturnType<typeof needAgency>>, stopQ: string, near: readonly McpStop[]): Promise<McpStop[]> {
   if (stopQ) {
     const m = await data.matchStopPlace(b, stopQ);
     if (m.matched !== null) return m.at;

@@ -94,13 +94,13 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       // CIV-7103 (Atlas-Internal#2232): an unchanged route is listed without its name, so one sharing the name asked for (TTC "King": the 504
       // beside the 304) was left out. Every route of the name today is looked up by number.
       const list = await data.routeList(a, file.day ?? DAY_TYPES[0]), sameName = exactRouteMatches(list, String(routeQuery));
-      const add = (more: typeof matches) => { matches = [...matches, ...more.filter(m => !matches.some(x => x.route === m.route))]; };
+      const add = (more: typeof matches) => { for (const m of more) if (!matches.some(x => x.route === m.route)) matches = [...matches, m]; };
       const stale = comparisonIsStale(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone)));
       if (sameName.length > 1) for (const r of sameName) add(data.comparisonRoutes(file, r.shortName || r.name));
       if (sameName.length > 1 && !Array.isArray(file.unchanged) && !stale) add(sameName.map(r => ({ route: r.shortName || r.name, name: null, kind: 'unchanged' as const })));
       // A route of the name the comparison doesn't list (an old file with no unchanged list), and two it lists under one name, are said.
-      const leftOut = sameName.length > 1 && matches.length ? sameName.filter(r => !matches.some(m => m.route === (r.shortName || r.name))).map(r => r.name) : [];
-      const together = matches.filter(m => sameName.filter(r => (r.shortName || r.name) === m.route).length > 1).map(m => m.route);
+      const leftOut = sameName.length > 1 ? sameName.filter(r => !matches.some(m => m.route === (r.shortName || r.name))).map(r => r.name) : [];
+      const together = matches.filter(m => list.filter(r => (r.shortName || r.name) === m.route).length > 1).map(m => m.route);
       const sameNameNote = [...(leftOut.length ? [MCP_ANSWER_NOTES.changesSameNameLeftOut(leftOut)] : []), ...together.map(MCP_ANSWER_NOTES.changesSameNameTogether)].join(' ');
       if (!matches.length) {
         const current = data.findRoute(list, String(routeQuery));
@@ -113,7 +113,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
         // matched above from the file's own lines, stale or not.
         if (!matches.length && current && !Array.isArray(file.unchanged) && !stale) matches = [{ route: current.shortName || current.name, name: null, kind: 'unchanged' }];
       }
-      if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
+      if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: sameNameNote || MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
       return {
         compares, agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
         ...(sameNameNote ? { sameNameNote } : {}),

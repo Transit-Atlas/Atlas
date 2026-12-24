@@ -112,6 +112,12 @@ describe('a route name two routes share (CIV-7103)', () => {
     expect(res.routesHere).toContain('the other DRC Express');
     expect((res.nearestStops as Record<string, Array<{ stop: string }>>)['DRC Express'].map(x => x.stop)).toEqual(['Campus']);
   });
+  it('where none of the name runs that day, a stop answers about the one that stops there, with no guess at why it has no departures (GO Richmond Hill at Union on a Saturday)', async () => {
+    const res = await ask('stop_frequency', { route: 'Richmond Hill', stop: 'Pier', day: 'Saturday' });
+    expect(res.sayFirst).toMatch(/61.*RH.*none of them runs on Saturdays/);
+    expect(res).not.toHaveProperty('servedWithoutDeparturesNote');
+    expect(res).not.toHaveProperty('thisRoute');
+  });
   it('a number other routes only have in a longer name is that route alone', () => {
     const r = (shortName: string, longName: string) => ({ shortName, name: shortName || longName, longName });
     expect(exactRouteMatches([r('1', 'Main'), r('2', '1')], '1').map(x => x.shortName)).toEqual(['1']);

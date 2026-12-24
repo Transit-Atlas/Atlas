@@ -17,6 +17,8 @@ import { isNow } from './nowClock';
 import { routeName } from './routeName';
 import { routeServiceSpan } from './routeSpanTools';
 import { speedRoutes } from './speedTools';
+import { otherAgencyStops } from './transferTools';
+import { PAGE_NAMES } from '../shared/pageNames';
 import { needAgency, nowAt, validThrough, withScheduleWarning, type Args } from './toolHelpers';
 import * as trips from './tripData';
 
@@ -33,15 +35,40 @@ const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? S
 const NONE = () => false;
 const hasId = (ids: ReadonlySet<string>) => (r: Route) => r.routeIds.some(id => ids.has(id));
 
-/** The routes that serve the stop asked about, or any of the stops its name could be; none where no stop is found, which the tool says. */
-async function atStop(a: Agency, args: Args): Promise<Fits> {
+/** The stops asked about: the one of the id, or every stop its name could be. */
+async function stopsAsked(a: Agency, args: Args) {
   const id = text(args.stop_id), stop = text(args.stop);
-  if (id) { const one = await stopById(a, id); return one ? hasId(new Set(one.routeIds)) : NONE; }
-  if (!stop) return NONE;
+  if (id) { const one = await stopById(a, id); return one ? [one] : []; }
+  if (!stop) return [];
   const m = await data.matchStopPlace(a, stop);
   const choices = new Set(m.matched === null ? m.choices : []);
-  const at = m.matched !== null ? m.at : choices.size ? (await data.stopsOf(a)).filter(s => choices.has(s.name)) : [];
-  return at.length ? hasId(new Set(at.flatMap(s => s.routeIds))) : NONE;
+  return m.matched !== null ? m.at : choices.size ? (await data.stopsOf(a)).filter(s => choices.has(s.name)) : [];
+}
+const servingAny = (at: ReadonlyArray<{ routeIds: string[] }>): Fits => (at.length ? hasId(new Set(at.flatMap(s => s.routeIds))) : NONE);
+
+/** The routes that serve the stop asked about; none where no stop is found, which the tool says. */
+const atStop = async (a: Agency, args: Args): Promise<Fits> => servingAny(await stopsAsked(a, args));
+
+/** A change to another agency's route: its stops a short walk away, as transfer_waits reads them (HSR to GO's "Lakeshore West" at James at Hunter). */
+async function atTransfer(a: Agency, args: Args): Promise<Fits> {
+  const from = text(args.to_agency) ? await needAgency(args.agency, args.from_route) : a;
+  if (from.slug === a.slug) return atStop(a, args);
+  return servingAny(await otherAgencyStops(a, text(args.stop), await stopsAsked(from, args)));
+}
+
+/** The Fleet page's file names routes only, so two it would call the same have no figure of their own (Eau Claire's two "DRC Express"). */
+async function fleetFits(a: Agency): Promise<Fits> {
+  const file = await data.currentStore().vehicles(a.slug);
+  if (!file) return NONE;
+  const plain = (n: string) => n.trim().replace(/^0+(?=\d)/, '').toLowerCase(), inFile = (r: Route) => plain(r.shortName || r.name);
+  const names = new Set([file.periods, ...Object.values(file.days ?? {})].flatMap(rows => Object.values(rows ?? {}).flatMap(gs => (gs ?? []).flatMap(g => g.routes.map(plain)))));
+  const list = await data.routeList(a, 'Weekday');
+  return r => names.has(inFile(r)) && !list.some(o => o.key !== r.key && inFile(o) === inFile(r));
+}
+
+async function amountsFit(a: Agency, _args: Args, day: DayType): Promise<Fits> {
+  const amounts = await trips.serviceAmounts(a.slug, day);
+  return amounts ? r => r.routeIds.some(id => amounts.byRoute.has(id)) : NONE;
 }
 
 async function historyFits(a: Agency): Promise<Fits> {
@@ -60,13 +87,13 @@ const liveFits = (names: (slug: string) => Promise<readonly string[] | null>) =>
 
 const NAME_USES: Readonly<Record<string, NameUse>> = {
   route_frequency: { args: ['route'] },
-  service_amounts: { args: ['route'] },
-  buses_needed: { args: ['route'] },
+  service_amounts: { args: ['route'], fits: amountsFit, lacks: 'service amounts', none: 'has service amounts in Atlas' },
+  buses_needed: { args: ['route'], fits: fleetFits, lacks: `${PAGE_NAMES.studioVehicles} figures`, none: `has ${PAGE_NAMES.studioVehicles} figures of its own` },
   stop_frequency: { args: ['route'], fits: atStop, none: 'stops there' },
   stop_now: { args: ['route'], fits: async (a, args) => (isLiveEligibleSlug(a.slug) ? atStop(a, args) : NONE), now: true, none: 'stops there' },
-  transfer_waits: { args: ['from_route', 'to_route'], agency: arg => (arg === 'to_route' ? 'to_agency' : 'agency'), fits: atStop, none: 'stops there' },
+  transfer_waits: { args: ['from_route', 'to_route'], agency: arg => (arg === 'to_route' ? 'to_agency' : 'agency'), fits: atTransfer, none: 'stops there' },
   route_history: { args: ['route'], fits: historyFits, everyDay: true, lacks: 'past schedules', none: 'has past schedules in Atlas' },
-  route_now: { args: ['route'], fits: async a => (recordingSlugsNow().includes(a.slug) ? null : NONE), now: true },
+  route_now: { args: ['route'], fits: async a => (recordingSlugsNow().includes(a.slug) ? liveFits(liveRouteNames)(a) : NONE), now: true, lacks: 'Live recordings', none: 'has Live recordings' },
   route_reliability: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings', none: 'has Live recordings' },
   route_bunching: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings', none: 'has Live recordings' },
   route_speed: { args: ['route'], fits: liveFits(speedRoutes), everyDay: true, lacks: 'Live recordings', none: 'has Live recordings' },
@@ -91,7 +118,14 @@ export function callName(r: Route, routes: readonly Route[]): string {
   return own && !taken ? own : own ? r.routeIds[0] : `id:${r.routeIds[0]}`;
 }
 
-type Settled = { use: string; note?: string; /** What the answer opens with, before any figure. */ first?: string } | { ask: Record<string, unknown> } | null;
+type Settled = { use: string; note?: string; /** What the answer opens with, before any figure. */ first?: string; /** The route answered about has no service that day. */ noService?: true } | { ask: Record<string, unknown> } | null;
+
+/** Where none of the name runs that day, the one of them that stops there is still the one answered about (GO's RH train at Union, not the 61). */
+async function onlyOneThere(a: Agency, all: readonly Route[], use: NameUse, args: Args, day: DayType, typed: string): Promise<{ use: string }> {
+  const fits = use.none && !use.lacks && use.fits ? await use.fits(a, args, day) : null;
+  const there = fits ? all.filter(fits) : [];
+  return { use: there.length === 1 ? callName(there[0], all) : typed };
+}
 
 /** One typed name: the route it means here, or the question to ask; null where it isn't a shared name. */
 async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args: Args): Promise<Settled> {
@@ -101,24 +135,26 @@ async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args
   if (byKey.size < 2) return null;
   const all = [...byKey.values()], today = lists.find(([d]) => d === day)![1];
   // None of them runs that day: said first, or the answer is another route's (GO "Richmond Hill" on a Saturday gave the 40, Hamilton / Richmond Hill).
-  if (!use.everyDay && !today.length) return { use: typed, first: MCP_ANSWER_NOTES.sharedNameNoneFit(typed, all.map(r => routeName(a, r.name, r.longName)), `runs on ${dayPlural(day)}`) };
+  if (!use.everyDay && !today.length) return { ...await onlyOneThere(a, all, use, args, day, typed), noService: true, first: MCP_ANSWER_NOTES.sharedNameNoneFit(typed, all.map(r => routeName(a, r.name, r.longName)), `runs on ${dayPlural(day)}`) };
   const fits = use.fits ? await use.fits(a, args, day) : null;
   const running = use.everyDay ? all : today;
   const left = fits ? running.filter(fits) : running;
   // The one that does stop there has no service that day (GO "Milton" at Milton GO on a Saturday: the train, not the 21 bus): the answer is about it.
   const offToday = !left.length && fits && use.none && !use.everyDay ? all.filter(r => !today.some(t => t.key === r.key) && fits(r)) : [];
-  if (offToday.length) {
+  if (offToday.length) { // its rows are empty that day
     const named = (rs: readonly Route[]) => rs.map(r => routeName(a, r.name, r.longName));
-    return { use: offToday.length === 1 ? callName(offToday[0], all) : typed, first: MCP_ANSWER_NOTES.sharedNameOffToday(typed, named(offToday), named(running), day) };
+    return { use: offToday.length === 1 ? callName(offToday[0], all) : typed, noService: true, first: MCP_ANSWER_NOTES.sharedNameOffToday(typed, named(offToday), named(running), day) };
   }
   if (!left.length) return use.none && fits !== NONE && running.length > 1 ? { use: typed, first: MCP_ANSWER_NOTES.sharedNameNoneFit(typed, running.map(r => routeName(a, r.name, r.longName)), use.none) } : null;
   if (left.length === 1) {
     const others = all.filter(r => r.key !== left[0].key).map(r => routeName(a, r.name, r.longName));
-    if (use.lacks && others.length) {
+    // A route with no service that day lacks nothing: the note below says it doesn't run.
+    const without = running.filter(r => r.key !== left[0].key).map(r => routeName(a, r.name, r.longName));
+    if (use.lacks && without.length) {
       // The route asked for may be the one Atlas has nothing for (TTC "Bloor-Danforth": Line 2, not the 300 night bus), so that comes first.
       const [r] = left, [on, own] = lists.map(([d, rs]) => [d, rs.find(t => t.key === r.key)] as const).find(([d, t]) => t && (d === day || !today.some(x => x.key === r.key)))!;
       const { runsOvernightOnly } = await sameNameService(a, own!, o => routeServiceSpan(a.slug, o, on)) as { runsOvernightOnly?: unknown };
-      return { use: callName(r, all), first: MCP_ANSWER_NOTES.sharedNameNoFigures(typed, others, use.lacks, `${routeName(a, r.name, r.longName)} (${r.mode}${runsOvernightOnly ? ', runs overnight only' : ''})`) };
+      return { use: callName(r, all), first: MCP_ANSWER_NOTES.sharedNameNoFigures(typed, without, use.lacks, `${routeName(a, r.name, r.longName)} (${r.mode}${runsOvernightOnly ? ', runs overnight only' : ''})`) };
     }
     return { use: callName(left[0], all), ...(running.length === 1 && others.length ? { note: MCP_ANSWER_NOTES.sharedNameNotToday(others, day) } : {}) };
   }
@@ -142,6 +178,7 @@ export function withSharedNamesSettled<T extends Handlers>(handlers: T): T {
     if (!use) return [tool, h];
     return [tool, async (args: Args) => {
       const next: Args = { ...args }, notes: string[] = [], firsts: string[] = [];
+      let noService = false;
       for (const arg of use.args) {
         const typed = Array.isArray(args[arg]) ? (args[arg] as unknown[]).map(text) : [text(args[arg])];
         if (!typed.some(Boolean)) continue;
@@ -157,13 +194,17 @@ export function withSharedNamesSettled<T extends Handlers>(handlers: T): T {
           if (s && 'ask' in s) return withScheduleWarning({ [tool]: (_: Args) => s.ask })[tool]({ agency: a.name });
           if (s?.note) notes.push(s.note);
           if (s?.first) firsts.push(s.first);
+          noService ||= s?.noService === true;
           settled.push(s ? s.use : name);
         }
         if (settled.some((s, i) => s !== typed[i])) next[arg] = Array.isArray(args[arg]) ? settled : settled[0];
       }
       const res = await h(next);
       if (!(notes.length || firsts.length) || !res || typeof res !== 'object' || Array.isArray(res)) return res;
-      return { ...(firsts.length ? { sayFirst: firsts.join(' ') } : {}), ...res, ...(notes.length ? { sharedNameNote: notes.join(' ') } : {}) };
+      // No service that day says why the stop has no departures; the card's own guesses at why would contradict it.
+      const { servedWithoutDeparturesNote, thisRoute, ...rest } = res as Record<string, unknown>;
+      const shown = noService ? rest : res;
+      return { ...(firsts.length ? { sayFirst: firsts.join(' ') } : {}), ...shown, ...(notes.length ? { sharedNameNote: notes.join(' ') } : {}) };
     }];
   })) as T;
 }
