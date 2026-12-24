@@ -116,7 +116,7 @@ describe('write permission is given to a job, never to a whole data workflow', (
   });
 });
 
-it('CIV-7162: a stuck MCP files upload ends after 40 minutes in a refresh, so the site deploys behind it go ahead', () => {
-  const step = workflow('refresh-feeds.yml').jobs!.refresh.steps!.find(s => s.run?.includes('mcp/releaseMcpFiles.ts')) as Step & { 'timeout-minutes'?: number };
-  expect(step['timeout-minutes']).toBe(40);
+it.each([['refresh-feeds.yml', 40], ['rebuild-release.yml', 80]])('CIV-7162: a stuck MCP files upload in %s ends after %i minutes, so the site deploys behind it go ahead', (file, minutes) => {
+  const uploads = Object.values(workflow(file).jobs!).flatMap(j => j.steps ?? []).filter(s => s.run?.includes('mcp/releaseMcpFiles.ts') && !s.run.includes('--dry-run'));
+  expect(uploads.map(s => (s as Step & { 'timeout-minutes'?: number })['timeout-minutes'])).toEqual([minutes]);
 });
