@@ -1633,12 +1633,13 @@
       "slug": "wata",
       "check": "line-lost",
       "firstHeld": "2026-12-21",
-      "lastHeld": "2026-12-21",
-      "runs": 1,
+      "lastHeld": "2026-12-24",
+      "runs": 2,
       "message": "1 line live has is gone, with no later service in this feed (8 not in the feed)",
-      "outcome": "held",
+      "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (8 not in the feed)",
-      "sort": "ryan"
+      "sort": "ryan",
+      "outcomeOn": "2026-12-24"
     },
     {
       "slug": "whitman-county",
