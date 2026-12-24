@@ -11,12 +11,14 @@ import { FEATURES, FEATURE_ROUTES } from '../shared/config';
 import AnalyticsConsent from './components/AnalyticsConsent';
 import { loadErrorReports } from './lib/errorReports';
 import { runAfterLoad } from './lib/afterLoad';
+import { watchForMissingCode } from './utils/appUpdate';
 import { startAnalytics } from './lib/startAnalytics';
 import { ColorVisionProvider } from './context/ColorVisionContext';
 import { RETIRED_APP_PATHS } from '../shared/appGate';
 import RouteTracker from './components/RouteTracker';
 import RouteSeo from './components/RouteSeo';
 import PagePerAddress from './components/PagePerAddress';
+import PageErrorBoundary from './components/PageErrorBoundary';
 import ScrollToTop from './components/ScrollToTop';
 import { parseStudioPath, studioLiveFromRetiredTool } from '../shared/studioAgencies';
 import { INTERNAL_FEATURES_PATH, INTERNAL_ROADMAP_PATH, STUDIO_COVERAGE_OLD_PATH, STUDIO_STATUS_OLD_PATH, STUDIO_SCHEDULES_PATH, STUDIO_SCHEDULE_TYPO_PATH, NIGHT_APP_PATH, DOCS_OLD_PATH, HOME_PATH } from '../shared/rules/paths';
@@ -117,6 +119,7 @@ function DocsRedirect() {
 // CIV-3836: browser error reports to Sentry, only in production with VITE_SENTRY_DSN set. Errors are held from now;
 // the SDK itself arrives after load (CIV-4934).
 loadErrorReports();
+watchForMissingCode();
 trackKeyboardFocus();
 // CIV-4934: analytics start once the page has loaded. CIV-3192: MCP answer links carry utm tags; the address bar drops
 // them once the page view is sent.
@@ -135,6 +138,7 @@ ReactDOM.createRoot(rootElement).render(
         <RouteTracker />
         <RouteSeo />
         <ScrollToTop />
+        <PageErrorBoundary>
         <React.Suspense fallback={prerenderedHtml ? <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: prerenderedHtml }} /> : null}>
           <Routes>
           {/* Maintainer-only research page; it is never included in built bundles. */}
@@ -209,6 +213,7 @@ ReactDOM.createRoot(rootElement).render(
           <Route path="/*" element={<MapOrNotFound />} />
           </Routes>
         </React.Suspense>
+        </PageErrorBoundary>
       </ColorVisionProvider>
     </BrowserRouter>
   </React.StrictMode>
