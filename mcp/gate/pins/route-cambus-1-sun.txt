@@ -1,2 +1,2 @@
 ok: false
-Atlas has no Sunday figures for a route matching "31" at CAMBUS (University of Iowa); it has weekday figures: call again with one of those days. Say Atlas has no Sunday figures for it, never that it doesn't run on Sundays or runs only on the other days: Atlas can be missing a day, above all for a route that runs on one or two weekdays.
+Atlas has no Sunday figures for a route matching "31" at CAMBUS (University of Iowa); it has weekday figures: call again with one of those days. Never say it doesn't run on Sundays.

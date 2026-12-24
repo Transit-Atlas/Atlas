@@ -1,6 +1,6 @@
 // CIV-6050: the one public-holiday list, by the agency's own province, state or region.
-import { countryForRegion } from '../../shared/regionCountry.js';
-import { dayNumber, dayIndex, ymdOf } from './days.js';
+import { countryForRegion } from './regionCountry.js';
+import { dayNumber, dayIndex, ymdOf } from './dayNumbers.js';
 
 const MONDAY = 0;
 const THURSDAY = 3;

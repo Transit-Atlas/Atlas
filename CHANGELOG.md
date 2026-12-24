@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **The MCP no longer says a route runs only on the days Atlas has for it**: Galveston's Downtown route read "It runs on Saturday and Sunday" though it also runs on Fridays, which Atlas is missing.
+- **The MCP no longer says a route runs only on the days Atlas has for it**: Galveston's Downtown route read "It runs on Saturday and Sunday" though it also runs on Fridays, and Christmas Day was the Friday of the week Atlas read.
 - **The MCP's Live answers name the days they leave out**: reliability, bunching, speed and the agency ranking now say "Excluding Nov 27" where a day's recording was too incomplete to count, as the Live pages do.
 - **The MCP no longer says "no service" while a bus still leaves a stop**: a last trip that set off before 7 PM can still be running after it, as PART 17's does, and only trips that start then were counted.
 - **The MCP's breaks in a whole route's service run from the last trip to start to the next one**: they were read at a stop along the line, so SunLine 5 read 11 AM to 2:47 PM when no bus sets off from 10:10 AM to 2:10 PM.

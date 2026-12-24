@@ -8,7 +8,7 @@ import { WEEKDAYS } from '../shared/rules/days.js';
 import { lineKeyOf } from './dropGuard.js';
 import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './representativeWeekday.js';
 import { dayNumber, HOLIDAY_WEEK_TRIP_SHARE, MIN_NEW_PERIOD_WEEKS, WINDOW_WEEKS_AFTER, ymdOf } from './service-days/days.js';
-import { isHolidayWeekday, isPublicHoliday, weekHasHoliday } from './service-days/publicHolidays.js';
+import { isHolidayWeekday, isPublicHoliday, weekHasHoliday } from '../shared/publicHolidays.js';
 import { lineTripsByDay, mondayOf, type LineService, type LineServiceInput } from './ordinaryService.js';
 
 /** A smaller change than this share of the ordinary trips isn't marked (a trip or two either way: Spokane's 4, 125 and 123). */
