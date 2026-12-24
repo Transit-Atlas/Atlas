@@ -120,6 +120,7 @@ pipeline/__tests__/newPeriod-5219.test.ts
 pipeline/__tests__/noFeedEndNote-4715.test.ts
 pipeline/__tests__/oneEvennessTest-4883.test.ts
 pipeline/__tests__/oneMedian-4860.test.ts
+pipeline/__tests__/pastWeekRun-7101.test.ts
 pipeline/__tests__/pipeline-time-zone.test.ts
 pipeline/__tests__/pipelineCopies-5344.test.ts
 pipeline/__tests__/pipelineCopies-5345.test.ts
@@ -176,6 +177,7 @@ scripts/__tests__/decisionCheck-5841.test.ts
 scripts/__tests__/decisionsSplit.test.ts
 scripts/__tests__/deployBetweenMornings-5857.test.ts
 scripts/__tests__/docsIndex.test.ts
+scripts/__tests__/docsIndexCheck-6134.test.ts
 scripts/__tests__/dryRunArtifactKinds-5556.test.ts
 scripts/__tests__/dryrunTagBase-5047.test.ts
 scripts/__tests__/endedScheduleHiddenGuard.test.ts

@@ -15,7 +15,7 @@ import type { LiveCoverage } from '../shared/liveCoverage';
 import { liveAnalysisReadable } from '../shared/liveAccess';
 
 export interface LiveManifest { agency: string; generatedAt?: string; thisWeek: { from: string; to: string } | null; lastWeek: { from: string; to: string } | null; routes: string[] }
-export type LiveRanking = Pick<AgencySummary, 'generatedAt' | 'covered' | 'held'> & { routes: Array<Pick<AgencySummary['routes'][number], 'route' | 'titleLabel' | 'lateShare' | 'lateN' | 'lateLastWeek' | 'bunchingShare' | 'bunchedShare' | 'gappedShare' | 'deliveredShare'>> };
+export type LiveRanking = Pick<AgencySummary, 'generatedAt' | 'covered' | 'held'> & { weekly?: Pick<NonNullable<AgencySummary['weekly']>, 'leftOutEverywhere'> | null; routes: Array<Pick<AgencySummary['routes'][number], 'route' | 'titleLabel' | 'lateShare' | 'lateN' | 'lateLastWeek' | 'bunchingShare' | 'bunchedShare' | 'gappedShare' | 'deliveredShare'>> };
 
 export interface LiveReader {
   /** The agency's Live manifest, or null when Atlas publishes no Live figures for it. */
@@ -110,7 +110,7 @@ export function manifestWeeks(summary: Pick<AgencySummary, 'weekly'> | null | un
 }
 
 export function slimRanking(summary: AgencySummary): LiveRanking {
-  return { generatedAt: summary.generatedAt, covered: summary.covered, held: summary.held, routes: summary.routes.map(r => ({ route: r.route, titleLabel: r.titleLabel, lateShare: r.lateShare, lateN: r.lateN, lateLastWeek: r.lateLastWeek, bunchingShare: r.bunchingShare, bunchedShare: r.bunchedShare, gappedShare: r.gappedShare, deliveredShare: r.deliveredShare })) };
+  return { generatedAt: summary.generatedAt, covered: summary.covered, held: summary.held, ...(summary.weekly?.leftOutEverywhere ? { weekly: { leftOutEverywhere: summary.weekly.leftOutEverywhere } } : {}), routes: summary.routes.map(r => ({ route: r.route, titleLabel: r.titleLabel, lateShare: r.lateShare, lateN: r.lateN, lateLastWeek: r.lateLastWeek, bunchingShare: r.bunchingShare, bunchedShare: r.bunchedShare, gappedShare: r.gappedShare, deliveredShare: r.deliveredShare })) };
 }
 
 /**

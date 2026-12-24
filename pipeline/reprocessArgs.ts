@@ -5,6 +5,9 @@
 import { COUNTRY_LAUNCH_FLAG, isCountryLaunchBlocked, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
 import { agencyInPublicRelease, type ShowsEntry } from '../shared/agencyShows.js';
 
+/** A skipped row's reason for an agency the site doesn't show: the dry-run report leaves these out of what it didn't compare (CIV-7101). */
+export const NOT_ON_SITE_REASON = 'not production-visible or no refresh marker';
+
 export interface ReprocessCandidate extends ShowsEntry {
   pmtilesPending?: boolean;
   lastFeedExpiry?: string | null;
