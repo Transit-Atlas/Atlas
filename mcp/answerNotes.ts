@@ -354,7 +354,7 @@ export const MCP_ANSWER_NOTES = {
   // Atlas-Internal#1895: 35 TTC night routes came back with no times and no word why.
   runsAllNight: 'A route marked runsAllNight runs all night, so it has no first or last trip of the day: say it runs all night.',
   // CIV-5510 (Atlas-Internal#1712 F4): TTC 301 and the other all-night routes read "starts after 7 AM" with no first or last trip.
-  occasionalByHours: 'The routes in occasionalRoutes also fit, but they are occasional: school runs, or a few trips a day. Say how many there are, apart from the list.',
+  occasionalByHours: 'The routes in occasionalRoutes also fit, but they are occasional: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.',
   startsAfterAllNight: 'The routes in allNightRoutes run all night: they have no first or last trip, so they are left out of routes and never "start after" a time. Say so beside the list.',
 
   // schedule_changes
