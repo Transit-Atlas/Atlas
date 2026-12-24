@@ -286,9 +286,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const a = await needAgency(args.similar_to);
       const self = entryOf(entries, a);
       kind ??= self.kind;
-      like = `${self.name}: ${self.weekdayRoutes} weekday routes, ${kindText(self)}`;
+      like = `${self.name}: ${self.size} weekday routes${self.size < self.weekdayRoutes ? `, leaving out ${self.weekdayRoutes - self.size} occasional` : ''}, ${kindText(self)}`;
       selfSlug = self.slug;
-      lo = Math.ceil(self.weekdayRoutes / 2); hi = self.weekdayRoutes * 2;
+      lo = Math.ceil(self.size / 2); hi = self.size * 2;
     }
     // CIV-4790: an agency whose own place is wanted (Guelph among Ontario's), peers or not.
     if (args.agency != null && selfSlug == null) {
@@ -298,7 +298,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }
     const byShare = args.rank_by === 'share';
     const reg = String(args.region ?? '').trim().toLowerCase(), ctry = String(args.country ?? '').trim();
-    const pool = entries.filter(a => inRegionAndCountry(a.region, reg, ctry, a.country) && a.weekdayRoutes >= lo && a.weekdayRoutes <= hi
+    const pool = entries.filter(a => inRegionAndCountry(a.region, reg, ctry, a.country) && (like ? a.size : a.weekdayRoutes) >= lo && (like ? a.size : a.weekdayRoutes) <= hi
       && (!kind || a.kind === kind));
     const countedAll = await countRankEntries(pool, waits, dayType, at, minutes);
     // CIV-4443 (Ryan picked 1): an agency whose every schedule has been over 90 days ended is left out of the ranking, with a note.
@@ -348,7 +348,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const leftOutNote = await leftOutIn('ranking', reg, ctry);
     return {
       day: dayType, period: periodWithHours(key), every: minutes,
-      ...(like ? { peersOf: like, peersNote: MCP_ANSWER_NOTES.rankPeers } : {}), ...(kind ? { kind: KIND_FILTER_TEXT[kind] } : {}), ...(parts ? { listed: 'each feed of a larger agency on its own' } : {}), sizeRange: `${lo}–${hi === Infinity ? 'any' : hi} weekday routes`,
+      ...(like ? { peersOf: like, peersNote: MCP_ANSWER_NOTES.rankPeers } : {}), ...(kind ? { kind: KIND_FILTER_TEXT[kind] } : {}), ...(parts ? { listed: 'each feed of a larger agency on its own' } : {}), sizeRange: `${lo}–${hi === Infinity ? 'any' : hi} weekday routes${like ? ', leaving out occasional ones' : ''}`,
       agenciesCompared: counted.length, ...(byShare ? { rankedBy: 'share of the routes running in that part of the day that meet the bar (not the count of routes)' } : {}), ...(fewest ? { order: MCP_ANSWER_NOTES.rankFewest } : {}), ...(noFigureInPeriod.length ? { noFigureInPeriod, noFigureInPeriodNote: MCP_ANSWER_NOTES.rankNoFigureInPeriod } : {}), ...(past.length ? { shownLimit: MCP_ANSWER_NOTES.rankPlacesPast(asked, limit, past.length, counted.length, tiedAtCutoff.length ? null : placeOf(metric(past.at(-1)!)).rank) } : {}), ...(cutoff ? tieAtCutoff(tiedAtCutoff, { rank: tiedAtCutoffRank, given, minutes }) : {}), ranking: shown, ...(past.length ? { rankingContinued: past.map(c => ({ ...placeOf(metric(c)), agency: c.a.name, ...withoutEndDateNote(endOf(c.a)), routesOnDay: c.routesOnDay, routesMeeting: c.meeting.length, ...runningOf(c.running) })) } : {}), ...(someWithout && !fewest ? { noFigureInPeriodNote: MCP_ANSWER_NOTES.rankRowNoFigure } : {}), countNote: MCP_ANSWER_NOTES.countedAsMap, shareNote: MCP_ANSWER_NOTES.shareHowToRead, ownFiguresNote: MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureAgencies), ...(askedAgency ? { askedAgency } : {}), ...(leftOutNote ? { leftOutAgencies: leftOutNote } : {}), ...(endedLongOut.length ? { leftOutEndedSchedules: `${endedLongOut.join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLongOut.length === 1 ? 'it' : 'them'}, so ${endedLongOut.length === 1 ? 'it is' : 'they are'} left out of this ranking.` } : {}), ...(await unknownRegion(String(args.region ?? '').trim()) ?? {}), source: SOURCE,
     };
   },

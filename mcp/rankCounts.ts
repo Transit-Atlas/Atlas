@@ -12,7 +12,7 @@ import * as data from './atlasData';
 import { cutList } from './listCut';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
-export interface RankEntry { slug: string; name: string; region: string | null; country: string | null; partOf: string | null; kind: 'bus' | 'rail' | 'ferry'; hasRail: boolean; weekdayRoutes: number; members: RankAgency[] }
+export interface RankEntry { slug: string; name: string; region: string | null; country: string | null; partOf: string | null; kind: 'bus' | 'rail' | 'ferry'; hasRail: boolean; weekdayRoutes: number; /** CIV-5241: the routes a "similar size" counts: weekdayRoutes without the occasional ones, or all of them where every one is. */ size: number; members: RankAgency[] }
 export interface RankCount { a: RankEntry; routesOnDay: number; /** Routes running in the part of the day (hasPeriodWait, as routes_at_frequency counts): the base of a share. */ running: number; meeting: Array<{ slug: string; i: number; wait: number | null }> }
 
 const labelKey = ([route, name]: [string, string | null]) => `${route}\u0000${name ?? ''}`;
@@ -26,13 +26,13 @@ export async function rankEntries(feeds: readonly RankAgency[], parts: boolean):
   const groups = groupAgencies(feeds.map(a => ({ ...a, parentAgency: parts ? undefined : parentSlug(a.partOf) })));
   return Promise.all(groups.map(async g => {
     const home = groupHome(g);
-    if (!g.parent) return { slug: home.slug, name: home.name, region: home.region, country: home.country, partOf: home.partOf, kind: home.kind, hasRail: home.railRoutes > 0, weekdayRoutes: home.weekdayRoutes, members: [home] };
-    const weekday = new Set<string>();
-    for (const m of g.members) for (const l of await data.rankLabels(m.slug, 'Weekday')) weekday.add(labelKey(l));
+    if (!g.parent) return { slug: home.slug, name: home.name, region: home.region, country: home.country, partOf: home.partOf, kind: home.kind, hasRail: home.railRoutes > 0, weekdayRoutes: home.weekdayRoutes, size: home.weekdayRoutes - (home.occasional?.length ?? 0) || home.weekdayRoutes, members: [home] };
+    const weekday = new Set<string>(), regular = new Set<string>();
+    for (const m of g.members) (await data.rankLabels(m.slug, 'Weekday')).forEach((l, i) => { weekday.add(labelKey(l)); if (!m.occasional?.includes(i)) regular.add(labelKey(l)); });
     // #2237 (CIV-4375): a parent is rail or ferry only when every feed is, as kindOfAgency reads one feed's routes (CIV-2025);
     // exo's train feed beside its bus feeds made it "rail only" with 222 weekday routes.
     const kinds = g.members.map(m => m.kind);
-    return { slug: g.slug, name: g.parent.name, region: home.region, country: home.country, partOf: null, kind: kinds.every(k => k === 'rail') ? 'rail' as const : kinds.every(k => k === 'ferry') ? 'ferry' as const : 'bus' as const, hasRail: g.members.some(m => m.railRoutes > 0), weekdayRoutes: weekday.size, members: g.members };
+    return { slug: g.slug, name: g.parent.name, region: home.region, country: home.country, partOf: null, kind: kinds.every(k => k === 'rail') ? 'rail' as const : kinds.every(k => k === 'ferry') ? 'ferry' as const : 'bus' as const, hasRail: g.members.some(m => m.railRoutes > 0), weekdayRoutes: weekday.size, size: regular.size || weekday.size, members: g.members };
   }));
 }
 

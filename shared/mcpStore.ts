@@ -37,7 +37,7 @@ export const stopPeriodBitsOf = (props: Record<string, unknown>): { routePeriodB
 export interface McpAgencyMeta { shortName: string; parentAgency: string | null; /** The agency's own time zone (config/agencies/<slug>.json), for "now" (#1627). */ timezone?: string | null; /** #2049: names the agency went by before (Pittsburgh Regional Transit was "Port Authority"), from its config. */ formerNames?: string[]; /** CIV-6268: the official full name behind an agency named by its letters (STM), from its config: one of its own names. */ fullNames?: string[]; /** CIV-5279: other names it is searched by (config searchAliases: a brand such as Sudbury's "GOVA", or a place spelled another way). */ searchAliases?: string[]; /** CIV-4792: the agency's own direction words per route short name and GTFS direction_id (config directionLabels, such as RFTA's Inbound and Outbound), which the route card uses before it names a direction by its shape. */ directionLabels?: Record<string, Record<string, string>>; /** CIV-4954: the agency's lastOpenStopNames setting (CIV-4022): a stop named as a layover never names where a branch starts or ends. */ lastOpenStopNames?: boolean }
 
 /** One agency's routes and each route's waitMinutes per period, on each day type: what ranking reads. */
-export interface IndexedAgency { slug: string; name: string; region: string | null; country: string | null; /** The larger operator this feed is part of (MTA New York for its borough bus feeds), if any. */ partOf: string | null; /** Weekday routes that are rail (subway, light rail, commuter rail, streetcar, monorail). */ railRoutes: number; days: Partial<Record<DayType, Array<{ route: string; name: string | null; mode?: string; wait: Partial<Record<PeriodKey, number | null>>; /** CIV-2014: the filter reading's breaks per period, where not 0. */ breaks?: Partial<Record<PeriodKey, number>> }>>> }
+export interface IndexedAgency { slug: string; name: string; region: string | null; country: string | null; /** The larger operator this feed is part of (MTA New York for its borough bus feeds), if any. */ partOf: string | null; /** Weekday routes that are rail (subway, light rail, commuter rail, streetcar, monorail). */ railRoutes: number; days: Partial<Record<DayType, Array<{ route: string; name: string | null; mode?: string; wait: Partial<Record<PeriodKey, number | null>>; /** CIV-2014: the filter reading's breaks per period, where not 0. */ breaks?: Partial<Record<PeriodKey, number>>; /** CIV-5241: RouteSummary.occasional. */ occasional?: true }>>> }
 
 /** One route's wait in one period in the ranking files: the filter reading's wait, or [wait, breaks] where its edge waits break a grade (CIV-2014). */
 export type RankWait = number | null | [number, number];
@@ -77,10 +77,12 @@ export interface RouteSummary {
   rowFirsts?: RowFirsts;
   /** #710: the weekdays the route runs on (Weekday summaries only, below five); absent in files built before it and on full-week routes. */
   weekdayDays?: DayName[];
+  /** CIV-5241: true where the map's "Hide occasional routes" setting hides every row of the route. Absent on other routes and in files built before it. */
+  occasional?: true;
 }
 
 /** One agency in the ranking list: what the size and kind filters read, without its routes. */
-export interface RankAgency { slug: string; name: string; region: string | null; country: string | null; partOf: string | null; railRoutes: number; weekdayRoutes: number; kind: 'bus' | 'rail' | 'ferry' }
+export interface RankAgency { slug: string; name: string; region: string | null; country: string | null; partOf: string | null; railRoutes: number; weekdayRoutes: number; kind: 'bus' | 'rail' | 'ferry'; /** CIV-5241: the places of its occasional routes among its weekday route names (RouteLabel), which a "similar size" leaves out. Absent with none, and in files built before it. */ occasional?: number[] }
 /** A route's name as ranking and search list it: [route, name]. */
 export type RouteLabel = [route: string, name: string | null];
 
