@@ -51,9 +51,9 @@ export function interpolateUntimedStops(gtfs: GtfsData, fillAt: (trip: string, i
  * CIV-6277: fills only the stops the feed times on some of a route's trips and leaves blank on others of the same stops in the same order.
  * Atlas read such a stop as a part of the route with fewer buses (Bangor A at stop 161052, timed on every other bus: "every 30-60 min" for
  * a bus every 30; GPTC R4: 5 stops timed on 6 of 13 buses). A stop no trip times stays blank. Opt-in per agency (preprocess
- * "fill-partly-timed-stops").
+ * "fill-partly-timed-stops"), without the routes in `keepRoutes` (the agency's `keepBlankDirections`).
  */
-export function fillPartlyTimedStops(gtfs: GtfsData): { gtfs: GtfsData; filled: number } {
+export function fillPartlyTimedStops(gtfs: GtfsData, keepRoutes: readonly string[] = []): { gtfs: GtfsData; filled: number } {
   const routeOf = new Map(gtfs.trips.map(t => [t.trip_id, t.route_id]));
   const timed = new Map<string, Set<number>>(), pathOf = new Map<string, string>();
   for (const [tripId, stops] of stopTimesByTripId(gtfs.stopTimes ?? [])) {
@@ -64,7 +64,7 @@ export function fillPartlyTimedStops(gtfs: GtfsData): { gtfs: GtfsData; filled: 
     timed.set(path, at);
     sorted.forEach((st, i) => { if (toSeconds(st.departure_time || st.arrival_time) != null) at.add(i); });
   }
-  return interpolateUntimedStops(gtfs, (tripId, i) => timed.get(pathOf.get(tripId)!)!.has(i));
+  return interpolateUntimedStops(gtfs, (tripId, i) => !keepRoutes.includes(routeOf.get(tripId) ?? '') && timed.get(pathOf.get(tripId)!)!.has(i));
 }
 
 function toSeconds(value: string | undefined): number | null {
