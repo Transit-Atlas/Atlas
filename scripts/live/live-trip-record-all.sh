@@ -17,7 +17,7 @@ for i in "${!LIST[@]}"; do
     first=1; bad=0
     while read -r through days; do
       # Windows already saved in full are not read again: the newest one is then not among these.
-      if [ "$through" = saved ]; then first=0; continue; fi
+      if [ "$through" = saved ]; then first=0; echo "$label: $days windows already saved in full, not read again"; continue; fi
       rm -rf "$DATA"; mkdir -p "$DATA"
       LABEL="$label window $through" DAYS="$days" THROUGH="$through" LIVE_DATA="$DATA" bash scripts/live/live-trip-record.sh "$agency" < /dev/null
       code=$?

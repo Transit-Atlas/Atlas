@@ -47,6 +47,7 @@ describe('the daily trip record for the other agencies (CIV-5823)', () => {
     expect(one).toContain('live-fetch-archive.ts "${FETCH[@]}"');
     expect(one).toContain('--through "$THROUGH"');
     expect(all).toContain('live-trip-record.ts windows');
+    expect(all).toContain('windows already saved in full, not read again');
     expect(readFileSync('scripts/live/live-gtfs-for-window.ts', 'utf8')).toContain('windowServiceDates(days, nowFor(args)');
   });
 
