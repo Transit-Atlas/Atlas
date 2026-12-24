@@ -1670,7 +1670,7 @@
       "check": "line-lost",
       "firstHeld": "2026-12-24",
       "lastHeld": "2026-12-24",
-      "runs": 2,
+      "runs": 3,
       "message": "1 line live has is gone, with no later service in this feed (8GN- not in the feed); CLEAR FIRST: the live map still shows a holiday or break week",
       "outcome": "let-through",
       "cause": "needs Ryan: line-lost: 1 line live has is gone, with no later service in this feed (8GN- not in the feed); CLEAR FIRST: the live map still shows a holiday or break week",
