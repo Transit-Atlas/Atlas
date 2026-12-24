@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **A stop lists one day's trips, not several days' together**: a one-off trip timed a few minutes apart on different weekdays counted twice, in the trip count and in the wait at that stop (RTC 382 at Chauveau read 3 trips where 2 leave).
+- **A route card now shows a row wherever its list gives a figure for true service**: a few cards had none in a part of the day, though buses run (TTC 354 to Starspray, weekdays from 6 to 9 AM: every 10 min until 6:26 AM).
 - **Area and state pages name every agency in Atlas with no regular midday service**: rural and intercity agencies now appear under the table with a link to their page, instead of vanishing from pages browsed by place.
 - **Internal Research page shows each story's stage and filters by it**: a story's free-text status varied from file to file and couldn't be filtered.
 - **The MCP no longer says a route runs only on the days Atlas has for it**: Galveston's Downtown route read "It runs on Saturday and Sunday" though it also runs on Fridays, and Christmas Day was the Friday of the week Atlas read.
