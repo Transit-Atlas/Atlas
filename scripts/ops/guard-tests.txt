@@ -573,3 +573,4 @@ mcp/routeNowSummaryFirst-6645.test.ts
 mcp/shortTripFirst-6937.test.ts
 mcp/unrecordedRoute-7150.test.ts
 scripts/__tests__/liveCurrentSurface-6738.test.ts
+mcp/fieldNamesInText-5525.test.ts
