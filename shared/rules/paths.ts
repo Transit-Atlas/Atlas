@@ -152,6 +152,8 @@ export const SITE_TEST_ORIGIN = 'https://atlas-site-test.rhanna-334.workers.dev'
 export const SITE_TEST_DATA_PATH = '/atlas-data';
 /** CIV-6012: the live site's Worker (workers/atlas-site-test, wrangler.live.jsonc) at its own workers.dev address. */
 export const SITE_LIVE_WORKER_ORIGIN = 'https://atlas-site-live.rhanna-334.workers.dev';
+/** CIV-6012: the beta site's Worker (wrangler.beta.jsonc) at its own workers.dev address. */
+export const SITE_BETA_WORKER_ORIGIN = 'https://atlas-site-beta.rhanna-334.workers.dev';
 
 /** The public data bucket's origin, and the beta bucket's (the defaults when no env setting names another). */
 export const DEFAULT_R2_PUBLIC_URL = 'https://data.transitatlas.fyi';

@@ -5,8 +5,8 @@ import { oneIssueAction } from '../ops/oneIssue';
 
 // CIV-3834: the 15-minute uptime check and its one GitHub issue.
 describe('the uptime check', () => {
-  it('checks the site, the data bucket, the hosted MCP and atlas-live-read, one GET each', () => {
-    expect(UPTIME_TARGETS.map(t => t.name)).toEqual(['Site', 'Data (release pointer)', 'Hosted MCP', 'Live read server (atlas-live-read)']);
+  it('checks the site and beta (each at its address and its Worker), the data bucket, the hosted MCP and atlas-live-read, one GET each', () => {
+    expect(UPTIME_TARGETS.map(t => t.name)).toEqual(['Site', 'Site (Cloudflare Worker)', 'Beta site', 'Beta site (Cloudflare Worker)', 'Data (release pointer)', 'Hosted MCP', 'Live read server (atlas-live-read)']);
   });
   it('marks every request as Atlas\'s own visit, so no analytics counts it', () => {
     for (const t of UPTIME_TARGETS) expect(new URL(t.url).searchParams.get(INTERNAL_TEST_PARAM), t.name).toBe('1');
