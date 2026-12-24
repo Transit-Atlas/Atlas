@@ -42,7 +42,7 @@ describe('a shared route name, where the answer comes from another agency or a f
   });
   it('buses_needed gives no guess at why for a route the Fleet file never has (CIV-7155)', async () => {
     const res = await ask('buses_needed', { route: '304', period: 'Midday' });
-    expect(res.answer).toMatch(/^Atlas has no .* figures for route 304 yet;/);
+    expect(res.answer).toMatch(/^Atlas has no .* figures yet for route 304;/);
     expect(res.answer).not.toMatch(/may not run then/);
   });
   it('no sentence says Atlas never has figures for a route it only lacks for now (CIV-7155)', async () => {

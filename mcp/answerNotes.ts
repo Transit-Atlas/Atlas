@@ -22,7 +22,7 @@ import { ESTIMATED_TIME_HINT } from '../shared/noticeCopy/cards';
 import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
 /** CIV-7155: what Atlas has no figures for now may be added when its files are next worked out, so no sentence says it never has them. */
-export const noneYet = (what: string, routes: string) => `Atlas has no ${what} for ${routes} yet`;
+export const noneYet = (what: string, routes: string) => `Atlas has no ${what} yet for ${routes}`;
 /** The same after a list of routes, none of which has any: "neither has service amounts in Atlas yet". */
 export const hasYet = (what: string) => `has ${what} in Atlas yet`;
 
