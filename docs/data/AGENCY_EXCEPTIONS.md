@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1270 config exceptions across 412 agencies (266 with reason, link and date); 49 in code.
+1275 config exceptions across 412 agencies (271 with reason, link and date); 49 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
-| Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
+| Feed preprocessing fix | `preprocess` | 17 | 18 | 3 | 3 | 3 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
@@ -32,6 +32,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
 | Headsign from the last stop | `headsignFromLastStop` | 10 | 10 | 3 | 3 | 3 |
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
+| Trips with no direction left as the feed has them | `keepBlankDirections` | 2 | 2 | 2 | 2 | 2 |
+| Unnamed trips take the name of trips over the same stops | `headsignFromSameStops` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
 | Direction labels set | `directionLabels` | 5 | 37 | 35 | 35 | 35 |
@@ -1211,11 +1213,13 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | amarillo | interpolate-untimed-stops | — | — | — |
+| bangor | fill-partly-timed-stops | The feed times some stops on only some of a route's buses (B and V), and such a stop read as a part of the route with fewer buses: "Irregular" beside the share… | CIV-6277 | 2026-12-24 |
 | brantford | brantford-route-labels | — | — | — |
 | cta | cta-loop-directions | — | — | — |
 | eugene-ltd | eugene-emx-patterns | — | — | — |
 | eugene-ltd | interpolate-untimed-stops | — | — | — |
 | evansville | interpolate-untimed-stops | The feed times only each trip's first and last stop, so every stop between them was dropped (stops 373 to 0) | CIV-4443 | 2026-12-07 |
+| gptc | fill-partly-timed-stops | The feed times 5 stops of route R4 on only 6 of its 13 weekday buses, so an hourly line read "Irregular" and "no trips from 7–11 PM". Only those stops are fill… | CIV-6277 | 2026-12-24 |
 | london | london-route-names | — | — | — |
 | lynx | interpolate-untimed-stops | — | — | — |
 | metrolink | metrolink-shapes | — | — | — |
@@ -1297,6 +1301,19 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | bangor | — | The feed has no headsigns and its stops are named by code ("A - 300", "000 Transit Center"), so cards read "to 300"; each outer end reads the place in the rout… | CIV-5143 | 2026-12-11 |
+
+## Trips with no direction left as the feed has them (`keepBlankDirections`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| bangor | 6113 | Route A, as before CIV-6277: with its last two inbound buses placed, the weekday 3-7 PM card lost "until 5:25 PM", because they end at the stop the card reads … | CIV-6277 | 2026-12-24 |
+| st-lawrence | 5856 | Route 71 on weekdays, as before CIV-6277: its 7:15 AM bus has no direction in the feed, and with it placed the 6-9 AM card said the route runs only from 8-9 AM… | CIV-6277 | 2026-12-24 |
+
+## Unnamed trips take the name of trips over the same stops (`headsignFromSameStops`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| gptc | 7 | The feed names most R4 trips toward Indy Blvd and Ridge Road ("To South Hammond Walmart") but leaves the weekday 10 AM and noon ones blank, so an hourly line w… | CIV-7014 | 2026-12-23 |
 
 ## Destination skips a closed layover stop (`lastOpenStopNames`)
 

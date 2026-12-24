@@ -34,7 +34,7 @@ export { cardRows };
  * in order (the schedule's own stop lists, as route_now's stops, shared/liveNow.ts) at their real coordinates. Both feed the card's
  * one labelling (labelDirectionGroups): no direction word is typed here.
  */
-export interface CardDirectionContext { directionLabels?: Record<string, string>; features?: GeoJSON.Feature[] }
+export interface CardDirectionContext { directionLabels?: Record<string, string>; /** The agency's own destination for a direction's rows (config directionHeadsigns). */ directionHeadsigns?: Record<string, string>; features?: GeoJSON.Feature[] }
 
 /** One LineString per pattern of each direction (first stop to last, in order), with its directionId, from the rows' own stop lists. */
 export function directionFeaturesFromStops(rows: readonly ShapeProperties[], stops: ReadonlyMap<string, { lat: number; lon: number }>): GeoJSON.Feature[] {
@@ -225,12 +225,12 @@ export function cardModelFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
   if (!feats.length) return null;
   const first = feats[0];
   const card = { routeShortName: first.routeShortName ?? null, routeLongName: first.routeLongName ?? null, directions: routeCardDirectionOrder(feats as ShapeProperties[], period) };
-  const groups = labelled(buildDirectionGroups(card, period), context);
+  const groups = labelled(buildDirectionGroups(card, period, undefined, context?.directionHeadsigns), context);
   const input = { ...card, directionGroups: groups, period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false };
   // CIV-4964 (#1526): the card keeps a destination row the map-stop reading would drop, read at the row's last stop
   // (CIV-3676, keepRowsThatWouldGo), as useRouteCardModel does, so a branch row the card shows ("Irregular") is never missing here.
   const lastStop = routeCardDirectionOrder(raw, period);
-  const todayGroups = buildDirectionGroups({ ...card, directions: lastStop }, period).map(g => {
+  const todayGroups = buildDirectionGroups({ ...card, directions: lastStop }, period, undefined, context?.directionHeadsigns).map(g => {
     const named = groups.find(d => dirIdNum(d.dirId) === dirIdNum(g.dirId));
     return named?.boundLabel ? { ...g, boundLabel: named.boundLabel } : g;
   });

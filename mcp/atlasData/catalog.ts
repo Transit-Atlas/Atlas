@@ -1,4 +1,4 @@
-import { routeDirectionOverrides } from '../../shared/routeCardDirectionGroups';
+import { routeDirectionOverrides, type RouteDirectionOverrides } from '../../shared/routeCardDirectionGroups';
 import { escapeRegExp } from '../../shared/escapeRegExp';
 import { groupAgencies } from '../../shared/agencyGroups';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
@@ -70,10 +70,10 @@ export async function searchAliases(): Promise<Map<string, string[]>> {
 /** An agency's own time zone from its config, or null (#1627). */
 export async function timeZoneOf(slug: string): Promise<string | null> { return (await store.meta()).get(slug)?.timezone ?? null; }
 
-/** CIV-4792: an agency's own direction words for a route (config directionLabels, by direction_id), the same lookup the route card makes (routeDirectionOverrides). */
-export async function directionLabelsOf(slug: string, routeShortName: string): Promise<Record<string, string> | undefined> {
-  const agencies = [{ slug, directionLabels: (await store.meta()).get(slug)?.directionLabels }];
-  return routeDirectionOverrides(agencies, slug, routeShortName).directionLabels;
+/** CIV-4792: an agency's own direction words (config directionLabels) and destinations (directionHeadsigns, CIV-6277) for a route, by direction_id: the route card's own lookup. */
+export async function directionOverridesOf(slug: string, routeShortName: string): Promise<RouteDirectionOverrides> {
+  const meta = (await store.meta()).get(slug);
+  return routeDirectionOverrides([{ slug, directionLabels: meta?.directionLabels, directionHeadsigns: meta?.directionHeadsigns }], slug, routeShortName);
 }
 
 /** The text with every character a regular expression reads as syntax escaped, so it matches itself (CIV-5339: the one escape the MCP's word matchers share). */
