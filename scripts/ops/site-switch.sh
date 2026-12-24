@@ -185,7 +185,8 @@ bot_check() { # bot_check log|challenge: gets the change ready and shows Vercel'
     true) echo "Stopped: Vercel's firewall already has an unpublished change. See it, then finish or throw it away: $0 bot-check show, or discard, with $(how_to)" >&2; return 1 ;;
     *) echo "Stopped: Vercel's firewall can't be read." >&2; return 1 ;;
   esac
-  vercel firewall managed-rulesets update bot-protection --action "$1" --project "$VERCEL_PROJECT" </dev/null
+  # --yes only gets the change ready, unpublished: Vercel asks even for that. Publishing still waits for someone to read the preview.
+  vercel firewall managed-rulesets update bot-protection --action "$1" --yes --project "$VERCEL_PROJECT" </dev/null
   preview "$1"
 }
 say_bot_setting() { # what the live site's bot check is on, and what it should be while either address is still on its way
