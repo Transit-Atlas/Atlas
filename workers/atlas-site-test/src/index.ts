@@ -86,10 +86,15 @@ export default {
   },
 };
 
-/** vercel.json's headers for this address, added to (and replacing) the answer's own, and noindex except on the live address. */
+/**
+ * vercel.json's headers for this address, added to (and replacing) the answer's own, and noindex except on the live address.
+ * An error is never kept: vercel.json gives everything under /assets/ a year, and with that on a 404 a browser that asked for a
+ * code file at a moment it was missing would hold the "not found" for a year (CIV-7179).
+ */
 function withHeaders(response: Response, request: Request, live = false): Response {
   const out = new Response(response.body, response);
   for (const [k, v] of headersFor(config, request, new URL(request.url))) out.headers.set(k, v);
+  if (response.status >= 400) out.headers.set('Cache-Control', 'no-store');
   if (!live) for (const [k, v] of Object.entries(NOINDEX)) out.headers.set(k, v);
   return out;
 }

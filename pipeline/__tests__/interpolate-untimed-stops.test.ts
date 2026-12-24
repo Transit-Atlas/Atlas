@@ -58,6 +58,13 @@ describe('fillPartlyTimedStops', () => {
       .toEqual({ filled: 1, times: ['07:15:00', '07:20:00', '07:25:00', '07:45:00', '07:53:00', '07:55:00'] });
   });
 
+  it('leaves a route the agency keeps as the feed has it (Bangor A, until CIV-7051)', () => {
+    const trips = [trip('t1', ['07:15:00', '', '07:25:00']), trip('t2', ['07:45:00', '07:53:00', '07:55:00'])];
+    const gtfs = { trips: trips.map(t => ({ trip_id: t[0].trip_id, route_id: 'A' })), stopTimes: trips.flat() } as unknown as GtfsData;
+    expect(fillPartlyTimedStops(gtfs, ['A']).filled).toBe(0);
+    expect(fillPartlyTimedStops(gtfs, ['V']).filled).toBe(1);
+  });
+
   it('leaves a stop no trip is timed at blank', () => {
     expect(fill(trip('t1', ['07:15:00', '', '07:25:00']), trip('t2', ['07:45:00', '', '07:55:00'])).filled).toBe(0);
   });

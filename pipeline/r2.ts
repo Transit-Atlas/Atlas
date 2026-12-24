@@ -76,6 +76,12 @@ export function getR2Client() {
     // the archive pipeline on a single stable address family.
     requestHandler: {
       requestTimeout: 600_000,
+      // CIV-7162: without this the limit above only prints a warning, so one upload R2 never answered held a feed refresh,
+      // and every site deploy behind it, for 73 minutes. As an error it is retried (withR2Retries).
+      throwOnRequestTimeout: true,
+      // Nothing sent or received for 2 minutes is a dead connection, a download that stops halfway included, which the
+      // limit above doesn't cover (it ends when the answer starts).
+      socketTimeout: 120_000,
       connectionTimeout: 30_000,
       // CIV-5857: 32, so the MCP files upload's 24 at a time (MCP_UPLOAD_CONCURRENCY) isn't held to 10; callers set
       // their own concurrency, so this only lifts the cap.

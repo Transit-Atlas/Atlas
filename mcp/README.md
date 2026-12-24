@@ -82,7 +82,7 @@ Before the daily deploy ships MCP code, `npm run check:mcp-gate` runs every call
 
 ## Weekly question bank (CIV-3199)
 
-Every Monday at 12:05 UTC the daily-deploy-cron Worker starts `.github/workflows/mcp-bank-weekly.yml`, which runs `mcp/weekly-bank.py`. It asks the Core 12 and 38 questions drawn from [QUESTIONS.md](QUESTIONS.md), each in a fresh Claude chat with only Atlas Studio connected. A second Claude call then grades each answer against its "must include" and the rules every good answer follows. The full log keeps each question, every tool call with its raw answer, the final answer and the verdict, as a 90-day run artifact.
+Every Monday at 12:05 UTC the daily-deploy-cron Worker starts `.github/workflows/mcp-bank-weekly.yml`, which runs `mcp/weekly-bank.py`. It asks the Core 12 and 38 questions drawn from [QUESTIONS.md](QUESTIONS.md), each in a fresh Claude chat with only Atlas Studio connected. A second Claude call then grades each answer against its "must include" and the rules every good answer follows. On GitHub it asks the hosted MCP at the Worker's own workers.dev address, because Cloudflare challenges GitHub's machines at mcp.transitatlas.fyi (CIV-5719). The full log keeps each question, every tool call with its raw answer, the final answer and the verdict, as a 90-day run artifact.
 
 - **The score**: each week's score is a comment on the Atlas-Internal issue "MCP weekly question bank: scores". A drop opens or updates "MCP weekly question bank: score dropped", and a good week closes it. A drop means 5 or more points under the last 4 weeks' median, or any Core 12 fail.
 - **A trend check only**: these AI grades don't count toward the 300-question bar, which stays graded by hand.

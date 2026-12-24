@@ -440,6 +440,9 @@ jobs:
       - name: Build and upload the Atlas Studio MCP files
         if: env.MODE == 'write'
         continue-on-error: true
+        # CIV-7162: normally 9 to 16 minutes. A hung upload held the data queue, and the site deploys behind it, for over 90.
+        # Cut off here, the release has no MCP manifest, so publish refuses it and the live data and hosted MCP stay as they were.
+        timeout-minutes: 40
         run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
