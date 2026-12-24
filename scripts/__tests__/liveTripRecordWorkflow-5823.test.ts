@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 import { tripRecordAgencies } from '../live/live-trip-record';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
+import { LIVE_TRIP_RECORD_ON_HOLD } from '../../shared/rules/live';
 
 const workflow = readFileSync('.github/workflows/live-trip-record.yml', 'utf8');
 const code = workflow.replace(/^\s*#.*$/gm, '');
@@ -23,6 +24,12 @@ describe('the daily trip record for the other agencies (CIV-5823)', () => {
     expect(list.length).toBeGreaterThan(0);
     for (const s of list) expect(RECORDER_SLUGS).toContain(s);
     expect(code).toContain('scripts/live/live-trip-record.ts agencies');
+    for (const s of LIVE_TRIP_RECORD_ON_HOLD) { expect(RECORDER_SLUGS).toContain(s); expect(list).not.toContain(s); }
+  });
+
+  it('tells the build which days were read, in this job and the report refresh', () => {
+    expect(one).toContain('--fetch "$REVIEW/fetch.json"');
+    expect(readFileSync('.github/workflows/live-report-refresh.yml', 'utf8')).toContain('--out "$LIVE_DATA/trips-out" --fetch "$LIVE_DATA/review/fetch.json"');
   });
 
   it('names no agency, uploads no artifact, and logs no per-agency name', () => {

@@ -19,6 +19,10 @@ describe('completeDates (CIV-5823)', () => {
     expect(completeDates(files, '2026-12-03')).toEqual(['2026-12-01', '2026-12-02', '2026-12-03']);
     expect(completeDates(files, '2026-12-01')).toEqual(['2026-12-01']);
   });
+  it('leaves out a stray trip dated before the first day read, which would save that day almost empty for good', () => {
+    expect(completeDates(files, undefined, '2026-12-02')).toEqual(['2026-12-02']);
+    expect(completeDates(files, '2026-12-03', '2026-12-02')).toEqual(['2026-12-02', '2026-12-03']);
+  });
   it('has none when nothing was read', () => { expect(completeDates([])).toEqual([]); });
 });
 
