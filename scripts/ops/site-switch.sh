@@ -58,6 +58,7 @@ done
 set -- ${args[@]+"${args[@]}"}
 # Only these two exact names: Vercel may also take a project's ID, which would get round the live check below.
 case "$VERCEL_PROJECT" in "$LIVE_PROJECT"|atlas-beta) ;; *) echo "Refused: --project can only be atlas-beta." >&2; exit 2 ;; esac
+[ "$VERCEL_PROJECT" = "$LIVE_PROJECT" ] || [ "${1:-}" = bot-check ] || { echo "Refused: --project is only for bot-check." >&2; exit 2; }
 TODAY=$(TZ=America/Toronto date +%F)
 live_only() { # live_only WHAT: stops unless today's date was given with --live
   [ "$live_day" = "$TODAY" ] || { echo "Refused, nothing changed: $1 is live. On the day, with the go, add --live=<today's date>." >&2; exit 3; }
@@ -249,11 +250,18 @@ case "${1:-}" in
       echo "Now, in the dashboard (dash.cloudflare.com > $ZONE_NAME > DNS > Records): edit $host's record, set it to Proxied, save. Waiting up to 5 minutes..."
       end=$((SECONDS + $(patience 300)))
       until proxied "$host"; do
-        [ "$SECONDS" -lt "$end" ] || { echo "$host isn't proxied yet, so visitors are still on Vercel. Run this again to finish, or back $2 to undo (both with --live on a live name)." >&2; exit 1; }
+        [ "$SECONDS" -lt "$end" ] || { 
+          case "$(dns_state "$host")" in
+            direct) echo "$host isn't proxied yet, so visitors are still on Vercel." >&2 ;;
+            *) echo "Can't tell whether $host is proxied: the name servers don't agree, or didn't answer. Some visitors may be on the Worker." >&2 ;;
+          esac
+          echo "Run this again to finish, or back $2 to undo (both with --live on a live name)." >&2; exit 1; }
         sleep 1
       done
       echo "$(date -u +%T) UTC: both name servers give Cloudflare's address."
     fi
+    # So that back still counts visitors who hold Cloudflare's address, even if the record was set to DNS only by hand first.
+    date -u +%FT%TZ > "$(dirname "$SAVED")/back-$host_key.unfinished"
     # This Mac may hold Vercel's address for up to 5 minutes more.
     wait_for "$host" Worker 420 || {
       echo "The Worker isn't answering $host steadily. The quick way back: $0 back $2 --anyway (with --live on a live name)." >&2
@@ -273,6 +281,9 @@ case "${1:-}" in
     [ "$host" = "$TEST_HOST" ] || trap say_bot_setting EXIT
     line=$(route_line)
     state=$(dns_state "$host")
+    waiting="$(dirname "$SAVED")/back-$host_key.unfinished"
+    # On its own record, but it was proxied and the wait below hasn't run since: some visitors may still come through Cloudflare.
+    [ "$state" != direct ] || [ ! -f "$waiting" ] || state=draining
     [ -z "$line" ] || [ "$(printf '%s' "$line" | awk '{print $2}')" = "$worker" ] || { echo "Stopped, nothing changed: $line is another Worker's route." >&2; exit 1; }
     if [ "$host" = "$TEST_HOST" ]; then echo "(Rehearsal: on the day, the bot check must be on Log before this step.)"
     elif [ -n "$line" ] && [ "$state" != direct ] && [ "$(bot_setting)" != log ] && [ -z "$anyway" ]; then
@@ -283,7 +294,7 @@ case "${1:-}" in
       vercel_ready "$host" || { echo "Stopped, nothing changed: asked directly, Vercel doesn't answer $host with a good certificate (its ends $(certificate_end "$host")). --anyway goes on regardless." >&2; exit 1; }
     fi
     # Kept until the wait below has run in full, so a run that was stopped in the middle waits again.
-    [ "$state" = direct ] || { mkdir -p "$(dirname "$SAVED")"; date -u +%FT%TZ > "$(dirname "$SAVED")/back-$host_key.unfinished"; }
+    [ "$state" = direct ] || date -u +%FT%TZ > "$waiting"
     if [ -z "$line" ]; then echo "No route for $host: nothing to remove."
     else
       api DELETE "/zones/$ZONE/workers/routes/$(printf '%s' "$line" | awk '{print $3}')" >/dev/null
@@ -299,18 +310,22 @@ case "${1:-}" in
         sleep 2
       done
     fi
-    if [ -f "$(dirname "$SAVED")/back-$host_key.unfinished" ]; then
+    if [ -f "$waiting" ]; then
       echo "$(date -u +%T) UTC: DNS only, on both name servers. Waiting $((${SITE_SWITCH_DRAIN:-600} / 60)) minutes for networks to drop Cloudflare's address..."
       sleep "${SITE_SWITCH_DRAIN:-600}"
       [ "$(dns_state "$host")" = direct ] || { echo "NOT FINISHED: both name servers don't give $host's own record any more. Run this again." >&2; exit 1; }
-      rm -f "$(dirname "$SAVED")/back-$host_key.unfinished"
+      wait_for "$host" Vercel 120 || { echo "NOT FINISHED: after the wait, Vercel isn't answering $host steadily. Run status $2, and check it in Chrome." >&2; exit 1; }
+      rm -f "$waiting"
     fi
     echo "$(date -u +%T) UTC: $host is on Vercel, as before the move."
     ;;
   bot-check)
     [ "$VERCEL_PROJECT" = atlas-beta ] || live_only "the $LIVE_PROJECT project's bot check"
     case "${2:-}" in
-      log|challenge) bot_check "$2" ;;
+      log|challenge)
+        trap 'echo "Nothing new is live: Vercel'"'"'s bot check on $VERCEL_PROJECT is still on $(bot_setting)."' EXIT
+        bot_check "$2"
+        ;;
       show) vercel firewall diff --project "$VERCEL_PROJECT" </dev/null; preview "log or challenge, whichever you asked for" ;;
       discard)
         vercel firewall diff --project "$VERCEL_PROJECT" </dev/null
