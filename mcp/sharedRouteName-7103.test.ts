@@ -23,7 +23,7 @@ beforeAll(async () => {
     ...lines('LibAmes', 'Liberty', 'to Ames'), ...lines('Liberty', '', 'Liberty'),
     ...lines('10', '10', 'Harbour'), ...lines('11', '11', 'Harbour', 'Saturday'),
     stop('both', 'King at Portland', ['r-504', 'r-304']), stop('one', 'King at Yonge', ['r-504']),
-  ] } } as never));
+  ] }, history: [{ slug: 'fixture', name: 'Fixture Transit', routes: [{ routeShortName: '504', routeName: 'King', snapshots: [] }] }] } as never));
   const { serverHandlers } = await import('./serverTools');
   ask = async (tool, args) => await serverHandlers[tool]({ agency: 'FX', ...args }) as Answer;
 });
@@ -57,6 +57,11 @@ describe('a route name two routes share (CIV-7103)', () => {
     expect(res).not.toHaveProperty('matches');
     expect(res.route).toBe('10');
     expect(res.sharedNameNote).toMatch(/11.*no service on a weekday/);
+  });
+  it('where History has only one of them it answers for that one and says so', async () => {
+    const res = await ask('route_history', { route: 'King' });
+    expect(res.route).toBe('504');
+    expect(res.sharedNameNote).toMatch(/304.*no past schedules/);
   });
   it('a number other routes only have in a longer name is that route alone', () => {
     const r = (shortName: string, longName: string) => ({ shortName, name: shortName || longName, longName });

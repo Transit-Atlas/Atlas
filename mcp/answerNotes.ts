@@ -134,6 +134,8 @@ export const MCP_ANSWER_NOTES = {
   routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or its askWith where it has one. askWith is only for calling again: never read it out as the route's name.`,
   /** CIV-7103: a shared name where only one of its routes runs on the day asked. */
   sharedNameNotToday: (others: readonly string[], day: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name but no service on a ${day.toLowerCase()}: say so in a few words.`,
+  /** CIV-7103: a shared name where Atlas has the tool's figures for only one of its routes. */
+  sharedNameNoFigures: (others: readonly string[], what: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name, but Atlas has no ${what} for ${others.length === 1 ? 'it' : 'them'}: say which route this answer is for, and that.`,
   // Atlas-Internal#1783 (CIV-5353 b3): a mistyped name loosely matched a route and the answer never said no route matches it.
   routeAskedNoExactMatch: (asked: unknown, found: string) => `No route is named "${asked}"; these figures are for ${found}, the closest match. Say both when you give them.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.

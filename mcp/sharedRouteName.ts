@@ -26,7 +26,7 @@ type Handlers = Record<string, (args: Args) => unknown | Promise<unknown>>;
 /** Whether a tool can answer for a route at all; null where the tool has nothing to narrow by. */
 type Fits = ((r: Route) => boolean) | null;
 /** Where each tool takes a route name, and which routes its question can mean. */
-interface NameUse { args: readonly string[]; agency?: (arg: string) => string; fits?: (a: Agency, args: Args, day: DayType) => Promise<Fits>; everyDay?: true; now?: true }
+interface NameUse { args: readonly string[]; agency?: (arg: string) => string; fits?: (a: Agency, args: Args, day: DayType) => Promise<Fits>; everyDay?: true; now?: true; /** What a route left out by `fits` lacks, for the note naming it. */ lacks?: string }
 
 const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim() : '');
 const NONE = () => false;
@@ -62,11 +62,11 @@ const NAME_USES: Readonly<Record<string, NameUse>> = {
   stop_frequency: { args: ['route'], fits: atStop },
   stop_now: { args: ['route'], fits: async (a, args) => (isLiveEligibleSlug(a.slug) ? atStop(a, args) : NONE), now: true },
   transfer_waits: { args: ['from_route', 'to_route'], agency: arg => (arg === 'to_route' ? 'to_agency' : 'agency'), fits: atStop },
-  route_history: { args: ['route'], fits: historyFits, everyDay: true },
+  route_history: { args: ['route'], fits: historyFits, everyDay: true, lacks: 'past schedules' },
   route_now: { args: ['route'], fits: async a => (recordingSlugsNow().includes(a.slug) ? null : NONE), now: true },
-  route_reliability: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true },
-  route_bunching: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true },
-  route_speed: { args: ['route'], fits: liveFits(speedRoutes), everyDay: true },
+  route_reliability: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'reliability figures' },
+  route_bunching: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'bunching figures' },
+  route_speed: { args: ['route'], fits: liveFits(speedRoutes), everyDay: true, lacks: 'speed figures' },
   trip_time: { args: ['routes'], fits: betweenStops },
 };
 
@@ -102,8 +102,9 @@ async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args
   const left = fits ? running.filter(fits) : running;
   if (!left.length) return null;
   if (left.length === 1) {
-    const other = running.length === 1 ? all.filter(r => r.key !== left[0].key) : [];
-    return { use: callName(left[0], all), ...(other.length && !use.everyDay ? { note: MCP_ANSWER_NOTES.sharedNameNotToday(other.map(r => routeName(a, r.name, r.longName)), day) } : {}) };
+    const others = all.filter(r => r.key !== left[0].key).map(r => routeName(a, r.name, r.longName));
+    const note = use.lacks ? MCP_ANSWER_NOTES.sharedNameNoFigures(others, use.lacks) : running.length === 1 ? MCP_ANSWER_NOTES.sharedNameNotToday(others, day) : null;
+    return { use: callName(left[0], all), ...(note ? { note } : {}) };
   }
   const matches = await Promise.all(left.map(async r => {
     // A route that doesn't run on the day asked (a history or Live question) has its hours from a day it does.
