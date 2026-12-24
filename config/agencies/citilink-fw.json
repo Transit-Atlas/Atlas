@@ -24,10 +24,10 @@
     "Fort Wayne, Indiana",
     "New Haven, Indiana"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261224",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20270131",
   "headsignFromLastStop": true,
   "timezone": "America/Indiana/Indianapolis",
   "feedQuality": {
@@ -47,12 +47,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-24"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2266/latest.zip",
   "lastPeekedExpiry": "20261231",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -64,5 +65,8 @@
   "lastRawArchiveKey": "20261231-29ad7064f8909b69",
   "lastFeedContentKey": "d8a869e6cba12c87",
   "lastProcessConfigKey": "1e6546f881cc06a1",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "refusedFeedSha256": "3f96e4b91f4cd7a8cd955024fb56a67f7dcd023c787925e4bb15643ea37e7567",
+  "refusedSince": "20261224",
+  "refusedConfigKey": "21c3a59d0ec0e43f"
 }
