@@ -24,7 +24,7 @@ beforeAll(async () => {
       fixture: [...lines('4', '4', 'Bayfront'), ...lines('r-504', '504', 'King'), ...lines('r-304', '304', 'King'), stop('j', 'James at Hunter', ['4'])],
       rail: [...lines('18', '18', 'Lakeshore West'), ...lines('LW', 'LW', 'Lakeshore West'), stop('gb', 'Hunter Bus Bay', ['18'], 43.601), stop('gt', 'Hunter GO Centre', ['LW'], 43.601)],
     },
-    vehicles: { fixture: { feed: 'f.zip', referenceDate: '20261202', periods: { midday: [group('504')] } } },
+    vehicles: { fixture: { feed: 'f.zip', referenceDate: '20261202', periods: { midday: [group('504'), group('4')] } } },
   } as never));
   const { serverHandlers } = await import('./serverTools');
   ask = async (tool, args) => await serverHandlers[tool]({ agency: 'FX', ...args }) as Answer;
@@ -39,5 +39,13 @@ describe('a shared route name, where the answer comes from another agency or a f
     const res = await ask('buses_needed', { route: 'King', period: 'Midday' });
     expect(res).not.toHaveProperty('matches');
     expect(res.sayFirst).toMatch(/304.*504/);
+  });
+  it('buses_needed gives no guess at why for a route the Fleet file never has (CIV-7155)', async () => {
+    const res = await ask('buses_needed', { route: '304', period: 'Midday' });
+    expect(res.answer).toMatch(/^Atlas has no .* figures for route 304\./);
+    expect(res.answer).not.toMatch(/may not run then/);
+  });
+  it('a route the file has at another time of day is never said to be missing, by number or by its long name (CIV-7155)', async () => {
+    for (const route of ['4', 'Bayfront']) expect((await ask('buses_needed', { route, period: 'AM peak' })).answer).toMatch(/may not run then/);
   });
 });

@@ -633,7 +633,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (res.noDayFigure) return { agency: a.name, route, period, day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: MCP_ANSWER_NOTES.busesNoDayFigure(dayType, figuresName) };
     // CIV-5509 (#1711 E5): a route Atlas doesn't have is named so, with the closest names, as the other route tools do.
     if (!res.groups.length && !named) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: await data.routeNotFoundNote(a, route, dayType, validThrough(a)) };
-    if (!res.groups.length) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: `Route ${route} isn't in ${a.name}'s ${figuresName} for the ${periodInSentence}: it may not run then, or its number is written differently.` };
+    if (!res.groups.length) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: res.notInFile && (!tried?.cached || tried.notInFile) ? MCP_ANSWER_NOTES.busesRouteNotInFile(route, figuresName) : `Route ${route} isn't in ${a.name}'s ${figuresName} for the ${periodInSentence}: it may not run then, or its number is written differently.` };
     const targets = every != null ? [every] : [...STUDIO_TARGETS], missing = every != null && res.groups.some(g => groupVehiclesAt(g, every) == null);
     // #2302: the routes' own vehicle word (shared/modeVehicles.ts): TTC Line 1 counts trains, not buses. The field names
     // keep "Buses" for every mode (they are the tool's API); 'vehicles' says what they count.
@@ -726,6 +726,12 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const noRowFields = noRow.length ? { destinationsWithoutRow: noRow, destinationsWithoutRowNote: MCP_ANSWER_NOTES.destinationsWithoutRow(noRow) } : {};
     // #1405 (CIV-4512): a route asked for that the timetable has leaving here is never also "no trip leaves from this stop"
     // (TTC 63 at stop 5916, whose card has no row because the feed splits its trips at Ossington).
+    // CIV-7155: a route with no service that day isn't one whose trips end here (GO's RH train at Union on a Saturday).
+    const off = oneRoute && !departures && 'servedWithoutDepartures' in shown ? shown.servedWithoutDepartures?.[0] : undefined;
+    if (off && 'servedWithoutDepartures' in shown && !(await data.routeList(a, dayType)).some(r => r.name === off && r.bounds != null)) {
+      const { servedWithoutDeparturesNote: _guess, ...rest } = shown;
+      return { agency: a.name, day: dayType, ...rest, ...stopIdNameNote(stopId, String(res.matched), stop), noServiceNote: MCP_ANSWER_NOTES.routeOffTodayHere(off, dayType), mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };
+    }
     if (oneRoute && departures && 'servedWithoutDepartures' in shown) {
       const { servedWithoutDepartures: _without, servedWithoutDeparturesNote: _note, ...rest } = shown;
       return { agency: a.name, day: dayType, ...estimatedTimesField(!!departures.some(d => d.estimated)), ...rest, noCardRowNote: MCP_ANSWER_NOTES.noCardRowHere(String(route).trim()), [trips.stopReadingKey(oneRoute)]: reading, ...noRowFields, mapLink: mapLink({ agencies: [a.slug], day: dayType }), scheduleValidThrough: validThrough(a), source: SOURCE };

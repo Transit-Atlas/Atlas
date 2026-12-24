@@ -89,12 +89,12 @@ describe('a route name two routes share (CIV-7103)', () => {
     expect(here.routeNotHereNote).toMatch(/the other DRC Express/);
   });
   it('where none of them runs that day, that comes first, before a route whose name only holds theirs (GO Richmond Hill on a Saturday)', async () => {
-    expect((await ask('route_frequency', { route: 'Richmond Hill', day: 'Saturday' })).sayFirst).toMatch(/61.*RH.*none of them runs on Saturdays/);
+    expect((await ask('route_frequency', { route: 'Richmond Hill', day: 'Saturday' })).sayFirst).toMatch(/61.*RH.*both go by "Richmond Hill", and neither runs on Saturdays/);
     expect(routes(await ask('route_frequency', { route: 'Richmond Hill' }))).toEqual(['61', 'RH']);
   });
   it('at a stop none of them serves, it names every one, not only the first', async () => {
     for (const res of [await ask('stop_frequency', { route: 'King', stop: 'Lakeview' }), await ask('transfer_waits', { from_route: 'King', to_route: '10', stop: 'Lakeview' })]) {
-      expect(res.sayFirst).toMatch(/304.*504.*none of them stops there/);
+      expect(res.sayFirst).toMatch(/304.*504.*neither stops there/);
     }
     expect(await ask('stop_frequency', { route: 'King', stop: 'Nowhere at all' })).not.toHaveProperty('sayFirst');
   });
@@ -114,9 +114,20 @@ describe('a route name two routes share (CIV-7103)', () => {
   });
   it('where none of the name runs that day, a stop answers about the one that stops there, with no guess at why it has no departures (GO Richmond Hill at Union on a Saturday)', async () => {
     const res = await ask('stop_frequency', { route: 'Richmond Hill', stop: 'Pier', day: 'Saturday' });
-    expect(res.sayFirst).toMatch(/61.*RH.*none of them runs on Saturdays/);
+    expect(res.sayFirst).toMatch(/61.*RH.*both go by "Richmond Hill", and neither runs on Saturdays/);
     expect(res).not.toHaveProperty('servedWithoutDeparturesNote');
     expect(res).not.toHaveProperty('thisRoute');
+  });
+  it('asked by number on a day it has no service, a stop says that, not that its trips end there (CIV-7155, GO RH at Union on a Saturday)', async () => {
+    const res = await ask('stop_frequency', { route: '61', stop: 'Pier', day: 'Saturday' });
+    expect(res.noServiceNote).toMatch(/^Route 61 stops here on other days, but has no service on Saturdays/);
+    expect(res).not.toHaveProperty('servedWithoutDeparturesNote');
+    expect(await ask('stop_frequency', { route: '61', stop: 'Pier' })).not.toHaveProperty('noServiceNote');
+  });
+  it('where neither route of the name stops at a transfer, each gets its own nearest stops (CIV-7155, GO Milton)', async () => {
+    const res = await ask('transfer_waits', { from_route: 'King', to_route: '10', stop: 'Lakeview' });
+    expect(Object.keys(res.nearestStops as object).sort()).toEqual(['304', '504']);
+    expect(res.routeNotHere).toEqual(expect.arrayContaining(['304', '504']));
   });
   it('a number other routes only have in a longer name is that route alone', () => {
     const r = (shortName: string, longName: string) => ({ shortName, name: shortName || longName, longName });
