@@ -497,7 +497,7 @@ export const MCP_ANSWER_NOTES = {
   /** Atlas-Internal#2087. */
   stopNightBefore: (n: number, first: string, last: string) => `${n === 1 ? `1 more departure on this day's date, at ${first}, is` : `${n} more departures on this day's date, ${first} to ${last}, are`} the end of the night before's service, before firstDeparture.`,
   stopSideSpan: `its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)`,
-  servedWithoutDepartures: (withoutDepartures: readonly string[]) => `${withoutDepartures.length === 1 ? 'Route' : 'Routes'} ${withoutDepartures.join(', ')} ${withoutDepartures.length === 1 ? 'stops' : 'stop'} here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for ${withoutDepartures.length === 1 ? 'it' : 'them'} at this stop.`,
+  servedWithoutDepartures: (withoutDepartures: readonly string[]) => `${withoutDepartures.length === 1 ? 'Route' : 'Routes'} ${withoutDepartures.join(', ')} ${withoutDepartures.length === 1 ? 'stops' : 'stop'} here, but Atlas has no departures of ${withoutDepartures.length === 1 ? 'it' : 'them'} from this stop on this day, so it gives no figure for ${withoutDepartures.length === 1 ? 'it' : 'them'} here. Say only that: never say why, or that ${withoutDepartures.length === 1 ? "it doesn't" : "they don't"} run that day.`,
   // #1405 (CIV-4512): TTC 63 at stop 5916 was listed as "no trip leaves from this stop" beside 48 timetable departures in the
   // same answer; the route has departures here but no row on the map's stop card (the feed splits its trips at Ossington).
   // CIV-4719: with no route asked, TTC 63 at stop 5916 read "no trip leaves from this stop" while allRoutes counted its departures.
@@ -624,7 +624,7 @@ export const MCP_ANSWER_NOTES = {
   transferOwnStops: "Each route is read at the stops it serves here (fromStops, toStops): one station's street stops and platforms, or the other agency's stops at the place. Atlas counts no walking time between them, so say the wait is from the schedule only.",
   transferOtherTimeZone: (a: string, b: string) => `The two agencies keep different time zones (${a}, ${b}), so Atlas gives no wait between their schedules.`,
   transferNoTimetable: 'Atlas has no trip times for this stop yet; say so rather than estimating.',
-  transferNoWaits: 'Atlas gives no wait when one of the routes has no trip here on this day. Say so; don\'t estimate one.',
+  transferNoWaits: 'Atlas gives no wait when it has no trip here for one of the routes on this day. Say so, never that the route doesn\'t run; don\'t estimate one.',
   transferByDirection: (more: boolean) => `One row per transfer: the first route arriving in one direction, the second leaving in one direction${more ? ' (the pairs with the most arrivals; others are left out)' : ''}. Give the row for the directions asked about, or each row; never merge the rows into one wait.`,
   transferStopsTogether: (n: number) => `${n} stops share this name (often each side of the street or each platform); arrivals and departures at all of them are read together. Call again with stop_id for one of them alone.`,
 

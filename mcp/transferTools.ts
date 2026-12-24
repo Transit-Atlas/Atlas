@@ -218,7 +218,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const scheduleRead = inRead.index.days[day];
     const stopsRead = oneStation || cross ? { ...shownNames('fromStops', fromAt), ...shownNames('toStops', toAt), stopsNote: N.transferOwnStops } : {};
     if (!arrivals.length || !departures.length) {
-      return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `No ${from!.name} trip arrives at ${name} from an earlier stop on this day.` : `No ${to!.name} trip leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
+      return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `Atlas has no ${from!.name} trip that arrives at ${name} from an earlier stop on this day.` : `Atlas has no ${to!.name} trip that leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
     }
     // CIV-5267 (Atlas-Internal#1626): one transfer is one direction arriving and one direction leaving; all of a stop name's
     // platforms and both directions read together gave TTC 7 to Line 2 at Bathurst a typical wait of 0 (the next train

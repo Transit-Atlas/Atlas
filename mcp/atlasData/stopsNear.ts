@@ -2,7 +2,7 @@ import { agencyGroupName, groupAgencies, groupHome } from '../../shared/agencyGr
 import { routeName as mapRouteName } from '../routeName';
 import type { McpAgency, McpStop } from '../../shared/mcpStore';
 import { PERIOD_KEYS, periodWithHours, type PeriodKey } from '../../shared/config';
-import { dayPlural, type DayType } from '../../shared/rules/days';
+import { dayInSentence, type DayType } from '../../shared/rules/days';
 import type { TimePeriod } from '../../shared/cardTypes';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { metresBetween, withinMetres } from '../../shared/geoDistance';
@@ -240,7 +240,7 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
   const routes = (await Promise.all([...byRoute.entries()].map(async ([name, at]) => {
     const w = onDay.get(name);
     const closest = [...at.entries()].sort((x, y) => x[1] - y[1]);
-    const none = `none: this route does not run on ${dayPlural(day)}`;
+    const none = `none: Atlas has no ${dayInSentence(day)} hours for this route (never say it doesn't run then)`;
     // Atlas-Internal#2120: a route in the day's list with no trips on it (Roam X on weekdays) has no span to give.
     const hours = (w ? await weekdayServiceOf(agency, w, spanOf) : null) ?? none;
     const dayService = day === 'Weekday' ? { weekdayService: hours } : { service: hours };
