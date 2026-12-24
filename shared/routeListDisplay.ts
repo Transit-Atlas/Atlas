@@ -14,6 +14,7 @@ import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
 import { estimatedOfEdge } from './routeEstimatedMinutes';
+import { readsOwnTripsOnly } from './routeCardEmptyCard';
 import { routePartwayEdge, routeWideEdge, routeWideWords, routeWideWordsEdge } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
 
@@ -96,6 +97,8 @@ function settledListDisplay(features: readonly ShapeProperties[], period: TimePe
     const rows = cardRowReadings(features, period), figured = new Set(rows.filter(r => r.value.headway != null).map(r => r.feature.directionId));
     return rows.every(r => figured.has(r.feature.directionId)) && rows.some(r => r.value.edgeText === periodEdgeText(found)) ? found : undefined;
   };
+  // CIV-6855: the figure is true of no one place's buses, and the card gives each place's own trips.
+  if (readsOwnTripsOnly(features, period)) return { headway: null, limited: false, noRegular: true };
   const edge = routePartwayEdge(features, period) ?? early();
   // A row already worded with its own end or start time (CIV-5689's held Metromover words) keeps them.
   if (!edge || edgeHasTimes(display.edge) || (display.headway != null && display.headway <= edge.every)) return display;

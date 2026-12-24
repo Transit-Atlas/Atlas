@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
+import { shownRouteCard } from '../../../shared/routeCardHoverRows';
+import { routeCardNotices } from '../../../shared/routeCardNotices';
+import { buildCurrentRoute } from '../../../shared/routeCardRoute';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
+import { routeListDisplay } from '../../../shared/routeListDisplay';
+import type { DayType, ShapeProperties } from '../../../shared/cardTypes';
+import type { PeriodKey } from '../../../shared/config';
+import ttc354json from './fixtures/ttc-354-weekday.json';
+import cornwall61json from './fixtures/cornwall-61-weekday.json';
+import sault3json from './fixtures/sault-3-sunday.json';
+
+// Release-my07zmos. Each card had no row in the part of the day while its list gave a figure (Atlas-Internal#2060, CIV-6855).
+const plain = (s: string | undefined | null) => (s ?? '').replace(/[\u2060\u200b]/g, '').replace(/[\u00a0\u202f]/g, ' ');
+
+function read(json: unknown, slug: string, routeId: string, day: DayType, period: PeriodKey, shortName?: string) {
+  const fc = structuredClone(json) as GeoJSON.FeatureCollection;
+  for (const f of fc.features) Object.assign(f.properties!, { agencySlug: slug }, shortName ? { routeShortName: shortName } : {});
+  normalizeRouteFilterFeatures(fc.features as never);
+  const route = buildCurrentRoute(`${slug}::${routeId}`, { [slug]: fc } as never, day, period)!;
+  const model = shownRouteCard(route, {
+    ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: fc.features as never,
+    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+  } as never);
+  const notices = routeCardNotices({
+    directions: route.directions, model, period, maxHeadway: Infinity, nightView: false, agencyFeatures: fc.features as never,
+    selectedRouteOutOfFilter: true, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '',
+  } as never);
+  const rows = model.groups.flatMap(g => g.rows).map(r => { const d = r.display(null); return `${plain(r.label)}: ${plain(d.limitedLabel ?? d.value.edgeText)}`; });
+  const list = fc.features.map(f => f.properties as unknown as ShapeProperties).filter(p => String(p.routeId) === routeId);
+  return { rows, model, notes: [notices.filter, notices.period].map(n => plain(n?.text)).join(' '), list: routeListDisplay(list, period) };
+}
+
+describe('a card with no row where the list gives a figure keeps the row the figure is read from', () => {
+  it('TTC 354 weekday 6-9 AM: eastbound as the list says, no row westbound, whose last bus is before 6', () => {
+    const { rows, list, model, notes } = read(ttc354json, 'ttc', '354', 'Weekday', 'amPeak');
+    expect(rows).toEqual(['to Starspray: every 10 min until 6:26 AM']);
+    expect(plain(list.edgeText)).toBe('every 10 min until 6:26 AM');
+    expect(model.doesNotRun).toBe(false);
+    expect(notes).not.toContain('no trips from 6–9 AM');
+  });
+  it('names both places where the buses go to two (Cornwall 61 weekday midday)', () => {
+    const routeId = String(cornwall61json.features.find(f => (f.properties as { stretchPeriodEdge?: Record<string, unknown> }).stretchPeriodEdge?.midday)!.properties.routeId);
+    expect(read(cornwall61json, 'cornwall', routeId, 'Weekday', 'midday').rows).toEqual(['to 540 Adolphus / Cornwall Community Hospital: every 56 min until 10:59 AM']);
+  });
+  it('gives each loop its own trips, and the list no figure, where the figure is true of neither (Sault Ste. Marie 3 Sunday 6-9 AM)', () => {
+    const { rows, list } = read(sault3json, 'sault-ste-marie', '3', 'Sunday', 'amPeak');
+    expect(rows).toEqual(['to Westside 1 CW: 2 trips from 7–9 AM', 'to Westside 2 CCW: 1 trip from 7–9 AM']);
+    expect(list).toMatchObject({ headway: null, noRegular: true });
+  });
+  it('adds no row where the figure is known to be untrue (UNTRUE_FIGURE_CARDS)', () => {
+    expect(read(ttc354json, 'smat', '354', 'Weekday', 'amPeak', '30').rows).toEqual([]);
+  });
+});

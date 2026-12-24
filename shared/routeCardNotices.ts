@@ -302,7 +302,8 @@ function filterNotice(input: RouteCardNoticeInput, span: PeriodWindow): { filter
         ? model.groups.find(group => group.dirId === sharedPassDirections[0])?.boundLabel
         : undefined;
       filter = { code: 'N123', text: selectedRoutePartMeetsFilterNotice(maxHeadway, periodRange, only), place: 3 };
-    } else {
+    } else if (maxHeadway !== Infinity || !model.groups.some(g => g.readsEdge)) {
+      // CIV-6855: "no trips" is never said below a row that names the buses.
       filter = { code: maxHeadway === Infinity ? 'N11' : 'N12', text: selectedRouteOutsideFilterNotice(maxHeadway, periodRange), place: 3 };
     }
   }

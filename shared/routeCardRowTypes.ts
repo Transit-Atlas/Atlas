@@ -104,6 +104,8 @@ export interface CardGroup {
   filledIn?: true;
   /** CIV-6855: a direction the card left out before #2060's fix. Its rows without hours don't call back a period line the others make needless. */
   broughtBack?: true;
+  /** CIV-6855: the card would have no row, so this one is read from the start or end the route's list names. */
+  readsEdge?: true;
   /** CIV-6940: the rows, as the data names them, that came off or took another name because none of their own buses run then. */
   borrowed?: ShapeProperties[];
   /** CIV-6940: any row of the group was put right (borrowedRowFixes). */

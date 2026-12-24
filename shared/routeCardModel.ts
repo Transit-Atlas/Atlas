@@ -24,6 +24,7 @@ import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keptRow, keptRowWords } from './routeCardKeptRows';
+import { directionRunsIn, emptyCardRows } from './routeCardEmptyCard';
 import { borrowedRowFixes, type BorrowedRowFix } from './borrowedRowNumbers';
 import { type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
 import { rowNightGrade } from './nightService';
@@ -575,7 +576,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
   });
   // CIV-6218 (#1883): a direction with a trip in the period never reads "No trips". Where it has nothing to show, it reads its stretch's
   // figure, else its trips and the hours they run in ("11 trips from 9–10 AM and 1–3 PM"), the words a kept row has (CIV-3676).
-  const groups = nightView ? visibleGroups : visibleGroups.map((g, gi) => {
+  const filledGroups = nightView ? visibleGroups : visibleGroups.map((g, gi) => {
     const tripsRow = tripsOnly.get(g.dirId);
     if (!tripsRow && g.hasVisibleRows) return g;
     const fillIn = (realTier: ShapeProperties[], mendBorrowed = true) => buildGroup({ ...g.source, realTier, span: [] }, gi, false, mendBorrowed).rows;
@@ -591,6 +592,28 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     const counted = kept.filter(row => row.display(null).limitedLabel !== noRegularLabel);
     return kept.length === 0 ? g : filled(counted.length > 0 ? counted : kept.slice(0, 1));
   }).map((g): CardGroup => (noRowNamed && !allLackHeadsigns && sameHeadway && partPeriodGroups.length === 0 && g.dirId !== directionGroups[0].dirId ? { ...g, broughtBack: true } : g));
+  // CIV-6855: a card with no figure and no row but "Irregular" names, where the list gives a figure, keeps a row for each direction it is read from.
+  // The map's marks read the card without them (CIV-7064 draws those lines).
+  const emptyCard = !nightView && !input.forMap && !filledGroups.some(g => g.shared != null || g.rows.length > 0);
+  const edgeGroups = !emptyCard ? [] : directionGroups.flatMap((g, gi): CardGroup[] => {
+    const inDirection = directions.filter(d => dirIdNum(d.directionId) === dirIdNum(g.dirId));
+    const read = emptyCardRows(inDirection, period);
+    const built = buildGroup({ ...g, realTier: read.map(r => r.feature), span: [] }, gi, false, false);
+    const rows = built.rows.flatMap((row): CardRow[] => {
+      const from = read.find(r => r.feature === row.feature);
+      if (!from) return [];
+      const { places, ownTrips } = from;
+      if (ownTrips !== undefined) return [keptRow(row, period, noRegularLabel, keptRowWords(row.feature, period, noRegularLabel, ownTrips ?? undefined))];
+      if (row.display(null).value.edgeText == null) return [];
+      return [places.length === 1 ? row : { ...row, hover: { directionId: g.dirId, headsigns: [row.feature.headsign!, ...places] } }];
+    });
+    if (rows.length === 0) return directionRunsIn(inDirection, period) ? filledGroups.filter(f => f.dirId === g.dirId && f.hasVisibleRows) : [];
+    return [{ ...built, source: g, shared: null, onlySharedPasses: false, spanRows: [], hasVisibleRows: true, filledIn: true, readsEdge: true,
+      // Every place is on a row, so none is put back as a row of its own (keepRowsThatWouldGo).
+      borrowed: read.flatMap(r => r.places.map(headsign => ({ ...r.feature, headsign }))), rows }];
+  });
+  const readsEdge = edgeGroups.some(g => g.readsEdge);
+  const groups = readsEdge ? edgeGroups : filledGroups;
   // #2060: a direction comes back only beside one that also shows something, so none reads "No trips" where its buses may run.
   if (noRowNamed && !allLackHeadsigns && groups.some(g => !g.hasVisibleRows)) return buildRouteCardModel(input, true);
 
@@ -612,9 +635,10 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     .filter((h): h is number => typeof h === 'number');
 
   return {
-    stretchMode, contract, allDay, noRegularService, noRegularLabel, limitedWord, hasPeriodService, hasPartialPeriodService,
+    stretchMode, contract, allDay, noRegularService, noRegularLabel, limitedWord, hasPeriodService: hasPeriodService || readsEdge, hasPartialPeriodService: hasPartialPeriodService && !readsEdge,
     unevenGap: () => unevenPeriodMaxGap(directionGroups, period),
-    primaryMultiBranch, activeRangeDirections, doesNotRun, collapseGroups, displayGroups, showDirectionSections, groups, rowHeadways, reportServiceLines,
+    primaryMultiBranch, activeRangeDirections, doesNotRun: doesNotRun && !readsEdge, collapseGroups, displayGroups: readsEdge ? edgeGroups.map(g => g.source) : displayGroups,
+    showDirectionSections: readsEdge ? shouldShowDirectionSections(edgeGroups.map(g => g.source)) : showDirectionSections, groups, rowHeadways, reportServiceLines,
   };
 }
 
