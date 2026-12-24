@@ -23,7 +23,7 @@ export function findRouteList(a: { slug: string; name: string }, all: data.Route
   const { routes, routesNote, routesMore } = runningRouteList(a, all, r);
   // With a stopped route found, "no route has that name" beside a list of every route would be wrong.
   const close = best || routesHoldingWords(all, r).length || closestByName(all, x => [x.shortName, x.longName ?? ''], x => x.shortName, r, 1).length;
-  return { routes: [...routes.filter(x => x.route === own), ...stopped, ...(close ? routes.filter(x => x.route !== own) : [])], routesNote: [MCP_ANSWER_NOTES.notRunningNow, close ? routesNote : ''].filter(Boolean).join(' '), ...(routesMore ? { routesMore } : {}) };
+  return { routes: [...routes.filter(x => x.route === own), ...stopped, ...(close ? routes.filter(x => x.route !== own) : [])], routesNote: [MCP_ANSWER_NOTES.notRunningNow, ...(close && routesNote ? [routesNote] : [])].join(' '), ...(routesMore ? { routesMore } : {}) };
 }
 
 function runningRouteList(a: { slug: string; name: string }, all: data.RouteSummary[], r: string): { routes: FoundRoute[]; routesNote?: string; routesMore?: string } {
