@@ -130,6 +130,8 @@ export function recordedNotRanked(recorded: readonly string[], rankedOrHeld: rea
   const listed = new Set(rankedOrHeld);
   return [...new Set(recorded)].filter(x => !listed.has(x));
 }
+/** The routes Live has figures for, by the names its files use. */
+export const liveRouteNames = async (slug: string): Promise<readonly string[] | null> => (await liveReader().manifest(slug))?.routes ?? null;
 export async function liveAgencyFor(q: unknown) {
   return needPublicAgency(q);
 }
@@ -157,7 +159,7 @@ async function liveAgency(a: Parameters<typeof data.routeIdNames>[0]) {
  * scripts/live/liveArchiveAnalysis.ts). A route's own short name, then its route ids, is the name Live has for it; null where
  * none matches, or where one tier matches more than one of Live's names (never a guess).
  */
-function liveNameOf(found: { shortName: string; routeIds?: readonly string[] }, live: readonly string[]): string | null {
+export function liveNameOf(found: { shortName: string; routeIds?: readonly string[] }, live: readonly string[]): string | null {
   for (const tier of [[found.shortName], found.routeIds ?? []]) {
     const wanted = new Set(tier.filter(Boolean).map(n => n.toLowerCase()));
     const hits = [...new Set(live.filter(r => wanted.has(r.toLowerCase())))];

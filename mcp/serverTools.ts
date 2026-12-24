@@ -10,9 +10,10 @@ import { nightHandlers } from './nightTools';
 import { coverageHandlers } from './coverageTools';
 import { withScheduleWarning } from './toolHelpers';
 import { withArgumentChecks } from './argumentCheck';
+import { withSharedNamesSettled } from './sharedRouteName';
 
 /** Every tool both servers answer, by name. */
-export const serverHandlers = withArgumentChecks(withScheduleWarning({ ...scheduleHandlers, ...liveNowHandlers, ...onDemandHandlers, ...nightHandlers, ...coverageHandlers }), TOOLS);
+export const serverHandlers = withArgumentChecks(withSharedNamesSettled(withScheduleWarning({ ...scheduleHandlers, ...liveNowHandlers, ...onDemandHandlers, ...nightHandlers, ...coverageHandlers })), TOOLS);
 
 /** The tools both servers list, in tools.ts's order. */
 export const SERVER_TOOLS = TOOLS.filter(t => t.name in serverHandlers);
