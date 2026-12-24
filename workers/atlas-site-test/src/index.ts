@@ -123,6 +123,25 @@ async function file(env: Env, request: Request, path: string): Promise<Response 
   return out;
 }
 
+/**
+ * A person's browser, as its name reads: every browser starts "Mozilla/", and so do some preview robots, which also say
+ * what they are ("compatible", "bot", facebookexternalhit, which iMessage's preview uses, or the preview service's name).
+ */
+export function isPersonsBrowser(userAgent: string): boolean {
+  return /^Mozilla\//.test(userAgent) && !/compatible;|bot\b|externalhit|cardyb|skypeuripreview|embedly|iframely/i.test(userAgent);
+}
+
+/**
+ * vercel.json's rewrite for this address. It sends an app's name in the browser name ("whatsapp", "bluesky") to the preview
+ * page made for robots, a bare link; an app's own browser can carry that name too, so a person there gets the page any
+ * other browser gets (Atlas-Internal #2281).
+ */
+function pageFor(request: Request, url: URL): string | null {
+  const target = rewriteFor(config, request, url);
+  if (!target?.startsWith(apiPath('share-preview')) || !isPersonsBrowser(request.headers.get('User-Agent') ?? '')) return target;
+  return rewriteFor(config, new Request(url), url);
+}
+
 export async function site(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const redirect = redirectFor(config, request, url);
@@ -136,7 +155,7 @@ export async function site(request: Request, env: Env): Promise<Response> {
     const answered = await apiCached(url.pathname + url.search, request);
     if (answered) return answered;
   }
-  const target = rewriteFor(config, request, url);
+  const target = pageFor(request, url);
   if (target) {
     if (/^https?:\/\//.test(target)) return fetch(new Request(target, { method: request.method, headers: request.headers }));
     if (target.startsWith(`${API_PATH}/`)) {
