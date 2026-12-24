@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Share2 } from 'lucide-react';
 import { PanelCloseButton } from './ui/PanelHeader';
-import { CARD_NOTE, FLOATING_CARD, Z_MODAL_BG, Z_MODAL_TOP } from '../styles';
+import { FLOATING_CARD, Z_MODAL_BG, Z_MODAL_TOP, CARD_NOTICE } from '../styles';
 import Pill from './ui/Pill';
 import { canShareMapExport, createMapExport, DEFAULT_MAP_EXPORT_SIZE, downloadMapExport, getMapExportLayout, MAP_EXPORT_SIZES, MapExportBlockedError, shareMapExport, type MapExportSizeId } from '../utils/mapExport';
 import type { MapExportBox, MapExportDetails } from '../utils/mapExportDetails';
 import { trackEvent } from '../lib/analytics';
 import { CLOSE_PLACES, closeLabel, MAP_EXPORT_NOT_READY, MAP_EXPORT_PROGRESS, MAP_EXPORT_WAITING, EXPORT_MAP_TITLE } from '../../shared/noticeCopy';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface Props {
   open: boolean;
@@ -45,6 +46,8 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
   }, [open]);
 
   useEscapeKey(onClose, open);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, open);
 
   if (!open) return null;
 
@@ -106,6 +109,8 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="map-export-title"
@@ -115,12 +120,12 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 id="map-export-title" className="text-sm font-black text-[var(--text-primary)]">{EXPORT_MAP_TITLE}</h2>
-            <p className={`mt-1 ${CARD_NOTE}`}>A picture of this map, with whose schedules it shows, when the data was updated, and the Atlas link.</p>
+            <p className={`mt-1 ${CARD_NOTICE}`}>A picture of this map, with whose schedules it shows, when the data was updated, and the Atlas link.</p>
           </div>
           <PanelCloseButton onClick={onClose} label={closeLabel(CLOSE_PLACES.exportDialog)} size="plain" />
         </div>
 
-        {waitingForMap && <p role="status" className={`mt-2 ${CARD_NOTE}`}>{MAP_EXPORT_WAITING}</p>}
+        {waitingForMap && <p role="status" className={`mt-2 ${CARD_NOTICE}`}>{MAP_EXPORT_WAITING}</p>}
         {error && <p role="alert" className="mt-2 text-xs font-bold text-[var(--status-negative-text)]">{error}</p>}
 
         <div className="mt-5 grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-primary)] p-1">
@@ -143,7 +148,7 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
             type="button"
             onClick={() => void handleExport('download')}
             disabled={!!exportingMode}
-            className="flex items-center gap-1.5 rounded-full border border-[var(--border-primary)] px-3.5 py-2 text-xs font-black text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-full border border-[var(--border-primary)] px-3.5 py-2 text-xs font-black text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
             {exportingMode === 'download' ? (waitingForMap ? MAP_EXPORT_PROGRESS.waitingForMap : MAP_EXPORT_PROGRESS.download) : 'Download PNG'}
@@ -153,7 +158,7 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
               type="button"
               onClick={() => void handleExport('share')}
               disabled={!!exportingMode}
-              className="flex items-center gap-1.5 rounded-full border border-[var(--border-primary)] px-3.5 py-2 text-xs font-black text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-full border border-[var(--border-primary)] px-3.5 py-2 text-xs font-black text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] disabled:opacity-50"
             >
               <Share2 className="h-3.5 w-3.5" />
               {exportingMode === 'share' ? (waitingForMap ? MAP_EXPORT_PROGRESS.waitingForMap : MAP_EXPORT_PROGRESS.share) : 'Share image'}

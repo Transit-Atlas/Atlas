@@ -4,7 +4,7 @@ import { publicTierIndex } from './publicTierIndex';
 import { HEADWAY_TIERS, MAP_ZOOM_HEADWAY_STEPS, MAP_ZOOM_DEFAULT_MAX_HEADWAY, type HeadwayTier } from './config';
 import { NIGHT_GRADE_STRICTEST, NIGHT_GRADE_WIDEST, OVERNIGHT_NIGHT_GRADE, type NightServiceFrequency } from './nightService';
 import {
-  BRANCH_STACK_COLORS, COLOR_VISION_NIGHT_SERVICE_COLOR, COLOR_VISION_STATUS_COLORS, COLOR_VISION_TIER_COLOURS, FALLBACK_GREY,
+  BRANCH_STACK_COLORS, COLOR_VISION_NIGHT_SERVICE_COLOR, COLOR_VISION_STATUS_COLORS, COLOR_VISION_TIER_COLOURS, DARK_MAP_INFREQUENT, FALLBACK_GREY,
   NIGHT_SERVICE_COLOR, NIGHT_SERVICE_TIER_COLORS as NIGHT_SERVICE_TIER_COLORS_SOURCE, STATUS_COLORS, TEXT_ON_DARK, TEXT_ON_LIGHT,
   type StatusColor,
 } from './rules/colours';
@@ -18,12 +18,19 @@ export type ColorVisionMode = 'default' | 'friendly';
 /** The tiers in colour-vision-friendly mode: the same maxes and labels as HEADWAY_TIERS, in COLOR_VISION_TIER_COLOURS. */
 export const COLOR_VISION_HEADWAY_TIERS: HeadwayTier[] = HEADWAY_TIERS.map((t, i) => ({ ...t, color: COLOR_VISION_TIER_COLOURS[i] }));
 
-function palette(mode: ColorVisionMode): HeadwayTier[] {
-  return mode === 'friendly' ? COLOR_VISION_HEADWAY_TIERS : HEADWAY_TIERS;
+/** CIV-6343: the dark map's palettes, each the same tiers with the dark map's lighter Infrequent (DARK_MAP_INFREQUENT). */
+const DARK_MAP_TIERS: Record<ColorVisionMode, HeadwayTier[]> = {
+  default: HEADWAY_TIERS.map((t, i, all) => (i === all.length - 1 ? { ...t, color: DARK_MAP_INFREQUENT.default } : t)),
+  friendly: COLOR_VISION_HEADWAY_TIERS.map((t, i, all) => (i === all.length - 1 ? { ...t, color: DARK_MAP_INFREQUENT.friendly } : t)),
+};
+
+function palette(mode: ColorVisionMode, darkMap = false): HeadwayTier[] {
+  return darkMap ? DARK_MAP_TIERS[mode] : mode === 'friendly' ? COLOR_VISION_HEADWAY_TIERS : HEADWAY_TIERS;
 }
 
-export function getHeadwayTiers(mode: ColorVisionMode = 'default'): HeadwayTier[] {
-  return palette(mode);
+/** The tiers in the person's palette. `darkMap`: the dark map's lines and key, whose Infrequent is lighter (CIV-6343). */
+export function getHeadwayTiers(mode: ColorVisionMode = 'default', darkMap = false): HeadwayTier[] {
+  return palette(mode, darkMap);
 }
 
 function statusPalette(mode: ColorVisionMode) {
@@ -93,6 +100,11 @@ export function readableTextOn(hex: string): string {
   return 1.05 / (l + 0.05) >= (l + 0.05) / 0.059 ? TEXT_ON_DARK : TEXT_ON_LIGHT;
 }
 
+/** How strong a faded key step's fill must be before its words take the fill's contrast colour instead of the panel's (CIV-4910). */
+export const FADED_STEP_SOLID_FROM = 0.7;
+/** The words on a key step filled with a colour at an opacity: by contrast on a strong fill, null (the panel's own text) on a faint one. */
+export const readableTextOnFaded = (hex: string, opacity: number): string | null => (opacity >= FADED_STEP_SOLID_FROM ? readableTextOn(hex) : null);
+
 /** Flat line color for Night Service view — every visible route already passed the
  * nightService filter, so (unlike headway) there's no tier to express, just one color. */
 export function branchStackColor(index: number): string {
@@ -138,9 +150,9 @@ export function headwayThresholdForZoom(zoom: number): number {
 
 /**
  * Default routes-layer line-opacity. MapLibre allows only one zoom-based subexpression
- * per paint property, so gate headway per interpolate stop instead of nesting step+interpolate.
- * When partialMatch is provided, dim those features inside each zoom stop rather than wrapping
- * the whole interpolate expression in a case (which MapLibre rejects because zoom is no longer
+ * per paint property, so headway is gated inside each zoom's value.
+ * When partialMatch is provided, dim those features inside each zoom's value rather than wrapping
+ * the whole expression in a case (which MapLibre rejects because zoom is no longer
  * top-level).
  */
 /** A detailed route line's opacity at each zoom (zoom, opacity): the frequency styling's and the layers' defaults (CIV-4757). */
@@ -150,30 +162,56 @@ export const ROUTE_LINE_OPACITY_STOPS: ReadonlyArray<readonly [number, number]> 
   ? TODAY_ROUTE_LINE_OPACITY_STOPS.map(([z]) => [z, LINE_TRIAL_FULL_COLOUR_OPACITY] as const)
   : TODAY_ROUTE_LINE_OPACITY_STOPS;
 
-export function buildDefaultRouteLineOpacityExpression(headwayExpr: unknown, partialMatch?: unknown): unknown[] {
-  const expr: unknown[] = ['interpolate', ['linear'], ['zoom']];
-  for (const [z, opacity] of ROUTE_LINE_OPACITY_STOPS) {
-    const headwayOpacity = ['case', ['>', headwayExpr, headwayThresholdForZoom(z)], 0, opacity];
-    expr.push(z, partialMatch === undefined ? headwayOpacity : ['case', partialMatch, 0.35, headwayOpacity]);
+/** A piecewise-linear opacity ramp's value at a zoom, held at its ends outside its stops (MapLibre's own clamping). */
+function opacityRampAt(stops: ReadonlyArray<readonly [number, number]>, zoom: number): number {
+  if (zoom <= stops[0][0]) return stops[0][1];
+  for (let i = 1; i < stops.length; i++) {
+    if (zoom <= stops[i][0]) {
+      const [prevZoom, prevOpacity] = stops[i - 1];
+      const [nextZoom, nextOpacity] = stops[i];
+      return prevOpacity + ((zoom - prevZoom) / (nextZoom - prevZoom)) * (nextOpacity - prevOpacity);
+    }
   }
+  return stops[stops.length - 1][1];
+}
+
+/**
+ * One top-level `step` over zoom for a gated line opacity: a value per whole zoom, each carrying that zoom's ceiling
+ * (MAP_ZOOM_HEADWAY_STEPS, the list the click gate uses) as a case over the ramp's opacity there. `stopValue` wraps that gated
+ * opacity per zoom (a partial-match dim, the selected route's case).
+ *
+ * CIV-6206: a `step`, never an `interpolate`. For a value read per line, MapLibre draws with the whole zooms either side and blends
+ * them, so a line gated to zoom 5 showed faintly from 4.1 while a click there found nothing. A `step` is never blended.
+ */
+function zoomGatedOpacityExpression(
+  headwayExpr: unknown,
+  rampStops: ReadonlyArray<readonly [number, number]>,
+  stopValue: (gatedOpacity: unknown) => unknown,
+): unknown[] {
+  const at = (z: number) => stopValue(['case', ['>', headwayExpr, headwayThresholdForZoom(z)], 0, opacityRampAt(rampStops, z)]);
+  const first = Math.min(MAP_ZOOM_HEADWAY_STEPS[0][0], rampStops[0][0]);
+  const last = Math.max(MAP_ZOOM_HEADWAY_STEPS[MAP_ZOOM_HEADWAY_STEPS.length - 1][0], rampStops[rampStops.length - 1][0]);
+  const expr: unknown[] = ['step', ['zoom'], at(first - 1)];
+  for (let z = first; z <= last; z++) expr.push(z, at(z));
   return expr;
+}
+
+export function buildDefaultRouteLineOpacityExpression(headwayExpr: unknown, partialMatch?: unknown): unknown[] {
+  return zoomGatedOpacityExpression(headwayExpr, ROUTE_LINE_OPACITY_STOPS, gatedOpacity =>
+    partialMatch === undefined ? gatedOpacity : ['case', partialMatch, 0.35, gatedOpacity]);
 }
 
 /** Fade background routes while keeping the selected route fully visible. */
 export function buildFocusedRouteLineOpacityExpression(routeMatch: unknown, headwayExpr: unknown, mode: ColorVisionMode = 'default'): unknown[] {
-  const expr: unknown[] = ['interpolate', ['linear'], ['zoom']];
   // Keep the network visible as context, but make the selected route unmistakable.
   const backgroundOpacities = mode === 'friendly' ? [0.16, 0.18, 0.2] : [0.18, 0.18, 0.18];
-  for (const [z, opacity] of [[8, backgroundOpacities[0]], [11, backgroundOpacities[1]], [14, backgroundOpacities[2]]] as const) {
-    const backgroundOpacity = ['case', ['>', headwayExpr, headwayThresholdForZoom(z)], 0, opacity];
-    expr.push(z, ['case', routeMatch, 1.0, backgroundOpacity]);
-  }
-  return expr;
+  const rampStops: ReadonlyArray<readonly [number, number]> = ROUTE_LINE_OPACITY_STOPS.map(([z], i) => [z, backgroundOpacities[i]] as const);
+  return zoomGatedOpacityExpression(headwayExpr, rampStops, gatedOpacity => ['case', routeMatch, 1.0, gatedOpacity]);
 }
 
 /** The tier colour for one headway, for code that colours a route outside the map style (CIV-5080: moved from routeStyle). */
-export function localRouteHeadwayColor(headway: unknown, mode: ColorVisionMode): string {
+export function localRouteHeadwayColor(headway: unknown, mode: ColorVisionMode, darkMap = false): string {
   const value = typeof headway === 'number' && Number.isFinite(headway) ? headway : Infinity;
-  const tiers = getHeadwayTiers(mode);
+  const tiers = getHeadwayTiers(mode, darkMap);
   return tiers.find(tier => value <= tier.max)?.color ?? tiers[tiers.length - 1].color;
 }

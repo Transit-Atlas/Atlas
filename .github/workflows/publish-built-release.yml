@@ -13,7 +13,7 @@ on:
         description: 'The built release, e.g. release-mxfbqj25 (its manifest is read from R2).'
         required: true
       config_ref:
-        description: "The refresh's config pull request head commit (its config/agencies files are what the release was built from)."
+        description: "The head commit of the config pull request the refresh opened (automation/weekly-gtfs-refresh), not the commit the refresh started from; the run checks its config/agencies files match the release."
         required: true
       allow:
         description: 'Space-separated reviewed release-gate overrides, each <slug>:<flag>, as passed to the refresh. Usually empty.'
@@ -21,9 +21,7 @@ on:
         default: ''
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 concurrency:
   group: atlas-data-release
@@ -31,6 +29,11 @@ concurrency:
 
 jobs:
   publish:
+    # CIV-5856: contents and pull-requests: the agency pages pull request and its auto-merge. actions: dispatch ci.yml on it.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -42,11 +45,11 @@ jobs:
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -76,10 +79,17 @@ jobs:
           git merge-base --is-ancestor "$BUILT_SHA" origin/main || { echo "::error::Commit $BUILT_SHA is not on main; refusing to publish from it."; exit 1; }
           git checkout --quiet "$BUILT_SHA"
           git checkout --quiet "$CONFIG_REF" -- config/agencies
-          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/releaseGuard.ts
+          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/releaseGuard.ts scripts/ops/check-built-release-config.ts
           npm ci
           npm run build:agency-data
           mkdir -p tmp && cp "$RUNNER_TEMP/built/manifest.json" tmp/atlas-release-manifest.json
+
+      # CIV-5946 (Atlas-Internal#1848): config_ref must be the config the release was built from. Run 49496216334 was
+      # given the commit the refresh started from, so the publish read CATA's old end date and held a false "expired".
+      - name: Check config_ref is the config the release was built from
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: npx tsx scripts/ops/check-built-release-config.ts "$RELEASE_ID"
 
       - name: Publish the built release
         env:
@@ -97,11 +107,16 @@ jobs:
 
       # CIV-5570: the change record of this release, committed to Atlas-Internal. Never fails or slows the publish.
       - name: Record what this release changed
+        id: change-record
         continue-on-error: true
         timeout-minutes: 8
         uses: ./.github/actions/change-record
         with:
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
+          r2-bucket-name: ${{ secrets.R2_BUCKET_NAME }}
+          r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       - name: Move the agency page files onto main
         id: pages
@@ -125,7 +140,7 @@ jobs:
 
       - name: Open agency pages pull request
         id: agency-pages-pr
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           base: main
@@ -159,6 +174,28 @@ jobs:
           bash .github/scripts/cancel-bot-pr-ci.sh automation/agency-pages
 
       - name: Auto-merge agency pages pull request once checks pass
+        id: agency-pages-merge
         if: steps.agency-pages-pr.outputs.pull-request-number != ''
         continue-on-error: true
         run: gh pr merge "${{ steps.agency-pages-pr.outputs.pull-request-number }}" --auto --squash
+
+      # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
+      # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
+      # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
+      - name: Fail when the change record or agency pages merge failed
+        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled') }}
+        env:
+          RECORD_OUTCOME: ${{ steps.change-record.outcome }}
+          MERGE_OUTCOME: ${{ steps.agency-pages-merge.outcome }}
+          PR_NUMBER: ${{ steps.agency-pages-pr.outputs.pull-request-number }}
+        run: |
+          failed=0
+          if [ "$RECORD_OUTCOME" = "failure" ] || [ "$RECORD_OUTCOME" = "cancelled" ]; then
+            echo "::error::This release's change record was not saved to Atlas-Internal, though the release published. Write it by hand before two more releases replace the files it compares."
+            failed=1
+          fi
+          if [ "$MERGE_OUTCOME" = "failure" ] || [ "$MERGE_OUTCOME" = "cancelled" ]; then
+            echo "::error::The agency pages pull request${PR_NUMBER:+ #$PR_NUMBER} could not be set to auto-merge, so this release's agency page files may not reach main. Set it to auto-merge by hand."
+            failed=1
+          fi
+          exit "$failed"

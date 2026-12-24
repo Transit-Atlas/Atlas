@@ -2,6 +2,7 @@ import { useIntervalStats, type ViewportBounds, type TimePeriod, type DayType } 
 import { MapCanvas } from '../../components/Interval/MapCanvas';
 import { Z_PANEL_RAISED } from '../../styles';
 import type * as maplibregl from 'maplibre-gl';
+import { ChipRowsTogether } from '../../components/Interval/ChipMenu';
 import { CompareSideBar, CompareLinkToggle, type CompareSide } from '../../components/Interval/CompareControl';
 import { ModeEnter, ModeLoadingLabel, ModeSplitPane, modeFadeWhen } from '../../components/ModeTransition';
 import { MAP_URL, readUrlParam } from '../../../shared/urlSchema';
@@ -14,7 +15,7 @@ import { useConnectionsBar } from './useRouteHandoffs';
 import type { HistoryCompareSides } from '../../context/HistoryMapOverlay';
 import { HistoryCompareSide } from '../history/HistoryCompareSide';
 
-export function CompareMapPanes({ compareView, compareActive, compareA, compareB, compareSide, compareLinked, setCompareLinked, setCompareSide, sharedMapProps, compareStats, setDay, setPeriod, setPeriodNow, setMaxHeadway, filteredLayers, mapFilteredLayers, mapMaxHeadway, period, q, day, hideSpan, bustangView, matchesQuery, routesForStop, tileFilter, liveMapRoute, focusRoutes, onBoundsChange, onBoundsChangeB, onUserMoveMap, showMapContext, exportEnabled, pageView, initialMapCenter, onDemandAllowed, searchParams, setContextYear, setMapContextOpen, setMapContextAgencyCount, setMapContextRouteCount, setDrawnSlugKey, setIsTilesLoading, setIsBasemapLoading, setPhoneMapErrors, setMapA, setMapB, historyCompare = null }: {
+export function CompareMapPanes({ compareView, compareActive, compareA, compareB, compareSide, compareLinked, setCompareLinked, setCompareSide, sharedMapProps, compareStats, setDay, setPeriod, setPeriodNow, setMaxHeadway, filteredLayers, mapFilteredLayers, mapMaxHeadway, period, q, day, hideSpan, bustangView, matchesQuery, routesForStop, tileFilter, liveMapRoute, focusRoutes, onBoundsChange, onBoundsChangeB, onUserMoveMap, showMapContext, exportEnabled, pageView, initialMapCenter, onDemandAllowed, searchParams, setContextYear, setMapContextOpen, setMapContextAgencyCount, setMapContextRouteCount, setDrawnSlugKey, setIsTilesLoading, setIsBasemapLoading, setPhoneMapErrors, setMapA, setMapB, historyCompare = null, nowDisabled = false }: {
   compareView: ReturnType<typeof useCompareView>;
   compareActive: boolean;
   compareA: CompareSide;
@@ -64,6 +65,8 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
   setMapB: (map: maplibregl.Map | null) => void;
   /** CIV-4921 (dev-only History Compare): History's year on each half, with History's scrubbers in place of Compare's side bars. */
   historyCompare?: HistoryCompareSides | null;
+  /** No agency open, at the centre or in view: each side's Now is greyed out. */
+  nowDisabled?: boolean;
 }) {
   const {
     compareTransitions, compareEntering, compareEasing, compareLeaving, compareFadeIn, compareBDrawn,
@@ -72,7 +75,7 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
   // The split is on for Compare, or for History Compare (whose halves show History's years, not Compare's settings).
   const split = compareActive || historyCompare != null;
   return (
-    <>
+    <ChipRowsTogether>
       <div className={`absolute inset-0 flex ${split ? 'flex-col sm:flex-row gap-1 bg-[var(--text-primary)]' : ''}`}>
         {/* Map A: while Compare's split eases in, it glides to the centre of its half and resizes once at the end. */}
         <ModeSplitPane enabled anchor="center" entering={compareEntering} easing={compareEasing} leaving={compareLeaving} divider={COMPARE_DIVIDER} className="relative flex-1 min-h-0 min-w-0"
@@ -82,8 +85,9 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
                 side="A"
                 settings={compareA}
                 labelSettings={shownLabelA}
-                onChange={next => { setDay(next.day); if (next.followsNow) setPeriodNow(); else setPeriod(next.period); setMaxHeadway(next.maxHeadway); }}
+                onChange={next => { if (next.day !== day) setDay(next.day); if (next.followsNow) setPeriodNow(); else setPeriod(next.period); setMaxHeadway(next.maxHeadway); }}
                 counts={shownCountA}
+                nowDisabled={nowDisabled}
               />
             </CompareSideSlot>
           )}
@@ -157,6 +161,7 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
                 labelSettings={shownLabelB}
                 onChange={setCompareSide}
                 counts={shownCountB}
+                nowDisabled={nowDisabled}
               />
             </CompareSideSlot>
             )}
@@ -169,6 +174,6 @@ export function CompareMapPanes({ compareView, compareActive, compareA, compareB
           </div>
         )}
       </div>
-    </>
+    </ChipRowsTogether>
   );
 }

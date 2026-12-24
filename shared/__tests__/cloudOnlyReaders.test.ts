@@ -21,6 +21,7 @@ const MAC_PATH_ALLOWED: Record<string, string> = {
   'local-api/live-dashboard.ts': 'a developer hint naming the analysis command, not a read',
   'mcp/diskStore.ts': 'used only behind ATLAS_MCP_DATA_DIR (an opt-in test folder) and by the cloud rebuild\'s split builder',
   'mcp/releaseMcpFiles.ts': 'runs in the cloud rebuild (its work folder)',
+  'mcp/macAgencies.ts': 'CIV-5875: split files built on the Mac from the current release\'s own route files (tmp/mac-mcp), only for agencies the hosted split lacks',
   'mcp/weeklyReview.ts': 'a developer report, not a reader',
 };
 
@@ -32,6 +33,7 @@ const FS_ALLOWED: Record<string, string> = {
   'local-api/mcp-coverage.ts': 'the read-only key file (CIV-5732), and the main checkout\'s .env.local for the Live feed keys',
   'local-api/analytics.ts': 'the read-only Analytics credentials file',
   'local-api/mcp-testers.ts': 'the MCP admin credentials file',
+  'local-api/build-stats.ts': 'the AI chats\' own logs and its saved totals on this Mac (CIV-5812: Build stats, not a Live or MCP reader)',
   'local-api/agencyName.ts': 'the committed agency registry (config/agencies)',
   'local-api/live-studio-agencies.ts': 'the committed agency registry (config/agencies)',
   'local-api/researchIndex.ts': 'the Atlas-Internal and Atlas-Editorial study indexes (CIV-5123), not Live or MCP data',
@@ -39,6 +41,8 @@ const FS_ALLOWED: Record<string, string> = {
   'mcp/liveNowData.ts': 'ATLAS_MCP_NOW_DIR, an opt-in test folder, and the read-only credentials file',
   'mcp/folderReader.ts': 'ATLAS_MCP_STORE=split:<folder> and ATLAS_MCP_LIVE_DIR, opt-in test folders',
   'mcp/diskStore.ts': 'ATLAS_MCP_DATA_DIR, an opt-in test folder',
+  'mcp/packFolder.ts': 'CIV-6370: the release build\'s own split folder, packed before upload (and the gate\'s), not a reader',
+  'mcp/macAgencies.ts': 'CIV-5875: split files built on the Mac from the current release\'s own route files (tmp/mac-mcp), only for agencies the hosted split lacks',
   'mcp/releaseLivePrivate.ts': 'runs in the cloud job (studio-live-refresh / mcp-live)',
   'mcp/releaseMcpFiles.ts': 'runs in the cloud rebuild',
   'mcp/splitRelease.ts': 'runs in the cloud rebuild',

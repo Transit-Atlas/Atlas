@@ -1,4 +1,4 @@
-name: "Feeds: check a feed URL"
+name: "Monitor: check a feed URL"
 
 # CIV-4443: does the cloud runner get the same answer from a feed URL as the Mac (Evansville's feed returns 403 there)?
 # Read-only and run by hand only: it fetches the URL's headers and first bytes, then prints the status code, the content
@@ -51,7 +51,7 @@ jobs:
           if [ -f unzipped/stops.txt ]; then echo "--- stops.txt first bytes ---"; head -c 300 unzipped/stops.txt | od -c | head -8; fi
       - name: Keep the file as an artifact (3 days)
         if: inputs.upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: feed-file
           path: feed/feed.zip

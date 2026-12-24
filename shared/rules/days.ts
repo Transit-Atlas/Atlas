@@ -14,6 +14,8 @@ export function dayTypeOfDow(dow: number): DayType {
   if (dow === 6) return 'Saturday';
   return 'Weekday';
 }
+/** The day type of a service date (YYYY-MM-DD), read at noon UTC so no time zone moves it to another day. */
+export const dayTypeOfDate = (ymd: string): DayType => dayTypeOfDow(new Date(`${ymd}T12:00:00Z`).getUTCDay());
 
 export const ALL_DAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 export const WEEKDAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
@@ -21,6 +23,18 @@ export const WEEKDAYS: DayName[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday'
 export const DAYS_SUNDAY_FIRST: DayName[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 /** Short day labels, Monday first ("Mon–Fri"). */
 export const SHORT_DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+
+/** "Mon–Thu", "Fri–Sat", "Mon–Thu, Sat": runs of consecutive days (0 = Monday), joined. */
+export function weekDaysLabel(days: readonly number[]): string {
+  const sorted = [...days].sort((a, b) => a - b);
+  const runs: number[][] = [];
+  for (const day of sorted) {
+    const run = runs[runs.length - 1];
+    if (run && run[run.length - 1] === day - 1) run.push(day); else runs.push([day]);
+  }
+  if (sorted.length === 7) return 'Daily';
+  return runs.map(run => run.length === 1 ? SHORT_DAY_LABELS[run[0]] : `${SHORT_DAY_LABELS[run[0]]}–${SHORT_DAY_LABELS[run[run.length - 1]]}`).join(', ');
+}
 
 /** GTFS calendar.txt day columns, Monday first as the file lists them. */
 export const CALENDAR_DAY_FIELDS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'] as const;
@@ -55,4 +69,29 @@ export function dayInSentence(day: DayType): string {
 
 export function isDayType(value: string): value is DayType {
   return value in DAY_PLURALS;
+}
+
+/** The days a part-week route runs on, in the words a card or page shows it: "Thu–Fri only", "Fri–Sat only". */
+export function weekdayOnlyLabel(days: readonly DayName[]): string {
+  return `${weekDaysLabel(days.map(day => ALL_DAYS.indexOf(day)))} only`;
+}
+
+/**
+ * The weekdays a route runs on, from its Weekday rows' published weekdayDays (#710): the union over its directions and
+ * patterns, Monday first. Undefined when any row carries none (older data, a full-week direction, or one with no steady
+ * days), so one direction never speaks for the other (CIV-6757: Ontario Northland Hearst – Sudbury), or when the union is
+ * the whole week.
+ */
+export function routeWeekdayDays(rows: readonly { weekdayDays?: readonly DayName[] }[]): DayName[] | undefined {
+  if (rows.length === 0 || rows.some(row => !row.weekdayDays?.length)) return undefined;
+  const union = new Set<DayName>(rows.flatMap(row => row.weekdayDays ?? []));
+  return union.size >= WEEKDAYS.length ? undefined : WEEKDAYS.filter(day => union.has(day));
+}
+
+/** CIV-6757: every day a part-week route runs, for its label: the weekdays above, then the weekend days its rows name. */
+export function routeRunDays(rows: readonly { weekdayDays?: readonly DayName[]; weekendDays?: readonly DayName[] }[]): DayName[] | undefined {
+  const weekdays = routeWeekdayDays(rows);
+  if (!weekdays) return undefined;
+  const weekend = new Set<DayName>(rows.flatMap(row => row.weekendDays ?? []));
+  return [...weekdays, ...ALL_DAYS.filter(day => weekend.has(day))];
 }

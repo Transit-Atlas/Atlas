@@ -82,3 +82,57 @@ export function applyLoneTripStops<F extends Feature>(
 ): void {
   for (const [feature, byStop] of loneStopDepartures(slots, loneGroups, stopTimesByTripId, noDirectionIdRouteIds)) feature.properties.stopLoneDepartures = byStop;
 }
+
+/**
+ * CIV-5720 (#1798): a stop no row of its route, direction and day lists (on no row's stopOrder) reads only that row's
+ * stopLoneDepartures, so a trip that is neither lone nor on a published row's stop list went missing there: Centro Sy 86
+ * toward Hub, weekday, at W Taft Rd & Henry Clay Blvd (1852) read 4 trips where the feed has 8. Two one-trip patterns merged
+ * at a terminal (mergeTerminalBays) lost the dedupe to another 2-trip row, and that row has no stop list. At such a stop the
+ * row's list takes every boarding the route's trips make there that day (the trips the stop's all-routes figure counts:
+ * inGroup, as stopDepsByGroup), as loneStopDepartures reads them: not a trip's last stop, not a drop-off-only stop time.
+ * Only where the slot has one row or one row already holds the stop's lone trips. A stop a row lists is never touched, so
+ * a row's own figures and what it counts at its listed stops (CIV-4834) don't change; this only lists trips at stops
+ * (CIV-4537: "it still shows ... at its stops").
+ */
+export function addOffListDepartures<F extends Feature>(
+  slots: Iterable<[F, Slot]>,
+  tripGroupByTripId: ReadonlyMap<string, readonly { shortName: string; dirId: string; dayType: string; inGroup: boolean }[]>,
+  stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
+  skipTripIds: ReadonlySet<string> = new Set(),
+): void {
+  const bySlot = new Map<string, F[]>();
+  for (const [feature, slot] of slots) {
+    const key = `${slot.shortName}::${slot.dirId}::${slot.day}`;
+    bySlot.set(key, [...(bySlot.get(key) ?? []), feature]);
+  }
+  const listedBySlot = new Map([...bySlot].map(([k, rows]) => [k, new Set(rows.flatMap(f => (f.properties.stopOrder as string[] | undefined) ?? []))]));
+  const depsBySlot = new Map<string, Map<string, Set<number>>>();
+  for (const [tripId, groups] of tripGroupByTripId) {
+    if (skipTripIds.has(tripId)) continue;
+    for (const g of groups) {
+      const key = `${g.shortName}::${g.dirId}::${g.dayType}`;
+      const listed = listedBySlot.get(key);
+      if (!g.inGroup || !listed) continue;
+      const stopTimes = [...(stopTimesByTripId.get(tripId) ?? [])].sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
+      stopTimes.slice(0, -1).forEach(st => {
+        if (st.pickup_type === '1' || listed.has(st.stop_id)) return;
+        const mins = t2m(st.departure_time || st.arrival_time || '');
+        if (mins === null) return;
+        const byStop = depsBySlot.get(key) ?? new Map<string, Set<number>>();
+        depsBySlot.set(key, byStop);
+        byStop.set(st.stop_id, (byStop.get(st.stop_id) ?? new Set()).add(mins));
+      });
+    }
+  }
+  for (const [key, byStopDeps] of depsBySlot) {
+    const rows = bySlot.get(key)!;
+    for (const [stopId, times] of byStopDeps) {
+      const holders = rows.filter(f => ((f.properties.stopLoneDepartures as Record<string, number[]> | undefined)?.[stopId]?.length ?? 0) > 0);
+      const target = holders.length === 1 ? holders[0] : holders.length === 0 && rows.length === 1 ? rows[0] : null;
+      if (!target) continue;
+      const byStop = (target.properties.stopLoneDepartures as Record<string, number[]> | undefined) ?? {};
+      byStop[stopId] = [...new Set([...(byStop[stopId] ?? []), ...times])].sort((a, b) => a - b);
+      target.properties.stopLoneDepartures = byStop;
+    }
+  }
+}

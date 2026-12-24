@@ -4,6 +4,7 @@
   "displayArea": "Snoqualmie Valley",
   "websiteUrl": "http://www.svtbus.org/",
   "region": "Washington",
+  "ntdId": "00015",
   "center": [
     47.6035,
     -121.8701
@@ -17,11 +18,15 @@
   "feedUrl": "https://data.trilliumtransit.com/gtfs/snoqualmie-wa-us/snoqualmie-wa-us.zip",
   "lastFeedExpiry": "20270319",
   "lastFeedVersion": "UTC: 16-Oct-2026 20:14",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
+    "North Bend, Washington",
+    "Snoqualmie, Washington",
+    "Riverbend, Washington",
+    "Wilderness Rim, Washington",
     "Sammamish, Washington"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270319",
@@ -45,8 +50,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -55,9 +59,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/snoqualmie-wa-us/snoqualmie-wa-us.zip",
   "lastPeekedExpiry": "20270319",
-  "lastServiceWeek": "cfce273c51c0f975",
+  "lastServiceWeek": "6bd37343decb4508",
   "feedObtainedAt": "20261016",
   "lastFeedStart": "20261016",
   "lastTimetableKey": "41d4205a76f18f7d",
-  "timetableChangedAt": "20261016"
+  "timetableChangedAt": "20261016",
+  "lastProcessConfigKey": "5c450074d3f423f8",
+  "lastRawArchiveKey": "20270319-f344002abdb7e85b",
+  "lastFeedContentKey": "621f1ce478595bc3",
+  "historyWaiting": "holiday"
 }

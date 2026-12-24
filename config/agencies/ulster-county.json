@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "New York",
+  "ntdId": "20178",
   "center": [
     41.928,
     -74.0057
@@ -19,7 +20,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-526/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280531",
@@ -42,8 +43,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "unknown-72caccb4cb0775dd",
   "lastFeedContentKey": "a600d0d2194f022d",
@@ -51,13 +51,42 @@
   "lastPeekedExpiry": "20280531",
   "lastFeedStart": "20230428",
   "lastFeedVersion": "2026-10-13T12:46:13-07:00",
-  "lastRefreshedAt": "2026-11-27",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "629929bc7f708391",
+  "lastServiceWeek": "30b58e137110dc07",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "ae564b4122ff3227",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "9024193f0aedb708",
+  "cities": [
+    "Kingston, New York",
+    "New Paltz, New York",
+    "Saugerties, New York",
+    "Lake Katrine, New York",
+    "Highland, New York",
+    "Port Ewen, New York",
+    "Lincoln Park, New York",
+    "Pine Hill, New York",
+    "Poughkeepsie, New York",
+    "Stone Ridge, New York",
+    "Accord, New York",
+    "Ellenville, New York",
+    "Gardiner, New York",
+    "Gardnertown, New York",
+    "Glasco, New York",
+    "High Falls, New York",
+    "Hurley, New York",
+    "Kerhonkson, New York",
+    "Napanoch, New York",
+    "Phoenicia, New York",
+    "Plattekill, New York",
+    "Tillson, New York",
+    "Wallkill, New York",
+    "West Hurley, New York",
+    "Woodstock, New York"
+  ],
+  "historyWaiting": "holiday"
 }

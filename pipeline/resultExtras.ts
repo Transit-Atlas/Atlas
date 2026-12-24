@@ -180,12 +180,19 @@ export function markBookedRoutes(gtfs: GtfsData, mainFeatures: readonly GeoJsonF
 // Build trips lookup for live vehicle enrichment (agencies whose GTFS-RT omits directionId/headsign). `e`: the trip's
 // last stop id (highest stop_sequence), so Live puts a vehicle under the destination its trip really ends at, whatever
 // its headsign says (#1877: TTC 505 "Broadview Ave" trips beside "Broadview").
+// A later piece of a joined split run (CIV-4682) was deleted from trips by the join, but a vehicle on it still reports
+// that piece's trip_id, so it gets its run's row here, in this same file and generation (CIV-3044). A piece whose run
+// is not in the lookup, or whose id a surviving trip carries, adds nothing.
 export function buildTripsLookup(gtfs: GtfsData, stopTimesByTripId: ReadonlyMap<string, GtfsData['stopTimes']>): Record<string, { d: number; h: string | null; e?: string }> {
   const tripsLookup: Record<string, { d: number; h: string | null; e?: string }> = {};
   for (const trip of gtfs.trips ?? []) {
     const h = trip.trip_headsign?.trim() || null;
     const e = tripLastStopId(stopTimesByTripId.get(trip.trip_id));
     tripsLookup[trip.trip_id] = { d: Number(trip.direction_id ?? 0), h, ...(e ? { e } : {}) };
+  }
+  for (const [piece, head] of Object.entries(gtfs.joinedSplitTripHeads ?? {})) {
+    const row = tripsLookup[head];
+    if (row && !(piece in tripsLookup)) tripsLookup[piece] = { ...row };
   }
   return tripsLookup;
 }

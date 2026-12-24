@@ -1,6 +1,9 @@
 {
   "slug": "cata-state-college",
   "officialName": "CATA",
+  "fullNames": [
+    "Centre Area Transportation Authority"
+  ],
   "displayArea": "Centre County",
   "nameQualifier": "State College",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1387",
@@ -21,10 +24,11 @@
       ]
     }
   ],
-  "lastFeedExpiry": "20261213",
-  "lastFeedVersion": "20260810",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270509",
+  "lastFeedVersion": "20261124",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Pennsylvania",
+  "ntdId": "30054",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-30054/latest.zip",
   "bbox": [
     40.75,
@@ -32,10 +36,10 @@
     40.84,
     -77.8
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261213",
+  "expiredFeedCheckExpiry": "20270509",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -45,33 +49,44 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 74,
-      "feedExpiry": "20261213",
-      "routeCount": 18,
+      "featureCount": 54,
+      "feedExpiry": "20270509",
+      "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-30054/latest.zip",
-  "lastPeekedExpiry": "20261213",
+  "lastPeekedExpiry": "20270509",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "059daa7c9d823592",
-  "feedObtainedAt": "20260827",
-  "lastFeedStart": "20260817",
-  "lastTimetableKey": "3fa60d283e0dd779",
-  "timetableChangedAt": "20260827",
+  "lastServiceWeek": "26e4e06c85b0ae14",
+  "feedObtainedAt": "20261215",
+  "lastFeedStart": "20261214",
+  "lastTimetableKey": "3df1891a247afdf7",
+  "timetableChangedAt": "20261215",
   "dataLicense": {
     "url": "https://catabus.com/developer-tools/",
     "attribution": "none",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastRawArchiveKey": "20270509-a5515e95b045054a",
+  "lastFeedContentKey": "326b7a22552d8838",
+  "lastProcessConfigKey": "23156bd192c3418b",
+  "nextResumeDate": "20270111",
+  "cities": [
+    "State College, Pennsylvania",
+    "Park Forest Village, Pennsylvania",
+    "Toftrees, Pennsylvania",
+    "Lemont, Pennsylvania",
+    "Houserville, Pennsylvania"
+  ],
+  "historyWaiting": "holiday"
 }

@@ -1,25 +1,20 @@
 /**
  * CIV-4019: route_now names a direction as the Live map does. The map takes the longest shape's headsign; a row's
- * first-to-last-stop line can pick another one (TTC 501 d1: the map "to Long Branch", route_now "to Humber"), so the
- * split release stamps the map's label on each row and route_now prefers it.
+ * first-to-last-stop line can pick another one (TTC 501 d1: the map "to Long Branch", the stop-end reading "to
+ * Humber"), so the split release stamps the map's label on each row and route_now reads only that stamp: a row
+ * with no stamp names no direction, and no name is guessed from stop ends.
  */
 import { describe, expect, it } from 'vitest';
 import { liveDirectionNamesFromFeatures, liveDirectionNamesFromRows } from '../../../shared/liveGrouping';
 
-const stops = new Map([
-  ['a', { lat: 43.6, lon: -79.5 }],
-  ['b', { lat: 43.6, lon: -79.3 }], // far from a
-  ['c', { lat: 43.6, lon: -79.49 }], // near a
-]);
-
 describe('Live direction names with the map label stamped (CIV-4019)', () => {
-  it('a stamped label wins over the stop-end reading', () => {
+  it('only the stamped label names a direction; unstamped rows name nothing', () => {
     const rows = [
       { directionId: 1, headsign: 'Humber', stopOrder: ['a', 'b'] },
       { directionId: 1, headsign: 'Long Branch', stopOrder: ['a', 'c'], mapDirectionLabel: 'Long Branch' },
     ];
-    expect(liveDirectionNamesFromRows(rows.map(({ mapDirectionLabel: _, ...r }) => r), stops, '501').get(1)).toBe('to Humber');
-    expect(liveDirectionNamesFromRows(rows, stops, '501').get(1)).toBe('to Long Branch');
+    expect(liveDirectionNamesFromRows(rows)).toEqual(new Map([[1, 'to Long Branch']]));
+    expect(liveDirectionNamesFromRows(rows.filter(r => !('mapDirectionLabel' in r)))).toEqual(new Map());
   });
 
   it('names from shapes the way the map does: the widest shape\'s headsign', () => {

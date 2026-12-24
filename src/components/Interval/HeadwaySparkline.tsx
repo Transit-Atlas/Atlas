@@ -3,17 +3,17 @@ import { RouteTitleName } from '../RouteRowName';
 import { headwayToTierColor } from '../../../shared/colors';
 import { useColorMode } from '../../hooks/useColorMode';
 export { headwayToTierColor };
-import { CARD_NOTE, CHART_HEADING, EXPAND_DIALOG_WIDE_WIDTH, HEADING_GAP, TRANSITION_INSTANT } from '../../styles';
+import { CARD_NOTE, CHART_HEADING, CURSOR_POINTER, EXPAND_DIALOG_WIDE_WIDTH, HEADING_GAP, TRANSITION_INSTANT } from '../../styles';
 import { SPARKLINE_HOURS, SPARKLINE_HOUR_LABELS } from '../../../shared/config';
 import { clockTime } from '../../../shared/timeText';
 import type { PeriodKey } from '../../hooks/useIntervalStats';
 import type { HeadwayByHour } from '../../hooks/useAgencyData';
-import type { HeadwayByHourMaxGap } from '../../../shared/config';
 import Pill from '../ui/Pill';
 import ExpandDialog, { ExpandButton } from '../ui/ExpandDialog';
 import LegendItem from '../ui/LegendItem';
 import { headwayEvery, runTimeAmount } from '../../utils/headwayText';
-import { TripTimeStrip, AxisOverlay, tripTimeAxisTicks, tripTimeHeading, FULL_DAY_BAR_SHAPE, CARD_BAR_SHAPE, FULL_DAY_COLUMN_ROW, type TripTimeStack } from './TripTimeStrip';
+import { SPARK_BAR_OPACITY, SparkBar, SparkColumns, type SparkColumn } from '../charts/SparkBar';
+import { TripTimeStrip, AxisOverlay, tripTimeAxisTicks, tripTimeHeading, FULL_DAY_BAR_SHAPE, CARD_BAR_SHAPE, type TripTimeStack } from './TripTimeStrip';
 import { type TripTimeSeries } from '../../utils/tripTime';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
@@ -23,7 +23,7 @@ import { FullDayPeriodBands, HoveredPeriodName } from './FullDayPeriodBands';
 import { combinedPerMinute } from '../../../shared/combinedService';
 import { slowerDirectionKey } from '../../utils/slowerDirection';
 export { slowerDirectionKey };
-import { tripsPerHourAxisTicks, type AxisTick, hourBarColorHeadway, hourBarEmphasis, hourChartLitPeriod, hourChartMaxFreq, sparklineBarHeight, sparklineFloorHeight } from '../../../shared/hourChartModel';
+import { tripsPerHourAxisTicks, type AxisTick, hourBarEmphasis, hourChartLitPeriod, hourChartMaxFreq, sparklineBarHeight, sparklineFloorHeight } from '../../../shared/hourChartModel';
 import { countOf } from '../../../shared/overflowText';
 import { CLOSE_PLACES, closeLabel, FREQUENCY_LABEL, TRIPS_PER_HOUR_LABEL, EXPAND_SCHEDULE_LABEL, SCHEDULE_DIRECTION_LABEL, SCHEDULE_OVERVIEW_TITLE, ALL_PERIODS_SHOWN_NOTE } from '../../../shared/noticeCopy';
 export { tripsPerHourAxisTicks, sparklineBarHeight };
@@ -47,7 +47,7 @@ export const SPARKLINE_PAIRED_HEIGHT_PHONE = 44;
 
 const HOURS = SPARKLINE_HOURS;
 
-const BAR_OPACITY = { active: 'opacity-90', lit: 'opacity-60', dim: 'opacity-40' } as const;
+const BAR_OPACITY = SPARK_BAR_OPACITY;
 
 // Label positions: 6 AM, 12 PM, 6 PM, 12 AM
 const HOUR_LABELS = SPARKLINE_HOUR_LABELS;
@@ -115,7 +115,6 @@ export function ChartLegend({ items, invisible = false, testId = 'sparkline-bran
 
 interface HourlySparklineProps {
   byHour: HeadwayByHour;
-  maxGapByHour?: HeadwayByHourMaxGap;
   /** Branch segments per hour; a `faded` segment is drawn at the out-of-period fade (a selected branch's others). */
   stackedByHour?: Record<number, { label: string; headway: number; color: string; faded?: boolean }[]>;
   /** The legend's branches, when they differ from the stack's (default: the stack's own). */
@@ -163,9 +162,11 @@ interface HourlySparklineProps {
    * smallest bar in the no-tier grey, titled "1 trip" / "2 trips", never blank and never a tier colour; only a 0-trip hour is blank.
    */
   tripsByHour?: Record<number, number>;
+  /** CIV-5473: the chart sits right under its section's heading and has no period to name, so it keeps no room for one. */
+  underHeading?: boolean;
 }
 
-export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByHour, directionOptions, period, onPeriodChange, onPeriodHover, onHourHover, allowExpand = false, reserveStackedLegendSpace = false, title = SCHEDULE_OVERVIEW_TITLE, titleLabel, expanded = false, tripTime, legendStackedByHour, legendInvisible = false, scaleMaxFreq, sharedHour, onSharedHour, yAxis, hourTitle, colorByHour, periodOnHoverOnly = false }: HourlySparklineProps) {
+export function HeadwaySparkline({ underHeading = false, tripsByHour, byHour, stackedByHour, directionOptions, period, onPeriodChange, onPeriodHover, onHourHover, allowExpand = false, reserveStackedLegendSpace = false, title = SCHEDULE_OVERVIEW_TITLE, titleLabel, expanded = false, tripTime, legendStackedByHour, legendInvisible = false, scaleMaxFreq, sharedHour, onSharedHour, yAxis, hourTitle, colorByHour, periodOnHoverOnly = false }: HourlySparklineProps) {
   const colorMode = useColorMode();
   const [hoveredPeriod, setHoveredPeriod] = useState<string | null>(null);
   const [hoveredHour, setHoveredHour] = useState<number | null>(null);
@@ -285,10 +286,10 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
   const pairTripTicks = tripTimeAxisTicks(pairTripMax, pairH);
 
   return (
-    <div className={`relative ${sharedMode ? '' : expanded ? 'mt-2 mb-4' : 'mt-6 mb-4'}`}>
+    <div className={`relative ${sharedMode ? '' : expanded ? 'mt-2 mb-4' : underHeading ? 'mb-1' : 'mt-6 mb-4'}`}>
       {allowExpand && !expanded && <ExpandButton label={EXPAND_SCHEDULE_LABEL} onClick={() => setIsExpanded(true)} />}
       <div
-        className={`relative ${expanded ? 'pt-1' : 'pt-5'} ${interactive ? 'cursor-pointer select-none' : ''}`}
+        className={`relative ${expanded ? 'pt-1' : underHeading ? '' : 'pt-5'} ${interactive ? `${CURSOR_POINTER} select-none` : ''}`}
         onClick={handleClick}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
@@ -311,10 +312,8 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
             }}
           />
         ))}
-        <div className={`relative z-10 ${FULL_DAY_COLUMN_ROW} items-end`}>
-          {HOURS.map(h => {
+        <SparkColumns className="relative z-10" height={H} columns={HOURS.map((h): SparkColumn => {
             const hw = displayedByHour[h];
-            const maxGap = maxGapByHour?.[h];
             const hasValue = hw != null;
             const barH = sparklineBarHeight(hw, maxFreq, H);
             const isTooltipHover = sharedMode ? sharedHour === h : (hoveredHour === h || hoveredTripHour === h);
@@ -322,20 +321,17 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
             const segmentTotalFreq = combinedPerMinute(segments.map(segment => segment.headway));
             // One rule for every hour with trips (CIV-497): its colour (tier, or branch colours when
             // stacked), faded outside the selected period. Hours with no trips draw no bar.
-            const barColor = hasValue ? colorByHour?.[h] ?? headwayToTierColor(hourBarColorHeadway(hw, maxGap), colorMode) : undefined;
+            // CIV-6065: the tier is the one of the figure the bar shows, never of a single longer gap.
+            const barColor = hasValue ? colorByHour?.[h] ?? headwayToTierColor(hw, colorMode) : undefined;
             const opacity = !hasValue ? undefined : BAR_OPACITY[hourBarEmphasis(h, activePeriodKey, litPeriod)];
             // CIV-4882: trips but no gap figure: the smallest bar, no-tier grey, its trip count as the title.
             const tripsOnly = !hasValue && (tripsByHour?.[h] ?? 0) > 0 ? tripsByHour![h] : 0;
-            return (
-              <div
-                key={h}
-                className="flex-1 min-w-0 flex flex-col items-center"
-                title={hasValue && !expanded && hourTitle ? hourTitle(h) : tripsOnly > 0 && !expanded ? countOf(tripsOnly, 'trip') : undefined}
-              >
-                <div style={{ height: H }} className="relative flex items-end justify-center w-full">
-                  {isTooltipHover && hasValue && (
-                    <div data-testid="sparkline-hover-column" className="absolute inset-0 rounded-sm bg-[var(--bg-btn-hover)] pointer-events-none" />
-                  )}
+            return {
+              key: h,
+              hovered: isTooltipHover && hasValue,
+              title: hasValue && !expanded && hourTitle ? hourTitle(h) : tripsOnly > 0 && !expanded ? countOf(tripsOnly, 'trip') : undefined,
+              bar: (
+                <>
                   {tripsOnly > 0 && (
                     <div
                       data-testid="sparkline-trips-only"
@@ -357,17 +353,14 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
                         ))}
                       </div>
                     ) : (
-                      <div
-                        style={{ height: barH, background: barColor }}
-                        className={`${barShape} transition-[background,opacity] ${TRANSITION_INSTANT} ${isTooltipHover ? 'opacity-100' : opacity}`}
-                      />
+                      <SparkBar height={barH} color={barColor!} shape={barShape} opacity={opacity} hovered={isTooltipHover} />
                     )
                   )}
-                </div>
-              </div>
-            );
+                </>
+              ),
+            };
           })}
-        </div>
+        />
 
       </div>
       {expanded && !sharedMode && (
@@ -557,7 +550,7 @@ export function HeadwaySparkline({ tripsByHour, byHour, maxGapByHour, stackedByH
  * The chart's bars are trips per hour (1 / headway), so a count draws as 60 / count, in one colour, never expandable: none
  * of the chart's frequency wording ("every N min") can read a count. Hover text comes from `hourTitle`.
  */
-export function CountSparkline({ countByHour, color, ...rest }: Pick<HourlySparklineProps, 'period' | 'title' | 'hourTitle' | 'onPeriodChange' | 'onHourHover' | 'periodOnHoverOnly'> & {
+export function CountSparkline({ countByHour, color, ...rest }: Pick<HourlySparklineProps, 'period' | 'title' | 'hourTitle' | 'onPeriodChange' | 'onHourHover' | 'periodOnHoverOnly' | 'underHeading'> & {
   countByHour: Record<number, number | null>;
   /** One colour, or each hour's by its value (Live's late share by the lateness steps, CIV-3159). */
   color: string | ((value: number, hour: number) => string);

@@ -1,9 +1,11 @@
+import { PRODUCT_CARD_LINKS } from '../../../shared/noticeCopy';
+import { PRODUCT_CARDS } from '../productCards';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
-  ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_QUESTIONS, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, DATA_SOURCE_TITLE,
-  LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, dataSourceText, aboutHeadline, aboutIntro, LIVE_RAN_CLAUSE,
+  ABOUT_CLOSER_HEADING, ABOUT_HEADLINE, ABOUT_ANY_TIME_CARD, ABOUT_BORDERS_CARD, ABOUT_COMPARE_CARD, ABOUT_RESEARCH_HEADING, AI_ASSISTANT_COPY, DATA_SOURCE_TITLE,
+  LIVE_PRODUCT_COPY, PLANNERS_COPY, RESEARCHERS_COPY, dataSourceText, aboutHeadline, aboutIntro,
 } from '../../../shared/noticeCopy';
 import { PRODUCT_NAMES } from '../../../shared/pageNames';
 import { FEATURE_NAMES, PAGE_NAMES } from '../../../shared/pageNames';
@@ -48,7 +50,7 @@ const CARD_STRINGS: Record<string, string> = {
   // CIV-5753: both versions of the About hero, with and without Live.
   'aboutHeadline(true)': aboutHeadline(true), 'aboutHeadline(false)': aboutHeadline(false), 'aboutIntro(true)': aboutIntro(true), 'aboutIntro(false)': aboutIntro(false),
   dataSourceText: dataSourceText('100', 'Canada'),
-  ...Object.fromEntries(ABOUT_QUESTIONS.flatMap((q, i) => [[`ABOUT_QUESTIONS.${i}.title`, q.title], [`ABOUT_QUESTIONS.${i}.body`, q.body]])),
+  ...Object.fromEntries([ABOUT_BORDERS_CARD, ABOUT_COMPARE_CARD, ABOUT_ANY_TIME_CARD].flatMap((c, i) => [[`about big card ${i} title`, c.title], [`about big card ${i} body`, c.body]])),
   'PLANNERS_COPY.intro': PLANNERS_COPY.intro, 'PLANNERS_COPY.demo': PLANNERS_COPY.demo, 'RESEARCHERS_COPY.demo': RESEARCHERS_COPY.demo,
   'AI_ASSISTANT_COPY.intro': AI_ASSISTANT_COPY.intro, 'AI_ASSISTANT_COPY.access': AI_ASSISTANT_COPY.access,
   'LIVE_PRODUCT_COPY.intro': LIVE_PRODUCT_COPY.intro, 'LIVE_PRODUCT_COPY.demo': LIVE_PRODUCT_COPY.demo,
@@ -137,14 +139,60 @@ describe('marketing cards never mention left-out agencies or data terms (CIV-571
 // sources and scopes Live to the agencies it records; where it doesn't, the hero names no Live at all.
 describe('the About hero covers Live only where Live shows (CIV-5753)', () => {
   it('with Live: schedules for every route, Live only for the agencies it records', () => {
-    for (const line of [aboutHeadline(true), aboutIntro(true)]) {
-      expect(line).toContain(PRODUCT_NAMES.live);
-      expect(line).toMatch(/for the agencies Atlas Live records/);
-      expect(line).not.toMatch(/every agency Atlas Live|all agencies/i);
+    const line = aboutIntro(true);
+    expect(line).toContain(PRODUCT_NAMES.live);
+    expect(line).toMatch(/for the agencies Atlas Live records/);
+    expect(line).not.toMatch(/every agency Atlas Live|all agencies/i);
+  });
+  // CIV-5753 veto (Ryan: "LMFAO OMFG "and for the agenvcies atlas live records""): the headline is short and carries no
+  // qualifier; scope goes in the line under it. The limit is Ryan's (2026-12-15, in the Questions chat, on the length: "I think
+  // 11 is ok - it's not the 23 word one"); the earlier "at most 8" was Editorial's reading of "a few words", never his number.
+  // Ryan picked his own 10-word line (CIV-5753); any later headline must fit in 11 too.
+  const MAX_HEADLINE_WORDS = 11;
+  it('the headline is short, with no qualifier clause', () => {
+    for (const line of [aboutHeadline(true), aboutHeadline(false)]) {
+      expect(line.split(/\s+/).length).toBeLessThanOrEqual(MAX_HEADLINE_WORDS);
+      expect(line).not.toMatch(/for the agencies|\bLive\b|, where /);
     }
-    expect(aboutHeadline(true)).toContain(LIVE_RAN_CLAUSE);
   });
   it('without Live: no Live in the hero', () => {
     for (const line of [aboutHeadline(false), aboutIntro(false)]) expect(line).not.toMatch(/\bLive\b|ran late/);
+  });
+});
+
+// CIV-5790 (Ryan, twice: ""about" on all3 is not much better"): the Live, Studio and MCP card links say what you do with the
+// tool; no "About X" or "Learn more" comes back.
+describe('product card links say what you do with each tool (CIV-5790)', () => {
+  it.each(Object.entries(PRODUCT_CARD_LINKS))('%s', (_k, link) => {
+    expect(link).not.toMatch(/^About\b|Learn more/i);
+    expect(link.split(/\s+/).length).toBeLessThanOrEqual(5);
+  });
+  it('the cards read them', () => {
+    for (const k of ['live', 'studio', 'mcp'] as const) expect(PRODUCT_CARDS[k].link).toBe(PRODUCT_CARD_LINKS[k]);
+  });
+});
+
+// CIV-5811 (Ryan, on "the way you'd ask a colleague": "not the way you'd ask a colleague because the MCP is smarter"): the
+// cards never compare asking an AI tool to asking a person. (Sending a colleague a map link is fine.)
+describe('marketing cards never compare the AI tool to a colleague (CIV-5811)', () => {
+  const ASK_LIKE_A_PERSON = /\bask(?:ing)? (?:a|your) (?:colleague|coworker|co-worker|expert|friend)\b|\byou[’']d ask\b/i;
+  it('no such comparison in the cards or the feature wording', () => {
+    const files = [CARDS_FILE, INVENTORY_FILE];
+    const hits = files.flatMap(f => readFileSync(join(ROOT, f), 'utf8').split('\n')
+      .filter(l => !/^\s*\/\//.test(l) && ASK_LIKE_A_PERSON.test(l)).map(l => `${f}: ${l.trim().slice(0, 80)}`));
+    expect(hits).toEqual([]);
+  });
+  it('catches what it is meant to catch', () => {
+    expect(ASK_LIKE_A_PERSON.test('Ask the way you’d ask a colleague')).toBe(true);
+    expect(ASK_LIKE_A_PERSON.test('Send a colleague the exact map you’re looking at.')).toBe(false);
+  });
+});
+
+// CIV-6351: Ryan picked the public hero line, word for word (2026-12-18): "Every agency's schedule, on one map." It shows where Live
+// is off (the public site); beta and dev, with Live on, keep his earlier line.
+describe('the public hero line is Ryan\'s pick (CIV-6351)', () => {
+  it('reads his words with Live off, and his earlier line with Live on', () => {
+    expect(aboutHeadline(false)).toBe('Every agency’s schedule, on one map.');
+    expect(aboutHeadline(true)).toBe('There’s the schedule. Then there’s what happens on the street.');
   });
 });

@@ -14,12 +14,14 @@
  * history-v2-upload.ts --replace-approved CIV-1850, is the only writer), plus <out>/{slug}-report.json and
  * <out>/{slug}-summary.md. Never writes R2.
  */
+import { applyPublishFlags, assertPublishFlagsSet } from './publishFlags.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { HistoryV2Sidecar } from '../shared/historyV2.js';
 import { isEntryPoint, parseFlags } from './historyPublishLib.js';
 import { historyV2FromEnv } from './historyV2Flag.js';
 import { planSidecarNoTrip, routeKeyMismatch } from './historyV2NoTrip.js';
+import { historyFeedConfig } from './historyFeedConfig.js';
 
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
@@ -28,6 +30,9 @@ interface Row { periodKey: string; refDate: string; klass: Klass; outcome: strin
 
 async function main(): Promise<number> {
   await import('./loadEnv.js');
+  // CIV-6037: here, not only per period, where a failure is recorded as a skip.
+  applyPublishFlags();
+  assertPublishFlagsSet();
   const { values } = parseFlags(process.argv.slice(2), ['--slug', '--out', '--period', '--max-disagree-pct'], []);
   const slug = values['--slug'];
   const out = values['--out'];
@@ -35,8 +40,10 @@ async function main(): Promise<number> {
   if (!historyV2FromEnv()) throw new Error('ATLAS_HISTORY_V2=1 is required (the route keys must match the v2 sidecars)');
 
   const index = JSON.parse(readFileSync(resolve('public/data/index.json'), 'utf8')) as { agencies: Array<Record<string, any>> };
-  const agency = index.agencies.find(a => a.slug === slug);
-  if (!agency) throw new Error(`unknown slug ${slug}`);
+  const listed = index.agencies.find(a => a.slug === slug);
+  if (!listed) throw new Error(`unknown slug ${slug}`);
+  // CIV-5858: this rebuilds past periods, so a map-only exclusion (historyKeepsExcludedRoutes) must not apply to them.
+  const agency = historyFeedConfig(listed);
   const splitKeys = (JSON.parse(readFileSync(resolve('config/history-route-splits.json'), 'utf8')) as Record<string, string[]>)[slug] ?? [];
 
   const r2 = await import('./r2.js');

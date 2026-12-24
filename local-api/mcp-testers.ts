@@ -11,11 +11,12 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fillDays, MCP_LINK_USAGE_DAYS, MCP_PILOT_ORIGIN, MCP_TESTERS_CHANGE_HEADER, MCP_TESTER_CALLS_SHOWN, MCP_USAGE_DAYS, MCP_USAGE_LOG_LIMIT, shiftDay, usageDay, usageFromCalls, type McpTester, type McpTesterCall, type McpUsageDay, type McpUsageResponse } from '../shared/mcpTesters.js';
 
-import { MCP_AGENCY_CALLS_SHOWN, type McpLinkChange } from '../shared/mcpLinks.js';
+import { MCP_AGENCY_CALLS_SHOWN, MCP_EXTERNAL_QUESTIONS_SHOWN, offsetOf, type McpLinkChange } from '../shared/mcpLinks.js';
 import { localCallGroups } from '../mcp/localCallLog.js';
 import { tagsOfLink, type McpTagsKey } from '../shared/mcpInclude.js';
-import { versionCommit, type McpCallGroup, type McpCallsResponse } from '../shared/mcpCallLog.js';
+import { callsSinceOf, versionCommit, type McpCallGroup, type McpCallsResponse } from '../shared/mcpCallLog.js';
 import { MCP_OVERVIEW_READ_DAYS, type McpOverviewResponse, type McpOverviewRow } from '../shared/mcpOverview.js';
+import { isLocalOrigin, isLocalRequest } from './localOnly.js';
 import { execFileSync } from 'node:child_process';
 
 const TOKEN_FILE = join(homedir(), 'Developer/Credentials/Atlas Studio MCP admin for Atlas.env');
@@ -114,12 +115,12 @@ export async function linkUsage(get: (path: string) => Promise<Response>, name: 
 /**
  * Changes a link from the MCP page (CIV-2202, CIV-4222, CIV-4237): make, stop, its settings (kind, daily cap, an Internal
  * link's full link), rename, and add or remove a row. The page sends a JSON body (McpLinkChange), so a full link never sits
- * in a URL. Only a POST from the MCP page itself: it must carry MCP_TESTERS_CHANGE_HEADER and, when the browser names an
- * origin, a localhost one, so another site open in the browser can't make a link and read it.
+ * in a URL. Only a POST from the MCP page itself: it must carry MCP_TESTERS_CHANGE_HEADER and a localhost origin (a browser
+ * always names one on a POST), so another site open in the browser can't make a link and read it.
  */
 export async function change(request: Request, send: (path: string, body?: unknown, method?: 'POST' | 'DELETE') => Promise<Response>): Promise<Response> {
   const origin = request.headers.get('origin');
-  if (request.headers.get(MCP_TESTERS_CHANGE_HEADER) !== '1' || (origin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin))) return json({ error: 'Refused' }, 403);
+  if (request.headers.get(MCP_TESTERS_CHANGE_HEADER) !== '1' || !origin || !isLocalOrigin(origin)) return json({ error: 'Refused' }, 403);
   const c = await request.json().catch(() => null) as McpLinkChange | null;
   if (!c || typeof c.name !== 'string') return json({ error: 'Not found' }, 404);
   const at = `/admin/testers/${encodeURIComponent(c.name)}`;
@@ -167,19 +168,27 @@ export async function change(request: Request, send: (path: string, body?: unkno
 
 export default {
   async fetch(request: Request): Promise<Response> {
+    if (!isLocalRequest(request.headers)) return json({ error: 'Refused' }, 403); // CIV-6079: reads too, not only changes
     const token = adminToken();
     const params0 = new URL(request.url).searchParams;
     // CIV-4222: every call's totals per app and tool, hosted (GET /admin/calls) and this Mac's local server's log.
     if (params0.has('calls') && request.method === 'GET') {
+      // CIV-5978: `since` for the tools chart's day window. Claimed only when the hosted server applied it too (it echoes it;
+      // one deployed before doesn't), so a window never mixes windowed and all-time totals.
+      let since = callsSinceOf(params0.get('since'));
       let hosted: McpCallGroup[] | null = null;
       if (token) {
         try {
-          const res = await fetch(`${MCP_PILOT_ORIGIN}/admin/calls`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
-          if (res.ok) hosted = ((await res.json()) as { groups: McpCallGroup[] }).groups;
+          const res = await fetch(`${MCP_PILOT_ORIGIN}/admin/calls${since ? `?since=${encodeURIComponent(since)}` : ''}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) });
+          if (res.ok) {
+            const body = (await res.json()) as { groups: McpCallGroup[]; since?: string };
+            hosted = body.groups;
+            if (since && body.since !== since) since = null;
+          }
         } catch { hosted = null; }
       }
       let local: McpCallGroup[] | null = null;
-      try { local = localCallGroups(); } catch { local = null; }
+      try { local = localCallGroups(undefined, since); } catch { local = null; }
       // CIV-5498 (Ryan: "what is the difference idgi" on two 0.33.8 builds): each version's build date, its commit's date.
       const builtOn: Record<string, string> = {};
       for (const v of new Set([...(hosted ?? []), ...(local ?? [])].map(g => g.version).filter((v): v is string => !!v))) {
@@ -187,7 +196,7 @@ export default {
         if (!sha) continue;
         try { const d = execFileSync('git', ['show', '-s', '--format=%cs', sha], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(d)) builtOn[v] = d; } catch { /* a commit this checkout doesn't have */ }
       }
-      return json({ hosted, local, builtOn } satisfies McpCallsResponse);
+      return json({ hosted, local, builtOn, ...(since ? { since } : {}) } satisfies McpCallsResponse);
     }
     if (!token) return json({ available: false });
     if (request.method === 'POST') {
@@ -208,7 +217,8 @@ export default {
     }
     const name = params.get('name');
     // CIV-4237: the Agency links' latest calls (GET /admin/agency-calls).
-    const path = params.has('agencyCalls') ? `/admin/agency-calls?limit=${MCP_AGENCY_CALLS_SHOWN}` : name ? `/admin/testers/${encodeURIComponent(name)}/log?limit=${MCP_TESTER_CALLS_SHOWN}` : '/admin/testers?links=1'; // the MCP page shows Internal links' full links
+    // CIV-5775: the questions External links asked (GET /admin/questions); CIV-5772: a page at a time, by offset.
+    const path = params.has('externalQuestions') ? `/admin/questions?limit=${MCP_EXTERNAL_QUESTIONS_SHOWN}&offset=${offsetOf(params.get('offset'))}` : params.has('agencyCalls') ? `/admin/agency-calls?limit=${MCP_AGENCY_CALLS_SHOWN}` : name ? `/admin/testers/${encodeURIComponent(name)}/log?limit=${MCP_TESTER_CALLS_SHOWN}` : '/admin/testers?links=1'; // the MCP page shows Internal links' full links
     try {
       const res = await fetch(`${MCP_PILOT_ORIGIN}${path}`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10_000) });
       if (!res.ok) return json({ available: false, status: res.status });

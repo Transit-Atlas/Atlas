@@ -11,9 +11,10 @@
   "feedUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11767/CityofKokomo_Transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-50145/latest.zip",
   "region": "Indiana",
+  "ntdId": "50145",
   "lastFeedExpiry": "20280504",
   "lastFeedVersion": "20260610",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -31,12 +32,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11767/CityofKokomo_Transit.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280504",
@@ -45,9 +45,16 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20280504",
-  "lastServiceWeek": "8afca8f344b9bdc0",
+  "lastServiceWeek": "1600af5265bd5f21",
   "feedObtainedAt": "20260610",
   "lastFeedStart": "20260505",
   "lastTimetableKey": "1cb8e8b0291c9c1b",
-  "timetableChangedAt": "20260610"
+  "timetableChangedAt": "20260610",
+  "lastProcessConfigKey": "9ddf18b5ff578689",
+  "cities": [
+    "Kokomo, Indiana"
+  ],
+  "lastRawArchiveKey": "20280504-8bb561a2f278cdb4",
+  "lastFeedContentKey": "7a14164611a3f2b2",
+  "historyWaiting": "holiday"
 }

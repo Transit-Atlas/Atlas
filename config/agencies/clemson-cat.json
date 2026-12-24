@@ -3,7 +3,7 @@
   "officialName": "Clemson Area Transit",
   "commonName": "CATbus",
   "displayArea": "Clemson",
-  "websiteUrl": "catbus.transloc.com",
+  "websiteUrl": "https://catbus.transloc.com",
   "center": [
     34.6823,
     -82.8532
@@ -14,6 +14,7 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-16",
   "region": "South Carolina",
+  "ntdId": "40208",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-798/latest.zip",
   "bbox": [
     34.58,
@@ -22,11 +23,15 @@
     -82.75
   ],
   "cities": [
+    "Clemson, South Carolina",
+    "Pendleton, South Carolina",
+    "Central, South Carolina",
+    "Clemson University, South Carolina",
     "Greenville, South Carolina"
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20501230-974ca7da6ed27b72",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -41,16 +46,16 @@
       "validationWarnings": 4,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 18,
-      "feedExpiry": "20281204",
+      "featureCount": 19,
+      "feedExpiry": "20281220",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -72,5 +77,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "e0dd315167f06b8f"
 }

@@ -11,6 +11,7 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/10-15transit-ia-us/10-15transit-ia-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-195/latest.zip",
   "region": "Iowa",
+  "ntdId": "70242",
   "lastFeedExpiry": "20270301",
   "lastFeedVersion": "UTC: 20-Aug-2026 23:12",
   "lastRefreshedAt": "2026-11-02",
@@ -33,16 +34,16 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/10-15transit-ia-us/10-15transit-ia-us.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -51,5 +52,13 @@
   "feedObtainedAt": "20260820",
   "lastFeedStart": "20260820",
   "lastTimetableKey": "e008dd39232cde55",
-  "timetableChangedAt": "20260820"
+  "timetableChangedAt": "20260820",
+  "lastProcessConfigKey": "7a29aac5e1489290",
+  "cities": [
+    "Ottumwa, Iowa",
+    "Oskaloosa, Iowa"
+  ],
+  "refusedFeedSha256": "9d02234af756633f0e75b7021b706775bfa89d2419675eee19f3084781d34f28",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "0d3ce14660a0a21f"
 }

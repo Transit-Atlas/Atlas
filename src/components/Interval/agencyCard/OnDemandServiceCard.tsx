@@ -7,7 +7,7 @@ import { SidebarReportPanel, PanelBody } from '../../ui/Panel';
 import RouteRowName from '../../RouteRowName';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../../utils/reportIssue';
 import { isoDate } from '../../../../shared/dateText';
-import { BACK_TO_MAP_LABEL, explainerFor, notOnMapYetNotice, officialDataOnlyNotice, onDemandPickupSentence, ON_DEMAND_SERVICE_LABEL } from '../../../../shared/noticeCopy';
+import { BACK_TO_MAP_LABEL, explainerFor, notOnMapYetNotice, officialDataOnlyNotice, onDemandEndsSentence, onDemandPickupSentence, ON_DEMAND_SERVICE_LABEL } from '../../../../shared/noticeCopy';
 import { namedOnDemandService, onDemandCardName, resolveOnDemandLinkTarget } from '../../../utils/onDemandSelection';
 import { ON_DEMAND_OFFICIAL_DATA_ONLY, type onDemandCoverageNote } from '../../../../shared/onDemandCoverage';
 import { onDemandRunningNote, resolveOnDemandZone } from '../../../../shared/onDemandAvailability';
@@ -172,6 +172,8 @@ export const OnDemandServiceCard = forwardRef<HTMLDivElement, OnDemandServiceCar
               {zone.availability && zone.hoursNote && (
                 <CardBodyText>{zone.hoursNote}</CardBodyText>
               )}
+              {/* CIV-5800: the zone's last day, with its date; none when a later zone takes over all of it (CIV-6317). */}
+              {zone.lastDay && <CardBodyText data-testid="on-demand-ends">{onDemandEndsSentence(zone.serviceName, zone.lastDay)}</CardBodyText>}
             </>
           )}
         </div>

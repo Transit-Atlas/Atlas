@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CARD_SECTION, TRANSITION_BASE } from '../../styles';
 import Pill from '../ui/Pill';
+import { PillLabelValue } from '../ui/PillCount';
 import Reveal from '../ui/Reveal';
 import LegendItem from '../ui/LegendItem';
 import { HEADWAY_TIERS, getTierColor } from '../../../shared/colors';
@@ -92,6 +93,16 @@ export function timeChipLabel(nowActive: boolean, period: TimePeriod): string {
   return nowActive && period !== 'all' ? nowPeriodChipLabel(PERIOD_LABELS[period]) : TIME_LABEL;
 }
 
+/** CIV-6136: the part of the day someone picked themselves, for the Time chip's value ("Time · Evening"); on Now the label has it. */
+export function timeChipValue(nowActive: boolean, period: TimePeriod): string | undefined {
+  return nowActive || period === 'all' ? undefined : PERIOD_LABELS[period];
+}
+
+/** CIV-5798: the Time chip as shown: "Now" in the chip's weight, the period name light (PillLabelValue); else "Time". */
+export function timeChipContent(nowActive: boolean, period: TimePeriod): ReactNode {
+  return nowActive && period !== 'all' ? <PillLabelValue label={NOW_PERIOD_LABEL} value={PERIOD_LABELS[period]} /> : TIME_LABEL;
+}
+
 /** CIV-4422: Now's line in a Time menu; CIV-4570: directly under the Now option, only while Now is hovered or picked. */
 export function NowPeriodHint({ className = '' }: { className?: string }) {
   return <p className={`text-xs text-[var(--text-muted)] ${className}`}>{NOW_PERIOD_HINT}</p>;
@@ -133,7 +144,7 @@ export function PeriodPicker({ value, onChange, withHours = false, now }: { valu
         const isNow = key === NOW_PERIOD;
         const extra = !withHours ? null : isNow ? (value !== 'all' ? PERIOD_LABELS[value] : null) : formatPeriodRange(key as PeriodKey);
         const pill = (
-          <Pill size="segment" key={key} onClick={isNow ? now!.pick : () => onChange(key as PeriodKey)} selected={isNow ? !!now?.active : !now?.active && value === key} {...(isNow ? point : {})}>
+          <Pill size="segment" key={key} onClick={isNow ? now!.pick : () => onChange(key as PeriodKey)} selected={isNow ? !!now?.active : !now?.active && value === key} disabled={isNow ? !!now?.disabled : undefined} className={isNow && now?.disabled ? 'opacity-40' : ''} {...(isNow ? point : {})}>
             {name}
             {extra && <span className="ml-1 font-normal opacity-70 whitespace-nowrap">{extra}</span>}
           </Pill>

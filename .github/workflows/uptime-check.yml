@@ -1,7 +1,7 @@
-name: "Ops: uptime check"
+name: "Monitor: uptime check"
 
 # CIV-3834 (from CIV-3833, Ryan: "Is there more free tools we should be using for Atlas?"): every 15 minutes, one
-# read-only GET each to the site, the public data bucket, the hosted MCP and atlas-live-read. A check that fails twice
+# read-only GET each to the site and beta (address and Worker), the public data bucket, the hosted MCP and atlas-live-read. A check that fails twice
 # running opens one GitHub issue (or updates the open one when what's down changes) and closes it on recovery.
 # Secrets: ATLAS_INTERNAL_ISSUES_TOKEN, for the one uptime issue in the private issues repo (CIV-4572). GitHub can run schedules late (CIV-3277),
 # so this catches outages that last, not blips.
@@ -31,8 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm

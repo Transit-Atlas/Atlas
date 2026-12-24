@@ -11,6 +11,7 @@
     "checkedOn": "2026-11-25"
   },
   "region": "Wyoming",
+  "ntdId": "80188",
   "center": [
     43.4775,
     -110.7885
@@ -25,45 +26,55 @@
   "timezone": "America/Denver",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-80188/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270109",
+  "expiredFeedCheckExpiry": "20270119",
   "feedQuality": {
-    "status": "review",
-    "score": 80,
-    "reasons": [
-      "1 route has stops whose frequency differs from the overall route schedule."
-    ],
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 2,
+      "routeHeadwayMismatches": 0,
       "featureCount": 22,
-      "feedExpiry": "20270109",
+      "feedExpiry": "20270119",
       "routeCount": 5,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 1,
+      "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270109-8167ca39a5f19c0c",
-  "lastFeedContentKey": "34fa3ecb65051b3a",
-  "lastFeedExpiry": "20270109",
-  "lastPeekedExpiry": "20270109",
-  "lastFeedStart": "20261210",
+  "lastRawArchiveKey": "20270119-d83b6ca68e175fea",
+  "lastFeedContentKey": "90b945c98c38d3c8",
+  "lastFeedExpiry": "20270119",
+  "lastPeekedExpiry": "20270119",
+  "lastFeedStart": "20261220",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "0b7cc5d672bc7464",
-  "feedObtainedAt": "20261211",
-  "lastTimetableKey": "f832bea47e9a5ad1",
-  "timetableChangedAt": "20261208"
+  "lastServiceWeek": "4dadad08d345962e",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "2f6be01799302e76",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "8adf6f62ad95ec7d",
+  "cities": [
+    "Jackson, Wyoming",
+    "Moose Wilson Road, Wyoming",
+    "Victor, Idaho",
+    "Hoback, Wyoming",
+    "Wilson, Wyoming",
+    "Alpine, Wyoming",
+    "Etna, Wyoming",
+    "Driggs, Idaho",
+    "Teton Village, Wyoming"
+  ],
+  "historyWaiting": "holiday"
 }

@@ -10,9 +10,10 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-631/latest.zip",
   "lastFeedExpiry": "20270630",
-  "lastFeedVersion": "UTC: 03-Dec-2026 18:35",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "UTC: 15-Dec-2026 19:00",
+  "lastRefreshedAt": "2026-12-21",
   "region": "New Hampshire",
+  "ntdId": "10137",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-631/latest.zip",
   "bbox": [
     43.62,
@@ -20,7 +21,7 @@
     43.73,
     -72.01
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -42,8 +43,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -52,11 +52,23 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-631/latest.zip",
   "lastPeekedExpiry": "20270630",
-  "lastServiceWeek": "cdc95d08ee2eb086",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261203",
-  "lastRawArchiveKey": "20270630-28e928757aab3760",
-  "lastFeedContentKey": "128e3c0f63057154",
-  "lastTimetableKey": "1919855bbd9a76f5",
-  "timetableChangedAt": "20261208"
+  "lastServiceWeek": "11ec936b98aa3c47",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261215",
+  "lastRawArchiveKey": "20270630-91cedf90ec78c53e",
+  "lastFeedContentKey": "2b9b15fac71c3693",
+  "lastTimetableKey": "90d4045e726c02ac",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "2ed6b2dab9109d9d",
+  "cities": [
+    "Lebanon, New Hampshire",
+    "Hanover, New Hampshire",
+    "White River Junction, Vermont",
+    "Wilder, Vermont",
+    "Norwich, Vermont",
+    "Enfield, New Hampshire",
+    "Hartford Village, Vermont",
+    "Canaan, New Hampshire"
+  ],
+  "historyWaiting": "holiday"
 }

@@ -1,15 +1,15 @@
-name: "Feeds: weekly accuracy list"
+name: "Monitor: weekly feed accuracy list"
 
 # CIV-3312 (Ryan, 2026-11-29, picked 1 on CIV-3311): one weekly list of agencies whose feeds need a look, in one GitHub
 # issue. It runs the audits that ran only by hand (audit-agency-identity, audit-expired-sources, audit-current-gtfs),
-# MobilityData's GTFS Validator on feeds that changed this week (a few notice codes only), and adds the release-gate
+# MobilityData's GTFS Validator on feeds that changed this week (a few notice codes only), the grading disagreement
+# counts (CIV-5853), and adds the release-gate
 # holds, expired timetables and the reported-problems watch. Read-only: it reads the archive and public files and
 # posts only to that issue. Every check may fail on its own; the list then says "Not run this week".
 
 on:
-  schedule:
-    # Mondays 13:00 UTC, after the 06:00 weekly refresh.
-    - cron: '0 13 * * 1'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
     inputs:
       dry_run:
@@ -32,7 +32,7 @@ env:
 jobs:
   list:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -44,14 +44,14 @@ jobs:
       CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
       GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '21'
@@ -76,6 +76,12 @@ jobs:
         run: |
           gh release download "v$GTFS_VALIDATOR_VERSION" --repo MobilityData/gtfs-validator -p "gtfs-validator-$GTFS_VALIDATOR_VERSION-cli.jar" -D "$RUNNER_TEMP"
           GTFS_VALIDATOR_JAR="$RUNNER_TEMP/gtfs-validator-$GTFS_VALIDATOR_VERSION-cli.jar" npx tsx scripts/audit/validate-changed-feeds.ts --out "$RUNNER_TEMP/accuracy/validator.json"
+
+      # CIV-5853: where the sustained grade and the median-gap grade disagree, each classified on purpose or accidental,
+      # over every public agency's current feed from the raw archive (read-only). Counts only; 60 minutes at most.
+      - name: Grading disagreements
+        continue-on-error: true
+        run: npx tsx scripts/audit/gradingDisagreement.ts --from-archive --minutes=60 --out="$RUNNER_TEMP/accuracy/grading.json"
 
       - name: Build and post the list
         env:

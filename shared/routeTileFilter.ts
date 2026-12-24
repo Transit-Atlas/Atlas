@@ -1,9 +1,25 @@
 import type { PeriodKey } from './config.js';
 import { evaluateMapFilter, headwayFilterApplies, routeFilterTileProps } from './routeHeadwayFilter.js';
+import { NO_HEADWAY_LIMIT } from './rules/limits.js';
 import { effectiveMode, type EffectiveModeInput } from './modes.js';
-import { buildModeFilterClause, buildTileHeadwayFilterClause, tileLimitedServiceExpr, tileRouteKeyExpr, tileShownByIrregularFilterExpr } from './tileFilterExprs.js';
+import { buildModeFilterClause, buildTileHeadwayFilterClause, routeKeyMatchExpression, tileDrawGateHeadwayExpr, tileLimitedServiceExpr, tilePeriodServiceExpr, tileShownByIrregularFilterExpr } from './tileFilterExprs.js';
 
 type PeriodFilter = PeriodKey | 'all';
+
+export interface HoveredDirection { routeKey: string; directionId: number }
+
+/** The direction a hovered card row draws: its own route's (a route card's rows leave the route out: the selected one). */
+export function hoveredDirectionOf(
+  hovered: { routeKey?: string; directionId?: number } | null | undefined, selectedRoute: string | null | undefined,
+): HoveredDirection | null {
+  const routeKey = hovered?.routeKey ?? selectedRoute;
+  return hovered?.directionId != null && routeKey ? { routeKey, directionId: hovered.directionId } : null;
+}
+
+/** The lines drawn while a card row is hovered. The section colours over them read it too (CIV-6749). */
+export function hoveredDirectionClause({ routeKey, directionId }: HoveredDirection): unknown[] {
+  return ['case', routeKeyMatchExpression(routeKey), ['==', ['get', 'directionId'], directionId], ['==', ['get', 'directionId'], 0]];
+}
 
 export interface RouteTileFilterInput {
   agencies: ReadonlySet<string>;
@@ -14,7 +30,9 @@ export interface RouteTileFilterInput {
   hideSpan?: boolean;
   hideLimitedService?: boolean;
   /** With a selected route, show only the hovered branch's direction for it; every other route draws direction 0. */
-  hoveredDirection?: { routeKey: string; directionId: number } | null;
+  hoveredDirection?: HoveredDirection | null;
+  /** routeFeaturePassesMapFilter only: the lines the map draws faded pass too (partPeriodLineFilter), for the counts. */
+  partPeriodLines?: boolean;
 }
 
 /**
@@ -30,13 +48,7 @@ export function buildRouteTileFilter(input: RouteTileFilterInput): unknown[] {
     ['in', ['get', 'agencySlug'], ['literal', Array.from(input.agencies)]],
     ['==', ['get', 'day'], input.day],
   ];
-  if (input.hoveredDirection) {
-    clauses.push(['case',
-      ['==', tileRouteKeyExpr(), input.hoveredDirection.routeKey],
-      ['==', ['get', 'directionId'], input.hoveredDirection.directionId],
-      ['==', ['get', 'directionId'], 0],
-    ]);
-  }
+  if (input.hoveredDirection) clauses.push(hoveredDirectionClause(input.hoveredDirection));
   if (input.hideSpan) clauses.push(tileShownByIrregularFilterExpr());
   if (input.hideLimitedService) clauses.push(['!', tileLimitedServiceExpr()]);
   const modeClause = buildModeFilterClause(input.modes);
@@ -46,6 +58,34 @@ export function buildRouteTileFilter(input: RouteTileFilterInput): unknown[] {
     clauses.push(buildTileHeadwayFilterClause(input.period, input.maxHeadway));
   }
   return clauses.length === 1 ? clauses[0] as unknown[] : ['all', ...clauses];
+}
+
+const NO_PART_PERIOD_LINES = ['==', ['get', 'agencySlug'], ''] as const;
+
+/** `expr` with every copy of `part` swapped for `withPart` (compared by value: both come from the same builder). */
+function swapClause(expr: unknown, part: unknown, withPart: unknown): unknown {
+  const key = JSON.stringify(part);
+  const walk = (e: unknown): unknown => {
+    if (!Array.isArray(e)) return e;
+    if (JSON.stringify(e) === key) return withPart;
+    return e.map(walk);
+  };
+  return walk(expr);
+}
+
+/**
+ * The faded layer's filter: the map's own route filter (search, agencies, day, hide settings), the line marked for the
+ * period, and the main layers drawing nothing for it (its zoom-gate headway past every zoom's limit). With Frequency on
+ * All the route filter's "runs in this period" test (tilePeriodServiceExpr) is lifted for these lines only: the card
+ * reads a number for them, and that test, built from the map's own values, has none to read. Under a frequency grade
+ * nothing is drawn: these lines have no number the grade could hold. Overnight and All day never mark a line.
+ */
+export function partPeriodLineFilter(period: PeriodFilter, routeFilter: unknown, maxHeadway: number): unknown {
+  if (period === 'all' || period === 'overnight' || maxHeadway !== Infinity) return NO_PART_PERIOD_LINES;
+  const marked = ['==', ['get', `ppl_${period}`], true];
+  const undrawn = ['>', tileDrawGateHeadwayExpr(period), NO_HEADWAY_LIMIT];
+  const filter = swapClause(routeFilter, tilePeriodServiceExpr(period), ['literal', true]);
+  return filter ? ['all', filter, marked, undrawn] : ['all', marked, undrawn];
 }
 
 const filterCache = new Map<string, unknown[]>();
@@ -66,13 +106,14 @@ export function routeFeaturePassesMapFilter(props: object, input: RouteTileFilte
   // to a Compare side. The agency selection is React state, replaced (never edited in place) when it changes.
   let bySet = filterCacheBySet.get(input.agencies);
   if (!bySet) filterCacheBySet.set(input.agencies, bySet = new Map());
-  const settings = JSON.stringify([input.day, input.period, String(input.maxHeadway), !!input.hideSpan, !!input.hideLimitedService, input.hoveredDirection ?? null]);
+  const settings = JSON.stringify([input.day, input.period, String(input.maxHeadway), !!input.hideSpan, !!input.hideLimitedService, input.hoveredDirection ?? null, !!input.partPeriodLines]);
   let expr = bySet.get(settings);
   if (!expr) {
-    const key = JSON.stringify([[...input.agencies].sort(), input.day, input.period, String(input.maxHeadway), !!input.hideSpan, !!input.hideLimitedService, input.hoveredDirection ?? null]);
+    const key = JSON.stringify([[...input.agencies].sort(), input.day, input.period, String(input.maxHeadway), !!input.hideSpan, !!input.hideLimitedService, input.hoveredDirection ?? null, !!input.partPeriodLines]);
     expr = filterCache.get(key);
     if (!expr) {
       expr = buildRouteTileFilter({ ...input, modes: new Set() });
+      if (input.partPeriodLines) expr = ['any', expr, partPeriodLineFilter(input.period, expr, input.maxHeadway)];
       if (filterCache.size > 32) filterCache.clear();
       filterCache.set(key, expr);
     }

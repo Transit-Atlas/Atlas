@@ -19,21 +19,21 @@
     -79.62
   ],
   "feedUrl": "https://opendata.hamilton.ca/GTFS-Static/google_transit.zip",
-  "lastFeedExpiry": "20261226",
-  "lastFeedVersion": "2026 Fall_20261001",
-  "lastRefreshedAt": "2026-11-09",
+  "lastFeedExpiry": "20270424",
+  "lastFeedVersion": null,
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Hamilton, Ontario",
-    "Stoney Creek, Ontario",
-    "Burlington, Ontario"
+    "Burlington, Ontario",
+    "Stoney Creek, Ontario"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261226",
+  "expiredFeedCheckExpiry": "20270424",
   "feedQuality": {
     "status": "review",
-    "score": 87,
+    "score": 88,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
       "1 route has stops whose frequency differs from the overall route schedule."
@@ -43,16 +43,15 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 238,
-      "feedExpiry": "20261226",
-      "routeCount": 33,
+      "featureCount": 228,
+      "feedExpiry": "20270424",
+      "routeCount": 61,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -61,9 +60,9 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://opendata.hamilton.ca/GTFS-Static/google_transit.zip",
-  "lastPeekedExpiry": "20261226",
-  "lastServiceWeek": "6a9ec4b1acb575bc",
-  "feedObtainedAt": "20261001",
+  "lastPeekedExpiry": "20270424",
+  "lastServiceWeek": "0e8caeb1e0a32161",
+  "feedObtainedAt": "20261219",
   "lastFeedStart": "20260906",
   "dataLicense": {
     "url": "https://www.hamilton.ca/city-initiatives/strategies-actions/open-data-licence-terms-and-conditions",
@@ -72,6 +71,11 @@
     "credit": "Contains public sector Data made available under the City of Hamilton’s Open Data Licence",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "0ebfa2c51de231a0",
-  "timetableChangedAt": "20261001"
+  "lastTimetableKey": "c9da0f4b27b949e9",
+  "timetableChangedAt": "20261219",
+  "lastProcessConfigKey": "6460e420ec3f1e21",
+  "lastRawArchiveKey": "20270424-ac61c556e2d43af4",
+  "lastFeedContentKey": "37d786ede6d03000",
+  "nextResumeDate": "20261228",
+  "historyWaiting": "holiday"
 }

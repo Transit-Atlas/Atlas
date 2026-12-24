@@ -4,7 +4,8 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "waitMinutes is the typical wait",
+ "answerMustCover": "Your answer must name every route in these groups, each with its count: 1 meeting every 15 min or better; 3 with some trips but no regular frequency. Check your answer against these counts before you give it.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. The wait on it is the typical wait, and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are listed as left out by the rule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 13,
  "routesRunningInPeriod": 10,
  "routesWithSomeTripsOnly": 3,
@@ -12,29 +13,34 @@ ok: true
   {
    "route": "Park County Commuter",
    "name": "Park County Commuter",
-   "shown": "some trips (3), but no regular frequency"
+   "schedule": "some trips (3), but no regular frequency"
   },
   {
    "route": "Lake County Commuter",
    "name": "Lake County Commuter",
-   "shown": "some trips (2), but no regular frequency"
+   "schedule": "some trips (2), but no regular frequency"
   },
   {
    "route": "Blue River Commuter",
    "name": "Blue River Commuter",
-   "shown": "Irregular"
+   "schedule": "Irregular"
   }
  ],
- "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency, each named in someTripsOnly with its schedule: give them all, and never say these routes have no service. One whose schedule there gives an \"every\" figure runs that often for only part of these hours: say so, not that it has no regular frequency.",
+ "meetingCount": 1,
  "meeting": [
   {
    "route": "Swan Meadow",
    "name": "Swan Meadow",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   }
  ],
+ "runningLessOften": "9 other routes with service in this period run less often than every 15 min: Boreas Pass Loop, Copper Mountain, Frisco - Breckenridge, Frisco - Silverthorne, Silverthorne - Dillon - Keystone, Silverthorne Loop, Wildernest Loop, X Flyer and Swan Mountain Flyer. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=summit-stage&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2027-04-17",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",

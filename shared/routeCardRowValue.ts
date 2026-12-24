@@ -1,3 +1,4 @@
+import { headwayPeriodShape } from './headwayText';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { featurePassesHeadwayFilter, routeFilterColourHeadway } from './routeHeadwayFilter';
 import { routeCardDisplayLimited } from './effectiveHeadway';
@@ -16,9 +17,12 @@ import { rowStretch } from './measuringStop';
 import { departuresInPeriodClockHours } from './routeRuns';
 import { noNumberRowLabel } from './noticeCopy/routeLabels';
 import type { PeriodKey } from './config';
+import { estimatedOfEdge } from './routeEstimatedMinutes';
 
 /** The card-level facts every row of the route card reads (CIV-992). */
 export interface RouteCardRowContext {
+  /** CIV-6261: false leaves the wait across the period's end out of the words (the lists add it last), and two long waits a line reads the longer of (CIV-6793). */
+  waitAcross?: boolean;
   period: TimePeriod;
   /** The sparkline hour under the pointer, or null. */
   hoveredHour: number | null;
@@ -70,6 +74,8 @@ export interface RouteCardRowValue {
   edgeText: string | undefined;
   /** The text beside or under the number. */
   headwayLabel: string | undefined;
+  /** CIV-6523: the clock minutes in `edgeText` that Atlas worked out, from the edge that wrote those words (never matched by the words); unset where none. */
+  estimated?: readonly number[];
   /** The number the row shows: its words' number where its words name one (CIV-1199), else its headway. */
   shownHeadway?: number;
   /** #1771: the later number of words that name a change partway ("…, then every 6 min"), where they do. */
@@ -78,6 +84,8 @@ export interface RouteCardRowValue {
   colorHeadway: number | null | undefined;
   trunkHeadway: number | null | undefined;
   dimmed: boolean;
+  /** CIV-6869: the row reads its own buses in place of its stretch's figure (ownBusesSwap), so its longest wait is theirs too. */
+  ownBuses?: true;
 }
 
 /**
@@ -127,7 +135,7 @@ const EVEN_TRIPS_PAST_HOUR_RULE = 'CIV-2232 rule D: evenly spaced trips over an 
  * stop's all-headsign list: Yakima 2 "to City Hall" (one loop, no direction or headsign in the feed) carries the other direction's
  * 12 midday arrivals, while its own trips are 6:00 and 6:45 AM. No field, no number.
  */
-export function ownDirectionReading(d: ShapeProperties, period: TimePeriod): { every: number; words?: string } | null {
+export function ownDirectionReading(d: ShapeProperties, period: TimePeriod): { every: number; words?: string; estimated?: readonly number[] } | null {
   if (period === 'all' || period === 'overnight') return null;
   const key = period as PeriodKey;
   if ((d.rowOwnArrivalsByPeriod?.[key] ?? 0) < MIN_SCHEDULE_DEPARTURES) return null;
@@ -135,10 +143,30 @@ export function ownDirectionReading(d: ShapeProperties, period: TimePeriod): { e
   if (t.noOwnService || t.waitNotCadence || t.irregularPastHour) return null;
   const words = t.partPeriod != null && t.partPeriodEvery != null ? t.partPeriod : undefined;
   const every = words != null ? t.partPeriodEvery : t.value != null && d.headwayByPeriodSustained?.[key] === true && t.value <= PERIOD_COVERAGE_MAX_HEADWAY ? t.value : null;
-  return every == null ? null : { every, ...(words != null ? { words } : {}) };
+  const estimated = words != null ? estimatedOfEdge(t.partPeriodEdge) : undefined;
+  return every == null ? null : { every, ...(words != null ? { words } : {}), ...(estimated ? { estimated } : {}) };
 }
 
 export function routeCardRowValue(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowValue {
+  const value = settledRowValue(d, ctx);
+  const words = waitAcrossWords(d, ctx, value);
+  return words ? { ...value, edgeText: words, headwayLabel: words, estimated: undefined } : value;
+}
+
+/**
+ * CIV-6261: the stretch's one long wait that starts in the period and ends after it ("every 15 min, with one 30 min gap"), added once
+ * everything else about the row is settled, and only where the row shows the stretch's plain number. So it never changes a number,
+ * and a branch whose own buses run less often keeps its own (RTD 100 to Arvada Ridge, weekday PM: every 60 on a stretch every 30).
+ */
+function waitAcrossWords(d: ShapeProperties, ctx: RouteCardRowContext, value: RouteCardRowValue): string | undefined {
+  if (ctx.waitAcross === false || ctx.period === 'all' || ctx.hoveredHour != null || d.stretchRole !== 'main' || ctx.ownWordsUnderShared?.has(d)) return undefined;
+  const across = d.stretchPeriodWaitAcross?.[ctx.period];
+  if (!across || value.isLimited || value.rowNoRegular || value.edgeText || value.headwayLabel || value.trunkHeadway != null || value.headway !== across.every) return undefined;
+  const ownLongest = d.maxGapByPeriod?.[ctx.period];
+  return typeof ownLongest === 'number' && ownLongest > across.gap ? undefined : headwayPeriodShape(across);
+}
+
+function settledRowValue(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowValue {
   const value = rowValueOf(d, ctx);
   // CIV-3748 (Ryan 2026-12-05, "1"): a row that would read "Irregular" while its own trips run steadily shows the number
   // stamped for it (shared/steadyCardRows.ts), the one its map line is coloured at.
@@ -146,7 +174,7 @@ export function routeCardRowValue(d: ShapeProperties, ctx: RouteCardRowContext):
     ? d.steadyRowHeadwayByPeriod?.[ctx.period as PeriodKey] : undefined;
   if (typeof evenNumber === 'number') {
     return { ...value, displayH: evenNumber, headway: evenNumber, shownHeadway: evenNumber, shownThen: undefined, isLimited: false, rowNoRegular: false,
-      edgeText: undefined, headwayLabel: undefined, colorHeadway: evenNumber, dimmed: false };
+      edgeText: undefined, headwayLabel: undefined, estimated: undefined, colorHeadway: evenNumber, dimmed: false };
   }
   // CIV-4731 (Ryan, 2026-12-09, "1"): a frequent row that would read "Irregular" reads its shortest to longest wait instead
   // (shared/irregularRange.ts). Only a row that reads the word: a row whose words say when it starts or stops keeps them. Words
@@ -160,7 +188,7 @@ export function routeCardRowValue(d: ShapeProperties, ctx: RouteCardRowContext):
   // filter value is null (variantRowValue null).
   if (value.headway != null || value.isLimited || value.rowNoRegular || ctx.hoveredHour != null || ctx.period === 'all' || variantRowValue(d, ctx.period) !== null) return value;
   const own = ownDirectionReading(d, ctx.period);
-  return own ? { ...value, displayH: own.every, headway: own.every, shownHeadway: own.every, edgeText: own.words, headwayLabel: own.words } : value;
+  return own ? { ...value, displayH: own.every, headway: own.every, shownHeadway: own.every, edgeText: own.words, headwayLabel: own.words, estimated: own.estimated } : value;
 }
 
 /**
@@ -214,6 +242,20 @@ function ownBusesSwap(d: ShapeProperties, ctx: RouteCardRowContext, number: RowN
   return reading && 'own' in reading && words.edgeText != null ? undefined : reading;
 }
 
+/** A row's own trips in a period and the hours they run, never its stretch's: at the stop the card reads where the data has them there. */
+export function ownTripsWords(d: ShapeProperties, period: TimePeriod): string {
+  const ref = (rowStretch(d) as { refStop?: string | null } | null)?.refStop;
+  const key = period as PeriodKey;
+  const ownCount = ref != null ? d.stopOwnDepartures?.[ref]?.[key] ?? 0 : 0;
+  const edge = ref != null ? d.stopPeriodEdges?.[ref]?.[key] : undefined;
+  const ownTrips = { ...d, departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour, departuresInDay: undefined } as ShapeProperties;
+  const noNumber = noNumberRowLabel({ nightView: false });
+  const words = keptRowWords(ownTrips, period, noNumber, edge);
+  // Its buses do pass the stop then, but their hours there aren't in the data (its own trips are counted where they start):
+  // say how many, never "Irregular" for buses that run.
+  return words === noNumber && ownCount > 0 ? countOf(ownCount, 'trip') : words;
+}
+
 /**
  * CIV-4425: what a destination row reads in place of its stretch's figure `shown`, from its own buses at the stretch's measuring
  * stop, the stop the card reads (the pipeline's per-stop own counts, stopOwnDepartures and stopOwnPeriodHeadways, #2121): their
@@ -240,13 +282,7 @@ export function ownBusesReading(d: ShapeProperties, period: TimePeriod, shown: n
   if (ownCount === 0) return undefined;
   const hw = d.stopOwnPeriodHeadways?.[ref]?.[key];
   if (ownCount >= MIN_SCHEDULE_DEPARTURES && typeof hw === 'number') return hw > shown ? { own: hw } : undefined;
-  const edge = d.stopPeriodEdges?.[ref]?.[key];
-  const ownTrips = { ...d, departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour, departuresInDay: undefined } as ShapeProperties;
-  const noNumber = noNumberRowLabel({ nightView: false });
-  const words = keptRowWords(ownTrips, period, noNumber, edge);
-  // Its buses do pass the stop then, but their hours there aren't in the data (its own trips are counted where they start):
-  // say how many, never "Irregular" for buses that run.
-  return { trips: words === noNumber && ownCount > 0 ? countOf(ownCount, 'trip') : words };
+  return { trips: ownTripsWords(d, period) };
 }
 
 /** CIV-4425: a row with too few of its own buses for a number reads their trips and hours, never the stretch's figure. */
@@ -259,6 +295,7 @@ function ownTripsOnly(d: ShapeProperties, ctx: RouteCardRowContext, number: RowN
     isLimited: true,
     rowNoRegular: false,
     edgeText: trips,
+    ownBuses: true,
     headwayLabel: undefined,
     colorHeadway: colour.colorHeadway,
     trunkHeadway: undefined,
@@ -271,7 +308,7 @@ function rowValueOf(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowV
   const swap = ownBusesSwap(d, ctx, unswapped, plainWords0);
   if (swap && 'trips' in swap) return ownTripsOnly(d, ctx, unswapped, swap.trips);
   const number = swap != null ? { ...unswapped, displayH: swap.own } : unswapped;
-  const plainWords = swap != null ? { ...plainWords0, headwayLabel: undefined, edgeText: undefined } : plainWords0;
+  const plainWords = swap != null ? { ...plainWords0, headwayLabel: undefined, edgeText: undefined, estimated: undefined } : plainWords0;
   const range = ownBusesRange(d, ctx, number, plainWords);
   const words = range ? { ...plainWords, headwayLabel: frequencyText(range.low, range.high, 'about', { settledRule: OWN_BUSES_RANGE_RULE }) } : plainWords;
   const shown = range ? { ...rowShownNumbers(number, words, ctx), shownHeadway: range.high } : rowShownNumbers(number, words, ctx);
@@ -286,9 +323,11 @@ function rowValueOf(d: ShapeProperties, ctx: RouteCardRowContext): RouteCardRowV
     ...(words.mapNoCadence ? { mapNoCadence: true as const } : {}),
     edgeText: words.edgeText,
     headwayLabel: words.headwayLabel,
+    ...(words.estimated ? { estimated: words.estimated } : {}),
     colorHeadway: colour.colorHeadway,
     trunkHeadway: shown.trunkHeadway,
     dimmed: colour.dimmed,
+    ...(swap != null ? { ownBuses: true as const } : {}),
   };
 }
 
@@ -320,7 +359,7 @@ function rowNumber(d: ShapeProperties, ctx: RouteCardRowContext): RowNumber {
   // line. The card reads rows at the map's stop (CIV-3676), which gives the row its stretch's trips, so rowStretchRunByOthers can't
   // tell; without this the own-buses re-read never ran on the real card (OC Transpo 40 to Elmvale kept the line's every 15).
   const underSharedWords = ctx.ownWordsUnderShared?.has(d) === true;
-  const trips = rowTrips(d, period, { stretch: ctx.stretchValues !== false, branchReadings: ctx.branchReadings, stretchRunByOthers: runByOthers || underSharedWords, ownWordsUnderShared: underSharedWords });
+  const trips = rowTrips(d, period, { stretch: ctx.stretchValues !== false, branchReadings: ctx.branchReadings, stretchRunByOthers: runByOthers || underSharedWords, ownWordsUnderShared: underSharedWords, namesLongerOfTwo: ctx.waitAcross !== false });
   // CIV-995 (b): the hovered hour reads the row's stretch where the row's value does, under the same checks.
   const stretchHour = hoveredHour != null && ctx.stretchValues !== false && !runByOthers ? rowStretchHourValue(d, hoveredHour) : undefined;
   const ownH = hoveredHour != null
@@ -401,6 +440,8 @@ function mapHasNoCadence(d: ShapeProperties, period: TimePeriod, number: RowNumb
 /** Step 2 output: the row's words and the flags that choose them. */
 interface RowWords {
   edgeText: string | undefined;
+  /** CIV-6523: the minutes the edge that wrote `edgeText` names as worked out. */
+  estimated?: readonly number[];
   headwayLabel: string | undefined;
   rowNoRegular: boolean;
   isLimited: boolean;
@@ -449,7 +490,9 @@ function rowWords(d: ShapeProperties, ctx: RouteCardRowContext, number: RowNumbe
       // CIV-2232: evenly spaced trips over an hour apart read shortest to longest gap ("every 58–71 min").
       : trips.range && displayH === trips.value && !rowNoRegular ? frequencyText(trips.range.low, trips.range.high, 'about', { settledRule: EVEN_TRIPS_PAST_HOUR_RULE }) : undefined))
     : undefined;
-  return { edgeText, headwayLabel, rowNoRegular, isLimited, mapNoCadence };
+  // partPeriodEdge is set only where `partPeriod` is that edge's own words, so a gap or range reading names none.
+  const estimated = edgeText != null ? estimatedOfEdge(trips.partPeriodEdge) : undefined;
+  return { edgeText, headwayLabel, rowNoRegular, isLimited, mapNoCadence, ...(estimated ? { estimated } : {}) };
 }
 
 /** Step 1 (continued): the number the row shows (its words' number where they name one), its "then" number and its trunk/range value. */

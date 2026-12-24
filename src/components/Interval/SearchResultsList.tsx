@@ -4,7 +4,8 @@ import type { AgencySearchGroup } from '../../utils/agencySearch';
 import type { RouteSearchResult, StopSearchResult } from '../../utils/searchResults';
 import RouteListRow from '../RouteListRow';
 import AgencyName from '../ui/AgencyName';
-import { routeRowRight } from './SearchSuggestionsPanel';
+import { routeRowRight, stoppedRouteRight } from './SearchSuggestionsPanel';
+import { splitRouteKey } from '../../../shared/routeKey';
 import { nameCase, routesShortLabel } from '../../../shared/format';
 import { agencyNames } from '../../../shared/agencyName';
 import type { RouteListDisplay } from '../../../shared/effectiveHeadway';
@@ -176,15 +177,18 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
             stacked
             selected={selectedRoute === r.key}
             variant="spaced"
-            onHoverChange={onRouteHover ? (h => onRouteHover(h ? r.key : null)) : undefined}
+            onHoverChange={onRouteHover && !r.backOn ? (h => onRouteHover(h ? r.key : null)) : undefined}
             onClick={() => {
               onRouteHover?.(null);
               saveRecentSearch(query);
               setQuery('');
               setSearchFocused?.(false);
-              setSelectedRoute(selectedRoute === r.key ? null : r.key);
+              // A stopped route has no line or card: its agency's card opens (CIV-6292).
+              if (r.backOn) setSelectedAgencySlug?.(splitRouteKey(r.key).agencySlug);
+              else setSelectedRoute(selectedRoute === r.key ? null : r.key);
             }}
             right={(() => {
+              if (r.backOn) return stoppedRouteRight(r.agencyName || '', r.backOn);
               const display = displayForRouteKey(r.key);
               return routeRowRight(r.agencyName || '', display.headway, true, display.limited, display.sharedHeadway, display.noRegular, display.compare, display.edgeText, display.colorHeadway, display);
             })()}

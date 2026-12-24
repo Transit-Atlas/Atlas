@@ -16,8 +16,9 @@
   "feedUrl": "https://bus.gocitybus.com/GTFSRT/citybus-lafayette-in-us.zip",
   "lastFeedExpiry": "20270101",
   "lastFeedVersion": "2026.3.5",
-  "lastRefreshedAt": "2026-11-09",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Indiana",
+  "ntdId": "50051",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-391/latest.zip",
   "bbox": [
     40.36,
@@ -26,9 +27,10 @@
     -86.8
   ],
   "cities": [
-    "Lafayette, Indiana"
+    "Lafayette, Indiana",
+    "West Lafayette, Indiana"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270101",
@@ -41,16 +43,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 70,
+      "featureCount": 64,
       "feedExpiry": "20270101",
-      "routeCount": 18,
+      "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -60,7 +61,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bus.gocitybus.com/GTFSRT/citybus-lafayette-in-us.zip",
   "lastPeekedExpiry": "20270101",
-  "lastServiceWeek": "b5e22e7a5f8e47a5",
+  "lastServiceWeek": "df678f3af4b16a67",
   "feedObtainedAt": "20261109",
   "lastFeedStart": "20261108",
   "shows": {
@@ -73,5 +74,40 @@
       "issue": "#1693",
       "date": "2026-11-22"
     }
-  }
+  },
+  "lastRawArchiveKey": "20270101-bda579cf63d5f832",
+  "lastProcessConfigKey": "2154305c424c5c57",
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/citybus-lafayette/20270101-bda579cf63d5f832.zip",
+    "weekStart": "20261221",
+    "counts": {
+      "stops": 601,
+      "stopPoints": 629,
+      "routes": 15,
+      "lines": 15,
+      "stopsServed": {
+        "Weekday": 601,
+        "Saturday": 595
+      },
+      "departures": {
+        "Weekday": 730,
+        "Saturday": 719
+      }
+    },
+    "forCounts": {
+      "stops": 601,
+      "stopPoints": 629,
+      "routes": 15,
+      "lines": 15,
+      "stopsServed": {
+        "Weekday": 601,
+        "Saturday": 595
+      },
+      "departures": {
+        "Weekday": 730,
+        "Saturday": 719
+      }
+    }
+  },
+  "historyWaiting": "holiday"
 }

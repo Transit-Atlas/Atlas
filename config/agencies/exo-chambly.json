@@ -21,7 +21,7 @@
   "timezone": "America/Montreal",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/citcrc/google_transit.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270613",
@@ -42,8 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270613-f4e7ba8520321756",
   "lastFeedContentKey": "8f0c12bf0e9efc0f",
@@ -51,13 +50,28 @@
   "lastPeekedExpiry": "20270613",
   "lastFeedStart": "20261113",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "ae0d5c578e412108",
+  "lastServiceWeek": "8569ec3a3f822f84",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "79ab44d87f4d9e41",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "6d7b9091e1aea772",
+  "cities": [
+    "Chambly, Quebec",
+    "Carignan, Quebec",
+    "Marieville, Quebec",
+    "Richelieu, Quebec",
+    "Longueuil, Quebec",
+    "Saint-Jean-sur-Richelieu, Quebec",
+    "Saint-Mathias-sur-Richelieu, Quebec",
+    "Saint-Bruno-de-Montarville, Quebec",
+    "Brossard, Quebec",
+    "Saint-Hubert, Quebec",
+    "Le Vieux-Longueuil, Quebec"
+  ],
+  "historyWaiting": "holiday"
 }

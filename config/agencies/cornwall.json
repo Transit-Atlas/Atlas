@@ -14,14 +14,14 @@
     -74.67
   ],
   "feedUrl": "https://metrolinx.tmix.se/gtfs/gtfs-cornwall.zip",
-  "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "1/20261208 22:00:00/20261209 00:00:00",
+  "lastFeedExpiry": "20271218",
+  "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-718/latest.zip",
-  "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261211",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261231",
+  "expiredFeedCheckExpiry": "20271218",
   "feedQuality": {
     "status": "review",
     "score": 80,
@@ -33,16 +33,15 @@
       "validationWarnings": 2,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 27,
-      "feedExpiry": "20261231",
+      "featureCount": 19,
+      "feedExpiry": "20271218",
       "routeCount": 12,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -51,12 +50,19 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://metrolinx.tmix.se/gtfs/gtfs-cornwall.zip",
-  "lastPeekedExpiry": "20261231",
-  "lastServiceWeek": "3adffd2c16e62b9b",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261208",
-  "lastRawArchiveKey": "20261231-e3b1997f05f8468c",
-  "lastFeedContentKey": "018dd754d19bdb52",
-  "lastTimetableKey": "e7189dbf08fab0ed",
-  "timetableChangedAt": "20261211"
+  "lastPeekedExpiry": "20271218",
+  "lastServiceWeek": "dacb394e52becfa9",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261218",
+  "lastRawArchiveKey": "20271218-1ae7fe56338aeaf3",
+  "lastFeedContentKey": "2948c48ba07c21a0",
+  "lastTimetableKey": "9202ddd218e17170",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "6d20c9e934fe5b5a",
+  "cities": [
+    "Cornwall, Ontario",
+    "South Glengarry, Ontario",
+    "South Stormont, Ontario"
+  ],
+  "historyWaiting": "holiday"
 }

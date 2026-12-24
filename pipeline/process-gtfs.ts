@@ -25,7 +25,8 @@ import { resolve } from 'path';
 import { DRY_RUN_ENV_LABEL, LOADED_ENV_FILE, isProductionPublicR2Bucket } from './loadEnv.js';
 import { loadSupplementalFeeds, processAgencyFeeds, type AgencyFeedConfig } from './agencyFeeds.js';
 import { downloadFeedBuffer } from './downloadFeed.js';
-import { r2Put, r2PutArchive, rawFeedArchiveKey } from './r2.js';
+import { r2Get, r2Put, r2PutArchive, rawFeedArchiveKey } from './r2.js';
+import { releaseBaselineReader, withCarriedFromLive } from './releaseDiffBaseline.js';
 import { loadFareOverrides, manualBaseFareFor } from './fareOverrides.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import {
@@ -55,7 +56,7 @@ import { clearDataRefreshHandoff, writeDataRefreshMarker } from './dataRefreshMa
 import { resolveAgencyTimezone } from '../shared/agencyTimezone.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { agencyUploadList } from './runArtifacts.js';
-import { applyPublishFlags } from '../scripts/lib/publishFlags.js';
+import { applyPublishFlags } from './publishFlags.js';
 import { STRETCHES_SUFFIX } from '../shared/rules/paths.js';
 
 console.log(LOADED_ENV_FILE === DRY_RUN_ENV_LABEL
@@ -262,7 +263,7 @@ async function main() {
 
   // CIV-5043: the one upload list, shared with refreshAgency (CIV-3205, CIV-5095: the timetable unless ATLAS_TIMETABLE_UPLOAD=0).
   const uploads = agencyUploadList(slug, {
-    '': geojson, '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
+    '': await withCarriedFromLive(releaseBaselineReader(r2Get), slug, geojson, stopsJson), '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
     [STRETCHES_SUFFIX]: stretchesJson,
   }).map(([key, body]) => r2Put(key, body));

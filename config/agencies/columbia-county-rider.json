@@ -8,6 +8,7 @@
   ],
   "feedUrl": "https://oregon-gtfs.trilliumtransit.com/gtfs_data/columbiacounty-or-us/columbiacounty-or-us.zip",
   "region": "Oregon",
+  "ntdId": "00375",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4210/latest.zip",
   "bbox": [
     45.5165,
@@ -24,7 +25,7 @@
   "shows": "mac",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://oregon-gtfs.trilliumtransit.com/gtfs_data/columbiacounty-or-us/columbiacounty-or-us.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -45,8 +46,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-11-23",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270501-9bb2be59ec0e4c95",
   "lastFeedContentKey": "41736f5c33ea4334",
@@ -54,13 +54,15 @@
   "lastPeekedExpiry": "20270501",
   "lastFeedStart": "20261001",
   "lastFeedVersion": "UTC: 19-Oct-2026 21:03",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "9ad441d3895ea9da",
+  "lastServiceWeek": "adcd4cc2d6fe9b1b",
   "feedObtainedAt": "20261123",
   "lastTimetableKey": "05f704fe2fb0d385",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "lastProcessConfigKey": "fb573f376a0115a9",
+  "historyWaiting": "holiday"
 }

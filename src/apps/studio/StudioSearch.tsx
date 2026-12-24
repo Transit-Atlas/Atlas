@@ -2,6 +2,9 @@ import { createContext, useContext, useMemo, type CSSProperties } from 'react';
 import StudioPanel from '../../components/ui/WidePanel';
 import { PanelBody } from '../../components/ui/Panel';
 import { SearchResultsList } from '../../components/Interval/SearchResultsList';
+import { useColorMode } from '../../hooks/useColorMode';
+import { VehicleNumberResults, useVehiclesByNumber } from '../live/liveVehicles/VehicleNumberResults';
+import type { StudioLiveVehicles } from './useStudioLiveVehicles';
 import { routeListResults } from '../../utils/searchResults';
 import { NO_MATCHING_ROUTES, searchGroupHeadLabel } from '../../../shared/noticeCopy';
 
@@ -28,21 +31,31 @@ export function useStudioSearchOpen(): boolean {
 }
 
 /** The results panel, in the page panel's place while a search is open. */
-export function StudioRouteSearch({ agencySlug, agencyName, routes, onPick, frameStyle }: {
+export function StudioRouteSearch({ agencySlug, agencyName, routes, onPick, frameStyle, live }: {
   agencySlug: string;
   agencyName: string;
   routes: ReadonlyArray<{ route: string; longName?: string | null; routeType?: number | null }>;
   onPick: (route: string) => void;
   frameStyle: CSSProperties;
+  /** CIV-6001: the Live page's vehicles, so a vehicle's whole number finds it, as on main Live; its row opens its card. */
+  live?: Pick<StudioLiveVehicles, 'vehicles' | 'buses'>;
 }) {
   const { query, setQuery, setFocused } = useContext(StudioSearchContext);
   const results = useMemo(() => routeListResults(routes.map(r => ({ ...r, agencySlug, agencyName })), query), [routes, agencySlug, agencyName, query]);
+  const found = useVehiclesByNumber(live?.vehicles, query);
+  const colorMode = useColorMode();
   // A result's key is "<agency>::<route>"; the page opens the route by its own name.
   const routeOf = useMemo(() => new Map(results.map(r => [r.key, r.key.slice(r.key.indexOf('::') + 2)])), [results]);
   return (
     <StudioPanel style={frameStyle} aria-label={query}>
       <PanelBody className="px-4 pt-4">
-        <SearchResultsList
+        {live && found.length > 0 && (
+          // The rows carry their own side spacing, as in main Live's panel.
+          <div className="-mx-4">
+            <VehicleNumberResults found={found} colorMode={colorMode} modeWordFor={live.buses.modeWordFor} vehicleNounFor={live.buses.vehicleNounFor} onOpen={live.buses.openVehicle} onSearchDone={() => { setQuery(''); setFocused(false); }} />
+          </div>
+        )}
+        {(results.length > 0 || found.length === 0) && <SearchResultsList
           query={query}
           displayAgencyGroups={[]}
           displayRouteResults={results}
@@ -59,7 +72,7 @@ export function StudioRouteSearch({ agencySlug, agencyName, routes, onPick, fram
           saveRecentSearch={() => {}}
           displayForRouteKey={() => ({ headway: null, limited: false })}
           emptyText={NO_MATCHING_ROUTES}
-        />
+        />}
       </PanelBody>
     </StudioPanel>
   );

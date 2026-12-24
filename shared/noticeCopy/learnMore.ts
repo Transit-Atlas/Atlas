@@ -1,7 +1,7 @@
 import { CORRECTED_DATA_NOTICE, FIRST_LAST_TRIP_ALLOWANCE_HINT, NEW_SCHEDULE_DATA_NOTICE, ROUTE_DATA_QUALITY_WARNING_MESSAGE, WEEKDAY_VARIATION_NOTICE } from './cards';
 import { DIVERSION_LINE, LIVE_DIVERSIONS } from '../liveDashboard';
-import { EDGE_GAP_ALLOWANCE_LEAD, LATE_LIMIT_LEAD, type LearnMoreCode, NO_ROUTE_SHAPE_LEAD, ROUTE_DATA_QUALITY_LEAD, WEEKDAY_VARIATION_LEAD, expiredFeedPanelLead, listingEndedPanelLead, newScheduleDataLead, noPublishedWindowNotice, officialDataLead, officialDataOnlyNotice, routeRatingLead, serviceChangeLead } from './explainers';
-import { NO_ROUTE_SHAPE_NOTICE, expiredFeedNotice, keepRangeTogether, selectedRouteOutsideFilterNotice } from './routeCardNotices';
+import { EDGE_GAP_ALLOWANCE_LEAD, LATE_LIMIT_LEAD, type LearnMoreCode, NO_ROUTE_SHAPE_LEAD, TEMPORARY_SCHEDULE_LEAD, ROUTE_DATA_QUALITY_LEAD, WEEKDAY_VARIATION_LEAD, expiredFeedPanelLead, listingEndedPanelLead, newScheduleDataLead, noPublishedWindowNotice, officialDataLead, officialDataOnlyNotice, routeRatingLead, serviceChangeLead } from './explainers';
+import { NO_ROUTE_SHAPE_NOTICE, expiredFeedNotice, keepRangeTogether, selectedRouteOutsideFilterNotice, temporaryScheduleNotice } from './routeCardNotices';
 import { type OnDemandPickupStop, type OnDemandServiceDetails, onDemandStopZoneNames, resolveOnDemandZone } from '../onDemandAvailability';
 import { agencyNames } from '../agencyName';
 import { agencyPossessive } from '../agencyArticle';
@@ -10,6 +10,7 @@ import { countText } from '../numberText';
 import { headwayOrBetter } from '../headwayText';
 import { listingEndedNotice } from '../agencyPages';
 import { FEATURE_NAMES } from '../pageNames';
+import { longDate } from '../dateText';
 
 // ---- CIV-2896: each Learn-more notice's two parts ----
 // Ryan (2026-11-24) picked "1": the card gets a short line, and its Learn more page keeps the full sentence and adds
@@ -36,6 +37,7 @@ export const NOTICE_PARTS: Record<Exclude<LearnMoreCode, 'N19'>, NoticeParts> = 
   },
   N14: { card: () => FIRST_LAST_TRIP_ALLOWANCE_HINT, page: () => EDGE_GAP_ALLOWANCE_LEAD },
   N25: { card: s => listingEndedNotice(s.date, s.ended), page: s => listingEndedPanelLead(s.agencyName, s.date, s.ended) },
+  N148: { card: s => temporaryScheduleNotice('route', s.date), page: () => TEMPORARY_SCHEDULE_LEAD },
   N131: { card: s => officialDataOnlyNotice(s.agencyName), page: s => officialDataLead(s.agencyName) },
   N133: { card: s => noPublishedWindowNotice(s.agencyName), page: () => LATE_LIMIT_LEAD },
   // N134 (CIV-3478): the page's sample is the first stored diversion.
@@ -62,6 +64,15 @@ export const CARD_LINE_DRAFTS: Partial<Record<keyof typeof NOTICE_PARTS, (s: Not
   N25: s => `Most routes’ schedules ${s.ended ? 'ended' : 'end'} ${s.date}.`,
   N131: s => `Stops from ${agencyPossessive(agencyNames(s.agencyName).card.primary)} official data, not checked.`,
 };
+
+/**
+ * CIV-5800 (Ryan, on "RTS On Demand ends in this zone after its last day (myRTS service changes page).": "what"): a zone's
+ * last day is said from its validUntil, with the date, the one wording for the card (and any reader); never hand-typed.
+ */
+export function onDemandEndsSentence(serviceName: string | undefined, validUntil: string | undefined): string | null {
+  const date = longDate(validUntil);
+  return date ? `${serviceName ?? 'On-demand service'} ends in this zone after ${date}.` : null;
+}
 
 // N125 on-demand-pickup: how riders board an on-demand zone (CIV-941, moved here from shared/onDemandAvailability.ts unchanged).
 /**
@@ -123,6 +134,9 @@ export const SITE_NAV_LABEL = 'Site navigation';
 
 /** CIV-1872: the local-only links beside it, for screen readers. */
 export const INTERNAL_NAV_LABEL = 'Internal pages';
+
+/** CIV-6113: the shared header's skip link, shown only while it holds keyboard focus. */
+export const SKIP_TO_CONTENT = 'Skip to content';
 
 export const SITE_FOOTER_LABEL = 'Site footer';
 
@@ -230,7 +244,7 @@ export const SELECT_NONE_LABEL = 'None';
 /** The Compare button and its screen-reader name. */
 export const COMPARE_LABEL = FEATURE_NAMES.compare;
 
-export const COMPARE_ARIA_LABEL = 'Compare two maps';
+export const COMPARE_ARIA_LABEL = 'Compare 2 maps';
 
 export const ROUTES_IN_VIEW_LABEL = 'Routes in view';
 
@@ -358,6 +372,6 @@ export const ROUTE_COLUMN = 'Route';
 
 export const SERVICES_HEADING = 'Services';
 
-/** CIV-1786 (Ryan picked 1): a region page's line under an agency that only partly serves it, "1 route in West Virginia · 68 total". */
+/** CIV-1786 (Ryan picked 1): an area or region page's line under an agency that only partly serves it, "1 route in West Virginia · 68 total". */
 export const partOfAgencyRoutesNote = (here: number, place: string, total: number): string =>
   `${countOf(here, 'route', 'routes')} in ${place} · ${countText(total)} total`;

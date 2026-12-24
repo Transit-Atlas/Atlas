@@ -1,5 +1,5 @@
 import type { McpAgency } from '../../shared/mcpStore';
-import { todayIso as clockToday } from '../nowClock';
+import { agencyTodayIso } from '../nowClock';
 import { givesNoEndDate } from '../../shared/feedAvailability';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../../shared/config';
 import { type DayType } from '../../shared/rules/days';
@@ -8,9 +8,10 @@ import { snapshotsNewestFirst, usableSnapshots } from '../../shared/snapshotOrde
 import { historyDayPeriodValue, historyDayTrunk } from '../../shared/historyYearMap';
 import { buildHistoryNetwork, passesHistoryLimit, valueOf as networkValue } from '../historyNetwork';
 import type { HistoryNetwork } from '../../shared/historyNetwork';
-import { snapshotReadOlderWay } from '../../shared/historyV2Reader';
+import { snapshotReadOlderWay, snapshotReadingWay } from '../../shared/historyV2Reader';
 import { withScheduleChanges } from '../../shared/historyScheduleChanges';
 import { headwayEvery } from '../../shared/headwayText';
+import { LIMITED_SERVICE_LABEL } from '../../shared/noticeCopy';
 import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { findRoute, routeList } from './routes';
 import { vehiclesWordForLabels } from '../../shared/modeVehicles';
@@ -172,6 +173,7 @@ export function todayTrunk(f: PeriodFigure): number | null {
 
 export async function routeHistory(agency: CatalogAgency, routeQuery: string, day: DayType, dates: { from_date?: unknown; to_date?: unknown } = {}) {
   const slug = agency.slug;
+  const agencyToday = agencyTodayIso(agency.slug, agency.timezone);
   // CIV-4791: the dates asked, read first so an unreadable one is told before any lookup.
   const asks = (['from_date', 'to_date'] as const).map(key => {
     const a = parseAskedDate(dates[key]);
@@ -217,7 +219,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
       const today = findRoute(await routeList(agency, day), route.routeShortName);
       if (today) {
         const cells = PERIOD_KEYS.flatMap(k => { const text = todayHistoryCell(today.figures[k]); return text ? [[PERIOD_LABELS[k], text]] : []; });
-        const through = agency.lastFeedExpiry && !givesNoEndDate({ noFeedEnd: agency.noFeedEnd, end: agency.lastFeedExpiry }, clockToday().replace(/-/g, '')) ? `, runs to ${agency.lastFeedExpiry.slice(0, 4)}-${agency.lastFeedExpiry.slice(4, 6)}-${agency.lastFeedExpiry.slice(6, 8)}` : '';
+        const through = agency.lastFeedExpiry && !givesNoEndDate({ noFeedEnd: agency.noFeedEnd, end: agency.lastFeedExpiry }, agencyToday.replace(/-/g, '')) ? `, runs to ${agency.lastFeedExpiry.slice(0, 4)}-${agency.lastFeedExpiry.slice(4, 6)}-${agency.lastFeedExpiry.slice(6, 8)}` : '';
         todayFigures = Object.fromEntries(PERIOD_KEYS.flatMap(k => { const f = today.figures[k]; const text = todayHistoryCell(f); return text ? [[k, { text, minutes: todayHistoryMinutes(f), trunk: todayTrunk(f), none: f.waitMinutes == null, doubtful: false }]] : []; }));
         todayWait = Object.fromEntries(PERIOD_KEYS.flatMap(k => { const w = todayHistoryMinutes(today.figures[k]); return w != null ? [[k, w]] : []; }));
         current = { schedule: `Today's schedule on Atlas's map (History's newest is ${newest.label}${through})`, ...Object.fromEntries(cells) };
@@ -232,7 +234,8 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
     schedules: [...snaps.map(s => ({ schedule: current && s === newest && olderWay(s) ? MCP_ANSWER_NOTES.historyOlderRow(s.label) : s.label, ...Object.fromEntries(PERIOD_KEYS.map(k => {
       const v = historyDayPeriodValue(s as never, day, k);
       if (v.kind === 'value' && suspect(s, k)) { flagged++; return [PERIOD_LABELS[k], `${historyText(s, k, v.min)} (doubtful: likely a data error, being checked)`]; }
-      return [PERIOD_LABELS[k], v.kind === 'value' ? historyText(s, k, v.min) : v.kind === 'none' ? 'no service' : null];
+      // CIV-5952: a limited reading says so with no figure, never left out as if unknown.
+      return [PERIOD_LABELS[k], v.kind === 'value' ? historyText(s, k, v.min) : v.kind === 'none' ? 'no service' : v.kind === 'limited' ? LIMITED_SERVICE_LABEL : null];
     }).filter(([, v]) => v != null)) })), ...(current ? [current] : [])],
     ...(snaps.some(olderWay) ? { olderReading: MCP_ANSWER_NOTES.historyOlderReading(snaps.filter(olderWay).map(s => s.label).join(', ')) } : {}),
     ...(flagged ? { warning: `${flagged} figure(s) marked doubtful: every 3 minutes or less in an old schedule, on a route that now runs every 30 minutes or more. These are most likely data errors, not real service; don't report them as fact.` } : {}),
@@ -249,10 +252,10 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
       if (v.kind === 'value') { const bad = suspect(sn, k); cells[k] = { text: bad ? `${historyText(sn, k, v.min)} (doubtful: likely a data error, being checked)` : historyText(sn, k, v.min), minutes: v.min, trunk: shownMainStretch(trunkOf(sn, k), v.min), none: false, doubtful: bad }; }
       else if (v.kind === 'none') cells[k] = { text: 'no service', minutes: null, none: true, doubtful: false };
     }
-    return { label: sn.label, date: ref && /^\d{8}$/.test(ref) ? isoDate(ref) : null, year: sn.year, month: m ? Number(m.slice(5, 7)) : null, today: false, v1: !(sn as unknown as { v2?: unknown }).v2, cells };
+    return { label: sn.label, date: ref && /^\d{8}$/.test(ref) ? isoDate(ref) : null, year: sn.year, month: m ? Number(m.slice(5, 7)) : null, today: false, v1: !(sn as unknown as { v2?: unknown }).v2, readingWay: snapshotReadingWay(sn as unknown as { v2?: unknown; olderReading?: unknown }), cells };
   });
-  const todayIso = clockToday();
-  if (current) dated.push({ label: "Today's schedule", date: todayIso, year: Number(todayIso.slice(0, 4)), month: Number(todayIso.slice(5, 7)), today: true, v1: false, cells: todayFigures });
+  const todayIso = agencyToday;
+  if (current) dated.push({ label: "Today's schedule", date: todayIso, year: Number(todayIso.slice(0, 4)), month: Number(todayIso.slice(5, 7)), today: true, v1: false, readingWay: 'current', cells: todayFigures });
   // The parts of the day History holds for this route in any schedule: a schedule lacking one of them is partial.
   const held = PERIOD_KEYS.filter(k => dated.some(d => d.cells[k] && !d.cells[k]!.none));
   const from = pickSchedule(asks[0], dated, todayIso, held), to = pickSchedule(asks[1], dated, todayIso, held);

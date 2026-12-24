@@ -9,6 +9,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Maryland",
+  "ntdId": "30096",
   "center": [
     38.3271,
     -75.6008
@@ -23,7 +24,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-3149/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270528",
@@ -47,8 +48,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270528-9a5f8670fac4226d",
   "lastFeedExpiry": "20270528",
@@ -61,5 +62,19 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "c3f4d54dcc2d706f",
-  "feedObtainedAt": "20261128"
+  "feedObtainedAt": "20261128",
+  "lastProcessConfigKey": "289d15b3a60a105e",
+  "cities": [
+    "Salisbury, Maryland",
+    "Crisfield, Maryland",
+    "Pocomoke City, Maryland",
+    "Princess Anne, Maryland",
+    "Fruitland, Maryland",
+    "Berlin, Maryland",
+    "Snow Hill, Maryland",
+    "West Ocean City, Maryland",
+    "Ocean City, Maryland",
+    "Ocean Pines, Maryland",
+    "Pittsville, Maryland"
+  ]
 }

@@ -8,11 +8,14 @@
  * tools answer as the local ones do (mcp/goldenRun.mjs checks it).
  */
 import { mayRedistribute } from '../shared/rules/redistribution';
+import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
+import type { IndexedAgency, RouteSummary } from '../shared/mcpStore';
 import { cachedReleaseId, diskStore } from './diskStore';
-import { agencyFiles, historyFiles, rankFiles, slimCatalog } from './splitBuild';
+import { agencyFiles, historyFiles, indexEntryOf, rankFiles, slimCatalog } from './splitBuild';
+import { indexAgency } from './localData';
 console.log = (...args: unknown[]) => console.error(...args);
 const data = await import('./atlasData');
 
@@ -34,24 +37,38 @@ console.error(`${agencies.length} agencies to split into ${out}`);
 
 put(splitPaths.catalog, slimCatalog(catalog));
 put(splitPaths.meta, Object.fromEntries(meta));
-// #1693: an agency whose terms bar serving its data to other tools gets no files here (its catalog entry stays, so the
-// hosted server can say why it can't answer).
-const index = (await store.index())?.filter(a => mayRedistribute(a.slug, 'public')) ?? null;
-if (index) for (const [path, value] of rankFiles(index)) put(path, value);
-const history = (await store.allHistory())?.filter(a => mayRedistribute(a.slug, 'public')) ?? null;
+const history = (await store.allHistory())?.filter(a => mayRedistribute(a.slug)) ?? null;
 if (history) for (const [path, value] of historyFiles(history)) put(path, value);
 
 // CIV-3289: each agency's place points for list_agencies near, made while its route file is loaded.
 const places: Record<string, Array<[number, number]>> = {};
+// Each split agency's ranking index entry, from the summaries just made for it (splitBuild indexEntryOf), so the
+// ranking files need no second pass over every route file.
+const entries = new Map<string, IndexedAgency>();
 for (const [i, a] of agencies.entries()) {
-  for (const [path, value] of await agencyFiles(a)) put(path, value);
-  if (mayRedistribute(a.slug, 'public')) {
+  const files = await agencyFiles(a);
+  for (const [path, value] of files) put(path, value);
+  const made = new Map(files);
+  const byDay: Partial<Record<DayType, RouteSummary[]>> = {};
+  for (const d of DAY_TYPES) byDay[d] = (made.get(splitPaths.summary(a.slug, d)) as RouteSummary[] | undefined) ?? [];
+  entries.set(a.slug, indexEntryOf(a, byDay, meta.get(a.slug)?.parentAgency ?? null));
+  if (mayRedistribute(a.slug)) {
     const points = await data.agencyPlacesOf(a.slug);
     if (points.length) places[a.slug] = points;
   }
   data.forget(a.slug);
   if ((i + 1) % 25 === 0 || i + 1 === agencies.length) console.error(`${i + 1}/${agencies.length}`);
 }
+// Agencies this run did not split (a named-only check build) keep the index entry the separate index build makes
+// for them, as the index file gave it before, in the same order.
+const unsplit = have.filter(a => !entries.has(a.slug));
+if (unsplit.length) console.error(`Ranking index entries for ${unsplit.length} agencies not split here`);
+for (const a of unsplit) {
+  entries.set(a.slug, await indexAgency(a, meta.get(a.slug)?.parentAgency ?? null));
+  data.forget(a.slug);
+}
+// #1693: an agency whose terms bar serving its data to other tools gets no ranking files here (its catalog entry stays, so the hosted server can say why it can't answer).
+for (const [path, value] of rankFiles(have.map(a => entries.get(a.slug)!).filter(a => mayRedistribute(a.slug)))) put(path, value);
 put(splitPaths.places, places);
 const manifest: SplitManifest = { releaseId: process.env.ATLAS_MCP_RELEASE ?? cachedReleaseId() ?? 'local', builtAt: new Date().toISOString(), // A check build of a few agencies can still list every agency (ATLAS_SPLIT_MANIFEST_ALL=1), so list_agencies answers as the full release does.
   agencies: (process.env.ATLAS_SPLIT_MANIFEST_ALL ? have : agencies).map(a => a.slug) };

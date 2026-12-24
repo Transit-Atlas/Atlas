@@ -11,8 +11,9 @@
   "headsignFromLongName": true,
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Maine",
+  "ntdId": "10096",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7824/latest.zip",
   "bbox": [
     44.73,
@@ -20,7 +21,7 @@
     44.94,
     -68.63
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -38,34 +39,64 @@
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 0,
-      "featureCount": 23,
+      "routeHeadwayMismatches": 1,
+      "featureCount": 21,
       "feedExpiry": "20271231",
-      "routeCount": 11,
+      "routeCount": 10,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "559a96ae7b415bd9",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261209",
-  "lastRawArchiveKey": "20270109-40ffe3f338d25afc",
-  "lastFeedContentKey": "e564455c0619e0f8",
-  "lastTimetableKey": "166a35eb97bbdc31",
-  "timetableChangedAt": "20261123",
+  "lastServiceWeek": "88703e5e06ed39e6",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20270119-3156ef7c69d162f4",
+  "lastFeedContentKey": "e629559b31ca88c8",
+  "lastTimetableKey": "b6c91a13bef25bda",
+  "timetableChangedAt": "20261221",
+  "preprocess": "fill-partly-timed-stops",
+  "keepBlankDirections": [
+    "6113"
+  ],
   "exceptionNotes": {
+    "keepBlankDirections": {
+      "reason": "Route A, as before CIV-6277: with its last two inbound buses placed, the weekday 3-7 PM card lost \"until 5:25 PM\", because they end at the stop the card reads (A/M - 220) and were counted as leaving it. Goes with CIV-7051, which stops counting buses that end at the stop.",
+      "issue": "CIV-6277",
+      "date": "2026-12-24"
+    },
+    "preprocess": {
+      "reason": "The feed times some stops on only some of a route's buses (B and V), and such a stop read as a part of the route with fewer buses: \"Irregular\" beside the shared line. Only those stops are filled in. Filling every blank stop moved other routes' times too, and U from every 30 to every 60.",
+      "issue": "CIV-6277",
+      "date": "2026-12-24"
+    },
     "headsignFromLongName": {
       "reason": "The feed has no headsigns and its stops are named by code (\"A - 300\", \"000 Transit Center\"), so cards read \"to 300\"; each outer end reads the place in the route's full name (\"to Capehart\"), the inbound end \"to Transit Center\", and the O loop no destination (Ryan picked 1, 2026-12-11).",
       "issue": "CIV-5143",
       "date": "2026-12-11"
+    },
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
     }
-  }
+  },
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "lastProcessConfigKey": "7c9a59aab8fbd776",
+  "cities": [
+    "Bangor, Maine",
+    "Orono, Maine",
+    "Brewer, Maine",
+    "Hampden, Maine",
+    "Old Town, Maine"
+  ],
+  "nextResumeDate": "20270119",
+  "historyWaiting": "holiday"
 }

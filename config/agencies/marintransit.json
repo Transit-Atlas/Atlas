@@ -9,6 +9,7 @@
     -122.545
   ],
   "region": "California",
+  "ntdId": "90234",
   "bbox": [
     37.85,
     -122.86,
@@ -19,14 +20,37 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2937/latest.zip",
   "lastFeedExpiry": "20270110",
   "lastFeedVersion": "UTC: 04-Feb-2026 00:08",
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "San Rafael, California",
     "Novato, California",
+    "San Rafael, California",
+    "Larkspur, California",
+    "Corte Madera, California",
+    "Tiburon, California",
+    "Mill Valley, California",
+    "Kentfield, California",
+    "San Anselmo, California",
+    "Santa Venetia, California",
+    "Tamalpais-Homestead Valley, California",
+    "Fairfax, California",
+    "Sausalito, California",
+    "Strawberry, California",
+    "Lucas Valley-Marinwood, California",
+    "Lagunitas-Forest Knolls, California",
+    "Ross, California",
+    "Belvedere, California",
+    "Marin City, California",
+    "San Geronimo, California",
+    "Alto, California",
+    "Inverness, California",
+    "Point Reyes Station, California",
+    "Stinson Beach, California",
+    "Bolinas, California",
+    "Woodacre, California",
     "Chinatown, California",
     "Petaluma, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270110",
@@ -35,7 +59,7 @@
   "lastFeedSourceUrl": "https://marintransit.gov/data/google_transit.zip",
   "feedQuality": {
     "status": "review",
-    "score": 95,
+    "score": 93,
     "reasons": [
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
@@ -44,23 +68,22 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 118,
+      "featureCount": 110,
       "feedExpiry": "20270110",
-      "routeCount": 20,
+      "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270110",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "0591a9859b84b561",
+  "lastServiceWeek": "6a30706f64d03a3d",
   "feedObtainedAt": "20261020",
   "lastFeedStart": "20260412",
   "lastRawArchiveKey": "20270109-6190d89f9e601601",
@@ -72,5 +95,8 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "a2f8354e6966e333",
-  "timetableChangedAt": "20261020"
+  "timetableChangedAt": "20261020",
+  "lastProcessConfigKey": "efd83d26bdf966b3",
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

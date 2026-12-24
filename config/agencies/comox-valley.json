@@ -11,9 +11,9 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=45",
   "lastFeedExpiry": "20270331",
-  "lastFeedVersion": "202612110/20261210 21:00:00/20261211 04:00:00",
-  "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270331",
@@ -28,7 +28,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 67,
+      "featureCount": 44,
       "feedExpiry": "20270331",
       "routeCount": 16,
       "problemShapes": 0,
@@ -36,8 +36,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -47,11 +46,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=45",
   "lastPeekedExpiry": "20270331",
-  "lastServiceWeek": "b0b6bf12e717834b",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261209",
-  "lastRawArchiveKey": "20270331-a220f14c4cf1295e",
-  "lastFeedContentKey": "87759b57e9f41345",
+  "lastServiceWeek": "22cf002f727cc8df",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20270331-ccc4a62d1437ca18",
+  "lastFeedContentKey": "586cc09e5e8b9f4a",
   "dataLicense": {
     "url": "https://www.bctransit.com/open-data/terms-of-use",
     "attribution": "required",
@@ -59,5 +58,18 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "5753a5a6b6afd004",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "lastProcessConfigKey": "af0faf74cae88aba",
+  "cities": [
+    "Courtenay, British Columbia",
+    "Comox, British Columbia",
+    "Comox Valley A, British Columbia",
+    "Comox Valley B (Lazo North), British Columbia",
+    "Cumberland, British Columbia",
+    "Comox Valley C (Puntledge - Black Creek), British Columbia",
+    "Comox 1, British Columbia",
+    "Strathcona D (Oyster Bay - Buttle Lake), British Columbia",
+    "Nanaimo H, British Columbia"
+  ],
+  "historyWaiting": "holiday"
 }

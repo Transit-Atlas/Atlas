@@ -8,6 +8,7 @@
     -123.3437
   ],
   "region": "Oregon",
+  "ntdId": "00296",
   "bbox": [
     44.99,
     -124.02,
@@ -19,13 +20,32 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-246/latest.zip",
   "timezone": "America/Los_Angeles",
   "lastFeedExpiry": "20270530",
-  "lastFeedVersion": "UTC: 30-Sep-2026 20:12",
-  "lastRefreshedAt": "2026-11-23",
+  "lastFeedVersion": "UTC: 17-Dec-2026 21:20",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Tillamook, Oregon",
+    "Netarts, Oregon",
+    "Pacific City, Oregon",
+    "Wheeler, Oregon",
+    "Beaver, Oregon",
+    "Cannon Beach, Oregon",
+    "Garibaldi, Oregon",
+    "Hebo, Oregon",
     "Lincoln City, Oregon",
+    "Oceanside, Oregon",
+    "Pleasant Valley, Oregon",
+    "Banks, Oregon",
+    "Bay City, Oregon",
+    "Beaverton, Oregon",
+    "Cloverdale, Oregon",
+    "Hillsboro, Oregon",
+    "Idaville, Oregon",
     "Manzanita, Oregon",
-    "Cannon Beach, Oregon"
+    "Nehalem, Oregon",
+    "Neskowin, Oregon",
+    "North Plains, Oregon",
+    "Portland, Oregon",
+    "Rockaway Beach, Oregon"
   ],
   "feedQuality": {
     "status": "healthy",
@@ -44,13 +64,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270531",
+  "expiredFeedCheckExpiry": "20270530",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
@@ -58,11 +77,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-246/latest.zip",
   "lastPeekedExpiry": "20270530",
-  "lastServiceWeek": "565f7b86a142bb6d",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20260930",
-  "lastRawArchiveKey": "20261101-68807e2b9f3b6238",
-  "lastFeedContentKey": "7dc7f64d7232ffba",
-  "lastTimetableKey": "3a1ff0e5c56b78c2",
-  "timetableChangedAt": "20261123"
+  "lastServiceWeek": "b50457a0d5f1354e",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261217",
+  "lastRawArchiveKey": "20270530-360276107926b18e",
+  "lastFeedContentKey": "be28cfb64d665db5",
+  "lastTimetableKey": "61fa18160bb3bb8d",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "fa02fb69b4e99bcc",
+  "historyWaiting": "holiday"
 }

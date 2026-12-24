@@ -1,7 +1,9 @@
+import { parseLivePath, parsePageSlug } from '../shared/urlSchema';
+import './lib/loadedPath';
 import React from 'react';
 import { DIAGNOSTICS_PERFORMANCE_PATH } from '../shared/internalPages';
 import ReactDOM from 'react-dom/client';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useParams } from 'react-router';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router';
 import App from './App';
 import NotFoundPage from './pages/NotFoundPage';
 import './styles/index.css';
@@ -9,14 +11,17 @@ import { FEATURES, FEATURE_ROUTES } from '../shared/config';
 import AnalyticsConsent from './components/AnalyticsConsent';
 import { loadErrorReports } from './lib/errorReports';
 import { runAfterLoad } from './lib/afterLoad';
+import { watchForMissingCode } from './utils/appUpdate';
 import { startAnalytics } from './lib/startAnalytics';
 import { ColorVisionProvider } from './context/ColorVisionContext';
 import { RETIRED_APP_PATHS } from '../shared/appGate';
 import RouteTracker from './components/RouteTracker';
 import RouteSeo from './components/RouteSeo';
+import PagePerAddress from './components/PagePerAddress';
+import PageErrorBoundary from './components/PageErrorBoundary';
 import ScrollToTop from './components/ScrollToTop';
 import { parseStudioPath, studioLiveFromRetiredTool } from '../shared/studioAgencies';
-import { STUDIO_COVERAGE_OLD_PATH, STUDIO_SCHEDULES_PATH, STUDIO_SCHEDULE_TYPO_PATH, NIGHT_APP_PATH, DOCS_OLD_PATH, HOME_PATH } from '../shared/rules/paths';
+import { INTERNAL_FEATURES_PATH, INTERNAL_ROADMAP_PATH, STUDIO_COVERAGE_OLD_PATH, STUDIO_STATUS_OLD_PATH, STUDIO_SCHEDULES_PATH, STUDIO_SCHEDULE_TYPO_PATH, NIGHT_APP_PATH, DOCS_OLD_PATH, HOME_PATH } from '../shared/rules/paths';
 import HomeRemount from './components/HomeRemount';
 import HomeHold from './components/HomeHold';
 import { trackKeyboardFocus } from './lib/keyboardFocus';
@@ -48,10 +53,12 @@ const McpSetupPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpS
 const McpGeneratePage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpGeneratePage')) : () => null;
 const McpUsersPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpUsersPage')) : () => null;
 const McpAnalyticsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpAnalyticsPage')) : () => null;
+const McpQuestionsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpQuestionsPage')) : () => null;
+const McpTestingPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpTestingPage')) : () => null;
 const McpToolsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/McpToolsPage')) : () => null;
 const AnalyticsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/AnalyticsPage')) : () => null;
+const BuildStatsPage = import.meta.env.DEV ? React.lazy(() => import('./pages/BuildStatsPage')) : () => null;
 const InternalResearchPage = import.meta.env.DEV ? React.lazy(() => import('./pages/InternalResearchPage')) : () => null;
-const InternalFeaturesPage = import.meta.env.DEV ? React.lazy(() => import('./pages/InternalFeaturesPage')) : () => null;
 const DiagnosticsPerformancePage = import.meta.env.DEV ? React.lazy(() => import('./pages/DiagnosticsPerformancePage')) : () => null;
 
 /**
@@ -76,8 +83,8 @@ function StudioSchedulesRedirect({ from }: { from: string }) {
 
 /** CIV-3481: the old Live tool page is retired; its addresses open Studio's Live page for the same agency and route. */
 function RetiredLiveToolRedirect() {
-  const { agency = '' } = useParams();
-  const { search, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const agency = parseLivePath(pathname.replace(/\/tool\/?$/, ''))?.agency ?? '';
   return <Navigate to={`${studioLiveFromRetiredTool(agency, search)}${hash}`} replace />;
 }
 
@@ -98,8 +105,8 @@ function MapOrNotFound() {
 
 /** CIV-4895: an agency page's old address (/agency/<slug>) opens its page at /agencies/<slug>; vercel.json does the same on the server. */
 function OldAgencyPageRedirect() {
-  const { slug = '' } = useParams();
-  const { search, hash } = useLocation();
+  const { pathname, search, hash } = useLocation();
+  const slug = parsePageSlug(pathname, OLD_AGENCY_PATH_PREFIX) ?? '';
   return <Navigate to={`${AGENCY_PATH_PREFIX}${encodeURIComponent(slug)}${search}${hash}`} replace />;
 }
 
@@ -112,6 +119,7 @@ function DocsRedirect() {
 // CIV-3836: browser error reports to Sentry, only in production with VITE_SENTRY_DSN set. Errors are held from now;
 // the SDK itself arrives after load (CIV-4934).
 loadErrorReports();
+watchForMissingCode();
 trackKeyboardFocus();
 // CIV-4934: analytics start once the page has loaded. CIV-3192: MCP answer links carry utm tags; the address bar drops
 // them once the page view is sent.
@@ -130,6 +138,7 @@ ReactDOM.createRoot(rootElement).render(
         <RouteTracker />
         <RouteSeo />
         <ScrollToTop />
+        <PageErrorBoundary>
         <React.Suspense fallback={prerenderedHtml ? <div style={{ display: 'contents' }} dangerouslySetInnerHTML={{ __html: prerenderedHtml }} /> : null}>
           <Routes>
           {/* Maintainer-only research page; it is never included in built bundles. */}
@@ -157,12 +166,16 @@ ReactDOM.createRoot(rootElement).render(
           {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpGenerate} element={<McpGeneratePage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpUsers} element={<McpUsersPage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpAnalytics} element={<McpAnalyticsPage />} />}
+          {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpQuestions} element={<McpQuestionsPage />} />}
+          {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpTesting} element={<McpTestingPage />} />}
           {/* CIV-4535: the MCP's tool list, linked from the MCP page. */}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.mcpTools} element={<McpToolsPage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.analytics} element={<AnalyticsPage />} />}
+          {FEATURES.internal && <Route path={FEATURE_ROUTES.buildStats} element={<BuildStatsPage />} />}
           {FEATURES.internal && <Route path={FEATURE_ROUTES.internalResearch} element={<InternalResearchPage />} />}
-          {/* CIV-5327: every feature, where it shows today and where the plan puts it. */}
-          {FEATURES.internal && <Route path={FEATURE_ROUTES.internalFeatures} element={<InternalFeaturesPage />} />}
+          {/* CIV-6110: the feature inventory page is deleted; its Roadmap and earlier Features addresses open the internal home. */}
+          {FEATURES.internal && <Route path={INTERNAL_ROADMAP_PATH} element={<Navigate to={FEATURE_ROUTES.internal} replace />} />}
+          {FEATURES.internal && <Route path={INTERNAL_FEATURES_PATH} element={<Navigate to={FEATURE_ROUTES.internal} replace />} />}
           {FEATURES.studio && <Route path={FEATURE_ROUTES.studioCoverage} element={<StudioCoveragePage />} />}
           {/* CIV-4301: Live's product page shows where Live shows. */}
           {FEATURES.live && <Route path={FEATURE_ROUTES.liveProduct} element={<ProductPage product="live" />} />}
@@ -170,6 +183,7 @@ ReactDOM.createRoot(rootElement).render(
           {FEATURES.studio && <Route path={FEATURE_ROUTES.studioProduct} element={<ProductPage product="studio" />} />}
           {/* CIV-4187: the Status page's old address keeps working. */}
           {FEATURES.studio && <Route path={STUDIO_COVERAGE_OLD_PATH} element={<Navigate to={FEATURE_ROUTES.studioCoverage} replace />} />}
+          {FEATURES.studio && <Route path={STUDIO_STATUS_OLD_PATH} element={<Navigate to={FEATURE_ROUTES.studioCoverage} replace />} />}
           {FEATURES.studio && <Route path={FEATURE_ROUTES.studioVehicles} element={<Navigate to={FEATURE_ROUTES.studio} replace />} />}
           {FEATURES.studio && <Route path={`${FEATURE_ROUTES.studioChanges}/*`} element={<StudioSchedulesRedirect from={FEATURE_ROUTES.studioChanges} />} />}
           {FEATURES.studio && <Route path={`${STUDIO_SCHEDULE_TYPO_PATH}/*`} element={<StudioSchedulesRedirect from={STUDIO_SCHEDULE_TYPO_PATH} />} />}
@@ -190,15 +204,16 @@ ReactDOM.createRoot(rootElement).render(
           <Route path={ABOUT_PATH} element={<AboutPage />} />
           {/* On in every build; beta-tagged entries still show only on beta. */}
           <Route path={CHANGELOG_PATH} element={<ChangelogPage />} />
-          <Route path={`${AGENCY_PATH_PREFIX}:slug`} element={<AgencyPage />} />
+          <Route path={`${AGENCY_PATH_PREFIX}:slug`} element={<PagePerAddress><AgencyPage /></PagePerAddress>} />
           <Route path={`${OLD_AGENCY_PATH_PREFIX}:slug`} element={<OldAgencyPageRedirect />} />
           {FEATURES.researchApps && <Route path={FEATURE_ROUTES.research} element={<ResearchPage />} />}
-          <Route path={`${AREA_PATH_PREFIX}:slug`} element={<AreaPage />} />
-          <Route path={`${REGION_PATH_PREFIX}:slug`} element={<RegionPage />} />
+          <Route path={`${AREA_PATH_PREFIX}:slug`} element={<PagePerAddress><AreaPage /></PagePerAddress>} />
+          <Route path={`${REGION_PATH_PREFIX}:slug`} element={<PagePerAddress><RegionPage /></PagePerAddress>} />
           <Route path={AGENCY_INDEX_PATH} element={<AgenciesIndexPage />} />
           <Route path="/*" element={<MapOrNotFound />} />
           </Routes>
         </React.Suspense>
+        </PageErrorBoundary>
       </ColorVisionProvider>
     </BrowserRouter>
   </React.StrictMode>

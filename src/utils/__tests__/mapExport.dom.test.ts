@@ -24,6 +24,7 @@ function mockCanvasContext() {
     beginPath: vi.fn(),
     moveTo: vi.fn(),
     arcTo: vi.fn(),
+    rect: vi.fn(),
     closePath: vi.fn(),
     fill: vi.fn(),
     stroke: vi.fn(),
@@ -97,6 +98,30 @@ describe('createMapExport', () => {
     const texts = vi.mocked(context.fillText).mock.calls.map(call => call[0]);
     expect(texts).toEqual(expect.arrayContaining(['Toronto', 'Transit frequency', '≤20 min · Saturday midday', 'Route 505 Dundas', '≤10m', '≤20m']));
     expect(texts.some(text => /[A-Z]{4,}/.test(String(text).replace(/CARTO|ODbL/g, '')))).toBe(false);
+  });
+  it("draws the key as one pill its colours fill, edge to edge, with their words inside (CIV-4910)", async () => {
+    const context = mockCanvasContext();
+    const fills: { color: unknown; x: number; width: number; height: number }[] = [];
+    vi.mocked(context.fillRect).mockImplementation((x, _y, width, height) => { fills.push({ color: context.fillStyle, x, width, height }); });
+    const key = [{ color: '#22863a', label: '≤10 min' }, { color: '#f59e0b', label: '≤20 min' }, { color: '#6b7280', label: 'Infrequent' }];
+    await createMapExport({ source: sourceCanvas(1600, 1000), title: 'Toronto', key, lightMode: true });
+    const colours = key.map(k => fills.find(f => f.color === k.color)!);
+    expect(new Set(colours.map(c => c.height)).size).toBe(1);
+    for (let i = 1; i < colours.length; i++) expect(colours[i].x).toBe(colours[i - 1].x + colours[i - 1].width);
+    const words = vi.mocked(context.fillText).mock.calls;
+    key.forEach((k, i) => {
+      const at = Number(words.find(c => c[0] === k.label)![1]);
+      expect(at).toBeGreaterThan(colours[i].x);
+      expect(at).toBeLessThan(colours[i].x + colours[i].width);
+    });
+  });
+  it('draws a faded line\'s step at the opacity the map draws it (CIV-4910)', async () => {
+    const context = mockCanvasContext();
+    const alphas: unknown[] = [];
+    vi.mocked(context.fillRect).mockImplementation(() => { if (context.fillStyle === '#9ca3af') alphas.push(context.globalAlpha); });
+    await createMapExport({ source: sourceCanvas(1600, 1000), title: 'Chicago', key: [{ color: '#22863a', label: '≤10 min' }, { color: '#9ca3af', label: 'Part of the time', opacity: 0.5 }], lightMode: true });
+    expect(alphas).toEqual([0.5]);
+    expect(context.globalAlpha).toBe(1);
   });
   it('draws the data source line in full, above the tile credit', async () => {
     const context = mockCanvasContext();

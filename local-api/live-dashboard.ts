@@ -4,7 +4,7 @@
  * Always answers with a status; `reason` is a plain sentence saying what is missing (no Mac commands: CIV-2914).
  */
 import { liveFiles } from './liveFiles.js';
-import { LIVE_POLLING_ROUTES, hasLiveAnalysis, liveFollowsRoute } from '../shared/livePollingConfig.js';
+import { LIVE_POLLING_ROUTES, liveFollowsRoute, liveShowsFollowedRoute } from '../shared/livePollingConfig.js';
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess.js';
 import { liveAgencyName } from './agencyName.js';
 import { listedSegmentsFile } from './liveSegmentsFile.js';
@@ -33,9 +33,18 @@ async function handler(req: Request): Promise<Response> {
   // number riders know (CIV-3296, #1993: liveSegmentsFile). Only a name found in the listing reaches the filesystem.
   const listed = await listedSegmentsFile(files, slugLower, route, () => routeNames(slugLower));
   if (!followed && !listed) return unknown();
+  // CIV-6088: an analyse-all agency (TTC) follows every timetable route; a name its route file does not have is
+  // unknown, while a timetable route with no analysis file yet reads no_analysis below. An unread route file (empty
+  // here) decides nothing.
+  if (!listed && liveShowsFollowedRoute(slugLower, route)) {
+    const names = await routeNames(slugLower);
+    if (names.size && ![...names.values()].some(n => n.shortName === route)) return unknown();
+  }
   const slug = slugLower;
   const name = route;
-  const unavailable = dashboardUnavailable(slug, name, !!listed || hasLiveAnalysis(slug, name));
+  // CIV-6170: a listed file, or a followed timetable route of an analyse-all agency, counts as analysed here, so a
+  // route whose file has not been built yet falls through to the read below and its plain missing-analysis answer.
+  const unavailable = dashboardUnavailable(slug, name, !!listed || liveShowsFollowedRoute(slugLower, route));
   if (unavailable) return json(unavailable);
   const file = listed ?? `${slug}-${name}-segments.json`;
   // The agency file keys routes as the analysis file does (the feed's route_id where it was found by number).
@@ -51,11 +60,14 @@ async function handler(req: Request): Promise<Response> {
     const quality = qualityHold(data.v3, routeKey);
     // CIV-2000: held with what can be trusted (gaps and bunching), which Studio shows; the delay figures never leave this file.
     if (quality) return json({ status: 'held', reason: `${await liveAgencyName(slug)} ${name} is held back: ${quality.charAt(0).toLowerCase()}${quality.slice(1)}`, agency: slug, route: name, generatedAt: data.generatedAt, v3: gapsOnlyV3(data.v3, routeKey), line: heldRouteLine(data.v3, routeKey) ?? undefined });
-    const routeTitle = await files.read(`${slug}-agency.json`)
-      .then(t => t == null ? null : (JSON.parse(t) as { routes?: Array<{ route: string; titleLabel?: string }> }).routes?.find(r => r.route === fileRoute)?.titleLabel ?? null)
+    const summaryRow = await files.read(`${slug}-agency.json`)
+      .then(t => t == null ? null : (JSON.parse(t) as { routes?: Array<{ route: string; shortName?: string; longName?: string | null; titleLabel?: string }> }).routes?.find(r => r.route === fileRoute) ?? null)
       .catch(() => null);
+    const routeTitle = summaryRow?.titleLabel ?? null;
+    // CIV-6166: the row's own names (its shortName only where it differs from the file's route), for the map card's title rule.
+    const routeName = summaryRow ? { shortName: summaryRow.shortName ?? summaryRow.route, longName: summaryRow.longName ?? null } : null;
     return json({
-      status: 'ready', agency: slug, route: name, routeTitle, generatedAt: data.generatedAt,
+      status: 'ready', agency: slug, route: name, routeTitle, routeName, generatedAt: data.generatedAt,
       replacementBuses: data.replacementBuses === true, v3: data.v3, note: LIVE_DASHBOARD_NOTES[`${slug}::${name}`] ?? null,
       uncertainStart: [...(LIVE_DASHBOARD_UNCERTAIN_START[`${slug}::${name}`] ?? [])],
     });

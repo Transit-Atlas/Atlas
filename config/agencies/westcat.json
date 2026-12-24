@@ -1,6 +1,9 @@
 {
   "slug": "westcat",
   "officialName": "WestCAT",
+  "fullNames": [
+    "Western Contra Costa Transit Authority"
+  ],
   "nameQualifier": "Pinole",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1393",
   "displayArea": "West Contra Costa",
@@ -10,6 +13,7 @@
     -122.2636
   ],
   "region": "California",
+  "ntdId": "90159",
   "bbox": [
     37.78,
     -122.4,
@@ -28,14 +32,24 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-78/latest.zip",
   "lastFeedExpiry": "20270611",
   "lastFeedVersion": "UTC: 03-Dec-2026 19:16",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
+    "Hercules, California",
+    "Pinole, California",
+    "Rodeo, California",
+    "Martinez, California",
+    "Crockett, California",
+    "El Cerrito, California",
+    "Montalvin Manor, California",
     "Richmond, California",
+    "Tara Hills, California",
+    "San Francisco, California",
+    "San Pablo, California",
     "Vallejo, California",
     "Concord, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270611",
@@ -50,7 +64,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 25,
+      "featureCount": 24,
       "feedExpiry": "20270611",
       "routeCount": 12,
       "problemShapes": 0,
@@ -58,8 +72,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -69,11 +82,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "a02e8b49c32d3dbe",
+  "lastServiceWeek": "06e903cd2133adc6",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261203",
   "lastTimetableKey": "61311214cfef18da",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270611-66e22d1d6929e880",
-  "lastFeedContentKey": "708dea08a559e6d1"
+  "lastFeedContentKey": "708dea08a559e6d1",
+  "lastProcessConfigKey": "ca1caa4d54821f8e",
+  "historyWaiting": "holiday"
 }

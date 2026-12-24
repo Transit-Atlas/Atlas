@@ -28,8 +28,8 @@ export const SEARCH_AGENCIES_PLACEHOLDER = searchPlaceholder('agencies');
 /** Settings: the hidden-routes list. */
 export const SEARCH_HIDDEN_ROUTES_PLACEHOLDER = searchPlaceholder('hidden routes');
 
-/** Settings: the hidden feeds list. */
-export const SEARCH_FEEDS_PLACEHOLDER = searchPlaceholder('feeds');
+/** Settings: the hidden agencies list, named for agencies as the list shows them (wording sweep 4: no "feeds" on screen). */
+export const SEARCH_FEEDS_PLACEHOLDER = SEARCH_AGENCIES_PLACEHOLDER;
 
 /** The agency filter chip's list, where the box is narrow. */
 export const SEARCH_ANY_PLACEHOLDER = searchPlaceholder();
@@ -52,7 +52,9 @@ export const TIME_LABEL = 'Time';
  *  Ryan's "Follows the clock and auto-updates the map's time"); Now changes the time of day only, never the day. */
 export const NOW_PERIOD_LABEL = 'Now';
 export const NOW_PERIOD_HINT = 'Follows the clock and updates the map’s time of day on its own.';
-export const nowPeriodChipLabel = (periodName: string) => `${NOW_PERIOD_LABEL} · ${periodName}`;
+/** CIV-5798: what sits between a pill's label and its value ("Now · PM peak"); the value and this mark show light (PILL_COUNT). */
+export const PILL_VALUE_SEPARATOR = '·';
+export const nowPeriodChipLabel = (periodName: string) => `${NOW_PERIOD_LABEL} ${PILL_VALUE_SEPARATOR} ${periodName}`;
 
 export const MODE_LABEL = 'Mode';
 

@@ -96,9 +96,11 @@ export const LIVE_WINDOW_DAYS = 7;
 export const LIVE_TREND_MAX_WEEKS = 52;
 
 /**
- * The TTC routes Live follows on its map and Studio analyses: the streetcars and, since CIV-2174, the Ten-Minute Network
- * routes. Since CIV-5248 Live's weekly analysis covers every TTC route (LIVE_ANALYSE_ALL_ROUTES); this list stays what the
- * map follows (liveFollowsRoute), the cloud's Studio build (scripts/studio/studio-live-cloud.ts) and the v1 archive filter.
+ * The TTC's streetcars and, since CIV-2174, its Ten-Minute Network routes. CIV-6088: the Live map no longer reads this
+ * list; it follows every route of an agency in LIVE_ANALYSE_ALL_ROUTES, the same source as the weekly analysis
+ * (CIV-5248), so the two cannot drift. This list stays only where it is still the rule: the v1 archive filter
+ * (shared/liveArchiveFeeds.ts) and the analysis run's failure gate (scripts/live/live-analysis-routes.ts --followed).
+ * CIV-6170: the cloud Studio build analyses every route the weekly analysis covers, so it no longer reads this list.
  */
 export const LIVE_TTC_FOLLOWED_ROUTES: readonly string[] = [
   // The streetcars.
@@ -132,6 +134,26 @@ export const BUNCHED_GAP_SEC = 120;
 export const GAP_RANGE_FROM_SEC = 60;
 /** A gap over this many times the scheduled gap is too long. */
 export const GAPPED_FACTOR = 2;
+/**
+ * CIV-5991: when spacing is near normal yet many trips count as late, the weekly figures lead with the gap a
+ * person at a stop found, then the late share (nearNormalSpacingLateLine in shared/liveDashboard.ts, which the
+ * Live and Studio route cards and the MCP's route_reliability all read). Each limit guards that reading:
+ * - scheduledGapMaxMin: scheduled every 15 min or better, so "as often as planned" only means something
+ *   where a person at a stop expects the next vehicle in about that gap;
+ * - minTrips: 40 or more departures in that part of the day, so the shares rest on more than a handful;
+ * - lateShareMin: 40% or more count as late, high enough that it needs explaining beside near-normal spacing;
+ * - recordedGapMaxFactor: the typical recorded gap is within 1.25 times the scheduled gap, so spacing really
+ *   is near normal, not missing vehicles stretched out;
+ * - bunchedOrGappedShareMax: 15% or less of gaps are bunched or too far apart, so the problem is lateness
+ *   against the timetable, not uneven spacing.
+ */
+export const NEAR_NORMAL_SPACING_LATE = {
+  scheduledGapMaxMin: 15,
+  minTrips: 40,
+  lateShareMin: 0.4,
+  recordedGapMaxFactor: 1.25,
+  bunchedOrGappedShareMax: 0.15,
+} as const;
 /** A stop is on a line's shared section when at least this share of the busiest stop's trips pass it (recorder and Live view). */
 export const SHARED_SECTION_SHARE = 0.75;
 /** CIV-3617 (CIV-3534 1E): the one bunched comparison every Live reader makes; both in the same unit. */
@@ -178,6 +200,14 @@ export const LIVE_NOW_WINDOW_MIN = 30;
 export const LIVE_MOVED_M = 200;
 /** ...within this long. */
 export const LIVE_MOVED_WITHIN_SEC = 10 * 60;
+/** CIV-5473, today's trips on the Live card: recorded positions are read this far apart (a trip takes far longer to run). */
+export const LIVE_TRIPS_TODAY_SAMPLE_SEC = 2 * 60;
+/** ...an hour with less than this share of those readings is marked as not recorded, not counted. */
+export const LIVE_TRIPS_TODAY_MIN_HOUR_SHARE = 0.5;
+/** ...at most this many hours are worked out from single positions (the current one and any not saved yet)... */
+export const LIVE_TRIPS_TODAY_READ_HOURS = 3;
+/** ...and a count is reused this long before it's worked out again. */
+export const LIVE_TRIPS_TODAY_REUSE_SEC = 60;
 /** A vehicle further than this from the route's drawn shape isn't placed on it (the card's line follows the street). */
 export const LIVE_PLACE_ON_SHAPE_MAX_M = 60;
 /**
@@ -256,8 +286,8 @@ export const LIVE_RECORDER_ROUTE_IDS: Readonly<Record<string, readonly string[]>
 };
 /**
  * CIV-2939 option 2 (Ryan, 2026-11-25, "1": keep every TTC route's positions, 60 days like everything else): agencies the
- * cloud recorder keeps whole, every vehicle on a route. Live, the Live report and Studio Live still read only the routes
- * they analyse (LIVE_TTC_FOLLOWED_ROUTES), so nothing anyone sees changes.
+ * cloud recorder keeps whole, every vehicle on a route. Since CIV-6088 the Live map follows every route of an
+ * analyse-all agency, so it shows these vehicles; weekly figures still come from the analysis per route.
  */
 export const LIVE_RECORDER_ALL_ROUTES: readonly string[] = ['ttc'];
 export const livePaceSec = (slug: string): number => LIVE_FEED_PACE_SEC[slug] ?? LIVE_RECORDER_DEFAULT_PACE_SEC;
@@ -282,8 +312,41 @@ export const LIVE_UNAVAILABLE_PACES = 4;
 
 // ---- Archive ----
 
-/** The R2 bucket every archived agency is recorded to (CIV-1906: one Live bucket, kept 60 days). */
+/** The R2 bucket every archived agency is recorded to (CIV-1906: one Live bucket, kept LIVE_RAW_KEPT_DAYS). */
 export const DEFAULT_LIVE_ARCHIVE_BUCKET = 'atlas-live';
+/**
+ * CIV-5823: the days atlas-live's lifecycle rule keeps every raw snapshot (60 since CIV-1906), the one value the rule is
+ * set and checked from (scripts/ops/live-lifecycle.ts; the weekly live-weekly-summary.yml job fails when the bucket's
+ * rule says otherwise). How long to keep them is with Ryan (CIV-5823); a change here goes with --apply.
+ */
+export const LIVE_RAW_KEPT_DAYS = 60;
+/**
+ * CIV-5823 (Ryan, 2026-12-16, "1 I think"): the raw recordings are kept LIVE_RAW_KEPT_DAYS, plus a small record of every
+ * trip forever: per agency per service date, every trip's date, trip id, vehicle id and actual time and lateness at each
+ * stop, plus the runs that matched no timetable trip (scripts/live/live-trip-record.ts). One gzipped file per agency per
+ * date at `trips/<agency>/<YYYY-MM-DD>.json.gz` in atlas-live, written once and never overwritten or deleted.
+ */
+export const LIVE_TRIP_RECORD_PREFIX = 'trips/';
+/** The agencies whose trip record is built inside live-report-refresh.yml (from the analysis it has already done), not by live-trip-record.yml. */
+export const LIVE_TRIP_RECORD_IN_REPORT_REFRESH: readonly string[] = ['ttc'];
+/**
+ * The switch for the trip record's R2 writes, on since Ryan's go-ahead (CIV-5823, 2026-12-21). OFF: the job counts and sizes
+ * the files it would make, and saves nothing. The write step uses the write-capable R2 keys (secrets R2_ACCESS_KEY_ID and
+ * R2_SECRET_ACCESS_KEY, bucket atlas-live) only when this is true.
+ */
+export const LIVE_TRIP_RECORD_WRITES = true;
+/**
+ * The raw recorder prefixes in atlas-live, the only ones the delete rule may name: the v2 snapshots, the hour packs, the
+ * counted hours, the v1 positions, and (scripts/ops/live-lifecycle.ts adds them) each trip-update feed's own `<slug>/`.
+ * LIVE_TRIP_RECORD_PREFIX is never among them.
+ */
+export const LIVE_RAW_PREFIXES: readonly string[] = ['live/', 'packs/', 'hour-trips/', 'positions/'];
+/**
+ * The raw-recordings delete rule is paused (Ryan, 2026-12-16): it goes back on (true) only after the trip record has read
+ * every kept day. While false, scripts/ops/live-lifecycle.ts's check fails if any rule would delete a raw prefix, so nothing
+ * expires unread; with either value it fails if any rule could delete LIVE_TRIP_RECORD_PREFIX.
+ */
+export const LIVE_RAW_DELETE_RULE_ON = false;
 /**
  * Agencies archived to a bucket of their own (each archiver's wrangler file binds the same one: liveRules.test.ts). None
  * since CIV-1906 moved Kingston into atlas-live; kept so a future agency that needs its own bucket says so in one place.
@@ -420,12 +483,13 @@ export const LIVE_GLIDE_DETOUR_MAX = 3;
  * slides into its strip or a figure that fades to its new value. Reduced motion shows changes at once.
  */
 export const LIVE_CARD_CHANGE_MS = 300;
-/** The vehicle card's stop strip keeps this many rows' height once the trip has earlier stops, so the card doesn't grow on each update. */
-export const LIVE_CARD_STRIP_ROWS = 6;
+/** CIV-6092: how many stops the vehicle card's strip lists before its "Show all stops" switch (plus the next stop). */
+export const LIVE_CARD_FOLDED_STOPS = 3;
 
 /**
- * CIV-5237: the most service dates one Live report run reads, what the recorder keeps of archived positions: the trend
- * backfill's longest window (live-report-refresh.yml's days input and live-gtfs-for-window's --days both stop here).
+ * CIV-5237: the most service dates one Live report run reads: the trend backfill's longest window (live-report-refresh.yml's
+ * days input and live-gtfs-for-window's --days both stop here). A report window, not the bucket's retention: it must stay
+ * within LIVE_RAW_KEPT_DAYS (CIV-5823 guard).
  */
 export const LIVE_ARCHIVE_KEPT_DAYS = 56;
 
@@ -437,3 +501,23 @@ export const SWAP_OFF_SEC = 900;
 /** ...when another scheduled trip on the same pattern fits within this many seconds at this share of stops. */
 export const SWAP_FIT_SEC = 180;
 export const SWAP_FIT_SHARE = 0.8;
+
+/**
+ * CIV-6170: the most routes whose whole analysis files (0.8 to 1.9 MB each) a page or the live reader opens together, for a
+ * build from before the small network and gaps files. The live reader has 128 MB; the TTC had 33 such routes when this was set.
+ */
+export const LIVE_WHOLE_FILES_MAX = 40;
+/** CIV-6170: the most text the live reader keeps of the analysis files it has opened, in characters; the oldest go first. */
+export const LIVE_READER_KEPT_CHARS = 24_000_000;
+
+/**
+ * CIV-6170: the most each small whole-agency file may weigh, in bytes: as written, and compressed as a person downloads it.
+ * Set a little above the TTC, the largest (199 routes shown, 2026-12-16): lines 2.33 MB, 0.91 compressed; one part of the day's
+ * figures at most 1.04 MB, 0.29 compressed; gaps about 2.9 MB for 220 routes (read by the live reader only). The daily build
+ * refuses a file over its limit and keeps the agency's last ones, so no agency can bring the old downloads back.
+ */
+export const LIVE_FILE_LIMITS = {
+  lines: { bytes: 3_000_000, compressed: 1_200_000 },
+  figures: { bytes: 1_300_000, compressed: 400_000 },
+  gaps: { bytes: 3_500_000, compressed: 1_800_000 },
+} as const;

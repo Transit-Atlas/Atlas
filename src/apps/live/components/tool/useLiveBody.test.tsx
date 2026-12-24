@@ -4,7 +4,7 @@ import type { AgencySummary } from '../../../../../shared/liveAgency';
 
 // A route is open and its data is still loading: nothing has arrived from the network, the route's own file or the time-loss files.
 const NO_ROUTES = new Map();
-vi.mock('./useNetworkData', () => ({ default: () => NO_ROUTES }));
+vi.mock('./useNetworkData', () => ({ default: () => ({ network: NO_ROUTES, done: false }) }));
 vi.mock('./useTimeLossReports', () => ({ useTimeLossData: () => NO_ROUTES }));
 vi.mock('../../../../hooks/useLiveDashboard', () => ({ useLiveDashboard: () => ({ kind: 'loading' }) }));
 

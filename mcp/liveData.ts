@@ -10,11 +10,12 @@ import { DEFAULT_R2_PUBLIC_URL } from '../shared/config';
 import { jsonOrNull } from '../shared/mcpSplitStore';
 import { liveReliabilityFile, type LiveReliabilityFile } from '../shared/liveReliability';
 import type { LiveV3 } from '../shared/liveDashboard';
-import type { AgencySummary } from '../shared/liveAgency';
+import { liveRouteMode, type AgencySummary } from '../shared/liveAgency';
 import type { LiveCoverage } from '../shared/liveCoverage';
+import { liveAnalysisReadable } from '../shared/liveAccess';
 
 export interface LiveManifest { agency: string; generatedAt?: string; thisWeek: { from: string; to: string } | null; lastWeek: { from: string; to: string } | null; routes: string[] }
-export type LiveRanking = Pick<AgencySummary, 'generatedAt' | 'covered' | 'held'> & { routes: Array<Pick<AgencySummary['routes'][number], 'route' | 'titleLabel' | 'lateShare' | 'lateN' | 'lateLastWeek' | 'bunchingShare' | 'bunchedShare' | 'gappedShare' | 'deliveredShare'>> };
+export type LiveRanking = Pick<AgencySummary, 'generatedAt' | 'covered' | 'held'> & { weekly?: Pick<NonNullable<AgencySummary['weekly']>, 'leftOutEverywhere'> | null; routes: Array<Pick<AgencySummary['routes'][number], 'route' | 'titleLabel' | 'lateShare' | 'lateN' | 'lateLastWeek' | 'bunchingShare' | 'bunchedShare' | 'gappedShare' | 'deliveredShare'>> };
 
 export interface LiveReader {
   /** The agency's Live manifest, or null when Atlas publishes no Live figures for it. */
@@ -47,7 +48,10 @@ export const publishedLiveReader: LiveReader = {
   },
   async route(slug, route) {
     const r = await getJson<{ status: string; route: string; routeTitle: string; generatedAt: string; v3?: LiveV3 }>(`atlas/live/${slug}/${encodeURIComponent(route)}.json`);
-    return r?.v3 ? liveReliabilityFile(slug, r.route, r.routeTitle, r.generatedAt, r.v3) : null;
+    if (!r?.v3) return null;
+    // CIV-5991: the route's mode, for the vehicle word in its near-normal spacing line, from the agency summary ranking() reads too (cached).
+    const a = await getJson<{ status: string; summary?: AgencySummary }>(`atlas/live/${slug}/agency.json`);
+    return liveReliabilityFile(slug, r.route, r.routeTitle, r.generatedAt, r.v3, liveRouteMode(a?.summary, r.route));
   },
   // Coverage is written only to the private bucket (releaseLivePrivate.ts); the public files don't carry it.
   coverage: async () => null,
@@ -63,6 +67,29 @@ export const liveReader = () => reader;
  */
 export const liveIndexPath = 'live/index.json';
 export interface LiveIndex { generatedAt: string; agencies: Record<string, { figures: boolean; routes: number; /** The last build failed; these are the files from before it. */ refreshFailed?: true }> }
+/**
+ * The agencies a --only run keeps from the previous index: every published agency it did not build keeps its
+ * previous entry, so fixing one agency never unlists the rest (the studio-live pointer's rule,
+ * scripts/studioLiveRun.ts nextStudioLivePointer).
+ */
+export function liveIndexWithKeptAgencies(previous: LiveIndex | null, publishedSlugs: readonly string[], only: readonly string[] | undefined): LiveIndex['agencies'] {
+  const agencies: LiveIndex['agencies'] = {};
+  if (!only?.length) return agencies;
+  for (const slug of publishedSlugs) if (!only.includes(slug) && previous?.agencies[slug]) agencies[slug] = { ...previous.agencies[slug] };
+  return agencies;
+}
+
+/** A --only run seeds its index from the previous one; with none to read it would unlist every other agency, so it refuses (a dry run writes nothing and may proceed). */
+export function onlyLiveRunBlocked(only: readonly string[] | undefined, dryRun: boolean, previous: LiveIndex | null): boolean {
+  return !!only?.length && !dryRun && previous == null;
+}
+
+/** Keys under live/ a run may delete: files it did not write, except the index itself and the files of protected agencies (kept after a failed build, or left alone by a --only run). */
+export function staleLiveKeys(keys: readonly string[], writtenKeys: ReadonlySet<string>, protectedSlugs: readonly string[]): string[] {
+  const guarded = new Set(protectedSlugs);
+  return keys.filter(k => k !== liveIndexPath && !writtenKeys.has(k) && !guarded.has(k.split('/')[1] ?? ''));
+}
+
 export const liveSplitPaths = {
   coverage: (slug: string) => `live/${slug}/coverage.json`,
   manifest: (slug: string) => `live/${slug}/manifest.json`,
@@ -83,7 +110,7 @@ export function manifestWeeks(summary: Pick<AgencySummary, 'weekly'> | null | un
 }
 
 export function slimRanking(summary: AgencySummary): LiveRanking {
-  return { generatedAt: summary.generatedAt, covered: summary.covered, held: summary.held, routes: summary.routes.map(r => ({ route: r.route, titleLabel: r.titleLabel, lateShare: r.lateShare, lateN: r.lateN, lateLastWeek: r.lateLastWeek, bunchingShare: r.bunchingShare, bunchedShare: r.bunchedShare, gappedShare: r.gappedShare, deliveredShare: r.deliveredShare })) };
+  return { generatedAt: summary.generatedAt, covered: summary.covered, held: summary.held, ...(summary.weekly?.leftOutEverywhere ? { weekly: { leftOutEverywhere: summary.weekly.leftOutEverywhere } } : {}), routes: summary.routes.map(r => ({ route: r.route, titleLabel: r.titleLabel, lateShare: r.lateShare, lateN: r.lateN, lateLastWeek: r.lateLastWeek, bunchingShare: r.bunchingShare, bunchedShare: r.bunchedShare, gappedShare: r.gappedShare, deliveredShare: r.deliveredShare })) };
 }
 
 /**
@@ -92,10 +119,12 @@ export function slimRanking(summary: AgencySummary): LiveRanking {
  */
 export function splitLiveReader(read: (path: string) => Promise<unknown | null>): LiveReader {
   const listed = async (slug: string) => ((await read(liveIndexPath)) as LiveIndex | null)?.agencies[slug]?.figures === true;
+  // CIV-5878: an agency whose Live analysis this request may not read (Spokane's, outside the Mac and its one link) is
+  // never read, though the private bucket holds its files.
   return {
-    coverage: async slug => (await read(liveSplitPaths.coverage(slug))) as LiveCoverage | null,
-    manifest: async slug => (await listed(slug)) ? (await read(liveSplitPaths.manifest(slug))) as LiveManifest | null : null,
-    ranking: async slug => (await read(liveSplitPaths.ranking(slug))) as LiveRanking | null,
-    route: async (slug, route) => (await read(liveSplitPaths.route(slug, route))) as LiveReliabilityFile | null,
+    coverage: async slug => liveAnalysisReadable(slug) ? (await read(liveSplitPaths.coverage(slug))) as LiveCoverage | null : null,
+    manifest: async slug => liveAnalysisReadable(slug) && (await listed(slug)) ? (await read(liveSplitPaths.manifest(slug))) as LiveManifest | null : null,
+    ranking: async slug => liveAnalysisReadable(slug) ? (await read(liveSplitPaths.ranking(slug))) as LiveRanking | null : null,
+    route: async (slug, route) => liveAnalysisReadable(slug) ? (await read(liveSplitPaths.route(slug, route))) as LiveReliabilityFile | null : null,
   };
 }

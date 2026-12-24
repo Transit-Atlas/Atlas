@@ -34,11 +34,26 @@
   "lastFeedExpiry": "20270326",
   "lastFeedVersion": "S1000238",
   "region": "Florida",
+  "ntdId": "40040",
   "lastRefreshedAt": "2026-11-30",
   "cities": [
-    "Jacksonville, Florida"
+    "Jacksonville, Florida",
+    "Jacksonville Beach, Florida",
+    "Lakeside, Florida",
+    "Neptune Beach, Florida",
+    "Atlantic Beach, Florida",
+    "Bellair-Meadowbrook Terrace, Florida",
+    "Orange Park, Florida",
+    "Fleming Island, Florida",
+    "Green Cove Springs, Florida",
+    "Middleburg, Florida",
+    "Macclenny, Florida",
+    "Baldwin, Florida",
+    "Gainesville, Florida",
+    "Keystone Heights, Florida",
+    "Penney Farms, Florida"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270326",
@@ -55,7 +70,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 227,
+      "featureCount": 226,
       "feedExpiry": "20270326",
       "routeCount": 40,
       "problemShapes": 0,
@@ -63,8 +78,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "modeOverrides": [
     {
@@ -84,5 +99,6 @@
   "lastTimetableKey": "67fa76de940dabb4",
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20270321-4a9d9179e86b66b2",
-  "lastFeedContentKey": "6636d836f84afaa6"
+  "lastFeedContentKey": "6636d836f84afaa6",
+  "lastProcessConfigKey": "9f8af44738736c86"
 }

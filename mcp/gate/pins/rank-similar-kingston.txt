@@ -4,6 +4,7 @@ ok: true
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
  "peersOf": "Kingston Transit: 26 weekday routes, buses only",
+ "peersNote": "Similar means half to double the agency's own weekday routes, and the same kind of agency. Say so with the ranking.",
  "kind": "agencies that run buses (some also run rail)",
  "sizeRange": "13–52 weekday routes",
  "agenciesCompared": 7,
@@ -161,6 +162,7 @@ ok: true
    "routes": []
   }
  ],
+ "countNote": "routesMeeting counts the routes Atlas's map keeps at this frequency. routes_at_frequency can list fewer as meeting: it puts a route whose schedule reads slower under shownSlowerThanAsked. If the two differ, say so and that this is why.",
  "shareNote": "A share is of the routes running in that part of the day, never of the whole network or the city. Say its base with it (\"12 of the 40 routes running on weekdays at midday\"), and give the percent as Atlas's.",
  "ownFiguresNote": "Atlas gives each agency's own count, not totals or ratios across agencies. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
  "source": "Atlas's published schedule data for this agency.",

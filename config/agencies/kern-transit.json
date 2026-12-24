@@ -4,6 +4,7 @@
   "displayArea": "Kern County",
   "websiteUrl": "http://kerntransit.org/?referrer=gtfs",
   "region": "California",
+  "ntdId": "91059",
   "center": [
     35.3802,
     -118.6695
@@ -18,12 +19,38 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-47/latest.zip",
   "lastFeedExpiry": "20270130",
   "lastFeedVersion": "UTC: 12-Nov-2026 18:22",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
+    "Bakersfield, California",
     "Lancaster, California",
-    "Bakersfield, California"
+    "Lamont, California",
+    "Ridgecrest, California",
+    "Boron, California",
+    "Delano, California",
+    "Mojave, California",
+    "Taft, California",
+    "Weedpatch, California",
+    "California City, California",
+    "East Niles, California",
+    "Ford City, California",
+    "Kernville, California",
+    "Lake Isabella, California",
+    "Lebec, California",
+    "Rosamond, California",
+    "Shafter, California",
+    "Tehachapi, California",
+    "Valley Acres, California",
+    "Weldon, California",
+    "Wofford Heights, California",
+    "Arvin, California",
+    "Frazier Park, California",
+    "Inyokern, California",
+    "McFarland, California",
+    "North Edwards, California",
+    "Onyx, California",
+    "Wasco, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -42,7 +69,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 3,
       "routeHeadwayMismatches": 0,
-      "featureCount": 48,
+      "featureCount": 49,
       "feedExpiry": "20270130",
       "routeCount": 12,
       "problemShapes": 3,
@@ -50,15 +77,14 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270130",
-  "lastServiceWeek": "1c04c1f0ecccd192",
+  "lastServiceWeek": "3086674b2b6c0bea",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261112",
   "lastRawArchiveKey": "20270130-398202c5dcf1d84d",
@@ -70,5 +96,7 @@
     "attribution": "none",
     "name": "Kern Transit developer terms",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "36888bb69ad76253",
+  "historyWaiting": "holiday"
 }

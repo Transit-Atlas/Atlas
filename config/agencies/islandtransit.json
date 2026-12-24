@@ -9,6 +9,7 @@
     -122.65
   ],
   "region": "Washington",
+  "ntdId": "00298",
   "bbox": [
     47.93,
     -122.76,
@@ -20,11 +21,24 @@
   "lastFeedVersion": "UTC: 29-Sep-2026 22:45",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Marysville, Washington",
+    "Oak Harbor, Washington",
+    "Camano, Washington",
+    "Stanwood, Washington",
+    "Coupeville, Washington",
+    "Freeland, Washington",
+    "Whidbey Island Station, Washington",
+    "Langley, Washington",
+    "Clinton, Washington",
     "Everett, Washington",
+    "Anacortes, Washington",
+    "Conway, Washington",
+    "Lake Ketchum, Washington",
+    "Mount Vernon, Washington",
+    "Northwest Stanwood, Washington",
+    "Marysville, Washington",
     "Bellingham, Washington"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",
@@ -54,13 +68,14 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270401",
   "lastServiceWeek": "d9c4a9cea0298518",
   "feedObtainedAt": "20260929",
   "lastFeedStart": "20260929",
   "lastTimetableKey": "aa5836bf7065b7b1",
-  "timetableChangedAt": "20260929"
+  "timetableChangedAt": "20260929",
+  "lastProcessConfigKey": "7f424e2deb488af8"
 }

@@ -4,6 +4,7 @@
   "displayArea": "New York City",
   "websiteUrl": "https://www.jfkairport.com/to-from-airport/air-train",
   "region": "New York",
+  "ntdIdMissing": "Not found (Port Authority of NY and NJ airport train; no NTD record)",
   "center": [
     40.6552,
     -73.7974
@@ -21,7 +22,7 @@
   "lastRefreshedAt": "2026-11-16",
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20261231-ca109e9e65708d5f",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -42,8 +43,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -66,21 +67,16 @@
   "lastFeedContentKey": "9a37fd6c1e845854",
   "lastTimetableKey": "ca9ca1683263638a",
   "timetableChangedAt": "20261116",
-  "shows": {
-    "default": "public",
-    "mcp": "nowhere"
-  },
-  "exceptionNotes": {
-    "shows": {
-      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
-      "issue": "#1693",
-      "date": "2026-11-22"
-    }
-  },
   "dataLicense": {
     "url": "https://511ny.org/developers/daa",
     "attribution": "optional",
     "credit": "powered by 511NY",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "c14738a4bb594628",
+  "cities": [
+    "Queens, New York",
+    "South Ozone Park, New York",
+    "Jamaica, New York"
+  ]
 }

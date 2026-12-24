@@ -3,6 +3,8 @@
  * have now would be gone, read the new feed's own routes, trips and calendars for those routes and have Claude explain
  * the loss in plain words. A clear publisher error becomes a Linear task for Instinct holding the draft email; a real
  * loss (or anything unclear) becomes one Linear item for Ryan's Questions queue with the proof.
+ * CIV-5852: each line also carries the gate's pause-vs-loss tree reading (evidence.ts), shown as its own note in the
+ * item's proof; the tree decides pause/loss/escalate in code, not in Claude's verdict.
  *
  * It never approves, allows or lifts a hold: the gate decides, and only a person passes --allow.
  * Agencies the gate itself sorted 'publisher' are skipped: publisher-email-issues.ts already files their email.
@@ -22,8 +24,9 @@ import { isEntryPoint } from '../../../pipeline/historyPublishLib.js';
 import { downloadFeedBuffer } from '../../../pipeline/downloadFeed.js';
 import { agencyTodayYmd } from '../../../shared/feedAvailability.js';
 import { hasLeakedMarkup, runAgent, SONNET_MODEL, type RunAgentResult } from '../lib/claude.js';
-import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../lib/linear.js';
+import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../../../shared/linearClient.js';
 import { runSummaryLines, writeSummary } from '../lib/summary.js';
+import { recordSpend } from '../lib/spend.js';
 import { lineEvidence, readTables, heldFeedTargets, type FeedEvidence, type WatchTarget } from './evidence.js';
 
 /** Caps: agencies per run, turns and output tokens per agency, and dollars per run. */
@@ -53,6 +56,8 @@ export const FINDING_SCHEMA = {
 } as const;
 
 export const SYSTEM = `You check why routes would vanish from Atlas (transitatlas.fyi), a map of transit frequency built from agencies' published GTFS feeds. Atlas's release gate held an agency's new feed because routes on the map now are missing from it. You get the gate's flags and the new feed's own facts for each missing route: whether routes.txt still lists it, its trips, and the calendars serving those trips (calendar.txt dates and weekdays, calendar_dates additions from today on).
+
+Each line's facts also carry pauseLoss, the feed gate tree's own reading (CIV-5852): "pause" with a note like "pause until 20270111" means a dates-only calendar with a restart in this feed, "loss" means no restart and no later service, "escalate" means the tree does not settle it. Do not contradict a pause reading with a real-loss verdict.
 
 Decide one verdict from those facts only:
 - "publisher-error": the feed plainly contradicts itself, e.g. a route still listed with trips but every calendar serving it ended before today or before feed_end_date, or a calendar whose service id names a season or date range past its own end. Only when an email to the publisher could point at the exact rows.
@@ -107,13 +112,33 @@ function evidenceTable(evidence: FeedEvidence): string[] {
   return rows;
 }
 
-/** The Linear item for one finding: Instinct's email task, or Ryan's question. */
+/** CIV-5883: feed holds go to Strategy first, not Ryan (Ryan, 2026-12-13: "a bunch of those questions … could have been
+ * sent to Strategy with no input from me required"). Strategy asks Ryan only what it can't settle itself. */
+const FEED_HOLD_LABELS = ['Claude', 'Chat: Strategy'];
+const FEED_HOLD_STATE = 'Todo';
+
+/** CIV-5852: the tree's reading per line, for the gate output proof. A pause always names its restart date. */
+export function pauseVsLossLines(evidence: FeedEvidence): string[] {
+  if (!evidence.lines.length) return [];
+  return [
+    '**Feed gate tree (CIV-5852):**', '',
+    ...evidence.lines.map(l => l.pauseLoss.kind === 'pause'
+      ? `- ${l.line}: ${l.pauseLoss.note}`
+      : l.pauseLoss.kind === 'loss'
+        ? `- ${l.line}: loss (no restart and no later service in this feed)`
+        : `- ${l.line}: escalate (does not match the pause/loss tree cleanly)`),
+    '',
+  ];
+}
+
+/** The Linear item for one finding: Instinct's email task, or Strategy's question. */
 export function feedWatchIssue(agencyName: string, target: WatchTarget, evidence: FeedEvidence, finding: Finding, runUrl?: string): { title: string; description: string; labels: string[]; state: string } {
   const verdict = settledVerdict(finding);
   const proof = [
     '**Proof (the new feed):**', '',
     `Feed ${evidence.feedStart ?? '?'} to ${evidence.feedEnd ?? '?'}${evidence.feedVersion ? `, version ${evidence.feedVersion}` : ''}.`, '',
     ...evidenceTable(evidence), '',
+    ...pauseVsLossLines(evidence),
     '**Release gate:**', '',
     ...target.flags.map(f => `- ${f.flag}: ${f.message}`),
     ...(runUrl ? ['', `Run: ${runUrl}`] : []),
@@ -140,8 +165,8 @@ export function feedWatchIssue(agencyName: string, target: WatchTarget, evidence
   const n = evidence.lines.length || target.lines.length;
   return {
     title: `${agencyName}: ${n} route${n === 1 ? '' : 's'} would drop off the map. Real loss?`,
-    labels: ['Claude'],
-    state: 'Waiting on Ryan',
+    labels: FEED_HOLD_LABELS,
+    state: FEED_HOLD_STATE,
     description: [
       finding.summary, '',
       ...perLine, '',
@@ -176,55 +201,61 @@ async function main(): Promise<void> {
   const linear = dryRun ? null : new LinearClient(process.env.LINEAR_API_KEY_FEED_WATCH ?? '');
   const client = dryRun ? null : new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY_FEED_WATCH });
   let spent = 0;
+  const results: RunAgentResult[] = [];
   const outcome: string[] = ['| Agency | Verdict | Linear | Cost |', '|---|---|---|---|'];
   const runs: string[] = [];
-  for (const target of targets.slice(0, LIMITS.agencies)) {
-    if (spent >= LIMITS.runBudgetUsd) { outcome.push(`| ${target.slug} | skipped: run budget $${LIMITS.runBudgetUsd} reached | | |`); continue; }
-    const cfg = agencyConfig(target.slug);
-    if (!cfg.feedUrl) { outcome.push(`| ${target.slug} | skipped: no feed URL | | |`); continue; }
-    let evidence: FeedEvidence;
-    const today = agencyTodayYmd({ timezone: cfg.timezone });
-    try {
-      evidence = lineEvidence(await readTables(await downloadFeedBuffer(cfg.feedUrl)), target.lines, today);
-    } catch {
-      outcome.push(`| ${target.slug} | skipped: feed download or read failed | | |`);
-      continue;
+  try {
+    for (const target of targets.slice(0, LIMITS.agencies)) {
+      if (spent >= LIMITS.runBudgetUsd) { outcome.push(`| ${target.slug} | skipped: run budget $${LIMITS.runBudgetUsd} reached | | |`); continue; }
+      const cfg = agencyConfig(target.slug);
+      if (!cfg.feedUrl) { outcome.push(`| ${target.slug} | skipped: no feed URL | | |`); continue; }
+      let evidence: FeedEvidence;
+      const today = agencyTodayYmd({ timezone: cfg.timezone });
+      try {
+        evidence = lineEvidence(await readTables(await downloadFeedBuffer(cfg.feedUrl)), target.lines, today);
+      } catch {
+        outcome.push(`| ${target.slug} | skipped: feed download or read failed | | |`);
+        continue;
+      }
+      if (dryRun) { console.log(promptFor(cfg.name, target, evidence, today)); outcome.push(`| ${target.slug} | dry run | | |`); continue; }
+      const existing = await linear!.findOpenIssueByText(markerFor(target.slug, target.lines));
+      if (existing) { outcome.push(`| ${target.slug} | already filed | ${existing.identifier} | |`); continue; }
+      // An open item already carrying the gate's own hold message for this agency (one filed by hand from the gate's
+      // proof) gets the explanation as a comment instead of a second item.
+      const gateMessage = target.flags.find(f => f.flag === 'line-lost')?.message;
+      const gateItem = gateMessage ? await linear!.findOpenIssueByText(gateMessage) : null;
+      let result: RunAgentResult;
+      try {
+        result = await runAgent({
+          model: MODEL, system: SYSTEM, content: [{ type: 'text', text: promptFor(cfg.name, target, evidence, today) }],
+          answerTool: ANSWER_TOOL, maxTurns: LIMITS.maxTurns, maxTokensPerTurn: LIMITS.maxTokensPerTurn, client: client!,
+        });
+      } catch (err) {
+        outcome.push(`| ${target.slug} | Claude call failed${err instanceof Anthropic.APIError ? ` (HTTP ${err.status})` : ''} | | |`);
+        continue;
+      }
+      spent += result.costUsd;
+      results.push(result);
+      runs.push(...runSummaryLines('feed-watch', target.slug, result), '');
+      const finding = result.json as Finding | null;
+      if (!finding?.verdict) { outcome.push(`| ${target.slug} | no answer (${result.stopReason}) | | $${result.costUsd.toFixed(4)} |`); continue; }
+      const leaked = leakedField(finding);
+      if (leaked) { outcome.push(`| ${target.slug} | refused: markup in ${leaked} | | $${result.costUsd.toFixed(4)} |`); process.exitCode = 1; continue; }
+      const issue = feedWatchIssue(cfg.name, target, evidence, finding, runUrl);
+      if (gateItem && !test) {
+        const full = await linear!.getIssue(gateItem.identifier);
+        await linear!.addComment(full.id, `**${issue.title}**\n\n${issue.description}`);
+        outcome.push(`| ${target.slug} | ${settledVerdict(finding)} | comment on ${gateItem.identifier} | $${result.costUsd.toFixed(4)} |`);
+        continue;
+      }
+      // --test: a hand-made report's item stays out of Ryan's and Instinct's queues (Todo, Lead Claude, titled as a test).
+      const created = await linear!.createIssue(test
+        ? { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: `[feed-watch test] ${issue.title}`, description: `Test run of CIV-4026, not a real hold: cancel after checking. Would have gone with labels ${issue.labels.join(', ')}, status ${issue.state}.\n\n${issue.description}`, labels: ['Claude'], state: 'Todo' }
+        : { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: issue.title, description: issue.description, labels: issue.labels, state: issue.state });
+      outcome.push(`| ${target.slug} | ${settledVerdict(finding)} | ${created.identifier} | $${result.costUsd.toFixed(4)} |`);
     }
-    if (dryRun) { console.log(promptFor(cfg.name, target, evidence, today)); outcome.push(`| ${target.slug} | dry run | | |`); continue; }
-    const existing = await linear!.findOpenIssueByText(markerFor(target.slug, target.lines));
-    if (existing) { outcome.push(`| ${target.slug} | already filed | ${existing.identifier} | |`); continue; }
-    // An open item already carrying the gate's own hold message for this agency (one filed by hand from the gate's
-    // proof) gets the explanation as a comment instead of a second item.
-    const gateMessage = target.flags.find(f => f.flag === 'line-lost')?.message;
-    const gateItem = gateMessage ? await linear!.findOpenIssueByText(gateMessage) : null;
-    let result: RunAgentResult;
-    try {
-      result = await runAgent({
-        model: MODEL, system: SYSTEM, content: [{ type: 'text', text: promptFor(cfg.name, target, evidence, today) }],
-        answerTool: ANSWER_TOOL, maxTurns: LIMITS.maxTurns, maxTokensPerTurn: LIMITS.maxTokensPerTurn, client: client!,
-      });
-    } catch (err) {
-      outcome.push(`| ${target.slug} | Claude call failed${err instanceof Anthropic.APIError ? ` (HTTP ${err.status})` : ''} | | |`);
-      continue;
-    }
-    spent += result.costUsd;
-    runs.push(...runSummaryLines('feed-watch', target.slug, result), '');
-    const finding = result.json as Finding | null;
-    if (!finding?.verdict) { outcome.push(`| ${target.slug} | no answer (${result.stopReason}) | | $${result.costUsd.toFixed(4)} |`); continue; }
-    const leaked = leakedField(finding);
-    if (leaked) { outcome.push(`| ${target.slug} | refused: markup in ${leaked} | | $${result.costUsd.toFixed(4)} |`); process.exitCode = 1; continue; }
-    const issue = feedWatchIssue(cfg.name, target, evidence, finding, runUrl);
-    if (gateItem && !test) {
-      const full = await linear!.getIssue(gateItem.identifier);
-      await linear!.addComment(full.id, `**${issue.title}**\n\n${issue.description}`);
-      outcome.push(`| ${target.slug} | ${settledVerdict(finding)} | comment on ${gateItem.identifier} | $${result.costUsd.toFixed(4)} |`);
-      continue;
-    }
-    // --test: a hand-made report's item stays out of Ryan's and Instinct's queues (Todo, Lead Claude, titled as a test).
-    const created = await linear!.createIssue(test
-      ? { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: `[feed-watch test] ${issue.title}`, description: `Test run of CIV-4026, not a real hold: cancel after checking. Would have gone with labels ${issue.labels.join(', ')}, status ${issue.state}.\n\n${issue.description}`, labels: ['Claude'], state: 'Todo' }
-      : { teamKey: LINEAR_TEAM, project: LINEAR_PROJECT, title: issue.title, description: issue.description, labels: issue.labels, state: issue.state });
-    outcome.push(`| ${target.slug} | ${settledVerdict(finding)} | ${created.identifier} | $${result.costUsd.toFixed(4)} |`);
+  } finally {
+    recordSpend('feed-watch', results, { runUrl: runUrl ?? null });
   }
   writeSummary([...summary, ...outcome, '', `Run cost: $${spent.toFixed(4)}`, '', ...runs]);
 }

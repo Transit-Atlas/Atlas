@@ -33,6 +33,12 @@ describe('feedZipProblem (#1251)', () => {
     expect(await feedZipProblem(await zipOf({ 'stop_times.txt': 'trip_id,stop_id\n', 'calendar.txt': calendar('20261231') }))).toMatch(/no rows/);
     expect(await feedZipProblem(await zipOf({ 'stop_times.txt': stopTimes }))).toMatch(/no service dates/);
   });
+  it('rejects a zip too large once unzipped, by entry or in total', async () => {
+    const good = await feed('20261231');
+    expect(await feedZipProblem(good, { maxEntryBytes: 5 })).toMatch(/is too large once unzipped/);
+    expect(await feedZipProblem(good, { maxTotalBytes: 10 })).toMatch(/zip is too large once unzipped/);
+    expect(await feedZipProblem(good)).toBeNull();
+  });
   it('accepts a feed with stop_times rows and calendar_dates only, including in a subfolder', async () => {
     expect(await feedZipProblem(await feed('20261231'))).toBeNull();
     expect(await feedZipProblem(await zipOf({ 'gtfs/stop_times.txt': stopTimes, 'gtfs/calendar_dates.txt': 'service_id,date,exception_type\nwk,20261105,1\n' }))).toBeNull();
@@ -58,6 +64,19 @@ describe('pickFeedSource (#1251)', () => {
   it('an expired primary still yields to a current fallback, as before', async () => {
     const { run } = pick({ [candidates[0].url]: await feed('20261001'), [candidates[1].url]: await feed('20261219') });
     expect((await run()).selectedCandidate?.url).toBe(candidates[1].url);
+  });
+  it('an oversized download is a failed source: the next source is tried, and the first reason is kept when all fail', async () => {
+    const tooLarge = (url: string) => Promise.reject(new Error(`feed download too large: ${url}`));
+    const good = await feed('20261219');
+    const fallback = pickFeedSource(candidates, {
+      download: url => (url === candidates[0].url ? tooLarge(url) : Promise.resolve(good)),
+      expiryToday: '20261031',
+      log: () => {},
+    });
+    expect((await fallback).selectedCandidate?.url).toBe(candidates[1].url);
+    const none = await pickFeedSource(candidates, { download: tooLarge, expiryToday: '20261031', log: () => {} });
+    expect(none.buf).toBeNull();
+    expect(none.firstCandidateError?.message).toMatch(/feed download too large/);
   });
   it('every source rejected: no source, with the first reason', async () => {
     const empty = await new JSZip().generateAsync({ type: 'nodebuffer' });

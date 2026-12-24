@@ -4,6 +4,7 @@
   "displayArea": "Texarkana",
   "websiteUrl": "https://www.t-linebus.org/",
   "region": "Texas",
+  "ntdId": "60093",
   "center": [
     33.44,
     -94.07
@@ -18,8 +19,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-60093/latest.zip",
   "lastFeedExpiry": "20280131",
   "lastFeedVersion": "02-2025",
-  "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20281231",
@@ -44,16 +45,34 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "8d7c28096333c25e",
+  "lastServiceWeek": "4911cecdcf9035f4",
   "feedObtainedAt": "20260326",
   "lastFeedStart": "20250101",
   "lastTimetableKey": "cb95b40da61b6114",
-  "timetableChangedAt": "20260326"
+  "timetableChangedAt": "20260326",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "54081dd680d6edae",
+  "cities": [
+    "Texarkana, Texas",
+    "Texarkana, Arkansas",
+    "Wake Village, Texas",
+    "Nash, Texas"
+  ],
+  "lastRawArchiveKey": "20280131-f625a625a5597761",
+  "lastFeedContentKey": "9ee602078698008f",
+  "historyWaiting": "holiday"
 }

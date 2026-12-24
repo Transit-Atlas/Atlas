@@ -389,6 +389,15 @@ export function rowSteadyByPeriod(
  * feature's own slot, the one stretchRow reads, so the route file does not carry every stretch's rows on every
  * feature.
  */
+/**
+ * CIV-6491 (Atlas-Internal#1959): a stretch's first and last stop, published beside its stop count and reference stop, so a
+ * reader can find where it starts and ends (a Live recount skipped 1,604 lines it could not place; on release-mxw6tnth 25,727
+ * main stretches with a pooled reading were shorter than their line, so their first stop could not be read off stopOrder).
+ */
+function endStops(s: { stops: readonly string[] }): { first?: string; last?: string } {
+  return s.stops.length ? { first: s.stops[0], last: s.stops[s.stops.length - 1] } : {};
+}
+
 export function featureStretchMeta(
   stretches: Pick<DirectionStretches, 'main' | 'tails'>,
   role: 'main' | 'tail' | 'variant' | undefined,
@@ -402,8 +411,8 @@ export function featureStretchMeta(
   const nightOf = (s: Stretch) => nextMorningAt?.(s.refStop, s.times) ?? [];
   const firstOf = (s: Stretch) => (s.stops.length && timesAtStop ? timesAtStop(s.stops[0]).times : undefined);
   return {
-    main: stretches.main ? { stops: stretches.main.stops.length, refStop: stretches.main.refStop, trips: stretches.main.tripCount, ...stretchMetaPeriods(stretches.main, nightOf(stretches.main), firstOf(stretches.main)), ...(role === 'main' ? { rows: rowsOf(stretches.main) } : { hourly: rowsOf(stretches.main).hourly }) } : null,
-    tails: stretches.tails.map((t, i) => ({ refStop: t.refStop, stops: t.stops.length, km: Math.round(t.lengthKm * 100) / 100, trips: t.tripCount, ...stretchMetaPeriods(t, nightOf(t)), ...tailNotThrough(t), ...(t.byTrips ? { byTrips: true as const } : {}), ...(role === 'tail' && index === i ? { rows: rowsOf(t) } : {}) })),
+    main: stretches.main ? { stops: stretches.main.stops.length, ...endStops(stretches.main), refStop: stretches.main.refStop, trips: stretches.main.tripCount, ...stretchMetaPeriods(stretches.main, nightOf(stretches.main), firstOf(stretches.main)), ...(role === 'main' ? { rows: rowsOf(stretches.main) } : { hourly: rowsOf(stretches.main).hourly }) } : null,
+    tails: stretches.tails.map((t, i) => ({ refStop: t.refStop, stops: t.stops.length, ...endStops(t), km: Math.round(t.lengthKm * 100) / 100, trips: t.tripCount, ...stretchMetaPeriods(t, nightOf(t)), ...tailNotThrough(t), ...(t.byTrips ? { byTrips: true as const } : {}), ...(role === 'tail' && index === i ? { rows: rowsOf(t) } : {}) })),
   };
 }
 
@@ -483,6 +492,15 @@ export function stretchPeriods(s: Stretch): Record<ReadKey, StretchPeriod> {
   const coverageClock = computePeriodCoverageHeadways(clock, READ_WINDOWS) as Partial<Record<ReadKey, number | null>>;
   const sustained = computePeriodSustained(clock, READ_WINDOWS) as Partial<Record<ReadKey, boolean>>;
   const out = {} as Record<ReadKey, StretchPeriod>;
+  // CIV-6385: the clock times, once each and in order, as each window reads them. forCrossMidnightWindow adds the next
+  // night only for a window ending after midnight, so there are two lists at most; each is built once, not twice per window.
+  const orderedLists = new Map<boolean, readonly number[]>();
+  const orderedFor = (end: number): readonly number[] => {
+    const late = end > MINUTES_PER_DAY;
+    let list = orderedLists.get(late);
+    if (!list) { list = [...new Set(forCrossMidnightWindow(clock, end))].sort((a, b) => a - b); orderedLists.set(late, list); }
+    return list;
+  };
   for (const { key, start, end } of READ_WINDOWS) {
     const runs = coverage[key] != null;
     const steady = sustained[key] === true;
@@ -502,7 +520,7 @@ export function stretchPeriods(s: Stretch): Record<ReadKey, StretchPeriod> {
     // Settled rule 3: a tail that does not run steadily is left out. Only whether the tail counts for
     // the period changes here; its own value, the main stretch, the published steady flag and the
     // all-day branch test (countsSettled) are unchanged.
-    const ordered = [...new Set(forCrossMidnightWindow(clock, end))].sort((a, b) => a - b);
+    const ordered = orderedFor(end);
     const inWindow = ordered.filter(t => t >= start && t <= end);
     const windowGaps = inWindow.slice(1).map((t, i) => t - inWindow[i]);
     const tailSteady = steady && (windowGaps.length !== 2 || isSteadyPeriodGaps(windowGaps, headwaysClock[key] ?? 0));
@@ -519,7 +537,7 @@ export function stretchPeriods(s: Stretch): Record<ReadKey, StretchPeriod> {
       coverage: coverage[key] ?? null,
       ...(coverageClock[key] !== coverage[key] ? { coverageClock: coverageClock[key] ?? null } : {}),
       sustained: sustained[key] ?? null,
-      sustainedMid: sustainedWithMidpoint([...new Set(forCrossMidnightWindow(clock, end))].sort((a, b) => a - b), sustained[key], start, end),
+      sustainedMid: sustainedWithMidpoint(ordered, sustained[key], start, end),
       oneGap: runs && isOneGapPeriod(clock, start, end, value, sustained[key]),
       uneven,
     };

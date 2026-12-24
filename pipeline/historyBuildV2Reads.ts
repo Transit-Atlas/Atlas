@@ -7,15 +7,27 @@ import { resolve } from 'path';
 import { r2ListArchive, r2GetArchive } from './r2.js';
 import { runWithConcurrency } from './utils.js';
 import { latestSupersedingKeys, SUPERSEDING_PREFIX } from './historyV2.js';
-import { HISTORY_V2_READING_MAIN_STRETCH, type HistoryV2Sidecar, type HistoryPeriodShapes } from '../shared/historyV2.js';
+import type { HistoryV2Sidecar, HistoryPeriodShapes } from '../shared/historyV2.js';
+import { readByMainStretch } from './historySwitchOff.js';
 import { holidayDropFor, repickedFor, type HolidayPeriodDrop, type RepickedPeriod } from './historyRefQuality.js';
 import { isPeriodExcluded, type HistoryPeriodExcludes } from './historyRouteConfig.js';
 import type { ReadFailures } from './historyBuildArchive.js';
 
-/** `olderReading` (CIV-4851): the sidecar has no `reading` mark, so its figures were read the older way. */
+/** `olderReading` (CIV-4851): the sidecar has no `reading` mark, or a false one (historySwitchOff.ts), so its figures were read the older way. */
 export type SidecarRouteEntry = { periodKey: string; v2: HistoryV2Sidecar['routes'][string] & { refDate: string; olderReading?: true } };
 
 /** Archive keys under a v2 prefix, plus any local ones from --local-archive (CIV-415). */
+/**
+ * CIV-6037: which reading stands for a period that has a superseding file. The latest superseding file stands in for the
+ * first one (CIV-3209), except when it was read the older way and the first file has since been re-read the map's way
+ * (history-rebuild.yml, CIV-4374): a superseding file copies the mark of the file it was built from, so an unmarked one
+ * is older than a marked first file, and keeping it would hide the re-read.
+ */
+export function periodReading<T extends { sc?: HistoryV2Sidecar; mainStretch?: boolean }>(original: T, superseding: { sc: HistoryV2Sidecar; mainStretch: boolean }): { sc?: HistoryV2Sidecar; mainStretch?: boolean } {
+  if (original.mainStretch && !superseding.mainStretch) return { sc: original.sc, mainStretch: true };
+  return superseding;
+}
+
 async function listV2Archive(prefix: string, localArchive: string | null): Promise<string[]> {
   const keys = new Set(await r2ListArchive(prefix));
   if (localArchive && existsSync(resolve(localArchive, prefix))) {
@@ -48,13 +60,13 @@ export async function readV2Sidecars(v2: boolean, localArchive: string | null, c
   const sidecarRefDates: Record<string, Record<string, string>> = {};
   const sidecarKeys = !v2 ? [] : (await listV2Archive('history-v2/', localArchive)).filter(k => k.split('/').length === 3 && k.endsWith('.json')).sort();
   if (v2) console.log(`Found ${sidecarKeys.length} v2 sidecar files in atlas-archive/history-v2/`);
-  type SidecarRead = { key: string; sc?: HistoryV2Sidecar; failed?: boolean };
+  type SidecarRead = { key: string; sc?: HistoryV2Sidecar; mainStretch?: boolean; failed?: boolean };
   const sidecarReads = await runWithConcurrency(sidecarKeys.map(key => async (): Promise<SidecarRead> => {
     try {
       const raw = await getV2Archive(key, localArchive);
       if (!raw) return { key, failed: true };
       const sc = JSON.parse(raw) as HistoryV2Sidecar;
-      return sc.version === 2 && sc.routes ? { key, sc } : { key };
+      return sc.version === 2 && sc.routes ? { key, sc, mainStretch: readByMainStretch(raw, sc) } : { key };
     } catch (err) {
       console.error(`Failed to parse sidecar: ${key}`, err);
       return { key, failed: true };
@@ -71,13 +83,14 @@ export async function readV2Sidecars(v2: boolean, localArchive: string | null, c
     try {
       const raw = await getV2Archive(latest, localArchive);
       const sc = raw ? JSON.parse(raw) as HistoryV2Sidecar : null;
-      if (sc?.version === 2 && sc.routes) read.sc = sc; else failures.record(latest);
+      if (raw && sc?.version === 2 && sc.routes) Object.assign(read, periodReading(read, { sc, mainStretch: readByMainStretch(raw, sc) }));
+      else failures.record(latest);
     } catch (err) {
       console.error(`Failed to parse superseding sidecar: ${latest}`, err);
       failures.record(latest);
     }
   }), concurrency);
-  for (const { key, sc, failed } of sidecarReads) {
+  for (const { key, sc, mainStretch, failed } of sidecarReads) {
     if (failed) failures.record(key);
     if (!sc) continue;
     const slug = key.split('/')[1];
@@ -94,7 +107,7 @@ export async function readV2Sidecars(v2: boolean, localArchive: string | null, c
     for (const url of Object.keys(sc.supplementalRoutes ?? {})) ((sidecarSupplementalPeriods[slug] ??= {})[url] ??= []).push(periodKey);
     for (const [routeKey, rec] of Object.entries(sc.routes)) {
       if (isPeriodExcluded(periodExcludes, slug, periodKey, routeKey)) continue;
-      ((sidecarRoutes[slug] ??= {})[routeKey] ??= []).push({ periodKey, v2: { ...rec, refDate: sc.refDate, ...(sc.reading === HISTORY_V2_READING_MAIN_STRETCH ? {} : { olderReading: true as const }) } });
+      ((sidecarRoutes[slug] ??= {})[routeKey] ??= []).push({ periodKey, v2: { ...rec, refDate: sc.refDate, ...(mainStretch ? {} : { olderReading: true as const }) } });
     }
   }
   return { sidecarRoutes, sidecarSupplementalPeriods, holidayDrops, repickedPeriods, holidayPeriods, sidecarRefDates };

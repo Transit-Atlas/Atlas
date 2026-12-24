@@ -6,7 +6,7 @@
  * analysis has them (street lines), else straight between stops.
  */
 import { liveBandData, type DashboardBand, type LiveV3, type UncertainStart } from '../../../../shared/liveDashboard';
-import { nameCase } from '../../../../shared/format';
+import { tidyStopName } from '../../../../shared/liveStopName';
 import { stretchLabel } from '../../../../shared/stopLabel';
 import { delayHeatPoints } from './delayHeatModel';
 import { BUNCHING_STEP_LIMITS } from './routeStripModel';
@@ -15,7 +15,7 @@ import { DELAY_STARTS_LABEL, STUDIO_LIVE_PENDING } from '../../../../shared/live
 import { SPEED_MAP_STEPS_KMH_PENDING, STUCK_MAP_STEPS_MIN_PENDING, STUCK_VIEW_SHOWN } from '../../../../shared/rules/live';
 import type { SpeedFile } from '../../../../shared/liveSpeed';
 import { lineEndStops, touchesLineEnd } from '../../../../shared/liveSpeedRank';
-import { TIME_LOSS_LIST_FROM_SEC, TIME_LOSS_RED_FROM_SEC } from '../../../utils/timeLossReport';
+import { TIME_LOSS_LIST_FROM_SEC, TIME_LOSS_RED_FROM_SEC } from '../../../../shared/timeLossReport';
 
 /**
  * `fallsBehind` (CIV-1828, Studio's Live page): each stop pair by how much longer it takes than scheduled (the time-loss report's rows).
@@ -115,7 +115,7 @@ export function routeMapModel(v3: LiveV3, directionId: number, band: DashboardBa
 
   const stops: MapStop[] = stopsHere.filter(s => s.lonLat && (mainOrder.includes(s.stopId) || v3.patterns?.[String(directionId)]?.some(p => p.stops.some(x => x.stopId === s.stopId)))).map(s => {
     const value = measure === 'runTime' || measure === 'fallsBehind' || SPEED_FILE_MEASURES.has(measure) ? null : stopValue(s.stopId);
-    return { stopId: s.stopId, name: nameCase(s.name, 'liveStop'), lonLat: s.lonLat as [number, number], value, step: mapStep(measure, value), n: s.n };
+    return { stopId: s.stopId, name: tidyStopName(s.name), lonLat: s.lonLat as [number, number], value, step: mapStep(measure, value), n: s.n };
   });
   if (SPEED_FILE_MEASURES.has(measure)) return { directionId, segments: speed ? speedSegments(speed, directionId, band, measure === 'stuck' ? 'stuck' : 'speed') : [], stops };
   const segments: MapSegment[] = [];
@@ -123,7 +123,7 @@ export function routeMapModel(v3: LiveV3, directionId: number, band: DashboardBa
     const a = byId.get(from), b = byId.get(to);
     if (!a?.lonLat || !b?.lonLat) continue;
     const value = segmentValue(from, to);
-    segments.push({ label: stretchLabel(nameCase(a.name, 'liveStop'), nameCase(b.name, 'liveStop')), fromStopId: from, toStopId: to, coordinates: lines.get(key(from, to)) ?? [a.lonLat as [number, number], b.lonLat as [number, number]], value, step: mapStep(measure, value) });
+    segments.push({ label: stretchLabel(tidyStopName(a.name), tidyStopName(b.name)), fromStopId: from, toStopId: to, coordinates: lines.get(key(from, to)) ?? [a.lonLat as [number, number], b.lonLat as [number, number]], value, step: mapStep(measure, value) });
   }
   return { directionId, segments, stops };
 }
@@ -141,7 +141,7 @@ export function speedSegments(file: SpeedFile, directionId: number, band: Dashbo
     if (s.directionId !== directionId || s.coordinates.length < 2) continue;
     // CIV-4074 Stuck: the minutes per trip stood still there (null where the file has no stuck figure for that part of the day).
     const value = s.notMeasured || band === 'all' || (ends && touchesLineEnd(s, ends)) ? null : measure === 'stuck' ? s.stuck?.[band]?.minPerTrip ?? null : s.kmh[band] ?? null;
-    out.push({ label: stretchLabel(nameCase(s.fromName, 'liveStop'), nameCase(s.toName, 'liveStop')), fromStopId: s.fromStopId, toStopId: s.toStopId, coordinates: s.coordinates, value, step: mapStep(measure, value) });
+    out.push({ label: stretchLabel(tidyStopName(s.fromName), tidyStopName(s.toName)), fromStopId: s.fromStopId, toStopId: s.toStopId, coordinates: s.coordinates, value, step: mapStep(measure, value) });
   }
   return out;
 }

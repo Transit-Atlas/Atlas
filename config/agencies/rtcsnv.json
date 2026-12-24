@@ -12,17 +12,23 @@
   "lastFeedExpiry": "20270821",
   "lastFeedVersion": "August 2026_20261103",
   "region": "Nevada",
-  "lastRefreshedAt": "2026-11-30",
+  "ntdId": "90045",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Las Vegas, Nevada",
-    "Spring Valley, Nevada",
-    "Paradise, Nevada",
     "North Las Vegas, Nevada",
-    "Sunrise Manor, Nevada",
+    "Paradise, Nevada",
     "Henderson, Nevada",
-    "Enterprise, Nevada"
+    "Spring Valley, Nevada",
+    "Sunrise Manor, Nevada",
+    "Enterprise, Nevada",
+    "Winchester, Nevada",
+    "Whitney, Nevada",
+    "Summerlin South, Nevada",
+    "Boulder City, Nevada",
+    "Nellis AFB, Nevada"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270821",
@@ -35,7 +41,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 300,
+      "featureCount": 301,
       "feedExpiry": "20270821",
       "routeCount": 39,
       "problemShapes": 0,
@@ -43,8 +49,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Los_Angeles",
   "headsignFromLastStop": true,
@@ -55,7 +60,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "dcf4b798f9d8f698",
+  "lastServiceWeek": "257a8e6a162c2a58",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260823",
   "lastRawArchiveKey": "20270821-1448e595969c5a9e",
@@ -63,9 +68,10 @@
   "lastTimetableKey": "515ba31e75a035c2",
   "timetableChangedAt": "20261116",
   "dataLicense": {
-    "url": "https://www.rtcsnv.com/ways-to-travel/transit-services/for-developers/",
-    "attribution": "unread",
-    "checkedOn": "2026-12-09"
+    "url": "https://www.rtcsnv.com/terms-of-use/",
+    "attribution": "none",
+    "name": "RTC Southern Nevada Terms of Use (site terms)",
+    "checkedOn": "2026-12-10"
   },
   "shows": {
     "default": "public",
@@ -77,5 +83,7 @@
       "issue": "CIV-4687",
       "date": "2026-12-10"
     }
-  }
+  },
+  "lastProcessConfigKey": "718bc959d222a6fe",
+  "historyWaiting": "holiday"
 }

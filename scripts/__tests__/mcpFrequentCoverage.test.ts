@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { coverageHandlers } from '../../mcp/coverageTools';
 import coverageFile from '../../shared/data/frequent-coverage-metros.json';
-import { COVERAGE_METROS_RULE_TEXT } from '../../src/data/frequentCoverageMetrosRule';
+import { COVERAGE_METROS_RULE_TEXT } from '../../shared/frequentCoverageMetrosRule';
 
 // CIV-2013: the tool serves the chart's default window, the first.
 const coverageMetros = coverageFile.windows[0];

@@ -1,10 +1,8 @@
-import type { ReactNode } from 'react';
 import { FEATURES } from '../../../shared/config';
 import { liveBandData } from '../../../shared/liveDashboard';
 import { liveAgencyPath } from '../../hooks/useLiveDashboard';
 import { devOnly } from '../../lib/liveReportData';
-import PageShell from '../../components/ui/PageShell';
-import EmptyPage from '../../components/ui/EmptyPage';
+import LiveReportShell, { withNiceNamesOrRaw } from './LiveReportShell';
 import PillGroup, { PILL_ROW } from '../../components/ui/PillGroup';
 import ArrowLink from '../../components/ui/ArrowLink';
 import LiveBackLink from './components/LiveBackLink';
@@ -15,9 +13,9 @@ import { dirsOf } from './components/sections/figures';
 import { livePeriodChoices, type LiveBandSetting } from './components/liveBandNow';
 import { busiestDayTrips } from '../../../shared/livePeriods';
 import { periodChoices } from '../../components/Interval/pickers';
-import { FullAnalysisSections, type FullAnalysisPart, RouteReportHeader, withNiceNames } from './routeReport';
+import { FullAnalysisSections, type FullAnalysisPart, RouteReportHeader } from './routeReport';
 import { BOTH_DIRECTIONS_LABEL, DIRECTION_LABEL, OPEN_LIVE_LABEL, TIME_OF_DAY_LABEL } from '../../../shared/liveWording';
-import { loadingText, FILTERS_LABEL } from '../../../shared/noticeCopy';
+import { FILTERS_LABEL } from '../../../shared/noticeCopy';
 import { LIVE_PATH } from '../../../shared/pagePaths';
 import ReportTopicTabs from './components/ReportTopicTabs';
 import type { Selection } from './components/ExploreStrip';
@@ -33,14 +31,13 @@ export default function LiveExplorePage() {
   const back = FEATURES.live ? <ArrowLink href={LIVE_PATH}>{OPEN_LIVE_LABEL}</ArrowLink> : null;
   // CIV-1446: every route page, loaded or not (a route held back, an unknown route), leads back to the agency's page.
   const toAgency = <LiveBackLink agencyName={agencyName} href={liveAgencyPath(agency)} />;
-  const shell = (body: ReactNode) => <PageShell variant="wide" maxWidth="max-w-[1600px]">{body}</PageShell>;
-  if (state.kind === 'loading') return shell(<><div className="mt-24">{toAgency}</div><p className="mt-2 text-sm text-[var(--text-muted)]" aria-busy="true">{loadingText(title)}</p></>);
-  if (state.kind === 'error') return <EmptyPage title={title} body={state.reason} action={back} above={toAgency} maxWidth="max-w-[1600px]" />;
+  if (state.kind === 'loading') return <LiveReportShell wrapper="page" maxWidth="max-w-[1600px]" above={toAgency} loadingTitle={title} />;
+  if (state.kind === 'error') return <LiveReportShell wrapper="page" maxWidth="max-w-[1600px]" above={toAgency} loadingTitle={title} failed={{ title, action: back, onRetry: state.retry }} />;
   const data = state.data;
   if (data.status !== 'ready') {
-    return <EmptyPage title={title} body={data.status === 'no_analysis' ? devOnly(data.reason) : data.reason} action={back} above={toAgency} maxWidth="max-w-[1600px]" />;
+    return <LiveReportShell wrapper="page" maxWidth="max-w-[1600px]" above={toAgency} empty={{ title, body: data.status === 'no_analysis' ? devOnly(data.reason) : data.reason, action: back }} />;
   }
-  const v3 = (() => { try { return withNiceNames(data.v3); } catch { return data.v3; } })();
+  const v3 = withNiceNamesOrRaw(data.v3);
   const bandData = liveBandData(v3, band);
   const uncertain = data.uncertainStart ?? [];
 
@@ -82,7 +79,8 @@ export default function LiveExplorePage() {
 
   const topics = buildExploreTopics({ data, v3, band, dir, day, setDay, uncertain, sel, setPicked, dash, full, pickStop, onStrip });
 
-  return shell(
+  return (
+    <LiveReportShell wrapper="page" maxWidth="max-w-[1600px]">
     <article className="pb-16 pt-10 sm:pt-14">
       <RouteReportHeader toAgency={toAgency} data={data} v3={v3} agency={agency} route={route} title={title} />
 
@@ -103,6 +101,7 @@ export default function LiveExplorePage() {
       </div>
 
       <ReportTopicTabs topics={topics} open={openTopic} setOpen={setOpenTopic} label={routeTitle || title} />
-    </article>,
+    </article>
+    </LiveReportShell>
   );
 }

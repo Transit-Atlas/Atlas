@@ -8,24 +8,40 @@
     -117.2393
   ],
   "feedUrl": "https://api.transloc.com/gtfs/vvta.zip",
-  "historyMdbFeedIds": ["mdb-99"],
+  "historyMdbFeedIds": [
+    "mdb-99"
+  ],
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "2026.10",
   "region": "California",
-  "lastRefreshedAt": "2026-11-29",
+  "ntdId": "90148",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "http://vvta.org/",
   "cities": [
     "Victorville, California",
-    "Hesperia, California",
     "Apple Valley, California",
+    "Hesperia, California",
+    "Barstow, California",
+    "Adelanto, California",
+    "Lenwood, California",
+    "Fort Irwin, California",
+    "Phelan, California",
+    "Mountain View Acres, California",
+    "Oak Hills, California",
+    "Lucerne Valley, California",
+    "Spring Valley Lake, California",
     "San Bernardino, California",
+    "Silver Lakes, California",
     "Fontana, California",
     "Colton, California",
+    "Piñon Hills, California",
+    "Wrightwood, California",
+    "Yermo, California",
     "Rancho Cucamonga, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270102-cbdd2274398b8758",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -48,8 +64,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -58,7 +73,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://api.transloc.com/gtfs/vvta.zip",
   "lastPeekedExpiry": "20270102",
-  "lastServiceWeek": "faad8a4c315f5c09",
+  "lastServiceWeek": "412613dd6b1c9575",
   "feedObtainedAt": "20261129",
   "lastFeedStart": "20261129",
   "lastFeedContentKey": "19f0d7e291653fd5",
@@ -69,5 +84,7 @@
     "attribution": "required",
     "name": "Attribution 3.0 Unported",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "720d88eec07ea285",
+  "historyWaiting": "holiday"
 }

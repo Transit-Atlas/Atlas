@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_NOTICE, CARD_NOTICE_FOOTER } from '../styles';
-import { listingEndedPanelLead, DATA_QUALITY_AGENCIES_TITLE, HIDE_DEGRADED_FEEDS_SETTING, HIDE_ONE_OFF_SETTING, HIDE_PART_TIME_SETTING, LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL, HIDDEN_ROUTES_UNAVAILABLE, NO_DEGRADED_FEEDS, NO_FEED_MATCHES, NO_LIMITED_ROUTES_IN_VIEW, NO_MATCHING_AGENCIES, NO_MATCHING_ROUTES, noSearchMatchText, storyMapFailedText, storyMapLoadingText, NEW_SCHEDULE_DATA_NOTICE, expiredFeedCheckHistory, expiredFeedNotice, nightNoRoutesNotice, noServiceOnDayNotice, selectedRouteFilterNotice, selectedRouteOutsideFilterNotice, stopNoRoutesNotice, liveUnreachableText, clearAgencyFiltersTitle, liveRouteEmptyNotice, liveReportFlagTitle, frequentNoRoutesNotice, NO_SEARCH_MATCHES_NEAR_MAP, officialDataOnlyNotice } from '../../shared/noticeCopy';
+import { EXPLAINER_LAYOUT, pieceText, explainerFor, temporaryScheduleNotice, listingEndedPanelLead, DATA_QUALITY_AGENCIES_TITLE, HIDE_DEGRADED_FEEDS_SETTING, HIDE_ONE_OFF_SETTING, HIDE_PART_TIME_SETTING, LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL, HIDDEN_ROUTES_UNAVAILABLE, NO_DEGRADED_FEEDS, NO_FEED_MATCHES, NO_LIMITED_ROUTES_IN_VIEW, NO_MATCHING_AGENCIES, NO_MATCHING_ROUTES, noSearchMatchText, storyMapFailedText, storyMapLoadingText, NEW_SCHEDULE_DATA_NOTICE, expiredFeedCheckHistory, expiredFeedNotice, nightNoRoutesNotice, noServiceOnDayNotice, selectedRouteFilterNotice, selectedRouteOutsideFilterNotice, stopNoRoutesNotice, liveUnreachableText, clearAgencyFiltersTitle, liveRouteEmptyNotice, liveReportFlagTitle, frequentNoRoutesNotice, filtersEmptyViewNotice, filteredViewEmptyNotice, SHOW_ALL_ROUTES, NO_SEARCH_MATCHES_NEAR_MAP, officialDataOnlyNotice } from '../../shared/noticeCopy';
 import { timeLostLine } from '../../shared/liveWording';
 
 describe('expiredFeedNotice', () => {
@@ -74,6 +74,20 @@ describe('approved notice wording (CIV-1045)', () => {
     expect(nightNoRoutesNotice(30)).toBe('No routes here run every 30 min or better from 2–5 AM.');
   });
 
+  it('N148: the temporary schedule sentence, for a route or an agency, with its last day (CIV-6069)', () => {
+    expect(temporaryScheduleNotice('route', '2027-01-03')).toBe('This route is on a temporary schedule until Jan 3.');
+    expect(temporaryScheduleNotice('agency', '20270103')).toBe('This agency is on a temporary schedule until Jan 3.');
+  });
+
+  it('N147: the map\'s frequency filter leaves no route in view (CIV-5801)', () => {
+    const plain = (t: string) => t.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
+    expect(plain(filtersEmptyViewNotice(15, '7–11 PM', 'Weekday'))).toBe('No routes here run every 15 min or better from 7–11 PM on weekdays.');
+    expect(filtersEmptyViewNotice(10, null, 'Saturday')).toBe('No routes here run every 10 min or better on Saturdays.');
+    expect(SHOW_ALL_ROUTES).toBe('Show all routes');
+    expect(filteredViewEmptyNotice('Ferry')).toBe('No ferry routes in view.');
+    expect(filteredViewEmptyNotice()).toBe('No routes in view.');
+  });
+
   it('N129, N130, N128: the last missing notices (CIV-959)', () => {
     expect(frequentNoRoutesNotice(15, '7 AM–7 PM', ['Weekday'])).toBe('No routes here run every 15 min or better from 7 AM–7 PM on weekdays.');
     expect(frequentNoRoutesNotice(30, '7 AM–12 AM', ['Saturday', 'Sunday'])).toBe('No routes here run every 30 min or better from 7 AM–12 AM on Saturdays and Sundays.');
@@ -101,8 +115,8 @@ describe('empty and loading states (CIV-957)', () => {
     expect(noSearchMatchText('limited-service routes')).toBe('No limited-service routes match your search.');
     expect(NO_LIMITED_ROUTES_IN_VIEW).toBe('No part-time routes in view.');
     expect(HIDDEN_ROUTES_UNAVAILABLE).toBe('The hidden-route list is unavailable right now.');
-    expect(NO_DEGRADED_FEEDS).toBe('No degraded or unusable feeds are currently recorded.');
-    expect(NO_FEED_MATCHES).toBe('No feeds match your search or filter.');
+    expect(NO_DEGRADED_FEEDS).toBe('No agencies have known data-quality problems right now.');
+    expect(NO_FEED_MATCHES).toBe('No agencies match your search or filter.');
     expect(storyMapLoadingText('MiWay')).toBe('Loading MiWay’s network…');
     expect(storyMapFailedText('MiWay')).toBe('The MiWay network preview is unavailable.');
   });
@@ -127,9 +141,17 @@ describe('Live feed notices (CIV-941 #55, #57)', () => {
   });
 });
 
+describe('E13, temporary schedule (CIV-6069)', () => {
+  it('opens from the note, and its one check is the return to usual service', () => {
+    expect(explainerFor('N148')).toBe('temporary-schedule');
+    expect(EXPLAINER_LAYOUT['temporary-schedule']).toEqual({ p2: ['TEMPORARY_SCHEDULE_KNOWN'] });
+    expect(pieceText('TEMPORARY_SCHEDULE_KNOWN')).toContain('goes back to usual service after the date on the card');
+  });
+});
+
 describe('E1, N25 version (CIV-1051)', () => {
   it('names the agency and switches tense', () => {
-    expect(listingEndedPanelLead('Dutchess Transit', 'Oct 28, 2026', false)).toBe("Dutchess Transit’s scheduled service for most routes ends Oct 28, 2026, and they have not released updated data. The map shows the last full week in their schedule, for every route.");
+    expect(listingEndedPanelLead('Dutchess Transit', 'Oct 28, 2026', false)).toBe("Dutchess Transit’s scheduled service for most routes ends Oct 28, 2026, and they haven’t released updated data. The map shows the last full week in their schedule, for every route.");
     expect(listingEndedPanelLead('Dutchess Transit', 'Oct 28, 2026', true)).toContain('most routes ended Oct 28, 2026,');
   });
 });

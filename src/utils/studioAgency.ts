@@ -1,5 +1,6 @@
 import { metresBetween } from '../../shared/geoDistance';
-import { getSavedView, isValidLatitude } from './regionView';
+import { getSavedView } from './regionView';
+import { MAP_URL, readLink } from '../../shared/urlSchema';
 const KEY = 'atlas_studio_agency';
 
 /** CIV-1883: the agency Studio was last on, kept in this browser so Studio reopens on it (storage can be blocked: null then). */
@@ -40,9 +41,9 @@ export function studioAgencyInView(
 
 /** The centre the map opens on: the address's ?lat=&lon=, else the saved view (CIV-5715), else none (a first visit). */
 export function mapCentre(search: string, saved: { lat: number; lon: number } | null = getSavedView()): { lat: number; lon: number } | null {
-  const q = new URLSearchParams(search);
-  const lat = Number(q.get('lat')), lon = Number(q.get('lon'));
-  if (q.get('lat') && q.get('lon') && isValidLatitude(lat) && Number.isFinite(lon)) return { lat, lon };
+  // CIV-6349: read through urlSchema, whose lat and lon checks hold both to the globe's range.
+  const { lat, lon } = readLink(search, { lat: MAP_URL.lat, lon: MAP_URL.lon });
+  if (lat != null && lon != null) return { lat, lon };
   return saved ? { lat: saved.lat, lon: saved.lon } : null;
 }
 
@@ -57,4 +58,16 @@ export function studioAgencyAtMap(
   listed: ReadonlySet<string>,
 ): string | null {
   return studioAgencyInView(search, agencies, listed) ?? studioAgencyInView(search, agencies, null);
+}
+
+/**
+ * CIV-5797: the agency an open Studio page moves to when the map's centre has left the one it shows (Ryan: Live opened over
+ * Buffalo on the NFTA's no-data note, panned to Toronto, and the note stayed), else null. `centre`: the agencies whose area
+ * holds the map's centre (centreAgencySlugs, the source the map's Now clock reads); `centreMoved`: the centre is no longer
+ * the one the agency was shown at, so a pick from the Agencies menu holds until the map moves to another agency's area;
+ * `atMap`: studioAgencyAtMap at the centre now. Over no agency (a lake), none.
+ */
+export function studioAgencyToFollow(shown: string, centre: readonly string[], centreMoved: boolean, atMap: string | null): string | null {
+  if (centre.length === 0 || centre.includes(shown) || !centreMoved) return null;
+  return atMap && atMap !== shown ? atMap : null;
 }

@@ -8,6 +8,7 @@
     -122.0853
   ],
   "region": "California",
+  "ntdId": "90092",
   "bbox": [
     38.16,
     -122.15,
@@ -18,14 +19,14 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-76/latest.zip",
   "lastFeedExpiry": "20270630",
   "lastFeedVersion": "20260928",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "http://www.fasttransit.org/",
   "cities": [
     "Fairfield, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270630-37878ccbfc6717ab",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -48,21 +49,23 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 18,
+      "featureCount": 16,
       "feedExpiry": "20270630",
-      "routeCount": 5,
+      "routeCount": 4,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastServiceWeek": "c7510f2827d8d759",
+  "lastServiceWeek": "9e4615d67af17e0c",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260701",
   "lastFeedContentKey": "e2782f9eaa14ca42",
   "lastTimetableKey": "85f6b2e4b9762a33",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "aa1a13912684551c",
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

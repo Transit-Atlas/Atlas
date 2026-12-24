@@ -8,6 +8,7 @@
     -124.0976
   ],
   "region": "California",
+  "ntdId": "91036",
   "bbox": [
     39.15,
     -124.23,
@@ -19,8 +20,8 @@
   "lastFeedExpiry": "20270630",
   "lastFeedVersion": "UTC: 30-Nov-2026 17:23",
   "referenceDateFromRunDate": true,
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261211",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -33,16 +34,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 62,
+      "featureCount": 70,
       "feedExpiry": "20270630",
-      "routeCount": 13,
+      "routeCount": 12,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",
@@ -52,11 +52,75 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://hta.optibus.co/public_api/v1/feeds/gtfs",
   "lastPeekedExpiry": "20270630",
-  "lastServiceWeek": "e25f0103514d8076",
+  "lastServiceWeek": "ad1da09bb8f09842",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261116",
   "lastTimetableKey": "09bc5388b2a4e495",
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20270630-0375fc55ba3de060",
-  "lastFeedContentKey": "ed5a6b131057f681"
+  "lastFeedContentKey": "ed5a6b131057f681",
+  "lastProcessConfigKey": "2b1b22377ba481c1",
+  "cities": [
+    "Eureka, California",
+    "Arcata, California",
+    "McKinleyville, California",
+    "Fortuna, California",
+    "Myrtletown, California",
+    "Rio Dell, California",
+    "Cutten, California",
+    "Bayview, California",
+    "Humboldt Hill, California",
+    "Miranda, California",
+    "Redway, California",
+    "Westhaven-Moonstone, California",
+    "Garberville, California",
+    "Manila, California",
+    "Laytonville, California",
+    "Phillipsville, California",
+    "Redcrest, California",
+    "Weott, California",
+    "Willits, California",
+    "Benbow, California",
+    "Blue Lake, California",
+    "Fields Landing, California",
+    "Loleta, California",
+    "Myers Flat, California",
+    "Scotia, California",
+    "Trinidad, California",
+    "Ukiah, California",
+    "Willow Creek, California"
+  ],
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/humboldt/20270630-0375fc55ba3de060.zip",
+    "weekStart": "20261221",
+    "counts": {
+      "stops": 323,
+      "stopPoints": 339,
+      "routes": 12,
+      "lines": 12,
+      "stopsServed": {
+        "Weekday": 255,
+        "Saturday": 139
+      },
+      "departures": {
+        "Weekday": 124,
+        "Saturday": 56
+      }
+    },
+    "forCounts": {
+      "stops": 323,
+      "stopPoints": 339,
+      "routes": 12,
+      "lines": 12,
+      "stopsServed": {
+        "Weekday": 255,
+        "Saturday": 139
+      },
+      "departures": {
+        "Weekday": 124,
+        "Saturday": 56
+      }
+    }
+  },
+  "historyWaiting": "holiday"
 }

@@ -1,27 +1,23 @@
-import type { RefObject } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
-import { CardDirectionRow } from '../../../components/Interval/cardUi';
-import { CARD_NOTE, CARD_NOTICE } from '../../../styles';
+import CardDirectionRow from '../../../components/Interval/RouteDirectionRow';
+import { CARD_NOTICE } from '../../../styles';
 import { getVehicleColors } from '../../../../shared/colors';
-import { andOthers } from '../../../../shared/overflowText';
 import { speedText } from '../../../../shared/unitText';
 import { delayLabel, vehicleRowName } from '../../../../shared/vehicleCardModel';
 import type { ColorMode } from './types';
 
 interface Props {
-  listRef: RefObject<HTMLDivElement | null>;
-  shownVehicles: LiveVehicle[];
-  hiddenVehicles: number;
+  vehicles: LiveVehicle[];
   colorMode: ColorMode;
   selectedRouteModeWord: string;
   onVehicleClick: (v: LiveVehicle) => void;
 }
 
-/** The open destination's vehicles, one row each; listed right under that destination's row (Ryan, 2026-11-27). */
-export function LiveVehicleList({ listRef, shownVehicles, hiddenVehicles, colorMode, selectedRouteModeWord, onVehicleClick }: Props) {
+/** The open destination's vehicles, every one, one row each (CIV-6330); listed right under that destination's row (Ryan, 2026-11-27). */
+export function LiveVehicleList({ vehicles, colorMode, selectedRouteModeWord, onVehicleClick }: Props) {
   return (
-          <div ref={listRef} className="space-y-2">
-          {shownVehicles.map((v, i) => {
+          <div className="space-y-2">
+          {vehicles.map((v, i) => {
             const colors = getVehicleColors(v.status, colorMode);
             return (
               // The route card's direction row (CIV-1117 preview), with the vehicle's delay at the right end.
@@ -49,8 +45,6 @@ export function LiveVehicleList({ listRef, shownVehicles, hiddenVehicles, colorM
               />
             );
           })}
-          {/* The card never scrolls: at the busiest times it lists as many vehicles as fit and counts the rest (all are on the map). */}
-          {hiddenVehicles > 0 && <p className={`${CARD_NOTE} pt-1`}>{andOthers(hiddenVehicles, 'vehicle')}</p>}
           </div>
   );
 }

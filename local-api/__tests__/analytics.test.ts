@@ -2,8 +2,11 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { dailyOf, moreRequests, readWindow, windowRequests } from '../analytics';
-import { actionName, analyticsFailureReason, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
+import { dailyOf, engagedRequests, withNewAndReturning, moreRequests, readToday, readWindow, TODAY_REQUESTS, windowRequests } from '../analytics';
+import { actionName, analyticsFailureReason, ENGAGED_EVENTS, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
+
+// CIV-5980: never the real kept figures in tests.
+process.env.GA4_CACHE_FILE = join(mkdtempSync(join(tmpdir(), 'ga4-cache-')), 'none.json');
 
 // CIV-2068: the Analytics page's figures from the GA4 Data API (read-only key on this Mac).
 describe('Analytics through the local API', () => {
@@ -46,6 +49,7 @@ describe('Analytics through the local API', () => {
       actions: [],
       cities: [],
       filters: [],
+      engaged: { now: 0, previous: 0 },
     });
     const row = (name: string, v: string) => ({ dimensionValues: [{ value: name }], metricValues: [{ value: v }] });
     const more = readWindow(14, [], [
@@ -83,6 +87,15 @@ describe('Analytics through the local API', () => {
     expect(filters.dimensionFilter?.filter?.stringFilter?.value).toBe('filter_changed');
   });
 
+  it('asks a third batch for engaged visits in the window and the one before, and reads both (CIV-5781)', () => {
+    const [req] = engagedRequests(28);
+    expect(req.dateRanges).toEqual([{ startDate: '28daysAgo', endDate: 'yesterday' }, { startDate: '56daysAgo', endDate: '29daysAgo' }]);
+    expect(req.metrics).toEqual([{ name: 'sessions' }]);
+    expect(req.dimensionFilter.filter.inListFilter.values).toEqual([...ENGAGED_EVENTS]);
+    const range = (r: string, v: string) => ({ dimensionValues: [{ value: r }], metricValues: [{ value: v }] });
+    expect(readWindow(28, [], [], [{ rows: [range('date_range_1', '35'), range('date_range_0', '97')] }]).engaged).toEqual({ now: 97, previous: 35 });
+  });
+
   it('fills a day GA leaves out (no visits) with 0, across a month end', () => {
     const row = (date: string, v: string) => ({ dimensionValues: [{ value: date }], metricValues: [{ value: v }] });
     expect(dailyOf({ rows: [row('20261101', '3'), row('20261029', '4'), row('20261031', '2')] })).toEqual([
@@ -91,10 +104,22 @@ describe('Analytics through the local API', () => {
     expect(dailyOf(undefined)).toEqual([]);
   });
 
+  // CIV-5783: the Visitors chart test needs each day's new and returning visitors; GA's "(not set)" is in neither.
+  it('adds each day\'s new and returning visitors from one date-by-newVsReturning report', () => {
+    expect(engagedRequests(28)[1]).toMatchObject({ dimensions: [{ name: 'date' }, { name: 'newVsReturning' }], metrics: [{ name: 'activeUsers' }] });
+    const r = (date: string, kind: string, v: string) => ({ dimensionValues: [{ value: date }, { value: kind }], metricValues: [{ value: v }] });
+    const daily = [{ date: '20261208', visitors: 103 }, { date: '20261209', visitors: 40 }];
+    expect(withNewAndReturning(daily, { rows: [r('20261208', 'new', '80'), r('20261208', 'returning', '21'), r('20261208', '(not set)', '2'), r('20261209', 'returning', '40')] })).toEqual([
+      { date: '20261208', visitors: 103, newVisitors: 80, returning: 21 },
+      { date: '20261209', visitors: 40, newVisitors: 0, returning: 40 },
+    ]);
+    expect(withNewAndReturning(daily, undefined)).toBe(daily);
+  });
+
   it('answers not available without the key on this Mac', async () => {
     process.env.GA4_KEY_FILE = '/nonexistent/key.json';
     const { default: handler } = await import('../analytics');
-    expect(await (await handler.fetch()).json()).toEqual({ available: false });
+    expect(await (await handler.fetch(new Request('http://localhost:5001/api/analytics'))).json()).toEqual({ available: false });
   });
 
   it('says why Google failed, in a few words, and logs the error (CIV-4931)', () => {
@@ -114,7 +139,7 @@ describe('Analytics through the local API', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const { default: handler } = await import('../analytics');
-      expect(await (await handler.fetch()).json()).toEqual({ available: false, reason: 'Google Analytics couldn’t be reached' });
+      expect(await (await handler.fetch(new Request('http://localhost:5001/api/analytics'))).json()).toEqual({ available: false, reason: 'Google Analytics couldn’t be reached' });
       expect(log).toHaveBeenCalledTimes(1);
       expect(String(log.mock.calls[0][0])).toMatch(/^\[analytics\] Google Analytics read failed: /);
       expect(String(log.mock.calls[0][0])).not.toContain('not-a-real-key');
@@ -134,5 +159,31 @@ describe('Analytics through the local API', () => {
     expect(shortLabel('x'.repeat(40))).toHaveLength(ANALYTICS_LABEL_MAX);
     expect(shortLabel('/agency/metrostlouis')).toBe('/agency/metrostlouis');
     expect(actionName('filter_changed')).toBe('Filter changed');
+  });
+});
+
+// CIV-6372 (Ryan, on the grid's empty eighth slot: "There's room for it so idk"): today so far, read apart from the windows,
+// which stay on finished days.
+describe('today so far (CIV-6372)', () => {
+  it('asks for today only, with no filter the windows lack, and leaves the windows ending yesterday', () => {
+    expect(TODAY_REQUESTS).toEqual([{ dateRanges: [{ startDate: 'today', endDate: 'today' }], metrics: [{ name: 'activeUsers' }] }]);
+    expect(TODAY_REQUESTS[0]).not.toHaveProperty('dimensionFilter');
+    expect(windowRequests(28)[0].metrics.map(m => m.name)).toContain(TODAY_REQUESTS[0].metrics[0].name);
+    for (const r of windowRequests(28)) expect(r.dateRanges[0].endDate).toBe('yesterday');
+  });
+  it('reads the visitors, and 0 when Google has no row yet', () => {
+    expect(readToday([{ rows: [{ metricValues: [{ value: '42' }] }] }])).toEqual({ visitors: 42 });
+    expect(readToday([{}])).toEqual({ visitors: 0 });
+  });
+});
+
+// CIV-6011: beta shares the GA property, so every report reads the public site's host only, its own filter kept.
+describe('GA reports count the public site only (CIV-6011)', () => {
+  it('adds the host filter alone, or beside a report\'s own filter', async () => {
+    const { publicSiteOnly, moreRequests } = await import('../analytics');
+    const host = { filter: { fieldName: 'hostName', stringFilter: { value: 'www.transitatlas.fyi' } } };
+    expect((publicSiteOnly({ metrics: [] }) as { dimensionFilter: unknown }).dimensionFilter).toEqual(host);
+    const own = moreRequests(28)[0].dimensionFilter;
+    expect((publicSiteOnly(moreRequests(28)[0]) as { dimensionFilter: unknown }).dimensionFilter).toEqual({ andGroup: { expressions: [host, own] } });
   });
 });

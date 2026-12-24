@@ -5,6 +5,7 @@
 import {
   agencyStats,
   areaAgencySummaries,
+  areaNoMiddayService,
   areaRushHourOnly,
   bandCounts,
   bestRoute,
@@ -21,6 +22,7 @@ import { AREA_INDEX, AREA_PARAM } from './areaIndex';
 import { areaPagePath, type AreaConfig } from './areas';
 import { agencyPagePath, parentAgencyPagePath } from './pagePaths';
 import { areaRegionName, areaRegionSentenceStart, areaRegionTitle } from './areaRegions';
+import { parentMembers, parentRoutes } from './parentSummary';
 import { resolvePageSeo, type PageSeo, type SeoMode } from './seo';
 import { countOf, plural } from './overflowText';
 import { capitalizeFirst } from './headwayText';
@@ -52,8 +54,8 @@ export interface AreaAgencyRow {
   /** A parent agency's row, standing for its members counted here. */
   parent?: true;
   /**
-   * CIV-1786: on a state or province page, an agency that runs only some of its routes there carries its whole count
-   * (agencyStats, as its own page shows it); `totalRoutes` and the mode columns count only the routes here.
+   * CIV-1786: on an area or state or province page, an agency that runs only some of its routes there carries its whole
+   * count (agencyStats, as its own page shows it); `totalRoutes` and the mode columns count only the routes here.
    */
   allRoutes?: number;
   /** The agencies it stands for on the map: itself, or a parent's members counted here. */
@@ -76,6 +78,8 @@ export interface AgencyGroupData {
   releaseDate: string | null;
   /** CIV-1814 item 15: agencies here that run only at rush hour (rushHourOnlyAgency), named in their own line; not in the figures. */
   rushHourOnly?: Array<{ slug: string; name: string }>;
+  /** Agencies here with a page but no regular midday service and not rush-hour-only (noMiddayServiceAgency), named in their own line; not in the figures. */
+  noMiddayService?: Array<{ slug: string; name: string }>;
 }
 
 export interface AreaPageData extends AgencyGroupData {
@@ -139,7 +143,7 @@ export function areaAgencyRowHref(row: { slug: string; parent?: true }): string 
 }
 
 /** The page numbers for a set of agencies, each with only the routes the page counts: the rows, bar, mode counts and dates. */
-export function agencyGroupData(members: readonly AgencyPageSummary[], all: ReadonlyMap<string, AgencyPageSummary>, releaseDate: string | null, rushHourOnly: readonly AgencyPageSummary[] = []): AgencyGroupData {
+export function agencyGroupData(members: readonly AgencyPageSummary[], all: ReadonlyMap<string, AgencyPageSummary>, releaseDate: string | null, rushHourOnly: readonly AgencyPageSummary[] = [], noMiddayService: readonly AgencyPageSummary[] = []): AgencyGroupData {
   const shared = sharedOfficialNames([...all.values()]);
   const allRoutes = members.flatMap(a => a.routes);
   const modeCounts = new Map<string, number>();
@@ -165,6 +169,10 @@ export function agencyGroupData(members: readonly AgencyPageSummary[], all: Read
   const best = bestRoute(members.flatMap(a => a.routes.map(r => ({ ...r, agency: a.displayName }))));
   const byMode = [...modeCounts.entries()].map(([label, routes]) => ({ label, routes }))
     .sort((x, y) => modeLabelSortIndex(x.label) - modeLabelSortIndex(y.label));
+  // The lines under the table: the short name, or the table's own title where agencies share a name ("BC Transit · Pemberton Valley").
+  const named = (list: readonly AgencyPageSummary[]) => list
+    .map(a => ({ slug: a.slug, name: shared.has(agencyNames(a.name).official) ? agencyTitle(a, shared) : agencyNames(a.name).name }))
+    .sort((x, y) => compareAgencyName(x.name, y.name));
   return {
     totalRoutes: allRoutes.length,
     bands: bandCounts(allRoutes),
@@ -174,7 +182,25 @@ export function agencyGroupData(members: readonly AgencyPageSummary[], all: Read
     modeColumns: [...AREA_TABLE_MODES, ...(rows.some(r => r.modes[AREA_TABLE_OTHER]) ? [AREA_TABLE_OTHER] : [])],
     newestRefresh: newest,
     releaseDate,
-    ...(rushHourOnly.length ? { rushHourOnly: rushHourOnly.map(a => ({ slug: a.slug, name: agencyNames({ name: a.name }).name })).sort((x, y) => compareAgencyName(x.name, y.name)) } : {}),
+    ...(rushHourOnly.length ? { rushHourOnly: named(rushHourOnly) } : {}),
+    ...(noMiddayService.length ? { noMiddayService: named(noMiddayService) } : {}),
+  };
+}
+
+/**
+ * CIV-1786 (Ryan picked 1): an agency that only partly serves the place keeps its whole route count beside the count
+ * here ("1 route in West Virginia · 68 total"; on an area page, "3 routes in the Mid-Hudson region · 277 total"). A
+ * parent agency's whole count is its members' routes counted once (parentRoutes), as its own page counts them.
+ */
+export function withAllRoutes<T extends { agencies: AreaAgencyRow[] }>(group: T, all: readonly AgencyPageSummary[]): T {
+  const bySlug = new Map(all.map(a => [a.slug, a]));
+  return {
+    ...group,
+    agencies: group.agencies.map(row => {
+      const full = row.parent ? undefined : bySlug.get(row.slug);
+      const total = row.parent ? parentRoutes(parentMembers({ slug: row.slug }, all)).length : full ? agencyStats(full).totalRoutes : 0;
+      return total > row.totalRoutes ? { ...row, allRoutes: total } : row;
+    }),
   };
 }
 
@@ -192,8 +218,8 @@ export function buildAreaPageData(area: AreaConfig, all: ReadonlyMap<string, Age
     const href = regionPageHref({ country: members.find(a => a.region === r)?.country, region: r }, allList);
     if (href) regionPages[r] = href;
   }
-  const group = agencyGroupData(members, all, releaseDate, areaRushHourOnly(area, all));
-  const { totalRoutes, bands, best, byMode, agencies, modeColumns, newestRefresh, rushHourOnly } = group;
+  const group = withAllRoutes(agencyGroupData(members, all, releaseDate, areaRushHourOnly(area, all), areaNoMiddayService(area, all)), [...all.values()]);
+  const { totalRoutes, bands, best, byMode, agencies, modeColumns, newestRefresh, rushHourOnly, noMiddayService } = group;
   return {
     area: { slug, name, type, officialName, country, cities, bbox, center, ...(note ? { note } : {}) },
     totalRoutes,
@@ -207,6 +233,7 @@ export function buildAreaPageData(area: AreaConfig, all: ReadonlyMap<string, Age
     newestRefresh,
     releaseDate,
     ...(rushHourOnly ? { rushHourOnly } : {}),
+    ...(noMiddayService ? { noMiddayService } : {}),
   };
 }
 
@@ -263,8 +290,8 @@ export function areaPageDescription(d: AreaPageData): string {
 export function groupPageDescription(where: string, d: Pick<AgencyGroupData, 'totalRoutes' | 'agencies'>): string {
   const n = d.agencies.length;
   return firstThatFits([
-    `Compare ${countOf(n, 'transit agency', 'transit agencies')} in ${where} side by side: routes and weekday frequency by time of day, from published schedules.`,
-    `Compare ${countOf(n, 'transit agency', 'transit agencies')} in ${where}: routes and weekday frequency by time of day.`,
+    `Compare ${countOf(n, 'transit agency', 'transit agencies')} in ${where} side by side, with routes and weekday frequency by time of day, from published schedules.`,
+    `Compare ${countOf(n, 'transit agency', 'transit agencies')} in ${where}, with routes and weekday frequency by time of day.`,
     `${groupLeadSentence(where, d)} Compare each agency’s routes and frequency.`,
     groupLeadSentence(where, d),
   ], DESCRIPTION_MAX);

@@ -9,6 +9,7 @@
     -120.6344
   ],
   "region": "California",
+  "ntdId": "91098",
   "bbox": [
     40.02,
     -121.34,
@@ -19,8 +20,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-118/latest.zip",
   "lastFeedExpiry": "20270501",
   "lastFeedVersion": "UTC: 14-Sep-2026 21:59",
-  "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270501",
@@ -36,7 +37,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 8,
+      "featureCount": 9,
       "feedExpiry": "20270501",
       "routeCount": 4,
       "problemShapes": 0,
@@ -44,8 +45,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,9 +54,27 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/lassen-ca-us/lassen-ca-us.zip",
   "lastPeekedExpiry": "20270501",
-  "lastServiceWeek": "91f010e9288663ee",
+  "lastServiceWeek": "e8f2e6f266c0d1d4",
   "feedObtainedAt": "20260914",
   "lastFeedStart": "20260914",
   "lastTimetableKey": "c8ab0f2e4d2e6083",
-  "timetableChangedAt": "20260914"
+  "timetableChangedAt": "20260914",
+  "lastProcessConfigKey": "04c0d175e5207293",
+  "cities": [
+    "Susanville, California",
+    "Janesville, California",
+    "Johnstonville, California",
+    "Westwood, California",
+    "Clear Creek, California",
+    "Doyle, California",
+    "Hamilton Branch, California",
+    "Herlong, California",
+    "Milford, California",
+    "Patton Village, California",
+    "Chester, California",
+    "Litchfield, California"
+  ],
+  "lastRawArchiveKey": "20270501-1084e19c3d098ec8",
+  "lastFeedContentKey": "bd7f0be4657340eb",
+  "historyWaiting": "holiday"
 }

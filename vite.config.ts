@@ -5,11 +5,12 @@ import { existsSync, statSync, createReadStream, readFileSync } from 'fs';
 import { resolve } from 'path';
 import { buildIdFromEnv } from './shared/buildId.ts';
 import { DEFAULT_BETA_R2_PUBLIC_URL, DEFAULT_R2_PUBLIC_URL } from './shared/config.ts';
-import { historyYearCounts } from './shared/historyEligibility.ts';
+import { buildHistoryAgencyList, historyYearCounts } from './shared/historyEligibility.ts';
 import { STUDIO_COVERAGE_DEV_URL, STUDIO_MANIFEST_DEV_URL, studioAgenciesFromFiles } from './shared/studioAgencies.ts';
 import { studioFiles } from './local-api/studioFiles.ts';
 import { RESEARCH_INDEX_DEV_URL } from './shared/internalResearch.ts';
 import { MCP_TEST_TALLY_DEV_URL } from './shared/mcpTestTally.ts';
+import { BUILD_STATS_DEV_URL } from './shared/buildStats.ts';
 import { featuresForEnv, pickSwitches, type FlagsFile } from './scripts/featureFlags.ts';
 import { writeAgencyIndexAndCatalogs } from './scripts/agencyIndexGeneration.ts';
 import { editorialDrafts } from './scripts/editorialDrafts.ts';
@@ -108,7 +109,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
     transformIndexHtml: html => html
       .replace('__ATLAS_R2_PUBLIC_URL__', clientR2Url)
       // Map tiles always come from the public domain (see PMTILES_PUBLIC_URL in src/lib/dataRelease.ts).
-      .replace('__ATLAS_PMTILES_URL__', DEFAULT_R2_PUBLIC_URL.replace(/\/$/, '')),
+      .replace('__ATLAS_PMTILES_URL__', (process.env.VITE_PMTILES_PUBLIC_URL || env.VITE_PMTILES_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '')),
   };
   // Local dry-run artifacts are opt-in so ignored, potentially stale files cannot silently
   // replace the live R2 data during ordinary localhost testing.
@@ -260,6 +261,23 @@ export default defineConfig(({ mode, command, isPreview }) => {
     },
   };
 
+  // Dev-only: CIV-6006's Build stats figures, saved on this Mac by the scheduled job (scripts/ops/save-build-stats.ts).
+  const buildStats: Plugin = {
+    name: 'build-stats',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if ((req.url ?? '').split('?')[0] !== BUILD_STATS_DEV_URL) return next();
+        const { savedBuildStats } = await import('./local-api/build-stats.ts');
+        const saved = savedBuildStats();
+        res.statusCode = saved == null ? 404 : 200;
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(saved ?? '{}');
+      });
+    },
+  };
+
   // Dev-only: CIV-5229's MCP Analytics test table, built from the saved rounds when the page loads (local-api/mcpTestTallyLive.ts).
   const mcpTestTally: Plugin = {
     name: 'mcp-test-tally',
@@ -304,15 +322,23 @@ export default defineConfig(({ mode, command, isPreview }) => {
           const { readMcpCoverage } = await import('./local-api/mcp-coverage.ts');
           const coverage = await readMcpCoverage();
           // Distinct History years for every archived agency, from the published history-config.json (the file the MCP reads).
+          // CIV-5814: History's agencies from the same file, by the rule the committed list is built with (v2, real years
+          // only), so the page never waits on a hand rebuild of shared/data/history-agencies.json.
           let historyYears: Record<string, number> = {};
+          let historySlugs: string[] | undefined;
           try {
             const r = await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/history-config.json`);
-            if (r.ok) historyYears = historyYearCounts(await r.json());
+            if (r.ok) {
+              const rows = await r.json();
+              historyYears = historyYearCounts(rows);
+              historySlugs = buildHistoryAgencyList(rows, { realYearsOnly: true }).slugs;
+            }
           } catch { /* unreachable: the page shows no year counts */ }
           res.setHeader('Content-Type', 'application/json');
           res.setHeader('Cache-Control', 'no-store');
           res.end(JSON.stringify({
             historyYears,
+            historySlugs,
             studio: studioAgenciesFromFiles(names),
             vehicles: names.map(f => /^([\w-]+)-vehicles\.json$/.exec(f)?.[1]).filter(Boolean),
             coverage,
@@ -412,6 +438,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       studioFixtures,
       researchIndex,
       mcpTestTally,
+      buildStats,
       contextLayerFixture,
       ...(useLocalPreviews ? [localPmtilesPreview, localAgencyDataPreview] : []),
     ],
@@ -466,7 +493,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       strictPort: true,
       proxy: {
         '/api': {
-          target: `http://localhost:${process.env.ATLAS_API_PORT ?? 5001}`,
+          target: `http://127.0.0.1:${process.env.ATLAS_API_PORT ?? 5001}`, // LOCAL_API_HOST (CIV-6079)
           changeOrigin: true,
         },
         // R2 blocks browser CORS from localhost — proxy artifact fetches in dev.

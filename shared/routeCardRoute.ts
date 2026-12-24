@@ -8,16 +8,18 @@ import { readCardAtMapStop } from './routeCardMapStop';
 /** The route card's route for one day and period: its features, lettered variants folded in (CIV-844: each Compare map's card). */
 export function buildCurrentRoute(selectedRoute: string | null, nonCorridorLayers: Record<string, GeoJSON.FeatureCollection>, currentDay: DayType, period: TimePeriod) {
   if (!selectedRoute) return null;
-  const all = Object.entries(nonCorridorLayers)
-    .flatMap(([slug, fc]) => fc.features.map(f => ({ ...f, properties: { ...f.properties, agencySlug: slug } })))
-    .filter(f => {
+  // CIV-6408: the agency's features are matched as they are and only the route's own are copied with their agency. Copying
+  // every feature first (the whole TTC on each call, several calls a render) held Studio's route card back by seconds, and
+  // a fresh copy also missed buildRouteFacts's cache every time. The same features come back, in the same order.
+  const onDay = (p: ShapeProperties) => !!p.routeId && (p.day === undefined || p.day === currentDay);
+  const withSlug = (slug: string, f: GeoJSON.Feature) => ({ ...f, properties: { ...f.properties, agencySlug: slug } });
+  let features: GeoJSON.Feature[] = [];
+  for (const [layerSlug, fc] of Object.entries(nonCorridorLayers)) {
+    for (const f of fc.features) {
       const p = f.properties as unknown as ShapeProperties;
-      return p.routeId && (p.day === undefined || p.day === currentDay);
-    });
-  let features = all.filter(f => {
-    const p = f.properties as unknown as ShapeProperties;
-    return buildRouteFacts(p).key === selectedRoute;
-  });
+      if (onDay(p) && buildRouteFacts(p, layerSlug).key === selectedRoute) features.push(withSlug(layerSlug, f));
+    }
+  }
   if (features.length === 0) return null;
   const first = features[0].properties as unknown as ShapeProperties;
   const firstFacts = buildRouteFacts(first);
@@ -25,27 +27,25 @@ export function buildCurrentRoute(selectedRoute: string | null, nonCorridorLayer
   // Lettered variants (1/1A/1B/1C) are the same route: fold siblings' features in
   // so the destinations list and combined headways cover the whole family.
   const slug = (first as any).agencySlug as string;
-  const slugProps = all
-    .filter(f => (f.properties as any).agencySlug === slug)
-    .map(f => f.properties as unknown as ShapeProperties);
+  const slugFeatures = (nonCorridorLayers[slug]?.features ?? []).filter(f => onDay(f.properties as unknown as ShapeProperties));
+  const slugProps = slugFeatures.map(f => f.properties as unknown as ShapeProperties);
   const fam = findVariantFamily(slugProps, first.routeShortName ?? null, period, slug);
   if (fam) {
     const siblingIds = new Set(fam.members.map(m => m.routeId));
     siblingIds.delete(String(first.routeId));
     features = [
       ...features,
-      ...all.filter(f => {
-        const p = f.properties as unknown as ShapeProperties;
-        return (p as any).agencySlug === slug && siblingIds.has(String(p.routeId));
-      }),
+      ...slugFeatures.filter(f => siblingIds.has(String((f.properties as unknown as ShapeProperties).routeId))).map(f => withSlug(slug, f)),
     ];
   }
 
   // CIV-3676: the card's rows and hour bars read at the map's stop, not at each row's own end stop. Today's reading (each row
   // at its last stop) stays alongside, so a row the map-stop reading would drop is kept (routeCardKeptRows).
-  const lastStopDirections = routeCardDirectionOrder(features.map(f => f.properties as unknown as ShapeProperties), period);
+  const atLastStop = features.map(f => f.properties as unknown as ShapeProperties);
+  const lastStopDirections = routeCardDirectionOrder(atLastStop, period);
   features = features.map(f => ({ ...f, properties: readCardAtMapStop(f.properties as unknown as ShapeProperties) as unknown as typeof f.properties }));
-  const directions = routeCardDirectionOrder(features.map(f => f.properties as unknown as ShapeProperties), period);
+  const atMapStop = features.map(f => f.properties as unknown as ShapeProperties);
+  const directions = routeCardDirectionOrder(atMapStop, period);
   return {
     ...first,
     agencySlug: slug,
@@ -54,6 +54,8 @@ export function buildCurrentRoute(selectedRoute: string | null, nonCorridorLayer
     routeLongName: firstFacts.longName,
     directions,
     lastStopDirections,
+    // Both readings as the feed lists them: the order above keeps it between equals, so the card of another part of the day starts from here (CIV-6914).
+    inFeedOrder: { directions: atMapStop, lastStopDirections: atLastStop },
     features,
   };
 }

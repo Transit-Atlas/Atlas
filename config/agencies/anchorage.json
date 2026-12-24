@@ -9,14 +9,15 @@
   ],
   "feedUrl": "http://gtfs.muni.org/People_Mover.gtfs.zip",
   "region": "Alaska",
+  "ntdId": "00012",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-225/latest.zip",
   "lastFeedExpiry": "20270425",
   "lastFeedVersion": "20261102",
-  "lastRefreshedAt": "2026-11-09",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Anchorage, Alaska"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270425",
@@ -42,8 +43,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270425",
   "lastFeedStart": "20261102",
@@ -51,8 +51,12 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5163d49489d72817",
+  "lastServiceWeek": "8a37988bead9b3f2",
   "feedObtainedAt": "20261106",
   "lastTimetableKey": "f7776b8a04382ef8",
-  "timetableChangedAt": "20261106"
+  "timetableChangedAt": "20261106",
+  "lastProcessConfigKey": "41c9e97b4a776095",
+  "lastRawArchiveKey": "20270425-e1fcbce860f280b8",
+  "lastFeedContentKey": "4a7c98d727fd4151",
+  "historyWaiting": "holiday"
 }

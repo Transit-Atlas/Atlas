@@ -1,6 +1,7 @@
-import { NEARBY_ROUTES_METERS } from '../connections';
-import { agencyPossessive } from '../agencyArticle';
-import { metresText } from '../unitText';
+import { NEARBY_ROUTES_METERS } from '../connections.js';
+import { agencyPossessive } from '../agencyArticle.js';
+import { monthDay } from '../dateText.js';
+import { metresText } from '../unitText.js';
 
 // ---- Loading, errors and empty lists ----
 // N65 loading, N67 loading-selection
@@ -33,6 +34,9 @@ export const NO_ROUTES_LOADED = 'No routes loaded yet.';
 /** A route list whose mode pill (or search) leaves nothing: "No streetcar routes match.", or "No routes match." with no pill. */
 export const noRoutesMatchText = (modeLabel?: string | null) => `No ${modeLabel ? `${modeLabel.toLowerCase()} ` : ''}routes match.`;
 
+// N149 route-stopped (CIV-6292; Ryan, 2026-12-16, picked "MiWay · Not running, back Jan 4"): a search row, or a link's card, for a route out for a break.
+export const stoppedRouteText = (backOn: string) => `Not running, back ${monthDay(backOn)}`;
+
 // N38 no-search-matches
 export const NO_SEARCH_MATCHES = 'No matches found.';
 
@@ -41,6 +45,9 @@ export const NO_SEARCH_MATCHES_NEAR_MAP = 'No routes in this map area match. Ope
 
 // N40 no-agencies-match
 export const NO_AGENCIES_MATCH = 'No agencies match.';
+
+/** The internal Research page's stage filter with nothing at that stage (CIV-5769); internal, so it has no notice code. */
+export const NO_STORIES_MATCH = 'No stories match.';
 
 // N41 in-view-no-agencies: the same words as N40, from one place.
 export const NO_MATCHING_AGENCIES = NO_AGENCIES_MATCH;
@@ -78,7 +85,7 @@ export const PART_TIME_ROUTES_NOUN = 'part-time routes';
 export const HIDDEN_ROUTES_UNAVAILABLE = 'The hidden-route list is unavailable right now.';
 
 // N117 settings-no-degraded-feeds
-export const NO_DEGRADED_FEEDS = 'No degraded or unusable feeds are currently recorded.';
+export const NO_DEGRADED_FEEDS = 'No agencies have known data-quality problems right now.';
 
 // N119 story-map-loading: loadingText with the agency's network, "Loading MiWay’s network…".
 export const storyMapLoadingText = (agencyName: string) => loadingText(`${agencyPossessive(agencyName)} network`);
@@ -87,7 +94,7 @@ export const storyMapLoadingText = (agencyName: string) => loadingText(`${agency
 export const storyMapFailedText = (agencyName: string) => `The ${agencyName} network preview is unavailable.`;
 
 // N118 settings-no-feed-matches
-export const NO_FEED_MATCHES = 'No feeds match your search or filter.';
+export const NO_FEED_MATCHES = 'No agencies match your search or filter.';
 
 /**
  * Every search box's hint, in one place (CIV-1569): "Find " + what the box finds + "…" ("Find routes…", "Find an

@@ -5,6 +5,7 @@
   "commonName": "ART",
   "websiteUrl": "http://www.arlingtontransit.com",
   "region": "Virginia",
+  "ntdId": "30080",
   "center": [
     38.88,
     -77.1
@@ -17,14 +18,15 @@
   ],
   "feedUrl": "https://www.arlingtontransit.com/shared/content/gtfs/art/google_transit.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "Updated: Oct 2, 2026, 2:02 PM",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedVersion": "Updated: Dec 10, 2026, 9:58 AM",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Arlington, Virginia",
+    "Bailey's Crossroads, Virginia",
     "Washington, District of Columbia",
     "Alexandria, Virginia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -48,8 +50,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -58,9 +59,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.arlingtontransit.com/shared/content/gtfs/art/google_transit.zip",
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "4189b685e2409a47",
-  "feedObtainedAt": "20261002",
+  "lastServiceWeek": "f384be1f7214f79f",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20261004",
-  "lastTimetableKey": "ca8e63d481709137",
-  "timetableChangedAt": "20261002"
+  "lastTimetableKey": "f5635b590781febf",
+  "timetableChangedAt": "20261214",
+  "lastRawArchiveKey": "20271231-05174d886707541d",
+  "lastFeedContentKey": "99bf88e8d4f278f8",
+  "lastProcessConfigKey": "b3829294083fd238",
+  "historyWaiting": "holiday"
 }

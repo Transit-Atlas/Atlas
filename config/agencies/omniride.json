@@ -18,17 +18,36 @@
   "lastFeedExpiry": "20270130",
   "lastFeedVersion": "2026 July_20260724",
   "region": "Virginia",
+  "ntdId": "30070",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
     "Dale City, Virginia",
-    "Centreville, Virginia",
+    "Manassas, Virginia",
+    "Montclair, Virginia",
     "Washington, District of Columbia",
-    "Downtown DC, District of Columbia",
+    "Potomac Mills, Virginia",
+    "Woodbridge, Virginia",
+    "Lake Ridge, Virginia",
+    "Cherry Hill, Virginia",
+    "Leesylvania, Virginia",
     "Arlington, Virginia",
+    "Manassas Park, Virginia",
+    "Bull Run, Virginia",
+    "Dumfries, Virginia",
+    "Triangle, Virginia",
+    "Sudley, Virginia",
+    "County Center, Virginia",
+    "Buckhall, Virginia",
+    "Courthouse Square, Virginia",
+    "Haymarket, Virginia",
+    "Springfield, Virginia",
+    "Tysons, Virginia",
+    "Centreville, Virginia",
+    "Downtown DC, District of Columbia",
     "Alexandria, Virginia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1156/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -52,8 +71,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270130",
   "feedRefreshStatus": "current",
@@ -64,5 +83,6 @@
   "feedObtainedAt": "20260724",
   "lastFeedStart": "20260726",
   "lastTimetableKey": "56ef577d79566a4c",
-  "timetableChangedAt": "20260724"
+  "timetableChangedAt": "20260724",
+  "lastProcessConfigKey": "52eab056101fb2b3"
 }

@@ -63,9 +63,27 @@ describe('worker-merge-check.sh before any push (CIV-5075)', () => {
     git('add', '.');
     git('commit', '-q', '-m', 'base');
     // No origin: a run that got as far as pushing would fail with exit 2, never 4.
-    const check = () => spawnSync('bash', ['scripts/ops/worker-merge-check.sh', 'CIV-1'], { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' } });
+    const check = (env: Record<string, string> = {}) => spawnSync('bash', ['scripts/ops/worker-merge-check.sh', 'CIV-1'], { cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', ...env } });
     return { dir, git, check };
   }
+
+  it('fails on an MCP pin changed with no reason, naming the commit, before pushing anything (CIV-6058)', () => {
+    const { dir, git, check } = repo();
+    mkdirSync(join(dir, '.githooks'));
+    copyFileSync(join(ROOT, '.githooks/commit-msg'), join(dir, '.githooks/commit-msg'));
+    copyFileSync(join(OPS, 'pins-explained.sh'), join(dir, 'scripts/ops/pins-explained.sh'));
+    git('add', '.');
+    git('commit', '-q', '-m', 'hook');
+    git('switch', '-q', '-c', 'mcp/pins');
+    mkdirSync(join(dir, 'mcp/gate/pins'), { recursive: true });
+    writeFileSync(join(dir, 'mcp/gate/pins/a.txt'), 'answer\n');
+    git('add', '.');
+    git('commit', '-q', '-m', 'Change an answer');
+    const r = check();
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain(`No reason given by: ${git('rev-parse', '--short', 'HEAD').trim()} Change an answer`);
+    expect(git('tag')).toBe('');
+  });
 
   it('names a conflict with main and stops before pushing anything', () => {
     const r = repo();
@@ -81,6 +99,35 @@ describe('worker-merge-check.sh before any push (CIV-5075)', () => {
     expect(out.stdout).toContain('CONFLICT');
     expect(out.stdout).toContain('a.txt');
     expect(r.git('tag', '--list')).toBe('');
+  });
+
+  it('pushes nothing, and names the file, when the private-file check finds one or can\'t run (CIV-7131)', () => {
+    const r = repo();
+    const origin = mkdtempSync(join(tmpdir(), 'as-merge-origin-'));
+    dirs.push(origin);
+    execFileSync('git', ['init', '-q', '--bare', origin]);
+    r.git('remote', 'add', 'origin', origin);
+    r.git('switch', '-q', '-c', 'work');
+    writeFileSync(join(r.dir, 'story.md'), 'a draft\n');
+    r.git('add', 'story.md');
+    r.git('commit', '-q', '-m', 'draft');
+    const checker = join(origin, 'check.py');
+    writeFileSync(checker, 'import sys\nprint(sys.argv[1], "story.md: same as a private file")\nsys.exit(1)\n');
+    for (const [path, says] of [[checker, 'commit story.md: same as a private file'], [join(origin, 'missing.py'), 'missing.py']]) {
+      const out = r.check({ PRIVATE_FILES_CHECK: path });
+      expect(out.status).toBe(2);
+      expect(out.stderr).toContain('Nothing pushed');
+      expect(out.stderr).toContain(says);
+      expect(r.git('tag', '--list')).toBe('');
+      expect(execFileSync('git', ['tag', '--list'], { cwd: origin, encoding: 'utf8' })).toBe('');
+    }
+  });
+
+  it('every push of the merge scripts goes through the private-file check (CIV-7131)', () => {
+    const body = lib.slice(lib.indexOf('cloud_run_tag() {'));
+    expect(body.indexOf('private_refusal "$tip"')).toBeGreaterThan(0);
+    expect(body.indexOf('private_refusal "$tip"')).toBeLessThan(body.indexOf('git push --quiet origin "refs/tags/$name"'));
+    for (const script of [mergeReady, worker]) expect(script).not.toMatch(/^[^#]*git push/m);
   });
 
   it('refuses uncommitted changes, and main itself', () => {

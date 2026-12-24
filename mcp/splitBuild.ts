@@ -1,10 +1,12 @@
 /** The split release files (CIV-1840), as [path, value] pairs: the one place both the build and the tests make them. */
-import { DAY_TYPES } from '../shared/rules/days';
+import { DAY_TYPES, type DayType } from '../shared/rules/days';
+import { PERIOD_KEYS } from '../shared/config';
+import { countryForRegion } from '../shared/regionCountry';
 import { splitPaths, type SplitRows, type SplitStop } from '../shared/mcpSplitStore';
-import type { AtlasStore, IndexedAgency, McpAgency, McpHistoryAgency } from '../shared/mcpStore';
+import type { IndexedAgency, McpAgency, McpHistoryAgency, RouteSummary } from '../shared/mcpStore';
 import { buildHistoryNetwork } from './historyNetwork';
 import { routeDirectionLabels } from '../shared/liveGrouping';
-import { currentStore, labelsOf, rankAgencyOf, routeNameLine, routesOn, summarize, waitsOf } from './atlasData';
+import { currentStore, hasPeriodWait, labelsOf, RAIL_MODE_LABELS, rankAgencyOf, routeNameLine, routesOn, summarize, waitsOf } from './atlasData';
 
 type Files = Array<[string, unknown]>;
 
@@ -27,7 +29,7 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   };
   for (const day of DAY_TYPES) {
     const routes = await routesOn(a, day);
-    files.push([splitPaths.summary(a.slug, day), routes.map(summarize)]);
+    files.push([splitPaths.summary(a.slug, day), routes.map(r => summarize(r, a.slug))]);
     for (const r of routes) {
       const names: Record<string, string> = {};
       const parents: Record<string, string> = {};
@@ -44,7 +46,9 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   if (veh) files.push([splitPaths.vehicles(a.slug), veh]);
   // CIV-4437: each row's per-stop first / last / count, for stop_frequency's from / until words and trip counts.
   const edges = await store.stopEdges?.(a.slug);
-  if (edges && Object.keys(edges.edges).length > 0) files.push([splitPaths.stopEdges(a.slug), edges]);
+  // CIV-6370: only the fields readers use, so the file is byte for byte the same while the agency's stops don't change. The
+  // agency file it comes from also carries the release's stamp, which made every agency's folder differ in every release.
+  if (edges && Object.keys(edges.edges).length > 0) files.push([splitPaths.stopEdges(a.slug), { version: edges.version, edges: edges.edges, ...(edges.estimated ? { estimated: edges.estimated } : {}) }]);
   // CIV-3205: the timetable's index and its shards by place, for trip_time and combined_frequency.
   const tt = await store.timetableIndex?.(a.slug);
   if (tt) {
@@ -59,9 +63,29 @@ export const slimCatalog = (catalog: McpAgency[]): McpAgency[] => catalog.map(a 
   slug: a.slug, name: a.name, ...(a.region != null ? { region: a.region } : {}), ...(a.cities ? { cities: a.cities } : {}),
   ...(a.lastFeedExpiry != null ? { lastFeedExpiry: a.lastFeedExpiry } : {}), ...(a.noFeedEnd ? { noFeedEnd: true } : {}), ...(a.noFeedEnd && a.noFeedEndRolling ? { noFeedEndRolling: true } : {}),
   ...(a.timetableChangedAt != null ? { timetableChangedAt: a.timetableChangedAt } : {}), ...(a.lastRefreshedAt != null ? { lastRefreshedAt: a.lastRefreshedAt } : {}),
+  ...(a.temporaryService && a.temporaryUntil ? { temporaryService: true, temporaryUntil: a.temporaryUntil } : {}),
   ...(a.center ? { center: a.center } : {}), ...(a.feedCredit ? { feedCredit: a.feedCredit } : {}),
   ...(a.dataLicense ? { dataLicense: a.dataLicense } : {}),
 }));
+
+/**
+ * One agency's ranking index entry, from the summaries agencyFiles just made for it: the same entry the separate
+ * index build made (localData indexAgency), whose period figures are these summaries' figures (listFigure is
+ * periodFigure, with a schedule line beside it), so the split needs no second pass over the route file to rank.
+ */
+export function indexEntryOf(a: McpAgency, byDay: Partial<Record<DayType, RouteSummary[]>>, parentAgency: string | null): IndexedAgency {
+  const days: IndexedAgency['days'] = {};
+  for (const d of DAY_TYPES) {
+    const routes = byDay[d] ?? [];
+    if (routes.length) days[d] = routes.map(r => {
+      const readings = PERIOD_KEYS.map(k => { const f = r.figures[k]; return [k, hasPeriodWait(f) ? f.filter! : { wait: null, breaks: 0 }] as const; });
+      const breaks = Object.fromEntries(readings.filter(([, f]) => f.breaks).map(([k, f]) => [k, f.breaks]));
+      return { route: r.name, name: r.longName, mode: r.mode, wait: Object.fromEntries(readings.map(([k, f]) => [k, f.wait])), ...(Object.keys(breaks).length ? { breaks } : {}) };
+    });
+  }
+  const railRoutes = (byDay.Weekday ?? []).filter(r => RAIL_MODE_LABELS.has(r.mode)).length;
+  return { slug: a.slug, name: a.name, region: a.region ?? null, country: countryForRegion(a.region), partOf: parentAgency, railRoutes, days };
+}
 
 /** The ranking files from the index: the agency list, each day's waits, each agency's route names (per agency, and per day for every agency, CIV-4940), and the weekday route-name text. */
 export function rankFiles(index: IndexedAgency[]): Files {
@@ -90,4 +114,3 @@ export function historyFiles(history: McpHistoryAgency[]): Files {
   return files;
 }
 
-export type { AtlasStore };

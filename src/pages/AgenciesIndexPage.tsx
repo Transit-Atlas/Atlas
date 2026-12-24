@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import AppLink from '../components/ui/AppLink';
 import {
   AGENCY_INDEX_DATA_SCRIPT_ID,
@@ -16,6 +16,7 @@ import historyAgencies from '../../shared/data/history-agencies.json';
 import type { HistoryAgencyList } from '../../shared/historyEligibility';
 import { LIVE_AGENCY_SLUGS } from '../../shared/livePollingConfig';
 import { applySeoToDocument, seoOrigin } from '../lib/seoDom';
+import { useEmbeddedPageData } from './pageShell';
 import { readEmbeddedJson } from '../lib/embeddedData';
 import { LINK, UNDERLINED_LINK } from './pageStyles';
 import Tag from '../components/ui/Tag';
@@ -43,16 +44,15 @@ function AgencyTags({ live, history }: { live: boolean; history: boolean }) {
   );
 }
 
+const readEmbeddedData = (_: string | undefined, from?: Document) => readEmbeddedJson<AgencyIndexData>(AGENCY_INDEX_DATA_SCRIPT_ID, from);
+const loadDevData = () => import('./agenciesIndexDevData').then(m => m.devAgencyIndexData());
+
 /**
  * Every region and agency page in one list. The prerender writes the whole list as plain links, so it works
  * without scripts. The dev server (no prerendered HTML) loads from the summary file instead (dead code in production builds).
  */
 export default function AgenciesIndexPage({ data: dataProp }: { data?: AgencyIndexData }) {
-  const [data, setData] = useState<AgencyIndexData | null>(() => dataProp ?? readEmbeddedJson<AgencyIndexData>(AGENCY_INDEX_DATA_SCRIPT_ID));
-  useEffect(() => {
-    if (data || !import.meta.env.DEV) return;
-    void import('./agenciesIndexDevData').then(m => setData(m.devAgencyIndexData()));
-  }, [data]);
+  const { data } = useEmbeddedPageData(dataProp, undefined, readEmbeddedData, loadDevData);
   useEffect(() => {
     if (!data) return;
     applySeoToDocument(document, resolveAgencyIndexSeo(data, {

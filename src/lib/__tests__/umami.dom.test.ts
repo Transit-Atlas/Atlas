@@ -6,8 +6,12 @@ afterEach(() => { window.localStorage.clear(); window.history.replaceState({}, '
 describe('Umami (CIV-2023)', () => {
   it('loads only on a production public build', () => {
     expect(shouldLoadUmami(true, 'public', false)).toBe(true);
-    expect(shouldLoadUmami(true, 'beta', false)).toBe(false);
     expect(shouldLoadUmami(false, 'public', false)).toBe(false);
+  });
+
+  // CIV-5831 (Ryan, 2026-12-16: "No, I will not pay $ for Umami"): the free plan counts one site, the public one.
+  it('never loads on beta, localhost builds or previews', () => {
+    for (const mode of ['beta', 'dev', 'preview']) expect(shouldLoadUmami(true, mode, false)).toBe(false);
   });
 
   it('never loads for internal visits (?atlas_internal=1 or localhost)', () => {

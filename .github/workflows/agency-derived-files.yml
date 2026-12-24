@@ -14,9 +14,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
-  actions: write
+  contents: read
 
 concurrency:
   group: agency-derived-files
@@ -24,14 +22,19 @@ concurrency:
 
 jobs:
   rederive:
+    # CIV-5856: contents and pull-requests: the bot pull request and its auto-merge. actions: dispatch ci.yml on it.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -59,7 +62,7 @@ jobs:
 
       - name: Open a pull request if they differed
         id: pr
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           base: main
@@ -88,7 +91,6 @@ jobs:
 
       - name: Auto-merge once checks pass
         if: steps.pr.outputs.pull-request-number != ''
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh pr merge "${{ steps.pr.outputs.pull-request-number }}" --auto --squash

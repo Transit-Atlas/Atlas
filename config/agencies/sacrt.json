@@ -8,6 +8,7 @@
     -121.4032
   ],
   "region": "California",
+  "ntdId": "90019",
   "bbox": [
     38.39,
     -121.77,
@@ -15,7 +16,11 @@
     -121.09
   ],
   "feedUrl": "https://apps.sacrt.com/gtfs/srtd/google_transit.zip",
-  "historyMdbFeedIds": ["mdb-3621", "mdb-2137", "mdb-1296"],
+  "historyMdbFeedIds": [
+    "mdb-3621",
+    "mdb-2137",
+    "mdb-1296"
+  ],
   "mdbFeedUrl": "https://apps.sacrt.com/gtfs/srtd/google_transit.zip",
   "lastFeedExpiry": "20270102",
   "lastFeedVersion": "SEP26 GTFS",
@@ -24,17 +29,33 @@
   "cities": [
     "Sacramento, California",
     "Arden-Arcade, California",
-    "Citrus Heights, California",
     "Rancho Cordova, California",
-    "West Sacramento, California",
     "Carmichael, California",
-    "Elk Grove, California",
     "Folsom, California",
+    "Citrus Heights, California",
+    "North Highlands, California",
+    "Florin, California",
+    "Orangevale, California",
+    "Rosemont, California",
+    "Fair Oaks, California",
+    "Lemon Hill, California",
+    "Foothill Farms, California",
+    "Elk Grove, California",
+    "La Riviera, California",
+    "Rio Linda, California",
+    "Parkway, California",
+    "Antelope, California",
+    "Fruitridge Pocket, California",
+    "McClellan Park, California",
+    "Roseville, California",
+    "Gold River, California",
+    "University of California-Davis, California",
+    "West Sacramento, California",
     "Davis, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20270102-46ea2ee24b05d055",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -53,7 +74,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 256,
+      "featureCount": 255,
       "feedExpiry": "20270102",
       "routeCount": 64,
       "problemShapes": 0,
@@ -61,8 +82,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270102",
   "lastServiceWeek": "b5612c9f877e86db",
@@ -104,5 +125,6 @@
     "attribution": "none",
     "name": "License Agreement",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "cf7d33f7708976e1"
 }

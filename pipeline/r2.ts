@@ -16,12 +16,13 @@ import { createHash } from 'node:crypto';
 import { appendFileSync } from 'node:fs';
 import { promisify } from 'node:util';
 import { stagingBucketProblem } from './stagingGuard.js';
+import { pinnedArchiveListing, pinnedArchiveObjects } from './archiveListingPin.js';
 
 const R2_WRITE_KEYS = new Set(['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY']);
 
 /**
  * Worktrees link .env.local to the main checkout's .env.dev-public, which has no
- * R2 keys on purpose, so pipeline writes there stop here instead of touching R2.
+ * R2 write keys on purpose, so pipeline writes there stop here instead of touching R2.
  */
 /** The public bucket, refusing a staging run (ATLAS_ENV=staging) that would use production (#1129). */
 export function publicBucketName(): string {
@@ -49,7 +50,7 @@ export function requireEnv(key: string): string {
   if (R2_WRITE_KEYS.has(key)) {
     throw new Error(
       `Missing env var: ${key}. Refusing to talk to R2 without write keys. ` +
-      'This is expected in a worktree (its .env.local is the key-free .env.dev-public): ' +
+      'This is expected in a worktree (its .env.local is .env.dev-public, which has no R2 write keys): ' +
       'use --dry-run there, or run real uploads from the main checkout.',
     );
   }
@@ -75,8 +76,16 @@ export function getR2Client() {
     // the archive pipeline on a single stable address family.
     requestHandler: {
       requestTimeout: 600_000,
+      // CIV-7162: without this the limit above only prints a warning, so one upload R2 never answered held a feed refresh,
+      // and every site deploy behind it, for 73 minutes. As an error it is retried (withR2Retries).
+      throwOnRequestTimeout: true,
+      // Nothing sent or received for 2 minutes is a dead connection, a download that stops halfway included, which the
+      // limit above doesn't cover (it ends when the answer starts).
+      socketTimeout: 120_000,
       connectionTimeout: 30_000,
-      httpsAgent: { family: 4, keepAlive: true, maxSockets: 10 },
+      // CIV-5857: 32, so the MCP files upload's 24 at a time (MCP_UPLOAD_CONCURRENCY) isn't held to 10; callers set
+      // their own concurrency, so this only lifts the cap.
+      httpsAgent: { family: 4, keepAlive: true, maxSockets: 32 },
     },
   });
   return cachedR2Client;
@@ -91,7 +100,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-const RETRYABLE_PATTERN = /ssl|tls|bad record mac|ECONNRESET|ETIMEDOUT|ENETUNREACH|EAI_AGAIN|EADDRNOTAVAIL|timeout|socket hang up|EPIPE|InternalError|ServiceUnavailable|SlowDown|Please try again/i;
+const RETRYABLE_PATTERN = /ssl|tls|bad record mac|ECONNRESET|ETIMEDOUT|ENETUNREACH|EAI_AGAIN|EADDRNOTAVAIL|timeout|socket hang up|EPIPE|InternalError|ServiceUnavailable|SlowDown|TooManyRequests|Please try again/i;
 
 /**
  * Node's AggregateError from internalConnectMultiple (dual-stack IPv4/IPv6 connect
@@ -106,7 +115,8 @@ export function isRetryableR2Error(err: unknown): boolean {
   // R2 answers a passing fault with a 5xx such as InternalError ("We encountered an internal error. Please try
   // again."); a retry succeeds, while failing the agency broke 7 agencies in one dry run (CIV-4901).
   const status = e.$metadata?.httpStatusCode;
-  if (typeof status === 'number' && status >= 500) return true;
+  // CIV-5857: 429 (too many requests) too, so a busy upload backs off and retries instead of dropping a file.
+  if (typeof status === 'number' && (status >= 500 || status === 429)) return true;
   const haystack = [e.message, e.code, e.name].filter(v => typeof v === 'string').join(' ');
   if (RETRYABLE_PATTERN.test(haystack)) return true;
   if (Array.isArray(e.errors)) return e.errors.some(isRetryableR2Error);
@@ -329,6 +339,8 @@ export interface R2ObjectInfo {
   key: string;
   lastModified: Date | null;
   size: number | null;
+  /** R2's ETag, unquoted: the content's MD5 for a file sent in one piece, or "<hash>-<parts>" for one sent in parts. */
+  etag?: string | null;
 }
 
 async function r2ListAll(bucket: string, prefix: string): Promise<string[]> {
@@ -347,6 +359,7 @@ async function r2ListAllObjects(bucket: string, prefix: string): Promise<R2Objec
         key: obj.Key,
         lastModified: obj.LastModified ? new Date(obj.LastModified) : null,
         size: typeof obj.Size === 'number' ? obj.Size : null,
+        etag: typeof obj.ETag === 'string' ? obj.ETag.replace(/"/g, '') : null,
       });
     }
     token = res.IsTruncated ? res.NextContinuationToken : undefined;
@@ -384,7 +397,19 @@ export async function r2ListArchive(prefix: string): Promise<string[]> {
   return r2ListAll(requireEnv('R2_ARCHIVE_BUCKET_NAME'), prefix);
 }
 
-/** List archive objects with their LastModified timestamps (read-only). */
+/**
+ * List archive objects with their LastModified timestamps (read-only). CIV-6370: under a run that pinned one listing of
+ * gtfs/archive/ (ATLAS_ARCHIVE_LISTING, archiveListingPin.ts), a prefix inside it is read from that listing, not listed
+ * again: a rebuild listed each agency's folder in every step that picks a zip (one ListObjects per agency per step, up
+ * to 80k a day), and the pin already holds what the run reads.
+ */
 export async function r2ListArchiveObjects(prefix: string): Promise<R2ObjectInfo[]> {
+  const pinned = pinnedArchiveListing();
+  if (pinned && prefix.startsWith(pinned.prefix)) return pinnedArchiveObjects(pinned, prefix);
+  return r2ListArchiveObjectsLive(prefix);
+}
+
+/** The archive as it is now, never a pinned listing: for a check made right before writing to it (archiveIfMissing). */
+export async function r2ListArchiveObjectsLive(prefix: string): Promise<R2ObjectInfo[]> {
   return r2ListAllObjects(requireEnv('R2_ARCHIVE_BUCKET_NAME'), prefix);
 }

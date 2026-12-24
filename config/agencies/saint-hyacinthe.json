@@ -23,14 +23,14 @@
   ],
   "timezone": "America/Toronto",
   "lastRawArchiveKey": "20241231-ab9230a3408482f5",
-  "lastFeedCheckAt": "20261211",
-  "expiredFeedCheckCount": 14,
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 16,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20241231",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20241231)",
-  "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 12,
+  "feedRefreshErrorAt": "20261221",
+  "feedRefreshRetryCount": 14,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs-rt.infra-hubup.fr/lpdlestd/current/revision/gtfs"
 }

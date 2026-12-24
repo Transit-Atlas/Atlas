@@ -14,6 +14,7 @@
     -122.7182
   ],
   "region": "California",
+  "ntdId": "90017",
   "bbox": [
     38.4,
     -122.78,
@@ -24,12 +25,12 @@
   "feedApiKeyEnvVar": "MUNI_511_API_KEY",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2948/latest.zip",
   "lastFeedExpiry": "20270213",
-  "lastFeedVersion": "20261109",
-  "lastRefreshedAt": "2026-11-16",
+  "lastFeedVersion": "20261217",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Santa Rosa, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -54,18 +55,19 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedStart": "20260929",
+  "lastFeedStart": "20261213",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "918bf6d5f6d2a079",
-  "feedObtainedAt": "20261116",
-  "lastRawArchiveKey": "20270213-149b21f793b143d6",
-  "lastFeedContentKey": "3f88e629cf5c160c",
-  "lastTimetableKey": "c334048f5c8dd721",
-  "timetableChangedAt": "20261116"
+  "lastServiceWeek": "8dc343038246383e",
+  "feedObtainedAt": "20261221",
+  "lastRawArchiveKey": "20270213-71f9c4aefb0e4d1c",
+  "lastFeedContentKey": "49df9e1ea444367e",
+  "lastTimetableKey": "843f72a09ed38a7a",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "dda750d69e9c7437",
+  "historyWaiting": "holiday"
 }

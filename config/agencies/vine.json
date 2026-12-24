@@ -14,6 +14,7 @@
     -122.3118
   ],
   "region": "California",
+  "ntdId": "90088",
   "bbox": [
     37.92,
     -122.59,
@@ -24,15 +25,23 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1288/latest.zip",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-06",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Napa, California",
+    "American Canyon, California",
     "Vallejo, California",
-    "Santa Rosa, California",
+    "St. Helena, California",
+    "Yountville, California",
+    "Calistoga, California",
+    "Oakville, California",
+    "Rutherford, California",
+    "El Cerrito, California",
     "Fairfield, California",
+    "Suisun City, California",
+    "Santa Rosa, California",
     "Richmond, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -53,8 +62,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Los_Angeles",
   "feedRefreshStatus": "current",
@@ -65,8 +73,12 @@
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/vinetransit-ca-us/vinetransit-ca-us.zip",
   "lastPeekedExpiry": "20261231",
   "lastFeedStart": "20261014",
-  "lastServiceWeek": "ca67caf6a1b92b30",
+  "lastServiceWeek": "3e2b39ae31f97c3b",
   "feedObtainedAt": "20261106",
   "lastTimetableKey": "f9bad435ac478767",
-  "timetableChangedAt": "20261106"
+  "timetableChangedAt": "20261106",
+  "lastProcessConfigKey": "1ac84cd834a8312f",
+  "lastRawArchiveKey": "20261231-48a07a5938028a1b",
+  "lastFeedContentKey": "6dcae25f7b1c3f16",
+  "historyWaiting": "holiday"
 }

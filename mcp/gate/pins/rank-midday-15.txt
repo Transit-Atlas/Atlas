@@ -5,6 +5,14 @@ ok: true
  "every": 15,
  "sizeRange": "0–any weekday routes",
  "agenciesCompared": 20,
+ "tiedAtCutoffAgencies": [
+  "Kingston Transit",
+  "Nantucket Regional Transit Authority (The WAVE)",
+  "Petaluma Transit",
+  "Staten Island Ferry",
+  "Union City Transit"
+ ],
+ "tiedAtCutoffNote": "The ranking stops at 15 agencies, in the middle of the tie at rank 12: 5 more agencies share that rank, named in tiedAtCutoffAgencies past the rows shown. Name them when you name the last row shown; don't present that row as alone at its rank.",
  "ranking": [
   {
    "rank": 1,
@@ -338,6 +346,7 @@ ok: true
    "routes": []
   }
  ],
+ "countNote": "routesMeeting counts the routes Atlas's map keeps at this frequency. routes_at_frequency can list fewer as meeting: it puts a route whose schedule reads slower under shownSlowerThanAsked. If the two differ, say so and that this is why.",
  "shareNote": "A share is of the routes running in that part of the day, never of the whole network or the city. Say its base with it (\"12 of the 40 routes running on weekdays at midday\"), and give the percent as Atlas's.",
  "ownFiguresNote": "Atlas gives each agency's own count, not totals or ratios across agencies. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
  "source": "Atlas's published schedule data for this agency.",

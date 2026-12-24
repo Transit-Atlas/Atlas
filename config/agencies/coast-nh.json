@@ -1,6 +1,9 @@
 {
   "slug": "coast-nh",
   "officialName": "COAST",
+  "fullNames": [
+    "Cooperative Alliance for Seacoast Transportation"
+  ],
   "nameQualifier": "Seacoast NH",
   "displayArea": "Seacoast NH",
   "websiteUrl": "http://www.coastbus.org/",
@@ -13,6 +16,7 @@
   "lastFeedVersion": "20250228",
   "lastRefreshedAt": "2026-08-10",
   "region": "New Hampshire",
+  "ntdId": "10086",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4668/latest.zip",
   "bbox": [
     43.02,
@@ -21,9 +25,16 @@
     -70.74
   ],
   "cities": [
+    "Somersworth, New Hampshire",
+    "Dover, New Hampshire",
+    "Portsmouth, New Hampshire",
+    "Rochester, New Hampshire",
+    "Berwick, Maine",
+    "Farmington, New Hampshire",
+    "Kittery, Maine",
     "Haverhill, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -42,7 +53,7 @@
       "validationWarnings": 2,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 42,
+      "featureCount": 43,
       "feedExpiry": "20271231",
       "routeCount": 11,
       "problemShapes": 0,
@@ -50,11 +61,24 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "refusedFeedSha256": "085d53c195e5946b1d0f7ad029c847c2098cc662d340aa13886015ccadbdc56e",
+  "refusedFeedSha256": "8e3bd459ecffa0fd1dd80959ae8229570fd0d2d3fe580e3d15e5dea741fb2bc0",
   "lastFeedStart": "20261017",
   "lastTimetableKey": "4f592e17f1dd3383",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "feedRefreshStatus": "held",
+  "refusedSince": "20261214",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "ce6cd689b2e2078f",
+  "refusedConfigKey": "6fe1e80fb919ffb0"
 }

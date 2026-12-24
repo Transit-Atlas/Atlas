@@ -9,7 +9,8 @@
  * A link's kind gives External or Internal; its Automated tick adds Automation. A call counts when any of its tags is
  * picked, and once however many are. No link is named here: the kind and the tick are set on the page.
  */
-import { MCP_LINK_KIND_KEPT } from './mcpLinks';
+import { MCP_LINK_KIND_KEPT } from './mcpLinks.js';
+import { trafficGroupOfLinkKind } from './trafficGroup.js';
 import type { McpTestTally } from './mcpTestTally';
 import type { McpUsageDay } from './mcpTesters';
 
@@ -28,7 +29,7 @@ export const tagsOf = (key: McpTagsKey): McpInclude[] => MCP_INCLUDES.filter(t =
 
 /** A hosted link's tags, from its kind and its Automated tick (D1 stores the tick as 0 or 1). */
 export function tagsOfLink(kind: string | null | undefined, automated: boolean | number | null | undefined): McpTagsKey {
-  return tagsKey([kind === MCP_LINK_KIND_KEPT ? 'internal' : 'external', ...(automated === true || automated === 1 ? ['automation' as const] : [])]);
+  return tagsKey([trafficGroupOfLinkKind(kind), ...(automated === true || automated === 1 ? ['automation' as const] : [])]);
 }
 
 /**

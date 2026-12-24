@@ -31,8 +31,11 @@ describe('long-ended agencies leave the map, lists and pages (CIV-4830)', () => 
     expect(app).toMatch(/<InfoPanel [^>]*agencies=\{listedAgencies\}/);
   });
   it('agency pages (and so the sitemap and area pages) use the same cut-off', () => {
+    // CIV-5843: the rule moved to agencyPageListed in agencyIndex.ts (the one list the coverage counts read);
+    // agencyPagesData applies it, and it still carries the CIV-4443 cut-off on validThrough.
     const pages = readFileSync('shared/agencyPagesData.ts', 'utf8');
-    expect(pages).toMatch(/!endedScheduleHidden\(a\.validThrough, agencyTodayYmd\(a\)\)/);
+    expect(pages).toMatch(/agencyPageListed\(a, agencyPagesWhere\(BETA_BUILD\)\)/);
+    expect(readFileSync('shared/agencyIndex.ts', 'utf8')).toMatch(/!endedScheduleHidden\(a\.validThrough, agencyTodayYmd\(a\)\)/);
   });
   it('the shared shows setting and the pipeline sets stay untouched', () => {
     for (const f of ['shared/agencyShows.ts', 'shared/agencyCatalog.ts', 'shared/agencyVisibility.ts']) {

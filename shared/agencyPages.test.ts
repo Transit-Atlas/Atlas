@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   agencyIntroSentence, agencyMention, agencyTitle, sharedOfficialNames, agencySpansArea, namesList, agencyBreadcrumbs, agencyDatesText, agencyLeadSentence, agencyMapHref, agencyPageDescription, agencyPageH1, agencyPageJsonLd, hasMiddayService,
   agencyPageData, agencyPagePath, agencyPageTitle, agencyStats, bandCounts, nearbyAgencies, resolveAgencySeo, trimRedundantCity,
-  type AgencyPageRoute, type AgencyPageSummary, bestRoute, modesText, listingEndedNotice, listingEndHasPassed, rushHourOnlyAgency,
+  type AgencyPageRoute, type AgencyPageSummary, bestRoute, modesText, listingEndedNotice, listingEndHasPassed, rushHourOnlyAgency, noMiddayServiceAgency,
 } from './agencyPages';
 import { agencyTodayYmd } from './feedAvailability';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -171,7 +171,7 @@ describe('dates', () => {
     expect(agencyDatesText(dutchess, '2026-10-27', '20261103')).toContain('but most of its routes ended Oct 28, 2026.');
     // No through date: N25 as on the cards.
     expect(agencyDatesText({ ...dutchess, validThrough: null }, '2026-10-27', '20261027'))
-      .toContain("This agency’s scheduled service for most routes ends Oct 28, 2026, and they have not released updated data.");
+      .toContain("This agency’s scheduled service for most routes ends Oct 28, 2026, and they haven’t released updated data.");
     expect(agencyDatesText({ ...dutchess, validThrough: null }, '2026-10-27', '20261028')).toContain('for most routes ended Oct 28, 2026,');
     // An ended timetable says more, so it wins.
     expect(agencyDatesText({ lastRefreshedAt: '2026-01-05', validThrough: '20260901', listingEndedOn: '20260814' }, '2026-10-13', '20261013'))
@@ -181,8 +181,8 @@ describe('dates', () => {
   it('N25: switches tense on the agency-local listing-end date', () => {
     expect(listingEndHasPassed('20261028', '20261027')).toBe(false);
     expect(listingEndHasPassed('20261028', '20261028')).toBe(true);
-    expect(listingEndedNotice('Oct 28, 2026', false)).toBe("This agency’s scheduled service for most routes ends Oct 28, 2026, and they have not released updated data.");
-    expect(listingEndedNotice('Oct 28, 2026', true)).toBe("This agency’s scheduled service for most routes ended Oct 28, 2026, and they have not released updated data.");
+    expect(listingEndedNotice('Oct 28, 2026', false)).toBe("This agency’s scheduled service for most routes ends Oct 28, 2026, and they haven’t released updated data.");
+    expect(listingEndedNotice('Oct 28, 2026', true)).toBe("This agency’s scheduled service for most routes ended Oct 28, 2026, and they haven’t released updated data.");
     // Agency-local: 11 PM Oct 27 in New York is already Oct 28 in UTC, but still "ends".
     expect(listingEndHasPassed('20261028', agencyTodayYmd({ timezone: 'America/New_York' }, new Date('2026-10-28T03:00:00Z')))).toBe(false);
   });
@@ -339,5 +339,41 @@ describe('rushHourOnlyAgency', () => {
     expect(rushHourOnlyAgency({ routes: [route({ am: 20, pm: 30, limited: ['evening'] })] })).toBe(false);
     expect(rushHourOnlyAgency({ routes: [route({ am: 20, noRegular: ['midday'] })] })).toBe(false);
     expect(rushHourOnlyAgency({ routes: [] })).toBe(false);
+  });
+
+  it('every agency page links the website in its config, as a full address (CIV-6152: without https:// it opened a page of Atlas)', () => {
+    const dir = join(__dirname, '../config/agencies');
+    const pages = new Map(AGENCY_PAGE_DATA.agencies.map(a => [a.slug, a.websiteUrl]));
+    const wrong = readdirSync(dir).filter(n => n.endsWith('.json')).flatMap(f => {
+      const slug = f.slice(0, -5);
+      const url = (JSON.parse(readFileSync(join(dir, f), 'utf8')) as { websiteUrl?: string }).websiteUrl;
+      if (!url) return [];
+      return [...(/^https?:\/\//i.test(url) ? [] : [`${slug}: "${url}" has no https://`]), ...(pages.has(slug) && pages.get(slug) !== url ? [`${slug}: agency-pages.json has "${pages.get(slug)}"`] : [])];
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it('describes no weekday frequency for an agency with no weekday routes (CIV-6154)', () => {
+    const none = { ...TTC, routes: [], routeCount: 0, sat: true };
+    const intro = agencyIntroSentence(none, 'Toronto');
+    expect(agencyPageDescription(none, intro)).toBe(intro);
+    const dataset = (a: typeof TTC, text?: string) => (agencyPageJsonLd(a, 'https://x/agencies/ttc', 'https://x', undefined, text) as { '@graph': Array<Record<string, unknown>> })['@graph'].find(n => n['@type'] === 'Dataset')!.description;
+    expect(dataset(none, intro)).toBe(intro);
+    expect(dataset(TTC)).toContain('Route-by-route frequency');
+  });
+});
+
+// Agencies with a page but no regular midday service (and not rush-hour-only) are named in their own line on
+// area and state pages, as rush-hour-only agencies are.
+describe('noMiddayServiceAgency', () => {
+  const route = (r: Partial<AgencyPageRoute>): AgencyPageRoute => ({ name: 'x', longName: null, mode: 3, midday: null, am: null, pm: null, evening: null, overnight: null, ...r });
+  it('is an agency with routes but no midday cadence outside rush hour', () => {
+    expect(noMiddayServiceAgency({ routes: [route({ evening: 60 })] })).toBe(true);
+    expect(noMiddayServiceAgency({ routes: [route({ am: 45, evening: 60 }), route({ overnight: 90 })] })).toBe(true);
+  });
+  it('is not an agency with midday service, a rush-hour-only agency, or an agency with no routes', () => {
+    expect(noMiddayServiceAgency({ routes: [route({ midday: 60 })] })).toBe(false);
+    expect(noMiddayServiceAgency({ routes: [route({ am: 20, pm: 30 })] })).toBe(false);
+    expect(noMiddayServiceAgency({ routes: [] })).toBe(false);
   });
 });

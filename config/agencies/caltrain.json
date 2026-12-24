@@ -9,6 +9,7 @@
     -122.1339
   ],
   "region": "California",
+  "ntdId": "90134",
   "bbox": [
     37,
     -122.42,
@@ -19,21 +20,31 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-54/latest.zip",
   "lastFeedExpiry": "20270131",
   "lastFeedVersion": "UTC: 13-Nov-2026 14:55",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "San Mateo, California",
     "San Jose, California",
-    "South San Francisco, California",
-    "Redwood City, California",
-    "Palo Alto, California",
+    "San Mateo, California",
     "San Francisco, California",
+    "Burlingame, California",
     "Mountain View, California",
+    "Palo Alto, California",
     "Sunnyvale, California",
+    "Belmont, California",
     "Gilroy, California",
+    "Menlo Park, California",
+    "Millbrae, California",
+    "Morgan Hill, California",
+    "Redwood City, California",
+    "San Bruno, California",
+    "San Carlos, California",
+    "San Martin, California",
+    "Santa Clara, California",
+    "South San Francisco, California",
+    "Brisbane, California",
     "Daly City, California"
   ],
   "lastRawArchiveKey": "20270131-a045808f6fecfd7d",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -58,14 +69,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "8715e91a13ddeaa7",
+  "lastServiceWeek": "f3ad570a3f8eb071",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261113",
   "lastFeedContentKey": "54bbdc5b7eb594e3",
@@ -76,5 +86,7 @@
     "attribution": "none",
     "name": "Developer License Agreement",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "a8ce251053fe46bb",
+  "historyWaiting": "holiday"
 }

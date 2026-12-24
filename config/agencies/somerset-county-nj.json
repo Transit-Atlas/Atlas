@@ -1,7 +1,9 @@
 {
   "slug": "somerset-county-nj",
   "officialName": "Somerset County Transportation",
+  "displayArea": "Somerset County",
   "region": "New Jersey",
+  "ntdId": "20209",
   "center": [
     40.5596,
     -74.5891
@@ -13,7 +15,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 20209). Dry run: 8 routes, schedule to 20281202.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.njtransit.com/SomersetCounty_bus_data.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20340101",
@@ -35,7 +37,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-21"
   },
   "noFeedEnd": true,
   "lastRawArchiveKey": "20340101-5332757d9ed3f934",
@@ -59,5 +61,22 @@
       "issue": "https://github.com/Transit-Atlas/Atlas/actions/runs/48177104383",
       "date": "2026-12-09"
     }
-  }
+  },
+  "cities": [
+    "Franklin Center, New Jersey",
+    "Hillsborough, New Jersey",
+    "Somerville, New Jersey",
+    "Bound Brook, New Jersey",
+    "Finderne, New Jersey",
+    "Somerset, New Jersey",
+    "Green Knoll, New Jersey",
+    "New Brunswick, New Jersey",
+    "Bridgewater Center, New Jersey",
+    "Manville, New Jersey",
+    "Raritan, New Jersey",
+    "Middlebush, New Jersey",
+    "The Hills, New Jersey",
+    "South Bound Brook, New Jersey",
+    "Plainfield, New Jersey"
+  ]
 }

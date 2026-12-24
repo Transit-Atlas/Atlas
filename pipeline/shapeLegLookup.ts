@@ -9,7 +9,7 @@ import type { AnalysisResult, GtfsData } from '../types/gtfs.js';
 
 export function createShapeLegLookup(
   trips: GtfsData['trips'] | undefined,
-  stopTimesByTripId: Map<string, GtfsData['stopTimes']>,
+  stopTimesByTripId: ReadonlyMap<string, GtfsData['stopTimes']>,
   stopsById: Map<string, { lat: number; lon: number }>,
   routeById: Map<string, NonNullable<GtfsData['routes']>[number]>,
 ) {

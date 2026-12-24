@@ -1,6 +1,9 @@
 /** Release diff gate: reading what is live, to compare against (CIV-4129, split out of releaseDiff.ts). */
+import { carriedServiceOf, withCarriedService } from './carriedService.js';
 import { type ArtifactSummary, summarizeArtifact } from './releaseDiffSummary.js';
 import { RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
+import { agencyPrefixFor, type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { agencyReuseError } from './releaseGuard.js';
 
 /** Cache a summary reader so each live artifact is fetched and parsed once per run. */
 export function cachedSummaryReader(read: (slug: string) => Promise<ArtifactSummary | null>): (slug: string) => Promise<ArtifactSummary | null> {
@@ -23,36 +26,61 @@ export async function liveBaselinePrefixes(
   get: (key: string) => Promise<string | null>,
   onNoRelease: (reason: string) => void = reason => console.warn(`[release diff] ${reason}; comparing against atlas/<slug>.json.`),
 ): Promise<string[]> {
+  const pointer = await liveBaselinePointer(get, onNoRelease);
+  return pointer ? [pointer.agencyPrefix.replace(/\/$/, ''), 'atlas'] : ['atlas'];
+}
+
+/**
+ * CIV-6370: liveBaselinePrefixes for each agency: the release folder that holds it (the pointer's agencyReuse, else its
+ * own agencyPrefix), then `atlas`.
+ */
+export async function liveBaselinePrefixesBySlug(
+  get: (key: string) => Promise<string | null>,
+  onNoRelease?: (reason: string) => void,
+): Promise<(slug: string) => string[]> {
+  const pointer = await liveBaselinePointer(get, onNoRelease);
+  return slug => (pointer ? [agencyPrefixFor(pointer, slug), 'atlas'] : ['atlas']);
+}
+
+async function liveBaselinePointer(
+  get: (key: string) => Promise<string | null>,
+  onNoRelease: (reason: string) => void = reason => console.warn(`[release diff] ${reason}; comparing against atlas/<slug>.json.`),
+): Promise<AgencyFilePointer | null> {
   let raw: string | null;
   try {
     raw = await get(RELEASE_POINTER_KEY);
   } catch (error) {
     onNoRelease(`atlas/release.json could not be read (${error instanceof Error ? error.message : String(error)})`);
-    return ['atlas'];
+    return null;
   }
   if (!raw) {
     onNoRelease('no atlas/release.json');
-    return ['atlas'];
+    return null;
   }
-  let prefix: unknown;
+  let pointer: Partial<AgencyFilePointer> | null;
   try {
-    prefix = (JSON.parse(raw) as { agencyPrefix?: unknown }).agencyPrefix;
+    pointer = JSON.parse(raw) as Partial<AgencyFilePointer> | null;
   } catch {
-    prefix = null;
+    pointer = null;
   }
+  const prefix = pointer?.agencyPrefix;
   if (typeof prefix !== 'string' || !prefix.trim() || prefix.replace(/\/$/, '') === 'atlas') {
     onNoRelease('atlas/release.json has no release agency prefix');
-    return ['atlas'];
+    return null;
   }
-  return [prefix.replace(/\/$/, ''), 'atlas'];
+  if (agencyReuseError(pointer)) {
+    onNoRelease(`atlas/release.json: ${agencyReuseError(pointer)}`);
+    return null;
+  }
+  return { releaseId: String(pointer!.releaseId ?? ''), agencyPrefix: prefix, agencyReuse: pointer!.agencyReuse };
 }
 
-/** A cached live-summary reader over the public release first (liveBaselinePrefixes), resolving the pointer once. */
+/** A cached live-summary reader over the public release first (liveBaselinePrefixesBySlug), resolving the pointer once. */
 export function releaseBaselineReader(get: (key: string) => Promise<string | null>): (slug: string) => Promise<ArtifactSummary | null> {
-  let prefixes: Promise<string[]> | null = null;
+  let prefixes: Promise<(slug: string) => string[]> | null = null;
   return cachedSummaryReader(async slug => {
-    prefixes ??= liveBaselinePrefixes(get);
-    return readLiveSummary(slug, get, await prefixes);
+    prefixes ??= liveBaselinePrefixesBySlug(get);
+    return readLiveSummary(slug, get, (await prefixes)(slug));
   });
 }
 
@@ -89,6 +117,14 @@ export function publicBucketGetter(baseUrl: string, retries = 4): (key: string) 
       await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
     }
   };
+}
+
+/**
+ * CIV-6050: an agency's route file with the lines live has out for a holiday or a break carried on, for the scripts that upload
+ * one outside the refresh and the rebuild.
+ */
+export async function withCarriedFromLive(readLive: (slug: string) => Promise<ArtifactSummary | null>, slug: string, geojson: string, stopsJson: string): Promise<string> {
+  return withCarriedService(geojson, carriedServiceOf(await readLive(slug), summarizeArtifact(geojson, stopsJson, slug)));
 }
 
 // ── Overrides ──────────────────────────────────────────────────────────────

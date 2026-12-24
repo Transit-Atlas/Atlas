@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveRouteSelectionForDay } from '../routeSelection';
+import { resolveRouteSelectionForDay, routeBackOn } from '../routeSelection';
 
 function feature(routeId: string, day: string, shortName = '6A', longName = 'Visalia Transit'): GeoJSON.Feature {
   return {
@@ -27,5 +27,20 @@ describe('resolveRouteSelectionForDay', () => {
     const features = [feature('6A', 'Weekday'), feature('6B', 'Saturday'), feature('6C', 'Saturday')];
 
     expect(resolveRouteSelectionForDay('visalia::6A', 'visalia', features, 'Saturday')).toBeNull();
+  });
+});
+
+describe("a link to a route that's out for a break (CIV-6314)", () => {
+  const stopped = [{ routeId: '126', backOn: '2027-01-04' }];
+
+  it("gives the day it's back, until that day", () => {
+    expect(routeBackOn('miway::126', stopped, '2026-12-21')).toBe('2027-01-04');
+    expect(routeBackOn('miway::126', stopped, '2027-01-03')).toBe('2027-01-04');
+    expect(routeBackOn('miway::126', stopped, '2027-01-04')).toBeNull();
+  });
+
+  it('says nothing for a route the agency has dropped, or an agency file with no list', () => {
+    expect(routeBackOn('miway::12', stopped, '2026-12-21')).toBeNull();
+    expect(routeBackOn('miway::126', undefined, '2026-12-21')).toBeNull();
   });
 });

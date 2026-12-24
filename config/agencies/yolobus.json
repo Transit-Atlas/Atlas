@@ -9,6 +9,7 @@
     -121.682
   ],
   "region": "California",
+  "ntdId": "90090",
   "bbox": [
     38.52,
     -122.15,
@@ -18,17 +19,21 @@
   "feedUrl": "https://avl.yctd.org/RealTime/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1295/latest.zip",
   "lastFeedExpiry": "20270630",
-  "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "MV New Bid Fix",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "West Sacramento, California",
     "Woodland, California",
     "Davis, California",
-    "Sacramento, California"
+    "Sacramento, California",
+    "University of California-Davis, California",
+    "Esparto, California",
+    "Brooks, California",
+    "Madison, California"
   ],
   "timezone": "America/Los_Angeles",
-  "lastRawArchiveKey": "20270630-c8bad02bbf8351e7",
-  "lastFeedCheckAt": "20261211",
+  "lastRawArchiveKey": "20270630-f35116593c5a55cf",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270630",
@@ -51,8 +56,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -61,10 +65,11 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://avl.yctd.org/RealTime/google_transit.zip",
   "lastPeekedExpiry": "20270630",
-  "lastServiceWeek": "640e54bbb6d34633",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "bc3194fa2b469a05",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20261201",
-  "lastFeedContentKey": "4889d8b7d39a7aea",
   "lastTimetableKey": "0d196ca034e6640c",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "ae3bd92ac5b930fd",
+  "historyWaiting": "holiday"
 }

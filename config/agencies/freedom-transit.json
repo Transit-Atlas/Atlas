@@ -3,6 +3,7 @@
   "officialName": "Freedom Transit",
   "displayArea": "Washington County, PA",
   "region": "Pennsylvania",
+  "ntdId": "30111",
   "center": [
     40.1739,
     -80.2464
@@ -10,7 +11,20 @@
   "feedUrl": "https://freedom.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://www.freedom-transit.org/",
   "cities": [
-    "Washington, Pennsylvania"
+    "Washington, Pennsylvania",
+    "Canonsburg, Pennsylvania",
+    "Pittsburgh, Pennsylvania",
+    "Houston, Pennsylvania",
+    "McDonald, Pennsylvania",
+    "McGovern, Pennsylvania",
+    "Meadowlands, Pennsylvania",
+    "Monongahela, Pennsylvania",
+    "Finleyville, Pennsylvania",
+    "McMurray, Pennsylvania",
+    "Muse, Pennsylvania",
+    "Bethel Park, Pennsylvania",
+    "Cecil-Bishop, Pennsylvania",
+    "Thompsonville, Pennsylvania"
   ],
   "feedQuality": {
     "status": "healthy",
@@ -29,13 +43,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20260302",
   "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -51,5 +65,6 @@
   "feedObtainedAt": "20260302",
   "lastFeedStart": "20260302",
   "lastTimetableKey": "979d7725882adea4",
-  "timetableChangedAt": "20260302"
+  "timetableChangedAt": "20260302",
+  "lastProcessConfigKey": "756af36c107708ab"
 }

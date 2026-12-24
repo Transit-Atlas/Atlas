@@ -1,16 +1,20 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
-import type { DayType } from './rules/days';
+import { dayTypeOfDow, type DayType } from './rules/days';
+import { MINUTES_PER_DAY } from './rules/periods';
 import { buildCurrentRoute } from './routeCardRoute';
 import { buildDirectionGroups, routeDirectionOverrides, type RouteDirectionOverrides } from './routeCardDirectionGroups';
 import { routeKeyForShortName } from './routeKey';
 import { formatPeriodRangeLong, periodKeyForHour, TIME_PERIODS } from './config';
 import { serviceDayOf } from './serviceDay';
 import { LIVE_AGENCY_TIMEZONES } from './livePollingConfig';
-import { localDow, localHour } from './liveAgencyConfig';
+import { localDow, localHour, localMinute } from './liveAgencyConfig';
+import { routeRuns } from './routeRuns';
+import { clockTime } from './timeText';
 import { ownDeparturesInPeriod } from './ownDepartures';
-import { noServiceInPeriodText } from './noticeCopy';
+import { liveNotRunningText, noServiceInPeriodText } from './noticeCopy';
 import { buildRouteCardModel, cardGroupLines, type RouteCardModel } from './routeCardRows';
 import { rowDirectionKey, type CardRowKey } from './liveGrouping';
+import { directionBranchFallback } from './headsignDisplay';
 import { lineCoords } from './directionLabel';
 
 /** The main map's route card model for a route now, the one source Live reads its scheduled figures from (#1234, CIV-2045). */
@@ -162,18 +166,85 @@ export function noTripsInPeriodLine(rows: ReadonlyArray<{ departuresByHour?: Rec
     ? noServiceInPeriodText(formatPeriodRangeLong(p.startHour, p.endHour)) : null;
 }
 
-/** CIV-5765: the no-trips line for a route now (the agency's day and clock hour's period); Live and Studio's Live panel show it. */
-export function liveNoTripsNow(
+/**
+ * CIV-5788: minutes after the service day's midnight in the agency's own clock (#2055): before 6 AM reads past 24:00, as
+ * the previous day's service, as the route's published times count them.
+ */
+export function liveServiceMinute(slug: string, d: Date = new Date()): number {
+  const timeZone = LIVE_AGENCY_TIMEZONES[slug];
+  const hour = localHour(d.getTime(), timeZone);
+  return (serviceDayOf(localDow(d.getTime(), timeZone), hour).afterMidnight ? hour + 24 : hour) * 60 + localMinute(d.getTime(), timeZone);
+}
+
+/**
+ * CIV-5788 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): whether a route's schedule has a trip
+ * under way at a minute of its service day, and if not, when its next trip is that day. Read as the route card's hours bar
+ * reads it (routeRuns, every trip counted): from the first boarding to the last, less each break, or between the first
+ * and last departures at the reference stops, where Live's gaps are read. A trip past its last boarding still counts until
+ * it passes them (MiWay 108's last morning trip boards at 10:18 AM and passes at 10:57). Null when its rows give no hours.
+ */
+export function scheduledAtMinute(rows: Parameters<typeof routeRuns>[0], minute: number): { running: boolean; next: number | null } | null {
+  const atStops = rows.map(({ tripStartFirst: _a, tripStartLast: _b, fullTripFirst: _c, fullTripLast: _d, ...rest }) => rest);
+  const readings = [routeRuns(rows, undefined, 'all'), routeRuns(atStops, undefined, 'all')].filter((r): r is NonNullable<typeof r> => r != null && r.hours.length > 0);
+  if (readings.length === 0) return null;
+  const hour = Math.floor(minute / 60);
+  const running = readings.some(runs => hour >= runs.hours[0] && hour <= runs.hours[runs.hours.length - 1]
+    && !(runs.first != null && minute < runs.first) && !(runs.last != null && minute > runs.last)
+    && !(runs.gaps ?? []).some(([from, to]) => minute > from && minute < to));
+  // The next trip: the earliest exact restart after this minute (the day's first, or a break's end); none after the last.
+  const restarts = readings.flatMap(runs => [runs.first, ...(runs.gaps ?? []).map(g => g[1])]).filter((t): t is number => t != null && t > minute);
+  return { running, next: running || restarts.length === 0 ? null : Math.min(...restarts) };
+}
+
+/**
+ * CIV-5765, CIV-5788: Live's line for a route that isn't running now. With no trip under way at the agency's clock: "Not
+ * running right now", with the next trip's time where the schedule gives it that day. Else, with no trips at all in this
+ * part of the day, the card's no-trips line. Null while it runs, or where its rows don't say. Live, Studio's Live panel
+ * and the MCP's route_now read it.
+ */
+export function liveNotRunningNow(
   fc: GeoJSON.FeatureCollection | undefined,
   slug: string,
   routeShortName: string,
   now: Date = new Date(),
 ): string | null {
-  const { day, hour } = liveAgencyDayHour(slug, now);
+  const route = liveRouteNow(fc, slug, routeShortName, now);
+  const minute = liveServiceMinute(slug, now);
+  const line = route && notRunningLine(route.rows, route.period, minute);
+  // A route with no service the day before (a weekday-only one early on a Monday) has the morning's trips to go by.
+  if ((route && line == null) || minute < MINUTES_PER_DAY) return line;
+  // CIV-6247: before 6 AM the new day's own first trips may be out already (notRunningLine's `newDay`).
+  const newDay = liveRouteNow(fc, slug, routeShortName, now, null, dayTypeOfDow(localDow(now.getTime(), LIVE_AGENCY_TIMEZONES[slug])));
+  const period = route?.period ?? newDay?.period;
+  return period ? notRunningLine(route?.rows ?? [], period, minute, newDay?.rows ?? []) : null;
+}
+
+/**
+ * The line for a route's rows at a period and minute of its service day (liveNotRunningNow), shared with route_now. Before 6 AM
+ * that day is the previous one (serviceDayOf), so its minute is past 24:00. CIV-6247: `newDay`, the rows of the day whose own
+ * service has begun, then count too: TTC 86 at 5:34 AM read "Not running right now." on the night's timetable alone, with the
+ * morning's first buses out. One of its trips under way means it runs; else its first trip can be the next one.
+ */
+export function notRunningLine(rows: ReadonlyArray<object>, period: TimePeriod, minute: number, newDay: ReadonlyArray<object> = []): string | null {
+  const at = scheduledAtMinute(rows as Parameters<typeof routeRuns>[0], minute);
+  const morning = minute >= MINUTES_PER_DAY ? scheduledAtMinute(newDay as Parameters<typeof routeRuns>[0], minute - MINUTES_PER_DAY) : null;
+  if (morning?.running) return null;
+  if (at ? !at.running : rows.length === 0 && morning) {
+    const next = [at?.next, morning?.next != null ? morning.next + MINUTES_PER_DAY : null].filter((t): t is number => t != null);
+    return liveNotRunningText(next.length ? clockTime(Math.min(...next)) : null);
+  }
+  return noTripsInPeriodLine(rows as Array<{ departuresByHour?: Record<string, number> | null }>, period);
+}
+
+/** The route's rows now (the agency's day, or `ofDay`, and clock hour's period), or one card direction's. */
+function liveRouteNow(fc: GeoJSON.FeatureCollection | undefined, slug: string, routeShortName: string, now: Date, dirId: number | null = null, ofDay: DayType | null = null) {
+  const { day: serviceDay, hour } = liveAgencyDayHour(slug, now);
+  const day = ofDay ?? serviceDay;
   const period = periodKeyForHour(hour);
   const routeKey = fc ? routeKeyForShortName(slug, fc.features, routeShortName, day) : null;
   const route = fc && routeKey && period ? buildCurrentRoute(routeKey, { [slug]: fc }, day, period) : null;
-  return route && period ? noTripsInPeriodLine(route.directions, period) : null;
+  if (!route || !period) return null;
+  return { period, rows: dirId == null ? route.directions : route.directions.filter(p => Number(p.directionId ?? 0) === dirId) };
 }
 
 /**
@@ -194,7 +265,11 @@ export function liveScheduledRowsNow(
   if (!fc || !routeKey) return null;
   const period = periodKeyForHour(hour);
   if (!period) return null;
-  return liveScheduledRows(fc, routeKey, day, period, counted?.directionId ?? null, routeDirectionOverrides(agencies, slug, routeShortName), counted?.label ?? null);
+  const rows = liveScheduledRows(fc, routeKey, day, period, counted?.directionId ?? null, routeDirectionOverrides(agencies, slug, routeShortName), counted?.label ?? null);
+  // CIV-5788: no Scheduled line while the card's direction has no trip under way (MiWay 108 at noon read "every 29 min
+  // until 10:48 AM", its last morning trip long past).
+  const dir = rows[0]?.cardDirId != null ? liveRouteNow(fc, slug, routeShortName, now, rows[0].cardDirId) : null;
+  return dir && scheduledAtMinute(dir.rows as Parameters<typeof routeRuns>[0], liveServiceMinute(slug, now))?.running === false ? [] : rows;
 }
 
 /** The main map's route card model for a route now (the agency's day and clock hour's period, #2055): what Studio's Live panel draws its rows from, as the map's card does. */
@@ -226,5 +301,16 @@ export function liveCardModelAt(
 
 /** The destination rows the route card draws now (every row and span row, by direction), for placing live vehicles under them (#1877). */
 export function liveCardRowKeys(model: RouteCardModel | null, routeShortName: string): CardRowKey[] {
-  return (model?.groups ?? []).flatMap(g => [...g.rows, ...g.spanRows].flatMap(r => { const k = rowDirectionKey(r.feature?.headsign, routeShortName); return k ? [{ key: k, directionId: g.dirId }] : []; }));
+  return (model?.groups ?? []).flatMap(g => {
+    const rows = [...g.rows, ...g.spanRows];
+    // #1916: a row with no destination stands for its whole direction when it is the only one, and for both directions when
+    // the card folds them into one row (collapseGroups: no destinations, the same frequency both ways).
+    if (rows.length === 1 && !rowDirectionKey(rows[0].feature?.headsign, routeShortName)) return [{ key: directionBranchFallback(g.dirId), directionId: g.dirId, ...(model!.collapseGroups ? { bothDirections: true } : {}) }];
+    return rows.flatMap(r => { const k = rowDirectionKey(r.feature?.headsign, routeShortName); return k ? [{ key: k, directionId: g.dirId }] : []; });
+  });
+}
+
+/** The directions the route card draws a section for now. */
+export function liveCardDirections(model: RouteCardModel | null): Set<number> {
+  return new Set((model?.groups ?? []).map(g => g.dirId));
 }

@@ -4,15 +4,33 @@ import Papa from 'papaparse';
 import { StringDecoder } from 'node:string_decoder';
 import { GtfsData, GtfsShape, GtfsCalendar, GtfsCalendarDate, ShapeAnomaly } from '../types/gtfs';
 import { haversineDistance, bearing, bearingDiff } from './utils.js';
+import { dayNumber } from './service-days/days.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
 
 /**
  * Parse a CSV string into an array of typed objects.
  */
-export const parseCsv = <T>(text: string): T[] => {
+export const parseCsv = <T>(text: string): T[] => parseCsvResult<T>(text).rows;
+
+/** parseCsv's rows plus the parser's row errors, for a validator that must refuse a malformed file (CIV-5850). */
+export const parseCsvResult = <T>(text: string): { rows: T[]; errors: string[] } => {
     const result = Papa.parse(text, csvConfig);
-    return result.data as T[];
+    return { rows: result.data as T[], errors: result.errors.map(e => (e.row != null ? `row ${e.row + 1}: ${e.message}` : e.message)) };
 };
+
+/**
+ * CIV-5850: a CSV with no header row, as arrays of fields, read in parseCsv's dialect (values trimmed, blank lines
+ * skipped; quoted commas, doubled quotes and newlines kept). For files whose header the caller matches itself.
+ */
+export const parseCsvRecords = (text: string): string[][] =>
+    Papa.parse<string[]>(text, { skipEmptyLines: csvConfig.skipEmptyLines, transform: csvConfig.transform }).data;
+
+/**
+ * CIV-5850: the first data row of a CSV text, parsed by parseCsv above, so quoted headers, commas inside
+ * quoted values and doubled quotes are read as the CSV actually says. Null for empty or header-only text.
+ */
+export const parseCsvFirstRow = (text: string): Record<string, string> | null =>
+    parseCsv<Record<string, string>>(text)[0] ?? null;
 
 /** One text file this big (bytes once unzipped) is parsed as a stream: V8 cannot hold a string over ~512 MB (CIV-114). */
 export const STREAM_PARSE_MIN_BYTES = 128 * 1024 * 1024;
@@ -117,6 +135,21 @@ function teleportsOntoEarlierPath(points: [number, number][], i: number): boolea
     return distanceToPolyline(mid, points, i) > MIN_TELEPORT_OFFSET_M;
 }
 
+/** Length of every step in a shape, in metres. One pass serves both shape guards in groupShapes, which used to each recompute it. */
+function segmentLengths(points: [number, number][]): number[] {
+    const segLens: number[] = [];
+    for (let i = 0; i < points.length - 1; i++) {
+        segLens.push(haversineDistance(points[i][0], points[i][1], points[i + 1][0], points[i + 1][1]));
+    }
+    return segLens;
+}
+
+/** Middle length once sorted, as both guards have always taken it (upper median for even counts). */
+function medianSegmentLength(segLens: number[]): number {
+    const sorted = [...segLens].sort((a, b) => a - b);
+    return sorted[Math.floor(sorted.length / 2)];
+}
+
 /**
  * Some feeds have a corrupted shapes.txt jump: a pair of consecutive points (after sorting
  * by shape_pt_sequence) implausibly far apart relative to the rest of the shape (Mi Transporte
@@ -135,15 +168,8 @@ function teleportsOntoEarlierPath(points: [number, number][], i: number): boolea
  * rule (which cut at the first candidate), but a shape the old rule cut early may now be
  * cut at a later step. Shapes of an agency that opts out (keepLongShapeJumps) are exempt upstream.
  */
-export function truncateAtImplausibleJump(points: [number, number][]): [number, number][] {
+function truncateWithSegmentLengths(points: [number, number][], segLens: number[], median: number): [number, number][] {
     if (points.length < 4) return points;
-
-    const segLens: number[] = [];
-    for (let i = 0; i < points.length - 1; i++) {
-        segLens.push(haversineDistance(points[i][0], points[i][1], points[i + 1][0], points[i + 1][1]));
-    }
-    const sorted = [...segLens].sort((a, b) => a - b);
-    const median = sorted[Math.floor(sorted.length / 2)];
     if (median <= 0) return points;
 
     const ABSOLUTE_THRESHOLD_M = 2000;
@@ -161,6 +187,12 @@ export function truncateAtImplausibleJump(points: [number, number][]): [number, 
     return points;
 }
 
+export function truncateAtImplausibleJump(points: [number, number][]): [number, number][] {
+    if (points.length < 4) return points;
+    const segLens = segmentLengths(points);
+    return truncateWithSegmentLengths(points, segLens, medianSegmentLength(segLens));
+}
+
 /**
  * Some feeds publish multiple points sharing the same shape_pt_sequence value —
  * e.g. two distinct physical paths concatenated under one shape_id with
@@ -174,8 +206,25 @@ export function truncateAtImplausibleJump(points: [number, number][]): [number, 
  * with — this only changes behavior for feeds with this specific defect.
  */
 export function deinterleaveDuplicateSequences(pts: { seq: number; lat: number; lon: number }[]): [number, number][] {
+    return deinterleaveWithDuplicateFlag(pts).points;
+}
+
+/**
+ * deinterleaveDuplicateSequences plus whether any sequence repeats, which groupShapes used to work out with its
+ * own Set per shape. Sequences already in strictly increasing order need no grouping: sorted order is file
+ * order and no sequence repeats, so the points pass straight through.
+ */
+function deinterleaveWithDuplicateFlag(pts: { seq: number; lat: number; lon: number }[]): { points: [number, number][]; hadDuplicateSequences: boolean } {
+    let inOrder = true;
+    for (let i = 1; i < pts.length; i++) {
+        if (!(pts[i].seq > pts[i - 1].seq)) { inOrder = false; break; }
+    }
+    if (inOrder) return { points: pts.map(p => [p.lat, p.lon] as [number, number]), hadDuplicateSequences: false };
+
     const bySeq = new Map<number, { lat: number; lon: number }[]>();
+    let hadDuplicateSequences = false;
     for (const p of pts) {
+        if (bySeq.has(p.seq)) hadDuplicateSequences = true;
         const candidates = bySeq.get(p.seq) ?? [];
         candidates.push(p);
         bySeq.set(p.seq, candidates);
@@ -195,7 +244,7 @@ export function deinterleaveDuplicateSequences(pts: { seq: number; lat: number; 
         points.push([selected.lat, selected.lon]);
         previous = selected;
     }
-    return points;
+    return { points, hadDuplicateSequences };
 }
 
 /**
@@ -237,13 +286,12 @@ export function deinterleaveDuplicateSequences(pts: { seq: number; lat: number; 
  */
 function findClusteredJumpRanges(points: [number, number][]): Array<[number, number]> {
     if (points.length < 10) return [];
+    const segLens = segmentLengths(points);
+    return findClusteredJumpRangesWith(points, segLens, medianSegmentLength(segLens) || 1);
+}
 
-    const segLens: number[] = [];
-    for (let i = 0; i < points.length - 1; i++) {
-        segLens.push(haversineDistance(points[i][0], points[i][1], points[i + 1][0], points[i + 1][1]));
-    }
-    const sorted = [...segLens].sort((a, b) => a - b);
-    const median = sorted[Math.floor(sorted.length / 2)] || 1;
+function findClusteredJumpRangesWith(points: [number, number][], segLens: number[], median: number): Array<[number, number]> {
+    if (points.length < 10) return [];
 
     const ABSOLUTE_THRESHOLD_M = 100;
     const RELATIVE_MULTIPLE = 8;
@@ -342,14 +390,20 @@ export const groupShapes = (
     }
     const anomalies: ShapeAnomaly[] = [];
     const shapes = Array.from(grouped.entries()).map(([id, pts]) => {
-        const hadDuplicateSequences = new Set(pts.map(p => p.seq)).size < pts.length;
-        const deinterleaved = deinterleaveDuplicateSequences(pts);
+        const { points: deinterleaved, hadDuplicateSequences } = deinterleaveWithDuplicateFlag(pts);
         // CIV-2025: every mode takes the corruption guard; only an agency's keepLongShapeJumps opt-out exempts a shape.
+        // One segment-length pass and median serve both guards. A cut keeps the leading steps, so the
+        // clustered-jump guard then takes that prefix and a median over the prefix alone, as it did when
+        // it recomputed both from the truncated points.
+        const segLens = deinterleaved.length < 4 ? [] : segmentLengths(deinterleaved);
+        const segMedian = medianSegmentLength(segLens);
         const truncated = exemptShapeIds.has(id)
             ? deinterleaved
-            : truncateAtImplausibleJump(deinterleaved);
+            : truncateWithSegmentLengths(deinterleaved, segLens, segMedian);
         const wasTruncated = truncated.length < deinterleaved.length;
-        const hasClusteredJumps = detectClusteredJumps(truncated);
+        const clusteredSegLens = wasTruncated ? segLens.slice(0, truncated.length - 1) : segLens;
+        const clusteredMedian = wasTruncated ? (medianSegmentLength(clusteredSegLens) || 1) : (segMedian || 1);
+        const hasClusteredJumps = findClusteredJumpRangesWith(truncated, clusteredSegLens, clusteredMedian).length > 0;
         let finalPoints = truncated;
         let repairedClusteredJumps = false;
         // Agency opt-in: the repair reads a real out-and-back on long grid segments as an
@@ -457,9 +511,7 @@ export function synthesizeCalendarFromDates(calendarDates: GtfsCalendarDate[]): 
         // entirely. Result: every Monday and Thursday pooled that service_id's low-frequency
         // Sunday trips in with the real weekday trips (Suffolk County Transit route 66: real
         // ~30 min weekday headway computed as 16/22 min, #338).
-        const my = parseInt(minDate.substring(0, 4)), mm = parseInt(minDate.substring(4, 6)) - 1, md = parseInt(minDate.substring(6, 8));
-        const xy = parseInt(maxDate.substring(0, 4)), xm = parseInt(maxDate.substring(4, 6)) - 1, xd = parseInt(maxDate.substring(6, 8));
-        const spanDays = (new Date(xy, xm, xd).getTime() - new Date(my, mm, md).getTime()) / 86400000;
+        const spanDays = dayNumber(maxDate) - dayNumber(minDate);
         const totalWeeks = Math.max(1, spanDays / 7);
         const threshold = Math.max(2, totalWeeks * 0.2);
 
@@ -500,10 +552,17 @@ export function synthesizeCalendarFromDates(calendarDates: GtfsCalendarDate[]): 
  * When only `calendar_dates.txt` is present, calendar entries are synthesized
  * by analyzing the day-of-week distribution of service dates.
  */
+// The first two colon-separated fields of the trimmed time, with ":00" for seconds. Found by colon
+// positions instead of splitting, so the common case allocates no array. Fewer than two colons (or no
+// time) leaves the value untouched, spaces and all, as the split version did.
 const dropSeconds = (t: string | undefined): string | undefined => {
     if (!t) return t;
-    const p = t.trim().split(':');
-    return p.length > 2 ? `${p[0]}:${p[1]}:00` : t;
+    const s = t.trim();
+    const first = s.indexOf(':');
+    if (first < 0) return t;
+    const second = s.indexOf(':', first + 1);
+    if (second < 0) return t;
+    return `${s.slice(0, first)}:${s.slice(first + 1, second)}:00`;
 };
 
 /**

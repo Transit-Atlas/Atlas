@@ -4,19 +4,19 @@ import { NIGHT_ONLY_DAY_START_MIN } from '../stretchNight';
 import { PREVIOUS_NIGHT_TAIL_LAST_DEPARTURE_BEFORE_MIN } from '../previousNightTail';
 import { PERIOD_BANDS_ONLY } from '../../src/apps/live/components/sections/figures';
 import { LIVE_DAY_HOURS } from '../../shared/sparklinePeriods';
-import { TIME_LOSS_BANDS } from '../../src/utils/timeLossReport';
-import { LIVE_PERIOD_KEYS } from '../../shared/rules/periods';
+import { TIME_LOSS_BANDS } from '../../shared/timeLossReport';
+import { LIVE_BANDS } from '../../shared/rules/periods';
 
 /**
  * CIV-1835: leftover hand-typed copies now read from shared/rules, each pinned to the literal it replaced so the swap is
- * proven to change nothing. scripts/live/segment-delay/v3-core.ts builds its BANDS from the same ['all', ...LIVE_PERIOD_KEYS]
- * as TIME_LOSS_BANDS (the script runs on import, so it is pinned through the shared expression). CIV-5478 added Late and Overnight.
+ * proven to change nothing. The weekly Live report reads LIVE_BANDS itself (v3-core re-exports it as BANDS, and
+ * TIME_LOSS_BANDS is the same list), so pinning LIVE_BANDS pins production. CIV-5478 added Late and Overnight.
  */
 describe('leftover copies read from shared/rules (CIV-1835)', () => {
   it('keeps the Live bands', () => {
     const six = ['amPeak', 'midday', 'pmPeak', 'evening', 'late', 'overnight'];
     expect(TIME_LOSS_BANDS).toEqual(['all', ...six]);
-    expect(['all', ...LIVE_PERIOD_KEYS]).toEqual(['all', ...six]);
+    expect(LIVE_BANDS).toEqual(['all', ...six]);
     expect(PERIOD_BANDS_ONLY).toEqual([['amPeak', 'AM peak'], ['midday', 'Midday'], ['pmPeak', 'PM peak'], ['evening', 'Evening'], ['late', 'Late'], ['overnight', 'Overnight']]);
   });
 

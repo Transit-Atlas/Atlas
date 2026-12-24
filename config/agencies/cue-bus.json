@@ -17,12 +17,19 @@
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
   "region": "Virginia",
+  "ntdId": "30058",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
+    "Fairfax, Virginia",
+    "Oakton, Virginia",
+    "Merrifield, Virginia",
+    "George Mason, Virginia",
+    "Long Branch, Virginia",
+    "Mantua, Virginia",
     "Centreville, Virginia",
     "Reston, Virginia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -41,15 +48,15 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 12,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281220",
       "routeCount": 4,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20501230",
   "feedRefreshStatus": "current",
@@ -68,5 +75,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "7038a9ecae5336ed"
 }

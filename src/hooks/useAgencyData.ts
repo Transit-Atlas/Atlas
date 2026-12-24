@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useCallback, useMemo, startTransition } from 'react';
 import type { Agency } from '../App';
-import { AgencyFileNotFoundError, agencyGeoDayOnly, fetchAgencyGeo, fetchAgencyGeoForDay, fetchAgencyGeoOtherDays, getCachedAgencyGeo, fetchAgencyCorridors, getCachedAgencyCorridors } from '../lib/agencyGeo';
+import { AgencyFileNotFoundError, agencyGeoDayOnly, fetchAgencyGeo, fetchAgencyGeoForDay, fetchAgencyGeoOtherDays, getCachedAgencyGeo } from '../lib/agencyGeo';
 import type { DayType } from '../../shared/rules/days';
-import { getAgencyArtifactUrls, DEFAULT_MAP_CENTER, VIEWPORT_BBOX_PAD } from '../../shared/config';
+import { DEFAULT_MAP_CENTER, VIEWPORT_BBOX_PAD } from '../../shared/config';
 import { getAgencyBbox } from '../utils/agencyBbox';
 import { DETAIL_GEOJSON_MIN_ZOOM } from '../../shared/rules/limits';
 import type { HeadwayByHour, RouteProperties } from '../../shared/routeProperties';
@@ -113,17 +113,19 @@ export function viewportAgencySlugs(agencies: Agency[], bounds: ViewportBounds |
 export function centreAgencySlugs(agencies: Agency[], bounds: ViewportBounds | null): string[] {
   const vp = bounds ?? INITIAL_BOUNDS;
   const [lat, lon] = viewportCenter(vp);
-  return agencies.filter(a => {
-    const [s, w, n, e] = getAgencyBbox(a);
-    return lat >= s && lat <= n && lon >= w && lon <= e;
-  }).map(a => a.slug);
+  return agencies.filter(a => inAgencyArea(a, { lat, lon })).map(a => a.slug);
+}
+
+/** Whether a place is inside an agency's area (getAgencyBbox), the test above. */
+export function inAgencyArea(agency: Agency, { lat, lon }: { lat: number; lon: number }): boolean {
+  const [s, w, n, e] = getAgencyBbox(agency);
+  return lat >= s && lat <= n && lon >= w && lon <= e;
 }
 
 export function useAgencyData(
   agencies: Agency[],
   bounds: ViewportBounds | null,
   options?: {
-    showCorridorBand?: boolean;
     searchQuery?: string;
     zoom?: number;
     dataSaver?: boolean;
@@ -141,7 +143,6 @@ export function useAgencyData(
     days?: readonly DayType[];
   },
 ) {
-  const showCorridorBand = options?.showCorridorBand ?? false;
   const searchQuery = options?.searchQuery ?? '';
   const zoom = options?.zoom;
   const dataSaver = options?.dataSaver ?? false;
@@ -161,7 +162,6 @@ export function useAgencyData(
   const [failedSlugs, setFailedSlugs] = useState<Set<string>>(new Set());
   const [unpublishedSlugs, setUnpublishedSlugs] = useState<Set<string>>(new Set());
   const loadSession = useRef<AgencyLoadSession | null>(null);
-  const loadedCorridorSlugs = useRef(new Set<string>());
   // CIV-4184 (#2188): agencies that finish loading close together (search prefetches while typing, the viewport's agencies)
   // join the map in one update, as a transition, so the search box's keystrokes paint first. One update per agency remade
   // the layers object each time and reran every filter, overlay and map style on the main thread mid-typing. Each agency's
@@ -218,7 +218,6 @@ export function useAgencyData(
       counting: new Set(),
     };
     loadSession.current = session;
-    loadedCorridorSlugs.current = new Set();
     clearPendingLayers();
     setLayers({});
     setLoadedCount(0);
@@ -428,39 +427,8 @@ export function useAgencyData(
     if (viewportLoadOpen) pumpFetchQueue(session);
   }, [viewportLoadOpen, pumpFetchQueue, agencies]);
 
-  // When the Corridors band view is active, lazily load per-agency corridor GeoJSON
-  // (isCorridor features) for visible agencies that have a corridorsUrl.
-  useEffect(() => {
-    if (!showCorridorBand) return;
-    const session = loadSession.current;
-    if (!session || session.cancelled) return;
-    const vp = bounds ?? INITIAL_BOUNDS;
-    agencies
-      .filter(a => a.corridorsUrl && bboxIntersects(getAgencyBbox(a), vp))
-      .forEach(agency => {
-        if (loadedCorridorSlugs.current.has(agency.slug)) return;
-        loadedCorridorSlugs.current.add(agency.slug);
-
-        const key = `${agency.slug}-corridors`;
-        const cached = getCachedAgencyCorridors(agency.slug);
-        if (cached) {
-          setLayers(prev => ({ ...prev, [key]: cached }));
-          return;
-        }
-
-        const arts = getAgencyArtifactUrls(agency.slug, { previewOnly: agencyPreviewOnly(agency) });
-        const cUrl = agency.corridorsUrl || arts.corridorsUrl;
-        fetchAgencyCorridors(agency.slug, cUrl)
-          .then(data => {
-            if (session.cancelled || loadSession.current !== session) return;
-            setLayers(prev => ({ ...prev, [key]: data }));
-          })
-          .catch(err => console.error(`Failed to load corridors for ${agency.slug}`, err));
-      });
-  }, [agencies, bounds, showCorridorBand]);
-
   const agencyLayerCount = useMemo(
-    () => Object.keys(layers).filter(k => !k.endsWith('-corridors')).length,
+    () => Object.keys(layers).length,
     [layers],
   );
 
@@ -477,7 +445,6 @@ export function useAgencyData(
       for (const slug of result.dropped) {
         session?.loadedSlugs.delete(slug);
         session?.dayOnly.delete(slug);
-        loadedCorridorSlugs.current.delete(slug);
       }
       return result.layers;
     });

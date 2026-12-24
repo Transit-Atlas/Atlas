@@ -12,6 +12,8 @@ import DataTable, { FIXED_FIRST_COLUMN_REM, type DataTableColumn } from '../comp
 import { DIAGNOSTICS_PERFORMANCE_COPY as C } from '../../shared/diagnosticsPerformanceCopy';
 import { DIAGNOSTICS_PERFORMANCE_PATH, INTERNAL_GROUPS } from '../../shared/internalPages';
 import Pill from '../components/ui/Pill';
+import { MISSING_VALUE } from '../../shared/missingValue';
+import FigureTile, { FigureGrid } from '../components/ui/FigureTile';
 import { clsFromShifts, clsText, goodThresholdText, inpFromEvents, vitalRating, type InteractionEvent, type LayoutShift, type VitalKey } from '../lib/webVitals';
 
 interface PerformanceMetric {
@@ -129,6 +131,16 @@ export default function DiagnosticsPerformancePage() {
     [metrics, lcp, inp, cls],
   );
 
+  // CIV-5806 (Ryan, 2026-12-14, "should we redesign this too using this look at the top", picked "1"): the three Core Web
+  // Vitals as the usage page's shared tiles, Time to first byte and First paint below; the full table stays. Not asked for:
+  // each tile's note shown on hover (the table's Note column), and a dash with the waiting line before a reading.
+  const tile = (key: VitalKey) => {
+    const m = rows.find(r => r.vital === key)!;
+    const rating = vitalRating(key, m.raw);
+    // No reading yet: a dash, and the table's waiting line ("Click or type to capture") under it.
+    return <FigureTile key={key} name={m.label} value={rating ? m.value : MISSING_VALUE} note={rating ?? m.value} hint={m.detail} />;
+  };
+
   const page = INTERNAL_GROUPS.flatMap(g => g.pages).find(x => x.path === DIAGNOSTICS_PERFORMANCE_PATH)!;
   useEffect(() => { document.title = tabTitle(page.title); }, [page.title]);
   const facts: Array<{ label: string; value: ReactNode }> = [
@@ -158,6 +170,7 @@ export default function DiagnosticsPerformancePage() {
       <div className="mt-6">
         <Pill tone="outline" size="segment" onClick={() => window.location.reload()}>{C.reload}</Pill>
       </div>
+      <FigureGrid tiles={[...(['lcp', 'inp', 'cls'] as const), ...(['ttfb', 'fcp'] as const)].map(tile)} />
       <PageSection id={SECTIONS[0].id} title={SECTIONS[0].label}>
         <PageTable>
           <DataTable layout="page" caption={SECTIONS[0].label} columns={factColumns} rows={facts} rowKey={f => f.label} />

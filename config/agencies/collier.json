@@ -5,6 +5,7 @@
   "displayArea": "Collier County",
   "websiteUrl": "https://ridecat.com/",
   "region": "Florida",
+  "ntdId": "40140",
   "center": [
     26.14,
     -81.79
@@ -21,10 +22,25 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-12-11",
   "cities": [
+    "Immokalee, Florida",
+    "Naples, Florida",
+    "Golden Gate, Florida",
+    "Lely Resort, Florida",
+    "Marco Island, Florida",
+    "Orangetree, Florida",
+    "Naples Manor, Florida",
+    "Lely, Florida",
+    "Pelican Marsh, Florida",
+    "Pine Ridge, Florida",
+    "Ave Maria, Florida",
+    "Berkshire Lakes, Florida",
+    "Verona Walk, Florida",
+    "Vineyards, Florida",
+    "Marco Shores-Hammock Bay, Florida",
     "Bonita Springs, Florida",
     "Lehigh Acres, Florida"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261224",
@@ -45,8 +61,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -62,5 +78,6 @@
   "lastRawArchiveKey": "20261224-697e5c4147b0d0a3",
   "lastFeedContentKey": "a78a4bc7b0907dcc",
   "lastTimetableKey": "3c3136b9a637ae78",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "40bfa664c892e8bd"
 }

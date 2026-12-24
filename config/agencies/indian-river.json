@@ -4,6 +4,7 @@
   "displayArea": "Indian River County",
   "websiteUrl": "http://www.ridesystems.net",
   "region": "Florida",
+  "ntdId": "40104",
   "center": [
     27.63,
     -80.48
@@ -20,10 +21,18 @@
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-02",
   "cities": [
+    "Florida Ridge, Florida",
+    "Gifford, Florida",
+    "Vero Beach, Florida",
+    "West Vero Corridor, Florida",
+    "Fellsmere, Florida",
+    "Roseland, Florida",
+    "Fort Pierce, Florida",
+    "Sebastian, Florida",
     "Port Saint Lucie, Florida",
     "Palm Bay, Florida"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -42,15 +51,15 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 29,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281220",
       "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20501230",
   "feedRefreshStatus": "current",
@@ -69,5 +78,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "218f316c2705de61"
 }

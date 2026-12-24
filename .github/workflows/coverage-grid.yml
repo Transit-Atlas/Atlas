@@ -44,15 +44,15 @@ jobs:
     outputs:
       areas: ${{ steps.matrix.outputs.areas }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build:agency-index
       - name: The agencies counted, and the ones not counted, by name
         run: cd $STUDY && node src/not-counted.mjs --index ../../../public/data/index.json --out output/grid/agencies
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: grid-agencies
           path: ${{ env.STUDY }}/output/grid/agencies
@@ -87,8 +87,8 @@ jobs:
       matrix:
         area: ${{ fromJSON(needs.plan.outputs.areas) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
@@ -111,13 +111,16 @@ jobs:
             const ca = PRUID[a] != null;
             const osm = ca ? 'https://download.geofabrik.de/north-america/canada/' + slug + '/' + slug + '-latest.osm.pbf' : 'https://download.geofabrik.de/north-america/us/' + slug + '-latest.osm.pbf';
             // CIV-3293: a second source for Canadian extracts (Geofabrik refused Manitoba in every try, CIV-3110); its names use underscores.
-            const osm2 = ca ? 'https://download.openstreetmap.fr/extracts/north-america/canada/' + slug.replace(/-/g, '_') + '-latest.osm.pbf' : '';
+            // CIV-5859: Geofabrik refused District of Columbia in every try too (run 49486784065). openstreetmap.fr keeps a few US
+            // states under four regional folders; every folder is tried (a 404 fails fast), space-separated.
+            const us2 = ['us-south', 'us-west', 'us-midwest', 'us-northeast'].map(r => 'https://download.openstreetmap.fr/extracts/north-america/' + r + '/' + slug.replace(/-/g, '_') + '-latest.osm.pbf').join(' ');
+            const osm2 = ca ? 'https://download.openstreetmap.fr/extracts/north-america/canada/' + slug.replace(/-/g, '_') + '-latest.osm.pbf' : us2;
             const pop = ca ? '' : tigerBlocksUrl(stateFips(a));
             const out = part ? slug + '-part-' + part.replace('/', '-of-') : slug;
             (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, ['area=' + a, 'part=' + part, 'slug=' + slug, 'out=' + out, 'country=' + (ca ? 'ca' : 'us'), 'osm=' + osm, 'osm2=' + osm2, 'pop=' + pop, 'month=' + new Date().toISOString().slice(0, 7)].join('\n') + '\n');
           "
       - name: Cache the area's inputs (OSM per month; census files never change)
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ env.STUDY }}/data/grid
           key: grid-${{ steps.names.outputs.slug }}-${{ steps.names.outputs.month }}
@@ -138,9 +141,20 @@ jobs:
           d=$STUDY/data/grid; mkdir -p "$d"
           ua="Atlas coverage study (github.com/Transit-Atlas/Atlas)"
           # --retry-all-errors: a refused connection (curl 7, Geofabrik in the CIV-3110 full run) is otherwise not retried.
-          if [ ! -s "$d/$SLUG.osm.pbf" ]; then
-            curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL" \
-              || { [ -n "$OSM_URL_2" ] && echo "Geofabrik failed; trying $OSM_URL_2" && curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL_2"; }
+          # CIV-5859: Geofabrik, then each mirror (OSM_URL_2, space-separated; plain retries, so a mirror's 404 fails fast). No
+          # extract fails this step by name; it once fell through to a bare osmium "Open failed" in the next step.
+          get_osm() {
+            curl -fsSL --retry 8 --retry-delay 60 --retry-all-errors -A "$ua" -o "$d/$SLUG.osm.pbf" "$OSM_URL" && return 0
+            for u in $OSM_URL_2; do
+              echo "Geofabrik failed; trying $u"
+              curl -fsSL --retry 3 --retry-delay 30 -A "$ua" -o "$d/$SLUG.osm.pbf" "$u" && return 0
+            done
+            return 1
+          }
+          if [ ! -s "$d/$SLUG.osm.pbf" ] && ! get_osm; then
+            rm -f "$d/$SLUG.osm.pbf"
+            echo "::error::No OSM extract for $SLUG: Geofabrik refused the runner and no mirror has it. Rerun this job later (Geofabrik's refusals come and go)."
+            exit 1
           fi
           if [ "$COUNTRY" = us ]; then
             [ -s "$d/blocks.zip" ] || curl -fsSL --retry 5 --retry-delay 30 --retry-all-errors -A "$ua" -o "$d/blocks.zip" "$POP_URL"
@@ -166,7 +180,7 @@ jobs:
           node src/run-grid-area.mjs --area "$AREA" ${PART:+--part "$PART"} --index ../../../public/data/index.json \
             --population data/grid/blocks.zip --pbf "data/grid/$SLUG.osm.pbf" --out "output/grid/areas/$OUT"
           rm -f output/grid/areas/$OUT/*.osm.pbf output/grid/areas/$OUT/*.geojsonseq
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: grid-${{ steps.names.outputs.out }}
@@ -180,14 +194,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
       # The study reads Atlas's rule files through tsx (coverage.mjs), so every job that runs it installs packages
       # (run 46295374738's summarize failed without: "Cannot find package 'tsx'").
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: grid-*
           path: reports
@@ -197,7 +211,7 @@ jobs:
           node $STUDY/src/merge-grid.mjs --out merged --agencies reports/grid-agencies/agencies.json $(find reports -name grid.json | sort)
           cp reports/grid-agencies/not-counted.md merged/
           # Not on the run page: it is public and outlives the 1-day artifact (CIV-3293). The figures are in grid-summary only.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: grid-summary
           path: merged

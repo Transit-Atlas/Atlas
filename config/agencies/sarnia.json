@@ -11,9 +11,9 @@
   "region": "Ontario",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4738/latest.zip",
   "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "1/20261208 22:00:00/20261209 00:00:00",
-  "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -36,8 +36,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -47,11 +46,17 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-sarnia.zip",
   "lastPeekedExpiry": "20261231",
-  "lastServiceWeek": "2947ea5cdcfe8228",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261208",
-  "lastRawArchiveKey": "20261231-d71a26af5ca554f9",
-  "lastFeedContentKey": "4987c4c4417c3e74",
-  "lastTimetableKey": "5d5d8edb562850f4",
-  "timetableChangedAt": "20261211"
+  "lastServiceWeek": "fc2c17d4fbb67f7b",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261218",
+  "lastRawArchiveKey": "20261231-a8280ddac8ba38d1",
+  "lastFeedContentKey": "01cfa11c3e6f1e4a",
+  "lastTimetableKey": "7349cb4735f40635",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "c0c04444899188d7",
+  "cities": [
+    "Sarnia, Ontario",
+    "Point Edward, Ontario"
+  ],
+  "historyWaiting": "holiday"
 }

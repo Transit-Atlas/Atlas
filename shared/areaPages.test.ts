@@ -5,7 +5,8 @@ import {
   areaAboutParagraph, areaDatesText, areaIntroJoiners, areaIntroParts, areaMapHref, areaPageDescription, areaPageH1, areaPageJsonLd, areaPageTitle,
   areaSubtitle, areaSubtitleParts, areaTableColumnTitle, buildAreaPageData, resolveAreaSeo, type AreaPageData,
 } from './areaPages';
-import { rankLargeMetros, parseCsv } from './largeMetros';
+import { rankLargeMetros } from './largeMetros';
+import { parseCsvText as parseCsv } from './csvText';
 import { AREA_LINK_MAX_CHARS, agencyRegionTitle, areaLinkFor, areaLinkName } from './agencyArea';
 import { MERGED_AREAS, isLargeMetro, areaSlug, mainCities, type AreaConfig } from './areas';
 
@@ -34,6 +35,40 @@ describe('buildAreaPageData', () => {
     // The same fixed columns on every area page, in the shared order (CIV-973); no "Other" without a rarer mode.
     expect(d.modeColumns).toEqual(['Subway/Metro', 'Light rail', 'Streetcar', 'Commuter rail', 'Bus', 'Ferry']);
     expect(d.newestRefresh).toBe('2026-09-01');
+  });
+
+  it('names agencies with no regular midday service in their own line, and rush-hour-only ones in theirs', () => {
+    const evening = ag('evening', 'Evening Coach Lines', [{ ...r('E', 3, null), am: null, pm: null, evening: 60 }]);
+    const rush = ag('rush', 'Rush Commuter', [{ ...r('R', 3, null), am: 20, pm: 30, evening: null }]);
+    const area = { ...AREA, agencies: [...AREA.agencies, 'evening', 'rush'] };
+    const e = buildAreaPageData(area, new Map([...ALL, ['evening', evening], ['rush', rush]] as const), null);
+    expect(e.agencies.map(a => a.slug)).toEqual(['ttc', 'hsr']);
+    expect(e.noMiddayService).toEqual([{ slug: 'evening', name: 'Evening Coach Lines' }]);
+    expect(e.rushHourOnly).toEqual([{ slug: 'rush', name: 'Rush Commuter' }]);
+    expect(d.noMiddayService).toBeUndefined();
+    // Where agencies share a name, the line says which one, as the table does.
+    const valley = ag('valley', 'BC Transit (Pemberton Valley)', evening.routes);
+    const kelowna = ag('kelowna', 'BC Transit (Kelowna)', rush.routes);
+    const bc = buildAreaPageData({ ...area, agencies: [...area.agencies, 'valley'] }, new Map([...ALL, ['valley', valley], ['kelowna', kelowna]] as const), null);
+    expect(bc.noMiddayService).toEqual([{ slug: 'valley', name: 'BC Transit · Pemberton Valley' }]);
+  });
+
+  it('carries an agency’s whole route count when only some of its routes stop here (CIV-1786, as on region pages)', () => {
+    const tagged = (name: string, areas: string[]) => ({ ...r(name, 3, 10), areas });
+    const wide = ag('wide', 'Wide Transit', [tagged('1', ['toronto']), tagged('2', ['elsewhere']), tagged('3', ['elsewhere'])]);
+    const home = ag('home', 'Home Transit', [tagged('A', ['toronto']), tagged('B', ['toronto'])]);
+    const e = buildAreaPageData({ ...AREA, agencies: ['wide', 'home'] }, new Map([['wide', wide], ['home', home]]), null);
+    expect(e.agencies.find(a => a.slug === 'wide')).toMatchObject({ totalRoutes: 1, allRoutes: 3 });
+    expect(e.agencies.find(a => a.slug === 'home')?.allRoutes).toBeUndefined();
+  });
+
+  it('carries a parent agency’s whole count the same way (CIV-1786)', () => {
+    const tagged = (name: string, areas: string[]) => ({ ...r(name, 3, 10), areas });
+    const m1 = { ...ag('exo-one', 'Exo One', [tagged('1', ['toronto']), tagged('2', ['elsewhere'])]), parentAgency: 'exo' };
+    const m2 = { ...ag('exo-two', 'Exo Two', [tagged('3', ['toronto']), tagged('4', ['elsewhere']), tagged('5', ['elsewhere'])]), parentAgency: 'exo' };
+    const e = buildAreaPageData({ ...AREA, agencies: ['exo-one', 'exo-two'] }, new Map([['exo-one', m1], ['exo-two', m2]]), null);
+    expect(e.agencies).toHaveLength(1);
+    expect(e.agencies[0]).toMatchObject({ slug: 'exo', totalRoutes: 2, allRoutes: 5 });
   });
 
   it('adds rarer modes into one last "Other" column, only where an agency has one (CIV-973)', () => {

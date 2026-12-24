@@ -1,10 +1,8 @@
 import { ATLAS_MODE, FEATURES } from '../../shared/config';
-import { INTERNAL_TEST_PARAM, isInternalTestSession } from './internalTest';
+import { INTERNAL_TEST_PARAM, isInternalTestSession } from '../../shared/internalTest';
 import type { AnalyticsEvent } from './analyticsEvents';
-import { withoutMapPosition } from './mapPosition';
+import { analyticsAddress, analyticsReferrer } from './analyticsAddress';
 import { trackUmamiEvent } from './umami';
-
-export { withoutMapPosition };
 
 const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID as string | undefined;
 const CONSENT_KEY = 'atlas.analytics-consent';
@@ -36,8 +34,8 @@ function loadAnalytics() {
     window.dataLayer.push(arguments);
   };
   window.gtag('js', new Date());
-  // page_location: Google reads the address bar by default, lat and lon included (#1519).
-  window.gtag('config', measurementId, { send_page_view: false, page_location: pageLocation() });
+  // Google reads the address bar and the previous page's address by default, everything in them included (#1519, CIV-6328).
+  window.gtag('config', measurementId, { send_page_view: false, page_location: pageLocation(), page_referrer: analyticsReferrer(document.referrer) });
 
   const script = document.createElement('script');
   script.async = true;
@@ -74,7 +72,7 @@ export function initAnalytics() {
   loadAnalytics();
 }
 
-const pageLocation = () => (typeof window === 'undefined' ? undefined : withoutMapPosition(window.location.href));
+const pageLocation = () => (typeof window === 'undefined' ? undefined : analyticsAddress(window.location.href));
 
 export function trackPageView(path: string) {
   trackEvent('page_view', { page_path: path });
@@ -139,7 +137,7 @@ export function hasUtmParams(url: string): boolean {
  */
 export function trackLandingPageView(path: string) {
   const landing = window.location.href;
-  trackEvent('page_view', { page_path: path, page_location: withoutMapPosition(landing) });
+  trackEvent('page_view', { page_path: path, page_location: analyticsAddress(landing) });
   if (!hasUtmParams(landing)) return;
   const u = new URL(landing);
   for (const key of Array.from(u.searchParams.keys())) {

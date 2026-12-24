@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "California",
+  "ntdId": "91005",
   "center": [
     37.122,
     -119.8001
@@ -18,10 +19,10 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-572/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270101",
+  "expiredFeedCheckExpiry": "20270630",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -32,29 +33,43 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 7,
-      "feedExpiry": "20270101",
+      "feedExpiry": "20270630",
       "routeCount": 4,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270101-1c9dc7f692898abf",
-  "lastFeedContentKey": "3fcca80fe76251c6",
-  "lastFeedExpiry": "20270101",
-  "lastPeekedExpiry": "20270101",
-  "lastFeedStart": "20261210",
-  "lastFeedVersion": "UTC: 10-Dec-2026 16:29",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRawArchiveKey": "20270630-679aa214ab5b34a4",
+  "lastFeedContentKey": "a1ea3a1074127083",
+  "lastFeedExpiry": "20270630",
+  "lastPeekedExpiry": "20270630",
+  "lastFeedStart": "20261211",
+  "lastFeedVersion": "UTC: 11-Dec-2026 23:06",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5bc047122d84e348",
-  "feedObtainedAt": "20261211",
+  "lastServiceWeek": "f5edee7ef7dd3197",
+  "feedObtainedAt": "20261214",
   "lastTimetableKey": "b1d7e5854e3216ad",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "893903faec261fde",
+  "cities": [
+    "Chowchilla, California",
+    "Oakhurst, California",
+    "Coarsegold, California",
+    "La Vina, California",
+    "Madera, California",
+    "Madera Ranchos, California",
+    "North Fork, California",
+    "Yosemite Lakes, California",
+    "Bass Lake, California",
+    "Fairmead, California",
+    "Clovis, California"
+  ],
+  "historyWaiting": "holiday"
 }

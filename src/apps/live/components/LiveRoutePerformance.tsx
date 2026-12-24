@@ -1,11 +1,14 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { liveDirectionLabel } from '../../../../shared/cleanHeadsign';
-import { CardDirectionRow, CardHelpNotice, CardSectionLabel, SidebarCardSection } from '../../../components/Interval/cardUi';
+import { CardHelpNotice, CardSectionLabel, SidebarCardSection } from '../../../components/Interval/cardUi';
+import CardDirectionRow from '../../../components/Interval/RouteDirectionRow';
 import { countOf } from '../../../../shared/overflowText';
 import { useSegmentDelayStatus } from '../../../hooks/useSegmentDelay';
+import { useNowSec } from '../../../hooks/useNowSec';
 import { liveCloudFetch } from '../../../lib/liveCloudFetch';
 import { periodKeyForHour } from '../../../../shared/config';
 import { LIVE_AGENCY_TIMEZONES } from '../../../../shared/livePollingConfig';
+import { localHour, localMinute } from '../../../../shared/liveAgencyConfig';
 import { clockTime } from '../../../../shared/timeText';
 import { type SegmentBand, type SegmentDelayData } from '../../../utils/segmentDelayView';
 import { headwayEvery } from '../../../../shared/headwayText';
@@ -20,7 +23,7 @@ import { LIVE_SHARED_GAP_KEY, ON_TIME_LABEL, type LiveRowGap } from '../../../..
 import type { LiveRowLine } from '../../../utils/liveFrequencyColours';
 import { liveOrScheduleProps } from '../../../utils/liveRowValue';
 import { median } from '../../../../shared/segmentDelay';
-import { rowDirectionKey, soleDestinationRow } from '../../../../shared/liveGrouping';
+import { cardRowKey, soleDestinationRow } from '../../../../shared/liveGrouping';
 import { LIVE_RECENT_REFRESH_SEC, LIVE_STALE_SEC, RIGHT_NOW_STALE_SEC } from '../../../../shared/rules/live';
 import { CARD_NOTE } from '../../../styles';
 
@@ -35,9 +38,9 @@ export { RIGHT_NOW_STALE_SEC };
 
 /** "11:42 PM" on the agency's clock (shared/timeText.ts). */
 export function agencyTime(slug: string, d = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', { hour: 'numeric', minute: 'numeric', hourCycle: 'h23', timeZone: LIVE_AGENCY_TIMEZONES[slug] }).formatToParts(d);
-  const n = (t: string) => Number(parts.find(x => x.type === t)?.value ?? 0);
-  return clockTime(n('hour') * 60 + n('minute'));
+  const ms = d.getTime();
+  const timeZone = LIVE_AGENCY_TIMEZONES[slug];
+  return clockTime(localHour(ms, timeZone) * 60 + localMinute(ms, timeZone));
 }
 
 /**
@@ -76,7 +79,7 @@ interface Props {
   scheduledRows?: ReadonlyArray<LiveScheduledRow> | null;
   /** Main Live (CIV-2901 v3): each direction's own destination rows (liveScheduledRowsNow), so every direction shows at once. */
   scheduledRowsFor?: (directionId: number, label: string) => ReadonlyArray<LiveScheduledRow> | null;
-  /** CIV-5765: the route card's no-trips line at an instant (liveNoTripsNow), shown when the route has no trips in the part of the day. */
+  /** CIV-5765, CIV-5788: the not-running line at an instant (liveNotRunningNow): no trip under way now, or none in this part of the day. */
   noTripsAt?: (ms: number) => string | null;
   /** "Right now" · last updated 2:04 PM" once the reports are stale (CIV-1034); main Live's card passes false, its clock
    *  beside the flag says it (CIV-3047 B). */
@@ -110,12 +113,12 @@ interface Props {
   /**
    * #1877 (Ryan: "I don't like how the Live vehicles is separate here from the regular destinations"): main Live's route
    * card shows each destination once, on its own row, with its vehicles and its gap. Given this, "Right now" draws nothing
-   * and hands each direction's destination gaps (longest, in minutes, keyed as rowDirectionKey names the destination) to
+   * and hands each direction's destination gaps (longest, in minutes, keyed as cardRowKey names the destination) to
    * the card instead. Must be stable (a state setter or useCallback).
    */
   onDestinationGaps?: (directionId: number, gaps: ReadonlyMap<string, LiveRowGap>) => void;
   /**
-   * #1958: with onDestinationGaps, the vehicles each card row counts (mergeIntoCardRows), keyed as rowDirectionKey names
+   * #1958: with onDestinationGaps, the vehicles each card row counts (mergeIntoCardRows), keyed as cardRowKey names
    * the destination. Each row's gaps are measured over exactly these, so a row showing vehicles also gets their gaps.
    */
   rowVehicles?: ReadonlyMap<string, readonly LiveVehicle[]>;
@@ -206,17 +209,13 @@ export default function LiveRoutePerformance({ slug, routeShortName, vehicles, f
   const directions = useMemo(() => Object.entries(data?.directionLabels ?? {}).map(([id, label]) => [Number(id), liveDirectionLabel(label)] as const), [data]);
   const { recent, seedSettled, clockSec, ownRecent } = useRecentPositions(vehicles, slug, routeShortName);
   // Re-checked every 30 s, so a feed that stops updating shows as incomplete instead of frozen.
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), LIVE_RECENT_REFRESH_SEC * 1000);
-    return () => clearInterval(t);
-  }, [recent]);
+  const now = useNowSec(LIVE_RECENT_REFRESH_SEC * 1000, [recent]);
   // CIV-5765 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): a route with no trips in this part of
   // the day says so in the card's own words; its Scheduled lines are empty then, so nothing is compared against them.
   const minuteMs = Math.floor(now / 60_000) * 60_000;
   const noTrips = useMemo(() => noTripsAt?.(minuteMs) ?? null, [noTripsAt, minuteMs]);
-  const notRunningNote = noTrips ? <CardHelpNotice message={noTrips} /> : null;
+  // CIV-6247: never with a live vehicle on the card, whatever the timetable reads: TTC 86 said it wasn't running above its own buses.
+  const notRunningNote = noTrips && vehicles.length === 0 ? <CardHelpNotice message={noTrips} /> : null;
   // CIV-3173 part 2: the card measures on the recordings' own clock where it reads them, so the map and Studio agree.
   const clockMs = clockSec != null ? clockSec * 1000 : now;
   // #1619: the directions that get a figures block below (the same test as the render), reported to the card.
@@ -385,7 +384,7 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
     const sole = soleDestinationRow(destRows)?.key ?? null;
     for (const r of scheduledRows) {
       const all = r.key === 'shared' || r.key === sole;
-      const counted = rowVehicles ? rowDirectionKey(r.headsign, routeShortName) : null;
+      const counted = rowVehicles ? cardRowKey({ headsign: r.headsign, directionId: r.cardDirId ?? directionId }, routeShortName, k => rowVehicles.has(k)) : null;
       const mine = all ? cars : counted ? rowVehicles!.get(counted) ?? [] : groups.get(r.key) ?? [];
       if (!all && !counted && !only.has(r.key)) continue;
       // As main measures it: the shared stretch and a direction's only row over every car, other rows over their own
@@ -426,7 +425,7 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
   // #1877: each destination row's longest gap, keyed as the card names the destination (the first row naming it).
   const gapsKey = rowFigures && scheduledRows ? scheduledRows.flatMap(r => {
     // The shared stretch rides along under its own key, so the card's shared row reads live/schedule too (CIV-3158 follow-up).
-    const dest = r.key === 'shared' ? LIVE_SHARED_GAP_KEY : rowDirectionKey(r.headsign, routeShortName);
+    const dest = r.key === 'shared' ? LIVE_SHARED_GAP_KEY : cardRowKey({ headsign: r.headsign, directionId: r.cardDirId ?? directionId }, routeShortName, k => !!rowVehicles?.has(k));
     const f = rowFigures.get(r.key);
     const ext = f?.extremes;
     return dest && ext && f.median != null ? [`${dest}\t${ext.rangeFrom ?? ''}\t${ext.longest.min}\t${f.median}`] : [];
@@ -453,7 +452,7 @@ function DirectionRightNow({ data, directionId, directionLabel, heading, slug, r
       if (!byDest.has(k)) byDest.set(k, { from: from === '' ? null : Number(from), longest: Number(longest), median: Number(mid) });
     }
     onRowLines(directionId, (scheduledRows ?? []).map(r => {
-      const dest = r.key === 'shared' ? LIVE_SHARED_GAP_KEY : rowDirectionKey(r.headsign, routeShortName);
+      const dest = r.key === 'shared' ? LIVE_SHARED_GAP_KEY : cardRowKey({ headsign: r.headsign, directionId: r.cardDirId ?? directionId }, routeShortName, k => !!rowVehicles?.has(k));
       return { shared: r.key === 'shared', gap: dest ? byDest.get(dest) ?? null : null, coordinates: r.coordinates ?? null };
     }));
   }, [onRowLines, gapsKey, rowsKey, directionId]); // eslint-disable-line react-hooks/exhaustive-deps

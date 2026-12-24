@@ -1,6 +1,9 @@
 {
   "slug": "stl",
   "officialName": "STL",
+  "fullNames": [
+    "Société de transport de Laval"
+  ],
   "displayArea": "Laval",
   "nameQualifier": "Laval",
   "websiteUrl": "https://stlaval.ca",
@@ -22,7 +25,7 @@
   ],
   "feedUrl": "https://www.stlaval.ca/datas/opendata/GTF_STL.zip",
   "lastFeedExpiry": "20270319",
-  "lastFeedVersion": "20261211045042",
+  "lastFeedVersion": "20261220045740",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3190/latest.zip",
   "directionRoutePairs": {
     "suffixes": [
@@ -36,9 +39,11 @@
       ]
     ]
   },
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Laval, Quebec",
+    "Montréal, Quebec",
+    "Deux-Montagnes, Quebec",
     "Chomedey, Quebec",
     "Pierrefonds-Roxboro, Quebec",
     "Montréal-Nord, Quebec",
@@ -47,9 +52,10 @@
     "Saint-Louis-de-Terrebonne, Quebec",
     "Ahuntsic-Cartierville, Quebec",
     "Saint-Léonard, Quebec",
-    "Saint-Laurent, Quebec"
+    "Saint-Laurent, Quebec",
+    "Mercier–Hochelaga-Maisonneuve, Quebec"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270319",
@@ -65,7 +71,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 267,
+      "featureCount": 262,
       "feedExpiry": "20270319",
       "routeCount": 52,
       "problemShapes": 0,
@@ -73,8 +79,7 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
@@ -85,10 +90,13 @@
   "lastFeedSourceUrl": "https://www.stlaval.ca/datas/opendata/GTF_STL.zip",
   "lastPeekedExpiry": "20270319",
   "lastFeedStart": "20261031",
-  "lastTimetableKey": "428583379f2f56f8",
-  "timetableChangedAt": "20261211",
-  "lastRawArchiveKey": "20270319-f88569a23fb23234",
-  "lastFeedContentKey": "05ad2e6feb5ed6a1",
-  "lastServiceWeek": "2b05a92a7a2723d9",
-  "feedObtainedAt": "20261211"
+  "lastTimetableKey": "3df5f086309b33b0",
+  "timetableChangedAt": "20261221",
+  "lastRawArchiveKey": "20270319-33247f222f448bf4",
+  "lastFeedContentKey": "494dd48de35a8aad",
+  "lastServiceWeek": "9ad3e92366fbe382",
+  "feedObtainedAt": "20261221",
+  "lastProcessConfigKey": "d0074529484b9392",
+  "nextResumeDate": "20270109",
+  "historyWaiting": "holiday"
 }

@@ -13,7 +13,7 @@ Transit data is published agency by agency as GTFS feeds, so planners can't easi
 On [transitatlas.fyi](https://www.transitatlas.fyi).
 
 - **Frequency map**: Every route is coloured by a frequency tier worked out per direction from the feed's departure times. A route only earns a tier when every direction passes. Predictable part-time service stays separate from genuinely irregular routes.
-- **Filters**: By agency, mode (bus, rail, ferry and so on), frequency, day (weekday, Saturday, Sunday) and time of day. One setting hides one-off routes such as school runs.
+- **Filters**: By agency, mode (bus, rail, ferry and so on), frequency, day (weekday, Saturday, Sunday) and time of day. One setting hides occasional routes such as school runs.
 - **Search**: Find a route across all agencies by number or name.
 - **Route cards**: Click a route to see its headway through the day, direction by direction, with the periods it does not run regularly.
 - **Stop view**: Click a stop to see every route serving it and its headways.
@@ -42,7 +42,7 @@ Not on either site yet.
 - **Mapping**: MapLibre GL JS, deck.gl, PMTiles, CARTO base map
 - **Pipeline**: Node.js / tsx, JSZip, PapaParse, GTFS-Realtime protobuf bindings, Tippecanoe
 - **Infrastructure**: Vercel (hosting; the site updates once a day from `main`), Cloudflare R2 (public map artifacts, private GTFS and history archives, retained GTFS-RT snapshots), Cloudflare Workers (Atlas Studio MCP server, daily deploy trigger, GTFS-RT recorder), Cloudflare D1 (MCP tester links and usage), GitHub Actions (weekly feed refresh on Mondays, daily feed checks and Live report refreshes)
-- **Analytics**: Umami and Google Analytics 4 for privacy-conscious feature usage measurement, Vercel Web Analytics and Speed Insights for page views and real-user performance
+- **Analytics**: Umami and Google Analytics 4 for privacy-conscious feature usage measurement, Vercel Web Analytics for page views
 - **Error reporting**: Sentry
 - **Automation**: Anthropic API (bug triage and feed checks)
 - **Testing**: Vitest
@@ -53,7 +53,6 @@ Not on either site yet.
 
 ---
 
-- [Roadmap](./docs/roadmap/ROADMAP.md)
 - [Documentation](./docs/README.md)
 - [Changelog](./CHANGELOG.md)
 

@@ -4,6 +4,7 @@
   "displayArea": "Waco",
   "websiteUrl": "https://wacotransit.transloc.com",
   "region": "Texas",
+  "ntdId": "60012",
   "center": [
     31.5493,
     -97.1467
@@ -17,7 +18,13 @@
   "feedUrl": "https://wacotransit.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
   "cities": [
     "Waco, Texas",
-    "McGregor, Texas"
+    "Bellmead, Texas",
+    "Woodway, Texas",
+    "Beverly Hills, Texas",
+    "Lacy-Lakeview, Texas",
+    "McGregor, Texas",
+    "Riesel, Texas",
+    "Robinson, Texas"
   ],
   "feedQuality": {
     "status": "review",
@@ -31,20 +38,20 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 33,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281220",
       "routeCount": 16,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
   "lastRefreshedAt": "2026-11-16",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -84,7 +91,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://wacotransit.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
   "lastPeekedExpiry": "20501231",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -96,5 +103,8 @@
   "noFeedEnd": true,
   "lastTimetableKey": "41ad7a0b48d6d1d3",
   "timetableChangedAt": "20261102",
-  "refusedFeedSha256": "81807d6e5d523f19ddb548d9fce4639964c9f48788b2917496d9db42e5c1e35e"
+  "refusedFeedSha256": "bcf5fc7f6c5075967ac114e12cc4c323392052939ebab4b65c1e8812de2de755",
+  "refusedSince": "20261214",
+  "lastProcessConfigKey": "ac711af205987b20",
+  "refusedConfigKey": "dfdf11948199b724"
 }

@@ -5,7 +5,7 @@ import type { DayType } from '../../shared/dayTypes';
 
 const run = (opts: {
   trips: Array<{ trip_id: string; route_id: string; service_id: string }>;
-  stops: Record<string, Array<{ stop_id: string; departure_time?: string; arrival_time?: string }>>;
+  stops: Record<string, Array<{ stop_id: string; departure_time?: string; arrival_time?: string; pickup_type?: string }>>;
   days?: Record<string, DayType[]>;
   parents?: Record<string, string>;
   windows?: Record<string, Array<{ start: number; end: number; headwayMinutes: number }>>;
@@ -75,6 +75,23 @@ describe('stop route periods (CIV-1052)', () => {
       days: { sat: ['Saturday'] },
     }).get('a')!.get('r')!;
     expect(noTripsInPeriod([v], 'Saturday', 'midday')).toBe(false);
+  });
+
+  // CIV-5381 (Atlas-Internal#1654): TTC 20 only sets riders down at Kennedy's drop-off platform; 943 picks up there.
+  it('leaves out a visit riders cannot board, and keeps one they can at the same stop', () => {
+    const out = run({
+      trips: [{ trip_id: 'a', route_id: '20', service_id: 'wk' }, { trip_id: 'b', route_id: '943', service_id: 'wk' }],
+      stops: {
+        a: [{ stop_id: 'main', departure_time: '08:00:00' }, { stop_id: 'drop', departure_time: '08:10:00', pickup_type: '1' }, { stop_id: 'bay', arrival_time: '08:12:00' }],
+        b: [{ stop_id: 'main', departure_time: '08:05:00' }, { stop_id: 'drop', departure_time: '08:15:00', pickup_type: '0' }, { stop_id: 'bay', arrival_time: '08:20:00' }],
+      },
+      parents: { drop: 'station' },
+    });
+    for (const stop of ['drop', 'station']) {
+      expect(out.get(stop)!.has('20'), stop).toBe(false);
+      expect(noTripsInPeriod([out.get(stop)!.get('943')!], 'Weekday', 'amPeak'), stop).toBe(false);
+    }
+    expect(noTripsInPeriod([out.get('main')!.get('20')!], 'Weekday', 'amPeak')).toBe(false);
   });
 
   it('makes no claim on data from before the field', () => {

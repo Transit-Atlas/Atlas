@@ -9,13 +9,14 @@
  *   npx tsx pipeline/discover-gaps.ts
  *   npx tsx pipeline/discover-gaps.ts --region Ontario
  *   npx tsx pipeline/discover-gaps.ts --limit 30 --min-pop 100000
+ *   npx tsx pipeline/discover-gaps.ts --out <path>   (CIV-5834: the weekly job writes the list AGENCY_BACKLOG links to)
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
-import { resolve } from 'path';
-import Papa from 'papaparse';
+import { dirname, resolve } from 'path';
 import { EARTH_RADIUS_KM } from '../shared/rules/limits.js';
 import { MDB_FILES_ORIGIN } from './mdbApi.js';
+import { parseCsv } from './parseGtfs.js';
 
 const FEEDS_CSV = `${MDB_FILES_ORIGIN}/feeds_v2.csv`;
 const DEFAULT_RADIUS_KM = 25;
@@ -145,24 +146,26 @@ function parseArgs() {
   let region: string | null = null;
   let limit = 50;
   let minPop = 0;
+  let out: string | null = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--region' && args[i + 1]) region = args[++i];
     else if (args[i] === '--limit' && args[i + 1]) limit = parseInt(args[++i], 10);
     else if (args[i] === '--min-pop' && args[i + 1]) minPop = parseInt(args[++i], 10);
+    else if (args[i] === '--out' && args[i + 1]) out = args[++i];
   }
-  return { region, limit, minPop };
+  return { region, limit, minPop, out };
 }
 
 async function main() {
-  const { region, limit, minPop } = parseArgs();
+  const { region, limit, minPop, out } = parseArgs();
 
   console.log(`Fetching ${FEEDS_CSV} ...`);
   const res = await fetch(FEEDS_CSV, { signal: AbortSignal.timeout(120_000) });
   if (!res.ok) throw new Error(`CSV fetch failed: ${res.status}`);
   const csvText = await res.text();
 
-  const parsed = Papa.parse<CsvFeed>(csvText, { header: true, skipEmptyLines: true });
-  const feeds = (parsed.data ?? []).filter(f =>
+  // CIV-5850: through the shared CSV parser, so quoted fields, the BOM and padded values read as the pipeline reads them.
+  const feeds = parseCsv<CsvFeed>(csvText).filter(f =>
     f.data_type === 'gtfs' &&
     (f.status === 'active' || f.status === 'inactive') &&
     (f['location.country_code'] === 'US' || f['location.country_code'] === 'CA')
@@ -211,9 +214,9 @@ async function main() {
   candidates.sort((a, b) => (b.estPopK ?? 0) - (a.estPopK ?? 0) || a.provider.localeCompare(b.provider));
   const top = candidates.slice(0, limit);
 
-  const outDir = resolve('tmp');
+  const outPath = resolve(out ?? 'tmp/gap-candidates.json');
+  const outDir = dirname(outPath);
   if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
-  const outPath = resolve(outDir, 'gap-candidates.json');
   writeFileSync(outPath, JSON.stringify(top, null, 2));
 
   console.log(`\n${candidates.length} uncovered feeds found; showing top ${top.length}.\n`);

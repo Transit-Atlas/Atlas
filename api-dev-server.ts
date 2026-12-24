@@ -12,6 +12,7 @@ config({ path: resolve('.env.local') });
 // CIV-2072: the Live feed keys (only those) come from the main checkout's .env.local when this checkout has none.
 const { loadLiveFeedKeys } = await import('./local-api/liveFeedKeys.js');
 const { devFetchRequest } = await import('./local-api/devRequest.js');
+const { isLocalRequest, LOCAL_API_HOST } = await import('./local-api/localOnly.js');
 loadLiveFeedKeys();
 
 const API_PORT = Number(process.env.ATLAS_API_PORT ?? 5001);
@@ -24,11 +25,15 @@ async function loadHandlers() {
   const { privacyRegionResponse } = await import('./shared/privacyRegionResponse.js');
   const { default: liveSegments } = await import('./local-api/live-segments.js');
   const { default: liveRecent } = await import('./local-api/live-recent.js');
+  const { default: liveTripsToday } = await import('./local-api/live-trips-today.js');
+  handlers['/api/live-trips-today'] = liveTripsToday.fetch;
   const { default: liveGapsNow } = await import('./local-api/live-gaps-now.js');
+  const { default: liveNetwork } = await import('./local-api/live-network.js');
   const { default: liveDashboard } = await import('./local-api/live-dashboard.js');
   handlers['/api/live-segments'] = liveSegments.fetch;
   handlers['/api/live-recent'] = liveRecent.fetch;
   handlers['/api/live-gaps-now'] = liveGapsNow.fetch;
+  handlers['/api/live-network'] = liveNetwork.fetch;
   const { default: liveLateness } = await import('./local-api/live-lateness.js');
   handlers['/api/live-lateness'] = liveLateness.fetch;
   handlers['/api/live-dashboard'] = liveDashboard.fetch;
@@ -61,8 +66,12 @@ createServer(async (req, res) => {
   const pathname = url.pathname;
   const handler = handlers[pathname];
 
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  // CIV-6079: only this Mac's own pages and scripts are answered, and no CORS header is sent: Vite's proxy makes every page same-origin.
+  if (!isLocalRequest(new Headers(Object.entries(req.headers).filter((h): h is [string, string] => typeof h[1] === 'string')))) {
+    res.writeHead(403, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'Refused' }));
+    return;
+  }
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -90,7 +99,7 @@ createServer(async (req, res) => {
     res.writeHead(500, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ error: 'Internal server error' }));
   }
-}).listen(API_PORT, () => {
+}).listen(API_PORT, LOCAL_API_HOST, () => {
   console.log(`API dev server listening on http://localhost:${API_PORT}`);
   console.log('Routes: /api/live-vehicles, /api/live-segments, /api/live-dashboard, /api/live-agency, /api/live-studio-agencies, /api/live-gaps, /api/live-recent, /api/live-gaps-now, /api/live-lateness, /api/carto-tiles (dev basemap), /api/privacy-region');
 });

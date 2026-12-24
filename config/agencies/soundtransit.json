@@ -9,6 +9,7 @@
     -122.1
   ],
   "region": "Washington",
+  "ntdId": "00040",
   "bbox": [
     47.15,
     -122.5,
@@ -34,20 +35,32 @@
   "nextServiceDatesSkipWeekendEvents": true,
   "lastFeedExpiry": "20270328",
   "lastFeedVersion": "20261207_1539",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Seattle, Washington",
     "Tacoma, Washington",
     "Bellevue, Washington",
-    "Shoreline, Washington",
     "Redmond, Washington",
-    "Renton, Washington",
-    "Burien, Washington",
-    "South Hill, Washington",
     "Kent, Washington",
-    "Federal Way, Washington"
+    "SeaTac, Washington",
+    "Shoreline, Washington",
+    "Auburn, Washington",
+    "Federal Way, Washington",
+    "Lynnwood, Washington",
+    "Mercer Island, Washington",
+    "Mountlake Terrace, Washington",
+    "Puyallup, Washington",
+    "Renton, Washington",
+    "Sumner, Washington",
+    "Tukwila, Washington",
+    "Edmonds, Washington",
+    "Everett, Washington",
+    "Lakewood, Washington",
+    "Mukilteo, Washington",
+    "Burien, Washington",
+    "South Hill, Washington"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270328",
@@ -69,7 +82,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -98,7 +111,7 @@
     }
   ],
   "lastPeekedExpiry": "20270328",
-  "lastServiceWeek": "8eff1abbef87a2d3",
+  "lastServiceWeek": "44aeaa79a8385c43",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20261207",
   "lastRawArchiveKey": "20270326-360b2c1ce8a9dd65",
@@ -110,5 +123,7 @@
     "attribution": "optional",
     "name": "Transit Data Terms of Use",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "2aa702e678473cbe",
+  "historyWaiting": "holiday"
 }

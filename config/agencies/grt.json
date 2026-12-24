@@ -26,15 +26,17 @@
   ],
   "lastFeedExpiry": "20270425",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Waterloo, Ontario",
     "Kitchener, Ontario",
-    "Cambridge, Ontario"
+    "Cambridge, Ontario",
+    "Waterloo, Ontario",
+    "Woolwich, Ontario",
+    "Wilmot, Ontario"
   ],
   "timezone": "America/Toronto",
-  "lastRawArchiveKey": "20270425-cb3ab790f69d20a7",
-  "lastFeedCheckAt": "20261211",
+  "lastRawArchiveKey": "20270425-c0c979e77f3880c9",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270425",
@@ -75,22 +77,22 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 293,
+      "featureCount": 257,
       "feedExpiry": "20270425",
-      "routeCount": 52,
+      "routeCount": 51,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastServiceWeek": "2a9a171cf93713f6",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261207",
-  "lastFeedContentKey": "d91456f01a4625d6",
-  "lastTimetableKey": "908a0007724befc7",
-  "timetableChangedAt": "20261208",
+  "lastServiceWeek": "7228cfca7b15e39f",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261221",
+  "lastFeedContentKey": "4a0b338e116c25c7",
+  "lastTimetableKey": "375e6c5320ecaadc",
+  "timetableChangedAt": "20261221",
   "dataLicense": {
     "url": "https://www.regionofwaterloo.ca/government-and-council/transparency-and-accountability/open-data/",
     "attribution": "optional",
@@ -101,11 +103,20 @@
   "shows": {
     "liveMap": "nowhere"
   },
+  "liveRecordedFrom": "2026-12-15",
   "exceptionNotes": {
+    "liveRecordedFrom": {
+      "reason": "Until the evening of 2026-12-14 the Live recorder read GRT's frozen vehicle feed (stuck on 2026-02-17), whose trips no GRT timetable has: 0% of them matched on December 12 and 13 and 8% on the 14th. Those days are left out, so GRT's figures rest only on days recorded from its working feed.",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1804",
+      "date": "2026-12-16"
+    },
     "shows": {
       "reason": "Recorded by the Live recorder only (Ryan, 2026-12-12: \"Yes start recording GRT and miway\"); its Live map is held back until he decides, about a week of recordings in.",
       "issue": "CIV-5313",
       "date": "2026-12-12"
     }
-  }
+  },
+  "lastProcessConfigKey": "259ef1d704bcbf78",
+  "nextResumeDate": "20270107",
+  "historyWaiting": "holiday"
 }

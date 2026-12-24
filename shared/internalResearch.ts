@@ -6,7 +6,8 @@
  * studies, decision reads, MCP rounds) are not listed. The dev server reads the checkout (local-api/researchIndex.ts) and serves the rows at RESEARCH_INDEX_DEV_URL; the
  * page is local only, like the rest of /internal. This file holds the parsing and the page's words.
  */
-import { LOADING_LABEL } from './noticeCopy/emptyStates';
+import { LOADING_LABEL, NO_STORIES_MATCH } from './noticeCopy/emptyStates.js';
+import type { StoryStage } from './researchStories.js';
 
 /** The dev server's address for the rows (vite.config.ts; never served by a build). */
 export const RESEARCH_INDEX_DEV_URL = '/dev-research-index.json';
@@ -131,13 +132,20 @@ export const publicResearch = <R extends { kind: string }>(rows: readonly R[]): 
  * CIV-5749: a row whose story has a page on the site (a draft on the dev server, or published) opens that page; the rest
  * keep their write-up on GitHub. Stories name their index entry (EditorialDraft.research), so the index holds no site paths.
  */
-export function storyLinks<R extends { title: string; href: string }>(rows: readonly R[], stories: readonly { href: string; research?: string }[]): (R & { story: boolean })[] {
-  const byTitle = new Map(stories.filter(s => s.research).map(s => [s.research!.toLowerCase(), s.href]));
+export function storyLinks<R extends { title: string; href: string }>(rows: readonly R[], stories: readonly { href: string; research?: string; stage?: StoryStage }[]): (R & { story: boolean; stage?: StoryStage })[] {
+  const byTitle = new Map(stories.filter(s => s.research).map(s => [s.research!.toLowerCase(), s]));
   return rows.map(r => {
     const story = byTitle.get(r.title.toLowerCase());
-    return story ? { ...r, href: story, story: true } : { ...r, story: false };
+    // CIV-5769: a row whose story has a page carries that story's stage (a draft's own, Published for a published story).
+    return story ? { ...r, href: story.href, story: true, ...(story.stage ? { stage: story.stage } : {}) } : { ...r, story: false };
   });
 }
+
+/** CIV-5769 (Ryan: "should we have a status of each story that I can filter by"): the stage filter's "every stage" choice. */
+export const RESEARCH_ALL_STAGES = 'all';
+export type ResearchStageFilter = StoryStage | typeof RESEARCH_ALL_STAGES;
+/** The rows the stage filter keeps: every row for "every stage", else the rows whose story is at that stage. */
+export const matchesStage = (row: { stage?: StoryStage }, filter: ResearchStageFilter): boolean => filter === RESEARCH_ALL_STAGES || row.stage === filter;
 
 export const INTERNAL_RESEARCH_COPY = {
   title: 'Research',
@@ -147,6 +155,9 @@ export const INTERNAL_RESEARCH_COPY = {
   open: 'Read the write-up',
   /** CIV-5749: a tile whose story has a page here opens it. */
   openStory: 'Read the story',
+  /** CIV-5769: the stage filter's every-stage choice, and its line when no story is at the stage picked. */
+  allStages: 'All stages',
+  noneAtStage: NO_STORIES_MATCH,
   sources: { editorial: 'Atlas-Editorial' } satisfies Record<ResearchSource, string>,
   missing: (names: string) => `Not shown: ${names} isn’t checked out on this Mac.`,
   loading: LOADING_LABEL,

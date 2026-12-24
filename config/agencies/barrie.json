@@ -21,17 +21,18 @@
     -79.61
   ],
   "feedUrl": "http://www.myridebarrie.ca/gtfs/google_transit.zip",
-  "lastFeedExpiry": "20261226",
-  "lastFeedVersion": "20260920v2",
+  "lastFeedExpiry": "20270424",
+  "lastFeedVersion": "20261213",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3/latest.zip",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Barrie, Ontario"
+    "Barrie, Ontario",
+    "Springwater, Ontario"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261226",
+  "expiredFeedCheckExpiry": "20270424",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -41,16 +42,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 46,
-      "feedExpiry": "20261226",
-      "routeCount": 13,
+      "featureCount": 45,
+      "feedExpiry": "20270424",
+      "routeCount": 14,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -59,12 +59,14 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://www.myridebarrie.ca/gtfs/google_transit.zip",
-  "lastPeekedExpiry": "20261226",
-  "lastServiceWeek": "a722c66f29345009",
-  "feedObtainedAt": "20261130",
-  "lastFeedStart": "20261116",
-  "lastTimetableKey": "699177d077dc4798",
-  "timetableChangedAt": "20261130",
-  "lastRawArchiveKey": "20261226-c92619680b2f0db6",
-  "lastFeedContentKey": "5e3d5dcdc75d354d"
+  "lastPeekedExpiry": "20270424",
+  "lastServiceWeek": "9789b5fab690998e",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261213",
+  "lastTimetableKey": "abfb40164ff85300",
+  "timetableChangedAt": "20261214",
+  "lastRawArchiveKey": "20270424-98e511d8b75e2a07",
+  "lastFeedContentKey": "aeb7dbb8e4dc8f1b",
+  "lastProcessConfigKey": "da3831f522e11ac3",
+  "historyWaiting": "holiday"
 }

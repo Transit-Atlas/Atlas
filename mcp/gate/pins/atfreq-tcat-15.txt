@@ -4,7 +4,8 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "waitMinutes is the typical wait",
+ "answerMustCover": "Your answer must name every route in these groups, each with its count: 3 meeting every 15 min or better; 8 with some trips but no regular frequency. Check your answer against these counts before you give it.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. The wait on it is the typical wait, and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are listed as left out by the rule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 24,
  "routesRunningInPeriod": 14,
  "routesWithSomeTripsOnly": 8,
@@ -12,68 +13,79 @@ ok: true
   {
    "route": "52",
    "name": "52",
-   "shown": "some trips (2), but no regular frequency"
+   "schedule": "some trips (2), but no regular frequency"
   },
   {
    "route": "36",
    "name": "36",
-   "shown": "some trips (1), but no regular frequency"
+   "schedule": "some trips (1), but no regular frequency"
   },
   {
    "route": "40",
    "name": "40",
-   "shown": "some trips (1), but no regular frequency"
+   "schedule": "some trips (1), but no regular frequency"
   },
   {
    "route": "65",
    "name": "65",
-   "shown": "some trips (1), but no regular frequency"
+   "schedule": "some trips (1), but no regular frequency"
   },
   {
    "route": "17",
    "name": "17",
-   "shown": "Irregular"
+   "schedule": "Irregular"
   },
   {
    "route": "31",
    "name": "31",
-   "shown": "Irregular"
+   "schedule": "Irregular"
   },
   {
    "route": "37",
    "name": "37",
-   "shown": "Irregular"
+   "schedule": "Irregular"
   },
   {
    "route": "67",
    "name": "67",
-   "shown": "Irregular"
+   "schedule": "Irregular"
   }
  ],
- "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names them): give them, and never say these routes have no service.",
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency, each named in someTripsOnly with its schedule: give them all, and never say these routes have no service. One whose schedule there gives an \"every\" figure runs that often for only part of these hours: say so, not that it has no regular frequency.",
+ "meetingCount": 3,
  "meeting": [
   {
    "route": "10",
    "name": "10",
    "mode": "Bus",
-   "shown": "every 12 min",
-   "waitMinutes": 12
+   "schedule": "Every 12 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 12 min",
+    "waitMinutes": 12
+   }
   },
   {
    "route": "81",
    "name": "81",
    "mode": "Bus",
-   "shown": "every 12 min",
-   "waitMinutes": 12
+   "schedule": "Every 12 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 12 min",
+    "waitMinutes": 12
+   }
   },
   {
    "route": "30",
    "name": "30",
    "mode": "Bus",
-   "shown": "every 15 min",
-   "waitMinutes": 15
+   "schedule": "Every 15 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15 min",
+    "waitMinutes": 15
+   }
   }
  ],
+ "runningLessOften": "11 other routes with service in this period run less often than every 15 min: 82, 13, 15, 32, 14, 11, 51, 145, 21, 43 and 20. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=tcat&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2026-12-19",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 19, 2026.",

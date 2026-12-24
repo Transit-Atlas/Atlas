@@ -3,6 +3,7 @@ import { agencyCount } from './agencyGroups';
 import { AREA_INDEX, type AreaIndex } from './areaIndex';
 import { areaRegionTitle, areaShortName } from './areaRegions';
 import agencyPageSlugs from './data/agency-page-slugs.json';
+import { searchFold } from './searchFold';
 
 export interface AreaSearchResult {
   slug: string;
@@ -11,11 +12,6 @@ export interface AreaSearchResult {
   agencyCount: number;
   /** [south, west, north, east] */
   bbox: [number, number, number, number];
-}
-
-/** Lower case with accents removed, so "montreal" finds "Montréal". */
-export function searchFold(text: string): string {
-  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
 const PAGE_SLUGS = new Set<string>(agencyPageSlugs as string[]);

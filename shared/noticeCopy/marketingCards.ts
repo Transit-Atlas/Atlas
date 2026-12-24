@@ -4,7 +4,9 @@ import { FEATURES } from '../rules/flags';
 import { countWord } from '../numberText';
 import { MCP_APP_NAMING_BAR, type TestedWithApp } from '../mcpTestTally';
 import { longDate } from '../dateText';
-import { AI_EXAMPLE_EXCHANGE, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
+import { PRIVACY_PATH } from '../pagePaths';
+import { LIVE_MAP_TITLE } from '../liveWording';
+import { AI_EXAMPLE_EXCHANGE, FEATURE_WAYS as W, PAGE_CARDS, cardWords } from '../featureInventory';
 
 /**
  * Every marketing-style card's words, in one file (CIV-4304, Ryan 2026-12-06: "should we centralize the wording we use in
@@ -13,12 +15,20 @@ import { AI_EXAMPLE_EXCHANGE, AI_EXAMPLE_QUESTION, FEATURE_WAYS as W, PAGE_CARDS
  * reads this file and fails on a typed name or on setup and planning jargon.
  */
 
-/** About's Where / When / How often cards (CIV-1206 D), moved here from AboutPage.tsx unchanged. */
-export const ABOUT_QUESTIONS = [
-  { title: 'Where', body: 'See the routes and places connected by a network.' },
-  { title: 'When', body: 'See what still runs in the morning, evening or overnight.' },
-  { title: 'How often', body: 'Compare scheduled frequency without opening a schedule.' },
-] as const;
+/**
+ * CIV-6351 / CIV-6353: the public home page's big feature cards, the shared FeatureCard the dev homepage's product
+ * cards use (Ryan, 2026-12-18: "I thought we could add a couple big card style cards like on the dev homepage instead of the
+ * minis ngl"). Their lines are the marketing panel's top picks, settled by Editorial under CIV-4304 (Atlas-Internal 9431bdf):
+ * Compare (Ryan, 2026-12-17: "We could mention Compare mode"), with the "Try it" link (TRY_IT_LABEL, CIV-1999), computers and
+ * tablets only as Compare is; agency borders (Ryan, 2026-12-17: "agency route stop at borders but atlas doesnt"), linking to the
+ * map. The borders card's title is new, as a big card needs one: settled by Editorial (2026-12-18), from Ryan's own idea.
+ */
+export const ABOUT_COMPARE_CARD = { title: 'Side by side', body: 'Put two maps side by side, each with its own day and time.' } as const;
+export const ABOUT_BORDERS_CARD = { title: 'Borders don’t stop the map', body: 'See routes across agency borders on one map, not just one agency’s.' } as const;
+/** CIV-6351 (Ryan, 2026-12-18: "Why the minis still if we have the big ones now", "Could we not think of something to put in a
+ *  third card"): the third big card, in place of the Where / When / How often minis. It folds When and How often into one card
+ *  (Where lives in the borders card), the schedule map only. Words settled by Editorial (2026-12-18). */
+export const ABOUT_ANY_TIME_CARD = { title: 'Any time, any day', body: 'See how often each route is scheduled to run, from the morning rush to overnight, on any day.' } as const;
 
 /** About's research section heading, moved here from AboutPage.tsx unchanged ("Explore Our Research"). */
 export const ABOUT_RESEARCH_HEADING = `Explore Our ${PAGE_NAMES.research}`;
@@ -37,8 +47,14 @@ import type { FeatureCardCopy } from '../featureInventory';
 const LIVE_AGENCIES = `for the agencies ${PRODUCT_NAMES.live} records`;
 const LIVE_RAN = 'where vehicles ran late or close together';
 export const LIVE_RAN_CLAUSE = `${LIVE_AGENCIES}, ${LIVE_RAN}`;
-const SCHEDULES_HEADLINE = 'See how often every route is scheduled to run, across every agency.';
-export const aboutHeadline = (live: boolean): string => live ? `See how often every route is scheduled to run and, ${LIVE_RAN_CLAUSE}.` : SCHEDULES_HEADLINE;
+// CIV-5753: Ryan vetoed the long Live headline ("LMFAO OMFG "and for the agenvcies atlas live records""), then picked his own
+// line, word for word (2026-12-15): "There's the schedule. Then there's what happens on the street." It covers schedules and
+// Live's recordings without a qualifier; Live's scope stays in the line under it (aboutIntro).
+const ABOUT_HEADLINE_LINE = 'There’s the schedule. Then there’s what happens on the street.';
+/** CIV-6351: where Live is off (the public site), Ryan picked the hero line, word for word (2026-12-18): "Every agency's schedule,
+ *  on one map." Beta and dev, with Live on, keep his line above. */
+const ABOUT_HEADLINE_NO_LIVE = 'Every agency’s schedule, on one map.';
+export const aboutHeadline = (live: boolean): string => (live ? ABOUT_HEADLINE_LINE : ABOUT_HEADLINE_NO_LIVE);
 export const ABOUT_HEADLINE = aboutHeadline(FEATURES.live);
 /** The About hero's line under the headline (CIV-5753): the panel's top pick where Live shows, else ATLAS_MAP_SUMMARY. */
 export const aboutIntro = (live: boolean): string => live ? `Atlas puts every agency’s published schedules on one map, by frequency, time of day and place, and adds ${LIVE_RAN} ${LIVE_AGENCIES}.` : ATLAS_MAP_SUMMARY;
@@ -105,7 +121,6 @@ export const AI_ASSISTANT_COPY = {
     example: W.mcp.mcpExample,
     covers: W.mcp.mcpCovers,
     hosted: W.mcp.mcpHosted,
-    privacy: W.mcp.mcpPrivacy,
   } satisfies Record<string, FeatureCardCopy>,
   // CIV-5713 (Ryan, 2026-12-14: "the fact we ever said "except 26 agencies whose data terms don't allow Atlas to pass their
   // data on to other tools" in a actual marketing card is insane"): a marketing card never names left-out agencies or data
@@ -129,6 +144,10 @@ export const AI_ASSISTANT_COPY = {
     text: `Our latest test round in each AI app: ${joinList(apps.map(a => `${a.app}, ${a.passed} of ${a.scored} answers right (${longDate(a.date)})`))}. We add an app here once we’ve tested it.`,
   }),
   access: 'It’s open by invitation while we test it. Ask us for a link and we’ll help you connect your AI tool.',
+  // CIV-5809 (Editorial, 2026-12-14, picked 1: after the demo card's text): the plain privacy line that replaces the removed
+  // privacy card, in the removed card's approved words (the manager, 2026-12-15: new words wait for Ryan); its link opens the
+  // Privacy Policy's Atlas MCP section.
+  privacy: { text: 'We keep the questions asked through the tool, and delete yours if you ask.', link: 'delete yours if you ask', href: `${PRIVACY_PATH}#mcp` },
   /** The About page's card, on the same switch as the page (FEATURES.aiAssistant). */
   aboutCard: W.mcp.about,
 };
@@ -140,16 +159,16 @@ export const AI_ASSISTANT_COPY = {
  */
 export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCopy | null) => {
   // CIV-5327: the cards and their order are the feature inventory's list for the page (PAGE_CARDS.mcp); Ask carries the
-  // dated answer, What You Can Ask the coverage line, and the tested card follows Works with Your AI Tools.
+  // dated answer and What You Can Ask the coverage line. CIV-5692 (Ryan, 2026-12-14: "should this one be at the bottom by the
+  // demo card"): the tested card is the page's last card, just above the demo card (`closing`), not among the others.
   const cards = PAGE_CARDS.mcp.flatMap((card): FeatureCardCopy[] => {
     const words = cardWords(card);
     // CIV-5712: the real question and answer shown as asked, never told in a sentence about them.
     if (card.way === 'mcpAsk') return [{ title: words.title, text: words.text, exchange: AI_EXAMPLE_EXCHANGE }];
     if (card.way === 'mcpCovers') return [{ title: words.title, text: `${words.text} ${coverage.text}` }];
-    if (card.way === 'mcpHosted') return [words, ...(tested ? [tested] : [])];
     return [words];
   });
-  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], demo: AI_ASSISTANT_COPY.access };
+  return { intro: AI_ASSISTANT_COPY.intro, cards: cards satisfies FeatureCardCopy[], closing: tested, demo: AI_ASSISTANT_COPY.access, demoNote: AI_ASSISTANT_COPY.privacy };
 };
 
 /**
@@ -162,6 +181,17 @@ export const mcpProductCopy = (coverage: FeatureCardCopy, tested: FeatureCardCop
  * three readers didn't know what "MCP" meant). Editorial wrote the lines under CIV-4304, one form for all three: a short
  * imperative sentence saying what the page lets you do; the MCP line is Ryan's own example.
  */
+/**
+ * CIV-5790 (Ryan, second time: ""about" on all3 is not much better", "like we can use a different word for each if we want",
+ * "based on the tool u know"): each product card's link says what you do next with that tool. Panel picks (run in-session,
+ * 2026-12-14), settled by Editorial; each still leads to the product's page, not into the product.
+ */
+export const PRODUCT_CARD_LINKS = {
+  live: `Take a look at ${LIVE_MAP_TITLE}`,
+  studio: `See what ${PAGE_NAMES.studio} does`,
+  mcp: 'See how to connect',
+} as const;
+
 export const PRODUCT_SUBHEADINGS = {
   live: 'See where transit is running right now.',
   studio: 'Look closer at one agency’s service, route by route.',
@@ -195,32 +225,4 @@ export const STUDIO_PRODUCT_COPY = {
   } satisfies Record<string, FeatureCardCopy>,
   demo: 'We’ll walk through your agency’s schedules with you and show how many vehicles each route needs and where they lose time.',
 };
-
-/**
- * CIV-5325 (Ryan, 2026-12-14): two lines on the AI assistant's product page he flagged, "could be better worded too", shown on
- * /internal/features with today's wording and Editorial's versions, the first recommended. Today's text is read from where the
- * page reads it, so the comparison can't drift.
- */
-export const PRODUCT_LINE_VERSIONS: readonly { key: string; where: string; today: string; versions: readonly string[] }[] = [
-  {
-    key: 'mcpAccess',
-    where: `${PAGE_NAMES.aiAssistant} product page, the line on how to get access`,
-    today: AI_ASSISTANT_COPY.access,
-    versions: [
-      'The tool is open by invitation while we test it. Ask for a link and we’ll set it up with you.',
-      'We’re testing it with a small group for now. Ask for an invitation and we’ll help you connect.',
-      'Open by invitation during testing. Ask for a link and we’ll set it up with you.',
-    ],
-  },
-  {
-    key: 'mcpAsk',
-    where: `${PAGE_NAMES.aiAssistant} product page, the “${W.mcp.mcpAsk.title}” card`,
-    today: W.mcp.mcpAsk.text,
-    versions: [
-      `Ask in plain words, such as “${AI_EXAMPLE_QUESTION}” The answer gives Atlas’s figures and says where each one comes from.`,
-      `Type the question as you’d say it, such as “${AI_EXAMPLE_QUESTION}” You get the figures and where they come from.`,
-      `No special commands. Ask something like “${AI_EXAMPLE_QUESTION}” and the answer names its figures and sources.`,
-    ],
-  },
-];
 

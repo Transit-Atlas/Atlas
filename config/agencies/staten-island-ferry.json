@@ -4,6 +4,7 @@
   "displayArea": "Staten Island",
   "websiteUrl": "https://www1.nyc.gov/html/dot/html/ferrybus/staten-island-ferry.shtml",
   "region": "New York",
+  "ntdId": "20082",
   "center": [
     40.6728,
     -74.0424
@@ -20,10 +21,12 @@
   "lastFeedVersion": "18",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
+    "Manhattan, New York",
+    "Staten Island, New York",
     "Bayonne, New Jersey",
     "Financial District, New York"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280130",
@@ -48,8 +51,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -66,5 +69,6 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "4d83ffea5e8fdd58",
-  "timetableChangedAt": "20260109"
+  "timetableChangedAt": "20260109",
+  "lastProcessConfigKey": "d68f5a10ffc8b17b"
 }

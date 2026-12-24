@@ -15,16 +15,28 @@
   ],
   "feedUrl": "https://transit.sunmetro.net/google_transit/google_transit.zip",
   "region": "Texas",
+  "ntdId": "60006",
+  "refStopOverrides": [
+    {
+      "routeShortName": "02",
+      "directionId": 1,
+      "stopId": "4520",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1888",
+      "date": "2026-12-16",
+      "reason": "Toward Downtown, 15 of the 02's 23 weekday trips go by Father Rahm Ave (486, the middle stop) and 8 by Seventh Ave, swapping three times a day; read at 509 St Vrain St, which every 02 serves."
+    }
+  ],
   "lastFeedExpiry": "20270130",
   "lastFeedVersion": "September 20, 2026_20261012",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "http://www.sunmetro.net",
   "cities": [
-    "El Paso, Texas"
+    "El Paso, Texas",
+    "Fort Bliss, Texas"
   ],
   "timezone": "America/Detroit",
   "lastRawArchiveKey": "20270130-687217d8c61e6a4b",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -45,8 +57,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -63,10 +74,12 @@
   "lastPeekedExpiry": "20270130",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://transit.sunmetro.net/google_transit/google_transit.zip",
-  "lastServiceWeek": "58275792b430653f",
+  "lastServiceWeek": "f4ec023e8eb392c6",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260920",
   "lastFeedContentKey": "0f26caa081c72398",
   "lastTimetableKey": "62644527c07611fd",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "a6c9dd10584c14af",
+  "historyWaiting": "holiday"
 }

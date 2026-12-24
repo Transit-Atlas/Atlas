@@ -5,6 +5,7 @@ import { MCP_LINK_KINDS, MCP_LINK_KIND_DEFAULT, type McpLinkKind } from '../../.
 import type { McpTester } from '../../../shared/mcpTesters';
 import { MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientAppName } from '../../../shared/mcpTestTally';
 import { MCP_OTHER_APPS_KEY } from '../../../shared/mcpCallLog';
+import { CURSOR_ARROW_WHEN_DISABLED } from '../../styles';
 
 /** CIV-5532: the pieces the MCP pages (overview, Users, Analytics, Generate) share, split out of McpDocsPage. */
 
@@ -16,7 +17,6 @@ export const SECTIONS = [
   { id: MCP_TESTERS_SECTION_ID, label: C.contents.testers },
   { id: 'mcp-usage', label: C.contents.usage },
   { id: 'mcp-rounds', label: C.contents.tests },
-  { id: 'mcp-questions', label: C.contents.questions },
   { id: 'mcp-calls', label: C.contents.calls },
 ] as const;
 
@@ -35,7 +35,7 @@ export function Section({ id, children }: { id: (typeof SECTIONS)[number]['id'];
 export const TT = C.tests;
 
 /** The shared outline pill as the card's action button (Save, Rename, Add row, Remove, Stop link). */
-export const ACTION_PILL = { tone: 'control', size: 'segment', 'aria-pressed': undefined, className: 'disabled:opacity-40 disabled:cursor-default' } as const;
+export const ACTION_PILL = { tone: 'control', size: 'segment', 'aria-pressed': undefined, className: `disabled:opacity-40 ${CURSOR_ARROW_WHEN_DISABLED}` } as const;
 export const kindOf = (t: McpTester): McpLinkKind => t.kind ?? MCP_LINK_KIND_DEFAULT;
 export const KIND_OPTIONS = MCP_LINK_KINDS.map(k => [k, C.testers.kinds[k]] as const);
 

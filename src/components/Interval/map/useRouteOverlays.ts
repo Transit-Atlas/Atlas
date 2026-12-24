@@ -1,9 +1,9 @@
-import { useLayoutEffect, useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import type { TimePeriod, HoveredBranch } from '../../../hooks/useIntervalStats';
 import type { DayType } from '../../../../shared/dayTypes';
 import type { ColorVisionMode } from '../../../../shared/colors';
-import { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
+import { computeFrequencySegmentOverlay, type FrequencySegmentOverlay } from '../../../../shared/frequencySegments';
 import { buildSharedHoverSegments } from '../../../utils/sharedHoverSegments';
 import { useSectionColourFeatures } from './useSectionColours';
 import { type ServiceViewChoices, useGeoJsonFeaturesSource, useOnDemandSources, useNightServiceLayer, useFrequentServiceLayer } from './useOverlaySources';
@@ -21,7 +21,6 @@ export function useRouteOverlays(
     layers, filteredLayers, mapFilteredLayers, period, day, maxHeadway, colorMode, showRouteLayers, selectedRoute, hoveredBranch,
     nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency,
     frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug,
-    frequencySegmentOverlayRef,
   }: ServiceViewChoices & {
     layers?: Layers;
     filteredLayers?: Layers;
@@ -36,7 +35,6 @@ export function useRouteOverlays(
     onDemandServiceAreaData: GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
     onDemandStopData: GeoJSON.FeatureCollection<GeoJSON.Point>;
     selectedAgencySlug?: string | null;
-    frequencySegmentOverlayRef: React.RefObject<{ partialMatches: ReturnType<typeof computeFrequencySegmentOverlay>['partialMatches'] }>;
   },
 ) {
   // Frequency filter partial-match segments (#317): when a route only qualifies for the active
@@ -46,7 +44,7 @@ export function useRouteOverlays(
   // live-polling-filtered via passesRouteFilter), not raw `layers` -- otherwise this would draw a
   // qualifying-segment overlay for a day type or agency the user has filtered off the map entirely.
   // Only relevant to the plain Frequency Map view.
-  const frequencySegmentOverlay = useMemo(() => {
+  const computedOverlay = useMemo(() => {
     // nightServiceView colors routes by a boolean nightService flag, not by headway tier --
     // the #317 overlay is a frequency-filter concept and doesn't apply there.
     if (!showRouteLayers || nightServiceView || frequentServiceView || !filteredLayers) {
@@ -54,6 +52,13 @@ export function useRouteOverlays(
     }
     return computeFrequencySegmentOverlay(filteredLayers, period, maxHeadway, colorMode, layers ?? filteredLayers);
   }, [filteredLayers, layers, period, maxHeadway, showRouteLayers, nightServiceView, frequentServiceView, colorMode]);
+  // CIV-5754: each agency load gives filteredLayers a new identity, so the overlay is rebuilt with the same
+  // contents; keeping the previous object stops the route styling effect rerunning ~40 map calls for nothing.
+  const overlayRef = useRef<FrequencySegmentOverlay>(computedOverlay);
+  if (overlayRef.current !== computedOverlay && !sameFrequencySegmentOverlay(overlayRef.current, computedOverlay)) {
+    overlayRef.current = computedOverlay;
+  }
+  const frequencySegmentOverlay = overlayRef.current;
 
 
   const routeSegmentFeatures = useSectionColourFeatures({
@@ -66,10 +71,6 @@ export function useRouteOverlays(
     [layers, selectedRoute, hoveredBranch, day, colorMode],
   );
 
-  useLayoutEffect(() => {
-    frequencySegmentOverlayRef.current = frequencySegmentOverlay;
-  }, [frequencySegmentOverlay, frequencySegmentOverlayRef]);
-
   // Push the qualifying-segment overlay geometry to its GeoJSON source whenever it changes.
   useGeoJsonFeaturesSource(mapRef, mapLoaded, 'frequency-qualifying-segments', frequencySegmentOverlay.segments);
   useGeoJsonFeaturesSource(mapRef, mapLoaded, 'route-segments', routeSegmentFeatures);
@@ -80,4 +81,12 @@ export function useRouteOverlays(
   useFrequentServiceLayer(mapRef, mapLoaded, { layers, frequentServiceView, frequentServiceDays, frequentServiceFrequency, frequentServiceWindow, selectedModes });
 
   return frequencySegmentOverlay;
+}
+
+/** True when two overlays draw and filter the same thing (CIV-5754). */
+export function sameFrequencySegmentOverlay(a: FrequencySegmentOverlay, b: FrequencySegmentOverlay): boolean {
+  if (a === b) return true;
+  if (a.segments.length !== b.segments.length || a.partialMatches.length !== b.partialMatches.length
+    || a.sharedStretchRoutes.length !== b.sharedStretchRoutes.length) return false;
+  return JSON.stringify(a) === JSON.stringify(b);
 }

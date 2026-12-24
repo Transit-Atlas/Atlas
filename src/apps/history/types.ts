@@ -14,6 +14,8 @@ export interface RouteSnapshot {
   note?: string;
   /** CIV-4851: read the older way (build-history); the row carries a note saying so. */
   olderReading?: true;
+  /** The build-appended "today" endpoint (no `v2` body): read the current way, so it compares with current readings. */
+  currentReading?: true;
   /** CIV-1963: the feed this snapshot was read from, under a parent agency (historyGroups.ts). */
   memberSlug?: string;
 }
@@ -49,4 +51,4 @@ export interface AgencyHistory {
 }
 
 /** The app's agency catalog: History names agencies from it, as the agency card and About list do. */
-export type HistoryAgencyCatalog = readonly { slug: string; name: string; cities?: string[]; displayArea?: string; nameQualifier?: string; parentAgency?: string }[];
+export type HistoryAgencyCatalog = readonly { slug: string; name: string; cities?: string[]; displayArea?: string; nameQualifier?: string; parentAgency?: string; fullNames?: string[] }[];

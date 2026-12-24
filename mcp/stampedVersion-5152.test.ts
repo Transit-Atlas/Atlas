@@ -17,8 +17,8 @@ describe('the stamped server version (CIV-5152)', () => {
 
   it('the hosted MCP reports and logs the deployed commit (BUILD_SHA), and the Mac MCP its own', () => {
     const worker = readFileSync('workers/atlas-mcp/src/index.ts', 'utf8');
-    expect(worker).toContain('initializeResult(params?.protocolVersion, stampedVersion(env.BUILD_SHA, env.CODE_HASH), INSTRUCTIONS)');
-    expect(worker.match(/info\.version, stampedVersion\(env\.BUILD_SHA, env\.CODE_HASH\), text\.length, run\.cold, run\.colo\)\.run\(\)/g)).toHaveLength(2);
+    expect(worker).toContain('initializeResult(params?.protocolVersion, stampedVersion(env.BUILD_SHA, env.CODE_HASH, env.MCP_VERSION), INSTRUCTIONS)');
+    expect(worker.match(/info\.version, stampedVersion\(env\.BUILD_SHA, env\.CODE_HASH, env\.MCP_VERSION\), text\.length, run\.cold, run\.colo, run\.check, run\.via\)\.run\(\)/g)).toHaveLength(2);
     expect(worker).not.toMatch(/\bSERVER_VERSION\b/);
     expect(readFileSync('mcp/atlas-mcp.ts', 'utf8')).toContain('const macVersion = tools.stampedVersion(macBuild, mcpCodeHash());');
   });

@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "matched": "Gondola Transit Center",
  "stopsRead": 1,
- "reads": "Departures at Gondola Transit Center, toward each destination, as the map's stop card shows them.",
+ "reads": "Departures at Gondola Transit Center, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",
  "loopsBackHereNote": "A row with loopsBackHere has trips headed back to Gondola Transit Center itself (a loop), so it names no other destination.",
  "routes": [
   {
@@ -12,9 +12,9 @@ ok: true
    "name": "74381 — Regional",
    "destinations": [],
    "allDestinations": {
-    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠7 AM and 8⁠–⁠9 AM",
-    "Midday (9 AM–3 PM)": "1 trip from 9⁠–⁠10 AM",
-    "PM peak (3–7 PM)": "2 trips from 4⁠–⁠7 PM"
+    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠8 AM",
+    "Midday (9 AM–3 PM)": "1 trip from 2⁠–⁠3 PM",
+    "PM peak (3–7 PM)": "2 trips from 4⁠–⁠6 PM"
    }
   },
   {
@@ -25,10 +25,10 @@ ok: true
      "towards": "Hotels & Condominiums",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -41,19 +41,19 @@ ok: true
      "towards": "Downtown & West Steamboat Springs",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Ski Area",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -66,7 +66,7 @@ ok: true
      "towards": "Condominiums",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM"
      }
     }
    ]
@@ -79,14 +79,14 @@ ok: true
      "towards": "Downtown & West Steamboat Springs",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM"
      }
     },
     {
      "towards": "Ski Area",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM"
      }
     }
    ]
@@ -100,20 +100,20 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Walton Pond - The Ponds",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -127,9 +127,9 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 20 min",
-      "Midday (9 AM–3 PM)": "every 20 min",
-      "PM peak (3–7 PM)": "every 20 min"
+      "AM peak (6–9 AM)": "Every 20 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 20 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM"
      }
     }
    ]
@@ -142,15 +142,15 @@ ok: true
      "towards": "Stockbridge",
      "direction": 0,
      "periods": {
-      "Evening (7–11 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min"
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     },
     {
      "towards": "11th and Lincoln",
      "direction": 0,
      "periods": {
-      "Late (11 PM–2 AM)": "every 30 min"
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     },
     {
@@ -158,7 +158,7 @@ ok: true
      "loopsBackHere": true,
      "direction": 1,
      "periods": {
-      "Evening (7–11 PM)": "every 30 min"
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -172,7 +172,7 @@ ok: true
      "loopsBackHere": true,
      "direction": 0,
      "periods": {
-      "Evening (7–11 PM)": "every 30 min"
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -188,9 +188,9 @@ ok: true
      "towards": "Downtown & West Steamboat Springs",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     },
     {
@@ -198,10 +198,10 @@ ok: true
      "loopsBackHere": true,
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min",
-      "Evening (7–11 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 15 min from 7 PM to 11 PM"
      }
     }
    ]
@@ -216,13 +216,15 @@ ok: true
      "Walton Pond - The Ponds",
      "Gondola Transit Center"
     ],
+    "firstDeparture": "6:17 AM",
+    "lastDeparture": "12:17 AM (after midnight)",
     "periods": {
      "AM peak (6–9 AM)": {
       "trips": 29,
       "departures": 24,
-      "every": "every 7–15 min",
-      "heldToRoute": "Green Line",
-      "note": "The longest wait here is held to route Green Line's own: read together, the routes' trips gave a longer wait than Green Line alone, and adding trips can't make anyone wait longer."
+      "every": "every 7–20 min",
+      "heldToRoute": "Purple Line",
+      "note": "The longest wait here is held to route Purple Line's own: read together, the routes' trips gave a longer wait than Purple Line alone, and adding trips can't make anyone wait longer."
      },
      "Midday (9 AM–3 PM)": {
       "trips": 115,
@@ -237,9 +239,7 @@ ok: true
      "Evening (7–11 PM)": {
       "trips": 34,
       "departures": 29,
-      "every": "every 8–15 min",
-      "heldToRoute": "Green Line",
-      "note": "The longest wait here is held to route Green Line's own: read together, the routes' trips gave a longer wait than Green Line alone, and adding trips can't make anyone wait longer."
+      "every": "every 8–27 min"
      },
      "Late (11 PM–2 AM)": {
       "trips": 5,
@@ -249,7 +249,7 @@ ok: true
     }
    }
   ],
-  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board."
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
  },
  "mapLink": "https://www.transitatlas.fyi/?agencies=steamboat-springs&day=Weekday",
  "scheduleValidThrough": "2027-04-11",

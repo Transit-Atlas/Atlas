@@ -113,6 +113,8 @@ describe('tile rules fingerprint', () => {
   // Frequency focus step 2a: a pool member without a coverage value no longer opens the route's
   // full-window wait to every sibling, which changes worstDirectionPeriodCoverageHeadway in tiles:
   // version 5, bumped once for the whole focus branch.
+  // CIV-6069 adds temporaryService and temporaryUntil for the route card's note. No version bump: no existing tile value
+  // changes, older tiles lack them (no note), and older apps ignore them.
   // Step 3 strips its shadow stretch keys in prepareAgencyRoutesForTiles; the tile allowlist already
   // left them out, so no tile value changes: hash only.
   // Step 5a adds the rv_/rr_ route filter keys and reads them first in the period filter: a tile
@@ -174,6 +176,11 @@ describe('tile rules fingerprint', () => {
   // CIV-5044 moves build-pmtiles' Feature/FeatureCollection types to pmtilesFeatures.ts (types only, no tile value). Hash only.
   // CIV-4813 moves edgeWaits.ts and tierDeterminer.ts from pipeline/ to shared/ (file move, no tile value); only
   // pmtilesProps.ts' comment naming edgeWaits' path changes here. Hash only.
+  // CIV-6207: overview tiles now carry every fact the filter reads (buildOverviewRoutes picks with
+  // pickOverviewRouteProperties instead of its own hand list, which dropped tv_/ewf_/routeHasLimitedDirection/
+  // bookingRequired). No version bump, as for #899: the detailed tile values are unchanged, older overview
+  // tiles lack the keys and evaluate on their fallbacks exactly as before, and older apps ignore the extra
+  // keys. Hash only.
   it('changes only together with a deliberate TILE_RULES_VERSION decision', () => {
     expect({ version: TILE_RULES_VERSION, fingerprint: tileRulesFingerprint() }).toEqual(TILE_RULES_PIN);
   });

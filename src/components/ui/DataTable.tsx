@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type Key, type MouseEvent, type ReactNode } from 'react';
 import { useOpenPath } from './AppLink';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
-import { HOVER_TRANSITION } from '../../styles';
+import { CURSOR_POINTER, HOVER_TRANSITION } from '../../styles';
 import { SHORT_MONTHS } from '../../../shared/dateText';
 
 export interface DataTableColumn<T> {
@@ -178,6 +178,8 @@ interface DataTableProps<T> {
    * cells are vertically centred.
    */
   alignTop?: boolean;
+  /** CIV-5993: smaller gaps between the columns, for a table in a sidebar card; heads and cells alike. */
+  smallGaps?: boolean;
   /** Current sort, for the sortable columns' arrow and aria-sort. */
   sort?: DataTableSort;
   /**
@@ -200,12 +202,21 @@ export const PAGE_FIGURE_COLUMN_REM = 5.5;
  */
 export const figureColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> => ({ ...col, width: PAGE_FIGURE_COLUMN_REM });
 /**
+ * #1933 / CIV-6375: a figure written in a few words ("10 min slower", "Dec 15, 9:12 AM") at the one shared wider width, so
+ * the longest usual value stays on one line now that set-width cells wrap; only longer text ("same as the schedule") wraps.
+ */
+export const PAGE_WIDE_FIGURE_COLUMN_REM = 7;
+export const wideFigureColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> => ({ ...col, width: PAGE_WIDE_FIGURE_COLUMN_REM });
+/**
  * CIV-5501 (Ryan: "these columns are not the same wdith too"): the names column of a `page` table with many figure
  * columns. From sm up it still takes the width the figures leave; this smaller floor keeps a 7-figure table from counting
  * as too wide for its box, which drops every set width (CIV-4891) and left its figures narrow and uneven.
  */
 export const PAGE_NAME_COLUMN_REM = 10;
 export const nameColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> => ({ ...col, width: PAGE_NAME_COLUMN_REM });
+/** The small grey second line of a table cell: a wait's hours (CIV-1772), a part-week route's days (CIV-6757). */
+export const mutedCellNote = (text: ReactNode): ReactNode => <span className="block text-xs font-normal text-[var(--text-muted)]">{text}</span>;
+
 /** CIV-5532: a cell with no figure of its own ("Not scored", "Not recorded"), muted so the figures around it stand out. */
 export const mutedCell = (text: ReactNode): ReactNode => <span className="text-[var(--text-muted)]">{text}</span>;
 
@@ -227,7 +238,7 @@ export type DataTableLayout = 'content' | 'fixed' | 'fill' | 'page';
 const SELECTION_ROW = 'bg-[var(--selection-active-bg)] shadow-[inset_2px_0_0_var(--selection-active-border)]';
 
 /** Plain data table. Wrap it in an overflow-x-auto element where it may be wider than its container. */
-export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant = 'compact', caption, layout = 'content', narrowFit = false, rowHref, rowHover = false, rowCurrent, rowMuted, rowTitle, rowDetail, rowGroupLabel, alignTop = false, sort: givenSort, onSort: givenOnSort }: DataTableProps<T>) {
+export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant = 'compact', caption, layout = 'content', narrowFit = false, rowHref, rowHover = false, rowCurrent, rowMuted, rowTitle, rowDetail, rowGroupLabel, alignTop = false, smallGaps = false, sort: givenSort, onSort: givenOnSort }: DataTableProps<T>) {
   const openPath = useOpenPath();
   // CIV-4628: a table the page doesn't sort sorts itself by any column whose values can be read.
   // Values come from a column's `sortValue`, else from each cell's text as drawn, so a link, route badge or period cell
@@ -272,7 +283,7 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
   const shown = columns.map(c => !(fit && c.narrowHide));
   // The last column drawn on a phone carries no gap on its right.
   const lastNarrow = shown.lastIndexOf(true);
-  const pad = (i: number) => (v.gap && i < columns.length - 1 ? (fit && i !== lastNarrow ? ' pr-3 sm:pr-4' : fit ? ' pr-0 sm:pr-4' : ' pr-4') : '');
+  const pad = (i: number) => (v.gap && i < columns.length - 1 ? (fit && i !== lastNarrow ? ' pr-3 sm:pr-4' : fit ? ' pr-0 sm:pr-4' : smallGaps ? ' pr-2' : ' pr-4') : '');
   const hide = (i: number) => (fit && columns[i].narrowHide ? ' max-sm:hidden' : '') + (end && columns[i].grow ? ' max-lg:hidden' : '');
   // A growing column (CIV-1787): from lg up the table lays out by content and that column takes the rest.
   const grows = end && !fit && columns.some(c => c.grow);
@@ -313,6 +324,14 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
   }, []);
   const remPx = typeof window === 'undefined' ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const tight = fixed && !phone && boxPx != null && boxPx > 0 && boxPx < totalRem * remPx;
+  // #1933 (Atlas-Internal; "same as the schedule" ran into the Bunching cell on Live's routes table): wherever the table lays out
+  // at set widths, every cell wraps its text inside its own column, even a column that asks for one line, so no cell's text can
+  // run into the next. Where the table lays out by content instead (a phone's fitted table, a growing column from lg up), one
+  // line just widens the column, so it is kept there. A column that cuts its text short with "…" (`truncate`) already keeps it
+  // inside the cell, so it keeps its one line too.
+  // Whole class names, written out, so Tailwind finds them.
+  const fixedAt = tight || !fixed ? null : fit ? 'sm' : grows ? 'max-lg' : 'all';
+  const wrapInCell = fixedAt == null ? '' : { sm: ' sm:!whitespace-normal sm:break-words', 'max-lg': ' max-lg:!whitespace-normal max-lg:break-words', all: ' !whitespace-normal break-words' }[fixedAt];
   // A tight table's figure columns: as narrow as their content, never wrapping a figure; words columns wrap.
   const narrowCol = (i: number) => i > 0 && !words(i) && !columns[i].grow;
   const tightPad = (i: number) => (i === columns.length - 1 ? '' : ' pr-4') + (narrowCol(i) ? ' w-px' : ' break-words') + (end && narrowCol(i) ? ' text-right' : '');
@@ -367,14 +386,17 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
         {rows.map(row => {
           const detail = rowDetail?.(row);
           const groupLabel = rowGroupLabel?.(row);
+          // CIV-5554 (Ryan on this card: "messy"): a group's name sits right on its figures (no
+          // padding or row line between them); the gap and line fall between groups.
+          const grouped = groupLabel != null && groupLabel !== false;
           return (
           <Fragment key={rowKey(row)}>
-          {groupLabel != null && groupLabel !== false && (
-            <tr className={v.row}><th scope="colgroup" colSpan={columns.length} className={`${v.td} pb-1 font-bold text-[var(--text-primary)]`}>{groupLabel}</th></tr>
+          {grouped && (
+            <tr><th scope="colgroup" colSpan={columns.length} className={`${v.td} pb-0 font-bold text-[var(--text-primary)]`}>{groupLabel}</th></tr>
           )}
           <tr
             data-sort-key={String(rowKey(row))}
-            className={`${v.row}${rowHref ? ` cursor-pointer ${ROW_HOVER}` : rowHover ? ` ${ROW_HOVER}` : ''}${rowCurrent?.(row) ? ` ${SELECTION_ROW}` : ''}${rowMuted?.(row) ? ' text-[var(--text-muted)]' : ''}`}
+            className={`${v.row}${rowHref ? ` ${CURSOR_POINTER} ${ROW_HOVER}` : rowHover ? ` ${ROW_HOVER}` : ''}${rowCurrent?.(row) ? ` ${SELECTION_ROW}` : ''}${rowMuted?.(row) ? ' text-[var(--text-muted)]' : ''}`}
             aria-current={rowCurrent?.(row) ? 'true' : undefined}
             title={rowTitle?.(row)}
             onClick={rowHref ? e => openRow(e, rowHref(row), openPath) : undefined}
@@ -385,7 +407,7 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
               // A tight table keeps a plain figure ("1,234", "Dec 9") on one line; drawn content (tags, pills) wraps
               // in its narrow column, as CIV-3190's two Live tags stack.
               const oneLine = tight && end && narrowCol(i) && (typeof content === 'string' || typeof content === 'number');
-              const className = `${v.td}${padOf(i)}${rowEdge(i)}${hide(i)}${oneLine ? ' whitespace-nowrap' : ''}${fixed && i === 0 && !tight ? ' break-words' : ''}${alignTop ? ' align-top' : ''}${col.className ? ` ${col.className}` : ''}`;
+              const className = `${v.td}${grouped ? ' pt-0' : ''}${padOf(i)}${rowEdge(i)}${hide(i)}${oneLine ? ' whitespace-nowrap' : ''}${fixed && i === 0 && !tight && fixedAt !== 'all' ? ' break-words' : ''}${alignTop ? ' align-top' : ''}${col.className ? ` ${col.className}` : ''}${/\btruncate\b/.test(col.className ?? '') ? '' : wrapInCell}`;
               return col.rowHeader
                 ? <th key={col.key} scope="row" className={className}>{content}</th>
                 : <td key={col.key} className={className}>{content}</td>;

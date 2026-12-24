@@ -4,18 +4,28 @@
  *     a spike is flagged.
  *  2. The tokens and keys Atlas relies on (config/credential-expiries.json): the expiry read live where an API tells
  *     it, else the date recorded there; and, where it's cheap and read-only, whether the token still works.
+ *  3. The published releases' change records (CIV-6026): each kept release with no record in Atlas-Internal is flagged,
+ *     since releases are pruned to 3 and a pruned one's record can never be written.
+ *  4. Scheduled starts that never happened: the daily deploy's slot (started by the Cloudflare cron in
+ *     workers/daily-deploy-cron, CIV-3277) and the Monday feed refresh's slot. This check runs on GitHub's own
+ *     schedule, never through that Worker, and it only alarms: it starts nothing.
  * Anything wrong opens or updates one issue in Transit-Atlas/Atlas-Internal; the issue closes itself when all is well.
  * Reads only: no token is created, changed or printed. `--dry-run` prints the report and what it would post.
  *
  * Env (each optional; a missing one is reported, not fatal): VERCEL_TOKEN (+ VERCEL_SCOPE), ISSUES_TOKEN,
- * CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the secrets named in the config.
+ * GITHUB_TOKEN (reads the run lists for section 4), CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and the secrets
+ * named in the config.
  */
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { mdbTokenRequest } from '../../pipeline/mdbApi.ts';
-import { ISSUES_REPO } from '../agents/lib/github.ts';
+import { WEEK_LEAD_MS, isFullRefresh } from '../../.github/scripts/start-weekly-refresh.mjs';
+import { nextFeedRefreshRun } from '../../shared/feedRefresh.ts';
+import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.ts';
+import { DAILY_DEPLOY_UTC } from '../../workers/daily-deploy-cron/src/index.ts';
+import { CODE_REPO, ISSUES_REPO } from '../agents/lib/github.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export const HEALTH_ISSUE_TITLE = 'Daily health check: something needs attention';
@@ -32,7 +42,7 @@ const TIMEOUT_MS = 20_000;
 const DAY_MS = 86_400_000;
 
 export type CredentialCheck = 'github-pat' | 'cloudflare-token' | 'r2-key' | 'linear-key' | 'mdb-refresh' | 'anthropic-key' | 'none';
-export interface Credential { name: string; where: string; use: string; check: CredentialCheck; expires: string | null }
+export interface Credential { name: string; where: string; use: string; check: CredentialCheck; expires: string | null; /** CIV-6026: flagged when the secret isn't set, for one whose job only warns and skips without it. */ required?: boolean }
 
 export function loadCredentials(path = CONFIG_PATH): Credential[] {
   return (JSON.parse(readFileSync(path, 'utf8')) as { credentials: Credential[] }).credentials;
@@ -84,6 +94,8 @@ async function readErrors(now: number): Promise<ErrorReport | string> {
 
 export interface CredentialResult { name: string; where: string; use: string; expires: string | null; expirySource: 'live' | 'config' | null; works: boolean | null; note?: string }
 
+const NOT_SET = 'not set';
+
 /** Whole days from today (UTC) to the expiry date; negative once it has passed. */
 export function daysLeft(expires: string, now: number): number {
   return Math.floor((Date.parse(expires.slice(0, 10)) - Date.parse(new Date(now).toISOString().slice(0, 10))) / DAY_MS);
@@ -91,6 +103,7 @@ export function daysLeft(expires: string, now: number): number {
 
 /** Why a credential needs attention, or null. A credential with no known expiry that still works is fine. */
 export function credentialProblem(r: CredentialResult, now: number): string | null {
+  if (r.note === NOT_SET) return `${r.name} is not set, so its job only warns and skips`;
   if (r.works === false) return `${r.name} was refused${r.note ? ` (${r.note})` : ''}`;
   if (!r.expires) return null;
   const left = daysLeft(r.expires, now);
@@ -123,7 +136,7 @@ async function checkOne(c: Credential): Promise<CredentialResult> {
   const base: CredentialResult = { name: c.name, where: c.where, use: c.use, expires: c.expires, expirySource: c.expires ? 'config' : null, works: null };
   const value = process.env[c.name];
   if (c.check === 'none') return base;
-  if (c.check !== 'r2-key' && !value) return { ...base, note: 'not passed to this check' };
+  if (c.check !== 'r2-key' && !value) return c.required ? { ...base, works: false, note: NOT_SET } : { ...base, note: 'not passed to this check' };
   try {
     switch (c.check) {
       case 'github-pat': {
@@ -169,6 +182,159 @@ async function checkOne(c: Credential): Promise<CredentialResult> {
   return base;
 }
 
+// ---------- 3. Change records ----------
+
+export interface PublishedRelease { releaseId: string; generatedAt?: string | null }
+/** Releases kept in the bucket (older ones are pruned). */
+export const KEPT_RELEASES = 3;
+/** A release this new may still be having its record written. */
+export const RECORD_GRACE_MS = 2 * 3_600_000;
+
+/**
+ * The kept releases with no change record, oldest first. `history` is release-history.json (oldest first), `records` the
+ * file names under records/changes/<year>/. The oldest kept release is left out: the one it replaced is already pruned.
+ */
+export function releasesWithoutRecord(history: readonly PublishedRelease[], records: readonly string[], now: number): string[] {
+  const have = new Set(records);
+  return history.slice(-KEPT_RELEASES).slice(1)
+    .filter(r => !have.has(`${r.releaseId}.json`) && !(r.generatedAt && now - Date.parse(r.generatedAt) < RECORD_GRACE_MS))
+    .map(r => r.releaseId);
+}
+
+/** The releases with no record, or why that couldn't be read. */
+async function readMissingRecords(now: number): Promise<string[] | string> {
+  const token = process.env.ATLAS_INTERNAL_READ_TOKEN;
+  if (!token) return 'not checked: no ATLAS_INTERNAL_READ_TOKEN';
+  try {
+    const res = await fetch(`${DEFAULT_R2_PUBLIC_URL}/atlas/release-history.json`, timed());
+    if (!res.ok) return `not checked: the release list answered HTTP ${res.status}`;
+    const history = await res.json() as PublishedRelease[];
+    const year = new Date(now).getUTCFullYear();
+    const records: string[] = [];
+    for (const y of [year - 1, year]) {
+      const tree = await fetch(`https://api.github.com/repos/${ISSUES_REPO}/git/trees/main:records/changes/${y}`, timed({ headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } }));
+      if (tree.status === 404) { await tree.body?.cancel(); continue; } // no record that year yet
+      if (!tree.ok) return `not checked: Atlas-Internal answered HTTP ${tree.status}`;
+      records.push(...((await tree.json()) as { tree: Array<{ path: string }> }).tree.map(f => f.path));
+    }
+    return releasesWithoutRecord(history, records, now);
+  } catch (error) {
+    return `not checked: ${error instanceof Error ? error.name : 'error'}`;
+  }
+}
+
+export function recordLine(missing: readonly string[] | string): string {
+  if (typeof missing === 'string') return `Release change records: ${missing}.`;
+  return missing.length ? `Release change records: none for ${missing.join(', ')}.` : 'Release change records: every kept release has one.';
+}
+
+// ---------- 4. Scheduled starts that never happened ----------
+
+/** The workflows whose start is watched. Cloudflare starts the deploy through workflow_dispatch; the refresh counts by what it was, whoever started it. */
+const byDispatch = (run: StartedRun) => run.event === 'workflow_dispatch';
+const DAILY_DEPLOY_FILE = 'vercel-daily-deploy.yml';
+const WEEKLY_REFRESH_FILE = 'refresh-feeds.yml';
+/** How long after its slot the daily deploy may start before it counts as missed (the Cloudflare cron starts it within a minute). */
+export const START_GRACE_MS = 3_600_000;
+/** Cloudflare starts the Monday refresh on time (CIV-6237), but GitHub's backup can come as late as Tuesday, so it gets a day. */
+export const REFRESH_START_GRACE_MS = 24 * 3_600_000;
+
+export interface StartedRun { createdAt: string; event: string; title?: string }
+export interface MissedStarts { problems: string[]; unchecked: string[] }
+
+/** The latest daily slot (hour:minute UTC) at or before `now`. */
+export function dailyDueAt(hour: number, minute: number, now: number): number {
+  const at = new Date(now);
+  at.setUTCHours(hour, minute, 0, 0);
+  return at.getTime() <= now ? at.getTime() : at.getTime() - DAY_MS;
+}
+
+/** The latest weekly slot for a `minute hour * * weekday` cron at or before `now`, or null for a cron it can't read. */
+export function weeklyDueAt(cron: string, now: number): number | null {
+  const next = nextFeedRefreshRun(cron, new Date(now - 7 * DAY_MS))?.getTime();
+  if (next === undefined) return null;
+  return next <= now ? next : next - 7 * DAY_MS;
+}
+
+/**
+ * Why a scheduled start never happened, or null. Only a run that `counts`, at or after the slot, is the start:
+ * a scoped dispatched refresh (the daily feed check's) is not the Monday full refresh, and last week's run is
+ * not this week's. `onlyWithinGrace`: a hand run looks the same as the cron's (both are dispatched), so a deploy started
+ * hours after its slot doesn't hide a dead cron. A run that started and then failed is its own alarm's job, not this one's.
+ * `leadMs`: how long before the slot a run already counts as that week's (the same as in start-weekly-refresh.mjs).
+ */
+export function missedStartProblem(what: string, due: number, graceMs: number, runs: readonly StartedRun[], counts: (run: StartedRun) => boolean, now: number, onlyWithinGrace = false, leadMs = 0): string | null {
+  if (now < due + graceMs) return null;
+  if (runs.some(r => counts(r) && /^\d{4}-\d{2}-\d{2}T/.test(r.createdAt) && Date.parse(r.createdAt) >= due - leadMs
+    && (!onlyWithinGrace || Date.parse(r.createdAt) <= due + graceMs))) return null;
+  return `${what} never started for its ${new Date(due).toISOString().slice(0, 16).replace('T', ' ')} UTC slot.`;
+}
+
+export function missedLine(missed: MissedStarts): string {
+  const parts = [...missed.problems, ...missed.unchecked];
+  return parts.length ? `Scheduled starts: ${parts.join(' ')}` : 'Scheduled starts: the daily deploy and the Monday refresh both started.';
+}
+
+/**
+ * Runs of one workflow on main since `due`, or why they couldn't be read. Read-only; starts nothing. Every page: by midweek
+ * the refresh's other runs could fill the first one, and Monday's would read as missing.
+ */
+async function readStartedRuns(file: string, due: number): Promise<StartedRun[] | string> {
+  try {
+    const token = process.env.GITHUB_TOKEN;
+    const since = encodeURIComponent(new Date(due).toISOString());
+    const found: StartedRun[] = [];
+    for (let page = 1; page <= 10; page++) {
+      const res = await fetch(`https://api.github.com/repos/${CODE_REPO}/actions/workflows/${file}/runs?branch=main&created=>=${since}&per_page=100&page=${page}`, timed({
+        headers: { Accept: 'application/vnd.github+json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      }));
+      if (!res.ok) { await res.body?.cancel(); return `GitHub answered HTTP ${res.status}`; }
+      const runs = ((await res.json()) as { workflow_runs?: Array<{ created_at?: string; event?: string; display_title?: string }> }).workflow_runs ?? [];
+      found.push(...runs.map(r => ({ createdAt: r.created_at ?? '', event: r.event ?? '', title: r.display_title ?? '' })));
+      if (runs.length < 100) break;
+    }
+    return found;
+  } catch (error) {
+    return `the check failed (${error instanceof Error ? error.name : 'error'})`;
+  }
+}
+
+/** The Monday refresh's cron, from the one synced copy of it (scripts/feeds/sync-feed-refresh-meta.ts). */
+function refreshCron(): string | null {
+  try {
+    return (JSON.parse(readFileSync('public/data/feed-refresh.json', 'utf8')) as { scheduleCron?: string }).scheduleCron ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Whether the daily deploy and the Monday refresh started for their latest slots whose grace has passed (so a check
+ * inside a new slot's grace still reports the last miss). Alarm only: nothing is dispatched here.
+ */
+async function readMissedStarts(now: number): Promise<MissedStarts> {
+  const problems: string[] = [], unchecked: string[] = [];
+  const deployDue = dailyDueAt(DAILY_DEPLOY_UTC.hour, DAILY_DEPLOY_UTC.minute, now - START_GRACE_MS);
+  const deployRuns = await readStartedRuns(DAILY_DEPLOY_FILE, deployDue);
+  if (typeof deployRuns === 'string') unchecked.push(`The daily deploy could not be checked (${deployRuns}).`);
+  else {
+    const p = missedStartProblem('The daily deploy (vercel-daily-deploy.yml)', deployDue, START_GRACE_MS, deployRuns, byDispatch, now, true);
+    if (p) problems.push(`${p} The Cloudflare cron that starts it (workers/daily-deploy-cron) or its GITHUB_DISPATCH_TOKEN may have failed. Nothing here starts it: if nothing has deployed since, run the workflow by hand.`);
+  }
+  const cron = refreshCron();
+  const refreshDue = cron ? weeklyDueAt(cron, now - REFRESH_START_GRACE_MS) : null;
+  if (!refreshDue) unchecked.push('The Monday refresh could not be checked (no scheduleCron in public/data/feed-refresh.json).');
+  else {
+    const refreshRuns = await readStartedRuns(WEEKLY_REFRESH_FILE, refreshDue - WEEK_LEAD_MS);
+    if (typeof refreshRuns === 'string') unchecked.push(`The Monday refresh could not be checked (${refreshRuns}).`);
+    else {
+      const p = missedStartProblem('The Monday feed refresh (refresh-feeds.yml)', refreshDue, REFRESH_START_GRACE_MS, refreshRuns, isFullRefresh, now, false, WEEK_LEAD_MS);
+      if (p) problems.push(`${p} Neither Cloudflare's timer nor GitHub's backup started one (refresh-monday.yml's runs say why). Nothing here starts it: start refresh-feeds.yml by hand in write mode, with no agencies named.`);
+    }
+  }
+  return { problems, unchecked };
+}
+
 // ---------- Report and issue ----------
 
 export function problemMarker(problems: readonly string[]): string {
@@ -185,7 +351,7 @@ export function errorLine(errors: ErrorReport | string): string {
   return `Site server errors (5xx) in the last 24 hours: ${errors.last24h}, against a daily average of ${errors.priorDailyAverage.toFixed(1)} over the 7 days before${errors.spike ? ' (spike)' : ''}.`;
 }
 
-export function reportBody(problems: readonly string[], errors: ErrorReport | string, results: readonly CredentialResult[], now: number, runUrl?: string): string {
+export function reportBody(problems: readonly string[], errors: ErrorReport | string, results: readonly CredentialResult[], now: number, runUrl?: string, missingRecords: readonly string[] | string = 'not checked', missed: MissedStarts = { problems: [], unchecked: [] }): string {
   const expiry = (r: CredentialResult) => r.expires ? `${r.expires} (${daysLeft(r.expires, now)} days, ${r.expirySource === 'live' ? 'read live' : 'recorded'})` : 'none known';
   const works = (r: CredentialResult) => r.works === null ? (r.note ?? 'not checked') : r.works ? 'yes' : `no${r.note ? ` (${r.note})` : ''}`;
   return [
@@ -194,6 +360,10 @@ export function reportBody(problems: readonly string[], errors: ErrorReport | st
     ...problems.map(p => `- ${p}`),
     ...(problems.length ? [''] : []),
     errorLine(errors),
+    '',
+    recordLine(missingRecords),
+    '',
+    missedLine(missed),
     '',
     '| Token or key | Where | Used for | Expires | Works |',
     '|---|---|---|---|---|',
@@ -210,13 +380,15 @@ export function reportBody(problems: readonly string[], errors: ErrorReport | st
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
   const now = Date.now();
-  const [errors, results] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne))]);
+  const [errors, results, missingRecords, missed] = await Promise.all([readErrors(now), Promise.all(loadCredentials().map(checkOne)), readMissingRecords(now), readMissedStarts(now)]);
   const problems = [
     ...(typeof errors !== 'string' && errors.spike ? [`Site server errors spiked: ${errors.last24h} in the last 24 hours, against ${errors.priorDailyAverage.toFixed(1)} a day the week before`] : []),
+    ...(typeof missingRecords === 'string' ? [] : missingRecords.map(id => `${id} has no change record, and can't get one once it is pruned`)),
+    ...missed.problems,
     ...results.map(r => credentialProblem(r, now)).filter((p): p is string => p !== null),
   ];
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
-  const body = reportBody(problems, errors, results, now, runUrl);
+  const body = reportBody(problems, errors, results, now, runUrl, missingRecords, missed);
   console.log(body);
   if (process.env.GITHUB_STEP_SUMMARY) (await import('node:fs')).appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${body}\n`);
 

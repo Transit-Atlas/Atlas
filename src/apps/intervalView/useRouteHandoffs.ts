@@ -5,7 +5,7 @@ import type * as maplibregl from 'maplibre-gl';
 import { splitRouteKey } from '../../../shared/routeKey';
 import { liveHandoffSettled, mapFocusRoute } from '../../utils/routeFocus';
 import { useLiveVehiclesMapOverlay } from '../../context/LiveVehiclesMapOverlay';
-import { liveFollowsRoute } from '../../../shared/livePollingConfig';
+import { liveFollowsHere } from '../../lib/liveFollowsHere';
 import { MAP_URL, urlParamUpdate } from '../../../shared/urlSchema';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { encodeRouteChooserParam, ROUTE_CHOOSER_PARAM } from '../../../shared/shareUrlState';
@@ -52,11 +52,15 @@ export function useConnectionsBar({ connectionsBar, selectedRoute, day, layers }
   return { focusRoutes, connectionsBarControls };
 }
 
-export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, setNightListRoute, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, pendingBustangRoute, onPendingBustangRouteHandled }: {
+export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, setSelectedStop, setVehicleCardStop, setDisambiguationRoutes, setNightListRoute, pendingLiveRoute, onPendingLiveRouteHandled, pendingNightRoute, onPendingNightRouteHandled, pendingBustangRoute, onPendingBustangRouteHandled, pendingStop, onPendingStopHandled }: {
   layers: Record<string, GeoJSON.FeatureCollection>;
   day: DayType;
   mapA: maplibregl.Map | null;
   setSelectedRoute: (route: string | null) => void;
+  setSelectedStop: React.Dispatch<React.SetStateAction<string | null>>;
+  /** CIV-6092: marks the pick as the vehicle card's, for the map's in-view framing (useSelectionFraming). */
+  setVehicleCardStop: React.Dispatch<React.SetStateAction<string | null>>;
+  setDisambiguationRoutes: React.Dispatch<React.SetStateAction<string[] | null>>;
   setNightListRoute: React.Dispatch<React.SetStateAction<ListOpenedRoute | null>>;
   pendingLiveRoute: IntervalProps['pendingLiveRoute'];
   onPendingLiveRouteHandled: IntervalProps['onPendingLiveRouteHandled'];
@@ -64,7 +68,22 @@ export function usePendingRouteHandoffs({ layers, day, mapA, setSelectedRoute, s
   onPendingNightRouteHandled: IntervalProps['onPendingNightRouteHandled'];
   pendingBustangRoute: IntervalProps['pendingBustangRoute'];
   onPendingBustangRouteHandled: IntervalProps['onPendingBustangRouteHandled'];
+  pendingStop: IntervalProps['pendingStop'];
+  onPendingStopHandled: IntervalProps['onPendingStopHandled'];
 }) {
+  // CIV-6092: Live's vehicle card stop, applied exactly as a map stop click applies its stop (useMapClick's stop branch:
+  // route and chooser cleared, then the stop selected), so the card's stop opens through that one path.
+  const prevPendingStop = useRef<typeof pendingStop>(null);
+  useEffect(() => {
+    if (!pendingStop) return;
+    if (pendingStop === prevPendingStop.current) return;
+    prevPendingStop.current = pendingStop;
+    setSelectedRoute(null);
+    setDisambiguationRoutes(null);
+    setSelectedStop(pendingStop.compositeId);
+    setVehicleCardStop(pendingStop.compositeId);
+    onPendingStopHandled?.();
+  }, [pendingStop, onPendingStopHandled, setSelectedRoute, setDisambiguationRoutes, setSelectedStop, setVehicleCardStop]);
   const prevPendingRoute = useRef<typeof pendingLiveRoute>(null);
   useEffect(() => {
     if (!pendingLiveRoute) return;
@@ -161,7 +180,7 @@ export function useLiveHandoff({ onLiveRouteSelected, selectedRoute, layers, set
     if (!fc) return;
     const feature = fc.features.find(f => routeKey(f.properties as ShapeProperties) === selectedRoute);
     const rsn = (feature?.properties as ShapeProperties | undefined)?.routeShortName;
-    if (!rsn || !liveFollowsRoute(agencySlug, rsn)) return;
+    if (!rsn || !liveFollowsHere(agencySlug, rsn)) return;
     handedToLiveRef.current = true;
     setLiveHandoff({ route: selectedRoute, liveRouteAtHandoff: mapFocusRoute(liveOverlayRef.current?.focus) });
     onLiveRouteSelected(agencySlug, rsn);

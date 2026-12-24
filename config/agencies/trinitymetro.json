@@ -12,17 +12,24 @@
   "lastFeedExpiry": "20270130",
   "lastFeedVersion": "SEPTEMBER 2026_20261206",
   "region": "Texas",
+  "ntdId": "60007",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
     "Fort Worth, Texas",
-    "North Richland Hills, Texas",
-    "Arlington, Texas",
+    "Forest Hill, Texas",
+    "Haltom City, Texas",
     "Grapevine, Texas",
+    "Edgecliff Village, Texas",
+    "Benbrook, Texas",
+    "Lake Worth, Texas",
+    "North Richland Hills, Texas",
+    "River Oaks, Texas",
     "Euless, Texas",
-    "Mansfield, Texas",
-    "Flower Mound, Texas"
+    "White Settlement, Texas",
+    "Arlington, Texas",
+    "Mansfield, Texas"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270130",
@@ -44,8 +51,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -75,5 +82,6 @@
   "lastTimetableKey": "005f9cddd62773db",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270130-5c0f0207ebb24b7a",
-  "lastFeedContentKey": "27ee46c21bb7f256"
+  "lastFeedContentKey": "27ee46c21bb7f256",
+  "lastProcessConfigKey": "77374c60fbe7deb1"
 }

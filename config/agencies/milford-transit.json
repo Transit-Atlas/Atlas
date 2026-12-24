@@ -2,6 +2,7 @@
   "slug": "milford-transit",
   "officialName": "Milford Transit District",
   "region": "Connecticut",
+  "ntdId": "10107",
   "center": [
     41.2194,
     -73.0508
@@ -13,7 +14,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 10107). Dry run: 3 routes, schedule to 20261231.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://hosted-gtfs-feeds.s3.amazonaws.com/Milford/gtfs.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -35,7 +36,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20261231-101000e07d867a93",
   "lastFeedContentKey": "bee09b1e70a96d12",
@@ -51,5 +52,10 @@
   "lastServiceWeek": "194c7316b895abf4",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "b0f2f4e780e206bf",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Milford, Connecticut",
+    "City of Milford (balance), Connecticut",
+    "Stratford, Connecticut"
+  ]
 }

@@ -14,17 +14,30 @@
   "noFeedEndFor": "20301231",
   "lastFeedVersion": "UTC: 13-Feb-2026 16:48",
   "region": "California",
+  "ntdId": "90164",
   "lastRefreshedAt": "2026-11-02",
   "websiteUrl": "http://www.goventura.org/",
   "cities": [
-    "Ventura, California",
-    "Camarillo, California",
+    "San Buenaventura (Ventura), California",
     "Santa Barbara, California",
+    "Goleta, California",
     "Simi Valley, California",
     "Oxnard, California",
-    "Thousand Oaks, California"
+    "Camarillo, California",
+    "Moorpark, California",
+    "Los Angeles, California",
+    "Santa Paula, California",
+    "Thousand Oaks, California",
+    "Eastern Goleta Valley, California",
+    "Carpinteria, California",
+    "Somis, California",
+    "Fillmore, California",
+    "University of California-Santa Barbara, California",
+    "Ventura, California",
+    "Canoga Park, California",
+    "Woodland Hills, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301231",
@@ -40,7 +53,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 51,
+      "featureCount": 53,
       "feedExpiry": "20301231",
       "routeCount": 17,
       "problemShapes": 0,
@@ -48,8 +61,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20301231",
   "feedRefreshStatus": "current",
@@ -67,5 +80,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "7a94276a5216f523"
 }

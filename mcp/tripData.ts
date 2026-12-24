@@ -10,7 +10,7 @@ import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/lim
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
-import { tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { DAY_BIT, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, type FullRouteFirsts, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -18,13 +18,18 @@ import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
-import { closePairs, departureMerge, heldToBestPart } from '../shared/combinedService';
+import { departuresInWindow } from '../pipeline/headway/windows';
+import { closePairs, departureMerge, gapFitsValue, heldToBestPart, rangeLowEnd } from '../shared/combinedService';
+import { middleOrAverageWait } from '../shared/segmentStats';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { serviceClock } from './atlasData/serviceSpan';
+import type { VisitsAt } from './atlasData/stretchRuns';
 import { closestNamesIn, currentStore, routeLongNames, findRoute } from './atlasData';
 import { routeLabels } from '../shared/format';
 import { inputError } from '../shared/mcpInputError';
+import { cutList } from './toolHelpers.js';
 
 export { runningTimeSummary, runsRange };
 /** How near a stop on another agency must be to the matched stops to count as the same place: a short walk. */
@@ -32,6 +37,19 @@ const SAME_PLACE_METRES = 500;
 /** Shard reads one answer may make: the hosted server allows 50 reads a call, and the stops and index take some. The transfer
  *  tools read the same limit (CIV-4827). */
 export const MAX_SHARD_READS = 30;
+
+/**
+ * CIV-5418's words, "while that route is running" (#2136): a route's own wait holds the combined figure unless riders wait too
+ * long for it (gapFitsValue) while the route isn't running, outside its first to last departure.
+ */
+function waitWhileRunning(all: readonly number[], list: readonly number[], start: number, end: number): number | null {
+  const wait = pooledReadingInWindow(list, start, end).value;
+  if (wait == null) return null;
+  const inside = (times: readonly number[]) => times.filter(t => t >= start && t <= end).sort((a, b) => a - b);
+  const own = inside(list), merged = inside(all), first = own[0], last = own[own.length - 1];
+  const longest = Math.max(0, ...merged.slice(1).map((t, i) => merged[i] >= first && t <= last ? 0 : t - merged[i]));
+  return gapFitsValue(longest, wait) ? wait : null;
+}
 
 /**
  * How often any of the departures leaves in a window, by the rule Atlas combines trips at a stop with (trips leaving in the same minute count as one; every other trip counts,
@@ -43,20 +61,32 @@ export function combinedReading(starts: number[], start: number, end: number, pa
   const r = pooledReadingInWindow(starts, start, end);
   // #1686 (CIV-5404): adding a route's trips can't make anyone wait longer, so the combined wait is held to the best route's
   // own even wait (heldToBestPart, the map's shared-stretch rule): Halifax 29 every 15 read "uneven: waits up to 19" merged.
-  const own = parts ? [...parts].map(([route, list]) => ({ route, wait: pooledReadingInWindow(list, start, end).value })) : [];
+  // #2136 (CIV-5418's words, "while that route is running"): a route holds it only where no wait outside its own hours is too long for its
+  // figure. GO 71's departures at 9:08, 9:13 and 9:18 PM read "every 5" for all of 7-11 PM.
+  // CIV-6918: where an uneven list's range starts, one reading for the held line and the unheld one, from the departures the wait
+  // itself is read from (Overnight's list ends with the 6 AM bus).
+  const list = departuresInWindow(starts, start, end, true);
+  const low = r.value == null && r.typical != null ? rangeLowEnd(r.typical, list.slice(1).map((t, i) => t - list[i])) : null;
+  const own = parts ? [...parts].map(([route, list]) => ({ route, wait: waitWhileRunning(starts, list, start, end) })) : [];
   const held = heldToBestPart(r.value ?? r.worstWait ?? null, own.map(p => p.wait));
   if (held.fromPart && held.wait != null) {
     const { trips, departures } = departureMerge(starts, start, end);
     const route = own.find(p => p.wait === held.wait)!.route;
     // A range ("every 13–25") keeps its shorter end and only its longer end is held ("every 13–19"), read by the shared
     // display rule (frequencyText): the merged trips do come that often at times, so a flat "every 19" would read worse.
-    const best = Math.round(held.wait), low = r.value == null && r.typical != null ? Math.round(r.typical) : null;
-    const every = low != null && low < best ? frequencyText(low, best) : headwayEvery(best);
+    const best = Math.round(held.wait), usual = r.value == null && r.typical != null ? Math.round(r.typical) : null;
+    const ranged = (from: number | null) => frequencyShown(from, best)?.top != null, fits = (wait: number) => gapFitsValue(r.worstWait!, wait);
+    // CIV-6859 (Strategy, 2026-12-23): where that leaves a real wait too long for the usual one unsaid, give both, neither held: Vail's Golden Peak,
+    // weekday evening, read "every 18 min" with nothing boarding from 8:52 to 10:42 PM. CIV-6918: also where a range's held end hides one
+    // (CTA Halsted & Madison, weekday late: "every 12–18" with a 29 min wait).
+    if (usual != null && usual <= best && r.worstWait != null && (!fits(best) || (!fits(usual) && !(ranged(low) && ranged(usual))))) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(middleOrAverageWait(departuresInWindow(starts, start, end, true)) ?? usual, r.worstWait) };
+    // CIV-6918 (Strategy, 2026-12-23): where the new low end shows no range, the line reads from the usual wait, never the held one alone:
+    // TTC McCowan at Milner, weekday PM peak, comes every 4 min, and the held route alone every 8.
+    const every = ranged(low) ? frequencyText(low, best) : usual != null && usual < best ? frequencyText(usual, best) : headwayEvery(best);
     return { trips, departures, every, heldToRoute: route, note: MCP_ANSWER_NOTES.combinedHeldToRoute(route) };
   }
   // #2026: departures is the count after the merge, the same list the wait is read from; trips is every trip listed.
   const { trips, departures: n } = departureMerge(starts, start, end);
-  const low = r.typical != null ? Math.round(r.typical) : null;
   const uneven = r.worstWait == null ? null
     : frequencyShown(low, r.worstWait)?.top != null ? frequencyText(low, r.worstWait)
     : `uneven: waits up to ${headwayAmount(r.worstWait)}`;
@@ -113,9 +143,24 @@ export const nearerTo = (stops: McpStop[], own: ReadonlyArray<{ lat: number; lon
 };
 const near = (stops: McpStop[], points: ReadonlyArray<{ lat: number; lon: number }>) => stops.filter(s => points.some(p => metresBetween(p, { lat: s.lat, lon: s.lon }) <= SAME_PLACE_METRES));
 
+/**
+ * Atlas-Internal#2072: the matched stops within a short walk of a stop named exactly the query, where any feed has one. Sound
+ * Transit's "Westlake" is the downtown station, while King County Metro's stops holding the word run 3 km up Westlake Ave N.
+ */
+export const atNamedPlace = (matched: McpStop[], exact: McpStop[]) => (exact.length ? near(matched, exact) : matched);
+
 /** One side of the street or platform at a stop: its most common destinations and every departure from it, in minutes. */
 /** byRoute (#1686, CIV-5404): each route's own starts here, so the every-route reading is held to the best route's own wait at this stop. */
-export interface StopDepartures { towards: string[]; starts: number[]; byRoute?: ReadonlyMap<string, number[]> }
+/** One departure for a count split by direction (directionSplit). */
+export interface DirectionTrip { route: string | null; start: number; direction?: number; towards: string }
+
+export interface StopDepartures {
+  towards: string[]; starts: number[]; byRoute?: ReadonlyMap<string, number[]>;
+  /** CIV-7045: each departure's route, its direction in the timetable and where it goes, so a count over both directions says so. */
+  trips?: ReadonlyArray<DirectionTrip>;
+  /** CIV-6221: the side's first or last departure, the times the answer gives (stopSideSpan), is one Atlas worked out. */
+  estimated?: true;
+}
 
 /**
  * #2184: a departure's destination through the cards' cleanup with its own route's name (so "36 Finch West Station" and
@@ -133,7 +178,7 @@ export function towardsOfDeparture(headsign: string | null, route: string | null
 export function mostCommon(names: Iterable<string>, n = 4): string[] {
   const count = new Map<string, number>();
   for (const name of names) if (name) count.set(name, (count.get(name) ?? 0) + 1);
-  return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name).slice(0, n);
+  return cutList([...count.entries()].sort((a, b) => b[1] - a[1]), n, e => e[1]).rows.map(([name]) => name);
 }
 
 /** CIV-3571 (#2044): a route's first departure on a day type from the published timetable, or null (see firstDepartureOf), whether it may be the night before's tail (CIV-3629), and the day's first start after that tail (CIV-3935). */
@@ -142,6 +187,25 @@ export async function routeFirstDeparture(slug: string, routeIds: readonly strin
   return index
     ? { first: firstDepartureOf(index, routeIds, day), mayBeNightTail: firstStartMayBeNightTail(index, routeIds, day), dayFirst: dayFirstStartOf(index, routeIds, day) }
     : { first: null, mayBeNightTail: false, dayFirst: null };
+}
+
+/** CIV-6783: the route's first full-route buses the timetable bears out (fullRouteFirstsOf), on the routes read that way (readsFullRouteFirst); null on any other, or without a timetable. */
+export async function routeFullFirsts(slug: string, routeIds: readonly string[], day: DayType, firsts: ReadonlyMap<number, number | null> | null): Promise<FullRouteFirsts | null> {
+  if (!readsFullRouteFirst(slug, routeIds)) return null;
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index && fullRouteFirstsOf(index, routeIds, day, firsts);
+}
+
+/** CIV-6937: the line's and directions' firsts past its short trips (firstsPastShortTrips); null where the line's first isn't one (laterFirsts), the timetable doesn't bear it out, or there is none. */
+export async function routeFirstsPastShortTrips(slug: string, r: { routeIds: readonly string[]; laterFirsts?: ReadonlyArray<[number, number]>; rowFirsts?: RowFirsts }, day: DayType): Promise<FullRouteFirsts | null> {
+  if (!r.laterFirsts?.length && !r.rowFirsts) return null;
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  // CIV-6956: a direction's own short first is put right before the line is read against it.
+  if (!index) return null;
+  const lone = r.rowFirsts ? firstsPastLoneShortTrips(index, r.routeIds, day, r.rowFirsts) : null;
+  if (lone?.moved?.size || !r.laterFirsts?.length) return lone;
+  const later = firstsPastShortTrips(index, r.routeIds, day, new Map(r.laterFirsts));
+  return later ? { ...later, stuck: lone?.stuck, stuckLine: lone?.stuckLine } : lone;
 }
 
 /** CIV-5103 (#1576): every trip start of a route on a day type by headsign, for each direction's first; null without a timetable. */
@@ -176,15 +240,32 @@ function startsByRoute(deps: ReadonlyArray<{ route?: string | null; start: numbe
   for (const d of deps) if (d.route) (out.get(d.route) ?? out.set(d.route, []).get(d.route)!).push(d.start);
   return out;
 }
+/** CIV-6221: whether a departure at the earliest or latest start in the list, the two times a stop side's answer gives, is an estimated one. */
+function endsEstimated(deps: ReadonlyArray<{ start: number; estimated?: true }>): boolean {
+  if (!deps.length) return false;
+  const lo = Math.min(...deps.map(d => d.start)), hi = Math.max(...deps.map(d => d.start));
+  return deps.some(d => d.estimated && (d.start === lo || d.start === hi));
+}
 export async function departuresAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<StopDepartures[] | null> {
   const raw = await rawDeparturesAtStop(slug, stopName, day, stopId, onlyRoutes, stopIds);
   const longNames = raw ? await routeLongNames(slug) : null;
-  const out = raw?.map(deps => ({ towards: mostCommon(deps.map(d => towardsOfDeparture(d.headsign, d.route, d.route ? longNames?.get(d.route) ?? null : null))), starts: deps.map(d => d.start), byRoute: startsByRoute(deps) })).filter(e => e.starts.length);
+  const towards = (d: { headsign: string | null; route: string | null }) => towardsOfDeparture(d.headsign, d.route, d.route ? longNames?.get(d.route) ?? null : null);
+  const out = raw?.map(deps => ({ towards: mostCommon(deps.map(towards)), starts: deps.map(d => d.start), byRoute: startsByRoute(deps), trips: deps.map(d => ({ route: d.route, start: d.start, direction: d.direction, towards: towards(d) })), ...(endsEstimated(deps) ? { estimated: true as const } : {}) })).filter(e => e.starts.length);
   return out?.length ? out : null;
 }
 
+/**
+ * CIV-6045: the route names an agency's published timetable holds, each by its name and by its route ID, or null with no
+ * timetable. Atlas-Internal#2078: a route with no short name is its ID on the stop card (Washington State Ferries "37") and
+ * its long name in the timetable ("Bainbridge Island ↔ Seattle"). A name always wins over another route's ID.
+ */
+export async function timetableRouteNames(slug: string): Promise<ReadonlyMap<string, string> | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null;
+  return index && new Map([...index.routes.map(([id, name]) => [id, name] as const), ...index.routes.map(([, name]) => [name, name] as const)]);
+}
+
 /** departuresAtStop's own read, before it keeps only each side's destinations and minutes: every departure with its feed headsign and route (CIV-4789 keeps one direction's by headsign). */
-export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null }>> | null> {
+export async function rawDeparturesAtStop(slug: string, stopName: string, day: DayType, stopId?: string | null, onlyRoutes?: readonly string[] | null, stopIds?: readonly string[] | null): Promise<Array<Array<{ start: number; headsign: string | null; route: string | null; direction?: number; estimated?: true }>> | null> {
   const store = currentStore();
   const index = (await store.timetableIndex?.(slug)) ?? null;
   if (!index || !store.timetableShard) return null;
@@ -193,7 +274,8 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   // CIV-5288 (#1647): with the stops the answer matched (a station's bays and platforms, "Kipling Station at Bus Bay 2"), those
   // stops: matching their name again found none at TTC Kipling and Vaughan Metropolitan Centre, so no combined figure.
   const ids = stopIds?.length ? new Set(stopIds) : null;
-  const at = ((await store.stops(slug)) ?? []).filter(s => stopId ? s.id === stopId : ids ? ids.has(s.id) : stopMatchText(s.name) === want);
+  const allStops = (await store.stops(slug)) ?? [];
+  const at = allStops.filter(s => stopId ? s.id === stopId : ids ? ids.has(s.id) : stopMatchText(s.name) === want);
   const places = [...new Set(at.map(placeOf))];
   // #2227: a place is the parent station, which can hold other platforms (TTC Union's streetcar platform sits under the
   // station with the subway), so only the matched stops' own routes count; #2228: with a route asked for, only that route.
@@ -207,10 +289,42 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
   // CIV-4513 (#2315): where the station has several child stops, a matched stop reads its own visits (its bay or platform,
   // filed in the station's shard under its stop id), so Ossington's northbound Bay 2 never pools the southbound bays.
   const keyOf = (s: McpStop) => (s.parent && loaded.get(shardFor(index, s.parent))?.[s.id] ? s.id : placeOf(s));
-  const keys = [...new Set(at.map(keyOf))];
+  // CIV-5928 (Atlas-Internal#1786): where the station's stops are filed one by one, a stop with no visits of its own (OC Transpo's old
+  // "HURDMAN D" id beside the one in use) has no departures; read as the whole station it counted the route a second time.
+  const filedByStop = new Set(allStops.filter(s => s.parent && loaded.get(shardFor(index, s.parent))?.[s.id]).map(s => s.parent));
+  const allKeys = [...new Set(at.filter(s => !s.parent || !filedByStop.has(s.parent) || keyOf(s) === s.id).map(keyOf))];
+  // Atlas-Internal#2116: a station's own record holds its platforms' visits too (Sound Transit's Westlake: C03 beside 1108 and
+  // 1121), so where a matched platform reads its own, the station's is left out, or every train counts twice.
+  const readByPlatform = new Set(at.filter(s => s.parent && keyOf(s) === s.id).map(s => s.parent));
+  const keys = allKeys.filter(k => !readByPlatform.has(k));
   const visitsAt = (k: string) => { const s = at.find(x => x.id === k && x.parent); return loaded.get(shardFor(index, s ? s.parent! : k))?.[k]; };
   const out = keys.map(p => departuresFrom(index, visitsAt, [p], day, routeIds)).filter(deps => deps.length);
   return out.length ? out : null;
+}
+
+/** CIV-6873: a reader of one route's trips at a stop, by direction, each stop read once; null with no timetable or no trip directions in it. */
+export function routeVisitsReader(slug: string, day: DayType, routeIds: readonly string[]): VisitsAt {
+  const read = new Map<string, Promise<Map<number, readonly [number, number]> | null>>();
+  const visits = async (stopId: string, dirId: number) => {
+    const store = currentStore();
+    const index = (await store.timetableIndex?.(slug)) ?? null;
+    if (!index?.tripDirections || !store.timetableShard) return null;
+    const place = (await store.stops(slug))?.find(s => s.id === stopId)?.parent ?? stopId;
+    const shard = await store.timetableShard(slug, shardFor(index, place));
+    const at = shard?.[stopId] ?? shard?.[place] ?? [];
+    const out = new Map<number, readonly [number, number]>();
+    for (let i = 0; i < at.length; i += 4) {
+      const trip = index.trips[at[i]];
+      if (!trip || !(trip[2] & DAY_BIT[day]) || !routeIds.includes(index.routes[trip[0]][0]) || index.tripDirections[at[i]] !== dirId) continue;
+      if (!out.has(at[i])) out.set(at[i], [at[i + 1], at[i + 2]]);
+    }
+    return out;
+  };
+  return (stopId, dirId) => {
+    const key = `${dirId}|${stopId}`;
+    if (!read.has(key)) read.set(key, visits(stopId, dirId));
+    return read.get(key)!;
+  };
 }
 
 /**
@@ -242,25 +356,61 @@ const periodReadings = (starts: readonly number[], byRoute?: ReadonlyMap<string,
     byRoute ? new Map([...byRoute].map(([r, list]) => [r, list.map(onPeriodClock)])) : undefined)] as const)
   .filter(([, r]) => r.departures > 0);
 
+/**
+ * CIV-5941 (Atlas-Internal#1744: MiWay 70, 71 and 108 at Kipling read as "morning only", since every row gave only its parts
+ * of the day): a stop side's first and last departure of the service day, on the service clock (a GTFS time past midnight
+ * reads "(after midnight)"), so the hours this stop is served are stated, not pieced together from the period rows.
+ */
+export function stopSideSpan(starts: readonly number[]) {
+  if (!starts.length) return {};
+  // Atlas-Internal#2087: a day's list can open with the night before's trips past midnight (CTA Brown Line at Clark/Lake, Sunday:
+  // 12:45 AM, then the morning), by the same rule the route's own first trip is read by.
+  const dayFirst = dayFirstAfterNightTail(starts);
+  const night = dayFirst == null ? [] : starts.filter(t => t < dayFirst);
+  return {
+    firstDeparture: serviceClock(dayFirst ?? Math.min(...starts)), lastDeparture: serviceClock(Math.max(...starts)),
+    ...(night.length ? { nightBefore: MCP_ANSWER_NOTES.stopNightBefore(night.length, serviceClock(Math.min(...night)), serviceClock(Math.max(...night))) } : {}),
+  };
+}
+
 /** stop_frequency's every-route reading (CIV-2089): each side of the stop by part of the day, by the combined_frequency rule. */
+/**
+ * CIV-7045 (Atlas-Internal#2201; Strategy, 2026-12-23): how a count that covers both of a route's directions splits between them,
+ * each with its own trips and where they go; null where they all run one way or the timetable gives no direction.
+ */
+export function directionSplit(trips: readonly DirectionTrip[]): string | null {
+  const ways = new Map<number, DirectionTrip[]>();
+  for (const t of trips) { if (t.direction == null) return null; (ways.get(t.direction) ?? ways.set(t.direction, []).get(t.direction)!).push(t); }
+  if (ways.size < 2) return null;
+  return MCP_ANSWER_NOTES.bothDirections([...ways.entries()].sort(([a], [b]) => a - b).map(([, ts]) => ({ trips: ts.length, towards: ts.every(t => t.towards) ? mostCommon(ts.map(t => t.towards)).join(' or ') : null })));
+}
+
+/** CIV-7045: a stop side whose trips of the one route run both ways says so, over the whole day. */
+function sideSplit(s: StopDepartures): { directions?: string } {
+  const split = s.trips ? directionSplit(s.trips) : null;
+  return split ? { directions: split } : {};
+}
+
 export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = false, countsOnly = false) {
   // #1558 (West Coast Express at Waterfront: the stop card's "every 35" beside this reading's "every 38" for the same trains):
   // where the card has the route's own row here, the one-route reading gives counts only, so the MCP says what the card says.
   if (countsOnly) return {
-    stops: stops.map(s => ({ towards: s.towards, periods: Object.fromEntries(periodReadings(s.starts).map(([label, { trips, departures }]) => [label, { trips, departures }])) })),
-    rule: `Only this route's departures at this stop, one entry per side of the street or platform: trips listed, and departures after counting trips in the same minute as one. How often it comes is the stop card's figure (routes[].destinations), the one the site shows: give that, never a frequency worked out from these counts.`,
+    stops: stops.map(s => ({ towards: s.towards, ...sideSplit(s), ...stopSideSpan(s.starts), periods: Object.fromEntries(periodReadings(s.starts).map(([label, { trips, departures }]) => [label, { trips, departures }])) })),
+    rule: `Only this route's departures at this stop, one entry per side of the street or platform, with ${MCP_ANSWER_NOTES.stopSideSpan}: trips listed, and departures after counting trips in the same minute as one. How often it comes is the stop card's figure (routes[].destinations), the one the site shows: give that, never a frequency worked out from these counts.`,
   };
   return {
     stops: stops.map(s => ({
       // CIV-2915: destinations in normal case, as everywhere else. #2178: through the cards' cleanup ("West: Downtown Los
       // Angeles" reads "Downtown Los Angeles"); several routes share a stop, so no one route's number is stripped.
       towards: s.towards,
+      ...(oneRoute ? sideSplit(s) : {}),
+      ...stopSideSpan(s.starts),
       // #1686 (CIV-5404): every route together is held to the best route's own departures at this stop (never its card row,
       // which may be read at the route's measuring stop: Queen/Spadina's 501 row says 9, its departures here read 10).
       periods: Object.fromEntries(periodReadings(s.starts, !oneRoute && s.byRoute && s.byRoute.size > 1 ? s.byRoute : undefined)),
     })),
     // #2228: with a route asked for, the reading is that route's alone, and says so.
-    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board.`,
+    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with ${MCP_ANSWER_NOTES.stopSideSpan}.`,
   };
 }
 
@@ -288,6 +438,9 @@ export function routeIdsNamed(routes: ReadonlyArray<[string, string]>, longNames
   }
   const list = [...byName.values()];
   for (const q of want) {
+    // CIV-7103: "id:PM" is that route id alone, never the others its name groups with it.
+    const one = q.startsWith('id:') ? routes.find(([id]) => `id:${id.toLowerCase()}` === q) : undefined;
+    if (one) { ids.add(one[0]); continue; }
     if (routes.some(([, n]) => n.toLowerCase() === q)) continue;
     const hit = findRoute(list, q);
     if (hit) hit.routeIds.forEach(id => ids.add(id));
@@ -344,10 +497,11 @@ export function withAgencyRoutes(base: Awaited<ReturnType<typeof tripTimesBy>>, 
   const byRoute = new Map(base.byRoute), routeIdsOf = new Map(base.routeIdsOf);
   for (const [name, ids] of added) { routeIdsOf.set(name, ids); byRoute.set(name, more.byRoute.get(name) ?? []); }
   const ends = [base.scheduleEnds, more.scheduleEnds].filter((x): x is string => !!x).sort();
+  const fromAll = [...new Set([...base.fromAll, ...more.fromAll])], toAll = [...new Set([...base.toAll, ...more.toAll])];
   return {
     ...base, byRoute, routeIdsOf,
-    fromAll: [...new Set([...base.fromAll, ...more.fromAll])], toAll: [...new Set([...base.toAll, ...more.toAll])],
-    from: [...new Set([...base.fromAll, ...more.fromAll])].slice(0, TRIP_STOPS_SHOWN), to: [...new Set([...base.toAll, ...more.toAll])].slice(0, TRIP_STOPS_SHOWN),
+    fromAll, toAll,
+    from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows,
     fromIds: new Set([...base.fromIds, ...more.fromIds]), toIds: new Set([...base.toIds, ...more.toIds]),
     scheduleEnds: ends[0] ?? null, noDirectTrip: !byRoute.size,
   };
@@ -357,8 +511,9 @@ type LoadedAgency = { a: TripAgency; stops: McpStop[]; index: TimetableIndex | n
 
 async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: readonly TripAgency[], fromQuery: string, toQuery: string, day: DayType, routes: readonly string[], budget: { reads: number }) {
   const store = currentStore();
-  const fromPts = loaded.flatMap(l => named(l.stops, fromQuery));
-  const toPts = loaded.flatMap(l => named(l.stops, toQuery));
+  const [fromExact, toExact] = [fromQuery, toQuery].map(q => loaded.flatMap(l => l.stops.filter(s => stopMatchText(s.name) === stopMatchText(q))));
+  const fromPts = atNamedPlace(loaded.flatMap(l => named(l.stops, fromQuery)), fromExact);
+  const toPts = atNamedPlace(loaded.flatMap(l => named(l.stops, toQuery)), toExact);
   const names = agencies.map(a => a.label).join(', ');
   // #1671 (CIV-5360): the closest stop names to try, from the stops already loaded.
   const closest = (q: string) => MCP_ANSWER_NOTES.closestNames(closestNamesIn(loaded.flatMap(l => l.stops.map(s => s.name)), q));
@@ -366,7 +521,7 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
   if (!toPts.length) throw inputError(`No stop matching "${toQuery}" in ${names}.${closest(toQuery) || ' Try a station or stop name as the agency writes it.'}`);
   const many = agencies.length > 1;
   const want = new Set(routes.map(r => r.trim().toLowerCase()));
-  const byRoute = new Map<string, Array<{ start: number; minutes: number; flagged?: true; flaggedLegs?: Array<{ minutes: number; km: number }> }>>();
+  const byRoute = new Map<string, Array<{ start: number; minutes: number; estimated?: true; flagged?: true; flaggedLegs?: Array<{ minutes: number; km: number }> }>>();
   /** CIV-153: each answer route's agency and feed route ids, so combined_frequency can name its mode. */
   const routeIdsOf = new Map<string, { slug: string; ids: Set<string> }>();
   const from: string[] = [], to: string[] = [], ends: string[] = [], noTimetable: string[] = [];
@@ -384,6 +539,10 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     const f: McpStop[] = [], t: McpStop[] = [];
     for (const g of byFeed(stops, index)) {
       let gf = named(g, fromQuery), gt = named(g, toQuery);
+      // Atlas-Internal#2072: another feed's stop is named exactly this, and here the words are also a street's, along which the
+      // stops run on: this feed is read at that stop, by distance, as a feed with no stop of the name is.
+      if (atNamedPlace(gf, fromExact).length < gf.length) gf = [];
+      if (atNamedPlace(gt, toExact).length < gt.length) gt = [];
       // CIV-5268 (#1627): a stop a short walk from both ends counts for the end it is closer to, so where the two are close
       // (Kipling Station and Dundas St West at Aukland Rd, about 300 m) MiWay's Aukland stops are not read as leaving Kipling.
       if (!gf.length) gf = nearerTo(near(g, fromPts), fromPts, toPts);
@@ -409,11 +568,11 @@ async function tripTimesBy(named: StopMatch, loaded: LoadedAgency[], agencies: r
     // CIV-3507: the route as the map names it ("Viva Blue", not the feed's "blue").
     const label = (route: string) => routeLabels({ shortName: route, longName: longNames.get(route) ?? null, agencySlug: a.slug, agencyName: a.name }).text;
     if (!many) for (const r of runs) routeShortNames.set(label(r.route), r.route);
-    for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (routeIdsOf.get(n) ?? routeIdsOf.set(n, { slug: a.slug, ids: new Set() }).get(n)!).ids.add(r.routeId); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
+    for (const r of runs) { const n = many ? withAgency(a.label, label(r.route)) : label(r.route); (routeIdsOf.get(n) ?? routeIdsOf.set(n, { slug: a.slug, ids: new Set() }).get(n)!).ids.add(r.routeId); (byRoute.get(n) ?? byRoute.set(n, []).get(n)!).push({ start: r.start, minutes: r.minutes, ...(r.estimated ? { estimated: true as const } : {}), ...(r.flagged ? { flagged: true as const } : {}), ...(r.flaggedLegs ? { flaggedLegs: r.flaggedLegs } : {}) }); }
   }
   const every = (names: string[], matched: string[]) => [...new Set(names.length ? names : matched)];
   const fromAll = every(from, matchedFrom), toAll = every(to, matchedTo);
-  return { from: fromAll.slice(0, TRIP_STOPS_SHOWN), to: toAll.slice(0, TRIP_STOPS_SHOWN), fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
+  return { from: cutList(fromAll, TRIP_STOPS_SHOWN).rows, to: cutList(toAll, TRIP_STOPS_SHOWN).rows, fromAll, toAll, readOn, byRoute, routeIdsOf, fromIds, toIds, routeShortNames, scheduleEnds: ends.sort()[0] ?? null, noDirectTrip: !byRoute.size, noTimetable };
 }
 
 /**

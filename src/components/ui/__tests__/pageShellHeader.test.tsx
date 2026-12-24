@@ -1,8 +1,9 @@
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, sep } from 'node:path';
 import PageShell, { HEADER_COLUMN } from '../PageShell';
+import { SKIP_TO_CONTENT } from '../../../../shared/noticeCopy';
 
 const SRC = join(__dirname, '../../..');
 
@@ -37,5 +38,19 @@ describe('the site header is the same width on every page (CIV-4614)', () => {
     const files = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter(f => /\.tsx$/.test(f) && !f.includes('__tests__'));
     const users = files.filter(f => /<SiteHeader\b/.test(readFileSync(join(SRC, f), 'utf8')));
     expect(users.map(f => f.split(sep).join('/'))).toEqual(['components/ui/PageShell.tsx']);
+  });
+});
+
+// CIV-6113/CIV-5347: the shell stamps no id or tabIndex into its static HTML (the not-found pages' HTML is frozen);
+// activating the header's skip link gives the page heading its programmatic tab stop and moves focus to it.
+describe('skip link target (CIV-6113)', () => {
+  it('moves focus to the page heading on activation, with no tab stop in the static HTML', () => {
+    const { container } = render(<PageShell><h1>Body heading</h1><p>Body</p></PageShell>);
+    const heading = screen.getByRole('heading', { name: 'Body heading' });
+    expect(container.querySelector('main')).not.toHaveAttribute('tabindex');
+    expect(heading).not.toHaveAttribute('tabindex');
+    fireEvent.click(screen.getByRole('link', { name: SKIP_TO_CONTENT }));
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    expect(document.activeElement).toBe(heading);
   });
 });

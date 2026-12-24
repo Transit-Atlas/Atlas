@@ -19,6 +19,9 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { mayRedistribute } from '../../shared/rules/redistribution';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { mcpAnswerLines } from '../../shared/mcpAnswerLines';
+import { inProcessTools } from '../inProcessTools';
 import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, pinIds, readPins, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
 
 const flags = process.argv.slice(2);
@@ -56,13 +59,13 @@ async function getText(url: string): Promise<string | null> {
 /** --roll: the snapshot agencies' route files (and timetables where listed), their catalog rows and History entries. */
 async function takeSnapshot(which: string): Promise<void> {
   const base = DEFAULT_R2_PUBLIC_URL;
-  const pointer = JSON.parse((await getText(`${base}/atlas/release.json`))!) as { releaseId: string; agencyPrefix: string };
+  const pointer = JSON.parse((await getText(`${base}/atlas/release.json`))!) as AgencyFilePointer;
   if (which !== 'live' && which !== pointer.releaseId) throw new Error(`Only the live release (${pointer.releaseId}) can be rolled to: older releases are pruned.`);
   rmSync(DATA, { recursive: true, force: true });
   mkdirSync(DATA, { recursive: true });
   const slugs = new Set(snapshot.agencies.map(a => a.slug));
   for (const a of snapshot.agencies) {
-    const route = await getText(`${base}/${pointer.agencyPrefix}/${a.slug}.json`);
+    const route = await getText(`${base}/${agencyFileKey(pointer, a.slug)}`); // CIV-6370: where the release holds it
     if (route == null) throw new Error(`${a.slug}: no route file in ${pointer.releaseId}.`);
     gz(`${a.slug}.json`, route);
     if (a.timetable) {
@@ -97,10 +100,8 @@ function buildSplit(): string {
     if (a.timetable) writeFileSync(join(routes, `${a.slug}-timetable.json`), ungz(`${a.slug}-timetable.json`));
   }
   const env = { ...process.env, ATLAS_ROOT: root, ATLAS_MCP_DATA_DIR: routes, ATLAS_MCP_HISTORY_FILE: join(WORK, 'history-config.json'), ATLAS_MCP_RELEASE: snapshot.releaseId, ATLAS_MCP_FEEDS_DIR: join(WORK, 'no-feeds') };
-  for (const [script, extra] of [['mcp/buildIndex.ts', []], ['mcp/splitRelease.ts', [out]]] as const) {
-    const run = spawnSync(process.execPath, [join(ROOT, 'node_modules/tsx/dist/cli.mjs'), join(ROOT, script), ...extra], { env, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
-    if (run.status !== 0) throw new Error(`${script} failed (exit ${run.status}):\n${run.stderr.slice(-2000)}`);
-  }
+  const run = spawnSync(process.execPath, [join(ROOT, 'node_modules/tsx/dist/cli.mjs'), join(ROOT, 'mcp/splitRelease.ts'), out], { env, stdio: ['ignore', 'ignore', 'pipe'], encoding: 'utf8' });
+  if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.status}):\n${run.stderr.slice(-2000)}`);
   return out;
 }
 
@@ -111,7 +112,7 @@ function installFetch(recording: boolean): () => void {
   const real = globalThis.fetch;
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-    if (url.startsWith(LIVE_BASE)) return new Response('', { status: 404 });
+    if (new URL(url).origin === LIVE_BASE) return new Response('', { status: 404 });
     if (!recording) {
       const hit = recorded[url];
       if (!hit) throw new Error(`The gate read ${url}, which isn't in its snapshot: roll the snapshot (--roll live) to record it.`);
@@ -138,27 +139,18 @@ async function runCalls(split: string, recording: boolean): Promise<GatePin[]> {
   mkdirSync(noLive, { recursive: true });
   process.env.LIVE_SEGMENTS_DIR = noLive;
   process.env.ATLAS_MCP_NOW_DIR = noLive;
-  for (const key of ['R2_LIVE_READ_ACCESS_KEY_ID', 'R2_LIVE_READ_SECRET_ACCESS_KEY', 'MCP_LIVE_BUCKET', 'ATLAS_MCP_R2_READ_ACCOUNT_ID', 'ATLAS_MCP_R2_READ_KEY_ID', 'ATLAS_MCP_R2_READ_SECRET']) delete process.env[key];
   const restore = installFetch(recording);
   try {
-    const data = await import('../atlasData');
-    const { splitStore } = await import('../../shared/mcpSplitStore');
-    const { folderReader } = await import('../folderReader');
-    const { splitLiveReader, useLiveReader } = await import('../liveData');
-    const { serverHandlers } = await import('../serverTools');
-    const { runTool } = await import('../rpc');
-    data.useStore(splitStore(folderReader(split)));
+    const { runTool, handlers } = await inProcessTools(split);
     // The coverage totals from the snapshot, not the committed file a data refresh rewrites (bot PRs #2353, #2354 stalled on it).
     const { useSiteCoverage } = await import('../regionTotals');
     useSiteCoverage(JSON.parse(ungz('atlas-coverage.json')));
-    useLiveReader(splitLiveReader(async () => null));
-    const handlers = serverHandlers as Record<string, (args: Record<string, unknown>) => unknown>;
     const out: GatePin[] = [];
     for (const c of calls) {
       if (only && !only.includes(c.id)) continue;
       const handler = handlers[c.tool];
       const result = handler ? await runTool(handler, c.args) : { ok: false, text: `No tool named ${c.tool}.` };
-      out.push({ id: c.id, ok: result.ok, text: result.text });
+      out.push({ id: c.id, ok: result.ok, text: mcpAnswerLines(result.text) });
     }
     return out;
   } finally { restore(); }
@@ -173,6 +165,8 @@ const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
 if (dupes.length) throw new Error(`Call ids must be unique: ${[...new Set(dupes)].join(', ')}.`);
 if (roll) await takeSnapshot(roll);
 const split = buildSplit();
+// CIV-6370 fix 3: the answers are read from packs, the layout a release publishes, so a packing fault changes a pin.
+await (await import('../packFolder')).packFolder(split);
 const got = await runCalls(split, roll != null);
 const before = readPins(pinsDir);
 const diff = gateDiff(before, got, only ? new Set(only) : null);

@@ -8,20 +8,31 @@
     -81.0746
   ],
   "feedUrl": "https://www.votran.org/file/6120/google_transit_October-2026.zip",
-  "historyMdbFeedIds": ["mdb-349"],
+  "historyMdbFeedIds": [
+    "mdb-349"
+  ],
   "lastFeedExpiry": "20271002",
   "lastFeedVersion": "20260916",
   "region": "Florida",
+  "ntdId": "40032",
   "lastRefreshedAt": "2026-11-15",
   "websiteUrl": "http://www.votran.org",
   "cities": [
     "Daytona Beach, Florida",
     "Port Orange, Florida",
+    "Ormond Beach, Florida",
+    "Holly Hill, Florida",
+    "Daytona Beach Shores, Florida",
+    "DeLand, Florida",
+    "South Daytona, Florida",
+    "Orange City, Florida",
+    "DeBary, Florida",
+    "New Smyrna Beach, Florida",
     "Deltona, Florida"
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20271002-c0837203089d5890",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271002",
@@ -42,8 +53,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -57,5 +68,6 @@
   "lastFeedStart": "20261004",
   "lastFeedContentKey": "e43865deb20ccfac",
   "lastTimetableKey": "60a7a56e367bb5bf",
-  "timetableChangedAt": "20261114"
+  "timetableChangedAt": "20261114",
+  "lastProcessConfigKey": "292a51871e85b729"
 }

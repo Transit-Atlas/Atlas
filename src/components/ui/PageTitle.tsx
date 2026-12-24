@@ -29,7 +29,7 @@ const SECTION = {
   item: 'text-base font-black text-[var(--text-primary)]',
 } as const;
 
-/** The h1 of a page. One scale for every page, so the same kind of page looks the same. */
+/** The h1 of a page. One scale for every page, so the same kind of page looks the same. ScrollToTop gives it tabIndex -1 when it focuses it after a router move (CIV-6113), so this static HTML carries none. */
 export function PageTitle({ level = 'page', id, className = '', children }: { level?: keyof typeof PAGE; id?: string; className?: string; children: ReactNode }) {
   return <h1 id={id} className={`${PAGE[level]} ${className}`.trim()}>{children}</h1>;
 }

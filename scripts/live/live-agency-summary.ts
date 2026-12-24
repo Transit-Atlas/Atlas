@@ -1,7 +1,7 @@
 /**
  * Build the Live agency dashboard file (CIV-262) from the route analysis files that exist.
  *
- *   npx tsx scripts/live/live-agency-summary.ts [agency=ttc]
+ *   npx tsx scripts/live/live-agency-summary.ts [agency=ttc] [--gtfs <dir>[,<dir>...]]
  *
  * Reads ../_live-data/out/<agency>-<route>-segments.json for every route with Live analysis (shared/livePollingConfig
  * LIVE_ANALYSIS_ROUTES), leaves held routes out (LIVE_DASHBOARD_HOLD, or failing qualityHold) and lists them, counts the agency's routes in its
@@ -9,7 +9,7 @@
  * ../_live-data/out/<agency>-agency.json, which /api/live-agency serves. Light: it reads a few small files, no analysis.
  * Set LIVE_DATA to use another data folder.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { LIVE_ANALYSIS_ROUTES } from '../../shared/livePollingConfig';
 import { LIVE_DASHBOARD_HOLD, LIVE_DASHBOARD_UNCERTAIN_START, liveRouteKey, qualityHold, type LiveV3 } from '../../shared/liveDashboard';
@@ -18,54 +18,32 @@ import { getRouteLabel, routeLabelParts } from '../../shared/routeDisplay';
 import { nameCase } from '../../shared/format';
 import { LIVE_MIN_ANALYSED_SHARE } from '../../shared/rules/live';
 import { mapStopIdOf } from '../../shared/liveStopIds';
+import { parseCsv } from '../../pipeline/parseGtfs';
+import { csvTextRows, parseCsvText } from '../../shared/csvText';
 import { loadLiveAgencyConfig } from './live-agency-config';
+import { readFeedCoverage } from './live-gtfs-feeds';
 
 /** CIV-4867: quote-aware CSV records, fields may be quoted with "" inside (one parser for the Live scripts). */
 export function csvRows(text: string): string[][] {
-  const rows: string[][] = [];
-  let field = '', row: string[] = [], quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; } else if (c === '"') quoted = false; else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(field); field = '';
-      if (row.some(x => x !== '')) rows.push(row);
-      row = [];
-    } else field += c;
-  }
-  if (field !== '' || row.length) { row.push(field); rows.push(row); }
-  return rows;
+  return csvTextRows(text);
 }
 
 /**
- * CIV-5673 (#2381): quote-aware records keyed by the header, one line at a time (csvRows on each), so a big stop_times
- * never becomes one array of arrays; `keep` drops rows as they are read. segment-delay's readCsvFile reads through it: its
- * own comma split shifted every field after "DOWNTOWN BURLINGTON, JOHN ST".
+ * CIV-5673 (#2381): quote-aware records keyed by the header; `keep` drops rows as they are read. segment-delay's
+ * readCsvFile reads through it: its own comma split shifted every field after "DOWNTOWN BURLINGTON, JOHN ST".
+ * CIV-5850: through the shared CSV parser, so a quoted newline stays in its field (splitting into lines first cut
+ * such a field in two). The text is already whole in memory (callers readFileSync it); short rows keep '' padding.
  */
 export function readCsvByLine(text: string, keep?: (row: Record<string, string>) => boolean): Record<string, string>[] {
-  const lines = text.split(/\r?\n/);
-  const header = csvRows(lines[0]?.replace(/^\uFEFF/, '') ?? '')[0] ?? [];
-  const rows: Record<string, string>[] = [];
-  for (let i = 1; i < lines.length; i++) {
-    if (!lines[i]) continue;
-    const cells = csvRows(lines[i])[0] ?? [];
-    const row: Record<string, string> = {};
-    header.forEach((h, j) => { row[h] = cells[j] ?? ''; });
-    if (!keep || keep(row)) rows.push(row);
-  }
-  return rows;
+  const rows = parseCsv<Record<string, string>>(text);
+  const keys = [...new Set(rows.flatMap(r => Object.keys(r).filter(k => k !== '__parsed_extra')))];
+  const out = rows.map(r => Object.fromEntries(keys.map(k => [k, r[k] ?? ''])));
+  return keep ? out.filter(keep) : out;
 }
 
 /** Quote-aware CSV (stop and route names hold commas), as records keyed by the header. */
 export function readCsv(text: string): Record<string, string>[] {
-  const rows = csvRows(text);
-  const [head = [], ...body] = rows;
-  const keys = head.map(k => k.replace(/^﻿/, '').trim());
-  return body.map(r => Object.fromEntries(keys.map((k, i) => [k, (r[i] ?? '').trim()])));
+  return parseCsvText(text);
 }
 
 /** Builds and writes `<out>/<agency>-agency.json` from the route files in `out` (the timetable in `gtfs`). Returns the line the CLI prints. */
@@ -123,6 +101,28 @@ export function writeAgencySummary(agency: string, gtfs: string, out: string): s
 }
 
 /**
+ * Rebuilds the summary, or drops the old one when that fails, so a summary can never be older than the route files beside
+ * it (CIV-305). True when it was written.
+ */
+export function rebuildAgencySummary(agency: string, gtfs: string, out: string): boolean {
+  try {
+    console.log(writeAgencySummary(agency, gtfs, out));
+    return true;
+  } catch (e) {
+    rmSync(resolve(out, `${agency}-agency.json`), { force: true });
+    console.error(`live-agency-summary: could not rebuild the ${agency} summary (${(e as Error).message}); removed the old one so it cannot go stale. Run "npx tsx scripts/live/live-agency-summary.ts ${agency}".`);
+    return false;
+  }
+}
+
+/** The newest of several timetable folders (comma-separated), by the dates they cover: the one the route analysis names routes from. */
+export function newestTimetable(folders: string): string {
+  const dirs = folders.split(',').map(d => d.trim()).filter(Boolean);
+  if (dirs.length < 2) return dirs[0] ?? '';
+  return dirs.map(d => readFeedCoverage(d, f => readCsvByLine(readFileSync(f, 'utf8')))).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0)).at(-1)!.dir;
+}
+
+/**
  * The timetable the summary reads (#1491): gtfs/candidates/surface when it holds one, else the newest feed under
  * gtfs/candidates/surface-feeds/ (the folders live:analyze reads; the analysis itself passes its newest feed too).
  */
@@ -152,7 +152,9 @@ function main() {
   const agency = process.argv[2] ?? 'ttc';
   const data = resolve(process.env.LIVE_DATA ?? '../_live-data');
   const out = resolve(data, 'out');
-  console.log(writeAgencySummary(agency, summaryTimetable(data), out));
+  // CIV-6682: a batch of routes passes its timetable folders (--gtfs a,b) and builds the summary once, after the last route.
+  const gtfsAt = process.argv.indexOf('--gtfs');
+  if (!rebuildAgencySummary(agency, gtfsAt > 0 ? newestTimetable(process.argv[gtfsAt + 1] ?? '') : summaryTimetable(data), out)) process.exit(1);
   if (process.argv.includes('--check-share')) {
     const at = process.argv.indexOf('--attempted');
     const attempted = at > 0 ? Number(process.argv[at + 1]) : undefined;

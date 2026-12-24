@@ -28,6 +28,9 @@ describe('routes_by_hours reads the first trip route_frequency gives (#2284)', (
     const src = (readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8') + readFileSync(join(import.meta.dirname, 'routeSpanTools.ts'), 'utf8'));
     expect(src.match(/routeFirstDeparture\(/g)).toHaveLength(1);
     expect(src).toMatch(/routesByHours\([^)]*routeServiceSpan\(/);
-    expect(src).toMatch(/service: allNight \? [^\n]*routeServiceSpan\(/);
+    // CIV-7012: service is that span with its breaks added.
+    expect(src).toMatch(/const span = allNight \? null : [^\n]*routeServiceSpan\(/);
+    expect(src).toMatch(/const service = span && \{ \.\.\.span,/);
+    expect(src).toMatch(/service: allNight \? [^\n]* : service,/);
   });
 });

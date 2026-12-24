@@ -25,7 +25,7 @@ import { countText, percentText } from '../../../shared/numberText';
 import type { IntervalProps } from './intervalProps';
 import { useResearchCounts } from './useMapViewState';
 
-export function MapFooterRow({ footerRowRef, compareActive, contextMetric, contextYear, liveOverlay, agencies, drawnAgencySlugs, onInfoOpen, countsRowShown, isLoading, isTilesLoading, isBasemapLoading, onDemandFailedInFooter, stats, researchCounts, researchEmptyNotice, failedSlugs, phoneErrorsInRow, loadedCount, requestedCount, listedMapErrors, setListedMapErrors, phoneMapErrors, frequentServiceView, frequentServiceFrequency, nightServiceView, nightServiceFrequency, countsReady, showMapContext, mapContextRouteCount, mapContextAgencyCount, mapContextOpen, mapContextView, setMapContextView, setMapContextOpen, showMatchPercentage }: {
+export function MapFooterRow({ footerRowRef, compareActive, contextMetric, contextYear, liveOverlay, agencies, drawnAgencySlugs, onInfoOpen, countsRowShown, isLoading, isTilesLoading, isBasemapLoading, onDemandFailedInFooter, stats, researchCounts, researchEmptyNotice, filtersEmptyShown = false, failedSlugs, phoneErrorsInRow, loadedCount, requestedCount, listedMapErrors, setListedMapErrors, phoneMapErrors, frequentServiceView, frequentServiceFrequency, nightServiceView, nightServiceFrequency, countsReady, showMapContext, mapContextRouteCount, mapContextAgencyCount, mapContextOpen, mapContextView, setMapContextView, setMapContextOpen, showMatchPercentage }: {
   footerRowRef: React.RefObject<HTMLDivElement | null>;
   compareActive: boolean;
   contextMetric: ContextMetric | null;
@@ -42,6 +42,8 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   stats: ReturnType<typeof useIntervalStats>['stats'];
   researchCounts: ReturnType<typeof useResearchCounts>['researchCounts'];
   researchEmptyNotice: ReturnType<typeof useResearchCounts>['researchEmptyNotice'];
+  /** CIV-5801: N147 is on the map, so the phones' N39 line stays away. */
+  filtersEmptyShown?: boolean;
   failedSlugs: Set<string>;
   phoneErrorsInRow: boolean;
   loadedCount: number;
@@ -68,9 +70,9 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   const liveRetrySeconds = useRetrySeconds(liveRetryAt);
   // CIV-2084: Live's status pill (Live / Delayed / Unavailable) holds the row while Live has agencies in view.
   const liveStatusOn = !!liveFeeds?.length;
-  const liveRowOn = liveStatusOn || liveRetrySeconds != null;
   /** CIV-1768's "Unable to load · Retrying" badge, only when no status pill has taken its job. */
   const liveDownBadge = liveRetrySeconds != null && !liveStatusOn;
+  const liveStatusPill = liveStatusOn && <LiveStatusPill feeds={liveFeeds!} open={liveListOpen} onToggle={() => setLiveListOpen(!liveListOpen)} />;
   // CIV-461: the agencies in view whose data licence requires credit, for the map's attribution pill.
   const openCreditSource = useCallback((slug: string | null, onMap?: readonly string[]) => { focusSource(slug, onMap ?? null); onInfoOpen?.('sources'); }, [onInfoOpen]);
   // CIV-5308: Live's vehicles on screen are credited too (Brampton Transit's CC BY), not only the schedules drawn.
@@ -84,6 +86,10 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
   // A page's pill (Studio's "Data up to") takes the loading pill's spot once nothing is loading.
   const pageMapOverlay = usePageMapOverlay();
   const pagePill = pageMapOverlay.overlay?.statusPill ?? null;
+  const pagePillOn = !pageMapOverlay.pageLoading && !!pagePill && !(isLoading || isTilesLoading || isBasemapLoading || liveDownBadge);
+  // CIV-5999: in Studio's Live the status pill leads the page's own pills, so Views stays by the locate-me button; everywhere else it holds the row.
+  const liveStatusInRow = liveStatusOn && !pagePillOn && !pageMapOverlay.pageLoading;
+  const liveRowOn = liveStatusInRow || liveDownBadge;
   // CIV-3216: a page still loading its code (Studio's cold open) shows its words in the same loading pill.
   const pageLoading = pageMapOverlay.pageLoading;
   // The load-error hint's names: short names, told apart where two agencies share one (#1245).
@@ -109,10 +115,10 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
           <MapLoadingPill label={pageLoading} />
         </div>
       )}
-      {!pageLoading && pagePill && !(isLoading || isTilesLoading || isBasemapLoading || liveRetrySeconds != null) && (
+      {pagePillOn && (
         // CIV-1961 (Ryan: "Why does it show the hand cursor when i hover over this"): the pill takes the pointer, as the counts row
         // does, so the map under it no longer shows its hand cursor through it.
-        <div data-map-overlay="counts" className={`${MAP_COUNTS_PHONE_SLOT} ${Z_PANEL} shrink-0 flex gap-2 pointer-events-auto`}>{pagePill}</div>
+        <div data-map-overlay="counts" className={`${MAP_COUNTS_PHONE_SLOT} ${Z_PANEL} shrink-0 flex gap-2 pointer-events-auto`}>{liveStatusPill}{pagePill}</div>
       )}
       {onDemandFailedInFooter && (
         <div data-map-overlay="notice" className={`${MAP_FOOTER_NOTICE_SLOT} ${Z_PANEL}`}>
@@ -124,7 +130,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
         <div data-map-overlay="counts" className={`${MAP_COUNTS_PHONE_SLOT} ${compareActive ? MAP_COUNTS_COMPARE_SLOT : ''} ${Z_PANEL} shrink-0 flex gap-2 transition-all ${TRANSITION_SLOW} ${countsRowShown || liveRowOn ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'} ${(pagePill || pageLoading) && !(countsRowShown || liveRowOn) ? 'hidden' : ''}`}>
           {/* CIV-2084 (Ryan picked 1): Live's status pill, where CIV-1768's "Unable to load · Retrying in 12s" was; the
               countdown is in its hover when the feeds are down. */}
-          {liveStatusOn && <LiveStatusPill feeds={liveFeeds!} open={liveListOpen} onToggle={() => setLiveListOpen(!liveListOpen)} />}
+          {liveStatusInRow && liveStatusPill}
           {(isLoading || isTilesLoading || isBasemapLoading || liveDownBadge) && (
             <MapLoadingPill down={liveDownBadge} label={liveDownBadge ? liveUnableToLoadPill(liveRetrySeconds!) : isLoading ? networksLoadingText(loadedCount, requestedCount) : loadingText('map')} />
           )}
@@ -145,7 +151,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
               aria-expanded={!!listedMapErrors && listedMapErrors === failedAgencyLines}
               onClick={() => setListedMapErrors(listedMapErrors === failedAgencyLines ? null : failedAgencyLines)}
               data-map-errors-pill
-              className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} cursor-pointer`}
+              className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}
               title={networksFailedHint([...failedSlugs].map(slug => hintNames.get(slug) ?? slug))}
             >
               <span className={MAP_BADGE_LABEL}>
@@ -174,7 +180,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
           {/* CIV-1329: the night grades' three shades. */}
           {nightServiceView && <ResearchLegend view="night" frequentFrequency={frequentServiceFrequency} nightFrequency={nightServiceFrequency} />}
           {/* N39: phones hide the counts, so a view the filters leave empty says so there. */}
-          {!compareActive && !nightServiceView && !frequentServiceView && stats && countsReady
+          {!compareActive && !nightServiceView && !frequentServiceView && !filtersEmptyShown && stats && countsReady
             && (showMapContext ? (mapContextRouteCount ?? 0) : stats.matching) === 0 && (
             <div className={`sm:hidden ${MAP_BADGE} ${MAP_PILL_HEIGHT}`}><span className={MAP_BADGE_LABEL}>{noRoutesMatchText()}</span></div>
           )}
@@ -189,7 +195,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                       aria-label={`${countOf(mapContextRouteCount ?? 0, 'route')} in view`}
                       aria-expanded={mapContextOpen && mapContextView === 'routes'}
                       title={ROUTES_IN_VIEW_LABEL}
-                      className={`flex items-center gap-1.5 cursor-pointer hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
+                      className={`flex items-center gap-1.5 hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
                     >
                       <span className={MAP_BADGE_COUNT}>{countText(mapContextRouteCount ?? 0)}</span>
                       {' '}
@@ -209,7 +215,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
                     aria-label={`${countOf(mapContextAgencyCount ?? 0, 'agency', 'agencies')} in view`}
                     aria-expanded={mapContextOpen && mapContextView === 'agencies'}
                     title={AGENCIES_IN_VIEW_LABEL}
-                    className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} cursor-pointer hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
+                    className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
                   >
                     <span className={MAP_BADGE_COUNT}>{countText(mapContextAgencyCount ?? 0)}</span>
                     {' '}

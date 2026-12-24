@@ -6,7 +6,7 @@ import { NEARBY_SEARCH_METERS } from '../shared/rules/limits';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PERIOD_KEYS } from '../shared/config';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { splitPaths, splitStore } from '../shared/mcpSplitStore';
@@ -75,6 +75,31 @@ describe('Atlas Studio MCP stores (CIV-1840)', () => {
     expect('choices' in fromDisk.stopChoices && fromDisk.stopChoices.choices).toEqual(expect.arrayContaining(['Dufferin Station', 'Dufferin St at Bloor St']));
     expect(fromDisk.stop.matched).toBe('Dufferin Station');
 
+  });
+});
+
+describe('an agency\'s own direction settings (CIV-6277)', () => {
+  it('reach the hosted reader through the release\'s meta file, so both MCPs name a direction as the route card does', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'atlas-mcp-'));
+    mkdirSync(join(root, 'public/data'), { recursive: true });
+    mkdirSync(join(root, 'config/agencies'), { recursive: true });
+    writeFileSync(join(root, 'public/data/catalog-public.json'), JSON.stringify({ agencies: [AGENCY] }));
+    writeFileSync(join(root, 'config/agencies/fixture.json'), JSON.stringify({ shortName: 'FX', directionLabels: { 29: { 1: 'Inbound' } }, directionHeadsigns: { 29: { 0: 'The Arc - Massena' } } }));
+    process.env.ATLAS_ROOT = root;
+    vi.resetModules();
+    const { diskStore } = await import('./diskStore');
+    const { useStore } = await import('./atlasData');
+    const { directionOverridesOf } = await import('./atlasData/catalog');
+    const own = { directionLabels: { 1: 'Inbound' }, directionHeadsigns: { 0: 'The Arc - Massena' } };
+    const disk = diskStore();
+    useStore(disk);
+    expect(await directionOverridesOf('fixture', '29')).toEqual(own);
+    // The daily deploy writes meta.json from the disk store (splitRelease.ts); the Worker reads it back through splitStore.
+    const written = JSON.stringify(Object.fromEntries(await disk.meta()));
+    useStore(splitStore(async path => (path === splitPaths.meta ? JSON.parse(written) : null)));
+    expect(await directionOverridesOf('fixture', '29')).toEqual(own);
+    expect(await directionOverridesOf('fixture', '30')).toEqual({ directionLabels: undefined, directionHeadsigns: undefined });
+    expect(readFileSync(join(import.meta.dirname, 'splitRelease.ts'), 'utf8')).toContain('put(splitPaths.meta, Object.fromEntries(meta))');
   });
 });
 
@@ -148,6 +173,18 @@ describe('routes_at_frequency counts as the map filter does (CIV-2014, #1643)', 
     expect(some.mostFrequentRunning).toBeUndefined();
   });
 
+  it('names the typical-wait basis beside the meeting count, not network_history\'s slowest-wait basis (CIV-5869)', async () => {
+    const data = await import('./atlasData');
+    data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files }));
+    const { handlers } = await import('./tools');
+    const { MCP_ANSWER_NOTES } = await import('./answerNotes');
+    const { FIGURE_LABELS } = await import('./toolHelpers');
+    const out = await handlers.routes_at_frequency({ agency: 'FX', period: 'midday', every: 60, day: 'Weekday' }) as { figureNote: string };
+    expect(out.figureNote).toBe(MCP_ANSWER_NOTES.routesAtFrequencyFigure(FIGURE_LABELS.typical));
+    expect(out.figureNote).toMatch(/meeting is counted on that typical-wait basis/);
+    expect(out.figureNote).toMatch(/never as the same measure as network_history's slowest-wait counts/);
+  });
+
   it('counts a route as meeting only where its shown figure meets the figure asked (#1952, CIV-4390)', async () => {
     const data = await import('./atlasData');
     data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files }));
@@ -155,12 +192,18 @@ describe('routes_at_frequency counts as the map filter does (CIV-2014, #1643)', 
     const a = (await data.findAgency('FX'))!;
     for (const period of PERIOD_KEYS) {
       for (const every of [5, 10, 12, 15, 20, 30, 60]) {
-        const res = await handlers.routes_at_frequency({ agency: 'FX', period, every, day: 'Weekday' }) as { meeting: Array<{ route: string; shown: string }>; shownSlowerThanAsked?: Array<{ route: string; shown: string }> };
+        const res = await handlers.routes_at_frequency({ agency: 'FX', period, every, day: 'Weekday' }) as { meeting: Array<{ route: string; map: { shown: string } }>; shownSlowerThanAsked?: Array<{ route: string; map: { shown: string } }> };
         const filter = (await data.routesMeeting(a, 'Weekday', period, every)).meeting.map(m => m.route).sort();
-        for (const m of res.meeting) expect(data.shownMeets(m.shown, every), `${period} every ${every} ${m.route} "${m.shown}"`).toBe(true);
-        for (const m of res.shownSlowerThanAsked ?? []) expect(data.shownMeets(m.shown, every)).toBe(false);
+        for (const m of res.meeting) expect(data.shownMeets(m.map.shown, every), `${period} every ${every} ${m.route} "${m.map.shown}"`).toBe(true);
+        for (const m of res.shownSlowerThanAsked ?? []) expect(data.shownMeets(m.map.shown, every)).toBe(false);
         // Nothing the filter passes is lost: each is meeting or listed apart.
         expect([...res.meeting, ...res.shownSlowerThanAsked ?? []].map(m => m.route).sort(), `${period} every ${every}`).toEqual(filter);
+        // #1891: where the two differ, the answer gives the count rank_agencies and compare_agencies give, and compare_agencies says why.
+        const { routesMeetingOnMap: onMap } = res as { routesMeetingOnMap?: number };
+        expect(onMap).toBe(res.shownSlowerThanAsked?.length ? filter.length : undefined);
+        const compared = await handlers.compare_agencies({ agencies: ['FX'], period, every, day: 'Weekday' }) as { agencies: Array<{ routesMeeting: number }>; countNote: string };
+        expect(compared.agencies[0].routesMeeting).toBe(filter.length);
+        expect(compared.countNote).toContain('shownSlowerThanAsked');
       }
     }
   });
@@ -198,6 +241,23 @@ describe('list_agencies near measures to where an agency runs (CIV-3289)', () =>
     const res = await data.agenciesNear('White Plains, New York', 20);
     expect(res?.agencies.map(a => a.name)).toEqual(['Corridor Link']);
     expect(res?.agencies[0].km).toBeLessThanOrEqual(1);
+  });
+
+  // CIV-4786: "METRA" is Muscogee County's own name and "Metra" is Metra (Chicago)'s; a casing that settles neither
+  // keeps the first match but says the other agency the name also matches.
+  it('measures an exact-case agency name from that agency, and notes the other match on a tie', async () => {
+    const data = await import('./atlasData');
+    const chicago = { ...AGENCY, slug: 'metra', name: 'Metra (Chicago)', cities: [] as string[], center: [41.878, -87.63] as [number, number] };
+    const muscogee = { ...AGENCY, slug: 'muscogee-county', name: 'METRA', cities: [] as string[], center: [32.46, -84.93] as [number, number] };
+    data.useStore(memoryStore({ catalog: [chicago, muscogee], files: {} }));
+    const upper = await data.agenciesNear('METRA', 60);
+    expect(upper?.near).toBe('METRA');
+    expect(upper?.agencies.map(a => a.name)).toEqual(['METRA']);
+    expect(upper?.note).toBeUndefined();
+    expect((await data.agenciesNear('Metra', 60))?.near).toBe('Metra (Chicago)');
+    const tied = await data.agenciesNear('metra', 60);
+    expect(tied?.near).toBe('Metra (Chicago)');
+    expect(tied?.note).toBe('"metra" also matches the agency METRA; to measure from its area instead, give its full name.');
   });
 
   it('reads the split release places file, and falls back to the centre on a release built before it', async () => {

@@ -6,7 +6,10 @@
  * that never runs again (Miami's partial zip) is not.
  */
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
+import { CALENDAR_DAY_FIELDS } from '../shared/rules/days.js';
 import { addDaysYmd, servicesRunningOn } from './serviceDates.js';
+import { isPublicHoliday } from './serviceDays.js';
+import { mondayOf } from './ordinaryService.js';
 
 /** How far past the read week a route's next service counts as a resumption (as the listing-end lookahead). */
 export const RESUME_LOOKAHEAD_DAYS = 400;
@@ -156,6 +159,70 @@ export function lastServiceByRoute(input: {
   return out;
 }
 
+/**
+ * CIV-5852: the feed gate's standing pause-vs-loss tree, from CIV-5844/5845/5846 (Blacksburg, Butler County, CATA).
+ * A line the new output lacks is a pause only where every service serving it has no calendar start date, end date
+ * or weekday running, its service comes only from calendar_dates additions, and the feed shows a restart date
+ * later in the feed. It is a loss only where there is no restart and no service in any later feed period.
+ * Anything else escalates. Guard: with no restart date anywhere a line is never a pause.
+ */
+export type PauseVsLoss = 'pause' | 'loss' | 'escalate';
+
+export interface PauseLossService {
+  serviceId: string;
+  /** calendar.txt start_date, or null when the service has no usable calendar row dates. */
+  startDate: string | null;
+  endDate: string | null;
+  /** True when a calendar row runs the service on any weekday. */
+  runsWeekdays: boolean;
+  /** calendar_dates additions (exception_type 1), YYYYMMDD, sorted. */
+  addedDates: readonly string[];
+}
+
+export interface PauseVsLossResult {
+  kind: PauseVsLoss;
+  /** The validated restart date (YYYYMMDD) where the feed has one, else null. */
+  restartDate: string | null;
+  /** For a pause, the gate output note ("pause until <date>", the restart in the feed); else null. */
+  note: string | null;
+}
+
+/** The serving services' shapes from raw calendar rows, for classifyPauseVsLoss (synthetic fixtures included). */
+export function pauseLossServices(input: {
+  calendar: readonly GtfsCalendar[];
+  calendarDates: readonly GtfsCalendarDate[];
+  serviceIds: readonly string[];
+}): PauseLossService[] {
+  const calendar = new Map(input.calendar.map(c => [c.service_id, c]));
+  const added = new Map<string, string[]>();
+  for (const d of input.calendarDates) if (String(d.exception_type) === '1') (added.get(d.service_id) ?? added.set(d.service_id, []).get(d.service_id)!).push(d.date);
+  return [...new Set(input.serviceIds)].sort().map(serviceId => {
+    const cal = calendar.get(serviceId);
+    return {
+      serviceId,
+      startDate: cal?.start_date || null,
+      endDate: cal?.end_date || null,
+      runsWeekdays: cal ? CALENDAR_DAY_FIELDS.some(d => cal[d] === '1') : false,
+      addedDates: (added.get(serviceId) ?? []).sort(),
+    };
+  });
+}
+
+export function classifyPauseVsLoss(input: {
+  services: readonly PauseLossService[];
+  /** First later service date for the line in this feed (YYYYMMDD), or null when no restart exists anywhere. */
+  restartDate: string | null;
+  /** Any service for the line in any later feed period. */
+  hasLaterService: boolean;
+}): PauseVsLossResult {
+  const restartDate = input.restartDate && /^\d{8}$/.test(input.restartDate) ? input.restartDate : null;
+  const datesOnly = input.services.length > 0
+    && input.services.every(s => !s.startDate && !s.endDate && !s.runsWeekdays && s.addedDates.length > 0);
+  if (datesOnly && restartDate && input.hasLaterService) return { kind: 'pause', restartDate, note: `pause until ${restartDate}` };
+  if (!restartDate && !input.hasLaterService) return { kind: 'loss', restartDate: null, note: null };
+  return { kind: 'escalate', restartDate, note: null };
+}
+
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const MONTH_WORD = '(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const MONTH_RANGE = new RegExp(`\\b${MONTH_WORD}\\b\\s*(?:-|–|to|thru|through)\\s*\\b${MONTH_WORD}\\b`, 'i');
@@ -172,4 +239,39 @@ export function calendarNameOutlivesEnd(service: string, endYmd: string): string
   const ended = Number(endYmd.slice(4, 6)) - 1;
   if (named < 0 || ended === named || ended === (named + 1) % 12) return null;
   return m[2].charAt(0).toUpperCase() + m[2].slice(1).toLowerCase();
+}
+
+const weekOf = (monday: string): string[] => Array.from({ length: 7 }, (_, i) => addDaysYmd(monday, i));
+
+/** How many weeks to look each way for one with no public holiday. */
+const ORDINARY_WEEK_LOOK = 6;
+
+/**
+ * CIV-6064 (Atlas-Internal#1874): where the week of the run date holds a public holiday, the routes the read week lacks
+ * that run in the nearest ordinary week (no public holiday) before it and in the nearest one after it. Such a route is out
+ * for the holidays only, so the release gate holds it (MiWay 126 and 135, December 21); the anchor-week check (CIV-5563) reads the
+ * holiday week itself and finds nothing. A route in a longer break, a term or a season, misses one of the two and stays a
+ * pause. A feed that starts after the ordinary week before it can't show that week, so the week after decides alone.
+ * Empty when the run date's own week is ordinary: the anchor-week check covers it. Pure.
+ */
+export function holidayGapRoutes(input: {
+  calendar: readonly GtfsCalendar[];
+  calendarDates: readonly GtfsCalendarDate[];
+  trips: ReadonlyArray<{ route_id: string; service_id: string }>;
+  /** The read week's dates (YYYYMMDD). */
+  weekDates: readonly string[];
+  runDate: string;
+}): string[] {
+  const monday = mondayOf(input.runDate);
+  const ordinary = (m: string) => !weekOf(m).some(d => isPublicHoliday(d)); // either country's, as the week picker asks
+  if (input.weekDates.length === 0 || ordinary(monday)) return [];
+  const look = (step: 7 | -7) => Array.from({ length: ORDINARY_WEEK_LOOK }, (_, i) => addDaysYmd(monday, step * (i + 1))).find(ordinary);
+  const services = (dates: readonly string[]) => new Set(dates.flatMap(d => [...servicesRunningOn(input.calendar, input.calendarDates, d)]));
+  const routes = (running: ReadonlySet<string>) => new Set(input.trips.filter(t => running.has(t.service_id)).map(t => t.route_id));
+  const before = look(-7), after = look(7);
+  if (!after) return [];
+  const read = routes(services(input.weekDates));
+  const ranAfter = routes(services(weekOf(after)));
+  const ranBefore = before ? routes(services(weekOf(before))) : new Set<string>();
+  return [...ranAfter].filter(r => !read.has(r) && (ranBefore.size === 0 || ranBefore.has(r))).sort();
 }

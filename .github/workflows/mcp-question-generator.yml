@@ -1,0 +1,63 @@
+name: "MCP: draw generated test questions"
+
+# CIV-6875 (Ryan, 2026-12-22, picked 1): draws random agencies, routes, stops and hours, and works each answer out from the
+# agency's own timetable in the raw feed archive, so a wrong Atlas figure shows. Started by hand by the Testing chat for a round;
+# the questions are asked beside the QUESTIONS.md bank, never instead of it. Read-only: nothing is written to R2.
+# The round's files are the artifact "generated-questions"; Testing saves them in Atlas-Internal (mcp/generated/).
+
+on:
+  workflow_dispatch:
+    inputs:
+      questions:
+        description: How many questions
+        default: '40'
+      seed:
+        description: A whole number, to start from a past round's draw (empty for a new one)
+        default: ''
+      agencies:
+        description: Only these agency slugs, with commas (empty for all)
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-question-generator
+  cancel-in-progress: false
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      NODE_OPTIONS: --max-old-space-size=12000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      # The agency list isn't committed (CIV-2975).
+      - run: npm run build:agency-data
+      - name: Draw the questions
+        env:
+          QUESTIONS: ${{ inputs.questions }}
+          SEED: ${{ inputs.seed }}
+          AGENCIES: ${{ inputs.agencies }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/round"
+          args=(--n "$QUESTIONS")
+          [ -n "$SEED" ] && args+=(--seed "$SEED")
+          [ -n "$AGENCIES" ] && args+=(--agencies "$AGENCIES")
+          npx tsx scripts/question-generator/generate.ts "$RUNNER_TEMP/round/generated" "${args[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: generated-questions
+          path: ${{ runner.temp }}/round

@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "waitMinutes is the typical wait",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in the order they were tested: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 29,
  "pass": 1,
  "fail": 28,
@@ -78,18 +78,22 @@ ok: true
  },
  "chosenNote": "These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.",
  "ownCountNote": "A count of rows here, or a row's place among them, is yours unless a field gives it: count each row before you say it, and say \"by my count\".",
- "totalsNote": "1 pass and 28 fail, 29 routes running in these periods; 1 of the 31 routes on this day has no trip in them; they and any routes with only some trips (someTripsOnlyRoutes) are not counted. Pass plus fail is the routes running.",
+ "totalsNote": "1 pass and 28 fail, 29 routes running in these periods; 1 of the 31 routes on this day has no trip in them; they and any routes with only some trips (someTripsOnlyRoutes) are not counted. Pass plus fail is the routes running. Always say how many routes were tested. Of the failing routes, 02, 10, 21, 25, 26 and 51 meet it in 1 of the 2 parts of the day tested. Say so, and never say none came close.",
  "periodsNote": "Tested against every 15 min or better in these Atlas periods, which stand for the span of the periods asked for: Midday (9 AM–3 PM), Evening (7–11 PM). A route passes only if every one of them passes, by the same figure the map grades (the typical wait on the route's slower direction, with the wait to the period's edge counted where service starts or stops partway), as routes_at_frequency reads it. A period whose typical wait passes can still fail when its service runs less often for part of it (shown \"until\" a time): the map's filter leaves it out, and its why says so. Each period passes or fails exactly as routes_at_frequency reads it, and the routes running are counted the same way.",
  "edgeNote": "The span is the hours of the periods asked for. Each period counts its first and last waits under Atlas's rule (a service edge gets one allowance), as in routes_at_frequency. A route whose first trip is after the span opens or whose last is before it closes is named under startsAfterSpanOpens or endsBeforeSpanCloses, for information.",
  "afterMidnightNote": "A last trip after midnight counts as that night, not as early.",
  "someTripsOnlyNote": "1 route has some trips in these periods but too few for a frequency figure, so Atlas does not count it as running, as routes_at_frequency and the map do not. It is named in someTripsOnlyRoutes; do not call it passing or failing.",
- "compactNote": "Totals first. failing names every failing route (28), so the whole list of misses is already here; only their figures come a page at a time (1–28 of 28). Asked which routes miss, list every name in failing, not only the ones with figures. Passing routes (1) are names only: call route_frequency for one's figures, first and last trips. Every route is counted in the totals.",
+ "compactNote": "Totals first. failing names every failing route (28), so the whole list of misses is already here; only their figures come a page at a time (1–28 of 28). Asked which routes miss, list every name in failing, not only the ones with figures. Each failing route's row gives figures, each tested period's figure in periodsTested's order, and its first and last trips. Passing routes (1) are named in passing; for a table of every route, call again with list \"passing\" for their rows the same way. Every route is counted in the totals.",
  "failingRoutes": [
   {
    "route": "02",
    "name": "2 — Barton",
+   "figures": [
+    "every 6 min",
+    "every 15–20 min"
+   ],
    "why": [
-    "Evening: every 15 min typical wait is within every 15 min, but the map's filter leaves it out because some waits in the period run longer (every 15–20 min); the filter keeps it only at every 20 min or better. This period fails by the map's rule, not by its typical wait"
+    "Evening: every 15 min typical wait is within every 15 min, but the map's filter leaves it out. Its schedule then is: Eastbound: Every 8 min from 7 PM to 7:24 PM, then every 20 min to 11 PM; Westbound: Every 15 min from 7 PM to 11 PM. The filter counts the waits in every direction, with the one before the first trip and after the last, and keeps the route only at every 20 min or better. This period fails by the map's rule, not by its typical wait"
    ],
    "first": "during the 5 AM hour",
    "last": "1:33 AM (after midnight)"
@@ -97,6 +101,10 @@ ok: true
   {
    "route": "03",
    "name": "3 — Cannon",
+   "figures": [
+    "every 15 min until 10:05 AM, then every 30 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 30 min (every 15 min until 10:05 AM, then every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -107,6 +115,10 @@ ok: true
   {
    "route": "04",
    "name": "4 — Bayfront",
+   "figures": [
+    "every 20 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 20 min (every 20 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -117,6 +129,10 @@ ok: true
   {
    "route": "05",
    "name": "5 — Delaware",
+   "figures": [
+    "every 10–30 min",
+    "every 10–52 min"
+   ],
    "why": [
     "Midday: every 30 min (every 10–30 min), not every 15 min or better",
     "Evening: every 37 min (every 10–52 min), not every 15 min or better"
@@ -127,6 +143,10 @@ ok: true
   {
    "route": "06",
    "name": "6 — Aberdeen",
+   "figures": [
+    "every 30 min",
+    "every 61 min"
+   ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 61 min (every 61 min), not every 15 min or better"
@@ -137,6 +157,10 @@ ok: true
   {
    "route": "07",
    "name": "7 — Locke",
+   "figures": [
+    "every 25–30 min",
+    "every 62 min"
+   ],
    "why": [
     "Midday: every 30 min (every 25–30 min), not every 15 min or better",
     "Evening: every 62 min (every 62 min), not every 15 min or better"
@@ -147,6 +171,10 @@ ok: true
   {
    "route": "08",
    "name": "8 — York",
+   "figures": [
+    "every 30 min",
+    "every 60 min"
+   ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 60 min (every 60 min), not every 15 min or better"
@@ -157,6 +185,10 @@ ok: true
   {
    "route": "10",
    "name": "10 — B-Line Express",
+   "figures": [
+    "every 12 min",
+    "every 12–30 min"
+   ],
    "why": [
     "Evening: every 30 min (every 12–30 min), not every 15 min or better"
    ],
@@ -166,6 +198,10 @@ ok: true
   {
    "route": "11",
    "name": "11 — Parkdale",
+   "figures": [
+    "every 30 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -176,6 +212,10 @@ ok: true
   {
    "route": "16",
    "name": "16 — Ancaster",
+   "figures": [
+    "every 30 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -186,6 +226,10 @@ ok: true
   {
    "route": "18",
    "name": "18 — Waterdown Mountaineer",
+   "figures": [
+    "every 20 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 20 min (every 20 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -196,6 +240,10 @@ ok: true
   {
    "route": "20",
    "name": "20 — A-Line Express",
+   "figures": [
+    "every 10 min until 10:44 AM, then every 20 min",
+    "every 15 min until 7:52 PM, then every 20 min"
+   ],
    "why": [
     "Midday: every 20 min (every 10 min until 10:44 AM, then every 20 min), not every 15 min or better",
     "Evening: every 20 min (every 15 min until 7:52 PM, then every 20 min), not every 15 min or better"
@@ -206,6 +254,10 @@ ok: true
   {
    "route": "21",
    "name": "21 — Upper Kenilworth",
+   "figures": [
+    "every 15 min",
+    "every 30 min"
+   ],
    "why": [
     "Evening: every 30 min (every 30 min), not every 15 min or better"
    ],
@@ -215,6 +267,10 @@ ok: true
   {
    "route": "22",
    "name": "22 — Upper Ottawa",
+   "figures": [
+    "every 20 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 20 min (every 20 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -225,6 +281,10 @@ ok: true
   {
    "route": "23",
    "name": "23 — Upper Gage",
+   "figures": [
+    "every 20 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 20 min (every 20 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -235,6 +295,10 @@ ok: true
   {
    "route": "24",
    "name": "24 — Upper Sherman",
+   "figures": [
+    "every 20 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 20 min (every 20 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -245,6 +309,10 @@ ok: true
   {
    "route": "25",
    "name": "25 — Upper Wentworth",
+   "figures": [
+    "every 15 min",
+    "every 20 min"
+   ],
    "why": [
     "Evening: every 20 min (every 20 min), not every 15 min or better"
    ],
@@ -254,6 +322,10 @@ ok: true
   {
    "route": "26",
    "name": "26 — Upper Wellington",
+   "figures": [
+    "every 15 min",
+    "every 20 min"
+   ],
    "why": [
     "Evening: every 20 min (every 20 min), not every 15 min or better"
    ],
@@ -263,6 +335,10 @@ ok: true
   {
    "route": "27",
    "name": "27 — Upper James",
+   "figures": [
+    "every 30 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -273,6 +349,10 @@ ok: true
   {
    "route": "33",
    "name": "33 — Sanatorium",
+   "figures": [
+    "every 20 min",
+    "every 30–35 min"
+   ],
    "why": [
     "Midday: every 20 min (every 20 min), not every 15 min or better",
     "Evening: every 35 min (every 30–35 min), not every 15 min or better"
@@ -283,6 +363,10 @@ ok: true
   {
    "route": "34",
    "name": "34 — Upper Paradise",
+   "figures": [
+    "Irregular",
+    "every 62 min"
+   ],
    "why": [
     "Midday: every 61 min (Irregular), not every 15 min or better",
     "Evening: every 93 min (every 62 min), not every 15 min or better"
@@ -293,6 +377,10 @@ ok: true
   {
    "route": "35",
    "name": "35 — College",
+   "figures": [
+    "every 20–40 min",
+    "Irregular"
+   ],
    "why": [
     "Midday: every 40 min (every 20–40 min), not every 15 min or better",
     "Evening: every 61 min (Irregular), not every 15 min or better"
@@ -303,6 +391,10 @@ ok: true
   {
    "route": "41",
    "name": "41 — Mohawk",
+   "figures": [
+    "every 20–40 min",
+    "every 20–43 min"
+   ],
    "why": [
     "Midday: every 40 min (every 20–40 min), not every 15 min or better",
     "Evening: every 43 min (every 20–43 min), not every 15 min or better"
@@ -313,6 +405,10 @@ ok: true
   {
    "route": "43",
    "name": "43 — Stone Church",
+   "figures": [
+    "every 30 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 30 min (every 30 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -323,6 +419,10 @@ ok: true
   {
    "route": "44",
    "name": "44 — Rymal",
+   "figures": [
+    "every 23–29 min",
+    "every 30 min"
+   ],
    "why": [
     "Midday: every 29 min (every 23–29 min), not every 15 min or better",
     "Evening: every 30 min (every 30 min), not every 15 min or better"
@@ -333,8 +433,12 @@ ok: true
   {
    "route": "51",
    "name": "51 — University",
+   "figures": [
+    "every 10 min",
+    "every 15 min"
+   ],
    "why": [
-    "Evening: every 15 min typical wait is within every 15 min, but the map's filter leaves it out because some waits in the period run longer (every 15 min until 10:33 PM); the filter keeps it only at every 30 min or better. This period fails by the map's rule, not by its typical wait"
+    "Evening: every 15 min typical wait is within every 15 min, but the map's filter leaves it out. Its schedule then is: Westbound: Every 15 min from 7 PM to 11 PM; Eastbound: Every 15 min from 7 PM to 10:33 PM. The filter counts the waits in every direction, with the one before the first trip and after the last, and keeps the route only at every 30 min or better. This period fails by the map's rule, not by its typical wait"
    ],
    "first": "5 AM",
    "last": "2:26 AM (after midnight)"
@@ -342,6 +446,10 @@ ok: true
   {
    "route": "52",
    "name": "52 — Dundas Local",
+   "figures": [
+    "every 40 min",
+    "every 40 min"
+   ],
    "why": [
     "Midday: every 40 min (every 40 min), not every 15 min or better",
     "Evening: every 40 min (every 40 min), not every 15 min or better"
@@ -352,9 +460,13 @@ ok: true
   {
    "route": "55",
    "name": "55 — Stoney Creek Central",
+   "figures": [
+    "every 15–30 min",
+    "every 17 min until 9:21 PM, then every 30 min"
+   ],
    "why": [
     "Midday: every 30 min (every 15–30 min), not every 15 min or better",
-    "Evening: every 30 min (every 16 min until 9:55 PM, then every 17–59 min), not every 15 min or better"
+    "Evening: every 30 min (every 17 min until 9:21 PM, then every 30 min), not every 15 min or better"
    ],
    "first": "5:02 AM",
    "last": "1:20 AM (after midnight)"

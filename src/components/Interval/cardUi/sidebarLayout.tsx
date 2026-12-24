@@ -21,16 +21,16 @@ export function SidebarCardListRows({ children, className = '' }: { children: Re
 
 /** What sits at the right end of a section's heading line: the chart's own period label style (HoveredPeriodName, CARD_NOTE). */
 export function SectionHeaderEnd({ children }: { children: React.ReactNode }) {
-  return <span className={`${CARD_NOTE} whitespace-nowrap`} data-testid="section-header-end">{children}</span>;
+  return <span className={`${CARD_NOTE} ml-auto whitespace-nowrap`} data-testid="section-header-end">{children}</span>;
 }
 
-export function SidebarCardSection({ label, aside, end, children }: { label?: string; /** On the line under the label (Live's SectionNotes). */ aside?: React.ReactNode; /** At the right end of the label's line (Live's time of day, CIV-3159). */ end?: React.ReactNode; children: React.ReactNode }) {
+export function SidebarCardSection({ label, aside, end, first = false, children }: { label?: string; /** The card's first section: no line over it. */ first?: boolean; /** On the line under the label (Live's SectionNotes). */ aside?: React.ReactNode; /** At the right end of the label's line (Live's time of day, CIV-3159). */ end?: React.ReactNode; children: React.ReactNode }) {
   const heading = label && <CardSectionLabel className={aside || end ? 'mb-0 whitespace-nowrap' : undefined}>{label}</CardSectionLabel>;
   return (
-    <div className="mt-3 pt-3 border-t border-[var(--border-primary)]">
-      {/* The heading on its own line, never wrapped, the time of day at its right end (SectionHeaderEnd); the aside (Live's
+    <div className={first ? '' : 'mt-3 pt-3 border-t border-[var(--border-primary)]'}>
+      {/* The heading on its own line, never wrapped, the time of day at its right end (SectionHeaderEnd), or under it where both don't fit; the aside (Live's
           SectionNotes) on the line under it (CIV-3159: Ryan, "The placement of 'both directions' differs so much lol"). */}
-      {label && end ? <div className={`flex items-baseline justify-between gap-2 ${aside ? '' : 'mb-2'}`}>{heading}<SectionHeaderEnd>{end}</SectionHeaderEnd></div> : heading}
+      {label && end ? <div className={`flex flex-wrap items-baseline justify-between gap-x-2 ${aside ? '' : 'mb-2'}`}>{heading}<SectionHeaderEnd>{end}</SectionHeaderEnd></div> : heading}
       {aside && <div className="mb-2">{aside}</div>}
       <SidebarCardListRows>{children}</SidebarCardListRows>
     </div>

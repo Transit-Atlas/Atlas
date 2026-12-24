@@ -102,7 +102,17 @@ describe('route_speed (CIV-4073)', () => {
 
   it('says Atlas has no speed figures for an agency with no Speed files', async () => {
     const h = await setup([file('7', [stretch('A', 'B', kmh(18, 15, 12, 20))])]);
-    expect(await h.route_speed({ agency: 'Kingston Transit', route: '1' })).toMatchObject({ speed: null, note: expect.stringMatching(/Kingston Transit.*(no speed figures|does not record Live data)/) });
+    expect(await h.route_speed({ agency: 'Kingston Transit', route: '1' })).toMatchObject({ speed: null, note: expect.stringMatching(/Kingston Transit.*(no speed figures|doesn’t record)/) });
+  });
+
+  it('names the weekdays left out for bad recordings, in the Live pages\' words, and says nothing without them', async () => {
+    const withLeftOut = { ...file('7', [stretch('A', 'B', kmh(18, 15, 12, 20))]), leftOutDates: ['2026-11-27'] };
+    const h = await setup([withLeftOut]);
+    expect((await h.route_speed({ agency: 'TTC', route: '7' }) as { leftOutDays?: string }).leftOutDays).toBe('Excluding Nov 27');
+    expect((await h.network_slow_spots({ agency: 'TTC' }) as { leftOutDays?: string }).leftOutDays).toBe('Excluding Nov 27');
+    const plain = await setup([file('7', [stretch('A', 'B', kmh(18, 15, 12, 20))])]);
+    expect((await plain.route_speed({ agency: 'TTC', route: '7' }) as { leftOutDays?: string }).leftOutDays).toBeUndefined();
+    expect((await plain.network_slow_spots({ agency: 'TTC' }) as { leftOutDays?: string }).leftOutDays).toBeUndefined();
   });
 
   it('never gives stuck time (M4), even if a file carries it', async () => {

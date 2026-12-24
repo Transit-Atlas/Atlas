@@ -7,6 +7,8 @@ import { PanelSectionsProvider } from '../panelSections';
 import LateByHourSection, { isThin, leftOutOf, rowMax, lateByHourModel, routeLateDays, routeLateHours, routeLateOverall } from '../sections/LateByHourSection';
 
 // 2026-10-10 and 2026-10-11 are a Saturday and a Sunday. 2026-10-11 has gaps in the recordings (not a good day).
+// The file is one from before CIV-6367 (one weekend block, no Saturday or Sunday block), so the single days are read
+// from the all-days per-date counts.
 const counts = (n: number, late: number) => ({ n, early: 0, onTime: n - late, late, earlyShare: 0, onTimeShare: (n - late) / n, lateShare: late / n, notLateShare: 1 - late / n });
 const days = { '2026-10-09': [100, 10], '2026-10-10': [100, 30], '2026-10-11': [100, 90] } as const;
 const block = (kind: 'all' | 'weekday' | 'weekend') => {
@@ -28,12 +30,14 @@ const DAY = Array.from({ length: 18 }, (_, i) => ({ hour: 6 + i, value: 0.05, n:
 describe('one good-days basis for late figures', () => {
   it('counts only good days by kind of day, so every surface gets the same figure', () => {
     expect(healthyCounts(block('all').byDate, ['2026-10-09', '2026-10-10'], 'all')).toMatchObject({ n: 200, late: 40, lateShare: 0.2, days: 2 });
-    expect(healthyCounts(block('weekend').byDate, ['2026-10-09', '2026-10-10'], 'weekend')).toMatchObject({ n: 100, lateShare: 0.3, days: 1 });
-    expect(healthyCounts(block('weekend').byDate, ['2026-10-09'], 'weekend')).toBeNull();
+    expect(healthyCounts(block('all').byDate, ['2026-10-09', '2026-10-10'], 'Saturday')).toMatchObject({ n: 100, lateShare: 0.3, days: 1 });
+    expect(healthyCounts(block('all').byDate, ['2026-10-09', '2026-10-10'], 'Sunday')).toBeNull();
+    expect(healthyCounts(block('all').byDate, ['2026-10-09'], 'Saturday')).toBeNull();
   });
   it('rebuilds the hours from the per-day figures, leaving the bad day out', () => {
     expect(healthyLateByHour(v3, 'all')).toEqual([{ hour: 8, n: 200, lateShare: 0.2 }]);
-    expect(healthyLateByHour(v3, 'weekend')).toEqual([{ hour: 8, n: 100, lateShare: 0.3 }]);
+    expect(healthyLateByHour(v3, 'Saturday')).toEqual([{ hour: 8, n: 100, lateShare: 0.3 }]);
+    expect(healthyLateByHour(v3, 'Sunday')).toEqual([]);
     expect(healthyLateByHour({ ...v3, daily: undefined } as LiveV3, 'all')).toBeNull();
   });
   it('gives Full analysis, Explore and the tool the same share, hours and overall figure', () => {
@@ -61,8 +65,9 @@ describe('a figure on fewer than 3 good days is dimmed', () => {
     render(<LateByHourSection chart="bars" v3={v3} data={v3.bands.all as unknown as DashboardBandData} band="all" dir={null} />);
     const tile = (label: string) => screen.getAllByText(label).map(e => e.closest('[class*="opacity-60"]')).find(Boolean);
     expect(tile('All days')?.getAttribute('title')).toBe('Few measurements. Treat with care.'); // 2 good days
-    expect(tile('Weekends')?.getAttribute('title')).toBe('Few measurements. Treat with care.'); // 1 good day
-    expect(tile('Weekdays')?.getAttribute('title')).toBe('Few measurements. Treat with care.'); // 2026-10-09 only
+    expect(tile('Saturday')?.getAttribute('title')).toBe('Few measurements. Treat with care.'); // 1 good day
+    expect(tile('Weekday')?.getAttribute('title')).toBe('Few measurements. Treat with care.'); // 2026-10-09 only
+    expect(screen.queryByText('Weekends')).toBeNull();
   });
   it('hides the planner chart on fewer than 3 days and shows it on 3 (Ryan, 2026-11-27: "1")', () => {
     const { container, rerender } = render(<LateByHourSection chart="mini" hours={DAY} band="all" overall={0.2} days={2} />);
@@ -78,7 +83,7 @@ describe('visible days, peak label and run time wording', () => {
     const hours = DAY;
     const { container, rerender } = render(<LateByHourSection chart="mini" hours={hours} band="all" overall={0.07} days={4} leftOut={['2026-10-11']} />);
     // CIV-5473: the wording says "the recordings", not "our".
-    expect(screen.getByText('Excluding Oct 11').getAttribute('title')).toBe('Oct 11 left out: gaps in the recordings that day');
+    expect(screen.getByText('Excluding Oct 11').getAttribute('title')).toBe('Oct 11 left out because of gaps in the recordings that day');
     rerender(<LateByHourSection chart="mini" hours={hours} band="all" overall={0.07} days={7} leftOut={[]} />);
     expect(container.textContent).not.toMatch(/Excluding|of 7|counted/);
   });
@@ -143,8 +148,9 @@ describe('the days left out', () => {
     const dates = ['2026-10-10', '2026-10-11', '2026-10-12', '2026-10-13'];
     const v3 = { window: { dates }, weekly: { thisWeek: { dates, healthyDates: ['2026-10-10', '2026-10-12'] } } } as unknown as LiveV3;
     expect(leftOutOf(v3, 'all')).toBe('Excluding Oct 11, 13');
-    expect(leftOutOf(v3, 'weekend')).toBe('Excluding Oct 11'); // Oct 10 is a Saturday and counts; Oct 11 is a Sunday
-    expect(leftOutOf(v3, 'weekday')).toBe('Excluding Oct 13');
+    expect(leftOutOf(v3, 'Saturday')).toBeNull(); // Oct 10 is a Saturday and counts
+    expect(leftOutOf(v3, 'Sunday')).toBe('Excluding Oct 11');
+    expect(leftOutOf(v3, 'Weekday')).toBe('Excluding Oct 13');
     expect(leftOutOf({ ...v3, weekly: { thisWeek: { dates, healthyDates: dates } } } as unknown as LiveV3, 'all')).toBeNull();
   });
 });
@@ -152,8 +158,8 @@ describe('the days left out', () => {
 describe('naming the days, with the reason', () => {
   it('writes the hover reason with the days, singular or plural', () => {
     // CIV-5473: "the recordings"; two days join with "and".
-    expect(leftOutReason(['2026-10-11'])).toBe('Oct 11 left out: gaps in the recordings that day');
-    expect(leftOutReason(['2026-10-13', '2026-10-14'])).toBe('Oct 13 and 14 left out: gaps in the recordings those days');
+    expect(leftOutReason(['2026-10-11'])).toBe('Oct 11 left out because of gaps in the recordings that day');
+    expect(leftOutReason(['2026-10-13', '2026-10-14'])).toBe('Oct 13 and 14 left out because of gaps in the recordings those days');
     expect(leftOutReason([])).toBeNull();
   });
   it('names the days left out where this week and last week are compared, this week first (Ryan, CIV-910)', () => {

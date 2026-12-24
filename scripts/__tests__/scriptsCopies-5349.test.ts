@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { distance } from '../research/coverage-grid/src/coverage.mjs';
 // @ts-expect-error plain .mjs script, no types
 import { pointGrid } from '../research/coverage-grid/src/grid.mjs';
-import { LINEAR_PROJECT, LINEAR_TEAM } from '../agents/lib/linear';
-import { serviceWindow, windowedDepartureTimes } from '../audit/auditFeeds';
+import { LINEAR_PROJECT, LINEAR_TEAM } from '../../shared/linearClient';
+import { parseGtfsCsv, serviceWindow, windowedDepartureTimes } from '../audit/auditFeeds';
 import { increment, tierRank } from '../audit/auditShared';
 import { serviceWindowFolders } from '../live/live-fetch-archive';
 import { readCsv } from '../live/live-agency-summary';
@@ -104,7 +104,7 @@ describe('CIV-5349: the audits read the day-type window and tiers through one he
 });
 
 describe('CIV-5349: one Linear team and project, one flag reader', () => {
-  it('holds the pair in lib/linear.ts', () => {
+  it('holds the pair in shared/linearClient.ts', () => {
     expect(LINEAR_TEAM).toBe('CIV');
     expect(LINEAR_PROJECT).toBe('Atlas');
     for (const path of ['scripts/agents/data-watch/run.ts', 'scripts/agents/bug-triage.ts', 'scripts/agents/feed-watch/feed-watch.ts']) {
@@ -163,5 +163,15 @@ describe('CIV-5349: coverage-grid keeps one haversine and no dead exports', () =
     const coverage = source('scripts/research/coverage-grid/src/coverage.mjs');
     expect(coverage).not.toMatch(/calculateReport|populationAreas|MAP_FILTER_PERIODS/);
     expect(source('scripts/research/coverage-grid/src/grid.mjs')).not.toMatch(/export function metres/);
+  });
+});
+
+describe('CIV-5850: auditFeeds parseGtfsCsv reads through the shared parser', () => {
+  it('trims values, strips the BOM and quoted headers, and keeps quoted commas, doubled quotes and a quoted newline', () => {
+    const text = '\ufeff"route_id", route_short_name,route_long_name\n 1 ,"5","Queen, ""King"" car"\n2,,"Line\n2"\n';
+    expect(parseGtfsCsv(text)).toEqual([
+      { route_id: '1', route_short_name: '5', route_long_name: 'Queen, "King" car' },
+      { route_id: '2', route_short_name: '', route_long_name: 'Line\n2' },
+    ]);
   });
 });

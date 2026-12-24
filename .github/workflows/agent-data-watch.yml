@@ -1,4 +1,4 @@
-name: "Agents: weekly data watch"
+name: "Monitor: weekly data watch (agents)"
 
 # CIV-4028: reads each agency's licence / developer page and each on-demand service's page (URLs from
 # config/agencies and config/on-demand), compares them with last week's copy, asks Claude about the
@@ -7,9 +7,8 @@ name: "Agents: weekly data watch"
 # is this workflow's own "data-watch-state" artifact. Logs show counts, issue IDs and cost only.
 
 on:
-  schedule:
-    # Mondays 17:00 UTC, after the 06:00 weekly refresh and the 16:00 reported-problems check.
-    - cron: '0 17 * * 1'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
     inputs:
       dry_run:
@@ -36,9 +35,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -67,6 +66,7 @@ jobs:
           LINEAR_API_KEY_DATA_WATCH: ${{ secrets.LINEAR_API_KEY_DATA_WATCH }}
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
           LIMIT: ${{ inputs.limit }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend.jsonl
         run: |
           if [ -z "$ANTHROPIC_API_KEY_DATA_WATCH" ] || [ -z "$LINEAR_API_KEY_DATA_WATCH" ]; then
             echo "Data watch keys not set; skipped." | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
@@ -81,9 +81,17 @@ jobs:
       # A dry run or a limited run keeps last week's copy, so the next full run compares with it.
       - name: Keep this week's copy
         if: ${{ success() && steps.watch.outputs.ran == 'true' && !(github.event_name == 'workflow_dispatch' && (inputs.dry_run || inputs.limit > 0)) }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: data-watch-state
           path: out/data-watch-state.json.gz
           retention-days: 90
           if-no-files-found: error
+
+      - name: Record API spend
+        if: ${{ !cancelled() && steps.watch.outputs.ran == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend.jsonl

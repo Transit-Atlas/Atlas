@@ -27,9 +27,10 @@
   "lastRefreshedAt": "2026-11-16",
   "cities": [
     "Burlington, Ontario",
-    "Hamilton, Ontario"
+    "Hamilton, Ontario",
+    "Oakville, Ontario"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270306",
@@ -50,8 +51,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -68,5 +69,6 @@
   "lastFeedContentKey": "65f12195faaea43a",
   "lastTimetableKey": "862be1c5a4c9ee34",
   "timetableChangedAt": "20261116",
-  "heldFeedStart": "20270110"
+  "heldFeedStart": "20270110",
+  "lastProcessConfigKey": "38f0eb5e2bb4c352"
 }

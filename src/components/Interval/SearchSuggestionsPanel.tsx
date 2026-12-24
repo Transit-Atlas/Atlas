@@ -6,11 +6,11 @@ import { agencyNames } from '../../../shared/agencyName';
 import { splitRouteKey } from '../../../shared/routeKey';
 import type { RouteLabel } from '../../../shared/routeFacts';
 import RouteListRow from '../RouteListRow';
-import { compareSideListText, IRREGULAR_PERIOD_SHORT_LABEL, routeListHeadwayText, type ListRangeFlags, type RouteListDisplay } from '../../../shared/effectiveHeadway';
+import { compareSideListText, IRREGULAR_PERIOD_SHORT_LABEL, listEdgeText, routeListHeadwayText, type ListRangeFlags, type RouteListDisplay } from '../../../shared/effectiveHeadway';
 import ListRow from '../ui/ListRow';
 import PanelEmpty from '../ui/PanelEmpty';
 import { CardDivider, HeadwayBadge, LimitedBadge } from './cardUi';
-import { LIMITED_SERVICE_LABEL, NO_ROUTE_SUGGESTIONS, CLEAR_LABEL } from '../../../shared/noticeCopy';
+import { stoppedRouteText, LIMITED_SERVICE_LABEL, NO_ROUTE_SUGGESTIONS, CLEAR_LABEL } from '../../../shared/noticeCopy';
 import { HEADWAY_NO_SERVICE_FROM } from '../../../shared/rules/limits';
 
 // Reusable/helper interfaces for route snippets
@@ -68,27 +68,37 @@ function recentRouteLabel(r: RecentRoute & { labelShortName?: string }): RouteLa
 
 /** The dot between an agency and its frequency in a suggestion's second line. */
 const SEP = <span className="text-[var(--text-dim)] font-normal"> · </span>;
+/** The same dot before Compare's side B, on B's own line (CIV-6954): the space before it is where the line breaks. */
+const SEP_LEAD = <span className="text-[var(--text-dim)] font-normal">·{'\u00a0'}</span>;
+
+/** The row's agency and value on their own line under the route's name. */
+const STACKED_RIGHT = 'block max-w-full mt-1 ml-0 text-left';
+
+/** CIV-6292: "MiWay · Not running, back Jan 4", for a route out for a break. */
+export const stoppedRouteRight = (agencyName: string, backOn: string) => (
+  <span className={`${LIST_ROW_DIM} ${STACKED_RIGHT}`}>{agencyNames(agencyName).name}{SEP}{stoppedRouteText(backOn)}</span>
+);
 
 export function routeRowRight(agencyName: string, headway?: number | null, stacked = false, limited = false, sharedHeadway?: number | null, noRegular = false, compare?: RouteListDisplay['compare'], edgeText?: string, colorHeadway?: number, /** CIV-2909, CIV-2967: how the range is read */ range: ListRangeFlags = {}) {
   const agency = agencyNames(agencyName).name;
   // #1292: on its own line (stacked) a long value wraps to a second line instead of being cut off: "every 9 min from…"
   // hid the time that explains it. Beside the name (not stacked) the row keeps its one-line truncation.
   const layout = stacked
-    ? 'block max-w-full mt-1 ml-0 text-left'
+    ? STACKED_RIGHT
     : 'min-w-0 max-w-[34%] truncate shrink-0 ml-2 text-right whitespace-nowrap';
   // Compare (CIV-844): both maps' readings, "A every 3 · B every 4", each with its own tier dot.
   if (compare) {
     const sides = (['A', 'B'] as const)
-      .map(side => ({ side, text: compareSideListText(side, compare[side]), headway: compare[side].headway != null && compare[side].headway! < HEADWAY_NO_SERVICE_FROM ? compare[side].headway : null }))
-      .filter((s): s is { side: 'A' | 'B'; text: string; headway: number | null } => s.text != null);
+      .map(side => ({ side, text: compareSideListText(side, compare[side]), headway: compare[side].headway != null && compare[side].headway! < HEADWAY_NO_SERVICE_FROM ? compare[side].headway : null, colorHeadway: compare[side].colorHeadway }))
+      .filter((s): s is { side: 'A' | 'B'; text: string; headway: number | null; colorHeadway: number | undefined } => s.text != null);
     if (sides.length > 0) {
       return (
         <span className={`${LIST_ROW_DIM} ${layout}`}>
           {agency}
-          {sides.map(({ side, text, headway: h }) => (
+          {sides.map(({ side, text, headway: h, colorHeadway: c }, i) => (
             <React.Fragment key={side}>
-              {SEP}
-              {h != null ? <HeadwayBadge secondLine headway={h} label={text} /> : <LimitedBadge secondLine label={text} />}
+              {i === 0 ? SEP : ' '}
+              {h != null ? <HeadwayBadge secondLine lead={i > 0 && SEP_LEAD} headway={h} colorHeadway={c} label={text} /> : <LimitedBadge secondLine lead={i > 0 && SEP_LEAD} label={text} />}
             </React.Fragment>
           ))}
         </span>
@@ -100,7 +110,7 @@ export function routeRowRight(agencyName: string, headway?: number | null, stack
       <span className={`${LIST_ROW_DIM} ${layout}`}>
         {agency}
         {SEP}
-        <HeadwayBadge secondLine headway={headway} colorHeadway={colorHeadway} label={edgeText ?? routeListHeadwayText(headway, sharedHeadway, false, range)} />
+        <HeadwayBadge secondLine headway={headway} colorHeadway={colorHeadway} label={listEdgeText(edgeText, range.estimated) ?? routeListHeadwayText(headway, sharedHeadway, false, range)} />
       </span>
     );
   }

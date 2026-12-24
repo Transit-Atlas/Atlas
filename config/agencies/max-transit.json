@@ -17,14 +17,23 @@
   "feedUrl": "https://maxtransit.org/wp-content/uploads/2026/11/Nov-2026.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2263/latest.zip",
   "region": "Alabama",
+  "ntdId": "40042",
   "lastFeedExpiry": "20270729",
   "lastFeedVersion": "20261106",
   "lastRefreshedAt": "2026-11-28",
   "cities": [
     "Birmingham, Alabama",
-    "Hoover, Alabama"
+    "Bessemer, Alabama",
+    "Homewood, Alabama",
+    "Center Point, Alabama",
+    "Hoover, Alabama",
+    "Vestavia Hills, Alabama",
+    "Tarrant, Alabama",
+    "Midfield, Alabama",
+    "Mountain Brook, Alabama",
+    "Fairfield, Alabama"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270729",
@@ -49,8 +58,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -73,5 +82,6 @@
       "issue": "#1693",
       "date": "2026-11-22"
     }
-  }
+  },
+  "lastProcessConfigKey": "059b90fb97395152"
 }

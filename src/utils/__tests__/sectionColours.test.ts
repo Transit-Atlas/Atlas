@@ -1,3 +1,4 @@
+import { routeFilterColourHeadway } from '../../../shared/routeHeadwayFilter';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -284,6 +285,21 @@ describe('period section colours (CIV-321 S3)', () => {
     // Two pieces, but the branch runs no trip in this period: the direction is one piece in it, so one colour.
     const branchOff = line({ stretchStopPeriodValues: { midday: '30*2,15*2' }, pieceReadings: { pieces: [...piece(30).pieces, { ...piece(15).pieces[0], kind: 'branch', index: 1, periods: { amPeak: { t: 'reading', v: 15 } } }] } }).features[0].properties as unknown as ShapeProperties;
     expect(periodSectionProps(branchOff, 'midday')!.stopTiers).toEqual({ k: '30', g: '30', b: '30', u: '30' });
+    // CIV-6022 (#1861): steady service that starts partway through the period (a tail reading) is never drawn
+    // slower than its line, the filter's figure (Spokane 1 eastbound, AM peak: 18 over the line's 9).
+    const tailPiece = { pieces: [{ ...piece(18).pieces[0], periods: { midday: { t: 'tail', v: 18, every: 10, from: 378 } } }] };
+    const tailLine = line({ stretchStopPeriodValues: { midday: '15*2,10*2' }, pieceReadings: tailPiece, directionFilterHeadwayByPeriod: { midday: 8 }, routeFilterHeadwayByPeriod: { midday: 9 }, routeTrunkHeadwayByPeriod: { midday: 9 }, headwayByPeriod: { midday: 9 } });
+    const tail = periodSectionProps(tailLine.features[0].properties as unknown as ShapeProperties, 'midday')!;
+    expect(tail.stopHeadways).toEqual({ k: 9, g: 9, b: 9, u: 9 });
+    expect(new Set(Object.values(tail.stopTiers!))).toEqual(new Set([tail.tier]));
+    expect(buildSectionColourFeatures({ x: tailLine }, 'Weekday', 'default', undefined, 'midday')).toEqual([]);
+    // A wait the filter counts (the edge-wait mask) still sets the colour: Spokane 28, every 15 from 6:42 AM after a 42 min wait.
+    const waits = { ...tailLine.features[0].properties, routeEdgeWaitFailByPeriod: { midday: 15 } } as unknown as ShapeProperties;
+    const counted = periodSectionProps(waits, 'midday')!;
+    expect(routeFilterColourHeadway(waits, 'midday')).toBeGreaterThan(18);
+    expect(counted.tier).toBe('60');
+    // A direction faster than its line (the line takes the slower direction) keeps its own colour.
+    expect(counted.stopHeadways!.k).toBe(18);
     // CIV-2994 B (Ryan, 2026-11-27, "1"): one piece that has no reading in the period ("limited") takes the card's figure (Nanaimo 40
     // toward Downtown, PM peak: the card says every 15, 17 stops read 30 over a 30 vs 29 minute gap).
     const limitedPiece = { pieces: [{ ...piece(30).pieces[0], periods: { midday: { t: 'limited' } } }] };

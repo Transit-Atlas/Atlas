@@ -2,6 +2,15 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import AboutDocsPage from '../pages/AboutDocsPage';
 import { atlasBrandText } from '../components/AtlasBrand';
+import { TIMETABLE_STALE_MONTHS } from '../../shared/config';
+import { ENDED_SCHEDULE_HIDE_DAYS } from '../../shared/rules/limits';
+
+it('says when a schedule with no end date, or long over, is flagged (CIV-6901, Atlas-Internal#2118)', () => {
+  const { container } = render(<AboutDocsPage />);
+  const text = [...container.querySelectorAll('p')].map(p => p.textContent!).find(t => t.startsWith('The interface then identifies'))!;
+  expect(text).toContain(`hasn’t changed it in ${TIMETABLE_STALE_MONTHS} months, Atlas says it may be out of date.`);
+  expect(text).toMatch(new RegExp(`over for more than ${ENDED_SCHEDULE_HIDE_DAYS} days, .* until a newer schedule is published\\.$`));
+});
 
 describe('Docs page Notices section (CIV-1236)', () => {
   it('sends its logos to the About home page; "Go to Atlas" is the way to the map (#1509)', () => {
@@ -52,7 +61,7 @@ describe('Docs page in the public build (CIV-1440)', () => {
   const PICK3 = 'The shared stretch, where all branches run, gets its own colour, and each branch gets its own.';
   const PICK5 = 'State and province pages do the same for every agency in one state or province, and link to its main area pages.';
   const PICK6 = 'It never fills in a year Atlas has no schedule for.';
-  const PICK7 = 'Before new data goes live, Atlas compares each agency with what is live.';
+  const PICK7 = 'Before new data is published, Atlas compares each agency with the data already published.';
   const PICK8 = 'A route that runs for only part of a period shows the hours it runs, and says when it has no trips or runs less often the rest of the time.';
 
   /** The page rendered with only the named switches on (every other FEATURES switch off, as in the public build). */

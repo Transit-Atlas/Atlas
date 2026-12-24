@@ -3,15 +3,16 @@ import { LIVE_PATH } from '../pagePaths';
 import { METHOD_TITLE, updatedAgoText } from '../liveWording';
 import { countOf, joinList } from '../overflowText';
 import { headwayOrBetter } from '../headwayText';
+import { cutoffFactorText, cutoffMinutesText, type Cutoffs } from '../liveCutoffs';
 
 // ---- Live ----
 // Live's notice, empty-state and error texts (CIV-1045), word for word as they were in the Live components.
 // Live's own figure wording stays in shared/liveWording.ts.
 
 /** A Live section that failed to draw (its error boundary). */
-export const liveDrawError = (what: string) => `${what} could not be drawn.`;
+export const liveDrawError = (what: string) => `${what} couldn’t be drawn.`;
 
-export const LIVE_METHOD_DRAW_ERROR = `${METHOD_TITLE} could not be drawn.`;
+export const LIVE_METHOD_DRAW_ERROR = `${METHOD_TITLE} couldn’t be drawn.`;
 
 /** `agency`: the agency's short name (useLiveAgencyName), never the address in capitals (CIV-1160 question 7). */
 /** Live covers none of an agency's routes: the Live map's line, also the report page's (Ryan, item 40, 2026-11-17). */
@@ -20,11 +21,19 @@ const liveCoversNoRoutes = (agency: string) => `Live doesn’t cover any ${agenc
 /** Live doesn't cover this route: the Live map's line, also the report page's (Ryan, item 40, 2026-11-17). */
 const liveDoesNotCover = (agency: string, route: string) => `Live doesn’t cover ${agency} ${route}.`;
 
-export const liveNoAgencyAnalysis = (agency: string) => liveCoversNoRoutes(agency);
+/**
+ * CIV-5810 (Editorial's line): an agency Live records but without enough good days yet (MiWay, recorded since about
+ * Dec 13) says it is recording, never that Live doesn't cover it. `recordingDays`: the good days a week needs
+ * (LIVE_MIN_DAYS_TO_SHOW), passed only when Live records the agency.
+ */
+export const liveRecordingTooFewDays = (agency: string, days: number) => `Live is recording ${agency}. Its figures show once a week has ${days} days of good recordings.`;
+
+export const liveNoAgencyAnalysis = (agency: string, recordingDays?: number | null) =>
+  recordingDays != null ? liveRecordingTooFewDays(agency, recordingDays) : liveCoversNoRoutes(agency);
 
 export const liveNoRoute = (route: string, agency: string) => liveDoesNotCover(agency, route);
 
-export const LIVE_API_NO_ANSWER = 'The Live API did not answer. Start Live with "npm run live" and open this page on the address it prints.';
+export const LIVE_API_NO_ANSWER = 'The Live API didn’t answer. Start Live with "npm run live" and open this page on the address it prints.';
 
 export const LIVE_OFF_TITLE = 'Live is switched off in this copy of Atlas';
 
@@ -34,18 +43,28 @@ export const LIVE_OFF_BODY = { start: 'Live only runs on your own computer. Star
 /**
  * Why a picked route has no vehicles on the Live map. `feedFailed`: the agency's feed isn't answering (the pill reads
  * Unavailable), so Atlas has no reading, which is not "none running" (#1923): the pill's own "Unable to load".
+ * `recordingDays` (liveRecordingDays, CIV-5810): an agency the cloud recorder records says so, as the Live report page does.
  */
-export function liveRouteEmptyNotice(agencyName: string, routeShortName: string, polled: boolean, followed: readonly string[], feedFailed = false): string {
+export function liveRouteEmptyNotice(agencyName: string, routeShortName: string, polled: boolean, followed: readonly string[], feedFailed = false, recordingDays: number | null = null): string {
   if (!polled) {
     return followed.length > 0
       ? `${liveDoesNotCover(agencyName, routeShortName)} It covers ${agencyName} routes ${joinList(followed)}.`
-      : liveCoversNoRoutes(agencyName);
+      : liveNoAgencyAnalysis(agencyName, recordingDays);
   }
   if (feedFailed) return LIVE_UNABLE_TO_LOAD;
   return `No ${agencyName} ${routeShortName} vehicles are running right now.`;
 }
 
 export const LIVE_NO_VEHICLES_ON_ROUTE = 'No vehicles on this route';
+
+/** CIV-6094: why a Studio Live mode pill is greyed: Live has no data for that mode at all. */
+export const LIVE_MODE_NO_LIVE_DATA = 'No live data';
+
+/** CIV-6094: why a Studio Live mode pill is greyed: Live covers that mode, but none of it is in view now. The list the pills count is in-view only, so this never claims no vehicle is out: one may be out off-screen. */
+export const LIVE_MODE_NO_VEHICLES_IN_VIEW = 'No vehicles in view now';
+
+/** CIV-5788 (Ryan, 2026-12-14: "instead of justs aying its not running right now"): no trip of the route under way now, with the next one's time where the schedule gives it that day. */
+export const liveNotRunningText = (next: string | null) => next ? `Not running right now. Next trip at ${next}.` : 'Not running right now.';
 
 /** CIV-3047 B (Ryan, 2026-11-27, his words): the Live route card's clock beside the flag, shown once the route's vehicles stop reporting. */
 export const liveLocationsUpdatedAt = (time: string) => `Locations last updated at ${time}`;
@@ -113,8 +132,10 @@ export const LIVE_FEW_MEASUREMENTS = 'Few measurements. Treat with care.';
 
 export const LIVE_NO_DEPARTURES_IN_PERIOD = 'No departures in this part of the day.';
 
-/** A kind of day with no good recordings this week ("No weekends with good recordings this week."). */
-export const liveNoGoodDays = (dayKindLabel: string) => `No ${dayKindLabel.toLowerCase()} with good recordings this week.`;
+/** A kind of day with no good recordings this week ("No Saturdays with good recordings this week."); `days` is the plural (dayPlural). */
+export const liveNoGoodDays = (days: string) => `No ${days} with good recordings this week.`;
+/** Live's choice of every kind of day together, before the map's own days (CIV-6367). */
+export const ALL_DAYS_LABEL = 'All days';
 
 export const LIVE_TOO_FEW_SCHEDULED_DEPARTURES = 'Not enough departures at stops with a scheduled time.';
 
@@ -144,3 +165,19 @@ export const LIVE_COVERED_ROUTES_HEADING = 'Routes Live covers here';
 
 // N25 listing-ended (Ryan's exact text, CIV-1011; shown since CIV-1055). Defined beside the agency page text it shares.
 export { listingEndedNotice, listingEndedPageLine, listingEndHasPassed, NO_END_DATE_LEAD, timetableStaleLine } from '../agencyPages';
+
+// ---- Studio's cut-offs card (CIV-4779: moved here from src/apps/studio/StudioCutoffs.tsx unchanged) ----
+/** The card's wording, pending Ryan's word-for-word OK (CIV-1886 wording list); the chip and its rows are approved (STUDIO_SETTINGS_TEXT). */
+export const STUDIO_CUTOFFS_PENDING = {
+  reset: 'Use the standard cut-offs',
+  title: 'Your cut-offs',
+  figure: (k: keyof Cutoffs, v: number) => ({
+    lateAfterMin: `Late, more than ${cutoffMinutesText(v)}`,
+    earlyBeforeMin: `Early, ${cutoffMinutesText(v)} or more ahead`,
+    bunchedWithinMin: `Bunched, gap under ${cutoffMinutesText(v)}`,
+    gappedFactor: `Gapped, gap over ${cutoffFactorText(v)} scheduled`,
+  })[k],
+  standardNote: 'The figures above and every ranking use the standard cut-offs.',
+  bothNote: 'At your own cut-offs a gap can count as both bunched and gapped, so there is no combined Bunching figure.',
+  noCounts: 'No figure at this cut-off yet for this route.',
+} as const;

@@ -1,13 +1,13 @@
-name: "Feeds: compare a 511 feed"
+name: "Monitor: compare a 511 feed"
 
 # CIV-3069: find an agency in 511's operator list and compare its 511 feed with the feed Atlas has configured.
 # Read-only: it holds only the 511 key (no R2 keys), changes no config and uploads only the report (never the 511
-# zip, which is under the 511 Data Disseminator Agreement). Starts on a pushed tag dryrun/civ-3069-*, since a
+# zip, which is under the 511 Data Disseminator Agreement). Starts on a pushed tag histdry/civ-3069-*, since a
 # workflow not on the default branch cannot be dispatched.
 on:
   push:
     tags:
-      - 'dryrun/civ-3069-*'
+      - 'histdry/civ-3069-*'
 
 permissions:
   contents: read
@@ -24,7 +24,9 @@ jobs:
     env:
       API_KEY: ${{ secrets.MUNI_511_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
       - name: Find the operator in 511's list
         run: |
           set -euo pipefail
@@ -61,7 +63,7 @@ jobs:
               echo
             done
           } | tee out/report.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: feed-probe-511-${{ github.run_id }}

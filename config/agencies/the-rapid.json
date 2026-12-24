@@ -5,6 +5,7 @@
   "nameQualifier": "Grand Rapids",
   "websiteUrl": "http://www.ridetherapid.org",
   "region": "Michigan",
+  "ntdId": "50033",
   "center": [
     42.963,
     -85.668
@@ -16,12 +17,20 @@
   "cities": [
     "Grand Rapids, Michigan",
     "Wyoming, Michigan",
-    "Kentwood, Michigan"
+    "Kentwood, Michigan",
+    "Walker, Michigan",
+    "Grandville, Michigan",
+    "East Grand Rapids, Michigan",
+    "Allendale, Michigan",
+    "Comstock Park, Michigan",
+    "Cutlerville, Michigan",
+    "Big Rapids, Michigan",
+    "Northview, Michigan"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270108",
+  "expiredFeedCheckExpiry": "20270110",
   "feedQuality": {
     "status": "review",
     "score": 83,
@@ -34,7 +43,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 22,
       "routeHeadwayMismatches": 3,
-      "featureCount": 160,
+      "featureCount": 161,
       "feedExpiry": "20270108",
       "routeCount": 30,
       "problemShapes": 0,
@@ -42,11 +51,11 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -59,5 +68,10 @@
   "lastTimetableKey": "229e4701d28f580e",
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20270108-a139c8cbb0ec5b77",
-  "lastFeedContentKey": "4aeca072e3060354"
+  "lastFeedContentKey": "4aeca072e3060354",
+  "heldFeedStart": "20261221",
+  "lastProcessConfigKey": "44c8608efdd0cdab",
+  "refusedFeedSha256": "a5296ca3ab42a89716f292f2f4a364dc688f8c241da26970fc1cddfcc07f7469",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "6733bfbba8ab4e2c"
 }

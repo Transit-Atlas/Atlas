@@ -5,6 +5,7 @@ import { MAX_STOP_DELAY_SEC, type RunStopDelay } from '../../../shared/stopDelay
 import { onTimeWindow, LIVE_WINDOW_DAYS } from '../../../shared/rules/live.js';
 import { daysAfter } from '../../../shared/routeMetrics.js';
 import { loadLiveAgencyConfig } from '../live-agency-config.js';
+import { localDate, localHour } from '../../../shared/liveAgencyConfig.js';
 import { assertDistinctFeeds, feedsOverlapping, readFeedCoverage } from '../live-gtfs-feeds.js';
 
 const args: Record<string, string> = {};
@@ -36,6 +37,8 @@ export const SPEED_OUT = args['speed-out'];
 export const SPEED_SUMMARY_OUT = args['speed-summary-out'];
 /** CIV-4173 trial: every counted stuck spot, tagged when it meets the red-light test (STUCK_TIME.redLight); review only. */
 export const STUCK_SPOTS_OUT = args['stuck-spots-out'];
+/** Set by a batch of routes, which builds the agency summary once itself (CIV-6682). */
+export const SKIP_AGENCY_SUMMARY = 'skip-agency-summary' in args;
 /** Trips whose headsign contains this text (any case) are another service under the same route number (e.g. replacement buses): left out and counted. Plain text, not a pattern. */
 export const EXCLUDE_HEADSIGN = args['exclude-headsign'] ? String(args['exclude-headsign']).toLowerCase() : null;
 // A separate service that shares the route number (the 507M shuttle): its own trips carry the name in the headsign; its
@@ -60,20 +63,15 @@ export function readCsvFile(path: string, keep?: (row: Record<string, string>) =
 export const gtfsSec = (s: string) => { const [h, m, x] = s.split(':').map(Number); return h * 3600 + m * 60 + x; };
 
 // --- time helpers (the agency's timezone) ---
-const partsFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: 'numeric', hourCycle: 'h23' });
 const localCache = new Map<number, { date: string; hour: number }>();
 export function local(epochSec: number): { date: string; hour: number } {
   // Offsets are whole quarter hours, so local date/hour is constant within a UTC quarter hour.
   const key = Math.floor(epochSec / 900);
   const hit = localCache.get(key);
   if (hit) return hit;
-  const v = localUncached(key * 900);
+  const v = { date: localDate(key * 900_000, TZ), hour: localHour(key * 900_000, TZ) };
   localCache.set(key, v);
   return v;
-}
-function localUncached(epochSec: number): { date: string; hour: number } {
-  const p = Object.fromEntries(partsFmt.formatToParts(new Date(epochSec * 1000)).map(x => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
 }
 export const hourOf = (t: number) => local(t).hour;
 /** Epoch of GTFS "noon minus 12h" for a local service date. */

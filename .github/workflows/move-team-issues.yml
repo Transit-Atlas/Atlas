@@ -2,7 +2,7 @@ name: "Issues: move team-filed issues to Atlas-Internal"
 
 # CIV-5399: chats filed 13 issues on this public repo in December, though every team issue belongs in
 # Transit-Atlas/Atlas-Internal. An issue opened here by a team account is filed again there (title, body and where it came
-# from), and the public one gets the new link and is closed. Visitor reports stay public. The workflows' own reports
+# from), and the public one gets the new link and is closed as a duplicate of the copy (CIV-5820). Visitor reports stay public. The workflows' own reports
 # already file straight into Atlas-Internal (and an issue opened with GITHUB_TOKEN starts no workflow), so the list holds
 # people, not bots. A real transfer isn't possible: fine-grained tokens are refused the transfer call (run 49146356215,
 # Ryan picked copy-then-close). Secrets: ATLAS_INTERNAL_ISSUES_TOKEN files the copy; this repo's GITHUB_TOKEN comments
@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           sparse-checkout: .github/scripts
       - name: Move the issue when a team account opened it

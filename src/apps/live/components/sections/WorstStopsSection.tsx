@@ -1,7 +1,6 @@
 import { useMemo, type MouseEvent, type ReactNode } from 'react';
 import { rankStops, type DashboardBandData, type LiveV3, type UncertainStart } from '../../../../../shared/liveDashboard';
 import { DELAY_LEGEND_TITLE, DIRECTION_LABEL, LATE_LABEL, lateStopsIntro, stopsRankedLateText } from '../../../../../shared/liveWording';
-import { liveStopName } from '../../../../../shared/stopLabel';
 import ErrorBoundary from '../../../../components/ErrorBoundary';
 import ArrowLink from '../../../../components/ui/ArrowLink';
 import { SectionTitle } from '../../../../components/ui/PageTitle';
@@ -12,6 +11,7 @@ import Section from './Section';
 import { mins } from './figures';
 import { lateShareColor } from '../lateShare';
 import LegendItem from '../../../../components/ui/LegendItem';
+import HintLabel from '../../../../components/ui/HintLabel';
 import { LIVE_NO_STOP_TO_RANK, DEPARTURES_COLUMN, STOPS_MOST_OFTEN_LATE_LABEL, STOP_COLUMN, LIVE_LATE_STOPS_CAPTION, liveLateStopsTopCaption } from '../../../../../shared/noticeCopy';
 import LateStopsMap from '../LateStopsMapLazy';
 import { LATE_MAP_HINT, lateStopSpots } from '../lateStopsMapModel';
@@ -29,11 +29,6 @@ export function worstStopsModel(v3: LiveV3, data: DashboardBandData, dir: number
 const EMPTY = LIVE_NO_STOP_TO_RANK;
 /** A figure column's width, the data pages' one (rem). */
 const FIGURE = PAGE_FIGURE_COLUMN_REM;
-
-/** The tool panel's short clickable list, built from the same model: a stop name and its late share. */
-export function worstStopRows(v3: LiveV3, data: DashboardBandData, dir: number | null, uncertain: readonly UncertainStart[], limit: number, onPick: (stopId: string) => void) {
-  return worstStopsModel(v3, data, dir, uncertain, limit).top.map(x => ({ key: x.stopId, label: liveStopName(x.name), value: percentText(x.lateShare), onPick: () => onPick(x.stopId) }));
-}
 
 /**
  * The stops most often late. `columns` 'compact' is the dashboard's three columns; 'full' adds the late-share bar, the
@@ -72,7 +67,7 @@ export default function WorstStopsSection({ v3, data, dir, uncertain, limit, col
           ...(both ? [{ key: 'dir', header: DIRECTION_LABEL, align: 'left' as const, cell: (s: (typeof top)[number]) => directionLabels[String(s.directionId)] }] : []),
           full
             ? { key: 'late', header: LATE_LABEL, width: FIGURE, worst: (s: (typeof top)[number]) => s.lateShare, cell: (s: (typeof top)[number]) => bar(s.lateShare) }
-            : { key: 'late', header: LATE_LABEL, width: FIGURE, worst: (s: (typeof top)[number]) => s.lateShare, cell: (s: (typeof top)[number]) => <span title={`${countText(s.n)} departures`}>{percentText(s.lateShare)}</span> },
+            : { key: 'late', header: LATE_LABEL, width: FIGURE, worst: (s: (typeof top)[number]) => s.lateShare, cell: (s: (typeof top)[number]) => <HintLabel hint={`${countText(s.n)} departures`} align="right">{percentText(s.lateShare)}</HintLabel> },
           ...(full ? [
             { key: 'median', header: DELAY_LEGEND_TITLE, width: FIGURE, worst: (s: (typeof top)[number]) => s.medianMin, cell: (s: (typeof top)[number]) => mins(s.medianMin) },
             { key: 'n', header: DEPARTURES_COLUMN, narrowHide: true, width: FIGURE, cell: (s: (typeof top)[number]) => countText(s.n) },
@@ -90,7 +85,7 @@ export default function WorstStopsSection({ v3, data, dir, uncertain, limit, col
     : stopsRankedLateText(v3.thresholds)}</p>;
   const note = notRanked && hidden.length > 0 && (
     <p className="mt-2 max-w-2xl text-xs text-[var(--text-dim)]">
-      Not ranked: the first {countOf(hidden[0].stops, 'stop')} {hidden.length === 1 ? directionLabels[String(hidden[0].directionId)].toLowerCase() : 'in some directions'}, where delay is less exact (see the note above).
+      The first {countOf(hidden[0].stops, 'stop')} {hidden.length === 1 ? directionLabels[String(hidden[0].directionId)].toLowerCase() : 'in some directions'} aren’t ranked, since delay is less exact there (see the note above).
     </p>
   );
   if (id) return <Section id={id} title={title} shrink={shrink} boundary={boundary}>{introLine}{mapped ?? table}{note}</Section>;

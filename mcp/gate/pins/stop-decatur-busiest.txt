@@ -10,7 +10,7 @@ ok: true
   "8"
  ],
  "servedWithoutDeparturesNote": "Routes 1, 2, 8 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
- "reads": "Departures at E WILLIAM ST & N FRANKLIN ST, toward each destination, as the map's stop card shows them.",
+ "reads": "Departures at E WILLIAM ST & N FRANKLIN ST, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",
  "routes": [
   {
    "route": "21",
@@ -20,9 +20,9 @@ ok: true
      "towards": "E Ash Ave at Walmart",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 60 min",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 60 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -38,8 +38,8 @@ ok: true
      "towards": "E Ash Ave at Walmart",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -55,9 +55,9 @@ ok: true
      "towards": "W Ravina Park Rd & N Dennis Ave",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 60 min",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 60 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -73,9 +73,9 @@ ok: true
      "towards": "S Franklin St Rd & Timari Ct",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 60 min",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 60 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -92,8 +92,8 @@ ok: true
      "direction": 1,
      "periods": {
       "AM peak (6–9 AM)": "3 trips from 6⁠–⁠9 AM",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -109,9 +109,9 @@ ok: true
      "towards": "Hickory Point Mall",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -127,9 +127,9 @@ ok: true
      "towards": "Fairview Plaza",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 60 min",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 60 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     }
    ]
@@ -142,9 +142,9 @@ ok: true
      "towards": "N Main St & E Prairie Ave",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 15 min from 3 PM to 7 PM"
      }
     }
    ]

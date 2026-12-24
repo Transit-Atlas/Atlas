@@ -62,6 +62,42 @@ export type McpLinkChange =
   | { action: 'addRow'; name: string; city: string; kinds: McpDataKind[] }
   | { action: 'removeRow'; name: string; id: number };
 
+/**
+ * CIV-5974 (Ryan, 2026-12-15, on the Agency tab: "internal questions shouldnt count right here"; on MCP Analytics: "Then
+ * this too should be external only right"): a call our own checks make sends this header with "1", and the hosted MCP logs
+ * it as a check (calls.internal_check). It is never guessed from the question. Checks stay in the table but out of every
+ * read of calls: a link's counts, daily cap and call log, the Agency and Testing lists, and MCP Analytics. Only an
+ * Internal link's check is logged as a check (isInternalCheckFor).
+ */
+export const MCP_CHECK_HEADER = 'x-atlas-check';
+export const isInternalCheck = (headers: Headers): boolean => headers.get(MCP_CHECK_HEADER) === '1';
+/** Whether a call carrying the check header is logged as a check: only on an Internal link; a call on any other link is logged as a normal call. */
+export const isInternalCheckFor = (headers: Headers, kind: string | null | undefined): boolean => kind === MCP_LINK_KIND_KEPT && isInternalCheck(headers);
+/** CIV-5974: the SQL condition every read of calls carries, so a check is never counted; `alias` is the calls table's alias, if any. */
+export const countedCall = (alias = 'c'): string => `COALESCE(${alias ? `${alias}.` : ''}internal_check, 0) = 0`;
+
+/**
+ * CIV-5775: the questions people on External links asked, newest first, for MCP Analytics and the Questions page (CIV-5772,
+ * Ryan's spec "listing every asked question": read a page of MCP_EXTERNAL_QUESTIONS_SHOWN at a time, by offset): one row per question (its ID on
+ * one UTC day, on one link; a blank ID is no question, #1706), with its words as the assistant last sent them. Internal
+ * links are left out (CIV-5774: a link's group is its kind; they go on Testing).
+ */
+export const MCP_EXTERNAL_QUESTIONS_SHOWN = 50;
+export const EXTERNAL_QUESTIONS_SQL = `SELECT MIN(c.at) AS at, c.tester, MAX(c.question) AS question, COUNT(*) AS calls FROM calls c JOIN testers t ON t.name = c.tester WHERE ${countedCall()} AND COALESCE(t.kind, '') != '${MCP_LINK_KIND_KEPT}' AND TRIM(COALESCE(c.question_id, '')) != '' GROUP BY c.tester, substr(c.at, 1, 10), c.question_id ORDER BY at DESC, c.tester, c.question_id LIMIT ? OFFSET ?`;
+export interface McpExternalQuestion { at: string; tester: string; question: string | null; calls: number }
+/** CIV-5772: one page of them; `more` is true when older questions follow (absent from a server before paging: no more). */
+export interface McpExternalQuestionPage { questions: McpExternalQuestion[]; more?: boolean }
+/** CIV-5772: a request's offset, a whole number from 0. */
+export const offsetOf = (raw: string | null): number => Math.max(0, Math.floor(Number(raw ?? 0)) || 0);
+/** CIV-6673 (#2456): an admin log's ?limit=, held to 1..max; a missing or non-number one (?limit=abc) is `fallback`, never NaN to D1. */
+export const limitOf = (raw: string | null, fallback: number, max: number): number => {
+  const n = raw == null || raw.trim() === '' ? NaN : Math.floor(Number(raw));
+  return Math.min(max, Math.max(1, Number.isFinite(n) ? n : fallback));
+};
+/** CIV-5772: a page from rows read with LIMIT `limit + 1`: the first `limit`, and whether one more was there. */
+export const externalQuestionPage = <T>(rows: readonly T[], limit: number): { questions: T[]; more: boolean } =>
+  ({ questions: rows.slice(0, limit), more: rows.length > limit });
+
 /** How many of the Agency links' latest calls the MCP page lists. */
 export const MCP_AGENCY_CALLS_SHOWN = 100;
 /** One Agency link's call, as the MCP page lists it: the question, the tool, the answer and when. */

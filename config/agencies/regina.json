@@ -17,11 +17,11 @@
   "feedUrl": "https://opengis.regina.ca/reginagtfs/google_transit.zip",
   "lastFeedExpiry": "20270109",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Regina, Saskatchewan"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270109",
@@ -37,7 +37,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 5,
       "routeHeadwayMismatches": 1,
-      "featureCount": 96,
+      "featureCount": 94,
       "feedExpiry": "20270109",
       "routeCount": 22,
       "problemShapes": 0,
@@ -45,8 +45,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -55,7 +54,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://opengis.regina.ca/reginagtfs/google_transit.zip",
   "lastPeekedExpiry": "20270109",
-  "lastServiceWeek": "0529314c433de5a5",
+  "lastServiceWeek": "daaec4cd1ac9ddfc",
   "feedObtainedAt": "20260831",
   "lastFeedStart": "20260823",
   "dataLicense": {
@@ -66,5 +65,9 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "fe65e3d39df4a310",
-  "timetableChangedAt": "20260831"
+  "timetableChangedAt": "20260831",
+  "lastProcessConfigKey": "222e597120104a77",
+  "lastRawArchiveKey": "20270109-fa551045f7eccd55",
+  "lastFeedContentKey": "1b03bb78e72426ef",
+  "historyWaiting": "holiday"
 }

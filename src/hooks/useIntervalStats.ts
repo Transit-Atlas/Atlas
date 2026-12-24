@@ -2,14 +2,12 @@ import { useMemo, useCallback, useDeferredValue } from 'react';
 import type { AgencyLayers as BaseAgencyLayers } from '../hooks/useAgencyData';
 import type { HoveredBranch, ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { featureBbox, featureInViewport, matchesRouteQuery, searchRouteResults, searchStopResults } from '../utils/searchResults';
-import { isLivePollingRoute } from '../utils/livePolling';
-import { PERIOD_LABELS, PERIOD_KEYS, type PeriodKey } from '../../shared/config';
-import { buildRouteTileFilter, routeFeaturePassesMapFilter } from '../../shared/routeTileFilter';
-import { effectiveMode } from '../../shared/modes';
+import { FEATURES, PERIOD_LABELS, PERIOD_KEYS, type PeriodKey } from '../../shared/config';
+import { buildRouteTileFilter, hoveredDirectionOf } from '../../shared/routeTileFilter';
 import { collectStopHubSiblings, stopHubCandidates } from '../utils/stopHub';
-import { isHiddenByIrregularFilter, isLimitedService } from '../../shared/irregularRoutes';
+import { isLimitedService } from '../../shared/irregularRoutes';
 import { buildRouteKey } from '../../shared/routeKey';
-import { cardIrregularFeatures } from '../../shared/frequencySegments';
+import { cardIrregularFeatures } from '../../shared/frequencySegmentFilters';
 import { type DayType } from '../../shared/rules/days';
 
 export type { DayType };
@@ -56,7 +54,6 @@ export interface IntervalFilters {
   hideSpan?: boolean; // hide routes with no sustained tier (irregular/peak-only/school-run service)
   hideLimitedService?: boolean; // hide explicitly time-limited service without hiding regular infrequent routes
   livePollingOnly?: boolean; // only show routes covered by Atlas's GTFS-RT adherence polling
-  showCorridorBand?: boolean; // Corridors app is open; always pass isCorridor features through for band rendering
   hoveredBranch?: HoveredBranch | null; // reveal + highlight this headsign branch on the map
 }
 
@@ -67,69 +64,9 @@ export interface ViewportBounds {
   e: number;
 }
 
-// Shared filter predicate for both visibleFeatures and filteredLayers.
-// slug is passed explicitly so the caller can use p.agencySlug (flat array path)
-// or the layer key (per-layer iteration path).
-export function passesRouteFilter(
-  p: ShapeProperties,
-  slug: string,
-  filters: { maxHeadway: number; agencies: Set<string>; modes: Set<number>; day: string; period?: TimePeriod; hideSpan?: boolean; hideLimitedService?: boolean; livePollingOnly?: boolean; showCorridorBand?: boolean; selectedRoute?: string | null },
-  routesForStop: { slug: string; routeIds: Set<string> } | null,
-  // skipFrequency: day/agency/mode/hideSpan/live-polling still apply, but the frequency check
-  // does not. Used only to feed the #317 qualifying-segment overlay, which applies the same
-  // shared frequency rule itself (computeFrequencySegmentOverlay) before drawing anything.
-  options?: { skipFrequency?: boolean },
-): boolean {
-  const isCorridor = !!p.isCorridor;
-  // routesForStop drives stop-card sidebar and map dimming (sibling stopHeadways match)
-
-  // Strip -corridors suffix so corridor layers (keyed as "{slug}-corridors") still pass the agency filter.
-  const agencySlug = slug.endsWith('-corridors') ? slug.slice(0, -10) : slug;
-  if (filters.agencies.size > 0 && !filters.agencies.has(agencySlug)) return false;
-  if (filters.livePollingOnly && p.routeId && !isLivePollingRoute(slug, p.routeShortName)) return false;
-
-  if (isCorridor) {
-    // showCorridorBand: Corridors app is open — always pass corridor features through so MapCanvas
-    // can render the band; the band uses its own styling and doesn't need the frequency filter.
-    // Otherwise corridors never show: the Corridors view is retired, and with it the corridor filter.
-    return !!filters.showCorridorBand;
-  }
-
-  // A route feature passes exactly when the map draws it (CIV-1135): the map's own route filter expression
-  // (buildRouteTileFilter: agency, day, irregular, limited service, mode and the one frequency rule) evaluated on
-  // the feature, so the counter and the lines can never disagree. Both directions count (RGRTA 22 dir1 every 15 while
-  // dir0 is every 30 is not hidden). skipFrequency drops only the frequency clause (the #317 overlay applies it itself).
-  if (p.routeId != null && !isCorridor) {
-    return routeFeaturePassesMapFilter(p, {
-      agencies: filters.agencies,
-      day: filters.day,
-      modes: filters.modes,
-      period: options?.skipFrequency ? 'all' : filters.period ?? 'all',
-      maxHeadway: options?.skipFrequency ? Infinity : filters.maxHeadway,
-      hideSpan: filters.hideSpan,
-      hideLimitedService: filters.hideLimitedService,
-    }, agencySlug);
-  }
-
-  // Stops and corridors: their own checks, not the route filter.
-  if (filters.modes.size > 0) {
-    // On-demand matches booked routes (CIV-1006) as well as the zones.
-    const routeModes = [...filters.modes];
-    const modeSlug = (p as ShapeProperties).agencySlug ?? agencySlug;
-    if (!routeModes.includes(effectiveMode({
-      routeType: p.routeType,
-      routeLongName: p.routeLongName,
-      routeShortName: p.routeShortName,
-      agencySlug: modeSlug,
-      bookingRequired: (p as ShapeProperties).bookingRequired,
-    }))) return false;
-  }
-  if (p.day !== undefined && p.day !== filters.day) return false;
-  if (filters.hideSpan && isHiddenByIrregularFilter(p)) return false;
-  if (filters.hideLimitedService && isLimitedService(p)) return false;
-  // Stops and other non-route features are not subject to the frequency threshold.
-  return true;
-}
+// CIV-5855: the route filter predicate lives in shared/routeFilter.ts (scripts' audits read it too); re-exported here.
+import { passesRouteFilter } from '../../shared/routeFilter';
+export { passesRouteFilter };
 
 /**
  * A route is represented by one or more direction/branch features. Worst-direction values are
@@ -189,8 +126,9 @@ function filterAgencyLayers(
 export { featureBbox, featureInViewport as inViewport };
 
 export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters) {
-  const { query, maxHeadway, agencies, modes, day, period, selectedStop, selectedRoute, bounds, hideSpan, hideLimitedService, livePollingOnly, showCorridorBand, hoveredBranch } = filters;
-  const q = query.trim().toLowerCase();
+  const { query, maxHeadway, agencies, modes, day, period, selectedStop, selectedRoute, bounds, hideSpan, hideLimitedService, livePollingOnly, hoveredBranch } = filters;
+  // As typed: the search functions fold it themselves (searchFold), and a route number needs its hyphens ("1-2" is not 12).
+  const q = query.trim();
   // Bounds update on every map moveend — defer stats/search so pan/zoom stays smooth.
   // Tile filters and layer filtering do not depend on bounds.
   const deferredBounds = useDeferredValue(bounds);
@@ -200,7 +138,6 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
     // thousands of geometries on every layers identity change after the first stamp).
     const out: GeoJSON.Feature[] = [];
     for (const [slug, fc] of Object.entries(layers)) {
-      if (slug.endsWith('-corridors')) continue;
       for (const f of fc.features) {
         const p = f.properties as Record<string, unknown> | null;
         if (p && p.agencySlug === slug) {
@@ -257,19 +194,20 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
   // reads (the memos below list the same ones).
   const passesCache = useMemo(() => new WeakMap<object, boolean>(),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [maxHeadway, agencies, modes, day, period, routesForStop, hideSpan, hideLimitedService, livePollingOnly, showCorridorBand, selectedRoute]);
+  [maxHeadway, agencies, modes, day, period, routesForStop, hideSpan, hideLimitedService, livePollingOnly, selectedRoute]);
   const mapFilterCache = useMemo<AgencyFilterCache>(() => new WeakMap(),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [maxHeadway, agencies, modes, day, period, routesForStop, hideSpan, hideLimitedService, livePollingOnly, showCorridorBand, selectedRoute]);
+  [maxHeadway, agencies, modes, day, period, routesForStop, hideSpan, hideLimitedService, livePollingOnly, selectedRoute]);
   const segmentFilterCache = useMemo<AgencyFilterCache>(() => new WeakMap(),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [agencies, modes, day, routesForStop, hideSpan, hideLimitedService, livePollingOnly, showCorridorBand]);
+  [agencies, modes, day, routesForStop, hideSpan, hideLimitedService, livePollingOnly]);
   const visibleFeatures = useMemo(() =>
     allFeatures.filter(f => {
       const p = f.properties as unknown as ShapeProperties;
       let passes = passesCache.get(p);
       if (passes === undefined) {
-        passes = passesRouteFilter(p, p.agencySlug ?? '', filters, routesForStop);
+        // CIV-6342: the lines the map draws faded count as routes on it.
+        passes = passesRouteFilter(p, p.agencySlug ?? '', { ...filters, partPeriodLines: FEATURES.partPeriodLines }, routesForStop);
         passesCache.set(p, passes);
       }
       return passes && !cardIrregular?.has(p);
@@ -326,13 +264,25 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
       });
     }
 
+    // CIV-5801: where the filters leave no route in view, the routes in view that every filter but the frequency keeps, so
+    // the map's empty-view note blames the frequency only when it is the cause (rail in Kingston is the mode filter's doing).
+    // Then the same with any mode too, so the note knows which filter to name and clear.
+    const inViewWithout = (cleared: Partial<IntervalFilters>) => new Set(routesOnly
+      .filter(f => { const p = f.properties as unknown as ShapeProperties; return passesRouteFilter(p, p.agencySlug ?? '', { ...filters, ...cleared, partPeriodLines: FEATURES.partPeriodLines }, routesForStop) && !cardIrregular?.has(p); })
+      .map(f => routeKey(f.properties as unknown as ShapeProperties))).size;
+    const emptyView = visibleRoutesOnly.length ? null : {
+      ...(Number.isFinite(maxHeadway) ? { matchingAnyFrequency: inViewWithout({ maxHeadway: Infinity }) } : {}),
+      ...(modes.size ? { matchingAnyMode: inViewWithout({ maxHeadway: Infinity, modes: new Set() }) } : {}),
+    };
     return {
       total: new Set(routesOnly.map(f => routeKey(f.properties as unknown as ShapeProperties))).size,
       matching: new Set(visibleRoutesOnly.map(f => routeKey(f.properties as unknown as ShapeProperties))).size,
+      ...emptyView,
       limitedService: limitedServiceByKey.size,
       limitedServiceRoutes: [...limitedServiceByKey.values()],
     };
-  }, [allFeatures, visibleFeatures, deferredBounds, day]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allFeatures, visibleFeatures, deferredBounds, day, maxHeadway, cardIrregular]);
 
   const routeNamesMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -366,9 +316,7 @@ export function useIntervalStats(layers: AgencyLayers, filters: IntervalFilters)
     agencies, day, modes, period, maxHeadway, hideSpan, hideLimitedService,
     // Hovering an inbound branch on the selected route shows that direction for it; all others stay direction 0.
     // A stop card row does the same for its own route (CIV-1053); its route line keeps both directions.
-    hoveredDirection: hoveredBranch?.directionId != null && (hoveredBranch.routeKey ?? selectedRoute)
-      ? { routeKey: (hoveredBranch.routeKey ?? selectedRoute)!, directionId: hoveredBranch.directionId }
-      : null,
+    hoveredDirection: hoveredDirectionOf(hoveredBranch, selectedRoute),
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [agencies, day, hideLimitedService, hideSpan, modes, maxHeadway, period, hoveredBranch, selectedRoute]);
 

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  APEX_SITE_URL, BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, LIVE_READ_ORIGIN, MCP_ORIGIN, MCP_WORKERS_DEV_ORIGIN, PREVIEW_SITE_URL, SITE_URL,
+  APEX_SITE_URL, BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, LIVE_READ_ORIGIN, MCP_ORIGIN, MCP_WORKERS_DEV_ORIGIN, PREVIEW_SITE_URL, SITE_LIVE_WORKER_ORIGIN, SITE_TEST_DATA_PATH, SITE_TEST_ORIGIN, SITE_URL,
 } from '../../shared/rules/paths';
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud';
 import { MCP_PILOT_ORIGIN, mcpTesterLink } from '../../shared/mcpTesters';
@@ -27,6 +27,22 @@ describe('one source for every Atlas origin (CIV-4279)', () => {
     expect(wf).toMatch(new RegExp(`^  MCP_URL: ${MCP_ORIGIN}$`, 'm'));
     expect(wf).toMatch(new RegExp(`^  LIVE_READ_URL: ${LIVE_READ_ORIGIN}$`, 'm'));
     expect(wf).toMatch(new RegExp(`^  MCP_WORKER_URL: ${MCP_WORKERS_DEV_ORIGIN}$`, 'm'));
+  });
+
+  it('the Cloudflare test copy is built for and checked at its own address (CIV-6007)', () => {
+    const wf = read('.github/workflows/cloudflare-site-test.yml');
+    expect(wf).toMatch(new RegExp(`^  SITE_TEST_URL: ${SITE_TEST_ORIGIN}$`, 'm'));
+    expect(wf).toMatch(new RegExp(`^  SITE_TEST_DATA_URL: ${SITE_TEST_ORIGIN}${SITE_TEST_DATA_PATH}$`, 'm'));
+    expect(wf).toMatch(new RegExp(`^  SITE_LIVE_WORKER_URL: ${SITE_LIVE_WORKER_ORIGIN}$`, 'm')); // CIV-6012
+    const config = read('workers/atlas-site-test/wrangler.jsonc');
+    expect(config).toContain(`"name": "${new URL(SITE_TEST_ORIGIN).host.split('.')[0]}"`);
+    // CIV-6008: the Worker answers every address (vercel.json's rules); the data path is still its own (src/index.ts).
+    expect(config).toContain('"run_worker_first": true');
+    expect(read('workers/atlas-site-test/src/index.ts')).toContain('SITE_TEST_DATA_PATH');
+    expect(config).not.toMatch(/"routes?"|custom_domain/);
+    expect(read('workers/atlas-site-test/_headers')).toMatch(/^\/\*\n\s+X-Robots-Tag: noindex, nofollow$/m);
+    // CIV-6008: the only put is the share picture into Cloudflare's cache; the bucket is never written.
+    expect(read('workers/atlas-site-test/src/index.ts')).not.toMatch(/(bucket|ATLAS_DATA)\.(put|delete|createMultipartUpload|resumeMultipartUpload)\(/);
   });
 
   it('the Worker configs name the data origin and the MCP address', () => {

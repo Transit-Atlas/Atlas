@@ -14,11 +14,17 @@ name: "Live: refresh the report"
 #
 # Atlas Studio agencies (Kingston) get no report pages here: this repository is public, so their Live files rebuild in
 # studio-live-refresh.yml into the private archive bucket (CIV-2077). The mcp-live job below builds the hosted
-# Atlas Studio MCP's Live files for every recorded agency into a PRIVATE bucket only the hosted MCP reads (Ryan approved
-# this route 2026-11-18, CIV-1860); its log shows counts only and it uploads no artifact.
+# Atlas Studio MCP's Live files for the TTC into a PRIVATE bucket only the hosted MCP reads (Ryan approved this route
+# 2026-11-18, CIV-1860); its log shows counts only and it uploads no artifact. Every other agency's MCP Live files are
+# built in studio-live-refresh.yml from the analysis it has just done (CIV-6363).
 on:
   workflow_dispatch:
     inputs:
+      scheduled:
+        description: 'Set by the Cloudflare cron (CIV-6370): a timed run, skipped once that day''s refresh has succeeded.'
+        required: false
+        type: boolean
+        default: false
       mode:
         description: 'no-publish builds the files and a summary as a run artifact (read-only keys). publish also replaces the public files (main only).'
         required: true
@@ -35,11 +41,8 @@ on:
   # 11:17 UTC = 06:17 or 07:17 Toronto, after the 6 a.m. end of the service date (CIV-5478), off the :00/:30 rush.
   # A scheduled run publishes; the publish job writes only the report JSON under atlas/live/ttc/.
   # 14:17 and 19:17 UTC are backups (CIV-2177): they run only when the day's refresh hasn't succeeded yet (the gate job).
-  schedule:
-    - cron: '17 11 * * *'
-    - cron: '17 14 * * *'
-    - cron: '17 19 * * *'
-
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
 permissions:
   contents: read
 
@@ -70,7 +73,7 @@ jobs:
     outputs:
       run: ${{ steps.check.outputs.run }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           sparse-checkout: scripts/ci
@@ -79,8 +82,10 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          # CIV-6370: a Cloudflare-started timed run counts as scheduled.
+          SCHEDULED: ${{ inputs.scheduled }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$SCHEDULED" != "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           start="$(date -u +%F)T11:00:00Z"
           [ "$(date -u +%H)" -lt 11 ] && start="$(date -u -d yesterday +%F)T11:00:00Z"
           last="$(bash scripts/ci/refresh-last-success.sh live-report-refresh.yml publish || true)"  # on an API error, run anyway
@@ -103,6 +108,8 @@ jobs:
       contents: read
     # CIV-5248: every TTC route (about 200, three at a time) instead of 33; the analysis took about 13 min for 33.
     timeout-minutes: 180
+    outputs:
+      new_timetable: ${{ steps.new-timetable.outputs.found }}
     env:
       MODE: ${{ github.event_name == 'schedule' && 'publish' || inputs.mode }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -112,6 +119,8 @@ jobs:
       R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
       # The stored TTC surface timetables are in the private archive bucket (pipeline/r2.ts reads it from this name).
       R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+      # CIV-6370: every Live fetch adds its R2 reads here; a step prints the run's total (counts only).
+      LIVE_R2_READS_LOG: /tmp/live-r2-reads.jsonl
     steps:
       - name: Check the mode, the branch and the read-only keys
         run: |
@@ -126,11 +135,11 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -157,7 +166,7 @@ jobs:
 
       - name: Restore archived positions
         id: archive-cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/live-data/archive
           key: live-report-archive-all-${{ steps.day.outputs.day }}
@@ -173,24 +182,43 @@ jobs:
       # Saved even when a later step fails, so a failed run doesn't throw away the fetched days.
       - name: Save archived positions
         if: always() && steps.archive-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/live-data/archive
           key: live-report-archive-all-${{ steps.day.outputs.day }}
 
-      # One stored TTC surface timetable per service date (gtfs/live/ttc-surface/, archive bucket). When the TTC publishes
-      # a new one, store it by hand: npx tsx scripts/live/live-store-surface-gtfs.ts <surfacegtfs.zip>. Fails, after writing its
+      # One stored TTC surface timetable per service date (gtfs/live/ttc-surface/, archive bucket). A date none
+      # of them covers uses the TTC's current one, downloaded from Toronto Open Data (CIV-6738). Fails, after writing its
       # report, when a day's positions match its timetable below 90%.
       - name: Get the timetable for each service date and check it matches the positions
         run: >-
           npx tsx scripts/live/live-gtfs-for-window.ts --days "$LIVE_DAYS"
           --feeds-dir "$LIVE_DATA/gtfs/candidates/surface-feeds" --surface "$LIVE_DATA/gtfs/candidates/surface"
           --archive "$LIVE_DATA/archive" --report "$LIVE_DATA/review/timetable-match.json"
+          --keep-new "$LIVE_DATA/new-timetable"
+
+      # CIV-6738: only on a day the TTC's current timetable isn't stored yet, and only once it has matched the positions above.
+      # The store-timetable job below saves it.
+      - name: Check for a new timetable
+        id: new-timetable
+        run: |
+          if [ -f "$LIVE_DATA/new-timetable/surfacegtfs.zip" ]; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Upload the new timetable
+        if: steps.new-timetable.outputs.found == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: live-new-timetable-${{ github.run_id }}
+          path: ${{ runner.temp }}/live-data/new-timetable/surfacegtfs.zip
+          if-no-files-found: error
+          retention-days: 7
 
       # CIV-5248 (Ryan, "1"): every TTC route in the timetable with archived positions, three at a time.
       - name: Analyse every route
         env:
           LIVE_ANALYZE_JOBS: '3'
+          # CIV-5823: also keep each route's runs (with their vehicle) and unmatched runs, for the lasting trip record below.
+          LIVE_TRIP_RECORD: '1'
         run: bash scripts/live/live-analyze.sh all --days "$LIVE_DAYS"
 
       # Plain public downloads (no keys): every file published now, so each route keeps its trend weeks (CIV-5237) and the
@@ -210,6 +238,15 @@ jobs:
         run: npx tsx scripts/live/live-publish.ts ttc --previous "$LIVE_DATA/review/published"
 
 
+      # CIV-5823 (Ryan, 2026-12-16): the lasting trip record, from the analysis just done: one file per complete service date,
+      # built here with the read-only keys (scripts/live/live-trip-record.ts) for dates not in R2 yet. The trip-record job below
+      # writes them; this job never sees a write key. A failure here must not stop the report from publishing, so the step
+      # continues on error (scripts/ops/hidden-failures.json). Older dates: live-trip-record.yml (backfill).
+      - name: Build the trip record
+        id: trips
+        continue-on-error: true
+        run: npx tsx scripts/live/live-trip-record.ts build --slug ttc --obs "$LIVE_DATA/out" --out "$LIVE_DATA/trips-out"
+
       - name: Write the summary
         if: always()
         run: |
@@ -222,9 +259,13 @@ jobs:
             echo "No report files were built. See the log; the timetable match report, if any, is in the run artifact." >> "$GITHUB_STEP_SUMMARY"
           fi
 
+      - name: Count the run's R2 reads of the Live recordings
+        if: always()
+        run: npx tsx scripts/ci/sum-r2-reads.ts "$LIVE_R2_READS_LOG"
+
       - name: Upload the report files and the summary
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: live-report-files-${{ github.run_id }}
           path: |
@@ -232,6 +273,30 @@ jobs:
             ${{ runner.temp }}/live-data/review/
           if-no-files-found: warn
           retention-days: 30
+
+      # The trip record's files for the trip-record job. This repository is public, so anyone can download a run artifact: the files
+      # are encrypted with LIVE_TRIP_HANDOFF_KEY, a secret for this hand-off only (CIV-5823); with no key nothing is uploaded. A failed
+      # build uploads nothing either, so the trip-record job fails and shows it; a run with no new dates hands on an empty set.
+      - name: Encrypt the trip record
+        id: seal
+        continue-on-error: true # the report must still publish; the trip-record job then fails and shows it
+        if: always() && steps.trips.outcome == 'success'
+        run: |
+          set -o pipefail
+          if [ -z "$LIVE_TRIP_HANDOFF_KEY" ]; then echo "Missing the repository secret LIVE_TRIP_HANDOFF_KEY."; exit 1; fi
+          mkdir -p "$LIVE_DATA/trips-out"
+          tar -C "$LIVE_DATA/trips-out" -cf - . | openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:LIVE_TRIP_HANDOFF_KEY -out "$RUNNER_TEMP/trips.tar.enc"
+        env:
+          LIVE_TRIP_HANDOFF_KEY: ${{ secrets.LIVE_TRIP_HANDOFF_KEY }}
+
+      - name: Upload the encrypted trip record
+        if: always() && steps.seal.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: live-trip-record-${{ github.run_id }}
+          path: ${{ runner.temp }}/trips.tar.enc
+          if-no-files-found: error
+          retention-days: 1
 
   # ---------------------------------------------------------------------------------------
   # Publish. main only. Uploads exactly the files the build job made; the analysis never runs here.
@@ -248,11 +313,11 @@ jobs:
       R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
       R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -260,7 +325,7 @@ jobs:
       - run: npm ci
 
       - name: Download the built report files
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: live-report-files-${{ github.run_id }}
           path: ${{ runner.temp }}/built
@@ -276,7 +341,7 @@ jobs:
 
       # The undo copy must exist as an artifact before anything is written.
       - name: Upload the saved files
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: live-report-backup-${{ github.run_id }}
           path: ${{ runner.temp }}/backup
@@ -291,7 +356,8 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
 
   # ---------------------------------------------------------------------------------------
-  # The hosted Atlas Studio MCP's Live files (CIV-1860), after the report files are published. Every recorded agency;
+  # The hosted Atlas Studio MCP's Live files (CIV-1860), after the report files are published. The TTC only (CIV-6363: the
+  # other agencies' are built in studio-live-refresh.yml from its analysis);
   # writes only the private bucket. The log shows counts only (no agency, route or figure), and nothing is uploaded as an
   # artifact or cached: the analysis output stays on the runner. Failing here never touches the published report.
   # ---------------------------------------------------------------------------------------
@@ -302,7 +368,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 120
+    timeout-minutes: 30  # CIV-6363: the TTC only, from its published files
     env:
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -311,11 +377,11 @@ jobs:
       R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
       MCP_LIVE_BUCKET: atlas-mcp-live
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -323,5 +389,92 @@ jobs:
       - run: npm ci
 
       - name: Build and upload the MCP's Live files
-        run: npx tsx mcp/releaseLivePrivate.ts --days 15 --work "$RUNNER_TEMP/mcp-live"
+        run: npx tsx mcp/releaseLivePrivate.ts --days 15 --only ttc --work "$RUNNER_TEMP/mcp-live"
 
+  # ---------------------------------------------------------------------------------------
+  # The trip record's write (CIV-5823). main only, after the report publishes. Uploads exactly the files the build job made
+  # (handed over encrypted), never over an existing key, and only while LIVE_TRIP_RECORD_WRITES (shared/rules/live.ts) is true: until then it prints counts
+  # and sizes and writes nothing. The only job with the write keys beside publish; the analysis never runs here. Nothing waits
+  # for it, so a failure here leaves the report as published.
+  # ---------------------------------------------------------------------------------------
+  trip-record:
+    needs: [gate, build, publish]
+    if: always() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Download the trip record files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: live-trip-record-${{ github.run_id }}
+          path: ${{ runner.temp }}/sealed
+
+      - name: Decrypt the trip record
+        run: |
+          set -o pipefail
+          if [ -z "$LIVE_TRIP_HANDOFF_KEY" ]; then echo "Missing the repository secret LIVE_TRIP_HANDOFF_KEY."; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/trips"
+          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:LIVE_TRIP_HANDOFF_KEY -in "$RUNNER_TEMP/sealed/trips.tar.enc" | tar -C "$RUNNER_TEMP/trips" -xf -
+        env:
+          LIVE_TRIP_HANDOFF_KEY: ${{ secrets.LIVE_TRIP_HANDOFF_KEY }}
+
+      - name: Record the trips
+        run: npx tsx scripts/live/live-trip-record.ts upload --slug ttc --from "$RUNNER_TEMP/trips"
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+  # ---------------------------------------------------------------------------------------
+  # Store a new TTC timetable (CIV-6738; Ryan, 2026-12-22, a standing R2 exception). main only, and only on a day the build used a
+  # timetable that isn't stored: every other day this job is skipped. Adds one zip to gtfs/live/ttc-surface/ in the private
+  # archive bucket, never over an existing key and never deleting one (live-store-surface-gtfs.ts). Nothing waits for it; if it
+  # fails, the next day's run finds the timetable still missing and tries again.
+  # ---------------------------------------------------------------------------------------
+  store-timetable:
+    needs: build
+    if: needs.build.outputs.new_timetable == 'true' && github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    env:
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Download the new timetable
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: live-new-timetable-${{ github.run_id }}
+          path: ${{ runner.temp }}/new-timetable
+
+      - name: Store the timetable
+        run: npx tsx scripts/live/live-store-surface-gtfs.ts "$RUNNER_TEMP/new-timetable/surfacegtfs.zip"
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

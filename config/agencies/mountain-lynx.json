@@ -9,6 +9,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Virginia",
+  "ntdId": "30123",
   "center": [
     36.7697,
     -81.502
@@ -18,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/districtthree-va-us/districtthree-va-us--flex-v2.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270514",
@@ -41,8 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270201-5e83efa3780014bb",
   "lastFeedContentKey": "ec49d9d7cba08ab6",
@@ -50,13 +50,23 @@
   "lastPeekedExpiry": "20270514",
   "lastFeedStart": "20260930",
   "lastFeedVersion": "UTC: 30-Sep-2026 21:45",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c9f66ec9d374e0fe",
+  "lastServiceWeek": "562d8d71e96f6081",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "cdbd39447e80296e",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "d1de8a41b649ee55",
+  "nextResumeDate": "20270118",
+  "cities": [
+    "Abingdon, Virginia",
+    "Marion, Virginia",
+    "Wytheville, Virginia",
+    "Galax, Virginia",
+    "Atkins, Virginia"
+  ],
+  "historyWaiting": "holiday"
 }

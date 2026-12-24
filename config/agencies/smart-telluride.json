@@ -17,17 +17,23 @@
   "agencyId": "1651",
   "websiteUrl": "https://smarttelluride.colorado.gov/",
   "region": "Colorado",
+  "ntdId": "88294",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2050/latest.zip",
   "lastFeedExpiry": "20280503",
   "lastFeedVersion": "UTC: 16-Oct-2026 21:24",
   "lastRefreshedAt": "2026-11-23",
   "cities": [
     "Telluride, Colorado",
+    "Placerville, Colorado",
     "Mountain Village, Colorado",
-    "Montrose, Colorado",
     "Norwood, Colorado",
+    "Naturita, Colorado",
+    "Nucla, Colorado",
+    "Sawpit, Colorado",
+    "Montrose, Colorado",
+    "Redvale, Colorado",
     "Rico, Colorado",
-    "Naturita, Colorado"
+    "Ridgway, Colorado"
   ],
   "feedQuality": {
     "status": "review",
@@ -48,10 +54,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280503",
@@ -69,5 +75,6 @@
   "lastRawArchiveKey": "20270404-e028ddfa30ace595",
   "lastFeedContentKey": "b0b130a94e5662d5",
   "lastTimetableKey": "7d49e901f3bd9763",
-  "timetableChangedAt": "20261016"
+  "timetableChangedAt": "20261016",
+  "lastProcessConfigKey": "daa9d11235b84701"
 }

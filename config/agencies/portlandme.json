@@ -13,6 +13,7 @@
     -70.26
   ],
   "region": "Maine",
+  "ntdId": "10016",
   "bbox": [
     43.55,
     -70.45,
@@ -21,16 +22,24 @@
   ],
   "feedUrl": "https://gtfs.gptd.cadavl.com/GPTD/GTFS/GTFS_GPTD.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2642/latest.zip",
-  "lastFeedExpiry": "20270110",
+  "lastFeedExpiry": "20270120",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Portland, Maine"
+    "Portland, Maine",
+    "South Portland, Maine",
+    "Westbrook, Maine",
+    "Oak Hill, Maine",
+    "Falmouth, Maine",
+    "Brunswick, Maine",
+    "Freeport, Maine",
+    "Gorham, Maine",
+    "Yarmouth, Maine"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270110",
+  "expiredFeedCheckExpiry": "20270120",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -41,15 +50,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 108,
-      "feedExpiry": "20270110",
+      "feedExpiry": "20270120",
       "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -58,12 +66,14 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.gptd.cadavl.com/GPTD/GTFS/GTFS_GPTD.zip",
-  "lastPeekedExpiry": "20270110",
-  "lastServiceWeek": "e3366be060aff127",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261211",
-  "lastRawArchiveKey": "20270110-6ebc29ae86b8fd79",
-  "lastFeedContentKey": "fa2e168432917587",
-  "lastTimetableKey": "bc978b83f252959d",
-  "timetableChangedAt": "20261130"
+  "lastPeekedExpiry": "20270120",
+  "lastServiceWeek": "7a7820a8d7727085",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261221",
+  "lastRawArchiveKey": "20270120-35b6ddbe88f1195c",
+  "lastFeedContentKey": "cf542f733cbb7bb8",
+  "lastTimetableKey": "eb7184378a7173e7",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "143e093e411a93dc",
+  "historyWaiting": "holiday"
 }

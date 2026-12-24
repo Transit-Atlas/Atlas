@@ -4,6 +4,7 @@
   "displayArea": "Corona",
   "websiteUrl": "http://www.coronaca.gov/government/departments-divisions/public-works/public-transit/corona-cruiser",
   "region": "California",
+  "ntdId": "90052",
   "center": [
     33.8657,
     -117.5579
@@ -19,9 +20,10 @@
   "lastFeedVersion": "UTC: 23-Nov-2026 18:05",
   "lastRefreshedAt": "2026-11-30",
   "cities": [
-    "Corona, California"
+    "Corona, California",
+    "Home Gardens, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270331",
@@ -48,8 +50,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -67,5 +69,6 @@
     "attribution": "none",
     "name": "City of Corona Transit Data License Agreement",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "dcc8618d0254598c"
 }

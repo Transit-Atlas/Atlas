@@ -17,7 +17,7 @@
   "feedUrl": "https://www7.moncton.ca/opendata/google_transit.zip",
   "lastFeedExpiry": "20270220",
   "lastFeedVersion": "2026 Nov 29  to Feb 20 2027 - Corrections",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://www.codiactranspo.ca/",
   "dataLicense": {
     "url": "https://www5.moncton.ca/docs/Open_Data_Terms_of_Use_FR.pdf",
@@ -26,10 +26,12 @@
     "checkedOn": "2026-12-10"
   },
   "cities": [
-    "Moncton, New Brunswick"
+    "Moncton, New Brunswick",
+    "Dieppe, New Brunswick",
+    "Riverview, New Brunswick"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1111/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270220",
@@ -42,7 +44,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 70,
+      "featureCount": 49,
       "feedExpiry": "20270220",
       "routeCount": 22,
       "problemShapes": 0,
@@ -50,8 +52,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "headsignFromLastStop": true,
   "timezone": "America/Halifax",
@@ -62,8 +63,10 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270220",
-  "lastServiceWeek": "a218089f009567d4",
+  "lastServiceWeek": "db7095cb7f6f901f",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261129",
-  "lastRawArchiveKey": "20270220-ac31f1fb4544d51a"
+  "lastRawArchiveKey": "20270220-ac31f1fb4544d51a",
+  "lastProcessConfigKey": "4ecca479c84ca345",
+  "historyWaiting": "holiday"
 }

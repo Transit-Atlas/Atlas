@@ -1,6 +1,9 @@
 {
   "slug": "evansville",
   "officialName": "METS",
+  "fullNames": [
+    "Metropolitan Evansville Transit System"
+  ],
   "displayArea": "Evansville",
   "nameQualifier": "Evansville",
   "websiteUrl": "https://www.evansvillegov.org/city/department/index.php?structureid=225",
@@ -11,8 +14,9 @@
   "feedUrl": "https://metsmyride.evansville.in.gov/GTFS/Static/google_transit.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "2026-10-11",
-  "lastRefreshedAt": "2026-12-10",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Indiana",
+  "ntdId": "50043",
   "preprocess": "interpolate-untimed-stops",
   "exceptionNotes": {
     "preprocess": {
@@ -33,7 +37,7 @@
   ],
   "timezone": "America/Chicago",
   "lastRawArchiveKey": "20271231-d5165497130372d0",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -60,11 +64,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-10",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20271231",
   "lastFeedStart": "20261005",
-  "lastServiceWeek": "6379477828e0e4be",
-  "feedObtainedAt": "20261209"
+  "lastServiceWeek": "568949ac45bf8a03",
+  "feedObtainedAt": "20261209",
+  "lastProcessConfigKey": "1abc72f02451a5e1",
+  "nextResumeDate": "20270103",
+  "historyWaiting": "holiday"
 }

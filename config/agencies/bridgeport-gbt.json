@@ -12,6 +12,7 @@
   "lastFeedVersion": "UTC: 04-Dec-2026 17:46",
   "lastRefreshedAt": "2026-12-08",
   "region": "Connecticut",
+  "ntdId": "10050",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-530/latest.zip",
   "bbox": [
     41.11,
@@ -21,14 +22,30 @@
   ],
   "cities": [
     "Bridgeport, Connecticut",
+    "Shelton, Connecticut",
+    "Milford, Connecticut",
+    "Trumbull Center, Connecticut",
+    "Norwalk, Connecticut",
+    "Long Hill, Connecticut",
+    "Stratford Downtown, Connecticut",
+    "Staples, Connecticut",
+    "Greens Farms, Connecticut",
+    "Saugatuck, Connecticut",
+    "Southport, Connecticut",
+    "Westport Village, Connecticut",
+    "Compo, Connecticut",
+    "Derby, Connecticut",
+    "Old Hill, Connecticut",
+    "Oronoque, Connecticut",
+    "Sacred Heart University, Connecticut",
+    "Daniels Farm, Connecticut",
+    "Mill Plain, Connecticut",
     "Stratford, Connecticut",
     "City of Milford (balance), Connecticut",
     "Fairfield, Connecticut",
-    "Norwalk, Connecticut",
-    "Milford, Connecticut",
     "East Norwalk, Connecticut"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270627",
@@ -50,8 +67,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -66,5 +83,6 @@
   "lastTimetableKey": "c7adfc628a69cb65",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270627-6471c2485c16217b",
-  "lastFeedContentKey": "18fae85e099453cd"
+  "lastFeedContentKey": "18fae85e099453cd",
+  "lastProcessConfigKey": "b7ed1fe469f92530"
 }

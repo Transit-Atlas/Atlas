@@ -14,6 +14,8 @@ export interface HistoryMapOverlay {
   yearRoutes?: HistoryYearRoute[];
   /** History's day: routes on today's map lines draw that day's line only, as the map does. */
   day?: DayType;
+  /** CIV-6405: the year is before the agency's latest, so no other agency's lines (today's) draw on the map: only this year's. */
+  pastYear?: boolean;
   /** CIV-4911: the agency or route History opened on, not one the user picked there: the map stays where it is. */
   opening?: boolean;
 }
@@ -72,6 +74,16 @@ export function useHistoryMapOverlay() {
 export function useSideHistoryOverlay(secondary: boolean): HistoryMapOverlay | null {
   const { overlay, overlayB } = useHistoryMapOverlay();
   return secondary ? overlayB : overlay;
+}
+
+/** CIV-6062: an agency is open in History, so the map draws that year's routes (false outside the provider too). */
+export function useHistoryAgencyOpen(): boolean {
+  return !!useContext(HistoryMapOverlayContext)?.overlay;
+}
+
+/** The agency open in History, whose clock History's Now reads (null with none open, or outside the provider). */
+export function useHistoryOverlaySlug(): string | null {
+  return useContext(HistoryMapOverlayContext)?.overlay?.slug ?? null;
 }
 
 /** CIV-4921: History Compare's sides, or null (also outside the provider, so a map rendered alone never needs it). */

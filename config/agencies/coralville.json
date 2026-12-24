@@ -10,8 +10,9 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-196/latest.zip",
   "lastFeedExpiry": "20270601",
   "lastFeedVersion": "UTC: 19-Oct-2026 21:32",
-  "lastRefreshedAt": "2026-12-09",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Iowa",
+  "ntdId": "70030",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-196/latest.zip",
   "bbox": [
     41.66,
@@ -20,9 +21,10 @@
     -91.53
   ],
   "cities": [
+    "Coralville, Iowa",
     "Iowa City, Iowa"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270601",
@@ -37,7 +39,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 10,
+      "featureCount": 12,
       "feedExpiry": "20270601",
       "routeCount": 5,
       "problemShapes": 0,
@@ -45,8 +47,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-09",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -61,6 +62,8 @@
   "timetableChangedAt": "20261209",
   "lastRawArchiveKey": "20270601-2501ca072b81c195",
   "lastFeedContentKey": "107b4726623aee38",
-  "lastServiceWeek": "d7dec2bd299cc826",
-  "feedObtainedAt": "20261209"
+  "lastServiceWeek": "f596a893dd2f2dd4",
+  "feedObtainedAt": "20261209",
+  "lastProcessConfigKey": "4fc8fbe685db29f1",
+  "historyWaiting": "holiday"
 }

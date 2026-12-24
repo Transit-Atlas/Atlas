@@ -16,15 +16,20 @@
   ],
   "feedUrl": "https://gtfs.ccrta.cadavl.com/CCRTA/GTFS/GTFS_CCRTA.zip",
   "region": "Texas",
+  "ntdId": "60051",
   "lastFeedExpiry": "20270117",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Corpus Christi, Texas"
+    "Corpus Christi, Texas",
+    "Robstown, Texas",
+    "Port Aransas, Texas",
+    "North San Pedro, Texas",
+    "Gregory, Texas"
   ],
   "timezone": "America/Chicago",
-  "lastRawArchiveKey": "20270117-37380ec7853c1873",
-  "lastFeedCheckAt": "20261211",
+  "lastRawArchiveKey": "20270117-3a0ad3ac72153fa7",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270117",
@@ -52,19 +57,20 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedStart": "20261211",
-  "lastServiceWeek": "ff6836b81ff34771",
-  "feedObtainedAt": "20261211",
-  "lastFeedContentKey": "07057b8c227fa9a5",
+  "lastFeedStart": "20261221",
+  "lastServiceWeek": "59eb61540e5e5d34",
+  "feedObtainedAt": "20261221",
+  "lastFeedContentKey": "45a93af11954a007",
   "dataLicense": {
     "url": "https://www.ccrta.org/knowledge/gtfs-feed",
     "attribution": "required",
     "name": "CC BY 4.0",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "29ab0d3e0c314827",
-  "timetableChangedAt": "20261211"
+  "lastTimetableKey": "d9bfeb8a4e867f07",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "456bc6d3a9959f1e",
+  "historyWaiting": "holiday"
 }

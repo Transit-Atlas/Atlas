@@ -1,7 +1,8 @@
+import { useLivePlace } from './useLivePlace';
 import { useEffect, useState } from 'react';
 import AppLink from '../../components/ui/AppLink';
 import { MISSING_VALUE } from '../../../shared/missingValue';
-import { useParams } from 'react-router';
+import { liveRecordingDays } from '../../../shared/liveRecorderFeeds';
 import { useLiveAgencyName, useLiveAgencyNames } from '../../hooks/useLiveAgencyName';
 import { ATLAS_MODE, FEATURES } from '../../../shared/config';
 import { type AgencyHotspotStop, type AgencyHotspotStretch, type AgencyRouteRow, type AgencySummary } from '../../../shared/liveAgency';
@@ -17,14 +18,14 @@ import { agencyKpiTiles } from '../../utils/liveAgencyKpi';
 import { weekNotComparableLine } from '../../utils/liveKpi';
 import { syncUrlParams } from '../../../shared/syncUrlParams';
 import { LIVE_AGENCY_URL, currentSearch, linkUpdate, readUrlParam, type LiveSort } from '../../../shared/urlSchema';
-import { nameCase } from '../../../shared/format';
+import { tidyStopName } from '../../../shared/liveStopName';
 import { liveStopName as stop, stretchLabel } from '../../../shared/stopLabel';
 import ErrorBoundary from '../../components/ErrorBoundary';
-import DocsPageLayout from '../../components/ui/DocsPageLayout';
+import LiveReportShell from './LiveReportShell';
 import PageSection, { PageTable } from '../../components/ui/PageSection';
 import ScrollX from '../../components/ui/ScrollX';
-import EmptyPage from '../../components/ui/EmptyPage';
-import DataTable, { PAGE_FIGURE_COLUMN_REM } from '../../components/ui/DataTable';
+import HintLabel from '../../components/ui/HintLabel';
+import DataTable, { PAGE_FIGURE_COLUMN_REM, wideFigureColumn } from '../../components/ui/DataTable';
 import SortableDataTable from '../../components/ui/SortableDataTable';
 import LiveOffNotice from '../../components/LiveOffNotice';
 import { KpiTiles } from './LiveDashboardView';
@@ -37,7 +38,7 @@ import { mins } from './components/sections/figures';
 import MethodSection from './components/sections/MethodSection';
 import LateStopsMap from './components/LateStopsMapLazy';
 import { LATE_MAP_HINT, LATE_MAP_STOPS, lateStopSpots } from './components/lateStopsMapModel';
-import { LIVE_API_NO_ANSWER, LIVE_NO_STOP_TO_RANK_YET, LIVE_NO_STRETCH_STANDS_OUT, LIVE_NO_WEEK_COMPARISON, liveNoAgencyAnalysis, LIVE_AGENCY_ROUTES_INTRO, LIVE_DELAY_STARTS_INTRO, LIVE_BUNCHING_FORMS_INTRO, loadingText, LAST_WEEK_COLUMN, ROUTES_HEADING, ROUTE_COLUMN, STRETCH_COLUMN, LIVE_DELAY_STRETCHES_CAPTION, LIVE_BUNCHING_STRETCHES_CAPTION, INCREASE_COLUMN } from '../../../shared/noticeCopy';
+import { LIVE_API_NO_ANSWER, LIVE_NO_STOP_TO_RANK_YET, LIVE_NO_STRETCH_STANDS_OUT, LIVE_NO_WEEK_COMPARISON, liveNoAgencyAnalysis, LIVE_AGENCY_ROUTES_INTRO, LIVE_DELAY_STARTS_INTRO, LIVE_BUNCHING_FORMS_INTRO, LAST_WEEK_COLUMN, ROUTES_HEADING, ROUTE_COLUMN, STRETCH_COLUMN, LIVE_DELAY_STRETCHES_CAPTION, LIVE_BUNCHING_STRETCHES_CAPTION, INCREASE_COLUMN } from '../../../shared/noticeCopy';
 import { countOf } from '../../../shared/overflowText';
 import { percentTenthText, percentText, countText } from '../../../shared/numberText';
 import { LIVE_PATH } from '../../../shared/pagePaths';
@@ -67,11 +68,13 @@ function sortValue(sort: Sort, r: AgencyRouteRow): number {
 
 /** Fetches nothing while `agency` is empty (Live switched off). */
 /** What useLiveAgency gives: loading, an error, or the agency's answer. */
-export type LiveAgencyState = { kind: 'loading' } | { kind: 'error'; reason: string } | { kind: 'done'; data: LiveAgencyResponse };
+export type LiveAgencyState = { kind: 'loading' } | { kind: 'error'; reason: string; retry: () => void } | { kind: 'done'; data: LiveAgencyResponse };
 
 export function useLiveAgency(agency: string): LiveAgencyState {
   // Kept with the agency it is for (#1764): after a switch, the last agency's answer never shows as the new one's.
   const [held, setHeld] = useState<{ agency: string; state: LiveAgencyState }>({ agency, state: { kind: 'loading' } });
+  // CIV-6163: a failed read's Retry reads it again.
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!agency) return;
     let live = true;
@@ -80,13 +83,13 @@ export function useLiveAgency(agency: string): LiveAgencyState {
       .then(r => (liveDataMissing(r) ? { status: 'unknown_agency', reason: '' } as LiveAgencyResponse : r.json() as Promise<LiveAgencyResponse>))
       // #1486: an answer for another agency (a local review stub serves TTC's file for any agency) is "no analysis", never shown under this name.
       .then(data => settle({ kind: 'done', data: data.status === 'ready' && data.summary.agency !== agency.toLowerCase() ? { status: 'unknown_agency', reason: '' } : data }))
-      .catch(() => settle({ kind: 'error', reason: devOnly(LIVE_API_NO_ANSWER) }));
+      .catch(() => settle({ kind: 'error', reason: devOnly(LIVE_API_NO_ANSWER), retry: () => setTries(n => n + 1) }));
     return () => { live = false; };
-  }, [agency]);
+  }, [agency, tries]);
   const state: LiveAgencyState = held.agency === agency ? held.state : { kind: 'loading' };
   // CIV-1160: an agency Live has no analysis for is named by its own short name ("MiWay"), never the address's slug.
   const name = useLiveAgencyName(agency);
-  return state.kind === 'done' && state.data.status === 'unknown_agency' ? { kind: 'done', data: { status: 'unknown_agency', reason: liveNoAgencyAnalysis(name) } } : state;
+  return state.kind === 'done' && state.data.status === 'unknown_agency' ? { kind: 'done', data: { status: 'unknown_agency', reason: liveNoAgencyAnalysis(name, liveRecordingDays(agency)) } } : state;
 }
 
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: React.ReactNode }) {
@@ -133,9 +136,9 @@ function RoutesTable({ s }: { s: AgencySummary }) {
             rowKey={r => r.route}
             columns={[
               { key: 'route', header: ROUTE_COLUMN, rowHeader: true, width: FIRST_COL, className: 'font-normal whitespace-nowrap', cell: r => <AppLink to={liveDashboardPath(s.agency, r.route)} className="hover:underline"><RouteNameCell shortName={r.route} longName={r.longName} mode={r.mode} agencyName={s.agency} /></AppLink> },
-              { key: 'late', sortable: true, header: LATE_LABEL, width: FIGURE_COL, cell: r => <span title={`${countText(r.lateN)} trips this week`}>{percentOrDash(r.lateShare)}</span> },
+              { key: 'late', sortable: true, header: LATE_LABEL, width: FIGURE_COL, cell: r => <HintLabel hint={`${countText(r.lateN)} trips this week`} align="right">{percentOrDash(r.lateShare)}</HintLabel> },
               { key: 'lastWeek', header: LAST_WEEK_COLUMN, width: FIGURE_COL, narrowHide: true, className: 'text-[var(--text-muted)]', cell: r => percentOrDash(r.lateLastWeek) },
-              { key: 'runTime', sortable: true, header: TRIP_TIME_LABEL, width: FIGURE_COL, className: 'whitespace-nowrap', cell: r => (r.runTimeDiffMin != null ? runTimeDiffText(r.runTimeDiffMin, false) : r.runTimeOver == null ? MISSING_VALUE : runTimeShareText(r.runTimeOver)) },
+              wideFigureColumn({ key: 'runTime', sortable: true, header: TRIP_TIME_LABEL, cell: (r: (typeof group.routes)[number]) => (r.runTimeDiffMin != null ? runTimeDiffText(r.runTimeDiffMin, false) : r.runTimeOver == null ? MISSING_VALUE : runTimeShareText(r.runTimeOver)) }),
               { key: 'bunching', sortable: true, header: BUNCHING_LABEL, width: FIGURE_COL, cell: r => (r.bunchingShare != null && r.bunchedShare != null && r.gappedShare != null ? bunchPartsText(r.bunchingShare, r.bunchedShare, r.gappedShare) : percentOrDash(r.bunchingShare)) },
               { key: 'delivered', sortable: true, header: DELIVERED_LABEL, width: FIGURE_COL, cell: r => (r.deliveredShare == null ? MISSING_VALUE : percentTenthText(r.deliveredShare)) },
             ]}
@@ -153,7 +156,7 @@ function RoutesTable({ s }: { s: AgencySummary }) {
  */
 function LateStops({ s, rows }: { s: AgencySummary; rows: AgencyHotspotStop[] }) {
   if (!rows.length) return <p className="mt-3 text-sm text-[var(--text-muted)]">{LIVE_NO_STOP_TO_RANK_YET}</p>;
-  const spots = lateStopSpots(rows.map(r => ({ key: `${r.route}-${r.directionId}-${r.stopId}`, lonLat: r.lat != null && r.lon != null ? [r.lon, r.lat] : null, name: stop(r.name), line: `${r.route} ${nameCase(r.direction, 'liveStop')}: ${percentOrDash(r.lateShare)} late`, lateShare: r.lateShare })));
+  const spots = lateStopSpots(rows.map(r => ({ key: `${r.route}-${r.directionId}-${r.stopId}`, lonLat: r.lat != null && r.lon != null ? [r.lon, r.lat] : null, name: stop(r.name), line: `${r.route} ${tidyStopName(r.direction)}: ${percentOrDash(r.lateShare)} late`, lateShare: r.lateShare })));
   return <LateStopsMap spots={spots} routes={{ agency: s.agency }} label={`Map of the ${countOf(rows.length, 'stop')} most often late`} className="mt-6" />;
 }
 
@@ -171,9 +174,9 @@ function StretchTable({ s, rows, caption, valueHeader, format }: { s: AgencySumm
         defaultSort={valueHeader ? 'value' : undefined}
         rowKey={r => `${r.route}-${r.directionId}-${r.fromStopId}-${r.toStopId}`}
         columns={[
-          { key: 'stretch', header: STRETCH_COLUMN, rowHeader: true, width: FIRST_COL, className: 'font-normal break-words', cell: r => { const name = stretchLabel(nameCase(r.fromName, 'liveStop'), nameCase(r.toName, 'liveStop')); return <span title={name}>{name}</span>; } },
+          { key: 'stretch', header: STRETCH_COLUMN, rowHeader: true, width: FIRST_COL, className: 'font-normal break-words', cell: r => { const name = stretchLabel(tidyStopName(r.fromName), tidyStopName(r.toName)); return <span title={name}>{name}</span>; } },
           { key: 'route', header: ROUTE_COLUMN, width: ROUTE_COL, align: 'left' as const, className: 'truncate', cell: r => <HotspotRoute s={s} route={r.route} /> },
-          { key: 'dir', header: DIRECTION_LABEL, width: DIR_COL, align: 'left' as const, narrowHide: !!valueHeader, cell: r => nameCase(r.direction, 'liveStop') },
+          { key: 'dir', header: DIRECTION_LABEL, width: DIR_COL, align: 'left' as const, narrowHide: !!valueHeader, cell: r => tidyStopName(r.direction) },
           ...(valueHeader && format ? [{ key: 'value', header: valueHeader, width: FIGURE_COL, worst: (r: AgencyHotspotStretch) => r.value, cell: (r: AgencyHotspotStretch) => <span className="whitespace-nowrap">{format(r)}</span> }] : []),
         ]}
       />
@@ -182,7 +185,7 @@ function StretchTable({ s, rows, caption, valueHeader, format }: { s: AgencySumm
 }
 
 export default function LiveAgencyPage() {
-  const { agency = '' } = useParams();
+  const { agency } = useLivePlace();
   const { name: agencyName, title: agencyTitle } = useLiveAgencyNames(agency);
   // Live off: no request at all, only the notice.
   const state = useLiveAgency(FEATURES.liveReports ? agency : '');
@@ -194,10 +197,11 @@ export default function LiveAgencyPage() {
   // The page title is the agency's full name, as on the map's agency page; the short name stays in the subtitle and tab title (CIV-1448).
   const name = agencyTitle;
   const back = FEATURES.live ? <ArrowLink href={LIVE_PATH}>{OPEN_LIVE_LABEL}</ArrowLink> : null;
-  if (state.kind === 'loading') return <DocsPageLayout width="wide"><p className="mt-24 text-sm text-[var(--text-muted)]" aria-busy="true">{loadingText(agencyName)}</p></DocsPageLayout>;
-  if (state.kind === 'error' || state.data.status !== 'ready') {
-    const reason = state.kind === 'error' ? state.reason : state.data.status === 'no_analysis' ? devOnly(state.data.reason) : state.data.status === 'unknown_agency' ? liveNoAgencyAnalysis(agencyName) : (state.data as { reason: string }).reason;
-    return <EmptyPage title={name} body={reason} action={back} />;
+  if (state.kind === 'loading') return <LiveReportShell loadingTitle={agencyName} />;
+  if (state.kind === 'error') return <LiveReportShell loadingTitle={agencyName} failed={{ title: name, action: back, onRetry: state.retry }} />;
+  if (state.data.status !== 'ready') {
+    const reason = state.data.status === 'no_analysis' ? devOnly(state.data.reason) : state.data.status === 'unknown_agency' ? liveNoAgencyAnalysis(agencyName, liveRecordingDays(agency)) : (state.data as { reason: string }).reason;
+    return <LiveReportShell empty={{ title: name, body: reason, action: back }} />;
   }
   const s = state.data.summary;
   const coverage = coveredRoutesText(agencyName, s.routes);
@@ -205,7 +209,7 @@ export default function LiveAgencyPage() {
   const dates = w?.thisWeek.dates ?? [];
   const tiles = agencyKpiTiles(s);
   return (
-    <DocsPageLayout width="wide">
+    <LiveReportShell>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <PageTitle>{name}</PageTitle>
@@ -238,6 +242,6 @@ export default function LiveAgencyPage() {
         </Section>
 
         <MethodSection scope="agency" s={s} agencyName={agencyName} />
-    </DocsPageLayout>
+    </LiveReportShell>
   );
 }

@@ -9,6 +9,7 @@
     -122.9463
   ],
   "region": "Oregon",
+  "ntdId": "00376",
   "bbox": [
     45.37,
     -123.15,
@@ -20,13 +21,20 @@
   "timezone": "America/Los_Angeles",
   "lastFeedExpiry": "20270201",
   "lastFeedVersion": "UTC: 30-Jul-2026 16:18",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Forest Grove, Oregon",
-    "Cornelius, Oregon",
-    "Hillsboro, Oregon",
     "Tualatin, Oregon",
-    "King City, Oregon"
+    "Bethany, Oregon",
+    "Tigard, Oregon",
+    "Hillsboro, Oregon",
+    "Cornelius, Oregon",
+    "King City, Oregon",
+    "Beaverton, Oregon",
+    "North Plains, Oregon",
+    "Banks, Oregon",
+    "Oak Hills, Oregon",
+    "Cedar Mill, Oregon"
   ],
   "feedQuality": {
     "status": "review",
@@ -39,7 +47,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 24,
+      "featureCount": 25,
       "feedExpiry": "20270201",
       "routeCount": 12,
       "problemShapes": 0,
@@ -47,10 +55,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",
@@ -61,9 +68,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "a853d232d4311310",
+  "lastServiceWeek": "e7ddae953711608b",
   "feedObtainedAt": "20260730",
   "lastFeedStart": "20260730",
   "lastTimetableKey": "ed766f92a63d990a",
-  "timetableChangedAt": "20260730"
+  "timetableChangedAt": "20260730",
+  "lastProcessConfigKey": "9bfc77d8618476bb",
+  "lastRawArchiveKey": "20270201-8b7e3f6bd8a0fdc3",
+  "lastFeedContentKey": "a671bd3477719ae4",
+  "historyWaiting": "holiday"
 }

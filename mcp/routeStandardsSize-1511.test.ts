@@ -28,6 +28,22 @@ beforeAll(async () => {
   await handlers.route_standards({ agency: 'FX', every: 10, periods: ['Midday'] });
 }, 30_000);
 
+describe('every route\'s figures, a page at a time (Atlas-Internal#1749, CIV-5939)', () => {
+  it('failing rows give each tested period\'s figure; list "passing" pages the passing routes the same way, under the cap', async () => {
+    const fail = await handlers.route_standards({ agency: 'FX', every: 10, from_time: '6 AM', to_time: '8 PM' });
+    expect(fail.failingRoutes[0].figures).toHaveLength(fail.periodsTested.length);
+    const pass = await handlers.route_standards({ agency: 'FX', every: 10, from_time: '6 AM', to_time: '8 PM', list: 'passing' });
+    expect(pass.failingRoutes).toBeUndefined();
+    expect(pass.passingRoutes.length).toBe(Math.min(40, pass.pass));
+    expect(pass.passingRoutes.every((r: { route: string }) => pass.passing.includes(r.route))).toBe(true);
+    expect(pass.passingRoutes[0].figures).toHaveLength(pass.periodsTested.length);
+    expect(pass.passingRoutes[0].why).toBeUndefined();
+    expect(pass.compactNote).toMatch(/This page is the passing routes' rows/);
+    expect(JSON.stringify(pass).length).toBeLessThan(MAX_BYTES);
+    expect(JSON.stringify(fail).length).toBeLessThan(MAX_BYTES);
+  });
+});
+
 describe('route_standards answer size (#1511)', () => {
   it('a large agency stays under the size cap, with every count in it', async () => {
     const r = await handlers.route_standards({ agency: 'FX', every: 10, from_time: '6 AM', to_time: '8 PM' });

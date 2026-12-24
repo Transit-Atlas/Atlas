@@ -1,10 +1,14 @@
 {
   "slug": "dash",
   "officialName": "DASH",
+  "fullNames": [
+    "Alexandria Transit Company"
+  ],
   "displayArea": "Alexandria",
   "nameQualifier": "Alexandria",
   "websiteUrl": "https://www.dashbus.com/",
   "region": "Virginia",
+  "ntdId": "30071",
   "center": [
     38.82,
     -77.05
@@ -17,14 +21,15 @@
   ],
   "feedUrl": "https://www.dashbus.com/wp-content/gtfs/google_transit.zip",
   "lastFeedExpiry": "20271114",
-  "lastFeedVersion": "S1000245",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "S1000248",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Alexandria, Virginia",
+    "Lincolnia, Virginia",
     "Arlington, Virginia",
     "Washington, District of Columbia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271114",
@@ -51,18 +56,19 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5dee4fe724570ea2",
-  "feedObtainedAt": "20261208",
+  "lastServiceWeek": "aca7341537bd782b",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20261115",
-  "lastRawArchiveKey": "20271114-2b77000675eea159",
-  "lastFeedContentKey": "08343251950aeab8",
-  "lastTimetableKey": "073638098bd5b4a7",
-  "timetableChangedAt": "20261208"
+  "lastRawArchiveKey": "20271114-606f33e99a8c8889",
+  "lastFeedContentKey": "736691dd3c1e695b",
+  "lastTimetableKey": "47742366e95fc260",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "6ac78ce0390c9ea3",
+  "historyWaiting": "holiday"
 }

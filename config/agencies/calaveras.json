@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "California",
+  "ntdId": "99442",
   "center": [
     38.1905,
     -120.5551
@@ -18,10 +19,10 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-93/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261230",
+  "expiredFeedCheckExpiry": "20270730",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -32,29 +33,41 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 5,
-      "feedExpiry": "20261230",
+      "feedExpiry": "20270730",
       "routeCount": 2,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20261230-a2fc81deb3d006a9",
-  "lastFeedContentKey": "efc32fa1651cde60",
-  "lastFeedExpiry": "20261230",
-  "lastPeekedExpiry": "20261230",
-  "lastFeedStart": "20260629",
-  "lastFeedVersion": "UTC: 29-Jun-2026 17:43",
-  "lastRefreshedAt": "2026-11-27",
+  "lastRawArchiveKey": "20270730-e5fc7760d7c01e76",
+  "lastFeedContentKey": "7929045157fa7d3a",
+  "lastFeedExpiry": "20270730",
+  "lastPeekedExpiry": "20270730",
+  "lastFeedStart": "20261218",
+  "lastFeedVersion": "UTC: 18-Dec-2026 18:02",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "ebc23ca9ead43807",
-  "feedObtainedAt": "20261127",
+  "lastServiceWeek": "07b08b0084387516",
+  "feedObtainedAt": "20261221",
   "lastTimetableKey": "7c00695557c6a24d",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "9898cff36116fefd",
+  "cities": [
+    "Angels, California",
+    "San Andreas, California",
+    "Arnold, California",
+    "Avery, California",
+    "Douglas Flat, California",
+    "Murphys, California",
+    "Valley Springs, California",
+    "Columbia, California",
+    "Lodi, California"
+  ],
+  "historyWaiting": "holiday"
 }

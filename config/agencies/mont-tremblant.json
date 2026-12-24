@@ -14,14 +14,14 @@
     -74.56
   ],
   "feedUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=tcmt6w8qbuxm",
-  "lastFeedExpiry": "20261213",
-  "lastFeedVersion": "1796029084600",
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedExpiry": "20270228",
+  "lastFeedVersion": "1796822631509",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://www.villedemont-tremblant.qc.ca",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261213",
+  "expiredFeedCheckExpiry": "20270228",
   "headsignFromLastStop": true,
   "timezone": "America/Toronto",
   "feedQuality": {
@@ -34,15 +34,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 5,
-      "feedExpiry": "20261213",
+      "feedExpiry": "20270228",
       "routeCount": 1,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -50,12 +49,17 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=tcmt6w8qbuxm",
-  "lastPeekedExpiry": "20261213",
-  "lastServiceWeek": "e7d0a33700b2aeea",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261201",
-  "lastRawArchiveKey": "20261213-ab08882becc161bd",
-  "lastFeedContentKey": "e88411429e7ec28f",
-  "lastTimetableKey": "89ba4f6a21e50534",
-  "timetableChangedAt": "20261208"
+  "lastPeekedExpiry": "20270228",
+  "lastServiceWeek": "f3923e395333fb61",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261214",
+  "lastRawArchiveKey": "20270228-91293fe0cf1169d4",
+  "lastFeedContentKey": "7fed208f369d2f96",
+  "lastTimetableKey": "952f6b4238c3516d",
+  "timetableChangedAt": "20261214",
+  "lastProcessConfigKey": "111d83aad0940a88",
+  "cities": [
+    "Mont-Tremblant, Quebec"
+  ],
+  "historyWaiting": "holiday"
 }

@@ -1,5 +1,5 @@
 {
-  "_comment": "CIV-1974: Atlas Studio's buses-needed and schedule-change files, built in the cloud rebuild (scripts/studio/studio-builds.ts). Each feed is an archived zip (archive: its name under gtfs/archive/<slug>/) or a MobilityDatabase dataset (mdb: its id). anchor is the rider-week anchor for buses needed; before and after are the comparison's two schedules, each read on its date (YYYYMMDD). Today's values are the ones Studio's files were built with on this Mac. dryRunOnly: built in the rebuild's dry run only (its files are reported, never published) until Ryan OKs its values.",
+  "_comment": "CIV-1974: Atlas Studio's buses-needed and schedule-change files, built in the cloud rebuild (scripts/studio/studio-builds.ts). Each feed is an archived zip (archive: its name under gtfs/archive/<slug>/) or a MobilityDatabase dataset (mdb: its id). anchor is the rider-week anchor for buses needed; before and after are the comparison's two schedules, each read on its date (YYYYMMDD); each side is pinned to a date in an ordinary week of its schedule (no holiday or school-break service) and read as that date's own week (#1871, studioBuilds.test.ts). Today's values are the ones Studio's files were built with on this Mac. dryRunOnly: built in the rebuild's dry run only (its files are reported, never published) until Ryan OKs its values.",
   "agencies": {
     "guelph": {
       "vehicles": {
@@ -22,7 +22,7 @@
       },
       "before": {
         "feed": { "mdb": "mdb-2618-202606160002" },
-        "date": "20260819"
+        "date": "20260603"
       },
       "after": {
         "feed": { "archive": "20261226-eaf4e760f7d15362" },
@@ -70,6 +70,21 @@
         "feed": { "archive": "20270102-c4e8dd19fb780f18" },
         "date": "20261118"
       }
+    },
+    "spokane": {
+      "vehicles": {
+        "feed": { "archive": "20270116-e098649c8a1e5073" },
+        "anchor": "20261118"
+      },
+      "before": {
+        "feed": { "mdb": "mdb-290-202605190145" },
+        "date": "20260603"
+      },
+      "after": {
+        "feed": { "archive": "20270116-e098649c8a1e5073" },
+        "date": "20261118"
+      },
+      "dryRunOnly": true
     },
     "ttc": {
       "vehicles": {

@@ -6,7 +6,7 @@ import { type HiddenRouteRecord } from '../hiddenRoutes.js';
 import { type FeedQuality } from '../../shared/feedQuality.js';
 import type { FeedMetaFields } from '../refreshMeta.js';
 import { type FeedCandidate } from '../feedSourceCandidates.js';
-import { type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
+import { type CalendarSwitchWeeks, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import type { ShowsSetting } from '../../shared/agencyShows.js';
 
 export interface RefreshAgencyResult {
@@ -39,6 +39,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   historyNameFromDesc?: boolean;
   /** CIV-5447: History keeps the routes excludeRouteShortNames leaves off the map (historyFeedConfig). */
   historyKeepsExcludedRoutes?: boolean;
+  /** CIV-5448: single History figures the build leaves out (pipeline/historyHiddenFigures.ts). */
+  historyHiddenFigures?: Array<{ route: string; period: string; day: 'rep' | 'sat' | 'sun'; part: string; reason: string; issue: string; date: string }>;
   /**
    * CIV-2335: the refresh on `refreshedAt` let a red headway-shift through because the output matched the
    * feed from the same date last year; publish-data-release accepts that flag while lastRefreshedAt matches.
@@ -46,6 +48,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   sameSeasonMatch?: (SameSeasonSource & { refreshedAt: string }) | null;
   /** CIV-5219: the refresh on `refreshedAt` let a red headway-shift through as the agency's new schedule (a different period that had started); publish accepts it while lastRefreshedAt matches. */
   newPeriodMatch?: (NewPeriodSource & { refreshedAt: string }) | null;
+  /** CIV-5547: the week change behind a headway-shift let through as the same file read for another week, for publish. */
+  calendarSwitchMatch?: (CalendarSwitchWeeks & { refreshedAt: string }) | null;
   /** CIV-4814: the live feed read on the new output's week, where that answered a day-count drop (refresh or rebuild) (releaseDiffChecks.acceptRecordedSameWeek). */
   sameWeekDrop?: RecordedSameWeek | null;
   expiredFeedCheckCount?: number;
@@ -56,6 +60,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   liveDeliveredNeedsTimedStop?: boolean;
   /** CIV-5258: Live's timetable gives the map's stop IDs as stop_code (shared/liveStopIds.ts). */
   liveTimetableStopCodes?: boolean;
+  /** CIV-6311: the first service date whose Live recordings count (shared/liveAgencyConfig.ts recordedFrom). */
+  liveRecordedFrom?: string;
   staged?: boolean;
   shows?: ShowsSetting;
   issueUrl?: string;

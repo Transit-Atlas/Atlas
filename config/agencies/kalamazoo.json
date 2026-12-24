@@ -9,38 +9,43 @@
   ],
   "feedUrl": "https://trackmybus.kmetro.org/InfoPoint/GTFS-Zip.ashx",
   "region": "Michigan",
+  "ntdId": "50035",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-674/latest.zip",
   "lastFeedExpiry": "20270329",
-  "lastFeedVersion": "20261123",
-  "lastRefreshedAt": "2026-11-23",
+  "lastFeedVersion": "20261217",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Kalamazoo, Michigan"
+    "Kalamazoo, Michigan",
+    "Portage, Michigan",
+    "Westwood, Michigan",
+    "Eastwood, Michigan",
+    "Comstock Northwest, Michigan",
+    "Parchment, Michigan"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270329",
   "feedQuality": {
     "status": "review",
-    "score": 95,
+    "score": 94,
     "reasons": [
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 0,
-      "shapeAnomalies": 16,
+      "shapeAnomalies": 24,
       "routeHeadwayMismatches": 1,
-      "featureCount": 102,
+      "featureCount": 96,
       "feedExpiry": "20270329",
-      "routeCount": 21,
+      "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Detroit",
   "feedRefreshStatus": "current",
@@ -50,11 +55,49 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://trackmybus.kmetro.org/InfoPoint/GTFS-Zip.ashx",
   "lastPeekedExpiry": "20270329",
-  "lastServiceWeek": "13c2ec35761f0072",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20261123",
-  "lastRawArchiveKey": "20270329-d8668d5ac2cf3a49",
-  "lastFeedContentKey": "2a4806a55c6e72f3",
-  "lastTimetableKey": "0cee32e01e596ad9",
-  "timetableChangedAt": "20261123"
+  "lastServiceWeek": "37c5bb64c7da51a6",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261217",
+  "lastRawArchiveKey": "20270329-0d297bc326ad70f1",
+  "lastFeedContentKey": "a1aa87673aa05a76",
+  "lastTimetableKey": "0cdc2744351463b9",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "6f7d11da34106716",
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/kalamazoo/20270329-c7b4e6b1b3fee555.zip",
+    "weekStart": "20261221",
+    "counts": {
+      "stops": 681,
+      "stopPoints": 701,
+      "routes": 18,
+      "lines": 18,
+      "stopsServed": {
+        "Weekday": 672,
+        "Saturday": 582,
+        "Sunday": 582
+      },
+      "departures": {
+        "Weekday": 736,
+        "Saturday": 506,
+        "Sunday": 256
+      }
+    },
+    "forCounts": {
+      "stops": 682,
+      "stopPoints": 702,
+      "routes": 18,
+      "lines": 18,
+      "stopsServed": {
+        "Weekday": 673,
+        "Saturday": 583,
+        "Sunday": 583
+      },
+      "departures": {
+        "Weekday": 736,
+        "Saturday": 506,
+        "Sunday": 256
+      }
+    }
+  },
+  "historyWaiting": "holiday"
 }

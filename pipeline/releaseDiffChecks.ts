@@ -1,6 +1,7 @@
 /** Release diff gate: the individual comparisons between live and new summaries (CIV-4129, split out of releaseDiff.ts). */
 import { calendarNameOutlivesEnd, type EndedRoute } from './seasonalPause.js';
 import { TIER_RANK } from './headway-utils.js';
+import { weekEvidence, withOutLines } from './releaseDiffWeek.js';
 import { type GateFlag, halvesOrDoubles, ROUTE_SHIFT_TIER_STEPS, SPAN_SHIFT_MINUTES, publicTier, ROUTE_SHIFT_MAX_LISTED, routeIdOfSignature, RENAME_END_METERS, RENAME_GENERIC_WORDS, LIVE_END_GAP_DAYS, GATE_DAYS, DAY_SHRUNK_RATIO, DAY_SHRUNK_MIN_LIVE } from './releaseDiffRules.js';
 import { type ArtifactSummary, type ServiceWindow } from './releaseDiffSummary.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
@@ -107,8 +108,8 @@ function headwayShiftToYellow(flags: GateFlag[], slug: string, note: string): Ga
 /** A pass a refresh recorded on the agency, kept while that refresh's artifact is the agency's current one. */
 function acceptRecorded<M extends { refreshedAt?: string }>(
   flags: GateFlag[],
-  agencies: ReadonlyArray<{ slug: string; lastRefreshedAt?: unknown; sameSeasonMatch?: unknown; newPeriodMatch?: unknown }>,
-  field: 'sameSeasonMatch' | 'newPeriodMatch',
+  agencies: ReadonlyArray<{ slug: string; lastRefreshedAt?: unknown; sameSeasonMatch?: unknown; newPeriodMatch?: unknown; calendarSwitchMatch?: unknown }>,
+  field: 'sameSeasonMatch' | 'newPeriodMatch' | 'calendarSwitchMatch',
   complete: (match: M) => boolean,
   accept: (flags: GateFlag[], slug: string, match: M) => GateFlag[],
 ): GateFlag[] {
@@ -168,8 +169,11 @@ export function isSameFeedCalendarSwitch(opts: {
   return Boolean((sameFile || sameTimetable) && opts.liveWeek && opts.nextWeek && opts.liveWeek !== opts.nextWeek);
 }
 
+/** CIV-5547: the live and new service weeks behind a calendar switch (the refresh's week keys). */
+export interface CalendarSwitchWeeks { live: string; next: string }
+
 /** CIV-5547: let a same-file calendar switch through as the agency's new schedule (yellow, listed). */
-export function acceptCalendarSwitch(flags: GateFlag[], slug: string, weeks: { live: string; next: string }): GateFlag[] {
+export function acceptCalendarSwitch(flags: GateFlag[], slug: string, weeks: CalendarSwitchWeeks): GateFlag[] {
   return headwayShiftToYellow(flags, slug, `the same feed file switches to other dated service (week ${weeks.next}, live week ${weeks.live}), let through as the agency's own calendar`);
 }
 
@@ -179,6 +183,17 @@ export function acceptRecordedNewPeriod(
   agencies: ReadonlyArray<{ slug: string; lastRefreshedAt?: unknown; newPeriodMatch?: unknown }>,
 ): GateFlag[] {
   return acceptRecorded<NewPeriodSource & { refreshedAt?: string }>(flags, agencies, 'newPeriodMatch', m => Boolean(m.live && m.next), acceptNewPeriod);
+}
+
+/**
+ * CIV-6050: publish-data-release lets through the calendar switch the refresh or the rebuild recorded, as it does a new
+ * schedule: one it didn't know of refused the whole release, and a holiday week has many.
+ */
+export function acceptRecordedCalendarSwitch(
+  flags: GateFlag[],
+  agencies: ReadonlyArray<{ slug: string; lastRefreshedAt?: unknown; calendarSwitchMatch?: unknown }>,
+): GateFlag[] {
+  return acceptRecorded<CalendarSwitchWeeks & { refreshedAt?: string }>(flags, agencies, 'calendarSwitchMatch', m => Boolean(m.live && m.next), acceptCalendarSwitch);
 }
 
 /** True when the agency has a red headway-shift flag, the one the same-season check can answer. */
@@ -328,8 +343,8 @@ export function seasonalPause(live: ArtifactSummary, next: ArtifactSummary, serv
 }
 
 /**
- * CIV-3974: lines live has that the new output lacks and that don't run again later in the feed (no resumingRoutes date
- * for any of their live route ids), each with the end of the calendar that served it last, or "not in the feed". A
+ * CIV-3974: every line live has that the new output lacks, each with the end of the calendar that served it last, "not in
+ * the feed", or (CIV-6064) the date it runs again later in the feed. None is left out, whatever the reason. A
  * calendar whose name says it runs past its own end ("Nov - May" ending Dec 1) is called out. Listed whatever the share,
  * so 3 lost lines of 150 are seen as well as 3 of 12 (Advance Transit, #2074; Dutchess County, #1313).
  */
@@ -339,7 +354,10 @@ export interface LostLine {
   contradiction?: string;
   /**
    * CIV-4307: why the gate passes this line (renamed, or its live feed ended before this one starts); CIV-4398: or its own
-   * calendar ends before the feed does ('own-end'), or its own live service ended before its live feed did ('seasonal').
+   * calendar ends before the feed does ('own-end'), or its own live service ended before its live feed did ('seasonal');
+   * CIV-6064: or it runs again later in this feed ('later'; CIV-6050: in an ordinary week, about as live has it); CIV-6050: or
+   * the live file itself has none of its trips this week ('same-file'), or it was out already and this file ends too soon to
+   * say ('still-out').
    * Listed, not held.
    */
   pass?: string;
@@ -417,7 +435,10 @@ function daysBetween(from: string, to: string): number {
   return Number.isFinite(days) ? days : -Infinity;
 }
 
-export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?: ServiceWindow): LostLine[] {
+export function lostLines(liveOutput: ArtifactSummary, next: ArtifactSummary, service?: ServiceWindow): LostLine[] {
+  // CIV-6050: the lines live left out for a holiday or a break are looked for too, until they run again.
+  const live = withOutLines(liveOutput);
+  const remembered = liveOutput.carriedService?.out ?? {};
   const resumingIds = next.resumingRoutes ?? {};
   const ended = next.endedRoutes ?? {};
   const nextLines = new Set(next.routeSignatures.map(routeIdOfSignature));
@@ -434,22 +455,35 @@ export function lostLines(live: ArtifactSummary, next: ArtifactSummary, service?
   // "Purple Line", held 5 days as lost). Matched by route id first; the name and ends test (renameOf) only where no id carries over.
   const newLineByRouteId = new Map<string, string>();
   for (const candidate of newLines) for (const id of next.lineRouteIds?.[candidate] ?? []) if (!newLineByRouteId.has(id)) newLineByRouteId.set(id, candidate);
+  const week = weekEvidence(live, next);
   const out: LostLine[] = [];
   /** CIV-5563: a line with trips in the anchor week is listed without any pass, whatever else would let it through. */
   const add = (line: string, entry: LostLine) => {
-    out.push(anchored.has(line) && entry.pass ? { line: entry.line, text: `${entry.text}; but it has trips in the anchor week`, ...(entry.contradiction ? { contradiction: entry.contradiction } : {}) } : entry);
+    // A remembered line was out when the old file stopped, so 'ended' and 'seasonal', both read from the old file's dates, say
+    // nothing of it. One the new file itself ends ('own-end') did end (CIV-4398).
+    if (remembered[line] && (entry.pass === 'ended' || entry.pass === 'seasonal')) { out.push({ line: entry.line, text: `${entry.text}; it was out for a holiday or a break and has not come back` }); return; }
+    out.push(anchored.has(line) && entry.pass ? { line: entry.line, text: `${entry.text}; but it has trips in the anchor week or the ordinary weeks around it`, ...(entry.contradiction ? { contradiction: entry.contradiction } : {}) } : entry);
   };
   for (const line of missing) {
     const ids = live.lineRouteIds?.[line] ?? [line];
-    if (ids.some(id => resumingIds[id]) && !anchored.has(line)) continue;
     const sameId = ids.find(id => newLineByRouteId.has(id));
     if (sameId) { out.push({ line, text: `${line} renamed ${newLineByRouteId.get(sameId)} (same route id ${sameId})`, pass: 'renamed' }); continue; }
     const renamed = renameOf(live, next, line, newLines);
     if (renamed) { out.push({ line, text: `${line} renamed ${renamed.line} (${renamed.how === 'same' ? 'same name' : 'similar name'}, same ends)`, pass: 'renamed' }); continue; }
+    if (week) {
+      // CIV-6050: the file itself says whether the line is out for the week or gone.
+      if (week.runsNow(line)) { out.push({ line, text: `${line} runs this week in the feed, but the new output lacks it` }); continue; }
+      const back = week.backOn(line);
+      if (back) { out.push({ line, text: `${line} not running this week; back on ${back} in this feed, about as live has it`, later: back, pass: 'later' }); continue; }
+      // A new file that ends before its next ordinary week can't say; the line isn't on the live map, so nothing more is lost.
+      if (week.endsFirst && remembered[line]) { out.push({ line, text: `${line} still out for a holiday or a break; this feed ends before its next ordinary week`, pass: 'still-out' }); continue; }
+      if (week.sameFile) { out.push({ line, text: `${line} not running this week in the same feed file live was built from`, pass: 'same-file' }); continue; }
+    }
     // CIV-5675 (Atlas-Internal#1736): a line kept here only by CIV-5563's anchor-week rule runs again later in this feed
     // (Intercity NL, Madison 81 and 82 after a campus break): it is in the feed, with no trips in the week read.
     const resumes = ids.map(id => resumingIds[id]).filter((d): d is string => !!d).sort()[0];
-    if (resumes) { add(line, { line, text: `${line} has no trips in the week read; runs again later in this feed, first on ${resumes}`, later: resumes }); continue; }
+    // CIV-6064: one with no trips in the anchor week either is paused, so it passes, but it is always listed.
+    if (resumes) { out.push({ line, text: `${line} has no trips in the week read; runs again later in this feed, first on ${resumes}${week ? ', but not in an ordinary week with about the service live has' : ''}`, later: resumes, ...(anchored.has(line) || week ? {} : { pass: 'later' }) }); continue; }
     const last = ids.map(id => ended[id]).filter((e): e is EndedRoute => !!e).sort((a, b) => b.end.localeCompare(a.end))[0];
     if (!last) {
       // CIV-4398: a seasonal line: its own service in the live feed ended before that feed did, and before this one starts

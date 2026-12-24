@@ -9,6 +9,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "California",
+  "ntdId": "90061",
   "center": [
     39.1306,
     -121.5925
@@ -23,11 +24,11 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-79/latest.zip",
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://passio3.com/yubasutter/passioTransit/gtfs/google_transit.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-79/latest.zip",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271231",
+  "expiredFeedCheckExpiry": "20261231",
   "feedQuality": {
     "status": "review",
     "score": 85,
@@ -48,22 +49,36 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270110-71d966bd88fea262",
-  "lastFeedContentKey": "144dc51f2e1fe185",
+  "lastRawArchiveKey": "20270113-993446e436818fa5",
+  "lastFeedContentKey": "fcada97e3a57e64f",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261210",
+  "lastFeedStart": "20261213",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-15",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "8bc797c882825c33",
-  "feedObtainedAt": "20261211",
+  "feedObtainedAt": "20261214",
   "lastTimetableKey": "96d49f8ef64dbea2",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "077be9974ff232a8",
+  "cities": [
+    "Yuba City, California",
+    "Marysville, California",
+    "Sacramento, California",
+    "Olivehurst, California",
+    "Live Oak, California",
+    "Linda, California",
+    "Wheatland, California",
+    "Challenge-Brownsville, California",
+    "Loma Rica, California",
+    "Plumas Lake, California",
+    "West Sacramento, California"
+  ]
 }

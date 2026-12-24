@@ -20,13 +20,14 @@
     "51D"
   ],
   "region": "Tennessee",
+  "ntdId": "40002",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": "August 2026 Shake-Up",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
     "Knoxville, Tennessee"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -43,17 +44,17 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 118,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281220",
       "routeCount": 20,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -72,5 +73,9 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "d93359a498b49877",
+  "refusedFeedSha256": "2b46607984dbe612f340fbe20573cc967fb414518372625364e18a65152afa58",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "7ba4f1ba2faa5f05"
 }

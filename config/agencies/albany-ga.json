@@ -12,6 +12,7 @@
   "lastFeedVersion": "Updated: Sep 18, 2026, 5:21 PM",
   "lastRefreshedAt": "2026-11-16",
   "region": "Georgia",
+  "ntdId": "40021",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2146/latest.zip",
   "bbox": [
     31.57,
@@ -24,7 +25,7 @@
   ],
   "timezone": "America/New_York",
   "lastRawArchiveKey": "20261231-0d50a45ac0003f8d",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -51,8 +52,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20261231",
   "lastServiceWeek": "0c2f9c8ce408eac4",
@@ -60,5 +61,6 @@
   "lastFeedStart": "20241118",
   "lastFeedContentKey": "40853b723f7e24ef",
   "lastTimetableKey": "b04ab8cecba09042",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "0382c6aa902e80ec"
 }

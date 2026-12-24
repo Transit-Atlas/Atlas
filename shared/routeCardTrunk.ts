@@ -1,19 +1,27 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { periodKeyForHour, toGtfsHour, type PeriodKey } from './config';
 import { branchDisplayPeriodHeadway, buildRouteServiceSummary } from './routeFacts';
-import { hasDirectionPeriodService } from './effectiveHeadway';
+import { hasDirectionPeriodService, mainStretchEdge } from './effectiveHeadway';
 import { MIN_SHARED_STOPS_FOR_TRUNK, dirIdNum, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
 import { failingRouteSharedRanges, sharedStretchStopPass } from './frequencySegments';
 import { rowTrips } from './rowTrips';
-import { SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
+import { decodeStopRuns } from './stopRuns';
+import { namesTwoLongWaits } from './oneLongWait';
+import { routeFilterContract, SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
 import { hourHasService } from './periodActiveRanges';
 import { rowIrregularInPeriod } from './effectiveHeadway';
 import { medianHeadway } from './segmentStats';
 import { totalDepartures } from './combinedService';
 import type { SharedStretchReading } from './hourChartModel';
 import { headwayInHour, hourlyHeadways, mainStretch } from './routeReadingFields';
-import { THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
-import { mainStretchData, mainStretchTripsInHour } from './routeReading';
+import { MIN_CARD_ROW_DEPARTURES, THIN_HOUR_MAX_DEPARTURES } from './rules/frequency';
+import { mainStretchData, mainStretchTripsInHour } from './measuringStop';
+import { directionHourly, directionStretch } from './measuringStop';
+import { ownBusesReading, routeCardRowValue } from './routeCardRowValue';
+import { headwayPeriodShape } from './headwayText';
+import { departuresInPeriodClockHours } from './routeRuns';
+import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
+import type { PeriodEdge } from './periodEdge';
 import { minutesPerTrip } from './hourWait';
 
 // dirIdNum lives in routeBranchGeometry; re-exported so the card model's importers keep their path.
@@ -92,6 +100,57 @@ export function groupTrunkHeadway(branches: ShapeProperties[], period: string): 
  *  branches. Thin wrapper over routeBranchGeometry.ts's generic sharedStopIds. */
 export function sharedStopIdsForBranches(branches: ShapeProperties[]): string[] {
   return sharedStopIds(branches.filter(d => !isLimitedBranch(d)));
+}
+
+/**
+ * Atlas-Internal#2053: the stops of a direction's main stretch, as the release marks them on each of its lines, and the
+ * destinations that run it: what a Shared stretch row's figure is read from, so what its hover lights,
+ * with any stop every branch serves (branches that part and meet again, TTC 108). Null without marks.
+ */
+export function mainStretchHover(directionFeatures: readonly ShapeProperties[], branches: ShapeProperties[]): { sharedStopIds: string[]; headsigns: string[] } | null {
+  const stops = new Set<string>(), headsigns = new Set<string>();
+  for (const d of directionFeatures) {
+    const onMain = decodeStopRuns(d.trunkStopMask);
+    const own = (d.stopOrder ?? []).filter((_, i) => onMain[i] === 1);
+    if (own.length < 2 || !d.headsign) continue;
+    for (const id of own) stops.add(id);
+    headsigns.add(d.headsign);
+  }
+  if (stops.size < 2) return null;
+  for (const id of stopIdsEveryBranchServes(branches)) stops.add(id);
+  return { sharedStopIds: [...stops], headsigns: [...headsigns] };
+}
+
+/**
+ * #1622: the stops every real, non-limited branch serves, in the first branch's order: the stretch all of them run together.
+ * sharedStopIdsForBranches keeps any stop two branches share, so with three branches it ran on along the two that stay
+ * together (TransLink Expo Line eastbound: Waterfront to Braid, though King George leaves the line at Columbia).
+ */
+export function stopIdsEveryBranchServes(branches: ShapeProperties[]): string[] {
+  const withStops = branches.filter(d => !isLimitedBranch(d) && (d.stopOrder?.length ?? 0) >= 2);
+  if (withStops.length < 2) return [];
+  const sets = withStops.map(d => new Set(d.stopOrder));
+  return [...new Set(withStops[0].stopOrder)].filter(id => sets.every(set => set.has(id)));
+}
+
+/**
+ * CIV-6680: the longest run of stops every real, non-limited branch serves one after another, in the same order, with no
+ * stop of its own between: the stretch they truly run together. stopIdsEveryBranchServes keeps every shared stop, so
+ * branches that split and rejoin ([1,2,3,4,5] and [1,2,9,4,5]) read as one stretch 1–5; this reads 1–2 (or 4–5).
+ */
+export function sharedRunEveryBranchServes(branches: ShapeProperties[]): string[] {
+  const withStops = branches.filter(d => !isLimitedBranch(d) && (d.stopOrder?.length ?? 0) >= 2);
+  if (withStops.length < 2) return [];
+  const positions = withStops.map(d => { const at = new Map<string, number>(); d.stopOrder!.forEach((id, i) => { if (!at.has(id)) at.set(id, i); }); return at; });
+  const shared = (id: string) => positions.every(at => at.has(id));
+  const follows = (prev: string, id: string) => positions.every(at => at.get(id)! === at.get(prev)! + 1);
+  let best: string[] = [], run: string[] = [];
+  for (const id of withStops[0].stopOrder!) {
+    if (!shared(id)) { run = []; continue; }
+    run = run.length && follows(run[run.length - 1], id) ? [...run, id] : [id];
+    if (run.length > best.length) best = run;
+  }
+  return best;
 }
 
 // CIV-4879: medianHeadway lives in segmentStats beside the one median, so effectiveHeadway can read it without an import cycle.
@@ -194,14 +253,20 @@ export function stretchSharedGap(
   group: { directionFeatures?: ShapeProperties[] },
   period: TimePeriod,
   headway: number | null,
-): { every: number; gap: number; gaps?: readonly number[] } | undefined {
+  /** False in the lists: they leave out the wait across the period's end (CIV-6261, added last) and the longer of two long waits (CIV-6793). */
+  waitAcross = true,
+): { every: number; gap: number; gaps?: readonly number[]; acrossEnd?: true } | undefined {
   if (period === 'all' || headway == null || !group.directionFeatures) return undefined;
   const meta = stretchMetaFeature(group.directionFeatures);
   const gap = meta?.stretchPeriodGap?.[period];
   if (gap) return gap.every === headway && gap.gap > gap.every ? gap : undefined;
   // CIV-5037: two long waits are both named ("every 15 min, with gaps of 32 and 40 min"), on the line's own number.
+  // CIV-6793: on the card, also where the line reads the longer of the two; its value stays. The lists keep their own words.
   const two = meta?.stretchPeriodTwoGaps?.[period];
-  return two && two.every === headway ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
+  if (two) return (waitAcross ? namesTwoLongWaits(two, headway) : two.every === headway) ? { every: two.every, gap: two.gaps[1], gaps: two.gaps } : undefined;
+  // CIV-6261: else the one long wait that starts in the period and ends after it.
+  const across = waitAcross ? meta?.stretchPeriodWaitAcross?.[period] : undefined;
+  return across && across.every === headway ? { ...across, acrossEnd: true } : undefined;
 }
 
 /**
@@ -239,6 +304,50 @@ export function stretchSharedHeadway(
   // CIV-1143: no 4x limit here. This row names the shared stretch itself and the rows keep their own waits, so a slow
   // branch never makes it read faster than it is (TTC 52, SEPTA 63).
   return sharedValue <= medianHeadway(rowValues) * SHARED_STRETCH_RATIO ? sharedValue : null;
+}
+
+/**
+ * CIV-6820 (Ryan's CIV-4206: the Shared stretch line stays above a direction's only row; his CIV-4425: that row shows only its own
+ * buses): the card's line where its rows leave the main stretch's buses out of the period. Above a direction's only row that has
+ * only some of them (Metra UP-N outbound weekday AM: one of the seven trains goes to Kenosha), and above several rows none of
+ * which shows a number (CIV-6819). Where the only row shows a number of its own, only if the stretch is clearly more frequent
+ * (SHARED_STRETCH_RATIO). Null where the stretch has no figure, and where its figure is past an hour from fewer than
+ * MIN_CARD_ROW_DEPARTURES buses. The card only: the route lists keep their own words.
+ */
+export function cardStretchLine(
+  group: { realTier: ShapeProperties[]; directionFeatures?: ShapeProperties[] },
+  period: TimePeriod,
+): { headway: number; edge?: PeriodEdge } | null {
+  const rows = group.realTier;
+  if (period === 'all' || period === 'overnight' || rows.length === 0) return null;
+  const main = directionStretch(rows[0]);
+  const buses = main?.departuresByHour ? departuresInPeriodClockHours([{ departuresByHour: main.departuresByHour }], period) ?? 0 : 0;
+  if (rows.length === 1) {
+    // No own count at that stop: how many the row leaves out can't be told.
+    const own = main?.refStop != null ? rows[0].stopOwnDepartures?.[main.refStop]?.[period] : undefined;
+    if (!own || own >= buses) return null;
+  }
+  const features = group.directionFeatures ?? rows;
+  const meta = stretchMetaFeature(features) ?? rows[0];
+  const figure = stretchRowsFromMeta(meta, period).find(r => r.role === 'main');
+  const edge = mainStretchEdge(meta, period);
+  const headway = edge?.every ?? (figure?.noRegular ? null : meta.stretchPeriodGap?.[period]?.every ?? figure?.value);
+  if (headway == null || (!edge && headway > PERIOD_COVERAGE_MAX_HEADWAY && buses < MIN_CARD_ROW_DEPARTURES)) return null;
+  const shown = rows.map(row => cardRowWait(row, features, period, headway)).filter(wait => wait != null);
+  // A branch's own row with a number reads the range from the stretch to the branch (oneRowMainStretchHeadway, CIV-1447).
+  const clearlyMore = rows.length === 1 && rows[0].stretchRole !== 'tail' && shown.every(wait => headway <= wait * SHARED_STRETCH_RATIO);
+  return shown.length === 0 || clearlyMore ? { headway, ...(edge ? { edge } : {}) } : null;
+}
+
+/** The wait a row shows on the card beside the stretch's `headway`: null where it shows none (its trips and hours, or "Irregular"). */
+function cardRowWait(row: ShapeProperties, features: readonly ShapeProperties[], period: PeriodKey, headway: number): number | null {
+  const contract = routeFilterContract([...features], period);
+  const value = routeCardRowValue(row, { period, hoveredHour: null, stretchMode: true, contract, noRegularService: contract != null && contract.filterValue == null && contract.runs, maxHeadway: Infinity });
+  if (value.isLimited || value.rowNoRegular) return null;
+  // CIV-3911: a row with the line's own gap words is read again from its own buses once the line is there.
+  const gap = value.edgeText ? stretchSharedGap({ directionFeatures: [...features] }, period, headway) : undefined;
+  const own = gap && value.edgeText === headwayPeriodShape(gap) ? ownBusesReading(row, period, headway) : undefined;
+  return own ? ('own' in own ? own.own : null) : value.shownHeadway ?? value.headway ?? null;
 }
 
 /**
@@ -283,10 +392,28 @@ export function trunkSparklineByHour(
     // overnight runs 2 an hour there, where 30 and 30 added made 15. An hour the branches give no number keeps no bar.
     const added = !inService || shared ? null : groupTrunkHeadway(branches, pk!);
     const stretchTrips = added == null ? 0 : mainStretchTripsInHour(branches, h);
+    // CIV-5314: an hour the shared part has a figure of its own for needs no thin-hour check: it is counted from every trip there.
+    const own = inService && shared ? mainStretchHour(branches, h) : undefined;
+    if (own !== undefined) { out[h] = own; continue; }
     const trunk = !inService ? null : !shared ? (stretchTrips > 0 ? Math.round(minutesPerTrip(stretchTrips)) : added) : sharedReadingInHour(shared, h);
     out[h] = trunk == null ? null : thinHourHeadway(branches, h, trunk) ?? trunk;
   }
   return out;
+}
+
+/**
+ * CIV-5314: the shared part's own figure for one hour, by Ryan's hour rule (CIV-4252, CIV-4878, CIV-5406: "An hour's figure is the
+ * middle gap between that hour's departures, or its average gap if that is longer", for every hour figure), from every trip at
+ * the stretch's stop. Null with one trip or none there: one bus gives no frequency (CIV-4882). Undefined on data without the
+ * figure, where the hour still reads the card's line for its period (sharedReadingInHour). DRT 900 Saturday eastbound read every
+ * 33 from 7 to 10 PM, the evening's one slow last hour, where a bus comes every 15.
+ */
+export function mainStretchHour(rows: readonly ShapeProperties[], h: number): number | null | undefined {
+  const row = rows.find(r => directionHourly(r));
+  if (!row) return undefined;
+  // The stored figure widens past an hour with few trips, so one bus at 7:50 would read the 8 AM buses' every 10.
+  if (directionStretch(row)?.departuresByHour && mainStretchTripsInHour([row], h) < 2) return null;
+  return directionHourly(row)?.[h] ?? undefined;
 }
 
 /**

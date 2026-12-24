@@ -10,14 +10,15 @@
   ],
   "feedUrl": "https://startran.connexionz.net/rtt/public/resource/gtfs.zip",
   "region": "Nebraska",
+  "ntdId": "70001",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2269/latest.zip",
   "lastFeedExpiry": "20271231",
-  "lastFeedVersion": "20261211",
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedVersion": "20261215",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Lincoln, Nebraska"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -40,8 +41,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -51,11 +51,13 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
-  "lastServiceWeek": "f1da789a5dbdda04",
-  "feedObtainedAt": "20261211",
+  "lastServiceWeek": "408143be6807aea4",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20260827",
-  "lastTimetableKey": "154f51c0601a9225",
-  "timetableChangedAt": "20261211",
-  "lastRawArchiveKey": "20271231-f8d71ab402d40978",
-  "lastFeedContentKey": "eed42b2c938a374e"
+  "lastTimetableKey": "7d6e1810f414e6ad",
+  "timetableChangedAt": "20261221",
+  "lastRawArchiveKey": "20271231-8501d51855d8b406",
+  "lastFeedContentKey": "4bff46751b6d37f7",
+  "lastProcessConfigKey": "d7d4318034fd3593",
+  "historyWaiting": "holiday"
 }

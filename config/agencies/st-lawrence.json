@@ -9,6 +9,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "New York",
+  "ntdId": "20991",
   "center": [
     44.6714,
     -75.168
@@ -23,13 +24,13 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2611/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
   "feedQuality": {
     "status": "review",
-    "score": 84,
+    "score": 83,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
       "4 route shapes needed adjustment before display."
@@ -39,30 +40,66 @@
       "validationWarnings": 1,
       "shapeAnomalies": 5,
       "routeHeadwayMismatches": 0,
-      "featureCount": 44,
+      "featureCount": 36,
       "feedExpiry": "20271231",
-      "routeCount": 17,
+      "routeCount": 15,
       "problemShapes": 4,
       "problemShapeRoutes": 1,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270109-48edf5b3432979e0",
-  "lastFeedContentKey": "3fd81b76709e8a5d",
+  "lastRawArchiveKey": "20270119-3e2f165492c59baf",
+  "lastFeedContentKey": "e8ebee1a5cd2fbaf",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261209",
+  "lastFeedStart": "20261219",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "a06a727246f95502",
-  "feedObtainedAt": "20261211",
+  "lastServiceWeek": "57845c8468b77fb0",
+  "feedObtainedAt": "20261221",
   "lastTimetableKey": "42c1b0a4995d430c",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "keepBlankDirections": [
+    "5856"
+  ],
+  "exceptionNotes": {
+    "keepBlankDirections": {
+      "reason": "Route 71 on weekdays, as before CIV-6277: its 7:15 AM bus has no direction in the feed, and with it placed the 6-9 AM card said the route runs only from 8-9 AM, the hour it arrives. Goes when CIV-7174 (#2259) is fixed.",
+      "issue": "CIV-6277",
+      "date": "2026-12-24"
+    },
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "lastProcessConfigKey": "8ebec5dec674c5d2",
+  "cities": [
+    "Canton, New York",
+    "Potsdam, New York",
+    "Massena, New York",
+    "Ogdensburg, New York",
+    "Gouverneur, New York",
+    "Akwesasne, New York",
+    "Brasher Falls, New York",
+    "Heuvelton, New York",
+    "Richville, New York",
+    "Hammond, New York",
+    "Madrid, New York",
+    "Norwood, New York",
+    "Parishville, New York",
+    "Waddington, New York",
+    "Winthrop, New York"
+  ],
+  "nextResumeDate": "20270108",
+  "historyWaiting": "holiday"
 }

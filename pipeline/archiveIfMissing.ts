@@ -1,4 +1,4 @@
-import { r2ListArchiveObjects, r2PutArchive, rawFeedArchiveKey } from './r2.js';
+import { r2ListArchiveObjectsLive, r2PutArchive, rawFeedArchiveKey, rawFeedDigest } from './r2.js';
 
 export interface ArchiveIfMissingDeps {
   listArchive: (prefix: string) => Promise<Array<{ key: string }>>;
@@ -6,7 +6,8 @@ export interface ArchiveIfMissingDeps {
 }
 
 const r2Deps: ArchiveIfMissingDeps = {
-  listArchive: prefix => r2ListArchiveObjects(prefix),
+  // CIV-6370: the live archive, never a run's pinned listing: this checks right before writing.
+  listArchive: prefix => r2ListArchiveObjectsLive(prefix),
   putArchive: (key, body) => r2PutArchive(key, body, 'application/zip'),
 };
 
@@ -59,6 +60,34 @@ export async function tryArchiveUnchangedFeed(
     return key;
   } catch (error) {
     log(`\n  [warn] ${slug}: could not archive the unchanged live feed (${error instanceof Error ? error.message : String(error)}); kept as skipped\n`);
+    return null;
+  }
+}
+
+/**
+ * #2414: a timetable set aside until its start date is kept as soon as it is seen, unless that exact file is archived.
+ * Its end date says nothing here: Springfield's December 11 timetable ended the same day as the one it replaced, so the
+ * check above took it for the old file, kept no copy, and the agency's server then refused the download. A rebuild never
+ * takes the copy before it starts (reprocessArchivePick, #1144). A failure is a warning: the live data stays.
+ */
+export async function tryArchiveHeldFeed(
+  slug: string,
+  buf: Buffer,
+  feedExpiry: string | null,
+  feedVersion: string | null,
+  log: (message: string) => void,
+  deps: ArchiveIfMissingDeps = r2Deps,
+): Promise<string | null> {
+  try {
+    const prefix = `gtfs/archive/${slug}/`;
+    const digest = rawFeedDigest(buf);
+    if ((await deps.listArchive(prefix)).some(obj => obj.key.endsWith(`-${digest}.zip`))) return null;
+    const key = `${prefix}${rawFeedArchiveKey(feedExpiry, feedVersion, buf)}.zip`;
+    await deps.putArchive(key, buf);
+    log(`\n  ${slug.padEnd(12)} ... kept the timetable that is set aside (${key})\n`);
+    return key;
+  } catch (error) {
+    log(`\n  [warn] ${slug}: could not keep the timetable that is set aside (${error instanceof Error ? error.message : String(error)})\n`);
     return null;
   }
 }

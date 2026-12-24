@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { WhatsNewPanel } from '../WhatsNewPanel';
 import { MapAttribution } from '../Interval/MapAttribution';
-import { RELEASES as APP_RELEASES, visibleWhatsNew, type WhatsNewFeature } from '../../data/whatsNew';
+import { RELEASES as APP_RELEASES, visibleWhatsNew, type WhatsNewFeature } from '../../../shared/whatsNew';
 import { version } from '../../../package.json';
 
 const RELEASES = [{ version: '3.3.0', date: '2026-10-12' }, { version: '3.2.0', date: '2026-09-22' }];
@@ -29,6 +29,13 @@ describe('What’s new link', () => {
 });
 
 describe('WhatsNewPanel', () => {
+  it('moves focus into the modal dialog on open, so Tab cannot walk into the page behind it (CIV-6113)', () => {
+    render(<WhatsNewPanel onClose={() => {}} includeBeta features={FEATURES_LIST} releases={RELEASES} />);
+    const dialog = screen.getByRole('dialog', { name: "What’s New" });
+    expect(dialog).toHaveAttribute('tabindex', '-1');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+  });
+
   it('shows only the latest version and links to the full changelog', () => {
     render(<WhatsNewPanel onClose={() => {}} includeBeta features={FEATURES_LIST} releases={RELEASES} />);
     expect(screen.getAllByRole('heading', { level: 3 }).map(h => h.textContent)).toEqual(['Version 3.3 · Released Oct 12, 2026']);

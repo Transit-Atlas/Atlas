@@ -10,6 +10,7 @@
     "checkedOn": "2026-12-10"
   },
   "region": "Florida",
+  "ntdId": "40026",
   "center": [
     27.4736,
     -82.5719
@@ -19,7 +20,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://realtimemcat.availtec.com/InfoPoint/GTFS-Zip.ashx",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270604",
@@ -32,7 +33,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 71,
+      "featureCount": 73,
       "feedExpiry": "20270604",
       "routeCount": 16,
       "problemShapes": 0,
@@ -40,8 +41,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270604-695529a2c770c36d",
   "lastFeedContentKey": "d69f822e80941008",
@@ -57,5 +58,26 @@
   "lastServiceWeek": "3fa0ec79d5b72cc2",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "a441b70a31f1be57",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "a9de98c16ba4e7dd",
+  "cities": [
+    "Bradenton, Florida",
+    "South Bradenton, Florida",
+    "Palmetto, Florida",
+    "Bayshore Gardens, Florida",
+    "Sarasota, Florida",
+    "Holmes Beach, Florida",
+    "Memphis, Florida",
+    "Bradenton Beach, Florida",
+    "West Samoset, Florida",
+    "Cortez, Florida",
+    "Samoset, Florida",
+    "Anna Maria, Florida",
+    "Whitfield, Florida",
+    "Ellenton, Florida",
+    "West Bradenton, Florida",
+    "St. Petersburg, Florida",
+    "Bay Pines, Florida",
+    "Pinellas Park, Florida"
+  ]
 }

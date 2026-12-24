@@ -4,7 +4,7 @@ import { METHOD_TITLE } from '../../../../../shared/liveWording';
 import { headwayAmount, runTimeAmount, scheduledEveryText } from '../../../../../shared/headwayText';
 import { LIVE_METHOD_DRAW_ERROR } from '../../../../../shared/noticeCopy';
 import {
-  LESS_EXACT, NOT_MEASURED_CELL, NOT_MEASURED_KEY, SHOW_KEY_STOPS, STRIP_COLUMNS, STRIP_ROLE, TRACK_NAME,
+  LESS_EXACT, NOT_MEASURED_CELL, NOT_MEASURED_KEY, SHOW_FEWER_STOPS, SHOW_KEY_STOPS, STRIP_COLUMNS, STRIP_ROLE, TRACK_NAME,
   fewerThanText, gapsOffText, showAllStopsText, stripTableCaption,
 } from '../routeStripModel';
 
@@ -30,7 +30,7 @@ describe('CIV-1160: same words after moving Live copy to shared definitions', ()
 
   it('"How this is measured" heading and its draw error', () => {
     expect(METHOD_TITLE).toBe('How this is measured');
-    expect(LIVE_METHOD_DRAW_ERROR).toBe('How this is measured could not be drawn.');
+    expect(LIVE_METHOD_DRAW_ERROR).toBe('How this is measured couldn’t be drawn.');
   });
 
   it('route strip and branch strip words', () => {
@@ -40,6 +40,7 @@ describe('CIV-1160: same words after moving Live copy to shared definitions', ()
     expect(NOT_MEASURED_CELL).toBe('not measured');
     expect(SHOW_KEY_STOPS).toBe('Show key stops only');
     expect(showAllStopsText(24)).toBe('Show all 24 stops');
+    expect(SHOW_FEWER_STOPS).toBe('Show fewer stops');
     expect(STRIP_ROLE).toBe('route strip');
     expect(LESS_EXACT).toBe('Fewer location reports');
     expect(fewerThanText(30)).toBe('Fewer than 30 departures or gaps');

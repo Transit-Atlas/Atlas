@@ -4,167 +4,240 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "waitMinutes is the typical wait",
+ "answerMustCover": "Your answer must name every route in these groups, each with its count: . Check your answer against these counts before you give it.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. The wait on it is the typical wait, and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are listed as left out by the rule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 26,
  "routesRunningInPeriod": 24,
+ "meetingCount": 0,
  "meeting": [],
  "mostFrequentRunning": [
   {
    "route": "1",
    "name": "1 — Montreal St - St Lawrence College",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "2",
    "name": "2 — Division St - Train Station",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "4",
    "name": "4 — Downtown - Cataraqui Centre",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "6",
    "name": "6 — Cataraqui Centre - St Lawrence College",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "7",
    "name": "7 — Grant Timmins / Dalton - Cataraqui Centre",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "10",
    "name": "10 — Amherstview - Cataraqui Centre",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "12",
    "name": "12 — St. Lawrence College - CFB Kingston",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "14",
    "name": "14 — Cataraqui North - INVISTA Centre",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "15",
    "name": "15 — Centre 70 Park & Ride - Cataraqui Centre",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "16",
    "name": "16 — First Canada - St Lawrence College",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "19",
    "name": "19 — Woodhaven - Cataraqui Centre",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "22",
    "name": "22 — First Canada - Innovation/15",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "31",
    "name": "31 — Providence Care Hospital - St Lawrence College",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "32",
    "name": "32 — St. Lawrence College - Providence Care Hospital",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "501",
    "name": "501 — Express - Cataraqui Centre - Downtown",
    "mode": "Bus",
-   "shown": "every 15–30 min",
-   "waitMinutes": 30
+   "schedule": "Every 15–30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15–30 min",
+    "waitMinutes": 30,
+    "meaning": "every 15 min one way (the card's \"to Express - Cataraqui Centre via Front/Bayridge\" line), every 30 min the other way (the card's \"to Express - Downtown via Princess St\" line): the range is between the two directions, not parts of the route"
+   }
   },
   {
    "route": "502",
    "name": "502 — Express - Cataraqui Centre - Downtown",
    "mode": "Bus",
-   "shown": "every 15–30 min",
-   "waitMinutes": 30
+   "schedule": "Every 15–30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15–30 min",
+    "waitMinutes": 30,
+    "meaning": "every 15 min one way (the card's \"to Express - Downtown via Bayridge/Front\" line), every 30 min the other way (the card's \"to Express - Cataraqui Centre via Princess\" line): the range is between the two directions, not parts of the route"
+   }
   },
   {
    "route": "601",
    "name": "601 — Express - Queen's / KGH - Innovation / 15",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "602",
    "name": "602 — Express - Innovation / 15 - Queen's / KGH",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "701",
    "name": "701 — Express - King's Crossing - Cataraqui Centre",
    "mode": "Bus",
-   "shown": "every 15–30 min",
-   "waitMinutes": 30
+   "schedule": "Every 15–30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15–30 min",
+    "waitMinutes": 30,
+    "meaning": "every 15 min to every 30 min across the card's lines: 30 is the card's \"to Express - Cataraqui Centre via Downtown\" line"
+   }
   },
   {
    "route": "702",
    "name": "702 — Express - Cataraqui Centre - King's Crossing",
    "mode": "Bus",
-   "shown": "every 15–30 min",
-   "waitMinutes": 30
+   "schedule": "Every 15–30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 15–30 min",
+    "waitMinutes": 30,
+    "meaning": "every 15 min to every 30 min across the card's lines"
+   }
   },
   {
    "route": "801",
    "name": "801 — Express - Montreal St Park & Ride - Downtown",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   },
   {
    "route": "802",
    "name": "802 — Express - Downtown - Montreal St Park & Ride",
    "mode": "Bus",
-   "shown": "every 30 min",
-   "waitMinutes": 30
+   "schedule": "Every 30 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 30 min",
+    "waitMinutes": 30
+   }
   }
  ],
  "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).",
+ "runningLessOften": "24 other routes with service in this period run less often than every 15 min. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=kingston&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2027-05-02",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",

@@ -4,7 +4,10 @@
   "displayArea": "San Francisco",
   "commonName": "SFMTA - Muni",
   "shortName": "SFMTA",
-  "searchAliases": ["SF Muni", "San Francisco Muni"],
+  "searchAliases": [
+    "SF Muni",
+    "San Francisco Muni"
+  ],
   "websiteUrl": "http://www.sfmta.com",
   "dataLicense": {
     "url": "https://www.sfmta.com/reports/gtfs-transit-data",
@@ -18,6 +21,7 @@
     -122.4354
   ],
   "region": "California",
+  "ntdId": "90015",
   "originOwnTripRows": [
     {
       "routeShortName": "38",
@@ -69,13 +73,13 @@
   ],
   "lastFeedExpiry": "20270129",
   "lastFeedVersion": "20261208",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "San Francisco, California",
     "Daly City, California",
     "Chinatown, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270129",
@@ -145,14 +149,15 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastServiceWeek": "393b456ae8b48d99",
+  "lastServiceWeek": "bdaf22a5f5307c5c",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20261205",
   "lastTimetableKey": "365f5dd8e8892f0c",
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270129-d971e063cf67e1dc",
-  "lastFeedContentKey": "34c1574abc315453"
+  "lastFeedContentKey": "34c1574abc315453",
+  "lastProcessConfigKey": "d6c691fef3fd0ef3",
+  "historyWaiting": "holiday"
 }

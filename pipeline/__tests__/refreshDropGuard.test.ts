@@ -89,8 +89,9 @@ describe('refresh drop guard', () => {
     const publishSource = readFileSync(resolve('pipeline/publish-data-release.ts'), 'utf8');
     const gate = publishSource.indexOf('evaluateRun(');
     expect(gate).toBeGreaterThan(0);
-    expect(publishSource.indexOf('r2Put(RELEASE_POINTER_KEY,')).toBeGreaterThan(publishSource.indexOf('if (gateReport.blocked.length)'));
-    expect(publishSource.indexOf('if (gateReport.blocked.length)')).toBeGreaterThan(gate);
+    // CIV-6671: the refusal reads what is still blocked after future-start agencies are kept on live.
+    expect(publishSource.indexOf('r2Put(RELEASE_POINTER_KEY,')).toBeGreaterThan(publishSource.indexOf('if (stillBlocked.length)'));
+    expect(publishSource.indexOf('if (stillBlocked.length)')).toBeGreaterThan(gate);
   });
 
   it('refresh-release forwards gate overrides to publish and never reads them as slugs', () => {
@@ -123,7 +124,7 @@ describe('refresh gate reads the expiry refresh records (#1304)', () => {
 
   it('refresh.ts passes that end to its gate', () => {
     expect(refreshSource).toMatch(/const serviceEnd = refreshedFeedExpiry\(\{ feedExpiry, peekedExpiry, .*calendarExpiry: keptCalendarExpiry, calendarOnlyEnd \}\);/);
-    expect(refreshSource).toMatch(/service: \{ start: feedStart, end: serviceEnd,/);
+    expect(refreshSource).toMatch(/const service: ServiceWindow = \{ start: feedStart, end: serviceEnd,/);
   });
 });
 

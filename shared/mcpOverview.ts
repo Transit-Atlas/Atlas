@@ -5,13 +5,14 @@
  * - Questions (visits): a non-blank question ID on one Toronto day, the usage chart's rule (usageFromCalls).
  * - Tool calls (page views): the calls.
  * - Calls per question (time per visit): calls ÷ questions.
- * - Returning links (returning visitors): links with calls in the period that also had calls before it started.
+ * - Returning links (returning visitors): links that came back: calls on a day in the period after a
+ *   day with calls, in the period or before it (as the site counts a returning visitor), so a longer period never shows fewer.
  * The server sends its calls added up per UTC hour, link, question ID and Include tags (Toronto days start on a whole UTC
  * hour, so an hour never straddles two), plus the links with calls before its first row; the page works out the figures
  * for the tags picked here.
  */
 import { included, type McpInclude, type McpTagsKey } from './mcpInclude';
-import { MCP_OVERVIEW_DAYS, MCP_OVERVIEW_SHORTER_DAYS, shiftDay, usageDay } from './mcpTesters';
+import { MCP_OVERVIEW_DAYS, shiftDay, usageDay } from './mcpTesters';
 
 /** One row of the server's read: `hour` is the call's UTC hour ("2026-11-22T10"), `q` its question ID. */
 export interface McpOverviewRow { hour: string; tester: string; q: string | null; tags: McpTagsKey | null; calls: number }
@@ -22,7 +23,7 @@ export type McpOverviewResponse = { available: true; today: string; rows: McpOve
 export const MCP_OVERVIEW_READ_DAYS = MCP_OVERVIEW_DAYS * 2;
 
 export interface McpOverviewTotals { links: number; questions: number; calls: number; perQuestion: number; returning: number }
-export interface McpOverviewFigures { days: number; shorterDays: number; main: McpOverviewTotals; shorter: McpOverviewTotals; previous: McpOverviewTotals }
+export interface McpOverviewFigures { days: number; main: McpOverviewTotals; previous: McpOverviewTotals }
 
 /** A row's Toronto day. */
 export const overviewRowDay = (row: Pick<McpOverviewRow, 'hour'>): string => usageDay(`${row.hour}:00:00Z`);
@@ -33,7 +34,9 @@ export const overviewRowDay = (row: Pick<McpOverviewRow, 'hour'>): string => usa
  */
 function totals(rows: readonly (McpOverviewRow & { day: string })[], before: ReadonlySet<string>, from: string, to: string): McpOverviewTotals {
   const inside = rows.filter(r => r.day >= from && r.day <= to);
-  const seenBefore = new Set([...before, ...rows.filter(r => r.day < from).map(r => r.tester)]);
+  const firstDay = new Map<string, string>();
+  for (const r of rows) if (r.day < (firstDay.get(r.tester) ?? '9')) firstDay.set(r.tester, r.day);
+  const cameBack = new Set(inside.filter(r => before.has(r.tester) || r.day > firstDay.get(r.tester)!).map(r => r.tester));
   const links = new Set(inside.map(r => r.tester));
   const questions = new Map<string, Set<string>>();
   for (const r of inside) {
@@ -44,19 +47,34 @@ function totals(rows: readonly (McpOverviewRow & { day: string })[], before: Rea
   }
   const q = [...questions.values()].reduce((n, s) => n + s.size, 0);
   const calls = inside.reduce((n, r) => n + r.calls, 0);
-  return { links: links.size, questions: q, calls, perQuestion: q > 0 ? calls / q : 0, returning: [...links].filter(l => seenBefore.has(l)).length };
+  return { links: links.size, questions: q, calls, perQuestion: q > 0 ? calls / q : 0, returning: cameBack.size };
 }
 
-/** The tiles' figures for the tags picked: the main period ending today, its last days, and the same length just before. */
-export function overviewFigures(data: { today: string; rows: readonly McpOverviewRow[]; before: readonly string[] }, picked: readonly McpInclude[]): McpOverviewFigures {
+/**
+ * The tiles' figures for the tags picked and the period picked (`days`, the page's 7/14/28 choice; 28 by default): the
+ * last `days` ending today, and the same length just before it, for the change beside each figure. The server reads
+ * twice the longest period (MCP_OVERVIEW_READ_DAYS), so the period before fits whichever is picked.
+ */
+export function overviewFigures(data: { today: string; rows: readonly McpOverviewRow[]; before: readonly string[] }, picked: readonly McpInclude[], days: number = MCP_OVERVIEW_DAYS): McpOverviewFigures {
   const rows = data.rows.filter(r => included(picked, r.tags)).map(r => ({ ...r, day: overviewRowDay(r) }));
   const before = new Set(data.before);
-  const first = shiftDay(data.today, -(MCP_OVERVIEW_DAYS - 1));
+  const first = shiftDay(data.today, -(days - 1));
   return {
-    days: MCP_OVERVIEW_DAYS,
-    shorterDays: MCP_OVERVIEW_SHORTER_DAYS,
+    days,
     main: totals(rows, before, first, data.today),
-    shorter: totals(rows, before, shiftDay(data.today, -(MCP_OVERVIEW_SHORTER_DAYS - 1)), data.today),
-    previous: totals(rows, before, shiftDay(first, -MCP_OVERVIEW_DAYS), shiftDay(first, -1)),
+    previous: totals(rows, before, shiftDay(first, -days), shiftDay(first, -1)),
   };
+}
+
+/**
+ * Questions and calls on each of the last `days` days, oldest first, from the same rows as the tiles' figures, so a
+ * tile's bars always add up to its figure (the usage read can end on another day). A day with none is 0.
+ */
+export function overviewDaily(data: { today: string; rows: readonly McpOverviewRow[] }, picked: readonly McpInclude[], days: number = MCP_OVERVIEW_DAYS): { date: string; questions: number; calls: number }[] {
+  const rows = data.rows.filter(r => included(picked, r.tags)).map(r => ({ ...r, day: overviewRowDay(r) }));
+  return Array.from({ length: days }, (_, i) => {
+    const date = shiftDay(data.today, i - (days - 1));
+    const { questions, calls } = totals(rows, new Set(), date, date);
+    return { date, questions, calls };
+  });
 }

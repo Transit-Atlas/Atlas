@@ -1,12 +1,12 @@
 import { noDataText } from './noDataText.ts';
 import { headwayEvery, headwayExactAmount } from './headwayText.ts';
 import { agencyInSentence } from './agencyArticle.ts';
-import { dateRange, shortDate } from './dateText.ts';
+import { dateRange } from './dateText.ts';
 import { countOf, plural } from './overflowText.ts';
 import { countText, countWord, percentText } from './numberText.ts';
 import { speedText } from './unitText.ts';
 import { gapText, minutesText, tenth } from './liveFormat.ts';
-import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LATE_ABOVE_MIN, LIVE_MIN_SAMPLE, onTimeWindow, type OnTimeWindow } from './rules/live.ts';
+import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LATE_ABOVE_MIN, onTimeWindow, type OnTimeWindow } from './rules/live.ts';
 
 /**
  * Approved Live wording used in more than one place (tiles, page subtitles, link previews), kept here so the copies
@@ -104,8 +104,14 @@ export const LIVE_SHARED_GAP_KEY = '\u0000shared';
  * "27 min apart now", "12–27 min apart now", "40 sec apart now"; replaces CIV-3158's "live 27 min".
  */
 export const LIVE_LINE_TAIL = 'apart now';
-export const liveLineText = ({ from, longest }: LiveRowGap): string =>
-  `${from != null && tenth(from) !== tenth(longest) ? `${tenth(from)}–${gapText(longest)}` : gapText(longest)} ${LIVE_LINE_TAIL}`;
+const liveGapAmount = ({ from, longest }: LiveRowGap): string =>
+  from != null && tenth(from) !== tenth(longest) ? `${tenth(from)}–${gapText(longest)}` : gapText(longest);
+export const liveLineText = (gap: LiveRowGap): string => `${liveGapAmount(gap)} ${LIVE_LINE_TAIL}`;
+/**
+ * CIV-6089: the route list's short form of the same reading, "5–8 min apart": same amount and rounding, without "now"
+ * because every row in that list is live already (the owner's example). The card keeps liveLineText's "apart now".
+ */
+export const liveApartText = (gap: LiveRowGap): string => `${liveGapAmount(gap)} apart`;
 /** CIV-5469: the timetable's line under it, "scheduled 21 min apart", "scheduled 6–12 min apart", "scheduled 10 min apart until 5:05 PM" (replaces "schedule 21 min"). */
 export const scheduleLineText = (amount: string): string => {
   // "apart" follows the figure, before any words after it: "scheduled 10 min apart until 5:05 PM".
@@ -124,7 +130,7 @@ export const LINKED_TO_TITLE = 'Also measured in this stretch';
 export const LINKED_LABEL = 'High';
 export const NOT_LINKED_LABEL = 'Low';
 /** A trip that ends before the line's end: a vehicle card tag and a trip pattern's kind. */
-export const SHORT_TURN_LABEL = 'Short turn';
+export const SHORT_TURN_LABEL = 'Turns back early';
 /** The two kinds of bunching gap, in charts, legends and figures. */
 export const TOO_CLOSE_LABEL = 'Too close together';
 export const TOO_FAR_LABEL = 'Too far apart';
@@ -338,7 +344,7 @@ export function bunchTotalParts(share: number, bunched?: number | null, gapped?:
 
 /** Under a table whose Bunching row shows two figures: what each is, from the rules' own thresholds (Ryan's wording, 2026-11-18; CIV-1878). */
 export const bunchingSplitNote = (): string =>
-  `Bunching: the first figure is gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} between vehicles, the second gaps more than ${GAPPED_FACTOR === 2 ? 'twice' : `${GAPPED_FACTOR} times`} the scheduled gap.`;
+  `For bunching, the first figure is gaps under ${minutesText(BUNCHED_GAP_SEC / 60)} between vehicles, and the second gaps more than ${GAPPED_FACTOR === 2 ? 'twice' : `${GAPPED_FACTOR} times`} the scheduled gap.`;
 
 
 /** The window event the Learn more link fires; the app opens the About panel at its Live part. */
@@ -372,8 +378,8 @@ export function excludingText(dates: readonly string[]): string | null {
 const leftOutList = (dates: readonly string[]): string => (excludingText(dates) ?? '').replace(/^Excluding /, '');
 
 /**
- * The days left out and why, shown under the figures (CIV-5473: was hover text only): "Oct 11 left out: gaps in the recordings
- * that day", "Dec 10 and 11 left out: gaps in the recordings those days" (Editorial: "and" for two, a comma list for more; no
+ * The days left out and why, shown under the figures (CIV-5473: was hover text only): "Oct 11 left out because of gaps in the
+ * recordings that day", "Dec 10 and 11 left out because of gaps in the recordings those days" (Editorial: "and" for two, a comma list for more; no
  * first person in notices). Null when none.
  */
 export function leftOutReason(dates: readonly string[]): string | null {
@@ -381,7 +387,7 @@ export function leftOutReason(dates: readonly string[]): string | null {
   if (!days.length) return null;
   const parts = leftOutList(days).split(', ');
   const list = parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0];
-  return `${list} left out: gaps in the recordings ${plural(days.length, 'that day', 'those days')}`;
+  return `${list} left out because of gaps in the recordings ${plural(days.length, 'that day', 'those days')}`;
 }
 
 /**
@@ -547,9 +553,9 @@ export const LIVE_EVERY_STOP_LINK = `Every stop, in ${LIVE_FULL_REPORT_VIEW}`;
 /** The Live agency page's section intros (CIV-1795; Ryan, question 11, option a). */
 export const LIVE_AGENCY_ROUTES_INTRO = 'Every route Live covers, worst first.';
 
-export const LIVE_DELAY_STARTS_INTRO = 'Routes where delay jumps between two stops and stays up, and the minutes it usually adds there.';
+export const LIVE_DELAY_STARTS_INTRO = 'Routes where delay jumps between 2 stops and stays up, and the minutes it usually adds there.';
 
-export const LIVE_BUNCHING_FORMS_INTRO = 'Routes where gaps too close together or too far apart jump between two stops and stay up.';
+export const LIVE_BUNCHING_FORMS_INTRO = 'Routes where gaps too close together or too far apart jump between 2 stops and stay up.';
 
 /** The Live vehicle card's delay row (Ryan, CIV-1795 question 2, option a; was "Schedule"). */
 export const LIVE_STATUS_LABEL = 'Status';
@@ -559,7 +565,7 @@ export const LIVE_STATUS_LABEL = 'Status';
 export const THIS_WEEK_COLUMN = 'This week';
 
 /** The route pages' "Along the route" section intro. */
-export const LIVE_ALONG_ROUTE_INTRO = 'Each stop is coloured twice over the whole day, by how late cars typically leave it and by how often the gaps between cars are too close or too far apart. Hover or tap a stop for its figures.';
+export const LIVE_ALONG_ROUTE_INTRO = 'Each stop is coloured twice over the whole day, by how late vehicles typically leave it and by how often the gaps between vehicles are too close or too far apart. Hover or tap a stop for its figures.';
 
 /** The Overview's line above the direction and time-of-day pills. */
 export const LIVE_DIRECTION_PICK_NOTE = 'The direction you pick changes everything below. The figures above are the whole week, both directions.';
@@ -576,7 +582,7 @@ export const LIVE_BUILDUP_INTRO = 'How late vehicles leave each stop along the r
 
 export const LIVE_BUNCHING_INTRO = 'How often vehicles come too close together or too far apart, stop by stop, and where that starts.';
 
-export const LIVE_RUN_TIME_INTRO = 'How long the trip takes against the schedule, by the hour it starts, over the stops every regular trip serves, so short turns count too.';
+export const LIVE_RUN_TIME_INTRO = 'How long the trip takes against the schedule, by the hour it starts, over the stops every regular trip serves, so trips that turn back early count too.';
 
 /** The Live charts' axis titles, marks and captions. */
 export const MINUTES_LATE_AXIS = 'Minutes late';
@@ -625,8 +631,24 @@ export const LIVE_UNMATCHED_DESTINATION = 'No destination';
 
 export const VEHICLES_LABEL = 'Vehicles';
 
+/**
+ * CIV-5473 (Ryan picked the sparkline that builds through the day, and one table only): each part of the Live route card
+ * says at its right end whether it is live or recorded. The chart counts trips made, never trips scheduled.
+ */
+export const LIVE_CARD_TEXT = {
+  tripsTitle: 'Trips made today',
+  soFar: 'Live, so far',
+  hourTrips: (clock: string, trips: number) => `${clock}: ${countOf(trips, 'trip')}`,
+  notRecorded: (hours: string) => `Not recorded: ${hours}.`,
+  onRoute: (vehicles: string) => `${vehicles} on the route`,
+  now: 'Live now',
+  /** A part read from past days, with the time of day it covers ("Recorded, Evening"); none for the whole day. */
+  recorded: (period?: string) => (period ? `Recorded, ${period}` : 'Recorded'),
+  typicalGap: 'Typical gap',
+} as const;
+
 /** The Live map's link to the agency list filtered to Live agencies, and a stop card's recent arrivals. */
-export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
+export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all Live agencies';
 
 /**
  * The public Live reader's answer when it doesn't serve an agency (workers/atlas-live-read). CIV-4089 (Editorial under
@@ -635,22 +657,6 @@ export const BROWSE_LIVE_AGENCIES_LINK = 'Browse all live agencies';
  */
 export const LIVE_READ_NOT_RECORDED = 'Live has no cloud recording for this agency.';
 export const LIVE_READ_ANALYSIS_ONLY = 'This agency is recorded for analysis only and isn’t shown on Live.';
-
-/**
- * CIV-5237 (Ryan, "1": "Build all four in the MCP and Studio's Live page ... Add a small-sample note where weekday figures
- * are thin"): the extra week tables on Studio's Live route card.
- */
-export const STUDIO_WEEK_EXTRA_TEXT = {
-  weekdaysLabel: 'Weekdays only, Monday to Friday',
-  thinNote: `A weekday figure counting fewer than ${LIVE_MIN_SAMPLE} departures or gaps rests on few; read it with care.`,
-  trendTitle: 'Week by week',
-  // CIV-5237 (Editorial, CIV-4304): under the trend when it starts later than the longest trend kept (TTC's other routes from Nov 24, 2026).
-  recordedSince: (date: string) => `Recorded since ${shortDate(date) ?? date}, so earlier weeks have no figures.`,
-  weekColumn: 'Week',
-  gapColumn: 'Typical gap',
-  /** A typical gap cell: the recorded gap, then the timetable's. */
-  gapCell: (recordedMin: number, scheduledMin: number | null) => (scheduledMin == null ? minutesText(recordedMin) : `${minutesText(recordedMin)} (scheduled ${minutesText(scheduledMin)})`),
-} as const;
 
 /**
  * CIV-5242 (Ryan picked 1: "Split unseen trips by hour and direction, still labelled 'not seen'"): Studio's table of the

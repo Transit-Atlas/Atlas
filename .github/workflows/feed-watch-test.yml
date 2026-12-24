@@ -1,4 +1,4 @@
-name: "Feeds: feed watch test"
+name: "Monitor: feed watch test"
 
 # CIV-4026: run the feed-watch agent on a hand-made release gate report (one agency, named lines, sorted to Ryan),
 # without a refresh. Its Linear item is a "[feed-watch test]" Todo, never Ryan's or Instinct's queue. Nothing writes R2.
@@ -26,9 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -41,6 +41,7 @@ jobs:
           LINES: ${{ inputs.lines }}
           ANTHROPIC_API_KEY_FEED_WATCH: ${{ secrets.ANTHROPIC_API_KEY_FEED_WATCH }}
           LINEAR_API_KEY_FEED_WATCH: ${{ secrets.LINEAR_API_KEY_FEED_WATCH }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend.jsonl
         run: |
           [[ "$AGENCY" =~ ^[a-z0-9-]+$ ]] || { echo "Bad agency slug"; exit 1; }
           [ -f "config/agencies/$AGENCY.json" ] || { echo "No such agency"; exit 1; }
@@ -53,3 +54,11 @@ jobs:
             require("fs").writeFileSync("tmp/feed-watch-test.json", JSON.stringify({ runId: "feed-watch-test", command: "hand-made", generatedAt: new Date().toISOString(), checked: [process.env.AGENCY], overrides: {}, blocked: [process.env.AGENCY], flags: [flag] }));
           '
           npx tsx scripts/agents/feed-watch/feed-watch.ts tmp/feed-watch-test.json --test
+
+      - name: Record API spend
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend.jsonl

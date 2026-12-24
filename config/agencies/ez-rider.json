@@ -5,6 +5,7 @@
   "nameQualifier": "Midland/Odessa",
   "websiteUrl": "http://www.ridesystems.net",
   "region": "Texas",
+  "ntdId": "60097",
   "center": [
     31.85,
     -102.37
@@ -24,7 +25,7 @@
     "Midland, Texas",
     "Odessa, Texas"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501230",
@@ -43,15 +44,15 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 34,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281220",
       "routeCount": 14,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20501230",
   "feedRefreshStatus": "current",
@@ -70,5 +71,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "36d4f846603d2433"
 }

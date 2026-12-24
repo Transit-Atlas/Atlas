@@ -26,13 +26,20 @@ on:
         options:
           - dry-run
           - publish
+      scheduled:
+        description: 'Set by the Cloudflare cron (CIV-6370): a timed run, which runs only while STUDIO_LIVE_DAILY is 1 and skips once that day''s refresh has succeeded.'
+        required: false
+        type: boolean
+        default: false
+      verify-mcp:
+        description: 'dry-run only (CIV-6363): also build the MCP Live files from a full analysis of their own and check every file matches'
+        required: false
+        default: false
+        type: boolean
   # 11:47 UTC, after live-report-refresh (11:17) and off the :00/:30 rush. 14:47 and 19:47 UTC are backups (CIV-2177):
   # they run only when the day's refresh hasn't succeeded yet (the gate job).
-  schedule:
-    - cron: '47 11 * * *'
-    - cron: '47 14 * * *'
-    - cron: '47 19 * * *'
-
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
 permissions:
   contents: read
 
@@ -61,7 +68,7 @@ jobs:
     outputs:
       run: ${{ steps.check.outputs.run }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
           sparse-checkout: scripts/ci
@@ -70,13 +77,15 @@ jobs:
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
+          # CIV-6370: a Cloudflare-started timed run counts as scheduled.
+          SCHEDULED: ${{ inputs.scheduled }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$SCHEDULED" != "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           start="$(date -u +%F)T11:00:00Z"
           [ "$(date -u +%H)" -lt 11 ] && start="$(date -u -d yesterday +%F)T11:00:00Z"
           # Only a publish counts: a dry run runs the same studio-live job (#1807).
-          # CIV-5681: and only one that built every agency (its "Every agency built" step passed).
-          last="$(bash scripts/ci/refresh-last-success.sh studio-live-refresh.yml studio-live '(publish)' 'Every agency built' || true)"  # on an API error, run anyway
+          # CIV-5681: and only one that left no agency to try again today (its "Today's refresh is done" step passed).
+          last="$(bash scripts/ci/refresh-last-success.sh studio-live-refresh.yml studio-live '(publish)' "Today's refresh is done" || true)"  # on an API error, run anyway
           if [ -n "$last" ] && [[ "$last" > "$start" ]]; then
             echo "Already refreshed today ($last, window opened $start): skipping this scheduled run."
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -87,12 +96,12 @@ jobs:
 
   studio-live:
     needs: gate
-    if: needs.gate.outputs.run == 'true' && (github.event_name != 'schedule' || vars.STUDIO_LIVE_DAILY == '1')
+    if: needs.gate.outputs.run == 'true' && ((github.event_name != 'schedule' && !inputs.scheduled) || vars.STUDIO_LIVE_DAILY == '1')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       issues: write  # CIV-3866: the daily watch opens or updates one issue (counts only, #1811)
-    timeout-minutes: 150
+    timeout-minutes: 240  # CIV-6291: every TTC route (CIV-6170) takes it past 2 hours
     env:
       MODE: ${{ github.event_name == 'schedule' && 'publish' || inputs.mode }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -100,6 +109,8 @@ jobs:
       R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
       # CIV-2186: the files go to the private Live bucket the Mac's read-only key reads (the hosted MCP's bucket, under studio-live/).
       MCP_LIVE_BUCKET: atlas-mcp-live
+      # CIV-6370: every Live fetch adds its R2 reads here; the last step prints the run's total (counts only).
+      LIVE_R2_READS_LOG: /tmp/live-r2-reads.jsonl
       # The write keys only when publishing from main; a dry run never sees them.
       R2_ACCESS_KEY_ID: ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && github.ref == 'refs/heads/main' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ (github.event_name == 'schedule' || inputs.mode == 'publish') && github.ref == 'refs/heads/main' && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
@@ -112,16 +123,30 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
 
       - run: npm ci
+
+      # CIV-6350: the TTC's archived positions as live-report-refresh.yml cached them (the same fetch, the same files), so the
+      # build fetches only the days not in it: about 7 of the TTC's 40 minutes. Read only; this job never saves the cache.
+      - name: Restore the TTC's archived positions
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/live-data/archive
+          key: live-report-archive-all-studio-${{ github.run_id }}
+          restore-keys: live-report-archive-all-
+
+      - name: Put them where the build reads them
+        run: |
+          mkdir -p "$RUNNER_TEMP/studio-live"
+          if [ -d "$RUNNER_TEMP/live-data/archive" ]; then mv "$RUNNER_TEMP/live-data/archive" "$RUNNER_TEMP/studio-live/archive"; fi
 
       - name: Build and upload Studio's Live files
         run: |
@@ -131,19 +156,54 @@ jobs:
             npx tsx scripts/studio/studio-live-cloud.ts --dry-run --days 15 --work "$RUNNER_TEMP/studio-live"
           fi
 
-      # CIV-5681: a publish that could not build every agency ends this step red (the job stays green, its files are up), and
-      # the gate counts a publish as the day's refresh only when this step passed, so the next scheduled run tries again.
+      # CIV-6311: red when any agency it should build failed, whether or not it ever built before (counts only, #1811). The job
+      # stays green: the other agencies' files are up.
       - name: Every agency built
         if: env.MODE == 'publish'
         continue-on-error: true
         run: |
-          n="$(cat "$RUNNER_TEMP/studio-live/not-built" 2>/dev/null || echo 0)"
-          if [ "$n" != "0" ]; then echo "$n agencies could not be built (see the private log); the next scheduled run tries again."; exit 1; fi
+          n="$(cat "$RUNNER_TEMP/studio-live/not-built")"
+          if [ "$n" != "0" ]; then echo "$n agencies could not be built (see the private log)."; exit 1; fi
+
+      # CIV-5681: the gate counts a publish as the day's refresh only when this step passed, so the next scheduled run tries again
+      # when an agency that built before failed. One that never built would fail again, and is left to the step above.
+      - name: Today's refresh is done
+        if: env.MODE == 'publish'
+        continue-on-error: true
+        run: |
+          n="$(cat "$RUNNER_TEMP/studio-live/retry-today")"
+          if [ "$n" != "0" ]; then echo "$n agencies that built before could not be built; the next scheduled run tries again."; exit 1; fi
+
+      # CIV-6363: the hosted Atlas Studio MCP's Live files (CIV-1860) for every agency but the TTC, from the analysis this job has
+      # just done (live-report-refresh.yml builds the TTC's right after its report publishes); an agency Studio didn't analyse
+      # is analysed here as before. They used to be analysed again in live-report-refresh.yml: 41-49 min a day. Counts only.
+      - name: Build and upload the MCP's Live files
+        if: always() && env.MODE == 'publish'
+        run: >-
+          npx tsx mcp/releaseLivePrivate.ts --days 15 --except ttc --work "$RUNNER_TEMP/mcp-live"
+          --analysed "$RUNNER_TEMP/studio-live/analysed.json"
+
+      - name: Build the MCP's Live files (dry run)
+        if: always() && env.MODE == 'dry-run'
+        run: >-
+          npx tsx mcp/releaseLivePrivate.ts --dry-run --days 15 --except ttc --work "$RUNNER_TEMP/mcp-live"
+          --analysed "$RUNNER_TEMP/studio-live/analysed.json"
+
+      - name: Check the MCP's Live files match a full analysis (dry run)
+        if: always() && env.MODE == 'dry-run' && inputs.verify-mcp
+        run: |
+          npx tsx mcp/releaseLivePrivate.ts --dry-run --days 15 --except ttc --work "$RUNNER_TEMP/mcp-full"
+          npx tsx scripts/ci/compare-live-dirs.ts "$RUNNER_TEMP/mcp-live/dry-run" "$RUNNER_TEMP/mcp-full/dry-run"
 
       # CIV-3866: one open issue while any agency's build is 2+ days old or a recorder had a thin day yesterday, closed when
       # all is clear, so a stuck Live build shows within a day (the one-week bar, CIV-3490). Counts only (#1811). Runs even
       # when the build step failed part-way, if it got as far as writing the watch.
+      - name: Count the run's R2 reads of the Live recordings
+        if: always()
+        run: npx tsx scripts/ci/sum-r2-reads.ts "$LIVE_R2_READS_LOG"
+
       - name: Report stale builds and thin recorder days
+        id: stale-report
         if: always() && env.MODE == 'publish'
         continue-on-error: true
         env:
@@ -162,3 +222,13 @@ jobs:
           elif [ "$problem" = "1" ]; then
             gh issue create --title "$title" --body-file "$body" --label data-quality
           fi
+
+      # CIV-6236: if the report above breaks, a stuck Live build goes unseen. One issue, which closes itself.
+      - name: Say when the stale build report failed
+        if: ${{ !cancelled() && env.MODE == 'publish' }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEPS: |
+            ${{ steps.stale-report.outcome }} Report stale builds and thin recorder days
+        run: npx tsx scripts/ops/tell-quiet-failures.ts "Studio Live refresh"

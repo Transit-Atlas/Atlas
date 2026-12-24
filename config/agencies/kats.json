@@ -11,6 +11,7 @@
     "checkedOn": "2026-11-25"
   },
   "region": "Tennessee",
+  "ntdId": "40080",
   "center": [
     36.5473,
     -82.5485
@@ -20,7 +21,7 @@
   "timezone": "US/Eastern",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://api.transloc.com/gtfs/kats.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,8 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20271231-ee3cc9cbb7879181",
   "lastFeedContentKey": "a5e420c5203bec77",
@@ -50,13 +50,18 @@
   "lastPeekedExpiry": "20271231",
   "lastFeedStart": "20261130",
   "lastFeedVersion": "1",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "0fbcf37adade8218",
+  "lastServiceWeek": "a3073b69e12931d6",
   "feedObtainedAt": "20261130",
   "lastTimetableKey": "dc08a09b682be38a",
-  "timetableChangedAt": "20261130"
+  "timetableChangedAt": "20261130",
+  "lastProcessConfigKey": "45025850861706df",
+  "cities": [
+    "Kingsport, Tennessee"
+  ],
+  "historyWaiting": "holiday"
 }

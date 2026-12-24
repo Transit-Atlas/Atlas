@@ -4,6 +4,7 @@
   "displayArea": "Winter Park",
   "websiteUrl": "https://www.theliftwp.com/",
   "region": "Colorado",
+  "ntdId": "88225",
   "center": [
     39.8917,
     -105.7631
@@ -11,11 +12,13 @@
   "feedUrl": "https://theliftwp.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Winter Park, Colorado",
     "Fraser, Colorado",
-    "Granby, Colorado"
+    "Granby, Colorado",
+    "Grand Lake, Colorado",
+    "Tabernash, Colorado"
   ],
   "timezone": "America/Denver",
   "stopTimeFixes": [
@@ -30,25 +33,24 @@
     "status": "review",
     "score": 70,
     "reasons": [
-      "3 minor schedule issues found while reading the feed."
+      "4 minor schedule issues found while reading the feed."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 3,
+      "validationWarnings": 4,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 33,
-      "feedExpiry": "20281204",
-      "routeCount": 11,
+      "featureCount": 36,
+      "feedExpiry": "20281221",
+      "routeCount": 12,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20551230",
@@ -59,19 +61,26 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "58dfd20fea7eade5",
-  "feedObtainedAt": "20261123",
-  "lastFeedStart": "20260608",
-  "lastRawArchiveKey": "20551230-9b8527637a245ca1",
-  "lastFeedContentKey": "09f75c276f5593cb",
+  "lastServiceWeek": "3935d0c628738c3f",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20260111",
+  "lastRawArchiveKey": "20551230-bcee73251c0a1931",
+  "lastFeedContentKey": "96b131b36e84610b",
   "noFeedEnd": true,
-  "lastTimetableKey": "0679be1f370368b1",
-  "timetableChangedAt": "20261123",
+  "lastTimetableKey": "9b617c73a02dee4f",
+  "timetableChangedAt": "20261221",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "ca43eededd447287",
+  "newPeriodMatch": {
+    "live": "20260608-20551230",
+    "next": "20260111-20551230",
+    "refreshedAt": "2026-12-21"
+  },
+  "historyWaiting": "holiday"
 }

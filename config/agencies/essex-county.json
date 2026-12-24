@@ -17,10 +17,14 @@
   "feedUrl": "http://data.trilliumtransit.com/gtfs/capeann-ma-us/capeann-ma-us.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-447/latest.zip",
   "region": "Massachusetts",
+  "ntdId": "10053",
   "cities": [
     "Gloucester, Massachusetts",
+    "Beverly, Massachusetts",
+    "Essex, Massachusetts",
     "Rockport, Massachusetts",
-    "Essex County, Massachusetts"
+    "Danvers, Massachusetts",
+    "Peabody, Massachusetts"
   ],
   "timezone": "America/New_York",
   "lastFeedExpiry": "20270301",
@@ -45,10 +49,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -63,5 +67,6 @@
   "feedObtainedAt": "20260813",
   "lastFeedStart": "20260813",
   "lastTimetableKey": "32e986ad65a6fd31",
-  "timetableChangedAt": "20260813"
+  "timetableChangedAt": "20260813",
+  "lastProcessConfigKey": "23ede7189ec0ec82"
 }

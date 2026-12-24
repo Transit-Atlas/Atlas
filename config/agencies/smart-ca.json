@@ -15,6 +15,7 @@
     -122.6407
   ],
   "region": "California",
+  "ntdId": "90299",
   "bbox": [
     37.94,
     -122.82,
@@ -26,14 +27,18 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3222/latest.zip",
   "lastFeedExpiry": "20270430",
   "lastFeedVersion": "20261125",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Santa Rosa, California",
+    "Novato, California",
     "Petaluma, California",
     "San Rafael, California",
-    "Novato, California"
+    "Santa Rosa, California",
+    "Cotati, California",
+    "Larkspur, California",
+    "Rohnert Park, California",
+    "Windsor, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270430",
@@ -58,18 +63,19 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "57a1ccc824a2d418",
+  "lastServiceWeek": "1e4d6c4207a94bdc",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20260412",
   "lastRawArchiveKey": "20270430-8768575816abaf85",
   "lastFeedContentKey": "d57122d0498382aa",
   "lastTimetableKey": "51b9a123adf6f2bb",
-  "timetableChangedAt": "20261114"
+  "timetableChangedAt": "20261114",
+  "lastProcessConfigKey": "7da933301345ad6d",
+  "historyWaiting": "holiday"
 }

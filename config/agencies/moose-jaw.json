@@ -1,5 +1,6 @@
 {
   "slug": "moose-jaw",
+  "shows": "mac",
   "officialName": "Moose Jaw Transit",
   "displayArea": "Moose Jaw",
   "region": "Saskatchewan",
@@ -10,11 +11,11 @@
   "feedUrl": "https://www.arcgis.com/sharing/rest/content/items/ef1ab495ed9348ed9d90e3e00ebd34f0/data",
   "lastFeedExpiry": "20280408",
   "lastFeedVersion": "6",
-  "lastRefreshedAt": "2026-12-13",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://moosejaw.ca",
   "timezone": "America/Regina",
   "lastRawArchiveKey": "20280408-4fbef0c90b3ba2a3",
-  "lastFeedCheckAt": "20261213",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280408",
@@ -41,13 +42,26 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-13"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedContentKey": "2e6f919af5fa5e90",
   "lastPeekedExpiry": "20280408",
   "lastFeedStart": "20260101",
-  "lastServiceWeek": "c3b09d0b8911695f",
+  "lastServiceWeek": "49c9a056fee76056",
   "feedObtainedAt": "20261212",
   "lastTimetableKey": "d1e5a8a28af5e069",
-  "timetableChangedAt": "20261212"
+  "timetableChangedAt": "20261212",
+  "lastProcessConfigKey": "bc0d30bf1a3f8ecb",
+  "hiddenReason": "no-weekday-trips",
+  "internalNote": "CIV-6258 (2026-12-16): hidden until the feed has its weekday trips. The ArcGIS file (version 6) has a Monday to Friday calendar (service 2432) with no trips, and four Saturday trips; the city says its buses run Monday through Saturday (https://moosejaw.ca/transit/). The older file on moosejaw.ca ended 2024-03-31. Bring it back when trips.txt uses service 2432.",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "The feed has a weekday calendar but no weekday trips, though the city runs buses Monday through Saturday; hidden until the weekday trips are in the file.",
+      "issue": "CIV-6258",
+      "date": "2026-12-16"
+    }
+  },
+  "cities": [
+    "Moose Jaw, Saskatchewan"
+  ]
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { slowerOfSeries, tripTimeSeriesFor } from '../tripTime';
+import { tripTimeSeriesFor } from '../tripTime';
 import { tripTimeBarHeight } from '../tripTime';
 
 const published = {
@@ -21,12 +21,6 @@ describe('tripTime', () => {
     expect(tripTimeSeriesFor(published, ['77', '14'], 0, 'Weekday')).not.toBeNull();
   });
 
-  it('takes the slower direction per hour for all directions', () => {
-    const a = tripTimeSeriesFor(published, ['14'], 0, 'Weekday')!;
-    const b = tripTimeSeriesFor(published, ['14'], 1, 'Weekday')!;
-    expect(slowerOfSeries([a, b])?.byHour).toEqual({ 7: 40, 12: 41, 17: 52 });
-    expect(slowerOfSeries([])).toBeNull();
-  });
 });
 
 describe('tripTimeBarHeight', () => {

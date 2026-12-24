@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { MISSING_VALUE } from '../../../../../shared/missingValue';
 import { periodKeyForHour, SPARKLINE_HOURS } from '../../../../../shared/config';
-import { healthyCounts, healthyDatesOf, healthyLateByHour, isWeekendDate, type DashboardBand, type DashboardBandData, type LiveV3 } from '../../../../../shared/liveDashboard';
+import { adherenceForDay, healthyCounts, healthyDatesOf, healthyLateByHour, ofKind, type DashboardBand, type DashboardBandData, type LiveV3 } from '../../../../../shared/liveDashboard';
 import { LATE_BY_HOUR_TITLE, LATE_LABEL, lateThreshold, excludingText, fadedNoteText, lateCount, lateHourLine } from '../../../../../shared/liveWording';
 import { KPI_TILE } from '../kpiTileStyle';
 import { LIVE_DAY_HOURS, liveChartHours, type HourHover } from '../../../../../shared/sparklinePeriods';
@@ -17,10 +17,12 @@ import Section from './Section';
 import LeftOutDays from '../LeftOutDays';
 import SectionNotes from '../SectionNotes';
 import { DAYS } from './figures';
+import { dayPlural } from '../../../../../shared/rules/days';
 import { LIVE_FEW_MEASUREMENTS, LIVE_NO_DEPARTURES_IN_PERIOD, LIVE_TOO_FEW_DEPARTURES, LIVE_TOO_FEW_SCHEDULED_DEPARTURES, liveNoGoodDays, BY_HOUR_HEADING, LATE_PERCENT_LEGEND, DEPARTURES_COLUMN } from '../../../../../shared/noticeCopy';
 import { percentText, countText } from '../../../../../shared/numberText';
 import { SubsectionTitle } from '../../../../components/ui/PageTitle';
 import Card from '../../../../components/ui/Card';
+import HintLabel from '../../../../components/ui/HintLabel';
 import { LIVE_MIN_CHART_HOUR_SHARE, LIVE_MIN_GOOD_DAYS, LIVE_MIN_SAMPLE } from '../../../../../shared/rules/live';
 
 /** Fewer departures than this and an hour's bar is faded. */
@@ -34,8 +36,8 @@ export const rowMax = (hours: readonly HourValue[]): number => Math.ceil(Math.ma
 /** The days of the week the figures are for (the days counted are some of these). */
 const windowDatesOf = (v3: LiveV3): string[] => v3.weekly?.thisWeek.dates ?? v3.window.dates;
 
-/** The days of this kind (all, weekdays or weekends) the figures leave out, as dates. */
-export const leftOutDays = (v3: LiveV3, kind: DayKind): string[] => windowDatesOf(v3).filter(d => (kind === 'all' || (kind === 'weekend') === isWeekendDate(d)) && !healthyDatesOf(v3).includes(d));
+/** The days of this kind (all days, or one of the map's) the figures leave out, as dates. */
+export const leftOutDays = (v3: LiveV3, kind: DayKind): string[] => windowDatesOf(v3).filter(d => ofKind(d, kind) && !healthyDatesOf(v3).includes(d));
 /** "Excluding Oct 11" (the reason, naming the days, is the hover), or null when every day of this kind counts. */
 export const leftOutOf = (v3: LiveV3, kind: DayKind): string | null => excludingText(leftOutDays(v3, kind));
 /** The route's whole week (the planner's chart). */
@@ -50,7 +52,7 @@ export const isThin = (days: number | undefined | null) => days != null && days 
  */
 export function lateByHourModel(v3: LiveV3, data: DashboardBandData, dir: number | null) {
   const healthy = healthyDatesOf(v3);
-  const blockOf = (d: DayKind) => data.adherence.timepoints[d];
+  const blockOf = (d: DayKind) => adherenceForDay(data.adherence.timepoints, d);
   const countsFor = (d: DayKind): { n: number; lateShare: number; earlyShare: number; days?: number } | null => {
     const b = blockOf(d);
     if (dir != null) return b.byDirection[String(dir)] ?? null;
@@ -85,7 +87,7 @@ type Props = {
   day?: DayKind; allOnly?: boolean;
 };
 
-interface DayChart { kind: string; label: string; late: { share: number; n: number; days: number } | null; hours: HourValue[]; /** Rests on fewer than 3 good days. */ thin?: boolean; /** The days of this kind left out, if any. */ leftOut?: string[] }
+interface DayChart { kind: DayKind; label: string; late: { share: number; n: number; days: number } | null; hours: HourValue[]; /** Rests on fewer than 3 good days. */ thin?: boolean; /** The days of this kind left out, if any. */ leftOut?: string[] }
 
 /**
  * The one late-by-hour chart: late-share bars coloured by the strip's three steps on a % axis, the departures in a thin
@@ -100,7 +102,7 @@ function ChartRow({ cols, tall = false, withLabels = true, showNote }: { cols: D
   const axis = liveChartHours(h => cols.some(cc => (cc.hours.find(x => x.hour === h)?.n ?? 0) >= MIN_N));
   return (
     <>
-      <div className={`mt-4 grid gap-x-8 gap-y-6 ${cols.length > 1 ? 'md:grid-cols-3' : ''}`}>
+      <div className={`mt-4 grid gap-x-8 gap-y-6 ${cols.length > 1 ? 'md:grid-cols-2 xl:grid-cols-4' : ''}`}>
         {cols.map(c => {
           return (
             <div key={c.kind} className={`min-w-0 ${c.thin ? 'opacity-60' : ''}`} title={c.thin ? THIN_HINT : undefined}>
@@ -111,7 +113,7 @@ function ChartRow({ cols, tall = false, withLabels = true, showNote }: { cols: D
                     <SubsectionTitle>{c.label}</SubsectionTitle>
                     <LeftOutDays className="text-sm text-[var(--text-dim)]" dates={c.leftOut ?? []} />
                   </div>
-                  {c.late && c.late.n > 0 && <div className="mt-1 text-2xl font-black tracking-tight" title={`${countText(c.late.n)} departures`}>{percentText(c.late.share)} <span className="text-sm font-bold text-[var(--text-muted)]">late</span></div>}
+                  {c.late && c.late.n > 0 && <div className="mt-1 text-2xl font-black tracking-tight"><HintLabel hint={`${countText(c.late.n)} departures`}>{percentText(c.late.share)} <span className="text-sm font-bold text-[var(--text-muted)]">late</span></HintLabel></div>}
                 </>
               )}
               {c.late && c.late.n > 0 ? (
@@ -121,7 +123,7 @@ function ChartRow({ cols, tall = false, withLabels = true, showNote }: { cols: D
                       ariaLabel={`${c.label}: share of departures late by hour of the day, ${percentText(c.late.share)} late overall.`} />
                   ) : <p className="text-sm text-[var(--text-muted)]">{LIVE_NO_DEPARTURES_IN_PERIOD}</p>}
                 </div>
-              ) : withLabels ? <p className="mt-1 text-sm text-[var(--text-muted)]">{liveNoGoodDays(c.label)}</p> : null}
+              ) : withLabels ? <p className="mt-1 text-sm text-[var(--text-muted)]">{liveNoGoodDays(c.kind === 'all' ? 'days' : dayPlural(c.kind))}</p> : null}
             </div>
           );
         })}
@@ -143,7 +145,7 @@ function Spark({ v3, data, band, dir, allOnly = false, title }: Props & { title:
     return { kind, label, late, hours: m.sparkHours(kind, band), thin: isThin(late?.days), leftOut: leftOutDays(v3, kind) };
   });
   return (
-    <Section id="dash-days" title={title} intro={<>How often trips leave the end of the line {lateThreshold(v3.thresholds)}, by kind of day and the hour they start.{dir != null && ' Both directions: this view is not split by direction yet.'}</>}>
+    <Section id="dash-days" title={title} intro={<>How often trips leave the end of the line {lateThreshold(v3.thresholds)}, by kind of day and the hour they start.{dir != null && ' This shows both directions together.'}</>}>
       <ChartRow cols={cols} tall={allOnly} showNote={!allOnly} />
     </Section>
   );
@@ -173,7 +175,7 @@ function BarsAll({ v3, data, dir }: { v3: LiveV3; data: DashboardBandData; dir: 
   return (
     <>
       <p className="mt-2 text-sm text-[var(--text-muted)]">Share of trips that left the end of the line {lateThreshold(v3.thresholds)}.</p>
-      <div className="mt-3 grid max-w-2xl grid-cols-3 gap-2">
+      <div className="mt-3 grid max-w-3xl grid-cols-2 gap-2 sm:grid-cols-4">
         {DAYS.map(([k, label]) => {
           const c = m.countsFor(k);
           return c && c.n > 0

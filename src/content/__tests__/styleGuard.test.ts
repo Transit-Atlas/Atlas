@@ -51,7 +51,7 @@ const RULES: Rule[] = [
   // (agencies/<slug>/timetable/...), not text anyone reads.
   { name: '"timetable" (say "schedule")', doc: 'TEXT.md', pattern: /\b[Tt]imetabled?\b/, slip: '<Fact label="Gaps off the timetable" />',
     allowed: ['shared/timetable.ts', 'shared/mcpSplitStore.ts', 'shared/mcpStore.ts'] },
-  { name: '"steady" (say "consistent")', doc: 'TEXT.md', pattern: /\b[Ss]teady\b/, slip: "const t = 'Steady service';",
+  { name: '"steady" or "steadily" (say "consistent", "consistently"; CIV-4779)', doc: 'TEXT.md', pattern: /\b[Ss]tead(?:y|ily)\b/, slip: "const t = 'Steady service';",
     allowed: ['shared/worstDirection.ts'] }, // the all-day pool's `steady` field
   // CIV-211, #933. The data value 'time-limited' is a code name.
   { name: '"Time-limited" (say "Part-time")', doc: 'TEXT.md', pattern: /\bTime-limited\b|\btime-limited (routes?|service)\b/, slip: "label: 'Time-limited routes'" },
@@ -62,7 +62,8 @@ const RULES: Rule[] = [
   // CIV-1251: "Shared stretch" is the only name for the shared part.
   { name: '"the shared section" or "shared-section" (say "Shared stretch")', doc: 'TEXT.md', pattern: /\b(the shared section|shared-section)\b/i, slip: "'Buses run on the shared section'" },
   // CIV-1610 (Ryan): Canadian spelling. Only words that are never code names are checked ("color" is a CSS word).
-  { name: 'US spelling (write analysed, coloured, labelled, cancelled, neighbour, favourite, catalogue)', doc: 'TEXT.md', pattern: /\b(analyz(ed|es|ing)|[Cc]olored|[Cc]oloring|[Ll]abeled|[Ll]abeling|[Cc]anceled|[Nn]eighbors?|[Nn]eighborhoods?|[Ff]avorites?)\b|(?<=[a-z] )catalogs?(?= [a-z]|[.,])/, slip: "'Routes are analyzed by period'" },
+  { name: 'US spelling (write analysed, coloured, labelled, cancelled, neighbour, favourite, catalogue)', doc: 'TEXT.md', pattern: /\b(analyz(ed|es|ing)|[Cc]olored|[Cc]oloring|[Ll]abeled|[Ll]abeling|[Cc]anceled|[Nn]eighbors?|[Nn]eighborhoods?|[Ff]avorites?)\b|(?<=[a-z] )catalogs?(?= [a-z]|[.,])/, slip: "'Routes are analyzed by period'",
+    allowed: ['shared/linearClient.ts'] }, // Linear's API spells its state type 'canceled' (CIV-6489 moved the client into shared/)
   // CIV-1610 (Ryan): no comma before the "and" or "or" that ends a list. "stop by stop" is an aside, not a list, and in
   // CIV-1733's intro (Ryan's exact text) ", and see" starts a second verb, not the end of a list. CIV-1440 pick 3 (Ryan's
   // exact text) ", and each branch gets its own" joins two clauses after an aside.
@@ -94,7 +95,7 @@ const RULES: Rule[] = [
     allowed: ['shared/headwayText.ts'] },
   // "minutes" only in the exact approved texts in APPROVED_TEXT.
   // CIV-1613: also "Every", "every 10 or 15 minutes" and "15-minute"; the TTC's own "5-minute standard" is its name for a rule.
-  { name: '"every N minutes" as a frequency (write "every N min")', doc: 'TEXT.md', pattern: /(\d|\})(-| | )minute\b(?! standard)|[Ee]very (\$\{[^}]*\}|\d+|\d+[–-]\d+|\d+ or \d+)(\\u00A0| | )?minutes\b/, slip: "'Buses come every 15 minutes or better.'" },
+  { name: '"every N minutes" as a frequency (write "every N min")', doc: 'TEXT.md', pattern: /(\d|\})(-| | )minute\b(?! standard| walk)|[Ee]very (\$\{[^}]*\}|\d+|\d+[–-]\d+|\d+ or \d+)(\\u00A0| | )?minutes\b/, slip: "'Buses come every 15 minutes or better.'" },
   // #938: a column never mixes units.
   { name: 'a frequency in hours (write "every 90 min")', doc: 'TEXT.md', pattern: /every (\$\{[^}]*\}|\d+|\d+[–-]\d+)(\\u00A0| | )?(hours?|hrs?)\b/, slip: '`every ${h} hours`' },
 
@@ -223,6 +224,8 @@ const PENDING: Record<string, string[]> = {};
 const APPROVED_TEXT: Record<string, string[]> = {
   // CIV-4905: the size words of Ryan's CIV-4405 line (OK'd word for word, 2026-12-07), one constant the Docs page reuses.
   'src/pages/AboutDocsPage.tsx': ["'at least 5 stops and 1 km'"],
+  // Live's method term, Ryan's pick word for word (CIV-1795 question 12, option a); CIV-4684 keeps its "cutoff".
+  'shared/liveWording.ts': ["'Close to the cutoff'"],
   // A round figure reads better as "about 1 km"; TriMet's own rule for its Sandy zone.
   // CIV-5584: the delay-starts definition moved to shared/liveGlossary.ts, worded from HOLDS_M (1000 m, "about 1 km").
   'shared/liveGlossary.ts': ['(about ${HOLDS_M / 1000} km)'],
@@ -291,6 +294,33 @@ describe('UI code follows the style guide (docs/style/TEXT.md, docs/style/VISUAL
     expect(breaks(card, "export const TILE = `min-w-0 rounded-2xl p-4 ${SURFACE}`;")).toBe(true);
     const csv = RULES.find(r => r.name === 'a CSV download in Live code')!.only!;
     expect(['src/apps/live/components/RouteStrip.tsx', 'src/apps/live/LiveRoutePage.tsx', 'src/apps/Interval.tsx'].map(f => csv.test(f))).toEqual([true, true, false]);
+  });
+});
+
+// CIV-5755 (Ryan, on the Privacy Policy's "Public/Beta deployment" and "such as Claude"): the legal pages speak to
+// readers, so no engineering words for the site (production, deployment, build), and no AI app named by hand: the
+// examples come from supportedAiApps() through the {{AI_APP_...}} tokens (fillLegalTokens).
+describe('legal pages use plain words (CIV-5755)', () => {
+  const legal = readdirSync(join(ROOT, 'docs/legal')).filter(n => n.endsWith('.md')).flatMap(name =>
+    readFileSync(join(ROOT, 'docs/legal', name), 'utf8').split('\n').map((line, i) => ({ at: `docs/legal/${name}:${i + 1}`, line })));
+  const slips = (re: RegExp) => legal.filter(l => re.test(l.line)).map(l => `${l.at}: ${l.line.match(re)![0]}`);
+
+  // "build" alone is an ordinary verb ("build them into a product"); only the site's build or deployment is an engineering word.
+  const SITE_ENGINEERING = /\b(production|deploy(ment|ed|s)?)\b|\b(the|a|new|site|beta|public|atlas)\s+builds?\b|\bbuilds?\s+(of|for)\s+(the\s+)?(site|atlas)\b|\bbuild\s+(process|pipeline|step|version|number)\b|\brebuilds?\b/i;
+
+  it('no production, deployment or build for the site', () => {
+    expect(slips(SITE_ENGINEERING)).toEqual([]);
+  });
+
+  it('the guard still catches the site\'s build and deployment, and leaves build as an ordinary verb alone', () => {
+    for (const bad of ['The Public/Beta deployment of Atlas.', 'Each new build of the site is checked.', 'The site build runs daily.', 'The build process may log requests.', 'Atlas runs in production.'])
+      expect([bad, SITE_ENGINEERING.test(bad)]).toEqual([bad, true]);
+    const fine = 'build them into a product or service you offer to others, or use them to build a service that competes';
+    expect(SITE_ENGINEERING.test(fine)).toBe(false);
+  });
+
+  it('no AI app named by hand', () => {
+    expect(slips(/\b(Claude|ChatGPT|Gemini|Codex|Copilot|Grok|Perplexity|Cursor)\b/)).toEqual([]);
   });
 });
 

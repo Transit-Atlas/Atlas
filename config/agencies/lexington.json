@@ -10,18 +10,19 @@
   ],
   "feedUrl": "https://mystop.lextran.com/InfoPoint/gtfs-zip.ashx",
   "region": "Kentucky",
+  "ntdId": "40017",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2067/latest.zip",
-  "lastFeedExpiry": "20261219",
-  "lastFeedVersion": "20261202",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedExpiry": "20270508",
+  "lastFeedVersion": "20261217",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Lexington-Fayette, Kentucky",
-    "Lexington, Kentucky"
+    "Lexington, Kentucky",
+    "Lexington-Fayette, Kentucky"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261219",
+  "expiredFeedCheckExpiry": "20270508",
   "feedQuality": {
     "status": "review",
     "score": 96,
@@ -34,15 +35,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
       "featureCount": 128,
-      "feedExpiry": "20261219",
+      "feedExpiry": "20270508",
       "routeCount": 26,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -51,12 +51,14 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://mystop.lextran.com/InfoPoint/gtfs-zip.ashx",
-  "lastPeekedExpiry": "20261219",
-  "lastServiceWeek": "3107f2cd259190ce",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261202",
-  "lastRawArchiveKey": "20261219-9115109e7015f778",
-  "lastFeedContentKey": "651512c6063853c7",
-  "lastTimetableKey": "2893d21ce2894f95",
-  "timetableChangedAt": "20261208"
+  "lastPeekedExpiry": "20270508",
+  "lastServiceWeek": "b6cae348ad0ca971",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261220",
+  "lastRawArchiveKey": "20270508-7782c214972916d2",
+  "lastFeedContentKey": "849ea8f6fb3fcb20",
+  "lastTimetableKey": "973c3c99439afd47",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "323fe0db91e4513e",
+  "historyWaiting": "holiday"
 }

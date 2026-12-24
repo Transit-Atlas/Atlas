@@ -11,6 +11,7 @@
     -121.9208
   ],
   "region": "California",
+  "ntdId": "90013",
   "bbox": [
     36.97,
     -122.18,
@@ -28,19 +29,32 @@
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-57/latest.zip",
   "lastFeedExpiry": "20270110",
-  "lastFeedVersion": "2026-10-09_14:57",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "2026-12-08_14:59",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "San Jose, California",
-    "Santa Clara, California",
-    "Cupertino, California",
-    "Milpitas, California",
     "Sunnyvale, California",
+    "Santa Clara, California",
     "Mountain View, California",
+    "Milpitas, California",
+    "Palo Alto, California",
     "Gilroy, California",
-    "Palo Alto, California"
+    "Campbell, California",
+    "Cupertino, California",
+    "Saratoga, California",
+    "Los Gatos, California",
+    "Morgan Hill, California",
+    "Los Altos, California",
+    "San Martin, California",
+    "Los Altos Hills, California",
+    "Fruitdale, California",
+    "Stanford, California",
+    "Burbank, California",
+    "Alum Rock, California",
+    "Monte Sereno, California",
+    "Cambrian Park, California"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270110",
@@ -54,16 +68,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 311,
+      "featureCount": 296,
       "feedExpiry": "20270110",
-      "routeCount": 70,
+      "routeCount": 61,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.vta.org/gtfs_vta.zip",
@@ -92,18 +105,21 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "1383995047aa3edf",
-  "feedObtainedAt": "20261027",
+  "lastServiceWeek": "b4cf7650ab821db7",
+  "feedObtainedAt": "20261214",
   "lastFeedStart": "20261026",
-  "lastRawArchiveKey": "20270110-815b448ad640c55f",
-  "lastFeedContentKey": "e5837123ea3441b2",
-  "lastTimetableKey": "e8cbd70b81a58d4b",
-  "timetableChangedAt": "20261027",
+  "lastRawArchiveKey": "20270110-3ad1056ce7f8d191",
+  "lastFeedContentKey": "48e0968439428926",
+  "lastTimetableKey": "71d0ba1df36390c6",
+  "timetableChangedAt": "20261214",
   "exceptionNotes": {
     "correctionNotices": {
       "reason": "Route 914 (Event-Green) runs trips that carry no riders; Atlas leaves them out and the card says so.",
       "issue": "#2294",
       "date": "2026-12-07"
     }
-  }
+  },
+  "lastProcessConfigKey": "cf41cc6febe74274",
+  "nextResumeDate": "20270103",
+  "historyWaiting": "holiday"
 }

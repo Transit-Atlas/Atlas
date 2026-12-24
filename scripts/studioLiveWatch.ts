@@ -16,8 +16,8 @@
  * private log and (CIV-5064) to watchNamesKey in the private Live bucket, which the report names.
  */
 import { dayHealth, daysAfter } from '../shared/routeMetrics';
-import { dayTypeOfDate } from '../shared/liveCoverage';
-import { localDate, localHour } from '../shared/liveAgencyConfig';
+import { dayTypeOfDate } from '../shared/rules/days';
+import { localDate, localHour, serviceDateAtLocal } from '../shared/liveAgencyConfig';
 import { keySec } from '../shared/liveArchiveDay';
 import type { StudioLivePointer } from './studioLiveRun';
 
@@ -68,7 +68,7 @@ export function thinRecorderDays(minutesBySlug: ReadonlyMap<string, ReadonlyMap<
 
 /** The service date of an instant: the local date, a time before the service-day end counting for the day before (serviceDateOf). */
 const serviceDate = (ms: number, timeZone: string, endHour: number) =>
-  localHour(ms, timeZone) < endHour ? daysAfter(localDate(ms, timeZone), -1) : localDate(ms, timeZone);
+  serviceDateAtLocal(localDate(ms, timeZone), localHour(ms, timeZone), endHour);
 
 /** CIV-5064: an agency's last full service day at `now` (the one before the service day under way). */
 export function lastServiceDay(now: Date, timeZone: string, endHour: number): string {
@@ -144,19 +144,45 @@ export function matchRateCollapsed(rowsBySlug: ReadonlyMap<string, readonly Heal
   return out;
 }
 
-/** The public issue body (counts only, #1811) and whether anything is wrong. */
-export function watchReport(r: { stale: number; recording: number; thin: number; collapsed?: number; recorders: number; day: string; runUrl?: string; namesKey?: string }): { problem: boolean; body: string } {
+/** CIV-6490: the agencies behind a watch's counts, for the issue body only (private Atlas-Internal), never the public log. */
+export interface WatchNames {
+  stale: Array<{ slug: string; builtAt?: string }>;
+  neverBuilt: string[];
+  thin: Array<{ slug: string; serviceDay?: string; minutes: number }>;
+  collapsed: Array<{ slug: string; serviceDay?: string }>;
+  listFailed: string[];
+}
+
+/** One line per agency behind the counts (CIV-6490), so an alert needs no trace (#1554 needed one). */
+export function watchNameLines(n: WatchNames): string[] {
+  return [
+    ...n.stale.map(a => `- ${a.slug}: build ${STUDIO_LIVE_STALE_DAYS}+ days old${a.builtAt ? ` (built ${a.builtAt.slice(0, 10)})` : ''}`),
+    ...n.neverBuilt.map(slug => `- ${slug}: failed to build, and never built before`),
+    ...n.thin.map(a => `- ${a.slug}: thin recorder day${a.serviceDay ? ` ${a.serviceDay}` : ''} (${a.minutes} minutes recorded)`),
+    ...n.listFailed.map(slug => `- ${slug}: recordings not readable`),
+    ...n.collapsed.map(a => `- ${a.slug}: trip-match rate fell under half its ${MATCH_BASELINE_DAYS}-day level${a.serviceDay ? ` on ${a.serviceDay}` : ''}`),
+  ];
+}
+
+/**
+ * The issue body and whether anything is wrong. The issue is in the private Atlas-Internal repo, so (CIV-6490, as the
+ * recorder alert does since CIV-6238) it names the agencies when `names` is given; the public run log stays counts only (#1811).
+ */
+export function watchReport(r: { stale: number; /** CIV-6311: failed today with no earlier build, so there is no old build to go stale. */ neverBuilt?: number; recording: number; thin: number; collapsed?: number; recorders: number; day: string; runUrl?: string; namesKey?: string; names?: WatchNames }): { problem: boolean; body: string } {
   const collapsed = r.collapsed ?? 0;
-  const problem = r.stale > 0 || r.thin > 0 || collapsed > 0;
+  const neverBuilt = r.neverBuilt ?? 0;
+  const problem = r.stale > 0 || neverBuilt > 0 || r.thin > 0 || collapsed > 0;
+  const names = r.names ? watchNameLines(r.names) : [];
   const body = [
     `Studio Live daily watch (CIV-3866), recording on the service day ${r.day} (each agency's local day, to its service-day end).`,
     '',
     `- Builds ${STUDIO_LIVE_STALE_DAYS}+ days old: ${r.stale} of ${r.recording} agencies being recorded.`,
+    `- Failed to build, and never built before: ${neverBuilt}.`,
     `- Recorders thin that day (under the good-day share of a usual day, nothing recorded, or not readable): ${r.thin} of ${r.recorders}.`,
     `- Feeds whose trip-match rate fell under half their ${MATCH_BASELINE_DAYS}-day level: ${collapsed} of ${r.recorders}.`,
     '',
     problem
-      ? `Counts only (#1811). ${r.namesKey ? `The agencies are named in ${r.namesKey} in the private Live bucket (the read-only key reads it).` : 'The agencies are named in the run\'s private log; the builtAt dates in the private pointer (studio-live/current.json) name the stale ones.'} A stale build means the agency failed the good-days check or its analysis failed; a thin day means the recorder or the agency's feed was down; a collapsed trip-match rate means the live feed's trip ids stopped matching the timetable.`
+      ? `${names.length ? `${names.join('\n')}\n\n` : ''}${r.namesKey ? `${names.length ? 'Details' : 'The agencies'} are in ${r.namesKey} in the private Live bucket (the read-only key reads it).` : 'The agencies are named in the run\'s private log; the builtAt dates in the private pointer (studio-live/current.json) name the stale ones.'} A stale build means the agency failed the good-days check or its analysis failed; a thin day means the recorder or the agency's feed was down; a collapsed trip-match rate means the live feed's trip ids stopped matching the timetable.`
       : 'All clear.',
     ...(r.runUrl ? ['', `Run: ${r.runUrl}`] : []),
   ].join('\n');

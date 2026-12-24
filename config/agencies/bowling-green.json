@@ -10,9 +10,10 @@
   "feedUrl": "https://gobg.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-40184/latest.zip",
   "region": "Kentucky",
+  "ntdId": "40184",
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-23",
+  "lastRefreshedAt": "2026-12-21",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -25,19 +26,18 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 7,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281221",
       "routeCount": 7,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gobg.ridesystems.net/Secure/Admin/Reports/GTFSDownload.aspx",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501223",
@@ -46,10 +46,10 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20501223",
-  "lastServiceWeek": "e0cc370be7b1d79e",
+  "lastServiceWeek": "4956f396da9d4e64",
   "feedObtainedAt": "20261123",
   "lastFeedStart": "20210628",
-  "lastRawArchiveKey": "20501223-1a81e7ecc68bc046",
+  "lastRawArchiveKey": "20501223-797bffada4dae9e2",
   "lastFeedContentKey": "ca5c69a7e23fc730",
   "noFeedEnd": true,
   "lastTimetableKey": "8a493b781e628282",
@@ -60,5 +60,10 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "4700644679bbb759",
+  "cities": [
+    "Bowling Green, Kentucky"
+  ],
+  "historyWaiting": "holiday"
 }

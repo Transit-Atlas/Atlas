@@ -7,7 +7,7 @@ import { DEFAULT_API_KEY_PARAM } from './rtFeed.js';
 import { escapeRegExp } from './escapeRegExp.js';
 import { LIVE_ARCHIVE_POSITION_FEEDS, LIVE_ARCHIVE_TRIP_FEEDS, LIVE_RECORDER_ONLY_FEEDS, type LiveRecorderFeedPair } from './liveArchiveFeeds.js';
 import { LIVE_POLLING_ROUTES } from './livePollingConfig.js';
-import { LIVE_POSITIONS_ONLY_SLUGS, LIVE_RECORDER_ALL_ROUTES, LIVE_RECORDER_ROUTE_IDS, livePaceSec } from './rules/live.js';
+import { LIVE_MIN_DAYS_TO_SHOW, LIVE_POSITIONS_ONLY_SLUGS, LIVE_RECORDER_ALL_ROUTES, LIVE_RECORDER_ROUTE_IDS, livePaceSec } from './rules/live.js';
 
 export interface LiveRecorderFeed {
   slug: string;
@@ -26,6 +26,14 @@ export interface LiveRecorderFeed {
 const idsFilter = (ids: readonly string[]) => `^(${ids.map(escapeRegExp).join('|')})$`;
 /** CIV-2939: every vehicle on a route (any route_id). */
 const ALL_ROUTES_FILTER = '.+';
+
+/**
+ * CIV-5810: the good days a week needs before Live shows figures, when the cloud recorder records this agency; null when
+ * it doesn't. The one check every "Live doesn't cover" line uses, so the Live report page and the Live map can't disagree.
+ */
+export function liveRecordingDays(slug: string): number | null {
+  return liveRecorderFeed(slug) ? LIVE_MIN_DAYS_TO_SHOW : null;
+}
 
 export function liveRecorderFeed(slug: string): LiveRecorderFeed | null {
   const positionsOnly = LIVE_POSITIONS_ONLY_SLUGS.includes(slug);

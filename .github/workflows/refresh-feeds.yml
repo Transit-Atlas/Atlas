@@ -1,9 +1,10 @@
 name: "Feeds: download new feeds"
+# The first title is how refresh-monday.yml and the daily health check know the weekly refresh ran: keep it the same as
+# FULL_REFRESH_TITLE in .github/scripts/start-weekly-refresh.mjs.
+run-name: "Feeds: ${{ inputs.mode != 'write' && 'no-write check' || inputs.agencies == '' && 'full refresh' || 'some agencies' }}"
 
+# No `schedule:` here (CIV-6237): refresh-monday.yml starts the weekly refresh, once a week, from two timers.
 on:
-  schedule:
-    # Mondays 06:00 UTC (~01:00 Toronto)
-    - cron: '0 6 * * 1'
   workflow_dispatch:
     inputs:
       agencies:
@@ -21,19 +22,22 @@ on:
         default: false
       # CIV-4139: no-write checks refresh code in the cloud before merge (as live-report-refresh.yml's no-publish): read-only
       # R2 keys, every upload and delete skipped and listed, no pull requests, issues, Linear posts or release; the refreshed
-      # files, the gate report and the list of skipped writes come back as an artifact. The Monday run is always write.
+      # files, the gate report and the list of skipped writes come back as an artifact. refresh-monday.yml starts the Monday run in write mode.
       mode:
         description: 'no-write (default): read-only keys, nothing published, results as an artifact; any branch. write: the real refresh and release; main only.'
         required: true
         type: choice
         options: [no-write, write]
         default: no-write
+      safety_stop:
+        description: 'Rehearse the safety stop (config/refresh-safety-stop.json) as if it were switched on. no-write runs only.'
+        required: false
+        type: choice
+        options: [as-set, hold, dry-run]
+        default: as-set
 
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-  actions: write
+  contents: read
 
 # Processing output depends on the machine's timezone, and the runners are UTC: pin the zone
 # everything was reviewed on until the date math is timezone independent.
@@ -43,18 +47,49 @@ env:
 # Never run two data releases at once: overlapping runs could publish tiles
 # and agency data from different builds. Queue instead of cancelling, so a
 # run that is mid-upload always finishes.
-# A no-write run publishes nothing, so it queues on its own group and never holds up a release (CIV-4139).
+# A no-write run publishes nothing, so it gets a group of its own run, keyed by ref and run id (as live-report does),
+# and never holds up a release (CIV-4139): GitHub keeps one pending run per group, so a shared per-branch group let a
+# queued no-write run be replaced and cancelled unstarted by the next dispatch.
 concurrency:
-  group: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && 'atlas-data-release' || format('refresh-no-write-{0}', github.ref) }}
+  group: ${{ inputs.mode == 'write' && 'atlas-data-release' || format('refresh-no-write-{0}-{1}', github.ref, github.run_id) }}
   cancel-in-progress: false
 
 jobs:
+  # CIV-6063: the checked-in safety stop (config/refresh-safety-stop.json) decides the mode before anything runs: a write
+  # run goes no-write under dry-run. A setting it can't read fails here, so the refresh doesn't run at all.
+  safety-stop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - name: Read the safety stop
+        id: plan
+        env:
+          REQUESTED_MODE: ${{ inputs.mode }}
+          SAFETY_STOP_REHEARSE: ${{ inputs.safety_stop != 'as-set' && inputs.safety_stop || '' }}
+        run: node pipeline/refreshSafetyStop.ts
+
   refresh:
+    needs: safety-stop
+    # CIV-5856: contents: push, clear and rebase the bot branches, and auto-merge. pull-requests: open, label and auto-merge
+    # them. actions: dispatch ci.yml on them. Issues go to Atlas-Internal with their own token, so none is asked for here.
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
     runs-on: ubuntu-latest
     # Full runs take about 50-85 minutes.
-    timeout-minutes: 180
+    # CIV-6050: a holiday week processes about 340 agencies instead of about 75, so the run can pass its old 3 hours.
+    timeout-minutes: 300
     env:
-      MODE: ${{ github.event_name == 'schedule' && 'write' || inputs.mode }}
+      MODE: ${{ needs.safety-stop.outputs.mode }}
     steps:
       # CIV-4139: write runs only from main; no-write needs the read-only keys, so a run that can't get them stops here.
       - name: Check the mode
@@ -69,12 +104,12 @@ jobs:
             *) echo "Unknown mode: $MODE"; exit 1 ;;
           esac
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -97,8 +132,22 @@ jobs:
       - name: Test
         run: npm run test
 
+      # CIV-6050 (as rebuild-release.yml, #1380): the date is read once, after the tests (which fake their own), so a late run that
+      # crosses midnight Toronto reads one day, and one week, for every agency (shared/runClock.ts).
+      - name: Fix the run date
+        run: |
+          run_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          echo "ATLAS_RUN_AT=$run_at" >> "$GITHUB_ENV"
+          echo "Run date fixed at $run_at"
+
       - name: Refresh agency feeds
         run: |
+          # CIV-5856: the input is data, never shell text, and every name must be an agency with a config file.
+          agencies=()
+          read -r -d '' -a agencies <<< "$AGENCIES_INPUT" || true
+          for slug in "${agencies[@]}"; do
+            [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] && [ -f "config/agencies/$slug.json" ] || { echo "Not an Atlas agency: $slug (expected slugs separated by spaces)"; exit 1; }
+          done
           allow_args=()
           for pair in $ALLOW_INPUT; do
             [[ "$pair" =~ ^[a-z0-9-]+:[a-z-]+$ ]] || { echo "Bad allow value: $pair (expected <slug>:<flag>)"; exit 1; }
@@ -106,15 +155,12 @@ jobs:
           done
           if [ "$FORCE_INPUT" = "true" ]; then
             # Forcing every agency would reprocess the whole registry: only with a named list.
-            [ -n "${{ inputs.agencies }}" ] || { echo "force needs agencies"; exit 1; }
+            [ "${#agencies[@]}" -gt 0 ] || { echo "force needs agencies"; exit 1; }
             allow_args+=(--force)
           fi
-          if [ -n "${{ inputs.agencies }}" ]; then
-            scripts/ci/peak-memory.sh "Refresh" npm run refresh -- ${{ inputs.agencies }} "${allow_args[@]}"
-          else
-            scripts/ci/peak-memory.sh "Refresh" npm run refresh -- "${allow_args[@]}"
-          fi
+          scripts/ci/peak-memory.sh "Refresh" npm run refresh -- "${agencies[@]}" "${allow_args[@]}"
         env:
+          AGENCIES_INPUT: ${{ inputs.agencies }}
           # Node's default ~4 GB heap ran out processing TTC (write run 49171304509, 2026-12-13, about 3.9 GB at the
           # failure; the no-write TTC run on f13372213 that morning fit). The runner has 16 GB, as the PMTiles step below
           # uses; the wrapper puts the step's peak memory in the run summary, so growth shows before it fails.
@@ -131,14 +177,15 @@ jobs:
           # values are HISTORY_WEEKEND_PERIOD_SLUGS (pipeline/historyV2Flag.ts), read when ATLAS_HISTORY_WEEKEND_PERIODS is
           # unset, so the refresh and the new-period backfill share one list (CIV-5110).
           # CIV-4139: no-write skips every R2 upload and delete (pipeline/r2.ts) and lists them for the artifact.
+          SAFETY_STOP_REHEARSE: ${{ inputs.safety_stop != 'as-set' && inputs.safety_stop || '' }}
           ATLAS_NO_WRITE: ${{ env.MODE == 'no-write' && '1' || '' }}
           ATLAS_NO_WRITE_LOG: ${{ env.MODE == 'no-write' && format('{0}/no-write-skipped.tsv', runner.temp) || '' }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
           R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
-          R2_ACCESS_KEY_ID: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ (github.event_name == 'schedule' || inputs.mode == 'write') && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
+          R2_ACCESS_KEY_ID: ${{ env.MODE == 'write' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ env.MODE == 'write' && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
           CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
@@ -147,6 +194,7 @@ jobs:
       # its own name says) gets one "Email <agency>: ..." issue with the draft, recipient and proof; Linear's sync imports
       # it and the manager sets Lead Instinct. An open one closes when a later refresh no longer holds the agency.
       - name: File publisher emails for feeds the gate held
+        id: publisher-emails
         if: ${{ !cancelled() && env.MODE == 'write' }}
         continue-on-error: true
         env:
@@ -162,12 +210,14 @@ jobs:
       # publisher error becomes an Instinct email task in Linear, anything else one item for Ryan. It never allows a
       # hold. Capped at 5 agencies, one call each and $1 a run; the job summary logs each run's cost.
       - name: Feed watch (explain dropped routes)
+        id: feed-watch
         if: ${{ !cancelled() && env.MODE == 'write' }}
         continue-on-error: true
         timeout-minutes: 15
         env:
           ANTHROPIC_API_KEY_FEED_WATCH: ${{ secrets.ANTHROPIC_API_KEY_FEED_WATCH }}
           LINEAR_API_KEY_FEED_WATCH: ${{ secrets.LINEAR_API_KEY_FEED_WATCH }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend-feed-watch.jsonl
         run: |
           report=$(ls -t tmp/release-diff/refresh-*.json 2>/dev/null | head -1)
           if [ -z "$report" ]; then echo "No release gate report from this refresh."; exit 0; fi
@@ -176,9 +226,23 @@ jobs:
           fi
           npx tsx scripts/agents/feed-watch/feed-watch.ts "$report"
 
+      - name: Record feed watch API spend
+        if: ${{ !cancelled() && env.MODE == 'write' }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend-feed-watch.jsonl
+
       # The refresh changes config/agencies (and the uncommitted public/data/index.json). Regenerate the
       # index and catalogs from config so the steps below read the refreshed registry; only config goes
       # into the pull request (CIV-2975). A failed build must not lose the refreshed metadata itself.
+      # CIV-6414: a new agency had no city list until a chat ran backfill-cities by hand (search and the list read it).
+      # Its stops are on R2 once the refresh wrote them, so fill every missing list here; existing lists are left alone.
+      - name: Fill missing agency city lists
+        if: env.MODE == 'write'
+        run: npx tsx scripts/feeds/backfill-cities.ts --write --missing || echo "::warning::city lists not filled; agencies without one keep none until the next refresh"
+
       - name: Regenerate the agency index and catalogs
         run: npm run build:agency-data || echo "::warning::index/catalog rebuild failed; the refresh PR may fail check:agency-index"
 
@@ -219,7 +283,7 @@ jobs:
       # refused to let Actions open the pull request and METS never published); a failure here fails the run at the end.
       - name: Open or update refresh pull request
         id: refresh-pr
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         if: env.MODE == 'write'
         continue-on-error: true
         with:
@@ -277,6 +341,7 @@ jobs:
       # only marks it stale. Keep one open issue listing those agencies so each gets a newer
       # feed (#612). Never blocks the release.
       - name: Report agencies on expired timetables
+        id: expired-report
         if: env.MODE == 'write'
         continue-on-error: true
         env:
@@ -304,6 +369,7 @@ jobs:
       # (CIV-1360). Suggestions only: it changes no config or data. Skips itself when the
       # ANTHROPIC_API_KEY_LINK_FINDER secret is not set. Never blocks the release.
       - name: Suggest newer links for agencies on expired timetables
+        id: link-suggestions
         if: env.MODE == 'write'
         continue-on-error: true
         timeout-minutes: 30
@@ -311,7 +377,16 @@ jobs:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY_LINK_FINDER }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend-link-finder.jsonl
         run: npx tsx scripts/audit/find-expired-feed-links.ts
+
+      - name: Record link finder API spend
+        if: ${{ !cancelled() && env.MODE == 'write' }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend-link-finder.jsonl
 
       - name: Install tippecanoe
         if: env.MODE == 'write'
@@ -365,6 +440,9 @@ jobs:
       - name: Build and upload the Atlas Studio MCP files
         if: env.MODE == 'write'
         continue-on-error: true
+        # CIV-7162: normally 9 to 16 minutes. A hung upload held the data queue, and the site deploys behind it, for over 90.
+        # Cut off here, the release has no MCP manifest, so publish refuses it and the live data and hosted MCP stay as they were.
+        timeout-minutes: 40
         run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -402,6 +480,8 @@ jobs:
           echo "::error::The live code wasn't ready for this release. Saved as a pending release: the next daily deploy publishes it (publish-pending-release.yml)."
           exit 1
         env:
+          # CIV-6066: asks GitHub how each old rebuild run ended, before its folder may go.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ALLOW_INPUT: ${{ inputs.allow }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -412,16 +492,21 @@ jobs:
       # CIV-5570: the change record of this release (lines added, removed, changed per agency), committed to Atlas-Internal.
       # Never allowed to fail or slow the publish: continue-on-error, a short timeout, and a warning-and-skip without the token.
       - name: Record what this release changed
+        id: change-record
         if: env.MODE == 'write'
         continue-on-error: true
         timeout-minutes: 8
         uses: ./.github/actions/change-record
         with:
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
+          r2-bucket-name: ${{ secrets.R2_BUCKET_NAME }}
+          r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       - name: Save the pending release for the daily deploy
         if: ${{ failure() && env.MODE == 'write' && steps.publish.outputs.pending == 'true' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: pending-release
           path: tmp/pending-release
@@ -470,7 +555,7 @@ jobs:
       - name: Open agency pages pull request
         id: agency-pages-pr
         if: env.MODE == 'write'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           add-paths: |
@@ -514,6 +599,7 @@ jobs:
           bash .github/scripts/cancel-bot-pr-ci.sh automation/agency-pages
 
       - name: Auto-merge agency pages pull request once checks pass
+        id: agency-pages-merge
         if: steps.agency-pages-pr.outputs.pull-request-number != '' && env.MODE == 'write'
         continue-on-error: true
         env:
@@ -626,7 +712,7 @@ jobs:
 
       - name: Upload the refreshed files
         if: ${{ !cancelled() && env.MODE == 'write' && steps.refresh-pr.outcome == 'failure' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: refresh-metadata-${{ github.run_id }}
           path: ${{ runner.temp }}/refresh-metadata
@@ -643,7 +729,7 @@ jobs:
       # time anyone reviewed it. Kept 90 days, whatever the run's outcome.
       - name: Keep the release-gate report and agency outcomes
         if: ${{ always() && env.MODE == 'write' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: refresh-gate-report-${{ github.run_id }}
           path: |
@@ -663,6 +749,7 @@ jobs:
           git status --short > "$out/changed-files.txt"
           git diff > "$out/changes.patch"
           cp -r tmp/release-diff "$out/" 2>/dev/null || true
+          cp tmp/atlas-refresh-result.json "$out/" 2>/dev/null || true
           {
             echo "### No-write refresh"
             echo "Skipped R2 writes: $(grep -c . "$out/no-write-skipped.tsv" || true) (puts $(grep -c '^put' "$out/no-write-skipped.tsv" || true), deletes $(grep -c '^delete' "$out/no-write-skipped.tsv" || true))"
@@ -671,8 +758,59 @@ jobs:
 
       - name: Upload the no-write results
         if: ${{ always() && env.MODE == 'no-write' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: refresh-no-write-${{ github.run_id }}
           path: ${{ runner.temp }}/no-write
           retention-days: 30
+
+      # CIV-6236: these four may fail without stopping the release, and only the run page showed it. One issue, which closes
+      # itself when they work again. This step may not fail quietly.
+      - name: Say which side reports of this refresh failed
+        if: ${{ !cancelled() && env.MODE == 'write' }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEPS: |
+            ${{ steps.publisher-emails.outcome }} File publisher emails for feeds the gate held
+            ${{ steps.feed-watch.outcome }} Feed watch (explain dropped routes)
+            ${{ steps.expired-report.outcome }} Report agencies on expired timetables
+            ${{ steps.link-suggestions.outcome }} Suggest newer links for agencies on expired timetables
+        run: npx tsx scripts/ops/tell-quiet-failures.ts "Feed refresh"
+
+      # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
+      # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
+      # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
+      - name: Fail when the change record or agency pages merge failed
+        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled') }}
+        env:
+          RECORD_OUTCOME: ${{ steps.change-record.outcome }}
+          MERGE_OUTCOME: ${{ steps.agency-pages-merge.outcome }}
+          PR_NUMBER: ${{ steps.agency-pages-pr.outputs.pull-request-number }}
+        run: |
+          failed=0
+          if [ "$RECORD_OUTCOME" = "failure" ] || [ "$RECORD_OUTCOME" = "cancelled" ]; then
+            echo "::error::This release's change record was not saved to Atlas-Internal, though the release published. Write it by hand before two more releases replace the files it compares."
+            failed=1
+          fi
+          if [ "$MERGE_OUTCOME" = "failure" ] || [ "$MERGE_OUTCOME" = "cancelled" ]; then
+            echo "::error::The agency pages pull request${PR_NUMBER:+ #$PR_NUMBER} could not be set to auto-merge, so this release's agency page files may not reach main. Set it to auto-merge by hand."
+            failed=1
+          fi
+          exit "$failed"
+
+  # CIV-6237: the check that refreshed data went live follows a refresh a person started, but GitHub sends it no event for
+  # one its own token started (the Monday refresh and the daily feed check's), so those ask for it here. It files the issue
+  # when the refresh failed, timed out or didn't publish.
+  check-live:
+    needs: [safety-stop, refresh]
+    if: ${{ always() && inputs.mode == 'write' && github.actor == 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Start the check that this refresh's data went live
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run data-landed-check.yml --repo "$GITHUB_REPOSITORY" --ref main -f wait_for_run="$GITHUB_RUN_ID"

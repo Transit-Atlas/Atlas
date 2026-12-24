@@ -16,8 +16,28 @@
   "feedUrl": "https://thekauaibus.com/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-90237/latest.zip",
   "region": "Hawaii",
+  "ntdId": "90237",
   "cities": [
-    "Kauaʻi County, Hawaii"
+    "Lihue, Hawaii",
+    "Kapaa, Hawaii",
+    "Kekaha, Hawaii",
+    "Waimea, Hawaii",
+    "Koloa, Hawaii",
+    "Anahola, Hawaii",
+    "Hanamaulu, Hawaii",
+    "Hanapepe, Hawaii",
+    "Kalaheo, Hawaii",
+    "Kilauea, Hawaii",
+    "Eleele, Hawaii",
+    "Hanalei, Hawaii",
+    "Lawai, Hawaii",
+    "Poipu, Hawaii",
+    "Puhi, Hawaii",
+    "Wailua, Hawaii",
+    "Princeville, Hawaii",
+    "Kaumakani, Hawaii",
+    "Pakala Village, Hawaii",
+    "Wailua Homesteads, Hawaii"
   ],
   "timezone": "Pacific/Honolulu",
   "lastFeedExpiry": "20281204",
@@ -33,17 +53,17 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 21,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281220",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -68,5 +88,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "1c4f8194cbb25f18"
 }

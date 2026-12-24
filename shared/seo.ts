@@ -91,7 +91,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
     path: DOCS_PATH,
     title: tabTitle(PAGE_NAMES.docs, 'Data, Frequency and Methods'),
     description:
-      'How Atlas turns published schedules into frequency maps: its data, how frequency is measured, how service is classified and how errors are corrected.',
+      'How Atlas turns published schedules into frequency maps, including its data, how frequency is measured, how service is classified and how errors are corrected.',
     indexable: true,
     prerender: true,
     includeInSitemap: true,

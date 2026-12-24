@@ -1,7 +1,7 @@
 import type { HoveredBranch, ShapeProperties, TimePeriod } from './cardTypes';
 import { type RouteCardRowValue } from './routeCardRowValue';
 import { type RouteContract } from './stretchCard';
-import { type RouteCardDirectionGroup } from './routeCardDirectionGroups';
+import type { RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { type NightServiceFrequency } from './nightService';
 
 /**
@@ -21,14 +21,20 @@ export interface CardRow {
   id: string;
   dirId: number;
   feature: ShapeProperties;
+  /** CIV-6940: the data's line the row was read from, where `feature` carries the name of where its buses really go. */
+  line?: ShapeProperties;
   /** The destination text on the row (with its origin when two rows share a destination). */
   label: string;
+  /** CIV-6218: its trips run under another sign than its destination, so nothing that lists the row names the destination. */
+  unnamed?: true;
   /** What hovering the row sends (none for a row without a destination). */
   hover: HoveredBranch | null;
   /** CIV-3805: the label naming only the origin, and the destination words it leaves out; used only under a row naming that destination. */
   originOnly?: { label: string; destination: string };
   /** The Night mode's grade (CIV-934): 30, 60, or none. */
   night?: { grade: NightServiceFrequency | null; partOfRoute: boolean };
+  /** A branch piece with no line of its own in the feed's data for the period: `feature` is the direction's main line under the piece's name, so its trips aren't this row's. */
+  borrowedFeature?: true;
   /** The daytime row's number, words, colour and layout, for the chart hour under the pointer (null: none). */
   display: (hoveredHour: number | null) => CardRowDisplay;
 }
@@ -49,6 +55,19 @@ export interface CardSpanRow {
   hover: HoveredBranch | null;
 }
 
+/** What the Shared stretch line shows: a figure and its dot, or words with no figure. */
+export interface CardSharedFigure {
+  headway?: number;
+  trunkHeadway?: number;
+  headwayLabel?: string;
+  /** The dot's figure where it isn't the shown one. */
+  colorHeadway?: number;
+  limited?: true;
+  limitedLabel?: string;
+  /** CIV-6523: the clock minutes in `headwayLabel` that Atlas worked out. */
+  estimated?: readonly number[];
+}
+
 export interface CardSharedRow {
   label: string;
   headway: number;
@@ -56,11 +75,17 @@ export interface CardSharedRow {
   edgeText?: string;
   /** #1825: the in-service spacing edgeText names, where `headway` is the full-window wait the colour uses (a trunk tail). Lists read this. */
   edgeEvery?: number;
+  /** CIV-6523: the clock minutes in `edgeText` that Atlas worked out, from the edge that wrote those words. */
+  estimated?: readonly number[];
   /** CIV-3491: the slowest stop on the stretch where every stop reads slower than the row (sharedStretchStopsTop); the row reads "every headway–unevenTop min". */
   unevenTop?: number;
   /** CIV-5368: the shorter end where the stretch's trips come unevenly; the row reads "about unevenLow–headway min". */
   unevenLow?: number;
+  /** CIV-6758: the frequency filter dims the row, as it dims a destination row: the map draws none of the stretch. */
+  dimmed?: true;
   hover: HoveredBranch;
+  /** CIV-6967: what the line shows while a chart hour is hovered (withHoveredParts); at rest it reads the fields above. */
+  atHour?: (hour: number) => CardSharedFigure;
 }
 
 export interface CardGroup {
@@ -75,9 +100,23 @@ export interface CardGroup {
   /** Span-only branches not already a row: one row each when there is one, else one row naming them all. */
   spanRows: CardSpanRow[];
   hasVisibleRows: boolean;
+  /** CIV-6218: the direction runs but had nothing to show, so its rows were filled in from its stretch or its trips. */
+  filledIn?: true;
+  /** CIV-6855: a direction the card left out before #2060's fix. Its rows without hours don't call back a period line the others make needless. */
+  broughtBack?: true;
+  /** CIV-6855: the card would have no row, so this one is read from the start or end the route's list names. */
+  readsEdge?: true;
+  /** CIV-6940: the rows, as the data names them, that came off or took another name because none of their own buses run then. */
+  borrowed?: ShapeProperties[];
+  /** CIV-6940: any row of the group was put right (borrowedRowFixes). */
+  mended?: true;
 }
 
 export interface RouteCardModelInput {
+  /** CIV-6261: false leaves the wait across the period's end out of every line's words (the lists add it last), and the Shared stretch line only the card adds (CIV-6820). */
+  waitAcross?: boolean;
+  /** CIV-6940: the rows as the data gives them, for what the map draws and hides: a row whose number is other buses' (borrowedRowFixes) stays as it is. */
+  forMap?: true;
   directions: ShapeProperties[];
   routeShortName: string | null;
   routeLongName: string | null;
@@ -114,6 +153,8 @@ export interface RouteCardModel {
   primaryMultiBranch: RouteCardDirectionGroup | undefined;
   activeRangeDirections: ShapeProperties[];
   doesNotRun: boolean;
+  /** CIV-6855: the rows were read from the list's figure on a card whose only line was when the route runs. */
+  hadHoursLine?: true;
   /** Identical unnamed directions shown as one. */
   collapseGroups: boolean;
   /** The groups the card shows, after collapsing identical unnamed directions. */

@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import McpUsersPage from '../McpUsersPage';
 import { MCP_DOCS } from '../../../shared/mcpDocsCopy';
+import { EXPAND_DIALOG_TABBED_HEIGHT } from '../../styles';
 import { MCP_DAILY_CALL_CAP_DEFAULT, type McpTester, type McpTesterCall } from '../../../shared/mcpTesters';
 
 const T = MCP_DOCS.testers;
@@ -153,6 +154,23 @@ describe('Link card tabs (CIV-4623)', () => {
     expect(card.getByText(tools[1]).className).toContain('whitespace-nowrap');
     expect(T.toolCount('route_history', 3, 0)).toBe('route_history ×3');
     expect(T.toolCount('list_agencies', 1, 1)).toBe('list_agencies (failed)');
+  });
+
+  // CIV-5975 (Ryan, twice: "I said prev that the panel shoudlnt change size between tabs"): the panel's size classes are the
+  // same on both tabs, with one set height (never a measured one), so no tab change can resize it.
+  it('keeps the link panel one width and height on both tabs', async () => {
+    await renderPage();
+    await openCard('MCP check');
+    const panel = () => screen.getByTestId('expand-dialog-panel');
+    const size = () => ({ className: panel().className, height: panel().style.height, width: panel().style.width });
+    const onPermissions = size();
+    expect(onPermissions.className).toContain(EXPAND_DIALOG_TABBED_HEIGHT);
+    expect(onPermissions.height).toBe('');
+    fireEvent.click(screen.getByRole('tab', { name: T.tabs.calls }));
+    await waitFor(() => expect(screen.getByText('Which route is busiest?')).toBeTruthy());
+    expect(size()).toEqual(onPermissions);
+    fireEvent.click(screen.getByRole('tab', { name: T.tabs.permissions }));
+    expect(size()).toEqual(onPermissions);
   });
 });
 

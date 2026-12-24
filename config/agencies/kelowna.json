@@ -10,8 +10,8 @@
   ],
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=47",
   "lastFeedExpiry": "20270102",
-  "lastFeedVersion": "202612110/20261210 21:00:00/20261211 04:00:00",
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedVersion": "202612150/20261214 21:00:00/20261215 04:00:00",
+  "lastRefreshedAt": "2026-12-15",
   "websiteUrl": "https://www.bctransit.com/",
   "dataLicense": {
     "url": "https://www.bctransit.com/open-data/terms-of-use",
@@ -20,10 +20,17 @@
     "checkedOn": "2026-11-21"
   },
   "cities": [
-    "Kelowna, British Columbia"
+    "Kelowna, British Columbia",
+    "West Kelowna, British Columbia",
+    "Tsinstikeptum 9, British Columbia",
+    "Lake Country, British Columbia",
+    "Peachland, British Columbia",
+    "Central Okanagan, British Columbia",
+    "Tsinstikeptum 10, British Columbia",
+    "Duck Lake 7, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2555/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
@@ -46,22 +53,26 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/Vancouver",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=47",
   "lastPeekedExpiry": "20270102",
-  "lastServiceWeek": "65e07237a5072ee7",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261209",
-  "lastRawArchiveKey": "20270102-c432f0bcbbbc372c",
-  "lastFeedContentKey": "658b26abb50543dc",
+  "lastServiceWeek": "c130b79515983067",
+  "feedObtainedAt": "20261215",
+  "lastFeedStart": "20261213",
+  "lastRawArchiveKey": "20270102-57368aea831c3dd9",
+  "lastFeedContentKey": "26c2c534b5fa6799",
   "lastTimetableKey": "bc08706182bb1d86",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "c13de605183d13b3",
+  "refusedFeedSha256": "508efb53d1f07d2253403373fd5e4676aaf3fab659437b858511e27e21a33331",
+  "refusedSince": "20261220",
+  "refusedConfigKey": "cfcf63b7225a2808"
 }

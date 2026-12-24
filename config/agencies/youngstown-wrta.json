@@ -15,15 +15,28 @@
   ],
   "feedUrl": "https://myvalleystops.wrtaonline.com/InfoPoint/gtfs-zip.ashx",
   "region": "Ohio",
+  "ntdId": "50024",
   "lastFeedExpiry": "20270301",
   "lastFeedVersion": "20261111",
   "lastRefreshedAt": "2026-11-23",
   "websiteUrl": "http://www.wrtaonline.com/",
   "cities": [
-    "Youngstown, Ohio"
+    "Youngstown, Ohio",
+    "Austintown, Ohio",
+    "Campbell, Ohio",
+    "Struthers, Ohio",
+    "Warren, Ohio",
+    "Girard, Ohio",
+    "Canfield, Ohio",
+    "Poland, Ohio",
+    "Niles, Ohio",
+    "Churchill, Ohio",
+    "Woodworth, Ohio",
+    "McKinley Heights, Ohio",
+    "Lordstown, Ohio"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-1717/latest.zip",
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -47,8 +60,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -64,5 +77,6 @@
   "lastRawArchiveKey": "20270301-9297227012bb715f",
   "lastFeedContentKey": "684fbe86ba26056b",
   "lastTimetableKey": "d508d932d5387005",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "lastProcessConfigKey": "7526c42f7c207ce4"
 }

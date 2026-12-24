@@ -15,8 +15,9 @@
     "FTB",
     "GRK"
   ],
-  "lastRefreshedAt": "2026-12-14",
+  "lastRefreshedAt": "2026-12-21",
   "region": "North Carolina",
+  "ntdId": "40147",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2245/latest.zip",
   "bbox": [
     35.7462,
@@ -25,9 +26,10 @@
     -78.6438
   ],
   "cities": [
+    "Raleigh, North Carolina",
     "West Raleigh, North Carolina"
   ],
-  "lastFeedCheckAt": "20261214",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -46,7 +48,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 15,
+      "featureCount": 7,
       "feedExpiry": "20271231",
       "routeCount": 7,
       "problemShapes": 0,
@@ -54,25 +56,37 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-14"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "28a93d2532dbf40e",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261212",
-  "lastRawArchiveKey": "20270112-4bbdc41473404d3d",
-  "lastFeedContentKey": "883094b6a5b4c01a",
+  "lastServiceWeek": "c190ea3c2234c56a",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261220",
+  "lastRawArchiveKey": "20270120-c936ca563103de80",
+  "lastFeedContentKey": "343b4cbba012358a",
   "dataLicense": {
     "url": "https://gotriangle.org/developer-resources/",
     "attribution": "required",
     "name": "CC BY 3.0",
     "checkedOn": "2026-11-26"
   },
-  "lastTimetableKey": "0fba669f08161fbe",
-  "timetableChangedAt": "20261130",
+  "lastTimetableKey": "65131950a8561f10",
+  "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "446360b169c1a19f",
-  "nextResumeDate": "20270106"
+  "nextResumeDate": "20270106",
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "exceptionNotes": {
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-15"
+    }
+  },
+  "temporaryService": true,
+  "temporaryUntil": "2027-01-10",
+  "historyWaiting": "holiday"
 }

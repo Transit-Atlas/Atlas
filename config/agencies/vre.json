@@ -5,6 +5,7 @@
   "displayArea": "Northern Virginia",
   "websiteUrl": "http://www.vre.org",
   "region": "Virginia",
+  "ntdId": "30073",
   "center": [
     38.85,
     -77.25
@@ -17,21 +18,31 @@
   ],
   "feedUrl": "https://gtfs.vre.org/containercdngtfsupload/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-61/latest.zip",
-  "lastFeedExpiry": "20270311",
+  "lastFeedExpiry": "20270321",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
+    "Alexandria, Virginia",
+    "Manassas, Virginia",
+    "Washington, District of Columbia",
+    "Woodbridge, Virginia",
+    "Arlington, Virginia",
+    "Burke Centre, Virginia",
+    "Burke, Virginia",
+    "Franconia, Virginia",
+    "Fredericksburg, Virginia",
+    "Lorton, Virginia",
+    "Manassas Park, Virginia",
+    "Quantico, Virginia",
+    "Springfield, Virginia",
     "Dale City, Virginia",
     "Centreville, Virginia",
-    "Alexandria, Virginia",
-    "Downtown DC, District of Columbia",
-    "Washington, District of Columbia",
-    "Arlington, Virginia"
+    "Downtown DC, District of Columbia"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270311",
+  "expiredFeedCheckExpiry": "20270321",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -42,15 +53,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 6,
-      "feedExpiry": "20270311",
+      "feedExpiry": "20270321",
       "routeCount": 2,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -59,12 +69,12 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.vre.org/containercdngtfsupload/google_transit.zip",
-  "lastPeekedExpiry": "20270311",
-  "lastServiceWeek": "ef4288b1af2374dc",
-  "feedObtainedAt": "20261211",
+  "lastPeekedExpiry": "20270321",
+  "lastServiceWeek": "dbfd71014eae127b",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20260504",
-  "lastRawArchiveKey": "20270311-ccb632a5d366186f",
-  "lastFeedContentKey": "acb493a738c6eecc",
+  "lastRawArchiveKey": "20270321-e9219f082968604b",
+  "lastFeedContentKey": "fa9bb6d71ae8f506",
   "lastTimetableKey": "947d1811005a3825",
   "timetableChangedAt": "20261211",
   "shows": {
@@ -82,5 +92,7 @@
     "url": "https://vre.org/assets/1/6/VRE_Mobile_Developer_2024.pdf",
     "attribution": "none",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "033a8515af0d9ccf",
+  "historyWaiting": "holiday"
 }

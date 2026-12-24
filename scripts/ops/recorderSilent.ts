@@ -7,7 +7,9 @@
  * from the listing's Size field, no GET needed).
  *
  * A feed's service hours come from its own recent data: a local hour is in service when the feed recorded vehicles in
- * it on most (2 of 3) of its last 3 local days. That follows each feed's real pattern, which the config's
+ * at least half its snapshots that hour (SERVICE_HOUR_MIN_SHARE) on most (2 of 3) of its last 3 local days. #1936: a
+ * feed whose night hours carry vehicles in only a few snapshots (SFMTA's 3 AM: 3 to 5 of 40) is not in service then, so
+ * a night with none in that hour is not an outage. That follows each feed's real pattern, which the config's
  * serviceDayEndHour (only when a service date ends) cannot. A feed with no vehicles in those days has no pattern:
  * every hour counts. A frozen feed that keeps returning the same vehicles still looks alive here.
  *
@@ -35,6 +37,8 @@ export const RECORDER_SILENT_SEC = 2 * 3600;
 export const SERVICE_HOURS_DAYS = 3;
 /** A local hour is in service when the feed recorded in it on at least this many of those days. */
 export const SERVICE_HOURS_MIN_DAYS = 2;
+/** #1936: an hour-day counts toward service when at least this share of that hour's snapshots have vehicles. */
+export const SERVICE_HOUR_MIN_SHARE = 0.5;
 /** How far back a gap is measured (a feed silent longer is simply silent: 24 h of minutes is plenty to pass the bar). */
 const MEASURE_BACK_SEC = 24 * 3600;
 
@@ -42,17 +46,24 @@ const MEASURE_BACK_SEC = 24 * 3600;
 export function serviceHoursFromKeys(listed: readonly ListedSnapshot[], timeZone: string, nowSec: number): boolean[] {
   const today = localDate(nowSec * 1000, timeZone);
   const days = new Set(Array.from({ length: SERVICE_HOURS_DAYS }, (_, i) => daysAfter(today, -(i + 1))));
-  const seen = new Map<number, Set<string>>();
+  const counts = new Map<string, { all: number; withVehicles: number }>();
   for (const o of listed) {
-    if (!hasVehicles(o)) continue;
     const sec = keySec(o.key);
     if (!Number.isFinite(sec)) continue;
     const day = localDate(sec * 1000, timeZone);
     if (!days.has(day)) continue;
-    const hour = localHour(sec * 1000, timeZone);
-    (seen.get(hour) ?? seen.set(hour, new Set()).get(hour)!).add(day);
+    const k = `${localHour(sec * 1000, timeZone)}|${day}`;
+    const c = counts.get(k) ?? counts.set(k, { all: 0, withVehicles: 0 }).get(k)!;
+    c.all++;
+    if (hasVehicles(o)) c.withVehicles++;
   }
-  if (!seen.size) return Array<boolean>(24).fill(true);
+  if (![...counts.values()].some(c => c.withVehicles > 0)) return Array<boolean>(24).fill(true);
+  const seen = new Map<number, Set<string>>();
+  for (const [k, c] of counts) {
+    if (c.withVehicles < SERVICE_HOUR_MIN_SHARE * c.all) continue;
+    const [hour, day] = k.split('|');
+    (seen.get(Number(hour)) ?? seen.set(Number(hour), new Set()).get(Number(hour))!).add(day);
+  }
   return Array.from({ length: 24 }, (_, h) => (seen.get(h)?.size ?? 0) >= SERVICE_HOURS_MIN_DAYS);
 }
 
@@ -74,6 +85,23 @@ export function silentFeeds(feeds: readonly RecorderFeedState[], nowSec: number)
   return feeds.filter(f => inServiceGapSec(f.newestSec, nowSec, f.timeZone, f.serviceHours) >= RECORDER_SILENT_SEC).map(f => f.slug);
 }
 
-/** The issue line (a count only, never a slug or agency name, #1811). */
+/** The log line (a count only, never a slug or agency name, #1811: the public repo's logs). */
 export const silentReason = (count: number): string =>
   `${count} Live recorder feed${count === 1 ? ' has' : 's have'} recorded nothing for 2 hours in service hours`;
+
+/** Ryan's clock for the issue's times (Toronto time). */
+const ISSUE_TIME_ZONE = 'America/Toronto';
+
+/** When a feed last recorded a vehicle, in Toronto time ("Dec 16, 1:12 AM"), or that none was found in the days listed. */
+export function lastRecordedText(newestSec: number | null): string {
+  if (newestSec == null) return 'no vehicle in the last 2 days';
+  const when = new Date(newestSec * 1000).toLocaleString('en-US', { timeZone: ISSUE_TIME_ZONE, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return `last recorded a vehicle ${when} Toronto time`;
+}
+
+/**
+ * CIV-6238: the issue line, which names each silent feed and when it last recorded a vehicle. The issue lives in the private
+ * Atlas-Internal repo; the public run log keeps silentReason's count only (#1811).
+ */
+export const silentIssueReason = (feeds: ReadonlyArray<{ slug: string; newestSec: number | null }>): string =>
+  `${silentReason(feeds.length)}: ${feeds.map(f => `${f.slug} (${lastRecordedText(f.newestSec)})`).join(', ')}`;

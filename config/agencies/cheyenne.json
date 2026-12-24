@@ -4,6 +4,7 @@
   "displayArea": "Cheyenne",
   "websiteUrl": "https://cheyennecity.org/Transit",
   "region": "Wyoming",
+  "ntdId": "80020",
   "center": [
     41.1364,
     -104.7971
@@ -16,14 +17,16 @@
   ],
   "feedUrl": "https://api.sparelabs.com/v1/fixedRoute/public/e599d785-76b9-46df-bb67-e9e99a8d47a7/gtfs.zip",
   "lastFeedExpiry": "20301231",
-  "lastFeedVersion": "2026-12-11",
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedVersion": "2026-12-20",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Cheyenne, Wyoming"
+    "Cheyenne, Wyoming",
+    "Fox Farm-College, Wyoming",
+    "South Greeley, Wyoming"
   ],
   "timezone": "US/Mountain",
-  "lastRawArchiveKey": "20301231-04dd691c3b39eeaf",
-  "lastFeedCheckAt": "20261211",
+  "lastRawArchiveKey": "20301231-aa065577dc4bddc4",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301231",
@@ -50,14 +53,15 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedContentKey": "b6d2f2bd44e4c195",
+  "lastFeedContentKey": "f9a4b2cde6d821d2",
   "lastPeekedExpiry": "20301231",
   "lastFeedStart": "20260101",
-  "lastServiceWeek": "8e0adda38de1f935",
-  "feedObtainedAt": "20261211",
-  "lastTimetableKey": "2d208ef303c66a9e",
-  "timetableChangedAt": "20261208"
+  "lastServiceWeek": "73436bd3a5ffeab3",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "cafee6ac56994784",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "666cbf667ded46d8",
+  "historyWaiting": "holiday"
 }

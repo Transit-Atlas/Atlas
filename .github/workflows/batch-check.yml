@@ -20,37 +20,39 @@ concurrency:
 
 jobs:
   tests:
-    name: Tests (part ${{ matrix.shard }} of 4)
+    name: Tests (part ${{ matrix.shard }} of 8)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
+      # CIV-6187 (timed 2026-12-20, same commit, one runner per part): 8 parts ended 80 s sooner than 4 (113 s against
+      # 193 s for the slowest part), for about 7% more runner time; no part waited more than 17 s for a runner.
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
       - run: npm ci
       - name: Run this part of the full suite
-        run: npx vitest run --shard=${{ matrix.shard }}/4
+        run: npx vitest run --shard=${{ matrix.shard }}/8
 
   checks:
     name: Type checks and source checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-4572: the guard tests read Atlas-Internal (docs, decisions, question bank).
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -75,8 +77,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'npm'
@@ -102,10 +104,21 @@ jobs:
             -f context="Batch check" \
             -f description="Full suite and pre-push checks: $STATE" \
             -f target_url="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      # The shared local action is read from the workspace, and this run's commit (not the tag, which a newer
+      # run may have moved) is what checkout can always fetch. After the status step, so a checkout failure
+      # never stops the result being recorded. Clean-up never fails the run: the result is the status above.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: always()
+        continue-on-error: true
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - name: Delete the batch/ tag
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          case "$GITHUB_REF_NAME" in batch/*) ;; *) echo "Not a batch/ tag: $GITHUB_REF_NAME"; exit 1 ;; esac
-          gh api -X DELETE "repos/${{ github.repository }}/git/refs/tags/${GITHUB_REF_NAME}" || true
+        continue-on-error: true
+        uses: ./.github/actions/delete-tag-if-unchanged
+        with:
+          tag: ${{ github.ref_name }}
+          tag-prefix: 'batch/'
+          sha: ${{ github.sha }}
+          token: ${{ github.token }}

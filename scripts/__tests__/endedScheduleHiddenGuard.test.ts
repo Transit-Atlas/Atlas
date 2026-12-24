@@ -75,7 +75,7 @@ describe('long-ended schedules show no figures (CIV-4443)', () => {
     expect(read('src/components/Interval/panels/RouteCardHeadway.tsx')).toContain('scheduleEndedLong');
     expect(read('src/pages/AgencyPage.tsx')).toContain('endedScheduleHidden');
     expect(read('mcp/toolHelpers.ts')).toContain('endedScheduleHidden');
-    expect(read('mcp/tools.ts')).toContain('endedLongIso');
+    expect(read('mcp/listAgenciesSteps.ts')).toContain('endedLongIso');
     expect(read('shared/feedAvailability.ts')).toContain('ENDED_SCHEDULE_HIDE_DAYS');
   });
 
@@ -85,10 +85,10 @@ describe('long-ended schedules show no figures (CIV-4443)', () => {
     expect(interval).toContain('longEndedSlugs');
     expect(interval).toMatch(/layers: overlayLayers/);
     expect(interval).toContain('focusAgencySlugs: drawnFocusSlugs');
-    expect(read('src/apps/live/liveVehicles/useLiveRouteCard.ts')).toContain('scheduleEndedLong');
+    expect(read('src/apps/live/liveVehicles/useLiveRouteSchedule.ts')).toContain('scheduleEndedLong');
     expect(read('src/apps/live/liveVehicles/useSelectedRouteNotes.ts')).toContain('scheduleEndedLong');
     expect(read('src/pages/AgencyPage.tsx')).toMatch(/noMidday = !figuresHidden/);
-    expect(read('mcp/tools.ts')).toContain('endedSchedules');
+    expect(read('mcp/listAgenciesSteps.ts')).toContain('endedSchedules');
     // The overlays' set is the one slugsWithFigures subtracts.
     const agencies = [agency('old', '20250115'), agency('new', addDaysYmd(TODAY, 100))];
     expect([...longEndedSlugs(agencies, now)]).toEqual(['old']);

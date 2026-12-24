@@ -5,14 +5,14 @@
  * Nothing goes to R2.
  *
  * Usage:
- *   npx tsx scripts/audit/compare-feed-dates.ts --slug <slug> --before <zip>@<YYYY-MM-DD> --after <zip>@<YYYY-MM-DD> [--json <out.json>]
+ *   npx tsx scripts/audit/compare-feed-dates.ts --slug <slug> --before <zip>[@<YYYY-MM-DD>] --after <zip>[@<YYYY-MM-DD>] [--json <out.json>]
  *
  * --json also writes the Studio "Schedule Changes" page's file (shared/studioBeforeAfter.ts, CIV-1715), e.g.
  * tmp/studio/<slug>-before-after.json, which only the Vite dev server serves.
  * --slug reads config/agencies/<slug>.json (when present) so preprocess and excludes match the map.
  * A date whose service the pipeline does not read (see dateReadProblem in pipeline/feedCompare.ts)
- * stops the run with a message instead of reporting zeros.
- * The pipeline switches are the publish job's (scripts/lib/publishFlags.ts, #1708), so the files read routes as the
+ * stops the run with a message instead of reporting zeros. A side with no @date reads the week the pipeline picks, as the map does.
+ * The pipeline switches are the publish job's (pipeline/publishFlags.ts, #1708), so the files read routes as the
  * published map does; ATLAS_PUBLISH_FLAGS=none leaves them as the shell set them.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -21,19 +21,21 @@ import { agencyProcessOptions, type AgencyFeedConfig } from '../../pipeline/agen
 import { compareFeedSides, comparisonMarkdown, DateNotReadError, readFeedSide } from '../../pipeline/feedCompare.js';
 import type { ProcessOptions } from '../../pipeline/process-core.js';
 import { studioBeforeAfterFile } from '../../shared/studioBeforeAfter.js';
-import { applyPublishFlags } from '../lib/publishFlags.js';
+import { applyPublishFlags } from '../../pipeline/publishFlags.js';
 import { dirname } from 'node:path';
 
 const args = process.argv.slice(2);
 const option = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const usage = 'Usage: npx tsx scripts/audit/compare-feed-dates.ts --slug <slug> --before <zip>@<YYYY-MM-DD> --after <zip>@<YYYY-MM-DD> [--json <out.json>]';
+const usage = 'Usage: npx tsx scripts/audit/compare-feed-dates.ts --slug <slug> --before <zip>[@<YYYY-MM-DD>] --after <zip>[@<YYYY-MM-DD>] [--json <out.json>]';
 
-function side(value: string | undefined): { zip: string; date: string } {
-  const at = value?.lastIndexOf('@') ?? -1;
-  if (!value || at <= 0) { console.error(usage); process.exit(1); }
-  const zip = value.slice(0, at);
+/** A zip with no @date reads the week the pipeline picks for it, as the map does (readFeedSide). */
+function side(value: string | undefined): { zip: string; date: string | null } {
+  if (!value) { console.error(usage); process.exit(1); }
+  const at = value.lastIndexOf('@');
+  const dated = at > 0 && /^[\d-]{8,10}$/.test(value.slice(at + 1));
+  const zip = dated ? value.slice(0, at) : value;
   if (!existsSync(zip)) { console.error(`No such file: ${zip}`); process.exit(1); }
-  return { zip, date: value.slice(at + 1) };
+  return { zip, date: dated ? value.slice(at + 1) : null };
 }
 
 const slug = option('--slug');

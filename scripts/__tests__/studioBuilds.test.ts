@@ -2,9 +2,9 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { mdbUrl, passVehiclesFile } from '../studio/studio-builds';
+import { mdbUrl, passVehiclesFile, sideArg } from '../studio/studio-builds';
 
-const config = JSON.parse(readFileSync('config/studio-builds.json', 'utf8')) as { agencies: Record<string, Record<string, { feed: Record<string, string>; date?: string; anchor?: string }>> };
+const config = JSON.parse(readFileSync('config/studio-builds.json', 'utf8')) as { agencies: Record<string, Record<string, { feed: Record<string, string>; date?: string; anchor?: string }> & { dryRunOnly?: boolean }> };
 
 describe('Studio builds config (CIV-1974)', () => {
   it('names every feed by an archive zip or a MobilityDatabase dataset, with an 8-digit date', () => {
@@ -14,9 +14,26 @@ describe('Studio builds config (CIV-1974)', () => {
         expect(Object.keys(feed), `${slug} ${part}`).toHaveLength(1);
         if (feed.archive) expect(feed.archive, `${slug} ${part}`).toMatch(/^[\w-]+-[0-9a-f]{16}$/);
         else expect(feed.mdb, `${slug} ${part}`).toMatch(/^mdb-\d+-\d{12}$/);
-        expect(part === 'vehicles' ? anchor : date, `${slug} ${part}`).toMatch(/^\d{8}$/);
+        if (part === 'vehicles') expect(anchor, `${slug} ${part}`).toMatch(/^\d{8}$/);
+        else if (part === 'before' || date !== undefined) expect(date, `${slug} ${part}`).toMatch(/^\d{8}$/);
       }
     }
+  });
+
+  // #1871 (2026-12-20, accuracy rule): a comparison reads an ordinary week on each side, never the week that happens to be
+  // running. Spokane's unpinned after side read the December 21 school-break week (66 EWU: 24 weekday trips against 46).
+  // Since CIV-6050 a pinned date is read as its own week, so the 2026-12-17 refusal of a pinned 2026-11-18 no longer applies.
+  it('pins a date on both sides of every comparison', () => {
+    for (const [slug, b] of Object.entries(config.agencies)) {
+      if (slug.startsWith('_') || !b.before) continue;
+      expect(b.before.date, `${slug} before`).toMatch(/^\d{8}$/);
+      expect(b.after.date, `${slug} after`).toMatch(/^\d{8}$/);
+    }
+  });
+
+  it('passes a date to the comparison only when the side pins one', () => {
+    expect(sideArg('/f/a.zip', { date: '20261118' })).toBe('/f/a.zip@20261118');
+    expect(sideArg('/f/a.zip', {})).toBe('/f/a.zip');
   });
 
   it("reads a MobilityDatabase dataset from its public file", () => {

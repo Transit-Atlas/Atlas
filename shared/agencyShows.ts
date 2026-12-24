@@ -80,6 +80,14 @@ export function agencyShowsOf(entry: ShowsEntry, place: ShowsPlace, where: Shows
 /** The public site's answer for a record, for the pipeline, audits and build scripts (which always read as "public"). */
 export const agencyShowsPublicly = (entry: ShowsEntry, place: ShowsPlace = 'map'): boolean => agencyShowsOf(entry, place, 'public');
 
+/**
+ * CIV-5958 (#1855): whether the public data release holds the agency's route files (its route file, day files and stretches).
+ * The release is built from the agencies the public map shows (reprocess picks its targets by this test), and an
+ * on-demand-only service is a boundary with no route files. Anything else asked of the release is a 404.
+ */
+export const agencyInPublicRelease = (entry: ShowsEntry & { onDemandOnly?: boolean }): boolean =>
+  !entry.onDemandOnly && agencyShowsPublicly(entry);
+
 /** An agency that only the preview and beta builds show (read from the map place): they load its data from the beta bucket and add the rollout notice. */
 export const agencyPreviewOnly = (entry: ShowsEntry): boolean => agencyShowsValueOf(entry, 'map') === 'preview';
 

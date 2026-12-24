@@ -17,13 +17,17 @@
   "feedUrl": "https://ridematbus.com/gtfs",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-80003/latest.zip",
   "region": "North Dakota",
+  "ntdId": "80003",
   "lastFeedExpiry": "20281208",
   "lastFeedVersion": "11/30/26 Schedule",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Fargo, North Dakota"
+    "Fargo, North Dakota",
+    "Moorhead, Minnesota",
+    "West Fargo, North Dakota",
+    "Dilworth, Minnesota"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -37,15 +41,15 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 55,
-      "feedExpiry": "20281208",
+      "feedExpiry": "20281220",
       "routeCount": 18,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
@@ -69,5 +73,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "307cfce67c924141"
 }

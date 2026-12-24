@@ -17,6 +17,7 @@
   "agencyId": "1701",
   "websiteUrl": "https://www.telluride.gov/254/Transit-Division",
   "region": "Colorado",
+  "ntdId": "88226",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2050/latest.zip",
   "lastFeedExpiry": "20270404",
   "lastFeedVersion": "UTC: 16-Oct-2026 21:24",
@@ -41,10 +42,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280503",
@@ -67,5 +68,6 @@
     "url": "https://colorado-gtfs.trilliumtransit.com/",
     "attribution": "none",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "1e826d0e7a117d64"
 }

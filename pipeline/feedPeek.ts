@@ -7,6 +7,7 @@ import { calendarWithTrips, latestAdvertisedServiceDate } from './feedFreshness.
 import type { FeedCandidate } from './feedSourceCandidates.js';
 import { feedZipProblem } from './feedZipCheck.js';
 import { agencyIdMatches, type AgencyIdPick } from './filterGtfs.js';
+import { parseCsvFirstRow } from './parseGtfs.js';
 import { zipCsvRows } from './zipRows.js';
 import { isFeedExpired, shouldReplaceExpiredFeed } from './refreshMeta.js';
 
@@ -79,9 +80,11 @@ export async function peekFeedInfo(buf: Buffer): Promise<{ feedExpiry: string | 
 }
 
 /**
- * CIV-5604: feed_info.txt's first row alone (end date and version, values as written, quotes kept); nulls without the file
- * or on an unreadable zip. The archive scripts' reading (backfill-mdb-history, migrate-gtfs-archive), not the
- * calendar-aware peekFeedInfo above; History's dry runs strip quotes (historyBackfillDryRun's readFeedInfoLine).
+ * CIV-5604: feed_info.txt's first row alone (end date and version); nulls without the file or on an unreadable zip.
+ * The archive scripts' reading (backfill-mdb-history, migrate-gtfs-archive), not the calendar-aware
+ * peekFeedInfo above. CIV-5850: the row goes through the shared CSV parser (parseCsvFirstRow), so quoted
+ * headers and values are read as written in the CSV — quotes removed, doubled quotes unescaped, commas
+ * inside quotes kept in their field — as History's dry runs read it (historyBackfillDryRun's readFeedInfoLine).
  */
 export async function peekFeedInfoRow(buf: Buffer): Promise<{ feedExpiry: string | null; feedVersion: string | null }> {
   try {
@@ -89,13 +92,8 @@ export async function peekFeedInfoRow(buf: Buffer): Promise<{ feedExpiry: string
     const entry = zip.file('feed_info.txt') ??
       zip.file(Object.keys(zip.files).find(f => f.endsWith('/feed_info.txt') && !zip.files[f].dir) ?? '');
     if (!entry) return { feedExpiry: null, feedVersion: null };
-    const text = await entry.async('text');
-    const lines = text.trim().split(/\r?\n/);
-    if (lines.length < 2) return { feedExpiry: null, feedVersion: null };
-    const headers = lines[0].split(',').map((h: string) => h.trim());
-    const values = lines[1].split(',').map((v: string) => v.trim());
-    const get = (col: string) => { const i = headers.indexOf(col); return i >= 0 ? (values[i] || null) : null; };
-    return { feedExpiry: get('feed_end_date'), feedVersion: get('feed_version') };
+    const row = parseCsvFirstRow(await entry.async('text'));
+    return { feedExpiry: row?.feed_end_date || null, feedVersion: row?.feed_version || null };
   } catch {
     return { feedExpiry: null, feedVersion: null };
   }
@@ -112,7 +110,7 @@ export async function peekAgencyNames(buf: Buffer, agencyId?: AgencyIdPick | nul
   }
 }
 
-// CIV-2976 D4: refresh's download is the one copy (downloadFeed.ts), with its larger limits (180 s / 128 MB, was 120 s / 64 MB).
+// CIV-2976 D4: refresh's download is the one copy (downloadFeed.ts; size limits in feedSizeLimits.ts).
 export { downloadFeedBuffer as downloadFeed } from './downloadFeed.js';
 
 export interface PickedFeedSource {

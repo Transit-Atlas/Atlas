@@ -10,9 +10,10 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-430/latest.zip",
   "lastFeedExpiry": "20270328",
-  "lastFeedVersion": "UTC: 02-Dec-2026 17:07",
-  "lastRefreshedAt": "2026-12-08",
+  "lastFeedVersion": "UTC: 11-Dec-2026 18:31",
+  "lastRefreshedAt": "2026-12-15",
   "region": "Vermont",
+  "ntdId": "10154",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-430/latest.zip",
   "bbox": [
     43.18,
@@ -20,7 +21,7 @@
     44.02,
     -72.78
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270328",
@@ -43,8 +44,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -54,17 +55,39 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-430/latest.zip",
   "lastPeekedExpiry": "20270328",
-  "lastServiceWeek": "1804002b75dd9ffc",
-  "feedObtainedAt": "20261208",
-  "lastFeedStart": "20261202",
-  "lastTimetableKey": "ff44ae7f5ee7613d",
-  "timetableChangedAt": "20261208",
-  "lastRawArchiveKey": "20270328-2cb6ca3ac13de1f8",
-  "lastFeedContentKey": "8b8d9a5301936144",
+  "lastServiceWeek": "eb6a9b8debf3f1db",
+  "feedObtainedAt": "20261214",
+  "lastFeedStart": "20261211",
+  "lastTimetableKey": "25222e310bd95ea3",
+  "timetableChangedAt": "20261214",
+  "lastRawArchiveKey": "20270328-b8356a721770097e",
+  "lastFeedContentKey": "d51f43bbbaac53dd",
   "dataLicense": {
     "url": "http://vermont-gtfs.org/",
     "attribution": "none",
     "name": "Vermont GTFS terms and guidelines",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "a8f712062ac8151d",
+  "cities": [
+    "Rutland, Vermont",
+    "Killington Village, Vermont",
+    "Proctor, Vermont",
+    "Brandon, Vermont",
+    "North Clarendon, Vermont",
+    "West Rutland, Vermont",
+    "Castleton, Vermont",
+    "Middlebury, Vermont",
+    "Fair Haven, Vermont",
+    "Pittsford, Vermont",
+    "Castleton Four Corners, Vermont",
+    "Manchester Center, Vermont",
+    "Manchester, Vermont",
+    "Poultney, Vermont",
+    "Wallingford, Vermont",
+    "Danby, Vermont",
+    "East Dorset, Vermont",
+    "East Middlebury, Vermont",
+    "Ludlow, Vermont"
+  ]
 }

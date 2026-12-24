@@ -5,18 +5,13 @@ ok: true
  "name": "12 — Niagara Falls / Burlington",
  "mode": "Bus",
  "day": "Weekday",
- "figureNote": "waitMinutes is the typical wait",
- "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches. stop_frequency gives one stop's departures, so the two can differ (#2025).",
+ "scheduleNote": "Answer how often it runs with each part of the day's schedule, in its own words and times: \"At\" names the earlier bus or buses in that part of the day, and only \"Starts at\" means the direction's first of the day. \"Shared stretch\" is where its branches run together; each branch's own line is in cardLines. A direction's times are read at its readAt stop, so they can differ from its first stop's (directionSpans). map is how Atlas's map colours and filters the route: give anything in it, its meaning and warning included, only when asked how the map shows the route or what it filters at, and never volunteer that a part of the day is graded or counted as some other figure. In map, waitMinutes is the typical wait the map uses.",
+ "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches, read at that direction's measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction's wait across the part's edge, so it can be slower than departures at a terminal. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).",
  "periods": [
   {
    "period": "AM peak",
    "hours": "6–9 AM",
-   "waitMinutes": null,
-   "shown": "Irregular",
-   "filter": {
-    "wait": null,
-    "keptAt": null
-   },
+   "schedule": "Westbound, Shared stretch: Every 78 min from 6 AM to 9 AM; Eastbound: Irregular",
    "cardLines": [
     {
      "direction": "Westbound",
@@ -40,28 +35,46 @@ ok: true
       }
      ]
     }
-   ]
+   ],
+   "branchShared": [
+    {
+     "readAt": "Fairview St. @ Maple Ave.",
+     "stops": 4,
+     "combined": {
+      "every": "every 78 min"
+     },
+     "eachBranch": [
+      {
+       "branch": "to Burlington Carpool",
+       "every": "Irregular"
+      }
+     ]
+    }
+   ],
+   "map": {
+    "shown": "Irregular",
+    "waitMinutes": null,
+    "filter": {
+     "wait": null,
+     "keptAt": null
+    }
+   }
   },
   {
    "period": "Midday",
    "hours": "9 AM–3 PM",
-   "waitMinutes": 67,
-   "shown": "every 35–63 min, then every 67 min",
-   "filter": {
-    "wait": 67,
-    "keptAt": null
-   },
+   "schedule": "Eastbound, Shared stretch of 12 and 12B: At 9:10 AM, then every 35 min from 10:17 AM to 3 PM; Westbound, Shared stretch of 12 and 12B: Every 60 min from 9 AM to 3 PM",
    "cardLines": [
     {
      "direction": "Eastbound",
      "lines": [
       {
-       "label": "Shared stretch",
-       "value": "every 67 min, then every 35 from 10:17 AM"
+       "label": "Shared stretch of 12 and 12B",
+       "value": "At 9:10 AM, then every 35 min from 10:17 AM"
       },
       {
        "label": "12B · to Niagara Falls",
-       "value": "every 67 min, then every 35 from 10:17 AM"
+       "value": "At 9:10 AM, then every 35 min from 10:17 AM"
       },
       {
        "label": "12 · to Niagara Falls",
@@ -72,13 +85,14 @@ ok: true
        "value": "every 60 min"
       }
      ],
-     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride"
+     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride",
+     "readAtLine": "Shared stretch of 12 and 12B"
     },
     {
      "direction": "Westbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "every 60 min"
       },
       {
@@ -91,24 +105,67 @@ ok: true
       }
      ]
     }
-   ]
+   ],
+   "branchShared": [
+    {
+     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride",
+     "stops": 4,
+     "combined": {
+      "every": "At 9:10 AM, then every 35 min from 10:17 AM"
+     },
+     "eachBranch": [
+      {
+       "branch": "12B · to Niagara Falls",
+       "every": "At 9:10 AM, then every 35 min from 10:17 AM"
+      },
+      {
+       "branch": "12 · to Niagara Falls",
+       "every": "Irregular"
+      },
+      {
+       "branch": "from Dundas St. @ Hwy. 407 Park & Ride",
+       "every": "every 60 min"
+      }
+     ]
+    },
+    {
+     "readAt": "Fairview St. @ Maple Ave.",
+     "stops": 4,
+     "combined": {
+      "every": "every 60 min"
+     },
+     "eachBranch": [
+      {
+       "branch": "12B · to Burlington GO",
+       "every": "every 63 min"
+      },
+      {
+       "branch": "12 · to Burlington Carpool",
+       "every": "every 60 min"
+      }
+     ]
+    }
+   ],
+   "map": {
+    "shown": "Irregular",
+    "waitMinutes": 67,
+    "filter": {
+     "wait": 67,
+     "keptAt": null
+    },
+    "meaning": "Atlas grades this part of the day as every 67 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (the card: At 9:10 AM, then every 35 min from 10:17 AM), and Atlas counts the wait to the edge of the period (9 AM–3 PM). This is Atlas's rule, not a data error."
+   }
   },
   {
    "period": "PM peak",
    "hours": "3–7 PM",
-   "waitMinutes": 66,
-   "shown": "every 30–66 min",
-   "meaning": "every 30 min on the busiest part of the route, every 66 min on the trips that start partway along it (the card's \"from Dundas St. @ Hwy. 407 Park & Ride\" row)",
-   "filter": {
-    "wait": 66,
-    "keptAt": null
-   },
+   "schedule": "Eastbound, Shared stretch of 12 and 12B: Every 30 min from 3 PM to 7 PM; Westbound, 12B · to Burlington GO: Every 44 min from 3 PM to 7 PM; Westbound, 12 · to Burlington Carpool: Every 61 min from 3 PM to 7 PM",
    "cardLines": [
     {
      "direction": "Eastbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "every 30 min"
       },
       {
@@ -138,24 +195,50 @@ ok: true
       }
      ]
     }
-   ]
+   ],
+   "branchShared": [
+    {
+     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride",
+     "stops": 4,
+     "combined": {
+      "every": "every 30 min"
+     },
+     "eachBranch": [
+      {
+       "branch": "12B · to Niagara Falls",
+       "every": "every 60 min"
+      },
+      {
+       "branch": "12 · to Niagara Falls",
+       "every": "every 30 min"
+      },
+      {
+       "branch": "from Dundas St. @ Hwy. 407 Park & Ride",
+       "every": "every 66 min"
+      }
+     ]
+    }
+   ],
+   "map": {
+    "shown": "every 30–66 min",
+    "waitMinutes": 66,
+    "filter": {
+     "wait": 66,
+     "keptAt": null
+    },
+    "meaning": "every 30 min on the busiest part of the route, every 66 min on the trips that start partway along it (the card's \"from Dundas St. @ Hwy. 407 Park & Ride\" row)"
+   }
   },
   {
    "period": "Evening",
    "hours": "7–11 PM",
-   "waitMinutes": 64,
-   "shown": "Irregular",
-   "meaning": "Atlas grades this part of the day as every 64 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (the card: every 32 min until 8:21 PM, then every 60 min), and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error.",
-   "filter": {
-    "wait": 64,
-    "keptAt": null
-   },
+   "schedule": "Westbound, Shared stretch of 12 and 12B: Every 58 min from 7 PM to 11 PM; Eastbound, Shared stretch of 12 and 12B: Every 32 min from 7 PM to 8:21 PM, then every 60 min to 11 PM",
    "cardLines": [
     {
      "direction": "Westbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "every 58 min"
       },
       {
@@ -172,7 +255,7 @@ ok: true
      "direction": "Eastbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "every 32 min until 8:21 PM, then every 60 min"
       },
       {
@@ -188,25 +271,70 @@ ok: true
        "value": "every 60 min"
       }
      ],
-     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride"
+     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride",
+     "readAtLine": "Shared stretch of 12 and 12B"
     }
-   ]
+   ],
+   "branchShared": [
+    {
+     "readAt": "Fairview St. @ Maple Ave.",
+     "stops": 4,
+     "combined": {
+      "every": "every 58 min"
+     },
+     "eachBranch": [
+      {
+       "branch": "12B · to Burlington GO",
+       "every": "every 60 min"
+      },
+      {
+       "branch": "12 · to Burlington Carpool",
+       "every": "every 60 min"
+      }
+     ]
+    },
+    {
+     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride",
+     "stops": 4,
+     "combined": {
+      "every": "every 32 min until 8:21 PM, then every 60 min"
+     },
+     "eachBranch": [
+      {
+       "branch": "12B · to Niagara Falls",
+       "every": "every 32 min until 8:21 PM, then every 60 min"
+      },
+      {
+       "branch": "12 · to Niagara Falls",
+       "every": "every 60 min"
+      },
+      {
+       "branch": "from Dundas St. @ Hwy. 407 Park & Ride",
+       "every": "every 60 min"
+      }
+     ]
+    }
+   ],
+   "map": {
+    "shown": "Irregular",
+    "waitMinutes": 64,
+    "filter": {
+     "wait": 64,
+     "keptAt": null
+    },
+    "meaning": "Atlas grades this part of the day as every 64 min, not by the trips that run: its first trip in it comes well after it starts, or its last well before it ends (the card: every 32 min until 8:21 PM, then every 60 min), and Atlas counts the wait to the edge of the period (7–11 PM). This is Atlas's rule, not a data error."
+   }
   },
   {
    "period": "Late",
    "hours": "11 PM–2 AM",
-   "waitMinutes": null,
-   "shown": "Irregular",
-   "filter": {
-    "wait": null,
-    "keptAt": null
-   },
+   "schedule": "Eastbound, Shared stretch of 12 and 12B: Every 61 min from 11 PM to 1:16 AM; Westbound: Irregular",
    "cardLines": [
     {
      "direction": "Eastbound",
      "lines": [
       {
-       "label": "Shared stretch",
+       "label": "Shared stretch of 12 and 12B",
        "value": "every 61 min"
       },
       {
@@ -221,7 +349,8 @@ ok: true
        "label": "from Dundas St. @ Hwy. 407 Park & Ride",
        "value": "Irregular"
       }
-     ]
+     ],
+     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride"
     },
     {
      "direction": "Westbound",
@@ -232,22 +361,56 @@ ok: true
       }
      ]
     }
-   ]
+   ],
+   "branchShared": [
+    {
+     "readAt": "Stanley Ave. @ Hwy. 420 Park & Ride",
+     "stops": 4,
+     "combined": {
+      "every": "every 61 min"
+     },
+     "eachBranch": [
+      {
+       "branch": "12B · to Niagara Falls",
+       "every": "every 62 min"
+      },
+      {
+       "branch": "12 · to Niagara Falls",
+       "every": "Irregular"
+      },
+      {
+       "branch": "from Dundas St. @ Hwy. 407 Park & Ride",
+       "every": "Irregular"
+      }
+     ]
+    }
+   ],
+   "map": {
+    "shown": "Irregular",
+    "waitMinutes": null,
+    "filter": {
+     "wait": null,
+     "keptAt": null
+    }
+   }
   },
   {
    "period": "Overnight",
    "hours": "2–6 AM",
-   "waitMinutes": null,
-   "shown": "some trips (2), but no regular frequency",
-   "meaning": "None run through the night: the last boarding is at 11:46 PM, and these 2 are morning trips, in the 5 AM hour",
-   "filter": {
-    "wait": null,
-    "keptAt": null
+   "schedule": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:46 PM, and these 2 are morning trips, in the 5 AM hour",
+   "map": {
+    "shown": "some trips (2), but no regular frequency",
+    "waitMinutes": null,
+    "filter": {
+     "wait": null,
+     "keptAt": null
+    }
    }
   }
  ],
- "branchSharedNote": "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it.",
- "cardLinesNote": "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. A line's longestWaitMinutes is the longest scheduled wait between two of its trips in that part of the day (not the wait before its first trip or after its last): give it beside the line's typical wait when asked how long a wait can be, and say it is the longest, not how often it runs. Over an hour on a line that reads Irregular, it is one long break in service. Give them beside the grade, never in place of it: waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
+ "branchSharedNote": "A part of the day's branchShared names each stretch several branches run together, from its first stop to its last, with no stop asked for: combined is the route card's own Shared stretch line for it, and eachBranch is each branch's own frequency, the same card lines. Give the combined figure for the shared stretch and each branch's figure for its own, naming both; the two differ by design, so never give one for the other. Where the card shows no Shared stretch line, combinedAtStop is every trip of the route at the stop named in at, counted the way combined_frequency counts them (trips in the same minute count as one): say it is read at that stop. A combined figure holds only between the named stops, and for departures from those stops. waitMinutes and shown are still the whole route's grade. A stretch names its first and last stops only: whether a stop lies on it, and whether every trip stops there, is not in this answer (CIV-4902, round 5 M7); for one stop's own trips, call stop_frequency, and don't say every train or bus stops at it. Every Shared stretch line in schedule or cardLines has its stretch here (CIV-6665); where Atlas's data names no first or last stop, readAt is the stop its figure is read at and stops how many stops it covers: say so, and don't name its ends or say a stop is on it. Where someBranchesRunOppositeWays is true, the branches don't share a stretch: say the figure is read at the readAt stop and that some of the branches named run the other way, and never call it a frequency every branch gives (CIV-6830).",
+ "cardLinesNote": "A part of the day's cardLines are the route card's own lines, one per direction or branch: the shared stretch, each branch and each short turn, with the card's own words. A line's longestWaitMinutes is the longest scheduled wait between two of its trips in that part of the day (not the wait before its first trip or after its last): give it beside the line's typical wait when asked how long a wait can be, and say it is the longest, not how often it runs. A longer gap named in the line itself (\"with one 30 min gap\") starts in that part of the day and ends after it, so longestWaitMinutes, which counts only waits inside the part of the day, can be shorter: give both, and say so. On a line that reads Irregular it can be the only wait (two trips) or one long break. They are not the map's grade: map's waitMinutes and shown are the whole route's grade (its slower direction's typical wait, counting the wait from the start of the part of the day to the first trip), so a branch line can be steadier than the grade (a route graded Irregular whose branches each run every 26 or 34). A figure in hourly is one hour's gap at that column's stop, so the two can differ for one route (TransLink 321 late night: an hour of 36 min beside a period of every 20–35): name which measure each figure is, never give two figures for one question without saying so. Where readAtLine is given, readAt is that line's stop only, and the other lines' times can be at other stops: don't name one for them. A direction's readAt names the stop its lines are read at: a time in a line (\"every 35 min from 4:19 PM\") is that stop's, so it can be later than the first trip's start from its first stop (directionSpans gives that).",
  "directionSpans": [
   {
    "direction": "Westbound",
@@ -276,7 +439,7 @@ ok: true
    }
   }
  ],
- "directionSpansNote": "directionSpans gives each direction's first and last trip of the day, as the route card's directions read: first and last are when trips of that direction leave their first stop (from; where its trips start at different stops, from is null and origins names each, so never name one of them as where the first trip leaves), times after midnight read as the service day, and a first said as \"during the 5 AM hour\" is all Atlas has for that direction's start. An exact first, here and in the whole line's service.first, comes from the timetable, so a trip before 5 AM shows with its own time; where a direction's first is still said by the hour, the timetable could not tell which direction the line's first trip runs, and service.first is the line's own. lastAtLineStop is the same last trip's departure at the stop the part-of-the-day figures are read at: a card's \"every 30 min until 12:23 AM\" is that, later than the last trip's start from its first stop (11:47 PM), so the two are one trip, not a conflict. Give each direction's first and last with its name; for the last trip from one stop, use stop_frequency.",
+ "directionSpansNote": "directionSpans gives each direction's first and last trip of the day, as the route card's directions read: first and last are when trips of that direction leave their first stop (from; where its trips start at different stops, from is null and origins names each, so never name one of them as where the first trip leaves), times after midnight read as the service day, and a first said as \"during the 5 AM hour\" is all Atlas has for that direction's start. An exact first, here and in the whole line's service.first, comes from the timetable, so a trip before 5 AM shows with its own time; where a direction's first is still said by the hour, the timetable could not tell which direction the line's first trip runs, and service.first is the line's own. lastAtLineStop is the same last trip's departure at the stop the part-of-the-day figures are read at: a card's \"every 30 min until 12:23 AM\" is that, later than the last trip's start from its first stop (11:47 PM), so the two are one trip, not a conflict. A direction's breaks are the waits between two trips, with a whole clock hour or more in which no trip leaves that way, that are much longer than its usual wait at that time of day (or any such wait where too few trips run to have a usual one): say how long each is. service.breaks is the whole line's: the times when no trip starts in any direction, each from the last start before it to the next one. A bus already on its way can still be running then, so say no trip starts, never that there is no service. Give each direction's first and last with its name; for the last trip from one stop, use stop_frequency.",
  "runsAllNight": false,
  "service": {
   "first": "during the 5 AM hour",

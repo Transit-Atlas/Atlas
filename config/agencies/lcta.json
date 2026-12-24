@@ -9,6 +9,7 @@
   ],
   "feedUrl": "https://realtimelctabus.availtec.com/InfoPoint/gtfs-zip.ashx",
   "region": "Pennsylvania",
+  "ntdId": "30015",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4555/latest.zip",
   "lastFeedExpiry": "20301214",
   "noFeedEnd": true,
@@ -16,9 +17,38 @@
   "lastFeedVersion": "20260828",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Scranton, Pennsylvania"
+    "Wilkes-Barre, Pennsylvania",
+    "Kingston, Pennsylvania",
+    "Plains, Pennsylvania",
+    "Nanticoke, Pennsylvania",
+    "Pittston, Pennsylvania",
+    "Larksville, Pennsylvania",
+    "Edwardsville, Pennsylvania",
+    "Forty Fort, Pennsylvania",
+    "Plymouth, Pennsylvania",
+    "Wyoming, Pennsylvania",
+    "Ashley, Pennsylvania",
+    "Exeter, Pennsylvania",
+    "Shavertown, Pennsylvania",
+    "Old Forge, Pennsylvania",
+    "Luzerne, Pennsylvania",
+    "Duryea, Pennsylvania",
+    "West Pittston, Pennsylvania",
+    "Hudson, Pennsylvania",
+    "Dupont, Pennsylvania",
+    "Swoyersville, Pennsylvania",
+    "Trucksville, Pennsylvania",
+    "Dallas, Pennsylvania",
+    "Georgetown, Pennsylvania",
+    "Hilldale, Pennsylvania",
+    "Inkerman, Pennsylvania",
+    "Pringle, Pennsylvania",
+    "Avoca, Pennsylvania",
+    "Laflin, Pennsylvania",
+    "Scranton, Pennsylvania",
+    "Misericordia University, Pennsylvania"
   ],
-  "lastFeedCheckAt": "20261211",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301214",
@@ -42,8 +72,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-11"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://realtimelctabus.availtec.com/InfoPoint/gtfs-zip.ashx",
@@ -63,5 +93,6 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "e0d9582560581532"
 }
