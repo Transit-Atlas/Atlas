@@ -29,6 +29,14 @@ describe('the live site Worker (CIV-6012)', () => {
     expect(res.headers.get('Location')).toBe(`${SITE_URL}/agencies/ttc?day=Sunday`);
   });
 
+  it('sends http:// on both live addresses straight to https on www, path and query kept', async () => {
+    for (const origin of [SITE_URL, APEX_SITE_URL]) {
+      const res = await ask(origin.replace('https:', 'http:'), '/agencies/ttc?day=Sunday', 'live');
+      expect(res.status).toBe(308);
+      expect(res.headers.get('Location')).toBe(`${SITE_URL}/agencies/ttc?day=Sunday`);
+    }
+  });
+
   it('leaves the test and beta copies as they were: noindex everywhere, no bare-address redirect', async () => {
     expect((await ask(SITE_TEST_ORIGIN, '/agencies/ttc')).headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
     expect((await ask(SITE_URL, '/agencies/ttc')).headers.get('X-Robots-Tag')).toBe('noindex, nofollow');

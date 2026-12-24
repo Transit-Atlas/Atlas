@@ -28,6 +28,11 @@ export function apexRedirect(env: Pick<Env, 'SITE_ROLE'>, url: URL): Response | 
   if (env.SITE_ROLE !== 'live' || url.host !== APEX_HOST) return null;
   return new Response(null, { status: 308, headers: { Location: `${SITE_URL}${url.pathname}${url.search}` } });
 }
+/** CIV-6012: http:// on the live address goes to https, as Vercel sends it today; Cloudflare doesn't do it by itself. */
+export function httpsRedirect(env: Pick<Env, 'SITE_ROLE'>, url: URL): Response | null {
+  if (!isLiveAddress(env, url) || url.protocol !== 'http:') return null;
+  return new Response(null, { status: 308, headers: { Location: `${SITE_URL}${url.pathname}${url.search}` } });
+}
 const plain = (status: number, text: string, headers: Record<string, string> = {}) =>
   new Response(text, { status, headers: { ...NOINDEX, 'Cache-Control': 'no-store', ...headers } });
 
@@ -77,8 +82,8 @@ async function dataFile(request: Request, bucket: R2Bucket, key: string): Promis
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const apex = apexRedirect(env, url);
-    if (apex) return apex;
+    const moved = apexRedirect(env, url) ?? httpsRedirect(env, url);
+    if (moved) return moved;
     const { pathname } = url;
     const prefix = `${SITE_TEST_DATA_PATH}/`;
     if (pathname.startsWith(prefix)) return dataFile(request, env.ATLAS_DATA, decodeURIComponent(pathname.slice(prefix.length)));

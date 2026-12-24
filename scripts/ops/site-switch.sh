@@ -5,13 +5,16 @@
 #   scripts/ops/site-switch.sh plan                 reads only: saves the current records, shows the routes and the Worker
 #   scripts/ops/site-switch.sh switch www|apex      onto the Worker (www first, apex once www checks out)
 #   scripts/ops/site-switch.sh bot-check log        before going back: gets Vercel's bot check change ready, shows a preview
-#   scripts/ops/site-switch.sh bot-check publish D  makes that change live, D being the digest the preview gives
+#   scripts/ops/site-switch.sh bot-check publish log D   makes that change live, D being the digest the preview gives
+#   scripts/ops/site-switch.sh bot-check show|discard    shows, or throws away, a change that was got ready and not published
 #   scripts/ops/site-switch.sh back www|apex        back to Vercel; ends by saying whether the bot check still has to go back
 #   scripts/ops/site-switch.sh status www|apex      reads only: the route, the address and who answers
 #   ... switch|back|status test                     the same steps on switchtest and the test Worker, to rehearse them
 #   ... --live=YYYY-MM-DD                           must be added, with today's date, to anything that changes the live site:
 #                                                   switch, back and bot-check refuse without it, before they reach any service
 #   ... bot-check ... --project=atlas-beta          the same setting on the old beta project, to rehearse it
+#   ... --anyway                                    back without waiting for the bot check to be on Log: the quick way if the
+#                                                   Worker is broken. Some visitors may meet Vercel's bot check until it is
 #
 # How it works: the name keeps its own DNS record to Vercel the whole time. `switch` adds a Worker route, which does nothing
 # while the record is "DNS only"; then the record is set to "Proxied" by hand and Cloudflare hands visitors to the Worker.
@@ -53,10 +56,14 @@ for a in "$@"; do
   esac
 done
 set -- ${args[@]+"${args[@]}"}
+# Only these two exact names: Vercel may also take a project's ID, which would get round the live check below.
+case "$VERCEL_PROJECT" in "$LIVE_PROJECT"|atlas-beta) ;; *) echo "Refused: --project can only be atlas-beta." >&2; exit 2 ;; esac
 TODAY=$(TZ=America/Toronto date +%F)
 live_only() { # live_only WHAT: stops unless today's date was given with --live
   [ "$live_day" = "$TODAY" ] || { echo "Refused, nothing changed: $1 is live. On the day, with the go, add --live=<today's date>." >&2; exit 3; }
 }
+
+patience() { echo "${SITE_SWITCH_PATIENCE:-$1}"; } # how long a wait may last, in seconds; the setting is for tests only
 
 token() {
   # wrangler's sign-in lasts about an hour; whoami renews it when it has run out.
@@ -82,30 +89,66 @@ records() { # a name's record in public DNS today, as JSON: its CNAME if it has 
     let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.stringify(
       s.split("\n").filter(Boolean).map(ip=>({type:"A",name:process.argv[1],content:ip})))));' "$1"
 }
-name_servers() { dig +short NS "$ZONE_NAME" @1.1.1.1; }
-proxied() { # proxied NAME: both of the domain's own name servers give Cloudflare's address, not the record's own target
-  local ns got n=0
-  for ns in $(name_servers); do
-    got=$(dig +short "$1" "@$ns" | tr '\n' ' ')
-    case "$got" in 172.6[4-9].*|172.7[01].*|104.1[6-9].*|104.2[0-7].*|188.114.*) n=$((n + 1)) ;; *) return 1 ;; esac
-  done
-  [ "$n" -ge 2 ]
+name_servers() { dig +short +time=3 +tries=2 NS "$ZONE_NAME" @1.1.1.1; }
+own_target() { # own_target NAME: where the name's own record points, from the saved copy (the test name's is www's)
+  [ -f "$SAVED" ] || return 0
+  node -e 'const r=require(process.argv[1]),n=process.argv[2];console.log((n===process.argv[3]?r.apex:r.www)[0].content)' "$SAVED" "$1" "$APEX"
 }
-who() { # who NAME: which site answers it over https now. Vercel stamps every answer, its bot check's included.
-  local head
-  head=$(curl -sS -m 10 -D - -o /dev/null "https://$1/api/version?t=$RANDOM$RANDOM" 2>&1) || { echo "nobody ($(printf '%s' "$head" | tail -1))"; return; }
-  if printf '%s' "$head" | grep -qi '^x-vercel-\|^server: vercel'; then echo Vercel
-  elif printf '%s' "$head" | grep -qiE '^HTTP/[0-9.]+ (200|308)'; then echo Worker
-  else echo "an error ($(printf '%s' "$head" | head -1 | tr -d '\r'))"; fi
+dns_state() { # dns_state NAME: proxied | direct (DNS only) | unsure; the first two only if both of the domain's name servers say so
+  local ns got want p=0 d=0 all=0
+  want=$(own_target "$1")
+  for ns in $(name_servers); do
+    all=$((all + 1))
+    got=$(dig +short +time=3 +tries=2 "$1" "@$ns" 2>/dev/null | head -1) || got=""
+    case "$got" in
+      172.6[4-9].*|172.7[01].*|104.1[6-9].*|104.2[0-7].*|188.114.*) p=$((p + 1)) ;;
+      *) [ -z "$want" ] || [ "${got%.}" != "$want" ] || d=$((d + 1)) ;;
+    esac
+  done
+  if [ "$all" -ge 2 ] && [ "$p" = "$all" ]; then echo proxied
+  elif [ "$all" -ge 2 ] && [ "$d" = "$all" ]; then echo direct
+  else echo unsure; fi
+}
+proxied() { [ "$(dns_state "$1")" = proxied ]; }
+read_answer() { # read_answer NAME, the answer's headers on stdin: who sent it. A name's right answer is 200, the bare address's a 308 to www.
+  local head code place right=""
+  head=$(tr -d '\r'); code=$(printf '%s\n' "$head" | sed -n 's/^HTTP[^ ]* \([0-9]*\).*/\1/p' | tail -1)
+  place=$(printf '%s\n' "$head" | sed -n 's/^[Ll]ocation: //p' | head -1)
+  if [ "$1" = "$APEX" ]; then case "$code $place" in "308 https://$WWW/"*) right=yes ;; esac
+  else [ "$code" != 200 ] || right=yes; fi
+  if printf '%s\n' "$head" | grep -qi '^x-vercel-mitigated: challenge'; then echo "Vercel's bot check"
+  elif [ -z "$right" ]; then echo "an error ($code)"
+  elif printf '%s\n' "$head" | grep -qi '^x-vercel-\|^server: vercel'; then echo Vercel
+  else echo Worker; fi
+}
+who() { # who NAME [curl options]: which site answers it over https now. Vercel stamps every answer, its bot check's included.
+  local name=$1 head; shift
+  head=$(curl -sS -m 10 -D - -o /dev/null "$@" "https://$name/api/version?t=$RANDOM$RANDOM" 2>&1) || { echo "nobody ($(printf '%s' "$head" | tail -1))"; return; }
+  printf '%s\n' "$head" | read_answer "$name"
+}
+on_vercel() { # on_vercel ANSWER: Vercel's page, or its bot check where that is expected (DNS only as always, a rehearsal, or --anyway)
+  [ "$1" = Vercel ] || { [ "$1" = "Vercel's bot check" ] && { [ "${state:-}" = direct ] || [ "$host" = "$TEST_HOST" ] || [ -n "$anyway" ]; }; }
 }
 wait_for() { # wait_for NAME Worker|Vercel SECONDS: ten answers in a row, one a second
-  local run=0 got end=$((SECONDS + $3))
+  local run=0 got end=$((SECONDS + $(patience "$3")))
   while [ "$run" -lt 10 ]; do
     got=$(who "$1")
-    if [ "$got" = "$2" ]; then run=$((run + 1)); else run=0; echo "  $(date -u +%T) UTC: $got answers"; fi
-    [ "$SECONDS" -lt "$end" ] || return 1
+    if [ "$got" = "$2" ] || { [ "$2" = Vercel ] && on_vercel "$got"; }; then run=$((run + 1)); else run=0; echo "  $(date -u +%T) UTC: $got answers"; fi
+    [ "$run" -ge 10 ] || [ "$SECONDS" -lt "$end" ] || return 1
     sleep 1
   done
+}
+vercel_address() { # an address Vercel answers on for the name: its own record's, or what that record's name leads to
+  local to; to=$(own_target "$1")
+  case "$to" in *[a-z]*) dig +short +time=3 +tries=2 A "$to" @1.1.1.1 | grep -E '^[0-9.]+$' | head -1 ;; *) echo "$to" ;; esac
+}
+vercel_ready() { # vercel_ready NAME: asked directly, Vercel answers it with a certificate that is still good
+  local ip; ip=$(vercel_address "$1"); [ -n "$ip" ] || return 1
+  case "$(who "$1" --resolve "$1:443:$ip")" in Vercel|"Vercel's bot check") ;; *) return 1 ;; esac
+}
+certificate_end() { # the last day of the certificate Vercel holds for the name
+  local ip; ip=$(vercel_address "$1")
+  { echo | openssl s_client -connect "$ip:443" -servername "$1" 2>/dev/null | openssl x509 -noout -enddate | sed 's/notAfter=//'; } || echo unreadable
 }
 pick() { # pick www|apex|test: sets the address and its Worker
   worker=$WORKER; host_key=${1:-}
@@ -117,24 +160,50 @@ pick() { # pick www|apex|test: sets the address and its Worker
   esac
 }
 routes() { api GET "/zones/$ZONE/workers/routes" | json 'for (const r of j.result) console.log(`${r.pattern} ${r.script ?? "(no Worker)"} ${r.id}`)'; }
-route_line() { routes | awk -v p="$host/*" '$1 == p'; }
+route_line() { local all; all=$(routes) || return 1; printf '%s\n' "$all" | awk -v p="${1:-$host}/*" '$1 == p'; }
 bot_setting() { # what Vercel's bot check does on the live site now
   vercel firewall status --project "$VERCEL_PROJECT" --json </dev/null 2>/dev/null | json 'console.log(j.botProtection.enabled ? j.botProtection.action : "off")' || echo unreadable
 }
+how_to() { if [ "$VERCEL_PROJECT" = "$LIVE_PROJECT" ]; then echo "--live=$TODAY"; else echo "--project=$VERCEL_PROJECT"; fi; }
+unpublished() { # true | false, or nothing when it can't be read
+  vercel firewall rules list --project "$VERCEL_PROJECT" --json </dev/null 2>/dev/null | json 'console.log(j.hasDraft)' || true
+}
+preview() { # preview log|challenge: Vercel's own preview of the unpublished change. Vercel ends it with an error on purpose: it waits for the digest.
+  local out; out=$(vercel firewall publish --project "$VERCEL_PROJECT" </dev/null 2>&1) || true
+  printf '%s\n' "$out"
+  printf '%s' "$out" | grep -qi digest || { echo "Stopped, nothing published: Vercel gave no preview with a digest." >&2; return 1; }
+  echo "Read the preview above. It must change one thing only: Bot Protection, to $1."
+  echo "If it does:   $0 bot-check publish $1 <its digest> $(how_to)"
+  echo "If it doesn't: $0 bot-check discard $(how_to)"
+}
 bot_check() { # bot_check log|challenge: gets the change ready and shows Vercel's preview of it; nothing is live yet
-  case "${1:-}" in log|challenge) ;; *) echo "usage: site-switch.sh bot-check log|challenge, then bot-check publish <digest>" >&2; exit 2 ;; esac
   [ "$(bot_setting)" != "$1" ] || { echo "Vercel's bot check is already on $1."; return; }
   # publish sends every unpublished change, so another chat's draft must not ride along.
-  [ "$(vercel firewall rules list --project "$VERCEL_PROJECT" --json </dev/null 2>/dev/null | json 'console.log(j.hasDraft)')" = false ] \
-    || { echo "Stopped: Vercel's firewall already has an unpublished change, or can't be read." >&2; return 1; }
+  case "$(unpublished)" in
+    false) ;;
+    true) echo "Stopped: Vercel's firewall already has an unpublished change. See it, then finish or throw it away: $0 bot-check show, or discard, with $(how_to)" >&2; return 1 ;;
+    *) echo "Stopped: Vercel's firewall can't be read." >&2; return 1 ;;
+  esac
   vercel firewall managed-rulesets update bot-protection --action "$1" --project "$VERCEL_PROJECT" </dev/null
-  vercel firewall publish --project "$VERCEL_PROJECT" </dev/null || true
-  echo "Read the preview above. If it changes only Bot Protection, to $1: $0 bot-check publish <its digest>, with the same --live or --project"
+  preview "$1"
 }
-say_bot_setting() {
-  local now; now=$(bot_setting)
-  if [ "$now" = challenge ]; then echo "Vercel's bot check is on Challenge, as it should be."
-  else echo "NOT FINISHED: Vercel's bot check is \"$now\", not Challenge. Once the proxy is off: $0 bot-check challenge --live=<that day>"; fi
+say_bot_setting() { # what the live site's bot check is on, and what it should be while either address is still on its way
+  local now name route on_worker="" on_the_way=""
+  now=$(VERCEL_PROJECT=$LIVE_PROJECT bot_setting)
+  for name in "$WWW" "$APEX"; do
+    case "$(dns_state "$name")" in
+      direct) ;;
+      proxied) route=$(route_line "$name" 2>/dev/null) || route=""; if [ -n "$route" ]; then on_worker="$on_worker $name"; else on_the_way="$on_the_way $name"; fi ;;
+      *) on_the_way="$on_the_way $name" ;;
+    esac
+  done
+  if [ -n "$on_the_way" ]; then
+    if [ "$now" = log ]; then echo "Vercel's bot check is on Log. LEAVE IT THERE for now: not known to be off Cloudflare yet:$on_the_way."
+    else echo "NOT RIGHT: Vercel's bot check is \"$now\", and it should be log until this is off Cloudflare:$on_the_way. $0 bot-check log --live=<that day>"; fi
+  elif [ "$now" = challenge ]; then echo "Vercel's bot check is on Challenge, as it should be."
+  elif [ -n "$on_worker" ]; then
+    echo "Vercel's bot check is \"$now\", not Challenge. Leave it if this is going back next:$on_worker. If not: $0 bot-check challenge --live=<that day>"
+  else echo "NOT FINISHED: Vercel's bot check is \"$now\", not Challenge. Both addresses are off Cloudflare, so: $0 bot-check challenge --live=<that day>"; fi
 }
 live_name() { [ "$host" = "$TEST_HOST" ] || live_only "$host"; }
 sign_in() { TOKEN=$(token); ZONE=$(zone_id); }
@@ -153,6 +222,7 @@ case "${1:-}" in
     fi
     echo "Saved records ($SAVED), DNS only, TTL Auto:"
     node -e 'const r=require(process.argv[1]);for(const x of [...r.www,...r.apex])console.log(`  ${x.type} ${x.name} -> ${x.content}`)' "$SAVED"
+    echo "Vercel's certificates end: www $(certificate_end "$WWW"); bare address $(certificate_end "$APEX"). While visitors are on the Worker, Vercel may not be able to renew them; back checks them first."
     echo "Worker routes now:"; routes | sed 's/^/  /'
     echo "The live Worker answers: $(curl -fsS "https://$WORKER.rhanna-334.workers.dev/api/version" 2>/dev/null || echo 'not deployed yet')"
     echo "switch would call: POST $API/zones/$ZONE/workers/routes {pattern: $WWW/* (then $APEX/*), script: $WORKER}; then the record is set to Proxied by hand."
@@ -163,6 +233,10 @@ case "${1:-}" in
     live_name
     [ "$host" = "$TEST_HOST" ] || [ -f "$SAVED" ] || { echo "Run plan first: no saved records at $SAVED" >&2; exit 2; }
     sign_in
+    curl -fsS -m 10 "https://$worker.rhanna-334.workers.dev/api/version" >/dev/null || { echo "Stopped, nothing changed: $worker doesn't answer at its own address." >&2; exit 1; }
+    if [ "$host" = "$APEX" ]; then
+      [ "$(who "$WWW")" = Worker ] && [ -n "$(route_line "$WWW")" ] || { echo "Stopped, nothing changed: www goes first, and it isn't on the Worker yet." >&2; exit 1; }
+    fi
     line=$(route_line)
     if [ -z "$line" ]; then
       api POST "/zones/$ZONE/workers/routes" "{\"pattern\":\"$host/*\",\"script\":\"$worker\"}" >/dev/null
@@ -173,7 +247,7 @@ case "${1:-}" in
     fi
     if ! proxied "$host"; then
       echo "Now, in the dashboard (dash.cloudflare.com > $ZONE_NAME > DNS > Records): edit $host's record, set it to Proxied, save. Waiting up to 5 minutes..."
-      end=$((SECONDS + 300))
+      end=$((SECONDS + $(patience 300)))
       until proxied "$host"; do
         [ "$SECONDS" -lt "$end" ] || { echo "$host isn't proxied yet, so visitors are still on Vercel. Run this again to finish, or back $2 to undo (both with --live on a live name)." >&2; exit 1; }
         sleep 1
@@ -181,57 +255,94 @@ case "${1:-}" in
       echo "$(date -u +%T) UTC: both name servers give Cloudflare's address."
     fi
     # This Mac may hold Vercel's address for up to 5 minutes more.
-    wait_for "$host" Worker 420 || { echo "The Worker isn't answering $host steadily. To go back: $0 back $2 (with --live on a live name)" >&2; exit 1; }
+    wait_for "$host" Worker 420 || {
+      echo "The Worker isn't answering $host steadily. The quick way back: $0 back $2 --anyway (with --live on a live name)." >&2
+      echo "That doesn't wait for Vercel's bot check to be on Log, so some visitors may meet it: put it on Log straight after (bot-check log)." >&2; exit 1; }
     echo "$(date -u +%T) UTC: $host is on $worker."
     ;;
   back)
     pick "${2:-}"
     live_name
-    [ "$host" != "$APEX" ] || ! proxied "$WWW" || [ -z "$(sign_in; routes | awk -v p="$WWW/*" '$1 == p')" ] || {
-      echo "Take www back first: the bare address only sends people to www." >&2; exit 2; }
-    trap say_bot_setting EXIT
+    [ -f "$SAVED" ] || { echo "No saved records at $SAVED, so it can't tell when $host is back on its own record." >&2; exit 2; }
     sign_in
+    if [ "$host" = "$APEX" ]; then
+      www_route=$(route_line "$WWW") || { echo "Stopped, nothing changed: can't tell whether www is back yet, because Cloudflare's routes can't be read." >&2; exit 1; }
+      [ -z "$www_route" ] || { echo "Stopped, nothing changed: take www back first, since the bare address only sends people to www." >&2; exit 2; }
+      case "$(who "$WWW")" in Vercel|"Vercel's bot check") ;; *) echo "Stopped, nothing changed: can't tell that www is back on Vercel." >&2; exit 1 ;; esac
+    fi
+    [ "$host" = "$TEST_HOST" ] || trap say_bot_setting EXIT
     line=$(route_line)
+    state=$(dns_state "$host")
     [ -z "$line" ] || [ "$(printf '%s' "$line" | awk '{print $2}')" = "$worker" ] || { echo "Stopped, nothing changed: $line is another Worker's route." >&2; exit 1; }
     if [ "$host" = "$TEST_HOST" ]; then echo "(Rehearsal: on the day, the bot check must be on Log before this step.)"
-    elif [ -n "$line" ] && [ "$(bot_setting)" != log ] && [ -z "$anyway" ]; then
+    elif [ -n "$line" ] && [ "$state" != direct ] && [ "$(bot_setting)" != log ] && [ -z "$anyway" ]; then
+      # Not needed while the record is DNS only: no visitor comes through Cloudflare then.
       echo "Stopped, nothing changed. First: $0 bot-check log --live=$TODAY (or add --anyway: some visitors may then meet Vercel's bot check)." >&2; exit 1
     fi
+    if [ -n "$line" ] && [ -z "$anyway" ]; then
+      vercel_ready "$host" || { echo "Stopped, nothing changed: asked directly, Vercel doesn't answer $host with a good certificate (its ends $(certificate_end "$host")). --anyway goes on regardless." >&2; exit 1; }
+    fi
+    # Kept until the wait below has run in full, so a run that was stopped in the middle waits again.
+    [ "$state" = direct ] || { mkdir -p "$(dirname "$SAVED")"; date -u +%FT%TZ > "$(dirname "$SAVED")/back-$host_key.unfinished"; }
     if [ -z "$line" ]; then echo "No route for $host: nothing to remove."
     else
       api DELETE "/zones/$ZONE/workers/routes/$(printf '%s' "$line" | awk '{print $3}')" >/dev/null
       echo "$(date -u +%T) UTC: route removed."
     fi
-    wait_for "$host" Vercel 120 || { echo "Vercel isn't answering $host steadily yet: run status $2, and check it in Chrome." >&2; exit 1; }
-    if proxied "$host"; then
+    wait_for "$host" Vercel 120 || { echo "NOT FINISHED: Vercel isn't answering $host steadily yet: run status $2, and check it in Chrome." >&2; exit 1; }
+    if [ "$(dns_state "$host")" != direct ]; then
       echo "$(date -u +%T) UTC: $host is on Vercel, through Cloudflare."
       echo "Check it in Chrome. Then, in the dashboard, set $host's record back to DNS only. Waiting up to an hour..."
-      end=$((SECONDS + 3600))
-      while proxied "$host"; do
-        [ "$SECONDS" -lt "$end" ] || { echo "$host's record is still Proxied." >&2; exit 1; }
+      end=$((SECONDS + $(patience 3600)))
+      until [ "$(dns_state "$host")" = direct ]; do
+        [ "$SECONDS" -lt "$end" ] || { echo "NOT FINISHED: both name servers don't give $host's own record yet. Visitors are on Vercel; run this again to finish." >&2; exit 1; }
         sleep 2
       done
-      echo "$(date -u +%T) UTC: DNS only. Waiting 10 minutes for networks to drop Cloudflare's address..."
+    fi
+    if [ -f "$(dirname "$SAVED")/back-$host_key.unfinished" ]; then
+      echo "$(date -u +%T) UTC: DNS only, on both name servers. Waiting $((${SITE_SWITCH_DRAIN:-600} / 60)) minutes for networks to drop Cloudflare's address..."
       sleep "${SITE_SWITCH_DRAIN:-600}"
+      [ "$(dns_state "$host")" = direct ] || { echo "NOT FINISHED: both name servers don't give $host's own record any more. Run this again." >&2; exit 1; }
+      rm -f "$(dirname "$SAVED")/back-$host_key.unfinished"
     fi
     echo "$(date -u +%T) UTC: $host is on Vercel, as before the move."
     ;;
   bot-check)
-    [ "$VERCEL_PROJECT" != "$LIVE_PROJECT" ] || live_only "the $LIVE_PROJECT project's bot check"
-    if [ "${2:-}" = publish ]; then
-      [ -n "${3:-}" ] || { echo "publish needs the digest from the preview." >&2; exit 2; }
-      vercel firewall publish --project "$VERCEL_PROJECT" --confirm-name "$VERCEL_PROJECT" --effects-digest "$3" </dev/null
-      echo "$(date -u +%T) UTC: Vercel's bot check is on $(bot_setting)."
-    else bot_check "${2:-}"; fi
+    [ "$VERCEL_PROJECT" = atlas-beta ] || live_only "the $LIVE_PROJECT project's bot check"
+    case "${2:-}" in
+      log|challenge) bot_check "$2" ;;
+      show) vercel firewall diff --project "$VERCEL_PROJECT" </dev/null; preview "log or challenge, whichever you asked for" ;;
+      discard)
+        vercel firewall diff --project "$VERCEL_PROJECT" </dev/null
+        [ "${3:-}" = yes ] || { echo "That is what would be thrown away. If it's only our bot check change: $0 bot-check discard yes $(how_to)"; exit 0; }
+        vercel firewall discard --yes --project "$VERCEL_PROJECT" </dev/null
+        [ "$(unpublished)" = false ] || { echo "NOT DONE: Vercel's firewall still has an unpublished change." >&2; exit 1; }
+        echo "Thrown away. Vercel's bot check is still on $(bot_setting)."
+        ;;
+      publish)
+        want=${3:-}
+        case "$want" in log|challenge) ;; *) echo "usage: site-switch.sh bot-check publish log|challenge <digest>" >&2; exit 2 ;; esac
+        [ -n "${4:-}" ] || { echo "publish needs the digest from the preview." >&2; exit 2; }
+        ok=yes; vercel firewall publish --project "$VERCEL_PROJECT" --confirm-name "$VERCEL_PROJECT" --effects-digest "$4" </dev/null || ok=""
+        for _ in 1 2 3 4 5; do now=$(bot_setting); [ "$now" != "$want" ] || break; sleep 2; done
+        if [ "$now" = "$want" ] && [ -n "$ok" ]; then echo "$(date -u +%T) UTC: done. Vercel's bot check on $VERCEL_PROJECT is on $now."
+        else echo "NOT DONE: Vercel's bot check on $VERCEL_PROJECT is \"$now\", and $want was asked for.${ok:+ Vercel said it published.}" >&2; exit 1; fi
+        ;;
+      *) echo "usage: site-switch.sh bot-check log|challenge|show|discard, then bot-check publish log|challenge <digest>" >&2; exit 2 ;;
+    esac
     ;;
   status)
     pick "${2:-}"
     sign_in
     line=$(route_line)
     echo "Route:   ${line:-none}"
-    if proxied "$host"; then echo "Record:  Proxied"; else echo "Record:  DNS only, or not on both name servers yet: $(dig +short "$host" @1.1.1.1 | tr '\n' ' ')"; fi
+    case "$(dns_state "$host")" in
+      proxied) echo "Record:  Proxied" ;;
+      direct) echo "Record:  DNS only, its own record" ;;
+      *) echo "Record:  can't tell: the name servers don't agree, or didn't answer ($(dig +short "$host" @1.1.1.1 | tr '\n' ' '))" ;;
+    esac
     echo "Answers: $(who "$host")"
     say_bot_setting
     ;;
-  *) sed -n '2,31p' "$0"; exit 2 ;;
+  *) sed -n '2,34p' "$0"; exit 2 ;;
 esac
