@@ -33,7 +33,7 @@ const MEXICO = 'Mexico';
 const monday = (month: number, from: number): When => ({ month, weekday: MONDAY, from, to: from + 6 });
 
 const HOLIDAYS: readonly Holiday[] = [
-  { name: "New Year's Day", when: { month: 1, day: 1 } },
+  { name: 'New Year’s Day', when: { month: 1, day: 1 } },
   { name: 'Christmas Day', when: { month: 12, day: 25 } },
 
   { name: 'Family Day', countries: [CANADA], when: monday(2, 15), except: ['Quebec', 'Newfoundland', 'Newfoundland and Labrador', 'Northwest Territories', 'Nunavut', 'Yukon'] },
@@ -51,8 +51,8 @@ const HOLIDAYS: readonly Holiday[] = [
   { name: 'Boxing Day', countries: [CANADA], when: { month: 12, day: 26 } },
 
   { name: 'Martin Luther King Jr. Day', countries: [US], when: monday(1, 15) },
-  { name: "Presidents' Day", countries: [US], when: monday(2, 15) },
-  { name: "Patriots' Day", countries: [US], when: monday(4, 15), only: ['Maine', 'Massachusetts'] },
+  { name: 'Presidents’ Day', countries: [US], when: monday(2, 15) },
+  { name: 'Patriots’ Day', countries: [US], when: monday(4, 15), only: ['Maine', 'Massachusetts'] },
   { name: 'Memorial Day', countries: [US], when: monday(5, 25) },
   { name: 'Juneteenth', countries: [US], when: { month: 6, day: 19 } },
   { name: 'Independence Day', countries: [US], when: { month: 7, day: 4 } },
@@ -71,12 +71,12 @@ const HOLIDAYS: readonly Holiday[] = [
   { name: 'Victory Day', countries: [FRANCE], when: { month: 5, day: 8 } },
   { name: 'National Day', countries: [FRANCE], when: { month: 7, day: 14 } },
   { name: 'Assumption', countries: [FRANCE], when: { month: 8, day: 15 } },
-  { name: "All Saints' Day", countries: [FRANCE], when: { month: 11, day: 1 } },
+  { name: 'All Saints’ Day', countries: [FRANCE], when: { month: 11, day: 1 } },
   { name: 'Armistice Day', countries: [FRANCE], when: { month: 11, day: 11 } },
-  { name: "Saint Stephen's Day", countries: [FRANCE], when: { month: 12, day: 26 }, only: ['Grand Est'] },
+  { name: 'Saint Stephen’s Day', countries: [FRANCE], when: { month: 12, day: 26 }, only: ['Grand Est'] },
 
   { name: 'Constitution Day', countries: [MEXICO], when: monday(2, 1) },
-  { name: "Benito Juárez's birthday", countries: [MEXICO], when: monday(3, 15) },
+  { name: 'Benito Juárez’s birthday', countries: [MEXICO], when: monday(3, 15) },
   { name: 'Independence Day', countries: [MEXICO], when: { month: 9, day: 16 } },
   { name: 'Revolution Day', countries: [MEXICO], when: monday(11, 15) },
 ];
