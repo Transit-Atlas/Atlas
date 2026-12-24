@@ -198,10 +198,11 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // CIV-7013: "no service" only where no bus leaves any stop then.
   const uncounted = shown == null && trips === 0 && !timetableOnly && boardedOnly == null && !flagOnly;
   const stillLeaving = uncounted ? mostLeavingAStop(r.rows, period) : 0;
-  // CIV-7221 (Atlas-Internal#2267): a trip the timetable starts then counts whether or not the rows hold a departure for it (AC Transit 701: 3:55 AM).
+  // CIV-7221 (Atlas-Internal#2267): a trip the timetable starts then counts whether or not the rows hold a departure for it (AC Transit 701:
+  // 3:55 AM, before the 5 AM their hours start at); then no reason is given.
   const morningStarts = uncounted ? nextMorningStarts(tripStarts, period) : null;
   const running = !stillLeaving && !morningStarts?.length ? null : morningStarts?.length
-    ? { shown: MCP_ANSWER_NOTES.timetableOnlyTrips, meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(Math.min(...morningStarts)), morningStarts.length) }
+    ? { shown: MCP_ANSWER_NOTES.timetableOnlyTrips, meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(Math.min(...morningStarts)), morningStarts.length, stillLeaving > 0) }
     : { shown: MCP_ANSWER_NOTES.stillRunning, meaning: MCP_ANSWER_NOTES.stillRunningAtStops(stillLeaving, morningStarts != null) };
   // CIV-5924 (Atlas-Internal#1790; accuracy first, manager's pick 1): a wait slower than every shown figure but in the same
   // grade (STM 1 weekday Midday: "every 4 min" beside a wait of 6, the card "every 4 min until 9:17 AM, then every 6 min")

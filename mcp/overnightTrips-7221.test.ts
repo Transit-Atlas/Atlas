@@ -12,6 +12,7 @@ describe('a trip starting from 2 to 6 AM that the route rows never count (CIV-72
     expect(f.shown).toBe(MCP_ANSWER_NOTES.timetableOnlyTrips);
     expect(f.waitMinutes).toBeNull();
     expect(f.meaning).toContain('2 trips leave in it, the first at 3:55 AM');
+    expect(f.meaning).not.toContain('because');
     expect(periodFigure(route({}), 'midday', null, undefined, [235, 245]).shown).toBe('no service');
   });
   it('Springfield 02: a 5:55 AM trip counted after 6, where the first trip handed over is a later one', () => {
