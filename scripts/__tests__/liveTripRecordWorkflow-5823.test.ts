@@ -51,13 +51,13 @@ describe('the daily trip record for the other agencies (CIV-5823)', () => {
   });
 
   /** Runs live-trip-record-all.sh as a backfill of three windows whose exit codes are given, newest first. */
-  const backfill = (codes: readonly number[]) => {
+  const backfill = (codes: readonly number[], saved = '') => {
     const dir = mkdtempSync(join(tmpdir(), 'trip-record-'));
     try {
       mkdirSync(join(dir, 'scripts/live'), { recursive: true });
       copyFileSync('scripts/live/live-trip-record-all.sh', join(dir, 'scripts/live/live-trip-record-all.sh'));
       writeFileSync(join(dir, 'scripts/live/live-trip-record.sh'), 'case "$THROUGH" in w1) exit ' + `${codes[0]};; w2) exit ${codes[1]};; *) exit ${codes[2]};; esac\n`);
-      writeFileSync(join(dir, 'npx'), '#!/bin/bash\nprintf "w1 56\\nw2 56\\nw3 56\\n"\n');
+      writeFileSync(join(dir, 'npx'), `#!/bin/bash\nprintf "${saved}w1 56\\nw2 56\\nw3 56\\n"\n`);
       chmodSync(join(dir, 'npx'), 0o755);
       return spawnSync('bash', [join(dir, 'scripts/live/live-trip-record-all.sh')], { env: { PATH: `${dir}:${process.env.PATH}`, AGENCIES: 'one', BACKFILL: '1', LIVE_DATA: join(dir, 'data') } as unknown as NodeJS.ProcessEnv }).status;
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -70,5 +70,8 @@ describe('the daily trip record for the other agencies (CIV-5823)', () => {
     expect(backfill([0, 0, 1])).toBe(1);
     expect(backfill([1, 0, 0])).toBe(1);
     expect(backfill([3, 3, 3])).toBe(1);
+    // The newest weeks are saved already: what is left can all be from before the first recording.
+    expect(backfill([3, 3, 3], 'saved 2\\n')).toBe(0);
+    expect(backfill([1, 3, 3], 'saved 2\\n')).toBe(1);
   });
 });

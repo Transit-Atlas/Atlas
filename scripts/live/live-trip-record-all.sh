@@ -16,12 +16,14 @@ for i in "${!LIST[@]}"; do
   if [ "${BACKFILL:-0}" = "1" ]; then
     first=1; bad=0
     while read -r through days; do
+      # Windows already saved in full are not read again: the newest one is then not among these.
+      if [ "$through" = saved ]; then first=0; continue; fi
       rm -rf "$DATA"; mkdir -p "$DATA"
       LABEL="$label window $through" DAYS="$days" THROUGH="$through" LIVE_DATA="$DATA" bash scripts/live/live-trip-record.sh "$agency" < /dev/null
       code=$?
       if [ $code != 0 ] && { [ $code != 3 ] || [ $first = 1 ]; }; then bad=1; fi
       first=0
-    done < <(npx tsx scripts/live/live-trip-record.ts windows)
+    done < <(npx tsx scripts/live/live-trip-record.ts windows --slug "$agency")
     # No window read at all is a failure too, never a green run.
     if [ $first = 1 ] || [ $bad = 1 ]; then failed=$((failed + 1)); fi
   else

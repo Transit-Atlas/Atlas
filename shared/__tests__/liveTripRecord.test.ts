@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backfillWindows, buildTripRecords, completeDates, tripRecordKey, writeTripRecords, type ObsFile, type TripRecordSink } from '../liveTripRecord';
+import { backfillWindows, buildTripRecords, completeDates, tripRecordKey, windowsLeft, writeTripRecords, type ObsFile, type TripRecordSink } from '../liveTripRecord';
 
 const run = (date: string, tripId: string, vehicleId: string | undefined, t0: number) => ({
   date, directionId: 0, tripId, vehicleId,
@@ -75,5 +75,9 @@ describe('backfillWindows (CIV-5823)', () => {
   it('covers the kept days newest first, in chunks', () => {
     expect(backfillWindows('2026-12-19', 116, 56)).toEqual([{ through: '2026-12-19', days: 56 }, { through: '2026-10-24', days: 56 }, { through: '2026-08-29', days: 56 }]);
     expect(backfillWindows('2026-12-19', 0, 56)).toEqual([]);
+  });
+  it('goes on where a run that ran out of time stopped: a window with every day saved is not read again', async () => {
+    const saved = new Set(['2026-12-19', '2026-12-18', '2026-12-17']);
+    expect(await windowsLeft(backfillWindows('2026-12-19', 6, 2), async d => saved.has(d))).toEqual([{ through: '2026-12-17', days: 2 }, { through: '2026-12-15', days: 2 }]);
   });
 });

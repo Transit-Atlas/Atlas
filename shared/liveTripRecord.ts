@@ -93,3 +93,13 @@ export function backfillWindows(yesterday: string, keptDays: number, chunkDays: 
   for (let covered = 0; covered < keptDays; covered += chunkDays) out.push({ through: day(yesterday, -covered), days: chunkDays });
   return out;
 }
+
+/** The windows with a day not saved yet, so a backfill that ran out of time goes on where it stopped. */
+export async function windowsLeft<W extends { through: string; days: number }>(windows: readonly W[], saved: (date: string) => Promise<boolean>): Promise<W[]> {
+  const left: W[] = [];
+  for (const w of windows) {
+    const dates = Array.from({ length: w.days }, (_, i) => new Date(Date.parse(`${w.through}T00:00:00Z`) - i * 86400000).toISOString().slice(0, 10));
+    if (!(await Promise.all(dates.map(saved))).every(Boolean)) left.push(w);
+  }
+  return left;
+}

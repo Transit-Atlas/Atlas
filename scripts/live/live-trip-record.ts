@@ -13,8 +13,8 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_KEPT_DAYS, LIVE_TRIP_RECORD_IN_REPORT_REFRESH, LIVE_RAW_KEPT_DAYS, LIVE_TRIP_RECORD_PREFIX, LIVE_TRIP_RECORD_WRITES } from '../../shared/rules/live';
-import { backfillWindows, buildTripRecords, tripRecordKey, writeTripRecords, type ObsFile, type TripRecordSink } from '../../shared/liveTripRecord';
+import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_KEPT_DAYS, LIVE_TRIP_RECORD_IN_REPORT_REFRESH, LIVE_RAW_KEPT_DAYS, LIVE_TRIP_RECORD_PREFIX, LIVE_TRIP_RECORD_WRITES, LIVE_WINDOW_DAYS } from '../../shared/rules/live';
+import { backfillWindows, windowsLeft, buildTripRecords, tripRecordKey, writeTripRecords, type ObsFile, type TripRecordSink } from '../../shared/liveTripRecord';
 import { liveArchiveClient } from '../../shared/liveArchive';
 import { LIVE_ARCHIVE_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
 import { r2ReadClient } from '../../shared/r2ReadClient';
@@ -77,9 +77,15 @@ async function main() {
   const [mode, ...rest] = process.argv.slice(2);
   await import('../../pipeline/loadEnv.js');
   if (mode === 'windows') {
-    // One line per backfill window, newest first: "<through date> <days>". A window is at most the report's window tools' longest.
+    // One line per backfill window, newest first: "<through date> <days>"; before them "saved <n>" when n windows have every day saved. A window is at most the report's window tools' longest.
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    for (const w of backfillWindows(yesterday, LIVE_RAW_KEPT_DAYS + LIVE_ARCHIVE_KEPT_DAYS, LIVE_ARCHIVE_KEPT_DAYS)) console.log(`${w.through} ${w.days}`);
+    // The TTC's go a week at a time: its 220 routes take about 25 minutes a week, and eight weeks of its positions at once is more than the runner holds.
+    const slug = rest[rest.indexOf('--slug') + 1], chunk = slug === 'ttc' ? LIVE_WINDOW_DAYS : LIVE_ARCHIVE_KEPT_DAYS;
+    const client = liveArchiveClient(), sink = client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null;
+    const windows = backfillWindows(yesterday, LIVE_RAW_KEPT_DAYS + LIVE_ARCHIVE_KEPT_DAYS, chunk);
+    const left = sink && slug ? await windowsLeft(windows, d => sink.exists(tripRecordKey(slug, d))) : windows;
+    if (left.length < windows.length) console.log(`saved ${windows.length - left.length}`);
+    for (const w of left) console.log(`${w.through} ${w.days}`);
     return;
   }
   if (mode === 'agencies') { console.log(tripRecordAgencies().join(',')); return; }
