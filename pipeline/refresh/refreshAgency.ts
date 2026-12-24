@@ -32,7 +32,7 @@ import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
 import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type CalendarSwitchWeeks, type ServiceWindow, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
-import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive } from './state.js';
+import { forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive, refreshLiveListed } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
 import { newestArchivedRawKey, sameSeasonCheck } from './sameSeason.js';
 import { newPeriodCheck } from './newPeriod.js';
@@ -335,6 +335,7 @@ export async function refreshAgency(
       home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>), feedAgencyNames: await peekAgencyNames(buf, agency.agencyId) },
     }],
     getLive: readRefreshLive,
+    liveListed: await refreshLiveListed(),
     registry: gateRegistry,
     todayYmd: expiryToday,
     allowMissingLive: true,

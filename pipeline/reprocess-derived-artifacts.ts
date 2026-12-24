@@ -90,6 +90,7 @@ import {
   gateOverridesForRun,
   hasRedHeadwayShift,
   isSameFeedCalendarSwitch,
+  liveReleaseAgencies,
   releaseBaselineReader,
   summarizeArtifact,
   unknownOverrideSlugs,
@@ -407,6 +408,7 @@ async function gateProcessedRows(rows: ReportRow[], registry: Agency[]): Promise
     registry: registry as Array<{ slug: string; center?: number[]; bbox?: number[] }>,
     todayYmd: slug => agencyTodayYmd(registry.find(a => a.slug === slug) ?? {}),
     allowMissingLive: reprocessAllowsMissingLive(includeUnrefreshed, writeToR2),
+    liveListed: await liveReleaseAgencies(r2Get),
   });
   let sameWeekFlags = flags;
   for (const row of processed) {

@@ -1,7 +1,7 @@
 /** Release diff gate: reading what is live, to compare against (CIV-4129, split out of releaseDiff.ts). */
 import { carriedServiceOf, withCarriedService } from './carriedService.js';
 import { type ArtifactSummary, summarizeArtifact } from './releaseDiffSummary.js';
-import { RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
+import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../shared/rules/paths.js';
 import { agencyPrefixFor, type AgencyFilePointer } from '../shared/agencyReuse.js';
 import { agencyReuseError } from './releaseGuard.js';
 
@@ -73,6 +73,22 @@ async function liveBaselinePointer(
     return null;
   }
   return { releaseId: String(pointer!.releaseId ?? ''), agencyPrefix: prefix, agencyReuse: pointer!.agencyReuse };
+}
+
+/**
+ * CIV-7203: the agencies the live release lists (its MCP manifest, written from its agency files). Empty, with a warning,
+ * when there is no release or no list; a read that fails for another reason throws, so the run stops.
+ */
+export async function liveReleaseAgencies(get: (key: string) => Promise<string | null>): Promise<ReadonlySet<string>> {
+  const pointer = await liveBaselinePointer(get, reason => console.warn(`[release diff] ${reason}; a missing live file can't be told from a new agency.`));
+  if (!pointer) return new Set();
+  const key = `${releaseMcpPrefix(pointer.releaseId)}/manifest.json`;
+  const raw = await get(key);
+  if (!raw) {
+    console.warn(`[release diff] no ${key}; a missing live file can't be told from a new agency.`);
+    return new Set();
+  }
+  return new Set((JSON.parse(raw) as { agencies?: string[] }).agencies ?? []);
 }
 
 /** A cached live-summary reader over the public release first (liveBaselinePrefixesBySlug), resolving the pointer once. */
