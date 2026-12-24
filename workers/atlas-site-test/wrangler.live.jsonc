@@ -1,0 +1,30 @@
+{
+  // CIV-6012: the live site on Cloudflare. Until the switch on Dec 26 it answers only at its workers.dev address, with
+  // noindex; the daily deploy keeps it on the site's commit (cloudflare-site-test.yml, site: live). At the switch,
+  // www.transitatlas.fyi and transitatlas.fyi are added as its custom domains (scripts/ops/site-switch.sh); only www goes
+  // without noindex, and the bare address 308s to www. Way back: site-switch.sh rollback (DNS back to Vercel).
+  "name": "atlas-site-live",
+  "account_id": "334f99db1478f9e95eaea65b3b9e1fdd",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-04-01",
+  // CIV-6008: api/share-image uses node:zlib; the functions read their settings from process.env (filled from vars).
+  "compatibility_flags": ["nodejs_compat"],
+  // The functions share app code that reads Vite's import.meta.env; here it reads the Worker's own settings instead.
+  "define": { "import.meta.env": "process.env" },
+  // Keep this address public: the 15-minute uptime check asks the Worker here (CIV-6012).
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../../dist",
+    "binding": "ASSETS",
+    // CIV-6008: the Worker answers every address the way Vercel does, from vercel.json (src/vercelRules.ts), so files are
+    // served only at their exact paths: no directory index, no trailing-slash redirect, no fallback page.
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": true
+  },
+  // The public data bucket, read only (the code only calls get). data.transitatlas.fyi answers only Atlas's own addresses.
+  "r2_buckets": [{ "binding": "ATLAS_DATA", "bucket_name": "atlas" }],
+  "vars": { "SITE_ROLE": "live" },
+  "observability": { "enabled": true }
+}

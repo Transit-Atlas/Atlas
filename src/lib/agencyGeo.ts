@@ -1,4 +1,4 @@
-/** Shared in-memory cache for agency route GeoJSON (Frequency + Corridors). */
+/** Shared in-memory cache for agency route GeoJSON. */
 import { idbGet, idbSet, idbPruneStale } from './idbCache';
 import { STRETCHES_SUFFIX } from '../../shared/rules/paths';
 import { BETA_R2_PUBLIC_URL, FEATURES, getAgencyArtifactUrls, R2_PUBLIC_URL } from '../../shared/config';
@@ -115,8 +115,6 @@ function lruSet<V>(cache: Map<string, V>, key: string, val: V): void {
 
 const cache = new Map<string, GeoJSON.FeatureCollection>();
 const inflight = new Map<string, Promise<GeoJSON.FeatureCollection>>();
-const corridorsCache = new Map<string, GeoJSON.FeatureCollection>();
-const corridorsInflight = new Map<string, Promise<GeoJSON.FeatureCollection>>();
 
 // A hung/crashed worker (fails to boot, CSP-blocked, module error outside its own
 // try/catch) must not leave a request pending forever with nothing to reject it.
@@ -137,8 +135,8 @@ function getWorker(): Worker | null {
   if (!worker) {
     worker = new Worker(new URL('./geoWorker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = (e: MessageEvent) => {
-      const { slug, key: sentKey, type, success, data, error, status, normalized, part = 0, parts = 1, features } = e.data;
-      const key: string = sentKey ?? (type === 'corridors' ? `${slug}-corridors` : slug);
+      const { slug, key: sentKey, success, data, error, status, normalized, part = 0, parts = 1, features } = e.data;
+      const key: string = sentKey ?? slug;
       const req = pendingRequests.get(key);
       if (!req) return;
       if (success && parts > 1) {
@@ -242,7 +240,7 @@ export function fetchAgencyStopEdges(agency: Pick<AgencyGeoSource, 'slug' | 'pre
     pending = (async () => {
       const release = await resolveDataRelease(agency.previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL);
       const url = release
-        ? dataReleaseAgencyUrl(release, `${agency.slug}-stop-edges`, agency.previewOnly)
+        ? dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly, '-stop-edges')
         : getAgencyArtifactUrls(agency.slug, { previewOnly: agency.previewOnly }).stopEdgesUrl;
       const r = await fetch(withVersionParam(url, release?.releaseId ?? await resolveAgencyDataVersion()), { cache: 'default', signal: agencyFetchSignal() });
       if (!r.ok) return null;
@@ -272,7 +270,7 @@ async function readAgencyStretches(agency: AgencyReleaseSource): Promise<GeoJSON
   const release = await resolveDataRelease(agency.previewOnly ? BETA_R2_PUBLIC_URL : R2_PUBLIC_URL);
   if (!releaseHoldsAgency(release, agency)) return [];
   const url = release
-    ? dataReleaseAgencyUrl(release, `${agency.slug}${STRETCHES_SUFFIX}`, agency.previewOnly)
+    ? dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly, STRETCHES_SUFFIX)
     : getAgencyArtifactUrls(agency.slug, { previewOnly: agency.previewOnly }).stretchesUrl;
   const r = await fetch(withVersionParam(url, release?.releaseId ?? await resolveAgencyDataVersion()), { cache: 'default', signal: agencyFetchSignal() });
   if (!r.ok) return [];
@@ -282,10 +280,6 @@ async function readAgencyStretches(agency: AgencyReleaseSource): Promise<GeoJSON
 
 export function getCachedAgencyGeo(slug: string): GeoJSON.FeatureCollection | undefined {
   return lruGet(cache, slug);
-}
-
-export function getCachedAgencyCorridors(slug: string): GeoJSON.FeatureCollection | undefined {
-  return lruGet(corridorsCache, slug);
 }
 
 /** Fetch agency GeoJSON, reusing memory cache and in-flight requests. */
@@ -365,7 +359,7 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
 
     if (FEATURES.segmentColours) {
       const sectionsUrl = release
-        ? dataReleaseAgencyUrl(release, `${agency.slug}-sections`, agency.previewOnly)
+        ? dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly, '-sections')
         : arts.sectionsUrl;
       pending = pending.then(data => attachAgencySections(data, sectionsUrl, dataVer));
     }
@@ -397,7 +391,7 @@ function fetchDayParts(agency: AgencyGeoSource, key: string, parts: Array<[strin
     }, reject);
     w.postMessage({ type: 'geo-days', slug: agency.slug, key, name: agency.name, weekVer: dataVer, parts });
   });
-  return FEATURES.segmentColours ? read.then(data => attachAgencySections(data, dataReleaseAgencyUrl(release, `${agency.slug}-sections`), dataVer)) : read;
+  return FEATURES.segmentColours ? read.then(data => attachAgencySections(data, dataReleaseAgencyUrl(release, agency.slug, false, '-sections'), dataVer)) : read;
 }
 
 /** The release to read an agency's day files from, or null when it has none (or the agency is read another way). */
@@ -467,81 +461,11 @@ export async function fetchAgencyGeoOtherDays(agency: AgencyGeoSource): Promise<
   return pending;
 }
 
-/** Fetch agency corridor GeoJSON (isCorridor features), loaded lazily for the Corridors band view. */
-export async function fetchAgencyCorridors(slug: string, corridorsUrl: string): Promise<GeoJSON.FeatureCollection> {
-  const hit = lruGet(corridorsCache, slug);
-  if (hit) return hit;
-
-  let pending = corridorsInflight.get(slug);
-  if (!pending) {
-    const release = await resolveDataRelease();
-    if (!release && verifiedReleaseRequired()) throw new NoVerifiedDataReleaseError();
-    const dataVer = release?.releaseId ?? await resolveAgencyDataVersion();
-    const fetchUrl = release
-      ? dataReleaseAgencyUrl(release, `${slug}-corridors`)
-      : corridorsUrl;
-    const w = getWorker();
-
-    if (w) {
-      pending = new Promise<GeoJSON.FeatureCollection>((resolve, reject) => {
-        registerPendingRequest(
-          `${slug}-corridors`,
-          (data) => {
-            lruSet(corridorsCache, slug, data);
-            resolve(data);
-          },
-          (err) => {
-            corridorsInflight.delete(slug);
-            reject(err);
-          },
-        );
-        w.postMessage({
-          type: 'corridors',
-          slug,
-          url: fetchUrl,
-          weekVer: dataVer,
-        });
-      }).finally(() => {
-        corridorsInflight.delete(slug);
-      });
-    } else {
-      const idbKey = `${slug}-corridors-${dataVer}`;
-      pending = idbGet<GeoJSON.FeatureCollection>(idbKey).then(async cached => {
-        if (cached) {
-          lruSet(corridorsCache, slug, cached);
-          return cached;
-        }
-        const r = await fetch(withVersionParam(fetchUrl, dataVer), { cache: 'default', signal: agencyFetchSignal() });
-        if (!r.ok) throw new Error(`${slug} corridors ${r.status}`);
-        const data = await r.json() as GeoJSON.FeatureCollection;
-        for (const f of data.features) {
-          const p = f.properties as Record<string, unknown> | null;
-          if (p) p.agencySlug = slug;
-        }
-        lruSet(corridorsCache, slug, data);
-        idbSet(idbKey, data);
-        return data;
-      }).catch(err => {
-        corridorsInflight.delete(slug);
-        throw err;
-      }).finally(() => {
-        corridorsInflight.delete(slug);
-      });
-    }
-
-    corridorsInflight.set(slug, pending);
-  }
-
-  return pending;
-}
-
 /** @internal test helper */
 export function clearAgencyGeoCache(): void {
   cache.clear();
   dayCache.clear();
   inflight.clear();
-  corridorsCache.clear();
-  corridorsInflight.clear();
   pendingRequests.clear();
   resolvedDataVer = null;
   dataVerPromise = null;

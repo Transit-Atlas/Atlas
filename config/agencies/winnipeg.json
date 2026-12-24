@@ -18,12 +18,14 @@
   "lastFeedExpiry": "20270410",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-717/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Winnipeg, Manitoba",
+    "Macdonald, Manitoba",
+    "Rosser, Manitoba",
     "Fort Garry South, Manitoba"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270410",
@@ -38,7 +40,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 334,
+      "featureCount": 335,
       "feedExpiry": "20270410",
       "routeCount": 72,
       "problemShapes": 0,
@@ -46,7 +48,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Winnipeg",
   "lastFeedSourceKind": "configured",
@@ -56,7 +58,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5fbc08fd28152126",
+  "lastServiceWeek": "cf91170a1309427d",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20261213",
   "lastTimetableKey": "8a6914ac46379c89",
@@ -74,5 +76,6 @@
       "issue": "CIV-5448",
       "date": "2026-12-14"
     }
-  ]
+  ],
+  "historyWaiting": "holiday"
 }

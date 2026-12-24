@@ -1,11 +1,13 @@
 import { todayUtcYmd } from '../../../shared/feedAvailability';
-import { AGENCY_CONCURRENCY, ISSUE_TITLE, MAX_AGENCIES_PER_RUN, MAX_RUN_MINUTES } from './config';
+import { recordSpendRecords, runUrlFromEnv } from '../../agents/lib/spend.js';
+import { spendDayOfYmd } from '../../../shared/apiSpend.js';
+import { AGENCY_CONCURRENCY, ISSUE_TITLE, MAX_AGENCIES_PER_RUN, MAX_RUN_MINUTES, MODEL } from './config';
 import { rotateForWeek } from './dates';
 import { expiredAgencies } from './agencies';
 import { createClaudeAsk } from './claudeAsk';
 import { findOpenIssue, formatComment, hasFinderCommentThisWeek } from './comment';
 import { findForAgency } from './lookup';
-import { runTotalLines } from './usage';
+import { estimatedCostUsd, runTotalLines } from './usage';
 import type { AgencyResult, AskModel, AskStats, FetchLike, GhRunner, IndexAgency } from './types';
 
 export interface RunOptions {
@@ -81,7 +83,17 @@ export async function runLinkFinder(options: RunOptions): Promise<RunOutcome> {
     clearTimeout(timer);
   }
   if (cap.signal.aborted) log(`Time cap of ${Math.round(maxRunMs / 60_000)} minutes reached: the agencies not finished are left for next week.`);
-  if (usage.length) runTotalLines(usage).forEach(line => log(line));
+  if (usage.length) {
+    runTotalLines(usage).forEach(line => log(line));
+    const sum = (pick: (s: (typeof usage)[number]) => number) => usage.reduce((n, s) => n + pick(s), 0);
+    recordSpendRecords([{
+      // CIV-6389: `today` is YYYYMMDD; the record's day is YYYY-MM-DD, or Atlas-Internal skips the line as malformed.
+      date: spendDayOfYmd(today), job: 'link-finder', model: MODEL,
+      inputTokens: sum(s => s.inputTokens), outputTokens: sum(s => s.outputTokens),
+      cacheReadTokens: sum(s => s.cacheReadTokens), cacheWriteTokens: sum(s => s.cacheWriteTokens),
+      costUsd: Number(estimatedCostUsd(usage).toFixed(6)), runUrl: runUrlFromEnv(),
+    }]);
+  }
 
   const checked = expired.filter(a => results.has(a.slug)).map(agency => ({ agency, result: results.get(agency.slug)! }));
   if (checked.every(({ result }) => result.kind === 'error')) {

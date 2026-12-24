@@ -26,13 +26,15 @@ function cancelWhenBrowserFree(handle: number): void {
 export function useRouteTileStatus(
   mapRef: React.RefObject<maplibregl.Map | null>,
   mapLoaded: boolean,
-  { agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, onTileLoadingChangeRef }: {
+  { agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode = true, onTileLoadingChangeRef }: {
     agencies: Agency[];
     layers?: Record<string, GeoJSON.FeatureCollection>;
     filteredLayers?: Record<string, GeoJSON.FeatureCollection>;
     mapFilteredLayers?: Record<string, GeoJSON.FeatureCollection>;
     period: TimePeriod;
     colorMode: ColorVisionMode;
+    /** CIV-6343: the dark map's Infrequent is lighter. */
+    lightMode?: boolean;
     onTileLoadingChangeRef: React.RefObject<((loading: boolean) => void) | undefined>;
   },
 ) {
@@ -138,13 +140,13 @@ export function useRouteTileStatus(
           properties: {
             ...properties,
             agencySlug: properties.agencySlug ?? slug,
-            localHeadwayColor: localRouteHeadwayColor(periodHeadway, colorMode),
+            localHeadwayColor: localRouteHeadwayColor(periodHeadway, colorMode, !lightMode),
           },
         }];
       });
     });
     return { type: 'FeatureCollection', features };
-  }, [agencies, filteredLayers, layers, mapFilteredLayers, period, pmtilesRouteAgencies, colorMode]);
+  }, [agencies, filteredLayers, layers, mapFilteredLayers, period, pmtilesRouteAgencies, colorMode, lightMode]);
 
   return { pmtilesRoutesAvailable, localRouteData };
 }

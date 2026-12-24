@@ -15,6 +15,9 @@ import { HIDDEN_AGENCY_NOTE, hiddenAgencyNoteFor } from '../../../shared/hiddenA
 import type { DayType, TimePeriod, ShapeProperties } from '../../hooks/useIntervalStats';
 import { CARD_SUMMARY, CardHelpNotice, CardSectionLabel, CorrectedDataNotice, NewScheduleDataNotice } from './cardUi';
 import { temporaryScheduleUntil } from '../../../shared/feedAvailability';
+import { routeCardFeedDates } from '../../../shared/routeCardRoute';
+import { expiredFeedNotice } from '../../../shared/noticeCopy';
+import { routeNoticeLearnMore } from './panels/routeNoticeLearnMore';
 import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, noRoutesMatchText, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, temporaryScheduleNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL } from '../../../shared/noticeCopy';
 import { onDemandCoverageNote } from '../../../shared/onDemandCoverage';
 import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
@@ -31,15 +34,19 @@ export { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAge
 export { OnDemandHoursRows } from './agencyCard/onDemandHours';
 export { agencyEmptyMessage } from './agencyCard/RouteListSection';
 
-interface Props {
-  agency: Agency;
-  layers: AgencyLayers;
+/** The map's filters the card reads its routes by; SelectionCards passes them through as they are. */
+export interface AgencyCardFilters {
   day: DayType;
   period: TimePeriod;
   maxHeadway: number;
   selectedModes: Set<number>;
   hideSpan: boolean;
   hideLimitedService: boolean;
+}
+
+interface Props extends AgencyCardFilters {
+  agency: Agency;
+  layers: AgencyLayers;
   onRouteSelect: (key: string) => void;
   sidebarLeft?: number;
   searchBarWidth?: number;
@@ -126,7 +133,11 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   // CIV-5554: the card's head (name, place, links) is read once for every agency card (useAgencyCardHead).
   const { agencyNamePrimary, agencyCardName, hasSource } = useAgencyCardHead(agency);
   const rolloutNotice = getRolloutNotice(agency);
-  const temporaryUntil = temporaryScheduleUntil(agency, agency);
+  // CIV-6428 (Atlas-Internal#1945): an agency whose feed has expired says so, in the route card's own words and Learn more
+  // (N2, or N3 for a feed kept by hand); like the route card, it wins over the temporary-schedule note (N148).
+  const { routeIsStale: feedExpired, expDateStr } = routeCardFeedDates(agency);
+  const expiredCode = agency.manualFeedSource ? 'N3' : 'N2';
+  const temporaryUntil = feedExpired ? null : temporaryScheduleUntil(agency, agency);
   // CIV-1060: a hidden agency's note says why nothing shows, in the one approved pattern; no Learn more.
   const hiddenNote = hiddenAgencyNoteFor(agency.hiddenReason) ?? (unpublished ? HIDDEN_AGENCY_NOTE : null);
   const coverageNote = FEATURES.onDemand ? onDemandCoverageNote(agency) : null;
@@ -217,6 +228,15 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
                 </Pill>
               )}
             </ModeFilterPillRow>
+          )}
+          {/* N2/N3 (CIV-6428): shows without its Learn more where the card has no info panel. */}
+          {feedExpired && (
+            <div className={CARD_NOTICE_FOOTER} data-testid="agency-card-feed-expired">
+              <CardHelpNotice
+                message={expiredFeedNotice(agency.name, expDateStr, agency.manualFeedSource)}
+                onLearnMore={onInfoOpen && (() => onInfoOpen('about', routeNoticeLearnMore(expiredCode, { routeAgency: agency, expDateStr })))}
+              />
+            </div>
           )}
           {/* N148 (CIV-6069): shows without its Learn more where the card has no info panel. */}
           {temporaryUntil && (

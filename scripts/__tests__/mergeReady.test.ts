@@ -68,6 +68,8 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     expect(git('log', '-1', '--format=%s')).toBe('Merge admin/clean (CIV-1: x is 2)');
     expect(git('branch', '--list', 'admin/clean')).toBe('');
     expect(r.stdout).toMatch(/Linear \(CIV-1\): Ready to Ship, merged [0-9a-f]{7} \(/);
+    // CIV-5842: the report names each step's time and clock, so a slow batch shows which step held it.
+    expect(r.stdout).toMatch(/^Steps: gates \d+s \(\d\d:\d\d:\d\d\), diffstat \d+s .*merge \d+s .*checks \d+s .*cleanup \d+s .*\.$/m);
     const ran = readFileSync(join(dir, 'ran.log'), 'utf8');
     for (const c of ['npm run -s typecheck', 'npm run typecheck:workers', 'npm run check:unused', 'npm run check:agency-index', 'npm run check:agency-exceptions', 'npm run check:line-counts', 'check-duplicates.mjs', 'npm run -s check:mcp-gate', 'src/components/ui/__tests__', 'vitest related src/x.ts --run']) {
       expect(ran).toContain(c);
@@ -181,24 +183,69 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     expect(existsSync(join(dir, 's4362'))).toBe(false);
   });
 
-  it('keeps a home that is not on the chat list (admin2) and removes only worktrees made for the branch (CIV-4568)', () => {
+  // CIV-6540: one merge per test, so a slow, loaded machine never runs three merges inside one test's time limit.
+  const homeWorktree = (name: string, b: string) => {
     writeFileSync(join(dir, 'chats.md'), '');
-    for (const [name, b] of [['admin2', 'fix/civ-4556-rank'], ['admin2-2121', 'fix/gh-2121-origin'], ['dirtyhome', 'fix/civ-4557-x']]) {
-      git('branch', b);
-      git('worktree', 'add', '-q', join(dir, name), b);
-      writeFileSync(join(dir, name, 'docs', `${name}.md`), `${name}\n`);
-      execFileSync('git', ['add', '-A'], { cwd: join(dir, name), env: ENV });
-      execFileSync('git', ['commit', '-q', '-m', name], { cwd: join(dir, name), env: ENV });
-    }
+    git('branch', b);
+    git('worktree', 'add', '-q', join(dir, name), b);
+    writeFileSync(join(dir, name, 'docs', `${name}.md`), `${name}\n`);
+    execFileSync('git', ['add', '-A'], { cwd: join(dir, name), env: ENV });
+    execFileSync('git', ['commit', '-q', '-m', name], { cwd: join(dir, name), env: ENV });
+  };
+
+  it('keeps a home that is not on the chat list (admin2) and moves it to a fresh branch (CIV-4568)', () => {
+    homeWorktree('admin2', 'fix/civ-4556-rank');
     const home = merge('fix/civ-4556-rank', 'CIV-9', '--yes');
     expect(home.status, home.stdout + home.stderr).toBe(0);
     expect(existsSync(join(dir, 'admin2'))).toBe(true);
     expect(execFileSync('git', ['branch', '--show-current'], { cwd: join(dir, 'admin2'), env: ENV, encoding: 'utf8' }).trim()).toMatch(/^admin2\/next-/);
     expect(git('branch', '--list', 'fix/civ-4556-rank')).toBe('');
+  });
+
+  it('removes only the worktree made for the branch (admin2-2121), not the home beside it (CIV-4568)', () => {
+    homeWorktree('admin2', 'fix/civ-4556-rank');
+    homeWorktree('admin2-2121', 'fix/gh-2121-origin');
     const temp = merge('fix/gh-2121-origin', 'CIV-10', '--yes');
     expect(temp.status, temp.stdout + temp.stderr).toBe(0);
     expect(existsSync(join(dir, 'admin2-2121'))).toBe(false);
-    // A home with uncommitted work keeps its branch: nothing is switched or removed.
+    expect(existsSync(join(dir, 'admin2'))).toBe(true);
+  });
+
+  it("names a short-lived worktree's git-ignored files before merging, and removes it only with --yes (CIV-6928)", () => {
+    write('.gitignore', 'tmp/\npublic/data/index.json\n');
+    commit('ignore tmp');
+    homeWorktree('admin-6880', 'ci/civ-6880-cloud');
+    const wt = join(dir, 'admin-6880');
+    mkdirSync(join(wt, 'tmp/_tools'), { recursive: true });
+    mkdirSync(join(wt, 'tmp/mcp-gate'), { recursive: true });
+    mkdirSync(join(wt, 'public/data'), { recursive: true });
+    for (const f of ['tmp/mcp-gate/a.txt', 'public/data/index.json']) writeFileSync(join(wt, f), 'x');
+    writeFileSync(join(wt, 'tmp/_tools/cloud-job.zsh'), 'x');
+    const head = git('rev-parse', 'main');
+    const stopped = merge('ci/civ-6880-cloud', 'CIV-11');
+    expect(stopped.status, stopped.stdout + stopped.stderr).toBe(3);
+    expect(stopped.stdout).toMatch(/only in the worktree .*admin-6880.*: tmp\/_tools\/cloud-job\.zsh$/m);
+    expect(git('rev-parse', 'main')).toBe(head);
+    expect(existsSync(join(wt, 'tmp/_tools/cloud-job.zsh'))).toBe(true);
+    expect(merge('ci/civ-6880-cloud', 'CIV-11', '--yes').status).toBe(0);
+    expect(existsSync(wt)).toBe(false);
+  });
+
+  it('removes a short-lived worktree holding only files that setup and the tools make again (CIV-6928)', () => {
+    write('.gitignore', 'tmp/\n');
+    commit('ignore tmp');
+    homeWorktree('admin-6881', 'ci/civ-6881-x');
+    for (const d of ['tmp/vite-deps', 'tmp/process-preview/barrie']) {
+      mkdirSync(join(dir, 'admin-6881', d), { recursive: true });
+      writeFileSync(join(dir, 'admin-6881', d, 'a.json'), 'x');
+    }
+    const r = merge('ci/civ-6881-x', 'CIV-12');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(existsSync(join(dir, 'admin-6881'))).toBe(false);
+  });
+
+  it('leaves a home with uncommitted work and its branch alone (CIV-4568)', () => {
+    homeWorktree('dirtyhome', 'fix/civ-4557-x');
     writeFileSync(join(dir, 'dirtyhome', 'docs', 'wip.md'), 'wip\n');
     const dirty = merge('fix/civ-4557-x', 'CIV-11', '--yes');
     expect(dirty.status, dirty.stdout + dirty.stderr).toBe(0);

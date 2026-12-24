@@ -31,14 +31,16 @@ export interface SplitManifest { releaseId: string; builtAt: string; agencies: s
 /** CIV-6370: what the hosted MCP's /health lists in `reads` once it follows a manifest's `reuse`; releases use it only then. */
 export const MCP_READS_REUSE = 'mcp-reuse';
 /** CIV-6370 fix 3: what /health lists once the hosted MCP reads pack files (a manifest's `packs`); releases pack only then. */
-export const MCP_READS_PACKS = 'mcp-packs';
+export const MCP_READS_PACKS = 'mcp-packs-by-content';
 export const MCP_READER_FEATURES: readonly string[] = [MCP_READS_REUSE, MCP_READS_PACKS];
 
 /**
  * CIV-6370 fix 3 (Ryan's R2 bill: about 40.8k per-route files and 4.0k History route files a release): the files kept in
  * one pack file per agency instead of one object each, with the pack's own folder so a release's reuse groups
- * (mcpReuseGroup) are unchanged. A pack is the files' JSON texts end to end; `<pack>.json` gives each one's byte offset
- * and length by its name (its path below the folder the rule names). Null for a file that is never packed.
+ * (mcpReuseGroup) are unchanged. A pack is the files' JSON texts end to end; `<pack>.json` names the pack file and gives
+ * each one's byte offset and length by its name (its path below the folder the rule names). Null for a file never packed.
+ * CIV-6257: the pack file is named by its content (rows-<hash>.pack), so the morning rebuild of a live release adds a new
+ * pack beside the old one: a server still holding the old index keeps reading the pack that index was made for.
  */
 const PACK_RULES: ReadonlyArray<[RegExp, string]> = [
   [/^(agencies\/[^/]+)\/rows\/(.+)$/, 'rows.pack'],
@@ -49,9 +51,12 @@ export function mcpPackOf(path: string): { pack: string; name: string } | null {
   for (const [rule, file] of PACK_RULES) { const m = rule.exec(path); if (m) return { pack: `${m[1]}/${file}`, name: m[2] }; }
   return null;
 }
-/** A pack's index file: each packed file's [byte offset, byte length] by name. */
+/** A pack's index file: the pack file beside it, and each packed file's [byte offset, byte length] by name. */
 export const packIndexPath = (pack: string) => `${pack}.json`;
-export type PackIndex = Record<string, [number, number]>;
+export interface PackIndex { pack: string; files: Record<string, [number, number]> }
+/** Whether a path is a pack file itself: a release sends these first, so an index never names a pack that isn't up. */
+export const isPackFile = (path: string) => path.endsWith('.pack');
+const packFilePath = (pack: string, file: string) => pack.slice(0, pack.lastIndexOf('/') + 1) + file;
 
 /** Byte reads: the text at [offset, offset + length) of a file, or null when there is no such file. */
 export type RangeRead = (path: string, offset: number, length: number) => Promise<string | null>;
@@ -75,18 +80,19 @@ export function packAware(read: SplitRead, readRange: RangeRead): SplitRead {
     const m = await once(() => manifest, p => { manifest = p; }, () => read(splitPaths.manifest) as Promise<SplitManifest | null>);
     if (!m?.packs) return read(path);
     const index = await once(() => indexes.get(at.pack) ?? null, p => { if (p) indexes.set(at.pack, p); else indexes.delete(at.pack); }, () => read(packIndexPath(at.pack)) as Promise<PackIndex | null>);
-    const entry = index?.[at.name];
-    if (!entry) return null;
-    const text = await readRange(at.pack, entry[0], entry[1]);
-    if (text == null) throw new Error(`Reading ${path} from ${at.pack} failed: the pack is missing.`);
+    const entry = index?.files[at.name];
+    if (!index || !entry) return null;
+    const pack = packFilePath(at.pack, index.pack);
+    const text = await readRange(pack, entry[0], entry[1]);
+    if (text == null) throw new Error(`Reading ${path} from ${pack} failed: the pack is missing.`);
     return JSON.parse(text);
   };
 }
 
-/** Packs a release folder's files (path → JSON text): each packed file goes into its pack, with the pack's index beside it. */
-export function packFiles(files: ReadonlyArray<readonly [string, string]>): Array<[string, string]> {
+/** Packs a release folder's files (path → JSON text): each packed file goes into its pack, with the pack's index beside it. `hash` names a pack by its text. */
+export function packFiles(files: ReadonlyArray<readonly [string, string]>, hash: (text: string) => string): Array<[string, string]> {
   const out: Array<[string, string]> = [];
-  const packs = new Map<string, { parts: string[]; index: PackIndex; at: number }>();
+  const packs = new Map<string, { parts: string[]; index: PackIndex['files']; at: number }>();
   const encoder = new TextEncoder();
   for (const [path, text] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     const at = mcpPackOf(path);
@@ -97,7 +103,11 @@ export function packFiles(files: ReadonlyArray<readonly [string, string]>): Arra
     p.parts.push(text);
     p.at += length;
   }
-  for (const [pack, p] of packs) out.push([pack, p.parts.join('')], [packIndexPath(pack), JSON.stringify(p.index)]);
+  for (const [pack, p] of packs) {
+    const text = p.parts.join('');
+    const file = pack.slice(pack.lastIndexOf('/') + 1).replace(/\.pack$/, `-${hash(text)}.pack`);
+    out.push([packFilePath(pack, file), text], [packIndexPath(pack), JSON.stringify({ pack: file, files: p.index } satisfies PackIndex)]);
+  }
   return out;
 }
 

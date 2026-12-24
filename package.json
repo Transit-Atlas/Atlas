@@ -5,7 +5,7 @@
   "version": "3.6.0",
   "type": "module",
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null; bash scripts/ops/changelog-merge-setup.sh 2>/dev/null || true",
     "postinstall": "npm run build:agency-data",
     "dev": "vite",
     "dev:public": "VITE_ATLAS_MODE=public VITE_LIVE_ENABLED=false VITE_HISTORY_ENABLED=false VITE_CARD_CLICK_TO_FLAG_ENABLED=false VITE_UNEVEN_BANNER_ENABLED=false VITE_HISTORY_DAY_PICKER_ENABLED=false vite",
@@ -79,6 +79,7 @@
     "build:gtfs-flex-on-demand": "tsx scripts/build/build-gtfs-flex-on-demand.mjs",
     "build:gtfs-flex-metadata": "tsx scripts/build/build-gtfs-flex-metadata.mjs",
     "validate-index": "npx tsx pipeline/validate-index.ts",
+    "build:share-cities": "npx tsx scripts/build/build-share-cities.ts",
     "build:agency-index": "npx tsx scripts/build-agency-index.ts",
     "build:agency-data": "npm run build:agency-index && npm run build:agency-catalog",
     "flags": "npx tsx scripts/ops/print-flags.ts",

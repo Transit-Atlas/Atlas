@@ -55,8 +55,9 @@ jobs:
       feed_base: ${{ steps.refs.outputs.feed_base }}
       tag_base: ${{ steps.refs.outputs.tag_base }}
       archive_listing: ${{ steps.listing.outputs.artifact }}
+      slot: ${{ steps.refs.outputs.slot }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -138,6 +139,7 @@ jobs:
             echo "feed_base=$feed_base"
             echo "tag_base=$named"
           } >> "$GITHUB_OUTPUT"
+          echo "slot=$(( GITHUB_RUN_NUMBER % 3 + 1 ))" >> "$GITHUB_OUTPUT"
           {
             echo "## Dry run for \`$GITHUB_REF_NAME\`"
             echo ""
@@ -152,7 +154,7 @@ jobs:
 
       # CIV-5172 (Atlas-Internal#1604): one listing of the raw-zip archive for both sides, so a zip uploaded while the run is
       # going (Omaha, run 48888929976) can't reach one side and not the other. Each side still picks by its own code's rule.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -167,7 +169,7 @@ jobs:
         run: |
           npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json | tee -a "$GITHUB_STEP_SUMMARY"
           echo "artifact=archive-listing-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: archive-listing-${{ github.run_id }}
           path: tmp/archive-listing/archive-listing.json
@@ -181,6 +183,12 @@ jobs:
       fail-fast: false
       matrix:
         side: ${{ fromJSON(needs.plan.outputs.sides) }}
+    # CIV-7067: GitHub runs 20 of our jobs at once, and a dry run holds two of them for over an hour (five held up main's own
+    # checks on Dec 23, 2026, and the 6 PM deploy was skipped). So three dry runs build at a time; the next one waits its
+    # turn, first come first served, without holding a runner.
+    concurrency:
+      group: dryrun-build-${{ needs.plan.outputs.slot }}-${{ matrix.side }}
+      queue: max
     uses: ./.github/workflows/rebuild-release.yml
     with:
       ref: ${{ matrix.side == 'base' && needs.plan.outputs.base || needs.plan.outputs.change }}
@@ -215,13 +223,13 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.plan.outputs.change }}
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -231,25 +239,25 @@ jobs:
       # By name, one folder per artifact: a pattern would also pull in the feed-switch artifact, whose JSON reads as agencies.
       - name: Download the base side's report
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-report-dry-run-${{ github.run_id }}-base
           path: tmp/compare/base/report
       - name: Download the base side's agency JSON
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-all-agency-json-${{ github.run_id }}-base
           path: tmp/compare/base/agencies
       - name: Download the change side's report
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-report-dry-run-${{ github.run_id }}-change
           path: tmp/compare/change/report
       - name: Download the change side's agency JSON
         continue-on-error: true
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-all-agency-json-${{ github.run_id }}-change
           path: tmp/compare/change/agencies
@@ -284,7 +292,7 @@ jobs:
 
       - name: Upload the comparison
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dryrun-compare-${{ github.run_id }}
           path: |
@@ -303,7 +311,7 @@ jobs:
     steps:
       # The shared local action is read from the workspace, and this run's commit (not the tag, which a newer
       # run may have moved) is what checkout can always fetch.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false

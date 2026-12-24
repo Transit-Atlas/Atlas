@@ -3,12 +3,15 @@
  * day's archived vehicle positions match the timetable that day uses.
  *
  *   npx tsx scripts/live/live-gtfs-for-window.ts --days 15 --feeds-dir <dir> --surface <dir> --archive <dir>
- *                                           [--report <file.json>] [--cache <dir>] [--min-share 0.9]
+ *                                           [--report <file.json>] [--cache <dir>] [--min-share 0.9] [--keep-new <dir>]
  *
  * 1. The window is the last --days Toronto service dates before today (the dates scripts/live/live-fetch-archive.ts --days fetches).
  * 2. For each date it picks the stored surface zip with the rule scripts/live/live-gtfs-for-date.ts uses (surfaceKeyForDate),
  *    and unzips each distinct zip into --feeds-dir/<feed start>/, the layout scripts/live/live-analyze.sh reads when a window
  *    spans a timetable change, each with its stop times cut by route for the analysis (stopTimesByRoute.ts). The newest one also goes into --surface, which the agency summary reads route names from.
+ *    CIV-6738: when a date has no stored timetable (the TTC has started a new one), the TTC's current zip is downloaded from
+ *    Toronto Open Data, or from its Mobility Database copy, and used for the dates it covers. Step 3 checks it like any other.
+ *    --keep-new <dir> also leaves that zip there, for live-report-refresh.yml to store.
  * 3. For each date it takes the trip ids the vehicles reported during that SERVICE date (6 a.m. to 6 a.m. Toronto, so
  *    two UTC archive files) and counts how many are in the timetable the analysis will use for it (feedForDate, the
  *    analysis's own rule), and in every other unpacked timetable. A day with positions and no timetable, a match below
@@ -24,7 +27,7 @@
  *
  * Read-only on R2. Needs R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ARCHIVE_BUCKET_NAME.
  */
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { readCsv } from './live-agency-summary.js';
 import { torontoDate, torontoServiceStart } from './live-fetch-archive.js';
@@ -32,7 +35,7 @@ import { LIVE_ARCHIVE_KEPT_DAYS } from '../../shared/rules/live.js';
 import { localDate, localServiceStart } from '../../shared/liveAgencyConfig.js';
 import { daysAfter } from '../../shared/routeMetrics.js';
 import { loadLiveAgencyConfig } from './live-agency-config.js';
-import { describeFeeds, feedForDate, readFeedCoverage, type FeedCoverage } from './live-gtfs-feeds.js';
+import { describeFeeds, feedForDate, readFeedCoverage, uncoveredDates, type FeedCoverage } from './live-gtfs-feeds.js';
 import { matchShare, surfaceKeyForDate, tripsTxtIds, unzipTxt } from './live-gtfs-for-date.js';
 import { LIVE_SURFACE_PREFIX } from './live-store-surface-gtfs.js';
 import { joinTimetable } from './joinTimetables.js';
@@ -41,6 +44,16 @@ import { cutStopTimesByRoute } from './stopTimesByRoute.js';
 /** Where an agency's service date ends (6 a.m. local, shared/serviceDay.ts). */
 /** `unscheduledTripId` (#1801): live trip ids with no scheduled trip by design, left out of the match. */
 export interface WindowClock { timeZone: string; serviceDayEndHour: number; unscheduledTripId?: RegExp | null }
+
+/**
+ * CIV-5823: "now" for the window. With --through <date> the window ends on that service date (a trip-record backfill of
+ * older days); the time is that date's following noon UTC, so the local date is the day after it in every zone.
+ */
+export function nowFor(args: Record<string, string>): number {
+  if (!args.through) return Date.now();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(args.through)) { console.error('live-gtfs-window: --through must be YYYY-MM-DD'); process.exit(2); }
+  return Date.parse(`${daysAfter(args.through, 1)}T12:00:00Z`);
+}
 
 /** The last `n` Toronto (or the agency's local) service dates before the local date of `nowMs`, oldest first. */
 export function windowServiceDates(n: number, nowMs: number, clock?: WindowClock): string[] {
@@ -131,6 +144,56 @@ export function mostDates(feeds: readonly FeedCoverage[], dates: readonly string
   return [...feeds].sort((a, b) => covers(b) - covers(a) || (a.start < b.start ? 1 : -1))[0] ?? null;
 }
 
+/** The TTC's current surface timetable: Toronto Open Data's file, then the Mobility Database's copy of it (mdb-2253). */
+export const CURRENT_SURFACE_URLS = [
+  'https://ckan0.cf.opendata.inter.prod-toronto.ca/dataset/bd4809dd-e289-4de8-bbde-c5c00dafbf4f/resource/28514055-d011-4ed7-8bb0-97961dfe2b66/download/surfacegtfs.zip',
+  'https://files.mobilitydatabase.org/mdb-2253/latest.zip',
+] as const;
+
+/** How long one download of the zip (about 116 MB) may take. */
+const SURFACE_DOWNLOAD_TIMEOUT_MS = 5 * 60_000;
+
+async function downloadZip(url: string): Promise<Buffer> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(SURFACE_DOWNLOAD_TIMEOUT_MS) });
+  if (!res.ok) throw new Error(`answered ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+/**
+ * CIV-6738: the TTC's current surface timetable, unpacked into <feedsDir>/<feed start>-current/, when it covers any of
+ * `missing` (dates no stored timetable covers); null when it covers none or neither copy can be read, so the date is still
+ * reported as having no timetable. The second copy is tried when the first fails or covers none of the dates.
+ * `keepZipIn`: a folder the zip used is also written to, for the job that stores it (live-store-surface-gtfs.ts).
+ */
+export async function currentSurfaceFeed(
+  missing: readonly string[], feedsDir: string, download: (url: string) => Promise<Buffer> = downloadZip, keepZipIn?: string,
+): Promise<FeedCoverage | null> {
+  if (!missing.length) return null;
+  const tmp = join(feedsDir, 'current');
+  for (const url of CURRENT_SURFACE_URLS) {
+    rmSync(tmp, { recursive: true, force: true });
+    try {
+      const zip = await download(url);
+      const files = await unzipTxt(zip, tmp);
+      if (!files.includes('trips.txt')) throw new Error('has no trips.txt');
+      const feed = readFeedCoverage(tmp, p => readCsv(readFileSync(p, 'utf8')));
+      if (uncoveredDates([feed], missing).length < missing.length) {
+        const dir = join(feedsDir, `${feed.start.slice(0, 4)}-${feed.start.slice(4, 6)}-${feed.start.slice(6, 8)}-current`);
+        rmSync(dir, { recursive: true, force: true });
+        renameSync(tmp, dir);
+        if (keepZipIn) { mkdirSync(keepZipIn, { recursive: true }); writeFileSync(join(keepZipIn, 'surfacegtfs.zip'), zip); }
+        console.log(`live-gtfs-window: ${missing.join(', ')} not in a stored timetable; using the TTC's current one from ${url} (${feed.key}, ${feed.start}-${feed.end})`);
+        return { ...feed, dir };
+      }
+      console.error(`live-gtfs-window: ${url} (${feed.key}, ${feed.start}-${feed.end}) covers none of ${missing.join(', ')}`);
+    } catch (err) {
+      console.error(`live-gtfs-window: could not use ${url}: ${err instanceof Error ? err.message : err}`);
+    }
+  }
+  rmSync(tmp, { recursive: true, force: true });
+  return null;
+}
+
 /** The longest window this script reads, in days (a command-line limit, not a sample minimum): what the recorder keeps, as the trend backfill reads (CIV-5237). */
 const MAX_WINDOW_DAYS = LIVE_ARCHIVE_KEPT_DAYS;
 
@@ -151,11 +214,10 @@ async function main() {
   const cache = resolve(args.cache ?? join(process.env.RUNNER_TEMP ?? '../_feeds', 'surface-cache'));
   if (!existsSync(archiveDir)) { console.error(`live-gtfs-window: no archive folder at ${archiveDir}`); process.exit(1); }
 
-  const dates = windowServiceDates(days, Date.now());
+  const dates = windowServiceDates(days, nowFor(args));
   const { r2GetArchiveBuffer, r2ListArchiveObjects } = await import('../../pipeline/r2.js');
   const keys = (await r2ListArchiveObjects(LIVE_SURFACE_PREFIX)).map(o => o.key);
   const wanted = [...new Set(dates.map(d => surfaceKeyForDate(keys, d)).filter((k): k is string => !!k))].sort();
-  if (!wanted.length) { console.error(`live-gtfs-window: no stored surface GTFS in ${LIVE_SURFACE_PREFIX} starts on or before ${dates.at(-1)}`); process.exit(1); }
 
   mkdirSync(cache, { recursive: true });
   const feeds: FeedCoverage[] = [];
@@ -175,6 +237,12 @@ async function main() {
     tripIds.set(feed.key, tripsTxtIds(readFileSync(join(dir, 'trips.txt'), 'utf8')));
     console.log(`live-gtfs-window: ${key} -> ${dir} (${feed.key}, ${feed.start}-${feed.end})`);
   }
+  const current = await currentSurfaceFeed(uncoveredDates(feeds, dates), feedsDir, downloadZip, args['keep-new'] && resolve(args['keep-new']));
+  if (current) {
+    feeds.push(current);
+    tripIds.set(current.key, tripsTxtIds(readFileSync(join(current.dir, 'trips.txt'), 'utf8')));
+  }
+  if (!feeds.length) { console.error(`live-gtfs-window: no surface GTFS, stored in ${LIVE_SURFACE_PREFIX} or current, covers a date up to ${dates.at(-1)}`); process.exit(1); }
   // The agency summary reads route names from one folder: the newest timetable.
   const newest = [...feeds].sort((a, b) => (a.start < b.start ? -1 : 1)).at(-1)!;
   cpSync(newest.dir, surface, { recursive: true });
@@ -218,7 +286,7 @@ async function otherAgency(agency: string, days: number, minShare: number, args:
   const maxZips = Number(args['max-zips'] ?? 10);
   if (!existsSync(archiveDir)) { console.error(`live-gtfs-window: no archive folder at ${archiveDir}`); process.exit(1); }
 
-  const dates = windowServiceDates(days, Date.now(), clock).filter(d => !live.recordedFrom || d >= live.recordedFrom);
+  const dates = windowServiceDates(days, nowFor(args), clock).filter(d => !live.recordedFrom || d >= live.recordedFrom);
   if (!dates.length) { console.error(`live-gtfs-window: no date of the window is on or after ${live.recordedFrom}, when ${agency}'s recordings start to count`); process.exit(1); }
   const { r2GetArchiveBuffer, r2ListArchiveObjects } = await import('../../pipeline/r2.js');
   const prefix = `gtfs/archive/${agency}/`;

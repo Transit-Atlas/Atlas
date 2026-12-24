@@ -87,12 +87,15 @@ analyse_route() {
   SPOTS="$DATA/review/stuck-spots-$route.json"
   [ "$AGENCY" = "ttc" ] || SPOTS="$DATA/review/stuck-spots-$AGENCY-$route.json"
   EXTRA+=(--stuck-spots-out "$SPOTS")
-  # CIV-5248: TTC routes run side by side, so each skips the agency summary rebuild; the summary is built once below.
+  # CIV-5823: LIVE_TRIP_RECORD=1 (the trip-record jobs) also writes the route's runs with their vehicle and the runs that matched
+  # no timetable trip (<agency>-<route>-obs.json), which scripts/live/live-trip-record.ts keeps. Output only.
+  [ "${LIVE_TRIP_RECORD:-0}" = "1" ] && EXTRA+=(--obs-out "$DATA/out/$AGENCY-$route-obs.json")
+  # CIV-5248, CIV-6682: each route skips the agency summary rebuild; the summary is built once below, after the last route.
   # pipefail: a crash after the first log lines (a missing import, 2026-12-13) fails the route, not only grep finding nothing.
   ( set -o pipefail
-    LIVE_SKIP_AGENCY_SUMMARY=$([ "$AGENCY" = "ttc" ] && echo 1 || echo 0) NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/live/live-segment-delay.ts \
+    NODE_OPTIONS=--max-old-space-size=8192 npx tsx scripts/live/live-segment-delay.ts \
       --gtfs "$GTFS" --archive "$ARCHIVE" --route "$route" --days "$DAYS" ${EXTRA[@]+"${EXTRA[@]}"} \
-      --out "$DATA/out/$AGENCY-$route-segments.json" | grep -E "^(v3|dates|#1789|stuck-spots)" ) || { echo "$route" >> "$FAILED"; return 1; }
+      --out "$DATA/out/$AGENCY-$route-segments.json" --skip-agency-summary | grep -E "^(v3|dates|#1789|stuck-spots)" ) || { echo "$route" >> "$FAILED"; return 1; }
 }
 running=0
 for route in "${ROUTES[@]}"; do
@@ -105,6 +108,8 @@ for route in "${ROUTES[@]}"; do
   fi
 done
 wait
+# Another agency's summary (its route names and ranking), from the routes that worked; the TTC's is built and checked at the end.
+[ "$AGENCY" = "ttc" ] || LIVE_DATA="$DATA" npx tsx scripts/live/live-agency-summary.ts "$AGENCY" --gtfs "$GTFS" > /dev/null
 # A core route (LIVE_TTC_FOLLOWED_ROUTES, kept for this gate since CIV-6088; the map now follows every analysed route)
 # that fails fails the run, as before; any other route is left out and named, so one thin bus route can't stop the
 # report (CIV-5248).
@@ -116,8 +121,7 @@ if [ -s "$FAILED" ]; then
     if printf '%s\n' "$FOLLOWED" | grep -qx "$r"; then echo "live:analyze: core route $r failed" >&2; exit 1; fi
   done
 fi
-# The agency page (/apps/live/ttc) reads one summary of every route's analysis. Other agencies have no agency page
-# (live-segment-delay.ts still rebuilds <slug>-agency.json after each route).
+# The agency page (/apps/live/ttc) reads one summary of every route's analysis. Other agencies have no agency page.
 [ "$AGENCY" = "ttc" ] || exit 0
 # CIV-5681: the share is of the routes this run set out to analyse (Studio fetches only the followed ones).
 npx tsx scripts/live/live-agency-summary.ts ttc --check-share --attempted "${#ROUTES[@]}" || exit 1

@@ -13,12 +13,12 @@ on:
       site:
         description: 'Which copy: the public test copy (test) or the beta site (beta)'
         type: choice
-        options: [test, beta]
+        options: [test, beta, live]
         default: test
   workflow_call:
     inputs:
       site:
-        description: 'test (the public test copy) or beta (the beta site)'
+        description: 'test (the public test copy), beta (the beta site) or live (the live site, CIV-6012)'
         type: string
         default: test
       ref:
@@ -43,13 +43,15 @@ env:
   SITE_TEST_DATA_URL: https://atlas-site-test.rhanna-334.workers.dev/atlas-data
   # CIV-6011: the beta Worker's own workers.dev address, where it is checked whichever address serves beta.
   SITE_BETA_WORKER_URL: https://atlas-site-beta.rhanna-334.workers.dev
+  # CIV-6012: the live Worker's own workers.dev address, where it is checked whichever address serves www.
+  SITE_LIVE_WORKER_URL: https://atlas-site-live.rhanna-334.workers.dev
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
@@ -71,12 +73,16 @@ jobs:
               echo "VITE_CARD_CLICK_TO_FLAG_ENABLED=true"; echo "VITE_UNEVEN_BANNER_ENABLED=true"
               echo "VITE_GA_MEASUREMENT_ID=$GA_ID"
             } >> "$GITHUB_ENV"
+          elif [ "$SITE" = live ]; then
+            # CIV-6012: the public build with the atlas project's settings: Google Analytics counts it, as on Vercel's www.
+            [ -n "$GA_ID" ] || { echo "::error::The GA_MEASUREMENT_ID repository variable is not set."; exit 1; }
+            { echo "TARGET_URL=$SITE_LIVE_WORKER_URL"; echo "WRANGLER_CONFIG=wrangler.live.jsonc"; echo "VITE_GA_MEASUREMENT_ID=$GA_ID"; } >> "$GITHUB_ENV"
           else
             { echo "TARGET_URL=$SITE_TEST_URL"; echo "WRANGLER_CONFIG=wrangler.jsonc"
               echo "VITE_R2_PUBLIC_URL=$SITE_TEST_DATA_URL"; echo "VITE_PMTILES_PUBLIC_URL=$SITE_TEST_DATA_URL"; } >> "$GITHUB_ENV"
           fi
           echo "VITE_BRANCH_READINGS_ENABLED=true" >> "$GITHUB_ENV"
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm

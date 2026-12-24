@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   agencyIntroSentence, agencyMention, agencyTitle, sharedOfficialNames, agencySpansArea, namesList, agencyBreadcrumbs, agencyDatesText, agencyLeadSentence, agencyMapHref, agencyPageDescription, agencyPageH1, agencyPageJsonLd, hasMiddayService,
   agencyPageData, agencyPagePath, agencyPageTitle, agencyStats, bandCounts, nearbyAgencies, resolveAgencySeo, trimRedundantCity,
-  type AgencyPageRoute, type AgencyPageSummary, bestRoute, modesText, listingEndedNotice, listingEndHasPassed, rushHourOnlyAgency,
+  type AgencyPageRoute, type AgencyPageSummary, bestRoute, modesText, listingEndedNotice, listingEndHasPassed, rushHourOnlyAgency, noMiddayServiceAgency,
 } from './agencyPages';
 import { agencyTodayYmd } from './feedAvailability';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -369,5 +369,20 @@ describe('rushHourOnlyAgency', () => {
     const dataset = (a: typeof TTC, text?: string) => (agencyPageJsonLd(a, 'https://x/agencies/ttc', 'https://x', undefined, text) as { '@graph': Array<Record<string, unknown>> })['@graph'].find(n => n['@type'] === 'Dataset')!.description;
     expect(dataset(none, intro)).toBe(intro);
     expect(dataset(TTC)).toContain('Route-by-route frequency');
+  });
+});
+
+// Agencies with a page but no regular midday service (and not rush-hour-only) are named in their own line on
+// area and state pages, as rush-hour-only agencies are.
+describe('noMiddayServiceAgency', () => {
+  const route = (r: Partial<AgencyPageRoute>): AgencyPageRoute => ({ name: 'x', longName: null, mode: 3, midday: null, am: null, pm: null, evening: null, overnight: null, ...r });
+  it('is an agency with routes but no midday cadence outside rush hour', () => {
+    expect(noMiddayServiceAgency({ routes: [route({ evening: 60 })] })).toBe(true);
+    expect(noMiddayServiceAgency({ routes: [route({ am: 45, evening: 60 }), route({ overnight: 90 })] })).toBe(true);
+  });
+  it('is not an agency with midday service, a rush-hour-only agency, or an agency with no routes', () => {
+    expect(noMiddayServiceAgency({ routes: [route({ midday: 60 })] })).toBe(false);
+    expect(noMiddayServiceAgency({ routes: [route({ am: 20, pm: 30 })] })).toBe(false);
+    expect(noMiddayServiceAgency({ routes: [] })).toBe(false);
   });
 });

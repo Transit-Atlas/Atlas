@@ -8,7 +8,11 @@ describe('live report refresh workflow contract', () => {
   const buildJob = workflow.slice(workflow.indexOf('\n  build:'), workflow.indexOf('\n  publish:'));
   const publishJob = workflow.slice(workflow.indexOf('\n  publish:'), workflow.indexOf('\n  mcp-live:'));
   // CIV-1860: the MCP's Live files are built after the publish step, in their own job.
-  const mcpLiveJob = workflow.slice(workflow.indexOf('\n  mcp-live:'));
+  const mcpLiveJob = workflow.slice(workflow.indexOf('\n  mcp-live:'), workflow.indexOf('\n  trip-record:'));
+  // CIV-5823: the trip record's write, the only other job with the write keys; it never analyses.
+  const tripRecordJob = workflow.slice(workflow.indexOf('\n  trip-record:'), workflow.indexOf('\n  store-timetable:'));
+  // CIV-6738: stores a new TTC timetable; runs only on a day the build used one that isn't stored.
+  const storeJob = workflow.slice(workflow.indexOf('\n  store-timetable:'));
 
   it('runs daily off the hour (CIV-1690), and a manual run does not publish unless asked', () => {
     expect(workflow).toContain('  workflow_dispatch:');
@@ -32,7 +36,7 @@ describe('live report refresh workflow contract', () => {
     expect(mcpLiveJob).toMatch(/^\n  mcp-live:\n    needs: \[gate, publish\]\n/);
     for (const job of [buildJob, publishJob, mcpLiveJob]) {
       expect(job.match(/uses: actions\/checkout@/g)).toHaveLength(1);
-      expect(job).toMatch(/uses: actions\/checkout@v\d+\n\s+with:\n\s+persist-credentials: false/);
+      expect(job).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v\d+\n\s+with:\n\s+persist-credentials: false/);
     }
   });
 
@@ -43,6 +47,41 @@ describe('live report refresh workflow contract', () => {
     expect(gateJob).not.toContain('secrets.');
     expect(buildJob).toMatch(/^\n  build:\n    needs: gate\n    if: needs\.gate\.outputs\.run == 'true'\n/);
     expect(mcpLiveJob).toContain("if: always() && needs.gate.outputs.run == 'true' &&");
+  });
+
+  it('records the trips (CIV-5823): built by the read-only job, written by its own job, never over an existing key', () => {
+    expect(buildJob).toContain('live-trip-record.ts build --slug ttc');
+    expect(buildJob).toContain('LIVE_TRIP_RECORD: \'1\'');
+    expect(tripRecordJob).toMatch(/^\n  trip-record:\n    needs: \[gate, build, publish\]\n/);
+    expect(tripRecordJob).toContain("github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')");
+    expect(tripRecordJob.match(/live-trip-record\.ts upload/g)).toHaveLength(1);
+    expect(tripRecordJob).toContain('R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}');
+    expect(tripRecordJob).not.toContain('live-analyze');
+    expect(tripRecordJob).not.toContain('live-fetch-archive');
+    expect(tripRecordJob.match(/uses: actions\/checkout@/g)).toHaveLength(1);
+    expect(tripRecordJob).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v\d+\n\s+with:\n\s+persist-credentials: false/);
+  });
+
+  it('hands the trip files between jobs only encrypted: a public run artifact anyone can download (CIV-5823)', () => {
+    const uploads = buildJob.split('uses: actions/upload-artifact@').slice(1).map(u => u.split('\n      - name:')[0]);
+    expect(uploads).toHaveLength(3); // a new TTC timetable (public already), the report's files, the sealed trips
+    for (const u of uploads) expect(u).not.toContain('trips-out');
+    expect(uploads[2]).toContain('path: ${{ runner.temp }}/trips.tar.enc');
+    expect(buildJob).toMatch(/openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:LIVE_TRIP_HANDOFF_KEY/);
+    expect(tripRecordJob).toMatch(/openssl enc -d -aes-256-cbc -pbkdf2 -pass env:LIVE_TRIP_HANDOFF_KEY/);
+    // One key for this one job, and no upload at all without it (an empty key would encrypt nothing worth the name).
+    for (const job of [buildJob, tripRecordJob]) {
+      expect(job.match(/LIVE_TRIP_HANDOFF_KEY: \$\{\{ secrets\.LIVE_TRIP_HANDOFF_KEY \}\}/g)).toHaveLength(1);
+      expect(job).toContain('if [ -z "$LIVE_TRIP_HANDOFF_KEY" ]');
+    }
+  });
+
+  it('stores a new TTC timetable (CIV-6738): main and publish only, after it matched the positions, with nothing else in the job', () => {
+    expect(storeJob).toContain("if: needs.build.outputs.new_timetable == 'true' && github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')");
+    expect(storeJob.match(/run: npx tsx .*/g)).toEqual(['run: npx tsx scripts/live/live-store-surface-gtfs.ts "$RUNNER_TEMP/new-timetable/surfacegtfs.zip"']);
+    expect(storeJob).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v\d+\n\s+with:\n\s+persist-credentials: false/);
+    expect(buildJob.indexOf('id: new-timetable')).toBeGreaterThan(buildJob.indexOf('live-gtfs-for-window.ts'));
+    expect(buildJob).not.toContain('live-store-surface-gtfs.ts');
   });
 
   it('never passes the flags that are for a person at a keyboard', () => {

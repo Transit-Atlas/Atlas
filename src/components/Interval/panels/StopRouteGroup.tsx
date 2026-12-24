@@ -7,9 +7,11 @@ import {
   CardSummaryRow,
   SidebarCardListRows,
 } from '../cardUi';
-import { stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow, type StopBranch } from '../../../../shared/stopRoutes';
+import { stopRouteLineHeadway, stopRowRangeLow, type StopBranch } from '../../../../shared/stopRoutes';
+import { stopRowNumber } from '../../../../shared/stopRowFigures';
 import type { RouteLabel } from '../../../../shared/routeFacts';
-import { noNumberRowLabel, SHARED_STRETCH_LABEL } from '../../../../shared/noticeCopy';
+import { SHARED_STRETCH_LABEL } from '../../../../shared/noticeCopy';
+import { stopRowWords } from '../../../../shared/stopRowText';
 
 interface Props {
   shortName: string;
@@ -24,6 +26,8 @@ interface Props {
   /** The map hover (CIV-918): a destination row shows its route and direction on the map. */
   hoveredBranch?: HoveredBranch | null;
   setHoveredBranch?: (branch: HoveredBranch | null) => void;
+  /** CIV-6221: every time at the stop is one Atlas worked out (the fallback where a row names no times of its own): the rows' clock times all read "about" with an explanation. A row's own estimatedMinutes name exactly its times. */
+  estimatedTimes?: boolean;
 }
 
 /** One route at a stop: its name, then each destination as a route card row (CIV-918). */
@@ -37,6 +41,7 @@ export default function StopRouteGroup({
   onOpenRoute,
   hoveredBranch = null,
   setHoveredBranch,
+  estimatedTimes = false,
 }: Props) {
   const routeParts = label;
   // The list rule (CIV-928): "**504** King", not "504 — King".
@@ -50,7 +55,8 @@ export default function StopRouteGroup({
       // CIV-5426: a row whose headsign names no place goes toward its end stop (shared/stopRoutes.ts endStopName), never dropped.
       label: stopBranchLabel(branch, { shortName, longName, stopName }, hasMultipleDirections),
       // #934: part-period wording replaces the number. The row value never overstates (stopRowHeadway).
-      hw: stopRowHeadway(branch, period),
+      // CIV-6931: a row whose words only add a time to its number keeps that number's colour and place (stopRowNumber).
+      hw: stopRowNumber(branch, period),
       // #1667: the low end of a range where patterns share the stop unevenly (every 11–21).
       shownLow: stopRowRangeLow(branch, period),
     }))
@@ -64,9 +70,7 @@ export default function StopRouteGroup({
     Number(figuredDirections.has(b.directionId)) - Number(figuredDirections.has(a.directionId)) || a.directionId - b.directionId);
   // CIV-1078: where a direction's destinations share the stop, the route card's "Shared stretch" row carries their
   // combined value above that direction's rows (stopRouteLineHeadway: only where it is better than every destination).
-  // A row with no number for the period (CIV-3966), and whether it reads its trips rather than the no-number word.
-  const noFigure = (item: (typeof items)[number]) => item.hw == null && !item.overnightCard && period !== 'all';
-  const showsTrips = (item: (typeof items)[number]) => item.periodText == null && noFigure(item) && item.tripsText != null && item.tripsText !== noNumberRowLabel({ nightView: false });
+  // A row with no number for the period (CIV-3966) reads its trips or "Irregular": stopRowWords, shared with the dry-run compare (CIV-6452).
   const directionIds = [...new Set(items.map(item => item.directionId))];
   // A direction with one destination has no branches to combine: no shared row there, as on the route card.
   const sharedByDirection = new Map(directionIds.map(dirId => {
@@ -111,6 +115,7 @@ export default function StopRouteGroup({
               label={SHARED_STRETCH_LABEL}
               headway={sharedHeadway}
               headwayLabel={sharedEdge?.text}
+              estimatedTimes={sharedEdge?.estimated ?? estimatedTimes}
               onClick={() => onOpenRoute(rKey)}
               {...(setHoveredBranch ? {
                 onHoverStart: () => setHoveredBranch({ routeKey: rKey, directionId: item.directionId }),
@@ -132,9 +137,11 @@ export default function StopRouteGroup({
               // CIV-3966: a row with no number for the period (the stop has no figure of its own then) reads its trips and their
               // hours ("2 trips from 9–11 AM"; Ryan 2026-12-04 picked 1), or the card's "Irregular" (CIV-3136) where it has no trips
               // by hour; never a blank. Overnight rows keep the route card's Overnight reading.
-              limited={item.periodText != null || noFigure(item)}
-              limitedLabel={item.periodText ?? (showsTrips(item) ? item.tripsText : noNumberRowLabel({ nightView: false }))}
+              headwayLabel={item.wordsAddTime ? item.periodText ?? undefined : undefined}
+              limited={!item.wordsAddTime && stopRowWords(item, period).limited}
+              limitedLabel={stopRowWords(item, period).label}
               live={live}
+              estimatedTimes={item.estimatedMinutes ?? estimatedTimes}
               onClick={() => onOpenRoute(item.rKey)}
               {...(setHoveredBranch && item.headsign ? {
                 onHoverStart: () => setHoveredBranch({ routeKey: item.rKey, directionId: item.directionId, headsign: item.headsign ?? undefined }),

@@ -25,18 +25,20 @@
   "lastFeedExpiry": "20270314",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-712/latest.zip",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Calgary, Alberta",
+    "Chestermere, Alberta",
+    "Tsuu T'ina Nation 145, Alberta",
     "Airdrie, Alberta"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270314",
   "feedQuality": {
     "status": "review",
-    "score": 100,
+    "score": 99,
     "reasons": [
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
@@ -45,15 +47,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 945,
+      "featureCount": 738,
       "feedExpiry": "20270314",
-      "routeCount": 261,
+      "routeCount": 144,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Edmonton",
   "lastFeedSourceKind": "configured",
@@ -63,7 +65,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "51c3236879c6541a",
+  "lastServiceWeek": "f5ec701763eb13b5",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261130",
   "modeOverrides": [
@@ -84,5 +86,20 @@
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270314-a9f5752221b1999b",
   "lastFeedContentKey": "0682693f6553ba72",
-  "lastProcessConfigKey": "ab382b625c2049ba"
+  "lastProcessConfigKey": "ab382b625c2049ba",
+  "directionLabels": {
+    "720": {
+      "0": "Northbound",
+      "1": "Southbound"
+    }
+  },
+  "exceptionNotes": {
+    "directionLabels": {
+      "reason": "Calgary 720's own headsigns are North and South; the shape-made labels read Westbound/Eastbound (CIV-5438, Strategy 2026-12-16).",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1943",
+      "date": "2026-12-20"
+    }
+  },
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

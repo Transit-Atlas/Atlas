@@ -56,6 +56,7 @@
 import { configNames } from './agencyIdentity.js';
 import { logGateRun } from './gateHoldLog.js';
 import { reprocessArchivePick } from './archivePick.js';
+import { invalidNewerArchiveReason } from './invalidArchiveRefusal.js';
 import { archiveLister } from './archiveListingPin.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
@@ -101,6 +102,8 @@ import {
   type SameWeekLive,
 } from './releaseDiff.js';
 import { sameWeekLiveCounts } from './refresh/sameWeekDrop.js';
+import { isPastWeekRun, listLiveDifferences } from './pastWeekRun.js';
+import { NOT_ON_SITE_REASON } from './reprocessArgs.js';
 import type { AgencyEntry } from './refresh/types.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../shared/artifactSchema.js';
 import { assessByCounts, type FeedQuality } from '../shared/feedQuality.js';
@@ -195,6 +198,8 @@ const localArchiveDir = process.env.ATLAS_LOCAL_ARCHIVE_DIR
   : null;
 assertKnownFlags(process.argv.slice(2), { '--write': 'flag', '--include-hidden': 'flag', '--include-unrefreshed': 'flag', '--i-am-launching-country': 'flag', '--allow-drop': 'flag', '--allow': 'value', '--only-slug': 'value', '--skip-slug': 'value', '--run-prefix': 'value', '--shard': 'value', '--merge-shards': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 const writeToR2 = process.argv.includes('--write');
+const pastWeek = isPastWeekRun(); // CIV-7101: a dry run of a past week isn't held for being behind live
+if (pastWeek && writeToR2) throw new Error('ATLAS_RUN_AT is in the past: a run of a past week is for dry runs only, never --write (CIV-7101).');
 // CIV-522: with --run-prefix atlas/runs/<run id>, --write puts each agency's files under that prefix
 // and leaves the top-level files alone; promote-run-artifacts copies them up once the release is public.
 const runPrefix = parseRunPrefixArg(process.argv.slice(2), '--run-prefix');
@@ -282,7 +287,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const { feedStart, feedExpiry: calendarEnd, feedInfoEnd, calendarOnlyEnd, feedContact } = processedDates;
     const feedExpiry = recordedFeedExpiry(feedInfoEnd, calendarEnd, todayYmd, calendarOnlyEnd);
     row.feedExpiry = feedExpiry;
-    const dateRefusal = feedDateRefusal(feedExpiry, liveExpiryToCompare(sourceKey, agency), agencyTodayYmd(agency), pinned ? agency.expiredFeedPin!.feedExpiry : null, todayYmd);
+    const dateRefusal = feedDateRefusal(feedExpiry, pastWeek ? null : liveExpiryToCompare(sourceKey, agency), agencyTodayYmd(agency), pinned ? agency.expiredFeedPin!.feedExpiry : null, todayYmd);
     if (dateRefusal) throw new Refusal(dateRefusal);
 
     const supplementalFeeds = await loadSupplementalFeeds(agency, url => readSupplementalFeed(agency, url));
@@ -310,7 +315,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const sameWeek = live && dropIsDayCountsOnly(live.counts, next.counts)
       ? await sameWeekLiveCounts(agency as AgencyEntry, agency.lastRawArchiveKey, result.serviceWeekStart, message => process.stdout.write(`  ${message}`))
       : null;
-    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
+    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
       ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256
@@ -341,8 +346,9 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
       status: 'processed',
     };
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    const status = error instanceof Refusal ? 'refused' : 'failed';
+    const invalidNewer = invalidNewerArchiveReason(error, row.sourceKey, agency.lastRawArchiveKey);
+    const reason = invalidNewer ?? (error instanceof Error ? error.message : String(error));
+    const status = error instanceof Refusal || invalidNewer ? 'refused' : 'failed';
     console.error(`  ${status.toUpperCase()} ${agency.slug}: ${reason}`);
     return { ...row, status, reason };
   }
@@ -409,7 +415,7 @@ async function gateProcessedRows(rows: ReportRow[], registry: Agency[]): Promise
     if (input.calendarSwitch && hasRedHeadwayShift(sameWeekFlags, row.slug)) sameWeekFlags = acceptCalendarSwitch(sameWeekFlags, row.slug, input.calendarSwitch);
     else delete input.calendarSwitch;
   }
-  const result = applyOverrides(sameWeekFlags, overrides);
+  const result = applyOverrides(pastWeek ? listLiveDifferences(sameWeekFlags) : sameWeekFlags, overrides);
   const report = buildGateReport(gateRunId(writeToR2 ? 'reprocess' : 'reprocess-dry'), 'reprocess-derived-artifacts', processed.map(row => row.slug), overrides, result);
   console.log(`\n${formatGateSummary(report, writeGateReport(report))}`);
   // CIV-2312: a publish's holds go in the committed log its metadata pull request carries; a dry run's never do.
@@ -512,7 +518,7 @@ async function main(): Promise<void> {
   // publishing routes with no fare (#1535). A shard merge reprocesses nothing, so it skips the read.
   const fareOverrides = mergeShards ? {} : await loadFareOverrides();
   if (shard) {
-    const mine = shardTargets(targets, shard);
+    const mine = shardTargets(targets, shard, agency => agency.slug);
     console.log(`Shard ${shard.index}/${shard.count}: reprocessing ${mine.length} of ${targets.length} ${includeHidden ? 'named (hidden included)' : 'production-visible'} agencies from archived GTFS (concurrency ${concurrency}).`);
     const shardRows = await runWithConcurrency(mine.map(agency => () => processAgency(agency, fareOverrides)), concurrency);
     const result: ShardResult<ReportRow, unknown, unknown> = {
@@ -535,7 +541,7 @@ async function main(): Promise<void> {
 
   rows.push(...selected
     .filter(agency => !shouldProcess(agency))
-    .map(agency => ({ slug: agency.slug, status: 'skipped' as const, reason: 'not production-visible or no refresh marker' })));
+    .map(agency => ({ slug: agency.slug, status: 'skipped' as const, reason: NOT_ON_SITE_REASON })));
   rows.push(...skipRows);
   rows.push(...[...countrySkips].map(([slug, reason]) => ({ slug, status: 'skipped' as const, reason })));
   if (mergeShards) {

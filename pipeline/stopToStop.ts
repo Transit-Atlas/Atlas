@@ -12,6 +12,7 @@ import { readWeekOf } from './readWeek.js';
 import { nearDuplicateTripIds } from './nearDuplicateTrips.js';
 import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './representativeWeekday.js';
 import { expandTripFrequencyWindows, parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /** One scheduled trip from the first stop to the second: its route, the departure at the first and the minutes to the second. */
 export interface StopToStopRun { routeId: string; tripId: string; start: number; minutes: number }
@@ -41,7 +42,7 @@ export function stopToStopRuns(gtfs: GtfsData, from: ReadonlySet<string>, to: Re
   const trips = new Map((gtfs.trips ?? []).filter(t => anyDay.has(t.service_id) && !duplicates.has(t.trip_id) && (!routeIds || routeIds.has(t.route_id))).map(t => [t.trip_id, t]));
   // Each trip's first visit to a `from` place, then its first visit to a `to` place after it.
   const visits = new Map<string, Array<{ seq: number; place: string; dep: number | null; arr: number | null }>>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     if (!trips.has(st.trip_id)) continue;
     const p = place(st.stop_id);
     if (!from.has(p) && !to.has(p)) continue;

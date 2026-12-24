@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { syncUrlParams } from '../../shared/syncUrlParams';
-import { APP_URL, currentSearch, readUrlParam, urlParamUpdate } from '../../shared/urlSchema';
+import { APP_URL, currentSearch, readUrlParam, urlParamPresent, urlParamUpdate } from '../../shared/urlSchema';
+import { usePersistedFilterPref } from '../hooks/usePersistedFilterPref';
 
 /** The persisted general settings (theme, low-quality filter, legend, data saver) and the bundle Studio and Live read. */
 export function useAppSettings() {
@@ -28,8 +29,11 @@ export function useAppSettings() {
   // CIV-2006: the same general settings in Studio's Settings menu, and Live's (CIV-3813).
   const studioSettings = useMemo(() => ({ lightMode, setLightMode, showMapLegend, setShowMapLegend, dataSaver, setDataSaver }), [lightMode, showMapLegend, dataSaver]);
 
+  // CIV-6194: a link's ?quality= lasts for this visit only, as the map's other link filters do (#891); it becomes the saved
+  // setting once the viewer changes it.
+  const [qualityFromLink] = useState(() => typeof window !== 'undefined' && urlParamPresent(new URLSearchParams(currentSearch()), APP_URL.hideLowQuality));
+  usePersistedFilterPref('atlas_pref_hide_low_quality', String(hideLowQuality), qualityFromLink);
   useEffect(() => {
-    localStorage.setItem('atlas_pref_hide_low_quality', String(hideLowQuality));
     syncUrlParams(urlParamUpdate(APP_URL.hideLowQuality, hideLowQuality));
   }, [hideLowQuality]);
 

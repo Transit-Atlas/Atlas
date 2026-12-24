@@ -9,8 +9,8 @@ import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours, MINUTES_PER_DAY, type Per
 import { arrivalsAt, departuresFrom, shardFor } from '../shared/timetable';
 import * as data from './atlasData';
 import { currentStore } from './atlasData';
-import { stopById } from './atlasData/stopsNear';
-import { routesByName } from './atlasData/routes';
+import { caseTwinKeyOf, onePerStop, stopById, withoutCaseTwins } from './atlasData/stopsNear';
+import { routeAskedFor } from './atlasData/routes';
 import { cutList, needAgency, validThrough, SOURCE, stopIdNameNote, type Args } from './toolHelpers';
 import type { McpStop } from '../shared/mcpStore';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
@@ -28,8 +28,9 @@ function periodOf(m: number): PeriodKey | null {
 /** Each arrival's wait until the next departure at or after it, in minutes; null where none leaves later that service day. */
 /** #1710 (D9): a station's stop names, at most TRANSFER_STOPS_SHOWN, and how many more were read. */
 const TRANSFER_STOPS_SHOWN = 4;
-const shownNames = (key: string, stops: readonly { name: string }[]) => {
-  const cut = cutList([...new Set(stops.map(s => s.name))], TRANSFER_STOPS_SHOWN);
+const shownNames = (key: string, stops: readonly { name: string; lat: number; lon: number }[]) => {
+  // CIV-6057: one entry per stop, though two spellings differ only by case (where they stand together, CIV-6368).
+  const cut = cutList(withoutCaseTwins([...new Set(stops.map(s => s.name))], caseTwinKeyOf(stops)), TRANSFER_STOPS_SHOWN);
   return { [key]: cut.rows, ...(cut.truncated ? { [`${key}More`]: N.moreLeftOut(cut.leftOut, 'stops of this place read', 'every one is counted in the waits') } : {}) };
 };
 
@@ -76,20 +77,24 @@ const OTHER_AGENCY_STOP_M = STATION_STOPS_MAX_APART_M;
 
 /** CIV-5420: the stops of these names where they are all one station's (within STATION_STOPS_MAX_APART_M); else null. */
 async function stationStops(a: Awaited<ReturnType<typeof needAgency>>, names: readonly string[]): Promise<McpStop[] | null> {
-  const stops = (await data.stopsOf(a)).filter(s => names.includes(s.name));
+  // CIV-6057: the choices keep one spelling per stop, so stops are found by the twin key, twins included (CIV-6368: only twins that stand together).
+  const all = await data.stopsOf(a);
+  const keyOf = caseTwinKeyOf(all);
+  const keys = new Set(names.map(keyOf));
+  const stops = await onePerStop(a, all.filter(s => keys.has(keyOf(s.name))));
   if (stops.length < 2) return null;
   return stops.every((x, i) => stops.slice(i + 1).every(y => metresBetween(x, y) <= STATION_STOPS_MAX_APART_M)) ? stops : null;
 }
 
 /** CIV-5420: another agency's stops at the place: those of the name there (or one station's), else its stops a short walk from `near`. */
-async function otherAgencyStops(b: Awaited<ReturnType<typeof needAgency>>, stopQ: string, near: readonly McpStop[]): Promise<McpStop[]> {
+export async function otherAgencyStops(b: Awaited<ReturnType<typeof needAgency>>, stopQ: string, near: readonly McpStop[]): Promise<McpStop[]> {
   if (stopQ) {
     const m = await data.matchStopPlace(b, stopQ);
     if (m.matched !== null) return m.at;
     const station = m.choices.length && !m.more ? await stationStops(b, m.choices) : null;
     if (station) return station;
   }
-  return (await data.stopsOf(b)).filter(s => near.some(p => metresBetween(p, s) <= OTHER_AGENCY_STOP_M));
+  return onePerStop(b, (await data.stopsOf(b)).filter(s => near.some(p => metresBetween(p, s) <= OTHER_AGENCY_STOP_M)));
 }
 
 /** One agency's timetable visits at these stops' places (a stop's station counts as one place); null with no timetable here. */
@@ -178,22 +183,23 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     }
     // The two routes, through the shared route matcher (findRoute), each with every route id of its name, in its own agency.
     const idNames = await data.routeIdNames(a), toIdNames = cross ? await data.routeIdNames(toA) : idNames;
-    const from = data.findRoute([...routesByName(idNames).values()], fromRoute), to = data.findRoute([...routesByName(toIdNames).values()], toRoute);
+    const [from, to] = await Promise.all([routeAskedFor(a, idNames, fromRoute), routeAskedFor(toA, toIdNames, toRoute)]);
     const notFound = [...(from ? [] : [fromRoute]), ...(to ? [] : [toRoute])];
     if (notFound.length) return { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), stop: name, ...nameNote, routeNotFound: notFound, note: N.transferRouteNotFound };
-    if (!cross && from!.name === to!.name) return { agency: a.name, stop: name, ...nameNote, sameRoute: from!.name, note: N.transferSameRoute };
+    if (!cross && from!.routeIds.some(id => to!.routeIds.includes(id))) return { agency: a.name, stop: name, ...nameNote, sameRoute: from!.name, note: N.transferSameRoute };
     // CIV-5420: the other agency's stops are the ones of the name there, else its stops a short walk from these.
     const toPlace = cross ? await otherAgencyStops(toA, stopQ, at) : at;
     const serves = (r: { routeIds: string[] }) => (s: McpStop) => r.routeIds.some(id => s.routeIds.includes(id));
     const fromAt = oneStation || cross ? at.filter(serves(from!)) : at, toAt = oneStation || cross ? toPlace.filter(serves(to!)) : at;
-    const missing = [...(fromAt.length && fromAt.some(serves(from!)) ? [] : [from!.name]), ...(toAt.length && toAt.some(serves(to!)) ? [] : [to!.name])];
+    const fromMissing = !(fromAt.length && fromAt.some(serves(from!)));
+    const missing = [...(fromMissing ? [from!.name] : []), ...(toAt.length && toAt.some(serves(to!)) ? [] : [to!.name])];
     const servingHere = [...new Set([...at.flatMap(s => s.routeIds.map(id => idNames.get(id)?.name)), ...(cross ? toPlace.flatMap(s => s.routeIds.map(id => toIdNames.get(id)?.name)) : [])].filter((n): n is string => !!n))].sort();
     if (missing.length) {
       // #1617 (CIV-5425): a route missing here may stop at the same corner under another name (TTC 505's "Dundas St West at
       // Dufferin St", 0 m from the 29's "Dufferin St at Dundas St West"): name where each does stop, in its own agency.
       const ownAgency = (r: string) => (cross && r === to!.name && r !== from!.name ? toA : a);
-      const nearest = Object.fromEntries(await Promise.all(missing.map(async r => [r, await data.routeStopsNearest(ownAgency(r), r, at)] as const)));
-      return { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), stop: name, ...nameNote, routeNotHere: missing, routesHere: servingHere, nearestStops: nearest, note: N.transferRouteNotHere };
+      const nearest = Object.fromEntries(await Promise.all(missing.map(async r => [r, await data.routeStopsNearest(ownAgency(r), r, at, 3, (r === from!.name && fromMissing ? from! : to!).routeIds)] as const)));
+      return { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), stop: name, ...nameNote, routeNotHere: missing, routesHere: servingHere.map(n => (missing.includes(n) ? `the other ${n}` : n)), nearestStops: nearest, note: N.transferRouteNotHere };
     }
     const base = { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), from: from!.name, to: to!.name, stop: name, ...nameNote, day, scheduleValidThrough: validThrough(a), ...(cross ? { toScheduleValidThrough: validThrough(toA) } : {}) };
     // Both routes' visits at their stops' places (a stop's station counts as one place), from each agency's timetable shards.
@@ -212,7 +218,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     // either way). Each pair of directions is its own row, most arrivals first; the blend stays only where there is one.
     // A trip's direction is its route's own (the route rows' directionId by headsign), so short turns and branches one way
     // (Expo Line to King George, Production Way, Edmonds) read as one direction, named for its headsigns.
-    const [inDirs, outDirs] = await Promise.all([directionsByHeadsign(a, day, from!.name), directionsByHeadsign(toA, day, to!.name)]);
+    const [inDirs, outDirs] = await Promise.all([directionsByHeadsign(a, day, fromRoute), directionsByHeadsign(toA, day, toRoute)]);
     const inbound = byDirection(arrivals, inDirs), outbound = byDirection(departures, outDirs);
     const pairList = [...inbound.values()].flatMap(i => [...outbound.values()].map(o => ({ arriving: i.label, leaving: o.label, arr: i.items, dep: o.items })))
       .sort((x, y) => y.arr.length - x.arr.length || y.dep.length - x.dep.length);

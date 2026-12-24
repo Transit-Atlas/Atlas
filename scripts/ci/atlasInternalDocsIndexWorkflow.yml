@@ -1,0 +1,32 @@
+# CIV-6134 (tmp-known/fixes.md item 6): copy this file into Transit-Atlas/Atlas-Internal as
+# .github/workflows/docs-index.yml. It is kept here, in Atlas, because that is where the one shared
+# check lives (scripts/lib/docsIndex.mjs, CIV-6134), so it is never copied into Atlas-Internal.
+# The file itself is not a workflow in Atlas and does not run here.
+#
+# What it does there: on each push to Atlas-Internal, check out this repo (itself, at the pushed
+# commit) and public Atlas at its default branch, then run Atlas's docs-index check with plain
+# node against this repo's root. A doc under docs/ with no row in docs/README.md, or a broken
+# link in that index, fails the push and names the doc or link. The job holds no secrets and
+# reads nothing but the two checkouts; the script that runs comes from Atlas's default branch,
+# never from a pull request head.
+name: Docs index
+on:
+  push:
+permissions:
+  contents: read
+jobs:
+  docs-index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Transit-Atlas/Atlas
+          path: _atlas-check
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Every doc has a row in docs/README.md
+        run: node _atlas-check/scripts/lib/docsIndex.mjs "$GITHUB_WORKSPACE"

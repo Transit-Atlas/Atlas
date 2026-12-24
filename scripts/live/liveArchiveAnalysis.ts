@@ -7,7 +7,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
-import { readCsv } from './live-agency-summary';
+import { newestTimetable, readCsv, writeAgencySummary } from './live-agency-summary';
 import type { LiveV3 } from '../../shared/liveDashboard';
 import { speedFileName } from '../../shared/liveSpeed';
 
@@ -60,9 +60,15 @@ export function analyseArchivedAgency(slug: string, opts: { work: string; days: 
   for (const route of opts.analyse === false ? [] : archived) {
     const file = join(outDir, `${slug}-${route}-segments.json`);
     // CIV-4070: the route's Speed file beside it (Studio and the MCP read it from Studio's Live run).
-    if (!run('scripts/live/live-segment-delay.ts', ['--gtfs', gtfs, '--archive', archive, '--route', route, '--days', String(days), '--agency', slug, '--out', file, '--speed-summary-out', join(outDir, speedFileName(slug, route))])) continue;
+    if (!run('scripts/live/live-segment-delay.ts', ['--gtfs', gtfs, '--archive', archive, '--route', route, '--days', String(days), '--agency', slug, '--out', file, '--speed-summary-out', join(outDir, speedFileName(slug, route)), '--skip-agency-summary'])) continue;
     const r = JSON.parse(readFileSync(file, 'utf8')) as { generatedAt?: string; v3?: LiveV3 };
     routes.set(route, { file, generatedAt: r.generatedAt, v3: r.v3 });
+  }
+  // CIV-6682: the agency summary once, from every route's file (it was rebuilt after each route, reading them all each time).
+  // A failure costs only the summary, as before: the script then runs through `run`, which puts the reason in the caller's
+  // log and drops the file, and its readers do without it.
+  if (routes.size) {
+    try { writeAgencySummary(slug, newestTimetable(gtfs), outDir); } catch { run('scripts/live/live-agency-summary.ts', [slug, '--gtfs', gtfs]); }
   }
   return { outDir, feedDirs, shortOf, routes };
 }

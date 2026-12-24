@@ -5,6 +5,7 @@
 import {
   agencyStats,
   areaAgencySummaries,
+  areaNoMiddayService,
   areaRushHourOnly,
   bandCounts,
   bestRoute,
@@ -77,6 +78,8 @@ export interface AgencyGroupData {
   releaseDate: string | null;
   /** CIV-1814 item 15: agencies here that run only at rush hour (rushHourOnlyAgency), named in their own line; not in the figures. */
   rushHourOnly?: Array<{ slug: string; name: string }>;
+  /** Agencies here with a page but no regular midday service and not rush-hour-only (noMiddayServiceAgency), named in their own line; not in the figures. */
+  noMiddayService?: Array<{ slug: string; name: string }>;
 }
 
 export interface AreaPageData extends AgencyGroupData {
@@ -140,7 +143,7 @@ export function areaAgencyRowHref(row: { slug: string; parent?: true }): string 
 }
 
 /** The page numbers for a set of agencies, each with only the routes the page counts: the rows, bar, mode counts and dates. */
-export function agencyGroupData(members: readonly AgencyPageSummary[], all: ReadonlyMap<string, AgencyPageSummary>, releaseDate: string | null, rushHourOnly: readonly AgencyPageSummary[] = []): AgencyGroupData {
+export function agencyGroupData(members: readonly AgencyPageSummary[], all: ReadonlyMap<string, AgencyPageSummary>, releaseDate: string | null, rushHourOnly: readonly AgencyPageSummary[] = [], noMiddayService: readonly AgencyPageSummary[] = []): AgencyGroupData {
   const shared = sharedOfficialNames([...all.values()]);
   const allRoutes = members.flatMap(a => a.routes);
   const modeCounts = new Map<string, number>();
@@ -166,6 +169,10 @@ export function agencyGroupData(members: readonly AgencyPageSummary[], all: Read
   const best = bestRoute(members.flatMap(a => a.routes.map(r => ({ ...r, agency: a.displayName }))));
   const byMode = [...modeCounts.entries()].map(([label, routes]) => ({ label, routes }))
     .sort((x, y) => modeLabelSortIndex(x.label) - modeLabelSortIndex(y.label));
+  // The lines under the table: the short name, or the table's own title where agencies share a name ("BC Transit · Pemberton Valley").
+  const named = (list: readonly AgencyPageSummary[]) => list
+    .map(a => ({ slug: a.slug, name: shared.has(agencyNames(a.name).official) ? agencyTitle(a, shared) : agencyNames(a.name).name }))
+    .sort((x, y) => compareAgencyName(x.name, y.name));
   return {
     totalRoutes: allRoutes.length,
     bands: bandCounts(allRoutes),
@@ -175,7 +182,8 @@ export function agencyGroupData(members: readonly AgencyPageSummary[], all: Read
     modeColumns: [...AREA_TABLE_MODES, ...(rows.some(r => r.modes[AREA_TABLE_OTHER]) ? [AREA_TABLE_OTHER] : [])],
     newestRefresh: newest,
     releaseDate,
-    ...(rushHourOnly.length ? { rushHourOnly: rushHourOnly.map(a => ({ slug: a.slug, name: agencyNames({ name: a.name }).name })).sort((x, y) => compareAgencyName(x.name, y.name)) } : {}),
+    ...(rushHourOnly.length ? { rushHourOnly: named(rushHourOnly) } : {}),
+    ...(noMiddayService.length ? { noMiddayService: named(noMiddayService) } : {}),
   };
 }
 
@@ -210,8 +218,8 @@ export function buildAreaPageData(area: AreaConfig, all: ReadonlyMap<string, Age
     const href = regionPageHref({ country: members.find(a => a.region === r)?.country, region: r }, allList);
     if (href) regionPages[r] = href;
   }
-  const group = withAllRoutes(agencyGroupData(members, all, releaseDate, areaRushHourOnly(area, all)), [...all.values()]);
-  const { totalRoutes, bands, best, byMode, agencies, modeColumns, newestRefresh, rushHourOnly } = group;
+  const group = withAllRoutes(agencyGroupData(members, all, releaseDate, areaRushHourOnly(area, all), areaNoMiddayService(area, all)), [...all.values()]);
+  const { totalRoutes, bands, best, byMode, agencies, modeColumns, newestRefresh, rushHourOnly, noMiddayService } = group;
   return {
     area: { slug, name, type, officialName, country, cities, bbox, center, ...(note ? { note } : {}) },
     totalRoutes,
@@ -225,6 +233,7 @@ export function buildAreaPageData(area: AreaConfig, all: ReadonlyMap<string, Age
     newestRefresh,
     releaseDate,
     ...(rushHourOnly ? { rushHourOnly } : {}),
+    ...(noMiddayService ? { noMiddayService } : {}),
   };
 }
 

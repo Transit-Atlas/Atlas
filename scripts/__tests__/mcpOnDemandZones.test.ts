@@ -11,7 +11,7 @@ vi.mock('../../mcp/atlasData', () => {
     noAgencyMatching: async (q: string) => new Error(`No agency matching "${q}"`),
     placeStops: async (_a: unknown, place: string) => ({
       stops: [],
-      seeds: place === 'Inside' ? [{ name: 'Inside Stop', lat: 0.5, lon: 0.5 }] : place === 'Near' ? [{ name: 'Near Stop', lat: 0.5, lon: 1.002 }] : place === 'Far' ? [{ name: 'Far Stop', lat: 0.5, lon: 2 }] : place === 'Keswick' ? [{ name: 'Keswick Stop', lat: 0.5, lon: 0.1 }] : [],
+      seeds: place === 'Many' ? Array.from({ length: 10 }, (_, i) => ({ name: `Many Stop ${i + 1}`, lat: 0.5, lon: 0.5 })) : place === 'Inside' ? [{ name: 'Inside Stop', lat: 0.5, lon: 0.5 }] : place === 'Near' ? [{ name: 'Near Stop', lat: 0.5, lon: 1.002 }] : place === 'Far' ? [{ name: 'Far Stop', lat: 0.5, lon: 2 }] : place === 'Keswick' ? [{ name: 'Keswick Stop', lat: 0.5, lon: 0.1 }] : [],
       corner: null,
     }),
   };
@@ -46,6 +46,15 @@ describe('on_demand_zones', () => {
     useOnDemandBase('https://od.test', true);
     return onDemandHandlers.on_demand_zones(args) as Promise<Record<string, any>>;
   };
+
+  // CIV-6396: a place matching more stop names than are listed counts the rest; one that fits says nothing more.
+  it('counts the matched stop names past the eight listed', async () => {
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
+    const many = await call({ agency: 'Hamilton', place: 'Many' });
+    expect(many.matchedStops).toHaveLength(8);
+    expect(many.matchedStopsMore).toBe(MCP_ANSWER_NOTES.matchedStopsMore(2));
+    expect((await call({ agency: 'Hamilton', place: 'Inside' })).matchedStopsMore).toBeUndefined();
+  });
 
   // Atlas-Internal#1401 (CIV-4504): a zone with virtual stops keeps both lines a rider needs, how pickups work and where trips
   // may go (King County Metro Flex, Tukwila). A model once left both out; the tool must keep giving them.
@@ -272,8 +281,35 @@ describe('on_demand_zones with many zones (#2247)', () => {
     const same = { service: 'On Demand', serviceHours: ['Mon–Fri 5 AM–1 AM'] };
     const r = groupedZones([{ zone: 'A', ...same }, { zone: 'B', ...same }, { zone: 'C', service: 'On Demand', noHours: 'x' }]);
     expect(r.zoneCount).toBe(3);
-    expect(r.zones).toEqual([{ zones: ['A', 'B'], ...same }, { zone: 'C', service: 'On Demand', noHours: 'x' }]);
+    // CIV-6143 part 2: the service every entry shares is given once at the top.
+    expect(r).toHaveProperty('service', 'On Demand');
+    expect(r.zones).toEqual([{ zones: ['A', 'B'], serviceHours: same.serviceHours }, { zone: 'C', noHours: 'x' }]);
     expect(r).not.toHaveProperty('more');
+  });
+
+  // A holiday note every zone carries was repeated on each one (King County Metro Flex, seen by the MCP chat): it is
+  // given once at the top. A note only some zones carry stays on those zones.
+  it('gives a note every zone carries once at the top, and leaves a note some zones carry on those zones', async () => {
+    const { groupedZones } = await import('../../mcp/onDemandTools');
+    const note = 'Holidays follow Sunday hours.';
+    const r = groupedZones([
+      { zone: 'A', serviceHours: ['Mon–Fri 6 AM–10 PM'], hoursNote: note },
+      { zone: 'B', serviceHours: ['Mon–Sat 6 AM–10 PM'], hoursNote: note },
+      { zone: 'C', serviceHours: ['Daily 6 AM–10 PM'], hoursNote: note },
+    ]);
+    expect(r.hoursNote).toBe(note);
+    expect(r.zones).toEqual([
+      { zone: 'A', serviceHours: ['Mon–Fri 6 AM–10 PM'] },
+      { zone: 'B', serviceHours: ['Mon–Sat 6 AM–10 PM'] },
+      { zone: 'C', serviceHours: ['Daily 6 AM–10 PM'] },
+    ]);
+    const some = groupedZones([
+      { zone: 'A', serviceHours: ['a'], hoursNote: note },
+      { zone: 'B', serviceHours: ['b'], hoursNote: note },
+      { zone: 'C', serviceHours: ['c'] },
+    ]);
+    expect(some).not.toHaveProperty('hoursNote');
+    expect(some.zones.map(z => ('hoursNote' in z ? z.hoursNote : undefined))).toEqual([note, note, undefined]);
   });
 
   it('lists at most ON_DEMAND_ZONES_MAX entries and counts the zones left', async () => {
@@ -301,6 +337,33 @@ describe('on_demand_zones with many zones (#2247)', () => {
       const west = r.zones.find(z => z.zone === 'West')!;
       expect(west.noHours).toMatch(/Atlas has no hours for this zone/);
       expect(r.zones.find(z => z.zone === 'East')).not.toHaveProperty('noHours');
+    } finally {
+      vi.unstubAllGlobals();
+      files['v/v1/index.json'] = JSON.parse(saved[0]);
+      files['v/v1/agencies/hamilton.json'] = JSON.parse(saved[1]);
+    }
+  });
+
+  it('gives the note the whole service carries once at the top, not on every zone', async () => {
+    const index = files['v/v1/index.json'] as { services: Array<{ area: { zoneMetadata: Record<string, unknown> } }> };
+    const geo = files['v/v1/agencies/hamilton.json'] as { features: unknown[] };
+    const saved = [JSON.stringify(index), JSON.stringify(geo)];
+    geo.features.push({ type: 'Feature', properties: { areaName: 'West' }, geometry: { type: 'Polygon', coordinates: square(9) } });
+    (index.services[0].area as Record<string, unknown>).hoursNote = 'Holidays follow Sunday hours.';
+    vi.stubGlobal('fetch', async (url: string) => {
+      const key = url.replace('https://od.test/', '');
+      return key in files ? new Response(JSON.stringify(files[key])) : new Response('', { status: 404 });
+    });
+    try {
+      const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
+      useOnDemandBase('https://od.test', true);
+      const r = await onDemandHandlers.on_demand_zones({ agency: 'Hamilton' }) as { hoursNote?: string; hoursNoteNote?: string; zones: Array<Record<string, unknown>> };
+      expect(r.hoursNote).toBe('Holidays follow Sunday hours.');
+      expect(r.zones).toHaveLength(2);
+      expect(r.zones.every(z => !('hoursNote' in z))).toBe(true);
+      // The note's own explainer moves to the top with it.
+      expect(r).toHaveProperty('hoursNoteNote');
+      expect(r.zones.every(z => !('hoursNoteNote' in z))).toBe(true);
     } finally {
       vi.unstubAllGlobals();
       files['v/v1/index.json'] = JSON.parse(saved[0]);

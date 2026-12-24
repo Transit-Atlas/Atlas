@@ -105,7 +105,7 @@ export const STUDIO_PRODUCT_PATH = '/products/studio';
 /** CIV-4543: the hosted MCP's product page (Ryan: "Why not /products/mcp"), hidden until the tool opens to the public (FEATURES.aiAssistant). */
 export const MCP_PRODUCT_PATH = '/products/mcp';
 
-/** CIV-1872: the local-only home page listing every local-only page; the "Internal" tag beside the Atlas name opens it. Dev server only. */
+/** CIV-1872: the local-only home page listing every local-only page. No header link opens it (CIV-6890). Dev server only. */
 export const INTERNAL_PATH = '/internal';
 /** CIV-1900: the Atlas Studio MCP's internal docs page (dev server only). */
 export const MCP_DOCS_PATH = '/internal/mcp';
@@ -118,9 +118,8 @@ export const MCP_USERS_PATH = '/internal/mcp/users';
 export const MCP_ANALYTICS_PATH = '/internal/mcp/analytics';
 /** CIV-5772 (Ryan: "the questions go on forever this is why i asked if we should have a separate questions page"): every test question, on its own page. */
 export const MCP_QUESTIONS_PATH = '/internal/mcp/questions';
-/** CIV-5775: Testing (our own use), and the earlier combined Analytics page kept as it was. */
+/** CIV-5775: Testing (our own use). */
 export const MCP_TESTING_PATH = '/internal/mcp/testing';
-export const MCP_ANALYTICS_COMBINED_PATH = '/internal/mcp/analytics/combined';
 /** CIV-4535: the MCP's full tool list, grouped, local only like the MCP page. */
 export const MCP_TOOLS_PATH = '/internal/mcp/tools';
 /** CIV-2068: site visits from Google Analytics (dev server only). */
@@ -151,6 +150,10 @@ export const LIVE_READ_ORIGIN = 'https://atlas-live-read.rhanna-334.workers.dev'
 /** CIV-6007: the test copy of the site on Cloudflare (workers/atlas-site-test), and where it passes the map data through. */
 export const SITE_TEST_ORIGIN = 'https://atlas-site-test.rhanna-334.workers.dev';
 export const SITE_TEST_DATA_PATH = '/atlas-data';
+/** CIV-6012: the live site's Worker (workers/atlas-site-test, wrangler.live.jsonc) at its own workers.dev address. */
+export const SITE_LIVE_WORKER_ORIGIN = 'https://atlas-site-live.rhanna-334.workers.dev';
+/** CIV-6012: the beta site's Worker (wrangler.beta.jsonc) at its own workers.dev address. */
+export const SITE_BETA_WORKER_ORIGIN = 'https://atlas-site-beta.rhanna-334.workers.dev';
 
 /** The public data bucket's origin, and the beta bucket's (the defaults when no env setting names another). */
 export const DEFAULT_R2_PUBLIC_URL = 'https://data.transitatlas.fyi';

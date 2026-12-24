@@ -5,6 +5,7 @@ import { routeKey } from '../../../hooks/useIntervalStats';
 import { historyFeatureKey } from '../../../../shared/historyYearMap';
 import { buildRouteKey, dedupeRouteKeysByDisplay } from '../../../../shared/routeKey';
 import { mapCursorAt, topMapHit } from './mapHitTargets';
+import { nearestLineHit } from './nearestLineHit';
 import { addMapPointerTest } from './mapPointer';
 import { pickLiveVehicles } from './liveVehiclePick';
 import { TRANSFER_POINT_SERVICE_TYPE, transferPointStop } from './transferPointStop';
@@ -17,7 +18,6 @@ interface MapClickContext {
   mapRef: Ref<maplibregl.Map | null>;
   pageViewRef: Ref<boolean>;
   deckOverlayRef: Ref<MapboxOverlay | null>;
-  selectedRouteRef: Ref<string | null>;
   selectedAgencySlugRef: Ref<string | null | undefined>;
   setSelectedAgencySlugRef: Ref<((slug: string | null) => void) | undefined>;
   setSelectedRouteRef: Ref<React.Dispatch<React.SetStateAction<string | null>>>;
@@ -28,7 +28,6 @@ interface MapClickContext {
   onOnDemandStopClickRef: Ref<((slug: string) => void) | undefined>;
   onOnDemandZoneClickRef: Ref<((selection: { slug: string; zoneId: string }) => void) | undefined>;
   onMapDismissRef: Ref<(() => void) | undefined>;
-  resetRoutesLayerDefaultPaint: (map: maplibregl.Map) => void;
   clearMapSelection: () => void;
 }
 
@@ -36,9 +35,9 @@ interface MapClickContext {
 export function useMapClickHandler(handleMapClickRef: Ref<(e: maplibregl.MapMouseEvent) => void>, context: MapClickContext) {
   useLayoutEffect(() => {
     const {
-      mapRef, pageViewRef, deckOverlayRef, selectedRouteRef, selectedAgencySlugRef, setSelectedAgencySlugRef,
+      mapRef, pageViewRef, deckOverlayRef, selectedAgencySlugRef, setSelectedAgencySlugRef,
       setSelectedRouteRef, setSelectedStopRef, setDisambiguationRoutesRef, setQueryRef, onHistoryRouteClickRef,
-      onOnDemandStopClickRef, onOnDemandZoneClickRef, onMapDismissRef, resetRoutesLayerDefaultPaint, clearMapSelection,
+      onOnDemandStopClickRef, onOnDemandZoneClickRef, onMapDismissRef, clearMapSelection,
     } = context;
     handleMapClickRef.current = (e: maplibregl.MapMouseEvent) => {
       const map = mapRef.current;
@@ -123,8 +122,9 @@ export function useMapClickHandler(handleMapClickRef: Ref<(e: maplibregl.MapMous
 
         setSelectedStopRef.current(null);
         if (onHistoryRouteClickRef.current) {
-          const slug = props.agencySlug as string;
-          const rsn = historyFeatureKey(props);
+          const line = nearestLineHit(e.lngLat, map.getZoom(), routeHits).properties;
+          const slug = line.agencySlug as string;
+          const rsn = historyFeatureKey(line);
           if (slug && rsn) onHistoryRouteClickRef.current(slug, rsn);
         } else if (uniqueRouteKeys.length > 1) {
           if (map.getZoom() < 11) {
@@ -135,10 +135,8 @@ export function useMapClickHandler(handleMapClickRef: Ref<(e: maplibregl.MapMous
           setDisambiguationRoutesRef.current(uniqueRouteKeys);
         } else {
           const key = routeKey({ ...props, agencySlug: props.agencySlug } as any);
-          const wasSelected = selectedRouteRef.current === key;
           setSelectedRouteRef.current(prev => prev === key ? null : key);
           setQueryRef.current?.('');
-          if (wasSelected) resetRoutesLayerDefaultPaint(map);
         }
         return;
       }

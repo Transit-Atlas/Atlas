@@ -10,7 +10,12 @@ name: "Worker checks (cloud)"
 # The words are passed to npx as an array, never through a shell. The output and exit code come back as the
 # worker-check-output artifact, which run-checks.sh summarizes as it does a local run. Then the tag deletes itself.
 #
-# Nothing here pushes a branch, deploys or reads a secret: a tag is not a branch, so Vercel builds nothing
+# CIV-6880: a wcheck/job-<name> tag (../_tools/run-heavy.sh --cloud) runs one heavy job instead: an MCP answer refresh, a
+# small agency rebuild (process-gtfs --dry-run), a recount or a timetable check. Its message and what comes back
+# (cloud-job-output) are described in scripts/ops/cloud-job.sh. The job runs with no keys: a feed it needs is read from the
+# archive first, in a step of its own, with the read-only keys. Nothing it does can write to R2.
+#
+# Nothing here pushes a branch, deploys or gives a check or a job a write key: a tag is not a branch, so Vercel builds nothing
 # (scripts/vercel-ignore-build.sh also skips every ref but main), and ci.yml / batch-check.yml run on branches only.
 on:
   push:
@@ -27,24 +32,25 @@ concurrency:
 jobs:
   check:
     name: Check
+    if: ${{ !startsWith(github.ref_name, 'wcheck/job-') }}
     runs-on: ubuntu-latest
     # CIV-6344: two tries of 20 minutes (the check step's limit), plus setup.
     timeout-minutes: 50
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
       - id: modules
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: node_modules
           key: merge-check-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
@@ -113,15 +119,104 @@ jobs:
           exit "$code"
       - name: Upload the output
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: worker-check-output
           path: ${{ runner.temp }}/out
           if-no-files-found: warn
           retention-days: 3
 
+  job:
+    name: Heavy job
+    if: startsWith(github.ref_name, 'wcheck/job-')
+    runs-on: ubuntu-latest
+    # cloud-job.sh stops the job itself at 45 minutes, so its output still comes back.
+    timeout-minutes: 55
+    permissions:
+      contents: read
+      actions: read   # CIV-7067: to read a dry run's files; only the step that does gets the token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: node_modules
+          key: merge-check-modules-${{ runner.os }}-node24-${{ hashFiles('package-lock.json') }}
+      - if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci --no-audit --no-fund
+      - name: Write the agency data
+        run: node_modules/.bin/tsx scripts/write-agency-data.ts
+      - name: Read the tag's message
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ATLAS_SKIP_INTERNAL_TESTS: '1'   # CIV-4572: a job never gets Atlas-Internal, since what it makes is public
+        run: bash scripts/ops/merge-check-tag-message.sh "$RUNNER_TEMP/tag-message.txt"
+      - name: Read the feeds it asked for (read-only)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          if grep -q '^feed=' "$RUNNER_TEMP/tag-message.txt"; then
+            node_modules/.bin/tsx scripts/ops/cloud-job-feeds.ts "$RUNNER_TEMP/tag-message.txt"
+          fi
+      - name: Read the dry runs it asked for (read-only)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if grep -q '^dry-run=' "$RUNNER_TEMP/tag-message.txt"; then
+            bash scripts/ops/cloud-job-dry-run.sh "$RUNNER_TEMP/tag-message.txt"
+          fi
+      - id: wants
+        run: if grep -q '^browser=1$' "$RUNNER_TEMP/tag-message.txt"; then echo "browser=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.wants.outputs.browser == '1'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - name: Install the browser
+        if: steps.wants.outputs.browser == '1'
+        run: npx playwright install chromium
+      # Cloudflare challenges the runners on the public data address (HTTP 403, CIV-3971), so the job reads the public bucket
+      # through this read-only copy on the runner. It keeps running for the job's step, which has no keys itself.
+      - name: Serve the public data (read-only)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          nohup node_modules/.bin/tsx scripts/ops/cloud-job-data.ts 47880 > "$RUNNER_TEMP/data-server.txt" 2>&1 &
+          for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:47880/ && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/data-server.txt"; exit 1
+      - name: Run the job
+        env:
+          ATLAS_SKIP_INTERNAL_TESTS: '1'
+          ATLAS_CLOUD_DATA: http://127.0.0.1:47880
+          # A rebuild reads routes the way the published map does.
+          ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+          ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+          ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+          ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: bash scripts/ops/cloud-job.sh "$RUNNER_TEMP/tag-message.txt" "$RUNNER_TEMP/out"
+      - name: Upload what it made
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cloud-job-output
+          path: ${{ runner.temp }}/out
+          if-no-files-found: warn
+          retention-days: 1
+
   delete-tag:
-    needs: [check]
+    needs: [check, job]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -129,7 +224,7 @@ jobs:
     steps:
       # The shared local action is read from the workspace, and this run's commit (not the tag, which a newer
       # run may have moved) is what checkout can always fetch.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false

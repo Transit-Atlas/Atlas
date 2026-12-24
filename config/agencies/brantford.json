@@ -38,11 +38,16 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20261230",
   "lastFeedStart": "20260924",
   "lastTimetableKey": "ea9ee8b3174562ec",
   "timetableChangedAt": "20261128",
-  "lastProcessConfigKey": "a1db9e32572df83c"
+  "lastProcessConfigKey": "a1db9e32572df83c",
+  "cities": [
+    "Brantford, Ontario",
+    "Six Nations (Part) 40, Ontario"
+  ]
 }

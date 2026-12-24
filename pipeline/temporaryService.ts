@@ -8,7 +8,7 @@ import { WEEKDAYS } from '../shared/rules/days.js';
 import { lineKeyOf } from './dropGuard.js';
 import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './representativeWeekday.js';
 import { dayNumber, HOLIDAY_WEEK_TRIP_SHARE, MIN_NEW_PERIOD_WEEKS, WINDOW_WEEKS_AFTER, ymdOf } from './service-days/days.js';
-import { isHolidayWeekday, isPublicHoliday, weekHasHoliday } from './service-days/publicHolidays.js';
+import { isHolidayWeekday, isPublicHoliday, weekHasHoliday } from '../shared/publicHolidays.js';
 import { lineTripsByDay, mondayOf, type LineService, type LineServiceInput } from './ordinaryService.js';
 
 /** A smaller change than this share of the ordinary trips isn't marked (a trip or two either way: Spokane's 4, 125 and 123). */
@@ -62,6 +62,8 @@ export function temporaryServiceByLine(input: LineServiceInput): Record<string, 
     }
     return true;
   };
+  /** Whether the file has any service on this weekday in the weeks before. */
+  const hasEarlier = (day: number) => Array.from({ length: WINDOW_WEEKS_AFTER }, (_, w) => tripsOn(day - 7 * (w + 1)).size).some(n => n > 0);
   const days = input.weekDates.map(d => (d ? dayNumber(d) : null));
   const out: Record<string, Partial<Record<DayType, TemporaryService>>> = {};
   for (const line of lines) {
@@ -69,7 +71,11 @@ export function temporaryServiceByLine(input: LineServiceInput): Record<string, 
     const shown = pickRepresentativeWeekday(counts, counts.filter(n => n > 0).length >= ROUTE_FULL_WEEK_MIN_WEEKDAYS);
     // A line out all week (`now` 0) is read on each weekday with service, until one shows it: some run on Fridays only.
     const outAllWeek = counts.every(n => n === 0);
-    const weekdays = outAllWeek ? days.slice(0, 5).filter(d => d != null && valueOn(line, d) != null) : [shown == null ? null : days[shown]];
+    // CIV-6870: a file that starts part-way through the week before the break has no earlier date for the weekday shown (Kingston's, from
+    // Wednesday December 16). Another weekday of the week with the shown day's trips stands in, read against its own earlier date.
+    const shownDay = shown == null ? null : days[shown];
+    const standIns = shownDay == null || hasEarlier(shownDay) ? [] : days.slice(0, 5).filter((d, i) => d != null && counts[i] === counts[shown!] && hasEarlier(d));
+    const weekdays = outAllWeek ? days.slice(0, 5).filter(d => d != null && valueOn(line, d) != null) : [shownDay, ...standIns];
     for (const [type, day] of [...weekdays.map(d => ['Weekday', d]), ['Saturday', days[5]], ['Sunday', days[6]]] as Array<[DayType, number | null | undefined]>) {
       if (day == null || out[line]?.[type]) continue;
       const now = tripsOn(day).get(line) ?? 0;

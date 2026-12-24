@@ -12,7 +12,7 @@ const LATE = periodWithHours('late'), AM = periodWithHours('amPeak'), WORD = noN
 const both = [{ route: '320', period: 'late' as const }, { route: '320', period: 'amPeak' as const }];
 const card = (destinations: unknown[] = [{}]) => ({ routes: [{ route: '320', destinations, allDestinations: { [LATE]: '10 trips', [AM]: '3 trips' } as Record<string, string> }, { route: '97', destinations: [{}] }] });
 const leaving = (starts: number[]) => [{ byRoute: new Map([['320', starts]]) }];
-const names = new Set(['320', '97']);
+const names = new Map([['320', '320'], ['97', '97']]);
 const of = (c: ReturnType<typeof card>) => c.routes.find(r => r.route === '320');
 
 describe('a stop\'s trips are the ones that leave it (CIV-6045)', () => {
@@ -29,7 +29,7 @@ describe('a stop\'s trips are the ones that leave it (CIV-6045)', () => {
   it('keeps the card\'s words where the timetable can\'t say', () => {
     expect(stopOwnTrips(card(), both, null, null, true)).toEqual(card());
     expect(stopOwnTrips(card(), both, null, names, false)).toEqual(card());
-    expect(stopOwnTrips(card(), both, leaving([1505]), new Set(['97']), true)).toEqual(card());
+    expect(stopOwnTrips(card(), both, leaving([1505]), new Map([['97', '97']]), true)).toEqual(card());
   });
   it('leaves "Irregular" where trips do leave', () => {
     const c = card(); c.routes[0].allDestinations![LATE] = WORD;

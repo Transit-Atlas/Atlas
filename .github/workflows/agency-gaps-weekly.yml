@@ -33,9 +33,9 @@ jobs:
           else
             echo "have=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: steps.token.outputs.have == 'true'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: steps.token.outputs.have == 'true'
         with:
           node-version: '24'
@@ -48,7 +48,7 @@ jobs:
       - name: List uncovered feeds
         if: steps.token.outputs.have == 'true'
         run: npx tsx pipeline/discover-gaps.ts --limit 100 --out "$RUNNER_TEMP/gap-candidates.json"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: steps.token.outputs.have == 'true'
         with:
           repository: Transit-Atlas/Atlas-Internal

@@ -15,19 +15,21 @@ const dir = mkdtempSync(join(tmpdir(), 'weekly-bank-'));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 // The stand-in: a chat that calls one tool and answers, and a grader that fails Core 12's F7 and passes the rest.
+// CIV-6505: the tool result is long, with its last words past any old cut-off; the grader reads its prompt on stdin
+// and fails any answer whose tool result it can't see to the end.
 const fake = `#!/usr/bin/env python3
 import json, os, sys
 args = sys.argv[1:]
-prompt = args[-1]
+prompt = args[-1] if 'stream-json' in args else sys.stdin.read()
 if 'stream-json' in args:
     print(json.dumps({'type': 'system', 'subtype': 'init', 'mcp_servers': [{'name': 'atlas-studio', 'status': os.environ.get('FAKE_MCP', 'connected')}]}))
     if os.environ.get('FAKE_NO_CALLS'):
         print(json.dumps({'type': 'result', 'result': 'From memory: every 10 minutes.'})); sys.exit(0)
     print(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 't1', 'name': 'mcp__atlas-studio__route_frequency', 'input': {'agency': 'X', 'route': '1'}}]}}))
-    print(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 't1', 'content': [{'type': 'text', 'text': 'every 15 secret-link'}]}]}}))
+    print(json.dumps({'type': 'user', 'message': {'content': [{'type': 'tool_result', 'tool_use_id': 't1', 'content': [{'type': 'text', 'text': 'every 15 secret-link ' + 'x' * 30000 + ' END-OF-RESULT'}]}]}}))
     print(json.dumps({'type': 'result', 'result': 'Every 15 minutes.'}))
 else:
-    fail = "Edmonton's route 4" in prompt
+    fail = "Edmonton's route 4" in prompt or 'END-OF-RESULT' not in prompt
     print(json.dumps({'result': json.dumps({'pass': not fail, 'why': 'missed the gap' if fail else 'fine'})}))
 `;
 writeFileSync(join(dir, 'claude'), fake);
@@ -47,6 +49,7 @@ describe('weekly question bank (CIV-3199)', () => {
     const first = JSON.parse(log.split('\n')[0]);
     expect(first.calls[0]).toMatchObject({ tool: 'mcp__atlas-studio__route_frequency', args: { agency: 'X', route: '1' } });
     expect(first.calls[0].answer).toContain('every 15');
+    expect(first.calls[0].answer).toContain('END-OF-RESULT');
     expect(first.answer).toBe('Every 15 minutes.');
     expect(log).not.toContain('https://example.invalid/secret-link');
   });

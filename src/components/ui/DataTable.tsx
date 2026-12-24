@@ -1,7 +1,7 @@
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type Key, type MouseEvent, type ReactNode } from 'react';
 import { useOpenPath } from './AppLink';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
-import { HOVER_TRANSITION } from '../../styles';
+import { CURSOR_POINTER, HOVER_TRANSITION } from '../../styles';
 import { SHORT_MONTHS } from '../../../shared/dateText';
 
 export interface DataTableColumn<T> {
@@ -214,6 +214,9 @@ export const wideFigureColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T
  */
 export const PAGE_NAME_COLUMN_REM = 10;
 export const nameColumn = <T,>(col: DataTableColumn<T>): DataTableColumn<T> => ({ ...col, width: PAGE_NAME_COLUMN_REM });
+/** The small grey second line of a table cell: a wait's hours (CIV-1772), a part-week route's days (CIV-6757). */
+export const mutedCellNote = (text: ReactNode): ReactNode => <span className="block text-xs font-normal text-[var(--text-muted)]">{text}</span>;
+
 /** CIV-5532: a cell with no figure of its own ("Not scored", "Not recorded"), muted so the figures around it stand out. */
 export const mutedCell = (text: ReactNode): ReactNode => <span className="text-[var(--text-muted)]">{text}</span>;
 
@@ -393,7 +396,7 @@ export default function DataTable<T>({ columns, rows: givenRows, rowKey, variant
           )}
           <tr
             data-sort-key={String(rowKey(row))}
-            className={`${v.row}${rowHref ? ` cursor-pointer ${ROW_HOVER}` : rowHover ? ` ${ROW_HOVER}` : ''}${rowCurrent?.(row) ? ` ${SELECTION_ROW}` : ''}${rowMuted?.(row) ? ' text-[var(--text-muted)]' : ''}`}
+            className={`${v.row}${rowHref ? ` ${CURSOR_POINTER} ${ROW_HOVER}` : rowHover ? ` ${ROW_HOVER}` : ''}${rowCurrent?.(row) ? ` ${SELECTION_ROW}` : ''}${rowMuted?.(row) ? ' text-[var(--text-muted)]' : ''}`}
             aria-current={rowCurrent?.(row) ? 'true' : undefined}
             title={rowTitle?.(row)}
             onClick={rowHref ? e => openRow(e, rowHref(row), openPath) : undefined}

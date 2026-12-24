@@ -328,7 +328,7 @@ export interface FeatureDedupeContext {
   options: Pick<ProcessOptions, 'slug' | 'unratedTieMoreTrips' | 'sharedLineNamesBranches'> | undefined;
   routeById: Map<string, NonNullable<GtfsData['routes']>[number]>;
   stopsById: Map<string, { lat: number; lon: number }>;
-  stopTimesByTripId: Map<string, GtfsData['stopTimes']>;
+  stopTimesByTripId: ReadonlyMap<string, GtfsData['stopTimes']>;
   shapeById: ShapeSelectionContext['shapeById'];
   headsignDisplayShape: ShapeSelectionContext['headsignDisplayShape'];
   headsignDisplayShapeByDay: ShapeSelectionContext['headsignDisplayShapeByDay'];
@@ -615,6 +615,9 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
         partialWeekdayServiceByPeriod: result.partialWeekday
           ? Object.fromEntries(PERIOD_KEYS.map(key => [key, result.partialWeekdayPeriods?.includes(key) ?? false]))
           : undefined,
+        // #710: the weekdays it runs on, where fewer than five (the tier is unchanged).
+        weekdayDays: result.weekdayDays,
+        weekendDays: result.weekendDays,
         headwayByHour: computeHourFigures(result.times, SPARKLINE_HOURS),
         maxGapByHour: computeHourMaxGaps(result.times, SPARKLINE_HOURS),
         departuresByHour: computeHourDepartureCounts(result.ownTripTimes ?? result.times, SPARKLINE_HOURS),

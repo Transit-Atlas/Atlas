@@ -1,6 +1,5 @@
 import type { McpAgency, McpStop } from '../../shared/mcpStore';
 import { type DayType } from '../../shared/rules/days';
-import { hourRange } from '../../shared/timeText';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { joinList } from '../../shared/overflowText';
 import { headwayEvery } from '../../shared/headwayText';
@@ -12,7 +11,7 @@ import { branchPlaceName, branchRepeatsRouteName } from '../../shared/format';
 import { directionHourly, tailStretches } from '../../shared/measuringStop';
 import { hourlyHeadways, mainStretch } from '../../shared/routeReadingFields';
 import { totalDepartures } from '../../shared/combinedService';
-import { sharedStopIdsForBranches } from '../../shared/routeCardTrunk';
+import { stopIdsEveryBranchServes } from '../../shared/routeCardTrunk';
 import { directionStopsInOrder, nowDirections, type NowRouteRow } from '../../shared/liveNow';
 import { NO_TRIPS_IN_HOUR, someTripsText } from './figures';
 import { directionLabelsOf } from './catalog';
@@ -28,6 +27,7 @@ import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRo
 import { stackBranches } from '../../shared/hourChartModel';
 import { SPARKLINE_HOURS } from '../../shared/rules/periods';
 import { firstRiderStop, lastRiderStop } from '../../shared/layoverStop';
+import { serviceHourRange } from './serviceSpan';
 
 type CatalogAgency = McpAgency;
 
@@ -207,41 +207,17 @@ function hourColumns(
   return columns;
 }
 
-/**
- * A route's hour-by-hour frequency in a time window, per branch (each drawn pattern: direction and destination), from
- * the hourly chart data on the route's rows (headwayByHour: the typical wait for trips leaving that hour). Branches of
- * one direction can differ (TTC 29's Dufferin Gate and Princes' Gates ends), so each is listed; patterns with under a
- * tenth of their direction's trips are left out.
- */
-export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?: (row: ShapeProperties) => string | null, nameOf?: (stopId: string) => string | null, dayStartOnly = false) {
-  const hoursOf = rowHours;
-  // CIV-4882: an hour's figure and the trips behind its "some trips (n)" both come from the card's reading at the map's stop,
-  // so an hour with trips there never says "no trips" (Kingston 1 at Montreal / Joseph, 8 and 9 AM: 2 trips each).
-  const cardHours = cardHourReader(r.rows);
-  const countsOf = (row: ShapeProperties) => cardHours(row).counts;
-  // #1868: an early-morning window reads the night's hours too (2 AM to 6 AM is 26:00 to 28:00 and 5 AM), in clock order.
-  const hourWindow = { start: Math.floor(start / 60) * 60, end };
-  // CIV-5925: dayStartOnly reads only the day's own first hours (4 AM is 4:00, never this day's 28:00 night tail), for the
-  // new day's early trips beside the previous day's late ones before 6 AM.
-  const inWindow = (h: number) => (dayStartOnly ? dayStartHas : windowHas)(h * 60, hourWindow);
-  const clockOrder = (h: number) => startsInWindow([h * 60], hourWindow)[0] ?? h * 60;
+/** A column's stop list. */
+const rowStops = (row: ShapeProperties) => (row.stopOrder as string[] | undefined) ?? [];
+
+type ThroughPattern = { row: ShapeProperties; towards: string | null };
+
+/** hourlyFrequency's naming of a column by the branches whose trips pass its stop (CIV-5615: split out of it). */
+function throughReaders(r: RouteRows, endOf: ((row: ShapeProperties) => string | null) | undefined, nameOf: ((stopId: string) => string | null) | undefined) {
   const trips = rowTrips;
   const dirOf = rowDirection;
+  const stopsOf = rowStops;
   const towardsOf = (row: ShapeProperties) => rowTowards(row, r.shortName, r.longName);
-  const kept = keptRows(r.rows, hourWindow, inWindow);
-  const columns = hourColumns(kept, endOf, r.shortName, r.longName, towardsOf);
-  // An hour with trips but no gap figure is listed too ("some trips (n)"), so no hour with buses is left out.
-  const hours = (row: ShapeProperties) => Object.entries((({ hourly, counts }) => ({ ...Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0).map(([h]) => [h, null])), ...(hourly ?? {}) }))(cardHours(row)))
-    .map(([h, v]) => [+h, v] as const).filter(([h]) => inWindow(h)).sort((a, b) => clockOrder(a[0]) - clockOrder(b[0]));
-  const runs = (row: ShapeProperties) => hours(row).some(([, v]) => v != null);
-  const stopsOf = (row: ShapeProperties) => (row.stopOrder as string[] | undefined) ?? [];
-  // #1714 (part 2): a column with no regular trips in any hour of the window is left out when another column of its direction
-  // passes its end stop and runs then: TTC 501 Sunday after 11 PM, the cars to Long Branch serve Humber Loop every 10, so
-  // "Humber: no regular trips" would be false for a rider there.
-  const servedByAnother = (row: ShapeProperties) => {
-    const last = stopsOf(row).at(-1);
-    return last != null && columns.some(c => c.row !== row && dirOf(c.row) === dirOf(row) && runs(c.row) && stopsOf(c.row).includes(last));
-  };
   // CIV-3736 (manager's pick 1): a column read at the main stretch's stop counts every trip through that stop, so it names
   // every destination whose trips pass it, its own first (OC Transpo 40 toward Greenboro: "Elmvale or Greenboro", not "Elmvale").
   // The patterns whose trips pass a column's stretch stop, one per end stop (the busiest pattern's, the column's own first), so
@@ -267,12 +243,73 @@ export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?
   const sharedStretchOf = (row: ShapeProperties, own: string | null) => {
     const patterns = throughPatterns(row, own);
     if (patterns.length < 2 || !nameOf) return null;
-    const ids = sharedStopIdsForBranches(patterns.map(p => p.row));
+    const ids = stopIdsEveryBranchServes(patterns.map(p => p.row));
     const from = ids.length ? nameOf(ids[0]) : null, to = ids.length ? nameOf(ids[ids.length - 1]) : null;
     return from && to && from !== to ? { between: `${from} and ${to}`, patterns } : null;
   };
+  return { sharedTowards, sharedStretchOf };
+}
+
+/**
+ * Each branch's own frequency in an hour, as the route card's branch line reads it: the hourly figure of a tail of the branch's
+ * own row (a tail only that branch runs first, else the tail its row carries its own figure on). Atlas-Internal#1565: reading
+ * the column row's tails left TTC 504 to Broadview with none, and the fallback, the row's hourly read at the shared stop, said
+ * every 4 beside the card's every 10 (501 to Humber: 5 beside 10). That figure is the stretch's, never a branch's, so it is gone.
+ */
+function eachBranchReader(shared: { patterns: ThroughPattern[] } | null) {
+  type Tail = { refStop?: string | null; hourly?: Record<string, number | null> | null; rows?: { hourly?: Record<string, number | null> | null } | null };
+  const hourlyOf = (t: Tail) => t.rows?.hourly ?? t.hourly;
+  const branchHourly = (p: { row: ShapeProperties }) => {
+    const mine = (tailStretches(p.row) as Tail[]).filter(t => t.refStop != null && rowStops(p.row).includes(t.refStop) && hourlyOf(t) != null);
+    const alone = mine.find(t => shared!.patterns.every(o => o.row === p.row || !rowStops(o.row).includes(t.refStop!)));
+    return alone ? hourlyOf(alone) : mine.find(t => t.rows?.hourly != null)?.rows?.hourly;
+  };
+  return (h: number) => {
+    if (!shared) return null;
+    // A branch with no trips of its own that hour (TTC 501 to Long Branch at noon) is left out, not given the stretch's figure.
+    const running = shared.patterns.filter(p => (rowHours(p.row)[String(h)] ?? 0) > 0);
+    const parts = running.map(p => { const v = branchHourly(p)?.[h]; return p.towards && v != null ? `${p.towards} ${headwayEvery(v)}` : null; });
+    // Two branches or more, each with its own figure, or none: one branch's figure alone would read as the whole column's split.
+    return parts.length > 1 && parts.every(Boolean) ? joinList(parts as string[]) : null;
+  };
+}
+
+/**
+ * A route's hour-by-hour frequency in a time window, per branch (each drawn pattern: direction and destination), from
+ * the hourly chart data on the route's rows (headwayByHour: the typical wait for trips leaving that hour). Branches of
+ * one direction can differ (TTC 29's Dufferin Gate and Princes' Gates ends), so each is listed; patterns with under a
+ * tenth of their direction's trips are left out.
+ */
+export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?: (row: ShapeProperties) => string | null, nameOf?: (stopId: string) => string | null, dayStartOnly = false) {
+  // CIV-4882: an hour's figure and the trips behind its "some trips (n)" both come from the card's reading at the map's stop,
+  // so an hour with trips there never says "no trips" (Kingston 1 at Montreal / Joseph, 8 and 9 AM: 2 trips each).
+  const cardHours = cardHourReader(r.rows);
+  const countsOf = (row: ShapeProperties) => cardHours(row).counts;
+  // #1868: an early-morning window reads the night's hours too (2 AM to 6 AM is 26:00 to 28:00 and 5 AM), in clock order.
+  const hourWindow = { start: Math.floor(start / 60) * 60, end };
+  // CIV-5925: dayStartOnly reads only the day's own first hours (4 AM is 4:00, never this day's 28:00 night tail), for the
+  // new day's early trips beside the previous day's late ones before 6 AM.
+  const inWindow = (h: number) => (dayStartOnly ? dayStartHas : windowHas)(h * 60, hourWindow);
+  const clockOrder = (h: number) => startsInWindow([h * 60], hourWindow)[0] ?? h * 60;
+  const dirOf = rowDirection;
+  const towardsOf = (row: ShapeProperties) => rowTowards(row, r.shortName, r.longName);
+  const kept = keptRows(r.rows, hourWindow, inWindow);
+  const columns = hourColumns(kept, endOf, r.shortName, r.longName, towardsOf);
+  // An hour with trips but no gap figure is listed too ("some trips (n)"), so no hour with buses is left out.
+  const hours = (row: ShapeProperties) => Object.entries((({ hourly, counts }) => ({ ...Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0).map(([h]) => [h, null])), ...(hourly ?? {}) }))(cardHours(row)))
+    .map(([h, v]) => [+h, v] as const).filter(([h]) => inWindow(h)).sort((a, b) => clockOrder(a[0]) - clockOrder(b[0]));
+  const runs = (row: ShapeProperties) => hours(row).some(([, v]) => v != null);
+  const stopsOf = rowStops;
+  // #1714 (part 2): a column with no regular trips in any hour of the window is left out when another column of its direction
+  // passes its end stop and runs then: TTC 501 Sunday after 11 PM, the cars to Long Branch serve Humber Loop every 10, so
+  // "Humber: no regular trips" would be false for a rider there.
+  const servedByAnother = (row: ShapeProperties) => {
+    const last = stopsOf(row).at(-1);
+    return last != null && columns.some(c => c.row !== row && dirOf(c.row) === dirOf(row) && runs(c.row) && stopsOf(c.row).includes(last));
+  };
   // #2126: two branches read at the same shared stop give the same column (GO Barrie north: "Allandale or Aurora" and
   // "Aurora or Allandale", both at Maple GO with the same figures). Only the first is kept.
+  const { sharedTowards, sharedStretchOf } = throughReaders(r, endOf, nameOf);
   const sharedSeen = new Set<string>();
   return columns.filter(({ row }) => runs(row) || !servedByAnother(row)).filter(({ row }) => {
     const slot = rowStretchSlot(row);
@@ -283,25 +320,7 @@ export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?
     return true;
   }).map(({ row, towards }) => {
     const shared = sharedStretchOf(row, towards);
-    // Each branch's own frequency in an hour, as the route card's branch line reads it: the hourly figure of a tail of the branch's
-    // own row (a tail only that branch runs first, else the tail its row carries its own figure on). Atlas-Internal#1565: reading
-    // the column row's tails left TTC 504 to Broadview with none, and the fallback, the row's hourly read at the shared stop, said
-    // every 4 beside the card's every 10 (501 to Humber: 5 beside 10). That figure is the stretch's, never a branch's, so it is gone.
-    type Tail = { refStop?: string | null; hourly?: Record<string, number | null> | null; rows?: { hourly?: Record<string, number | null> | null } | null };
-    const hourlyOf = (t: Tail) => t.rows?.hourly ?? t.hourly;
-    const branchHourly = (p: { row: ShapeProperties }) => {
-      const mine = (tailStretches(p.row) as Tail[]).filter(t => t.refStop != null && stopsOf(p.row).includes(t.refStop) && hourlyOf(t) != null);
-      const alone = mine.find(t => shared!.patterns.every(o => o.row === p.row || !stopsOf(o.row).includes(t.refStop!)));
-      return alone ? hourlyOf(alone) : mine.find(t => t.rows?.hourly != null)?.rows?.hourly;
-    };
-    const eachBranch = (h: number) => {
-      if (!shared) return null;
-      // A branch with no trips of its own that hour (TTC 501 to Long Branch at noon) is left out, not given the stretch's figure.
-      const running = shared.patterns.filter(p => (hoursOf(p.row)[String(h)] ?? 0) > 0);
-      const parts = running.map(p => { const v = branchHourly(p)?.[h]; return p.towards && v != null ? `${p.towards} ${headwayEvery(v)}` : null; });
-      // Two branches or more, each with its own figure, or none: one branch's figure alone would read as the whole column's split.
-      return parts.length > 1 && parts.every(Boolean) ? joinList(parts as string[]) : null;
-    };
+    const eachBranch = eachBranchReader(shared);
     return {
     towards: sharedTowards(row, towards),
     ...(shared ? { sharedStretch: shared.between } : {}),
@@ -311,7 +330,7 @@ export function hourlyFrequency(r: RouteRows, start: number, end: number, endOf?
     // #1788 (Ryan "1"): an hour with departures but no regular gap says how many, in the periods' own words.
     byHour: hours(row).map(([h, v]) => {
       const each = v != null ? eachBranch(h) : null;
-      return { hour: hourRange(h, h + 1), every: v != null ? headwayEvery(v) : (countsOf(row)[String(h)] ?? 0) > 0 ? someTripsText(countsOf(row)[String(h)]) : NO_TRIPS_IN_HOUR, ...(each ? { eachBranch: each } : {}) };
+      return { hour: serviceHourRange(h), every: v != null ? headwayEvery(v) : (countsOf(row)[String(h)] ?? 0) > 0 ? someTripsText(countsOf(row)[String(h)]) : NO_TRIPS_IN_HOUR, ...(each ? { eachBranch: each } : {}) };
     }),
     };
   });
@@ -415,6 +434,12 @@ export async function cardDirectionContext(agency: CatalogAgency, r: Pick<RouteR
 export async function stopNameOfRows(agency: CatalogAgency, day: DayType, r: RouteRows): Promise<(stopId: string) => string | null> {
   const name = await stopNamesFor(agency, day, r);
   return id => name.get(id) ?? null;
+}
+
+/** CIV-6830: a stop's parent station by id, for telling two bays of one station from a stretch between two places. */
+export async function stopParentOfRows(agency: CatalogAgency, day: DayType, r: RouteRows): Promise<(stopId: string) => string | null> {
+  const parents = await stopParentsFor(agency, day, r);
+  return id => parents.get(id) ?? null;
 }
 
 /** Where each row of an agency's route ends (its last stop's name), for grouping branches that end at the same place. */

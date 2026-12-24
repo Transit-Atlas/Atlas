@@ -60,6 +60,8 @@ export interface GtfsStopTime {
     /** GTFS-Flex: zone / area id when stop_id is omitted. */
     location_id?: string;
     shape_dist_traveled?: string;
+    /** CIV-6221: not GTFS. The feed left this stop's time blank and Atlas worked it out between the trip's timed stops (interpolateUntimedStops). */
+    atlasEstimated?: true;
 }
 
 export interface GtfsCalendar {
@@ -319,6 +321,10 @@ export interface AnalysisResult {
     rushHourOnly?: boolean;
     /** For a partial-weekday rollup: periods with departures on the weekdays it does run. */
     partialWeekdayPeriods?: Array<'amPeak' | 'midday' | 'pmPeak' | 'evening' | 'late' | 'overnight'>;
+    /** Weekdays this route direction runs on, Weekday rollup only, set only below five (#710): the card, agency page and MCP name them. */
+    weekdayDays?: DayName[];
+    /** CIV-6757: beside weekdayDays, the Saturday and Sunday the route runs on, for the same label. */
+    weekendDays?: DayName[];
     /** Per-day: this day's only service is the previous night's after-midnight tail (#718). */
     previousNightTail?: boolean;
     /** Rollup: the representative day is such a tail, so the tier is infrequent with no headway (#718). */

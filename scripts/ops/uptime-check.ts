@@ -12,9 +12,9 @@
 import { pathToFileURL } from 'node:url';
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
-import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, SITE_URL } from '../../shared/rules/paths.ts';
+import { BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, SITE_BETA_WORKER_ORIGIN, SITE_LIVE_WORKER_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest.ts';
-import { silentReason } from './recorderSilent.ts';
+import { silentIssueReason, silentReason } from './recorderSilent.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export interface UptimeTarget { name: string; url: string; }
@@ -29,8 +29,16 @@ export function withInternalFlag(url: string): string {
   return u.toString();
 }
 
+/**
+ * CIV-6012: each site is asked at its own address and at its Cloudflare Worker's workers.dev address. The public address
+ * proves the name and the edge answer, but a bot challenge there counts as up without reaching the Worker; the zone's bot
+ * protection doesn't cover workers.dev, so the second address shows the Worker itself runs and can read its files.
+ */
 export const UPTIME_TARGETS: readonly UptimeTarget[] = [
   { name: 'Site', url: `${SITE_URL}/` },
+  { name: 'Site (Cloudflare Worker)', url: `${SITE_LIVE_WORKER_ORIGIN}/` },
+  { name: 'Beta site', url: `${BETA_SITE_URL}/` },
+  { name: 'Beta site (Cloudflare Worker)', url: `${SITE_BETA_WORKER_ORIGIN}/` },
   { name: 'Data (release pointer)', url: `${DEFAULT_R2_PUBLIC_URL}/${RELEASE_POINTER_KEY}` },
   { name: 'Hosted MCP', url: `${MCP_PILOT_ORIGIN}/health` },
   { name: 'Live read server (atlas-live-read)', url: `${LIVE_CLOUD_ORIGIN}/health` },
@@ -89,14 +97,17 @@ async function check(target: UptimeTarget): Promise<string | null> {
   }
 }
 
-/** The recorder check: null when no feed is silent, else the issue reason (a count, or that the listing failed). */
-async function checkRecorder(): Promise<string | null> {
+/**
+ * The recorder check: null when no feed is silent, else the log line (a count only, #1811) and the issue reason (each feed
+ * and when it last recorded, CIV-6238; the issue is in the private repo), or that the listing failed.
+ */
+async function checkRecorder(): Promise<{ log: string; issue: string } | null> {
   try {
-    const { countSilentRecorderFeeds } = await import('./recorderSilentR2.ts');
-    const silent = await countSilentRecorderFeeds();
-    return silent > 0 ? silentReason(silent) : null;
+    const { silentRecorderFeeds } = await import('./recorderSilentR2.ts');
+    const silent = await silentRecorderFeeds();
+    return silent.length > 0 ? { log: silentReason(silent.length), issue: silentIssueReason(silent) } : null;
   } catch {
-    return RECORDER_LISTING_FAILED;
+    return { log: RECORDER_LISTING_FAILED, issue: RECORDER_LISTING_FAILED };
   }
 }
 
@@ -112,14 +123,16 @@ async function main(): Promise<void> {
   }
 
   const recorder = firstRecorder ? await checkRecorder() : null; // The same two-in-a-row rule: only a failed check is tried again.
-  console.log(`${recorder ? 'DOWN' : 'up  '} ${RECORDER_CHECK_NAME}${recorder ? `: ${recorder}` : ''}`);
-  if (recorder) failures.push({ name: RECORDER_CHECK_NAME, reason: recorder });
+  console.log(`${recorder ? 'DOWN' : 'up  '} ${RECORDER_CHECK_NAME}${recorder ? `: ${recorder.log}` : ''}`);
+  if (recorder) failures.push({ name: RECORDER_CHECK_NAME, reason: recorder.issue });
 
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
   const open = dryRun ? null : await findOpenIssueByTitle(UPTIME_ISSUE_TITLE);
   const action = oneIssueAction(failures.map(f => f.name), open ? markerNames(open.body) : null);
   const body = issueBody(failures, runUrl);
-  if (dryRun) { console.log(`Would ${action === 'none' ? 'do nothing' : `${action} the issue`}.${failures.length ? `\n\n${body}` : ''}`); return; }
+  // The dry run prints the body with the recorder's count-only line: the log is public (#1811), the issue is not.
+  const logBody = issueBody(failures.map(f => (f.name === RECORDER_CHECK_NAME && recorder ? { ...f, reason: recorder.log } : f)), runUrl);
+  if (dryRun) { console.log(`Would ${action === 'none' ? 'do nothing' : `${action} the issue`}.${failures.length ? `\n\n${logBody}` : ''}`); return; }
 
   const run = runUrl ? ` Run: ${runUrl}` : '';
   await applyIssueAction(action, { title: UPTIME_ISSUE_TITLE, body, open, updateNote: `Now down: ${failures.map(f => f.name).sort().join(', ')}.${run}`, closeNote: `Everything answers again.${run}` });

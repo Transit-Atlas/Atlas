@@ -20,14 +20,14 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/gatra-ma-us/gatra-ma-us.zip",
-  "lastFeedCheckAt": "20261215",
-  "expiredFeedCheckCount": 7,
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 8,
   "expiredFeedCheckSince": "20260622",
   "expiredFeedCheckExpiry": "20250420",
   "feedRefreshStatus": "stale",
   "feedRefreshError": "all available feeds expired (latest 20250420)",
-  "feedRefreshErrorAt": "20261215",
-  "feedRefreshRetryCount": 5,
+  "feedRefreshErrorAt": "20261221",
+  "feedRefreshRetryCount": 6,
   "feedQuality": {
     "status": "degraded",
     "score": 65,
@@ -48,7 +48,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-11-29",
-    "scoredAt": "2026-12-15"
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20250420-53d771f85fe54316",
   "lastFeedContentKey": "1b152273ebb92058",
@@ -60,5 +60,34 @@
   "lastServiceWeek": "47b1e8946544f605",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "41d2c24aa4b4938c",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "cities": [
+    "Taunton, Massachusetts",
+    "Attleboro, Massachusetts",
+    "North Attleborough Town, Massachusetts",
+    "Middleborough Center, Massachusetts",
+    "Wareham Center, Massachusetts",
+    "Onset, Massachusetts",
+    "Plymouth, Massachusetts",
+    "Kingston, Massachusetts",
+    "Buzzards Bay, Massachusetts",
+    "Marshfield, Massachusetts",
+    "Mattapoisett Center, Massachusetts",
+    "Norton Center, Massachusetts",
+    "Ocean Bluff-Brant Rock, Massachusetts",
+    "South Duxbury, Massachusetts",
+    "West Wareham, Massachusetts",
+    "Weweantic, Massachusetts",
+    "Duxbury, Massachusetts",
+    "Marion Center, Massachusetts",
+    "New Bedford, Massachusetts",
+    "North Pembroke, Massachusetts",
+    "North Plymouth, Massachusetts",
+    "North Seekonk, Massachusetts",
+    "Pawtucket, Rhode Island",
+    "Sagamore, Massachusetts",
+    "White Island Shores, Massachusetts",
+    "Brockton, Massachusetts",
+    "Weymouth, Massachusetts"
+  ]
 }

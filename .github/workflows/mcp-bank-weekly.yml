@@ -45,14 +45,14 @@ jobs:
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
           [ -n "$ATLAS_MCP_TESTS_LINK" ] && echo "::add-mask::$ATLAS_MCP_TESTS_LINK" || true
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: steps.key.outputs.ok == 'true'
       # CIV-4572: the question bank lives in Atlas-Internal (mcp/QUESTIONS.md).
       - uses: ./.github/actions/atlas-internal
         if: steps.key.outputs.ok == 'true'
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: steps.key.outputs.ok == 'true'
         with:
           node-version: '24'
@@ -65,16 +65,24 @@ jobs:
         env:
           QUESTIONS: ${{ inputs.questions || '38' }}
           MODEL: ${{ inputs.model || 'sonnet' }}
+          API_SPEND_FILE: ${{ runner.temp }}/api-spend.jsonl
         run: python3 mcp/weekly-bank.py run --out "$RUNNER_TEMP/bank" --n "$QUESTIONS" --model "$MODEL"
       - name: Keep the full log
         if: ${{ !cancelled() && steps.key.outputs.ok == 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mcp-bank-${{ github.run_id }}
           path: |
             ${{ runner.temp }}/bank/log.jsonl
             ${{ runner.temp }}/bank/summary.json
           retention-days: 90
+      - name: Record API spend
+        if: ${{ !cancelled() && steps.key.outputs.ok == 'true' }}
+        continue-on-error: true
+        uses: ./.github/actions/record-api-spend
+        with:
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          spend-file: ${{ runner.temp }}/api-spend.jsonl
       # The score history lives as comments on one tracking issue, so the run never writes to the repo. A drop (5 or more
       # points under the last 4 weeks' median, or any Core 12 fail) opens or comments one issue; a good week closes it.
       - name: Record the score and report a drop

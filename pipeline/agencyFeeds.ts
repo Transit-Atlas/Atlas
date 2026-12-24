@@ -79,6 +79,7 @@ export interface AgencyFeedConfig extends Omit<GtfsTransformOptions, 'dayTypesFr
   stopValuesOwnDestination?: boolean;
   /** #2195: dedupe gives an unrated tie to the pattern whose row shows more trips (pipeline/featureDedupe.ts). */
   unratedTieMoreTrips?: boolean;
+  unratedPatternStopRoutes?: string[];
   /** CIV-3808: route directions whose converging origins are judged without the stop-share floor (pipeline/convergingOrigins.ts). */
   convergingOriginRows?: ConvergingOriginRow[];
   /** CIV-4854: hand-checked full-route shapes under the short-turn cut-off (pipeline/fullRouteShapes.ts). */
@@ -223,6 +224,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     stopIdsFromCodes: agency.stopIdsFromCodes,
     stopRenames: agency.stopRenames,
     stopTimeFixes: agency.stopTimeFixes,
+    calendarServiceRenames: agency.calendarServiceRenames,
     stopCoordinateFixes: agency.stopCoordinateFixes,
     headsignRenames: agency.headsignRenames,
     routeRenames: agency.routeRenames,
@@ -248,6 +250,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     sharedLineNamesBranches: agency.sharedLineNamesBranches,
     stopValuesOwnDestination: agency.stopValuesOwnDestination,
     unratedTieMoreTrips: agency.unratedTieMoreTrips,
+    unratedPatternStopRoutes: agency.unratedPatternStopRoutes,
     convergingOriginRows: agency.convergingOriginRows,
     fullRouteShapes: agency.fullRouteShapes,
     originOwnTripRows: agency.originOwnTripRows,
@@ -378,6 +381,7 @@ export async function processAgencyFeeds(
   const tripsIndex = JSON.parse(primary.tripsJson) as Record<string, unknown>;
   const stopsMeta = JSON.parse(primary.stopsMetaJson) as StopsMeta;
   let timetable = JSON.parse(primary.timetableJson) as Timetable;
+  const estimatedStops = { ...(primary.estimatedStops ?? {}) };
   const shapeAnomalies = [...(primary.shapeAnomalies ?? [])];
   const supplementalFeatureCounts: AgencyFeedResult['supplementalFeatureCounts'] = [];
   let featureCount = primary.featureCount;
@@ -420,6 +424,7 @@ export async function processAgencyFeeds(
     Object.assign(tripsIndex, JSON.parse(supp.tripsJson));
     stopsMeta.stops.push(...(JSON.parse(supp.stopsMetaJson) as StopsMeta).stops);
     timetable = mergeTimetables(timetable, JSON.parse(supp.timetableJson) as Timetable);
+    Object.assign(estimatedStops, supp.estimatedStops ?? {});
     shapeAnomalies.push(...(supp.shapeAnomalies ?? []));
     featureCount += supp.featureCount;
     supplementalFeatureCounts.push({ url, featureCount: supp.featureCount, referenceDate: supp.referenceDate, serviceWeekStart: supp.serviceWeekStart });
@@ -437,6 +442,8 @@ export async function processAgencyFeeds(
   const sections = extractAgencySections(features as Array<{ geometry?: { type?: string } | null; properties?: Record<string, unknown> | null }>);
   // CIV-4437: the per-stop edges go to their own file, the same pass and keys.
   const stopEdges = extractStopEdges(features as Array<{ geometry?: { type?: string } | null; properties?: Record<string, unknown> | null }>);
+  // CIV-6221: which stops' times Atlas worked out, for the stop card to say so.
+  if (Object.keys(estimatedStops).length) stopEdges.estimated = estimatedStops;
   // CIV-3885 (refactor P4-b): each direction's card headline, stamped last, on the merged rows exactly as the agency file
   // is written (supplemental feeds and on-demand changes included), so it equals what the app works out from that file.
   const { stamped, skippedRoutes } = stampDirectionReadings(features as never, agency.slug, { directionLabels: agency.directionLabels, directionHeadsigns: agency.directionHeadsigns });
