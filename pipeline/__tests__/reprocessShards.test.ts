@@ -64,6 +64,17 @@ describe('reprocess shards', () => {
     expect(sh).toMatch(/\[ "\$i" -eq 1 \] && shard_heap=\$heavy_heap/);
   });
 
+  // CIV-7106: three processes ran GitHub's 16 GB machine down to nothing; two at 6 GB each fit.
+  it('starts two processes by default, whose heap caps fit a 16 GB machine together, and logs the free memory', () => {
+    const sh = readFileSync('pipeline/reprocess-sharded.sh', 'utf8'), yml = readFileSync('.github/workflows/rebuild-release.yml', 'utf8');
+    const def = (name: string) => Number(new RegExp(`\\$\\{${name}:-(\\d+)\\}`).exec(sh)?.[1]);
+    const shards = def('REPROCESS_SHARDS');
+    expect(shards).toBe(2);
+    expect(def('REPROCESS_HEAVY_SHARD_HEAP_MB') + (shards - 1) * def('REPROCESS_SHARD_HEAP_MB')).toBeLessThan(13_000);
+    expect([...yml.matchAll(/^ {6}shards:\n(?: {8}.*\n)*? {8}default: '(\d)'/gm)].map(m => Number(m[1]))).toEqual([shards, shards]);
+    expect(sh).toContain('MemAvailable');
+  });
+
   it('merges every shard back in target order, with their gate inputs and expiries', () => {
     dir = mkdtempSync(join(tmpdir(), 'shards-'));
     for (const index of [1, 2, 3]) writeShard(index, 3);
