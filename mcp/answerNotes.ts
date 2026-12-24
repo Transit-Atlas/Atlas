@@ -135,7 +135,7 @@ export const MCP_ANSWER_NOTES = {
   /** CIV-7103: a shared name where only one of its routes runs on the day asked. */
   sharedNameNotToday: (others: readonly string[], day: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name but no service on a ${day.toLowerCase()}: say so in a few words.`,
   /** CIV-7103: a shared name where Atlas has the tool's figures for only one of its routes. */
-  sharedNameNoFigures: (others: readonly string[], what: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name, but Atlas has no ${what} for ${others.length === 1 ? 'it' : 'them'}: say which route this answer is for, and that.`,
+  sharedNameNoFigures: (typed: string, others: readonly string[], what: string, only: string) => `Open the answer with this, before any figure: Atlas has no ${what} for ${joinList(others)}, which ${others.length === 1 ? 'shares' : 'share'} the name "${typed}". Every figure here is for ${only} only: name it with each figure, and never give one as the answer for "${typed}" or for ${joinList(others)}.`,
   // Atlas-Internal#1783 (CIV-5353 b3): a mistyped name loosely matched a route and the answer never said no route matches it.
   routeAskedNoExactMatch: (asked: unknown, found: string) => `No route is named "${asked}"; these figures are for ${found}, the closest match. Say both when you give them.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.

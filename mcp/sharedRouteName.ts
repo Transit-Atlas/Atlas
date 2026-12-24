@@ -64,9 +64,9 @@ const NAME_USES: Readonly<Record<string, NameUse>> = {
   transfer_waits: { args: ['from_route', 'to_route'], agency: arg => (arg === 'to_route' ? 'to_agency' : 'agency'), fits: atStop },
   route_history: { args: ['route'], fits: historyFits, everyDay: true, lacks: 'past schedules' },
   route_now: { args: ['route'], fits: async a => (recordingSlugsNow().includes(a.slug) ? null : NONE), now: true },
-  route_reliability: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'reliability figures' },
-  route_bunching: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'bunching figures' },
-  route_speed: { args: ['route'], fits: liveFits(speedRoutes), everyDay: true, lacks: 'speed figures' },
+  route_reliability: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings' },
+  route_bunching: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings' },
+  route_speed: { args: ['route'], fits: liveFits(speedRoutes), everyDay: true, lacks: 'Live recordings' },
   trip_time: { args: ['routes'], fits: betweenStops },
 };
 
@@ -88,7 +88,7 @@ export function callName(r: Route, routes: readonly Route[]): string {
   return own && !taken ? own : own ? r.routeIds[0] : `id:${r.routeIds[0]}`;
 }
 
-type Settled = { use: string; note?: string } | { ask: Record<string, unknown> } | null;
+type Settled = { use: string; note?: string; /** What the answer opens with, before any figure. */ first?: string } | { ask: Record<string, unknown> } | null;
 
 /** One typed name: the route it means here, or the question to ask; null where it isn't a shared name. */
 async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args: Args): Promise<Settled> {
@@ -103,8 +103,13 @@ async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args
   if (!left.length) return null;
   if (left.length === 1) {
     const others = all.filter(r => r.key !== left[0].key).map(r => routeName(a, r.name, r.longName));
-    const note = use.lacks ? MCP_ANSWER_NOTES.sharedNameNoFigures(others, use.lacks) : running.length === 1 ? MCP_ANSWER_NOTES.sharedNameNotToday(others, day) : null;
-    return { use: callName(left[0], all), ...(note ? { note } : {}) };
+    if (use.lacks && others.length) {
+      // The route asked for may be the one Atlas has nothing for (TTC "Bloor-Danforth": Line 2, not the 300 night bus), so that comes first.
+      const [r] = left, [on, own] = lists.map(([d, rs]) => [d, rs.find(t => t.key === r.key)] as const).find(([d, t]) => t && (d === day || !today.some(x => x.key === r.key)))!;
+      const { runsOvernightOnly } = await sameNameService(a, own!, o => routeServiceSpan(a.slug, o, on)) as { runsOvernightOnly?: unknown };
+      return { use: callName(r, all), first: MCP_ANSWER_NOTES.sharedNameNoFigures(typed, others, use.lacks, `${routeName(a, r.name, r.longName)} (${r.mode}${runsOvernightOnly ? ', runs overnight only' : ''})`) };
+    }
+    return { use: callName(left[0], all), ...(running.length === 1 && others.length ? { note: MCP_ANSWER_NOTES.sharedNameNotToday(others, day) } : {}) };
   }
   const matches = await Promise.all(left.map(async r => {
     // A route that doesn't run on the day asked (a history or Live question) has its hours from a day it does.
@@ -125,7 +130,7 @@ export function withSharedNamesSettled<T extends Handlers>(handlers: T): T {
     const use = NAME_USES[tool];
     if (!use) return [tool, h];
     return [tool, async (args: Args) => {
-      const next: Args = { ...args }, notes: string[] = [];
+      const next: Args = { ...args }, notes: string[] = [], firsts: string[] = [];
       for (const arg of use.args) {
         const typed = Array.isArray(args[arg]) ? (args[arg] as unknown[]).map(text) : [text(args[arg])];
         if (!typed.some(Boolean)) continue;
@@ -140,12 +145,14 @@ export function withSharedNamesSettled<T extends Handlers>(handlers: T): T {
           const s = await settle(a, name, day, use, args);
           if (s && 'ask' in s) return withScheduleWarning({ [tool]: (_: Args) => s.ask })[tool]({ agency: a.name });
           if (s?.note) notes.push(s.note);
+          if (s?.first) firsts.push(s.first);
           settled.push(s ? s.use : name);
         }
         if (settled.some((s, i) => s !== typed[i])) next[arg] = Array.isArray(args[arg]) ? settled : settled[0];
       }
       const res = await h(next);
-      return notes.length && res && typeof res === 'object' && !Array.isArray(res) ? { ...res, sharedNameNote: notes.join(' ') } : res;
+      if (!(notes.length || firsts.length) || !res || typeof res !== 'object' || Array.isArray(res)) return res;
+      return { ...(firsts.length ? { sayFirst: firsts.join(' ') } : {}), ...res, ...(notes.length ? { sharedNameNote: notes.join(' ') } : {}) };
     }];
   })) as T;
 }

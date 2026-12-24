@@ -58,10 +58,11 @@ describe('a route name two routes share (CIV-7103)', () => {
     expect(res.route).toBe('10');
     expect(res.sharedNameNote).toMatch(/11.*no service on a weekday/);
   });
-  it('where History has only one of them it answers for that one and says so', async () => {
+  it('where History has only one of them, the answer opens with the one it lacks, then names the one its figures are for', async () => {
     const res = await ask('route_history', { route: 'King' });
+    expect(Object.keys(res)[0]).toBe('sayFirst');
+    expect(res.sayFirst).toMatch(/no past schedules for 304.*Every figure here is for 504/);
     expect(res.route).toBe('504');
-    expect(res.sharedNameNote).toMatch(/304.*no past schedules/);
   });
   it('a number other routes only have in a longer name is that route alone', () => {
     const r = (shortName: string, longName: string) => ({ shortName, name: shortName || longName, longName });
