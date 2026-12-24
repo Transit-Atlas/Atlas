@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1270 config exceptions across 412 agencies (266 with reason, link and date); 49 in code.
+1270 config exceptions across 412 agencies (266 with reason, link and date); 50 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -81,6 +81,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 |---|---|---|---|---|---|
 | mbta | `pipeline/history-v2-fetch-pinned.ts` | reads MBTA's own archived-feeds index for the pinned History fetch | MBTA publishes its feed archive at cdn.mbta.com, used when the archive has no feed | — | — |
 | niagara | `pipeline/process-core.ts` | runs Niagara's analysis results through the NRT evening/night variant normaliser | NRT publishes evening/night variants as separate routes; their short window made phase 2 call them span/limited service | — | — |
+| broome | `pipeline/loneTripDays.ts` | keeps every weekday's one-off trips at stop 2826 on route 28 (direction 1) | its 7:50 AM bus is in no count, so the card gives the right 3 trips from 7 to 9 AM only with Wednesday's 8:20; comes out with #2256's fix | Transit-Atlas/Atlas-Internal#2256 | 2026-12-24 |
 | eugene-ltd | `pipeline/transforms/eugene-emx-patterns.ts` | splits EmX eastbound trips into two headsigns by their last stop | feed gives both patterns one headsign, so 43 of 87 trips sat on no row and the card read one pattern only | CIV-2012 | — |
 | ttc | `pipeline/reprocessShards.ts` | runs TTC first on sharded reprocess shard 1, which gets the bigger heap | TTC (6.4M stop_times rows) shared a shard with CTA, which ran out of its 4608 MB heap twice; the stop_times-by-column series (CIV-6497) is the lasting fix | CIV-6650 | 2026-12-21 |
 | cta | `pipeline/reprocessShards.ts` | runs CTA right after TTC on sharded reprocess shard 1, which gets the bigger heap | CTA ran a dry-run shard out of its 4608 MB heap twice; the stop_times-by-column series (CIV-6497) is the lasting fix | CIV-6650 | 2026-12-21 |

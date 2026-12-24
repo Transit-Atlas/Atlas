@@ -6,7 +6,7 @@
 // figure"): the same per-row map goes to computeRowStopValues, which adds these departures to the row's published per-stop
 // figures only (rowStopValues.ts). Nothing a route figure, grade, colour or trip count reads changes.
 import { DAY_TO_TYPE, WEEKDAYS, type DayName, type RawRouteDepartures } from '../types/gtfs.js';
-import { oneDayDepartures, type LoneDeparture } from './loneTripDays.js';
+import { KEEPS_EVERY_WEEKDAY, oneDayDepartures, periodOf, type LoneDeparture } from './loneTripDays.js';
 import { t2m } from './transit-utils.js';
 import { resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
 
@@ -33,6 +33,7 @@ export function loneStopDepartures<F extends Feature>(
   stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
   noDirectionIdRouteIds: ReadonlySet<string> = new Set(),
   tripGroupByTripId: ReadonlyMap<string, readonly TripGroup[]> = new Map(),
+  agencySlug?: string,
 ): Map<F, Record<string, number[]>> {
   const out = new Map<F, Record<string, number[]>>();
   if (loneGroups.length === 0) return out;
@@ -91,21 +92,39 @@ export function loneStopDepartures<F extends Feature>(
   const offDay = [...weekday].filter(([, { byStop }]) => [...byStop.values()].some(list => list.some(d => !d.onRowDay)));
   if (offDay.length === 0) return out;
   const usualAt = usualBoardings(new Set(offDay.map(([, { slot }]) => `${slot.shortName}::${slot.dirId}`)), tripGroupByTripId, stopTimesByTripId);
+  // Usual trips stand in only once the row pass has run: before it the rows' own figures are built, which hold those trips already.
   // A row of one-off trips alone never gets a stop list (BC Ferries' Long Harbour), so the row pass is read off any row.
   const rowPassRun = rows.some(([f]) => Array.isArray(f.properties.stopOrder));
   for (const [feature, { slot, byStop }] of offDay) {
     const usual = usualAt.get(`${slot.shortName}::${slot.dirId}::${feature.properties.headsign ?? ''}`);
     const lone = out.get(feature)!;
-    // The stops the destination's rows list, known once the row pass has run; before it (the rows' own figures) no stop counts as off the list.
+    const own = feature.properties.stopOwnDepartures as Record<string, unknown> | undefined;
+    // They stand in where this row's own count holds them, or where no row of the destination lists the stop. At a stop only another row of the
+    // same destination counts, they are that row's to say.
     const sameDestination = rows.filter(([f, s]) => f.properties.routeId === feature.properties.routeId && s.dirId === slot.dirId && s.day === slot.day && f.properties.headsign === feature.properties.headsign);
-    const listed = rowPassRun ? new Set(sameDestination.flatMap(([f]) => (f.properties.stopOrder as string[] | undefined) ?? [])) : null;
+    const listed = new Set(sameDestination.flatMap(([f]) => (f.properties.stopOrder as string[] | undefined) ?? []));
     for (const [stopId, list] of byStop) {
-      const oneDay = oneDayDepartures(list, usual?.get(stopId) ?? [], listed != null && !listed.has(stopId));
+      if (KEEPS_EVERY_WEEKDAY.has(`${agencySlug}::${feature.properties.routeId}::${slot.dirId}::${stopId}`)) continue;
+      const usualHere = usual?.get(stopId) ?? [];
+      const count = own?.[stopId] as Record<string, number> | undefined;
+      const standIn = rowPassRun && (count != null || !listed.has(stopId));
+      // Only as many as the row's own count holds: CTA 119's 12:49 AM ends at Ashland, so it isn't one of the row's 5 to 119th Street.
+      const inCount = count == null ? usualHere : usualHere.filter(mins => usualHere.filter(m => periodOf(m) === periodOf(mins)).length <= (count[periodOf(mins)] ?? 0));
+      const oneDay = oneDayDepartures(list, usualHere, standIn ? inCount : []);
+      if (standIn) markInOwn(feature, stopId, oneDay.filter(mins => inCount.includes(mins)));
       if (oneDay.length > 0) lone[stopId] = oneDay; else delete lone[stopId];
     }
     if (Object.keys(lone).length === 0) out.delete(feature);
   }
   return out;
+}
+
+/** Usual trips listed with the one-off ones are in the stop's own count already, so the card must not add them to it (stopLoneInOwn, CIV-7055). */
+function markInOwn(feature: Feature, stopId: string, mins: readonly number[]): void {
+  const own = feature.properties.stopOwnDepartures as Record<string, unknown> | undefined;
+  if (mins.length === 0 || !own?.[stopId]) return;
+  const held = (feature.properties.stopLoneInOwn as Record<string, number[]> | undefined) ?? {};
+  feature.properties.stopLoneInOwn = { ...held, [stopId]: [...new Set([...(held[stopId] ?? []), ...mins])].sort((a, b) => a - b) };
 }
 
 /** The boardings by stop of every trip on its direction's own weekday, for the directions given, by the destination rows are named by. */
@@ -133,8 +152,9 @@ export function applyLoneTripStops<F extends Feature>(
   stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
   noDirectionIdRouteIds?: ReadonlySet<string>,
   tripGroupByTripId?: ReadonlyMap<string, readonly TripGroup[]>,
+  agencySlug?: string,
 ): void {
-  for (const [feature, byStop] of loneStopDepartures(slots, loneGroups, stopTimesByTripId, noDirectionIdRouteIds, tripGroupByTripId)) feature.properties.stopLoneDepartures = byStop;
+  for (const [feature, byStop] of loneStopDepartures(slots, loneGroups, stopTimesByTripId, noDirectionIdRouteIds, tripGroupByTripId, agencySlug)) feature.properties.stopLoneDepartures = byStop;
 }
 
 /**

@@ -6,7 +6,7 @@
  *   npx tsx scripts/ops/cloud-job-feeds.ts <tag-message file>
  *
  * feed=<slug> is the zip a rebuild reads today (reprocessArchivePick); feed=<slug>@<name> is that archived zip exactly
- * (gtfs/archive/<slug>/<name>.zip). Read-only: writes nothing but tmp/feeds/.
+ * (gtfs/archive/<slug>/<name>.zip), an agency's second feed included (<slug>--supplemental-1@<name>). Read-only: writes nothing but tmp/feeds/.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import '../../pipeline/loadEnv.js';
@@ -20,7 +20,8 @@ if (!file) { console.error('Usage: cloud-job-feeds.ts <tag-message file>'); proc
 const index = JSON.parse(readFileSync('public/data/index.json', 'utf8')) as { agencies: (ArchivePickAgency & { slug: string })[] };
 const agencies = new Map(index.agencies.map(a => [a.slug, a]));
 for (const { slug, name } of feedRequests(readFileSync(file, 'utf8'))) {
-  const agency = agencies.get(slug);
+  // An agency's second feed (Washington's rail) is archived as <slug>--supplemental-<n>, and has to be named exactly.
+  const agency = agencies.get(name ? slug.replace(/--supplemental-\d+$/, '') : slug);
   if (!agency) throw new Error(`No agency ${slug} in config/agencies`);
   const prefix = `gtfs/archive/${slug}/`;
   let key = `${prefix}${name}.zip`;
