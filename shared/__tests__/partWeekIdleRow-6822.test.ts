@@ -47,6 +47,17 @@ describe('a part-week row with no trips in the period', () => {
     // A stop's own card can't tell whether that trip has passed the stop.
     expect(said(leaving, { forStopCard: true })).toBe('This route has no trips from 3–7 PM.');
   });
+  it('lists the direction whose earlier trip still leaves stops, not the other one with nothing under it (OC Transpo 302, 3-7 PM)', () => {
+    const none = { amPeak: null, midday: null, pmPeak: null, evening: null, late: null, overnight: null };
+    const row = (directionId: number, headsign: string, hour: number, runs: PeriodKey, leaves: PeriodKey) => ({ routeId: '302', routeShortName: '302', directionId, day: 'Weekday', tier: 'span', headsign, headwayByPeriod: none,
+      departuresByHour: { [hour]: 1 }, departuresInDay: 1, partialWeekdayLeavesInPeriods: [leaves],
+      partialWeekdayServiceByPeriod: { amPeak: false, midday: false, pmPeak: false, evening: false, late: false, overnight: false, [runs]: true } }) as unknown as ShapeProperties;
+    const both = [row(0, 'St-Laurent', 8, 'amPeak', 'midday'), row(1, 'Cumberland / Sarsfield / Navan', 14, 'midday', 'pmPeak')];
+    const shown = (period: PeriodKey) => buildRouteCardModel({ directions: both, routeShortName: '302', routeLongName: null, directionGroups: buildDirectionGroups({ directions: both }, period), period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false })
+      .groups.filter(g => g.hasVisibleRows).map(g => [g.dirId, g.spanRows.length + g.rows.length]);
+    expect(shown('pmPeak')).toEqual([[1, 1]]);
+    expect(shown('midday')).toEqual([[0, 1], [1, 1]]);
+  });
   it('stays without the flag, or where a stop counts a trip', () => {
     const row = rows[0];
     expect(spanRowIdle(row, 'evening')).toBe(true);

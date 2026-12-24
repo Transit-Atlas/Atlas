@@ -22,6 +22,7 @@ import { branchRowValue, directionPieceTreatments, namedRowPiece, tailText } fro
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
+import { partWeekRowsLeavingIn } from './partWeekRows';
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keptRow, keptRowWords } from './routeCardKeptRows';
 import { borrowedRowFixes, type BorrowedRowFix } from './borrowedRowNumbers';
@@ -102,7 +103,10 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     directionGroups.every(g => groupHeadway(g) === groupHeadway(directionGroups[0]));
   // CIV-6773: directions with no row at a regular frequency pass that test with destinations of their own, and folding them left one
   // direction's trips on no row (Comox Valley 14 weekday midday: Union Bay's 10:44 AM trip). Each that runs in the period is listed.
-  const runningGroups = wouldCollapse ? directionGroups.map(g => ({ g, rows: runningRowsOf(g, directions, period) })).filter(x => x.rows.length > 0) : [];
+  // CIV-6822: so is one whose only trip set off earlier and still leaves stops then (OC Transpo 302 toward Cumberland, 3-7 PM): the
+  // card had fallen to the other direction's name, with nothing under it.
+  const leavingRows = (g: RouteCardDirectionGroup) => (period === 'all' ? [] : partWeekRowsLeavingIn(g.span, period as PeriodKey));
+  const runningGroups = wouldCollapse ? directionGroups.map(g => { const rows = runningRowsOf(g, directions, period); return { g, rows: rows.length > 0 ? rows : leavingRows(g) }; }).filter(x => x.rows.length > 0) : [];
   const listedGroups = runningGroups.some(x => x.rows.some(d => d.headsign?.trim())) ? runningGroups.map(x => x.g) : null;
   const collapseGroups = wouldCollapse && !listedGroups;
   const allLackHeadsigns = noHeadsignInTier && !listedGroups;
