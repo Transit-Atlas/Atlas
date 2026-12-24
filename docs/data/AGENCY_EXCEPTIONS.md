@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1275 config exceptions across 412 agencies (271 with reason, link and date); 49 in code.
+1275 config exceptions across 412 agencies (271 with reason, link and date); 50 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -87,6 +87,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ttc | `pipeline/reprocessShards.ts` | runs TTC first on sharded reprocess shard 1, which gets the bigger heap | TTC (6.4M stop_times rows) shared a shard with CTA, which ran out of its 4608 MB heap twice; the stop_times-by-column series (CIV-6497) is the lasting fix | CIV-6650 | 2026-12-21 |
 | cta | `pipeline/reprocessShards.ts` | runs CTA right after TTC on sharded reprocess shard 1, which gets the bigger heap | CTA ran a dry-run shard out of its 4608 MB heap twice; the stop_times-by-column series (CIV-6497) is the lasting fix | CIV-6650 | 2026-12-21 |
 | ttc | `scripts/ci/sitePageChecks.ts` | uses TTC's agency page and route 504's Studio page as the sample pages Lighthouse and axe check | the CI page checks need one agency and route that always have pages; any agency would do | CIV-4473 | 2026-12-07 |
+| ttc | `scripts/ops/uptime-check.ts` | asks for TTC's agency file to show the published release still has its agency files | the data bucket can't be listed, so the check needs one agency every release serves; any agency would do | CIV-7204 | 2026-12-24 |
 | ttc | `scripts/live/live-traffic-signals.ts` | rebuilds the TTC traffic-signal file the Live stuck-time red-light tag reads | the only signal data on file is the City of Toronto's; other agencies get no red-light tags until their city's signals are added | CIV-4173 | 2026-12-05 |
 | communitytransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Community Transit's schedule file | #1911 | — |
 | kingcountymetro | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in King County Metro's schedule file | #1911 | — |
