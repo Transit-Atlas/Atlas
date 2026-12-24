@@ -281,6 +281,9 @@ function placeEachBlankTrip(
 /** CIV-7014: the one direction a trip's stops run in beside the labelled patterns, or null when none says or two disagree. */
 function directionByStops(stops: readonly string[], labelled: readonly { stops: readonly string[]; dir: '0' | '1' }[]): '0' | '1' | null {
   if (stops.length < 2) return null;
+  // A trip over part of a round trip is part of it, whichever of the round trip's stops it calls at first (St. Lawrence 69).
+  const round = new Set(labelled.filter(p => p.stops[0] === p.stops[p.stops.length - 1] && stops.every(s => p.stops.includes(s))).map(p => p.dir));
+  if (round.size === 1) return [...round][0];
   const all = labelled.map(p => p.stops);
   const dirs = new Set<'0' | '1'>();
   for (const p of labelled) {

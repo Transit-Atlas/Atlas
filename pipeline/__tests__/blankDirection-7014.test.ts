@@ -22,6 +22,18 @@ describe('a route that labels only some trips: a trip its stops can\'t place rea
     ]))).toEqual({ labelled: '1', back: '0', elsewhere: '0', elsewhere2: '0' });
   });
 
+  it('keeps a trip over part of a round trip with the round trip (St. Lawrence 69, 18:05 to Canton)', () => {
+    const loop = ['walmart', 'save', 'liberty', 'burns', 'suny', 'westgate', 'save2', 'walmart'];
+    const trips = [
+      { id: 'labelled', dir: '0', stops: ['arc', 'suny', 'save2', 'walmart'] },
+      { id: 'loop', dir: '0', stops: loop },
+      { id: 'evening', stops: ['walmart', 'save2', 'liberty', 'burns', 'suny', 'westgate', 'save'] },
+    ];
+    expect(dirs(feed(trips)).evening).toBe('0');
+    // With no round trip on the route, a trip running the stops the other way is still the other direction.
+    expect(dirs(feed([trips[0], { id: 'evening', stops: ['walmart', 'save2', 'suny', 'arc2'] }])).evening).toBe('1');
+  });
+
   it('writes 0, never a blank, when the stops say nothing or two labelled trips disagree', () => {
     expect(dirs(feed([
       { id: 'out', dir: '0', stops: ['a', 'b', 'c', 'd'] },
