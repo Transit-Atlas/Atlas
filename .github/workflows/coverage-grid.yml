@@ -52,7 +52,7 @@ jobs:
       - run: npm run build:agency-index
       - name: The agencies counted, and the ones not counted, by name
         run: cd $STUDY && node src/not-counted.mjs --index ../../../public/data/index.json --out output/grid/agencies
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: grid-agencies
           path: ${{ env.STUDY }}/output/grid/agencies
@@ -180,7 +180,7 @@ jobs:
           node src/run-grid-area.mjs --area "$AREA" ${PART:+--part "$PART"} --index ../../../public/data/index.json \
             --population data/grid/blocks.zip --pbf "data/grid/$SLUG.osm.pbf" --out "output/grid/areas/$OUT"
           rm -f output/grid/areas/$OUT/*.osm.pbf output/grid/areas/$OUT/*.geojsonseq
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: grid-${{ steps.names.outputs.out }}
@@ -211,7 +211,7 @@ jobs:
           node $STUDY/src/merge-grid.mjs --out merged --agencies reports/grid-agencies/agencies.json $(find reports -name grid.json | sort)
           cp reports/grid-agencies/not-counted.md merged/
           # Not on the run page: it is public and outlives the 1-day artifact (CIV-3293). The figures are in grid-summary only.
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: grid-summary
           path: merged
