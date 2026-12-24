@@ -12,7 +12,7 @@
 import { pathToFileURL } from 'node:url';
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
-import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, SITE_URL } from '../../shared/rules/paths.ts';
+import { BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, SITE_BETA_WORKER_ORIGIN, SITE_LIVE_WORKER_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest.ts';
 import { silentIssueReason, silentReason } from './recorderSilent.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
@@ -29,8 +29,16 @@ export function withInternalFlag(url: string): string {
   return u.toString();
 }
 
+/**
+ * CIV-6012: each site is asked at its own address and at its Cloudflare Worker's workers.dev address. The public address
+ * proves the name and the edge answer, but a bot challenge there counts as up without reaching the Worker; the zone's bot
+ * protection doesn't cover workers.dev, so the second address shows the Worker itself runs and can read its files.
+ */
 export const UPTIME_TARGETS: readonly UptimeTarget[] = [
   { name: 'Site', url: `${SITE_URL}/` },
+  { name: 'Site (Cloudflare Worker)', url: `${SITE_LIVE_WORKER_ORIGIN}/` },
+  { name: 'Beta site', url: `${BETA_SITE_URL}/` },
+  { name: 'Beta site (Cloudflare Worker)', url: `${SITE_BETA_WORKER_ORIGIN}/` },
   { name: 'Data (release pointer)', url: `${DEFAULT_R2_PUBLIC_URL}/${RELEASE_POINTER_KEY}` },
   { name: 'Hosted MCP', url: `${MCP_PILOT_ORIGIN}/health` },
   { name: 'Live read server (atlas-live-read)', url: `${LIVE_CLOUD_ORIGIN}/health` },
