@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1261 config exceptions across 411 agencies (257 with reason, link and date); 42 in code.
+1261 config exceptions across 411 agencies (257 with reason, link and date); 49 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -97,6 +97,13 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ttc | `shared/liveDashboard.ts` | holds route 509 weekly figures during bus replacement of streetcars | diversion Spadina Avenue to Union Station; its dates live once, in LIVE_DIVERSIONS (shared/liveDashboard.ts) | CIV-3478 | 2026-11-23 |
 | decatur | `shared/timetable.ts` | gives route 52's first full-route bus as its first bus in the MCP, with the shorter buses before it named beside it | its day opens with 33-stop trips (5:45 and 6:00 AM) before the 48-stop line starts at 6:15; the same rule for every agency moved TTC firsts to the afternoon | https://github.com/Transit-Atlas/Atlas-Internal/issues/2013 | 2026-12-23 |
 | carta | `shared/routeCardRowValue.ts` | XP1's card rows read their stretch's spacing to their own buses' as a range where the stretch reads faster | XP1 to James Island read every 28 mid-line while its buses reach James Island every 32 (Ryan's CIV-4201 pick: a range, XP1 only) | #2191 | 2026-12-06 |
+| centro | `shared/routeCardEmptyCard.ts` | Sy974's card gives each address its own trips and its list reads "Irregular" on weekday mornings | its card had no row while its list gave a number that is true of no one place's buses; each place gives its own trips (four buses to four addresses at 7:13-7:15) | #2060 | 2026-12-23 |
+| sault-ste-marie | `shared/routeCardEmptyCard.ts` | route 3's card gives each loop its own trips and its list reads "Irregular" from 6 to 9 AM | its card had no row while its list gave a number that is true of no one place's buses; each place gives its own trips (three buses on two loops run opposite ways) | #2060 | 2026-12-23 |
+| texarkana | `shared/routeCardEmptyCard.ts` | routes 1, 6 and 7 get no row from 3 to 7 PM | its list counts buses that end at the stop it is read at, so the card gets no row that repeats the number (#2215) | #2060 | 2026-12-23 |
+| the-rapid | `shared/routeCardEmptyCard.ts` | route 0 gets no row in the evening | its list counts buses that end at the stop it is read at, so the card gets no row that repeats the number (#2215) | #2060 | 2026-12-23 |
+| mtd-champaign | `shared/routeCardEmptyCard.ts` | route 50 gets no row late at night | the release holds one direction only, and its list counts both | #2060 | 2026-12-23 |
+| gptc | `shared/routeCardEmptyCard.ts` | R-BMX gets no row in the evening | the timetable has more buses after its list's end time (CIV-6277) | #2060 | 2026-12-23 |
+| smat | `shared/routeCardEmptyCard.ts` | route 30 gets no row from 6 to 9 AM | the timetable has more buses after its list's end time | #2060 | 2026-12-23 |
 | octranspo | `shared/routeCardModel.ts` | shows the Shared stretch line only in a route card direction that splits | a one-destination direction's line repeated its only row (Ryan's CIV-3965 pick 1: OC Transpo only; every agency is CIV-4206) | CIV-3965 | 2026-12-05 |
 | rideon | `shared/routeBranch.ts` | derives Orange/Blue branch for Ride On route FLASH from the headsign | Ride On publishes Flash Orange and Flash Blue under one GTFS route record | — | — |
 | barrie | `shared/routeVariants.ts` | excludes Barrie 8A and 8B from branch-variant folding | Barrie 8A and 8B are separate routes sharing only two end stops | CIV-115 | — |

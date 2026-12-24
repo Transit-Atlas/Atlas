@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { shownRouteCard } from '../../../shared/routeCardHoverRows';
-import { routeCardNotices } from '../../../shared/routeCardNotices';
+import { routeCardNotices, routeCardNoNumberWords } from '../../../shared/routeCardNotices';
 import { buildCurrentRoute } from '../../../shared/routeCardRoute';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { routeListDisplay } from '../../../shared/routeListDisplay';
@@ -42,6 +42,10 @@ describe('a card with no row where the list gives a figure keeps the row the fig
     // Without a number the row draws its name and no figure.
     expect(model.groups.flatMap(g => g.rows).map(r => r.display(null).value.headway)).toEqual([10]);
     expect(notes).not.toContain('no trips from 6–9 AM');
+  });
+  it("leaves the stop card's words for a route with no number at the stop as they were", () => {
+    const rows = ttc354json.features.map(f => ({ ...f.properties, agencySlug: 'ttc' })) as unknown as ShapeProperties[];
+    expect(plain(routeCardNoNumberWords(rows, 'amPeak'))).toBe('Runs only from 6–7 AM');
   });
   it('names both places where the buses go to two (Cornwall 61 weekday midday)', () => {
     const routeId = String(cornwall61json.features.find(f => (f.properties as { stretchPeriodEdge?: Record<string, unknown> }).stretchPeriodEdge?.midday)!.properties.routeId);
