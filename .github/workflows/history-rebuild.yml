@@ -115,7 +115,7 @@ jobs:
       SLUG: ${{ inputs.slug || 'mbta' }}
       SLUGS: ${{ inputs.slugs }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
@@ -195,7 +195,7 @@ jobs:
           if [ -n "$SLUGS" ]; then echo "LIST=$LEG" >> "$GITHUB_ENV"; echo "MULTI=true" >> "$GITHUB_ENV"
           else echo "LIST=$LEG" >> "$GITHUB_ENV"; echo "MULTI=false" >> "$GITHUB_ENV"; fi
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
@@ -394,7 +394,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/actions
           persist-credentials: false
@@ -456,7 +456,7 @@ jobs:
           fi
           [ "$TICKET" != CIV-4374 ] || [ "$REPICK" != true ] || { echo "CIV-4374 is the main-stretch re-read, not a re-pick"; exit 1; }
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || 'main' }}
           persist-credentials: false
