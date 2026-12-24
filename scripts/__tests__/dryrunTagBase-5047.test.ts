@@ -58,7 +58,7 @@ describe('dry-run tag run date (CIV-6050)', () => {
 describe('dry runs leave runners for main (CIV-7067)', () => {
   const build = wf.jobs.build as unknown as { concurrency?: { group: string; queue?: string; 'cancel-in-progress'?: boolean } };
   const slotLine = plan.split('\n').find(l => l.includes('slot='))!;
-  const slot = (run: number) => execFileSync('bash', ['-c', `GITHUB_OUTPUT=/dev/stdout\n${slotLine}`], { env: { ...process.env, GITHUB_RUN_NUMBER: String(run) }, encoding: 'utf8' }).trim();
+  const slot = (run: number) => execFileSync('bash', ['-c', slotLine.replace('>> "$GITHUB_OUTPUT"', '')], { env: { ...process.env, GITHUB_RUN_NUMBER: String(run) }, encoding: 'utf8' }).trim();
   it('builds three at a time, each side in its own place, and none replaces one that is waiting', () => {
     expect([1, 2, 3, 4, 5, 6].map(slot)).toEqual(['slot=2', 'slot=3', 'slot=1', 'slot=2', 'slot=3', 'slot=1']);
     expect(wf.jobs.plan.outputs?.slot).toBe('${{ steps.refs.outputs.slot }}');
