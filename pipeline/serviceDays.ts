@@ -22,7 +22,7 @@ export { firstFullWeekAnchor, monthAnchor } from './service-days/anchors.js';
 export type { ServiceDayTableInput } from './service-days/types.js';
 export { buildServiceDayTable } from './service-days/table.js';
 export { splitServicePeriods } from './service-days/periods.js';
-export { isPublicHoliday, isHolidayWeekday } from './service-days/publicHolidays.js';
+export { isPublicHoliday, isHolidayWeekday } from '../shared/publicHolidays.js';
 export { pickServiceWeek } from './service-days/serviceWeek.js';
 export type { ServiceWeek } from './service-days/serviceWeek.js';
 export { feedVersionDate, findListingEnd } from './service-days/listingEnd.js';

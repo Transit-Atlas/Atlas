@@ -16,18 +16,18 @@
   "feedUrl": "https://gtfs.wata.cadavl.com/WATA/GTFS/GTFS_WATA.zip",
   "region": "Virginia",
   "ntdId": "30076",
-  "lastFeedExpiry": "20270114",
+  "lastFeedExpiry": "20270123",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-24",
   "cities": [
     "Williamsburg, Virginia",
     "Newport News, Virginia",
     "Hampton, Virginia"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261224",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270121",
+  "expiredFeedCheckExpiry": "20270123",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -37,32 +37,31 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 69,
-      "feedExpiry": "20270114",
-      "routeCount": 12,
+      "featureCount": 67,
+      "feedExpiry": "20270123",
+      "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-24"
   },
   "timezone": "America/New_York",
-  "feedRefreshStatus": "held",
+  "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.wata.cadavl.com/WATA/GTFS/GTFS_WATA.zip",
-  "lastPeekedExpiry": "20270114",
-  "lastServiceWeek": "643e4e7706d7dddf",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261214",
-  "lastRawArchiveKey": "20270114-c8adae5165c045c5",
-  "lastFeedContentKey": "5d9ac86a80cfd53f",
-  "lastTimetableKey": "9c897fb601ae9747",
-  "timetableChangedAt": "20261214",
+  "lastPeekedExpiry": "20270123",
+  "lastServiceWeek": "634e372bd2465fae",
+  "feedObtainedAt": "20261223",
+  "lastFeedStart": "20261223",
+  "lastRawArchiveKey": "20270123-cf6ecc69151a8afb",
+  "lastFeedContentKey": "df461801817834f6",
+  "lastTimetableKey": "7592cc22b12b7902",
+  "timetableChangedAt": "20261223",
   "headsignRenames": [
     {
       "routeId": "1",
@@ -118,7 +117,6 @@
     }
   },
   "lastProcessConfigKey": "bff37c8e5dca79f3",
-  "refusedFeedSha256": "314ff466103580d3b14d03b5032e92e258aeb32f626918f14520de13d5d106f8",
-  "refusedSince": "20261221",
-  "refusedConfigKey": "f3d762f1a2123289"
+  "lastServiceStart": "20261223",
+  "historyWaiting": "holiday"
 }
