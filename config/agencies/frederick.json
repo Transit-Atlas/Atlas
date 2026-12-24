@@ -63,6 +63,16 @@
   "noFeedEndRolling": true,
   "noFeedEnd": true,
   "preprocess": "fill-partly-timed-stops",
+  "refStopOverrides": [
+    {
+      "routeShortName": "50",
+      "directionId": 0,
+      "stopId": "162844",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/2255",
+      "date": "2026-12-24",
+      "reason": "Toward Waverley, the middle stop is one the feed times on only some buses, and the filled-in times made a bus every 30 minutes read as every 33; read at 162844, which the feed times on every 50, the stop it was read at before."
+    }
+  ],
   "exceptionNotes": {
     "preprocess": {
       "reason": "The feed times some stops of route 50 on only some of its buses, so a bus about every 30 minutes read as one every 60. The buses without a time take the same minutes over the same streets, so they do stop there. Only those stops are filled in.",
