@@ -6,7 +6,12 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Routes no longer lose their way back, or their early buses, where the agency's file gives a direction for only some trips**: the rest had no direction, so Bismarck 6 had no row for its 8 trips to Front Avenue and Gary R3 left out its 6 AM bus.
+- **The MCP no longer says no TTC subway train has been seen**: asked how Line 2 is running now, it called the whole line empty at peak, though the agency's live feed doesn't include it; it now says Live has no figures for the line.
+- **Area and state pages name every agency in Atlas with no regular midday service**: rural and intercity agencies now appear under the table with a link to their page, instead of vanishing from pages browsed by place.
+- **Internal Research page shows each story's stage and filters by it**: a story's free-text status varied from file to file and couldn't be filtered.
+- **The MCP asks which route you mean when two share a name, in every tool that takes one**: most answered for the first match alone, so the TTC's "King" at a stop gave only the 304 night streetcar and not the 504.
 - **The MCP no longer says a route runs only on the days Atlas has for it**: Galveston's Downtown route read "It runs on Saturday and Sunday" though it also runs on Fridays, and Christmas Day was the Friday of the week Atlas read.
+- **A route card now shows a row wherever its list gives a figure for true service**: a few cards had none in a part of the day, though buses run (TTC 354 to Starspray, weekdays from 6 to 9 AM: every 10 min until 6:26 AM).
 - **The MCP's Live answers name the days they leave out**: reliability, bunching, speed and the agency ranking now say "Excluding Nov 27" where a day's recording was too incomplete to count, as the Live pages do.
 - **A new timetable that renumbers an agency's stops no longer holds up its update**: stops counted twice while the old and new timetables overlapped, so the next update looked like a big loss of service (Santa Cruz METRO).
 - **The MCP no longer says "no service" while a bus still leaves a stop**: a last trip that set off before 7 PM can still be running after it, as PART 17's does, and only trips that start then were counted.
@@ -44,6 +49,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Hovering an hour on a route card's chart no longer gives a destination the shared stretch's figure**: rows switched to every bus on the stretch, not just their own (SEPTA 57 to Fern Rock at noon read every 15 min, not 61).
 - **Test questions are easier to read on the MCP Questions page, and every MCP page's menu starts closed on a phone**: the empty cost column took the questions' room, and four pages opened with the whole menu above their title.
 - **The MCP gives a shared stretch's own first and last times**: some came from one branch's buses, so service read shorter or longer than it is (Bee-Line 2 on weekday evenings read to 7:51 PM; the stretch runs past 11).
+- **On a phone, a dot's pop-up on the MCP tools chart fits on the screen**: most ran off the left edge and hid the numbers under the chart, which is now taller there to make room.
 - **The MCP says which direction fails when the map's filter leaves a route out**: it gave only the route's usual wait, which met the frequency asked (Hamilton 51 on weekday evenings: one direction ends at 10:33 PM).
 - **Route search rows never split a number or time across two lines**: a narrow row could read "until 5" with "PM" alone below it.
 - **Route search rows keep their full words with Compare on**: a late start, early end or long gap was dropped, so UGA C read "A every 15 min" where the list says "every 30 min, then every 15 from 7:22 AM".

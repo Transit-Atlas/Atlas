@@ -46,7 +46,7 @@ function listLimit(limit: unknown): { n: number; clamped?: { limitNote: string }
 }
 
 /** The routes with a Speed file for an agency, by the route key the file name carries. */
-async function speedRoutes(slug: string): Promise<string[]> {
+export async function speedRoutes(slug: string): Promise<string[]> {
   const prefix = `${slug}-`;
   return (await liveFiles().list())
     .filter(f => f.startsWith(prefix) && f.endsWith(SPEED_FILE_SUFFIX))
