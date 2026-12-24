@@ -12,10 +12,9 @@
   "feedUrl": "https://www.avon.org/DocumentCenter/View/25051/TownOfAvon_gtfs",
   "lastFeedExpiry": "20270411",
   "lastFeedVersion": "1",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Avon, Colorado",
-    "Beaver Creek, Colorado"
+    "Avon, Colorado"
   ],
   "timezone": "America/Denver",
   "feedQuality": {
@@ -37,10 +36,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270412",
@@ -51,11 +49,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.avon.org/DocumentCenter/View/25051/TownOfAvon_gtfs",
   "lastPeekedExpiry": "20270412",
-  "lastServiceWeek": "55a0d259353081a9+w670b4348",
+  "lastServiceWeek": "ab2ec083486e82a6+w670b4348",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20261126",
   "lastTimetableKey": "9100855ab4f37d04",
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20270412-a6dd8ed729965ae3",
-  "lastFeedContentKey": "53fcc44cead78a1a"
+  "lastFeedContentKey": "53fcc44cead78a1a",
+  "lastProcessConfigKey": "829094592cbc0733",
+  "historyWaiting": "holiday"
 }

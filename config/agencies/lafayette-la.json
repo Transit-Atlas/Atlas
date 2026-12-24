@@ -17,7 +17,8 @@
   ],
   "feedUrl": "https://lts.syncromatics.com/gtfs",
   "cities": [
-    "Lafayette, Louisiana"
+    "Lafayette, Louisiana",
+    "Carencro, Louisiana"
   ],
   "feedQuality": {
     "status": "healthy",
@@ -29,20 +30,19 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 28,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281221",
       "routeCount": 15,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": "10/23/2026",
-  "lastRefreshedAt": "2026-11-16",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -55,10 +55,10 @@
   "lastFeedSourceUrl": "https://lts.syncromatics.com/gtfs",
   "lastPeekedExpiry": "20991231",
   "lastServiceWeek": "a0dee429c4c6eb1f",
-  "feedObtainedAt": "20261102",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20261022",
-  "lastRawArchiveKey": "unknown-13ed55d53a4ad24a",
-  "lastFeedContentKey": "68684ac307d07dab",
+  "lastRawArchiveKey": "unknown-f5a14314e43b7757",
+  "lastFeedContentKey": "23b7526ceb6b9ca8",
   "noFeedEnd": true,
   "lastTimetableKey": "384f770a26a7cf19",
   "timetableChangedAt": "20261102",
@@ -68,5 +68,7 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "fb4467767fe0c3f4",
+  "historyWaiting": "holiday"
 }

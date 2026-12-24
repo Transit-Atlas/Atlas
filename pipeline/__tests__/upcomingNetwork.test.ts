@@ -35,7 +35,7 @@ describe('buildUpcoming', () => {
     const today = '20241201';
     expect(feedStart > today).toBe(true);
     const built = await buildUpcoming(buf, agency, { todayYmd: today, sourceKey: 'gtfs/archive/x/y.zip' });
-    const direct = await processAgencyFeeds(buf, [], { ...agency, supplementalFeedUrls: [] }, { serviceAnchor: feedStart });
+    const direct = await processAgencyFeeds(buf, [], { ...agency, supplementalFeedUrls: [] }, { serviceAnchor: feedStart, usualWeek: true });
     expect(built.files.get(`${UPCOMING_PREFIX}/ncsu-wolfline.json`)).toBe(direct.geojson);
     expect(built.files.get(`${UPCOMING_PREFIX}/ncsu-wolfline-stops.json`)).toBe(direct.stopsJson);
     expect([...built.files.keys()].every(k => k.startsWith(`${UPCOMING_PREFIX}/`))).toBe(true);

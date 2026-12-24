@@ -19,8 +19,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-60190/latest.zip",
   "lastFeedExpiry": "20270331",
   "lastFeedVersion": "20230901",
-  "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270331",
@@ -45,16 +45,22 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "b14fb0d99183dec3",
+  "lastServiceWeek": "d9985f33d061107f",
   "feedObtainedAt": "20260123",
   "lastFeedStart": "20251201",
   "lastTimetableKey": "078d2d8df36f603e",
-  "timetableChangedAt": "20260123"
+  "timetableChangedAt": "20260123",
+  "lastProcessConfigKey": "2f3d1dc270d1484f",
+  "cities": [
+    "Hobbs, New Mexico"
+  ],
+  "lastRawArchiveKey": "20270331-683d7f308884af6e",
+  "lastFeedContentKey": "dfab853a5c89f0fb",
+  "historyWaiting": "holiday"
 }

@@ -47,21 +47,25 @@ export const HISTORY_VIEW_ALL: HistoryView = { period: 'all', maxHeadway: Infini
  * A snapshot's value in a period (CIV-389): internal 'all' is the weekday all-day value (snapshotValue);
  * a period reads the snapshot's own per-period headway (v2 rep.p, else the v1 headwayByPeriod).
  * A period the snapshot doesn't have is blank, never borrowed from another period or day; it is `none` only when the
- * build recorded that the route ran no trip at all in it that weekday (noTripPeriods, CIV-471).
+ * build recorded that the route ran no trip at all in it that weekday (noTripPeriods, CIV-471). A limited reading
+ * with no figure in the period is `limited` there too (CIV-5952: the year shows "limited", never another period's
+ * number), unless the build recorded no trips in that period, which is the plainer fact.
  */
 export function historyPeriodValue(snapshot: Snapshot, period: TimePeriod): SnapshotValue {
   if (period === 'all') return snapshotValue(snapshot, 'weekday');
   const min = snapshot.v2?.rep?.p?.[period] ?? snapshot.headwayByPeriod?.[period];
   if (typeof min === 'number' && Number.isFinite(min) && min > 0) return { kind: 'value', min };
-  return snapshot.noTripPeriods?.includes(period) ? { kind: 'none' } : { kind: 'blank' };
+  if (snapshot.noTripPeriods?.includes(period)) return { kind: 'none' };
+  return snapshot.v2?.rep?.lim ? { kind: 'limited' } : { kind: 'blank' };
 }
 
 /**
  * A snapshot's value on a day in a period (CIV-1425). Weekday is `historyPeriodValue`, unchanged. Saturday and
  * Sunday read only that day's own stored value: an old v1 snapshot is blank; a day with no trips ({none}) is
  * 'none' in every period (it fails any frequency limit); otherwise the day's per-period value `p[period]` when
- * stored, else blank. Internal 'all' is the day's all-day value (snapshotValue). Never borrowed from the weekday
- * (rep.p, headwayByPeriod) or, for a period, from the day's all-day h.
+ * stored, else 'limited' when the day itself is limited (CIV-5952), else blank. Internal 'all' is the day's
+ * all-day value (snapshotValue). Never borrowed from the weekday (rep.p, headwayByPeriod) or, for a period,
+ * from the day's all-day h.
  */
 export function historyDayPeriodValue(snapshot: Snapshot, day: DayType, period: TimePeriod): SnapshotValue {
   if (day === 'Weekday') return historyPeriodValue(snapshot, period);
@@ -71,7 +75,8 @@ export function historyDayPeriodValue(snapshot: Snapshot, day: DayType, period: 
   if (!dayValue) return { kind: 'blank' };
   if ('none' in dayValue) return { kind: 'none' };
   const min = dayValue.p?.[period];
-  return typeof min === 'number' && Number.isFinite(min) && min > 0 ? { kind: 'value', min } : { kind: 'blank' };
+  if (typeof min === 'number' && Number.isFinite(min) && min > 0) return { kind: 'value', min };
+  return 'lim' in dayValue && dayValue.lim ? { kind: 'limited' } : { kind: 'blank' };
 }
 
 /**
@@ -133,6 +138,8 @@ export function historyYearRoutes(
   shapes: HistoryShapesFile | null | ((memberSlug: string | undefined) => HistoryShapesFile | null) = null,
   /** The latest year: it uses today's map lines, as the map does, so no year shape is read for it. */
   latestYear?: number,
+  /** CIV-6343: the dark map's colours (its own Infrequent grey), as the map's lines use on the dark basemap. */
+  darkMap = false,
 ): HistoryYearRoute[] {
   const out: HistoryYearRoute[] = [];
   for (const { route, snapshot, carriedFrom } of routesForYear<Snapshot, HistoryRouteLike<Snapshot> & HistoryRouteOnMap>(agency, year)) {
@@ -142,7 +149,7 @@ export function historyYearRoutes(
     out.push({
       routeShortName: route.routeShortName,
       headway,
-      color: localRouteHeadwayColor(headway, colorMode),
+      color: localRouteHeadwayColor(headway, colorMode, darkMap),
       // The year's own line when it has one (not for the latest year); otherwise today's map line.
       // Snapshots' old v1 `geometry` is not used (reader contract).
       // A route carried into an unchanged year (#1591) is drawn on the line of the year its number comes from.
@@ -196,6 +203,9 @@ export function historyTileKeyExpression(): unknown {
   return ['let', 'short', ['to-string', ['coalesce', ['get', 'routeShortName'], '']],
     ['case', ['==', ['var', 'short'], ''], ['to-string', ['coalesce', ['get', 'routeId'], '']], ['var', 'short']]];
 }
+
+/** CIV-6429: the History line property marking a line drawn straight from stop to stop (dashed on the map). */
+export const HISTORY_APPROXIMATE_PROP = 'approximate';
 
 /** A MapLibre colour for an agency's tile lines: each year route's colour by its History key. */
 export function historyYearColorExpression(routes: readonly HistoryYearRoute[], fallback: unknown): unknown {

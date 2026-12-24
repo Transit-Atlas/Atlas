@@ -14,12 +14,21 @@
   "lastFeedVersion": null,
   "region": "North Carolina",
   "ntdId": "40008",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Charlotte, North Carolina",
-    "Huntersville, North Carolina"
+    "Matthews, North Carolina",
+    "Pineville, North Carolina",
+    "Huntersville, North Carolina",
+    "Cornelius, North Carolina",
+    "Davidson, North Carolina",
+    "Mint Hill, North Carolina",
+    "Belmont, North Carolina",
+    "Concord, North Carolina",
+    "Gastonia, North Carolina",
+    "Indian Trail, North Carolina"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -33,7 +42,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 312,
+      "featureCount": 307,
       "feedExpiry": "20270131",
       "routeCount": 64,
       "problemShapes": 0,
@@ -41,8 +50,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -59,11 +67,13 @@
     }
   ],
   "lastPeekedExpiry": "20270131",
-  "lastServiceWeek": "32fa51684e881ca2",
+  "lastServiceWeek": "bcf969b60054e912",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261206",
   "lastRawArchiveKey": "20270131-62780865db5df3e3",
   "lastFeedContentKey": "b3eab5d2f00b43f8",
   "lastTimetableKey": "15dec47985693124",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "04588ae78e1dcd59",
+  "historyWaiting": "holiday"
 }

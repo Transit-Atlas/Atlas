@@ -16,13 +16,13 @@
   ],
   "feedUrl": "https://metrolinx.tmix.se/gtfs/gtfs-belleville.zip",
   "lastFeedExpiry": "20261231",
-  "lastFeedVersion": "1/20261208 22:00:00/20261209 00:00:00",
+  "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1858/latest.zip",
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Belleville, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -35,7 +35,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 48,
+      "featureCount": 32,
       "feedExpiry": "20261231",
       "routeCount": 11,
       "problemShapes": 0,
@@ -43,8 +43,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -54,11 +53,46 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://metrolinx.tmix.se/gtfs/gtfs-belleville.zip",
   "lastPeekedExpiry": "20261231",
-  "lastServiceWeek": "de288b7aef3da917",
-  "feedObtainedAt": "20261211",
-  "lastFeedStart": "20261208",
-  "lastRawArchiveKey": "20261231-33d2c1cf1de3b65a",
-  "lastFeedContentKey": "e425c2d2829cb723",
-  "lastTimetableKey": "66b95be925daee94",
-  "timetableChangedAt": "20261211"
+  "lastServiceWeek": "24020da7279fa815",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261218",
+  "lastRawArchiveKey": "20261231-a5be2e843dfcb02c",
+  "lastFeedContentKey": "2505ffd1e78727cc",
+  "lastTimetableKey": "5924b072193799e6",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "a2d895439413065e",
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/belleville/20261231-33d2c1cf1de3b65a.zip",
+    "weekStart": "20261221",
+    "counts": {
+      "stops": 245,
+      "stopPoints": 245,
+      "routes": 11,
+      "lines": 11,
+      "stopsServed": {
+        "Weekday": 237,
+        "Sunday": 237
+      },
+      "departures": {
+        "Weekday": 425,
+        "Sunday": 246
+      }
+    },
+    "forCounts": {
+      "stops": 245,
+      "stopPoints": 245,
+      "routes": 11,
+      "lines": 11,
+      "stopsServed": {
+        "Weekday": 237,
+        "Sunday": 237
+      },
+      "departures": {
+        "Weekday": 425,
+        "Sunday": 246
+      }
+    }
+  },
+  "lastServiceStart": "20261218",
+  "historyWaiting": "holiday"
 }

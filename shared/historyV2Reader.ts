@@ -60,11 +60,36 @@ export interface HistorySnapshotLike {
   v2?: HistorySnapshotV2;
   /** CIV-4851: build-history marks a snapshot read the older way (a pre-v2 file, or a sidecar without `reading`). */
   olderReading?: true;
+  /** The build-appended "today" endpoint (no `v2` body): its figures are the current grade, read the current way. */
+  currentReading?: true;
 }
 
-/** CIV-4851: true when the snapshot's figure was read the older way: it has no v2 body, or the build marked it. */
-export function snapshotReadOlderWay(s: { v2?: unknown; olderReading?: unknown }): boolean {
-  return !s.v2 || s.olderReading === true;
+/** CIV-4851: true when the snapshot's figure was read the older way: it has no v2 body (unless the build marked it the current reading), or the build marked it. */
+export function snapshotReadOlderWay(s: { v2?: unknown; olderReading?: unknown; currentReading?: unknown }): boolean {
+  return s.olderReading === true || (!s.v2 && s.currentReading !== true);
+}
+
+/**
+ * CIV-6036: how a snapshot's figure was read. 'current' is today's way; 'older' is a v2 body read by the slowest branch;
+ * 'single' is a pre-v2 save (one direction's own wait), and 'reread' a pre-v2 save re-read to the map's grade (CIV-5068).
+ * The build-appended "today" endpoint carries no `v2` body but is today's grade read the current way, so it is marked
+ * `currentReading` at build and reads 'current', never 'reread' (which would hide a real change to today).
+ */
+export type HistoryReadingWay = 'current' | 'older' | 'single' | 'reread';
+export function snapshotReadingWay(s: { v2?: unknown; olderReading?: unknown; currentReading?: unknown }): HistoryReadingWay {
+  if (s.currentReading === true) return 'current';
+  const marked = s.olderReading === true;
+  return s.v2 ? (marked ? 'older' : 'current') : marked ? 'single' : 'reread';
+}
+
+/**
+ * CIV-6036: whether two snapshots can be compared: only when both were read the same way. A difference between two ways of
+ * reading can be the reading alone (STM 64's AM peak, 30 in 2015 and 8 in 2026: the 8 is one direction's wait). Two pre-v2
+ * saves never compare, since nothing says they hold the same direction (STM 64 again: 33 in 2025, then 8).
+ */
+export function readSameWay(a: { v2?: unknown; olderReading?: unknown; currentReading?: unknown }, b: { v2?: unknown; olderReading?: unknown; currentReading?: unknown }): boolean {
+  const way = snapshotReadingWay(a);
+  return way !== 'single' && way === snapshotReadingWay(b);
 }
 
 /**
@@ -249,7 +274,9 @@ const rank = (s: HistorySnapshotLike): string => s.v2?.refDate ?? s.periodKey ??
  * A route with no snapshot in the year is carried forward (#1591) from its last snapshot before the year, only when all
  * of these hold, and is otherwise left out (absent, not zero):
  *  - that snapshot and the route's next one after the year are both older History data (no `v2`), which saved a snapshot
- *    only when the frequency changed. Year-by-year (v2) data lists every year a route ran, so a gap there means it didn't;
+ *    only when the frequency changed, and both were read the same way (CIV-6036: across a single-to-re-read boundary
+ *    the carried figure would be coloured as the grade in the gap years though the two saves are never compared).
+ *    Year-by-year (v2) data lists every year a route ran, so a gap there means it didn't;
  *  - the route has a snapshot after the year, so it still ran then (nothing is carried past a route's last snapshot);
  *  - Atlas has a schedule for the agency that year: the agency's `coverageYears` when published, else a year in which
  *    some route has a snapshot (yearsAvailable). Nothing is invented for a year outside that.
@@ -269,7 +296,7 @@ export function routesForYear<S extends HistorySnapshotLike, R extends HistoryRo
       else if (!after || s.year < after.year) after = s;
     }
     if (best) out.push({ route, snapshot: best, periodKey: best.periodKey, refDate: best.v2?.refDate });
-    else if (before && after && !before.v2 && !after.v2 && isCovered()) out.push({ route, snapshot: before, periodKey: before.periodKey, carriedFrom: before.year });
+    else if (before && after && !before.v2 && !after.v2 && snapshotReadingWay(before) === snapshotReadingWay(after) && isCovered()) out.push({ route, snapshot: before, periodKey: before.periodKey, carriedFrom: before.year });
   }
   return out;
 }

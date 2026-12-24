@@ -16,8 +16,8 @@ type CardGroup = RouteCardModel['groups'][number];
 
 const destinationKey = (dirId: number | string, d: ShapeProperties) => `${dirIdNum(dirId)}|${(d.headsign ?? '').trim().toLowerCase()}`;
 
-function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string): CardRow & { kept: true } {
-  const words = keptRowWords(row.feature, period, noNumberWord);
+/** A card row reading its trips and the hours they run in, in place of a figure. */
+export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string, words = keptRowWords(row.feature, period, noNumberWord)): CardRow & { kept: true } {
   return {
     ...row,
     id: `${row.id}|kept`,
@@ -26,7 +26,7 @@ function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string): CardRo
       const shown = row.display(hoveredHour);
       return {
         ...shown,
-        value: { ...shown.value, isLimited: true, rowNoRegular: false, edgeText: undefined, headway: undefined, headwayLabel: undefined, shownHeadway: undefined, shownThen: undefined, trunkHeadway: undefined, colorHeadway: null },
+        value: { ...shown.value, isLimited: true, rowNoRegular: false, edgeText: undefined, estimated: undefined, headway: undefined, headwayLabel: undefined, shownHeadway: undefined, shownThen: undefined, trunkHeadway: undefined, colorHeadway: null },
         limitedLabel: words,
         pieceNumber: undefined,
       };
@@ -34,13 +34,24 @@ function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string): CardRo
   };
 }
 
+/** The card without its filled-in directions where the other reading of the card has rows of its own to put back (rows are put back by destination, so one with
+ * none leaves the filled-in row: MiWay 107 weekday late). */
+function withoutFilledInBeside(model: RouteCardModel, other: RouteCardModel): RouteCardModel {
+  const read = (g: CardGroup) => other.groups.some(o => dirIdNum(o.dirId) === dirIdNum(g.dirId) && !o.filledIn && (o.rows.some(r => !!r.feature.headsign?.trim()) || o.shared != null || o.spanRows.length > 0));
+  return model.groups.some(g => g.filledIn && read(g)) ? { ...model, groups: model.groups.filter(g => !(g.filledIn && read(g))) } : model;
+}
+
 /**
- * The map-stop card (`model`) with every destination row today's card (`today`) shows and the map-stop card drops put back
+ * The map-stop card (`atMapStop`) with every destination row today's card (`atLastStop`) shows and the map-stop card drops put back
  * in its direction, after that direction's own rows. Night rows are left alone (the Night card reads its own grade).
  */
-export function keepRowsThatWouldGo(model: RouteCardModel, today: RouteCardModel, period: TimePeriod): RouteCardModel {
-  if (period === 'all') return model;
+export function keepRowsThatWouldGo(atMapStop: RouteCardModel, atLastStop: RouteCardModel, period: TimePeriod): RouteCardModel {
+  if (period === 'all') return atMapStop;
+  // CIV-6218: a filled-in direction gives way to the other reading's own rows, so a row kept before reads as it did.
+  const model = withoutFilledInBeside(atMapStop, atLastStop), today = withoutFilledInBeside(atLastStop, atMapStop);
   const shown = new Set(model.groups.flatMap(g => [
+    // CIV-6940: a row that came off, or took another name, because none of its buses run then is never put back.
+    ...(g.borrowed ?? []).map(d => destinationKey(g.dirId, d)),
     ...g.rows.map(r => destinationKey(g.dirId, r.feature)),
     ...g.spanRows.flatMap(s => (s.feature ? [destinationKey(g.dirId, s.feature)] : [])),
   ]));

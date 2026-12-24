@@ -1,6 +1,9 @@
 {
   "slug": "cata-state-college",
   "officialName": "CATA",
+  "fullNames": [
+    "Centre Area Transportation Authority"
+  ],
   "displayArea": "Centre County",
   "nameQualifier": "State College",
   "issueUrl": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1387",
@@ -23,7 +26,7 @@
   ],
   "lastFeedExpiry": "20270509",
   "lastFeedVersion": "20261124",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Pennsylvania",
   "ntdId": "30054",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-30054/latest.zip",
@@ -33,7 +36,7 @@
     40.84,
     -77.8
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270509",
@@ -54,8 +57,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -65,7 +67,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "d5da61db88f5af70",
+  "lastServiceWeek": "26e4e06c85b0ae14",
   "feedObtainedAt": "20261215",
   "lastFeedStart": "20261214",
   "lastTimetableKey": "3df1891a247afdf7",
@@ -78,5 +80,13 @@
   "lastRawArchiveKey": "20270509-a5515e95b045054a",
   "lastFeedContentKey": "326b7a22552d8838",
   "lastProcessConfigKey": "23156bd192c3418b",
-  "nextResumeDate": "20270111"
+  "nextResumeDate": "20270111",
+  "cities": [
+    "State College, Pennsylvania",
+    "Park Forest Village, Pennsylvania",
+    "Toftrees, Pennsylvania",
+    "Lemont, Pennsylvania",
+    "Houserville, Pennsylvania"
+  ],
+  "historyWaiting": "holiday"
 }

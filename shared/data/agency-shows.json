@@ -20,11 +20,8 @@
     "mbta": {
       "liveMap": "mac"
     },
+    "moose-jaw": "mac",
     "hocts": "mac",
-    "hudsonlink": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
     "trimet": {
       "default": "public",
       "mcp": "nowhere"
@@ -71,22 +68,6 @@
       "default": "public",
       "mcp": "nowhere"
     },
-    "tor": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "part": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "dutchess": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "chemung-county": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
     "max-transit": {
       "default": "public",
       "mcp": "nowhere"
@@ -108,15 +89,7 @@
     "tangipahoa-parish": "mac",
     "gocomo": "mac",
     "appalcart": "mac",
-    "whitehorse": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
     "citybus-lafayette": {
-      "default": "public",
-      "mcp": "nowhere"
-    },
-    "jfk-airtrain": {
       "default": "public",
       "mcp": "nowhere"
     },
@@ -300,6 +273,16 @@
     "casco-bay-lines": "mac",
     "hy-line-cruises": "mac",
     "m-line-dallas": "mac",
-    "lathrop-transit": "mac"
+    "lathrop-transit": "mac",
+    "tri-rail": "mac",
+    "south-shore-line": "mac",
+    "transcollines": "mac",
+    "interurban-trolley": "mac",
+    "skyline-bus": "mac",
+    "lorain-county-transit": "mac",
+    "sts-saguenay": "mac",
+    "suntran-ocala": "mac",
+    "harrisonburg": "mac",
+    "great-greenville": "mac"
   }
 }

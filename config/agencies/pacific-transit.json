@@ -24,7 +24,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-3112/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",
@@ -45,22 +45,33 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270201-e489f0cd18d13126",
-  "lastFeedContentKey": "f2c3f997f30db9c9",
+  "lastRawArchiveKey": "20270201-721694af7c54200d",
+  "lastFeedContentKey": "847e072518dd4348",
   "lastFeedExpiry": "20270201",
   "lastPeekedExpiry": "20270201",
-  "lastFeedStart": "20260924",
-  "lastFeedVersion": "UTC: 24-Sep-2026 15:13",
-  "lastRefreshedAt": "2026-11-27",
+  "lastFeedStart": "20261217",
+  "lastFeedVersion": "UTC: 17-Dec-2026 20:55",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "cea946043d7e7ac7",
-  "feedObtainedAt": "20261127",
-  "lastTimetableKey": "78f4549d82b30479",
-  "timetableChangedAt": "20261127"
+  "lastServiceWeek": "6a50c37b1589c67e",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "e84560fb7eaef893",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "5af903f00fdec841",
+  "cities": [
+    "Raymond, Washington",
+    "South Bend, Washington",
+    "Ilwaco, Washington",
+    "Ocean Park, Washington",
+    "Aberdeen, Washington",
+    "Long Beach, Washington",
+    "Chinook, Washington",
+    "Astoria, Oregon"
+  ],
+  "historyWaiting": "holiday"
 }

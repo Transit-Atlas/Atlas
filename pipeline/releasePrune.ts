@@ -3,6 +3,8 @@
  * Pure selection logic; publish-data-release and prune-releases do the R2 calls.
  */
 import type { ReleaseHistoryEntry } from '../shared/releaseHistory.js';
+import { mcpReuseGroup } from '../shared/mcpSplitStore.js';
+import { agencySlugOfFile } from '../shared/agencyReuse.js';
 
 /** Live release plus the previous releases kept for rollback and for clients still holding an older id. */
 export const RELEASES_TO_KEEP = 3;
@@ -74,4 +76,47 @@ export function assertDeletableKeys(keys: string[], plan: PrunePlan): void {
     const id = releaseIdOfKey(key);
     if (!id || !allowed.has(id) || kept.has(id)) throw new Error(`Refusing to delete ${key}: not inside a prunable release prefix.`);
   }
+}
+
+/**
+ * CIV-6370: the keys of pruned releases that a kept release still serves. A release's MCP manifest names, in `reuse`, the
+ * earlier release that holds each unchanged file group (shared/mcpSplitStore.ts mcpReuseGroup), so that group's files stay
+ * when the rest of their release goes. `reuse` is each kept (or newer) release's MCP manifest's map, group -> holder id.
+ */
+export function keysStillServed(keys: string[], reuse: ReadonlyArray<Readonly<Record<string, string>> | undefined>): Set<string> {
+  const served = new Set<string>();
+  for (const map of reuse) for (const [group, holder] of Object.entries(map ?? {})) served.add(`${holder}\u0000${group}`);
+  const kept = new Set<string>();
+  for (const key of keys) {
+    const id = releaseIdOfKey(key);
+    const m = id ? /^atlas\/releases\/[^/]+\/mcp\/(.+)$/.exec(key) : null;
+    const group = m ? mcpReuseGroup(m[1]) : null;
+    if (id && group && served.has(`${id}\u0000${group}`)) kept.add(key);
+  }
+  return kept;
+}
+
+/**
+ * CIV-6370 phase 2: the agency files of pruned releases that a kept (or newer) release still serves. A release manifest's
+ * `agencyReuse` names the earlier release whose agencies/ folder holds each unchanged agency (shared/agencyReuse.ts), so
+ * that agency's files stay when the rest of their release goes. `agencyReuse` is each such manifest's map, slug -> holder.
+ */
+export function agencyKeysStillServed(keys: string[], agencyReuse: ReadonlyArray<Readonly<Record<string, string>> | undefined>): Set<string> {
+  const served = new Set<string>();
+  for (const map of agencyReuse) for (const [slug, holder] of Object.entries(map ?? {})) served.add(`${holder}\u0000${slug}`);
+  const kept = new Set<string>();
+  for (const key of keys) {
+    const id = releaseIdOfKey(key);
+    const m = id ? /^atlas\/releases\/[^/]+\/agencies\/([^/]+)$/.exec(key) : null;
+    const slug = m ? agencySlugOfFile(m[1]) : null;
+    if (id && slug && served.has(`${id}\u0000${slug}`)) kept.add(key);
+  }
+  return kept;
+}
+
+/** The release ids a pointer's text names, apart from those only its agencyReuse names (their files are kept by slug). */
+export function pointerReferencedIds(pointerText: string): Set<string> {
+  const pointer = JSON.parse(pointerText) as Record<string, unknown>;
+  const { agencyReuse: _reuse, ...rest } = pointer;
+  return new Set(JSON.stringify(rest).match(/release-[a-z0-9]+/g) ?? []);
 }

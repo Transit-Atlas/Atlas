@@ -1,10 +1,10 @@
 import type { ButtonHTMLAttributes, ElementType } from 'react';
-import { APP_TAB_ACTIVE, APP_TAB_INACTIVE, CONTROL_ACTIVE, CONTROL_INACTIVE, CONTROL_INACTIVE_OUTLINED, FILTER_OPTION, HOVER_TRANSITION } from '../../styles';
+import { APP_TAB_ACTIVE, APP_TAB_INACTIVE, CONTROL_ACTIVE, CONTROL_INACTIVE, CONTROL_INACTIVE_OUTLINED, CURSOR_ARROW, CURSOR_ARROW_WHEN_DISABLED, FILTER_OPTION, HOVER_TRANSITION } from '../../styles';
 
 /** The segment pills' height (day / time / frequency groups). */
 export const PILL_SEGMENT_HEIGHT = 'h-7';
 const SEGMENT = `${PILL_SEGMENT_HEIGHT} px-2.5 flex items-center justify-center text-xs font-bold rounded-full border ${HOVER_TRANSITION}`;
-const OUTLINE = 'border-[var(--border-primary)] text-[var(--text-dim)] hover:text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-30 disabled:cursor-default';
+const OUTLINE = `border-[var(--border-primary)] text-[var(--text-dim)] hover:text-[var(--text-primary)] hover:border-[var(--accent-border)] disabled:opacity-30 ${CURSOR_ARROW_WHEN_DISABLED}`;
 
 interface PillProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'type'> {
   /** Render as another element, such as a link ("a"), keeping the pill look. Defaults to a button. */
@@ -35,10 +35,12 @@ export default function Pill({ as: Tag = 'button', submit = false, selected: sel
   const state = tone === 'outline' ? (selected ? CONTROL_ACTIVE : OUTLINE)
     : tone === 'glass' ? (selected ? APP_TAB_ACTIVE : APP_TAB_INACTIVE)
     : (selected ? CONTROL_ACTIVE : selectedProp === false ? CONTROL_INACTIVE_OUTLINED : CONTROL_INACTIVE);
+  // A pill that is not a button (and has no link or click of its own) is not clickable: the normal arrow, never a text cursor.
+  const interactive = Tag === 'button' || rest.href != null || rest.onClick != null;
   return (
     <Tag
       {...(Tag === 'button' ? { type: submit ? 'submit' : 'button', 'aria-pressed': tone === 'outline' && !selected ? undefined : selected } : {})}
-      className={`${size === 'segment' ? SEGMENT : FILTER_OPTION} ${state} ${className}`.trim()}
+      className={`${size === 'segment' ? SEGMENT : FILTER_OPTION} ${state}${interactive ? '' : ` ${CURSOR_ARROW}`} ${className}`.trim()}
       {...rest}
     />
   );

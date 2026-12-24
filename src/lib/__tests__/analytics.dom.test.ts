@@ -1,5 +1,5 @@
-// Run on a deployed hostname; jsdom defaults to localhost, which analytics skips.
-// @vitest-environment-options {"url": "https://transitatlas.fyi/"}
+// Run on the public site (CIV-6011: only it and beta count visits); jsdom defaults to localhost, which analytics skips.
+// @vitest-environment-options {"url": "https://www.transitatlas.fyi/"}
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FEATURES } from '../../../shared/config';
 import { parseAgencyUrlRule, parseModesParam } from '../../../shared/shareUrlState';

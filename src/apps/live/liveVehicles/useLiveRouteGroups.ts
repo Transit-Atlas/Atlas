@@ -4,24 +4,41 @@ import { cleanRouteDisplayName, nameCase, routeShortLabel } from '../../../../sh
 import { buildRouteKey, splitRouteKey } from '../../../../shared/routeKey';
 import { compareLiveRoutes } from '../../../../shared/liveGrouping';
 import type { RouteGroup } from './types';
+import { searchFold } from '../../../../shared/searchFold';
 
+/** The name Live gives a route in its list and on a vehicle card's back link ("City Line"), on main Live and Studio's Live (CIV-5994). */
+export const liveRouteDisplayName = (routeShortName: string, routeLongName: string | null | undefined, feedName?: string | null): string =>
+  nameCase(cleanRouteDisplayName(routeLongName || feedName || routeShortLabel(routeShortName), routeShortName), 'route');
+
+/** Every route with a vehicle out, narrowed to the routes the words typed match. A vehicle's own number is found by name instead (VehicleNumberResults, CIV-6048). */
 export function useLiveRouteGroups(
   allVehicles: LiveVehicle[],
   query: string,
   layers: Record<string, GeoJSON.FeatureCollection>,
   localLayers: Record<string, GeoJSON.FeatureCollection>,
 ): RouteGroup[] {
+  // The routes' long names, from the layers alone: a poll (new vehicles) or a search keystroke must not
+  // rescan every feature of every loaded agency to relearn names that only change with the layers.
+  const routeNamesByKey = useMemo(() => {
+    const names = new Map<string, string>();
+    for (const [slug, collection] of Object.entries({ ...localLayers, ...layers })) {
+      for (const feature of collection.features) {
+        const properties = feature.properties as { routeShortName?: string | null; routeLongName?: string | null } | null;
+        if (!properties?.routeShortName || !properties.routeLongName) continue;
+        names.set(buildRouteKey(slug, properties.routeShortName), properties.routeLongName);
+      }
+    }
+    return names;
+  }, [layers, localLayers]);
+
   // Filter + group by (agencySlug, routeShortName)
   return useMemo<RouteGroup[]>(() => {
-    const q = query.toLowerCase().trim();
+    const q = searchFold(query);
     const filtered = q
       ? allVehicles.filter(v =>
-          v.routeShortName.toLowerCase().includes(q) ||
-          (v.displayName && v.displayName.toLowerCase().includes(q)) ||
-          (v.headsign && v.headsign.toLowerCase().includes(q)) ||
-          // A vehicle number ("4503") finds that vehicle: whole number only, so "50" doesn't pull in every 50xx car (#1470).
-          v.id.toLowerCase() === q ||
-          (v.vehicleLabel != null && v.vehicleLabel.toLowerCase() === q)
+          searchFold(v.routeShortName).includes(q) ||
+          (v.displayName && searchFold(v.displayName).includes(q)) ||
+          (v.headsign && searchFold(v.headsign).includes(q))
         )
       : allVehicles;
 
@@ -32,15 +49,6 @@ export function useLiveRouteGroups(
       map.get(key)!.push(v);
     }
 
-    const routeNamesByKey = new Map<string, string>();
-    for (const [slug, collection] of Object.entries({ ...localLayers, ...layers })) {
-      for (const feature of collection.features) {
-        const properties = feature.properties as { routeShortName?: string | null; routeLongName?: string | null } | null;
-        if (!properties?.routeShortName || !properties.routeLongName) continue;
-        routeNamesByKey.set(buildRouteKey(slug, properties.routeShortName), properties.routeLongName);
-      }
-    }
-
     return [...map.entries()]
       .map(([key, vs]) => {
         const { agencySlug, routeId: routeShortName } = splitRouteKey(key);
@@ -48,12 +56,9 @@ export function useLiveRouteGroups(
         const earlyCount = vs.filter(v => v.status === 'early').length;
         const dominantStatus: LiveVehicle['status'] =
           lateCount > 0 ? 'late' : earlyCount > 0 ? 'early' : vs[0].status;
-        const displayName = nameCase(cleanRouteDisplayName(
-          routeNamesByKey.get(key) || vs[0].displayName || routeShortLabel(routeShortName),
-          routeShortName,
-        ), 'route');
+        const displayName = liveRouteDisplayName(routeShortName, routeNamesByKey.get(key), vs[0].displayName);
         return { agencySlug, routeShortName, displayName, vehicles: vs, lateCount, earlyCount, dominantStatus };
       })
       .sort(compareLiveRoutes);
-  }, [allVehicles, query, layers, localLayers]);
+  }, [allVehicles, query, routeNamesByKey]);
 }

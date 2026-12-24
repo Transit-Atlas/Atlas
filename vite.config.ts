@@ -10,6 +10,7 @@ import { STUDIO_COVERAGE_DEV_URL, STUDIO_MANIFEST_DEV_URL, studioAgenciesFromFil
 import { studioFiles } from './local-api/studioFiles.ts';
 import { RESEARCH_INDEX_DEV_URL } from './shared/internalResearch.ts';
 import { MCP_TEST_TALLY_DEV_URL } from './shared/mcpTestTally.ts';
+import { BUILD_STATS_DEV_URL } from './shared/buildStats.ts';
 import { featuresForEnv, pickSwitches, type FlagsFile } from './scripts/featureFlags.ts';
 import { writeAgencyIndexAndCatalogs } from './scripts/agencyIndexGeneration.ts';
 import { editorialDrafts } from './scripts/editorialDrafts.ts';
@@ -108,7 +109,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
     transformIndexHtml: html => html
       .replace('__ATLAS_R2_PUBLIC_URL__', clientR2Url)
       // Map tiles always come from the public domain (see PMTILES_PUBLIC_URL in src/lib/dataRelease.ts).
-      .replace('__ATLAS_PMTILES_URL__', DEFAULT_R2_PUBLIC_URL.replace(/\/$/, '')),
+      .replace('__ATLAS_PMTILES_URL__', (process.env.VITE_PMTILES_PUBLIC_URL || env.VITE_PMTILES_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '')),
   };
   // Local dry-run artifacts are opt-in so ignored, potentially stale files cannot silently
   // replace the live R2 data during ordinary localhost testing.
@@ -256,6 +257,23 @@ export default defineConfig(({ mode, command, isPreview }) => {
         res.setHeader('Content-Type', 'application/json');
         res.setHeader('Cache-Control', 'no-store');
         res.end(JSON.stringify(readResearchIndex()));
+      });
+    },
+  };
+
+  // Dev-only: CIV-6006's Build stats figures, saved on this Mac by the scheduled job (scripts/ops/save-build-stats.ts).
+  const buildStats: Plugin = {
+    name: 'build-stats',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        if ((req.url ?? '').split('?')[0] !== BUILD_STATS_DEV_URL) return next();
+        const { savedBuildStats } = await import('./local-api/build-stats.ts');
+        const saved = savedBuildStats();
+        res.statusCode = saved == null ? 404 : 200;
+        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Cache-Control', 'no-store');
+        res.end(saved ?? '{}');
       });
     },
   };
@@ -420,6 +438,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       studioFixtures,
       researchIndex,
       mcpTestTally,
+      buildStats,
       contextLayerFixture,
       ...(useLocalPreviews ? [localPmtilesPreview, localAgencyDataPreview] : []),
     ],
@@ -474,7 +493,7 @@ export default defineConfig(({ mode, command, isPreview }) => {
       strictPort: true,
       proxy: {
         '/api': {
-          target: `http://localhost:${process.env.ATLAS_API_PORT ?? 5001}`,
+          target: `http://127.0.0.1:${process.env.ATLAS_API_PORT ?? 5001}`, // LOCAL_API_HOST (CIV-6079)
           changeOrigin: true,
         },
         // R2 blocks browser CORS from localhost — proxy artifact fetches in dev.

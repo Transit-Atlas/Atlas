@@ -11,11 +11,12 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-736/latest.zip",
   "lastFeedExpiry": "20270220",
   "lastFeedVersion": "1/20261110 16:29:34/20261115 04:00:00",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Thunder Bay, Ontario"
+    "Thunder Bay, Ontario",
+    "Fort William 52, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270220",
@@ -28,7 +29,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 117,
+      "featureCount": 108,
       "feedExpiry": "20270220",
       "routeCount": 20,
       "problemShapes": 0,
@@ -36,18 +37,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Thunder_Bay",
   "lastFeedSourceKind": "configured",
-  "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-736/latest.zip",
+  "lastFeedSourceUrl": "http://api.nextlift.ca/gtfs.zip",
   "lastPeekedExpiry": "20270220",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "b7798bc08c83f536",
+  "lastServiceWeek": "d9ecbec2eee57b82",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261109",
   "lastRawArchiveKey": "20270220-cec83807710a48e4",
@@ -60,5 +60,7 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "f253c9de2bea9ed8",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "3e909dd7a8fd0240",
+  "historyWaiting": "holiday"
 }

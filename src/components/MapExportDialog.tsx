@@ -8,6 +8,7 @@ import type { MapExportBox, MapExportDetails } from '../utils/mapExportDetails';
 import { trackEvent } from '../lib/analytics';
 import { CLOSE_PLACES, closeLabel, MAP_EXPORT_NOT_READY, MAP_EXPORT_PROGRESS, MAP_EXPORT_WAITING, EXPORT_MAP_TITLE } from '../../shared/noticeCopy';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { useDialogFocus } from '../hooks/useDialogFocus';
 
 interface Props {
   open: boolean;
@@ -45,6 +46,8 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
   }, [open]);
 
   useEscapeKey(onClose, open);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, open);
 
   if (!open) return null;
 
@@ -106,6 +109,8 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
       onClick={onClose}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="map-export-title"
@@ -143,7 +148,7 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
             type="button"
             onClick={() => void handleExport('download')}
             disabled={!!exportingMode}
-            className="flex items-center gap-1.5 rounded-full border border-[var(--border-primary)] px-3.5 py-2 text-xs font-black text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-full border border-[var(--border-primary)] px-3.5 py-2 text-xs font-black text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] disabled:opacity-50"
           >
             <Download className="h-3.5 w-3.5" />
             {exportingMode === 'download' ? (waitingForMap ? MAP_EXPORT_PROGRESS.waitingForMap : MAP_EXPORT_PROGRESS.download) : 'Download PNG'}
@@ -153,7 +158,7 @@ export default function MapExportDialog({ open, prepareSource, releaseSource, de
               type="button"
               onClick={() => void handleExport('share')}
               disabled={!!exportingMode}
-              className="flex items-center gap-1.5 rounded-full border border-[var(--border-primary)] px-3.5 py-2 text-xs font-black text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-full border border-[var(--border-primary)] px-3.5 py-2 text-xs font-black text-[var(--text-primary)] hover:bg-[var(--bg-btn-hover)] disabled:opacity-50"
             >
               <Share2 className="h-3.5 w-3.5" />
               {exportingMode === 'share' ? (waitingForMap ? MAP_EXPORT_PROGRESS.waitingForMap : MAP_EXPORT_PROGRESS.share) : 'Share image'}

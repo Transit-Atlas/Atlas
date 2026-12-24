@@ -20,8 +20,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-261/latest.zip",
   "lastFeedExpiry": "20270601",
   "lastFeedVersion": "UTC: 06-Nov-2026 17:28",
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270601",
@@ -45,8 +45,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -55,11 +54,24 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://oregon-gtfs.trilliumtransit.com/gtfs_data/sandy-or-us/sandy-or-us.zip",
   "lastPeekedExpiry": "20270601",
-  "lastServiceWeek": "3af7f4b05b7d770a",
+  "lastServiceWeek": "2b02ef7c5d50a6a9",
   "feedObtainedAt": "20261109",
   "lastFeedStart": "20261106",
   "lastTimetableKey": "791a38a1099b97a0",
   "timetableChangedAt": "20261109",
   "lastRawArchiveKey": "20270601-43a26d22d5ac2eb3",
-  "lastFeedContentKey": "464d25acf45259b9"
+  "lastFeedContentKey": "464d25acf45259b9",
+  "lastProcessConfigKey": "c5a4ac07b9ee902b",
+  "cities": [
+    "Sandy, Oregon",
+    "Gresham, Oregon",
+    "Estacada, Oregon",
+    "Happy Valley, Oregon",
+    "Mount Hood Villages, Oregon",
+    "Boring, Oregon",
+    "Government Camp, Oregon",
+    "Damascus, Oregon",
+    "Rhododendron, Oregon"
+  ],
+  "historyWaiting": "holiday"
 }

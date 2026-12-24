@@ -18,7 +18,15 @@
   "feedUrl": "https://coastrta.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx",
   "cities": [
     "Myrtle Beach, South Carolina",
-    "Conway, South Carolina"
+    "Conway, South Carolina",
+    "North Myrtle Beach, South Carolina",
+    "Carolina Forest, South Carolina",
+    "Georgetown, South Carolina",
+    "Loris, South Carolina",
+    "Murrells Inlet, South Carolina",
+    "Andrews, South Carolina",
+    "Bucksport, South Carolina",
+    "Socastee, South Carolina"
   ],
   "feedQuality": {
     "status": "review",
@@ -32,20 +40,19 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 120,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281221",
       "routeCount": 40,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedExpiry": "20281204",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-16",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20501231",
@@ -53,15 +60,15 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://coastrta.transloc.com/Secure/Admin/Reports/GTFSDownload.aspx",
   "lastPeekedExpiry": "20501231",
-  "feedRefreshStatus": "stale",
-  "feedRefreshError": "unreadable zip (550317 bytes: Corrupted zip: can't find end of central directory)",
-  "feedRefreshErrorAt": "20261211",
-  "feedRefreshRetryCount": 1,
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
   "lastServiceWeek": "3569b3433d99e0a3",
-  "feedObtainedAt": "20261102",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20240315",
-  "lastRawArchiveKey": "20501231-65402cd09533175f",
-  "lastFeedContentKey": "18254999288d7545",
+  "lastRawArchiveKey": "20501231-557db34585dfba2d",
+  "lastFeedContentKey": "701e46fb8c8f5269",
   "noFeedEnd": true,
   "lastTimetableKey": "5ebc05fae27c487a",
   "timetableChangedAt": "20261102",
@@ -71,5 +78,7 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "3c6472bd8d73f3dd",
+  "historyWaiting": "holiday"
 }

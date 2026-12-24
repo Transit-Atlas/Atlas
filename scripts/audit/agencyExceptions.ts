@@ -26,11 +26,13 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   tripSplits: 'Trip split',
   joinSplitTripRoutes: 'Split trips joined',
   excludeRouteShortNames: 'Routes left out',
+  endDateWithoutRoutes: 'End date read without a route',
   excludeTripHeadsigns: 'Trips left out by headsign',
   onDemandRoutes: 'Routes read as on-demand',
   correctionNotices: 'Correction notice on cards',
   preprocess: 'Feed preprocessing fix',
   stopTimeFixes: 'Stop time corrected',
+  calendarServiceRenames: 'Calendar row renamed',
   stopCoordinateFixes: 'Stop position corrected',
   stopIdsFromCodes: 'Stop ids from stop codes',
   timezoneOverride: 'Time zone corrected',
@@ -48,7 +50,9 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   quietTails: 'Side stretch left out of the route figure',
   firstStopPeriods: 'Part of the day counted by first-stop departure',
   branchLinesUnderNoNumberTrunk: 'Branch lines under a no-number trunk',
+  sharedLineNamesBranches: 'Shared stretch names its branches',
   unratedTieMoreTrips: 'Unrated tie goes to more trips',
+  unratedPatternStopRoutes: 'Stops of patterns with too few trips to rate kept on the row',
   convergingOriginRows: 'Converging origins read together',
   fullRouteShapes: 'Full-route version under the short-turn cut-off read',
   originOwnTripRows: 'Origin read from its own trips',
@@ -77,23 +81,24 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   manualFeedSource: 'Feed kept by hand',
   liveDeliveredNeedsTimedStop: 'Live: a trip counts as run only after a timed stop',
   liveTimetableStopCodes: "Live: stops keyed by the timetable's stop_code",
+  liveRecordedFrom: 'Live: recordings before this date left out',
 };
 
 /** Config keys that describe or run an agency rather than fix it; listed so an unknown key fails the check. */
 export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'noFeedEndRolling', // CIV-5548: which kind of noFeedEnd (the exception itself), for the wording
   'slug', 'officialName', 'commonName', 'shortName', 'agencyName', 'agencyId', 'nameQualifier', 'labelPlace', 'pageSlug',
-  'pageTitleQualifier', 'displayArea', 'searchAliases', 'formerNames', 'formerSlugs', 'parentAgency', 'country', 'region',
+  'pageTitleQualifier', 'displayArea', 'searchAliases', 'fullNames', 'formerNames', 'formerSlugs', 'parentAgency', 'country', 'region',
   'cities', 'center', 'bbox', 'timezone', 'websiteUrl', 'fareUrl', 'dataLicense', 'gtfsFares', 'listingEndedOn',
   'feedUrl', 'mdbFeedUrl', 'ntdId', 'ntdIdMissing', 'historyMdbFeedIds', 'historyZipUrls', 'feedApiKeyEnvVar', 'feedApiKeyParam', 'supplementalFeedUrls', 'supplementalIdPrefixes',
   // Written by the feed refresh itself (pipeline/refresh/refreshAgency.ts), so they are feed state, not fixes.
-  'heldFeedStart', 'refusedFeedSha256', 'sameWeekDrop', 'refusedSince', 'replacedTimetableEnd', 'sameSeasonMatch', 'newPeriodMatch',
+  'heldFeedStart', 'refusedFeedSha256', 'refusedConfigKey', 'sameWeekDrop', 'refusedSince', 'replacedTimetableEnd', 'sameSeasonMatch', 'newPeriodMatch', 'calendarSwitchMatch',
   'nextServiceDatesFeedUrls', 'feedQuality', 'feedReviewStatus', 'reviewFeedVersion', 'pmtilesPending',
   'issueUrl', 'issueUrls', 'rolloutIssueUrl', 'internalNote', 'hiddenReason', 'overrideNote', 'overrideNoteRoutes', 'exceptionNotes',
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
   'expiredFeedCheckCount', 'expiredFeedCheckExpiry', 'expiredFeedCheckSince', 'lastFeedCheckAt', 'lastFeedContentKey',
-  'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastFeedVersion', 'lastPeekedExpiry',
-  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'nextResumeDate',
+  'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastServiceStart', 'lastFeedVersion', 'lastPeekedExpiry',
+  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'historyWaiting', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'nextResumeDate', 'temporaryService', 'temporaryUntil',
 ]);
 
 export interface ExceptionNote { reason?: string; issue?: string; date?: string }

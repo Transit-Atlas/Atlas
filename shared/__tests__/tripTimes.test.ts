@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addStopTime, buildRouteTripTimes, measureLateness, routeTripTimesFile, type TimesByTrip } from '../tripTimes';
+import { addStopTime, buildRouteTripTimes, measureLateness, mergeRouteTripTimes, routeTripTimesFile, sameTimetableStopPlace, tripStopNames, type TimesByTrip } from '../tripTimes';
 import { lastStopDelay, type ScheduledStopTime } from '../stopDelay';
 import { serviceDayStartEpoch } from '../liveVehicleDelay';
 import { buildShape } from '../shapeProjection';
@@ -53,6 +53,61 @@ describe('trip-times files (CIV-2033)', () => {
     expect(m!.stops.length).toBeGreaterThanOrEqual(2);
     expect(m!.delaySec).toBeGreaterThanOrEqual(20);
     expect(m!.delaySec).toBeLessThanOrEqual(25);
+  });
+
+  it('names a stop from its own timetable when the map renumbered the id (CIV-6091)', () => {
+    // Real TTC example: id 161 in the trip-times file is Overlea Blvd at William Morgan Dr West Side,
+    // but the map's published stops carry Bathurst St at King St West under the same id.
+    const timetable = { '161': 'Overlea Blvd at William Morgan Dr West Side' };
+    const map = new Map([['161', { name: 'Bathurst St at King St West', lonLat: [-79.388, 43.648] as [number, number] }]]);
+    expect(sameTimetableStopPlace('161', timetable, map)).toEqual({ name: 'Overlea Blvd at William Morgan Dr West Side', lonLat: null });
+    // No map stop at all still names the stop from the timetable, with no place.
+    expect(sameTimetableStopPlace('161', timetable, new Map())).toEqual({ name: 'Overlea Blvd at William Morgan Dr West Side', lonLat: null });
+    expect(sameTimetableStopPlace('161', timetable, null)).toEqual({ name: 'Overlea Blvd at William Morgan Dr West Side', lonLat: null });
+  });
+
+  it("uses the map's name and place only where the two files agree on the stop, read as the card reads it", () => {
+    const timetable = { '161': 'OVERLEA BLVD AT WILLIAM MORGAN DR WEST SIDE' };
+    const map = new Map([['161', { name: 'Overlea Blvd at William Morgan Dr West Side', lonLat: [-79.32, 43.71] as [number, number] }]]);
+    expect(sameTimetableStopPlace('161', timetable, map)).toEqual({ name: 'Overlea Blvd at William Morgan Dr West Side', lonLat: [-79.32, 43.71] });
+  });
+
+  it('gives no name the timetable does not have, never the map name alone', () => {
+    const map = new Map([['161', { name: 'Bathurst St at King St West', lonLat: [-79.388, 43.648] as [number, number] }]]);
+    expect(sameTimetableStopPlace('161', {}, map)).toEqual({ name: null, lonLat: null });
+    expect(sameTimetableStopPlace('161', { '161': '161' }, map)).toEqual({ name: null, lonLat: null });
+  });
+
+  it('keeps an older timetable\'s trip with its own pattern and stop names when the timetable changes', () => {
+    // Old timetable: stop C is Oldford Road, and tOld runs only in it. New timetable: C is Newbridge Road, tOld gone.
+    const oldGtfs = gtfs();
+    oldGtfs.trips.push({ trip_id: 'tOld', route_id: 'r504', shape_id: 's1', direction_id: '0' });
+    (['A', 'B', 'C', 'D'] as const).forEach((id, i) => addStopTime(oldGtfs.timesByTrip, { trip_id: 'tOld', stop_id: id, departure_time: `08:0${i * 2}:00`, stop_sequence: String(i + 1), timepoint: i % 2 ? '1' : '0' }));
+    for (const s of oldGtfs.stops) if (s.stop_id === 'C') s.stop_name = 'Oldford Road';
+    const newGtfs = gtfs();
+    for (const s of newGtfs.stops) if (s.stop_id === 'C') s.stop_name = 'Newbridge Road';
+    const [f] = mergeRouteTripTimes([[buildRouteTripTimes('ttc', oldGtfs)[0]], [buildRouteTripTimes('ttc', newGtfs)[0]]]);
+    // The old-only trip keeps its own pattern version (not the newest timetable's plain key) and its own names.
+    expect(f.trips.tOld).toBeDefined();
+    expect(f.trips.t1.p).toBe('s1');
+    expect(f.trips.tOld.p).not.toBe('s1');
+    expect(Object.keys(f.patterns).sort()).toEqual(['s1', 's1#1']);
+    expect(f.patterns[f.trips.tOld.p].names).toEqual({ C: 'Oldford Road' });
+    expect(f.stops.C).toBe('Newbridge Road');
+    expect(tripStopNames(f, 'tOld').C).toBe('Oldford Road');
+    expect(tripStopNames(f, 't1').C).toBe('Newbridge Road');
+    // Measured on the same positions, each trip names stop C from its own timetable.
+    const day = serviceDayStartEpoch(Date.parse('2026-12-03T17:00:00Z') / 1000, 'America/Toronto');
+    const samples = Array.from({ length: 6 }, (_, i) => ({ t: day + 28800 + 60 + i * 50, lat: LAT, lon: lonAt(i * 500) }));
+    expect(measureLateness(f, 'tOld', samples, 'America/Toronto')).toMatchObject({ stopId: 'C', stopName: 'Oldford Road' });
+    expect(measureLateness(f, 't1', samples, 'America/Toronto')).toMatchObject({ stopId: 'C', stopName: 'Newbridge Road' });
+  });
+
+  it('shares one pattern when two timetables repeat it unchanged, so merging them adds nothing', () => {
+    const [f] = mergeRouteTripTimes([[buildRouteTripTimes('ttc', gtfs())[0]], [buildRouteTripTimes('ttc', gtfs())[0]]]);
+    expect(Object.keys(f.patterns)).toEqual(['s1']);
+    expect(f.patterns.s1.names).toBeUndefined();
+    expect(f.stops.C).toBe('Stop C');
   });
 
   it('gives nothing for a trip not in the timetable or with under two positions (never a guessed "on time")', () => {

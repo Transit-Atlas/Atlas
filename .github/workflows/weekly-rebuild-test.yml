@@ -1,0 +1,110 @@
+name: "Data: weekly test rebuild"
+
+# CIV-6047: every Wednesday, rebuild every agency from main through rebuild-release.yml's own dry-run job (read-only R2
+# keys, read-only token), compare the result with the live release, and add one line to Atlas-Internal at
+# docs/operations/WEEKLY_REBUILD_TEST.md: agencies that would change, map colours that would change, and agencies refused
+# and why. It publishes nothing and opens no issue. The refresh skips an agency whose feed hasn't changed, so this shows
+# how far such agencies have fallen behind main's code. Publishing the result is Ryan's decision, made per release.
+
+on:
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-rebuild-test
+  cancel-in-progress: false
+
+env:
+  TZ: America/Toronto
+
+jobs:
+  build:
+    uses: ./.github/workflows/rebuild-release.yml
+    with:
+      ref: ${{ github.sha }}
+      mode: dry-run
+      artifact_suffix: weekly
+    secrets: inherit
+    # GitHub checks a called workflow's every job against these, the publish job included, though a call can never run it
+    # (it needs workflow_dispatch and mode=publish). The dry-run job sets its own token to contents: read.
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+
+  report:
+    needs: build
+    # The dry run ends red when an agency failed; its result is still worth a line. Without its files this job stops.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    env:
+      RECORDS_TOKEN: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+      NODE_OPTIONS: --max-old-space-size=8192
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Download the dry run's report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: rebuild-report-dry-run-${{ github.run_id }}-weekly
+          path: tmp/weekly/change/report
+      - name: Download the dry run's agency files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: rebuild-all-agency-json-${{ github.run_id }}-weekly
+          path: tmp/weekly/change/agencies
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: Transit-Atlas/Atlas-Internal
+          token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          path: _atlas-internal
+          persist-credentials: false
+      - name: Compare with the live release
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          set -o pipefail
+          npx tsx scripts/ops/weekly-rebuild-test.ts --change=tmp/weekly/change --work=tmp/weekly --json=tmp/weekly/result.json \
+            --report=_atlas-internal/docs/operations/WEEKLY_REBUILD_TEST.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: weekly-rebuild-test-${{ github.run_id }}
+          path: tmp/weekly/result.json
+          retention-days: 30
+      - name: Commit the report to Atlas-Internal
+        working-directory: _atlas-internal
+        run: |
+          set -euo pipefail
+          # CIV-5856: the token is given to git for this step only; the checkout leaves none in .git/config.
+          auth="$(printf 'x-access-token:%s' "$RECORDS_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          git config user.name "Ryan Hanna"
+          git config user.email "36575799+ryanphanna@users.noreply.github.com"
+          git add docs/operations/WEEKLY_REBUILD_TEST.md
+          if git diff --cached --quiet; then echo "The report is unchanged."; exit 0; fi
+          git commit -m "Weekly test rebuild, $(date +%Y-%m-%d) (CIV-6047)"
+          for attempt in 1 2 3; do
+            if git push; then exit 0; fi
+            git pull --rebase --quiet
+          done
+          echo "::error::The report was written but could not be pushed to Atlas-Internal."
+          exit 1

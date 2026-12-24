@@ -17,17 +17,18 @@
   "lastFeedVersion": "S1000234",
   "region": "Colorado",
   "ntdId": "80011",
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "http://www.ridetransfort.com/",
   "cities": [
     "Fort Collins, Colorado",
     "Loveland, Colorado",
+    "Boulder, Colorado",
     "Longmont, Colorado",
-    "Boulder, Colorado"
+    "Berthoud, Colorado"
   ],
   "timezone": "America/Denver",
   "lastRawArchiveKey": "20270116-24f1fd8aa9638a88",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270116",
@@ -40,16 +41,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 60,
+      "featureCount": 58,
       "feedExpiry": "20270116",
-      "routeCount": 18,
+      "routeCount": 17,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://ridetransfort.com/wp-content/uploads/transfort_gtfs.zip",
@@ -58,10 +58,44 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "b8ae5db90169eb8e",
+  "lastServiceWeek": "a6b863f84eaa95b8",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260817",
   "lastFeedContentKey": "0c2aebcd53360b7d",
   "lastTimetableKey": "c8b158126b773809",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "ac1ca8136d5b1f1f",
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/transfort/20270116-24f1fd8aa9638a88.zip",
+    "weekStart": "20261221",
+    "counts": {
+      "stops": 419,
+      "stopPoints": 436,
+      "routes": 17,
+      "lines": 17,
+      "stopsServed": {
+        "Weekday": 409,
+        "Saturday": 409
+      },
+      "departures": {
+        "Weekday": 688,
+        "Saturday": 700
+      }
+    },
+    "forCounts": {
+      "stops": 419,
+      "stopPoints": 436,
+      "routes": 17,
+      "lines": 17,
+      "stopsServed": {
+        "Weekday": 409,
+        "Saturday": 409
+      },
+      "departures": {
+        "Weekday": 688,
+        "Saturday": 700
+      }
+    }
+  },
+  "historyWaiting": "holiday"
 }

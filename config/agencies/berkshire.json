@@ -26,7 +26,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-537/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270301",
@@ -47,8 +47,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270301-3d607df7f96c458c",
   "lastFeedContentKey": "7c7410155c64cf6a",
@@ -64,5 +64,21 @@
   "lastServiceWeek": "c14bab72ec0fef82",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "dcae841775f6f4ba",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "632b18928080f50c",
+  "cities": [
+    "Pittsfield, Massachusetts",
+    "Great Barrington, Massachusetts",
+    "North Adams, Massachusetts",
+    "Adams, Massachusetts",
+    "Williamstown, Massachusetts",
+    "Housatonic, Massachusetts",
+    "Lee, Massachusetts",
+    "Lenox Dale, Massachusetts",
+    "Northampton, Massachusetts",
+    "Cheshire, Massachusetts",
+    "Lenox, Massachusetts",
+    "Greenfield, Massachusetts",
+    "North Chicopee, Massachusetts"
+  ]
 }

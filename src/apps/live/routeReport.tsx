@@ -9,10 +9,10 @@ import {
 } from '../../../shared/liveDashboard';
 import { studioLivePath } from '../../hooks/useLiveDashboard';
 import { useLiveGaps } from '../../hooks/useLiveGaps';
-import { liveRouteTitleLabel } from '../../lib/liveReportData';
+import { liveReportRouteLabel } from '../../lib/liveReportData';
 import { RouteTitleName } from '../../components/RouteRowName';
 import DevHint from './components/DevHint';
-import { nameCase } from '../../../shared/format';
+import { tidyStopName } from '../../../shared/liveStopName';
 import ErrorBoundary from '../../components/ErrorBoundary';
 import { KpiRow } from './LiveDashboardView';
 import ArrowLink from '../../components/ui/ArrowLink';
@@ -36,7 +36,7 @@ const NAME_KEYS = new Set(['name', 'fromName', 'toName']);
 /** Big per-stop number tables that hold no names, left alone. */
 const NO_NAMES = new Set(['stopHours', 'segmentLines']);
 const niceDeep = (x: unknown, key = ''): unknown => {
-  if (typeof x === 'string') return NAME_KEYS.has(key) ? nameCase(x, 'liveStop') : x;
+  if (typeof x === 'string') return NAME_KEYS.has(key) ? tidyStopName(x) : x;
   if (Array.isArray(x)) return x.map(v => niceDeep(v, key));
   if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, NO_NAMES.has(k) ? v : niceDeep(v, k)]));
   return x;
@@ -116,11 +116,12 @@ export function RouteDevHint({ v3, route }: { v3: LiveV3; route: string }) {
  * title, the subtitle, the link to the live map, the developer hint and the report's note.
  */
 export function RouteReportHeader({ toAgency, data, v3, agency, route, title }: { toAgency: ReactNode; data: Ready; v3: LiveV3; agency: string; route: string; title: string }) {
+  const routeLabel = liveReportRouteLabel(data, route);
   return (
     <>
       <div className="mb-2">{toAgency}</div>
       <div className="flex flex-col gap-1 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-x-4">
-        <div className="min-w-0"><PageTitle>{data.routeTitle ? <RouteTitleName label={liveRouteTitleLabel(data.routeTitle, route)} /> : title}</PageTitle></div>
+        <div className="min-w-0"><PageTitle>{routeLabel ? <RouteTitleName label={routeLabel} /> : title}</PageTitle></div>
         <p className="m-0 text-sm text-[var(--text-muted)] sm:col-span-2 sm:row-start-2">
           <RouteSubtitle v3={v3} agency={agency} route={route} />
         </p>

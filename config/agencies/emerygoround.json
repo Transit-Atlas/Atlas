@@ -19,8 +19,8 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2224/latest.zip",
   "lastFeedExpiry": "20271127",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-30",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271127",
@@ -44,19 +44,25 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271127",
-  "lastServiceWeek": "9e6cc4766c805bef",
+  "lastServiceWeek": "afee8fc232122eb3",
   "feedObtainedAt": "20260114",
   "lastFeedStart": "20231224",
   "lastTimetableKey": "f2b2497d9be04b81",
   "timetableChangedAt": "20260114",
   "lastRawArchiveKey": "20271127-0edfb39b71c51ff5",
-  "lastFeedContentKey": "6593cde937419aa4"
+  "lastFeedContentKey": "6593cde937419aa4",
+  "lastProcessConfigKey": "0256dd0a0ed56639",
+  "cities": [
+    "Emeryville, California",
+    "Berkeley, California",
+    "Oakland, California"
+  ],
+  "historyWaiting": "holiday"
 }

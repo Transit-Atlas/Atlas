@@ -20,14 +20,31 @@
   "cities": [
     "Tucson, Arizona",
     "Casas Adobes, Arizona",
-    "Catalina Foothills, Arizona"
+    "Drexel Heights, Arizona",
+    "Flowing Wells, Arizona",
+    "Oro Valley, Arizona",
+    "South Tucson, Arizona",
+    "Marana, Arizona",
+    "Tucson Estates, Arizona",
+    "Catalina Foothills, Arizona",
+    "Sahuarita, Arizona",
+    "Valencia West, Arizona",
+    "Kleindale, Arizona",
+    "Green Valley, Arizona",
+    "Ajo, Arizona",
+    "Catalina, Arizona",
+    "Maish Vaya, Arizona",
+    "Sells, Arizona",
+    "Three Points, Arizona",
+    "Wahak Hotrontk, Arizona",
+    "Why, Arizona"
   ],
   "timezone": "America/Phoenix",
   "lastFeedExpiry": "20270213",
   "lastFeedVersion": "Nov2926_20261111",
   "lastRawArchiveKey": "20270213-ee038d006023303e",
-  "lastRefreshedAt": "2026-11-29",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270213",
@@ -50,8 +67,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs-rt.suntran.com/TMGTFSRealTimeWebService/Static/SunTranGTFS.zip",
@@ -60,7 +76,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "36ada2f3fe0eccf7",
+  "lastServiceWeek": "b5f2d9f09ccf05e3",
   "feedObtainedAt": "20261129",
   "lastFeedContentKey": "4b2ab2dec89bb1f1",
   "lastFeedStart": "20261129",
@@ -76,5 +92,7 @@
       "issue": "#1693",
       "date": "2026-11-22"
     }
-  }
+  },
+  "lastProcessConfigKey": "fd89a3b727e58c37",
+  "historyWaiting": "holiday"
 }

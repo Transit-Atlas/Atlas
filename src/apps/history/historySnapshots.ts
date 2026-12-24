@@ -4,17 +4,30 @@ import type { DayType } from '../../../shared/dayTypes';
 import type { TimePeriod } from '../../hooks/useIntervalStats';
 import { headwayExactAmount, runTimeAmount } from '../../utils/headwayText';
 import { frequencyWithLowText } from '../../../shared/frequencyDisplay';
-import { FREQUENCY_LABEL, HISTORY_FREQUENCY_CHANGE_NOTE, historyWeekendFrequencyChangeNote } from '../../../shared/noticeCopy';
+import { FREQUENCY_LABEL, HISTORY_FREQUENCY_CHANGE_NOTE, HISTORY_NO_TRIPS_LABEL, historyWeekendFrequencyChangeNote, LIMITED_SERVICE_LABEL, noTripsInPeriodText } from '../../../shared/noticeCopy';
 import { TRIP_TIME_LABEL } from '../../../shared/liveWording';
 import { effectiveMode } from '../../../shared/modes';
 import { frequencyChange } from '../../../shared/frequencyChange';
 import { withScheduleChanges } from '../../../shared/historyScheduleChanges';
+import { readSameWay } from '../../../shared/historyV2Reader';
 import type { AgencyHistory, RouteHistoryEntry, RouteSnapshot } from './types';
 
 /** A snapshot's minutes on the day in the chosen period, or null when it has no value there (never guessed). */
 export function periodMinutes(snapshot: RouteSnapshot, period: TimePeriod, day: DayType = 'Weekday'): number | null {
   const value = historyDayPeriodValue(snapshot, day, period);
   return value.kind === 'value' ? value.min : null;
+}
+
+/**
+ * The badge a row shows in place of a figure, or null when it has one (or nothing to say): the no-trips words
+ * where the build recorded no trip in the period (CIV-471 weekday, CIV-1425 weekend), else the shared "limited"
+ * where the year's reading on that day is limited (CIV-5952). `routeMode` is the route's mode for the weekday
+ * no-trips words ("No midday buses"); null leaves that badge blank, as before.
+ */
+export function historyRowBadgeLabel(snapshot: RouteSnapshot, period: TimePeriod, day: DayType, routeMode: number | null): string | null {
+  const kind = historyDayPeriodValue(snapshot, day, period).kind;
+  if (kind === 'none') return day === 'Weekday' ? noTripsInPeriodText(period, routeMode) : HISTORY_NO_TRIPS_LABEL;
+  return kind === 'limited' ? LIMITED_SERVICE_LABEL : null;
 }
 
 /**
@@ -58,16 +71,34 @@ export function changeHeadline(label: typeof FREQUENCY_LABEL | typeof TRIP_TIME_
   return `${label}: ${first} → ${lastAmount}`;
 }
 
-export function changeSummary(entry: RouteHistoryEntry, period: TimePeriod = 'all', day: DayType = 'Weekday'): { text: string; subtext: string; worse: boolean } | null {
+/**
+ * CIV-6036: the oldest and newest snapshots with a value in the period on the day, the two ends every History change compares
+ * (the change box, the chart line's colour, the agency list's order), or null when there aren't two. `comparable` is false
+ * when they were read in different ways: then no change is shown, never a guess. `throughYear` ends the ends at that year
+ * (the agency list's order at the chosen scrubber year); absent means the whole history, as the route card compares.
+ */
+export function historyEnds(entry: RouteHistoryEntry, period: TimePeriod, day: DayType = 'Weekday', throughYear?: number): { first: RouteSnapshot; last: RouteSnapshot; firstMin: number; lastMin: number; comparable: boolean } | null {
   // Only snapshots with a value on the day in the period take part (CIV-389, CIV-1425).
-  const snaps = sortSnapshotsNewestFirst(withScheduleChanges(entry)).filter(s => periodMinutes(s, period, day) != null);
+  const snaps = sortSnapshotsNewestFirst(withScheduleChanges(entry)).filter(s => periodMinutes(s, period, day) != null && (throughYear == null || s.year <= throughYear));
   if (snaps.length < 2) return null;
   const first = snaps[snaps.length - 1];
   const last = snaps[0];
+  return { first, last, firstMin: shownMinutes(periodMinutes(first, period, day)!), lastMin: shownMinutes(periodMinutes(last, period, day)!), comparable: readSameWay(first, last) };
+}
+
+/** The minutes a snapshot moved from the one before it, beside its value; null with no value on either side, no change, or two ways of reading (CIV-6036). */
+export function historyStep(snapshot: RouteSnapshot, previous: RouteSnapshot | undefined, period: TimePeriod, day: DayType = 'Weekday'): number | null {
+  if (!previous || !readSameWay(snapshot, previous)) return null;
+  const now = periodMinutes(snapshot, period, day), before = periodMinutes(previous, period, day);
+  return now != null && before != null && now !== before ? now - before : null;
+}
+
+export function changeSummary(entry: RouteHistoryEntry, period: TimePeriod = 'all', day: DayType = 'Weekday'): { text: string; subtext: string; worse: boolean } | null {
+  const ends = historyEnds(entry, period, day);
+  if (!ends?.comparable) return null;
+  const { first, last, firstMin: fHw, lastMin: lHw } = ends;
   // Only a change across calendar years gets the box; schedules from the same year show just the rows.
   if (first.year === last.year) return null;
-  const fHw = shownMinutes(periodMinutes(first, period, day)!);
-  const lHw = shownMinutes(periodMinutes(last, period, day)!);
   // CIV-1814 item 38 (Ryan "1", option a): the one shared rule; the box shows when the route moves to another grade on the
   // full grade list, moves inside the hidden 5 and 8 grades included, with the real minutes (never a grade).
   const change = frequencyChange(fHw, lHw);
@@ -132,6 +163,20 @@ export function routeHistorySnapshots(entry: RouteHistoryEntry): {
   // readings plus each schedule change, through the MCP's own reader.
   const newestFirst = sortSnapshotsNewestFirst(withScheduleChanges(entry));
   return { newestFirst, oldestFirst: [...newestFirst].reverse() };
+}
+
+/**
+ * The snapshots the route card chart draws, oldest first, valued in the period on the day. A schedule-change
+ * reading in a year whose main reading has no value in that period is a displaced number (CIV-5952: the year's
+ * own reading is limited, so that period's figure was kept only as a dated schedule change): the rows list it
+ * under its own date, but the chart line does not draw it as the year's point beside the limited reading.
+ */
+export function historyChartSnapshots(entry: RouteHistoryEntry, period: TimePeriod, day: DayType = 'Weekday'): RouteSnapshot[] {
+  const extras = new Set(entry.scheduleChanges ?? []);
+  const mainValuedByYear = new Map<number, boolean>();
+  for (const s of entry.snapshots) mainValuedByYear.set(s.year, (mainValuedByYear.get(s.year) ?? false) || periodMinutes(s, period, day) != null);
+  return routeHistorySnapshots(entry).oldestFirst.filter(s =>
+    periodMinutes(s, period, day) != null && !(extras.has(s) && mainValuedByYear.has(s.year) && !mainValuedByYear.get(s.year)));
 }
 
 export function formatXLabel(label: string): string {

@@ -1,0 +1,145 @@
+import { API_PATH, APEX_SITE_URL, SITE_TEST_DATA_PATH, SITE_URL, apiPath } from '../../../shared/rules/paths';
+import vercelJson from '../../../vercel.json';
+import { runApi } from './api';
+import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
+
+/**
+ * CIV-6007: the test copy of the site. It passes the map data through, because data.transitatlas.fyi answers only
+ * Atlas's own addresses, reading the public bucket and never writing to it.
+ * CIV-6008: every other request is answered as Vercel answers it, from vercel.json itself (vercelRules.ts): its headers,
+ * then the first matching redirect, then a real file, then the first matching rewrite (a page, a function in api/ through
+ * api.ts, or another address fetched and passed on), else the 404 page.
+ * CIV-6012: the same Worker serves the live site as atlas-site-live (wrangler.live.jsonc, SITE_ROLE "live"). There only
+ * the public address (SITE_URL) goes without noindex, so its own workers.dev address stays out of search, and the bare
+ * address (APEX_SITE_URL) answers a 308 to the same path on SITE_URL, as Vercel's domain setting does today.
+ */
+interface Env { ASSETS: Fetcher; ATLAS_DATA: R2Bucket; SITE_ROLE?: string }
+const config = vercelJson as VercelConfig;
+
+const NOINDEX = { 'X-Robots-Tag': 'noindex, nofollow' };
+const LIVE_HOST = new URL(SITE_URL).host;
+const APEX_HOST = new URL(APEX_SITE_URL).host;
+
+/** CIV-6012: a request the live Worker answers as the public site, with no noindex. */
+export const isLiveAddress = (env: Pick<Env, 'SITE_ROLE'>, url: URL): boolean => env.SITE_ROLE === 'live' && url.host === LIVE_HOST;
+
+/** CIV-6012: the live Worker sends the bare address to the public one, path and query kept. */
+export function apexRedirect(env: Pick<Env, 'SITE_ROLE'>, url: URL): Response | null {
+  if (env.SITE_ROLE !== 'live' || url.host !== APEX_HOST) return null;
+  return new Response(null, { status: 308, headers: { Location: `${SITE_URL}${url.pathname}${url.search}` } });
+}
+const plain = (status: number, text: string, headers: Record<string, string> = {}) =>
+  new Response(text, { status, headers: { ...NOINDEX, 'Cache-Control': 'no-store', ...headers } });
+
+/** The bytes a `Range: bytes=…` header asks for; null for none or one this doesn't read, which gets the whole file. */
+export function readRange(header: string | null): R2Range | null {
+  const m = /^bytes=(\d*)-(\d*)$/.exec(header ?? '');
+  if (!m || (!m[1] && !m[2])) return null;
+  if (!m[1]) return { suffix: Number(m[2]) };
+  const offset = Number(m[1]);
+  if (!m[2]) return { offset };
+  return Number(m[2]) < offset ? null : { offset, length: Number(m[2]) - offset + 1 };
+}
+
+async function dataFile(request: Request, bucket: R2Bucket, key: string): Promise<Response> {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Read only', { Allow: 'GET, HEAD' });
+  const range = readRange(request.headers.get('Range'));
+  let object: R2ObjectBody | null;
+  try {
+    object = await bucket.get(key, range ? { range } : undefined);
+  } catch (error) {
+    // R2 throws for a range that starts past the end of the file.
+    if (range) return plain(416, 'Range not satisfiable');
+    throw error;
+  }
+  if (!object) return plain(404, 'Not found');
+  const headers = new Headers(NOINDEX);
+  object.writeHttpMetadata(headers);
+  headers.set('ETag', object.httpEtag);
+  headers.set('Accept-Ranges', 'bytes');
+  if (!headers.has('Cache-Control')) headers.set('Cache-Control', 'no-cache');
+  let length = object.size;
+  if (range) {
+    const start = 'suffix' in range ? Math.max(0, object.size - range.suffix) : range.offset ?? 0;
+    const end = 'suffix' in range || range.length === undefined ? object.size : Math.min(object.size, start + range.length);
+    length = end - start;
+    headers.set('Content-Range', `bytes ${start}-${end - 1}/${object.size}`);
+  }
+  headers.set('Content-Length', String(length));
+  return new Response(request.method === 'HEAD' ? null : object.body, {
+    status: range ? 206 : 200,
+    headers,
+    // A file stored gzipped is passed on as it is, not gzipped again.
+    ...(headers.has('Content-Encoding') ? { encodeBody: 'manual' as const } : {}),
+  });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const apex = apexRedirect(env, url);
+    if (apex) return apex;
+    const { pathname } = url;
+    const prefix = `${SITE_TEST_DATA_PATH}/`;
+    if (pathname.startsWith(prefix)) return dataFile(request, env.ATLAS_DATA, decodeURIComponent(pathname.slice(prefix.length)));
+    return withHeaders(await site(request, env), request, isLiveAddress(env, url));
+  },
+};
+
+/** vercel.json's headers for this address, added to (and replacing) the answer's own, and noindex except on the live address. */
+function withHeaders(response: Response, request: Request, live = false): Response {
+  const out = new Response(response.body, response);
+  for (const [k, v] of headersFor(config, request, new URL(request.url))) out.headers.set(k, v);
+  if (!live) for (const [k, v] of Object.entries(NOINDEX)) out.headers.set(k, v);
+  return out;
+}
+
+/** A static file at exactly this path (no directory index, no trailing-slash redirect), or null. */
+async function file(env: Env, request: Request, path: string): Promise<Response | null> {
+  const url = new URL(request.url);
+  const [pathname, search = ''] = path.split('?');
+  url.pathname = pathname;
+  url.search = search;
+  const response = await env.ASSETS.fetch(new Request(url, request));
+  return response.status === 404 ? null : response;
+}
+
+export async function site(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const redirect = redirectFor(config, request, url);
+  if (redirect) return new Response(null, { status: redirect.status, headers: { Location: redirect.location } });
+  if (url.pathname !== '/' && !url.pathname.endsWith('/')) {
+    const real = await file(env, request, url.pathname + url.search);
+    if (real) return real;
+  }
+  // Vercel's functions answer at their own paths (api/<name>) before any rewrite.
+  if (url.pathname.startsWith(`${API_PATH}/`)) {
+    const answered = await apiCached(url.pathname + url.search, request);
+    if (answered) return answered;
+  }
+  const target = rewriteFor(config, request, url);
+  if (target) {
+    if (/^https?:\/\//.test(target)) return fetch(new Request(target, { method: request.method, headers: request.headers }));
+    if (target.startsWith(`${API_PATH}/`)) {
+      const answered = await apiCached(target, request);
+      if (answered) return answered;
+    }
+    const page = await file(env, request, target);
+    if (page) return page;
+  }
+  const notFound = await file(env, request, '/404.html');
+  return new Response(notFound?.body ?? 'Not found', { status: 404, headers: notFound?.headers ?? { 'Content-Type': 'text/plain' } });
+}
+
+/** A function's answer; the share picture is kept in Cloudflare's cache as long as its Cache-Control allows (s-maxage). */
+async function apiCached(target: string, request: Request): Promise<Response | null> {
+  const cacheable = request.method === 'GET' && target.startsWith(apiPath('share-image'));
+  const key = new Request(new URL(target, request.url), { method: 'GET' });
+  if (cacheable) {
+    const hit = await caches.default.match(key);
+    if (hit) return hit;
+  }
+  const answered = await runApi(target, request);
+  if (answered && cacheable && answered.status === 200) await caches.default.put(key, answered.clone());
+  return answered;
+}

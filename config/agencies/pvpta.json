@@ -14,8 +14,8 @@
   "lastFeedVersion": "UTC: 02-Dec-2026 23:53",
   "region": "California",
   "ntdId": "90287",
-  "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270122",
@@ -39,8 +39,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -49,11 +48,24 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/pvpta-ca-us/pvpta-ca-us.zip",
   "lastPeekedExpiry": "20270122",
-  "lastServiceWeek": "5297b81f6dbfd960",
+  "lastServiceWeek": "2d2ef5f70eab015d",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261202",
   "lastTimetableKey": "3d618d43aeacce52",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270122-54584e91d164f2be",
-  "lastFeedContentKey": "e211ee598bf0f617"
+  "lastFeedContentKey": "e211ee598bf0f617",
+  "lastProcessConfigKey": "1380eee7bef92a77",
+  "cities": [
+    "Rancho Palos Verdes, California",
+    "Rolling Hills Estates, California",
+    "Palos Verdes Estates, California",
+    "Los Angeles, California",
+    "Torrance, California",
+    "Lomita, California",
+    "San Pedro, California",
+    "Redondo Beach, California",
+    "Wilmington, California"
+  ],
+  "historyWaiting": "holiday"
 }

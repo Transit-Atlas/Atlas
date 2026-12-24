@@ -13,7 +13,7 @@
   "ntdId": "50502",
   "lastFeedExpiry": "20280131",
   "lastFeedVersion": "27.1",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "feedQuality": {
     "status": "review",
     "score": 90,
@@ -33,12 +33,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gis.ci.galesburg.il.us/cityofgalesburg-il-us.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280131",
@@ -47,11 +46,17 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20280131",
-  "lastServiceWeek": "222133bc30db048c",
+  "lastServiceWeek": "247fc62ccfe4bd01",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261201",
   "lastTimetableKey": "a5cdebe7268b86c0",
   "timetableChangedAt": "20261109",
   "lastRawArchiveKey": "20280131-7af9779c869ff015",
-  "lastFeedContentKey": "d44f1fb6f795182d"
+  "lastFeedContentKey": "d44f1fb6f795182d",
+  "lastProcessConfigKey": "0aa11c69e4134f25",
+  "cities": [
+    "Galesburg, Illinois"
+  ],
+  "nextResumeDate": "20270621",
+  "historyWaiting": "holiday"
 }

@@ -1,4 +1,4 @@
-import { useRef, useState, type Key } from 'react';
+import { useRef, useState, type Key, type KeyboardEvent } from 'react';
 
 /** How far the other parts fade while one is active. */
 export const FADED_OPACITY = 0.35;
@@ -16,7 +16,8 @@ export const CHART_LABEL = 'text-xs';
 
 /**
  * The split bar's way of picking a part (SplitBar, CategorySpark): hovering, focusing or tapping a part makes it the
- * active one and fades the others; tapping it again, leaving the chart or moving focus away clears it. A tap, a click after
+ * active one and fades the others; tapping it again, leaving the chart, moving focus away or
+ * Escape (CIV-6759) clears it. A tap, a click after
  * hovering or Enter after tabbing to a part first makes it active rather than undoing the hover or focus just before it.
  * With `defaultKey`, that part is active whenever nothing else is (the age chart's most common age, CIV-1281).
  */
@@ -33,6 +34,7 @@ export function useActivePart(defaultKey: Key | null = null) {
       onMouseEnter: () => { entered.current = key; setActive(key); },
       onFocus: () => { entered.current = key; setActive(key); },
       onBlur: clear,
+      onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Escape') clear(); },
       onClick: () => {
         const justEntered = entered.current === key;
         entered.current = null;

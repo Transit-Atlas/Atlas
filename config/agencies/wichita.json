@@ -11,16 +11,17 @@
   ],
   "feedUrl": "https://bus.wichitatransit.org/InfoPoint/gtfs-zip.ashx",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-395/latest.zip",
-  "lastFeedExpiry": "20261218",
-  "lastFeedVersion": "20261008",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedExpiry": "20270521",
+  "lastFeedVersion": "20261217",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Wichita, Kansas"
+    "Wichita, Kansas",
+    "Oaklawn-Sunview, Kansas"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20261218",
+  "expiredFeedCheckExpiry": "20270521",
   "timezone": "America/Chicago",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -37,21 +38,24 @@
       "validationWarnings": 0,
       "shapeAnomalies": 28,
       "routeHeadwayMismatches": 0,
-      "featureCount": 81,
-      "feedExpiry": "20261218",
+      "featureCount": 95,
+      "feedExpiry": "20270521",
       "routeCount": 23,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastPeekedExpiry": "20261218",
-  "lastServiceWeek": "c3ae93e734bd1912",
-  "feedObtainedAt": "20261008",
-  "lastFeedStart": "20261008",
-  "lastTimetableKey": "6cd7e2d9f7ad1667",
-  "timetableChangedAt": "20261008"
+  "lastPeekedExpiry": "20270521",
+  "lastServiceWeek": "41324ef3f11532a4",
+  "feedObtainedAt": "20261217",
+  "lastFeedStart": "20261217",
+  "lastTimetableKey": "2e7401341134f3f0",
+  "timetableChangedAt": "20261217",
+  "lastProcessConfigKey": "2ac165fd86190713",
+  "lastRawArchiveKey": "20270521-a29abdda501b2164",
+  "lastFeedContentKey": "1b9111115fc790df",
+  "historyWaiting": "holiday"
 }

@@ -12,15 +12,17 @@
   "lastFeedVersion": "1",
   "region": "California",
   "ntdId": "99423",
-  "lastRefreshedAt": "2026-11-30",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Glendale, California",
     "Burbank, California",
-    "Pasadena, California"
+    "La Cañada Flintridge, California",
+    "Pasadena, California",
+    "La Crescenta-Montrose, California"
   ],
   "timezone": "America/Los_Angeles",
   "lastRawArchiveKey": "20271001-c92aadfbd96fbd86",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271001",
@@ -33,7 +35,7 @@
   "lastPeekedExpiry": "20271001",
   "feedQuality": {
     "status": "review",
-    "score": 82,
+    "score": 81,
     "reasons": [
       "1 minor schedule issue found while reading the feed.",
       "1 route has stops whose frequency differs from the overall route schedule."
@@ -43,21 +45,23 @@
       "validationWarnings": 1,
       "shapeAnomalies": 2,
       "routeHeadwayMismatches": 1,
-      "featureCount": 22,
+      "featureCount": 21,
       "feedExpiry": "20271001",
-      "routeCount": 12,
+      "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastServiceWeek": "1cecad4ccfb7b7c0",
+  "lastServiceWeek": "d60a8d9ef53bf159",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20260830",
   "lastFeedContentKey": "5421d12650c030c4",
   "lastTimetableKey": "743dc604b7ef0787",
-  "timetableChangedAt": "20261116"
+  "timetableChangedAt": "20261116",
+  "lastProcessConfigKey": "b7e837e71a03dfbf",
+  "nextResumeDate": "20270105",
+  "historyWaiting": "holiday"
 }

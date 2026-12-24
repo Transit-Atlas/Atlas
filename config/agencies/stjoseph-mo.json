@@ -491,7 +491,7 @@
   ],
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://rapid.nationalrtap.org/GTFSFileManagement/UserUploadFiles/11982/google_transit.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271101",
@@ -507,7 +507,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 37,
+      "featureCount": 39,
       "feedExpiry": "20271101",
       "routeCount": 8,
       "problemShapes": 0,
@@ -515,8 +515,8 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20261109-11e50076b2556fd8",
   "lastFeedContentKey": "770b47b309431c48",
@@ -532,5 +532,10 @@
   "lastServiceWeek": "32baea7a9f3bf305",
   "feedObtainedAt": "20261128",
   "lastTimetableKey": "9063bc57c2fc63d6",
-  "timetableChangedAt": "20261128"
+  "timetableChangedAt": "20261128",
+  "lastProcessConfigKey": "75761c7fc0f44d21",
+  "cities": [
+    "St. Joseph, Missouri",
+    "Saint Joseph, Missouri"
+  ]
 }

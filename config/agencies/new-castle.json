@@ -12,7 +12,21 @@
   "feedUrl": "https://ncata.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://newcastletransit.org/",
   "cities": [
-    "New Castle, Pennsylvania"
+    "New Castle, Pennsylvania",
+    "New Bedford, Pennsylvania",
+    "New Castle Northwest, Pennsylvania",
+    "Ellwood City, Pennsylvania",
+    "New Wilmington, Pennsylvania",
+    "Oakwood, Pennsylvania",
+    "Frizzleburg, Pennsylvania",
+    "Hermitage, Pennsylvania",
+    "Pittsburgh, Pennsylvania",
+    "Slippery Rock, Pennsylvania",
+    "Volant, Pennsylvania",
+    "Ellport, Pennsylvania",
+    "Harlansburg, Pennsylvania",
+    "Portersville, Pennsylvania",
+    "Youngstown, Ohio"
   ],
   "feedQuality": {
     "status": "healthy",
@@ -23,7 +37,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 38,
+      "featureCount": 22,
       "feedExpiry": "20271230",
       "routeCount": 16,
       "problemShapes": 0,
@@ -31,13 +45,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedExpiry": "20271230",
   "lastFeedVersion": "20261201",
-  "lastRefreshedAt": "2026-12-08",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271230",
@@ -49,11 +62,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c09d6dcac5fc3a6c",
+  "lastServiceWeek": "52cd911d637bd244",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261202",
   "lastRawArchiveKey": "20271230-95dfa582c9121cf2",
   "lastFeedContentKey": "f3e51ad39ba4761e",
   "lastTimetableKey": "cef1a6e8601c37cd",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "lastProcessConfigKey": "d422e49824fccd08",
+  "historyWaiting": "holiday"
 }

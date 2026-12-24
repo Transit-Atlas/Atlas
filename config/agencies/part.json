@@ -21,10 +21,17 @@
   "lastFeedVersion": "2026",
   "lastRefreshedAt": "2026-11-16",
   "cities": [
-    "Danbury, Connecticut",
-    "Greenburgh, New York"
+    "Mahopac, New York",
+    "Lake Carmel, New York",
+    "Carmel, New York",
+    "Putnam Lake, New York",
+    "Brewster, New York",
+    "Brewster Heights, New York",
+    "Brewster Hill, New York",
+    "Jefferson Valley-Yorktown, New York",
+    "Danbury, Connecticut"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -51,8 +58,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -65,22 +72,12 @@
   "lastFeedContentKey": "eda2d89d17f7ea54",
   "lastTimetableKey": "f42c0d23ee912987",
   "timetableChangedAt": "20261116",
-  "shows": {
-    "default": "public",
-    "mcp": "nowhere"
-  },
-  "exceptionNotes": {
-    "shows": {
-      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
-      "issue": "#1693",
-      "date": "2026-11-22"
-    }
-  },
   "dataLicense": {
     "url": "https://511ny.org/developers/daa",
     "attribution": "optional",
     "name": "Developer’s Access Agreement",
     "credit": "powered by 511NY",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "f00a2e3da6fa8a08"
 }

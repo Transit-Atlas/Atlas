@@ -1,6 +1,7 @@
+import { usePageSlug } from '../hooks/usePageSlug';
+import { REGION_PATH_PREFIX } from '../../shared/rules/paths';
 import { useEffect } from 'react';
 import AppLink from '../components/ui/AppLink';
-import { useParams } from 'react-router';
 import { areaAgencyRowHref, areaDatesText, areaIntroJoiners } from '../../shared/areaPages';
 import {
   REGION_DATA_SCRIPT_ID,
@@ -25,9 +26,9 @@ import { MissingPage, useEmbeddedPageData } from './pageShell';
 import { REGION_PAGE_NOT_FOUND_TITLE, VIEW_ON_MAP } from '../../shared/noticeCopy';
 import { agencyArticle } from '../../shared/agencyArticle';
 
-/** Read this page's numbers from the JSON the prerender embedded next to the app root. */
-function readEmbeddedData(slug: string | undefined): RegionPageData | null {
-  const data = readEmbeddedJson<RegionPageData>(REGION_DATA_SCRIPT_ID);
+/** Read this page's numbers from the JSON the prerender embedded next to the app root, here or in the page's own HTML (`from`). */
+function readEmbeddedData(slug: string | undefined, from?: Document): RegionPageData | null {
+  const data = readEmbeddedJson<RegionPageData>(REGION_DATA_SCRIPT_ID, from);
   return data && data.region.slug === slug ? data : null;
 }
 
@@ -36,8 +37,8 @@ const loadDevData = (slug: string | undefined) => import('./regionPageDevData').
 
 /** One state or province (CIV-976): its agencies side by side, laid out as an area page. */
 export default function RegionPage({ data: dataProp }: { data?: RegionPageData }) {
-  const params = useParams();
-  const { data, lookedUp } = useEmbeddedPageData(dataProp, params.slug, readEmbeddedData, loadDevData);
+  const slug = usePageSlug(REGION_PATH_PREFIX);
+  const { data, lookedUp } = useEmbeddedPageData(dataProp, slug, readEmbeddedData, loadDevData);
 
   useEffect(() => {
     if (!data) return;

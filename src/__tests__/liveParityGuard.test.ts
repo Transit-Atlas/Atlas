@@ -1,10 +1,15 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BUNCHED_GAP_SEC, GAPPED_FACTOR, LIVE_STALE_SEC } from '../../shared/rules/live';
 import { DEFAULT_CUTOFFS } from '../../shared/liveCutoffs';
-import { NOW_WINDOW_MIN } from '../../shared/liveNow';
-import { RECENT_WINDOW_SEC } from '../../shared/liveCore';
+import { NOW_WINDOW_MIN, routeNow } from '../../shared/liveNow';
+import { RECENT_WINDOW_SEC, analysisNowDirections, analysisTripDirections, gapExtremes, lineModel, liveGaps, liveTripDirections, routeDirectionsNow, withStats, type RecentSnapshot } from '../../shared/liveCore';
+import { routeGapsNow } from '../../shared/liveGapsNow';
+import { median } from '../../shared/segmentStats';
+import { vehicleStatus } from '../../shared/colors';
+import { directionSummary } from '../apps/live/liveVehicles/directionSummary';
+import type { SegmentDelayData } from '../../shared/liveSegmentData';
 
 /**
  * CIV-3177 (Ryan: "Like my main concern is if things are calculated differently in both live modes"): main Live's
@@ -17,6 +22,9 @@ import { RECENT_WINDOW_SEC } from '../../shared/liveCore';
  * - keeps the cut-offs both readings use equal to the one source (shared/rules/live.ts);
  * - lists every number the two readings type by hand. A new one fails here; a listed one that goes away fails too, so
  *   the list shrinks as CIV-3173 moves them into shared/rules/live.ts.
+ * The lists are not the guard on their own: every file under src/apps/live and src/apps/studio is walked for
+ * liveGaps callers and private gap, bunching or late thresholds, and the same buses are fed to the card's reading,
+ * routeDirectionsNow, Studio's routeGapsNow and routeNow in the last describe below.
  */
 const ROOT = join(import.meta.dirname, '..', '..');
 const read = (f: string) => readFileSync(join(ROOT, f), 'utf8');
@@ -58,13 +66,103 @@ function handTyped(text: string): string[] {
   return [...new Set(HAND_TYPED.flatMap(re => [...text.matchAll(re)].map(m => m[1])))];
 }
 
+/** Every app file under Live and Studio, found by walking rather than listed: a new hook is scanned because it exists. */
+function walkApps(dir: string): string[] {
+  const out: string[] = [];
+  for (const e of readdirSync(join(ROOT, dir), { withFileTypes: true })) {
+    if (e.isDirectory()) {
+      if (e.name !== '__tests__') out.push(...walkApps(`${dir}/${e.name}`));
+    } else if (/\.(ts|tsx)$/.test(e.name) && !e.name.includes('.test.')) out.push(`${dir}/${e.name}`);
+  }
+  return out;
+}
+const LIVE_STUDIO_FILES = [...walkApps('src/apps/live'), ...walkApps('src/apps/studio')].sort();
+const appCallers = (re: RegExp) => LIVE_STUDIO_FILES.filter(f => re.test(read(f)));
+
+/**
+ * Private gap, bunching or late thresholds typed in the apps today, by file. Each is not a right-now figure:
+ * words people see, layout counts, or the weekly strip's own colour steps (route_now never reads those).
+ */
+const KNOWN_APP_THRESHOLDS: Record<string, string[]> = {
+  // A grid class on the same line holds the CSS word gap; the count is tiles in a row.
+  'src/apps/live/LiveDashboardView.tsx': ['>=5'],
+  // Pixels between the strip's groups.
+  'src/apps/live/components/BranchStrip.tsx': ['GROUP_GAP'],
+  // How many rows the late stops map draws.
+  'src/apps/live/components/lateStopsMapModel.ts': ['LATE_MAP_STOPS'],
+  // A comment quoting the TTC's published words; the definition itself is shared.
+  'src/apps/live/components/methodLines.tsx': ['>30', '>5'],
+  // The weekly strip's delay and bunching colour steps.
+  'src/apps/live/components/routeStripModel.ts': ['BUNCHING_STEP_LIMITS', 'DELAY_STEP_LIMITS', 'EARLY_STEP_MIN'],
+};
+
+/** A named number whose name speaks of gaps, bunching or lateness, or a bare comparison on such a line (0 and 1 are presence and counts, not thresholds). */
+function appThresholds(): string[] {
+  const fig = /(gap|bunch|gapped|late|early|delay|stale)/i;
+  const found = new Set<string>();
+  for (const f of LIVE_STUDIO_FILES) {
+    const text = read(f);
+    for (const m of text.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\b[^=;]*?=\s*(-?\d|\[|\{)/g)) {
+      if (!fig.test(m[1])) continue;
+      if ((m[2] === '[' || m[2] === '{')) {
+        const at = (m.index ?? 0) + m[0].length;
+        const end = text.indexOf(';', at);
+        if (!/\d/.test(text.slice(at, end === -1 ? text.length : end))) continue;
+      }
+      found.add(`${f}: ${m[1]}`);
+    }
+    for (const line of text.split('\n')) {
+      if (!fig.test(line)) continue;
+      for (const m of line.matchAll(/[<>]=?\s*(-?\d[\d_]*)\b/g)) {
+        if (Math.abs(Number(m[1].replace(/_/g, ''))) >= 2) found.add(`${f}: ${m[0].replace(/\s+/g, '')}`);
+      }
+    }
+  }
+  return [...found];
+}
+
+describe('Live and Studio apps: no private right-now reading (CIV-3177)', () => {
+  it('only the card works out live gaps in the apps, and no app file judges a gap or calls the MCP readers', () => {
+    const card = 'src/apps/live/components/LiveRoutePerformance.tsx';
+    expect(appCallers(/\bliveGaps\(/), 'liveGaps callers in the apps').toEqual([card]);
+    expect(appCallers(/\bgapExtremes\(/), 'gapExtremes callers in the apps').toEqual([card]);
+    expect(appCallers(/\b(?:routeDirectionsNow|stopVerdictsNow|routeNow|routeGapsNow)\(/), 'core and MCP readers called from the apps').toEqual([]);
+    expect(appCallers(/\b(?:isLongGap|isBunchedGap|stopGapKind|stopBunching)\b|\bgapKind\(/), 'gap verdicts judged in the apps').toEqual([]);
+    // CIV-6304: the route list's dot reads the slower direction through the one shared builder (routeListGaps), in no app file.
+    expect(appCallers(/\bslowerDirectionGap\(/), 'slowerDirectionGap callers in the apps').toEqual([]);
+    expect(appCallers(/\bbuildRouteListGaps\(/), 'routeListGaps callers in the apps').toEqual(['src/apps/live/LiveVehicles.tsx', 'src/apps/studio/Live.tsx']);
+    // Late and on time come from the one shared rule (vehicleStatus), in the card's count and the row summary only.
+    expect(appCallers(/\bvehicleStatus\(/), 'vehicleStatus callers in the apps').toEqual([card, 'src/apps/live/liveVehicles/directionSummary.ts']);
+    expect(appCallers(/\bgetVehicleStatus\(/), 'getVehicleStatus callers in the apps').toEqual([]);
+  });
+
+  it('types no new gap, bunching or late threshold by hand in any app file', () => {
+    const known = Object.entries(KNOWN_APP_THRESHOLDS).flatMap(([f, names]) => names.map(n => `${f}: ${n}`));
+    const found = appThresholds().filter(x => !known.includes(x));
+    expect(found, 'put the number in shared/rules/live.ts and import it').toEqual([]);
+  });
+
+  it('keeps no listed app threshold that is gone', () => {
+    const now = appThresholds();
+    const gone = Object.entries(KNOWN_APP_THRESHOLDS).flatMap(([f, names]) => names.filter(n => !now.includes(`${f}: ${n}`)).map(n => `${f}: ${n}`));
+    expect(gone, 'remove it from KNOWN_APP_THRESHOLDS').toEqual([]);
+  });
+});
+
 describe('Live right now: one way of reading a route (CIV-3177)', () => {
   it('Studio reads a route right now through the map card\'s own pieces, not a copy', () => {
     const studio = read('src/apps/studio/RouteRightNow.tsx');
     const map = readLiveMap();
-    for (const piece of ['LiveRoutePerformance', 'resolveLiveVehicles', 'useLiveFeeds', 'useLiveTripDirections', 'mergeIntoCardRows', 'groupVehiclesByDirection', 'directionSummary']) {
+    for (const piece of ['LiveRoutePerformance', 'resolveLiveVehicles', 'useLiveTripDirections', 'mergeIntoCardRows', 'groupVehiclesByDirection', 'directionSummary']) {
       expect(studio, `Studio's route panel should use ${piece}`).toContain(piece);
       expect(map, `main Live should use ${piece}`).toContain(piece);
+    }
+    // CIV-6304: each page polls the feed once, for its map and its card alike, and reads the timetable through one hook.
+    for (const page of [read('src/apps/studio/useStudioLiveVehicles.ts'), map]) expect(page).toContain('useLiveFeeds');
+    expect(studio).not.toContain('useLiveFeeds');
+    for (const card of [studio, read('src/apps/live/liveVehicles/useLiveRouteCard.ts')]) {
+      expect(card).toContain('useLiveRouteSchedule(');
+      expect(card).not.toMatch(/liveScheduledRowsNow\(|liveNotRunningNow\(/);
     }
   });
 
@@ -156,5 +254,86 @@ describe('Live map and Studio: one model (CIV-3173 part 2)', () => {
     // Fed its own resolved vehicles, a wrong pairing held itself in place on the map only.
     expect(readLiveMap()).toMatch(/useLiveTripDirections\(pairingSlug, selectedGroup\?\.routeShortName \?\? null, guessedSelected\)/);
     expect(read('src/apps/studio/RouteRightNow.tsx')).toMatch(/useLiveTripDirections\(slug, routeShortName, guessed, true\)/);
+  });
+});
+
+describe('Live, Studio and route_now on the same buses (CIV-3177)', () => {
+  // One direction east along six stops 400 m apart, every 5 min at each stop (as shared/liveStopVerdict.test.ts).
+  const lat = 43.65;
+  const M_LON = 111_320 * Math.cos((lat * Math.PI) / 180);
+  const at = (east: number): [number, number] => [-79.4 + east / M_LON, lat];
+  const ids = Array.from({ length: 6 }, (_, i) => `s${i}`);
+  const band = { trips: 100, gaps: 50, days: 5, scheduledMedianGapSec: 300, actualMedianGapSec: 300, withinShare: 1, excessWaitSec: 0 };
+  const data = {
+    agency: 'x', route: '1', generatedAt: '', dates: [], observations: 0, directionLabels: { 0: 'East' },
+    segments: ids.slice(1).map((to, i) => ({ fromStopId: ids[i], toStopId: to, fromName: `Stop ${i}`, toName: `Stop ${i + 1}`, directionId: 0, bands: { all: { ...band, actualMedianSec: 60 } }, coordinates: [at(i * 400), at((i + 1) * 400)] })),
+    headways: ids.map((stopId, i) => ({ stopId, stopName: `Stop ${i}`, directionId: 0, bands: { all: band }, coordinates: [at(i * 400)] })),
+    tripDirections: { 0: ['A-trip', 'B-trip', 'C-trip'] },
+  } as unknown as SegmentDelayData & { tripDirections: Record<string, string[]>; directionLabels: Record<string, string> };
+
+  const NOW = 1_800_000_000;
+  const SPEED = 400 / 60; // one stop a minute
+  /** A reading a minute for the half hour; each car leaves the first stop at its own time and stands at the last. */
+  function recent(runs: Array<[id: string, startSec: number]>): RecentSnapshot[] {
+    const out: RecentSnapshot[] = [];
+    for (let t = NOW - NOW_WINDOW_MIN * 60; t <= NOW; t += 60) {
+      out.push({ capturedAt: t, v: runs.filter(([, s]) => t >= s).map(([id, s]) => { const [lon, la] = at(Math.min((t - s) * SPEED, 2000)); return [id, `${id}-trip`, la, lon, t] as [string, string, number, number, number]; }) });
+    }
+    return out;
+  }
+  const dirOf = analysisTripDirections(data.tripDirections);
+  /** The same buses as route_now and Studio's network gaps read them, each placed by the analysis where it knows the trip. */
+  const nowSnapshots = (rec: RecentSnapshot[]) => rec.map(s => ({ capturedAt: s.capturedAt, vehicles: s.v.map(([id, tripId, la, lon, t]) => ({ id, r: 'route', tripId, d: dirOf.get(tripId) ?? null, lat: la, lon, t })) }));
+  const vehiclesOf = (runs: Array<[string, number]>) => runs.map(([id]) => ({ tripId: `${id}-trip`, directionId: 0 }));
+  // Bunched pair, one car long ago, three cars five apart, and a bunched pair with an unlisted bus (D, as replacement buses run).
+  const SCENARIOS: Array<Array<[string, number]>> = [
+    [['A', NOW - 300], ['B', NOW - 240]],
+    [['A', NOW - 1500]],
+    [['A', NOW - 600], ['B', NOW - 300], ['C', NOW - 60]],
+    [['A', NOW - 300], ['B', NOW - 240], ['D', NOW - 180]],
+  ];
+
+  it('is the card call below, and Studio renders that same card', () => {
+    // The card reading replicated here is bound to the card's own whole-line call, so the two cannot drift apart alone.
+    expect(read('src/apps/live/components/LiveRoutePerformance.tsx')).toContain('{ skipUnseenAdded: true, countFewCars: true, wholeLine: true, extraTrips }');
+    const studio = read('src/apps/studio/RouteRightNow.tsx');
+    expect(studio).toContain('<LiveRoutePerformance');
+    expect(studio).toMatch(/rowVehicles=\{groups\}/);
+  });
+
+  it('the card, the core behind route_now and Studio network gaps give one answer for each set of buses', () => {
+    const line = lineModel(data, 0)!;
+    for (const runs of SCENARIOS) {
+      const rec = recent(runs);
+      // The card's whole-line reading (DirectionRightNow's wholeOf), over the same recordings.
+      const card = liveGaps(data, line, withStats(line, 'all'), 'all', rec, NOW, { skipUnseenAdded: true, countFewCars: true, wholeLine: true, extraTrips: liveTripDirections(vehiclesOf(runs), data.tripDirections).get(0) })!;
+      const ext = gapExtremes(card);
+      // The core route_now pairs with its stop verdicts (routeDirectionsNow), and Studio Live's network figure (routeGapsNow).
+      const core = routeDirectionsNow(data, rec, NOW, null, vehiclesOf(runs))[0];
+      expect(core.vehicles, `vehicles for ${runs.map(r => r[0]).join(',')}`).toBe(card.cars);
+      expect(core.vehicleIds).toEqual(card.carIds ?? []);
+      expect(core.gaps).toEqual(ext);
+      expect(core.medianMin ?? null).toBe(ext ? median(card.gapsMin.filter((g): g is number => g != null)) : null);
+      expect(routeGapsNow(data, nowSnapshots(rec), new Set(['route']), NOW, null)).toEqual([
+        { directionId: 0, gap: ext ? { from: ext.rangeFrom, longest: ext.longest.min, median: core.medianMin } : null },
+      ]);
+    }
+  });
+
+  it('route_now calls the same buses bunched and too far apart as the core verdict in its own answer', () => {
+    for (const runs of SCENARIOS) {
+      const rec = recent(runs);
+      const core = routeDirectionsNow(data, rec, NOW, null, vehiclesOf(runs))[0];
+      const mcp = routeNow({ snapshots: nowSnapshots(rec), routeIds: ['route'], directions: analysisNowDirections(data, 'all'), nowSec: NOW }).directions[0];
+      expect(core.verdict?.longest?.tooFar ?? false, `too far apart for ${runs.map(r => r[0]).join(',')}`).toBe(mcp.gappedNow.length > 0);
+      expect(core.verdict?.shortest?.tooClose ?? false, `bunched for ${runs.map(r => r[0]).join(',')}`).toBe(mcp.bunchedNow.length > 0);
+    }
+  });
+
+  it('the card on-time count and a row late count read one shared vehicle rule', () => {
+    const vs = [-2, 0, 5.5, 5.6, 12].map(delayMin => ({ delayMin }));
+    // The card counts the shared rule's on-time cars among those reporting a delay; the row summary counts its late cars.
+    expect(vs.filter(v => vehicleStatus(v) === 'on_time').length).toBe(2);
+    expect(directionSummary(vs as unknown as Parameters<typeof directionSummary>[0], 'buses')).toContain('2 late');
   });
 });

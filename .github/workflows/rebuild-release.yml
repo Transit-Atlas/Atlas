@@ -55,6 +55,11 @@ on:
           - history
           - publish
           - promote
+      skip_history:
+        description: 'Publish only (CIV-6037). Leave the public History file as it is: skips "Rebuild history config". For a release while saved schedules are known to be wrong.'
+        required: false
+        default: false
+        type: boolean
       agencies:
         description: 'Dry run only. Space-separated agency slugs (e.g. "ttc translink") whose regenerated JSON (routes, stops, corridors, trips, stops-meta) is uploaded as an artifact.'
         required: false
@@ -192,6 +197,8 @@ jobs:
               *) echo "Unknown flag: $flag. Allowed:$allowed"; exit 1 ;;
             esac
           done
+          # CIV-6037: every switch is said, on or off: a build stops on one that isn't (pipeline/publishFlags.ts).
+          for flag in $allowed; do echo "$flag=0" >> "$GITHUB_ENV"; done
           for flag in $FLAGS_INPUT; do
             echo "$flag=1" >> "$GITHUB_ENV"
             echo "Flag on for this dry run: $flag"
@@ -231,12 +238,12 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref || 'main' }}
           persist-credentials: false
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -247,7 +254,7 @@ jobs:
       # from the same zips. Every later step gets ATLAS_ARCHIVE_LISTING; a listing that can't be read stops the run.
       - name: Use the pinned archive listing
         if: inputs.archive_listing
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: ${{ inputs.archive_listing }}
           path: tmp/archive-listing
@@ -255,6 +262,19 @@ jobs:
         if: inputs.archive_listing
         run: |
           test -s tmp/archive-listing/archive-listing.json || { echo "::error::The pinned archive listing is missing."; exit 1; }
+          echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
+
+      # CIV-6370: a run given no listing pins its own, once, so every step reads the archive from it instead of listing each
+      # agency's folder again (up to 80k ListObjects a day on rebuild days). Read-only keys; the listing is this run's only.
+      - name: Pin one archive listing for this run
+        if: ${{ !inputs.archive_listing }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
           echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
@@ -282,7 +302,7 @@ jobs:
       # differs from feed_base's (main by default; the tag pipeline passes the change's base) is downloaded from its
       # new URL and read from there, by the switch check below (hidden agencies included) and by the full reprocess.
       - name: Check out the base's agency configs (feed switches)
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.feed_base || 'main' }}
           path: tmp/feed-base
@@ -442,7 +462,9 @@ jobs:
                       lines += ['', f'### {title}: {len(sel)}', '', '| Agency | Reason |', '|---|---|']
                       lines += [f"| {r['slug']} | {str(r.get('reason', '')).replace('|', '/')} |" for r in sel]
               if t.get('failed', 0) > 0:
-                  fatal = f"{t['failed']} agencies failed"
+                  # CIV-6432: name them (CIV-6386's "1 agencies failed" didn't say TTC).
+                  names = ', '.join(r['slug'] for r in rows if r.get('status') == 'failed')
+                  fatal = f"{t['failed']} agencies failed: {names}"
               elif os.environ.get('REPROCESS_EXIT', '0') not in ('', '0') and t.get('refused', 0) == 0:
                   # It exited non-zero with nothing refused or failed: not a normal refusal.
                   fatal = 'the reprocess exited with an error although no agency was refused or failed'
@@ -454,11 +476,11 @@ jobs:
                       pass
               red = [x for x in flags if x.get('level') == 'red']
               yellow = [x for x in flags if x.get('level') == 'yellow']
-              lines += ['', f'### Release gate: {len(red)} red, {len(yellow)} yellow flags', '']
+              lines += ['', f'### Release gate flags: {len(red)} held, {len(yellow)} publishes, look at it', '']
               if red:
                   lines += ['| Agency | Flag | Detail | Allowed |', '|---|---|---|---|']
                   lines += [f"| {x['slug']} | {x['flag']} | {str(x.get('message', '')).replace('|', '/')} | {'yes' if x.get('allowed') else 'no'} |" for x in red]
-              lines += ['', 'Yellow flags and the full diff are in the uploaded release-diff report.']
+              lines += ['', 'Flags that publish but want a look, and the full diff, are in the uploaded release-diff report.']
           open(md, 'a').write('\n'.join(lines) + '\n')
           open(out, 'a').write(f'fatal={fatal}\n')
           PY
@@ -523,7 +545,7 @@ jobs:
 
       - name: Upload the reprocess report and release diff
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-report-dry-run-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
           path: |
@@ -539,7 +561,7 @@ jobs:
 
       - name: Upload the feed switch results
         if: always() && hashFiles('tmp/feed-switch/feed-switches.json') != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-feed-switch-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
           path: |
@@ -574,7 +596,7 @@ jobs:
       # dry run can show the new files and their sizes.
       - name: Upload the day files and the dry run's manifest
         if: always() && steps.summary.outputs.report == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-day-files-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
           path: |
@@ -586,7 +608,7 @@ jobs:
 
       - name: Upload the requested agencies' JSON
         if: always() && inputs.agencies != '' && steps.agency-files.outputs.paths != ''
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-agencies-dry-run-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
           path: ${{ steps.agency-files.outputs.paths }}
@@ -629,7 +651,7 @@ jobs:
 
       - name: Upload every agency's route JSON
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-all-agency-json-${{ github.run_id }}${{ inputs.artifact_suffix && format('-{0}', inputs.artifact_suffix) || '' }}
           path: |
@@ -713,7 +735,7 @@ jobs:
             echo "start_at=$START_AT needs resume_run_id: the earlier run's staged files and release manifest."; exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref || 'main' }}
 
@@ -730,12 +752,30 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
 
+      # CIV-6063: a rebuild reads each agency's week from today's date, like the refresh, so while the refresh safety stop
+      # is on it can publish what the stop is holding back. A warning only: whoever started this run decides.
+      - name: Warn while the refresh safety stop is on
+        continue-on-error: true
+        run: node pipeline/refreshSafetyStop.ts --warn-rebuild
+
       - run: npm ci
+
+      # CIV-6370: the publish run pins its own listing, once, so every step reads the archive from it instead of listing each
+      # agency's folder again (up to 80k ListObjects a day on rebuild days). Read-only keys; the listing is this run's only.
+      - name: Pin one archive listing for this run
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json
+          echo "ATLAS_ARCHIVE_LISTING=$PWD/tmp/archive-listing/archive-listing.json" >> "$GITHUB_ENV"
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
       # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.
@@ -769,7 +809,7 @@ jobs:
 
       - name: Download the earlier run's saved stamps
         if: inputs.start_at != 'reprocess' && inputs.resume_run_id != ''
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-stamps-${{ inputs.resume_run_id }}
           path: tmp/rebuild-state
@@ -778,7 +818,7 @@ jobs:
 
       - name: Download the earlier run's release manifest
         if: inputs.start_at == 'history' || inputs.start_at == 'publish'
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: rebuild-manifest-${{ inputs.resume_run_id }}
           path: tmp/rebuild-manifest
@@ -863,7 +903,8 @@ jobs:
                           lines += ['', f'### {title}: {len(sel)}', '', '| Agency | Reason |', '|---|---|']
                           lines += [f"| {r['slug']} | {str(r.get('reason', '')).replace('|', '/')} |" for r in sel]
                   if failed > 0:
-                      fatal = f'{failed} agencies failed'
+                      names = ', '.join(r['slug'] for r in rows if r.get('status') == 'failed')
+                      fatal = f'{failed} agencies failed: {names}'
                   elif os.environ.get('REPROCESS_EXIT', '0') not in ('', '0') and refused == 0:
                       # It exited 1 with nothing refused or failed: something after the report went wrong
                       # (for example bumping the public data version), so it is not a normal refusal.
@@ -906,7 +947,7 @@ jobs:
 
       - name: Upload the saved stamps
         if: always() && steps.stamps.outcome == 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-stamps-${{ github.run_id }}
           path: tmp/rebuild-state
@@ -933,7 +974,7 @@ jobs:
       - name: Open or update the reprocess metadata pull request
         id: reprocess-pr
         if: always() && steps.stamps.outcome == 'success'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           commit-message: "chore: reprocess feed expiry stamps"
@@ -1010,6 +1051,8 @@ jobs:
         run: scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles -- --allow-stale-data --source-prefix "$RUN_PREFIX"
         env:
           NODE_OPTIONS: --max-old-space-size=12288
+          # CIV-6370 phase 2: repo variable AGENCY_REUSE, a storage switch (not one of the ATLAS_* route-reading ones): unset/0 uploads every agency file; 1 uploads only changed agencies (pipeline/agencyReusePlan.ts).
+          ATLAS_AGENCY_REUSE: ${{ vars.AGENCY_REUSE }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -1029,7 +1072,7 @@ jobs:
 
       - name: Upload the release manifest
         if: always() && steps.manifest.outcome == 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-manifest-${{ github.run_id }}
           path: tmp/rebuild-manifest
@@ -1049,7 +1092,7 @@ jobs:
       # Writes atlas/history-config.json to the LIVE bucket straight away; it is not gated by the
       # publish step below.
       - name: Rebuild history config
-        if: inputs.start_at != 'publish' && inputs.start_at != 'promote'
+        if: inputs.start_at != 'publish' && inputs.start_at != 'promote' && !inputs.skip_history
         run: npm run build-history
         env:
           ATLAS_HISTORY_V2: '1'
@@ -1119,6 +1162,8 @@ jobs:
           for pair in $ALLOW_INPUT; do allow_args+=(--allow "$pair"); done
           npm run publish-data-release -- "${allow_args[@]}"
         env:
+          # CIV-6066: asks GitHub how each old rebuild run ended, before its folder may go.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -1128,12 +1173,17 @@ jobs:
       # CIV-5570: the change record of this release (lines added, removed, changed per agency), committed to Atlas-Internal.
       # Never allowed to fail or slow the publish: continue-on-error, a short timeout, and a warning-and-skip without the token.
       - name: Record what this release changed
+        id: change-record
         if: inputs.start_at != 'promote'
         continue-on-error: true
         timeout-minutes: 8
         uses: ./.github/actions/change-record
         with:
           token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          r2-account-id: ${{ secrets.R2_ACCOUNT_ID }}
+          r2-bucket-name: ${{ secrets.R2_BUCKET_NAME }}
+          r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
       # Only now, with the release public, do the top-level agency files (local dev and beta-only
       # agencies read them) take this run's copies (CIV-522). A failed promote is rerun alone with
@@ -1197,7 +1247,7 @@ jobs:
       - name: Open agency pages pull request
         id: agency-pages-pr
         if: inputs.start_at != 'promote'
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           add-paths: |
@@ -1225,6 +1275,7 @@ jobs:
           bash .github/scripts/cancel-bot-pr-ci.sh automation/agency-pages
 
       - name: Auto-merge agency pages pull request once checks pass
+        id: agency-pages-merge
         if: steps.agency-pages-pr.outputs.pull-request-number != ''
         continue-on-error: true
         env:
@@ -1234,7 +1285,7 @@ jobs:
 
       - name: Upload the reprocess report and release diff
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rebuild-report-publish-${{ github.run_id }}
           path: |
@@ -1243,6 +1294,29 @@ jobs:
             tmp/release-diff/*.json
           if-no-files-found: warn
           retention-days: 30
+
+      # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
+      # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
+      # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
+      # This step sits before the index-rebuild fail step below, which CIV-4355 keeps as the job's last step; both
+      # run under always(), so neither one's failure stops the other.
+      - name: Fail when the change record or agency pages merge failed
+        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled') }}
+        env:
+          RECORD_OUTCOME: ${{ steps.change-record.outcome }}
+          MERGE_OUTCOME: ${{ steps.agency-pages-merge.outcome }}
+          PR_NUMBER: ${{ steps.agency-pages-pr.outputs.pull-request-number }}
+        run: |
+          failed=0
+          if [ "$RECORD_OUTCOME" = "failure" ] || [ "$RECORD_OUTCOME" = "cancelled" ]; then
+            echo "::error::This release's change record was not saved to Atlas-Internal, though the release published. Write it by hand before two more releases replace the files it compares."
+            failed=1
+          fi
+          if [ "$MERGE_OUTCOME" = "failure" ] || [ "$MERGE_OUTCOME" = "cancelled" ]; then
+            echo "::error::The agency pages pull request${PR_NUMBER:+ #$PR_NUMBER} could not be set to auto-merge, so this release's agency page files may not reach main. Set it to auto-merge by hand."
+            failed=1
+          fi
+          exit "$failed"
 
       - name: Fail when the index rebuild failed
         if: always() && steps.stamps.outputs.index_failed == 'true'

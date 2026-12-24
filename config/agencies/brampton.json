@@ -38,6 +38,11 @@
       "reason": "Its feed writes America/New_York (the same clock); Atlas uses America/Toronto, the zone Live always used for Brampton, now that Live reads zones from the agency list.",
       "issue": "CIV-4526",
       "date": "2026-12-08"
+    },
+    "directionLabels": {
+      "reason": "Brampton's streets run at an angle, so the shape-made labels read Westbound/Eastbound (or Northbound/Southbound) where its own headsigns name the other pair, e.g. 3 MCLAUGHLIN NORTH / MCLAUGHLIN SOUTH. Each route here takes the compass word its own headsigns carry in both directions (CIV-5438, Strategy 2026-12-16).",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/1943",
+      "date": "2026-12-20"
     }
   },
   "correctionNotices": [
@@ -59,40 +64,40 @@
   "lastFeedExpiry": "20270228",
   "lastFeedVersion": "20270104",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-1994/latest.zip",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Brampton, Ontario",
-    "Etobicoke, Ontario",
-    "Vaughan, Ontario",
     "Mississauga, Ontario",
-    "Caledon, Ontario"
+    "Caledon, Ontario",
+    "Toronto, Ontario",
+    "Vaughan, Ontario",
+    "Halton Hills, Ontario",
+    "Etobicoke, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
   "feedQuality": {
     "status": "review",
-    "score": 87,
+    "score": 98,
     "reasons": [
-      "1 minor schedule issue found while reading the feed.",
-      "2 route have stops whose frequency differs from the overall route schedule."
+      "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 1,
+      "validationWarnings": 0,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 2,
-      "featureCount": 339,
+      "routeHeadwayMismatches": 1,
+      "featureCount": 303,
       "feedExpiry": "20270228",
-      "routeCount": 71,
+      "routeCount": 51,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 2,
+      "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Toronto",
   "timezoneOverride": "America/Toronto",
@@ -103,11 +108,140 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "32d3dbe193c78e34",
+  "lastServiceWeek": "d03f159bea7b6540",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261102",
   "lastTimetableKey": "c8c712fe2366687f",
   "timetableChangedAt": "20261208",
   "lastRawArchiveKey": "20270228-cd6277898aea44de",
-  "lastFeedContentKey": "fc7a272f053978d1"
+  "lastFeedContentKey": "fc7a272f053978d1",
+  "lastProcessConfigKey": "39ef3c29f1d73a1b",
+  "directionLabels": {
+    "2": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "3": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "4": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "6": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "7": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "8": {
+      "0": "Eastbound",
+      "1": "Westbound"
+    },
+    "12": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "13": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "14": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "15": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "16": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "17": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "18": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "19": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "24": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "25": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "27": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "28": {
+      "0": "Eastbound",
+      "1": "Westbound"
+    },
+    "30": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "31": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "35": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "50": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "51": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "52": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "57": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "58": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "104": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "115": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "300": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "302": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "502": {
+      "0": "Northbound",
+      "1": "Southbound"
+    }
+  },
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

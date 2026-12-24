@@ -4,163 +4,259 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 10,
- "figureNote": "waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
+ "answerMustCover": "Your answer must name every route in these groups, each with its count: 14 meeting every 10 min or better; 20 with some trips but no regular frequency. Check your answer against these counts before you give it.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are in leftOutByRule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 182,
  "routesRunningInPeriod": 154,
- "routesWithSomeTripsOnly": 19,
+ "routesWithSomeTripsOnly": 20,
  "someTripsOnly": [
   {
    "route": "354",
    "name": "354 — North Burlington - State Street, Boston",
-   "shown": "some trips (6), but no regular frequency"
+   "schedule": "some trips (6), but no regular frequency"
   },
   {
    "route": "SLW",
    "name": "SLW — Silver Line Way - South Station",
-   "shown": "some trips (6), but no regular frequency"
+   "schedule": "some trips (6), but no regular frequency"
   },
   {
    "route": "202",
    "name": "202 — Fields Corner Loop",
-   "shown": "some trips (5), but no regular frequency"
+   "schedule": "some trips (5), but no regular frequency"
   },
   {
    "route": "505",
    "name": "505 — Waltham Center - Federal Street & Franklin Street",
-   "shown": "some trips (5), but no regular frequency"
+   "schedule": "some trips (5), but no regular frequency"
   },
   {
    "route": "4",
    "name": "4 — North Station - Design Center",
-   "shown": "some trips (4), but no regular frequency"
-  },
-  {
-   "route": "Harbor Loop Ferry",
-   "name": "Harbor Loop Ferry",
-   "shown": "some trips (4), but no regular frequency"
+   "schedule": "some trips (4), but no regular frequency"
   },
   {
    "route": "554",
    "name": "554 — Waverley Square - Newton Corner",
-   "shown": "some trips (3), but no regular frequency"
+   "schedule": "some trips (3), but no regular frequency"
   },
   {
    "route": "451",
    "name": "451 — North Beverly Station - Salem Depot",
-   "shown": "some trips (2), but no regular frequency"
+   "schedule": "some trips (2), but no regular frequency"
   },
   {
    "route": "556",
    "name": "556 — Waltham Highlands - Newton Corner",
-   "shown": "some trips (2), but no regular frequency"
+   "schedule": "some trips (2), but no regular frequency"
   },
   {
    "route": "558",
    "name": "558 — Riverside Station - Newton Corner",
-   "shown": "some trips (2), but no regular frequency"
+   "schedule": "some trips (2), but no regular frequency"
+  },
+  {
+   "route": "131",
+   "name": "131 — Melrose Highlands - Malden Center Station",
+   "schedule": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "439",
+   "name": "439 — Nahant - Wonderland Station",
+   "schedule": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Lynn Ferry",
+   "name": "Lynn Ferry",
+   "schedule": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "456",
+   "name": "456 — Salem Depot - Central Square, Lynn",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "501",
+   "name": "501 — Brighton Center - Federal Street & Franklin Street",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Franklin Line Shuttle",
+   "name": "Franklin Line Shuttle — Forge Park/495 - Walpole",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Harbor Loop Ferry",
+   "name": "Harbor Loop Ferry",
+   "schedule": "Every 25 min from 9 AM to 11:30 AM"
+  },
+  {
+   "route": "Hingham Ferry",
+   "name": "Hingham Ferry",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Quincy Ferry",
+   "name": "Quincy Ferry",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Winthrop Ferry",
+   "name": "Winthrop Ferry",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Worcester Line Shuttle",
+   "name": "Worcester Line Shuttle — Framingham - Back Bay (Express)",
+   "schedule": "Irregular"
   }
  ],
- "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names the first of them): give them, and never say these routes have no service.",
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency, each named in someTripsOnly with its schedule: give them all, and never say these routes have no service. One whose schedule there gives an \"every\" figure runs that often for only part of these hours: say so, not that it has no regular frequency.",
+ "meetingCount": 14,
  "meeting": [
   {
    "route": "Blue Line",
    "name": "Blue Line",
    "mode": "Subway/Metro",
-   "shown": "every 6 min",
-   "waitMinutes": 6
+   "schedule": "Every 6 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 6 min",
+    "waitMinutes": 6
+   }
   },
   {
    "route": "Orange Line",
    "name": "Orange Line",
    "mode": "Subway/Metro",
-   "shown": "every 6 min",
-   "waitMinutes": 6
+   "schedule": "Every 6 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 6 min",
+    "waitMinutes": 6
+   }
   },
   {
    "route": "111",
    "name": "111 — Woodlawn - Haymarket Station",
    "mode": "Bus",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "B",
    "name": "Green Line B",
    "mode": "Light rail",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "C",
    "name": "Green Line C",
    "mode": "Light rail",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "D",
    "name": "Green Line D",
    "mode": "Light rail",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "E",
    "name": "Green Line E",
    "mode": "Light rail",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "SL1",
    "name": "SL1 — Logan Airport Terminals - South Station",
    "mode": "Bus",
-   "shown": "every 8 min",
-   "waitMinutes": 8
+   "schedule": "Every 8 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 8 min",
+    "waitMinutes": 8
+   }
   },
   {
    "route": "57",
    "name": "57 — Watertown Yard - Kenmore Station",
    "mode": "Bus",
-   "shown": "every 9 min",
-   "waitMinutes": 9
+   "schedule": "Every 9 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 9 min",
+    "waitMinutes": 9
+   }
   },
   {
    "route": "66",
    "name": "66 — Harvard Square - Nubian Station",
    "mode": "Bus",
-   "shown": "every 9 min",
-   "waitMinutes": 9
+   "schedule": "Every 9 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 9 min",
+    "waitMinutes": 9
+   }
   },
   {
    "route": "Mattapan Line",
    "name": "Mattapan Line",
    "mode": "Light rail",
-   "shown": "every 9 min",
-   "waitMinutes": 9
+   "schedule": "Every 9 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 9 min",
+    "waitMinutes": 9
+   }
   },
   {
    "route": "23",
    "name": "23 — Ashmont Station - Ruggles Station",
    "mode": "Bus",
-   "shown": "every 10 min",
-   "waitMinutes": 10
+   "schedule": "Every 10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 10 min",
+    "waitMinutes": 10
+   }
   },
   {
    "route": "Red Line",
    "name": "Red Line",
    "mode": "Subway/Metro",
-   "shown": "every 5–10 min",
-   "waitMinutes": 10
+   "schedule": "Every 5–10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 5–10 min",
+    "waitMinutes": 10,
+    "meaning": "every 5 min to every 10 min across the card's lines"
+   }
   },
   {
    "route": "SL3",
    "name": "SL3 — Chelsea Station - South Station",
    "mode": "Bus",
-   "shown": "every 10 min",
-   "waitMinutes": 10
+   "schedule": "Every 10 min from 9 AM to 3 PM",
+   "map": {
+    "shown": "every 10 min",
+    "waitMinutes": 10
+   }
   }
  ],
+ "runningLessOften": "140 other routes with service in this period run less often than every 10 min. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=mbta&h=10&p=midday&day=Weekday",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's published schedule data for this agency.",

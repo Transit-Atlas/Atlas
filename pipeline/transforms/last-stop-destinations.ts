@@ -1,6 +1,7 @@
 import type { GtfsData } from '../../types/gtfs.js';
 import { TWO_ENDS_JOINER, cleanHeadsign, isCodeDestination } from '../../shared/cleanHeadsign.js';
 import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../shared/rules/days.js';
+import { readStopTimes } from '../stopTimesView';
 
 /**
  * CIV-2999 (#1846, Ryan 2026-11-26 picked 1: "show each direction's last stop as the destination", RTC first): some feeds
@@ -69,7 +70,7 @@ function serviceDayMasks(gtfs: GtfsData): (serviceId: string) => number {
 
 export function headsignsFromLastStop(gtfs: GtfsData): { gtfs: GtfsData; renamed: number; keptCode: number } {
   const lastStopByTrip = new Map<string, { seq: number; stopId: string }>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     const seq = parseInt(st.stop_sequence);
     if (Number.isNaN(seq)) continue;
     const current = lastStopByTrip.get(st.trip_id);

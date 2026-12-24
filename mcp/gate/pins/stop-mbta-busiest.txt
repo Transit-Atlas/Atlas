@@ -97,40 +97,40 @@ ok: true
      "towards": "Andrew via South Bay Center",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 17 min",
-      "Midday (9 AM–3 PM)": "every 29 min",
-      "PM peak (3–7 PM)": "every 12–24 min",
-      "Evening (7–11 PM)": "every 14 min"
+      "AM peak (6–9 AM)": "Every 17 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 29 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 12–24 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 14 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Harbor Point via South Bay Center",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 171 min",
-      "PM peak (3–7 PM)": "every 12–24 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 171 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 12–24 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Andrew",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 14 min",
-      "Evening (7–11 PM)": "every 42 min",
-      "Late (11 PM–2 AM)": "every 15 min"
+      "Midday (9 AM–3 PM)": "Every 14 min from 9 AM to 3 PM",
+      "Evening (7–11 PM)": "Every 42 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 15 min from 11 PM to 2 AM"
      }
     },
     {
      "towards": "McCormack via South Bay Center",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 11 min",
+    "AM peak (6–9 AM)": "Every 11 min from 6 AM to 9 AM",
     "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
@@ -142,11 +142,11 @@ ok: true
      "towards": "Ashmont",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 10 min",
-      "Midday (9 AM–3 PM)": "every 20 min",
-      "PM peak (3–7 PM)": "every 13 min",
-      "Evening (7–11 PM)": "every 20 min",
-      "Late (11 PM–2 AM)": "every 20 min"
+      "AM peak (6–9 AM)": "Every 10 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 20 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 13 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 20 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 20 min from 11 PM to 2 AM"
      }
     }
    ],
@@ -162,17 +162,17 @@ ok: true
      "towards": "Mattapan",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 25 min",
-      "Midday (9 AM–3 PM)": "every 55 min",
-      "PM peak (3–7 PM)": "every 25 min",
-      "Evening (7–11 PM)": "every 42 min",
-      "Late (11 PM–2 AM)": "every 42 min"
+      "AM peak (6–9 AM)": "Every 25 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 55 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 25 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 42 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 42 min from 11 PM to 2 AM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 22 min",
-    "Midday (9 AM–3 PM)": "every 30 min",
+    "AM peak (6–9 AM)": "Every 22 min from 6 AM to 9 AM",
+    "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
     "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
@@ -184,16 +184,16 @@ ok: true
      "towards": "Mattapan",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 12 min",
-      "Midday (9 AM–3 PM)": "every 15 min",
-      "PM peak (3–7 PM)": "every 11 min",
-      "Evening (7–11 PM)": "every 13 min",
-      "Late (11 PM–2 AM)": "every 14 min"
+      "AM peak (6–9 AM)": "Every 12 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 15 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 11 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 13 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 14 min from 11 PM to 2 AM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 10 min",
+    "AM peak (6–9 AM)": "Every 10 min from 6 AM to 9 AM",
     "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
@@ -205,11 +205,11 @@ ok: true
      "towards": "Wolcott Square",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 6 min",
-      "Midday (9 AM–3 PM)": "every 12 min",
-      "PM peak (3–7 PM)": "every 6 min",
-      "Evening (7–11 PM)": "every 10 min",
-      "Late (11 PM–2 AM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 6 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 12 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 6 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 10 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 15 min from 11 PM to 2 AM"
      }
     }
    ],
@@ -225,22 +225,22 @@ ok: true
      "towards": "Dedham Mall",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 24 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 29 min"
+      "AM peak (6–9 AM)": "Every 24 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 29 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Dedham Line",
      "direction": 0,
      "periods": {
-      "Late (11 PM–2 AM)": "every 52 min"
+      "Late (11 PM–2 AM)": "Every 52 min from 11 PM to 2 AM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 23 min",
+    "AM peak (6–9 AM)": "Every 23 min from 6 AM to 9 AM",
     "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
@@ -252,10 +252,10 @@ ok: true
      "towards": "Walpole Center via Washington St",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 26 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 26 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -272,22 +272,22 @@ ok: true
      "towards": "Stimson St",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Evening (7–11 PM)": "every 53 min until 8:51 PM; every 53 min until 8:51 PM"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Evening (7–11 PM)": "Every 53 min from 7 PM to 8:51 PM"
      }
     },
     {
      "towards": "Dedham Mall",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 40 min",
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "3 trips from 7⁠–⁠10 PM; every 53 min until 8:51 PM"
+      "Midday (9 AM–3 PM)": "Every 40 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "3 trips from 7⁠–⁠10 PM; with every branch that shares this stretch counted together, every 53 min from 7 PM to 8:51 PM"
      }
     }
    ],
    "allDestinations": {
-    "Midday (9 AM–3 PM)": "every 33 min",
+    "Midday (9 AM–3 PM)": "Every 33 min from 9 AM to 3 PM",
     "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
@@ -299,27 +299,27 @@ ok: true
      "towards": "Millennium Park",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 35 min",
-      "Midday (9 AM–3 PM)": "every 81 min",
-      "PM peak (3–7 PM)": "every 46 min"
+      "AM peak (6–9 AM)": "Every 35 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 81 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 46 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "VA Hospital",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 31 min",
-      "Midday (9 AM–3 PM)": "every 88 min",
-      "PM peak (3–7 PM)": "every 32 min",
-      "Evening (7–11 PM)": "every 30 min",
-      "Late (11 PM–2 AM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 31 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 88 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 32 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 30 min from 11 PM to 2 AM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 20 min",
-    "Midday (9 AM–3 PM)": "every 42 min",
-    "PM peak (3–7 PM)": "every 17 min",
+    "AM peak (6–9 AM)": "Every 20 min from 6 AM to 9 AM",
+    "Midday (9 AM–3 PM)": "Every 42 min from 9 AM to 3 PM",
+    "PM peak (3–7 PM)": "Every 17 min from 3 PM to 7 PM",
     "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
@@ -331,15 +331,15 @@ ok: true
      "towards": "Baker & Vermont St",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 31 min",
-      "Midday (9 AM–3 PM)": "every 45 min",
-      "PM peak (3–7 PM)": "every 18 min"
+      "AM peak (6–9 AM)": "Every 31 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 45 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 18 min from 3 PM to 7 PM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 30 min",
-    "Midday (9 AM–3 PM)": "every 42 min",
+    "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+    "Midday (9 AM–3 PM)": "Every 42 min from 9 AM to 3 PM",
     "Evening (7–11 PM)": "Irregular",
     "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
@@ -352,9 +352,9 @@ ok: true
      "towards": "Wren St",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 25 min",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 30 min"
+      "AM peak (6–9 AM)": "Every 25 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -372,11 +372,11 @@ ok: true
      "towards": "Back Bay",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 7 min",
-      "Midday (9 AM–3 PM)": "every 14 min",
-      "PM peak (3–7 PM)": "every 10 min",
-      "Evening (7–11 PM)": "every 14 min",
-      "Late (11 PM–2 AM)": "every 15 min"
+      "AM peak (6–9 AM)": "Every 7 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 14 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 10 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 14 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 15 min from 11 PM to 2 AM"
      }
     }
    ],
@@ -392,10 +392,10 @@ ok: true
      "towards": "Georgetowne",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 29 min",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 33 min",
-      "Evening (7–11 PM)": "every 58 min"
+      "AM peak (6–9 AM)": "Every 29 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 33 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 58 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -411,17 +411,17 @@ ok: true
      "towards": "Nubian",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 19 min",
-      "Midday (9 AM–3 PM)": "every 23 min",
-      "PM peak (3–7 PM)": "every 25 min",
-      "Evening (7–11 PM)": "every 24 min",
-      "Late (11 PM–2 AM)": "every 35 min"
+      "AM peak (6–9 AM)": "Every 19 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 23 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 25 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 24 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 35 min from 11 PM to 2 AM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 18 min",
-    "Evening (7–11 PM)": "every 23 min",
+    "AM peak (6–9 AM)": "Every 18 min from 6 AM to 9 AM",
+    "Evening (7–11 PM)": "Every 23 min from 7 PM to 11 PM",
     "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
   },
@@ -433,15 +433,15 @@ ok: true
      "towards": "Cleary Square",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 25 min",
-      "Midday (9 AM–3 PM)": "every 55 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 25 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 55 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 60 min from 7 PM to 11 PM"
      }
     }
    ],
    "allDestinations": {
-    "Midday (9 AM–3 PM)": "every 53 min"
+    "Midday (9 AM–3 PM)": "Every 53 min from 9 AM to 3 PM"
    }
   },
   {
@@ -452,10 +452,10 @@ ok: true
      "towards": "Reservoir",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min",
-      "Midday (9 AM–3 PM)": "every 57 min",
-      "PM peak (3–7 PM)": "every 33 min",
-      "Evening (7–11 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 57 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 33 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 60 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -471,7 +471,7 @@ ok: true
      "towards": "Forge Park/495",
      "direction": 0,
      "periods": {
-      "PM peak (3–7 PM)": "every 98 min",
+      "PM peak (3–7 PM)": "Every 98 min from 3 PM to 7 PM",
       "Evening (7–11 PM)": "3 trips from 7⁠–⁠8 PM and 9⁠–⁠10 PM"
      }
     },
@@ -496,18 +496,18 @@ ok: true
      "towards": "Needham Heights",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 62 min",
-      "Evening (7–11 PM)": "every 73 min"
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 62 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 73 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "South Station",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 60 min",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 60 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -533,11 +533,11 @@ ok: true
      "towards": "Oak Grove",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 5 min",
-      "Midday (9 AM–3 PM)": "every 6 min",
-      "PM peak (3–7 PM)": "every 5 min",
-      "Evening (7–11 PM)": "every 5 min",
-      "Late (11 PM–2 AM)": "every 6 min"
+      "AM peak (6–9 AM)": "Every 5 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 6 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 5 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 5 min from 7 PM to 11 PM",
+      "Late (11 PM–2 AM)": "Every 6 min from 11 PM to 2 AM"
      }
     }
    ],

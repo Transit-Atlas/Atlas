@@ -12,7 +12,7 @@ import { haversineDistance } from './utils.js';
 import { WEEKDAYS, type AnalysisResult, type DayName, type GtfsData } from '../types/gtfs.js';
 import { PERIOD_KEYS, SPARKLINE_HOURS } from '../shared/config.js';
 import { resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
-import { headsignBranchCode } from '../shared/branchCode.js';
+import { headsignBranchCode, letterBranchCode } from '../shared/branchCode.js';
 import { deriveRouteBranch } from '../shared/routeBranch.js';
 import { detectBusSubType, type computeRouteBaseFares } from './route-metadata.js';
 import { routeDataQualityWarningForShape } from './routeDataQuality.js';
@@ -325,10 +325,10 @@ export function explainDedupe(
 export interface FeatureDedupeContext {
   results: AnalysisResult[];
   gtfs: GtfsData;
-  options: Pick<ProcessOptions, 'slug' | 'unratedTieMoreTrips'> | undefined;
+  options: Pick<ProcessOptions, 'slug' | 'unratedTieMoreTrips' | 'sharedLineNamesBranches'> | undefined;
   routeById: Map<string, NonNullable<GtfsData['routes']>[number]>;
   stopsById: Map<string, { lat: number; lon: number }>;
-  stopTimesByTripId: Map<string, GtfsData['stopTimes']>;
+  stopTimesByTripId: ReadonlyMap<string, GtfsData['stopTimes']>;
   shapeById: ShapeSelectionContext['shapeById'];
   headsignDisplayShape: ShapeSelectionContext['headsignDisplayShape'];
   headsignDisplayShapeByDay: ShapeSelectionContext['headsignDisplayShapeByDay'];
@@ -418,6 +418,15 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
   const dedupedFeatures = new Map<string, GeoJsonFeature>();
   // CIV-1456: the branch IDs the raw headsigns of each slot lead with (TTC 52A), before cleaning drops them.
   const slotBranchCodes = new Map<string, Set<string | null>>();
+  // CIV-6260: where the file gives branch letters in a column of their own, the letters each headsign's trips carry.
+  const letterKey = (route: string, dir: string, headsign: string | null | undefined) => JSON.stringify([route, dir, headsign?.trim() ?? '']);
+  const lettersOf = new Map<string, Set<string>>();
+  if (gtfs.trips.some(t => t.branch_letter?.trim())) {
+    for (const t of gtfs.trips) {
+      const key = letterKey(t.route_id, t.direction_id?.trim() || '0', t.trip_headsign);
+      (lettersOf.get(key) ?? lettersOf.set(key, new Set()).get(key)!).add(t.branch_letter?.trim() ?? '');
+    }
+  }
   // What dedupe knows about the pattern holding each slot (featureDedupe.ts).
   const dedupedPattern = new Map<string, DedupePattern>();
   // CIV-4916: per slot, the last stop of the short turn step 4b passed over (the furthest along the drawn line).
@@ -468,7 +477,8 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
       ? `${groupName}::${result.dir}::${result.day}::${cleanedForDedup}::${branchKey}`
       : `${groupName}::${result.dir}::${result.day}::${branchKey}`;
     if (!slotBranchCodes.has(dedupeKey)) slotBranchCodes.set(dedupeKey, new Set());
-    slotBranchCodes.get(dedupeKey)!.add(headsignBranchCode(result.headsign, shortName));
+    const letters = lettersOf.get(letterKey(result.route, String(result.dir), result.headsign));
+    for (const code of letters ? [...letters].map(l => letterBranchCode(l, shortName)) : [headsignBranchCode(result.headsign, shortName)]) slotBranchCodes.get(dedupeKey)!.add(code);
     const existing = dedupedFeatures.get(dedupeKey);
     const incumbent = dedupedPattern.get(dedupeKey);
     const initialPeriodHeadways = computePeriodHeadways(result.times);
@@ -605,6 +615,9 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
         partialWeekdayServiceByPeriod: result.partialWeekday
           ? Object.fromEntries(PERIOD_KEYS.map(key => [key, result.partialWeekdayPeriods?.includes(key) ?? false]))
           : undefined,
+        // #710: the weekdays it runs on, where fewer than five (the tier is unchanged).
+        weekdayDays: result.weekdayDays,
+        weekendDays: result.weekendDays,
         headwayByHour: computeHourFigures(result.times, SPARKLINE_HOURS),
         maxGapByHour: computeHourMaxGaps(result.times, SPARKLINE_HOURS),
         departuresByHour: computeHourDepartureCounts(result.ownTripTimes ?? result.times, SPARKLINE_HOURS),
@@ -645,6 +658,7 @@ export function runFeatureDedupe(ctx: FeatureDedupeContext): GeoJsonFeature[] {
     const codes = slotBranchCodes.get(dedupeKey);
     const only = codes && codes.size === 1 ? [...codes][0] : null;
     if (only) feature.properties.branchCode = only;
+    if (options?.sharedLineNamesBranches === false) feature.properties.branchLetter = false;
   }
   // CIV-321 S4: a kept row whose slot has a rated pattern serving every stop it draws and more (GO KI
   // Union-bound: the Kitchener trains past the Mount Pleasant short turns) carries that longer shape as

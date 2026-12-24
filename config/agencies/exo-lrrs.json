@@ -27,15 +27,23 @@
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2142/latest.zip",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
+    "La Prairie, Quebec",
+    "Candiac, Quebec",
+    "Saint-Constant, Quebec",
+    "Sainte-Catherine, Quebec",
+    "Saint-Philippe, Quebec",
+    "Delson, Quebec",
+    "Montréal, Quebec",
     "Brossard, Quebec",
+    "Longueuil, Quebec",
     "Verdun, Quebec",
     "Notre-Dame-de-Grâce, Quebec",
     "Le Vieux-Longueuil, Quebec",
     "Le Sud-Ouest, Quebec"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270613",
@@ -65,15 +73,16 @@
       "mismatchRoutes": 2,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270613",
-  "lastServiceWeek": "2ae2ecd59b6281aa",
+  "lastServiceWeek": "f2e36c3bedf76966",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261201",
   "lastRawArchiveKey": "20270613-000c515a9dbfa98f",
   "lastFeedContentKey": "80572eb94c2167df",
   "lastTimetableKey": "621da4947c9eb660",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "1641369c50a46e7a",
+  "historyWaiting": "holiday"
 }

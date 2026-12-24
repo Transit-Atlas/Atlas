@@ -16,9 +16,9 @@
   "feedUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=tcmt6w8qbuxm",
   "lastFeedExpiry": "20270228",
   "lastFeedVersion": "1796822631509",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://www.villedemont-tremblant.qc.ca",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -41,7 +41,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -50,12 +50,16 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=tcmt6w8qbuxm",
   "lastPeekedExpiry": "20270228",
-  "lastServiceWeek": "7dd49538d562c162",
+  "lastServiceWeek": "f3923e395333fb61",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20261214",
-  "lastRawArchiveKey": "20270228-c5bb6c8f28752291",
+  "lastRawArchiveKey": "20270228-91293fe0cf1169d4",
   "lastFeedContentKey": "7fed208f369d2f96",
   "lastTimetableKey": "952f6b4238c3516d",
   "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "111d83aad0940a88"
+  "lastProcessConfigKey": "111d83aad0940a88",
+  "cities": [
+    "Mont-Tremblant, Quebec"
+  ],
+  "historyWaiting": "holiday"
 }

@@ -100,8 +100,9 @@ export const REPORT_CATEGORY_QUESTION = {
   filter: 'What’s wrong with the map, filter or search?',
   live: 'What’s wrong with the Live vehicle information?',
 } as const;
-/** N144 report-details: the details box's label note and placeholder. */
-export const REPORT_DETAILS_REQUIRED = '(required if no reason is selected)';
+/** N144 report-details: the details box's label note, a short word that is true at that moment, and its placeholder. */
+export const REPORT_DETAILS_REQUIRED = 'Required';
+export const REPORT_DETAILS_OPTIONAL = 'Optional';
 export const REPORT_DETAILS_PLACEHOLDER = 'Describe what you saw and what you expected.';
 
 // ---- History ----
@@ -109,9 +110,9 @@ export const REPORT_DETAILS_PLACEHOLDER = 'Describe what you saw and what you ex
 /** Ryan's wording, 2026-11-12 (CIV-1127): about the length of the frequency box's sentence. */
 export const HISTORY_TRIP_TIME_NOTE = 'This compares one typical weekday trip, end to end, over the same stops and path.';
 
-// CIV-4851: the note on a History row whose figure was read the older way. Editorial writes the wording later; until then
-// the dev-only placeholder holds its place (empty on beta, preview and public, so nothing shows there).
-export const HISTORY_OLDER_READING_NOTE = devPlaceholder('CIV-4851: Editorial wording for a schedule read the older way');
+// CIV-4851, CIV-6036: the note on a History row whose figure was read the older way. A draft until Ryan OKs the words: the
+// dev server shows it as a placeholder, and nothing shows on beta, preview and public.
+export const HISTORY_OLDER_READING_NOTE = devPlaceholder('CIV-6036 draft: Read with an older method, so it can’t always be compared with other schedules.');
 
 // N56 history-order
 export const HISTORY_ROUTE_ORDER_NOTE = 'Biggest changes first';
@@ -175,3 +176,8 @@ export const periodWithHourText = (period: PeriodKey, hour: number | null | unde
 /** Above an agency's History list when no route has the picked weekend day's values by time of day (Ryan approved word for word, CIV-1436, 2026-11-13). */
 export const historyWeekendPeriodsMissingNote = (day: 'Saturday' | 'Sunday') =>
   `${day} values by time of day aren’t available for this agency yet.`;
+
+// CIV-6221 (Ryan, 2026-12-20, picked 1: "1 but reword the explanation to not use a ;"): a stop time Atlas worked out, for an agency whose
+// feed times only some stops, reads "about 7:42 AM" with a dotted underline and this explanation. The stop card and the MCP's note read it from here.
+export const ESTIMATED_TIME_PREFIX = 'about ';
+export const ESTIMATED_TIME_HINT = 'The agency times only some stops. Atlas worked this time out from the distance between them.';

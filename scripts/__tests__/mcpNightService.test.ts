@@ -7,7 +7,9 @@ const route = (name: string, night: 30 | 60 | 90 | null | undefined) => ({
   figures: { late: fig('every 30 min', 30), overnight: fig(night ? `every ${night} min` : 'no service', night ?? null) },
 });
 let routes: unknown[] = [];
-vi.mock('../../mcp/atlasData', () => ({ parseDay: () => 'Weekday', routeList: async () => routes }));
+vi.mock('../../mcp/atlasData', () => ({ parseDay: () => 'Weekday', routeList: async () => routes, hasTripIn: (starts: readonly number[] | null) => !!starts?.length }));
+// night_service also reads the timetable for trips the rows don't count (Atlas-Internal#2073); these fixtures have none.
+vi.mock('../../mcp/tripData', () => ({ routeTripStarts: async () => null }));
 vi.mock('../../mcp/toolHelpers', () => ({ needAgency: async () => ({ name: 'Test Transit' }), validThrough: () => '2027-01-01', SOURCE: 's' }));
 
 const call = async (args: Record<string, unknown>) => {
@@ -20,7 +22,7 @@ describe('night_service', () => {
     routes = [route('5', 90), route('2', 60), route('1', 30), route('3', null)];
     const r = await call({ agency: 'x' });
     expect(r.routes.map((x: { route: string }) => x.route)).toEqual(['1', '2']);
-    expect(r.routes[0].overnight).toEqual({ hours: 'h', shown: 'every 30 min', waitMinutes: 30 });
+    expect(r.routes[0].overnight).toEqual({ hours: 'h', schedule: 'Every 30 min from 2 AM to 6 AM', map: { shown: 'every 30 min', waitMinutes: 30 } });
     expect(r.rule).toBe('Routes with a departure every 60 min or better from 2–5 AM.');
     expect((await call({ agency: 'x', every: 90 })).routes).toHaveLength(3);
   });

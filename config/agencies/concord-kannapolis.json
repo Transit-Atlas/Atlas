@@ -18,7 +18,9 @@
   "feedUrl": "https://gtfs.transitportal.org/CurrentGTFS/Concord%20Kannapolis_209/CKRider.zip",
   "cities": [
     "Concord, North Carolina",
-    "Kannapolis, North Carolina"
+    "Kannapolis, North Carolina",
+    "Charlotte, North Carolina",
+    "Huntersville, North Carolina"
   ],
   "feedQuality": {
     "status": "healthy",
@@ -30,23 +32,22 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 48,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281221",
       "routeCount": 9,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedExpiry": "20281204",
-  "lastFeedVersion": "Yellow Route Fixed",
-  "lastRefreshedAt": "2026-11-02",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedVersion": "11/26/2025",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20991231",
+  "expiredFeedCheckExpiry": "20991126",
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,18 +55,22 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.transitportal.org/CurrentGTFS/Concord%20Kannapolis_209/CKRider.zip",
-  "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "eb24c035ee6eb129",
-  "feedObtainedAt": "20250505",
-  "lastFeedStart": "20250403",
+  "lastPeekedExpiry": "20991126",
+  "lastServiceWeek": "00919102d4315c5d",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20251125",
   "noFeedEnd": true,
-  "lastTimetableKey": "9d51f3477e5fb85f",
-  "timetableChangedAt": "20250505",
+  "lastTimetableKey": "ff8c644e831d6af8",
+  "timetableChangedAt": "20261221",
   "exceptionNotes": {
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "690c6e7223395c76",
+  "lastRawArchiveKey": "unknown-395e3f33092e8a22",
+  "lastFeedContentKey": "b907a93bb4d457b8",
+  "historyWaiting": "holiday"
 }

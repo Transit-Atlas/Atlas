@@ -18,10 +18,10 @@
   "feedUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=44",
   "mergeEquivalentShapeVariantsAllModes": true,
   "lastFeedExpiry": "20270417",
-  "lastFeedVersion": "202612140/20261213 21:00:00/20261214 04:00:00",
+  "lastFeedVersion": "202612210/20261220 21:00:00/20261221 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2583/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270417",
@@ -42,7 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Vancouver",
   "feedRefreshStatus": "current",
@@ -52,12 +52,16 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://bct.tmix.se/Tmix.Cap.TdExport.WebApi/gtfs/?operatorIds=44",
   "lastPeekedExpiry": "20270417",
-  "lastServiceWeek": "2d2cec21b499a0c1",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261212",
-  "lastRawArchiveKey": "20270417-630158eb4357738b",
-  "lastFeedContentKey": "52e9f86163037c24",
-  "lastTimetableKey": "a2695406c4bd95aa",
-  "timetableChangedAt": "20261130",
-  "lastProcessConfigKey": "4e912cec44dd1b51"
+  "lastServiceWeek": "df607681f4eaab69",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261219",
+  "lastRawArchiveKey": "20270417-aac1bd0c3b96886c",
+  "lastFeedContentKey": "e85a330c1caa78c7",
+  "lastTimetableKey": "29c9a19f64f9debc",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "4e912cec44dd1b51",
+  "cities": [
+    "Whistler, British Columbia"
+  ],
+  "historyWaiting": "holiday"
 }

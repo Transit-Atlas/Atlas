@@ -13,11 +13,18 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/ntd-90091/latest.zip",
   "lastFeedExpiry": "20270106",
   "lastFeedVersion": "20250102",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
-    "Visalia, California"
+    "Visalia, California",
+    "Farmersville, California",
+    "Exeter, California",
+    "Fresno, California",
+    "Goshen, California",
+    "Linnell Camp, California",
+    "Tulare, California",
+    "Clovis, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270106",
@@ -36,24 +43,27 @@
       "validationWarnings": 2,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 81,
+      "featureCount": 83,
       "feedExpiry": "20270106",
-      "routeCount": 39,
+      "routeCount": 41,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "ec96f40743e3a300",
+  "lastServiceWeek": "95aab72f77cb39e4",
   "feedObtainedAt": "20250102",
   "lastFeedStart": "20250102",
   "lastTimetableKey": "67141c7bb029abb8",
-  "timetableChangedAt": "20250102"
+  "timetableChangedAt": "20250102",
+  "lastProcessConfigKey": "ebb749e9f7324e7a",
+  "lastRawArchiveKey": "20270103-a3a4d1fcff1d0bbc",
+  "lastFeedContentKey": "1fdc46adbbdf9eed",
+  "historyWaiting": "holiday"
 }

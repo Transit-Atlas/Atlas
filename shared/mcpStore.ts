@@ -1,3 +1,4 @@
+import type { RowFirsts } from './timetable';
 import type { FeedCreditKey } from './feedCredits';
 import type { AgencyDataLicense } from './agencyCatalog';
 /**
@@ -7,7 +8,7 @@ import type { AgencyDataLicense } from './agencyCatalog';
  */
 import type { NightServiceFrequency } from './nightService';
 import type { RouteFilterReading } from './routeHeadwayFilter';
-import type { DayType } from './rules/days';
+import type { DayName, DayType } from './rules/days';
 import type { AgencyStopEdges } from './stopEdges';
 import type { PeriodKey } from './config';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
@@ -16,7 +17,7 @@ import type { HistoryNetwork } from './historyNetwork';
 import type { TimetableIndex } from './timetable';
 
 /** One public agency as the catalog lists it. */
-export interface McpAgency { slug: string; name: string; /** Its parent agency's slug (config/parent-agencies.json), when it is one feed of a larger agency. */ parentAgency?: string; region?: string; cities?: string[]; lastFeedExpiry?: string | null; /** CIV-3115: the feed gives no real end date (lastFeedExpiry is only the placeholder cap). */ noFeedEnd?: boolean; noFeedEndRolling?: boolean; /** CIV-3115: when its timetable last changed (YYYYMMDD). */ timetableChangedAt?: string | null; lastRefreshedAt?: string | null;  center?: [number, number]; /** #1694: a credit the feed's publisher requires (shared/feedCredits.ts). */ feedCredit?: FeedCreditKey; /** CIV-3102: the agency's data licence (config dataLicense), for the credit it requires. */ dataLicense?: AgencyDataLicense }
+export interface McpAgency { slug: string; name: string; /** Its parent agency's slug (config/parent-agencies.json), when it is one feed of a larger agency. */ parentAgency?: string; /** The agency's own time zone (its catalog meta), so end-date wording reads its local date. */ timezone?: string | null; region?: string; cities?: string[]; lastFeedExpiry?: string | null; /** CIV-3115: the feed gives no real end date (lastFeedExpiry is only the placeholder cap). */ noFeedEnd?: boolean; noFeedEndRolling?: boolean; /** CIV-3115: when its timetable last changed (YYYYMMDD). */ timetableChangedAt?: string | null; lastRefreshedAt?: string | null; /** CIV-6870: most of its usual weekday routes are on a temporary schedule until `temporaryUntil` (AgencyCatalogEntry's fields); both or neither. */ temporaryService?: boolean; temporaryUntil?: string; center?: [number, number]; /** #1694: a credit the feed's publisher requires (shared/feedCredits.ts). */ feedCredit?: FeedCreditKey; /** CIV-3102: the agency's data licence (config dataLicense), for the credit it requires. */ dataLicense?: AgencyDataLicense }
 
 /** A route line from an agency's published route file (GeoJSON LineString), before the map's own normalisation. */
 export interface McpFeature { geometry: { type: string } | null; properties: Record<string, unknown> }
@@ -33,7 +34,7 @@ export const stopPeriodBitsOf = (props: Record<string, unknown>): { routePeriodB
   Array.isArray(props.routePeriodBits) ? { routePeriodBits: (props.routePeriodBits as unknown[]).map(b => (typeof b === 'number' ? b : 0)) } : {};
 
 /** What config/agencies/<slug>.json says that the tools use. */
-export interface McpAgencyMeta { shortName: string; parentAgency: string | null; /** The agency's own time zone (config/agencies/<slug>.json), for "now" (#1627). */ timezone?: string | null; /** #2049: names the agency went by before (Pittsburgh Regional Transit was "Port Authority"), from its config. */ formerNames?: string[]; /** CIV-5279: other names it is searched by (config searchAliases: a brand such as Sudbury's "GOVA", or a place spelled another way). */ searchAliases?: string[]; /** CIV-4792: the agency's own direction words per route short name and GTFS direction_id (config directionLabels, such as RFTA's Inbound and Outbound), which the route card uses before it names a direction by its shape. */ directionLabels?: Record<string, Record<string, string>>; /** CIV-4954: the agency's lastOpenStopNames setting (CIV-4022): a stop named as a layover never names where a branch starts or ends. */ lastOpenStopNames?: boolean }
+export interface McpAgencyMeta { shortName: string; parentAgency: string | null; /** The agency's own time zone (config/agencies/<slug>.json), for "now" (#1627). */ timezone?: string | null; /** #2049: names the agency went by before (Pittsburgh Regional Transit was "Port Authority"), from its config. */ formerNames?: string[]; /** CIV-6268: the official full name behind an agency named by its letters (STM), from its config: one of its own names. */ fullNames?: string[]; /** CIV-5279: other names it is searched by (config searchAliases: a brand such as Sudbury's "GOVA", or a place spelled another way). */ searchAliases?: string[]; /** CIV-4792: the agency's own direction words per route short name and GTFS direction_id (config directionLabels, such as RFTA's Inbound and Outbound), which the route card uses before it names a direction by its shape. */ directionLabels?: Record<string, Record<string, string>>; /** CIV-4954: the agency's lastOpenStopNames setting (CIV-4022): a stop named as a layover never names where a branch starts or ends. */ lastOpenStopNames?: boolean }
 
 /** One agency's routes and each route's waitMinutes per period, on each day type: what ranking reads. */
 export interface IndexedAgency { slug: string; name: string; region: string | null; country: string | null; /** The larger operator this feed is part of (MTA New York for its borough bus feeds), if any. */ partOf: string | null; /** Weekday routes that are rail (subway, light rail, commuter rail, streetcar, monorail). */ railRoutes: number; days: Partial<Record<DayType, Array<{ route: string; name: string | null; mode?: string; wait: Partial<Record<PeriodKey, number | null>>; /** CIV-2014: the filter reading's breaks per period, where not 0. */ breaks?: Partial<Record<PeriodKey, number>> }>>> }
@@ -46,7 +47,14 @@ export type RankWait = number | null | [number, number];
  * map filter's reading (shared/routeHeadwayFilter.ts routeFilterReading): what "every N or better" counts by (CIV-2014).
  * Summaries built before it have none; they count by waitMinutes.
  */
-export interface PeriodFigure { period: string; hours: string; waitMinutes: number | null; shown: string; meaning?: string; warning?: string; filter?: RouteFilterReading }
+export interface PeriodFigure {
+  period: string; hours: string; waitMinutes: number | null; shown: string; meaning?: string; warning?: string; filter?: RouteFilterReading;
+  /** CIV-5687: a list row's schedule where directions end at different times inside the period, with both ends (shown names one direction's). Absent otherwise, and in files built before it. */
+  schedule?: string;
+}
+
+/** CIV-6783: a bus that runs only part of the route, before its first full-route bus (Decatur 52): when it leaves and its stop count. */
+export interface ShorterTrip { leaves: string; stops: number }
 
 /**
  * Everything the list-style tools need about one route on one day, so they never read its rows: its names and mode,
@@ -56,11 +64,19 @@ export interface RouteSummary {
   key: string; name: string; shortName: string; longName: string | null; mode: string;
   routeIds: string[];
   figures: Record<PeriodKey, PeriodFigure>;
-  span: { first: string | null; last: string | null; breaks: string[] } | null;
+  span: { first: string | null; last: string | null; breaks: string[]; shorterTripsFirst?: ShorterTrip[] } | null;
   /** First and last trip in minutes after midnight, as routes_by_hours compares them; null when the data has no per-hour departures. */
   bounds: { first: number | null; last: number | null } | null;
   /** The Night Service page's grade for the route (shared/nightService.ts): every 30, 60 or 90 min or better from 2 to 5 AM, null when it doesn't run through the night. Absent in files built before CIV-2080. */
   night?: NightServiceFrequency | null;
+  /** CIV-6783: each direction's first full-route bus, [direction, minutes], given only where the span's first is said by the hour. Absent in files built before it. */
+  fullFirsts?: Array<[direction: number, minutes: number]>;
+  /** CIV-6937: each direction's own first bus, [direction, minutes], given only where the span's first is earlier than all of them. Absent in files built before it. */
+  laterFirsts?: Array<[direction: number, minutes: number]>;
+  /** CIV-6970: what its rows say of its first bus, for the timetable to be read against. Absent in files built before it. */
+  rowFirsts?: RowFirsts;
+  /** #710: the weekdays the route runs on (Weekday summaries only, below five); absent in files built before it and on full-week routes. */
+  weekdayDays?: DayName[];
 }
 
 /** One agency in the ranking list: what the size and kind filters read, without its routes. */

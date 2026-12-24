@@ -167,12 +167,18 @@ describe('routes_at_frequency counts as the map filter does (CIV-2014, #1643)', 
     const a = (await data.findAgency('FX'))!;
     for (const period of PERIOD_KEYS) {
       for (const every of [5, 10, 12, 15, 20, 30, 60]) {
-        const res = await handlers.routes_at_frequency({ agency: 'FX', period, every, day: 'Weekday' }) as { meeting: Array<{ route: string; shown: string }>; shownSlowerThanAsked?: Array<{ route: string; shown: string }> };
+        const res = await handlers.routes_at_frequency({ agency: 'FX', period, every, day: 'Weekday' }) as { meeting: Array<{ route: string; map: { shown: string } }>; shownSlowerThanAsked?: Array<{ route: string; map: { shown: string } }> };
         const filter = (await data.routesMeeting(a, 'Weekday', period, every)).meeting.map(m => m.route).sort();
-        for (const m of res.meeting) expect(data.shownMeets(m.shown, every), `${period} every ${every} ${m.route} "${m.shown}"`).toBe(true);
-        for (const m of res.shownSlowerThanAsked ?? []) expect(data.shownMeets(m.shown, every)).toBe(false);
+        for (const m of res.meeting) expect(data.shownMeets(m.map.shown, every), `${period} every ${every} ${m.route} "${m.map.shown}"`).toBe(true);
+        for (const m of res.shownSlowerThanAsked ?? []) expect(data.shownMeets(m.map.shown, every)).toBe(false);
         // Nothing the filter passes is lost: each is meeting or listed apart.
         expect([...res.meeting, ...res.shownSlowerThanAsked ?? []].map(m => m.route).sort(), `${period} every ${every}`).toEqual(filter);
+        // #1891: where the two differ, the answer gives the count rank_agencies and compare_agencies give, and compare_agencies says why.
+        const { routesMeetingOnMap: onMap } = res as { routesMeetingOnMap?: number };
+        expect(onMap).toBe(res.shownSlowerThanAsked?.length ? filter.length : undefined);
+        const compared = await handlers.compare_agencies({ agencies: ['FX'], period, every, day: 'Weekday' }) as { agencies: Array<{ routesMeeting: number }>; countNote: string };
+        expect(compared.agencies[0].routesMeeting).toBe(filter.length);
+        expect(compared.countNote).toContain('shownSlowerThanAsked');
       }
     }
   });
@@ -210,6 +216,23 @@ describe('list_agencies near measures to where an agency runs (CIV-3289)', () =>
     const res = await data.agenciesNear('White Plains, New York', 20);
     expect(res?.agencies.map(a => a.name)).toEqual(['Corridor Link']);
     expect(res?.agencies[0].km).toBeLessThanOrEqual(1);
+  });
+
+  // CIV-4786: "METRA" is Muscogee County's own name and "Metra" is Metra (Chicago)'s; a casing that settles neither
+  // keeps the first match but says the other agency the name also matches.
+  it('measures an exact-case agency name from that agency, and notes the other match on a tie', async () => {
+    const data = await import('./atlasData');
+    const chicago = { ...AGENCY, slug: 'metra', name: 'Metra (Chicago)', cities: [] as string[], center: [41.878, -87.63] as [number, number] };
+    const muscogee = { ...AGENCY, slug: 'muscogee-county', name: 'METRA', cities: [] as string[], center: [32.46, -84.93] as [number, number] };
+    data.useStore(memoryStore({ catalog: [chicago, muscogee], files: {} }));
+    const upper = await data.agenciesNear('METRA', 60);
+    expect(upper?.near).toBe('METRA');
+    expect(upper?.agencies.map(a => a.name)).toEqual(['METRA']);
+    expect(upper?.note).toBeUndefined();
+    expect((await data.agenciesNear('Metra', 60))?.near).toBe('Metra (Chicago)');
+    const tied = await data.agenciesNear('metra', 60);
+    expect(tied?.near).toBe('Metra (Chicago)');
+    expect(tied?.note).toBe('"metra" also matches the agency METRA; to measure from its area instead, give its full name.');
   });
 
   it('reads the split release places file, and falls back to the centre on a release built before it', async () => {

@@ -6,8 +6,8 @@
  * studies, decision reads, MCP rounds) are not listed. The dev server reads the checkout (local-api/researchIndex.ts) and serves the rows at RESEARCH_INDEX_DEV_URL; the
  * page is local only, like the rest of /internal. This file holds the parsing and the page's words.
  */
-import { LOADING_LABEL } from './noticeCopy/emptyStates';
-import type { StoryStage } from './researchStories';
+import { LOADING_LABEL, NO_STORIES_MATCH } from './noticeCopy/emptyStates.js';
+import type { StoryStage } from './researchStories.js';
 
 /** The dev server's address for the rows (vite.config.ts; never served by a build). */
 export const RESEARCH_INDEX_DEV_URL = '/dev-research-index.json';
@@ -156,8 +156,8 @@ export const INTERNAL_RESEARCH_COPY = {
   /** CIV-5749: a tile whose story has a page here opens it. */
   openStory: 'Read the story',
   /** CIV-5769: the stage filter's every-stage choice, and its line when no story is at the stage picked. */
-  allStages: 'Every stage',
-  noneAtStage: (stage: string) => `No story is at ${stage} now.`,
+  allStages: 'All stages',
+  noneAtStage: NO_STORIES_MATCH,
   sources: { editorial: 'Atlas-Editorial' } satisfies Record<ResearchSource, string>,
   missing: (names: string) => `Not shown: ${names} isn’t checked out on this Mac.`,
   loading: LOADING_LABEL,

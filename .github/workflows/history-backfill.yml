@@ -6,11 +6,11 @@ name: "History: backfill a new agency (dry run)"
 # R2 keys; the sidecars, a sha256 list of the zips and the report upload as an artifact. Uploading them is a separate,
 # approved step (Ryan's go), never this workflow.
 #
-# A workflow not on the default branch cannot be dispatched, so a tag dryrun/civ-536-<slug>-* runs <slug>.
+# A workflow not on the default branch cannot be dispatched, so a tag histdry/civ-536-<slug>-* runs <slug>.
 on:
   push:
     tags:
-      - 'dryrun/civ-536-*'
+      - 'histdry/civ-536-*'
   workflow_dispatch:
     inputs:
       ref:
@@ -24,6 +24,11 @@ on:
         type: string
 
 env:
+  # CIV-6037: the switches the release sets, so History reads routes as the map does.
+  ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
+  ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
+  ATLAS_BRANCH_READINGS: ${{ vars.ATLAS_BRANCH_READINGS }}
+  ATLAS_PIECES_BY_TRIPS: ${{ vars.ATLAS_PIECES_BY_TRIPS }}
   TZ: America/Toronto
   OUT: tmp/history-backfill
   ATLAS_HISTORY_V2: '1'
@@ -47,11 +52,11 @@ jobs:
       R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.ref || github.ref }}
+          ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -59,7 +64,7 @@ jobs:
       - name: Pick the slug
         run: |
           slug="$SLUG_INPUT"
-          if [ -z "$slug" ]; then slug="$(node -e "const r=process.env.REF_NAME.replace(/^dryrun\/civ-536-/,'');const s=Object.keys(require('./config/history-backfill-sources.json')).filter(k=>r===k||r.startsWith(k+'-')).sort((a,b)=>b.length-a.length)[0];if(!s)process.exit(1);console.log(s)")" || { echo "no slug in config/history-backfill-sources.json matches $REF_NAME"; exit 1; }; fi
+          if [ -z "$slug" ]; then slug="$(node -e "const r=process.env.REF_NAME.replace(/^histdry\/civ-536-/,'');const s=Object.keys(require('./config/history-backfill-sources.json')).filter(k=>r===k||r.startsWith(k+'-')).sort((a,b)=>b.length-a.length)[0];if(!s)process.exit(1);console.log(s)")" || { echo "no slug in config/history-backfill-sources.json matches $REF_NAME"; exit 1; }; fi
           [[ "$slug" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad slug: $slug"; exit 1; }
           echo "SLUG=$slug" >> "$GITHUB_ENV"
       - name: Check the timezone
@@ -90,7 +95,7 @@ jobs:
           npx tsx pipeline/backfill-history-v2.ts --slug "$SLUG" --zip-dir "$OUT/zips" --out-dir "$OUT/sidecars" --shapes "${args[@]}" 2>&1 | tee "$OUT/backfill.log"
       - name: Upload the report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: history-backfill-${{ env.SLUG }}-${{ github.run_id }}
           path: |

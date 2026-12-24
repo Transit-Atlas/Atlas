@@ -116,6 +116,16 @@ export function arrivedAt(standing: readonly HoldEvent[], stopId: string, left: 
   return spell ? spell.start : crossed;
 }
 
+/**
+ * CIV-6202: a run's trip time between two stops, from leaving the first to arriving at the second, standing there left out
+ * (arrivedAt, the rule Speed uses). Null where it left or reached neither. The 504's westbound cars stood about 8 minutes at Dundas
+ * West before their position crossed its point, and that wait read as trip time.
+ */
+export function tripTimeSec(run: { dep: ReadonlyMap<string, number>; arr: ReadonlyMap<string, number>; standing: readonly HoldEvent[] }, from: string, to: string): number | null {
+  const left = run.dep.get(from), crossed = run.arr.get(to) ?? run.dep.get(to);
+  return left == null || crossed == null ? null : arrivedAt(run.standing, to, left, crossed) - left;
+}
+
 /** A service date (YYYY-MM-DD) that falls Monday to Friday: the days Speed counts. */
 export const isWeekday = (date: string) => { const d = new Date(`${date}T12:00:00Z`).getUTCDay(); return d >= 1 && d <= 5; };
 
@@ -183,6 +193,8 @@ export interface SpeedFile {
   timeZone: string;
   /** The weekday service dates the figures count (good days only). */
   dates: string[];
+  /** The weekday service dates in the window left out for bad recordings; absent in files built before it was carried. */
+  leftOutDates?: string[];
   directionLabels: Record<string, string>;
   /** CIV-5258: every stop ID is the map's (shared/liveStopIds.ts); older files: absent. */
   stopIdsOnMap?: true;
@@ -200,7 +212,8 @@ export const isSpeedFileName = (name: string) => name.endsWith(SPEED_FILE_SUFFIX
 /**
  * CIV-4070: an agency's network Speed file, every measured stretch across its routes in one file, so a network answer
  * (the MCP's network_slow_spots) reads one file instead of one per route. Built from the route Speed files by
- * `speedNetworkFile`; no lines on the map (each route's own file has them) and no unmeasured stretches, to stay small.
+ * `speedNetworkFile`; no lines on the map (each route's own file has them) and no unmeasured stretches, to stay small
+ * (each route's line ends, found from all its stretches, go in lineEnds instead).
  */
 export interface SpeedNetworkFile {
   schema: 1;
@@ -209,6 +222,8 @@ export interface SpeedNetworkFile {
   timeZone: string;
   /** Every weekday service date any route's figures count. */
   dates: string[];
+  /** The weekday dates every route in the file left out for bad recordings; absent when none were left out by all, or a route file predates it. */
+  leftOutDates?: string[];
   /** CIV-4488: as SpeedFile.minWeekdays, the lowest any route's figures used; absent when every route used SPEED_MINIMUMS.weekdays. */
   minWeekdays?: number;
   routes: Array<{
@@ -220,6 +235,12 @@ export interface SpeedNetworkFile {
     stopIdsOnMap?: true;
     /** Measured stretches only, in route order. */
     stretches: Array<Omit<SpeedFileStretch, 'coordinates'>>;
+    /**
+     * CIV-5937 (Atlas-Internal#1751): the route's line ends (lineEndStops keys), found from every stretch with a figure or
+     * not, as route_speed finds them. Without it the ends were read from the measured stretches left here, so the stretch next
+     * to an unmeasured end counted as one and was dropped (TTC 510's 4.8 km/h Queens Quay West to Front St). Older files lack it.
+     */
+    lineEnds?: string[];
   }>;
 }
 
@@ -231,15 +252,23 @@ export const speedNetworkFileName = (slug: string) => `${slug}${SPEED_NETWORK_FI
 export function speedNetworkFile(agency: string, files: readonly SpeedFile[], titleOf: (route: string) => string | undefined = () => undefined, generatedAt = new Date().toISOString()): SpeedNetworkFile {
   const routes: SpeedNetworkFile['routes'] = [];
   const dates = new Set<string>();
+  // The days every route in the file left out, as the agency page names only the days every route left out; a route file without them leaves the network's unstated.
+  let leftOut: Set<string> | null = null;
+  let leftOutKnown = true;
   const demoMins = files.flatMap(f => (f.minWeekdays != null ? [f.minWeekdays] : []));
   for (const f of [...files].sort((a, b) => a.route.localeCompare(b.route, undefined, { numeric: true }))) {
     const stretches = f.stretches.filter(s => !s.notMeasured).map(({ coordinates: _drop, ...s }) => s);
     if (!stretches.length) continue;
     for (const d of f.dates) dates.add(d);
+    if (f.leftOutDates) {
+      const own = new Set(f.leftOutDates);
+      if (leftOut) { for (const d of leftOut) if (!own.has(d)) leftOut.delete(d); }
+      else leftOut = own;
+    } else leftOutKnown = false;
     const title = titleOf(f.route);
-    routes.push({ route: f.route, ...(title ? { title } : {}), directionLabels: f.directionLabels, ...(f.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}), stretches });
+    routes.push({ route: f.route, ...(title ? { title } : {}), directionLabels: f.directionLabels, ...(f.stopIdsOnMap ? { stopIdsOnMap: true as const } : {}), stretches, lineEnds: [...lineEndStops(f.stretches)].sort() });
   }
-  return { schema: SPEED_FILE_SCHEMA, agency, generatedAt, timeZone: files[0]?.timeZone ?? '', dates: [...dates].sort(), ...(demoMins.length ? { minWeekdays: Math.min(...demoMins) } : {}), routes };
+  return { schema: SPEED_FILE_SCHEMA, agency, generatedAt, timeZone: files[0]?.timeZone ?? '', dates: [...dates].sort(), ...(leftOutKnown && leftOut?.size ? { leftOutDates: [...leftOut].sort() } : {}), ...(demoMins.length ? { minWeekdays: Math.min(...demoMins) } : {}), routes };
 }
 
 /**

@@ -18,8 +18,8 @@
   "feedApiKeyEnvVar": "MUNI_511_API_KEY",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2947/latest.zip",
   "lastFeedExpiry": "20991231",
-  "lastFeedVersion": "20261116",
-  "lastRefreshedAt": "2026-11-23",
+  "lastFeedVersion": "20261214",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "http://cityofpetaluma.net/pubworks/transit-sub.html",
   "dataLicense": {
     "url": "https://511.org/sites/default/files/pdfs/511_Data_Agreement_Final.pdf",
@@ -30,7 +30,7 @@
   "cities": [
     "Petaluma, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -56,19 +56,20 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20991231",
-  "lastServiceWeek": "0dbf6005444381be",
-  "feedObtainedAt": "20261123",
+  "lastServiceWeek": "63ca30b217e4d4a4",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20260810",
-  "lastRawArchiveKey": "20991231-e02b87f74468f759",
-  "lastFeedContentKey": "0fbff8298fe87318",
-  "lastTimetableKey": "fd3b29b29a1284e1",
-  "timetableChangedAt": "20261123"
+  "lastRawArchiveKey": "20991231-3c75cc7c0cf6eb33",
+  "lastFeedContentKey": "656e9a22c9428e42",
+  "lastTimetableKey": "e4b09e6dbbf4f9b0",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "2188febc6f52663f",
+  "historyWaiting": "holiday"
 }

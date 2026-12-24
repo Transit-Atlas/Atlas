@@ -1,8 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Maximize2 } from 'lucide-react';
-import { EXPAND_DIALOG_WIDTH, HOVER_TRANSITION, CARD_NOTICE } from '../../styles';
+import { EXPAND_DIALOG_TABBED_HEIGHT, EXPAND_DIALOG_WIDTH, HOVER_TRANSITION, CARD_NOTICE } from '../../styles';
 import { PanelCloseButton } from './PanelHeader';
+import { useDialogFocus } from '../../hooks/useDialogFocus';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
 
 /**
  * The small icon that opens a chart's wide view, at the top right of the chart (the route card's hour chart, History's
@@ -26,9 +28,10 @@ export function ExpandButton({ label, onClick }: { label: string; onClick: () =>
 
 /**
  * A chart's wide view over the page: a title, an optional grey note, a close button, then the chart. Escape, the close
- * button or a click outside closes it, and the page behind does not scroll while it is open. Render it only while open.
+ * button or a click outside closes it, the page behind does not scroll while it is open, and keyboard focus moves in,
+ * stays inside and returns to the opener (CIV-6113). Render it only while open.
  */
-export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClose, width = EXPAND_DIALOG_WIDTH, fixedHeight = false, children }: {
+export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClose, width = EXPAND_DIALOG_WIDTH, fixedSize = false, children }: {
   title: ReactNode;
   note?: ReactNode;
   ariaLabel: string;
@@ -37,32 +40,35 @@ export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClo
   /** Its widest size, from styles.ts (EXPAND_DIALOG_WIDTH or EXPAND_DIALOG_WIDE_WIDTH). */
   width?: string;
   /**
-   * CIV-4926 (Ryan: "the panmel should always stay the same size between tabs"): the height its first view needs, kept whatever is shown next, for a dialog
-   * whose content switches in place (tabs); what's longer scrolls inside it.
+   * CIV-4926 / CIV-5975 (Ryan: "the panmel should always stay the same size between tabs"; again: "I said prev that the panel
+   * shoudlnt change size between tabs"): for a dialog whose content switches in place (tabs). One set height
+   * (EXPAND_DIALOG_TABBED_HEIGHT) and the width it opened with, whatever is shown next; what's longer scrolls inside it.
    */
-  fixedHeight?: boolean;
+  fixedSize?: boolean;
   children: ReactNode;
 }) {
-  // CIV-4926: a fixed-height dialog takes the height its first view needs (no blank half on Permissions) and keeps it,
-  // so switching tabs never changes its size; a longer view scrolls inside it.
-  const panelRef = useRef<HTMLDivElement>(null);
-  const [lockedHeight, setLockedHeight] = useState<number | null>(null);
-  useLayoutEffect(() => { if (fixedHeight && panelRef.current) setLockedHeight(panelRef.current.offsetHeight); }, [fixedHeight]);
+  // CIV-5975: CIV-4926's measured height locked to whichever tab opened first, and the caller could still pass another width
+  // per tab, so the panel changed size. A fixed-size dialog now has one set height and keeps the width it opened with.
+  const [openWidth] = useState(width);
+  const shownWidth = fixedSize ? openWidth : width;
+  // The shared Escape handler (CIV-6113): capture phase, stopped there, so the same press cannot also
+  // unmount the card holding the opener behind this dialog (and strand the focus returned to it).
+  useEscapeKey(onClose);
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onClose]);
+  }, []);
+  // Rendered only while open, so focus is trapped for its whole life and returns to the opener on unmount (CIV-6113).
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(dialogRef, true);
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
@@ -70,7 +76,7 @@ export default function ExpandDialog({ title, note, ariaLabel, closeLabel, onClo
       onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}
     >
       {/* Solid: the panel colour is see-through, so it is laid over the page colour and nothing behind shows (CIV-1094). */}
-      <div ref={panelRef} style={lockedHeight ? { height: lockedHeight } : undefined} className={`w-full min-w-0 ${width} max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-app)] [background-image:linear-gradient(var(--bg-panel),var(--bg-panel))] p-5`}>
+      <div data-testid="expand-dialog-panel" className={`w-full min-w-0 ${shownWidth}${fixedSize ? ` ${EXPAND_DIALOG_TABBED_HEIGHT}` : ''} max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-app)] [background-image:linear-gradient(var(--bg-panel),var(--bg-panel))] p-5`}>
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className="text-base font-black text-[var(--text-primary)]">{title}</h2>

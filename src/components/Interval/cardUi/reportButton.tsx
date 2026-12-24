@@ -7,10 +7,12 @@ import { openAtlasProblemEmail } from '../../../utils/reportIssue';
 import { trackEvent } from '../../../lib/analytics';
 import { FEATURES } from '../../../../shared/config';
 import { PHONE_MEDIA_QUERY } from '../../../hooks/useMediaQuery';
+import { useEscapeKey } from '../../../hooks/useEscapeKey';
+import { useDialogFocus } from '../../../hooks/useDialogFocus';
 import Pill from '../../ui/Pill';
 import { PanelCloseButton } from '../../ui/PanelHeader';
-import { CLOSE_PLACES, closeLabel, REPORT_A_PROBLEM, reportFormHint, REPORT_NEEDS_FREQUENCY_DETAIL, REPORT_NEEDS_REASON, CHANGE_LABEL, REPORT_MAP_SPOT_QUESTION, REPORT_CATEGORY_QUESTION, REPORT_DETAILS_REQUIRED, REPORT_DETAILS_PLACEHOLDER } from '../../../../shared/noticeCopy';
-import { CARD_CALLOUT, CARD_CALLOUT_SURFACE, CARD_HEADER_BLOCK, CARD_LIST_ROUTE, CARD_TITLE } from './cardStyles';
+import { CLOSE_PLACES, closeLabel, REPORT_A_PROBLEM, reportFormHint, REPORT_NEEDS_FREQUENCY_DETAIL, REPORT_NEEDS_REASON, CHANGE_LABEL, REPORT_MAP_SPOT_QUESTION, REPORT_CATEGORY_QUESTION, REPORT_DETAILS_REQUIRED, REPORT_DETAILS_OPTIONAL, REPORT_DETAILS_PLACEHOLDER } from '../../../../shared/noticeCopy';
+import { CARD_CALLOUT, CARD_CALLOUT_SURFACE, CARD_CHOICE_TEXT, CARD_FIELD_LABEL, CARD_HEADER_BLOCK, CARD_TITLE } from './cardStyles';
 
 /**
  * The report form's reasons, one name each. Cards hide reasons (excludeReasons) and pre-check one (FlaggableValue) by
@@ -147,6 +149,8 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
   const [selectedCategory, setSelectedCategory] = React.useState<ReportCategoryKey | null>(null);
   const reportButtonRef = React.useRef<HTMLButtonElement>(null);
   const formRef = React.useRef<HTMLFormElement>(null);
+  // CIV-6113: like the other dialogs, focus moves in, stays inside and returns on close.
+  useDialogFocus(formRef, isOpen);
   const [reportCardPosition, setReportCardPosition] = React.useState<{ top: number; left: number; width: number } | null>(null);
 
   const updateReportCardPosition = React.useCallback(() => {
@@ -249,6 +253,9 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
     onClose?.();
   };
 
+  // CIV-6113: Escape closes the form the same way its close button does.
+  useEscapeKey(reset, isOpen);
+
   const toggleReason = (reason: string, setter: React.Dispatch<React.SetStateAction<string[]>>) => {
     setter(current => current.includes(reason) ? current.filter(item => item !== reason) : [...current, reason]);
   };
@@ -268,6 +275,17 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
     : selectedCategory === 'route' || selectedCategory === 'stop' || selectedCategory === 'filter'
       ? REPORT_CATEGORY_QUESTION[selectedCategory]
       : REPORT_CATEGORY_QUESTION.live;
+  // A subject with one choice says the same thing twice (the question, then the one checkbox), so it shows that
+  // choice as one line instead and goes straight to the details box. The box is required unless that one choice is
+  // already checked, as clicking a card value pre-checks it. Frequency stays a checkbox even alone, because its
+  // details choices hang off it.
+  const singleReason = selectedCategoryReasons.length === 1 && selectedCategoryReasons[0] !== REPORT_REASON.frequency
+    ? selectedCategoryReasons[0]
+    : undefined;
+  // A single-choice subject sends only its one choice, so a reason checked under an earlier subject (before
+  // Change) does not follow through.
+  const effectiveReasons = singleReason ? [singleReason] : selectedReasons;
+  const detailsRequired = (singleReason !== undefined && !selectedReasons.includes(singleReason)) || selectedReasons.length === 0;
 
   const submit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -275,17 +293,26 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
       setValidationError(REPORT_NEEDS_FREQUENCY_DETAIL);
       return;
     }
-    if (selectedReasons.length === 0 && !description.trim()) {
+    if (((singleReason !== undefined && !selectedReasons.includes(singleReason)) || effectiveReasons.length === 0) && !description.trim()) {
       setValidationError(REPORT_NEEDS_REASON);
       return;
     }
     openAtlasProblemEmail(title, details, {
-      reasons: selectedReasons,
+      reasons: effectiveReasons,
       frequencyReasons: hasFrequencyReason ? frequencyReasons : [],
       description,
     });
     reset();
   };
+
+  // Level with the heading's first line (items-start on its row) and quiet, unlike the bold it replaces.
+  const changeSubjectButton = !spot && <button
+    type="button"
+    onClick={() => { setValidationError(''); setSelectedCategory(null); }}
+    className={`shrink-0 text-xs font-normal text-[var(--text-dim)] hover:text-[var(--accent)] hover:underline leading-snug ${HOVER_TRANSITION}`}
+  >
+    {CHANGE_LABEL}
+  </button>;
 
   return (
     <>
@@ -308,6 +335,7 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
         >
           <form
             ref={formRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={dialogTitleId}
@@ -331,7 +359,7 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
             <div className="px-4 py-3 space-y-2">
               {!selectedCategory ? (
                 <fieldset>
-                  <legend className="text-xs font-black text-[var(--text-muted)] mb-2">I have an issue with a…</legend>
+                  <legend className={`${CARD_FIELD_LABEL} mb-2`}>I have an issue with a…</legend>
                   <div className="space-y-2">
                     {availableCategories.map(category => (
                       <button
@@ -340,27 +368,26 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
                         onClick={() => { setValidationError(''); setSelectedCategory(category.key); }}
                         className={`w-full ${CARD_CALLOUT} text-left hover:bg-[var(--bg-btn-hover)] ${HOVER_TRANSITION}`}
                       >
-                        <span className={`block ${CARD_LIST_ROUTE} font-black`}>{category.label}</span>
+                        <span className={`block ${CARD_CHOICE_TEXT}`}>{category.label}</span>
                         <span className={`block mt-0.5 ${CARD_NOTICE}`}>{category.description}</span>
                       </button>
                     ))}
                   </div>
                 </fieldset>
+              ) : singleReason ? (
+                <div className="flex items-start justify-between gap-3">
+                  <p className={`flex-1 min-w-0 ${CARD_CHOICE_TEXT}`}>{REPORT_REASON_LABELS[singleReason] ?? singleReason}</p>
+                  {changeSubjectButton}
+                </div>
               ) : (
                 <fieldset>
-                  <div className="flex items-center justify-between mb-2">
-                    <legend className="text-xs font-black text-[var(--text-muted)]">{selectedCategoryQuestion}</legend>
-                    {!spot && <button
-                      type="button"
-                      onClick={() => { setValidationError(''); setSelectedCategory(null); }}
-                      className="text-xs font-black text-[var(--text-muted)] hover:text-[var(--accent)]"
-                    >
-                      {CHANGE_LABEL}
-                    </button>}
+                  <div className="flex items-start justify-between gap-3 mb-2">
+                    <legend className={`flex-1 min-w-0 ${CARD_FIELD_LABEL}`}>{selectedCategoryQuestion}</legend>
+                    {changeSubjectButton}
                   </div>
-                  <div className="space-y-0">
+                  <div className="space-y-1.5">
                     {selectedCategoryReasons.map(reason => (
-                      <label key={reason} className="flex items-start gap-1.5 px-1.5 py-0.5 rounded-lg hover:bg-[var(--bg-btn-hover)] cursor-pointer">
+                      <label key={reason} className="flex items-start gap-1.5 px-1.5 py-0.5 rounded-lg hover:bg-[var(--bg-btn-hover)]">
                         <input
                           type="checkbox"
                           checked={selectedReasons.includes(reason)}
@@ -371,7 +398,7 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
                           }}
                           className="mt-0.5 accent-[var(--accent)]"
                         />
-                        <span className={CARD_LIST_ROUTE}>{REPORT_REASON_LABELS[reason] ?? reason}</span>
+                        <span className={CARD_CHOICE_TEXT}>{REPORT_REASON_LABELS[reason] ?? reason}</span>
                       </label>
                     ))}
                   </div>
@@ -379,33 +406,34 @@ export const CardReportButton = React.forwardRef<CardReportButtonHandle, { title
               )}
 
               {selectedCategory && hasFrequencyReason && (
-                <fieldset className={`space-y-0.5 ${CARD_CALLOUT_SURFACE} p-3`}>
-                  <legend className="px-1 text-xs font-black text-[var(--text-muted)]">Frequency details</legend>
+                <fieldset className={`space-y-1.5 ${CARD_CALLOUT_SURFACE} p-3`}>
+                  <legend className={`px-1 ${CARD_FIELD_LABEL}`}>Frequency details</legend>
                   {FREQUENCY_REASONS.map(reason => (
-                    <label key={reason} className="flex items-start gap-2 px-1.5 py-1 rounded-lg hover:bg-[var(--bg-btn-hover)] cursor-pointer">
+                    <label key={reason} className="flex items-start gap-2 px-1.5 py-0.5 rounded-lg hover:bg-[var(--bg-btn-hover)]">
                       <input
                         type="checkbox"
                         checked={frequencyReasons.includes(reason)}
                         onChange={() => { setValidationError(''); toggleReason(reason, setFrequencyReasons); }}
                         className="mt-0.5 accent-[var(--accent)]"
                       />
-                      <span className={CARD_LIST_ROUTE}>{FREQUENCY_REASON_LABELS[reason] ?? reason}</span>
+                      <span className={CARD_CHOICE_TEXT}>{FREQUENCY_REASON_LABELS[reason] ?? reason}</span>
                     </label>
                   ))}
                 </fieldset>
               )}
 
               {selectedCategory && <label className="block">
-                <span className="text-xs font-black text-[var(--text-muted)]">Additional details {selectedReasons.length === 0 && <span className="text-[var(--accent)]">{REPORT_DETAILS_REQUIRED}</span>}</span>
+                <span className={CARD_FIELD_LABEL}>Additional details <span className={`font-normal ${detailsRequired ? 'text-[var(--accent)]' : 'text-[var(--text-dim)]'}`}>{detailsRequired ? REPORT_DETAILS_REQUIRED : REPORT_DETAILS_OPTIONAL}</span></span>
                 <textarea
                   value={description}
                   onChange={event => { setDescription(event.target.value); setValidationError(''); }}
                   rows={4}
+                  aria-required={detailsRequired}
                   placeholder={REPORT_DETAILS_PLACEHOLDER}
-                  className={`mt-1.5 w-full resize-y rounded-xl bg-[var(--bg-app)] border border-[var(--border-primary)] px-3 py-2 ${CARD_LIST_ROUTE} placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)]`}
+                  className={`mt-1.5 w-full resize-y rounded-xl bg-[var(--bg-app)] border border-[var(--border-primary)] px-3 py-2 ${CARD_CHOICE_TEXT} placeholder:text-[var(--text-dim)] focus:outline-none focus:border-[var(--accent)]`}
                 />
               </label>}
-              {validationError && <p className="text-xs font-bold text-[var(--status-negative-text)]" role="alert">{validationError}</p>}
+              {validationError && <p className="text-xs font-normal text-[var(--status-negative-text)]" role="alert">{validationError}</p>}
             </div>
 
             <div className="sticky bottom-0 flex justify-end gap-2 px-4 py-3 bg-[var(--bg-panel)] border-t border-[var(--border-primary)]">

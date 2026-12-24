@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { compareSides, readSide } from '../audit/compare-dry-runs.js';
+import { compareSides, readSide, renderSummary } from '../audit/compare-dry-runs.js';
 import { diffStopCards, loadStopCardCode, STOP_CARD_PERIODS, stopCardRows, type StopCardCode } from '../audit/stopCardDiffs.js';
 
 // One route on a Weekday with two stops, and a stand-in card that gives each stop one row to Downtown.
@@ -20,6 +20,8 @@ const card = (at: (stop: string) => Read): StopCardCode => ({
   normalize: () => undefined,
 });
 const same = card(() => ({ every: 30, trips: '6 trips from 7–10 PM' }));
+// CIV-6452: trip words show only on a row with no number (stopRowWords), so a words-only change is one there.
+const sameWords = card(() => ({ every: null, trips: '6 trips from 7–10 PM' }));
 const rows = (code: StopCardCode) => stopCardRows(code, 'rtcsnv', collection.features as never, null);
 
 describe('stop-card changes in the dry-run compare (CIV-4743)', () => {
@@ -34,11 +36,34 @@ describe('stop-card changes in the dry-run compare (CIV-4743)', () => {
   });
 
   it('groups a destination\'s changed stops, telling a figure change from a words-only one (CIV-4223: "6 trips" read 8)', () => {
-    const words = diffStopCards('rtcsnv', rows(same), rows(card(() => ({ every: 30, trips: '8 trips from 7–11 PM' }))));
+    const words = diffStopCards('rtcsnv', rows(sameWords), rows(card(() => ({ every: null, trips: '8 trips from 7–11 PM' }))));
     expect(words.rows).toBe(2);
-    expect(words.diffs).toEqual([{ kind: 'stop cards', slug: 'rtcsnv', where: '110 Weekday to Downtown, midday', what: '2 stops words only (e.g. stop s1)', base: 'every 30, 6 trips from 7–10 PM', change: 'every 30, 8 trips from 7–11 PM' }]);
+    expect(words.diffs).toEqual([{ kind: 'stop cards', slug: 'rtcsnv', where: '110 Weekday to Downtown, midday', what: '2 stops words only (e.g. stop s1)', base: '6 trips from 7–10 PM', change: '8 trips from 7–11 PM' }]);
     const figure = diffStopCards('rtcsnv', rows(same), rows(card(stop => ({ every: stop === 's2' ? 25 : 30, trips: '6 trips from 7–10 PM' }))));
     expect(figure.diffs.map(d => d.what)).toEqual(['1 stop figure (e.g. stop s2)']);
+  });
+
+  // CIV-5703: the summary table read stop figures 0 while its stop-card rows said "stops figure"; a figure change now
+  // counts under stop figures, so the table matches the rows listed there. Words-only changes stay stop cards.
+  it('CIV-5703: a stop-card figure change counts under stop figures in the summary table', () => {
+    const figure = diffStopCards('rtcsnv', rows(same), rows(card(stop => ({ every: stop === 's2' ? 25 : 30, trips: '6 trips from 7–10 PM' }))));
+    expect(figure.diffs.map(d => [d.kind, d.what])).toEqual([['stop figures', '1 stop figure (e.g. stop s2)']]);
+    const md = renderSummary(figure.diffs, { compared: 1 });
+    expect(md).toContain('| stop figures | 1 | 1 |');
+    expect(md).toContain('### Stop figures: 1 change in 1 agency');
+    expect(md).not.toContain('| stop cards | 1 | 1 |');
+    // A group with both kinds of change lists one row of each kind, and still counts every changed stop row.
+    const mixed = diffStopCards('rtcsnv', rows(sameWords), rows(card(stop => stop === 's2' ? { every: 25, trips: '6 trips from 7–10 PM' } : { every: null, trips: '8 trips from 7–11 PM' })));
+    expect(mixed.diffs.map(d => [d.kind, d.what, d.base, d.change])).toEqual([
+      ['stop figures', '1 stop figure (e.g. stop s2)', '6 trips from 7–10 PM', 'every 25'],
+      ['stop cards', '1 stop words only (e.g. stop s1)', '6 trips from 7–10 PM', '8 trips from 7–11 PM'],
+    ]);
+    expect(mixed.rows).toBe(2);
+  });
+
+  it('CIV-6792: a figure that gains its hours shows both card texts, never "no figure"', () => {
+    const hours = diffStopCards('cta', rows(card(() => ({ every: 10 }))), rows(card(() => ({ every: null, trips: 'every 10 min until 7:50 AM' }))));
+    expect(hours.diffs.map(d => [d.base, d.change])).toEqual([['every 10', 'every 10 min until 7:50 AM']]);
   });
 
   it('builds each side with its own code, and says so when both use this checkout\'s', () => {
@@ -49,7 +74,7 @@ describe('stop-card changes in the dry-run compare (CIV-4743)', () => {
     }
     const base = readSide(join(root, 'base'));
     const change = readSide(join(root, 'change'));
-    const own = compareSides(base, change, undefined, { base: same, change: card(() => ({ every: 30, trips: '8 trips from 7–11 PM' })) });
+    const own = compareSides(base, change, undefined, { base: sameWords, change: card(() => ({ every: null, trips: '8 trips from 7–11 PM' })) });
     expect(own.diffs.filter(d => d.kind === 'stop cards')).toHaveLength(1);
     expect(own.notes.join(' ')).toContain('Stop cards: 2 stop rows changed');
     expect(compareSides(base, change, undefined, { base: same, change: same, sameCode: true }).notes.join(' ')).toContain('no --base-src');

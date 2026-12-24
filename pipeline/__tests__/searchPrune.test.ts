@@ -65,6 +65,24 @@ describe('search prune (CIV-1056)', () => {
     expect(again.keep.length).toBe(run.keep.length);
   });
 
+  it('keeps the route splits a release names and deletes the ones none does (CIV-6264)', async () => {
+    const b = bucket();
+    const withRoute = (name: string): SearchAgencyInput => ({
+      ...agency('ttc', { 1: 'Union Station' }),
+      routes: { features: [{ properties: { routeId: '1', routeShortName: '504', routeLongName: name }, geometry: { type: 'LineString', coordinates: [[-79, 43], [-79.1, 43.1]] } }] },
+    });
+    const splitFiles = () => [...b.files.keys()].filter(k => k.startsWith('atlas/search/routes/'));
+    await b.publish('release-a', [withRoute('King')], NOW - 9 * DAY);
+    const first = splitFiles();
+    expect(first.length).toBeGreaterThan(0);
+    await b.publish('release-b', [withRoute('Queen')], NOW - 8 * DAY);
+    expect((await pruneSearchIndex({ dryRun: false }, b.io)).delete).toEqual([]);
+    b.dropRelease('release-a');
+    await pruneSearchIndex({ dryRun: false }, b.io);
+    expect(splitFiles().length).toBeGreaterThan(0);
+    expect(splitFiles().some(k => first.includes(k))).toBe(false);
+  });
+
   it('keeps an unpublished newer release\'s files, and anything uploaded in the last day', async () => {
     const b = bucket();
     await b.publish('release-a', [agency('ttc', { 1: 'Union Station' })], NOW - 9 * DAY);

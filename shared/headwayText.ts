@@ -171,6 +171,11 @@ export function headwayTierNumber(maxMinutes: number): string {
   return isUsable(maxMinutes) ? `≤${num(maxMinutes)}` : MISSING;
 }
 
+/** "16–30": the band between two tiers without the unit, for the same heading. */
+export function headwayBandNumber(lowMinutes: number, highMinutes: number): string {
+  return isUsable(lowMinutes) && isUsable(highMinutes) ? `${num(lowMinutes)}–${num(highMinutes)}` : MISSING;
+}
+
 /** "16–30 min": the band between two tiers. */
 export function headwayBandLabel(lowMinutes: number, highMinutes: number): string {
   return isUsable(lowMinutes) && isUsable(highMinutes) ? `${num(lowMinutes)}–${num(highMinutes)} min` : MISSING;
@@ -231,6 +236,74 @@ export function headwayPeriodShape(shape: { from?: string; until?: string; every
   return shape.thenGap != null ? `${text}, then ${headwayEvery(shape.then)}, with one ${delayAmount(shape.thenGap)} gap` : `${text}, then ${headwayEvery(shape.then)}`;
 }
 
+/** A clock time as clockTime writes it ("6 AM", "9:21 PM"). */
+const CLOCK = '\\d{1,2}(?::\\d{2})? [AP]M';
+/** An end time routes' directions reach apart (timeRange: "1:25–1:37 AM", "11:50 PM–12:05 AM"). */
+const CLOCK_RANGE = `\\d{1,2}(?::\\d{2})?(?: [AP]M)?\u2060?–\u2060?${CLOCK}`;
+const ONE_CLOCK = new RegExp(`^${CLOCK}$`);
+const FIRST_BUS = new RegExp(`^At (${CLOCK}(?:(?:, ${CLOCK})* and ${CLOCK})?), then (.+)$`);
+/** CIV-6272: four or more early buses are counted, not named ("5 trips from 9:04 AM–12:24 PM, then every 20 min from 12:57 PM"). */
+const EARLY_TRIPS = new RegExp(`^(\\d+ trips from ${CLOCK_RANGE.replaceAll(' ', '[ \u00a0]')}), (then (.+))$`);
+const SLOW_START = new RegExp(`^(every .+? min), then every (.+?)(?: min)? from (${CLOCK})(.*)$`);
+const UNTIMED_THEN = /^(every [\d–]+ min, then every [\d–]+ min)(, with .+|)$/;
+const SPACING = new RegExp(`^(every [\\d–]+ min)(?: from (${CLOCK}))?(?: until (${CLOCK_RANGE}|${CLOCK}))?(?:, then (every [\\d–]+ min))?(, with .+| (?!from |until )[^,]+)?$`);
+
+/**
+ * CIV-5967 (Ryan, 2026-12-15: "The MCP could reply with Starts at X Then every X minutes from X to X"): a part of the day's
+ * words (headwayPeriodShape, periodEdgeText) with both ends named: "every 15 min" is "Every 15 min from 9 AM to 3 PM",
+ * "At 6 AM, then every 15 min from 6:38 AM" is "At 6 AM, then every 15 min from 6:38 AM to 9 AM", and "every 30 min until
+ * 9:21 PM, then every 60 min" is "Every 30 min from 7 PM to 9:21 PM, then every 60 min to 11 PM"; an end that is a range keeps "until" ("Every 8 min from 11 PM until 1:19–1:22 AM"). `start` and `end` are the part
+ * of the day's own ends as clock text. `firstOfDay`: the one earlier bus is the direction's first of the day, so it reads
+ * "Starts at". Words with no spacing ("Irregular", "2 trips from 8–11 PM") come back as they are.
+ */
+export function headwayScheduleLine(text: string, start: string, end: string, firstOfDay = false): string {
+  const bus = FIRST_BUS.exec(text);
+  const trips = EARLY_TRIPS.exec(text);
+  const rest = bus ? bus[2] : trips ? trips[3] : text;
+  const slow = SLOW_START.exec(rest);
+  // A slower part with no time of its own ("every 25–35 min, then every 55 min", GO 41): one span for both, no time made up.
+  const untimed = UNTIMED_THEN.exec(rest);
+  const line = untimed
+    ? `${untimed[1]}, from ${start} to ${end}${untimed[2]}`
+    : slow
+    ? `${slow[1]} from ${start}, then every ${slow[2]} min from ${slow[3]} to ${end}${slow[4]}`
+    : rest.replace(SPACING, (_all, every: string, from?: string, until?: string, then?: string, tail?: string) =>
+      `${every} from ${from ?? start} ${until != null && !ONE_CLOCK.test(until) ? 'until' : 'to'} ${until ?? end}${then ? `, then ${then} to ${end}` : ''}${tail ?? ''}`);
+  if (line === rest) return text;
+  if (trips) return `${trips[1]}, then ${line}`;
+  return bus ? `${firstOfDay && ONE_CLOCK.test(bus[1]) ? 'Starts at' : 'At'} ${bus[1]}, then ${line}` : `${line[0].toUpperCase()}${line.slice(1)}`;
+}
+
+/** CIV-5967: the earlier bus, or buses (CIV-6272: "9:05 AM and 1:20 PM"), a part of the day's words name ("At 6 AM, then every 15 min from 6:38 AM" is "6 AM"), or null. */
+export const firstBusNamed = (text: string): string | null => FIRST_BUS.exec(text)?.[1] ?? null;
+
+/**
+ * CIV-6957: a line's own regular spacing where its words open with what comes before it: "At 6:08 AM, then every 16 min from 6:39 AM"
+ * is "every 16 min from 6:39 AM", and "every 24 min, then every 9 from 7:23 AM" is "every 9 min from 7:23 AM" with "every 24 min"
+ * as its slower start. Words that open with the spacing itself come back as they are.
+ */
+export function regularPart(text: string): { regular: string; slowStart?: string } {
+  const rest = FIRST_BUS.exec(text)?.[2] ?? EARLY_TRIPS.exec(text)?.[3] ?? text;
+  const slow = SLOW_START.exec(rest);
+  return slow ? { regular: `every ${slow[2]} min from ${slow[3]}${slow[4]}`, slowStart: slow[1] } : { regular: rest };
+}
+
+/** Minutes after midnight of a clock time as clockTime writes it ("12:54 AM" is 54). */
+const clockMinutes = (clock: string): number => {
+  const [, h, m, half] = /^(\d+)(?::(\d+))? ([AP])M$/.exec(clock)!;
+  return (Number(h) % 12 + (half === 'P' ? 12 : 0)) * 60 + Number(m ?? 0);
+};
+
+/** CIV-6957: the longest wait among the early buses a line's words name, up to its regular service ("At 3:22 PM, then every 30 min from 5:14 PM" is 112); 0 where they name none. */
+export function namedEarlyWait(text: string): number {
+  const named = FIRST_BUS.exec(text)?.[1] ?? EARLY_TRIPS.exec(text)?.[1];
+  const { regular, slowStart } = regularPart(text);
+  const from = named && slowStart == null ? SPACING.exec(regular)?.[2] : undefined;
+  if (!named || !from) return 0;
+  const times = [...(named.match(new RegExp(CLOCK, 'g')) ?? []).slice(FIRST_BUS.test(text) ? 0 : -1), from].map(clockMinutes);
+  return Math.max(...times.slice(1).map((t, i) => (t - times[i] + MINUTES_PER_DAY) % MINUTES_PER_DAY));
+}
+
 /**
  * CIV-1772: a period's text split into its frequency and the note after it, so a table can put the note on a second
  * line: "every 20 min, with one 37 min gap" is "every 20 min" and "one 37 min gap" (CIV-1787, Ryan: the note drops its
@@ -239,6 +312,8 @@ export function headwayPeriodShape(shape: { from?: string; until?: string; every
  * of headwayPeriodShape, which writes the text the agency summaries store.
  */
 export function periodShapeParts(text: string): { main: string; note: string | null } {
+  const trips = EARLY_TRIPS.exec(text);
+  if (trips) return { main: trips[1], note: trips[2] };
   // CIV-3135: "every 32 min, then every 17 from 4:37 PM" is "every 32 min" and "then every 17 from 4:37 PM".
   const m = /^(.*?)(?:, with (.*)|, (then .*)| ((?:from|until) .*))$/.exec(text);
   return m ? { main: m[1], note: m[2] ?? m[3] ?? m[4] } : { main: text, note: null };
@@ -286,3 +361,6 @@ export function untilRangeShape(texts: readonly string[]): string | undefined {
 export function capitalizeFirst(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** #934 / D6: card words that say when a row's service starts or stops ("every 21 min until 12:10 AM", "… from 7:12 AM"). */
+export const saysStartOrStop = (words: string): boolean => /\b(from|until)\b/.test(words);

@@ -46,6 +46,11 @@ export function tripsByHourWords(byHour: Record<number, number> | undefined, per
   // Greystone at Canal after Smith, midday: "1 trip from 2–3 PM" while 2 pass).
   const trips = tripsAtStop ?? counted;
   if (!trips) return noNumberWord;
+  // CIV-6506: the hours are those of the trips counted by hour; where the stop's own count differs from those, they are another
+  // set of trips' hours and can name the wrong ones (TTC 320 Eglinton at 11902, weekday overnight: 8 leave from 4:46 AM, the
+  // hours held 3 at 5–6 AM; exo Sud-Ouest T-25 at 78093, weekday overnight: its 1 trip leaves at 5:46 AM, the hours held 2, one
+  // at 2–3 AM), so the row gives the whole period, as where no counted hour falls in it.
+  if (tripsAtStop != null && tripsAtStop !== counted) return stopRunsOnlyText(formatPeriodRangeLong(bounds.startHour, bounds.endHour), trips);
   const ranges = periodTripRanges([{ departuresByHour: byHour }], bounds.startHour, bounds.endHour);
   // With no hour of the first-stop counts inside the period, the stop's trips are given across the whole period.
   const hours = ranges.length ? joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end))) : tripsAtStop ? formatPeriodRangeLong(bounds.startHour, bounds.endHour) : '';
@@ -69,13 +74,18 @@ function stopHours([first, last]: readonly [number, number, number]): Record<num
  * row's own trips at the stop card's stop where they differ from the map stop's (CIV-4437). CIV-4537: at a stop, the lone
  * trips there count too.
  */
-export function keptRowWords(feature: ShapeProperties, period: TimePeriod, noNumberWord: string, atStop?: readonly [number, number, number], loneMinutes?: readonly number[], ownTripsAtStop?: number): string {
+export function keptRowWords(feature: ShapeProperties, period: TimePeriod, noNumberWord: string, atStop?: readonly [number, number, number], loneMinutes?: readonly number[], ownTripsAtStop?: number, countedLone: readonly number[] = []): string {
   // CIV-5410: without the stop's own edges, its own trip count (stopOwnDepartures) still counts, with its lone trips.
-  const lone = (loneMinutes ?? []).filter(mins => isHourInPeriod(Math.floor(mins / 60), period)).length;
+  // `countedLone` (stopLoneInOwn): the lone trips both of the stop's own counts already hold, never added twice.
+  const lone = (loneMinutes ?? []).filter(mins => !countedLone.includes(mins) && isHourInPeriod(Math.floor(mins / 60), period)).length;
+  // CIV-6506: where every one of the stop's own trips in the period is a lone trip there, their minutes are the stop's own times, so
+  // the hours come from them (exo Sud-Ouest T-25 at 78093, weekday overnight: its 1 trip, 5:46 AM, reads "from 5–6 AM").
+  const loneHere = (loneMinutes ?? []).filter(mins => isHourInPeriod(Math.floor(mins / 60), period));
+  if (!atStop && ownTripsAtStop != null && loneHere.length > 0 && loneHere.length === ownTripsAtStop + lone) return tripsByHourWords(withLoneTrips({}, loneHere), period, noNumberWord);
   if (!atStop) return tripsByHourWords(withLoneTrips(byHourAtMapStop(feature), loneMinutes), period, noNumberWord, ownTripsAtStop != null ? ownTripsAtStop + lone : undefined);
   const bounds = TIME_PERIODS.find(p => p.key === period);
   if (period === 'all' || !bounds) return noNumberWord;
-  const trips = atStop[2] + (loneMinutes ?? []).filter(mins => isHourInPeriod(Math.floor(mins / 60), period)).length;
+  const trips = atStop[2] + lone;
   if (!trips) return noNumberWord;
   const ranges = periodTripRanges([{ departuresByHour: withLoneTrips(stopHours(atStop), loneMinutes) ?? {} }], bounds.startHour, bounds.endHour);
   const hours = joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end)));

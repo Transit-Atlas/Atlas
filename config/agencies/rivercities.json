@@ -20,11 +20,16 @@
   "timezone": "America/Los_Angeles",
   "lastFeedExpiry": "20270530",
   "lastFeedVersion": "UTC: 11-Nov-2026 19:17",
-  "lastRefreshedAt": "2026-11-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Longview, Washington",
     "Kelso, Washington",
-    "Woodland, Washington"
+    "Lexington, Washington",
+    "Woodland, Washington",
+    "Beacon Hill, Washington",
+    "Hazel Dell, Washington",
+    "Kalama, Washington",
+    "Vancouver, Washington"
   ],
   "feedQuality": {
     "status": "healthy",
@@ -43,10 +48,9 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270530",
@@ -57,11 +61,13 @@
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20270530",
-  "lastServiceWeek": "49366316d4899ba0",
+  "lastServiceWeek": "80d251657a40d7c3",
   "feedObtainedAt": "20261114",
   "lastFeedStart": "20261111",
   "lastRawArchiveKey": "20270530-538d2ef7c8293253",
   "lastFeedContentKey": "b29b7fa6abcd816b",
   "lastTimetableKey": "d45e233ae6a37997",
-  "timetableChangedAt": "20261114"
+  "timetableChangedAt": "20261114",
+  "lastProcessConfigKey": "ce52be465429045e",
+  "historyWaiting": "holiday"
 }

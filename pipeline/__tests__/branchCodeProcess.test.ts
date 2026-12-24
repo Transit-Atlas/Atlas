@@ -6,7 +6,7 @@ import { processGtfsBuffer } from '../process-core';
 // Airport"), which cleaning drops. Processing keeps the code as a display-only property on the row.
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}:00`;
 
-async function feed(): Promise<Buffer> {
+async function feed(letters?: Record<string, string>): Promise<Buffer> {
   const zip = new JSZip();
   zip.file('agency.txt', 'agency_id,agency_name,agency_url,agency_timezone\na,Test,https://example.test,America/Toronto\n');
   zip.file('routes.txt', 'route_id,route_short_name,route_long_name,route_type\n52,52,Lawrence West,3\n');
@@ -18,7 +18,7 @@ async function feed(): Promise<Buffer> {
   ];
   const stops = ['stop_id,stop_name,stop_lat,stop_lon'];
   const shapes = ['shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence'];
-  const trips = ['route_id,service_id,trip_id,trip_headsign,direction_id,shape_id'];
+  const trips = [`route_id,service_id,trip_id,trip_headsign,direction_id,shape_id${letters ? ',branch_letter' : ''}`];
   const times = ['trip_id,arrival_time,departure_time,stop_id,stop_sequence'];
   for (const p of patterns) {
     for (let s = 1; s <= 4; s++) {
@@ -27,7 +27,7 @@ async function feed(): Promise<Buffer> {
     }
     for (let m = 360, n = 0; m <= 1320; m += 15, n++) {
       const trip = `${p.key}-${n}`;
-      trips.push(`52,wk,${trip},${p.headsign},${p.dir},sh${p.key}`);
+      trips.push(`52,wk,${trip},${letters ? p.headsign.split(' towards ')[1] : p.headsign},${p.dir},sh${p.key}${letters ? `,${letters[p.key] ?? ''}` : ''}`);
       for (let s = 1; s <= 4; s++) times.push(`${trip},${clock(m + s * 3)},${clock(m + s * 3)},${p.key}${s},${s}`);
     }
   }
@@ -48,5 +48,22 @@ describe('branch IDs from raw headsigns (CIV-1456)', () => {
     expect(codeOf('Pearson')).toBe('52A');
     expect(codeOf('Martin Grove')).toBe('52G');
     expect(codeOf('Lawrence Station')).toBeUndefined();
+  });
+
+  it("reads the agency's own branch_letter column, and gives a blank letter no code (CIV-6260)", async () => {
+    const result = await processGtfsBuffer(await feed({ A: 'N', B: 'M' }), undefined, { slug: 'test', riderWeek: true, serviceAnchor: '20261118' });
+    const rows = (JSON.parse(result.geojson).features as Array<{ properties: Record<string, unknown> }>)
+      .map(f => f.properties).filter(p => p.routeId === '52' && p.stopId == null && p.day === 'Weekday');
+    const codeOf = (fragment: string) => rows.find(p => String(p.headsign ?? '').includes(fragment))?.branchCode;
+    expect(codeOf('Pearson')).toBe('52N');
+    expect(codeOf('Lawrence Station')).toBe('52M');
+    expect(codeOf('Martin Grove')).toBeUndefined();
+  });
+
+  it("marks an agency's rows only where its settings turn the shared line's names off (CIV-6260)", async () => {
+    const marks = async (options: object) => new Set((JSON.parse((await processGtfsBuffer(await feed(), undefined, { slug: 'test', riderWeek: true, serviceAnchor: '20261118', ...options })).geojson)
+      .features as Array<{ properties: Record<string, unknown> }>).filter(f => f.properties.routeId === '52' && f.properties.stopId == null).map(f => f.properties.branchLetter));
+    expect(await marks({})).toEqual(new Set([undefined]));
+    expect(await marks({ sharedLineNamesBranches: false })).toEqual(new Set([false]));
   });
 });

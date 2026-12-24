@@ -1,3 +1,0 @@
-service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date
-JUNE26-D02CAR-1_Weekday,1,1,1,1,1,0,0,20260608,20261211
-JUNE26-D02CAR-3_Sunday,0,0,0,0,0,0,1,20260607,20261206

@@ -25,7 +25,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://santeebus.com/gtfs",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20991231",
@@ -39,15 +39,15 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 20,
-      "feedExpiry": "20281204",
+      "feedExpiry": "20281220",
       "routeCount": 14,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "noFeedEnd": true,
   "lastRawArchiveKey": "unknown-ca37091158649178",
@@ -71,5 +71,17 @@
       "issue": "CIV-3115",
       "date": "2026-12-11"
     }
-  }
+  },
+  "lastProcessConfigKey": "bdd0b6cc123affa5",
+  "cities": [
+    "Sumter, South Carolina",
+    "Orangeburg, South Carolina",
+    "Bishopville, South Carolina",
+    "Columbia, South Carolina",
+    "Brookdale, South Carolina",
+    "Wilkinson Heights, South Carolina",
+    "Cherryvale, South Carolina",
+    "Edisto, South Carolina",
+    "Manville, South Carolina"
+  ]
 }

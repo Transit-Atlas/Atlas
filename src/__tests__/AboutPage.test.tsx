@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { FEATURES } from '../../shared/config';
-import { aboutProductsHeading } from '../../shared/noticeCopy';
+import { ABOUT_HEADLINE, aboutProductsHeading } from '../../shared/noticeCopy';
 import AboutPage from '../pages/AboutPage';
 import { newestResearch, RESEARCH } from '../data/research';
 import { atlasBrandText } from '../components/AtlasBrand';
@@ -17,11 +17,12 @@ describe('About page (CIV-1206 D)', () => {
 
   it('shows the headline beside the map picture, in a light and a dark version', () => {
     const { container } = render(<AboutPage />);
-    expect(screen.getByRole('heading', { level: 1, name: 'See how often every route is scheduled to run, across every agency.' })).toBeInTheDocument();
+    // CIV-6351: the line follows the Live switch (aboutHeadline), Ryan's pick where Live is off.
+    expect(screen.getByRole('heading', { level: 1, name: ABOUT_HEADLINE })).toBeInTheDocument();
     const map = [...container.querySelectorAll('img')].filter(img => img.getAttribute('src')?.startsWith('/assets/about/'));
-    expect(map.map(img => [img.getAttribute('src'), img.className.split(' ')[0]])).toEqual([
-      ['/assets/about/atlas-routes-toronto-light.webp', 'theme-light-only'],
-      ['/assets/about/atlas-routes-toronto-dark.webp', 'theme-dark-only'],
+    expect(map.map(img => [img.getAttribute('src'), !!img.closest(img.getAttribute('src')!.includes('-dark.') ? '.theme-dark-only' : '.theme-light-only')])).toEqual([
+      ['/assets/about/atlas-routes-toronto-light.webp', true],
+      ['/assets/about/atlas-routes-toronto-dark.webp', true],
     ]);
     // Decorative: the headline beside it says what Atlas is.
     for (const img of map) expect(img).toHaveAttribute('alt', '');
@@ -77,7 +78,7 @@ describe('research share pictures (CIV-1206)', () => {
   });
 });
 
-// CIV-5108, CIV-5224 (Ryan picked 1, Mini): one card per product, four across, in place of Where / When / How often and the
+// CIV-5108, CIV-5224 (Ryan picked 1; CIV-5752: full-size cards): one full card per product, in place of Where / When / How often and the
 // AI assistant card.
 describe('About product cards (CIV-5108, CIV-5224)', () => {
   it('shows a card per product with its link, and no Where / When / How often', () => {
@@ -87,7 +88,9 @@ describe('About product cards (CIV-5108, CIV-5224)', () => {
     expect(screen.queryByRole('heading', { name: 'Understand the network beyond the route map.' })).toBeNull();
     for (const name of ['Where', 'When', 'How often']) expect(screen.queryByRole('heading', { level: 3, name })).toBeNull();
     expect(screen.getAllByRole('link', { name: 'Try Atlas' })).toHaveLength(2);
-    // CIV-5116: the cards' screenshots wait on Ryan's pick; until then no card draws a picture or an empty picture area.
-    expect(container.querySelectorAll('section[aria-labelledby="products-heading"] picture, [data-empty-picture]')).toHaveLength(0);
+    // CIV-5752 (Ryan picked 1): full cards, so each product card draws its picture and none draws an empty picture area.
+    const cards = container.querySelectorAll('section[aria-labelledby="products-heading"] picture');
+    expect(cards).toHaveLength(shown * 2); // a light and a dark version each
+    expect(container.querySelectorAll('[data-empty-picture]')).toHaveLength(0);
   });
 });

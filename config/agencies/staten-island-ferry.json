@@ -21,10 +21,12 @@
   "lastFeedVersion": "18",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
+    "Manhattan, New York",
+    "Staten Island, New York",
     "Bayonne, New Jersey",
     "Financial District, New York"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280130",
@@ -49,8 +51,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -67,5 +69,6 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "4d83ffea5e8fdd58",
-  "timetableChangedAt": "20260109"
+  "timetableChangedAt": "20260109",
+  "lastProcessConfigKey": "d68f5a10ffc8b17b"
 }

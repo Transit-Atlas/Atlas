@@ -1,5 +1,5 @@
+import { useLivePlace } from './useLivePlace';
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
 import { useLiveAgencyName } from '../../hooks/useLiveAgencyName';
 import { FEATURES } from '../../../shared/config';
 import { useLiveRouteSeo } from '../../hooks/useLiveRouteSeo';
@@ -15,7 +15,7 @@ import { ANCHOR_TOPIC, type Day, type TopicKey } from './liveExploreTopics';
 
 /** The Full report's data and the page's picks (direction, day, time of day, topic tab, picked stop), with the jump-to-a-part handling. */
 export function useLiveExploreData() {
-  const { agency = '', route = '' } = useParams();
+  const { agency, route } = useLivePlace();
   const agencyName = useLiveAgencyName(agency);
   const state = useLiveDashboard(FEATURES.liveReports ? agency : null, route);
   const gaps = useLiveGaps(FEATURES.liveReports ? agency : null, route);
@@ -41,6 +41,12 @@ export function useLiveExploreData() {
     setJump(null);
   }, [jump, openTopic]);
   useEffect(() => { syncUrlParams(linkUpdate(LIVE_ROUTE_URL, { view: 'explore', dir, day, band: bandSetting })); }, [dir, day, bandSetting]);
+  // A `dir` the route does not have (`dir=7` on a two-direction route) clears to no pick, so the address bar and the Direction pill
+  // agree with the sections (dirsOf already shows every direction while it lasts, as main Live falls back in useLiveBody).
+  useEffect(() => {
+    if (dir == null || state.kind !== 'done' || state.data.status !== 'ready') return;
+    if (!Object.hasOwn(state.data.v3.directionLabels, String(dir))) setDir(null);
+  }, [dir, state]);
   // A link to a part of the page (the Summary's "Every stop", an old ?view=analysis#b2) lands on it once the page has drawn.
   useEffect(() => {
     if (state.kind !== 'done' || !window.location.hash) return;

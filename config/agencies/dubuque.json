@@ -11,7 +11,7 @@
   "feedUrl": "https://myride.cityofdubuque.org/gtfs/google_transit.zip",
   "lastFeedExpiry": "20280330",
   "lastFeedVersion": "09_21_2026",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Iowa",
   "ntdId": "70011",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2083/latest.zip",
@@ -24,7 +24,7 @@
   "cities": [
     "Dubuque, Iowa"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20280330",
@@ -46,8 +46,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -56,9 +55,13 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://myride.cityofdubuque.org/gtfs/google_transit.zip",
   "lastPeekedExpiry": "20280330",
-  "lastServiceWeek": "330a76f73d7ab85e",
+  "lastServiceWeek": "763ba470864c5cdd",
   "feedObtainedAt": "20260916",
   "lastFeedStart": "20260921",
   "lastTimetableKey": "366735841fc8b5bf",
-  "timetableChangedAt": "20260916"
+  "timetableChangedAt": "20260916",
+  "lastProcessConfigKey": "5d5150c8833ba19c",
+  "lastRawArchiveKey": "20280330-e63a581ade3cd3d5",
+  "lastFeedContentKey": "0c5fccf67044f49d",
+  "historyWaiting": "holiday"
 }

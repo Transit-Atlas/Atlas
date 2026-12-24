@@ -1,3 +1,4 @@
+import { searchFinds } from '../../shared/searchFold';
 import type { ReactNode } from 'react';
 import { figureColumn, mutedCell, nameColumn, type DataTableColumn } from '../components/ui/DataTable';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
@@ -59,14 +60,8 @@ export type QuestionTableRow = TallyQuestionRow & Counts;
 export const questionTableRows = (rows: readonly TallyQuestionRow[]): QuestionTableRow[] =>
   rows.map(r => ({ ...r, questions: r.asked, scored: r.passed + r.failed }))
     .sort((a, b) => b.failed - a.failed || b.asked - a.asked || a.id.localeCompare(b.id, undefined, { numeric: true }));
-/** CIV-5772: the questions asked most recently, newest first (Analytics' short list). */
-export const recentQuestionRows = (rows: readonly TallyQuestionRow[], n: number): QuestionTableRow[] =>
-  questionTableRows(rows).sort((a, b) => b.lastAsked.localeCompare(a.lastAsked)).slice(0, n);
 /** CIV-5772: the Questions page's search: a question's ID, its words or its area hold the text. */
-export const questionMatches = (r: TallyQuestionRow, text: string) => {
-  const q = text.trim().toLowerCase();
-  return !q || [r.id, r.text, r.area].some(x => x.toLowerCase().includes(q));
-};
+export const questionMatches = (r: TallyQuestionRow, text: string) => searchFinds(text, [r.id, r.text, r.area]);
 const QC = C.questions;
 const core = (key: string) => coreTestColumns<QuestionTableRow>().find(c => c.key === key)!;
 export const questionColumns: DataTableColumn<QuestionTableRow>[] = [
@@ -79,3 +74,7 @@ export const questionColumns: DataTableColumn<QuestionTableRow>[] = [
   figureColumn({ key: 'cost', header: QC.cost, cell: r => (r.avgCostUsd === null ? MISSING_VALUE : `$${decimalText(r.avgCostUsd, 2)}`) }),
   figureColumn({ key: 'last', header: QC.lastAsked, cell: r => dateRange(r.lastAsked, r.lastAsked) }),
 ];
+/** CIV-6921: whether any test question has a saved cost; until one does, the table has no cost column and its intro names none. */
+export const questionsHaveCost = (rows: readonly TallyQuestionRow[]) => rows.some(r => r.avgCostUsd !== null);
+/** The columns for a tally: every one, less the cost while no question has one, which leaves its width to Question. */
+export const questionColumnsFor = (rows: readonly TallyQuestionRow[]) => (questionsHaveCost(rows) ? questionColumns : questionColumns.filter(c => c.key !== 'cost'));

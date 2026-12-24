@@ -13,12 +13,25 @@
   "lastFeedExpiry": "20270103",
   "lastFeedVersion": "JunSept26_Merged",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-533/latest.zip",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Rochester, New York",
-    "Irondequoit, New York"
+    "Brighton, New York",
+    "Irondequoit, New York",
+    "East Rochester, New York",
+    "Greece, New York",
+    "Fairport, New York",
+    "Gates, New York",
+    "North Gates, New York",
+    "Pittsford, New York",
+    "Nazareth College, New York",
+    "Macedon, New York",
+    "Lyons, New York",
+    "Newark, New York",
+    "Palmyra, New York",
+    "St. John Fisher College, New York"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -40,8 +53,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://scheduledata.rgrta.com/google_transit.zip",
@@ -50,7 +62,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "ebc478c3104278cb",
+  "lastServiceWeek": "1cf32b3fbb6b46a9",
   "feedObtainedAt": "20260827",
   "lastFeedStart": "20260629",
   "lastTimetableKey": "b4298f8f2b3a46a1",
@@ -60,5 +72,9 @@
     "attribution": "none",
     "name": "Terms of Use for the RGRTA REST API Services",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "653eb7fd52ef9a7b",
+  "lastRawArchiveKey": "20270103-caf7c88c1aa7d339",
+  "lastFeedContentKey": "9dcaf1d996abd973",
+  "historyWaiting": "holiday"
 }

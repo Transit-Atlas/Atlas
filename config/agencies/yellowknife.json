@@ -18,7 +18,7 @@
     62.48,
     -114.33
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -43,8 +43,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -61,5 +61,9 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "c64789f8942f4de3",
-  "timetableChangedAt": "20261102"
+  "timetableChangedAt": "20261102",
+  "lastProcessConfigKey": "ce562c6f4b053136",
+  "cities": [
+    "Yellowknife, Northwest Territories"
+  ]
 }

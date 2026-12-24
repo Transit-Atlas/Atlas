@@ -11,9 +11,10 @@
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
-import { runAgent } from '../lib/claude';
+import { runAgent, type RunAgentResult } from '../lib/claude';
+import { recordSpend } from '../lib/spend.js';
 import { arg } from '../../lib/cliArg';
-import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../lib/linear';
+import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../../../shared/linearClient';
 import { writeSummary } from '../lib/summary';
 import { readPage } from './pageText';
 import { loadState, saveState } from './state';
@@ -54,6 +55,7 @@ async function main() {
   const client = anthropicKey ? new Anthropic({ apiKey: anthropicKey }) : null;
   const linear = linearKey && !dryRun ? new LinearClient(linearKey) : null;
   let dryRunHits = 0;
+  const spent: RunAgentResult[] = [];
 
   const classify = async (prompt: string): Promise<ClassifyResult> => {
     if (!client) return { verdict: null, costUsd: 0, stopReason: 'no_key' };
@@ -67,6 +69,7 @@ async function main() {
       maxTurns: 1,
       maxTokensPerTurn: MAX_TOKENS_PER_CALL,
     });
+    spent.push(r);
     const verdict = r.json ? parseVerdict(JSON.stringify(r.json)) : null;
     return { verdict, costUsd: r.costUsd, stopReason: r.hitTurnCap ? 'turn_cap' : r.stopReason };
   };
@@ -91,12 +94,18 @@ async function main() {
     return issue.identifier;
   };
 
-  const { state, summary } = await runWatch(targets, prior, {
-    readPage: (url) => readPage(url),
-    classify,
-    fileTask,
-    now: () => new Date().toISOString(),
-  });
+  let outcome: Awaited<ReturnType<typeof runWatch>>;
+  try {
+    outcome = await runWatch(targets, prior, {
+      readPage: (url) => readPage(url),
+      classify,
+      fileTask,
+      now: () => new Date().toISOString(),
+    });
+  } finally {
+    recordSpend('data-watch', spent);
+  }
+  const { state, summary } = outcome;
   saveState(outPath, state);
   writeSummary([
     '### Data watch (CIV-4028)',

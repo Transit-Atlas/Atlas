@@ -6,7 +6,7 @@
  * An agency on the cloud recorder (RECORDER_SLUGS) is read from its v2 snapshots, slot by slot from the clock
  * (shared/liveSlots.ts, no LIST), as route_now reads them (mcp/liveNowData.ts withV2). The v1 archive is read
  * only for the part of the day before the first v2 snapshot, so a day the recorder started on, and every day before it,
- * still reads in full until v1's files expire (60 days). Any other agency reads v1 as before. Every snapshot comes back
+ * still reads in full until v1's files expire (LIVE_RAW_KEPT_DAYS). Any other agency reads v1 as before. Every snapshot comes back
  * in the v1 shape, so the analysis after it is unchanged.
  */
 import { DEFAULT_LIVE_ARCHIVE_BUCKET, livePaceSec } from './rules/live.js';
@@ -66,6 +66,12 @@ export interface ArchiveDayStore {
   getV1(key: string): Promise<string>;
   /** #1815: an hour's pack (shared/liveArchivePack.ts), or null when there is none; absent, every hour reads its single snapshots. */
   getPack?(key: string): Promise<Uint8Array | null>;
+  /**
+   * CIV-6370: every v2 key under a day folder (live/{slug}/{UTC date}/). With it, an hour with no pack reads only the slots
+   * that were recorded: a slot never written was a billed read that found nothing (an hour the recorder caught nothing in,
+   * or a day before it started, was up to 120 of them).
+   */
+  listV2?(prefix: string): Promise<string[]>;
 }
 
 export interface ArchiveDayResult<T> {
@@ -76,6 +82,23 @@ export interface ArchiveDayResult<T> {
   /** Snapshots read from each layout. */
   fromV2: number;
   fromV1: number;
+  /**
+   * CIV-6370: the GETs the day cost, by kind: hour packs read, hours with no pack, packs that could not be read (each
+   * then read as single snapshots), single v2 snapshots and v1 snapshots, plus the day-folder listings. Every R2 read is
+   * billed, so a run counts them.
+   */
+  gets: ArchiveDayGets;
+}
+
+/** CIV-6370: a day's R2 reads by kind (ArchiveDayResult.gets). */
+export interface ArchiveDayGets { packs: number; noPack: number; packErrors: number; singles: number; v1: number; lists: number }
+export const noArchiveGets = (): ArchiveDayGets => ({ packs: 0, noPack: 0, packErrors: 0, singles: 0, v1: 0, lists: 0 });
+/** "12 packs, 0 hours without one, 0 pack errors, 0 single snapshots, 0 v1 snapshots": counts only. */
+export const archiveGetsText = (g: ArchiveDayGets): string =>
+  `${g.packs + g.singles + g.v1} (${g.packs} hour packs, ${g.noPack} hours without one, ${g.packErrors} pack errors, ${g.singles} single snapshots, ${g.v1} old-layout snapshots), ${g.lists} folder listings`;
+export function addArchiveGets(into: ArchiveDayGets, add: ArchiveDayGets): ArchiveDayGets {
+  for (const k of Object.keys(into) as (keyof ArchiveDayGets)[]) into[k] += add[k];
+  return into;
 }
 
 async function retry<R>(tries: number, f: () => Promise<R>): Promise<R> {
@@ -93,6 +116,17 @@ async function inBatches<A, R>(items: readonly A[], concurrency: number, f: (a: 
   return out;
 }
 
+/** The keys among `keys` that exist, by listing each day folder they sit in once; a listing that fails keeps them all. */
+async function recordedOnly(listV2: (prefix: string) => Promise<string[]>, keys: string[], tries: number, gets: ArchiveDayGets): Promise<string[]> {
+  const folders = [...new Set(keys.map(k => k.slice(0, k.lastIndexOf('/') + 1)))];
+  const there = new Set<string>();
+  for (const folder of folders) {
+    try { for (const k of await retry(tries, () => listV2(folder))) there.add(k); gets.lists++; }
+    catch { return keys; }
+  }
+  return keys.filter(k => there.has(k));
+}
+
 /**
  * Reads one UTC day of an agency's snapshots and maps each, in time order, through `mapSnapshot` (a snapshot is dropped once
  * mapped, so a whole TTC day never sits in memory). `v1Prefix` is the agency's v1 day prefix (shared/liveAgencyConfig.ts
@@ -105,6 +139,7 @@ export async function mapArchiveDay<T>(
   const concurrency = opts.concurrency ?? 12, tries = opts.tries ?? 3;
   const read: { at: number; value: T }[] = [];
   let failed = 0, fromV2 = 0, fromV1 = 0;
+  const gets = noArchiveGets();
   let firstV2 = Infinity;
   const take = (snap: LiveSnapshotV2 | null) => {
     if (!snap) return;
@@ -120,7 +155,11 @@ export async function mapArchiveDay<T>(
     await inBatches(dayHours(day), concurrency, async hour => {
       let bodies: Uint8Array[] | null = null;
       if (store.getPack) {
-        try { const pack = await retry(tries, () => store.getPack!(livePackKey(slug, hour))); bodies = pack ? unpackFrames(pack) : null; } catch { bodies = null; }
+        try {
+          const pack = await retry(tries, () => store.getPack!(livePackKey(slug, hour)));
+          gets.packs++;
+          if (pack) bodies = unpackFrames(pack); else gets.noPack++;
+        } catch { bodies = null; gets.packErrors++; }
       }
       if (!bodies) { singles.push(...hourSlotKeys(slug, hour, paceSec)); return; }
       for (const body of bodies) {
@@ -129,9 +168,12 @@ export async function mapArchiveDay<T>(
         take(snap);
       }
     });
-    await inBatches(singles, concurrency, async key => {
+    // CIV-6370: read only the slots that exist. A slot never written read as null and added nothing, so the day is the same.
+    const toRead = store.listV2 && singles.length ? await recordedOnly(store.listV2.bind(store), singles, tries, gets) : singles;
+    await inBatches(toRead, concurrency, async key => {
       let snap: LiveSnapshotV2 | null;
       try {
+        gets.singles++;
         const body = await retry(tries, () => store.getV2(key));
         snap = body == null ? null : await parseSnapshot(body);
       } catch { failed++; return; }
@@ -142,13 +184,14 @@ export async function mapArchiveDay<T>(
   const v1Keys = (await store.listV1(v1Prefix)).filter(k => keySec(k) < firstV2).sort();
   await inBatches(v1Keys, concurrency, async key => {
     let raw: Partial<ArchiveSnapshot>;
+    gets.v1++;
     try { raw = JSON.parse(await retry(tries, () => store.getV1(key))) as Partial<ArchiveSnapshot>; } catch { failed++; return; }
     const ts = raw.capturedAt ?? raw.ts ?? keySec(key);
     fromV1++;
     read.push({ at: ts, value: mapSnapshot({ capturedAt: ts, ts, vehicles: raw.vehicles ?? [] }) });
   });
   read.sort((a, b) => a.at - b.at);
-  return { results: read.map(r => r.value), failed, fromV2, fromV1 };
+  return { results: read.map(r => r.value), failed, fromV2, fromV1, gets };
 }
 
 /**

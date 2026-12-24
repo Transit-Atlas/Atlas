@@ -16,17 +16,18 @@
   "feedUrl": "https://gtfs.wata.cadavl.com/WATA/GTFS/GTFS_WATA.zip",
   "region": "Virginia",
   "ntdId": "30076",
-  "lastFeedExpiry": "20270114",
+  "lastFeedExpiry": "20270123",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-24",
   "cities": [
+    "Williamsburg, Virginia",
     "Newport News, Virginia",
     "Hampton, Virginia"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261224",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270114",
+  "expiredFeedCheckExpiry": "20270123",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -37,14 +38,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 67,
-      "feedExpiry": "20270114",
+      "feedExpiry": "20270123",
       "routeCount": 11,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-24"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -53,13 +54,69 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.wata.cadavl.com/WATA/GTFS/GTFS_WATA.zip",
-  "lastPeekedExpiry": "20270114",
-  "lastServiceWeek": "643e4e7706d7dddf",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261214",
-  "lastRawArchiveKey": "20270114-c8adae5165c045c5",
-  "lastFeedContentKey": "5d9ac86a80cfd53f",
-  "lastTimetableKey": "9c897fb601ae9747",
-  "timetableChangedAt": "20261214",
-  "lastProcessConfigKey": "bff37c8e5dca79f3"
+  "lastPeekedExpiry": "20270123",
+  "lastServiceWeek": "634e372bd2465fae",
+  "feedObtainedAt": "20261223",
+  "lastFeedStart": "20261223",
+  "lastRawArchiveKey": "20270123-cf6ecc69151a8afb",
+  "lastFeedContentKey": "df461801817834f6",
+  "lastTimetableKey": "7592cc22b12b7902",
+  "timetableChangedAt": "20261223",
+  "headsignRenames": [
+    {
+      "routeId": "1",
+      "from": "Elm hurst St at Lee Hall",
+      "to": "Elmhurst St at Lee Hall"
+    },
+    {
+      "routeId": "2",
+      "from": "East roshahmhbeau drive at \\sel=alt3\\Wal-Mart",
+      "to": "E Rochambeau Dr at Wal-Mart"
+    },
+    {
+      "routeId": "4",
+      "from": "East roshahmhbeau drive at \\sel=alt3\\Wal-Mart",
+      "to": "E Rochambeau Dr at Wal-Mart"
+    },
+    {
+      "routeId": "4",
+      "from": "New Town \\sel=alt2\\Avenue at Velocity.",
+      "to": "New Town Ave at Velocity"
+    },
+    {
+      "routeId": "6",
+      "from": "Colonial Pkwy at The \\sel=alt2\\Settlement",
+      "to": "Colonial Pkwy at The Settlement"
+    },
+    {
+      "routeId": "7",
+      "from": "East roshahmhbeau drive at \\sel=alt3\\Wal-Mart",
+      "to": "E Rochambeau Dr at Wal-Mart"
+    },
+    {
+      "routeId": "9",
+      "from": "Bahruhm's villroad at LaGrange Park way.",
+      "to": "Barhamsville Rd at LaGrange Pkwy"
+    },
+    {
+      "routeId": "9",
+      "from": "East roshahmhbeau drive at \\sel=alt3\\Wal-Mart",
+      "to": "E Rochambeau Dr at Wal-Mart"
+    },
+    {
+      "routeId": "11",
+      "from": "Bahruhm Blvd at Rivermeade",
+      "to": "Barham Blvd at Rivermeade"
+    }
+  ],
+  "exceptionNotes": {
+    "headsignRenames": {
+      "reason": "The feed's destinations are written for the voice announcer: speech codes and words spelled as they sound (\"roshahmhbeau\"). Each entry takes the name the feed gives that trip's last stop (hand-checked). Strategy: \"show the plain name\".",
+      "issue": "CIV-7092",
+      "date": "2026-12-23"
+    }
+  },
+  "lastProcessConfigKey": "bff37c8e5dca79f3",
+  "lastServiceStart": "20261223",
+  "historyWaiting": "holiday"
 }

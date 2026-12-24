@@ -1,0 +1,76 @@
+{
+  "slug": "lorain-county-transit",
+  "officialName": "Lorain County Transit",
+  "displayArea": "Lorain County",
+  "websiteUrl": "https://www.loraincountyohio.gov/280/Transit",
+  "dataLicense": {
+    "url": "https://gtfs.remix.com/Lorain_County_Transit_US.zip",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Ohio",
+  "ntdId": "50095",
+  "shows": "mac",
+  "center": [
+    41.4191,
+    -82.1207
+  ],
+  "bbox": [
+    41.345,
+    -82.1797,
+    41.466,
+    -82.0669
+  ],
+  "feedUrl": "https://gtfs.remix.com/Lorain_County_Transit_US.zip",
+  "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7039/latest.zip",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://gtfs.remix.com/Lorain_County_Transit_US.zip",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20261231",
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 1,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 6,
+      "feedExpiry": "20261231",
+      "routeCount": 4,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "lastRawArchiveKey": "20261231-7fd1b7e605876575",
+  "lastFeedContentKey": "71cf51b5fbdbca2e",
+  "lastProcessConfigKey": "f88f65c1982abd58",
+  "lastFeedExpiry": "20261231",
+  "lastPeekedExpiry": "20261231",
+  "lastFeedStart": "20260615",
+  "lastFeedVersion": "Updated: Sep 25, 2026, 8:36 PM",
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "18af798480dd3ee0",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "855859f7df4889b0",
+  "timetableChangedAt": "20261221",
+  "historyWaiting": "holiday"
+}

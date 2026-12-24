@@ -26,8 +26,8 @@
   "feedUrl": "https://gtfs.sound.obaweb.org/prod/95_gtfs.zip",
   "lastFeedExpiry": "20270131",
   "lastFeedVersion": "PST: 11-Dec-2026 12:02",
-  "lastRefreshedAt": "2026-12-14",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270131",
@@ -52,8 +52,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-14",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -62,7 +61,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.sound.obaweb.org/prod/95_gtfs.zip",
   "lastPeekedExpiry": "20270131",
-  "lastServiceWeek": "e74ad7e00f4e8cb5",
+  "lastServiceWeek": "021afceb2329ad61",
   "feedObtainedAt": "20261213",
   "lastFeedStart": "20261208",
   "lastRawArchiveKey": "20270131-8b7b6856f1243c18",
@@ -75,5 +74,27 @@
     "name": "Transit Data Terms of Use",
     "checkedOn": "2026-12-09"
   },
-  "lastProcessConfigKey": "c795d6714a8f46e4"
+  "lastProcessConfigKey": "c795d6714a8f46e4",
+  "cities": [
+    "Seattle, Washington",
+    "Vashon, Washington",
+    "Anacortes, Washington",
+    "Bainbridge Island, Washington",
+    "Bremerton, Washington",
+    "Clinton, Washington",
+    "Edmonds, Washington",
+    "Friday Harbor, Washington",
+    "Kingston, Washington",
+    "Mukilteo, Washington",
+    "Port Townsend, Washington",
+    "Southworth, Washington",
+    "Tacoma, Washington",
+    "Saanich, British Columbia",
+    "Burien, Washington",
+    "Everett, Washington",
+    "Shoreline, Washington",
+    "Bellingham, Washington",
+    "Marysville, Washington"
+  ],
+  "listingEndedOn": "20261224"
 }

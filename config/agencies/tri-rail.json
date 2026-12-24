@@ -1,0 +1,76 @@
+{
+  "slug": "tri-rail",
+  "officialName": "Tri-Rail",
+  "displayArea": "South Florida",
+  "websiteUrl": "https://www.tri-rail.com/",
+  "dataLicense": {
+    "url": "https://www.tri-rail.com/",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Florida",
+  "ntdId": "40077",
+  "shows": "mac",
+  "center": [
+    26.0723,
+    -80.1504
+  ],
+  "bbox": [
+    25.781,
+    -80.2596,
+    26.7587,
+    -80.0625
+  ],
+  "feedUrl": "https://gtfs.tri-rail.com/gtfs.zip",
+  "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3671/latest.zip",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://gtfs.tri-rail.com/gtfs.zip",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20271231",
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 15,
+      "feedExpiry": "20271231",
+      "routeCount": 3,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "lastRawArchiveKey": "20261020-e27b9018c46fcea4",
+  "lastFeedContentKey": "ade648c09d57cd86",
+  "lastProcessConfigKey": "1f5652dca5c487c1",
+  "lastFeedExpiry": "20271231",
+  "lastPeekedExpiry": "20271231",
+  "lastFeedStart": "20230531",
+  "lastFeedVersion": "10",
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "e24245a08b7e9fdc",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "8b1f9974292ffe27",
+  "timetableChangedAt": "20261221",
+  "historyWaiting": "holiday"
+}

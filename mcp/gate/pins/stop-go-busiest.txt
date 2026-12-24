@@ -57,25 +57,25 @@ ok: true
      "towards": "Hwy. 407 Bus Term",
      "direction": 0,
      "periods": {
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 60 min"
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 60 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Bramalea GO",
      "direction": 0,
      "periods": {
-      "Evening (7–11 PM)": "every 40 min until 8:35 PM"
+      "Evening (7–11 PM)": "Every 40 min from 7 PM to 8:35 PM"
      }
     },
     {
      "towards": "U of Waterloo",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 30 min from 7:46 AM",
-      "Midday (9 AM–3 PM)": "every 31 min",
-      "PM peak (3–7 PM)": "every 60 min",
-      "Evening (7–11 PM)": "every 35 min"
+      "AM peak (6–9 AM)": "Every 30 min from 7:46 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 31 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 35 min from 7 PM to 11 PM"
      }
     }
    ],
@@ -92,7 +92,7 @@ ok: true
      "towards": "Bramalea GO",
      "direction": 0,
      "periods": {
-      "PM peak (3–7 PM)": "every 47 min"
+      "PM peak (3–7 PM)": "Every 47 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -110,16 +110,16 @@ ok: true
      "towards": "Finch Terminal",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 15 min",
-      "Midday (9 AM–3 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 15 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM"
      }
     },
     {
      "towards": "Trinity Common",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 61 min",
-      "PM peak (3–7 PM)": "every 20 min"
+      "Midday (9 AM–3 PM)": "Every 61 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM"
      }
     }
    ],
@@ -144,23 +144,23 @@ ok: true
      "towards": "York Mills Term",
      "direction": 0,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "Bramalea Term",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 63 min",
-      "Midday (9 AM–3 PM)": "every 120 min",
-      "PM peak (3–7 PM)": "every 60 min",
-      "Evening (7–11 PM)": "every 58 min"
+      "AM peak (6–9 AM)": "Every 63 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 120 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 58 min from 7 PM to 9:32 PM"
      }
     }
    ],
    "allDestinations": {
-    "PM peak (3–7 PM)": "every 55 min",
+    "PM peak (3–7 PM)": "Every 55 min from 3 PM to 7 PM",
     "Late (11 PM–2 AM)": "2 trips from 11 PM⁠–⁠12 AM and 1⁠–⁠2 AM",
     "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
    }
@@ -182,10 +182,10 @@ ok: true
      "towards": "Pickering GO",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 13 min from 7:40 AM",
-      "Midday (9 AM–3 PM)": "every 25 min",
-      "PM peak (3–7 PM)": "every 40 min",
-      "Evening (7–11 PM)": "every 43 min until 9:50 PM",
+      "AM peak (6–9 AM)": "Every 13 min from 7:40 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 25 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 40 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 43 min from 7 PM to 9:50 PM",
       "Late (11 PM–2 AM)": "3 trips from 11 PM⁠–⁠2 AM"
      }
     },
@@ -193,9 +193,9 @@ ok: true
      "towards": "Centennial College",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 5 min from 8:45 AM",
-      "Midday (9 AM–3 PM)": "every 28 min",
-      "PM peak (3–7 PM)": "every 29 min",
+      "AM peak (6–9 AM)": "Every 5 min from 8:45 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 28 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 29 min from 3 PM to 7 PM",
       "Evening (7–11 PM)": "8 trips from 7⁠–⁠10 PM"
      }
     },
@@ -203,23 +203,23 @@ ok: true
      "towards": "Square One",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 20–37 min",
-      "PM peak (3–7 PM)": "every 10–22 min",
-      "Evening (7–11 PM)": "every 17–35 min"
+      "Midday (9 AM–3 PM)": "Every 20–37 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 10–22 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 17–35 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Hamilton GO",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 23–42 min",
-      "Evening (7–11 PM)": "every 30 min"
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 23–42 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 30 min from 7 PM to 11 PM"
      }
     }
    ],
    "allDestinations": {
-    "Midday (9 AM–3 PM)": "every 22 min"
+    "Midday (9 AM–3 PM)": "Every 22 min from 9 AM to 3 PM"
    }
   },
   {
@@ -230,21 +230,21 @@ ok: true
      "towards": "Hwy. 407 Bus Term",
      "direction": 0,
      "periods": {
-      "PM peak (3–7 PM)": "every 20 min",
-      "Evening (7–11 PM)": "every 23 min"
+      "PM peak (3–7 PM)": "Every 20 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 23 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "McMaster U",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 19 min",
-      "Midday (9 AM–3 PM)": "every 25 min"
+      "AM peak (6–9 AM)": "Every 19 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 25 min from 9 AM to 3 PM"
      }
     }
    ],
    "allDestinations": {
-    "Evening (7–11 PM)": "every 22 min",
+    "Evening (7–11 PM)": "Every 22 min from 7 PM to 11 PM",
     "Late (11 PM–2 AM)": "3 trips from 11 PM⁠–⁠1 AM",
     "Overnight (2–6 AM)": "1 trip from 2⁠–⁠3 AM"
    }
@@ -257,23 +257,23 @@ ok: true
      "towards": "Hwy. 407 Bus Term",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 60 min",
-      "Midday (9 AM–3 PM)": "every 60 min",
-      "PM peak (3–7 PM)": "every 60 min"
+      "AM peak (6–9 AM)": "Every 60 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 60 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 60 min from 3 PM to 7 PM"
      }
     },
     {
      "towards": "U of Guelph",
      "direction": 1,
      "periods": {
-      "Midday (9 AM–3 PM)": "every 120 min",
-      "PM peak (3–7 PM)": "every 65 min",
-      "Evening (7–11 PM)": "every 60 min"
+      "Midday (9 AM–3 PM)": "Every 120 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 65 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 60 min from 7 PM to 11 PM"
      }
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "every 59 min",
+    "AM peak (6–9 AM)": "Every 59 min from 6 AM to 9 AM",
     "Late (11 PM–2 AM)": "1 trip from 12⁠–⁠1 AM"
    }
   },
@@ -285,27 +285,27 @@ ok: true
      "towards": "DC Oshawa GO",
      "direction": 0,
      "periods": {
-      "AM peak (6–9 AM)": "every 32 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 40 min"
+      "AM peak (6–9 AM)": "Every 32 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 40 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Oakville GO",
      "direction": 1,
      "periods": {
-      "AM peak (6–9 AM)": "every 18–30 min",
-      "Midday (9 AM–3 PM)": "every 30 min",
-      "PM peak (3–7 PM)": "every 30 min",
-      "Evening (7–11 PM)": "every 45 min"
+      "AM peak (6–9 AM)": "Every 18–30 min from 6 AM to 9 AM",
+      "Midday (9 AM–3 PM)": "Every 30 min from 9 AM to 3 PM",
+      "PM peak (3–7 PM)": "Every 30 min from 3 PM to 7 PM",
+      "Evening (7–11 PM)": "Every 45 min from 7 PM to 11 PM"
      }
     },
     {
      "towards": "Square One",
      "direction": 1,
      "periods": {
-      "PM peak (3–7 PM)": "every 90 min"
+      "PM peak (3–7 PM)": "Every 90 min from 3 PM to 7 PM"
      }
     }
    ],

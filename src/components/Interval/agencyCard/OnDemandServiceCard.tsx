@@ -172,8 +172,8 @@ export const OnDemandServiceCard = forwardRef<HTMLDivElement, OnDemandServiceCar
               {zone.availability && zone.hoursNote && (
                 <CardBodyText>{zone.hoursNote}</CardBodyText>
               )}
-              {/* CIV-5800: the zone's last day, with its date, from validUntil. */}
-              {zone.validUntil && <CardBodyText data-testid="on-demand-ends">{onDemandEndsSentence(zone.serviceName, zone.validUntil)}</CardBodyText>}
+              {/* CIV-5800: the zone's last day, with its date; none when a later zone takes over all of it (CIV-6317). */}
+              {zone.lastDay && <CardBodyText data-testid="on-demand-ends">{onDemandEndsSentence(zone.serviceName, zone.lastDay)}</CardBodyText>}
             </>
           )}
         </div>

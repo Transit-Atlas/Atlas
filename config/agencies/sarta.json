@@ -16,9 +16,21 @@
   "lastRefreshedAt": "2026-11-23",
   "cities": [
     "Canton, Ohio",
+    "Massillon, Ohio",
+    "Alliance, Ohio",
+    "North Canton, Ohio",
+    "Louisville, Ohio",
+    "Perry Heights, Ohio",
+    "Reedurban, Ohio",
+    "East Canton, Ohio",
+    "Navarre, Ohio",
+    "Richville, Ohio",
+    "Bolton, Ohio",
+    "Meyers Lake, Ohio",
+    "Green, Ohio",
     "Akron, Ohio"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270206",
@@ -43,8 +55,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -56,5 +68,6 @@
   "lastRawArchiveKey": "20270206-88c7e149b11c62e2",
   "lastFeedContentKey": "636d50115996f776",
   "lastTimetableKey": "248b04f3e3a9e936",
-  "timetableChangedAt": "20261123"
+  "timetableChangedAt": "20261123",
+  "lastProcessConfigKey": "a2c548cebcd9e7d5"
 }

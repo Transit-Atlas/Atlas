@@ -4,7 +4,7 @@
  * from the Live analysis file (v3).
  */
 import { directionLabel, type DashboardBand, type LiveV3, type UncertainStart } from '../../../../shared/liveDashboard';
-import { nameCase } from '../../../../shared/format';
+import { tidyStopName } from '../../../../shared/liveStopName';
 import { minutesText, tenth } from '../../../../shared/liveFormat';
 import { BUNCHING_LABEL, DELAY_LEGEND_TITLE, DELAY_STARTS_LABEL, DELAY_NOT_MEASURED, DELAY_STEP_LABELS, EARLY_STEP_LABEL, LATE_LABEL, LESS_EXACT_LABEL, NOT_MEASURED_LABEL, NOT_MEASURED_VALUE, USUALLY_ON_TIME, bunchedAndLong, bunchTotalParts, lateShareText, usuallyOffBy, BUNCHING_FORMS_LABEL } from '../../../../shared/liveWording';
 import { countOf } from '../../../../shared/overflowText';
@@ -76,6 +76,8 @@ export const NOT_MEASURED_CELL = NOT_MEASURED_VALUE;
 /** The phone list's switch between key stops and every stop. */
 export const SHOW_KEY_STOPS = 'Show key stops only';
 export const showAllStopsText = (n: number): string => `Show all ${countOf(n, 'stop')}`;
+/** CIV-6092: the vehicle card strip's fold-back words, paired with showAllStopsText; it folds to the last few stops left, not to key stops. */
+export const SHOW_FEWER_STOPS = 'Show fewer stops';
 /** What a screen reader calls the strip. */
 export const STRIP_ROLE = 'route strip';
 /** The legend's extra keys. */
@@ -304,7 +306,7 @@ export function routeStripFromV3(v3: LiveV3, directionId: number, band: Dashboar
       const b = bunchingById.get(s.stopId);
       return {
         stopId: s.stopId,
-        name: nameCase(s.name, 'liveStop'),
+        name: tidyStopName(s.name),
         delayMin: s.n > 0 ? s.medianMin : null,
         lateShare: s.n > 0 ? s.lateShare : null,
         bunchingShare: b && b.n > 0 ? b.badShare : null,

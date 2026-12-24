@@ -23,10 +23,10 @@
   "cities": [
     "Bloomington, Indiana"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271204",
+  "expiredFeedCheckExpiry": "20271218",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -44,11 +44,11 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -61,5 +61,9 @@
   "lastRawArchiveKey": "20271204-95930302dbdd7f63",
   "lastFeedContentKey": "580e9c51b042889b",
   "lastTimetableKey": "26aa8ce8d4c1fe5e",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "0182b8dea631694f",
+  "refusedFeedSha256": "8fd0e81578cb00675460f31324c6f01d1a415ce9cb025a17ea5e55e41e5b7a40",
+  "refusedSince": "20261221",
+  "refusedConfigKey": "0e13c099f50bab4d"
 }

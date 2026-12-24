@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import McpPageLayout from './McpPageLayout';
+import McpPageLayout, { McpFiguresUpdatedLine, useMcpFiguresReadAt } from './McpPageLayout';
 import { PageTitle } from '../components/ui/PageTitle';
 import DataTable, { type DataTableColumn } from '../components/ui/DataTable';
 import ScrollX from '../components/ui/ScrollX';
@@ -9,6 +9,7 @@ import { useMcpDataFreshness, type McpDataFreshness } from '../hooks/useMcpDataF
 import { SERVER_VERSION } from '../../mcp/toolDefs';
 import { MCP_DOCS as C } from '../../shared/mcpDocsCopy';
 import { tabTitle } from '../../shared/pageNames';
+import { MCP_DOCS_PATH } from '../../shared/rules/paths';
 import { PARAGRAPH, SECTIONS, Section } from './mcp/mcpShared';
 
 /**
@@ -36,15 +37,18 @@ const freshnessColumns = (f: McpDataFreshness): DataTableColumn<FreshnessRow>[] 
 ];
 
 export default function McpDocsPage() {
-  const freshness = useMcpDataFreshness();
+  // CIV-6102: when the figures were read, in the side menu (under the title on narrow screens).
+  const figures = useMcpFiguresReadAt();
+  const freshness = useMcpDataFreshness(figures.report);
   useEffect(() => { document.title = tabTitle(C.title); }, []);
   return (
-    <McpPageLayout page={null} items={SECTIONS.filter(x => x.id === 'mcp-freshness')}>
+    <McpPageLayout page={MCP_DOCS_PATH} items={SECTIONS.filter(x => x.id === 'mcp-freshness')} figuresReadAt={figures.readAt}>
       {/* CIV-4535 B: the server version beside the page title. */}
       <div className="flex flex-wrap items-baseline gap-x-4">
         <PageTitle>{C.title}</PageTitle>
         <span className="text-sm text-[var(--text-muted)]">{C.freshness.version(SERVER_VERSION)}</span>
       </div>
+      <McpFiguresUpdatedLine line={figures.line} />
       <p className={PARAGRAPH}>{C.intro}</p>
 
       <Section id="mcp-freshness">

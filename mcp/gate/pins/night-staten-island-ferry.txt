@@ -16,18 +16,25 @@ ok: true
    "night": "every 30 min or better from 2–5 AM",
    "late": {
     "hours": "11 PM–2 AM",
-    "shown": "every 30 min",
-    "waitMinutes": 30
+    "schedule": "Every 30 min from 11 PM to 2 AM",
+    "map": {
+     "shown": "every 30 min",
+     "waitMinutes": 30
+    }
    },
    "overnight": {
     "hours": "2–6 AM",
-    "shown": "every 30 min",
-    "waitMinutes": 30
+    "schedule": "Every 30 min from 2 AM to 6 AM",
+    "map": {
+     "shown": "every 30 min",
+     "waitMinutes": 30
+    }
    }
   }
  ],
  "routesNotMeetingGrade": 0,
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 0 routes have no Overnight service.",
+ "looserGradeNote": "No other route qualifies even at every 90 min or better, the loosest grade Atlas's night rule has: say so.",
  "scheduleValidThrough": "2028-01-30",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 30, 2028.",
  "source": "Atlas's published schedule data for this agency.",

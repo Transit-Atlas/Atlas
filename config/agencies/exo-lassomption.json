@@ -21,7 +21,7 @@
   "timezone": "America/Montreal",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://exo.quebec/uploads/ressources-telechargeables/a-propos/donnees-ouvertes/mrclasso/google_transit.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270613",
@@ -42,8 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270613-dc47488063af60cf",
   "lastFeedContentKey": "812a58441312299d",
@@ -51,13 +50,28 @@
   "lastPeekedExpiry": "20270613",
   "lastFeedStart": "20261203",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "906b6ce42b45e6a1",
+  "lastServiceWeek": "0b8507c443f4fe17",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "665f8f81e5b78f77",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "a3e9566c63ff04da",
+  "cities": [
+    "Repentigny, Quebec",
+    "L'Assomption, Quebec",
+    "Charlemagne, Quebec",
+    "Montréal, Quebec",
+    "Saint-Sulpice, Quebec",
+    "L'Épiphanie, Quebec",
+    "Lavaltrie, Quebec",
+    "Terrebonne, Quebec",
+    "Montréal-Est, Quebec",
+    "Rivière-des-Prairies–Pointe-aux-Trembles, Quebec",
+    "Mercier–Hochelaga-Maisonneuve, Quebec"
+  ],
+  "historyWaiting": "holiday"
 }

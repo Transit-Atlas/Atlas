@@ -21,11 +21,21 @@
   "lastFeedVersion": "2026-08-15 Loop adjustment",
   "lastRefreshedAt": "2026-12-08",
   "cities": [
-    "Port Saint Lucie, Florida",
+    "Stuart, Florida",
+    "Hobe Sound, Florida",
+    "Indiantown, Florida",
+    "Juno Beach, Florida",
+    "Port Salerno, Florida",
+    "Riviera Beach, Florida",
+    "Tequesta, Florida",
+    "Jensen Beach, Florida",
     "Jupiter, Florida",
-    "Palm Beach Gardens, Florida"
+    "North River Shores, Florida",
+    "Palm Beach Gardens, Florida",
+    "Port St. Lucie, Florida",
+    "Port Saint Lucie, Florida"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270930",
@@ -46,8 +56,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -60,5 +70,6 @@
   "lastServiceWeek": "bd3a58d8ec667776",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20260815",
-  "lastRawArchiveKey": "20270930-21f477dd34c094b0"
+  "lastRawArchiveKey": "20270930-21f477dd34c094b0",
+  "lastProcessConfigKey": "46b46d33750449a2"
 }

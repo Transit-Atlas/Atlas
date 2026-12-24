@@ -1,15 +1,15 @@
 import React from 'react';
 import SelectionLoadPanel, { SelectionNoticePanel } from '../../components/Interval/SelectionLoadPanel';
-import type { TimePeriod, DayType } from '../../hooks/useIntervalStats';
 import { useNearbyRoutes } from '../../hooks/useNearbyRoutes';
 import { NearbyRoutesPanel } from '../../components/Interval/NearbyRoutesPanel';
 import { MapErrorsPanel } from '../../components/Interval/MapErrorsPill';
-import { AgencyCard } from '../../components/Interval/AgencyCard';
+import { AgencyCard, type AgencyCardFilters } from '../../components/Interval/AgencyCard';
 import type { Agency } from '../../App';
 import { searchOverlayHidesPanel } from '../../../shared/format';
 import { onDemandSelectionZoneId } from '../../utils/onDemandSelection';
 import { useMissingLinkCard } from '../../hooks/useMissingLinkCard';
-import { AGENCY_NOT_FOUND, ON_DEMAND_NOT_FOUND, noServiceOnDayNotice, ROUTE_NOT_FOUND, STOP_NOT_FOUND } from '../../../shared/noticeCopy';
+import { AGENCY_NOT_FOUND, ON_DEMAND_NOT_FOUND, noServiceOnDayNotice, ROUTE_NOT_FOUND, STOP_NOT_FOUND, stoppedRouteText } from '../../../shared/noticeCopy';
+import type { MissingRoute } from '../../utils/routeSelection';
 import type { IntervalProps } from './intervalProps';
 
 export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService, sidebarLeft, searchBarWidth, onInfoOpen, onAgencyCardClose, searchFocused, query, selectedRoute, setSelectedRoute, selectedStop, selectedAgencySlug, setSelectedAgencySlug, disambiguationRoutes, selectedOnDemandSlug, selectedOnDemandZoneId, setOnDemandStopAgencySlug, handleOnDemandZoneClick, agencyCardRef, closeAgencyCard, clearMapSelection, missingRoute, setMissingRoute, missingLinkCard, dismissMissingLinkCard, failedSlugs, unpublishedSlugs, mapErrorsShown, mapErrorsPanelRef, listedMapErrors, nearYouShown, nearbyPanelRef, nearbyRoutes, isLoading, openNearYouRoute, userLocation }: {
@@ -17,12 +17,6 @@ export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day,
   showSelectionUi: boolean;
   agencies: Agency[];
   layers: Record<string, GeoJSON.FeatureCollection>;
-  day: DayType;
-  period: TimePeriod;
-  maxHeadway: number;
-  selectedModes: Set<number>;
-  hideSpan: boolean;
-  hideLimitedService: boolean;
   sidebarLeft: IntervalProps['sidebarLeft'];
   searchBarWidth: IntervalProps['searchBarWidth'];
   onInfoOpen: IntervalProps['onInfoOpen'];
@@ -42,8 +36,8 @@ export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day,
   agencyCardRef: React.RefObject<HTMLDivElement | null>;
   closeAgencyCard: () => void;
   clearMapSelection: () => void;
-  missingRoute: { key: string; found: boolean } | null;
-  setMissingRoute: (missing: { key: string; found: boolean } | null) => void;
+  missingRoute: MissingRoute | null;
+  setMissingRoute: (missing: MissingRoute | null) => void;
   missingLinkCard: ReturnType<typeof useMissingLinkCard>['missing'];
   dismissMissingLinkCard: () => void;
   failedSlugs: Set<string>;
@@ -57,7 +51,7 @@ export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day,
   isLoading: boolean;
   openNearYouRoute: (key: string | null) => void;
   userLocation: { lat: number; lon: number } | null;
-}) {
+} & AgencyCardFilters) {
   // CIV-2083: props a component gets the same way in two places, passed once.
   // The agency card's, in its on-demand and agency views.
   const agencyCardProps = { layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService, sidebarLeft, searchBarWidth, onInfoOpen, onClose: closeAgencyCard };
@@ -98,7 +92,7 @@ export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day,
 
       {(showUi || showSelectionUi) && missingRoute && !selectedRoute && !selectedStop && !selectedAgencySlug && (
         <SelectionNoticePanel
-          message={missingRoute.found ? noServiceOnDayNotice('route', day) : ROUTE_NOT_FOUND}
+          message={missingRoute.backOn ? stoppedRouteText(missingRoute.backOn) : missingRoute.found ? noServiceOnDayNotice('route', day) : ROUTE_NOT_FOUND}
           onClose={() => setMissingRoute(null)}
           sidebarLeft={sidebarLeft}
           searchBarWidth={searchBarWidth}

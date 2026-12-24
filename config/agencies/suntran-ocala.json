@@ -1,0 +1,75 @@
+{
+  "slug": "suntran-ocala",
+  "officialName": "SunTran",
+  "displayArea": "Ocala",
+  "nameQualifier": "Ocala",
+  "websiteUrl": "https://www.suntran.org/",
+  "dataLicense": {
+    "url": "https://realtimesuntran.availtec.com/InfoPoint/",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Florida",
+  "ntdId": "40120",
+  "shows": "mac",
+  "center": [
+    29.1862,
+    -82.1343
+  ],
+  "bbox": [
+    29.079,
+    -82.2216,
+    29.2244,
+    -81.9808
+  ],
+  "feedUrl": "https://realtimesuntran.availtec.com/InfoPoint/gtfs-zip.ashx",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://realtimesuntran.availtec.com/InfoPoint/gtfs-zip.ashx",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20261223",
+  "feedQuality": {
+    "status": "healthy",
+    "score": 100,
+    "reasons": [],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 0,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 30,
+      "feedExpiry": "20261223",
+      "routeCount": 9,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "lastRawArchiveKey": "20260930-2abc34fee525b451",
+  "lastFeedContentKey": "4c9974d621b25d43",
+  "lastProcessConfigKey": "729e90423b95cefb",
+  "lastFeedExpiry": "20261223",
+  "lastPeekedExpiry": "20261223",
+  "lastFeedStart": "20251223",
+  "lastFeedVersion": "20251223",
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "lastServiceWeek": "94ad4cb12a64fc75",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "e85b96d890dde7c3",
+  "timetableChangedAt": "20261221"
+}

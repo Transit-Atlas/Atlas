@@ -21,9 +21,15 @@
     -82.31
   ],
   "cities": [
-    "Asheville, North Carolina"
+    "Asheville, North Carolina",
+    "Black Mountain, North Carolina",
+    "Emma, North Carolina",
+    "Biltmore Forest, North Carolina",
+    "Swannanoa, North Carolina",
+    "Woodfin, North Carolina",
+    "Fletcher, North Carolina"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -44,8 +50,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
@@ -59,5 +65,6 @@
   "feedObtainedAt": "20260828",
   "lastFeedStart": "20260828",
   "lastTimetableKey": "9e1dd27dd2ddb591",
-  "timetableChangedAt": "20260828"
+  "timetableChangedAt": "20260828",
+  "lastProcessConfigKey": "eb3e8f7147d69ad6"
 }

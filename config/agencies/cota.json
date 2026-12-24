@@ -16,9 +16,29 @@
   "lastFeedVersion": "2026-SEP-07-BB_20260924",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Columbus, Ohio"
+    "Columbus, Ohio",
+    "Upper Arlington, Ohio",
+    "Whitehall, Ohio",
+    "Gahanna, Ohio",
+    "Westerville, Ohio",
+    "Reynoldsburg, Ohio",
+    "Grove City, Ohio",
+    "Dublin, Ohio",
+    "Hilliard, Ohio",
+    "Grandview Heights, Ohio",
+    "Worthington, Ohio",
+    "Bexley, Ohio",
+    "Groveport, Ohio",
+    "Lincoln Village, Ohio",
+    "Marble Cliff, Ohio",
+    "Obetz, Ohio",
+    "Blacklick Estates, Ohio",
+    "Urbancrest, Ohio",
+    "Canal Winchester, Ohio",
+    "Minerva Park, Ohio",
+    "New Albany, Ohio"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -32,7 +52,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 216,
+      "featureCount": 217,
       "feedExpiry": "20270103",
       "routeCount": 39,
       "problemShapes": 0,
@@ -40,8 +60,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -60,5 +80,6 @@
     "attribution": "none",
     "name": "Terms of Agreement",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "1f53442747e2cd53"
 }

@@ -1,0 +1,85 @@
+{
+  "slug": "harrisonburg",
+  "officialName": "Harrisonburg Department of Public Transportation",
+  "displayArea": "Harrisonburg",
+  "websiteUrl": "https://www.harrisonburgva.gov/bus-service",
+  "dataLicense": {
+    "url": "https://passio3.com/harrisonburg/passioTransit/",
+    "attribution": "none",
+    "checkedOn": "2026-12-15"
+  },
+  "region": "Virginia",
+  "ntdId": "30094",
+  "shows": "mac",
+  "center": [
+    38.4332,
+    -78.8669
+  ],
+  "bbox": [
+    38.4013,
+    -78.9108,
+    38.4815,
+    -78.8368
+  ],
+  "feedUrl": "https://passio3.com/harrisonburg/passioTransit/gtfs/google_transit.zip",
+  "timezone": "America/New_York",
+  "exceptionNotes": {
+    "shows": {
+      "reason": "New agency (CIV-5862 missing-agencies audit): hidden until a rebuild puts its data in a release; publishing removes this setting and refreshes the publicScheduleSets fixture.",
+      "issue": "CIV-5862",
+      "date": "2026-12-15"
+    },
+    "noFeedEnd": {
+      "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
+      "issue": "CIV-3115",
+      "date": "2026-12-21"
+    }
+  },
+  "lastFeedSourceKind": "configured",
+  "lastFeedSourceUrl": "https://passio3.com/harrisonburg/passioTransit/gtfs/google_transit.zip",
+  "lastFeedCheckAt": "20261221",
+  "expiredFeedCheckCount": 0,
+  "expiredFeedCheckSince": null,
+  "expiredFeedCheckExpiry": "20351231",
+  "feedQuality": {
+    "status": "review",
+    "score": 90,
+    "reasons": [
+      "1 minor schedule issue found while reading the feed."
+    ],
+    "metrics": {
+      "validationErrors": 0,
+      "validationWarnings": 1,
+      "shapeAnomalies": 0,
+      "routeHeadwayMismatches": 0,
+      "featureCount": 30,
+      "feedExpiry": "20270120",
+      "routeCount": 22,
+      "problemShapes": 0,
+      "problemShapeRoutes": 0,
+      "mismatchRoutes": 0,
+      "resumesOn": null
+    },
+    "checkedAt": "2026-12-21"
+  },
+  "noFeedEndRolling": true,
+  "noFeedEnd": true,
+  "lastRawArchiveKey": "20270120-b9ac56ea770163b1",
+  "lastFeedContentKey": "c2102ae0f4ea3866",
+  "lastProcessConfigKey": "4e7e57ddfae1d871",
+  "lastFeedExpiry": "20270120",
+  "lastPeekedExpiry": "20351231",
+  "lastFeedStart": "20261220",
+  "lastFeedVersion": "20260917",
+  "lastRefreshedAt": "2026-12-21",
+  "feedRefreshStatus": "current",
+  "feedRefreshError": null,
+  "feedRefreshErrorAt": null,
+  "feedRefreshRetryCount": 0,
+  "nextResumeDate": "20270517",
+  "lastServiceWeek": "9e8aed6810ade61a",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "53f53239dfec323c",
+  "timetableChangedAt": "20261221",
+  "historyWaiting": "holiday"
+}

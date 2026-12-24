@@ -1,6 +1,7 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): v3-runtime. Runs when the entry imports it; code moved verbatim.
 import { haversineM } from '../../../shared/shapeProjection.js';
 import { bandForHour, type Pattern, type TimeBand } from '../../../shared/segmentDelay.js';
+import { tripTimeSec } from '../../../shared/liveSpeed.js';
 import { keepGoodDays, runTimeStat, type RunTimeRow } from '../../../shared/routeMetrics.js';
 import { branchPatterns, mainStretchStops, regularPatterns, reliableStretch } from '../../../shared/mainStretch.js';
 import { PIECE_PARAMS } from '../../../pipeline/pieceParams.js';
@@ -24,9 +25,9 @@ export const mainRunTimes: RunTimeRow[] = [];
 function runTimesBetween(d: number, a: string, b: string, onlyPatterns?: ReadonlySet<string>): RunTimeRow[] {
   const out: RunTimeRow[] = [];
   for (const r of stretchRuns.filter(x => x.directionId === d && (!onlyPatterns || onlyPatterns.has(x.patternId)))) {
-    const sa = r.sched.get(a), sb = r.sched.get(b), ta = r.dep.get(a), tb = r.arr.get(b) ?? r.dep.get(b);
-    if (!sa || !sb || ta == null || tb == null) continue;
-    const schedSec = sb.arr - sa.dep, actualSec = tb - ta;
+    const sa = r.sched.get(a), sb = r.sched.get(b), actualSec = tripTimeSec(r, a, b);
+    if (!sa || !sb || actualSec == null) continue;
+    const schedSec = sb.arr - sa.dep;
     if (schedSec > 0 && actualSec > 0 && Math.abs(actualSec - schedSec) <= 3600) out.push({ date: r.date, directionId: d, startHour: Math.floor(sa.dep / 3600), schedSec, actualSec });
   }
   return out;

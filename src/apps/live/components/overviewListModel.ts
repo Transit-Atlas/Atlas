@@ -67,7 +67,7 @@ export function routeBars(rows: { f: { value: number } | null }[], measure: MapM
 }
 
 /** The routes in the overview's order: worst figure for the measure first, routes with none at the end (the list and the top bar's route menu). */
-export function rankRoutes(s: AgencySummary, network: Map<string, LiveV3>, measure: MapMeasure, band: DashboardBand = 'all') {
+export function rankRoutes(s: AgencySummary, network: ReadonlyMap<string, LiveV3>, measure: MapMeasure, band: DashboardBand = 'all') {
   return s.routes
     .map(r => ({ r, f: figure(r, network.get(r.route), measure, band) }))
     .sort((a, b) => (b.f?.value ?? -Infinity) - (a.f?.value ?? -Infinity) || compareRouteNumber(a.r.route, b.r.route));

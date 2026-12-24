@@ -17,6 +17,7 @@ import type { ShapeProperties } from '../../shared/cardTypes';
 import { cardTextFindings, type CardTextFinding } from './cardTextCheck';
 import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.js';
 import { arg } from '../lib/cliArg';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.js';
 
 /**
  * CIV-4605: the agencies the live release has files for, the publicly shown ones. A hidden or Mac-only agency has none,
@@ -29,7 +30,7 @@ const out = arg('--out');
 const dir = arg('--dir');
 const only = new Set((arg('--slugs') ?? '').split(',').filter(Boolean));
 
-type Json = { features?: GeoJSON.Feature[]; releaseId?: string } | null;
+type Json = { features?: GeoJSON.Feature[]; releaseId?: string; agencyReuse?: Record<string, string> } | null;
 
 /** CIV-3971: read a bucket key through the R2 API (read-only GET) when keys are set, else the public URL. */
 async function getKey(key: string): Promise<Json> {
@@ -56,9 +57,9 @@ async function sources(): Promise<Array<{ slug: string; load: () => Promise<{ fe
   if (!existsSync(indexPath)) throw new Error('public/data/index.json is missing (run npm run build:agency-index)');
   const index = JSON.parse(readFileSync(indexPath, 'utf8'));
   const slugs = releaseSlugs(Array.isArray(index) ? index : index.agencies);
-  const agenciesPrefix = releaseAgenciesPrefix(pointer.releaseId);
+  const holder: AgencyFilePointer = { releaseId: pointer.releaseId, agencyPrefix: releaseAgenciesPrefix(pointer.releaseId), agencyReuse: pointer.agencyReuse };
   return slugs.filter(slug => only.size === 0 || only.has(slug))
-    .map(slug => ({ slug, load: () => getKey(`${agenciesPrefix}/${slug}.json`) }));
+    .map(slug => ({ slug, load: () => getKey(agencyFileKey(holder, slug)) }));
 }
 
 export async function runCardTextAudit(): Promise<{ findings: CardTextFinding[]; agencies: number; failed: Array<{ slug: string; reason: string }> }> {

@@ -20,7 +20,7 @@ import { AREA_INDEX, AREA_PARAM, areaMatchingSelection, lookupArea, type AreaInd
 import { FEATURES } from './config';
 import { filterModeOptions } from './modes';
 import {
-  MAP_URL, AGENCIES_PARAM, HIDE_AGENCIES_PARAM, MODES_PARAM, COMPARE_DAY_PARAM, COMPARE_PERIOD_PARAM, COMPARE_HEADWAY_PARAM,
+  MAP_URL, AGENCY_LINK, readUrlParam, AGENCIES_PARAM, HIDE_AGENCIES_PARAM, MODES_PARAM, COMPARE_DAY_PARAM, COMPARE_PERIOD_PARAM, COMPARE_HEADWAY_PARAM,
   HISTORY_AGENCY_PARAM, HISTORY_ROUTE_PARAM, HISTORY_YEAR_PARAM, HISTORY_REGION_PARAM, HISTORY_ROUTE_QUERY_PARAM,
   HISTORY_ROUTE_MODE_PARAM, FULL_DAY_OPEN_PARAM, FULL_DAY_DIRECTION_PARAM, ROUTE_CHOOSER_PARAM,
 } from './urlSchema';
@@ -252,7 +252,7 @@ const HISTORY_ROUTE_MODE_RE = /^(mode:\d+|subtype:brt|subtype:express)$/;
 
 export function parseHistoryUrlState(search: string | URLSearchParams): HistoryUrlState {
   const sp = toSearchParams(search);
-  const agency = sp.get(HISTORY_AGENCY_PARAM)?.trim() || null;
+  const agency = readUrlParam(sp, AGENCY_LINK.page) ?? null;
   const yearRaw = Number(sp.get(HISTORY_YEAR_PARAM));
   const mode = sp.get(HISTORY_ROUTE_MODE_PARAM);
   return {
@@ -266,13 +266,17 @@ export function parseHistoryUrlState(search: string | URLSearchParams): HistoryU
   };
 }
 
-/** URL params for History. `latestYear` is the default year, which is left out. */
-export function encodeHistoryUrlState(state: HistoryUrlState, latestYear: number): HistoryUrlParams {
+/**
+ * URL params for History. The year is always written, the newest one too (CIV-6394): the newest year moves when a new
+ * year of data arrives, so a link that left it out opened later on a different year, as a link without the map's day
+ * once did (#909).
+ */
+export function encodeHistoryUrlState(state: HistoryUrlState): HistoryUrlParams {
   const inAgency = state.agency != null;
   return {
     agency: state.agency,
     hroute: inAgency ? state.route : null,
-    year: inAgency && state.year > 0 && state.year !== latestYear ? String(state.year) : null,
+    year: inAgency && state.year > 0 ? String(state.year) : null,
     region: state.regions.length ? [...state.regions].sort().join(',') : null,
     rq: inAgency && state.routeQuery ? state.routeQuery : null,
     rmode: inAgency ? state.routeMode : null,
@@ -313,13 +317,11 @@ export function encodeFullDayUrlState(state: FullDayUrlState, defaultDirection: 
  *     click point) so the link opens the same list wherever the map is.
  */
 export { AGENCY_CARD_PARAM } from './pagePaths';
-import { AGENCY_CARD_PARAM } from './pagePaths';
 import { HOME_PATH } from './rules/paths';
 
 /** The agency card's slug from a link, or null. Slugs are [a-z0-9-]; anything else is ignored. */
 export function parseAgencyCardParam(search: string | URLSearchParams): string | null {
-  const raw = toSearchParams(search).get(AGENCY_CARD_PARAM)?.trim().toLowerCase();
-  return raw && /^[a-z0-9-]+$/.test(raw) ? currentAgencySlug(raw) : null;
+  return readUrlParam(toSearchParams(search), AGENCY_LINK.card) ?? null;
 }
 
 /** The chooser's route keys joined by `,`; null when fewer than two (nothing to choose). */

@@ -18,6 +18,7 @@ import { normalizeRouteFilterFeatures } from '../shared/routeFilterNormalize.js'
 import type { ShapeProperties, TimePeriod } from '../src/hooks/useIntervalStats.js';
 import { routeListLowEnd } from '../shared/routeListDisplay.js';
 import { historyRouteKey } from './historyRouteKey.js';
+import { headlineFromTrunkFromEnv } from './pieces.js';
 import { positivelyNoService, weekendDay, type FeedEvidence } from './historyWeekend.js';
 import { periodsOf } from './historyRoutePeriods.js';
 import { normalizeRouteName } from './historyRouteIdentity.js';
@@ -236,11 +237,12 @@ export function buildV2RoutesMerged(parts: V2FeedPart[], opts: BuildV2Options = 
   return { routes, report, collisions, supplementalRoutes };
 }
 
+/** CIV-6037: the main-stretch mark goes on only where this process read routes that way. */
 export function buildSidecar(
   slug: string, periodKey: string, refDate: string, routes: Record<string, HistoryV2SidecarRoute>,
   supplementalRoutes?: Record<string, string[]>,
 ): HistoryV2Sidecar {
-  const sc: HistoryV2Sidecar = { version: 2, slug, periodKey, refDate, routes, reading: HISTORY_V2_READING_MAIN_STRETCH };
+  const sc: HistoryV2Sidecar = { version: 2, slug, periodKey, refDate, routes, ...(headlineFromTrunkFromEnv() ? { reading: HISTORY_V2_READING_MAIN_STRETCH } : {}) };
   if (supplementalRoutes && Object.keys(supplementalRoutes).length > 0) sc.supplementalRoutes = supplementalRoutes;
   return sc;
 }

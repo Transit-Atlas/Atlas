@@ -18,7 +18,7 @@
   "timezone": "America/Toronto",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://metrolinx.tmix.se/gtfs/gtfs-kawartha.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -39,22 +39,27 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20261231-df34add84e5b439e",
-  "lastFeedContentKey": "caf42ed3e02abf6d",
+  "lastRawArchiveKey": "20261231-a2e7477a4d748745",
+  "lastFeedContentKey": "1be087bfe45697c1",
   "lastFeedExpiry": "20261231",
   "lastPeekedExpiry": "20261231",
-  "lastFeedStart": "20261208",
-  "lastFeedVersion": "1/20261208 22:00:00/20261209 00:00:00",
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedStart": "20261218",
+  "lastFeedVersion": "1/20261218 22:00:00/20261219 00:00:00",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "5b5401ee3ba24934",
-  "feedObtainedAt": "20261211",
-  "lastTimetableKey": "9dd9b785056bfc0a",
-  "timetableChangedAt": "20261211"
+  "lastServiceWeek": "d7803b8a2172a273",
+  "feedObtainedAt": "20261221",
+  "lastTimetableKey": "683da437b00397c8",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "0353e27adc64f898",
+  "cities": [
+    "Kawartha Lakes, Ontario",
+    "Peterborough, Ontario"
+  ],
+  "historyWaiting": "holiday"
 }

@@ -20,7 +20,7 @@
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/baytowntrolley-fl-us/baytowntrolley-fl-us.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",
@@ -41,8 +41,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270201-435f94b8667456bd",
   "lastFeedContentKey": "92893768f3985bde",
@@ -58,5 +58,18 @@
   "lastServiceWeek": "496061969a7faa53",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "59ad9a9cf48545b1",
-  "timetableChangedAt": "20261127"
+  "timetableChangedAt": "20261127",
+  "lastProcessConfigKey": "2a3fb662902f3b33",
+  "cities": [
+    "Panama City, Florida",
+    "Panama City Beach, Florida",
+    "Upper Grand Lagoon, Florida",
+    "Springfield, Florida",
+    "Laguna Beach, Florida",
+    "Cedar Grove, Florida",
+    "Lower Grand Lagoon, Florida",
+    "Callaway, Florida",
+    "Parker, Florida",
+    "Pretty Bayou, Florida"
+  ]
 }

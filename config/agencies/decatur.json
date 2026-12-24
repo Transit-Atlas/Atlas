@@ -18,7 +18,9 @@
   "region": "Illinois",
   "ntdId": "50061",
   "cities": [
-    "Decatur, Illinois"
+    "Decatur, Illinois",
+    "Forsyth, Illinois",
+    "Harristown, Illinois"
   ],
   "timezone": "America/Chicago",
   "lastFeedExpiry": "20261231",
@@ -41,10 +43,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -64,5 +66,6 @@
     "url": "https://decaturil.gov/departments/transit/",
     "attribution": "none",
     "checkedOn": "2026-12-10"
-  }
+  },
+  "lastProcessConfigKey": "fe51369d9e36ba39"
 }

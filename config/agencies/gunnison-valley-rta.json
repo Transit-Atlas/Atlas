@@ -21,12 +21,12 @@
   "cities": [
     "Gunnison, Colorado",
     "Crested Butte, Colorado",
-    "Mt. Crested Butte, Colorado"
+    "Mount Crested Butte, Colorado"
   ],
   "timezone": "America/Denver",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://mjcaction.com/MJC_GTFS_Public/gunnisonrta_google_transit.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270405",
@@ -47,8 +47,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270405-7acfcf4dde2d1e2c",
   "lastFeedContentKey": "bea1618976381b4f",
@@ -64,5 +64,6 @@
   "lastServiceWeek": "60ca48baa0bb7815",
   "feedObtainedAt": "20261115",
   "lastTimetableKey": "ab2e8929f8809db6",
-  "timetableChangedAt": "20261115"
+  "timetableChangedAt": "20261115",
+  "lastProcessConfigKey": "e5da843512f590ef"
 }

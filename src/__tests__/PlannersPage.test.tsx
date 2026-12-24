@@ -76,13 +76,14 @@ describe('For Transit Planners page (CIV-1320)', () => {
     const phone = [...container.querySelectorAll('source')].map(s => s.getAttribute('srcset'));
     for (const theme of ['light', 'dark']) {
       expect(srcs).toContain(`/assets/planners/hero-${theme}.webp`);
+      expect(phone).toContain(`/assets/planners/hero-phone-${theme}.webp`);
       for (const card of ['frequency', 'dayweek', 'agency', 'export']) {
         expect(srcs).toContain(`/assets/planners/card-${card}-desktop-${theme}.webp`);
         expect(phone).toContain(`/assets/planners/card-${card}-phone-${theme}.webp`);
       }
     }
     for (const img of container.querySelectorAll('img')) expect(img).toHaveAttribute('alt', '');
-    for (const img of container.querySelectorAll('picture img')) expect(img.className).toContain('aspect-[4/3]');
+    for (const img of container.querySelectorAll('[data-picture-side] picture img')) expect(img.className).toContain('aspect-[4/3]');
   });
 
   it('opens the map from the top and ends with one Request a demo button, its only email link (CIV-1706, CIV-1751)', () => {

@@ -4,7 +4,7 @@ import { CONTACT_EMAIL } from '../../shared/contact';
 import { renderToString } from 'react-dom/server';
 import { StaticRouter } from 'react-router';
 import LegalPage, { LEGAL_DOCS } from '../pages/LegalPage';
-import { parseLegalMarkdown } from '../lib/legalMarkdown';
+import { fillLegalTokens, parseLegalMarkdown } from '../lib/legalMarkdown';
 import privacySource from '../../docs/legal/PRIVACY.md?raw';
 import termsSource from '../../docs/legal/TERMS.md?raw';
 
@@ -14,7 +14,7 @@ describe('LegalPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Privacy Policy' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Go to Atlas' })).toHaveAttribute('href', '/');
-    expect(screen.getByText('Last updated December 12, 2026.')).toBeTruthy();
+    expect(screen.getByText('Last updated December 20, 2026.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Analytics' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Location' })).toBeTruthy();
     expect(screen.getAllByRole('link', { name: CONTACT_EMAIL })).toHaveLength(1); // CIV-5117: once, in Contact
@@ -37,7 +37,8 @@ describe('LegalPage', () => {
 });
 
 describe('LegalPage text comes from docs/legal', () => {
-  const sources = { terms: termsSource, privacy: privacySource } as const;
+  // CIV-5755: the page shows the markdown with its {{...}} tokens filled.
+  const sources = { terms: fillLegalTokens(termsSource), privacy: fillLegalTokens(privacySource) } as const;
 
   for (const document of ['terms', 'privacy'] as const) {
     it(`renders ${document} with exactly the headings and paragraphs of its markdown file`, () => {

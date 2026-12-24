@@ -18,9 +18,10 @@ import { STORY_STAGES } from '../../shared/researchStories';
 import MenuButton from '../components/ui/MenuButton';
 import { tabTitle } from '../../shared/pageNames';
 import { RESEARCH_DRAFTS } from '../apps/researchDrafts';
+import PageLoadState from '../components/ui/PageLoadState';
 
 export default function InternalResearchPage() {
-  const { state, data } = useFetchJson(RESEARCH_INDEX_DEV_URL, d => d as ResearchIndexResponse);
+  const { state, data, retry } = useFetchJson(RESEARCH_INDEX_DEV_URL, d => d as ResearchIndexResponse);
   // CIV-5769 (Ryan: "should we have a status of each story that I can filter by", picked "yes"): each tile shows its story's
   // stage (STORY_STAGES, each draft's own) and the list filters by it. No story is published yet (RESEARCH_STORIES is empty),
   // and a published story names no index entry to match, so Published waits for the first one.
@@ -32,8 +33,8 @@ export default function InternalResearchPage() {
     <DocsPageLayout width="wide">
       <PageTitle>{C.title}</PageTitle>
       <p className={PAGE_LEAD}>{C.lead}</p>
-      {state === 'loading' ? <p className={PAGE_LEAD}>{C.loading}</p>
-        : data == null ? <p className={PAGE_LEAD}>{C.unavailable}</p>
+      {state === 'loading' ? <PageLoadState state="loading" what="research" loading={C.loading} onRetry={retry} />
+        : data == null ? <PageLoadState state="error" what="research" failed={C.unavailable} onRetry={retry} />
           : (
             <>
               {data.missing.length > 0 && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.missing(data.missing.map(s => C.sources[s]).join(' and '))}</p>}
@@ -41,7 +42,7 @@ export default function InternalResearchPage() {
                 <MenuButton label={stage === RESEARCH_ALL_STAGES ? C.allStages : stage} value={stage} onChange={k => setStage(k as ResearchStageFilter)}
                   options={[{ key: RESEARCH_ALL_STAGES, label: C.allStages }, ...STORY_STAGES.map(s => ({ key: s, label: s }))]} />
               </div>
-              {shown.length === 0 && stage !== RESEARCH_ALL_STAGES && <p className={`mt-6 ${PAGE_LEAD}`}>{C.noneAtStage(stage)}</p>}
+              {shown.length === 0 && stage !== RESEARCH_ALL_STAGES && <p className={`mt-6 ${PAGE_LEAD}`}>{C.noneAtStage}</p>}
               <div className={`mt-6 grid gap-5 ${RESEARCH_ROW_COLUMNS}`}>
                 {shown.map(r => (
                   <ResearchTile key={`${r.source}:${r.path}:${r.title}`} entry={{ href: r.href, kind: r.form ?? r.kind, stage: r.stage, title: r.title, body: r.summary, linkText: r.story ? C.openStory : C.open }} />

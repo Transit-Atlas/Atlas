@@ -1,16 +1,74 @@
+import { localDate, localHour, localMinute, localSecond } from './liveAgencyConfig.js';
+
 /** GTFS HH:MM:SS (may exceed 24h) → seconds from service-day midnight. */
 export function gtfsTimeToSec(t: string): number {
   const [hh, mm, ss = '0'] = t.split(':');
   return Number(hh) * 3600 + Number(mm) * 60 + Number(ss);
 }
 
-/** Local midnight (in `timeZone`) for the calendar day containing `epochSec`. */
+/** The wall-clock parts an instant reads in `timeZone`, from the shared agency clock (no runtime-zone guesswork). */
+export function localParts(epochSec: number, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
+  const ms = epochSec * 1000;
+  const [year, month, day] = localDate(ms, timeZone).split('-').map(Number);
+  return { year, month, day, hour: localHour(ms, timeZone) % 24, minute: localMinute(ms, timeZone), second: localSecond(ms, timeZone) };
+}
+
+export interface LocalWallTime {
+  year: number;
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second?: number;
+}
+
+/**
+ * Epoch seconds for a wall-clock time in `timeZone`, read from Intl parts: guess the instant, read it back in
+ * the zone, and shift by the difference until it reads as asked. A wall time in the spring-forward gap reads as
+ * the first moment after the gap; one repeated in fall reads as its first pass. No offset is ever carried from
+ * another moment, which is what an hour-out midnight did on clock-change days (the offset at the instant asked
+ * about is not the offset at the hour wanted).
+ */
+export function epochSecOfLocalWallTime(wall: LocalWallTime, timeZone: string): number {
+  const targetMs = Date.UTC(wall.year, wall.month - 1, wall.day, wall.hour, wall.minute, wall.second ?? 0);
+  let guessMs = targetMs;
+  const seen = new Set<number>();
+  for (let i = 0; i < 6; i++) {
+    const p = localParts(guessMs / 1000, timeZone);
+    const readBackMs = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+    const correctedMs = targetMs - (readBackMs - guessMs);
+    if (correctedMs === guessMs) return correctedMs / 1000;
+    if (seen.has(correctedMs)) return Math.max(correctedMs, guessMs) / 1000;
+    seen.add(guessMs);
+    guessMs = correctedMs;
+  }
+  return guessMs / 1000;
+}
+
+/** GTFS times count from noon minus 12 hours on the service date, so the service day starts there. */
+function serviceDayAnchorEpochSec(year: number, month: number, day: number, timeZone: string): number {
+  return epochSecOfLocalWallTime({ year, month, day, hour: 12, minute: 0 }, timeZone) - 12 * 3600;
+}
+
+/**
+ * The GTFS service-day start (noon minus 12 hours) for the local calendar day containing `epochSec`, in
+ * `timeZone`. Noon is never in a clock-change gap, so this is exact on the two change days too; on every
+ * other day it is wall midnight, to the second.
+ */
 export function serviceDayStartEpoch(epochSec: number, timeZone: string): number {
-  const date = new Date(epochSec * 1000);
-  const local = new Date(date.toLocaleString('en-US', { timeZone }));
-  const diffMs = date.getTime() - local.getTime();
-  local.setHours(0, 0, 0, 0);
-  return Math.floor((local.getTime() + diffMs) / 1000);
+  const p = localParts(epochSec, timeZone);
+  return serviceDayAnchorEpochSec(p.year, p.month, p.day, timeZone);
+}
+
+/**
+ * The service-day start before the one given by `startSec`: the calendar day before that day's noon, not an
+ * elapsed hour before the start (on fall-back morning the start sits at 1 AM, and an hour earlier is still
+ * the same local date).
+ */
+export function previousServiceDayStartEpoch(startSec: number, timeZone: string): number {
+  const noon = localParts(startSec + 12 * 3600, timeZone);
+  const prev = new Date(Date.UTC(noon.year, noon.month - 1, noon.day - 1));
+  return serviceDayAnchorEpochSec(prev.getUTCFullYear(), prev.getUTCMonth() + 1, prev.getUTCDate(), timeZone);
 }
 
 type StopTimeEvent = { time?: string | number; delay?: string | number } | null | undefined;

@@ -2,8 +2,11 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { dailyOf, engagedRequests, withNewAndReturning, moreRequests, readWindow, windowRequests } from '../analytics';
+import { dailyOf, engagedRequests, withNewAndReturning, moreRequests, readToday, readWindow, TODAY_REQUESTS, windowRequests } from '../analytics';
 import { actionName, analyticsFailureReason, ENGAGED_EVENTS, ANALYTICS_COPY, ANALYTICS_LABEL_MAX, ANALYTICS_TOP_ROWS, placeName, renamedRows, shortLabel, sourceName } from '../../shared/analyticsReport';
+
+// CIV-5980: never the real kept figures in tests.
+process.env.GA4_CACHE_FILE = join(mkdtempSync(join(tmpdir(), 'ga4-cache-')), 'none.json');
 
 // CIV-2068: the Analytics page's figures from the GA4 Data API (read-only key on this Mac).
 describe('Analytics through the local API', () => {
@@ -116,7 +119,7 @@ describe('Analytics through the local API', () => {
   it('answers not available without the key on this Mac', async () => {
     process.env.GA4_KEY_FILE = '/nonexistent/key.json';
     const { default: handler } = await import('../analytics');
-    expect(await (await handler.fetch()).json()).toEqual({ available: false });
+    expect(await (await handler.fetch(new Request('http://localhost:5001/api/analytics'))).json()).toEqual({ available: false });
   });
 
   it('says why Google failed, in a few words, and logs the error (CIV-4931)', () => {
@@ -136,7 +139,7 @@ describe('Analytics through the local API', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       const { default: handler } = await import('../analytics');
-      expect(await (await handler.fetch()).json()).toEqual({ available: false, reason: 'Google Analytics couldn’t be reached' });
+      expect(await (await handler.fetch(new Request('http://localhost:5001/api/analytics'))).json()).toEqual({ available: false, reason: 'Google Analytics couldn’t be reached' });
       expect(log).toHaveBeenCalledTimes(1);
       expect(String(log.mock.calls[0][0])).toMatch(/^\[analytics\] Google Analytics read failed: /);
       expect(String(log.mock.calls[0][0])).not.toContain('not-a-real-key');
@@ -156,5 +159,31 @@ describe('Analytics through the local API', () => {
     expect(shortLabel('x'.repeat(40))).toHaveLength(ANALYTICS_LABEL_MAX);
     expect(shortLabel('/agency/metrostlouis')).toBe('/agency/metrostlouis');
     expect(actionName('filter_changed')).toBe('Filter changed');
+  });
+});
+
+// CIV-6372 (Ryan, on the grid's empty eighth slot: "There's room for it so idk"): today so far, read apart from the windows,
+// which stay on finished days.
+describe('today so far (CIV-6372)', () => {
+  it('asks for today only, with no filter the windows lack, and leaves the windows ending yesterday', () => {
+    expect(TODAY_REQUESTS).toEqual([{ dateRanges: [{ startDate: 'today', endDate: 'today' }], metrics: [{ name: 'activeUsers' }] }]);
+    expect(TODAY_REQUESTS[0]).not.toHaveProperty('dimensionFilter');
+    expect(windowRequests(28)[0].metrics.map(m => m.name)).toContain(TODAY_REQUESTS[0].metrics[0].name);
+    for (const r of windowRequests(28)) expect(r.dateRanges[0].endDate).toBe('yesterday');
+  });
+  it('reads the visitors, and 0 when Google has no row yet', () => {
+    expect(readToday([{ rows: [{ metricValues: [{ value: '42' }] }] }])).toEqual({ visitors: 42 });
+    expect(readToday([{}])).toEqual({ visitors: 0 });
+  });
+});
+
+// CIV-6011: beta shares the GA property, so every report reads the public site's host only, its own filter kept.
+describe('GA reports count the public site only (CIV-6011)', () => {
+  it('adds the host filter alone, or beside a report\'s own filter', async () => {
+    const { publicSiteOnly, moreRequests } = await import('../analytics');
+    const host = { filter: { fieldName: 'hostName', stringFilter: { value: 'www.transitatlas.fyi' } } };
+    expect((publicSiteOnly({ metrics: [] }) as { dimensionFilter: unknown }).dimensionFilter).toEqual(host);
+    const own = moreRequests(28)[0].dimensionFilter;
+    expect((publicSiteOnly(moreRequests(28)[0]) as { dimensionFilter: unknown }).dimensionFilter).toEqual({ andGroup: { expressions: [host, own] } });
   });
 });

@@ -11,8 +11,29 @@
   "feedUrl": "https://mmvta.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "websiteUrl": "https://www.mmvta.com/",
   "cities": [
+    "Bethel Park, Pennsylvania",
     "Monessen, Pennsylvania",
-    "Charleroi, Pennsylvania"
+    "Donora, Pennsylvania",
+    "Monongahela, Pennsylvania",
+    "Pittsburgh, Pennsylvania",
+    "Gastonville, Pennsylvania",
+    "New Eagle, Pennsylvania",
+    "California, Pennsylvania",
+    "Allenport, Pennsylvania",
+    "Charleroi, Pennsylvania",
+    "North Belle Vernon, Pennsylvania",
+    "Wickerham Manor-Fisher, Pennsylvania",
+    "North Charleroi, Pennsylvania",
+    "Elco, Pennsylvania",
+    "Roscoe, Pennsylvania",
+    "Castle Shannon, Pennsylvania",
+    "Stockdale, Pennsylvania",
+    "Belle Vernon, Pennsylvania",
+    "Dunlevy, Pennsylvania",
+    "Lynnwood-Pricedale, Pennsylvania",
+    "Speers, Pennsylvania",
+    "Finleyville, Pennsylvania",
+    "West Brownsville, Pennsylvania"
   ],
   "feedQuality": {
     "status": "healthy",
@@ -31,12 +52,12 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedExpiry": "20270117",
   "lastFeedVersion": "20261210",
-  "lastRefreshedAt": "2026-12-15",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270117",
@@ -48,7 +69,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://mmvta.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "lastPeekedExpiry": "20270117",
-  "lastServiceWeek": "a6dd1624e0b9f15f",
+  "lastServiceWeek": "bc72d6a145f803df",
   "feedObtainedAt": "20261215",
   "lastFeedStart": "20261214",
   "lastTimetableKey": "b003d9c8a35e1ebb",
@@ -60,33 +81,6 @@
     "attribution": "none",
     "checkedOn": "2026-12-10"
   },
-  "sameWeekDrop": {
-    "feed": "gtfs/archive/mmvta/20270731-8a2ccf239e67b219.zip",
-    "weekStart": "20261214",
-    "counts": {
-      "stops": 0,
-      "stopPoints": 286,
-      "routes": 0,
-      "lines": 0,
-      "stopsServed": {},
-      "departures": {}
-    },
-    "forCounts": {
-      "stops": 284,
-      "stopPoints": 284,
-      "routes": 8,
-      "lines": 8,
-      "stopsServed": {
-        "Weekday": 282,
-        "Saturday": 279,
-        "Sunday": 256
-      },
-      "departures": {
-        "Weekday": 81,
-        "Saturday": 41,
-        "Sunday": 21
-      }
-    }
-  },
-  "lastProcessConfigKey": "0819cdab4b196150"
+  "lastProcessConfigKey": "0819cdab4b196150",
+  "historyWaiting": "holiday"
 }

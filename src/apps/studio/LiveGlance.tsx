@@ -1,4 +1,5 @@
 import Card from '../../components/ui/Card';
+import { CardSectionLabel } from '../../components/Interval/cardUi';
 import SplitBar from '../../components/charts/SplitBar';
 import { usePanelSections } from '../live/components/panelSections';
 import { STUDIO_GLANCE as G } from '../../../shared/liveWording';
@@ -33,9 +34,9 @@ export default function LiveGlance({ s, band }: { s: AgencySummary; band: Dashbo
   if (!bar) return null;
   const splitBar = <SplitBar segments={bar} label={`${title}: ${onTimeText} ${G.onTime}, ${lateText} ${lateLabel}`} />;
   // CIV-3098: inside Studio's panel, a section of the panel under the shared section heading, with no box.
-  // CIV-5554 (Ryan: "it literally says 'All routes · Evening' twice"): inside the agency card the header already names the
-  // scope and time of day, so the bar sits under it with no title of its own.
-  if (sections) return <div className="mb-2 min-w-0">{splitBar}</div>;
+  // CIV-5554 (Ryan: "it literally says 'All routes · Evening' twice"): inside the agency card this is the one place that names
+  // the scope and time of day, over all the week's figures; the card's head is the main map's.
+  if (sections) return <section aria-label={title} className="mb-2 min-w-0"><CardSectionLabel>{title}</CardSectionLabel>{splitBar}</section>;
   return (
     <Card as="section" tone="surface" aria-label={title} className="mb-3 px-3 py-2.5 text-sm">
       <p className={`m-0 ${FIGURE_SCOPE_HEAD}`}>{title}</p>

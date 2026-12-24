@@ -9,8 +9,8 @@
   ],
   "feedUrl": "https://data.trilliumtransit.com/gtfs/radford-va-us/radford-va-us.zip",
   "lastFeedExpiry": "20270201",
-  "lastFeedVersion": "UTC: 08-Jul-2026 17:43",
-  "lastRefreshedAt": "2026-11-02",
+  "lastFeedVersion": "UTC: 17-Dec-2026 21:17",
+  "lastRefreshedAt": "2026-12-21",
   "region": "Virginia",
   "ntdId": "30200",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2415/latest.zip",
@@ -20,7 +20,7 @@
     37.17,
     -80.4
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",
@@ -37,7 +37,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 19,
+      "featureCount": 18,
       "feedExpiry": "20270201",
       "routeCount": 12,
       "problemShapes": 0,
@@ -45,16 +45,25 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "328810ccc4a4640d",
-  "feedObtainedAt": "20260708",
-  "lastFeedStart": "20260708",
+  "lastServiceWeek": "6750151db9fa59eb",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261217",
   "lastTimetableKey": "7619ce789a395dc2",
-  "timetableChangedAt": "20260708"
+  "timetableChangedAt": "20260708",
+  "lastProcessConfigKey": "6b2f2ac1f481447b",
+  "cities": [
+    "Radford, Virginia",
+    "Christiansburg, Virginia",
+    "Blacksburg, Virginia",
+    "Fairlawn, Virginia"
+  ],
+  "lastRawArchiveKey": "20270201-dbbb83541d2855fc",
+  "lastFeedContentKey": "6a1e4e61ffd5defb",
+  "historyWaiting": "holiday"
 }

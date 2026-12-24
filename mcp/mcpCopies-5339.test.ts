@@ -46,7 +46,7 @@ describe('paging and the 60 km default (limits.ts)', () => {
     const tool = (name: string) => TOOLS.find(t => t.name === name) as unknown as { description: string; inputSchema: { properties: Record<string, { description?: string }> } };
     expect(tool('list_agencies').description).toContain('(another agency or a city, within 60 km by default). Returns at most 40 compact rows');
     expect(tool('route_standards').description).toContain("with the reason (40 at a time, offset and limit to page) and the passing routes by name.");
-    expect(tool('route_standards').inputSchema.properties.limit.description).toBe('How many failing routes to return; 40 when left out, 200 at most.');
+    expect(tool('route_standards').inputSchema.properties.limit.description).toBe('How many routes of that list to return; 40 when left out, 200 at most.');
     expect(tool('schedule_changes').inputSchema.properties.limit.description).toBe('How many frequency changes to return; 40 when left out, 200 at most.');
   });
   it('agenciesNear searches 60 km when none is asked for', async () => {
@@ -149,7 +149,7 @@ describe('a stop\'s readings by part of the day, and a period\'s minutes', () =>
       'Midday (9 AM–3 PM)': { trips: 2, departures: 2, every: 'too few trips for a regular frequency' },
       'PM peak (3–7 PM)': { trips: 1, departures: 1, every: 'too few trips for a regular frequency' },
       'Late (11 PM–2 AM)': { trips: 1, departures: 1, every: 'too few trips for a regular frequency' },
-      'Overnight (2–6 AM)': { trips: 4, departures: 3, every: 'every 80–180 min' },
+      'Overnight (2–6 AM)': { trips: 4, departures: 3, every: 'uneven: waits up to 180 min' },
     });
     expect(full.stops[1].periods).toEqual({});
     const counts = allRoutesReading(sides, true, true);

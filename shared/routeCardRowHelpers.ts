@@ -1,12 +1,12 @@
 import type { HoveredBranch, ShapeProperties } from './cardTypes';
 import { directionBranchFallback } from './headsignDisplay';
 import { dirIdNum } from './routeCardTrunk';
-import { branchCodeOf } from './branchCode';
+import { branchCodeOf, letterBranchCode } from './branchCode';
 import { headwayAbout } from './headwayText';
 import { frequencyShown, frequencyText, frequencyWithLowText } from './frequencyDisplay';
 import { LIMITED_SERVICE_LABEL, noNumberRowLabel } from './noticeCopy';
 import { UNEVEN_SHARED_RANGE_RULE } from './unevenSharedRange';
-import { type CardRow, type CardSharedRow, type CardGroup } from './routeCardRowTypes';
+import { type CardRow, type CardSharedFigure, type CardSharedRow, type CardGroup } from './routeCardRowTypes';
 
 export function matchesHoveredBranch(hoveredBranch: HoveredBranch | null, headsign: string | null | undefined, routeVariant: string | null | undefined): boolean {
   return (hoveredBranch?.headsign === headsign || hoveredBranch?.headsigns?.includes(headsign ?? '') === true)
@@ -29,7 +29,9 @@ export function sharedIsHovered(hoveredBranch: HoveredBranch | null, dirId: numb
 
 /** CIV-1456: the row's branch ID, from processing's headsign code, the route_variant or a lettered short name, in that order. */
 export function rowBranchCode(row: Pick<ShapeProperties, 'branchCode' | 'routeVariant' | 'routeShortName'>, base: string): string | null {
-  return branchCodeOf(row.branchCode, base) ?? branchCodeOf(row.routeVariant, base) ?? branchCodeOf(row.routeShortName, base);
+  // Processing already settled which letters count (headsignBranchCode, letterBranchCode), so its code is read as it is.
+  const own = row.branchCode?.trim();
+  return (own && base && own.startsWith(base) && letterBranchCode(own.slice(base.length), base)) || (branchCodeOf(row.routeVariant, base) ?? branchCodeOf(row.routeShortName, base));
 }
 
 /** A row label led by its branch ID, in the card's "variant · label" form; unchanged with no ID or one it already shows. */
@@ -49,7 +51,7 @@ export function rowHover(dirId: number, headsign: string | null | undefined, rou
  * row and each span-only row. The one reading of what the card shows, for the issue report (#1230) and Live's Scheduled
  * rows (CIV-2045: Live reads the card's rows, never its own range across stops).
  */
-export function cardGroupLines(group: CardGroup, gi: number, limitedWord: string, /** The shared line adds each branch's spread (the report); off where the branch rows follow on screen (Live). */ branchSpread = true): { label: string; value: string; shared?: true }[] {
+export function cardGroupLines(group: CardGroup, gi: number, limitedWord: string, /** The shared line adds each branch's spread (the report); off where the branch rows follow on screen (Live). */ branchSpread = true): { label: string; value: string; shared?: true; estimated?: readonly number[] }[] {
   const shown = group.rows.map(row => ({ row, value: row.night ? null : row.display(null).value }));
   const branchHeadways = [...new Set(shown
     .map(({ value }) => (value && !value.isLimited ? value.headway : undefined))
@@ -58,10 +60,10 @@ export function cardGroupLines(group: CardGroup, gi: number, limitedWord: string
     ? [{ label: group.shared.label, value: `${group.shared.edgeText ?? sharedUnevenText(group.shared) ?? frequencyText(group.shared.headway, group.shared.unevenTop, 'about')}${!branchSpread || branchHeadways.length === 0 ? ''
       // CIV-3750: the spread under the one range rule (CIV-1143 B): ends under 5 min apart read as the slowest branch. No
       // ratio cap: every branch's own row follows with its number, as a list's slow line does (CIV-2909).
-      : `; each branch ${frequencyWithLowText(branchHeadways[branchHeadways.length - 1], branchHeadways[0], 'about', { maxRatio: Infinity })}`}`, shared: true as const }]
+      : `; each branch ${frequencyWithLowText(branchHeadways[branchHeadways.length - 1], branchHeadways[0], 'about', { maxRatio: Infinity })}`}`, shared: true as const, ...(group.shared.edgeText != null && group.shared.estimated ? { estimated: group.shared.estimated } : {}) }]
     : [];
   // The report's whole job is completeness: a row whose label is empty (redundant with its section) still gets one (#300).
-  const branchLines = shown.map(({ row }) => ({ label: row.label || row.feature.headsign?.trim() || directionBranchFallback(row.feature.directionId ?? gi), value: reportRowValueText(row) }));
+  const branchLines = shown.map(({ row }) => ({ label: row.label || (row.unnamed ? group.boundLabel : row.feature.headsign?.trim()) || directionBranchFallback(row.feature.directionId ?? gi), value: reportRowValueText(row), ...reportRowEstimated(row) }));
   const spanLines = group.spanRows.filter(span => span.label).map(span => ({ label: span.label, value: limitedWord }));
   return [...sharedLines, ...branchLines, ...spanLines];
 }
@@ -81,14 +83,37 @@ export function sharedRowFigure(shared: Pick<CardSharedRow, 'headway' | 'edgeTex
     : { headway: shared.headway, headwayLabel: shared.edgeText ?? sharedUnevenText(shared) };
 }
 
+/** The Shared stretch line as shown: CIV-3491, a range like its stops ("every 15–28 min") keeps the dot of the row's number. */
+export function sharedShownFigure(shared: CardSharedRow, hour: number | null = null): CardSharedFigure {
+  if (hour != null && shared.atHour) return shared.atHour(hour);
+  const estimated = sharedRowEstimated(shared);
+  return { ...sharedRowFigure(shared), ...(shared.unevenTop != null ? { colorHeadway: shared.headway } : {}), ...(estimated ? { estimated } : {}) };
+}
+
+/** CIV-6523: the clock minutes in the words sharedRowFigure gives that Atlas worked out: the line's own `estimated`, only where those words are its edge words. */
+function sharedRowEstimated(shared: Pick<CardSharedRow, 'edgeText' | 'estimated' | 'unevenTop'>): readonly number[] | undefined {
+  return shared.unevenTop == null && shared.edgeText != null ? shared.estimated : undefined;
+}
+
 export function reportRowValueText(row: CardRow): string {
   if (row.night) return row.night.grade != null ? headwayAbout(row.night.grade) : noNumberRowLabel({ nightView: true });
   const { value, limitedLabel } = row.display(null);
   if (value.isLimited) return limitedLabel ?? LIMITED_SERVICE_LABEL;
-  if (value.headway == null) return 'no data for this period';
+  // CIV-6218: a row read from its stretch can have words and no figure of its own (CTA 21 Sunday late: "every 20 min until 11:41 PM").
+  if (value.headway == null) return value.edgeText ?? 'no data for this period';
   const range = frequencyShown(value.trunkHeadway, value.headway);
   if (range?.top != null) return frequencyText(range.value, range.top, 'about');
   return value.headwayLabel ?? headwayAbout(value.headway);
+}
+
+/**
+ * CIV-6523: the clock minutes in the words reportRowValueText gives that Atlas worked out: the row's own `estimated`, only where
+ * the words shown are the row's edge words (a number, range or Irregular reading names none).
+ */
+export function reportRowEstimated(row: CardRow): { estimated?: readonly number[] } {
+  if (row.night) return {};
+  const { value } = row.display(null);
+  return value.estimated && value.edgeText != null && reportRowValueText(row) === value.edgeText ? { estimated: value.estimated } : {};
 }
 
 /**

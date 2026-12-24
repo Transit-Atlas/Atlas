@@ -98,8 +98,8 @@ describe('a Live destination row (CIV-3158)', () => {
   it('no stray "Direction unclear" row under the card rows, on the map as in Studio', () => {
     expect(rowlessGroupShown(DIRECTION_UNCLEAR)).toBe(false);
     expect(rowlessGroupShown('to Keele')).toBe(true);
-    expect(src('src/apps/live/LiveVehicles.tsx')).toContain('!rowlessGroupShown(dirKey)');
-    expect(src('src/apps/studio/RouteRightNow.tsx')).toContain('rowlessGroupShown(k)');
+    expect(src('src/apps/live/LiveVehicles.tsx')).toContain('groupsAfterCard(');
+    expect(src('src/apps/studio/RouteRightNow.tsx')).toContain('groupsAfterCard(');
   });
 
   it('keeps the chevron on the first line after the vehicles, never alone under the value', () => {

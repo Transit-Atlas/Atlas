@@ -1,0 +1,40 @@
+name: "Deploy: the Cloudflare cron Worker"
+
+# CIV-6347 (one-week bar, CIV-3490): workers/daily-deploy-cron starts the daily deploy, the uptime check and the
+# scheduled-runs watch, but had no deploy of its own: a merged change waited for someone to run wrangler by hand. This
+# deploys it whenever main changes its folder (or the repo name it imports). Its GITHUB_DISPATCH_TOKEN secret lives in
+# Cloudflare and is kept across deploys. Uses the existing CLOUDFLARE_API_TOKEN, the same one the daily deploy uses
+# for the MCP and atlas-live-read Workers on this account.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/daily-deploy-cron/**'
+      - 'shared/codeRepo.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cron-worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+      - name: Check the Cloudflare token
+        uses: ./.github/actions/cloudflare-token
+        with:
+          token: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          account-id: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          missing-note: the cron Worker (atlas-daily-deploy-cron) was not deployed.
+      - name: Deploy the cron Worker
+        run: npx --yes wrangler@4.164.0 deploy -c workers/daily-deploy-cron/wrangler.jsonc

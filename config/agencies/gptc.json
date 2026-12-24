@@ -18,7 +18,17 @@
   "cities": [
     "Gary, Indiana",
     "Merrillville, Indiana",
-    "Crown Point, Indiana"
+    "Hammond, Indiana",
+    "Ross, Indiana",
+    "Hobart, Indiana",
+    "Griffith, Indiana",
+    "Munster, Indiana",
+    "Whiting, Indiana",
+    "Crown Point, Indiana",
+    "East Chicago, Indiana",
+    "Highland, Indiana",
+    "Portage, Indiana",
+    "South Shore, Illinois"
   ],
   "feedQuality": {
     "status": "review",
@@ -39,10 +49,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20300129",
@@ -60,5 +70,6 @@
   "lastTimetableKey": "5c4717a5b045a70b",
   "timetableChangedAt": "20261130",
   "lastRawArchiveKey": "20300129-b9b3812a09a3ce1b",
-  "lastFeedContentKey": "c8aa9d979a80692d"
+  "lastFeedContentKey": "c8aa9d979a80692d",
+  "lastProcessConfigKey": "3e54c56235df3ac5"
 }

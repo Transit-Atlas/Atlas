@@ -2,6 +2,7 @@
  * The options and result of processGtfsBuffer (process-core.ts), split out so process-core stays under the line cap.
  * Types only; process-core re-exports both.
  */
+import type { AgencyFeedConfig } from './agencyFeeds.js';
 import type { BranchEndOverride } from './branchEnds.js';
 import type { NoTripPeriodsByRoute } from './noTripPeriods.js';
 import type { GtfsData, AnalysisResult, RawRouteDepartures } from '../types/gtfs.js';
@@ -37,10 +38,14 @@ export interface ProcessOptions extends GtfsTransformOptions {
   quietTails?: QuietTailRow[];
   /** CIV-3777 (Brampton only): the routes (by short name) whose directions with a no-number main stretch still give each branch its own card line from its branch pieces (#2086). */
   branchLinesUnderNoNumberTrunk?: string[];
+  /** CIV-6260: the agency's setting, described at AgencyFeedConfig. */
+  sharedLineNamesBranches?: AgencyFeedConfig['sharedLineNamesBranches'];
   /** CIV-3928 (NJ Transit only): an irregular row's pooled stop values count only its own destination, so the stop card shows them. */
   stopValuesOwnDestination?: boolean;
   /** #2195: dedupe gives an unrated tie to the pattern whose row shows more trips (pipeline/featureDedupe.ts). */
   unratedTieMoreTrips?: boolean;
+  /** CIV-6706: routes (short names) whose full-length patterns with too few trips to rate still give their own stops a value on the row. */
+  unratedPatternStopRoutes?: string[];
   /** CIV-3808: route directions whose converging origins are judged without the stop-share floor (pipeline/convergingOrigins.ts). */
   convergingOriginRows?: ConvergingOriginRow[];
   /** CIV-4854: hand-checked full-route shapes under the short-turn cut-off (pipeline/fullRouteShapes.ts). */
@@ -96,6 +101,10 @@ export interface ProcessOptions extends GtfsTransformOptions {
   skipBlockTripHeadways?: boolean;
   /** CIV-5563: agency opt-in (WSF); read the anchor week when the picked week would leave out routes that run in it (pickRiderWeek). */
   anchorWeekWhenRoutesDrop?: boolean;
+  /** CIV-6050: with riderWeek, read the week running on the anchor as it runs (runningWeekOf), not the voted one. The live map; History reads the usual week. */
+  runningWeek?: boolean;
+  /** The agency's province, state or region (config `region`), for its public holidays. */
+  region?: string | null;
   /** Read-only view of the phase 2 results, for tests and audits. Does not change the output. */
   onAnalysisResults?: (results: readonly AnalysisResult[]) => void;
   /** Tests only (frequency focus step 3): the stretch selector's output beside stopDepsByGroup, for the trip-membership check. */
@@ -119,6 +128,8 @@ export interface ProcessResult {
   stopsMetaJson: string; // JSON: StopsMetaFile — per-stop facts (routes, direction) for external consumers
   /** CIV-3205: JSON Timetable (shared/timetable.ts), the trips between stops the MCP's trip_time and combined_frequency read. Not read by the map. */
   timetableJson: string;
+  /** CIV-6221: stops where Atlas worked out some of the times the feed left blank: stop id -> [estimated stop times, all its stop times]. */
+  estimatedStops?: Record<string, [estimated: number, all: number]>;
   featureCount: number;
   center: [number, number] | null;
   timezone: string | null;     // agency_timezone from agency.txt (IANA name, e.g. "America/Toronto"), or null if absent
@@ -141,6 +152,10 @@ export interface ProcessResult {
   referenceDate: string;
   /** Monday of the week the new picker read; null on the old picker. */
   serviceWeekStart: string | null;
+  /** CIV-6050: the week read is a holiday or break week (RiderWeek.unusual), so History keeps its last ordinary reading. */
+  unusualWeek?: 'holiday' | 'break' | null;
+  /** CIV-6069: each line on a temporary weekday schedule, or out for it, with its last day (temporaryWeekdays). */
+  temporaryWeekdays?: Record<string, string>;
   feedVersion: string | null;  // feed_version from feed_info.txt, or null if absent
   shapeAnomalies?: import('../types/gtfs.js').ShapeAnomaly[];
   feedQuality: FeedQuality;

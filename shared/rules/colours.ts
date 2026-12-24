@@ -12,6 +12,12 @@ export const TIER_COLOURS = ['#22863a', '#3da44d', '#f59e0b', '#e07b2a', '#92400
  * work. Frequency order is carried by the legend and line weight as well as colour; the palette is not the only cue.
  */
 export const COLOR_VISION_TIER_COLOURS = ['#0072b2', '#009e73', '#56b4e9', '#e69f00', '#cc79a7', '#4d4d4d'] as const;
+/**
+ * CIV-6343 (Ryan, 2026-12-19, picked 1: "1 and next"): on the dark map only, Infrequent is a lighter grey, so it no longer reads as
+ * a street on the dimmed streets (about 4.5 to 1 against them, both palettes, and still darker than the "Part of the time" line).
+ * The map's lines and its key's step use it; the light map and the cards keep the last colour of the palettes above.
+ */
+export const DARK_MAP_INFREQUENT = { default: '#838b98', friendly: '#8a8a8a' } as const;
 
 /** The plain page colour (src/styles/index.css --bg-app, light theme; a test keeps them equal): the background of a drawn link-preview image (CIV-1393). */
 export const PAGE_BACKGROUND = '#f0f0f0';
@@ -20,6 +26,8 @@ export const MAP_PILE_PAPER = '#e9e6df';
 
 /** A colour for a value no palette covers (an unknown tier, a missing CSS variable). */
 export const FALLBACK_GREY = '#9ca3af';
+/** CIV-4269: the dark map's line for a route that runs only part of the picked time; light enough to stand out from the dimmed streets. */
+export const PART_PERIOD_LINE_DARK = '#e2e8f0';
 
 export interface StatusColor {
   bg: string;

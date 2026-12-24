@@ -44,4 +44,11 @@ describe('hosted MCP buckets are read only (CIV-3165)', () => {
     const bucket = { get: async (key: string) => (key === uploaded ? { body: '{"rows":[]}' } : null) } as unknown as R2Bucket;
     expect((await bucketGet(bucket)(splitUrl('https://data.transitatlas.fyi/atlas/releases/r1/mcp', path))).status).toBe(200);
   });
+  it('bucketGet reads one byte range of a pack for a Range header (CIV-6370 fix 3)', async () => {
+    const asked: unknown[] = [];
+    const bucket = { get: async (key: string, opts?: { range?: { offset: number; length: number } }) => { asked.push([key, opts?.range]); return { body: '{"rows":[1]}' }; } } as unknown as R2Bucket;
+    const res = await bucketGet(bucket)('https://data.transitatlas.fyi/atlas/releases/r1/mcp/agencies/stm/rows.pack', { headers: { Range: 'bytes=10-21' } });
+    expect(res.status).toBe(206);
+    expect(asked).toEqual([['atlas/releases/r1/mcp/agencies/stm/rows.pack', { offset: 10, length: 12 }]]);
+  });
 });

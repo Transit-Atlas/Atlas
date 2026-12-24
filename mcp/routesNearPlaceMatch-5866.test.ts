@@ -12,6 +12,9 @@ import { memoryStore } from '../shared/mcpMemoryStore';
 import { bestOverlapStops } from './atlasData/stopsNear';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
+/** A route list answer: a place at separate sites (CIV-5954) has none, and no test here expects one. */
+const listed = <T extends object>(r: T): Exclude<T, { sites: string[][] }> => { if ('sites' in r) throw new Error('a place at separate sites has no route list (CIV-5954)'); return r as Exclude<T, { sites: string[][] }>; };
+
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ geometry: unknown; properties: Record<string, unknown> }> };
 const lineFeatures = FIXTURE.features.map(f => ({ ...f, geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] } }));
 const STOPS: Array<[string, [number, number]]> = [
@@ -46,7 +49,7 @@ describe('bestOverlapStops (CIV-5866)', () => {
 describe('routes_near place matching (CIV-5866)', () => {
   it('"Union Station Toronto" resolves to the Union Station stops and returns routes', async () => {
     const { data, a } = await setup();
-    const res = await data.routesNear(a, 'Union Station Toronto', NEARBY_SEARCH_METERS, async r => r.span);
+    const res = listed(await data.routesNear(a, 'Union Station Toronto', NEARBY_SEARCH_METERS, async r => r.span));
     expect(res.matchedStops).toContain('1 Front St West-Union Station');
     expect(res.routes.map(r => r.route)).toContain('29');
     expect(res.matchedAs).toContain('1 Front St West-Union Station');
@@ -54,7 +57,7 @@ describe('routes_near place matching (CIV-5866)', () => {
 
   it('the exact stop name behaves as before, with no closest-match note', async () => {
     const { data, a } = await setup();
-    const res = await data.routesNear(a, '1 Front St West-Union Station', NEARBY_SEARCH_METERS, async r => r.span);
+    const res = listed(await data.routesNear(a, '1 Front St West-Union Station', NEARBY_SEARCH_METERS, async r => r.span));
     expect(res.matchedStops).toEqual(['1 Front St West-Union Station']);
     expect(res.routes.map(r => r.route)).toContain('29');
     expect(res.matchedAs).toBeUndefined();
@@ -62,14 +65,14 @@ describe('routes_near place matching (CIV-5866)', () => {
 
   it('a bogus place still returns no routes', async () => {
     const { data, a } = await setup();
-    const res = await data.routesNear(a, 'Zzz Imaginary Nowhere', NEARBY_SEARCH_METERS, async r => r.span);
+    const res = listed(await data.routesNear(a, 'Zzz Imaginary Nowhere', NEARBY_SEARCH_METERS, async r => r.span));
     expect(res.matchedStops).toEqual([]);
     expect(res.routes).toEqual([]);
   });
 
   it('"Jane and Finch" keeps the street stops at the corner beside the station platforms', async () => {
     const { data, a } = await setup();
-    const res = await data.routesNear(a, 'Jane and Finch', NEARBY_SEARCH_METERS, async r => r.span);
+    const res = listed(await data.routesNear(a, 'Jane and Finch', NEARBY_SEARCH_METERS, async r => r.span));
     expect(res.matchedStops).toContain('Jane St at Finch Ave West');
     expect(res.matchedStops).toContain('Jane and Finch Station - Eastbound Platform');
     expect(res.routes.flatMap(r => r.stops)).toContain('Jane St at Finch Ave West');
@@ -77,13 +80,13 @@ describe('routes_near place matching (CIV-5866)', () => {
 
   it('a corner with a stop named exactly for it still keeps the street stops (local MCP round: route 36 was missing)', async () => {
     const { data, a } = await setup();
-    const res = await data.routesNear(a, 'Jane and Finch', NEARBY_SEARCH_METERS, async r => r.span);
+    const res = listed(await data.routesNear(a, 'Jane and Finch', NEARBY_SEARCH_METERS, async r => r.span));
     expect(res.matchedStops).toEqual(expect.arrayContaining(['Jane and Finch', 'Jane St at Finch Ave West']));
   });
 
   it('a place typed with the agency\'s own word or alias first is matched without it, and named as a closest match ("STA Plaza")', async () => {
     const { data, a } = await setup();
-    const res = await data.routesNear(a, 'TTC King St West at Bay St', NEARBY_SEARCH_METERS, async r => r.span);
+    const res = listed(await data.routesNear(a, 'TTC King St West at Bay St', NEARBY_SEARCH_METERS, async r => r.span));
     expect(res.matchedStops).toEqual(['King St West at Bay St']);
     expect(res.matchedAs).toContain('King St West at Bay St');
     expect(res.routes.map(r => r.route)).toContain('29');
@@ -101,7 +104,7 @@ describe('routes_near place matching (CIV-5866)', () => {
 describe('routes_near totals (CIV-5866)', () => {
   it('states the total found, the shown count and that the list is complete', async () => {
     const { data, a } = await setup();
-    const res = await data.routesNear(a, 'Union Station Toronto', NEARBY_SEARCH_METERS, async r => r.span);
+    const res = listed(await data.routesNear(a, 'Union Station Toronto', NEARBY_SEARCH_METERS, async r => r.span));
     expect(res.routesTotal).toBe(res.routes.length);
     expect(res.routesShown).toBe(res.routes.length);
     expect(res.routesNote).toBe(MCP_ANSWER_NOTES.routesNearTotals(res.routes.length, res.routes.length, NEARBY_SEARCH_METERS));
@@ -120,7 +123,7 @@ describe('routes_near totals (CIV-5866)', () => {
 
   it('no routes found states a zero total, not silence', async () => {
     const { data, a } = await setup();
-    const res = await data.routesNear(a, 'Zzz Imaginary Nowhere', NEARBY_SEARCH_METERS, async r => r.span);
+    const res = listed(await data.routesNear(a, 'Zzz Imaginary Nowhere', NEARBY_SEARCH_METERS, async r => r.span));
     expect(res.routes).toEqual([]);
     expect(res.routesTotal).toBe(0);
     expect(res.routesShown).toBe(0);

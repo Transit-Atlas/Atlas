@@ -26,6 +26,9 @@ export interface HeadwayBandStat {
 }
 
 
+/** Scheduled trips further apart than this are a service break, not a headway. */
+const SERVICE_BREAK_SEC = 1800;
+
 /**
  * Headway adherence at one stop for one (service date, band) window.
  *
@@ -33,7 +36,9 @@ export interface HeadwayBandStat {
  * measured across stretches where every scheduled trip in a row was seen at
  * this stop (matched by trip ID): within such a stretch, actual gaps are
  * between successive vehicles of any trip, scheduled gaps between those
- * timetable trips. Stretches shorter than `minRun` trips are dropped.
+ * timetable trips. A service break (over 30 min between scheduled trips) isn't a
+ * headway, so it ends a stretch there (CIV-6202: it used to drop the whole stretch,
+ * good service on both sides included). Stretches shorter than `minRun` trips are dropped.
  */
 export function headwayWindows(
   scheduled: { tripId: string; t: number }[],
@@ -46,9 +51,7 @@ export function headwayWindows(
   const out: { actualGaps: number[]; scheduledGaps: number[]; actualAt: number[] }[] = [];
   let run: { tripId: string; t: number; seen: number }[] = [];
   const flush = () => {
-    // A stretch spanning a service break (over 30 min between scheduled trips) isn't a headway.
-    const broken = run.some((r, i) => i > 0 && r.t - run[i - 1].t > 1800);
-    if (run.length >= minRun && !broken) {
+    if (run.length >= minRun) {
       const lo = Math.min(...run.map(r => r.seen));
       const hi = Math.max(...run.map(r => r.seen));
       const inside = all.filter(t => t >= lo && t <= hi);
@@ -61,6 +64,7 @@ export function headwayWindows(
   for (const s of sched) {
     const seen = observedByTrip.get(s.tripId);
     if (seen == null) { flush(); continue; }
+    if (run.length && s.t - run[run.length - 1].t > SERVICE_BREAK_SEC) flush();
     run.push({ ...s, seen });
   }
   flush();

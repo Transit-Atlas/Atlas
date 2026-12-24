@@ -16,9 +16,24 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-410/latest.zip",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Cleveland, Ohio"
+    "Mentor, Ohio",
+    "Wickliffe, Ohio",
+    "Painesville, Ohio",
+    "Willoughby, Ohio",
+    "Cleveland, Ohio",
+    "Willowick, Ohio",
+    "Eastlake, Ohio",
+    "Euclid, Ohio",
+    "Fairport Harbor, Ohio",
+    "Mentor-on-the-Lake, Ohio",
+    "North Madison, Ohio",
+    "Willoughby Hills, Ohio",
+    "Lakeline, Ohio",
+    "Timberlake, Ohio",
+    "Kirtland, Ohio",
+    "Madison, Ohio"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270125",
@@ -39,8 +54,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -60,5 +75,6 @@
     "attribution": "none",
     "name": "Data Use & Terms of Agreement",
     "checkedOn": "2026-12-09"
-  }
+  },
+  "lastProcessConfigKey": "896806263cce8855"
 }

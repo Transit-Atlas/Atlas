@@ -20,7 +20,7 @@ describe("a footer notice's Learn more passes what it did before (CIV-5431)", ()
     }));
   }
   it('N1', () => expect(routeNoticeLearnMore('N1', facts)).toEqual({ helpTopic: explainerFor('N1'), agencyName: 'Example Transit', websiteUrl: 'https://example.org' }));
-  for (const code of ['N6', 'N7'] as const) {
+  for (const code of ['N6', 'N7', 'N148'] as const) {
     it(code, () => expect(routeNoticeLearnMore(code, facts)).toEqual({ helpTopic: explainerFor(code), agencyName: 'Example Transit' }));
   }
   it('with no agency, the names are undefined as before', () => {

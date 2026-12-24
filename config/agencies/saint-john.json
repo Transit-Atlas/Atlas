@@ -26,9 +26,13 @@
   "lastFeedVersion": "a5193e57-6986-42e9-9310-bf35d76fe078",
   "lastRefreshedAt": "2026-11-02",
   "cities": [
-    "Saint John, New Brunswick"
+    "Saint John, New Brunswick",
+    "Rothesay, New Brunswick",
+    "Quispamsis, New Brunswick",
+    "Grand Bay-Westfield, New Brunswick",
+    "Simonds, New Brunswick"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -53,8 +57,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -64,5 +68,6 @@
   "feedObtainedAt": "20260506",
   "lastFeedStart": "20260426",
   "lastTimetableKey": "8c61a4a8cd9171cb",
-  "timetableChangedAt": "20260506"
+  "timetableChangedAt": "20260506",
+  "lastProcessConfigKey": "6f959e2e450f2c12"
 }

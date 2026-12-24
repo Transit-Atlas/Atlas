@@ -18,8 +18,8 @@
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2132/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "UTC: 10-Dec-2026 20:21",
-  "lastRefreshedAt": "2026-12-11",
-  "lastFeedCheckAt": "20261215",
+  "lastRefreshedAt": "2026-12-21",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -37,7 +37,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 53,
+      "featureCount": 37,
       "feedExpiry": "20271231",
       "routeCount": 12,
       "problemShapes": 0,
@@ -45,8 +45,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-11",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -54,10 +53,19 @@
   "feedRefreshRetryCount": 0,
   "lastPeekedExpiry": "20271231",
   "lastFeedStart": "20261210",
-  "lastServiceWeek": "7e9510747f11642b",
+  "lastServiceWeek": "795f8dae5fcd4859",
   "feedObtainedAt": "20261211",
   "lastRawArchiveKey": "20271231-1c21005e6a933681",
   "lastFeedContentKey": "d603df7d220a0efa",
   "lastTimetableKey": "b6d93c5c1bd48630",
-  "timetableChangedAt": "20261211"
+  "timetableChangedAt": "20261211",
+  "lastProcessConfigKey": "fc7c7211d1149719",
+  "cities": [
+    "Charlottetown, Prince Edward Island",
+    "Stratford, Prince Edward Island",
+    "Cornwall, Prince Edward Island",
+    "Brackley, Prince Edward Island",
+    "Miltonvale Park, Prince Edward Island"
+  ],
+  "historyWaiting": "holiday"
 }

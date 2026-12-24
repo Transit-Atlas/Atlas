@@ -47,37 +47,43 @@
   "lastFeedExpiry": "20270206",
   "lastFeedVersion": "261126_1307",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-714/latest.zip",
-  "lastRefreshedAt": "2026-12-08",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Edmonton, Alberta",
     "St. Albert, Alberta",
+    "Strathcona County, Alberta",
+    "Fort Saskatchewan, Alberta",
+    "Leduc County, Alberta",
+    "Leduc, Alberta",
+    "Spruce Grove, Alberta",
+    "Beaumont, Alberta",
     "Sherwood Park, Alberta"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270206",
   "feedQuality": {
     "status": "review",
-    "score": 99,
+    "score": 89,
     "reasons": [
-      "2 route have stops whose frequency differs from the overall route schedule."
+      "1 minor schedule issue found while reading the feed.",
+      "1 route has stops whose frequency differs from the overall route schedule."
     ],
     "metrics": {
       "validationErrors": 0,
-      "validationWarnings": 0,
+      "validationWarnings": 1,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 3,
-      "featureCount": 906,
+      "routeHeadwayMismatches": 1,
+      "featureCount": 750,
       "feedExpiry": "20270206",
-      "routeCount": 240,
+      "routeCount": 173,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
-      "mismatchRoutes": 2,
+      "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Edmonton",
   "feedRefreshStatus": "current",
@@ -87,7 +93,7 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.edmonton.ca/TMGTFSRealTimeWebService/GTFS/GTFS.zip",
   "lastPeekedExpiry": "20270206",
-  "lastServiceWeek": "2712e6e345b59b68",
+  "lastServiceWeek": "f1dadf17d8693c29",
   "feedObtainedAt": "20261208",
   "lastFeedStart": "20261126",
   "modeOverrides": [
@@ -113,5 +119,8 @@
   "lastRawArchiveKey": "20270206-7705458bfcce8392",
   "lastFeedContentKey": "228dae16f10e0fcb",
   "lastTimetableKey": "5c58a0e94df3a512",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "lastProcessConfigKey": "09f34801c0c0a29a",
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

@@ -4,7 +4,7 @@ import LinkCard from './ui/LinkCard';
 import type { Agency } from '../App';
 import { trackEvent } from '../lib/analytics';
 import { OutboundLink } from './OutboundLink';
-import { routeRatingLead, REPORT_A_PROBLEM, TECHNICAL_DETAILS_LABEL, betaRolloutLead, EDGE_GAP_ALLOWANCE_LEAD, EXPIRED_FEED_EXPLANATION, expiredFeedCheckHistory, expiredFeedPanelLead, EXPLAINER_LAYOUT, EXPLAINER_PIECES, type ExplainerLayoutKey, type ExplainerLink, listingEndedPanelLead, newScheduleDataLead, officialDataLead, NO_ROUTE_SHAPE_LEAD, pieceText, ROUTE_DATA_QUALITY_LEAD, WEEKDAY_VARIATION_LEAD, LATE_LIMIT_LEAD, serviceChangeLead, serviceChangeP2, serviceChangeP3After } from '../../shared/noticeCopy';
+import { TEMPORARY_SCHEDULE_LEAD, routeRatingLead, REPORT_A_PROBLEM, TECHNICAL_DETAILS_LABEL, betaRolloutLead, EDGE_GAP_ALLOWANCE_LEAD, EXPIRED_FEED_EXPLANATION, expiredFeedCheckHistory, expiredFeedPanelLead, EXPLAINER_LAYOUT, EXPLAINER_PIECES, type ExplainerLayoutKey, type ExplainerLink, listingEndedPanelLead, newScheduleDataLead, officialDataLead, NO_ROUTE_SHAPE_LEAD, pieceText, ROUTE_DATA_QUALITY_LEAD, WEEKDAY_VARIATION_LEAD, LATE_LIMIT_LEAD, serviceChangeLead, serviceChangeP2, serviceChangeP3After } from '../../shared/noticeCopy';
 import { PANEL_PARAGRAPH_GAP } from './ui/PanelHeader';
 import { LIVE_DIVERSIONS } from '../../shared/liveDashboard';
 import type { HelpContext } from './InfoPanel';
@@ -68,6 +68,7 @@ export default function InfoPanelExplainer({ view, helpContext, agencies }: { vi
       {view === 'edge-gap-allowance' && <ExplainerBody layout="edge-gap-allowance" lead={EDGE_GAP_ALLOWANCE_LEAD} helpContext={helpContext} />}
       {view === 'weekday-variation' && <ExplainerBody layout="weekday-variation" lead={WEEKDAY_VARIATION_LEAD} helpContext={helpContext} />}
       {view === 'service-change' && helpContext?.diversionKey && LIVE_DIVERSIONS[helpContext.diversionKey] && serviceChangeAgency && <ExplainerBody layout="service-change" lead={serviceChangeLead(LIVE_DIVERSIONS[helpContext.diversionKey])} p2After={serviceChangeP2(LIVE_DIVERSIONS[helpContext.diversionKey], serviceChangeAgency)} p3After={serviceChangeP3After(LIVE_DIVERSIONS[helpContext.diversionKey])} helpContext={helpContext} />}
+      {view === 'temporary-schedule' && <ExplainerBody layout="temporary-schedule" lead={TEMPORARY_SCHEDULE_LEAD} helpContext={helpContext} />}
       {view === 'late-limit' && <ExplainerBody layout="late-limit" lead={LATE_LIMIT_LEAD} helpContext={helpContext} />}
       {view === 'route-rating' && helpContext?.filterNotice && <ExplainerBody layout="route-rating" lead={routeRatingLead(helpContext.filterNotice)} helpContext={helpContext} />}
       {view === 'new-schedule-data' && (

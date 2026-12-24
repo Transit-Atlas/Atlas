@@ -1,10 +1,11 @@
 import { TRUNK_FILTER_ENABLED, type PeriodKey } from './config.js';
-import { NO_PERIOD_SERVICE_TILE_VALUE, periodHeadwayFlatKeys } from './pmtilesProps.js';
+import { NO_OWN_TRIPS_PREFIX, NO_PERIOD_SERVICE_TILE_VALUE, periodHeadwayFlatKeys } from './pmtilesProps.js';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility.js';
 import { PUBLIC_TIER_MAXES, edgeWaitBit } from './rules/frequency.js';
 import { buildEffectiveModeExpression } from './modes.js';
 import { tileNightServiceExpr } from './nightService.js';
 import { NO_HEADWAY_LIMIT } from './rules/limits.js';
+import { splitRouteKey } from './routeKey.js';
 
 type PeriodFilter = PeriodKey | 'all';
 
@@ -48,6 +49,13 @@ export function tileRouteKeyExpr(): unknown[] {
     [...base, '::branch:', ['get', 'routeBranch']],
     base,
   ];
+}
+
+/** Matches a route's tile features by its key: a key without a branch matches every branch of the route. */
+export function routeKeyMatchExpression(key: string): any {
+  const { agencySlug, routeId, routeBranch } = splitRouteKey(key);
+  if (routeBranch) return ['==', tileRouteKeyExpr(), key];
+  return ['==', ['concat', ['coalesce', ['get', 'agencySlug'], ''], '::', ['coalesce', ['get', 'routeId'], '']], `${agencySlug}::${routeId}`];
 }
 
 /**
@@ -205,8 +213,23 @@ export function tilePeriodServiceExpr(period: PeriodFilter): unknown[] {
   return ['case', ['has', `rr_${period}`], ['all', ['==', ['get', `rr_${period}`], true], legacy], legacy];
 }
 
+/**
+ * CIV-6315 (#1912): false where the line has no trips of its own in the period (the `nt_` mark, rowHasNoOwnTrips), so it
+ * isn't drawn over the route's running line: the route-wide "runs in this period" values passed it. A tile built before the
+ * mark has none and draws as before.
+ */
+export function tileHasOwnTripsExpr(period: PeriodKey): unknown[] {
+  return ['!=', ['get', `${NO_OWN_TRIPS_PREFIX}_${period}`], true];
+}
+
 /** MapLibre filter clause for the selected period and frequency ceiling. */
 export function buildTileHeadwayFilterClause(period: PeriodFilter | undefined, maxHeadway: number, trunk: boolean = TRUNK_FILTER_ENABLED): unknown[] {
+  const clause = periodGradeClause(period, maxHeadway, trunk);
+  // CIV-6315: in a part of the day, a line with no trips of its own there is never drawn, at any grade.
+  return period && period !== 'all' ? ['all', tileHasOwnTripsExpr(period), clause] : clause;
+}
+
+function periodGradeClause(period: PeriodFilter | undefined, maxHeadway: number, trunk: boolean): unknown[] {
   // When Frequency = All for a specific period, the service predicate is already
   // boolean. Do not wrap it in a numeric <= comparison; MapLibre 6 rejects that
   // expression and it never represented a numeric headway threshold.

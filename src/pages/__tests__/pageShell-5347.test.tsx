@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, renderHook, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { AGENCY_PATH_PREFIX, AREA_PATH_PREFIX, REGION_PATH_PREFIX } from '../../../shared/rules/paths';
 import { createHash } from 'node:crypto';
 import type { ComponentType } from 'react';
 import AgencyPage from '../AgencyPage';
@@ -38,15 +39,18 @@ interface Case {
 }
 
 const CASES: Case[] = [
-  { name: 'AreaPage', Page: AreaPage as Case['Page'], scriptId: AREA_DATA_SCRIPT_ID, slug: 'austin', data: devAreaPageData('austin'), h1: 'Austin Area', notFoundH1: 'No Page for This Area', notFoundSha: '29f400d6943a3d2e5ca54e85ad6824d4dc90fe7c5448c6b3600d4a343b1ef5f5' },
-  { name: 'RegionPage', Page: RegionPage as Case['Page'], scriptId: REGION_DATA_SCRIPT_ID, slug: 'ohio', data: devRegionPageData('ohio'), h1: 'Ohio', notFoundH1: 'No Page for This Region', notFoundSha: '9642952193717be19a73a5dfeeb06bdc966924a61a427598a9f38d0662d7e84d' },
-  { name: 'AgencyPage', Page: AgencyPage as Case['Page'], scriptId: AGENCY_DATA_SCRIPT_ID, slug: 'gcrta', data: devAgencyPageData('gcrta'), h1: 'GCRTA', notFoundH1: 'No Page for This Agency', notFoundSha: 'b6e451e84505512727910268f918f7a8853cc5cd1f8234dc134eb08465d843a1' },
+  { name: 'AreaPage', Page: AreaPage as Case['Page'], scriptId: AREA_DATA_SCRIPT_ID, slug: 'austin', data: devAreaPageData('austin'), h1: 'Austin Area', notFoundH1: 'No Page for This Area', notFoundSha: '4496c4a7caf19cb5d4f157438f6064c4dc8c7ad839fc5fd7c0ce36715d8604cb' },
+  { name: 'RegionPage', Page: RegionPage as Case['Page'], scriptId: REGION_DATA_SCRIPT_ID, slug: 'ohio', data: devRegionPageData('ohio'), h1: 'Ohio', notFoundH1: 'No Page for This Region', notFoundSha: 'b2cc417de7cb983d368afbb99b059bbf9ec75bb76c49d27cb59b08983a047957' },
+  { name: 'AgencyPage', Page: AgencyPage as Case['Page'], scriptId: AGENCY_DATA_SCRIPT_ID, slug: 'gcrta', data: devAgencyPageData('gcrta'), h1: 'GCRTA', notFoundH1: 'No Page for This Agency', notFoundSha: 'af650d46525ae42312362dc866a04c45e9b4632b1d72b20f144070cab188d152' },
 ];
 
+// CIV-6349: each page reads its slug from its own address (parsePageSlug), so it is mounted at its real one.
+const PREFIX: Record<string, string> = { AreaPage: AREA_PATH_PREFIX, RegionPage: REGION_PATH_PREFIX, AgencyPage: AGENCY_PATH_PREFIX };
 function mount(Page: Case['Page'], slug: string, data?: unknown) {
+  const prefix = PREFIX[CASES.find(c => c.Page === Page)!.name];
   return render(
-    <MemoryRouter initialEntries={[`/x/${slug}`]}>
-      <Routes><Route path="/x/:slug" element={<Page data={data} />} /></Routes>
+    <MemoryRouter initialEntries={[`${prefix}${slug}`]}>
+      <Routes><Route path={`${prefix}:slug`} element={<Page data={data} />} /></Routes>
     </MemoryRouter>,
   );
 }

@@ -11,6 +11,8 @@
  *   one-line comment on the GitHub issue;
  * - no match: the synced item gets project Atlas, Lead Claude, Bug, the right Chat label, Todo
  *   and a Scope line (a new item only when no synced one turns up), and a one-line comment.
+ * A match naming an item no search returned is treated as new, with a warning in the job
+ * summary, so the report is still filed.
  * It never edits code. Issues opened by bots (uptime, stale feeds) and pull requests are skipped.
  *
  * Usage: tsx scripts/agents/bug-triage.ts --issue <number> [--dry-run]
@@ -23,9 +25,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { hasLeakedMarkup, runAgent, SONNET_MODEL, type AgentTool, type RunAgentResult } from './lib/claude';
 import { CODE_REPO, getGithubIssue, githubIssueRefs, ISSUES_REPO, issuesToken, type GithubIssue } from './lib/github';
-import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from './lib/linear';
+import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../../shared/linearClient';
 import { arg } from '../lib/cliArg';
 import { runSummaryLines, writeSummary } from './lib/summary';
+import { recordSpend } from './lib/spend.js';
 
 // Spending caps for one run (one issue). With Sonnet 5.5 a run is a few cents.
 export const MODEL = SONNET_MODEL;
@@ -74,7 +77,12 @@ export interface Decision {
   title: string;
   /** Two to four plain sentences: what the reporter sees, what Atlas says (from the MCP). */
   summary: string;
+  /** Set by checkDecision when a match named an item no search returned: filed as new instead. */
+  warning?: string;
 }
+
+/** The warning when a match names a Linear item no search returned (checkDecision downgrades it to new). */
+export const UNSEEN_MATCH_WARNING = 'match is not a searched Linear item; treated as new';
 
 export const DECISION_SCHEMA = {
   type: 'object',
@@ -120,7 +128,11 @@ export const ANSWER_TOOL = {
   schema: DECISION_SCHEMA as unknown as Record<string, unknown>,
 };
 
-/** Checks Claude's answer before anything is written. Throws with a reason (no issue text). */
+/**
+ * Checks Claude's answer before anything is written. Throws with a reason (no issue text).
+ * A match naming an item no search returned becomes new with a warning, so the report is
+ * still filed instead of the run stopping with nothing written.
+ */
 export function checkDecision(raw: unknown, seen: Seen, self: number): Decision {
   if (!raw || typeof raw !== 'object') throw new Error('no decision');
   const d = raw as Decision;
@@ -132,10 +144,15 @@ export function checkDecision(raw: unknown, seen: Seen, self: number): Decision 
     if (hasLeakedMarkup(d[field])) throw new Error(`markup in ${field}`);
   }
   const github = (d.match_github ?? []).filter((n) => n !== self && seen.github.has(n));
-  if (d.decision === 'match') {
-    if (!d.match_linear || !seen.linear.has(d.match_linear)) throw new Error('match is not a searched Linear item');
-  }
-  return { ...d, title: d.title.trim().slice(0, 120), match_linear: d.decision === 'match' ? d.match_linear : null, match_github: github };
+  const isMatch = d.decision === 'match' && !!d.match_linear && seen.linear.has(d.match_linear);
+  return {
+    ...d,
+    title: d.title.trim().slice(0, 120),
+    decision: isMatch ? 'match' : 'new',
+    match_linear: isMatch ? d.match_linear : null,
+    match_github: isMatch ? github : [],
+    warning: d.decision === 'match' && !isMatch ? UNSEEN_MATCH_WARNING : undefined,
+  };
 }
 
 /** First lines of the new Linear item: the Scope line, then the report. */
@@ -365,11 +382,13 @@ async function main(): Promise<void> {
     ...(await linear.searchIssues(issue.url, MAX_SEARCH_RESULTS)),
   ]);
   byNumber.forEach((i) => seen.linear.add(i.identifier));
+  // Numbers the issue text names are shown to Claude, but never trusted as seen: only a
+  // search can put an earlier report in seen, so issue text alone cannot add a match target.
   const refs = githubIssueRefs(`${issue.title}\n${issue.body}`).filter((n) => n !== number);
-  refs.forEach((n) => seen.github.add(n));
 
   const tools = buildTools(linear, ghToken, notSelf, seen);
   const result = await askClaude({ client, mcpUrl, number, issue, byNumber, refs, synced, tools });
+  recordSpend('bug-triage', [result]);
 
   const lines = runSummaryLines('Bug triage', `#${number}`, result);
   let d: Decision;
@@ -381,6 +400,8 @@ async function main(): Promise<void> {
     process.exitCode = 1;
     return;
   }
+
+  if (d.warning) lines.push('', `Warning: ${d.warning}.`);
 
   const syncedNote = synced ? `synced item ${synced.identifier}` : 'no synced item';
   if (dryRun) {

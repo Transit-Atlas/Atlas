@@ -30,6 +30,8 @@ import { PERIOD_KEYS, PUBLIC_TIER_MAXES } from '../../shared/config.js';
 import { publicTierIndex } from '../../shared/publicTierIndex.js';
 import type { PeriodEdge } from '../../shared/periodEdge.js';
 import { branchStretches, mainStretch, type WithStretches } from '../../shared/routeReadingFields.js';
+import { rowTrips } from '../../shared/rowTrips.js';
+import type { ShapeProperties } from '../../shared/cardTypes.js';
 import { pipelineRunDateYmd } from '../../pipeline/pipelineTimeZone.js';
 
 type Figures = Record<string, number | null | undefined>;
@@ -38,6 +40,8 @@ type Texts = Record<string, string | null | undefined>;
 /** One drawn row: the route's and the direction's filter value per period (what the map and its filter read), and the row's own steady flag and longest gap (what its card reads). */
 export type Row = {
   route: string; day: string; direction: string; routeFigure: Figures; directionFigure: Figures; steady?: Flags; longestGap?: Figures; edge?: Texts; stretchEdges?: Texts; headline?: Figures;
+  /** CIV-3921: the row's part-period words per period (rowTrips' partPeriod, "every 45 min until 8:41 PM"), only where its headline has a number, so a headline line prints the words with the number instead of the bare number. */
+  words?: Texts;
   /** CIV-2013: what the coverage study's rules read, so a dry run counts qualifying routes without a release: the trunk value, CIV-238's edge mask, and the chart-window readings (weekday rows). Not compared. */
   trunkFigure?: Figures; edgeWaitFail?: Figures; chartWindow?: { value: Figures; trunk: Figures; edgeWaitFail: Figures };
 };
@@ -64,6 +68,7 @@ export function summarizeFeatures(features: ReadonlyArray<{ properties?: Record<
     const base = routeRowKey(p, route);
     let key = base;
     for (let n = 2; rows[key]; n++) key = `${base} #${n}`;
+    const words = rowWords(p);
     rows[key] = {
       route,
       day: String(p.day ?? ''),
@@ -76,6 +81,7 @@ export function summarizeFeatures(features: ReadonlyArray<{ properties?: Record<
       stretchEdges: stretchEdgeTexts({ main: mainStretch(p as Stretches), tails: branchStretches(p as Stretches) }),
       // The row's headline, the "every N min" its route card leads with (CIV-209): the all-day value and each period's.
       headline: { allDay: (p.headway ?? null) as number | null, ...((p.headwayByPeriod ?? {}) as Figures) },
+      ...(Object.keys(words).length ? { words } : {}),
       ...(p.routeTrunkHeadwayByPeriod ? { trunkFigure: p.routeTrunkHeadwayByPeriod as Figures } : {}),
       ...(p.routeEdgeWaitFailByPeriod ? { edgeWaitFail: p.routeEdgeWaitFailByPeriod as Figures } : {}),
       ...(p.routeChartWindowHeadway ? { chartWindow: { value: p.routeChartWindowHeadway as Figures, trunk: (p.routeChartWindowTrunkHeadway ?? {}) as Figures, edgeWaitFail: (p.routeChartWindowEdgeWaitFail ?? {}) as Figures } } : {}),
@@ -105,6 +111,18 @@ function stretchEdgeTexts(meta: StretchMeta | undefined): Texts {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join('; ')]));
 }
 
+/** CIV-3921: the row's part-period words per period its headline numbers (rowTrips' own reading, the card's words), so the dump prints "45 (every 45 min until 8:41 PM)", not bare "45". */
+function rowWords(p: Record<string, unknown>): Texts {
+  const figures = (p.headwayByPeriod ?? {}) as Figures;
+  const out: Texts = {};
+  for (const period of PERIOD_KEYS) {
+    if (figures[period] == null) continue;
+    const words = rowTrips(p as unknown as ShapeProperties, period).partPeriod;
+    if (words) out[period] = words;
+  }
+  return out;
+}
+
 function summarize(dir: string): Summary {
   const out: Summary = {};
   for (const slug of readdirSync(dir).sort()) {
@@ -119,11 +137,26 @@ function summarize(dir: string): Summary {
 const tierOf = publicTierIndex;
 
 type What = 'route figure' | 'direction figure' | 'steady' | 'longest gap' | 'card edge' | 'stretch edges' | 'headline';
-export type Change = { slug: string; route: string; day: string; direction: string; period: string; what: What; before: number | boolean | string | null; after: number | boolean | string | null };
+export type Change = { slug: string; route: string; day: string; direction: string; period: string; what: What; before: number | boolean | string | null; after: number | boolean | string | null; /** CIV-3921: a headline change's part-period words on each side, printed beside its number. */ beforeWords?: string; afterWords?: string };
 
 /** Largest first: a figure gained or lost, then by minutes changed; a flag change last. */
 const size = (c: Change) => (typeof c.before !== 'number' && c.before != null) || (typeof c.after !== 'number' && c.after != null) ? 0
   : (c.before == null || c.after == null ? Infinity : Math.abs((c.after as number) - (c.before as number)));
+
+const directionKey = (r: Row) => JSON.stringify([r.route, r.day, r.direction.split(' to ')[0]]);
+
+/**
+ * CIV-6782: a direction's figure is one value stamped on every row of the direction. A row with no figure of its own in the
+ * period (Kingston 2's few trips to Bus Terminal) only repeats it, so the line names the row whose own headline is nearest to
+ * it (Train Station, every 30): the row it was read from. No such row: the line keeps the row's own name.
+ */
+function figureDirection(row: Row, siblings: readonly Row[], period: string, value: number): string {
+  if (!row.headline || row.headline[period] != null) return row.direction;
+  let named: Row | undefined;
+  const off = (r: Row) => Math.abs(r.headline![period]! - value);
+  for (const s of siblings) if (s.headline?.[period] != null && (!named || off(s) < off(named))) named = s;
+  return named?.direction ?? row.direction;
+}
 
 export function diffSummaries(before: Summary, after: Summary): { report: string; changes: Change[] } {
   const slugs = Object.keys(after).filter(slug => before[slug]).sort();
@@ -133,6 +166,8 @@ export function diffSummaries(before: Summary, after: Summary): { report: string
   let figuresOnly = false;
   for (const slug of slugs) {
     const seenRoute = new Set<string>();
+    const seenDirection = new Set<string>();
+    const [beforeRows, afterRows] = [before[slug], after[slug]].map(rows => Map.groupBy(Object.values(rows), directionKey));
     for (const [key, a] of Object.entries(after[slug])) {
       const b = before[slug][key];
       if (!b) { unmatchedRows++; continue; }
@@ -153,7 +188,19 @@ export function diffSummaries(before: Summary, after: Summary): { report: string
             if (seenRoute.has(once)) continue;
             seenRoute.add(once);
           }
-          changes.push({ slug, route: a.route, day: a.day, direction: what === 'route figure' ? 'route' : a.direction, period, what, before: from, after: to });
+          let direction = what === 'route figure' ? 'route' : a.direction;
+          if (what === 'direction figure') {
+            // The side that has the figure says which row it was read from; both, the change's.
+            const [own, rows, value] = to != null ? [a, afterRows, to] : [b, beforeRows, from];
+            direction = figureDirection(own, rows.get(directionKey(own)) ?? [], period, value as number);
+            // Two rows that repeat one figure are one line, once both name the row it came from.
+            const once = JSON.stringify([a.route, a.day, direction, period, from, to]);
+            if (direction !== a.direction && seenDirection.has(once)) continue;
+            seenDirection.add(once);
+          }
+          const bw = b.words?.[period], aw = a.words?.[period];
+          const words = what === 'headline' ? { ...(bw ? { beforeWords: bw } : {}), ...(aw ? { afterWords: aw } : {}) } : {};
+          changes.push({ slug, route: a.route, day: a.day, direction, period, what, before: from, after: to, ...words });
         }
       }
     }
@@ -198,7 +245,7 @@ export function diffSummaries(before: Summary, after: Summary): { report: string
     '',
     '| Agency | Route | Day | Direction | Period | What | Before | After |',
     '|---|---|---|---|---|---|---|---|',
-    ...changes.map(c => `| ${c.slug} | ${c.route} | ${c.day} | ${c.direction} | ${c.period} | ${c.what} | ${show(c.before)} | ${show(c.after)} |`),
+    ...changes.map(c => `| ${c.slug} | ${c.route} | ${c.day} | ${c.direction} | ${c.period} | ${c.what} | ${show(c.before)}${c.beforeWords ? ` (${c.beforeWords})` : ''} | ${show(c.after)}${c.afterWords ? ` (${c.afterWords})` : ''} |`),
   ].join('\n');
   return { report, changes };
 }

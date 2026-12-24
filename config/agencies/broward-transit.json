@@ -14,18 +14,55 @@
   "ntdId": "40029",
   "lastRefreshedAt": "2026-11-23",
   "cities": [
-    "Pompano Beach, Florida",
-    "Hollywood, Florida",
     "Fort Lauderdale, Florida",
-    "Lauderhill, Florida",
-    "Plantation, Florida",
-    "Tamarac, Florida",
-    "West Hollywood, Florida",
+    "Hollywood, Florida",
+    "Pompano Beach, Florida",
     "Sunrise, Florida",
+    "Coral Springs, Florida",
+    "Plantation, Florida",
+    "Pembroke Pines, Florida",
+    "Lauderhill, Florida",
+    "Oakland Park, Florida",
+    "Tamarac, Florida",
+    "Miramar, Florida",
+    "Davie, Florida",
+    "Deerfield Beach, Florida",
     "Coconut Creek, Florida",
-    "Miramar, Florida"
+    "Hallandale Beach, Florida",
+    "Dania Beach, Florida",
+    "Margate, Florida",
+    "Lauderdale Lakes, Florida",
+    "West Park, Florida",
+    "North Lauderdale, Florida",
+    "Wilton Manors, Florida",
+    "Miami Gardens, Florida",
+    "Miami, Florida",
+    "Pembroke Park, Florida",
+    "Lauderdale-by-the-Sea, Florida",
+    "Weston, Florida",
+    "Cooper City, Florida",
+    "Roosevelt Gardens, Florida",
+    "Aventura, Florida",
+    "Boca Raton, Florida",
+    "Lighthouse Point, Florida",
+    "Washington Park, Florida",
+    "Broadview Park, Florida",
+    "Golden Beach, Florida",
+    "Franklin Park, Florida",
+    "Boulevard Gardens, Florida",
+    "Southwest Ranches, Florida",
+    "Doral, Florida",
+    "Ives Estates, Florida",
+    "Sunny Isles Beach, Florida",
+    "Biscayne Gardens, Florida",
+    "Sea Ranch Lakes, Florida",
+    "Lazy Lake, Florida",
+    "West Hollywood, Florida",
+    "Allapattah, Florida",
+    "Carol City, Florida",
+    "Flagami, Florida"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270116",
@@ -53,8 +90,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-04",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270116",
   "lastServiceWeek": "22d72b8e6ecebc80",
@@ -63,17 +100,18 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-3534/latest.zip",
   "lastRawArchiveKey": "20270116-9dec2a6ad7385747",
   "lastFeedContentKey": "f93e90dacba0d014",
-  "lastTimetableKey": "ab0e4aaf1106fcd2",
-  "timetableChangedAt": "20261123",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
   },
   "exceptionNotes": {
     "shows": {
-      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "reason": "Its terms bar sharing with other tools without consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
       "issue": "#1693",
-      "date": "2026-11-22"
+      "date": "2026-12-22"
     }
-  }
+  },
+  "lastTimetableKey": "ab0e4aaf1106fcd2",
+  "timetableChangedAt": "20261123",
+  "lastProcessConfigKey": "f1c9f52653202fa3"
 }
