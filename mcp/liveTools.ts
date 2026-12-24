@@ -9,7 +9,7 @@ import { ALL_DAY_LABEL } from './allDayLabel';
 import * as data from './atlasData';
 import { liveReader } from './liveData';
 import { liveArchiveSlugsNow, liveHeldBack } from '../shared/liveAccess';
-import { coverageLimits, recordedRouteNames, routeIsRecorded } from '../shared/liveCoverage';
+import { coverageLimits, recordedRouteNames, recordsWholeFeed, routeIsRecorded } from '../shared/liveCoverage';
 import { RELIABILITY_BANDS, reliabilityDefinitionText, thinEvidence } from '../shared/liveReliability';
 import { needPublicAgency, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -186,6 +186,20 @@ async function inSchedule(a: Parameters<typeof data.routeList>[0], route: unknow
 export async function scheduleStopName(a: Parameters<typeof data.stopsOf>[0]): Promise<(id: string) => string | undefined> {
   const names = new Map((await data.stopsOf(a).catch(() => [])).map(s => [s.id, s.name]));
   return id => names.get(id);
+}
+/**
+ * CIV-7150 (Atlas-Internal#2249): whether Live's own files hold anything for a route: figures, or a reason they are held back. The TTC's
+ * recorder keeps every route the feed sends, and the feed never sends the subway, so Line 2 has neither. Neither doesn't prove it isn't
+ * recorded: Hamilton 12, seen on Live at 8:35 AM on Dec 24, had dropped out of both. So an answer says only that Live has no figures.
+ * True where the files can't be read, and where the recorder names its routes: those are recorded with or without figures (MBTA's B).
+ */
+export async function routeInLiveFiles(slug: string, route: { shortName: string; routeIds: readonly string[] }): Promise<boolean> {
+  if (!recordsWholeFeed(slug)) return true;
+  const reader = liveReader();
+  const [manifest, ranking] = await Promise.all([reader.manifest(slug), reader.ranking(slug)]).catch(() => [null, null] as const);
+  if (!manifest || !ranking) return true;
+  const own = new Set([route.shortName, ...route.routeIds].filter(Boolean).map(n => n.toLowerCase()));
+  return [...manifest.routes, ...ranking.held.map(h => h.route)].some(n => own.has(n.toLowerCase()));
 }
 async function liveRoute(a: Parameters<typeof data.routeList>[0], m: { routes: string[] }, route: unknown, limits?: string[]) {
   const q = String(route ?? '').trim().toLowerCase();

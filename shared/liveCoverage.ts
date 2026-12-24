@@ -88,6 +88,9 @@ export function routeIsRecorded(slug: string, routeIds: readonly string[]): bool
   return routeIds.some(id => re.test(id));
 }
 
+/** CIV-7150: whether the recorder keeps whatever the agency's feed sends, so its filter alone can't say a route is recorded. */
+export const recordsWholeFeed = (slug: string): boolean => { const f = positionFilterSource(slug); return !!f && routesRecorded(f) === 'every route'; };
+
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** A UTC date folder's day type, for comparing each day with typical days of its own kind. */
@@ -145,7 +148,7 @@ export function coverageLimits(c: LiveCoverage, routesWithFigures: number, today
   const out: string[] = [];
   // Atlas-Internal#1579: the recorded routes by Live's names (recordedRouteNames) where the caller has them, else the stored list.
   const routes = recordedNames ?? c.routes;
-  out.push(routes === 'every route' ? `Live records ${c.feeds.join(' and ')} for every route.` : `Live records only ${plural(routes.length, 'route')} ${routes.join(', ')}.`);
+  out.push(routes === 'every route' ? `Live records ${c.feeds.join(' and ')} for every route the agency’s live feed has.` : `Live records only ${plural(routes.length, 'route')} ${routes.join(', ')}.`);
   if (c.daysRecorded == null) out.push('How many days are recorded could not be checked.');
   else if (c.daysRecorded === 0) out.push('No recordings are kept now.');
   else out.push(`${countOf(c.daysRecorded, 'service day')} of recordings kept, ${c.firstDay} to ${c.lastDay}${c.recordingNow === false ? ' (not recording now)' : ''}.`);

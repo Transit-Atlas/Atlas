@@ -76,9 +76,9 @@ describe('the trip record is written once and never changed (CIV-5823)', () => {
     expect(src).toContain("IfNoneMatch: '*'");
     expect(src).not.toMatch(/DeleteObject/);
   });
-  it('writes only while the shared switch is on, and the switch is off', () => {
+  it('writes only while the shared switch is on, and the switch is on (Ryan, 2026-12-21)', () => {
     expect(src).toMatch(/if \(!LIVE_TRIP_RECORD_WRITES\)/);
-    expect(LIVE_TRIP_RECORD_WRITES).toBe(false);
+    expect(LIVE_TRIP_RECORD_WRITES).toBe(true);
   });
   it('lives under a prefix no raw rule names', () => {
     expect(LIVE_TRIP_RECORD_PREFIX).toBe('trips/');

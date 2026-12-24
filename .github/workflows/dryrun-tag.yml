@@ -57,7 +57,7 @@ jobs:
       archive_listing: ${{ steps.listing.outputs.artifact }}
       slot: ${{ steps.refs.outputs.slot }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -169,7 +169,7 @@ jobs:
         run: |
           npx tsx scripts/ops/pin-archive-listing.ts --out tmp/archive-listing/archive-listing.json | tee -a "$GITHUB_STEP_SUMMARY"
           echo "artifact=archive-listing-$GITHUB_RUN_ID" >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: archive-listing-${{ github.run_id }}
           path: tmp/archive-listing/archive-listing.json
@@ -223,7 +223,7 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.plan.outputs.change }}
           fetch-depth: 0
@@ -311,7 +311,7 @@ jobs:
     steps:
       # The shared local action is read from the workspace, and this run's commit (not the tag, which a newer
       # run may have moved) is what checkout can always fetch.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
           persist-credentials: false

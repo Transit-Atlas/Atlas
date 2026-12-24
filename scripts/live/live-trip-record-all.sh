@@ -3,8 +3,8 @@
 #   AGENCIES=a,b,c DAYS=7 [BACKFILL=1] LIVE_DATA=<dir> bash scripts/live/live-trip-record-all.sh
 # Public run log: counts only (#1811), so agencies are numbered, never named, and each step's own output stays in files that are
 # not uploaded. BACKFILL=1 reads every kept day instead of the last DAYS, window by window, newest first
-# (live-trip-record.ts windows); a window older than the recordings has nothing to read and fails harmlessly, so only the
-# newest window failing fails an agency. One agency failing never stops the others; the exit code is 1 when any failed.
+# (live-trip-record.ts windows). Any window failing fails the agency, so a green backfill has every kept day; a window before the
+# agency's first recording (exit 3) is not a failure, unless it is the newest one. One agency failing never stops the others; the exit code is 1 when any failed.
 set -u
 cd "$(dirname "$0")/../.."
 IFS=',' read -r -a LIST <<< "${AGENCIES:?set AGENCIES}"
@@ -14,14 +14,16 @@ failed=0
 for i in "${!LIST[@]}"; do
   agency="${LIST[$i]}"; label="agency $((i + 1))/${#LIST[@]}"
   if [ "${BACKFILL:-0}" = "1" ]; then
-    first=1
+    first=1; bad=0
     while read -r through days; do
       rm -rf "$DATA"; mkdir -p "$DATA"
-      if ! LABEL="$label window $through" DAYS="$days" THROUGH="$through" LIVE_DATA="$DATA" bash scripts/live/live-trip-record.sh "$agency"; then
-        if [ $first = 1 ]; then failed=$((failed + 1)); fi
-      fi
+      LABEL="$label window $through" DAYS="$days" THROUGH="$through" LIVE_DATA="$DATA" bash scripts/live/live-trip-record.sh "$agency" < /dev/null
+      code=$?
+      if [ $code != 0 ] && { [ $code != 3 ] || [ $first = 1 ]; }; then bad=1; fi
       first=0
     done < <(npx tsx scripts/live/live-trip-record.ts windows)
+    # No window read at all is a failure too, never a green run.
+    if [ $first = 1 ] || [ $bad = 1 ]; then failed=$((failed + 1)); fi
   else
     rm -rf "$DATA"; mkdir -p "$DATA"
     LABEL="$label" DAYS="$DAYS" LIVE_DATA="$DATA" bash scripts/live/live-trip-record.sh "$agency" || failed=$((failed + 1))

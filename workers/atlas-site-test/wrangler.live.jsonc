@@ -11,6 +11,7 @@
   "compatibility_flags": ["nodejs_compat"],
   // The functions share app code that reads Vite's import.meta.env; here it reads the Worker's own settings instead.
   "define": { "import.meta.env": "process.env" },
+  // Keep this address public: the 15-minute uptime check asks the Worker here (CIV-6012).
   "workers_dev": true,
   "preview_urls": false,
   "assets": {

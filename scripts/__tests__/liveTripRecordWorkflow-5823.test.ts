@@ -2,7 +2,10 @@
  * CIV-5823: live-trip-record.yml records every recorder agency's trips but the TTC's, in a public repository: it names no
  * agency, uploads nothing, and gives the write keys only to a write run from main.
  */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 import { tripRecordAgencies } from '../live/live-trip-record';
@@ -45,5 +48,27 @@ describe('the daily trip record for the other agencies (CIV-5823)', () => {
     expect(one).toContain('--through "$THROUGH"');
     expect(all).toContain('live-trip-record.ts windows');
     expect(readFileSync('scripts/live/live-gtfs-for-window.ts', 'utf8')).toContain('windowServiceDates(days, nowFor(args)');
+  });
+
+  /** Runs live-trip-record-all.sh as a backfill of three windows whose exit codes are given, newest first. */
+  const backfill = (codes: readonly number[]) => {
+    const dir = mkdtempSync(join(tmpdir(), 'trip-record-'));
+    try {
+      mkdirSync(join(dir, 'scripts/live'), { recursive: true });
+      copyFileSync('scripts/live/live-trip-record-all.sh', join(dir, 'scripts/live/live-trip-record-all.sh'));
+      writeFileSync(join(dir, 'scripts/live/live-trip-record.sh'), 'case "$THROUGH" in w1) exit ' + `${codes[0]};; w2) exit ${codes[1]};; *) exit ${codes[2]};; esac\n`);
+      writeFileSync(join(dir, 'npx'), '#!/bin/bash\nprintf "w1 56\\nw2 56\\nw3 56\\n"\n');
+      chmodSync(join(dir, 'npx'), 0o755);
+      return spawnSync('bash', [join(dir, 'scripts/live/live-trip-record-all.sh')], { env: { PATH: `${dir}:${process.env.PATH}`, AGENCIES: 'one', BACKFILL: '1', LIVE_DATA: join(dir, 'data') } as unknown as NodeJS.ProcessEnv }).status;
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+
+  it('a backfill fails when any window fails, not only the newest, but not for a window before the first recording', () => {
+    expect(backfill([0, 0, 0])).toBe(0);
+    expect(backfill([0, 0, 3])).toBe(0);
+    expect(backfill([0, 1, 3])).toBe(1);
+    expect(backfill([0, 0, 1])).toBe(1);
+    expect(backfill([1, 0, 0])).toBe(1);
+    expect(backfill([3, 3, 3])).toBe(1);
   });
 });

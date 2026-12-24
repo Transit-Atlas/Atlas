@@ -46,7 +46,7 @@ runs:
         R2_ACCESS_KEY_ID: ${{ inputs.r2-read-key-id }}
         R2_SECRET_ACCESS_KEY: ${{ inputs.r2-read-secret }}
       run: nice -n 10 npx tsx scripts/records/change-record.ts --from-r2 --out "$RUNNER_TEMP/change-record.json"
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       if: steps.token.outputs.have == 'true'
       with:
         repository: Transit-Atlas/Atlas-Internal

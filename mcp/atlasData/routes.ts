@@ -97,6 +97,8 @@ async function lines(slug: string): Promise<Feature[]> {
     const features = await store.routeFeatures(slug);
     if (!features) throw new Error(`No route data for ${slug}.`);
     normalizeRouteFilterFeatures(features);
+    // The site's rows carry their agency (useAgencyData), and the card's rules for one agency or route read it (CIV-6855).
+    for (const f of features) f.properties.agencySlug = slug;
     loaded.set(slug, features);
   }
   return loaded.get(slug)!;
