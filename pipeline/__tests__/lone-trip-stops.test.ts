@@ -67,6 +67,12 @@ describe('applyLoneTripStops', () => {
       expect(read(on('mon', ['Monday']), groups, ['S2'])).toEqual({ S1: [600] });
       expect(read(on('mon', ['Monday']), groups, ['S1', 'S2'])).toBeUndefined();
     });
+    it('does so for a row of one-off trips alone, which never gets a stop list', () => {
+      const feature = row('Bus Terminal'), other = row('Division Street');
+      other.properties.stopOrder = ['S2'];
+      applyLoneTripStops([[other, slot], [feature, slot]], on('mon', ['Monday']), trips, new Set(), new Map([inGroup('mon', false), inGroup('usual', true)]));
+      expect(feature.properties.stopLoneDepartures).toEqual({ S1: [600] });
+    });
   });
 
   it('CIV-5483 (#1414): a raw "B - Bus Terminal" trip finds the row named by its display headsign, not the first row', () => {

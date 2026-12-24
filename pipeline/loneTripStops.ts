@@ -91,12 +91,14 @@ export function loneStopDepartures<F extends Feature>(
   const offDay = [...weekday].filter(([, { byStop }]) => [...byStop.values()].some(list => list.some(d => !d.onRowDay)));
   if (offDay.length === 0) return out;
   const usualAt = usualBoardings(new Set(offDay.map(([, { slot }]) => `${slot.shortName}::${slot.dirId}`)), tripGroupByTripId, stopTimesByTripId);
+  // A row of one-off trips alone never gets a stop list (BC Ferries' Long Harbour), so the row pass is read off any row.
+  const rowPassRun = rows.some(([f]) => Array.isArray(f.properties.stopOrder));
   for (const [feature, { slot, byStop }] of offDay) {
     const usual = usualAt.get(`${slot.shortName}::${slot.dirId}::${feature.properties.headsign ?? ''}`);
     const lone = out.get(feature)!;
     // The stops the destination's rows list, known once the row pass has run; before it (the rows' own figures) no stop counts as off the list.
     const sameDestination = rows.filter(([f, s]) => f.properties.routeId === feature.properties.routeId && s.dirId === slot.dirId && s.day === slot.day && f.properties.headsign === feature.properties.headsign);
-    const listed = Array.isArray(feature.properties.stopOrder) ? new Set(sameDestination.flatMap(([f]) => (f.properties.stopOrder as string[] | undefined) ?? [])) : null;
+    const listed = rowPassRun ? new Set(sameDestination.flatMap(([f]) => (f.properties.stopOrder as string[] | undefined) ?? [])) : null;
     for (const [stopId, list] of byStop) {
       const oneDay = oneDayDepartures(list, usual?.get(stopId) ?? [], listed != null && !listed.has(stopId));
       if (oneDay.length > 0) lone[stopId] = oneDay; else delete lone[stopId];
