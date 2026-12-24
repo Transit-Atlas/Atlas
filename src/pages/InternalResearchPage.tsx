@@ -38,10 +38,10 @@ export default function InternalResearchPage() {
           : (
             <>
               {data.missing.length > 0 && <p className="mt-3 text-sm leading-6 text-[var(--text-muted)]">{C.missing(data.missing.map(s => C.sources[s]).join(' and '))}</p>}
-              <div className="mt-4 flex flex-wrap items-center gap-2">
+              {rows.length > 0 && <div className="mt-4 flex flex-wrap items-center gap-2">
                 <MenuButton label={stage === RESEARCH_ALL_STAGES ? C.allStages : stage} value={stage} onChange={k => setStage(k as ResearchStageFilter)}
                   options={[{ key: RESEARCH_ALL_STAGES, label: C.allStages }, ...STORY_STAGES.map(s => ({ key: s, label: s }))]} />
-              </div>
+              </div>}
               {shown.length === 0 && stage !== RESEARCH_ALL_STAGES && <p className={`mt-6 ${PAGE_LEAD}`}>{C.noneAtStage}</p>}
               <div className={`mt-6 grid gap-5 ${RESEARCH_ROW_COLUMNS}`}>
                 {shown.map(r => (
