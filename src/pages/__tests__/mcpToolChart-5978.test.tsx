@@ -51,9 +51,9 @@ describe('the tools chart follows the page\'s days (CIV-5978)', () => {
     expect(calls).toContain('const TOOL_CHART_HEIGHT = 190;');
     expect(calls).not.toMatch(/TOOLS_PLOTTED|height=\{380\}|topTools/);
     expect(calls).toContain('since=${encodeURIComponent(usageWindowStartIso(days))}');
-    for (const page of ['../McpAnalyticsPage.tsx', '../McpTestingPage.tsx', '../McpAnalyticsCombinedPage.tsx']) {
+    for (const page of ['../McpAnalyticsPage.tsx', '../McpTestingPage.tsx']) {
       expect(src(page)).toContain('useUsageDays()');
-      expect(src(page)).toMatch(/<Usage [^>]*days=\{days\} onDays=\{setDays\}/);
+      expect(src(page)).toMatch(/<Overview [^>]*days=\{days\} onDays=\{setDays\}/);
       expect(src(page)).toMatch(/<Calls [^>]*days=\{days\}/);
     }
   });

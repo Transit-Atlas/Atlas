@@ -1,5 +1,8 @@
 import { periodKeyForHour } from './rules/periods';
+import { serviceDayOf } from './serviceDay';
+import { localDow, localHour } from './liveAgencyConfig.js';
 import type { TimePeriod } from './cardTypes';
+import type { DayType } from './rules/days';
 
 /**
  * CIV-4422 (Ryan, 2026-12-07: "default opens on now ... then in the url it says now as a property ... then if u change it
@@ -22,13 +25,28 @@ export const NOW_PERIOD_CHECK_MS = 30_000;
 export function getNowPeriodForTimezone(timezone?: string | null, now: Date = new Date()): TimePeriod {
   if (!timezone) return periodKeyForHour(now.getHours()) ?? 'all';
   try {
-    const hourStr = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: timezone }).format(now);
     // "24" at midnight in some locales/environments -- normalize to 0.
-    const hour = parseInt(hourStr, 10) % 24;
-    return periodKeyForHour(hour) ?? 'all';
+    return periodKeyForHour(localHour(now.getTime(), timezone) % 24) ?? 'all';
   } catch {
     // Invalid/unrecognized IANA name (bad upstream agency_timezone value) -- don't crash the app over it.
     return periodKeyForHour(now.getHours()) ?? 'all';
+  }
+}
+
+
+/**
+ * The service day it is now in that zone (the viewer's clock without one), from the same clock read as
+ * getNowPeriodForTimezone, so a Now day and its Now period always name a day/period pair that occurs there.
+ * Before 6 AM is the previous service day, as serviceDayOf reads it.
+ */
+export function getNowDayForTimezone(timezone?: string | null, now: Date = new Date()): DayType {
+  if (!timezone) return serviceDayOf(now.getDay(), now.getHours()).day;
+  try {
+    const ms = now.getTime();
+    return serviceDayOf(localDow(ms, timezone), localHour(ms, timezone) % 24).day;
+  } catch {
+    // Invalid/unrecognized IANA name, as in getNowPeriodForTimezone: never crash over it.
+    return serviceDayOf(now.getDay(), now.getHours()).day;
   }
 }
 

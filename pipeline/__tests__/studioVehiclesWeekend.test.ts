@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildStudioVehiclesFile } from '../studioVehiclesFile.js';
-import { STUDIO_MINUTES, studioGroups, agencyFleet } from '../../shared/studioVehicles.js';
+import { STUDIO_MINUTES, studioGroups, agencyFleet, agencyScheduledAtHour } from '../../shared/studioVehicles.js';
 import type { DayName } from '../../types/gtfs.js';
 
 // CIV-5234 (Ryan, 2026-12-12): the file prices every whole minute and carries Saturday and Sunday from that day's own service.
@@ -43,6 +43,19 @@ describe('Studio vehicles file: every minute and the weekend (CIV-5234)', () => 
   it('builds Saturday from Saturday\'s own service, not the weekday\'s', () => {
     expect(studioGroups(file, 'Weekday', 'midday')![0].implied).toBeGreaterThan(studioGroups(file, 'Saturday', 'midday')![0].implied);
     expect(agencyFleet(file, 'midday', 'Saturday')!.scheduled).toBe(studioGroups(file, 'Saturday', 'midday')![0].scheduled);
+  });
+
+  it('writes the buses out at half past each hour of each day type, from that day\'s own service', () => {
+    // Weekday trips every 15 minutes (20-minute runs, both ways): at 9:30 the 9:15 and 9:30 departures
+    // are out each way, 4 buses. Saturday every 30: only the 9:30 departure each way, 2 buses.
+    expect(studioGroups(file, 'Weekday', 'midday')![0].scheduledByHour).toMatchObject({ 9: 4, 10: 4 });
+    expect(studioGroups(file, 'Saturday', 'midday')![0].scheduledByHour).toMatchObject({ 9: 2, 10: 2 });
+    expect(agencyScheduledAtHour(file, 'Weekday', 9)).toBe(4);
+    expect(agencyScheduledAtHour(file, 'Saturday', 9)).toBe(2);
+    expect(agencyScheduledAtHour(file, 'Sunday', 9)).toBeNull();
+    // The period figure is unchanged: still read at midday's midpoint (noon).
+    expect(studioGroups(file, 'Weekday', 'midday')![0].scheduled).toBe(4);
+    expect(studioGroups(file, 'Saturday', 'midday')![0].scheduled).toBe(2);
   });
 
   it('a day with no service is built with empty rows, not left out (so "no service" differs from "not built")', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { urlView, urlViewDecimals } from '../regionView';
-import { withoutMapPosition } from '../../lib/analytics';
+import { withoutMapPosition } from '../../lib/mapPosition';
 import { MAP_URL, linkUpdate } from '../../../shared/urlSchema';
 
 // #1519: after "locate me" the map view is the visitor's own position. The address bar kept it to
@@ -20,7 +20,7 @@ describe('the map view in the address keeps only what its zoom needs (#1519)', (
   });
 });
 
-describe('analytics and the feedback email get the address without lat and lon (#1519)', () => {
+describe('the feedback email and problem reports get the address without lat and lon (#1519)', () => {
   it('drops lat and lon, keeps the rest', () => {
     expect(withoutMapPosition('https://transitatlas.fyi/?lat=43.65432&lon=-79.38765&z=16.00&route=ttc%3A%3A504'))
       .toBe('https://transitatlas.fyi/?z=16.00&route=ttc%3A%3A504');

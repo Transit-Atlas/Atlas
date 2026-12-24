@@ -85,6 +85,14 @@ describe('filterPanelLists (CIV-4270)', () => {
     expect(hiddenRouteRegionList([])).toEqual(old.regions([]));
   });
 
+  it('folds accents, hyphens and leading spaces', () => {
+    const stmRoutes: HiddenRoute[] = [{ key: 'stm:50u:0', agencySlug: 'stm', agencyName: 'Société de transport de Montréal', region: 'Québec', routeShortName: '50 U', routeLongName: 'Église' }];
+    expect(filterHiddenRoutes(stmRoutes, 'societe', new Set())).toEqual(stmRoutes);
+    expect(filterHiddenRoutes(stmRoutes, ' 50-u', new Set())).toEqual(stmRoutes);
+    expect(filterHiddenRoutes(stmRoutes, 'eglise', new Set())).toEqual(stmRoutes);
+    expect(filterHiddenRoutes(stmRoutes, 'reseau', new Set())).toEqual([]);
+  });
+
   it('filters degraded feeds exactly as the old hook body did', () => {
     for (const q of [...queries, 'degraded', 'unusable', 'repaired', 'stale', 'mississauga', 'greater']) {
       expect(filterDegradedFeeds(feedAgencies(), q)).toEqual(old.feeds(feedAgencies(), q));

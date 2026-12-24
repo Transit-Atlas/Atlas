@@ -100,8 +100,9 @@ export const REPORT_CATEGORY_QUESTION = {
   filter: 'What’s wrong with the map, filter or search?',
   live: 'What’s wrong with the Live vehicle information?',
 } as const;
-/** N144 report-details: the details box's label note and placeholder. */
-export const REPORT_DETAILS_REQUIRED = '(required if no reason is selected)';
+/** N144 report-details: the details box's label note, a short word that is true at that moment, and its placeholder. */
+export const REPORT_DETAILS_REQUIRED = 'Required';
+export const REPORT_DETAILS_OPTIONAL = 'Optional';
 export const REPORT_DETAILS_PLACEHOLDER = 'Describe what you saw and what you expected.';
 
 // ---- History ----
@@ -175,3 +176,8 @@ export const periodWithHourText = (period: PeriodKey, hour: number | null | unde
 /** Above an agency's History list when no route has the picked weekend day's values by time of day (Ryan approved word for word, CIV-1436, 2026-11-13). */
 export const historyWeekendPeriodsMissingNote = (day: 'Saturday' | 'Sunday') =>
   `${day} values by time of day aren’t available for this agency yet.`;
+
+// CIV-6221 (Ryan, 2026-12-20, picked 1: "1 but reword the explanation to not use a ;"): a stop time Atlas worked out, for an agency whose
+// feed times only some stops, reads "about 7:42 AM" with a dotted underline and this explanation. The stop card and the MCP's note read it from here.
+export const ESTIMATED_TIME_PREFIX = 'about ';
+export const ESTIMATED_TIME_HINT = 'The agency times only some stops. Atlas worked this time out from the distance between them.';

@@ -23,10 +23,11 @@ const write = (file: string, text: string) => {
   mkdirSync(join(repo, file, '..'), { recursive: true });
   writeFileSync(join(repo, file), text);
 };
-const commit = (msg: string) => { git('add', '-A'); git('commit', '-q', '-m', msg); };
+const commit = (msg: string) => { git('add', '-A'); git('commit', '-q', '-m', msg, '-m', 'Visible: no - a test change'); };
+let extraEnv: Record<string, string> = {};
 const merge = (...args: string[]) => spawnSync('bash', [SCRIPT, ...args], {
   // Own lock per test, so a real merge holding /tmp/atlas-merge-ready.lock doesn't make these runs refuse.
-  cwd: repo, env: { ...ENV, ATLAS_TOOLS_DIR: tools, MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md') }, encoding: 'utf8',
+  cwd: repo, env: { ...ENV, ...extraEnv, ATLAS_TOOLS_DIR: tools, MERGE_READY_LOCK: join(dir, 'merge-ready.lock'), ATLAS_CHATS_FILE: join(dir, 'chats.md') }, encoding: 'utf8',
 });
 
 beforeEach(() => {
@@ -41,7 +42,9 @@ beforeEach(() => {
     // Each run also logs where main points (CIV-4404), and a command naming "move-main" moves main, as another chat might.
     writeFileSync(p, `#!/bin/bash\necho "$*" >> "${join(dir, 'ran.log')}"\ngit rev-parse main >> "${join(dir, 'main.log')}"\n`
       + `case "$*" in *move-main*) git update-ref refs/heads/main "$(git commit-tree -p main -m moved main^{tree})";; esac\n`
-      + `case "$*" in *fail-me*) exit 1;; esac\nexit 0\n`);
+      + `case "$*" in *fail-me*) exit 1;; esac\n`
+      // CIV-6361: a stand-in npm ci copies the lockfile's versions in when the test says it would work.
+      + `case "$*" in "npm ci"*) [ -n "\${NPM_CI_WORKS:-}" ] && node -e 'const fs=require("fs"),l=require("./package-lock.json");for(const [k,v] of Object.entries(l.packages)){if(!k)continue;fs.mkdirSync(k,{recursive:true});fs.writeFileSync(k+"/package.json",JSON.stringify({version:v.version}))}';; esac\nexit 0\n`);
     chmodSync(p, 0o755);
   }
   git('init', '-q', '-b', 'main');
@@ -51,7 +54,7 @@ beforeEach(() => {
   write('docs/a.md', 'v2\n');
   commit('two');
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => { extraEnv = {}; rmSync(dir, { recursive: true, force: true }); });
 
 // Each test runs real git merges and the script in a temp repo: past vitest's 5 s default on a busy Mac.
 describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
@@ -64,7 +67,9 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     expect(r.status, r.stdout + r.stderr).toBe(0);
     expect(git('log', '-1', '--format=%s')).toBe('Merge admin/clean (CIV-1: x is 2)');
     expect(git('branch', '--list', 'admin/clean')).toBe('');
-    expect(r.stdout).toMatch(/Linear \(CIV-1\): Ready to Ship, merged [0-9a-f]{7}\./);
+    expect(r.stdout).toMatch(/Linear \(CIV-1\): Ready to Ship, merged [0-9a-f]{7} \(/);
+    // CIV-5842: the report names each step's time and clock, so a slow batch shows which step held it.
+    expect(r.stdout).toMatch(/^Steps: gates \d+s \(\d\d:\d\d:\d\d\), diffstat \d+s .*merge \d+s .*checks \d+s .*cleanup \d+s .*\.$/m);
     const ran = readFileSync(join(dir, 'ran.log'), 'utf8');
     for (const c of ['npm run -s typecheck', 'npm run typecheck:workers', 'npm run check:unused', 'npm run check:agency-index', 'npm run check:agency-exceptions', 'npm run check:line-counts', 'check-duplicates.mjs', 'npm run -s check:mcp-gate', 'src/components/ui/__tests__', 'vitest related src/x.ts --run']) {
       expect(ran).toContain(c);
@@ -178,24 +183,69 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     expect(existsSync(join(dir, 's4362'))).toBe(false);
   });
 
-  it('keeps a home that is not on the chat list (admin2) and removes only worktrees made for the branch (CIV-4568)', () => {
+  // CIV-6540: one merge per test, so a slow, loaded machine never runs three merges inside one test's time limit.
+  const homeWorktree = (name: string, b: string) => {
     writeFileSync(join(dir, 'chats.md'), '');
-    for (const [name, b] of [['admin2', 'fix/civ-4556-rank'], ['admin2-2121', 'fix/gh-2121-origin'], ['dirtyhome', 'fix/civ-4557-x']]) {
-      git('branch', b);
-      git('worktree', 'add', '-q', join(dir, name), b);
-      writeFileSync(join(dir, name, 'docs', `${name}.md`), `${name}\n`);
-      execFileSync('git', ['add', '-A'], { cwd: join(dir, name), env: ENV });
-      execFileSync('git', ['commit', '-q', '-m', name], { cwd: join(dir, name), env: ENV });
-    }
+    git('branch', b);
+    git('worktree', 'add', '-q', join(dir, name), b);
+    writeFileSync(join(dir, name, 'docs', `${name}.md`), `${name}\n`);
+    execFileSync('git', ['add', '-A'], { cwd: join(dir, name), env: ENV });
+    execFileSync('git', ['commit', '-q', '-m', name], { cwd: join(dir, name), env: ENV });
+  };
+
+  it('keeps a home that is not on the chat list (admin2) and moves it to a fresh branch (CIV-4568)', () => {
+    homeWorktree('admin2', 'fix/civ-4556-rank');
     const home = merge('fix/civ-4556-rank', 'CIV-9', '--yes');
     expect(home.status, home.stdout + home.stderr).toBe(0);
     expect(existsSync(join(dir, 'admin2'))).toBe(true);
     expect(execFileSync('git', ['branch', '--show-current'], { cwd: join(dir, 'admin2'), env: ENV, encoding: 'utf8' }).trim()).toMatch(/^admin2\/next-/);
     expect(git('branch', '--list', 'fix/civ-4556-rank')).toBe('');
+  });
+
+  it('removes only the worktree made for the branch (admin2-2121), not the home beside it (CIV-4568)', () => {
+    homeWorktree('admin2', 'fix/civ-4556-rank');
+    homeWorktree('admin2-2121', 'fix/gh-2121-origin');
     const temp = merge('fix/gh-2121-origin', 'CIV-10', '--yes');
     expect(temp.status, temp.stdout + temp.stderr).toBe(0);
     expect(existsSync(join(dir, 'admin2-2121'))).toBe(false);
-    // A home with uncommitted work keeps its branch: nothing is switched or removed.
+    expect(existsSync(join(dir, 'admin2'))).toBe(true);
+  });
+
+  it("names a short-lived worktree's git-ignored files before merging, and removes it only with --yes (CIV-6928)", () => {
+    write('.gitignore', 'tmp/\npublic/data/index.json\n');
+    commit('ignore tmp');
+    homeWorktree('admin-6880', 'ci/civ-6880-cloud');
+    const wt = join(dir, 'admin-6880');
+    mkdirSync(join(wt, 'tmp/_tools'), { recursive: true });
+    mkdirSync(join(wt, 'tmp/mcp-gate'), { recursive: true });
+    mkdirSync(join(wt, 'public/data'), { recursive: true });
+    for (const f of ['tmp/mcp-gate/a.txt', 'public/data/index.json']) writeFileSync(join(wt, f), 'x');
+    writeFileSync(join(wt, 'tmp/_tools/cloud-job.zsh'), 'x');
+    const head = git('rev-parse', 'main');
+    const stopped = merge('ci/civ-6880-cloud', 'CIV-11');
+    expect(stopped.status, stopped.stdout + stopped.stderr).toBe(3);
+    expect(stopped.stdout).toMatch(/only in the worktree .*admin-6880.*: tmp\/_tools\/cloud-job\.zsh$/m);
+    expect(git('rev-parse', 'main')).toBe(head);
+    expect(existsSync(join(wt, 'tmp/_tools/cloud-job.zsh'))).toBe(true);
+    expect(merge('ci/civ-6880-cloud', 'CIV-11', '--yes').status).toBe(0);
+    expect(existsSync(wt)).toBe(false);
+  });
+
+  it('removes a short-lived worktree holding only files that setup and the tools make again (CIV-6928)', () => {
+    write('.gitignore', 'tmp/\n');
+    commit('ignore tmp');
+    homeWorktree('admin-6881', 'ci/civ-6881-x');
+    for (const d of ['tmp/vite-deps', 'tmp/process-preview/barrie']) {
+      mkdirSync(join(dir, 'admin-6881', d), { recursive: true });
+      writeFileSync(join(dir, 'admin-6881', d, 'a.json'), 'x');
+    }
+    const r = merge('ci/civ-6881-x', 'CIV-12');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(existsSync(join(dir, 'admin-6881'))).toBe(false);
+  });
+
+  it('leaves a home with uncommitted work and its branch alone (CIV-4568)', () => {
+    homeWorktree('dirtyhome', 'fix/civ-4557-x');
     writeFileSync(join(dir, 'dirtyhome', 'docs', 'wip.md'), 'wip\n');
     const dirty = merge('fix/civ-4557-x', 'CIV-11', '--yes');
     expect(dirty.status, dirty.stdout + dirty.stderr).toBe(0);
@@ -357,7 +407,7 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     expect(git('log', '--first-parent', '--format=%s', `${head}..main`).split('\n'))
       .toEqual(['Merge admin/b (CIV-22)', 'Merge admin/a (CIV-21: a is 1)']);
     expect(git('branch', '--list', 'admin/a', 'admin/b')).toBe('');
-    expect(r.stdout).toMatch(/Linear \(CIV-21\): Ready to Ship, merged [0-9a-f]{7}\.\nLinear \(CIV-22\): Ready to Ship, merged [0-9a-f]{7}\./);
+    expect(r.stdout).toMatch(/Linear \(CIV-21\): Ready to Ship, merged [0-9a-f]{7} \([^\n]*\nLinear \(CIV-22\): Ready to Ship, merged [0-9a-f]{7} \(/);
     expect(new Set(readFileSync(join(dir, 'main.log'), 'utf8').trim().split('\n'))).toEqual(new Set([head]));
   });
 
@@ -463,4 +513,56 @@ describe('merge-ready.sh --batch (CIV-4423)', { timeout: 120_000 }, () => {
     });
   });
 
+});
+
+// CIV-6361: the Mac's shared node_modules sat a Dependabot batch behind for three days (jsdom 31.0.1 for 31.3.0), so
+// tests failed only on the Mac. merge-ready checks the installed versions before merging and after main moves.
+describe('merge-ready keeps node_modules on the lockfile (CIV-6361)', { timeout: 60_000 }, () => {
+  const lock = (version: string) => JSON.stringify({ packages: { '': {}, 'node_modules/jsdom': { version } } });
+  const installed = (version: string) => write('node_modules/jsdom/package.json', JSON.stringify({ version }));
+  const ran = () => (existsSync(join(dir, 'ran.log')) ? readFileSync(join(dir, 'ran.log'), 'utf8') : '');
+  beforeEach(() => {
+    write('.gitignore', 'node_modules/\n');
+    write('package.json', JSON.stringify({ devDependencies: { jsdom: '^31.2.0' } }));
+    write('package-lock.json', lock('31.3.0'));
+    commit('packages');
+  });
+
+  it('merges without reinstalling when the installed versions match', () => {
+    installed('31.3.0');
+    git('switch', '-q', '-c', 'admin/clean');
+    write('src/x.ts', 'export const x = 2;\n');
+    commit('change x');
+    git('switch', '-q', 'main');
+    const r = merge('admin/clean', 'CIV-1');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(ran()).not.toMatch(/npm ci/);
+  });
+
+  it('stops before merging when a reinstall does not bring node_modules to the lockfile', () => {
+    installed('31.0.1');
+    git('switch', '-q', '-c', 'admin/clean');
+    write('src/x.ts', 'export const x = 2;\n');
+    commit('change x');
+    git('switch', '-q', 'main');
+    const before = git('rev-parse', 'main');
+    const r = merge('admin/clean', 'CIV-1');
+    expect(r.status).toBe(9);
+    expect(r.stderr).toMatch(/jsdom 31\.0\.1 \(lockfile 31\.3\.0\)/);
+    expect(ran()).toMatch(/^npm ci/m);
+    expect(git('rev-parse', 'main')).toBe(before);
+  });
+
+  it('reinstalls after main moves when a merged branch changed the lockfile', () => {
+    installed('31.3.0');
+    extraEnv = { NPM_CI_WORKS: '1' };
+    git('switch', '-q', '-c', 'admin/bump');
+    write('package-lock.json', lock('31.4.0'));
+    commit('bump jsdom');
+    git('switch', '-q', 'main');
+    const r = merge('admin/bump', 'CIV-1');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/main moved to [0-9a-f]{7}\.\nReinstalling node_modules/);
+    expect(JSON.parse(readFileSync(join(repo, 'node_modules/jsdom/package.json'), 'utf8')).version).toBe('31.4.0');
+  });
 });

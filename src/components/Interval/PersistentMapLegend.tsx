@@ -1,11 +1,12 @@
+import { FadedLineRow, MapKeyPill, fadedLineAbove, type MapKeyPillFaded } from '../ui/MapKeyPill';
 import { MapLegendCard } from '../ui/MapLegendCard';
 import { useHeadwayTiers } from '../../hooks/useHeadwayTiers';
-import { MAP_KEY_FREQUENCY, MAP_KEY_FREQUENCY_UNIT, MAP_KEY_PART_PERIOD, MAP_LEGEND_LABEL } from '../../../shared/noticeCopy';
+import { MAP_KEY_FREQUENCY, MAP_KEY_FREQUENCY_NOW, MAP_KEY_FREQUENCY_UNIT, MAP_KEY_PART_PERIOD, MAP_LEGEND_LABEL } from '../../../shared/noticeCopy';
+import { NOT_MEASURED_LABEL } from '../../../shared/liveWording';
 import { FEATURES } from '../../../shared/config';
-import { PART_PERIOD_LINE_COLOUR, PART_PERIOD_LINE_OPACITY } from './map/routeStyle';
+import { LIVE_CONTEXT_OPACITY, NOT_MEASURED_LINE_COLOUR, partPeriodLine } from './map/routeStyle';
 import { headwayTierNumber } from '../../../shared/headwayText';
 import { ContextKey } from './ContextLegend';
-import { readableTextOn } from '../../../shared/colors';
 import type { ContextMetric } from '../../utils/contextLayer';
 
 /**
@@ -15,13 +16,17 @@ import type { ContextMetric } from '../../utils/contextLayer';
  * ("1", remove it; the About page keeps it) are gone.
  * CIV-4077 (Ryan, 2026-12-05): the heading reads "Frequency in minutes", "in minutes" not bold, and the steps are bare numbers
  * ("≤10"); Infrequent keeps its word. CIV-4686 (Ryan, 2026-12-08: "could it say Frequency in mins w the colours beside it instead
- * to make it a little shorter"): "Frequency (min)" sits left of the bar on its row, the numbers under the bar.
+ * to make it a little shorter"): "Frequency (min)" sits left of the colours. CIV-4910: the key is one pill (MapKeyPill).
  */
-/** CIV-4910: every number's place inside its colour, one way for all ("either left or right justified"). */
-const LEGEND_NUMBER_ALIGN = 'justify-start';
-
-export function PersistentMapLegend({ contextMetric = null }: { /** The population / income shading that is on, if any: its scale joins this card. */ contextMetric?: ContextMetric | null } = {}) {
-  const tiers = useHeadwayTiers();
+export function PersistentMapLegend({ contextMetric = null, live = false, lightMode = true }: { /** The population / income shading that is on, if any: its scale joins this card. */ contextMetric?: ContextMetric | null; /** CIV-6107: Live is on, so the colours read the live gaps (Frequency now) and grey says not measured. */ live?: boolean; /** The faded line's colour follows the theme (partPeriodLine). */ lightMode?: boolean } = {}) {
+  // CIV-6343: the dark map's key shows its lines' lighter Infrequent.
+  const tiers = useHeadwayTiers({ darkMap: !lightMode });
+  // The faded line's step (CIV-4269, Ryan 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"), in the map
+  // layer's own colour and opacity. In Live a line drawn that way has no live reading (CIV-6107), so it says so instead.
+  const fadedLabel = live ? NOT_MEASURED_LABEL : FEATURES.partPeriodLines ? MAP_KEY_PART_PERIOD : null;
+  // Each in the colour and strength its lines are drawn at: Live's context lines, or the faded line for the theme.
+  const line = live ? { colour: NOT_MEASURED_LINE_COLOUR, opacity: LIVE_CONTEXT_OPACITY } : partPeriodLine(lightMode);
+  const faded: MapKeyPillFaded | null = fadedLabel ? { color: line.colour, opacity: line.opacity, label: fadedLabel, fitsFrom: live ? 375 : 360 } : null;
   return (
     // CIV-4909: the card takes its content's width (w-max), so it always wraps the bar and the numbers; MapLegendCard's
     // max-w still caps it at the screen.
@@ -29,37 +34,20 @@ export function PersistentMapLegend({ contextMetric = null }: { /** The populati
       label={MAP_LEGEND_LABEL}
       className="w-max"
       pill
-      above={(FEATURES.partPeriodLines || contextMetric) ? (
+      above={(contextMetric || faded) && (
         <div className="space-y-1.5">
-          {/* CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): the faded line's own entry,
-              drawn in the map layer's colour and opacity. The dev server only (FEATURES.partPeriodLines). */}
-          {FEATURES.partPeriodLines && (
-            <div data-legend-part-period className="flex items-center gap-2">
-              <span aria-hidden className="h-1 w-6 flex-none rounded-full" style={{ background: PART_PERIOD_LINE_COLOUR, opacity: PART_PERIOD_LINE_OPACITY }} />
-              <p className="text-xs whitespace-nowrap text-[var(--text-muted)]">{MAP_KEY_PART_PERIOD}</p>
-            </div>
-          )}
-          {contextMetric && <div className={FEATURES.partPeriodLines ? 'border-t border-[var(--border-primary)] pt-1.5' : ''}><ContextKey metric={contextMetric} /></div>}
+          {faded && <FadedLineRow faded={faded} />}
+          {contextMetric && <ContextKey metric={contextMetric} />}
         </div>
-      ) : null}
+      )}
+      aboveClassName={contextMetric || !faded ? '' : fadedLineAbove(faded)}
     >
-      {/* CIV-4910 (Ryan picked 2: "What if the text was actually inside the colour thing instead", "numbers not centered in
-          their own sections either left or right justified", "ideally it would be the same height as one of the pills", then
-          "i said to make this the same height as the othe rpills here"): the whole key is one map pill (MapLegendCard pill,
-          MAP_PILL_HEIGHT), "Frequency (min)" and then the colour bar filling the pill's height, each step's number inside its
-          own colour, all aligned the same way (LEGEND_NUMBER_ALIGN). The text is dark or white by contrast on each colour
-          (readableTextOn). CIV-4908: colour and number are one element. The number steps share one width (the widest
-          number's); the last step (Infrequent) takes its word's width. */}
-      <div data-legend-bar className="flex h-full items-center">
-        <p className="pr-2 text-xs whitespace-nowrap text-[var(--text-muted)]"><span className="font-bold">{MAP_KEY_FREQUENCY}</span> {MAP_KEY_FREQUENCY_UNIT}</p>
-        <div className="grid h-full flex-none overflow-hidden rounded-full" style={{ gridTemplateColumns: `repeat(${tiers.length - 1}, minmax(max-content, 1fr)) max-content` }}>
-          {tiers.map((tier, i) => (
-            <span key={tier.label} data-legend-step={i} className={`flex h-full items-center ${LEGEND_NUMBER_ALIGN} px-2 max-sm:px-1 text-xs font-bold whitespace-nowrap`} style={{ background: tier.color, color: readableTextOn(tier.color) }}>
-              <span data-legend-number={i}>{Number.isFinite(tier.max) ? headwayTierNumber(tier.max) : tier.label}</span>
-            </span>
-          ))}
-        </div>
-      </div>
+      <MapKeyPill
+        heading={live ? MAP_KEY_FREQUENCY_NOW : MAP_KEY_FREQUENCY}
+        unit={MAP_KEY_FREQUENCY_UNIT}
+        steps={tiers.map(tier => ({ color: tier.color, label: Number.isFinite(tier.max) ? headwayTierNumber(tier.max) : tier.label }))}
+        faded={faded}
+      />
     </MapLegendCard>
   );
 }

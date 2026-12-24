@@ -23,39 +23,120 @@
 # shellcheck source=gh-wait.sh
 . "$(dirname "${BASH_SOURCE[0]}")/gh-wait.sh"
 
+# CIV-6419: every merge made through here (merge-ready, the as-merge check, the cloud merge runner) merges CHANGELOG.md's
+# [Unreleased] with the list driver, never git's union driver.
+bash "$(dirname "${BASH_SOURCE[0]}")/changelog-merge-setup.sh" 2>/dev/null || echo "changelog-merge-setup.sh failed: CHANGELOG.md merges as plain text" >&2
+
 # cloud_run_tag <tag> <message> <commit>: pushes an annotated check/ tag at <commit>, waits silently for
 # merge-check-tag.yml (the one cloud run of the list below, CIV-4856) and downloads its result file. Shared by
 # merge-ready.sh --cloud and worker-merge-check.sh (CIV-5075), so a worker's check is the merge's check. Sets CLOUD_URL
-# and CLOUD_RESULT (a file the caller removes). Returns 0, 2 (tag not made or pushed) or 5 (no result in time).
+# and CLOUD_RESULT (a file the caller removes), and CLOUD_JOB_FAILED=1 when there is no result because a job failed. Returns 0, 2 (tag not made or pushed) or 5 (no result in time).
 # MERGE_CLOUD_WAIT_MIN caps the wait (120); MERGE_CLOUD_POLL_SEC fixes the poll (else gh_poll_delay: 30 s, then 120 s). The tag deletes itself on GitHub.
+# CIV-6282: a run for the same main and the same branch commits is picked up again instead of checked twice: after a lost
+# result or a stopped script, or when a merge follows the branch's own check (earlier_run). A run that failed a branch is
+# never picked up, so asking again checks again.
 cloud_run_tag() {
-  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause
-  CLOUD_URL="" CLOUD_RESULT=""
-  git tag -a "$name" -m "$msg" "$tip" || { echo "Could not make the tag $name." >&2; return 2; }
-  if ! git push --quiet origin "refs/tags/$name"; then echo "Could not push the tag $name." >&2; return 2; fi
-  echo "Pushed $name: the checks run in GitHub Actions (merge-check-tag.yml). Waiting."
+  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause record said made="" earlier=""
+  CLOUD_URL="" CLOUD_RESULT="" CLOUD_JOB_FAILED=0
+  record="$(run_record "$msg")" said="$(git hash-object --stdin <<<"$msg")"
+  if line="$(earlier_run "$record")"; then
+    read -r earlier run_id status CLOUD_URL <<<"$line"
+    echo "Picking up the cloud run already made for these commits ($CLOUD_URL)."
+    name="$earlier" made="$(cut -d' ' -f2 "$record")"
+  fi
+  if [ -z "$earlier" ]; then
+    git tag -a "$name" -m "$msg" "$tip" || { echo "Could not make the tag $name." >&2; return 2; }
+    if ! git push --quiet origin "refs/tags/$name"; then echo "Could not push the tag $name." >&2; return 2; fi
+    mkdir -p "$(dirname "$record")" && echo "$name $said $(gh_now)" > "$record"
+    find "$(dirname "$record")" -type f -mtime +2 -delete
+    echo "Pushed $name: the checks run in GitHub Actions (merge-check-tag.yml). Waiting."
+  fi
   limit=$(( ${MERGE_CLOUD_WAIT_MIN:-120} * 60 ))
   # CIV-5567: paced polls (gh_poll_delay), and a spent API limit waits for its reset instead of reading as "no run yet".
-  while [ "$waited" -lt "$limit" ]; do
+  while [ "$status" != completed ] && [ "$waited" -lt "$limit" ]; do
     pause=${MERGE_CLOUD_POLL_SEC:-$(gh_poll_delay "$waited")}
-    sleep "$pause"; waited=$((waited + pause + 1))
+    gh_pause "$pause"; waited=$((waited + pause + 1))
     line="$(gh_poll run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
       -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' | head -1)"
     [ -n "$line" ] || continue
     read -r run_id status CLOUD_URL <<<"$line"
     [ "$status" = completed ] && break
   done
+  gh_asleep_note >&2
   if [ "$status" != completed ]; then
     echo "The cloud run did not finish within ${MERGE_CLOUD_WAIT_MIN:-120} minutes${CLOUD_URL:+ ($CLOUD_URL)}." >&2
     git push --quiet origin --delete "refs/tags/$name" 2>/dev/null
+    rm -f "$record"
     return 5
   fi
   dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-cloud.XXXXXX")"
-  if ! gh run download "$run_id" -n merge-check-result -D "$dir" >/dev/null 2>&1 || [ ! -s "$dir/result.txt" ]; then
-    echo "The cloud run ended without a result ($CLOUD_URL)." >&2; rm -rf "$dir"; return 5
+  if ! gh_download "$dir" result.txt "$run_id" -n merge-check-result; then
+    rm -rf "$dir"
+    # An earlier run that still gives no result is let go, and the checks run afresh.
+    if [ -n "$earlier" ]; then rm -f "$record"; cloud_run_tag "$1" "$msg" "$tip"; return; fi
+    cloud_run_failure "$run_id" >&2; return 5
   fi
   CLOUD_RESULT="$dir/result.txt"
+  if ! grep -q '^pass ' "$CLOUD_RESULT" || grep -qE '^(fail|stop) ' "$CLOUD_RESULT"; then rm -f "$record"; fi
+  # The merges it made carry the messages it was sent: with other messages, the caller makes them itself.
+  if [ -n "$earlier" ] && [ "$made" != "$said" ]; then
+    grep -v '^final ' "$CLOUD_RESULT" > "$dir/kept.txt"; mv "$dir/kept.txt" "$CLOUD_RESULT"; rm -f "$dir/merged.bundle"
+  fi
 }
+
+# run_record <tag message>: the file that remembers the run for this main and these branch commits, in this order.
+run_record() {
+  echo "$(git rev-parse --git-common-dir)/merge-check-runs/$(sed -nE 's/^(base|merge)=([0-9a-f]+).*/\1 \2/p' <<<"$1" | git hash-object --stdin)"
+}
+
+# earlier_run <record>: "<tag> <run id> <status> <url>" of the remembered run, or 1. Past MERGE_CLOUD_REUSE_MIN (360)
+# minutes it is checked again: some tests read today's date.
+earlier_run() {
+  local name at line
+  [ -s "$1" ] || return 1
+  read -r name _ at < "$1"
+  [ $(( $(gh_now) - at )) -lt $(( ${MERGE_CLOUD_REUSE_MIN:-360} * 60 )) ] || return 1
+  line="$(gh_poll_again run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
+    -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' | head -1)"
+  [ -n "$line" ] && echo "$name $line"
+}
+
+# cloud_run_failure <run id>: why a finished run left no result file. Names each job that failed with the lines that say
+# why (CIV-6282: a file over its line limit and an outdated test once read as "without a result"), or says there is none.
+cloud_run_failure() {
+  local jobs id how name log found=0
+  jobs="$(gh_poll_again api "repos/{owner}/{repo}/actions/runs/$1/jobs?per_page=100" \
+    -q '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "cancelled") | "\(.id) \(.conclusion) \(.name)"')"
+  while read -r id how name; do
+    [ -n "$id" ] || continue
+    found=1
+    [ "$how" != failure ] || CLOUD_JOB_FAILED=1
+    echo "The cloud run's job \"$name\" ended as ${how/_/ } ($CLOUD_URL):"
+    log="$(mktemp "${TMPDIR:-/tmp}/merge-job.XXXXXX")"
+    gh_poll_again api "repos/{owner}/{repo}/actions/jobs/$id/logs" > "$log"
+    # Each line of a job's log starts with its time.
+    sed -E 's/^[0-9T:.-]+Z //' "$log" | failure_lines | sed 's/^/  /'
+    rm -f "$log"
+  done <<<"$jobs"
+  [ "$found" = 1 ] || echo "The cloud run ended without a result ($CLOUD_URL)."
+}
+
+# failure_lines: from a check's output on stdin, the lines that say what failed: up to 10 that name a failed test or an
+# error, then the last 12. Colours, blank lines and repeats are dropped.
+failure_lines() {
+  awk '
+    { gsub(/\033\[[0-9;]*m/, ""); sub(/[ \t\r]+$/, "") }
+    /^[ \t]*$/ { next }
+    { n++; line[n] = substr($0, 1, 300) }
+    END {
+      for (i = 1; i <= n && named < 10; i++)
+        if (line[i] ~ /(^| )FAIL |AssertionError|[A-Za-z]*Error: |error TS[0-9]+|::error|##\[error\]/ && !seen[line[i]]++) { print line[i]; named++ }
+      for (i = (n > 12 ? n - 11 : 1); i <= n; i++) if (!seen[line[i]]++) print line[i]
+    }'
+}
+
+# why_lines <index>: the lines that say why a branch failed, indented, on stderr.
+why_lines() { [ -z "${WHY_LOG[$1]:-}" ] || printf '%s\n' "${WHY_LOG[$1]}" | sed -e '/^ *$/d' -e 's/^ */  /' >&2; }
 
 # merge_message <branch> <CIV-ID> <summary> <validated> <tip>: the merge commit's message. Without a validated field, a
 # branch whose own commits carry a "Validated:" line gets one saying so.
@@ -179,8 +260,18 @@ build() {
 }
 
 # check_head: every check on HEAD's changes since main's starting point. Returns 1 at the first failure (named in FAILED).
-FAILED=""
-run() { echo; echo "-- $*"; "$@" || { FAILED="$*"; return 1; }; }
+# FAILED_LOG then holds the lines that say why (failure_lines).
+FAILED="" FAILED_LOG=""
+run() {
+  local log rc
+  echo; echo "-- $*"
+  log="$(mktemp "${TMPDIR:-/tmp}/merge-check-log.XXXXXX")"
+  "$@" 2>&1 | tee "$log"
+  rc=${PIPESTATUS[0]}
+  [ "$rc" = 0 ] || { FAILED="$*"; FAILED_LOG="$(failure_lines < "$log")"; }
+  rm -f "$log"
+  [ "$rc" = 0 ]
+}
 group_on() { [[ " ${CHECK_GROUPS:-types static tests build} " == *" $1 "* ]]; }
 check_head() {
   local changed=() code=() guards=() f out rc
@@ -224,8 +315,9 @@ check_head() {
   if [ "$rc" != 0 ] && grep -qiE "found no test files|no test files found" "$out" && ! grep -qE "^ *Test Files " "$out"; then
     echo "No tests cover the merged code files: nothing related to run."; rc=0
   fi
+  [ "$rc" = 0 ] || { FAILED="the related tests"; FAILED_LOG="$(failure_lines < "$out")"; }
   rm -f "$out"
-  [ "$rc" = 0 ] || { FAILED="the related tests"; return 1; }
+  [ "$rc" = 0 ]
 }
 
 # build_and_check <index>...: returns 0 (all pass, HEAD holds the merges), 1 (a check failed) or 4 (conflict, on main).
@@ -244,17 +336,17 @@ build_and_check() {
 # merge_batch: checks the whole batch; on a failure bisects for the first branch that makes it fail, leaves that one
 # out, and checks the rest again, until what is left passes (or nothing is left).
 merge_batch() {
-  local rc lo hi mid why
+  local rc lo hi mid why why_log
   todo=(); for i in ${MERGE_ONLY:-${!B[@]}}; do todo+=("$i"); done
-  bad=() WHY=()
+  bad=() WHY=() WHY_LOG=()
   while :; do
     build_and_check "${todo[@]}"; rc=$?
     [ "$rc" = 4 ] && return 4
     [ "$rc" = 2 ] && return 2
     [ "$rc" = 0 ] && break
-    why="$FAILED"
+    why="$FAILED" why_log="$FAILED_LOG"
     if [ ${#todo[@]} -eq 1 ]; then
-      bad+=("${todo[0]}"); WHY[${todo[0]}]="$why"; todo=()
+      bad+=("${todo[0]}"); WHY[${todo[0]}]="$why"; WHY_LOG[${todo[0]}]="$why_log"; todo=()
       break
     fi
     # Bisect: the shortest leading run of the batch that fails ends with the culprit (the run before it passed).
@@ -265,10 +357,10 @@ merge_batch() {
       build_and_check "${todo[@]:0:$((mid + 1))}"; rc=$?
       [ "$rc" = 4 ] && return 4
       [ "$rc" = 2 ] && return 2
-      if [ "$rc" = 0 ]; then back_to_main; lo=$((mid + 1)); else hi=$mid; why="$FAILED"; fi
+      if [ "$rc" = 0 ]; then back_to_main; lo=$((mid + 1)); else hi=$mid; why="$FAILED" why_log="$FAILED_LOG"; fi
     done
     echo "== ${B[${todo[$lo]}]} (${C[${todo[$lo]}]}) breaks the batch: leaving it out and checking the rest."
-    bad+=("${todo[$lo]}"); WHY[${todo[$lo]}]="$why"
+    bad+=("${todo[$lo]}"); WHY[${todo[$lo]}]="$why"; WHY_LOG[${todo[$lo]}]="$why_log"
     todo=("${todo[@]:0:$lo}" "${todo[@]:$((lo + 1))}")
     [ ${#todo[@]} -gt 0 ] || break
   done

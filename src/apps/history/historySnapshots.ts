@@ -74,11 +74,12 @@ export function changeHeadline(label: typeof FREQUENCY_LABEL | typeof TRIP_TIME_
 /**
  * CIV-6036: the oldest and newest snapshots with a value in the period on the day, the two ends every History change compares
  * (the change box, the chart line's colour, the agency list's order), or null when there aren't two. `comparable` is false
- * when they were read in different ways: then no change is shown, never a guess.
+ * when they were read in different ways: then no change is shown, never a guess. `throughYear` ends the ends at that year
+ * (the agency list's order at the chosen scrubber year); absent means the whole history, as the route card compares.
  */
-export function historyEnds(entry: RouteHistoryEntry, period: TimePeriod, day: DayType = 'Weekday'): { first: RouteSnapshot; last: RouteSnapshot; firstMin: number; lastMin: number; comparable: boolean } | null {
+export function historyEnds(entry: RouteHistoryEntry, period: TimePeriod, day: DayType = 'Weekday', throughYear?: number): { first: RouteSnapshot; last: RouteSnapshot; firstMin: number; lastMin: number; comparable: boolean } | null {
   // Only snapshots with a value on the day in the period take part (CIV-389, CIV-1425).
-  const snaps = sortSnapshotsNewestFirst(withScheduleChanges(entry)).filter(s => periodMinutes(s, period, day) != null);
+  const snaps = sortSnapshotsNewestFirst(withScheduleChanges(entry)).filter(s => periodMinutes(s, period, day) != null && (throughYear == null || s.year <= throughYear));
   if (snaps.length < 2) return null;
   const first = snaps[snaps.length - 1];
   const last = snaps[0];
@@ -162,6 +163,20 @@ export function routeHistorySnapshots(entry: RouteHistoryEntry): {
   // readings plus each schedule change, through the MCP's own reader.
   const newestFirst = sortSnapshotsNewestFirst(withScheduleChanges(entry));
   return { newestFirst, oldestFirst: [...newestFirst].reverse() };
+}
+
+/**
+ * The snapshots the route card chart draws, oldest first, valued in the period on the day. A schedule-change
+ * reading in a year whose main reading has no value in that period is a displaced number (CIV-5952: the year's
+ * own reading is limited, so that period's figure was kept only as a dated schedule change): the rows list it
+ * under its own date, but the chart line does not draw it as the year's point beside the limited reading.
+ */
+export function historyChartSnapshots(entry: RouteHistoryEntry, period: TimePeriod, day: DayType = 'Weekday'): RouteSnapshot[] {
+  const extras = new Set(entry.scheduleChanges ?? []);
+  const mainValuedByYear = new Map<number, boolean>();
+  for (const s of entry.snapshots) mainValuedByYear.set(s.year, (mainValuedByYear.get(s.year) ?? false) || periodMinutes(s, period, day) != null);
+  return routeHistorySnapshots(entry).oldestFirst.filter(s =>
+    periodMinutes(s, period, day) != null && !(extras.has(s) && mainValuedByYear.has(s.year) && !mainValuedByYear.get(s.year)));
 }
 
 export function formatXLabel(label: string): string {

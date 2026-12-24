@@ -14,7 +14,7 @@ import { isHiddenByIrregularFilter, isLimitedService } from './irregularRoutes';
 export function passesRouteFilter(
   p: ShapeProperties,
   slug: string,
-  filters: { maxHeadway: number; agencies: Set<string>; modes: Set<number>; day: string; period?: TimePeriod; hideSpan?: boolean; hideLimitedService?: boolean; livePollingOnly?: boolean; showCorridorBand?: boolean; selectedRoute?: string | null },
+  filters: { maxHeadway: number; agencies: Set<string>; modes: Set<number>; day: string; period?: TimePeriod; hideSpan?: boolean; hideLimitedService?: boolean; livePollingOnly?: boolean; showCorridorBand?: boolean; selectedRoute?: string | null; partPeriodLines?: boolean },
   routesForStop: { slug: string; routeIds: Set<string> } | null,
   // skipFrequency: day/agency/mode/hideSpan/live-polling still apply, but the frequency check
   // does not. Used only to feed the #317 qualifying-segment overlay, which applies the same
@@ -24,9 +24,7 @@ export function passesRouteFilter(
   const isCorridor = !!p.isCorridor;
   // routesForStop drives stop-card sidebar and map dimming (sibling stopHeadways match)
 
-  // Strip -corridors suffix so corridor layers (keyed as "{slug}-corridors") still pass the agency filter.
-  const agencySlug = slug.endsWith('-corridors') ? slug.slice(0, -10) : slug;
-  if (filters.agencies.size > 0 && !filters.agencies.has(agencySlug)) return false;
+  if (filters.agencies.size > 0 && !filters.agencies.has(slug)) return false;
   if (filters.livePollingOnly && p.routeId && !isLivePollingRoute(slug, p.routeShortName)) return false;
 
   if (isCorridor) {
@@ -49,14 +47,15 @@ export function passesRouteFilter(
       maxHeadway: options?.skipFrequency ? Infinity : filters.maxHeadway,
       hideSpan: filters.hideSpan,
       hideLimitedService: filters.hideLimitedService,
-    }, agencySlug);
+      partPeriodLines: filters.partPeriodLines,
+    }, slug);
   }
 
   // Stops and corridors: their own checks, not the route filter.
   if (filters.modes.size > 0) {
     // On-demand matches booked routes (CIV-1006) as well as the zones.
     const routeModes = [...filters.modes];
-    const modeSlug = (p as ShapeProperties).agencySlug ?? agencySlug;
+    const modeSlug = (p as ShapeProperties).agencySlug ?? slug;
     if (!routeModes.includes(effectiveMode({
       routeType: p.routeType,
       routeLongName: p.routeLongName,

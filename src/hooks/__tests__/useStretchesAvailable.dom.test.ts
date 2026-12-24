@@ -27,7 +27,7 @@ describe('useStretchesAvailable', () => {
     const { result } = renderHook(() => useStretchesAvailable([agency('has')], 'has', true));
     await waitFor(() => expect(result.current).toBe(true));
     const src = readFileSync(resolve(__dirname, '../../apps/Interval.tsx'), 'utf8');
-    expect(src).toContain("useState(() => FEATURES.corridors && searchParams.get('corridors') === '1')");
+    expect(src).toContain("useState(() => FEATURES.corridors && !!readUrlParam(searchParams, LINK_SWITCHES.corridors))");
     expect(src).toContain('FEATURES.corridors && stretchesAvailable && !nightServiceView');
   });
 
@@ -45,5 +45,17 @@ describe('useStretchesAvailable', () => {
     const { result } = renderHook(() => useStretchesAvailable([agency('has')], 'has', false));
     expect(result.current).toBe(false);
     expect(files.asked).toEqual([]);
+  });
+
+  // CIV-6384: the list changing while a file loads (agencies still arriving, a pan, ?quality=1's filtered list) kept the
+  // switch hidden all visit: the answer was dropped and the agency, already asked, was never asked again.
+  it('keeps an answer that arrives after the list changed', async () => {
+    let release!: () => void;
+    const { fetchAgencyStretches } = await import('../../lib/agencyGeo');
+    vi.mocked(fetchAgencyStretches).mockImplementationOnce(async () => { await new Promise<void>(r => { release = r; }); return [line] as never; });
+    const { result, rerender } = renderHook(({ list }) => useStretchesAvailable(list, 'late', true), { initialProps: { list: [agency('late')] } });
+    rerender({ list: [agency('late'), agency('other')] });
+    release();
+    await waitFor(() => expect(result.current).toBe(true));
   });
 });

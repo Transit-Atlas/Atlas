@@ -8,6 +8,7 @@
  */
 import type { GtfsTrip, GtfsStopTime } from '../types/gtfs.js';
 import { DAYTIME_PERIOD_KEYS } from '../shared/rules/periods.js';
+import { stopTimesOf } from './stopTimesView.js';
 
 export const PERIOD_KEYS_DAYTIME = DAYTIME_PERIOD_KEYS;
 
@@ -151,15 +152,14 @@ export function drawnShapeShare(input: {
 
 /** trip_id -> stop ids in stop_sequence order. */
 export function stopIdsByTrip(stopTimes: readonly GtfsStopTime[], tripIds?: ReadonlySet<string>): Map<string, string[]> {
-  const rows = new Map<string, Array<{ seq: number; stopId: string }>>();
-  for (const st of stopTimes) {
-    if (tripIds && !tripIds.has(st.trip_id)) continue;
-    const list = rows.get(st.trip_id) ?? [];
-    list.push({ seq: Number(st.stop_sequence), stopId: st.stop_id });
-    rows.set(st.trip_id, list);
-  }
+  // CIV-6515: each trip's rows from the stop_times view (stopTimesView.ts), in the order trips first appear.
+  const view = stopTimesOf({ stopTimes });
   const out = new Map<string, string[]>();
-  for (const [tripId, list] of rows) out.set(tripId, list.sort((a, b) => a.seq - b.seq).map(r => r.stopId));
+  for (const tripId of view.tripIds()) {
+    if (tripIds && !tripIds.has(tripId)) continue;
+    const list = view.rowsOfTrip(tripId).map(i => ({ seq: view.sequence(i), stopId: view.stopId(i) }));
+    out.set(tripId, list.sort((a, b) => a.seq - b.seq).map(r => r.stopId));
+  }
   return out;
 }
 

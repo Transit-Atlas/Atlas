@@ -5,11 +5,14 @@
  * With no names it checks every page in ../_review (or REVIEW_DIR) whose index.html changed on or after the cap's
  * start, 2026-12-09; older pages are left as they were sent.
  * CIV-5559: a page also fails when its stylesheet or an <img> file doesn't resolve (scripts/reviewPageFiles.ts).
+ * CIV-6367: and when it shows a picture over 1.5x smaller than its own width (scripts/reviewPictureScale.ts), on pages
+ * changed from 2026-12-18 on (or named).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { REVIEW_CAP_START, reviewPageProblem } from '../reviewPictureCap.js';
 import { reviewPageMissingFiles } from '../reviewPageFiles.js';
+import { REVIEW_SCALE_START, reviewPageScaleProblem } from '../reviewPictureScale.js';
 
 function reviewDir(): string {
   if (process.env.REVIEW_DIR) return resolve(process.env.REVIEW_DIR);
@@ -37,6 +40,7 @@ for (const { name, file } of pages) {
   const problem = [
     reviewPageProblem(html, names.length ? REVIEW_CAP_START : statSync(file).mtimeMs),
     reviewPageMissingFiles(html, join(dir, name)),
+    names.length || statSync(file).mtimeMs >= REVIEW_SCALE_START ? reviewPageScaleProblem(html, join(dir, name)) : null,
   ].filter(Boolean).join('; ');
   if (problem) {
     failed++;

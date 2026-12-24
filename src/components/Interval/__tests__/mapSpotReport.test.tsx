@@ -33,4 +33,21 @@ describe('CardReportButton for a map spot', () => {
     expect(onClose).toHaveBeenCalled();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  // CIV-6113: Escape in the form closes only the form. The map's selection listener is a window listener
+  // registered long before the form opens (before render here), so the form's handler must run ahead of
+  // it and stop the event, or the same press also clears the card behind the form.
+  it('closes on Escape without letting it reach a window listener registered before it', () => {
+    const dismiss = vi.fn();
+    const onKeyDown = () => dismiss();
+    window.addEventListener('keydown', onKeyDown);
+    try {
+      render(<CardReportButton spot={{ x: 100, y: 100 }} title="Map issue near 1, 2" details="details" />);
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(dismiss).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('keydown', onKeyDown);
+    }
+  });
 });

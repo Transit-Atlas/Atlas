@@ -42,6 +42,21 @@ describe('diff-period-figures', () => {
     expect(older.report).toContain('only the figures are compared');
   });
 
+  it("CIV-6782: names a direction's figure by the row it was read from, not a few-trip row that repeats it (Kingston 2)", () => {
+    const at = (headsign: string, own: number | null, figure: number | null) => ({ properties: { routeId: '2', routeShortName: '2', day: 'Weekday', directionId: 1, headsign, headwayByPeriod: { midday: own }, directionFilterHeadwayByPeriod: { midday: figure } } });
+    const lines = (b: ReturnType<typeof at>[], a: ReturnType<typeof at>[]) => diffSummaries({ kingston: summarizeFeatures(b) }, { kingston: summarizeFeatures(a) }).changes
+      .filter(c => c.what === 'direction figure').map(c => [c.direction, c.before, c.after]);
+    const few = (figure: number | null) => [at('Bus Terminal', null, figure), at('St. Lawrence College', null, figure)];
+    // The row the figure came from is new: one line, with its name.
+    expect(lines(few(null), [...few(30), at('Train Station', 30, 30)])).toEqual([['1 to Train Station', null, 30]]);
+    // The same row gone again.
+    expect(lines([...few(30), at('Train Station', 30, 30)], few(null))).toEqual([['1 to Train Station', 30, null]]);
+    // No row has a figure of its own: each keeps its name.
+    expect(lines(few(null), few(30)).map(l => l[0])).toEqual(['1 to Bus Terminal', '1 to St. Lawrence College']);
+    // Two rows with their own figures keep their own lines.
+    expect(lines([at('East', 20, 20), at('West', 40, 20)], [at('East', 30, 30), at('West', 60, 30)]).map(l => l[0])).toEqual(['1 to East', '1 to West']);
+  });
+
   it('counts a route whose name has spaces once, and routes with the same first word apart', () => {
     const rows = (v: number) => [
       row('Line 1', 'Weekday', { routeFigure: { amPeak: v } }), row('Line 1', 'Saturday', { routeFigure: { amPeak: v } }),
@@ -62,6 +77,18 @@ describe('diff-period-figures', () => {
     // 40 to 15 crosses 30, 20 and 15; 30 to 10 crosses 20 and 15; 14 to 12 crosses none.
     expect(report).toContain('Crossed 15 minutes: 2 routes');
     expect(report).toContain('Crossed any tier boundary (10, 15, 20, 30, 60): 2 routes (2 cells).');
+  });
+
+  it('prints a headline with its part-period words, not the bare number (CIV-3921)', () => {
+    const plain = { routeId: 'r1', routeShortName: '5', day: 'Weekday', directionId: 1, headsign: 'West', tier: '10', headway: 30, headwayByPeriod: { evening: 30 }, stretchRole: 'main' };
+    const until = { ...plain, headway: 45, headwayByPeriod: { evening: 45 }, stretchPeriodEdge: { evening: { until: 1241, every: 45 } } };
+    const before = summarizeFeatures([{ properties: plain }]);
+    const after = summarizeFeatures([{ properties: until }]);
+    expect(Object.values(before)[0].words).toBeUndefined();
+    expect(Object.values(after)[0].words).toEqual({ evening: 'every 45 min until 8:41 PM' });
+    const { changes, report } = diffSummaries({ a: before }, { a: after });
+    expect(changes).toContainEqual(expect.objectContaining({ what: 'headline', period: 'evening', before: 30, after: 45, afterWords: 'every 45 min until 8:41 PM' }));
+    expect(report).toContain('45 (every 45 min until 8:41 PM)');
   });
 
   it('lists a card edge that appears, with its time and spacing (CIV-1411)', () => {

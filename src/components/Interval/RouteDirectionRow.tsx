@@ -1,4 +1,5 @@
 import React from 'react';
+import type { EstimatedTimes } from './cardUi/estimatedTimes';
 import { heldRowStyles, type HeldSize } from '../../utils/heldLayout';
 import { ChevronRight } from 'lucide-react';
 import { frequencyShown, frequencyText } from '../../../shared/frequencyDisplay';
@@ -8,7 +9,7 @@ import { keyboardFocusHover } from './cardUi/focusHover';
 import RouteRowName from '../RouteRowName';
 import { keepLastWord } from '../../utils/keepLastWord';
 import { LIMITED_SERVICE_LABEL } from '../../../shared/noticeCopy';
-import { CARD_NOTICE, LIST_ROW_DIM, TRANSITION_FAST } from '../../styles';
+import { CARD_NOTICE, CURSOR_POINTER, LIST_ROW_DIM, TRANSITION_FAST } from '../../styles';
 
 interface Props {
   label: string;
@@ -77,6 +78,8 @@ interface Props {
   chevron?: boolean;
   /** Any other figure at the right end of the row, in place of a frequency (Live's vehicle delay). */
   value?: React.ReactNode;
+  /** CIV-6221: the stop card's rows where the stop's times are ones Atlas worked out: each clock time reads "about" with its explanation. */
+  estimatedTimes?: EstimatedTimes;
 }
 
 
@@ -88,7 +91,7 @@ interface Props {
 /** Longer than this, a value counts as long: a plain value or range ("every 60–120 min", 16) stays beside the name. */
 export const LONG_VALUE_CHARS = 16;
 
-export default function RouteDirectionRow({ label, routeName, routeNameNote, labelWeight = 'bold', singleLine: singleLineProp = false, valueEnd: valueEndProp = false, labelFit = false, wrapLongValue = false, wrappedValueSide = 'end', headway, colorHeadway, dotColor, headwayLabel, trunkHeadway, headwaySuffix, headwaySuffixTone, subLabel, subLabelTrailing, subLabelWeight = 'bold', labelEnd, valueBelow = false, valueNote, live, limited, limitedLabel = LIMITED_SERVICE_LABEL, dimmed, onHoverStart, onHoverEnd, branchHovered, branchDimmed, onClick, holdLayout = false, chevron = false, value }: Props) {
+export default function RouteDirectionRow({ label, routeName, routeNameNote, labelWeight = 'bold', singleLine: singleLineProp = false, valueEnd: valueEndProp = false, labelFit = false, wrapLongValue = false, wrappedValueSide = 'end', headway, colorHeadway, dotColor, headwayLabel, trunkHeadway, headwaySuffix, headwaySuffixTone, subLabel, subLabelTrailing, subLabelWeight = 'bold', labelEnd, valueBelow = false, valueNote, live, limited, limitedLabel = LIMITED_SERVICE_LABEL, dimmed, onHoverStart, onHoverEnd, branchHovered, branchDimmed, onClick, holdLayout = false, chevron = false, value, estimatedTimes = false }: Props) {
   const interactive = !!(onHoverStart && onHoverEnd);
   const clickable = !!onClick;
   const faded = dimmed || branchDimmed;
@@ -141,7 +144,7 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
       tabIndex={clickable ? 0 : undefined}
       onClick={onClick}
       onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick?.(); } } : undefined}
-      className={`text-xs transition-opacity ${TRANSITION_FAST} rounded-lg -mx-1 px-1 py-0.5 ${faded ? 'opacity-35' : ''} ${interactive || clickable ? 'cursor-pointer' : ''} ${branchHovered ? 'bg-[var(--bg-hover)] opacity-100' : ''} ${clickable ? 'hover:text-[var(--accent)]' : ''}`}
+      className={`text-xs transition-opacity ${TRANSITION_FAST} rounded-lg -mx-1 px-1 py-0.5 ${faded ? 'opacity-35' : ''} ${interactive || clickable ? CURSOR_POINTER : ''} ${branchHovered ? 'bg-[var(--bg-hover)] opacity-100' : ''} ${clickable ? 'hover:text-[var(--accent)]' : ''}`}
       onMouseEnter={onHoverStart}
       onMouseLeave={onHoverEnd}
       {...keyboardFocusHover(onHoverStart, onHoverEnd)}
@@ -159,14 +162,14 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
             never alone under the value (CIV-3158 follow-up). */}
         {chevron && valueBelow && <ChevronRight aria-hidden="true" data-testid="row-chevron" className="w-3 h-3 self-center text-[var(--text-dim)] shrink-0" />}
         {hasValueCell && <span ref={valueRef} style={held.value} className={`inline-flex items-center justify-end gap-2 min-w-0 ${valueEnd || wrappedRight ? 'ml-auto' : ''} ${valueBelow ? 'basis-full' : ''}`}>
-          {limited && <LimitedBadge label={limitedLabel} />}
+          {limited && <LimitedBadge label={limitedLabel} estimatedTimes={estimatedTimes} />}
           {!limited && headway != null && !showRange && (
-            <HeadwayBadge headway={headway} colorHeadway={colorHeadway} dotColor={dotColor} live={live} suffix={headwaySuffix} suffixTone={headwaySuffixTone} label={headwayLabel} stacked={listRow || twoLineValue} />
+            <HeadwayBadge headway={headway} colorHeadway={colorHeadway} dotColor={dotColor} live={live} suffix={headwaySuffix} suffixTone={headwaySuffixTone} label={headwayLabel} stacked={listRow || twoLineValue} estimatedTimes={estimatedTimes} />
           )}
           {/* The trunk-to-branch range ("every 15–54 min") is the shared badge (CIV-1000), coloured by its slower number, never
               the main stretch's: it must never look better than riders get (Ryan, CIV-1447). Where the row has its own colour
               number (the filter's, as a one-number row uses), the slower of the two, so a range never looks better than that row would. */}
-          {!limited && rangeText && <HeadwayBadge headway={headway!} colorHeadway={Math.max(headway!, colorHeadway ?? headway!)} label={rangeText} />}
+          {!limited && rangeText && <HeadwayBadge headway={headway!} colorHeadway={Math.max(headway!, colorHeadway ?? headway!)} label={rangeText} estimatedTimes={estimatedTimes} />}
           {value}
         </span>}
         {/* Under the value (a live line, or a row with its vehicles on line 1); else on line 1 at the right, as a shared

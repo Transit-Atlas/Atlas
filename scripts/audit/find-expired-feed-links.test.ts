@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseSpendLines } from '../../shared/apiSpend';
 import JSZip from 'jszip';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -645,6 +648,27 @@ describe('the whole run', () => {
     expect(posted).toEqual([]);
   });
 
+  // CIV-6389: the 2026-12-21 run's line read "date":"20261221" and Atlas-Internal skipped it as malformed ($2.48 lost).
+  it('records its spend under a YYYY-MM-DD day, the form the spend record keeps', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'spend-'));
+    const file = join(dir, 'spend.jsonl');
+    const { gh } = fakeGh();
+    const askModel: AskModel = async (_agency, _signal, onStats) => {
+      onStats?.({ stopReason: 'end_turn', requests: 1, searchesUsed: 1, searchesAllowed: 5, cap: null, inputTokens: 1000, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0 });
+      return { outcome: 'nothing_found', link_url: null, source_page_url: null };
+    };
+    const before = process.env.API_SPEND_FILE;
+    process.env.API_SPEND_FILE = file;
+    try {
+      expect(await runLinkFinder({ env: key, agencies, gh, createAsk: () => askModel, log: () => undefined, today: TODAY })).toBe('posted');
+    } finally {
+      if (before === undefined) delete process.env.API_SPEND_FILE; else process.env.API_SPEND_FILE = before;
+    }
+    const records = parseSpendLines(readFileSync(file, 'utf8'));
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ date: '2026-11-09', job: 'link-finder' });
+  });
+
   // CIV-1362: usage goes to the workflow log only.
   it('logs each agency\'s usage and a run total with an estimated cost, and keeps them out of the comment', async () => {
     const { gh, posted } = fakeGh();
@@ -757,18 +781,24 @@ describe('the manual test workflow', () => {
   it('has the least permissions, a short timeout and no data-store secrets', () => {
     expect(workflow.match(/^permissions:\n((?:  .*\n)+)/m)?.[1]).toBe('  contents: read\n  issues: write\n');
     expect(workflow).toContain('timeout-minutes: 15');
-    // CIV-4572: issues go to Atlas-Internal with its Issues-only key, not a data-store secret.
-    expect(workflow.match(/secrets\.[A-Z0-9_]+/g)?.sort()).toEqual(['secrets.ANTHROPIC_API_KEY_LINK_FINDER', 'secrets.ATLAS_INTERNAL_ISSUES_TOKEN']);
+    // CIV-4572: issues go to Atlas-Internal with its Issues-only key, not a data-store secret. The records
+    // token only writes spend lines to Atlas-Internal (the record-api-spend action), as in refresh-feeds.yml.
+    expect(workflow.match(/secrets\.[A-Z0-9_]+/g)?.sort()).toEqual(['secrets.ANTHROPIC_API_KEY_LINK_FINDER', 'secrets.ATLAS_INTERNAL_ISSUES_TOKEN', 'secrets.ATLAS_INTERNAL_RECORDS_TOKEN']);
     expect(workflow).not.toMatch(/R2_|git push|npm run /);
   });
 
   it('passes the inputs through env, never straight into the shell', () => {
-    const run = workflow.slice(workflow.indexOf('        run: |'));
+    const run = workflow.slice(workflow.indexOf('        run: |'), workflow.indexOf('      - name: Record link finder API spend'));
     expect(run).not.toContain('${{');
     expect(workflow).toContain('LIMIT: ${{ inputs.limit }}');
     expect(workflow).toContain('POST: ${{ inputs.post }}');
     expect(run).toContain('args=(--limit "$LIMIT")');
     expect(run).toContain('npx tsx scripts/audit/find-expired-feed-links.ts "${args[@]}"');
+    // Dry runs still spend on lookups, so a hand run records its spend like the weekly refresh-feeds run.
+    expect(workflow).toContain('API_SPEND_FILE: ${{ runner.temp }}/api-spend-link-finder.jsonl');
+    expect(workflow).toContain('      - name: Record link finder API spend\n        if: ${{ !cancelled() }}\n        continue-on-error: true\n        uses: ./.github/actions/record-api-spend');
+    expect(workflow).toContain('token: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}');
+    expect(workflow).toContain('spend-file: ${{ runner.temp }}/api-spend-link-finder.jsonl');
   });
 });
 

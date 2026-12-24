@@ -19,6 +19,8 @@ export const noMiddayIntroSentence = (routes: number) => (routes === 1 ? 'Its ro
 export const noMiddayBarSentence = (n: number) => `${countOf(n, 'route runs', 'routes run')} irregularly or not at all at midday`;
 /** Ryan, 2026-11-14 (was "Irregular or none"). */
 export const NO_MIDDAY_SHORT = 'Irregular or no trips';
+/** CIV-6176: opens the area and state pages' line naming the agencies with no regular midday service (noMiddayServiceAgency). */
+export const NO_MIDDAY_AGENCIES_LEAD = `${NO_MIDDAY_SHORT} at midday`;
 
 /**
  * At least one route with a regular weekday midday cadence. Area pages and their area files list only these agencies;

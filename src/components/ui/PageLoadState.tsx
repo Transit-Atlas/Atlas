@@ -1,16 +1,37 @@
 import Pill from './Pill';
+import Spinner from './Spinner';
 import { AGENCY_DATA_LOAD_FAILED, loadingText } from '../../../shared/noticeCopy';
+import type { LoadStatus } from '../../hooks/loadState.ts';
+import { PANEL_EMPTY } from '../../styles';
+
+/** Where the state sits: a page's body (below its title), a side panel (its own padding and spinner), or inside a page's own frame. */
+type Place = 'page' | 'panel' | 'inline';
+const PLACE: Record<Place, string> = { page: 'mt-12', panel: PANEL_EMPTY, inline: 'mt-3' };
 
 /**
- * CIV-2003: a docs-style page's loading line and its "could not load" line with Retry, the one look the agency pages
- * (Studio's Coverage) share while their agency list loads.
+ * CIV-2003: a docs-style page's loading line and its "could not load" line with Retry. CIV-6163 (Ryan, 2026-12-21, picked 1:
+ * "One look for every page; the maps keep their loading pill"): every page that isn't a map shows its load this way, keeping
+ * its own loading words (`loading`) and its own failure words where they already say what failed (`failed`).
  */
-export default function PageLoadState({ state, what, onRetry }: { state: 'loading' | 'error'; what: string; onRetry: () => void }) {
+export default function PageLoadState({ state, what, loading, failed = AGENCY_DATA_LOAD_FAILED, onRetry, place = 'page' }: {
+  state: Exclude<LoadStatus, 'ready'>;
+  what: string;
+  loading?: string;
+  failed?: string;
+  onRetry: () => void;
+  place?: Place;
+}) {
+  const at = PLACE[place];
   return state === 'loading'
-    ? <p className="mt-12 text-sm text-[var(--text-dim)]">{loadingText(what)}</p>
+    ? (
+      <div className={`${at} flex items-center gap-2 text-sm text-[var(--text-dim)]`} aria-busy="true" role={place === 'panel' ? 'status' : undefined}>
+        {place === 'panel' && <Spinner />}
+        <span>{loading ?? loadingText(what)}</span>
+      </div>
+    )
     : (
-      <div className="mt-12 flex flex-col items-start gap-3 text-sm text-[var(--text-dim)]">
-        <p>{AGENCY_DATA_LOAD_FAILED}</p>
+      <div className={`${at} flex flex-col items-start gap-3 text-sm text-[var(--text-dim)]`}>
+        <p>{failed}</p>
         <Pill tone="outline" size="segment" onClick={onRetry}>Retry</Pill>
       </div>
     );

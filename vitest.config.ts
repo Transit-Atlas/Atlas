@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react';
 import { readFileSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { searchForWorkspaceRoot } from 'vite';
-import { editorialDir, editorialDrafts, editorialStoriesDir } from './scripts/editorialDrafts';
+import { editorialDir, editorialDrafts, editorialStoriesDir } from './scripts/editorialDrafts.js';
+import SlowFirstSequencer from './scripts/ci/testOrder.js';
 
 // CIV-5082: the research drafts' own tests, run from the Atlas-Editorial checkout when this Mac has one (never on GitHub).
 const draftStories = process.env.GITHUB_ACTIONS ? null : editorialStoriesDir();
@@ -33,6 +34,8 @@ export default defineConfig({
     resolve: { alias: { 'cloudflare:workers': resolve(import.meta.dirname, 'workers/testing/cloudflareWorkers.ts') } },
     test: {
         globals: true,
+        // CIV-6187: the slow files start first, and CI's parts get an even share of them.
+        sequence: { sequencer: SlowFirstSequencer },
         // CIV-6037: a test says itself which pipeline switches are on; unset ones are meant (assertPublishFlagsSet).
         env: { ATLAS_PUBLISH_FLAGS: 'none' },
         // CIV-2975: generates public/data/index.json and the catalogs, which aren't committed.

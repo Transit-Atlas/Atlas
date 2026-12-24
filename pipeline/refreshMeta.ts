@@ -9,16 +9,28 @@ export interface FeedMetaFields {
   lastFeedExpiry?: string | null;
   /** CIV-1011 stage 4: the picked week's key at the last refresh (serviceWeekKey). */
   lastServiceWeek?: string | null;
+  /** CIV-6050: the last processing read a holiday or break week, so History still has the reading before it; gone once an ordinary week is saved. */
+  historyWaiting?: 'holiday' | 'break';
   /** When Atlas first obtained the current main feed file (YYYYMMDD); the listing-end safeguard reads it. */
   feedObtainedAt?: string | null;
   /** CIV-1011: the date most routes stopped being listed with nothing replacing them (YYYYMMDD); the agency shows Ryan's notice. Absent otherwise. */
   listingEndedOn?: string | null;
   /** CIV-5221: the earliest date (YYYYMMDD) a line paused in the read week runs again; the daily feed check refreshes the agency then. Absent when none is paused. */
   nextResumeDate?: string | null;
+  /** CIV-6069: most of its usual weekday lines are on a temporary schedule this week; the agency's note reads it. Absent otherwise. */
+  temporaryService?: boolean;
+  /** CIV-6069: that schedule's last day (YYYY-MM-DD); always there with `temporaryService`. */
+  temporaryUntil?: string;
   /** The feed's own latest service date, uncapped. lastFeedExpiry caps placeholder dates, so it can't detect an unchanged feed (#688). */
   lastPeekedExpiry?: string | null;
   /** The live feed's period start (feedPeriodStart), so a later-starting feed with an earlier end reads as newer (#1359). */
   lastFeedStart?: string | null;
+  /**
+   * CIV-6671: the live feed's first calendar service date (peekFeedDates' feedStart), the start the refresh's own future-feed
+   * hold and gate read. The publish gate reads it too, so the two never disagree; feed_info's start can name a later season in
+   * a zip that also carries today's (exo trains, Dec 2026: feed_info 20270104, calendar from 20261207).
+   */
+  lastServiceStart?: string | null;
   lastFeedVersion?: string | null;
   /** Archive key of the zip the live artifacts came from; its hash decides "unchanged" (#1423). */
   lastRawArchiveKey?: string | null;
@@ -50,6 +62,8 @@ export interface FeedMetaFields {
   /** CIV-4140: noFeedEnd set by hand for a feed whose far-future feed_info end is a placeholder the rule can't see. Holds
    * while the recorded expiry is still this date; a feed with any other end goes back to the rule. */
   noFeedEndFor?: string;
+  /** CIV-6256 (Athens, Ohio): routes left out when the schedule's end date is read, by short name or, with none, long name (feedDates.ts routesSettingEndDate). */
+  endDateWithoutRoutes?: string[];
   /** CIV-5548: noFeedEnd because feed_info's end rolls ahead of a blanket-year calendar (isRollingFeedEnd); absent otherwise. */
   noFeedEndRolling?: boolean;
   /** CIV-3115: the timetable's content key (timetableContentKey) at the last refresh. */
@@ -138,10 +152,12 @@ export { addYearsYmd } from '../shared/feedAvailability.js';
  * years and today + 2 years (today + 2 years alone without feed_info), so a
  * placeholder far-future end never stops an agency from showing as outdated.
  * The recorded value is the later of feed_info end and that capped end.
- * A placeholder calendar (ending more than 2 years after today) says nothing
- * about when service ends, so feed_info end wins outright when there is one
- * (#875: Simi Valley's 20230601 zip, feed_info 20250601 and a 20301231
- * calendar, read as current to 20270601).
+ * A placeholder calendar (ending more than 2 years after today) says nothing about when service ends,
+ * so a feed_info end still to come wins outright (#875, CIV-3115's "feed_info end that wins"). One already
+ * past does not: the calendars' trips still run, so the feed reads as no end date (the today + 2 years cap).
+ * CIV-5982 (accuracy first: the service the calendars actually run): before, the past feed_info end won
+ * too, so the rebuild refused Carson Circuit (calendar to 2032, feed_info 20261126) as ended while the
+ * daily check, reading the calendar, called it current.
  * The calendar's own last real service date (calendarOnlyEnd: calendar.txt and added
  * calendar_dates, without feed_info) can only lower the result, never raise it, so a
  * feed_info end claiming 20350201 cannot keep a calendar that ended 20250531 current
@@ -158,13 +174,23 @@ export function recordedFeedExpiry(feedExpiry: string | null, peekedExpiry: stri
 
 function laterOfFeedInfoAndCappedCalendar(feedExpiry: string | null, peekedExpiry: string | null, todayYmd: string): string | null {
   const today = todayYmd.replace(/-/g, '');
-  if (isYmd(feedExpiry) && isYmd(peekedExpiry) && peekedExpiry > addYearsYmd(today, PLACEHOLDER_EXPIRY_YEARS)) return feedExpiry;
+  if (isYmd(peekedExpiry) && peekedExpiry > addYearsYmd(today, PLACEHOLDER_EXPIRY_YEARS)) {
+    return isYmd(feedExpiry) && feedExpiry >= today ? feedExpiry : addYearsYmd(today, PLACEHOLDER_EXPIRY_YEARS);
+  }
   const limits = [addYearsYmd(today, PLACEHOLDER_EXPIRY_YEARS)];
   if (isYmd(feedExpiry)) limits.push(addYearsYmd(feedExpiry, PLACEHOLDER_EXPIRY_YEARS));
   const capped = isYmd(peekedExpiry) ? [peekedExpiry, ...limits].sort()[0] : null;
   const valid = [feedExpiry, capped].filter(isYmd);
   if (valid.length) return valid.sort().at(-1)!;
   return feedExpiry ?? peekedExpiry ?? null;
+}
+
+/**
+ * CIV-5982: the one end date read from a zip's own dates (peekFeedDates), for every expiry decision: the daily check, the
+ * refresh's expired skip and the rebuild's date refusal all read this, so they never disagree on whether a feed has ended.
+ */
+export function feedServiceEnd(dates: { feedInfoEnd: string | null; feedExpiry: string | null; calendarOnlyEnd?: string | null }, todayYmd: string): string | null {
+  return recordedFeedExpiry(dates.feedInfoEnd, dates.feedExpiry, todayYmd, dates.calendarOnlyEnd);
 }
 
 /**
@@ -301,12 +327,16 @@ export function stampFeedMeta(
     listingEnd?: string | null;
     /** CIV-5221: the processed feed's earliest resume date (AgencyFeedResult.resumeDate); cleared when null. */
     resumeDate?: string | null;
+    /** CIV-6069: AgencyFeedResult.temporaryService; cleared when null. */
+    temporaryService?: { until: string } | null;
     /** The picked week's key (serviceWeekKey), for the next refresh's unchanged check. */
     serviceWeek?: string | null;
     /** When Atlas first obtained this file (YYYYMMDD), for the listing-end safeguard. */
     feedObtainedAt?: string | null;
     /** The feed's period start (feedPeriodStart), for the older-feed check (#1359). */
     feedStart?: string | null;
+    /** CIV-6671: the feed's first calendar service date (lastServiceStart). */
+    serviceStart?: string | null;
     /** The raw zip's archive key, whose hash the next refresh's unchanged check compares (#1423). */
     rawArchiveKey?: string | null;
     /** The zip's content key (zipContentKey), which the next refresh's unchanged check compares first. */
@@ -331,6 +361,8 @@ export function stampFeedMeta(
   agency.lastFeedExpiry = expiry;
   agency.lastPeekedExpiry = opts.peekedExpiry;
   if (opts.feedStart !== undefined) agency.lastFeedStart = opts.feedStart;
+  if (opts.serviceStart) agency.lastServiceStart = opts.serviceStart;
+  else if (opts.serviceStart === null) delete agency.lastServiceStart;
   agency.lastFeedVersion = opts.feedVersion ?? opts.peekedVersion ?? null;
   agency.lastRefreshedAt = opts.todayYmd;
   agency.feedRefreshStatus = 'current';
@@ -344,6 +376,11 @@ export function stampFeedMeta(
   stampListingEnd(agency, opts.listingEnd);
   if (opts.resumeDate) agency.nextResumeDate = opts.resumeDate;
   else if (opts.resumeDate === null) delete agency.nextResumeDate;
+  if (opts.temporaryService !== undefined) {
+    delete agency.temporaryService;
+    delete agency.temporaryUntil;
+    if (opts.temporaryService) Object.assign(agency, { temporaryService: true, temporaryUntil: opts.temporaryService.until });
+  }
   if (opts.serviceWeek) agency.lastServiceWeek = opts.serviceWeek;
   else if (opts.serviceWeek === null) delete agency.lastServiceWeek;
   if (opts.feedObtainedAt) agency.feedObtainedAt = opts.feedObtainedAt;
@@ -596,6 +633,8 @@ export function decideRefreshSkipUnchanged(opts: {
   /** CIV-1011 stage 4: the picked week's key now (serviceWeekKey) and at the last refresh; a moved week reprocesses. */
   serviceWeek?: string | null;
   lastServiceWeek?: string | null;
+  /** CIV-6050: History was not saved at the last processing (a holiday or break week) and this week is an ordinary one, so it is now. */
+  historyDue?: boolean;
   /** #1423: the downloaded zip's content hash (rawFeedDigest). */
   zipDigest?: string | null;
   /** #1423: the archive key of the zip the live artifacts were built from; its hash suffix is compared with zipDigest. */
@@ -612,6 +651,7 @@ export function decideRefreshSkipUnchanged(opts: {
 }): RefreshSkipReason {
   if (opts.configKey && opts.lastConfigKey && opts.configKey !== opts.lastConfigKey) return { skip: false };
   if (opts.forceRefresh || opts.hasSupplementals || opts.feedExpired || (opts.referenceDateFromRunDate && !opts.serviceWeek)) return { skip: false };
+  if (opts.historyDue) return { skip: false };
   if (opts.serviceWeek && opts.serviceWeek !== (opts.lastServiceWeek ?? null)) return { skip: false };
   // The files inside the zip decide when both content keys are known, so a publisher that re-zips the
   // same files every download is not reprocessed weekly. Else, when the last ingested zip's hash is

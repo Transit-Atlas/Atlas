@@ -23,7 +23,7 @@ describe('Live refresh stops when the analysis broke', () => {
   });
   it('a route that crashes after printing its first lines still fails (pipefail), and the TTC summary checks the share', () => {
     const sh = readFileSync('scripts/live/live-analyze.sh', 'utf8');
-    expect(sh).toMatch(/\( set -o pipefail\s+LIVE_SKIP_AGENCY_SUMMARY=/);
+    expect(sh).toMatch(/\( set -o pipefail\s+NODE_OPTIONS=/);
     expect(sh).toContain('live-agency-summary.ts ttc --check-share --attempted "${#ROUTES[@]}" || exit 1');
   });
 });

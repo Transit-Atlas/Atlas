@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { buildSearchRoutes, buildSearchStops, planSearchIndex, uploadSearchIndex, type SearchAgencyInput } from '../searchIndex';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { buildSearchRoutes, buildSearchStops, planSearchIndex, readReleaseAgencies, uploadSearchIndex, type SearchAgencyInput } from '../searchIndex';
 import { indexedWords, queryStopKey, type SearchIndexFile, type SearchPageFile } from '../../shared/searchIndex';
 
 const line = (props: Record<string, unknown>, coords: Array<[number, number]>) => ({
@@ -75,6 +78,26 @@ describe('search index stops (CIV-1048)', () => {
     expect(queryStopKey('st', sizeOf)).toBeNull();
     expect(indexedWords('Union Station')).toEqual(['union']);
   });
+
+  it('files a stop made only of common words under each of them, and keeps those splits to such names (CIV-6193)', () => {
+    expect(['North Station', 'Bay St', '96 St', 'WB 17 AV SE', 'St', 'King Station'].map(indexedWords)).toEqual([['north', 'station'], ['bay'], ['96st'], [], [], ['king']]);
+    const agency: SearchAgencyInput = {
+      slug: 'mbta', routes: { features: [] },
+      stops: { n: { name: 'North Station', lat: 42.36, lon: -71.06 }, s: { name: 'South Station', lat: 42.35, lon: -71.05 }, k: { name: 'King Station', lat: 42.3, lon: -71 } },
+    };
+    const splits = buildSearchStops([agency]);
+    expect(splits.get('sta')!.mbta.map(r => r[0])).toEqual(['North Station', 'South Station']);
+    expect(splits.get('nor')!.mbta.map(r => r[0])).toEqual(['North Station']);
+    // The query side reads a split that holds the stop, as it is typed too.
+    for (const typed of ['north station', 'North Stat', 'north', '96 st']) {
+      const key = queryStopKey(typed, k => (splits.has(k) ? 1 : undefined));
+      if (typed === '96 st') expect(key).toBeNull();
+      else expect(splits.get(key!)!.mbta.map(r => r[0]), typed).toContain('North Station');
+    }
+    // A split too large still divides where queryStopKey looks.
+    const divided = buildSearchStops([agency], 10);
+    expect(divided.get(queryStopKey('south station', k => (divided.has(k) ? 1 : undefined))!)!.mbta.map(r => r[0])).toContain('South Station');
+  });
 });
 
 describe('search index upload (CIV-1048)', () => {
@@ -95,5 +118,20 @@ describe('search index upload (CIV-1048)', () => {
     const page = JSON.parse(bucket.get(`atlas/search/pages/${index.pages.g}.json`)!) as SearchPageFile;
     expect(JSON.parse(bucket.get(`atlas/search/stops/${page.gea[0]}.json`)!)).toHaveProperty('muni');
     expect(bucket.has('atlas/releases/release-b/search/routes.json')).toBe(true);
+  });
+});
+
+// The day-split files (CIV-5061) sit beside the whole agency file in a release folder; they are parts of the
+// agency, never agencies of their own, so the index must not carry them (or their duplicated route rows).
+describe('readReleaseAgencies', () => {
+  it('leaves the day-split files out, keeping the whole agency file and its stops', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'atlas-search-'));
+    try {
+      const files = ['ttc.json', 'ttc-stops.json', 'ttc-day-shared.json', 'ttc-day-weekday.json', 'ttc-day-saturday.json', 'ttc-day-sunday.json', 'muni.json'];
+      for (const name of files) writeFileSync(join(dir, name), JSON.stringify(name === 'ttc-stops.json' ? { a: { name: 'King St West', lat: 43.64, lon: -79.39 } } : { features: [] }));
+      const agencies = readReleaseAgencies(dir);
+      expect(agencies.map(a => a.slug)).toEqual(['muni', 'ttc']);
+      expect(agencies.find(a => a.slug === 'ttc')!.stops).toEqual({ a: { name: 'King St West', lat: 43.64, lon: -79.39 } });
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

@@ -9,6 +9,7 @@
 import { SHARE_CITIES, type ShareCity } from './shareCities.js';
 import { SITE_NAME, SITE_URL, escapeAttr, imageMimeType, resolveSeo, type SeoMode } from './seo.js';
 import { metresBetween } from './geoDistance';
+import { insideRings } from './zoneGeometry';
 import { HOME_PATH, apiPath } from './rules/paths.js';
 
 export type { ShareCity };
@@ -27,19 +28,6 @@ export function shareCityBySlug(slug: string | null | undefined): ShareCity | nu
 
 export function shareImageForCity(city: ShareCity): { path: string; alt: string } {
   return { path: `/assets/share/${city.slug}.jpg`, alt: `Atlas frequency map of the ${city.name} area` };
-}
-
-/** Even-odd test of a [lon, lat] point against an area's boundary rings (holes and islands both work). */
-export function insideRings(lon: number, lat: number, rings: readonly (readonly (readonly number[])[])[]): boolean {
-  let inside = false;
-  for (const ring of rings) {
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i];
-      const [xj, yj] = ring[j];
-      if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
-    }
-  }
-  return inside;
 }
 
 /**

@@ -30,6 +30,7 @@ import { routeReading } from '../shared/routeReading.js';
 import { readCardAtMapStop } from '../shared/routeCardMapStop.js';
 import { routeCardHourSeries } from '../src/utils/routeCardHourSeries.js';
 import type { ShapeProperties } from '../src/hooks/useIntervalStats.js';
+import { readStopTimes } from './stopTimesView.js';
 
 export type PeriodFigures = Partial<Record<PeriodKey, number | null>>;
 /** A drawn line as [lng, lat] pairs, rounded to ROUTE_LINE_DECIMALS. */
@@ -272,24 +273,28 @@ export function routeLines(geometry: Geometry | null | undefined): RouteLine[] {
  * buses-needed file read a schedule (#1581: a fixed date sent getActiveServiceIds to its old rule, which counted HSR's
  * summer service in May). The check that the read holds the date's trips uses the feed's own calendar, not the week
  * the pipeline wrote back, so it still compares against the feed.
+ * With no date, the side reads the week the pipeline picks as the map does (options.serviceAnchor, else the run date's)
+ * and counts that week's own days, so a date never has to be pinned for a feed the map reads (Spokane, 2026-12-17:
+ * a pinned 2026-11-18 ran other services than the week read and stopped Studio's build).
  */
-export async function readFeedSide(buf: Buffer, date: string, options: ProcessOptions = {}): Promise<FeedSide> {
-  const ymd = normalizeYmd(date);
+export async function readFeedSide(buf: Buffer, date: string | null, options: ProcessOptions = {}): Promise<FeedSide> {
+  const pinned = date === null ? null : normalizeYmd(date);
   type Seen = { gtfs: GtfsData; active: ReadonlyMap<DayName, ReadonlySet<string>>; ref: string; listed: Pick<GtfsData, 'calendar' | 'calendarDates' | 'calendarSynthesized'> };
   let seen: Seen | null = null;
   const result = await processGtfsBuffer(buf, undefined, {
     ...options,
     riderWeek: true,
     referenceDate: undefined,
-    serviceAnchor: ymd,
+    serviceAnchor: pinned ?? options.serviceAnchor,
     onServiceDays: ({ gtfs, referenceDate, activeServiceIdsByCalendarDay, feedCalendar, feedCalendarDates }) => {
       seen = { gtfs, active: activeServiceIdsByCalendarDay, ref: referenceDate, listed: { calendar: feedCalendar ?? gtfs.calendar, calendarDates: feedCalendarDates ?? gtfs.calendarDates, calendarSynthesized: gtfs.calendarSynthesized } };
     },
   });
   if (!seen) throw new Error('processGtfsBuffer did not report its service days');
   const { gtfs, active, ref, listed } = seen as Seen;
+  const ymd = pinned ?? dateInWeek(ref, 'Wednesday');
   const dayName = dayNameOf(ymd);
-  if (dateInWeek(ref, 'Monday') !== dateInWeek(ymd, 'Monday') && !sameServices(servicesListedOn(listed, ymd), active.get(dayName) ?? new Set<string>())) {
+  if (pinned && dateInWeek(ref, 'Monday') !== dateInWeek(ymd, 'Monday') && !sameServices(servicesListedOn(listed, ymd), active.get(dayName) ?? new Set<string>())) {
     // The week riders face around the date is another week (#1630: YRT's Nov 16 week has a Friday without school trips,
     // so the picker reads Nov 9-15). That week reads the date only when its day runs exactly the date's services;
     // otherwise the feed has no service that week, or the date runs a schedule of its own.
@@ -341,7 +346,7 @@ export async function readFeedSide(buf: Buffer, date: string, options: ProcessOp
   // Each trip's departure from its first stop, for a route's first trip where the hours bar has none (#1582).
   const firstDeparture = new Map<string, number>();
   const seqOf = new Map<string, number>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     const seq = Number(st.stop_sequence), raw = gtfsTimeToMinutes(st.departure_time) ?? gtfsTimeToMinutes(st.arrival_time), t = raw == null ? null : Math.floor(raw);
     if (t == null || !Number.isFinite(seq)) continue;
     if (!seqOf.has(st.trip_id) || seq < seqOf.get(st.trip_id)!) { seqOf.set(st.trip_id, seq); firstDeparture.set(st.trip_id, t); }

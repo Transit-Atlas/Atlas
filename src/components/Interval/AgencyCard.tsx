@@ -14,31 +14,39 @@ import ModeFilterPillRow from '../ui/ModeFilterPillRow';
 import { HIDDEN_AGENCY_NOTE, hiddenAgencyNoteFor } from '../../../shared/hiddenAgencyNote';
 import type { DayType, TimePeriod, ShapeProperties } from '../../hooks/useIntervalStats';
 import { CARD_SUMMARY, CardHelpNotice, CardSectionLabel, CorrectedDataNotice, NewScheduleDataNotice } from './cardUi';
-import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, noRoutesMatchText, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL } from '../../../shared/noticeCopy';
+import { temporaryScheduleUntil } from '../../../shared/feedAvailability';
+import { routeCardFeedDates } from '../../../shared/routeCardRoute';
+import { expiredFeedNotice } from '../../../shared/noticeCopy';
+import { routeNoticeLearnMore } from './panels/routeNoticeLearnMore';
+import { BACK_TO_MAP_LABEL, BETA_ROLLOUT_NOTICE, BETA_SERVICE_ROLLOUT_NOTICE, explainerFor, getRolloutNotice, noRoutesMatchText, notOnMapYetNotice, ON_DEMAND_NOT_MAPPED_NOTE, ROUTES_OUTSIDE_FILTERS_NOTICE, routesOutsideFiltersNotice, temporaryScheduleNotice, VIEW_ON_BETA, ON_DEMAND_SERVICE_LABEL } from '../../../shared/noticeCopy';
 import { onDemandCoverageNote } from '../../../shared/onDemandCoverage';
 import { onDemandRunningNote } from '../../../shared/onDemandAvailability';
 import PanelEmpty from '../ui/PanelEmpty';
 
 import { OnDemandServiceCard } from './agencyCard/OnDemandServiceCard';
-import { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAgencyFilter, buildAgencyRouteBuckets, type AgencyRouteFilterKey } from './agencyCard/agencyRoutes';
+import { buildHeaderSummary, buildAgencyRouteBuckets } from './agencyCard/agencyRoutes';
+import { useAgencyModePills } from './agencyCard/useAgencyModePills';
 import { otherZoneServices, OnDemandHoursText } from './agencyCard/onDemandHours';
 import { RouteListSection, agencyEmptyMessage } from './agencyCard/RouteListSection';
 import { AgencyCardHeader, useAgencyCardHead } from './agencyCard/AgencyCardHeader';
 
 export { getRoutes, buildHeaderSummary, buildAgencyRouteFilters, routeMatchesAgencyFilter, buildAgencyRouteBuckets } from './agencyCard/agencyRoutes';
-export type { AgencyRouteFilterKey } from './agencyCard/agencyRoutes';
 export { OnDemandHoursRows } from './agencyCard/onDemandHours';
 export { agencyEmptyMessage } from './agencyCard/RouteListSection';
 
-interface Props {
-  agency: Agency;
-  layers: AgencyLayers;
+/** The map's filters the card reads its routes by; SelectionCards passes them through as they are. */
+export interface AgencyCardFilters {
   day: DayType;
   period: TimePeriod;
   maxHeadway: number;
   selectedModes: Set<number>;
   hideSpan: boolean;
   hideLimitedService: boolean;
+}
+
+interface Props extends AgencyCardFilters {
+  agency: Agency;
+  layers: AgencyLayers;
   onRouteSelect: (key: string) => void;
   sidebarLeft?: number;
   searchBarWidth?: number;
@@ -56,7 +64,7 @@ interface Props {
    * the normal live card"): Studio Live's network card is this card, with Live's figures above its route list and the routes
    * running now as the list (`only`: the routes of the picked mode pill, null for all; `none`: what to say when none of them is out). The page draws the panel around it.
    */
-  live?: { figures: React.ReactNode; /** The short names in that list: the mode pills count these, so a pill never promises a route the list hasn't got. */ listed: ReadonlySet<string>; routes: (only: ReadonlySet<string> | null, none: string | null) => React.ReactNode };
+  live?: { figures: React.ReactNode; /** The short names in that list: the mode pills count these, so a pill never promises a route the list hasn't got. A mode with none of them keeps its pill, greyed (CIV-6094). */ listed: ReadonlySet<string>; /** Every short name Live has data for, in view or not: recorded this week, or with a vehicle out now. A greyed pill's reason reads it. */ sent: ReadonlySet<string>; routes: (only: ReadonlySet<string> | null, none: string | null) => React.ReactNode; /** Told the routes of the picked mode pill, null for all (and when the card goes), so the map keeps to them too (CIV-6094). Keep it stable. */ onModeRoutes?: (only: ReadonlySet<string> | null) => void };
   /** The agency's route data failed to load (N27). */
   loadFailed?: boolean;
   /** #1899: a hidden agency whose route file was never published; its card shows the hidden-agency note. */
@@ -86,34 +94,24 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   loadFailed = false,
   unpublished = false,
 }, ref) {
-  const routes = useMemo(
-    () => getRoutes(layers, agency.slug, day, period, { maxHeadway, selectedModes, hideSpan, hideLimitedService }),
-    [layers, agency.slug, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService],
-  );
-  const listed = live?.listed;
-  const routeFilters = useMemo(() => buildAgencyRouteFilters(listed ? routes.filter(r => listed.has(r.shortName)) : routes), [routes, listed]);
+  // CIV-6087: the mode pills are built once for every card that opens on an agency (useAgencyModePills).
+  const { routes, routeFilters, activeFilter, setActiveFilter, filteredRoutes, modeRoutes } = useAgencyModePills({
+    layers, slug: agency.slug, day, period, filters: { maxHeadway, selectedModes, hideSpan, hideLimitedService },
+    live: live && { listed: live.listed, sent: live.sent }, onModeRoutes: live?.onModeRoutes,
+  });
   // N26: the agency's data is in, with routes on other days but none on this one.
   const noServiceToday = useMemo(() => routes.length === 0 && (layers[agency.slug]?.features ?? []).some(f => {
     const p = f.properties as ShapeProperties;
     return !!p.routeId && !(p as { stopId?: string }).stopId && !!p.day && p.day !== day;
   }), [routes.length, layers, agency.slug, day]);
-  const [pickedFilter, setActiveFilter] = useState<AgencyRouteFilterKey | null>(null);
-  // Live's pills come and go with the vehicles out: one that has gone filters nothing.
-  const activeFilter = live && !routeFilters.some(f => f.key === pickedFilter) ? null : pickedFilter;
   const [showOtherRoutes, setShowOtherRoutes] = useState(false);
 
   // null until the viewer picks the On-Demand pill or another pill (onDemandPillSelected).
   const [onDemandChoice, setOnDemandChoice] = useState<boolean | null>(null);
 
   useEffect(() => {
-    setActiveFilter(null);
     setOnDemandChoice(null);
   }, [agency.slug]);
-
-  const filteredRoutes = useMemo(() => {
-    if (!activeFilter) return routes;
-    return routes.filter(r => routeMatchesAgencyFilter(r, activeFilter));
-  }, [routes, activeFilter]);
 
   const { matching: matchingRoutes, other: otherRoutes } = useMemo(
     () => buildAgencyRouteBuckets(filteredRoutes),
@@ -135,6 +133,11 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
   // CIV-5554: the card's head (name, place, links) is read once for every agency card (useAgencyCardHead).
   const { agencyNamePrimary, agencyCardName, hasSource } = useAgencyCardHead(agency);
   const rolloutNotice = getRolloutNotice(agency);
+  // CIV-6428 (Atlas-Internal#1945): an agency whose feed has expired says so, in the route card's own words and Learn more
+  // (N2, or N3 for a feed kept by hand); like the route card, it wins over the temporary-schedule note (N148).
+  const { routeIsStale: feedExpired, expDateStr } = routeCardFeedDates(agency);
+  const expiredCode = agency.manualFeedSource ? 'N3' : 'N2';
+  const temporaryUntil = feedExpired ? null : temporaryScheduleUntil(agency, agency);
   // CIV-1060: a hidden agency's note says why nothing shows, in the one approved pattern; no Learn more.
   const hiddenNote = hiddenAgencyNoteFor(agency.hiddenReason) ?? (unpublished ? HIDDEN_AGENCY_NOTE : null);
   const coverageNote = FEATURES.onDemand ? onDemandCoverageNote(agency) : null;
@@ -172,7 +175,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
       <AgencyCardHeader
           agency={agency}
           back={onClose && { to: BACK_TO_MAP_LABEL, onClick: onClose }}
-          summary={agency.onDemandOnly ? ON_DEMAND_SERVICE_LABEL : buildHeaderSummary(live ? routes : filteredRoutes)}
+          summary={agency.onDemandOnly ? ON_DEMAND_SERVICE_LABEL : buildHeaderSummary(live && activeFilter ? filteredRoutes.filter(r => live.listed.has(r.shortName)) : filteredRoutes)}
           day={day}
           period={period}
         >
@@ -226,6 +229,24 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
               )}
             </ModeFilterPillRow>
           )}
+          {/* N2/N3 (CIV-6428): shows without its Learn more where the card has no info panel. */}
+          {feedExpired && (
+            <div className={CARD_NOTICE_FOOTER} data-testid="agency-card-feed-expired">
+              <CardHelpNotice
+                message={expiredFeedNotice(agency.name, expDateStr, agency.manualFeedSource)}
+                onLearnMore={onInfoOpen && (() => onInfoOpen('about', routeNoticeLearnMore(expiredCode, { routeAgency: agency, expDateStr })))}
+              />
+            </div>
+          )}
+          {/* N148 (CIV-6069): shows without its Learn more where the card has no info panel. */}
+          {temporaryUntil && (
+            <div className={CARD_NOTICE_FOOTER}>
+              <CardHelpNotice
+                message={temporaryScheduleNotice('agency', temporaryUntil)}
+                onLearnMore={onInfoOpen && (() => onInfoOpen('about', { helpTopic: explainerFor('N148'), agencyName: agency.name }))}
+              />
+            </div>
+          )}
           {/* CIV-1060: the hidden-agency note has no Learn more, so it shows even where the card has no info panel. */}
           {hiddenNote && !onInfoOpen && (
             <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
@@ -267,7 +288,7 @@ export const AgencyCard = forwardRef<HTMLDivElement, Props>(function AgencyCard(
             {live.figures}
             {onDemandChoice && onDemandOn
               ? <PanelEmpty>{ON_DEMAND_NOT_MAPPED_NOTE}</PanelEmpty>
-              : live.routes(activeFilter ? new Set(filteredRoutes.map(r => r.shortName)) : null, activeFilter ? noRoutesMatchText(activeFilterLabel) : null)}
+              : live.routes(modeRoutes, activeFilter ? noRoutesMatchText(activeFilterLabel) : null)}
           </div>
         ) : onDemandOn ? (
           <PanelEmpty>{ON_DEMAND_NOT_MAPPED_NOTE}</PanelEmpty>

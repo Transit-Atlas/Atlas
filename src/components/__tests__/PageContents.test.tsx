@@ -223,7 +223,8 @@ describe('the page name in the side menu goes back to the top', () => {
     expect(link.getAttribute('href')).toBe('#');
     expect(link.getAttribute('aria-hidden')).toBeNull();
     expect(link.className).toMatch(/hover:underline/);
-    expect(link.className).toMatch(/cursor-pointer/);
+    // CIV-6397: the hand cursor comes from the shared a[href] rule (styles/index.css), not a class on the link.
+    expect(link.tagName).toBe('A');
   });
 
   it('scrolls smoothly to the top, drops the section from the address without a new history entry, clears the marked section and moves focus to the main heading', () => {
@@ -268,6 +269,53 @@ describe('the back entry in the "On this page" list (CIV-4925)', () => {
     const files = execSync('git grep -l "DocsPageLayout" -- "src/**/*.tsx"', { encoding: 'utf8' }).split('\n').filter(f => f && !f.includes('__tests__') && !f.endsWith('DocsPageLayout.tsx'));
     expect(files.length).toBeGreaterThan(5);
     for (const f of files) expect([f, /backLinkLabel\(|BACK_ARROW|\.back\}/.test(readFileSync(f, 'utf8'))]).toEqual([f, false]);
+  });
+});
+
+// CIV-6102 (Ryan: "should this go underneath the on this page instead"): when the page's figures were read sits
+// under the menu's sections as one small quiet line, wide screens only; the page shows the same line under its
+// title where the side menu is not shown.
+describe('when the figures were read, under the sections (CIV-6102)', () => {
+  it('shows the one line under the section links, wide screens only', () => {
+    const { container } = render(<PageContents items={ITEMS} links={[{ href: '/internal/mcp', label: 'MCP' }]} updated="Figures as of Dec 15, 2026, 9:05 AM." />);
+    const line = container.querySelector('[data-contents-updated]');
+    expect(line?.textContent).toBe('Figures as of Dec 15, 2026, 9:05 AM.');
+    expect(line?.className).toMatch(/hidden/);
+    expect(line?.className).toMatch(/lg:block/);
+    expect(line?.className).toMatch(/text-xs/);
+    expect(line?.className).toMatch(/text-\[var\(--text-muted\)\]/);
+    const nav = container.querySelector('nav')!;
+    expect(nav.textContent!.indexOf('Figures as of Dec 15')).toBeGreaterThan(nav.textContent!.indexOf('Three'));
+    expect(nav.textContent!.indexOf('Figures as of Dec 15')).toBeGreaterThan(nav.textContent!.indexOf('MCP'));
+  });
+
+  it('shows it under a links-only menu too, and nothing when the page passes no line', () => {
+    const { container, rerender } = render(<PageContents items={[{ id: 'a', label: 'A' }]} links={[{ href: '/internal/mcp', label: 'MCP' }]} updated="Figures as of Dec 15, 2026, 9:05 AM." />);
+    expect(container.querySelector('[data-contents-updated]')?.textContent).toBe('Figures as of Dec 15, 2026, 9:05 AM.');
+    rerender(<PageContents items={ITEMS} />);
+    expect(container.querySelector('[data-contents-updated]')).toBeNull();
+  });
+
+  it('a line sets "Figures as of …" apart from the links above it, and none is drawn with nothing above (CIV-6254)', () => {
+    const updated = 'Figures as of Dec 15, 2026, 9:05 AM.';
+    const links = [{ href: '/internal', label: 'Internal' }];
+    const classOf = (menu: React.ReactElement) => {
+      const { container, unmount } = render(menu);
+      const name = container.querySelector('[data-contents-updated]')!.className;
+      unmount();
+      return name;
+    };
+    for (const menu of [<PageContents items={ITEMS} links={links} updated={updated} />, <PageContents items={ITEMS} updated={updated} />, <PageContents items={[]} links={links} updated={updated} />]) {
+      expect(classOf(menu)).toMatch(/\bmt-3 border-t .*\bpt-3\b/);
+    }
+    expect(classOf(<PageContents items={[]} updated={updated} />)).not.toMatch(/border-t/);
+  });
+
+  it('the shared words: "Figures as of <when>.", the words Ryan saw and moved ("Figures as of Dec 15, 2026, 7:41 PM."), and plain words when the moment is missing', async () => {
+    const { figuresUpdatedLine } = await import('../../../shared/dateText');
+    expect(figuresUpdatedLine('Dec 15, 2026, 9:05 AM')).toBe('Figures as of Dec 15, 2026, 9:05 AM.');
+    expect(figuresUpdatedLine(null)).toBe('Figures as of: time not recorded.');
+    expect(figuresUpdatedLine(undefined)).toBe('Figures as of: time not recorded.');
   });
 });
 

@@ -38,6 +38,7 @@ export const STRETCH_SHADOW_KEYS = [
   'stretchPeriodEdge',
   'stretchPeriodGap',
   'stretchPeriodTwoGaps',
+  'stretchPeriodWaitAcross',
   'stretchRoutePeriodHeadway',
   'stretchPeriodRange',
   'stretchNight30',
@@ -217,6 +218,80 @@ export function stampStretchShadow(
       }
     }
   }
+  // CIV-6520: the tails some feature of a direction-day covers (its stretchRole 'tail' or tailsCovered); a tail no feature covers
+  // has no row of its own. Where it ends at the same last stop as the tail a feature does draw, that row reads both (below).
+  const coveredTails = new Map<string, Set<number>>();
+  for (const feature of features) {
+    const slot = slotOf(feature);
+    if (!slot) continue;
+    const key = `${slot.group}::${slot.dirId}::${slot.day}`;
+    const stretches = byKey.get(key);
+    if (!stretches) continue;
+    const set = coveredTails.get(key) ?? coveredTails.set(key, new Set()).get(key)!;
+    for (const i of tailsCovered(stretches, feature, key)) set.add(i);
+    const idx = originTailOf.get(feature);
+    if (idx != null) set.add(idx);
+  }
+  const mergedTails = new Map<string, Stretch | null>();
+  // The tail's trips end at one stop (a trip's last stop), when every one of them does.
+  const endStopOf = (stretches: DirectionStretches, tail: Stretch): string | null => {
+    const at = stretches.timesAtStop;
+    const ids = tail.countedTrips;
+    if (!at || !ids || ids.size === 0) return null;
+    const candidates = [stretches.main?.stops[stretches.main.stops.length - 1], tail.stops[tail.stops.length - 1]];
+    for (const stop of candidates) {
+      if (stop == null) continue;
+      const ending = at(stop, true).countedTrips;
+      if (ending && [...ids].every(id => ending.has(id))) return stop;
+    }
+    return null;
+  };
+  const mergedTailOf = (key: string, stretches: DirectionStretches, index: number): Stretch | null => {
+    const memo = `${key}::${index}`;
+    if (mergedTails.has(memo)) return mergedTails.get(memo)!;
+    let out: Stretch | null = null;
+    const tail = stretches.tails[index];
+    const covered = coveredTails.get(key);
+    const at = stretches.timesAtStop;
+    // An origin tail (before the main stretch) ends where every trip of the direction ends, so it never pools: its row stands
+    // for its start, not the terminus (Metra ME inbound, CTA 67). Only tails after or between read every trip to their terminus.
+    const end = tail && tail.position !== 'before' && covered && at && !endSectionKeys?.has(key) ? endStopOf(stretches, tail) : null;
+    if (tail && end != null && at) {
+      const same = stretches.tails.filter((t, j) => j !== index && !covered!.has(j) && !t.coveredByEndSection && t.position !== 'before' && t.stops.length > 0 && endStopOf(stretches, t) === end);
+      if (same.length > 0) {
+        const ids = new Set<string>([...(tail.countedTrips ?? []), ...same.flatMap(t => [...(t.countedTrips ?? [])])]);
+        // Read at a stop every one of those trips leaves from: the tail's own stops when they all pass one, else the main stretch's.
+        const passAll = (stop: string) => stop !== end && at(stop, false, ids).departingTrips?.size === ids.size;
+        const own = tail.stops.filter(passAll);
+        const pool = own.length > 0 ? own : (stretches.main?.stops ?? []).filter(passAll);
+        if (pool.length > 0) {
+          const best = pool[Math.floor(pool.length / 2)];
+          out = { ...tail, refStop: best, ...at(best, false, ids) };
+        }
+      }
+    }
+    mergedTails.set(memo, out);
+    return out;
+  };
+  // CIV-6520: a direction's stretches with each drawn tail read as its row reads it (mergedTailOf), and the tails pooled into one.
+  const pooledInto = new Map<string, Set<number>>();
+  const pieceStretchCache = new Map<string, Pick<DirectionStretches, 'main' | 'tails'>>();
+  const pieceStretchesOf = (key: string, stretches: DirectionStretches): Pick<DirectionStretches, 'main' | 'tails'> => {
+    const hit = pieceStretchCache.get(key);
+    if (hit) return hit;
+    const covered = coveredTails.get(key) ?? new Set<number>();
+    const pooled = pooledInto.get(key) ?? pooledInto.set(key, new Set()).get(key)!;
+    const tails = stretches.tails.map((t, i) => {
+      const merged = covered.has(i) ? mergedTailOf(key, stretches, i) : null;
+      if (!merged) return t;
+      const ids = merged.countedTrips;
+      stretches.tails.forEach((o, j) => { if (j !== i && !covered.has(j) && ids && o.countedTrips && o.countedTrips.size > 0 && [...o.countedTrips].every(id => ids.has(id))) pooled.add(j); });
+      return merged;
+    });
+    const out = { main: stretches.main, tails };
+    pieceStretchCache.set(key, out);
+    return out;
+  };
   const namedTails = new Map<string, Set<number>>();
   const readingFeatures = new Map<string, ShadowFeature[]>();
   for (const feature of features) {
@@ -248,6 +323,10 @@ export function stampStretchShadow(
       const twoGaps = Object.fromEntries(PERIOD_WINDOWS.flatMap(({ key }) => (key !== 'overnight' && dir.period[key].twoGaps ? [[key, dir.period[key].twoGaps]] : [])));
       if (Object.keys(twoGaps).length > 0) p.stretchPeriodTwoGaps = twoGaps;
       else delete p.stretchPeriodTwoGaps;
+      // CIV-6261: the main stretch's one long wait across the period's end, for the words only.
+      const across = Object.fromEntries(PERIOD_WINDOWS.flatMap(({ key }) => (key !== 'overnight' && dir.period[key].waitAcross ? [[key, dir.period[key].waitAcross]] : [])));
+      if (Object.keys(across).length > 0) p.stretchPeriodWaitAcross = across;
+      else delete p.stretchPeriodWaitAcross;
     }
     p.stretchRoutePeriodHeadway = byPeriod(k => route.period[k].value);
     p.stretchPeriodRange = byPeriod(k => k === 'overnight' ? null : route.period[k].range);
@@ -336,7 +415,10 @@ export function stampStretchShadow(
       else delete p.stretchCovers;
       if (!endSlot) delete p.stretchNamedRow;
     }
-    p.stretchMeta = featureStretchMeta(stretches, p.stretchRole as 'main' | 'tail' | 'variant' | undefined, p.stretchIndex as number | undefined, rowsOf,
+    // CIV-6520: the drawn tail's row reads every trip to its terminus (the tails no feature covers that end where it ends).
+    const rowTail = p.stretchRole === 'tail' ? mergedTailOf(key, stretches, p.stretchIndex as number) : null;
+    const rowStretches = rowTail ? { main: stretches.main, tails: stretches.tails.map((t, i) => (i === p.stretchIndex ? rowTail : t)) } : stretches;
+    p.stretchMeta = featureStretchMeta(rowStretches, p.stretchRole as 'main' | 'tail' | 'variant' | undefined, p.stretchIndex as number | undefined, rowsOf,
       nextMorningAt ? (stopId, own) => nextMorningAt(slot.group, slot.dirId, slot.day, stopId, own) : undefined, stretches.timesAtStop);
     // CIV-4561 (CIV-3534 Phase 4): the main stretch's hourly series as its own field, added beside the others; nothing reads it yet.
     const mainHourly = mainStretchHourlyValue(p as WithHours);
@@ -349,17 +431,20 @@ export function stampStretchShadow(
     // CIV-1959 B3 (ATLAS_BRANCH_READINGS=1, off by default): the direction's pieces and what each shows per period. A new field
     // only; nothing above or below changes with it set.
     if (branchReadings) {
-      if (!pieceReadingsByKey.has(key)) pieceReadingsByKey.set(key, directionPieceReadings(stretches, (st, k) => stretchFilterValue(stretchPeriodsOf(st)[k])));
+      // CIV-6520: the pieces read each drawn tail as its row does (every trip to its terminus), so a branch line never keeps the
+      // drawn path's own until/from words beside the row's figure (OC Transpo 62 midday: "every 31 until 11:59 AM").
+      const pieceStretches = pieceStretchesOf(key, stretches);
+      if (!pieceReadingsByKey.has(key)) pieceReadingsByKey.set(key, directionPieceReadings(pieceStretches, (st, k) => stretchFilterValue(stretchPeriodsOf(st)[k])));
       const readings = pieceReadingsByKey.get(key);
       if (readings) {
-        p.pieceReadings = pieceReadingsForFeature(readings, stretches, p.stretchRole as 'main' | 'tail' | 'variant' | undefined, p.stretchIndex as number | undefined);
+        p.pieceReadings = pieceReadingsForFeature(readings, pieceStretches, p.stretchRole as 'main' | 'tail' | 'variant' | undefined, p.stretchIndex as number | undefined);
         (readingFeatures.get(key) ?? readingFeatures.set(key, []).get(key)!).push(feature);
         if (p.stretchRole === 'tail' && p.stretchIndex != null) (namedTails.get(key) ?? namedTails.set(key, new Set()).get(key)!).add(p.stretchIndex as number);
       }
     }
     // CIV-995 (b): the periods in which every one of the row's own trips is counted at its stretch's reference stop, from
     // the trip ids (not counts). Only there may the card read the stretch's values for the row; elsewhere, its own trips.
-    const ownSlot = p.stretchRole === 'main' ? stretches.main : p.stretchRole === 'tail' ? stretches.tails[p.stretchIndex as number] : null;
+    const ownSlot = p.stretchRole === 'main' ? stretches.main : p.stretchRole === 'tail' ? rowTail ?? stretches.tails[p.stretchIndex as number] : null;
     // CIV-3802: a named row stands for its section by the setting, so it reads the section's figure in every period the
     // section publishes one (its own trips are not checked against the section's, as the section is defined by them).
     const rowPeriods = ownSlot && endSectionKeys?.has(key) && endSectionSlot(stretches, travelOrderOf(feature, stopsOf), endSectionTrips?.get(key))
@@ -388,7 +473,8 @@ export function stampStretchShadow(
       const named = namedTails.get(key) ?? new Set<number>();
       const own = fs.map(f => ({ headsign: String(f.properties.headsign ?? ''), stopOrder: ((f.properties.stopOrder as string[] | undefined) ?? []) }));
       stretches.tails.forEach((tail, index) => {
-        if (named.has(index) || tail.coveredByEndSection) return;
+        // CIV-6520: a tail whose trips a drawn row already reads (pooled at their shared terminus) is no unnamed piece.
+        if (named.has(index) || tail.coveredByEndSection || pooledInto.get(key)?.has(index)) return;
         const result = nameUnnamedPiece(tail.stops, tail.position, stretches.main?.stops ?? null, own, stopNameOf, tail.originStarts);
         // Read where most of its trips pass, not at the middle of a stretch only some of them run (see busiestStop); only where that stop has more trips than the reference stop.
         const tripsAt = (stop: string) => stretches.timesAtStop?.(stop).tripCount ?? 0;

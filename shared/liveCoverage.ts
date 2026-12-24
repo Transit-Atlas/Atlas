@@ -8,7 +8,7 @@ import { RECORDER_SLUGS, liveAnalysisReadable } from './liveAccess.ts';
 import { liveRecorderFeed } from './liveRecorderFeeds.ts';
 import { LIVE_MIN_DAYS_TO_SHOW } from './rules/live.ts';
 import { HEALTHY_DAY_SHARE, dayHealth } from './routeMetrics.ts';
-import { dayTypeOfDow } from './rules/days.ts';
+import { dayTypeOfDate } from './rules/days.ts';
 import { percentText } from './numberText.ts';
 import { countOf, plural } from './overflowText.ts';
 import { qualityHold, type LiveV3 } from './liveDashboard.ts';
@@ -17,7 +17,7 @@ export interface LiveCoverage {
   slug: string;
   /** What is recorded: vehicle positions and/or trip updates. */
   feeds: Array<'vehicle positions' | 'trip updates'>;
-  /** Which routes the positions cover: every route, or the listed ones (TTC: streetcars only). */
+  /** Which routes the positions cover: every route, or the listed ones, by the recorder's filter. */
   routes: 'every route' | string[];
   /** Service dates with recordings still kept, oldest first; null when the archive could not be read. */
   firstDay: string | null;
@@ -31,7 +31,7 @@ export interface LiveCoverage {
   archiveOnly: boolean;
 }
 
-/** The routes a feed's filter keeps, where it names them (TTC's streetcar filter); 'every route' for a catch-all. */
+/** The routes a feed's filter keeps, where it names them; 'every route' for a catch-all. */
 export function routesRecorded(filterSource: string): 'every route' | string[] {
   if (filterSource === '.+' || filterSource === '.*') return 'every route';
   const re = new RegExp(filterSource);
@@ -77,7 +77,7 @@ export function recordedRouteNames(slug: string, idNames: ReadonlyMap<string, { 
 
 /**
  * Whether Atlas Live records vehicle positions for a route at all (CIV-1928): the agency's position feed keeps only the
- * route ids its filter names (TTC: the streetcars), so any other route has no readings however busy it is. A route whose
+ * route ids its filter names, so any other route has no readings however busy it is. A route whose
  * ids are any of the recorded ones counts as recorded; an agency with no position feed records none.
  */
 export function routeIsRecorded(slug: string, routeIds: readonly string[]): boolean {
@@ -91,16 +91,17 @@ export function routeIsRecorded(slug: string, routeIds: readonly string[]): bool
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** A UTC date folder's day type, for comparing each day with typical days of its own kind. */
-export const dayTypeOfDate = (ymd: string) => dayTypeOfDow(new Date(`${ymd}T12:00:00Z`).getUTCDay());
 
 /**
  * One agency's coverage from the snapshots its archive holds per date (YYYY-MM-DD → count), or null when they could not
  * be listed. Days recorded counts only near-full days, by the same rule Live's analysis uses for a good day (dayHealth).
  */
 export function liveCoverage(slug: string, snapshotsByDate: ReadonlyMap<string, number> | null, today: string): LiveCoverage {
-  // #1801: an agency only on the cloud recorder takes its feeds and routes from its recorder feed.
+  // #1801, CIV-6088: an agency on the cloud recorder takes its feeds and routes from its recorder feed (positionFilterSource),
+  // so TTC reads every route, as its analysis does, not the v1 archive filter's old list.
   const recorder = RECORDER_SLUGS.includes(slug) ? liveRecorderFeed(slug) : null;
-  const pos = LIVE_ARCHIVE_POSITION_FEEDS.find(f => f.slug === slug) ?? (recorder ? { routeFilterSource: recorder.routeFilterSource, archiveOnly: undefined } : undefined);
+  const posFilter = positionFilterSource(slug);
+  const pos = posFilter ? { routeFilterSource: posFilter, archiveOnly: LIVE_ARCHIVE_POSITION_FEEDS.find(f => f.slug === slug)?.archiveOnly } : undefined;
   const trip = LIVE_ARCHIVE_TRIP_FEEDS.find(f => f.slug === slug) ?? (recorder?.tripsUrl ? { archiveOnly: undefined } : undefined);
   const sorted = snapshotsByDate ? [...snapshotsByDate.keys()].sort() : null;
   const last = sorted?.at(-1) ?? null;

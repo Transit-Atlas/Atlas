@@ -22,6 +22,7 @@ import { AREA_INDEX, AREA_PARAM } from './areaIndex';
 import { areaPagePath, type AreaConfig } from './areas';
 import { agencyPagePath, parentAgencyPagePath } from './pagePaths';
 import { areaRegionName, areaRegionSentenceStart, areaRegionTitle } from './areaRegions';
+import { parentMembers, parentRoutes } from './parentSummary';
 import { resolvePageSeo, type PageSeo, type SeoMode } from './seo';
 import { countOf, plural } from './overflowText';
 import { capitalizeFirst } from './headwayText';
@@ -53,8 +54,8 @@ export interface AreaAgencyRow {
   /** A parent agency's row, standing for its members counted here. */
   parent?: true;
   /**
-   * CIV-1786: on a state or province page, an agency that runs only some of its routes there carries its whole count
-   * (agencyStats, as its own page shows it); `totalRoutes` and the mode columns count only the routes here.
+   * CIV-1786: on an area or state or province page, an agency that runs only some of its routes there carries its whole
+   * count (agencyStats, as its own page shows it); `totalRoutes` and the mode columns count only the routes here.
    */
   allRoutes?: number;
   /** The agencies it stands for on the map: itself, or a parent's members counted here. */
@@ -182,6 +183,23 @@ export function agencyGroupData(members: readonly AgencyPageSummary[], all: Read
   };
 }
 
+/**
+ * CIV-1786 (Ryan picked 1): an agency that only partly serves the place keeps its whole route count beside the count
+ * here ("1 route in West Virginia · 68 total"; on an area page, "3 routes in the Mid-Hudson region · 277 total"). A
+ * parent agency's whole count is its members' routes counted once (parentRoutes), as its own page counts them.
+ */
+export function withAllRoutes<T extends { agencies: AreaAgencyRow[] }>(group: T, all: readonly AgencyPageSummary[]): T {
+  const bySlug = new Map(all.map(a => [a.slug, a]));
+  return {
+    ...group,
+    agencies: group.agencies.map(row => {
+      const full = row.parent ? undefined : bySlug.get(row.slug);
+      const total = row.parent ? parentRoutes(parentMembers({ slug: row.slug }, all)).length : full ? agencyStats(full).totalRoutes : 0;
+      return total > row.totalRoutes ? { ...row, allRoutes: total } : row;
+    }),
+  };
+}
+
 export function buildAreaPageData(area: AreaConfig, all: ReadonlyMap<string, AgencyPageSummary>, releaseDate: string | null): AreaPageData {
   const members = areaAgencySummaries(area, all);
   const { slug, name, type, officialName, country, cities, bbox, center, note } = area;
@@ -196,7 +214,7 @@ export function buildAreaPageData(area: AreaConfig, all: ReadonlyMap<string, Age
     const href = regionPageHref({ country: members.find(a => a.region === r)?.country, region: r }, allList);
     if (href) regionPages[r] = href;
   }
-  const group = agencyGroupData(members, all, releaseDate, areaRushHourOnly(area, all), areaNoMiddayService(area, all));
+  const group = withAllRoutes(agencyGroupData(members, all, releaseDate, areaRushHourOnly(area, all), areaNoMiddayService(area, all)), [...all.values()]);
   const { totalRoutes, bands, best, byMode, agencies, modeColumns, newestRefresh, rushHourOnly, noMiddayService } = group;
   return {
     area: { slug, name, type, officialName, country, cities, bbox, center, ...(note ? { note } : {}) },

@@ -26,9 +26,10 @@ ok: true
   "breaks": []
  },
  "todaysServiceNote": "todaysService is the current schedule's first and last trips on this day, as route_frequency gives them: give them with today's row.",
+ "partsOfDay": "AM peak (6–9 AM), Midday (9 AM–3 PM), PM peak (3–7 PM), Evening (7–11 PM), Late (11 PM–2 AM), Overnight (2–6 AM)",
  "scheduleValidThrough": "no end date",
  "scheduleValidThroughNote": "Say with the figures that the agency's schedule gives no end date.",
- "note": "Each schedule is one Atlas kept from that time; a part of the day with no figure is left out. Older schedules may lack weekend figures. A History figure for the current schedule can differ from route_frequency's for the same part of the day: give both and say they disagree, with no cause.",
+ "note": "A summary of the years (\"every 7 except in 2023\") must hold for every schedule listed, the newest included. Each schedule is one Atlas kept from that time; a part of the day with no figure is left out. Older schedules may lack weekend figures. A History figure for the current schedule can differ from route_frequency's for the same part of the day: give both and say they disagree, with no cause. A single figure for today is the map's grade, the route's slowest regular branch or direction: a stretch several branches share can run more often (route_frequency's card lines give it), so don't set the two against each other as a change.",
  "source": "Atlas's History data.",
  "credit": "[Data provided by 511.org](https://511.org/)",
  "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."

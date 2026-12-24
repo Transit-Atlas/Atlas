@@ -8,14 +8,14 @@ import type * as GeoJSON from 'geojson';
 import { DEFAULT_BETA_R2_PUBLIC_URL } from '../shared/rules/paths';
 import { ON_DEMAND_PREFIX, ON_DEMAND_SCHEMA_VERSION, type OnDemandGeometry, type OnDemandIndex, type OnDemandIndexEntry, type OnDemandManifest } from '../shared/onDemandData';
 import { formatOnDemandHoursLines, localDateIn, onDemandStopZoneNames, onDemandZonesInEffect, resolveOnDemandZone, type OnDemandServiceDetails } from '../shared/onDemandAvailability';
-import { metresBetween } from '../shared/geoDistance';
-import { insideRings } from '../shared/sharePreview';
+import { metresFrom, polygonsOf } from '../shared/zoneGeometry';
 import { MCP_POINTER_RECHECK_MS, NEARBY_SEARCH_METERS, ON_DEMAND_ZONES_MAX } from '../shared/rules/limits';
 import { BETA_SERVICE_ROLLOUT_NOTICE, ON_DEMAND_NOT_MAPPED_NOTE, onDemandPickupSentence } from '../shared/noticeCopy';
 import { ON_DEMAND_NOT_MAPPED } from '../shared/onDemandCoverage';
 import * as data from './atlasData';
-import type { Args } from './toolHelpers';
+import { cutList, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { matchedStopsOf } from './matchedStops.js';
 import { inputError } from '../shared/mcpInputError';
 
 // The beta bucket's release, beta-only services included and each answer marked as beta (manager, 2026-11-21, option 1:
@@ -54,26 +54,6 @@ function geometryOf(r: NonNullable<typeof cached>, entry: OnDemandIndexEntry) {
   return p;
 }
 
-type Ring = number[][];
-const polygonsOf = (g: GeoJSON.Geometry | null): Ring[][] => (g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : []);
-
-/** 0 inside the zone, else the metres to its outline. */
-function metresFrom(point: { lat: number; lon: number }, g: GeoJSON.Geometry | null): number | null {
-  const polygons = polygonsOf(g);
-  if (!polygons.length) return null;
-  if (polygons.some(rings => insideRings(point.lon, point.lat, rings))) return 0;
-  // The closest point on each outline edge, found on a flat local projection (fine at these distances), then measured.
-  const kx = Math.cos((point.lat * Math.PI) / 180);
-  let best = Infinity;
-  for (const rings of polygons) for (const ring of rings) for (let i = 1; i < ring.length; i++) {
-    const [ax, ay] = [(ring[i - 1][0] - point.lon) * kx, ring[i - 1][1] - point.lat], [bx, by] = [(ring[i][0] - point.lon) * kx, ring[i][1] - point.lat];
-    const len = (bx - ax) ** 2 + (by - ay) ** 2;
-    const t = len ? Math.max(0, Math.min(1, -(ax * (bx - ax) + ay * (by - ay)) / len)) : 0;
-    best = Math.min(best, metresBetween(point, { lat: point.lat + ay + t * (by - ay), lon: point.lon + (ax + t * (bx - ax)) / kx }));
-  }
-  return best;
-}
-
 /** The metres between two zones' outlines (0 when they touch or overlap), measured from each outline's corners. */
 function metresBetweenZones(a: GeoJSON.Geometry | null, b: GeoJSON.Geometry | null): number {
   const corners = (g: GeoJSON.Geometry | null) => polygonsOf(g).flat(2).map(([lon, lat]) => ({ lat, lon }));
@@ -85,6 +65,13 @@ function metresBetweenZones(a: GeoJSON.Geometry | null, b: GeoJSON.Geometry | nu
 /** #2247 (CIV-4385): a zone the agency publishes no hours for says so, rather than leaving the hours out. */
 const NO_HOURS = "Atlas has no hours for this zone: the agency's zone map and page give none. Say so; don't guess them.";
 
+/**
+ * Atlas-Internal#1820 (CIV-5353 b3): a zone note naming a holiday rule is the zone data's own note; sent only where the
+ * note names one, so an answer passes it on as that note and carries no holiday rule to a fixed route.
+ */
+export const holidayHoursNote = (note: string | null | undefined) =>
+  note && (/holiday|christmas|thanksgiving|easter|statutory/i.test(note) || /[A-Z][\w.'’]* Day\b/.test(note)) ? { hoursNoteNote: MCP_ANSWER_NOTES.zoneHolidayNote } : {};
+
 /** One zone as the map's zone card words it. */
 function zoneText(service: OnDemandServiceDetails, areaName: string | undefined) {
   const z = resolveOnDemandZone(service, areaName);
@@ -92,10 +79,11 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
   const out = {
     zone: areaName ?? z.serviceName ?? null,
     service: z.serviceName ?? null,
-    serviceHours: hours.length ? hours : z.serviceHours ?? null,
-    ...(z.hoursNote ? { hoursNote: z.hoursNote } : {}),
     // #2344 (CIV-4973): a zone with a known last day says the date, not just that it ends "after its last day".
-    ...(z.validUntil ? { lastDay: z.validUntil, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.validUntil) } : {}),
+    // CIV-6644 (#1837): ahead of its hours and hours note, so an older "expected to end" note never reads in its place.
+    ...(z.lastDay ? { lastDay: z.lastDay, lastDayNote: MCP_ANSWER_NOTES.zoneLastDay(z.lastDay) } : {}),
+    serviceHours: hours.length ? hours : z.serviceHours ?? null,
+    ...(z.hoursNote ? { hoursNote: z.hoursNote, ...holidayHoursNote(z.hoursNote) } : {}),
     ...(!hours.length && !z.serviceHours && !z.hoursNote ? { noHours: NO_HOURS } : {}),
     pickup: onDemandPickupSentence(service, areaName),
     tripRules: z.tripRules ?? null,
@@ -104,8 +92,47 @@ function zoneText(service: OnDemandServiceDetails, areaName: string | undefined)
 }
 
 /**
+ * CIV-6143: a zone fact or note every entry carries alike, where more than one entry would otherwise repeat it, is given
+ * once at the top of the answer instead (CIV-6134: the hours note's explainer with it). Part 2: facts too (King County's
+ * pickup and trip rules on 7 of 7 entries). A note's explainer goes with its note; the zone's own name and distance stay.
+ */
+const ZONE_FIELD_SETS: ReadonlyArray<readonly string[]> = [['hoursNote', 'hoursNoteNote'], ['lastDay', 'lastDayNote']];
+const ZONE_OWN_FIELDS = new Set(['zone', 'zones', 'covers', 'metresAway']);
+
+/** The facts and notes every entry carries alike, as the top of the answer gives them; empty when none is shared. */
+function sharedZoneNotes(entries: ReadonlyArray<Record<string, unknown>>): Record<string, unknown> {
+  const first = entries[0];
+  if (entries.length < 2 || !first) return {};
+  const shared: Record<string, unknown> = {};
+  const setOf = (k: string) => ZONE_FIELD_SETS.find(set => set.includes(k)) ?? [k];
+  for (const k of Object.keys(first)) {
+    const keys = setOf(k);
+    if (ZONE_OWN_FIELDS.has(k) || k !== keys[0] && first[keys[0]] !== undefined) continue;
+    const lead = first[keys[0]];
+    if (lead == null || lead === '') continue;
+    if (entries.every(e => keys.every(f => JSON.stringify(e[f]) === JSON.stringify(first[f])))) for (const f of keys) if (first[f] !== undefined) shared[f] = first[f];
+  }
+  return shared;
+}
+
+/** The entries with the shared notes taken off, already given at the top; a note only some entries carry stays on them. */
+function withoutSharedNotes(entries: ReadonlyArray<Record<string, unknown>>, shared: Record<string, unknown>) {
+  const drop = new Set(Object.keys(shared));
+  return drop.size ? entries.map(e => Object.fromEntries(Object.entries(e).filter(([k]) => !drop.has(k)))) : entries;
+}
+
+/**
+ * CIV-6644 (#1837): the zones with a known last day, named first in a list answer, so a date nested deep in a long list
+ * (Edmonton's Glenora East, 17 groups down) is carried.
+ */
+function zonesEnding(entries: ReadonlyArray<Record<string, unknown>>) {
+  const ending = entries.filter(e => typeof e.lastDay === 'string').map(e => ({ ...('zones' in e ? { zones: e.zones } : { zone: e.zone }), lastDay: e.lastDay as string }));
+  return ending.length ? { zonesEnding: ending } : {};
+}
+
+/**
  * #2247 (CIV-4385): zones with the same service, hours and rules listed once with all their names (Edmonton's ~100 zones),
- * at most ON_DEMAND_ZONES_MAX entries; the rest are counted and asked for by place.
+ * at most ON_DEMAND_ZONES_MAX entries; the rest are named without their hours, to ask for by place.
  */
 export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
   const groups = new Map<string, { names: string[]; details: Record<string, unknown> }>();
@@ -115,13 +142,40 @@ export function groupedZones(list: ReadonlyArray<Record<string, unknown>>) {
     if (zone != null) g.names.push(String(zone));
   }
   const entries = [...groups.values()].map(g => (g.names.length > 1 ? { zones: g.names, ...g.details } : { ...(g.names.length ? { zone: g.names[0] } : {}), ...g.details }));
-  const shown = entries.slice(0, ON_DEMAND_ZONES_MAX);
-  const left = entries.slice(ON_DEMAND_ZONES_MAX).reduce((n, e) => n + ('zones' in e ? (e.zones as string[]).length : 1), 0);
+  // Atlas-Internal#1837: a zone with a last day is never cut, so its hours are there beside the date (Glenora West was 21st).
+  const cut = cutList([...entries.filter(e => 'lastDay' in e), ...entries.filter(e => !('lastDay' in e))], ON_DEMAND_ZONES_MAX);
+  const listed = entries.filter(e => cut.rows.includes(e));
+  // CIV-6746: the zones past the cut are still named, so a question about one (Edmonton's 65 St & 106 Ave) isn't told there is none.
+  const zonesOf = (e: (typeof entries)[number]): string[] => ('zones' in e ? (e.zones as string[]) : 'zone' in e ? [e.zone as string] : []);
+  const past = entries.filter(e => !cut.rows.includes(e));
+  const left = past.reduce((n, e) => n + Math.max(1, zonesOf(e).length), 0), pastNames = past.flatMap(zonesOf);
+  const shared = sharedZoneNotes(entries);
   return {
-    zoneCount: list.length, zones: shown,
-    ...(left ? { more: `${left} more zones not listed here; ask with a place to get the zones there.` } : {}),
+    zoneCount: list.length, ...zonesEnding(entries), ...shared, zones: withoutSharedNotes(listed, shared),
+    ...(left ? { more: MCP_ANSWER_NOTES.moreZones(left, pastNames) } : {}),
   };
 }
+
+/**
+ * Every name a service in the release answers to, as list_agencies finds it: its agency's name, slug and short name,
+ * its own slug, its service name, and the places it serves. A service of an agency with fixed routes has no agency
+ * object in the release, and answers to its slug and service name alone here.
+ */
+function onDemandNames(s: OnDemandIndexEntry): string[] {
+  const a = s.agency as { cities?: unknown; displayArea?: unknown; shortName?: unknown; slug: string; name: string } | undefined;
+  const cities = Array.isArray(a?.cities) ? a.cities.map(c => String(c).split(',')[0].trim()) : [];
+  return [
+    ...(a ? [a.name, a.slug] : []),
+    s.slug,
+    ...(typeof a?.shortName === 'string' ? [a.shortName] : []),
+    ...(s.area?.serviceName ? [String(s.area.serviceName)] : []),
+    ...cities,
+    ...(typeof a?.displayArea === 'string' ? [a.displayArea] : []),
+  ];
+}
+
+/** One wording for every "several agencies" refusal here, naming the choices the same way each time. */
+const severalAgencies = (query: string, names: string[]) => inputError(`"${query}" has on-demand service from several agencies: ${names.join('; ')}. Call again with one of them.`);
 
 /**
  * #2073: an on-demand-only agency asked for by the city it serves ("Twin Falls" for Ride TFT), as list_agencies finds it:
@@ -134,7 +188,7 @@ export function onDemandOnlyInPlace(services: readonly OnDemandIndexEntry[], que
     return [...cities, ...(typeof a?.displayArea === 'string' ? [a.displayArea] : [])];
   };
   const hits = services.filter(s => s.agency && places(s).some(p => data.hasWordsAt(p, query)));
-  if (hits.length > 1) throw inputError(`"${query}" has on-demand service from several agencies: ${hits.map(s => s.agency!.name).join('; ')}. Call again with one of them.`);
+  if (hits.length > 1) throw severalAgencies(query, hits.map(s => s.agency!.name));
   return hits[0];
 }
 
@@ -149,33 +203,43 @@ export async function onDemandOnlyAgencies(query: string): Promise<Array<{ slug:
   if (!q) return [];
   const r = await release().catch(() => null);
   if (!r) return [];
-  const names = (s: OnDemandIndexEntry) => {
-    const a = s.agency as { cities?: unknown; displayArea?: unknown; shortName?: unknown } & { slug: string; name: string };
-    const cities = Array.isArray(a.cities) ? a.cities.map(c => String(c).split(',')[0].trim()) : [];
-    return [a.name, a.slug, s.slug, ...(typeof a.shortName === 'string' ? [a.shortName] : []), ...(s.area?.serviceName ? [String(s.area.serviceName)] : []), ...cities, ...(typeof a.displayArea === 'string' ? [a.displayArea] : [])];
-  };
   return r.index.services
-    .filter(s => s.agency && (s.public || BETA) && names(s).some(n => data.hasWordsAt(n, q)))
+    .filter(s => s.agency && (s.public || BETA) && onDemandNames(s).some(n => data.hasWordsAt(n, q)))
     .map(s => ({ slug: s.agency!.slug, name: s.agency!.name, region: typeof s.agency!.region === 'string' ? s.agency!.region : null }));
 }
 
 /** CIV-4737: the zones a place answer leaves out, named, so an answer never guesses at their service. */
 const otherZones = (names: Array<string | undefined>) => {
   const named = names.filter((n): n is string => !!n);
-  return named.length ? { otherZones: named.slice(0, ON_DEMAND_ZONES_MAX), otherZonesNote: MCP_ANSWER_NOTES.otherZonesNotListed(named.length) } : {};
+  return named.length ? { otherZones: cutList(named, ON_DEMAND_ZONES_MAX).rows, otherZonesNote: MCP_ANSWER_NOTES.otherZonesNotListed(named.length) } : {};
 };
 
 export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   on_demand_zones: async ({ agency: q, place, metres }) => {
     const query = String(q ?? '').trim();
     const r = await release();
-    const catalogAgency = await data.findAgency(query, await data.publicAgencies());
+    const allAgencies = await data.publicAgencies();
+    let catalogAgency = await data.findAgency(query, allAgencies);
+    const foundAgency = catalogAgency;
     // An agency that runs only on-demand has no fixed-route entry; the release lists it with its own name.
-    const entry = catalogAgency
-      ? r.index.services.find(s => s.slug === catalogAgency.slug)
+    let entry = foundAgency
+      ? r.index.services.find(s => s.slug === foundAgency.slug)
       : r.index.services.find(s => s.agency && (s.slug === query.toLowerCase() || s.agency.name.toLowerCase().includes(query.toLowerCase())))
         ?? onDemandOnlyInPlace(r.index.services, query);
-    const name = catalogAgency?.name ?? entry?.agency?.name;
+    if (!entry && !catalogAgency) {
+      // Asked by the service's own name ("ETS On Demand", "StAT On-Demand"), as list_agencies finds it through the
+      // same names. A service of an agency with fixed routes has no agency object in the release, so its catalog
+      // agency is the one with its slug, as when the agency itself is named.
+      // A hyphen, slash or space reads the same here ("ETS On-Demand" for "ETS On Demand"), as the service name is
+      // paraphrased either way; beta-only services stay hidden on a server that does not serve beta.
+      const foldSeparators = (t: string) => t.replace(/[-/\s]+/g, ' ');
+      const hits = r.index.services.filter(s => (s.public || BETA) && onDemandNames(s).some(n => data.hasWordsAt(foldSeparators(n), foldSeparators(query))));
+      if (hits.length > 1) throw severalAgencies(query, hits.map(s => s.agency?.name ?? s.area?.serviceName ?? s.slug));
+      const hit = hits[0];
+      entry = hit;
+      if (hit && !hit.agency) catalogAgency = allAgencies.find(a => a.slug === hit.slug) ?? null;
+    }
+    const name = catalogAgency?.name ?? entry?.agency?.name ?? entry?.area?.serviceName ?? entry?.slug;
     if (!entry || (!entry.public && !BETA)) {
       if (!name) throw await data.noAgencyMatching(query, await data.publicAgencies());
       const unmapped = catalogAgency && ON_DEMAND_NOT_MAPPED[catalogAgency.slug];
@@ -185,7 +249,7 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     const timeZone = (catalogAgency as { timezone?: string } | null)?.timezone ?? (entry.agency?.timezone as string | undefined);
     const service = onDemandZonesInEffect({ ...(entry.area as Omit<OnDemandServiceDetails, 'features'>), features: geometry.features, stopFeatures: geometry.stopFeatures }, localDateIn(timeZone)) as OnDemandServiceDetails & { features: GeoJSON.Feature[]; sourceUrl?: string };
     const zones = service.features as GeoJSON.Feature[];
-    const base = { agency: name, ...(entry.public ? {} : { beta: BETA_SERVICE_ROLLOUT_NOTICE }), riderRulesNote: MCP_ANSWER_NOTES.onDemandNoRiderRules, source: SOURCE };  // #2307 (CIV-1784): no link to the agency's page, which is where riders book
+    const base = { agency: name, ...(entry.public ? {} : { beta: BETA_SERVICE_ROLLOUT_NOTICE }), riderRulesNote: MCP_ANSWER_NOTES.onDemandNoRiderRules, mappedOnlyNote: MCP_ANSWER_NOTES.onDemandMappedOnly, source: SOURCE };  // #2307 (CIV-1784): no link to the agency's page, which is where riders book
     // #2240 (CIV-4378): a service with no zone outline is either drawn as its stops alone (Ride CK), answered with the
     // map card's service wording and stop count, or not on the map at all, which says so in the map's own words.
     if (!zones.length) {
@@ -232,12 +296,16 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
       return { f, d };
     }).filter(x => x.d <= within).sort((a, b) => a.d - b.d);
     const nearOnce = once(near);
-    const shown = new Set(nearOnce.slice(0, ON_DEMAND_ZONES_MAX).map(({ f }) => areaName(f)));
+    const nearCut = cutList(nearOnce, ON_DEMAND_ZONES_MAX, x => x.d);
+    const shown = new Set(nearCut.rows.map(({ f }) => areaName(f)));
     const others = nearOnce.length ? [...new Set(zones.map(areaName))].filter(n => !shown.has(n)) : [];
+    const nearShared = sharedZoneNotes(nearOnce.map(({ f }) => zoneText(service, areaName(f))));
     return {
-      ...base, place, matchedStops: [...new Set(seeds.map(s => s.name))].slice(0, 8), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
-      ...(nearOnce.length > ON_DEMAND_ZONES_MAX ? { more: `${nearOnce.length - ON_DEMAND_ZONES_MAX} more zones within ${within} m not listed here; ask with a smaller distance.` } : {}),
-      zones: nearOnce.slice(0, ON_DEMAND_ZONES_MAX).map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })),
+      ...base, place, ...matchedStopsOf(seeds), ...(corner ? { matchedAs: `No stop is named for both streets; these are the closest stops on each, ${corner.apart} m apart.` } : {}), within,
+      ...(nearCut.truncated ? { more: `${nearCut.leftOut} more zones within ${within} m not listed here; ask with a smaller distance.` } : {}),
+      ...zonesEnding(nearCut.rows.map(({ f }) => zoneText(service, areaName(f)))),
+      ...nearShared,
+      zones: withoutSharedNotes(nearCut.rows.map(({ f, d }) => ({ ...zoneText(service, areaName(f)), covers: d === 0, ...(d > 0 ? { metresAway: Math.round(d) } : {}) })), nearShared),
       ...(near.length ? {} : { note: MCP_ANSWER_NOTES.noZoneNear(name, within) }),
       ...otherZones(others),
     };

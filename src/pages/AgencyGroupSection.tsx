@@ -1,6 +1,7 @@
 import { fitAgencyName } from '../../shared/agencyName';
 import AppLink from '../components/ui/AppLink';
 import { MISSING_VALUE } from '../../shared/missingValue';
+import { NO_MIDDAY_AGENCIES_LEAD } from '../../shared/agencyPages';
 import { AREA_TABLE_OTHER, areaAgencyRowHref, areaTableColumnTitle, type AgencyGroupData, type AreaAgencyRow } from '../../shared/areaPages';
 import { AGENCY_INDEX_PATH } from '../../shared/agencyIndex';
 import { agencyPagePath } from '../../shared/pagePaths';
@@ -10,7 +11,7 @@ import { FrequencyBar } from './pageParts';
 import ArrowLink from '../components/ui/ArrowLink';
 import DataTable, { PAGE_FIGURE_COLUMN_REM } from '../components/ui/DataTable';
 import PageSection, { PageTable } from '../components/ui/PageSection';
-import { SEE_ALL_AGENCIES, AGENCIES_FREQUENCY_HEADING, AGENCY_COLUMN, NO_MIDDAY_SERVICE_LEAD, partOfAgencyRoutesNote } from '../../shared/noticeCopy';
+import { SEE_ALL_AGENCIES, AGENCIES_FREQUENCY_HEADING, AGENCY_COLUMN, partOfAgencyRoutesNote } from '../../shared/noticeCopy';
 
 /**
  * Desktop widths of the agency table: the names' smallest width, and each mode column's. Seven mode columns fit beside the
@@ -47,7 +48,7 @@ function agencyNameLink(a: AreaAgencyRow, narrow: boolean) {
  * The agencies section of an area page, and of a state or province page (CIV-976): the frequency bar, its note and the
  * agency table by mode.
  */
-export default function AgencyGroupSection({ data, barNote, place }: { data: AgencyGroupData; barNote: string; /** A state or province page's name, for an agency's "N routes in <place> · M total" line (CIV-1786). */ place?: string }) {
+export default function AgencyGroupSection({ data, barNote, place }: { data: AgencyGroupData; barNote: string; /** The page's place name (an area, or a state or province), for an agency's "N routes in <place> · M total" line (CIV-1786). */ place?: string }) {
   // CIV-1297: the page's one map link is at its top; "See all agencies" follows the table, as on agency pages.
   return (
     <PageSection id="agencies-heading" title={AGENCIES_FREQUENCY_HEADING}>
@@ -60,7 +61,7 @@ export default function AgencyGroupSection({ data, barNote, place }: { data: Age
         {RUSH_HOUR_ONLY}: {data.rushHourOnly.map((a, i) => <span key={a.slug}>{i > 0 && ', '}<AppLink className={LINK} to={agencyPagePath(a.slug)}>{a.name}</AppLink></span>)}.
       </p>}
       {data.noMiddayService && <p className="mt-4 text-sm leading-6 text-[var(--text-muted)]">
-        {NO_MIDDAY_SERVICE_LEAD}: {data.noMiddayService.map((a, i) => <span key={a.slug}>{i > 0 && ', '}<AppLink className={LINK} to={agencyPagePath(a.slug)}>{a.name}</AppLink></span>)}.
+        {NO_MIDDAY_AGENCIES_LEAD}: {data.noMiddayService.map((a, i) => <span key={a.slug}>{i > 0 && ', '}<AppLink className={LINK} to={agencyPagePath(a.slug)}>{a.name}</AppLink></span>)}.
       </p>}
       <ArrowLink href={AGENCY_INDEX_PATH} className="mt-6">{SEE_ALL_AGENCIES}</ArrowLink>
     </PageSection>
@@ -81,7 +82,7 @@ export function AgencyModeTable({ data, place }: { data: Pick<AgencyGroupData, '
               // Every area has the same mode columns (CIV-973); from md up they are narrow enough for eight to fit beside the names.
               { key: 'agency', header: AGENCY_COLUMN, rowHeader: true, width: AREA_NAME_COLUMN_REM, className: 'font-normal', cell: a => <>
                 {agencyNameLink(a, data.modeColumns.includes(AREA_TABLE_OTHER))}
-                {/* CIV-1786: an agency that only partly serves the state says so, with its whole count. */}
+                {/* CIV-1786: an agency that only partly serves the place says so, with its whole count. */}
                 {place && a.allRoutes != null && <span className="block text-xs text-[var(--text-muted)]">{partOfAgencyRoutesNote(a.totalRoutes, place, a.allRoutes)}</span>}
               </> },
               ...data.modeColumns.map(m => ({ key: m, header: modeHeader(m), width: AREA_MODE_COLUMN_REM, cell: (a: (typeof data.agencies)[number]) => a.modes[m] ?? MISSING_VALUE })),

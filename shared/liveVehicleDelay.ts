@@ -1,23 +1,16 @@
+import { localDate, localHour, localMinute, localSecond } from './liveAgencyConfig.js';
+
 /** GTFS HH:MM:SS (may exceed 24h) → seconds from service-day midnight. */
 export function gtfsTimeToSec(t: string): number {
   const [hh, mm, ss = '0'] = t.split(':');
   return Number(hh) * 3600 + Number(mm) * 60 + Number(ss);
 }
 
-const partsFormats = new Map<string, Intl.DateTimeFormat>();
-function partsFormat(timeZone: string): Intl.DateTimeFormat {
-  let f = partsFormats.get(timeZone);
-  if (!f) {
-    f = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
-    partsFormats.set(timeZone, f);
-  }
-  return f;
-}
-
-/** The wall-clock parts an instant reads in `timeZone`, from Intl (no runtime-zone guesswork). */
-function localParts(epochSec: number, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
-  const p = Object.fromEntries(partsFormat(timeZone).formatToParts(new Date(epochSec * 1000)).map(x => [x.type, x.value]));
-  return { year: Number(p.year), month: Number(p.month), day: Number(p.day), hour: Number(p.hour) % 24, minute: Number(p.minute), second: Number(p.second) };
+/** The wall-clock parts an instant reads in `timeZone`, from the shared agency clock (no runtime-zone guesswork). */
+export function localParts(epochSec: number, timeZone: string): { year: number; month: number; day: number; hour: number; minute: number; second: number } {
+  const ms = epochSec * 1000;
+  const [year, month, day] = localDate(ms, timeZone).split('-').map(Number);
+  return { year, month, day, hour: localHour(ms, timeZone) % 24, minute: localMinute(ms, timeZone), second: localSecond(ms, timeZone) };
 }
 
 export interface LocalWallTime {

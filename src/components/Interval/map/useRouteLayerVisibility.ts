@@ -38,7 +38,7 @@ export function useRouteLayerVisibility(
     if (map.getLayer('overview-routes-hit-layer')) map.setLayoutProperty('overview-routes-hit-layer', 'visibility', visibility);
     if (map.getLayer('routes-layer')) map.setLayoutProperty('routes-layer', 'visibility', visibility);
     if (map.getLayer('routes-hit-layer')) map.setLayoutProperty('routes-hit-layer', 'visibility', visibility);
-    // CIV-4269: the faded part-period lines follow the route lines, on the dev server only (FEATURES.partPeriodLines).
+    // CIV-4269: the faded part-period lines follow the route lines (FEATURES.partPeriodLines, on in every build since CIV-4910).
     if (map.getLayer(PART_PERIOD_ROUTES_LAYER)) map.setLayoutProperty(PART_PERIOD_ROUTES_LAYER, 'visibility', FEATURES.partPeriodLines ? visibility : 'none');
   }, [frequentServiceView, mapLoaded, nightServiceView, pmtilesRoutesAvailable, showRouteLayers, mapRef]);
 }

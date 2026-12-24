@@ -41,6 +41,7 @@ const FS_ALLOWED: Record<string, string> = {
   'mcp/liveNowData.ts': 'ATLAS_MCP_NOW_DIR, an opt-in test folder, and the read-only credentials file',
   'mcp/folderReader.ts': 'ATLAS_MCP_STORE=split:<folder> and ATLAS_MCP_LIVE_DIR, opt-in test folders',
   'mcp/diskStore.ts': 'ATLAS_MCP_DATA_DIR, an opt-in test folder',
+  'mcp/packFolder.ts': 'CIV-6370: the release build\'s own split folder, packed before upload (and the gate\'s), not a reader',
   'mcp/macAgencies.ts': 'CIV-5875: split files built on the Mac from the current release\'s own route files (tmp/mac-mcp), only for agencies the hosted split lacks',
   'mcp/releaseLivePrivate.ts': 'runs in the cloud job (studio-live-refresh / mcp-live)',
   'mcp/releaseMcpFiles.ts': 'runs in the cloud rebuild',

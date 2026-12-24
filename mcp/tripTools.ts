@@ -3,14 +3,14 @@
  * The only copy: the local schedule-zip twins were retired in CIV-3633 (Ryan picked the app's counting).
  */
 import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours } from '../shared/config';
-import { clockTime, hourRange, timeRange } from '../shared/timeText';
+import { clockTime, timeRange } from '../shared/timeText';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { plural } from '../shared/overflowText';
 import * as data from './atlasData';
 import * as trips from './tripData';
 import { distinctAgencyNames } from '../shared/agencyName';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
-import { needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, type Args } from './toolHelpers';
+import { cutList, needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cardSharedStretches } from './atlasData/branchShared';
 import { frequencyText } from '../shared/frequencyDisplay';
@@ -112,6 +112,17 @@ export function unevenStretchEvery(here: string, range: { low: number; high: num
   return range && here === headwayEvery(range.low) ? frequencyText(range.low, range.high, 'every', { settledRule: UNEVEN_SHARED_RANGE_RULE }) : null;
 }
 const withStretchRange = <R extends { every: string }>(r: R, range: string | undefined): R => (range ? { ...r, every: range } : r);
+/**
+ * CIV-5368: the one part of the day a time window sits in, so a windowed call reads the card stretch as the parts-of-the-day reading does
+ * (9:00 to 15:00 is Midday). None where it overlaps two or more: the card has a figure for each and none for the window (10:00 to 18:00
+ * read Midday's as the whole window's). An early-morning window also reads the night's parts, as periodsIn does.
+ */
+export function cardPartOfWindow(start: number, end: number): Array<(typeof PERIOD_KEYS)[number]> {
+  const overlaps = (k: (typeof PERIOD_KEYS)[number], s: number, e: number) => PERIOD_MINUTES[k].start < e && PERIOD_MINUTES[k].end > s;
+  const shifted = start < PERIOD_MINUTES[PERIOD_KEYS[0]].start && end <= MINUTES_PER_DAY;
+  const parts = PERIOD_KEYS.filter(k => overlaps(k, start, end) || (shifted && overlaps(k, start + MINUTES_PER_DAY, end + MINUTES_PER_DAY)));
+  return parts.length === 1 ? parts : [];
+}
 
 async function routeCardDiffers(
   a: Awaited<ReturnType<typeof needAgency>>, dayType: ReturnType<typeof data.parseDay>, c: Awaited<ReturnType<typeof trips.tripTimes>>,
@@ -121,7 +132,7 @@ async function routeCardDiffers(
   ranges = new Map<string, Map<string, string>>(),
 ): Promise<Map<string, CardDiffers[]>> {
   const out = new Map<string, CardDiffers[]>();
-  const routes = [...c.routeShortNames.entries()].slice(0, CARD_COMPARE_MAX_ROUTES);
+  const routes = cutList([...c.routeShortNames.entries()], CARD_COMPARE_MAX_ROUTES).rows;
   if (!routes.length) return out;
   const list = await data.routeList(a, dayType);
   for (const [label, short] of routes) {
@@ -146,7 +157,11 @@ async function routeCardDiffers(
   return out;
 }
 
-/** CIV-5622: the opening fields trip_time and combined_frequency share: the agencies, the two stops, the day and the schedule read. */
+/**
+ * CIV-5622: the opening fields trip_time and combined_frequency share: the agencies, the two stops, the day and the schedule read.
+ * No older-file warning beside them: the zip reads that warning served retired in CIV-3633, and trip times now read the
+ * published timetable; the end date shown is the catalog's (scheduleValidThrough), per agency when more than one is asked.
+ */
 export function tripHeader(ags: ReadonlyArray<{ label: string; scheduleEnds?: string | null }>, read: Parameters<typeof trips.stopsCut>[0] & { from: unknown; to: unknown; readOn: unknown; scheduleEnds?: string | null }, dayType: string) {
   return {
     agency: ags.map(x => x.label).join(', '), from: read.from, to: read.to, ...trips.stopsCut(read), day: dayType, scheduleRead: read.readOn,
@@ -164,7 +179,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const ags = await agenciesOf(args);
     const t = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, Array.isArray(args.routes) ? args.routes.map(String) : []);
     const emptiedByRoutes = await noRouteBetween(args, ags, dayType, t);
-    const answered: Array<{ flaggedLegs?: ReadonlyArray<{ minutes: number; km: number }> }> = [];
+    const answered: Array<{ estimated?: true; flaggedLegs?: ReadonlyArray<{ minutes: number; km: number }> }> = [];
     const routes = [...t.byRoute.entries()].map(([route, runs]) => {
       const inWindow = w ? runs.filter(x => windowHas(x.start, w)) : runs;
       answered.push(...inWindow);
@@ -173,7 +188,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
         route, trips: inWindow.length,
         ...(inWindow.some(x => x.flagged) ? { flaggedTrips: inWindow.filter(x => x.flagged).length } : {}),
         ...trips.runsRange(inWindow.map(x => x.minutes)),
-        byHour: s ? Object.entries(s.byHour).map(([h, m]) => ({ leaving: hourRange(+h, +h + 1), minutes: m })) : [],
+        byHour: s ? Object.entries(s.byHour).map(([h, m]) => ({ leaving: data.serviceHourRange(+h), minutes: m })) : [],
         ...outsidePeriodsNote(inWindow),
       };
     }).sort((x, y) => (x.typicalMinutes ?? 1e9) - (y.typicalMinutes ?? 1e9));
@@ -182,6 +197,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...(w ? { window: w.label, windowNote: windowNote(w) } : {}), ...noTimetable(t.noTimetable),
       ...(t.noDirectTrip && !t.noTimetable.length ? { answer: emptiedByRoutes ?? NO_DIRECT } : {}),
       ...flaggedTripsWarning(answered),
+      // CIV-6221: a trip whose time at either stop Atlas worked out (the agency times only some stops).
+      ...estimatedTimesField(answered.some(x => x.estimated)),
       routes, note: MCP_ANSWER_NOTES.tripTime(TRIP_TIME_ONE_WAY), source: SOURCE,
     };
   },
@@ -210,7 +227,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const listedRoutes = [...c.byRoute.entries()].filter(([, runs]) => !shown.length || shown.some(win => reading(runs, win).departures > 0)).map(([route]) => route);
     const pairs = pairsNote(listedRoutes, modes);
     const ranges = new Map<string, Map<string, string>>();
-    const cardDiffers = w ? new Map<string, CardDiffers[]>() : await routeCardDiffers(a, dayType, c, windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading, ranges);
+    // CIV-5368: a windowed call reads the card stretch too, where the window sits in one part of the day, so its range shows as it does with no window.
+    const cardDiffers = await routeCardDiffers(a, dayType, c, w ? cardPartOfWindow(w.start, w.end).map(key => ({ name: w.label, start: w.start, end: w.end, key })) : windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading, ranges);
     const byWindow = windows.map(win => ({
       window: win.name,
       combined: trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))),
@@ -246,6 +264,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       byWindow,
       ...(w && !byWindow.length && all.length ? { answer: MCP_ANSWER_NOTES.combinedNoTripsInWindow(w.label, listedRoutes, { word: nearest.word, at: clockTime(nearest.at % MINUTES_PER_DAY) }) } : {}),
       ...(w ? { windowNote: windowNote(w) } : {}),
+      // CIV-6221: the trips counted in the parts of the day listed (or the window asked) include a time Atlas worked out.
+      ...estimatedTimesField(byWindow.length > 0 && [...c.byRoute.values()].flat().some(x => x.estimated && (!w || inWin([x.start], windows[0]).length > 0))),
       leaveTogether: windows.map(win => trips.leaveTogether(win.name, inWin(all, win), win.start, win.end)).filter(x => x.departuresCountedAsOne > 0),
       leaveTogetherNote: trips.LEAVE_TOGETHER_NOTE,
       note: MCP_ANSWER_NOTES.tripDepartures, source: SOURCE,

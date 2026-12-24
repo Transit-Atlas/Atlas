@@ -20,16 +20,23 @@
     "checkedOn": "2026-11-21"
   },
   "cities": [
-    "Kelowna, British Columbia"
+    "Kelowna, British Columbia",
+    "West Kelowna, British Columbia",
+    "Tsinstikeptum 9, British Columbia",
+    "Lake Country, British Columbia",
+    "Peachland, British Columbia",
+    "Central Okanagan, British Columbia",
+    "Tsinstikeptum 10, British Columbia",
+    "Duck Lake 7, British Columbia"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-2555/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270102",
   "feedQuality": {
     "status": "review",
-    "score": 96,
+    "score": 97,
     "reasons": [
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
@@ -38,18 +45,19 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 1,
-      "featureCount": 143,
+      "featureCount": 145,
       "feedExpiry": "20270102",
-      "routeCount": 28,
+      "routeCount": 30,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "timezone": "America/Vancouver",
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -63,5 +71,8 @@
   "lastFeedContentKey": "26c2c534b5fa6799",
   "lastTimetableKey": "bc08706182bb1d86",
   "timetableChangedAt": "20261211",
-  "lastProcessConfigKey": "c13de605183d13b3"
+  "lastProcessConfigKey": "c13de605183d13b3",
+  "refusedFeedSha256": "508efb53d1f07d2253403373fd5e4676aaf3fab659437b858511e27e21a33331",
+  "refusedSince": "20261220",
+  "refusedConfigKey": "cfcf63b7225a2808"
 }

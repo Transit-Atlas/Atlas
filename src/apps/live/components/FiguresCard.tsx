@@ -1,6 +1,7 @@
 import { CARD_NOTICE } from '../../../styles';
 import type { ReactNode } from 'react';
 import Card from '../../../components/ui/Card';
+import HintLabel from '../../../components/ui/HintLabel';
 import { PanelSection, usePanelSections } from './panelSections';
 
 /**
@@ -13,8 +14,6 @@ import { PanelSection, usePanelSections } from './panelSections';
 export const FIGURE_SCOPE_HEAD = 'font-bold text-[var(--text-primary)]';
 /** A figure column's header ("This week"); figures and their headers stay on one line (#1917: "1.4 / min" broke). */
 export const FIGURE_HEAD = 'block text-right font-normal whitespace-nowrap text-[var(--text-dim)]';
-/** CIV-5888: a figure column's header that may wrap at its spaces ("Service delivered"), for a table in a narrow card. */
-export const FIGURE_HEAD_WRAP = 'block text-right font-normal text-[var(--text-dim)]';
 /** The row-name column's header when it only names the rows ("Direction"). */
 export const FIGURE_ROW_HEAD = 'font-normal text-[var(--text-dim)]';
 /** A row's name (the row header cell). CIV-5993: it and its figures share one baseline, the name's first line where it wraps. */
@@ -23,21 +22,6 @@ export const FIGURE_ROW_LABEL = 'align-baseline font-bold text-[var(--text-muted
 export const FIGURE_MAIN = 'align-baseline text-right text-sm font-black tracking-tight whitespace-nowrap';
 /** The figure it is compared with, muted. */
 export const FIGURE_OTHER = 'align-baseline text-right text-sm whitespace-nowrap text-[var(--text-muted)]';
-/**
- * CIV-5888 (#1840: "the Typical gap cells (\"22.4 min (scheduled 23 min)\") are cut off at the right edge"; Ryan, CIV-4891:
- * "dont wanna have to scroll sideways here too"): a figure with the one it is compared with on its own line under it,
- * muted, so a column holding both is as wide as the longer part, never both side by side on one unbreakable line.
- */
-export function FigureWithCompared({ main, compared }: { main: ReactNode; compared?: ReactNode }) {
-  return (
-    <>
-      <span className="block whitespace-nowrap">{main}</span>
-      {compared != null && <span className={`block ${FIGURE_COMPARED}`}>{compared}</span>}
-    </>
-  );
-}
-/** The compared figure's line in FigureWithCompared: the muted figure style, a size smaller. */
-export const FIGURE_COMPARED = 'whitespace-nowrap text-xs font-normal tracking-normal text-[var(--text-muted)]';
 /** The app's notice style (CARD_NOTICE, as CardHelpNotice), so a card's footnotes and its notices read alike (Ryan, 2026-11-27:
  * "is this the same font we use elsewhere for these notices?"). */
 const FOOTNOTE = `${CARD_NOTICE} leading-relaxed`;
@@ -60,9 +44,9 @@ export function FiguresCard({ label, title, action, end, children }: { label: st
   );
 }
 
-/** One footnote line under the table; `ruled` puts the thin rule above it (the first footnote). */
+/** One footnote line under the table; `ruled` puts the thin rule above it (the first footnote). `title` is the line's explanation, shown at once on hover, focus or tap (HintLabel), never as a browser title. */
 export function FigureFootnote({ ruled = false, title, children }: { ruled?: boolean; title?: string; children: ReactNode }) {
-  return <p className={`m-0 ${ruled ? RULED : 'mt-0.5'} ${FOOTNOTE}`} title={title}>{children}</p>;
+  return <p className={`m-0 ${ruled ? RULED : 'mt-0.5'} ${FOOTNOTE}`}>{title ? <HintLabel hint={title}>{children}</HintLabel> : children}</p>;
 }
 
 /** Footnote lines as a list; `tone="secondary"` for facts about the figures rather than how they are worked out. */

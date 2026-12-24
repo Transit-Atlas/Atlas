@@ -1,7 +1,9 @@
+import { countText, countWord } from './numberText.js';
+import { plural } from './overflowText.js';
 import { apiPath } from './rules/paths.js';
 import { LOADING_LABEL } from './noticeCopy/emptyStates.js';
 import type { AnalyticsFilterRow } from './analyticsFilters.js';
-import { dateTimeText } from './dateText.js';
+import { isoDate, recentDateTimeText, figuresUpdatedLine, shortDate } from './dateText.js';
 
 /**
  * CIV-2068: the internal Analytics page (dev server only). Ryan: "Well GA we have been using though", then picked 1: the
@@ -13,7 +15,8 @@ export const ANALYTICS_API_URL = apiPath('analytics');
 /**
  * The page's periods, in days, ending yesterday (today is still filling in). Ryan, 2026-11-22: "Maybe last 14 and 28?",
  * then "instead of a 7/14/28 day switcher ... what if we just showed all that data without needing a switcher": every
- * chart shows the longer one (ANALYTICS_MAIN_DAYS) and each key figure also gives the shorter one's count.
+ * chart and key figure shows the longer one (ANALYTICS_MAIN_DAYS), and the shorter one's count is no longer repeated
+ * beside each figure.
  */
 export const ANALYTICS_RANGES = [14, 28] as const;
 export const ANALYTICS_MAIN_DAYS = 28;
@@ -96,7 +99,12 @@ export function pageViewsOverCounted(days: number, lastDay: string): boolean {
  * CIV-5980: `asOf` is when Google last answered (ISO). `staleBecause` is set when the latest read failed and the page shows
  * the last good figures instead.
  */
-export type AnalyticsResponse = { available: true; windows: AnalyticsWindow[]; asOf?: string; staleBecause?: string } | { available: false; reason?: string };
+/**
+ * CIV-6372 (Ryan, on the grid's empty eighth slot: "There's room for it so idk"): today's visitors so far, read with the
+ * windows (same property, same filters), shown apart from them: the windows stay on finished days. Older reads: absent.
+ */
+export interface AnalyticsToday { visitors: number }
+export type AnalyticsResponse = { available: true; windows: AnalyticsWindow[]; today?: AnalyticsToday; asOf?: string; staleBecause?: string } | { available: false; reason?: string };
 
 /**
  * CIV-5980: the local API reads Google Analytics at most once in this many hours and keeps the answer (the figures end
@@ -108,23 +116,25 @@ export const ANALYTICS_FRESH_HOURS = 1;
 export const ANALYTICS_COPY = {
   title: 'Analytics',
   card: 'Visits, top pages and countries from Google Analytics.',
-  intro: (days: number) => `Visits to the public site from Google Analytics over the last ${days} days, up to yesterday.`,
-  /** A key figure's count for the shorter period. */
-  shorter: (days: number, count: string) => `Last ${days} days: ${count}`,
+  /**
+   * CIV-6850 (Ryan: the typed "up to yesterday" "is now wrong too"): the charts' own days and last day, which is older than
+   * yesterday when the page shows kept figures.
+   */
+  intro: (days: number, lastDay: string | null) =>
+    `Visits to the public site from Google Analytics over the last ${days} days${lastDay ? `, up to ${lastDay}` : ''}.`,
   figuresHeading: 'Overview',
   /**
-   * CIV-5781: each tile's window (Ryan said yes to labelling the big number's), and the two new tiles. Not asked for: the
-   * wording of these and of ownVisits (Strategy's critique on CIV-5774), held for the marketing round.
+   * CIV-5781: the tiles' window, said once under Overview, and the two new tiles. Not asked for: the wording of these and
+   * of ownVisits (Strategy's critique on CIV-5774), held for the marketing round.
    */
-  window: (days: number) => `Last ${days} days`,
+  window: (days: number) => `Last ${days} days, compared with the ${days} days before`,
   engaged: 'Engaged visits',
   engagedDefinition: 'Share of visits that picked a route or stop or exported a map',
   topSource: 'Top source',
   /** The engaged tile's line: how many visits that is. */
   engagedCount: (count: string, visits: string) => `${count} of ${visits} visits`,
-  /** The top source's line and its 14-day line. */
+  /** The top source's line. */
   sourceShare: (percent: string) => `${percent} of visits`,
-  sourceShorter: (days: number, source: string, percent: string) => `Last ${days} days: ${source}, ${percent}`,
   /** CIV-6072 (Ryan, of the Internal tab: "it never showed anything in the first place"): the tab is gone; this one line stays. */
   ownVisits: 'Atlas’s own visits aren’t counted when the site is opened with ?atlas_internal=1.',
   /** "On this page" labels, one or two words each (Ryan, 2026-11-22: "On this page stuff is supposed to be 1-2 words max"). */
@@ -134,15 +144,24 @@ export const ANALYTICS_COPY = {
   times: 'Times',
   /** CIV-5784: the filter breakdown under the actions chart. Not asked for: this heading (marketing panel 2026-12-14, _review/civ-5808/marketing-panel.md). */
   filters: 'Filters Visitors Changed',
+  /** CIV-6119: opens the rest of a filter's choices. Not asked for: these words and the next line's. */
+  moreChoices: (n: number) => `${countText(n)} more ${plural(n, 'choice')}`,
+  /** CIV-6119: the last line, for the filters changed too seldom for a row. */
+  fewChanges: (n: number, filters: readonly { name: string; count: number }[]) => `Changed fewer than ${countWord(n)} times: ${filters.map(f => `${f.name} (${countText(f.count)})`).join(', ')}`,
   cities: 'Top Cities',
   city: 'City',
+  /**
+   * CIV-6372: the card for today so far, in the grid's eighth slot. Ryan, of "Today so far" over "Visitors": "should today
+   * and visitors be closer to each other": the name says both, as the other tiles name what they count ("Visitors"), and the
+   * line says it is a part day. No tile names the period (CIV-6255). Not asked for: these words, held for the marketing round.
+   */
+  today: 'Visitors today',
+  todayNote: 'So far',
   /** The returning-visitors card's second line: their share of all visitors. */
   returningShare: (percent: string) => `${percent} of visitors`,
   unavailable: 'Analytics can’t be read: the Google Analytics key isn’t on this Mac, or Google didn’t answer.',
   /** CIV-4931: the unavailable line when the local API says why. */
   unavailableBecause: (reason: string) => `Analytics can’t be read: ${reason}.`,
-  /** CIV-5980: when the figures were read from Google. */
-  asOf: (when: string) => `Figures as of ${when}.`,
   /** CIV-5980: the latest read failed, so the page shows the last good figures. */
   staleBecause: (reason: string, when: string) => `Showing figures from ${when}: the latest read failed (${reason}).`,
   /** CIV-4931: the reasons the local API gives (analyticsFailureReason). */
@@ -165,9 +184,8 @@ export const ANALYTICS_COPY = {
   country: 'Country',
   views: 'Views',
   visitorsColumn: 'Visitors',
-  /** "+78% vs prior 28 days" (short enough for one line in a figure card); the percent comes from signedPercentText. */
-  change: (percent: string, days: number) => `${percent} vs prior ${days} days`,
-  noEarlier: (days: number) => `None in prior ${days} days`,
+  /** A figure's line when the period before had none (else it's the change, "+78%"). Not asked for: these words. */
+  noEarlier: 'None before',
   daily: 'Visitors per Day',
   dailyAxis: 'Visitors',
   /** The line's hover sentence and screen-reader text for one day. */
@@ -255,8 +273,16 @@ export function analyticsFailureReason(error: unknown): string {
   return R.unreachable;
 }
 
-/** CIV-5980: when the figures were read from Google, and why they are older when the latest read failed. */
-export function analyticsAsOfLine(asOf: string, staleBecause?: string): string {
-  const when = dateTimeText(asOf) ?? asOf;
-  return staleBecause ? ANALYTICS_COPY.staleBecause(staleBecause, when) : ANALYTICS_COPY.asOf(when);
+/**
+ * CIV-5980: when the figures were read from Google, and why they are older when the latest read failed. CIV-6102: the
+ * fresh line is the shared "Figures as of …" words (figuresUpdatedLine), shown in the side menu; a missing reading says so.
+ */
+export function analyticsAsOfLine(asOf: string | undefined, staleBecause?: string): string {
+  const when = asOf ? (recentDateTimeText(asOf) ?? asOf) : null;
+  return staleBecause ? ANALYTICS_COPY.staleBecause(staleBecause, when ?? 'not recorded') : figuresUpdatedLine(when);
+}
+
+/** CIV-6850: the line under the title, from the same window the page draws. */
+export function analyticsIntro(w: Pick<AnalyticsWindow, 'days' | 'daily'>): string {
+  return ANALYTICS_COPY.intro(w.days, shortDate(isoDate(w.daily[w.daily.length - 1]?.date)));
 }

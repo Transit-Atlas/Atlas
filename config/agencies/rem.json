@@ -1,6 +1,9 @@
 {
   "slug": "rem",
   "officialName": "REM",
+  "fullNames": [
+    "Réseau express métropolitain"
+  ],
   "nameQualifier": "Montréal",
   "displayArea": "Montréal",
   "websiteUrl": "https://rem.info/fr",
@@ -22,18 +25,25 @@
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20261014",
   "gtfsFares": true,
-  "lastRefreshedAt": "2026-12-11",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
+    "Montréal, Quebec",
+    "Brossard, Quebec",
+    "Deux-Montagnes, Quebec",
+    "Laval, Quebec",
+    "Pointe-Claire, Quebec",
+    "Kirkland, Quebec",
+    "Mont-Royal, Quebec",
+    "Sainte-Anne-de-Bellevue, Quebec",
+    "Dollard-Des Ormeaux, Quebec",
     "Pierrefonds-Roxboro, Quebec",
     "Saint-Laurent, Quebec",
-    "Brossard, Quebec",
     "Pierrefonds, Quebec",
     "Ville-Marie, Quebec",
     "Chomedey, Quebec",
-    "Verdun, Quebec",
-    "Montréal, Quebec"
+    "Verdun, Quebec"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -58,13 +68,13 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "e22e671b96ee6315",
+  "lastServiceWeek": "f3a457ed24c5fcf7",
   "feedObtainedAt": "20261211",
   "lastFeedStart": "20261013",
   "modeOverrides": [
@@ -91,5 +101,6 @@
   "timetableChangedAt": "20261211",
   "lastRawArchiveKey": "20261231-9a6d8fd056277963",
   "lastFeedContentKey": "9bf13d4e86c708ae",
-  "lastProcessConfigKey": "186c4055c75bbf1e"
+  "lastProcessConfigKey": "186c4055c75bbf1e",
+  "historyWaiting": "holiday"
 }

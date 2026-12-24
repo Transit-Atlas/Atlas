@@ -12,9 +12,14 @@ on:
   workflow_run:
     workflows: ["Feeds: download new feeds", "Data: rebuild and publish", "Data: publish a pending release after the daily deploy"]
     types: [completed]
-  schedule:
-    - cron: '30 15 * * *'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
+    inputs:
+      wait_for_run:
+        description: 'A data run to wait for first (its id). refresh-feeds.yml passes its own: GitHub sends no "finished" event for a run its own token started (CIV-6237).'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -31,11 +36,11 @@ jobs:
     timeout-minutes: 240
     steps:
       # CIV-5856: always main's code, whatever run triggered this, with no token left on disk.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -54,6 +59,20 @@ jobs:
         run: |
           npx tsx -e "import('./pipeline/r2.ts').then(async m => { const t = await m.r2Get('atlas/release.json'); if (!t) { console.error('No atlas/release.json'); process.exit(1); } require('fs').writeFileSync(process.env.RUNNER_TEMP + '/release.json', t); })"
 
+      - name: Wait for the run that asked for this check to finish
+        if: ${{ inputs.wait_for_run != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ inputs.wait_for_run }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::Not a run id."; exit 1; }
+          for i in $(seq 1 60); do
+            status="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq .status)"
+            if [ "$status" = completed ]; then echo "Run $RUN_ID finished."; exit 0; fi
+            sleep 10
+          done
+          echo "::warning::Run $RUN_ID still isn't finished after 10 minutes; checking anyway."
+
       - name: Check the last day's data runs went live
         id: check
         env:
@@ -65,7 +84,7 @@ jobs:
       # rebuild gets the first try, CIV-4641), then check them again. Skipped when the first check already failed.
       - name: Wait for the run's data pull requests, then check again
         id: recheck
-        if: ${{ github.event_name == 'workflow_run' }}
+        if: ${{ github.event_name == 'workflow_run' || inputs.wait_for_run != '' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_POINTER_FILE: ${{ runner.temp }}/release.json

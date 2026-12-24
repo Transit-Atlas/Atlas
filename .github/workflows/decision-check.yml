@@ -1,0 +1,59 @@
+name: "Ops: past-decision check on items waiting for Ryan"
+
+# CIV-5841 (Ryan, 2026-12-14, picked "Yes to 3": an automatic check against past decisions before any question reaches
+# him). Every hour (started by the Cloudflare cron, workers/daily-deploy-cron/src/timedJobs.ts) it runs decision-check
+# --waiting --post: each CIV item in Waiting on Ryan without a check gets one comment listing the settled rules,
+# decisions and recorded answers that match it, so Questions reads them before asking.
+# Switches: the job does nothing until the LINEAR_API_KEY_DECISION_CHECK secret exists (CIV-6451, Ryan's yes), and
+# prints what it would post until the repo variable DECISION_CHECK_POST is "on".
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: decision-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DECISION_CHECK_LINEAR_KEY: ${{ secrets.LINEAR_API_KEY_DECISION_CHECK }}
+    steps:
+      - name: Skip until the key exists
+        id: key
+        run: |
+          if [ -z "$DECISION_CHECK_LINEAR_KEY" ]; then
+            echo "No LINEAR_API_KEY_DECISION_CHECK secret yet (CIV-6451): nothing to do."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # DECISIONS, the topic rules and the studies live in Atlas-Internal (CIV-4572).
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: Transit-Atlas/Atlas-Internal
+          path: atlas-internal
+          token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+          persist-credentials: false
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - if: steps.key.outputs.ready == 'true'
+        run: npm ci
+      - if: steps.key.outputs.ready == 'true'
+        name: Check and post
+        env:
+          ATLAS_INTERNAL_DIR: ${{ github.workspace }}/atlas-internal
+          DECISION_CHECK_POST: ${{ vars.DECISION_CHECK_POST }}
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
+        run: npm run -s decision-check -- --waiting --post

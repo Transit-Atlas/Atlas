@@ -18,7 +18,7 @@ import { liveFollowsRoute, liveRouteIdNames, LIVE_AGENCY_TIMEZONES } from '../sh
 import { recentFromSnapshots } from '../shared/liveCore.js';
 import { delayStatus } from '../shared/liveDelayStatus.js';
 import { LIVE_TRIP_STOPS_MAX_MIN, LIVE_TRIP_START_SLACK_SEC, onTimeWindow } from '../shared/rules/live.js';
-import { measureLateness, routeTripTimesFile, sameTimetableStopPlace, type RouteTripTimes } from '../shared/tripTimes.js';
+import { measureLateness, routeTripTimesFile, sameTimetableStopPlace, tripStopNames, type RouteTripTimes } from '../shared/tripTimes.js';
 import { previousServiceDayStartEpoch, serviceDayStartEpoch } from '../shared/liveVehicleDelay.js';
 import type { PositionSample } from '../shared/segmentDelay.js';
 import { folderLiveFiles, liveFiles } from './liveFiles.js';
@@ -99,10 +99,12 @@ async function handler(req: Request): Promise<Response> {
     // read alike there (CIV-2033); where they disagree or the map has no such stop, the timetable's own name is used.
     // A stop the timetable does not name gives no Left row, as Next stop does (CIV-2033).
     const places = await stopPlaces(slug).catch(() => null);
-    const stopName = sameTimetableStopPlace(measured.stopId, file.stops, places).name;
+    // The trip's own timetable names (its pattern's, where an older timetable's differ from the file's newest).
+    const timetableNames = tripStopNames(file, tripId);
+    const stopName = sameTimetableStopPlace(measured.stopId, timetableNames, places, file.mapIds).name;
     const window = onTimeWindow(slug);
     // CIV-5300: each stop it left, named the same way (else the timetable's name, else its id), with its status by the same rule.
-    const stops = measured.stops.map(st => ({ stopId: st.stopId, name: sameTimetableStopPlace(st.stopId, file.stops, places).name ?? st.stopId, delaySec: st.delaySec, status: delayStatus(st.delaySec / 60, window) }));
+    const stops = measured.stops.map(st => ({ stopId: st.stopId, name: sameTimetableStopPlace(st.stopId, timetableNames, places, file.mapIds).name ?? st.stopId, delaySec: st.delaySec, status: delayStatus(st.delaySec / 60, window) }));
     return json({ now, measured: { ...measured, stopName, status: delayStatus(measured.delaySec / 60, window), stops } });
   } catch {
     return json({ error: 'archive unavailable' }, 503);

@@ -7,9 +7,8 @@ name: "Monitor: weekly R2 inventory"
 # The read-only pair sees only atlas and atlas-archive; the report names the buckets it can't see.
 
 on:
-  schedule:
-    # Mondays 11:00 UTC, before the 12:00 change roll-up.
-    - cron: '0 11 * * 1'
+  # CIV-6370: started at its time by the Cloudflare cron (workers/daily-deploy-cron/src/timedJobs.ts), not by a
+  # GitHub `schedule:` line: GitHub's scheduler stalled for 13+ and 17+ hours on 2026-12-17 and 18.
   workflow_dispatch:
 
 permissions:
@@ -39,9 +38,9 @@ jobs:
           else
             echo "have=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: steps.keys.outputs.have == 'true'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         if: steps.keys.outputs.have == 'true'
         with:
           node-version: '24'
@@ -52,7 +51,7 @@ jobs:
       - name: List the buckets
         if: steps.keys.outputs.have == 'true'
         run: npx tsx scripts/ops/r2-inventory.ts --out "$RUNNER_TEMP/R2_INVENTORY.md"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: steps.keys.outputs.have == 'true'
         with:
           repository: Transit-Atlas/Atlas-Internal

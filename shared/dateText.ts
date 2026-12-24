@@ -46,10 +46,12 @@ export function longDate(value: string | null | undefined): string | null {
 }
 
 /**
- * "September 2026" from a month ("2026-09") or a date (CIV-5013: a dataset's month); null when it isn't one.
+ * "September 2026" from a month ("2026-09"), an ISO date or yyyymmdd (CIV-5013: a dataset's month); null when it isn't one.
  * @public Read by the Atlas-Editorial research drafts (CIV-5082).
  */
 export function monthYearText(value: string | null | undefined): string | null {
+  const p = dateParts(value);
+  if (p) return `${LONG_MONTHS[p.month - 1]} ${p.year}`;
   const m = /^(\d{4})-(\d{2})/.exec(value ?? '');
   const month = m ? Number(m[2]) : 0;
   return m && month >= 1 && month <= 12 ? `${LONG_MONTHS[month - 1]} ${m[1]}` : null;
@@ -105,4 +107,13 @@ export function recentDateTimeText(value: string | null | undefined, now: Date =
   if (d.getFullYear() !== now.getFullYear()) return dateTimeText(value);
   const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   return `${dateRange(iso, iso)}, ${clockTime(d.getHours() * 60 + d.getMinutes())}`;
+}
+
+/**
+ * CIV-6102: the one line for when an internal page's figures were read, the same words on Analytics, Build stats and
+ * the MCP pages, in the words Ryan saw and moved ("Figures as of Dec 15, 2026, 7:41 PM."), shown under the "On this page"
+ * menu's sections. A missing moment says so plainly instead of showing no line.
+ */
+export function figuresUpdatedLine(when: string | null | undefined): string {
+  return when ? `Figures as of ${when}.` : 'Figures as of: time not recorded.';
 }

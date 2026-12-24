@@ -14,7 +14,7 @@ describe('LegalPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Privacy Policy' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Go to Atlas' })).toHaveAttribute('href', '/');
-    expect(screen.getByText('Last updated December 14, 2026.')).toBeTruthy();
+    expect(screen.getByText('Last updated December 20, 2026.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Analytics' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Location' })).toBeTruthy();
     expect(screen.getAllByRole('link', { name: CONTACT_EMAIL })).toHaveLength(1); // CIV-5117: once, in Contact

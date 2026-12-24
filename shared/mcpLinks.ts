@@ -66,10 +66,13 @@ export type McpLinkChange =
  * CIV-5974 (Ryan, 2026-12-15, on the Agency tab: "internal questions shouldnt count right here"; on MCP Analytics: "Then
  * this too should be external only right"): a call our own checks make sends this header with "1", and the hosted MCP logs
  * it as a check (calls.internal_check). It is never guessed from the question. Checks stay in the table but out of every
- * read of calls: a link's counts, daily cap and call log, the Agency and Testing lists, and MCP Analytics.
+ * read of calls: a link's counts, daily cap and call log, the Agency and Testing lists, and MCP Analytics. Only an
+ * Internal link's check is logged as a check (isInternalCheckFor).
  */
 export const MCP_CHECK_HEADER = 'x-atlas-check';
 export const isInternalCheck = (headers: Headers): boolean => headers.get(MCP_CHECK_HEADER) === '1';
+/** Whether a call carrying the check header is logged as a check: only on an Internal link; a call on any other link is logged as a normal call. */
+export const isInternalCheckFor = (headers: Headers, kind: string | null | undefined): boolean => kind === MCP_LINK_KIND_KEPT && isInternalCheck(headers);
 /** CIV-5974: the SQL condition every read of calls carries, so a check is never counted; `alias` is the calls table's alias, if any. */
 export const countedCall = (alias = 'c'): string => `COALESCE(${alias ? `${alias}.` : ''}internal_check, 0) = 0`;
 
@@ -86,6 +89,11 @@ export interface McpExternalQuestion { at: string; tester: string; question: str
 export interface McpExternalQuestionPage { questions: McpExternalQuestion[]; more?: boolean }
 /** CIV-5772: a request's offset, a whole number from 0. */
 export const offsetOf = (raw: string | null): number => Math.max(0, Math.floor(Number(raw ?? 0)) || 0);
+/** CIV-6673 (#2456): an admin log's ?limit=, held to 1..max; a missing or non-number one (?limit=abc) is `fallback`, never NaN to D1. */
+export const limitOf = (raw: string | null, fallback: number, max: number): number => {
+  const n = raw == null || raw.trim() === '' ? NaN : Math.floor(Number(raw));
+  return Math.min(max, Math.max(1, Number.isFinite(n) ? n : fallback));
+};
 /** CIV-5772: a page from rows read with LIMIT `limit + 1`: the first `limit`, and whether one more was there. */
 export const externalQuestionPage = <T>(rows: readonly T[], limit: number): { questions: T[]; more: boolean } =>
   ({ questions: rows.slice(0, limit), more: rows.length > limit });

@@ -25,7 +25,7 @@
   "hiddenReason": "no-route-lines",
   "internalNote": "Real fixed-route bus service (route_type 3, ordered stop sequences) but shapes.txt is present with header only — every trip's shape_id is blank. Needs a stop-sequence fallback capability Atlas doesn't have yet. Tracked in #216.",
   "pmtilesPending": true,
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270201",
@@ -33,29 +33,42 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/ntd-60196/latest.zip",
   "feedQuality": {
-    "status": "unusable",
-    "score": 0,
+    "status": "review",
+    "score": 90,
     "reasons": [
-      "This agency’s schedule file has no routes we can show."
+      "1 minor schedule issue found while reading the feed."
     ],
     "metrics": {
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 0,
+      "featureCount": 2,
       "feedExpiry": "20270201",
-      "routeCount": 0,
+      "routeCount": 2,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15",
-    "scoredAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "stale",
   "feedRefreshError": "pipeline produced 0 route lines",
-  "feedRefreshErrorAt": "20261215",
-  "feedRefreshRetryCount": 9
+  "feedRefreshErrorAt": "20261221",
+  "feedRefreshRetryCount": 10,
+  "calendarServiceRenames": [
+    {
+      "from": "WD",
+      "to": "mtwtf"
+    }
+  ],
+  "exceptionNotes": {
+    "calendarServiceRenames": {
+      "reason": "Every trip runs on service mtwtf, but the feed's only calendar row (Monday to Friday, Dec 1 2025 to Feb 1 2027) is listed as WD and serves no trips, so the feed read as having no service. The row is read as mtwtf; the feed's own mtwtf holiday dates still apply.",
+      "issue": "CIV-6175",
+      "date": "2026-12-20"
+    }
+  }
 }

@@ -1,7 +1,7 @@
 import type { Agency } from '../App';
 import { agencyGroupName, groupAgencies } from '../../shared/agencyGroups';
 import { shortDate } from '../../shared/dateText';
-import { DEFAULT_EXPORT_TITLE, ZOOMED_OUT_NOTICE, MAP_KEY_NIGHT } from '../../shared/noticeCopy';
+import { DEFAULT_EXPORT_TITLE, ZOOMED_OUT_NOTICE, MAP_KEY_NIGHT, MAP_KEY_PART_PERIOD } from '../../shared/noticeCopy';
 import type { DayType } from '../../shared/dayTypes';
 import type { TimePeriod } from '../hooks/useIntervalStats';
 import { PERIOD_LABELS } from '../hooks/useIntervalStats';
@@ -23,6 +23,8 @@ import { PERIOD_WORD } from '../../shared/periodWords';
 export interface MapExportKeyItem {
   color: string;
   label: string;
+  /** Set for a line the map draws faded: its own opacity. */
+  opacity?: number;
 }
 
 /** Everything the exported image says about the view, all derived from the map's own state. */
@@ -58,6 +60,8 @@ export interface MapExportState {
   /** View name as the app shows it, from MAP_EXPORT_TITLES, e.g. "Transit frequency". */
   viewTitle: string;
   colorMode: ColorVisionMode;
+  /** CIV-6343: the dark map, whose key takes its own Infrequent grey, as its lines do. */
+  darkMap?: boolean;
   maxHeadway: number;
   day: DayType;
   period: TimePeriod;
@@ -69,6 +73,8 @@ export interface MapExportState {
   routeShortName?: string | null;
   /** Colour the selected route is drawn in. */
   routeColor?: string | null;
+  /** How the map draws its part-of-the-time lines, when one is in the picture (CIV-4910). */
+  fadedLine?: { color: string; opacity: number } | null;
   nightServiceFrequency?: NightServiceFrequency;
   frequentServiceDays?: DayType[];
   frequentServiceFrequency?: FrequentServiceFrequency;
@@ -129,10 +135,10 @@ function filterLine(state: MapExportState): string | null {
 }
 
 /** Key candidates for the current view and colour mode, in display order. */
-export function keyCandidates(state: Pick<MapExportState, 'view' | 'colorMode' | 'frequentServiceFrequency' | 'nightServiceFrequency'>): MapExportKeyItem[] {
+export function keyCandidates(state: Pick<MapExportState, 'view' | 'colorMode' | 'darkMap' | 'frequentServiceFrequency' | 'nightServiceFrequency'>): MapExportKeyItem[] {
   switch (state.view) {
     case 'frequency':
-      return getHeadwayTiers(state.colorMode).map(tier => ({ color: tier.color, label: tier.label }));
+      return getHeadwayTiers(state.colorMode, state.darkMap).map(tier => ({ color: tier.color, label: tier.label }));
     case 'frequent-service':
       return state.frequentServiceFrequency === FREQUENT_GRADES[0]
         ? [{ color: getTierColor('15', state.colorMode), label: headwayTierLabel(FREQUENT_GRADES[0]) }]
@@ -306,6 +312,7 @@ export function describeMapExport(state: MapExportState, samples: RenderedRouteS
   const place = pickExportPlace(samples, agencies);
   const drawnColors = samples.map(sample => sample.color).filter((color): color is string => !!color);
   const key = buildExportKey(keyCandidates(state), drawnColors);
+  if (state.fadedLine) key.push({ ...state.fadedLine, label: MAP_KEY_PART_PERIOD });
 
   const viewName = state.viewTitle || DEFAULT_EXPORT_TITLE;
   // With no clear place, the view name becomes the heading instead of a guessed place.

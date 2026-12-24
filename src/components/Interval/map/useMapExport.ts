@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
-import { EXPORT_CASING_WIDTH_PX, EXPORT_ROUTE_WIDTH_PX, lineWidthOf, lineWidthPaint, setLineWidth } from './routeStyle';
-import { queryDrawnRouteFeatures } from './drawnRoutes';
+import { EXPORT_CASING_WIDTH_PX, EXPORT_ROUTE_WIDTH_PX, partPeriodLine, lineWidthOf, lineWidthPaint, setLineWidth } from './routeStyle';
+import { partPeriodLineDrawn, queryDrawnRouteFeatures } from './drawnRoutes';
 import type { Agency } from '../../../App';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
 import type { DayType } from '../../../../shared/dayTypes';
@@ -25,7 +25,7 @@ export function paintColorToHex(value: unknown): string | null {
   return `#${channel(r)}${channel(g)}${channel(b)}`;
 }
 
-const EXPORT_SELECTED_LAYERS = ['selected-route-layer', 'selected-local-route-layer'] as const;
+const EXPORT_SELECTED_LAYERS = ['selected-route-layer', 'selected-local-route-layer', 'selected-route-stretch-layer'] as const;
 const EXPORT_CASING_SUFFIX = '-export-casing';
 const exportSavedWidths = new WeakMap<maplibregl.Map, Map<string, unknown>>();
 
@@ -198,6 +198,7 @@ export function useMapExport(
       view,
       viewTitle: state.exportTitle,
       colorMode: state.colorMode,
+      darkMap: !state.lightMode,
       maxHeadway: state.maxHeadway,
       day: state.day,
       period: state.period,
@@ -207,6 +208,7 @@ export function useMapExport(
       routeLabel,
       routeShortName,
       routeColor,
+      fadedLine: map && view === 'frequency' && partPeriodLineDrawn(map, box) ? { color: partPeriodLine(state.lightMode).colour, opacity: partPeriodLine(state.lightMode).opacity } : null,
       nightServiceFrequency: state.nightServiceFrequency,
       frequentServiceDays: state.frequentServiceDays,
       frequentServiceFrequency: state.frequentServiceFrequency,

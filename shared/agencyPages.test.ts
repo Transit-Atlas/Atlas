@@ -340,6 +340,27 @@ describe('rushHourOnlyAgency', () => {
     expect(rushHourOnlyAgency({ routes: [route({ am: 20, noRegular: ['midday'] })] })).toBe(false);
     expect(rushHourOnlyAgency({ routes: [] })).toBe(false);
   });
+
+  it('every agency page links the website in its config, as a full address (CIV-6152: without https:// it opened a page of Atlas)', () => {
+    const dir = join(__dirname, '../config/agencies');
+    const pages = new Map(AGENCY_PAGE_DATA.agencies.map(a => [a.slug, a.websiteUrl]));
+    const wrong = readdirSync(dir).filter(n => n.endsWith('.json')).flatMap(f => {
+      const slug = f.slice(0, -5);
+      const url = (JSON.parse(readFileSync(join(dir, f), 'utf8')) as { websiteUrl?: string }).websiteUrl;
+      if (!url) return [];
+      return [...(/^https?:\/\//i.test(url) ? [] : [`${slug}: "${url}" has no https://`]), ...(pages.has(slug) && pages.get(slug) !== url ? [`${slug}: agency-pages.json has "${pages.get(slug)}"`] : [])];
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it('describes no weekday frequency for an agency with no weekday routes (CIV-6154)', () => {
+    const none = { ...TTC, routes: [], routeCount: 0, sat: true };
+    const intro = agencyIntroSentence(none, 'Toronto');
+    expect(agencyPageDescription(none, intro)).toBe(intro);
+    const dataset = (a: typeof TTC, text?: string) => (agencyPageJsonLd(a, 'https://x/agencies/ttc', 'https://x', undefined, text) as { '@graph': Array<Record<string, unknown>> })['@graph'].find(n => n['@type'] === 'Dataset')!.description;
+    expect(dataset(none, intro)).toBe(intro);
+    expect(dataset(TTC)).toContain('Route-by-route frequency');
+  });
 });
 
 // Agencies with a page but no regular midday service (and not rush-hour-only) are named in their own line on

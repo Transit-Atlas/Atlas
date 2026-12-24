@@ -2,7 +2,7 @@
 // new version (so the call starts on a fresh isolate: cold), makes the call, then makes it again (warm), and reads the
 // CPU time Cloudflare reports for each request from `wrangler tail`. Usage: node mcp/measureCpu.mjs <tester link> [label]
 // Deploys workers/atlas-mcp with WORKER_CONFIG (default wrangler.perf.jsonc: the separate perf Worker, so a pilot in use is never redeployed).
-// CIV-5974: sends the check header (shared/mcpLinks.ts MCP_CHECK_HEADER; this plain-node script can't import it, so internalChecks-5974.test.ts checks the copy), so its calls are never counted.
+// CIV-5974: sends the check header (shared/mcpLinks.ts MCP_CHECK_HEADER; this plain-node script can't import it, so internalChecks-5974.test.ts checks the copy), so calls on an Internal link are logged as checks.
 import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 const [,, link, label = 'run'] = process.argv;

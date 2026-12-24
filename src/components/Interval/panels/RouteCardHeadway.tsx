@@ -11,7 +11,6 @@ import { getCachedAgencyGeo } from '../../../lib/agencyGeo';
 import { tripTimeSeriesFor, type PublishedRunningTimes } from '../../../utils/tripTime';
 import RouteCardTitle from '../../RouteCardTitle';
 import {
-  CardDirectionRow,
   CardDivider,
   CardSectionLabel,
   CardHelpNotice,
@@ -24,15 +23,17 @@ import {
   FlaggableValue,
   type CardReportButtonHandle,
   REPORT_REASON,
+  SidebarCardSection,
 } from '../cardUi';
+import CardDirectionRow from '../RouteDirectionRow';
 import { CARD_NOTE, CARD_NOTICE, CARD_NOTICE_FOOTER } from '../../../styles';
 import { FEATURES, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/config';
 import CardFigureRow from '../CardFigureRow';
-import { buildRouteCardModel, matchesHoveredBranch, sharedRowFigure, rowIsHovered, sharedIsHovered, directionReadings } from '../../../../shared/routeCardRows';
+import { cardChartReadings } from '../../../../shared/routeCardHoverRows';
+import { buildRouteCardModel, matchesHoveredBranch, sharedShownFigure, rowIsHovered, sharedIsHovered } from '../../../../shared/routeCardRows';
 import { routeCardNotices, type CardFooterNotice } from '../../../../shared/routeCardNotices';
 import { routeNoticeLearnMore } from './routeNoticeLearnMore';
 import { dirIdNum } from '../../../../shared/routeCardTrunk';
-import { buildDirectionGroups } from '../../../../shared/routeCardDirectionGroups';
 import { patternChartsFor, type PublishedRunningTimePatterns } from '../../../utils/servicePatterns';
 import type { VariantFamily } from '../../../../shared/routeVariants';
 import { explainerFor, FIRST_LAST_TRIP_ALLOWANCE_HINT, OVERNIGHT_PART_OF_ROUTE, scheduleEndedNoFiguresNotice } from '../../../../shared/noticeCopy';
@@ -132,6 +133,10 @@ export interface RouteCardHeadwayProps {
   /** Live (#1877): a destination row's live vehicles, a count under its name that opens them. The first row naming a
    *  destination (its key) carries it. */
   rowLive?: (feature: ShapeProperties) => { key: string; subLabel: string; /** Live gaps: the row's bold live line over its timetable (CIV-3158). */ gap?: LiveRowGap; onClick?: () => void; /** The row's vehicles, listed right under it when opened (Ryan, 2026-11-27: never a separate list). */ below?: React.ReactNode } | null;
+  /** Live (CIV-5473): drawn in place of the schedule's chart, so a Live card never shows scheduled service as if it ran. Null draws no chart. */
+  chart?: React.ReactNode;
+  /** Live (CIV-5473): the heading over the direction rows, with its right end ("Buses on the route", "Live now"). */
+  rowsHeading?: { label: string; end: string };
   /** Live (CIV-5253): a line under the card's name ("Locations last updated at …" while the route's vehicles aren't reporting). */
   titleNote?: React.ReactNode;
   /** Live (#1877): rows after a direction's own rows, for live vehicles whose trips end at a stop no row goes to. */
@@ -166,6 +171,8 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
   extra,
   rowLive,
   sharedLive,
+  chart,
+  rowsHeading,
   titleNote,
   directionExtra,
 }) => {
@@ -176,7 +183,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
   const figuresHidden = !!routeAgency && scheduleEndedLong(routeAgency);
   const { agencyDisplayName, listingEndedDate, listingEnded, routeOverrideNote, noticeAgency } = cardAgencyFacts({ currentRoute, routeSlug: agencySlug, routeAgency, routeIsStale });
   // The card's rows, built once (CIV-987): every part below reads this model.
-  const model = useRouteCardModel({ currentRoute, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan });
+  const model = useRouteCardModel({ currentRoute, routeAgency, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan });
   const { displayGroups, primaryMultiBranch } = model;
   // The destinations whose live vehicles a row carries (rowLive, #1877), known before the rows draw so `extra` lists only the rest.
   const claimedLive = new Set<string>(rowLive ? model.groups.flatMap(g => [...g.rows.map(r => r.feature), ...g.spanRows.map(s => s.feature)]).flatMap(f => { const k = f ? rowLive(f)?.key : null; return k ? [k] : []; }) : []);
@@ -269,17 +276,10 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
           {notices.variants.text}
         </p>
       )}
-      {!nightView && (() => {
+      {chart !== undefined ? chart : !nightView && (() => {
         const HOURS = SPARKLINE_HOURS;
         // CIV-3515, CIV-3890: each direction's bars come from its reading, which reads the card's own Shared stretch value for each hour's period.
-        const readings = directionReadings({
-          directions: currentRoute.directions,
-          agencyFeatures,
-          maxHeadway,
-          nightView,
-          hours: HOURS,
-          groupsFor: p => (p === period ? directionGroups : buildDirectionGroups(currentRoute, p)),
-        });
+        const readings = cardChartReadings(currentRoute, { agencyFeatures, maxHeadway, nightView, directionGroups, period });
         const branchColorOf = stableColors ? stableBranchColors(agencyFeatures, currentRoute.routeShortName) : undefined;
         const hoveredSingleBranch = hoveredBranch?.headsign != null;
         // One hourly series per direction (the direction pills), the inline chart's series, its gap colours,
@@ -385,6 +385,7 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
           </>
         );
       })()}
+      {rowsHeading && <SidebarCardSection label={rowsHeading.label} end={rowsHeading.end}>{null}</SidebarCardSection>}
       <SidebarCardList>
         <RouteCardRows
           model={model}
@@ -411,7 +412,10 @@ export const RouteCardHeadway: React.FC<RouteCardHeadwayProps> = ({
             <CardHelpNotice message={FIRST_LAST_TRIP_ALLOWANCE_HINT} onLearnMore={onInfoOpen ? () => onInfoOpen('about', { helpTopic: explainerFor('N14') }) : undefined} />
           </div>
         )}
-        {notices.period && (
+        {notices.period?.wholePeriod && !model.groups.some(group => group.hasVisibleRows) && (
+          <CardFigureRow labelWeight="regular" label="" limited limitedLabel={notices.period.text} />
+        )}
+        {notices.period && !notices.period.wholePeriod && (
           <div className={`${CARD_NOTICE_FOOTER} space-y-1`}>
             <CardHelpNotice message={notices.period.text} />
           </div>
@@ -461,8 +465,10 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
     };
     // #1877: the first row naming a destination carries its live vehicles; `extra` lists the destinations none carry.
     const liveProps = (feature: ShapeProperties | undefined, schedule: RowSchedule): { props: Partial<React.ComponentProps<typeof CardDirectionRow>>; below: React.ReactNode } => {
-      const live = rowLive && feature ? rowLive(feature) : null;
-      if (!live || claimedLive.has(live.key)) return { props: {}, below: null };
+      if (!rowLive) return { props: {}, below: null };
+      const live = feature ? rowLive(feature) : null;
+      // CIV-5473: a row without vehicles of its own still says "scheduled", never a bold figure with a dot under "Live now".
+      if (!live || claimedLive.has(live.key)) return { props: liveOrScheduleProps(null, schedule), below: null };
       claimedLive.add(live.key);
       // Ryan, 2026-11-27: "Why is the number of vehicles on a third line instead of on the fist line like i asked": the
       // destination with its vehicles at the right on line 1. CIV-3158 (Ryan, 2026-11-28): then the live gaps, bold with
@@ -488,21 +494,24 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
           <div className="space-y-1">
           {/* CIV-3524: on a live card, a direction with one destination row has no Shared stretch row: Live reads both
               over the same vehicles, so it would repeat that row's figure. */}
-          {group.shared && !(rowLive && soleDestinationRow([...group.rows, ...group.spanRows])) && (
-            <>
+          {group.shared && !(rowLive && soleDestinationRow([...group.rows, ...group.spanRows])) && (() => {
+            // CIV-6967: while a chart hour is hovered, the line reads that hour, as the rows do.
+            const figure = sharedShownFigure(group.shared, hoveredHour);
+            return (
               <CardFigureRow
                 label={group.shared.label}
-                {...sharedRowFigure(group.shared)}
-                /* CIV-3491: the range like its stops ("every 15–28 min"); the dot keeps the row's number. */
-                colorHeadway={group.shared.unevenTop != null ? group.shared.headway : undefined}
-                {...(rowLive ? liveOrScheduleProps(sharedLive?.(group.dirId), sharedRowFigure(group.shared), { firstLine: true }) : {})}
+                {...figure}
+                estimatedTimes={figure.estimated}
+                {...(rowLive ? liveOrScheduleProps(sharedLive?.(group.dirId), figure, { firstLine: true }) : {})}
+                dimmed={group.shared.dimmed}
                 branchHovered={coreHovered}
                 branchDimmed={!!hoveredBranch && !coreHovered}
                 onHoverStart={() => setHoveredBranch(group.shared!.hover)}
                 onHoverEnd={() => setHoveredBranch(null)}
+                holdLayout={hoveredHour != null}
               />
-            </>
-          )}
+            );
+          })()}
             {group.rows.map((row, i) => {
               const d = row.feature;
               if (row.night) {
@@ -522,7 +531,8 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                 );
               }
               const shown = row.display(hoveredHour);
-              if (!row.label && !model.collapseGroups && shown.value.displayH == null) return null;
+              // CIV-6218: a filled-in direction keeps its row under the heading even with no name to add (TTC 99: "8 trips from 3–4 PM and 5–7 PM").
+              if (!row.label && !model.collapseGroups && !group.filledIn && shown.value.displayH == null) return null;
               const live = liveProps(d, { headway: shown.value.headway, trunkHeadway: shown.value.trunkHeadway, headwayLabel: shown.value.headwayLabel, limited: shown.value.isLimited, limitedLabel: shown.limitedLabel });
               return (
                 <React.Fragment key={`r${i}`}>
@@ -535,6 +545,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                     limitedLabel={shown.limitedLabel}
                     colorHeadway={shown.value.colorHeadway}
                     headwayLabel={shown.value.headwayLabel}
+                    estimatedTimes={shown.value.estimated}
                     trunkHeadway={shown.value.trunkHeadway}
                     dimmed={shown.value.dimmed}
                     limited={shown.value.isLimited}

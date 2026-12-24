@@ -9,9 +9,10 @@ import { clientInfoOfSession, sessionClientSuffix } from '../../shared/mcpCallLo
 import { liveRecorderFeed, type LiveRecorderFeed } from '../../shared/liveRecorderFeeds';
 import { RECORDER_SLUGS } from '../../shared/liveArchiveFeeds';
 import { livePackKey } from '../../shared/liveArchivePack';
+import { hourTripsKey } from '../../shared/liveTripsToday';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 import { SITE_URL, MCP_ENDPOINT_PATH } from '../../shared/rules/paths';
-import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_CHECK_HEADER } from '../../shared/mcpLinks';
+import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_KEPT, MCP_CHECK_HEADER } from '../../shared/mcpLinks';
 import { MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../shared/mcpTesters';
 
 // The hosted MCP and the Live reader are typed by their own tsconfigs (workers/*/tsconfig.json), which tsconfig.workers.json
@@ -262,8 +263,8 @@ describe('the hosted MCP call log and admin reads', () => {
       return out;
     };
     const params = [null, '', '0', '-5', '1', '7.5', '250', '500', '501', '9999', 'abc'];
-    expect(await limits('/admin/testers/bob/log', params)).toEqual([100, 1, 1, 1, 1, 7.5, 250, 500, 500, 500, NaN]);
-    expect(await limits('/admin/agency-calls', params)).toEqual([MCP_AGENCY_CALLS_SHOWN, 1, 1, 1, 1, 7.5, 250, 500, 500, 500, NaN]);
+    expect(await limits('/admin/testers/bob/log', params)).toEqual([100, 100, 1, 1, 1, 7, 250, 500, 500, 500, 100]); // CIV-6673: empty or non-number reads the default, a fraction is floored
+    expect(await limits('/admin/agency-calls', params)).toEqual([MCP_AGENCY_CALLS_SHOWN, MCP_AGENCY_CALLS_SHOWN, 1, 1, 1, 7, 250, 500, 500, 500, MCP_AGENCY_CALLS_SHOWN]);
     const { calls, send } = setup();
     await send(admin('/admin/agency-calls?limit=3'));
     expect(calls[0].args).toEqual([MCP_LINK_KIND_AGENCY, 3]);
@@ -301,14 +302,19 @@ describe('the hosted MCP call log and admin reads', () => {
     }
   });
 
-  // CIV-5974: our own check sends the header, and its call is logged as a check.
-  it('logs a call that sends the check header as a check', async () => {
+  // CIV-5974, CIV-6083: our own check sends the header, and on an Internal link its call is logged as a check; on any
+  // other link the same header is a normal call, so it counts like every other call on that link.
+  it('logs a call that sends the check header as a check only on an Internal link', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}', { status: 404 }));
-    const { calls, send } = setup({ tester: row });
-    const req = rpc(tool, { question: 'q', question_id: 'i', agency: 'x' });
-    const res = await send(new Request(req, { headers: { ...Object.fromEntries(req.headers), [MCP_CHECK_HEADER]: '1' } }));
-    expect(res.status).toBe(200);
-    expect(calls.find(c => c.sql === INSERT_TOOL)!.args.slice(-2)).toEqual([1, 'path']);
+    const sendCheck = async (tester: unknown) => {
+      const { calls, send } = setup({ tester });
+      const req = rpc(tool, { question: 'q', question_id: 'i', agency: 'x' });
+      const res = await send(new Request(req, { headers: { ...Object.fromEntries(req.headers), [MCP_CHECK_HEADER]: '1' } }));
+      expect(res.status).toBe(200);
+      return calls.find(c => c.sql === INSERT_TOOL)!.args.slice(-2);
+    };
+    expect(await sendCheck({ ...row, kind: MCP_LINK_KIND_KEPT })).toEqual([1, 'path']);
+    expect(await sendCheck(row)).toEqual([0, 'path']);
   });
 
   it('logs a request for more use the same way, without bad_input', async () => {
@@ -364,11 +370,12 @@ describe('a tester token has one shape (20 to 128 of A-Z a-z 0-9 _ -)', () => {
   it('reads a token from the private path', () => {
     expect(Object.fromEntries(Object.entries(tokens).map(([k, t]) => [k, inPath(t)]))).toEqual({ short: '', min: tokens.min, mixed: tokens.mixed, max: tokens.max, long: '', dot: '', space: '' });
   });
-  it('reads a token from the header or the key on /mcp, and nothing from another path', () => {
+  it('reads a token from the header on /mcp (never ?key=, CIV-5856), and nothing from another path', () => {
     const read = (init: RequestInit, search = '') => { const url = new URL(`${ORIGIN}${MCP_ENDPOINT_PATH}${search}`); return linkToken(new Request(url, init), url); };
     expect(read({ headers: { Authorization: `Bearer ${tokens.min}` } })).toBe(tokens.min);
     expect(read({ headers: { 'X-Api-Key': tokens.max } })).toBe(tokens.max);
-    expect(read({}, `?key=${tokens.mixed}`)).toBe(tokens.mixed);
+    expect(read({ headers: { 'X-Api-Key': tokens.mixed } })).toBe(tokens.mixed);
+    expect(read({}, `?key=${tokens.mixed}`)).toBe('');
     expect(read({ headers: { 'X-Api-Key': tokens.short } })).toBe('');
     expect(read({ headers: { 'X-Api-Key': tokens.long } })).toBe('');
     expect(read({})).toBe('');
@@ -406,8 +413,9 @@ describe('R2 key readers read the same bytes and text, and null for a missing ke
     expect(results.map(r => r.status)).toEqual(['fulfilled']);
     const value = (results[0] as PromiseFulfilledResult<string>).value;
     expect(value.startsWith(`${livePackKey('hamilton', hour)}: 1 snapshots (`)).toBe(true);
-    expect(puts.map(p => [p.key, p.type])).toEqual([[livePackKey('hamilton', hour), 'application/octet-stream']]);
-    expect(value).toBe(`${livePackKey('hamilton', hour)}: 1 snapshots (${puts[0].size} B)`);
+    // CIV-5473: then the hour's trip count, from the same reads.
+    expect(puts.map(p => [p.key, p.type])).toEqual([[livePackKey('hamilton', hour), 'application/octet-stream'], [hourTripsKey('hamilton', hour), 'application/json']]);
+    expect(value).toBe(`${livePackKey('hamilton', hour)}: 1 snapshots (${puts[0].size} B), trips counted`);
     expect(reads).toHaveLength(60);
     // Nothing recorded that hour: no pack written.
     puts.length = 0;

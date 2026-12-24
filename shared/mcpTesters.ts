@@ -6,6 +6,7 @@
  */
 import type { McpTagsKey } from './mcpInclude';
 import { MCP_ORIGIN, apiPath, mcpTesterPath } from './rules/paths.js';
+import { localDate } from './liveAgencyConfig.js';
 import type { McpLinkKind, McpLinkRow } from './mcpLinks';
 
 export const MCP_PILOT_ORIGIN = MCP_ORIGIN;
@@ -50,20 +51,17 @@ export const MCP_USAGE_DAYS_DEFAULT: McpUsageDayChoice = MCP_USAGE_DAY_CHOICES[1
 export const MCP_USAGE_DAYS: McpUsageDayChoice = MCP_USAGE_DAY_CHOICES[MCP_USAGE_DAY_CHOICES.length - 1];
 /**
  * CIV-5591 (Ryan, 2026-12-14: "should we add smth like this to the mcp page at the top too", of the site usage page's Overview
- * tiles): the MCP Analytics page's key figures cover the same periods as the site's, the main one and the shorter one in each
- * tile's second line, so the two pages read alike. The server reads twice the main period, for the change vs the one before.
+ * tiles): the MCP Analytics page's key figures cover the same longest period as the site's, picked by the page's day choice
+ * (7/14/28, MCP_USAGE_DAY_CHOICES). The server reads twice the longest period, for the change vs the one before.
  */
 export const MCP_OVERVIEW_DAYS = 28;
-export const MCP_OVERVIEW_SHORTER_DAYS = 14;
 /** The most calls per tester the page reads when the server has no daily count yet (the log endpoint's limit). */
 export const MCP_USAGE_LOG_LIMIT = 500;
 /** CIV-4621 (Ryan: "no need to say ... utc? lol"): the chart counts its days in Toronto time, not UTC. */
 export const MCP_USAGE_TIME_ZONE = 'America/Toronto';
-const usageDayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: MCP_USAGE_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
-/** The Toronto day ("2026-11-22") of a timestamp (an ISO string or a Date). */
+/** The Toronto day ("2026-11-22") of a timestamp (an ISO string or a Date), from the shared clock (CIV-6162). */
 export function usageDay(at: string | Date): string {
-  const p = Object.fromEntries(usageDayFormat.formatToParts(typeof at === 'string' ? new Date(at) : at).map(x => [x.type, x.value]));
-  return `${p.year}-${p.month}-${p.day}`;
+  return localDate((typeof at === 'string' ? new Date(at) : at).getTime(), MCP_USAGE_TIME_ZONE);
 }
 /** CIV-5978: the first instant of a Toronto day as the ISO time the call logs record (midnight is 04:00 or 05:00 UTC). */
 export function usageDayStartIso(day: string): string {

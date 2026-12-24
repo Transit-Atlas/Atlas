@@ -4,7 +4,8 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
+ "answerMustCover": "Your answer must name every route in these groups, each with its count: 13 with some trips but no regular frequency. Check your answer against these counts before you give it.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are in leftOutByRule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 44,
  "routesRunningInPeriod": 27,
  "routesWithSomeTripsOnly": 13,
@@ -58,9 +59,25 @@ ok: true
    "route": "43",
    "name": "43 — Mount Pleasant / McMaster",
    "schedule": "Irregular"
+  },
+  {
+   "route": "47",
+   "name": "47 — Hamilton / Hwy 407 Terminal",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "61",
+   "name": "61 — Richmond Hill",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "68",
+   "name": "68 — Barrie / Newmarket",
+   "schedule": "Irregular"
   }
  ],
- "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names the first of them): give them, and never say these routes have no service.",
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency, each named in someTripsOnly with its schedule: give them all, and never say these routes have no service. One whose schedule there gives an \"every\" figure runs that often for only part of these hours: say so, not that it has no regular frequency.",
+ "meetingCount": 0,
  "meeting": [],
  "mostFrequentRunning": [
   {
@@ -76,6 +93,7 @@ ok: true
   }
  ],
  "noneMeetingNote": "No route meets every 15 min or better in this part of the day. Say so, then give the most frequent route running (mostFrequentRunning) and how many routes run with a regular frequency (routesRunningInPeriod of routesOnDay), plus any with only some trips (routesWithSomeTripsOnly).",
+ "runningLessOften": "27 other routes with service in this period run less often than every 15 min. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=go&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2027-01-01",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",

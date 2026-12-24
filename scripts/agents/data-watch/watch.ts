@@ -14,7 +14,7 @@
 import { hasLeakedMarkup } from '../lib/claude';
 import { lineChanges, type PageFail, type PageRead } from './pageText';
 import { emptyState, pageKey, type WatchState } from './state';
-import type { TargetKind, WatchTarget } from './targets';
+import type { WatchTarget } from './targets';
 
 /** Changed pages sent to Claude per run; the rest wait for next week. */
 export const MAX_CLASSIFY_PER_RUN = 40;
@@ -30,7 +30,11 @@ export const READ_CONCURRENCY = 8;
 export type HitKind = 'new_feed' | 'terms_change' | 'zone_map';
 export interface Verdict { kind: HitKind | 'none'; summary: string }
 
-export interface ClassifyResult { verdict: Verdict | null; costUsd: number; stopReason: string }
+export interface ClassifyResult {
+  verdict: Verdict | null;
+  costUsd: number;
+  stopReason: string;
+}
 
 export interface WatchDeps {
   readPage(url: string): Promise<PageRead | PageFail>;
@@ -229,4 +233,3 @@ export function summaryLines(s: RunSummary): string[] {
   ];
 }
 
-export type { TargetKind };

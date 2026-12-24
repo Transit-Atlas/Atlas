@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { routeCardNotices, type RouteCardNoticeInput } from '../../../shared/routeCardNotices';
 import { formatPeriodRangeLong } from '../../../shared/config';
-import { noServiceInPeriodText } from '../../../shared/noticeCopy';
+import { noServiceInPeriodText, temporaryScheduleNotice } from '../../../shared/noticeCopy';
 
 // N123 reads the map's shared-stretch ranges from the agency's features: a test that passes any says part of the route qualifies.
 vi.mock('../../../shared/routeCardTrunk', async importOriginal => ({
@@ -28,6 +28,23 @@ describe('routeCardNotices (CIV-1200)', () => {
       agency: { name: 'TTC', feedReviewStatus: 'review' },
     });
     expect(n.footer.map(f => [f.code, f.place])).toEqual([['N7', 3], ['N6', 3], ['N25', 3], ['N2', 3], ['N4', 3], ['N1', 3]]);
+  });
+
+  it('N148: a route on a holiday or break week says so, with its last day, and nothing where the file shows none (CIV-6069)', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-22T17:00:00Z') });
+    const footer = (extra: Record<string, unknown>, more: Partial<RouteCardNoticeInput> = {}) => routeCardNotices({ ...base, ...more, directions: [{ headsign: 'A' } as any, { headsign: 'B', ...extra } as any] }).footer;
+    expect(footer({ temporaryService: true, temporaryUntil: '2027-01-03' })).toEqual([{ code: 'N148', text: temporaryScheduleNotice('route', '2027-01-03'), place: 3 }]);
+    expect(footer({ temporaryService: true })).toEqual([]);
+    expect(footer({})).toEqual([]);
+    // An ended timetable says more, so it stands alone.
+    expect(footer({ temporaryService: true, temporaryUntil: '2027-01-03' }, { routeIsStale: true, expDateStr: 'May 1, 2026' }).map(f => f.code)).toEqual(['N2']);
+    // It shows through its last day where the agency is, and goes the day after, even where the data still carries it.
+    const dated = { temporaryService: true, temporaryUntil: '2027-01-03' }, toronto = { agency: { timezone: 'America/Toronto' } };
+    vi.setSystemTime(new Date('2027-01-04T04:30:00Z'));
+    expect(footer(dated, toronto)).toHaveLength(1);
+    vi.setSystemTime(new Date('2027-01-04T05:30:00Z'));
+    expect(footer(dated, toronto)).toEqual([]);
+    vi.useRealTimers();
   });
 
   it('puts a data warning with a Learn more at the bottom, never under the title (#1838, CIV-1142: CapMetro 10)', () => {
@@ -271,10 +288,30 @@ describe('#1343: a part-period notice that would name the whole period names the
     expect(plain(n.period?.text)).toBe('This route runs only from 8–10 PM.');
   });
 
-  it('data from before #1343 (no reference-stop hours) keeps the chart\'s hours', () => {
+  it('data from before #1343 (no reference-stop hours) reads Irregular, never "only from" the whole period (CIV-6220)', () => {
     const old = [toDenver, toSprings].map(({ stretchMeta: _m, ...d }) => d);
     const n = routeCardNotices({ ...base, directions: old, model: { ...evening, activeRangeDirections: old }, period: 'evening', maxHeadway: Infinity });
-    expect(plain(n.period?.text)).toBe('This route runs only from 7–11 PM.');
+    expect(plain(n.period?.text)).toBe('Irregular');
+  });
+});
+
+describe('CIV-6220 (#1885): the period line never says "only from" the whole part of the day', () => {
+  const plain = (t?: string | null) => (t ?? '').replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
+  // New York's M, weekday: it runs from 5 AM, and its late trips fill 11 PM–2 AM.
+  const line = (hours: Record<number, number>, period: 'late' | 'midday') => {
+    const m = { headsign: 'Middle Village-Metropolitan Av', departuresByHour: hours } as any;
+    const none = { ...model, doesNotRun: true, hasPeriodService: true, hasPartialPeriodService: false, groups: [], activeRangeDirections: [m] } as unknown as RouteCardNoticeInput['model'];
+    return routeCardNotices({ ...base, directions: [m], model: none, period, maxHeadway: Infinity, selectedRouteOutOfFilter: true }).period;
+  };
+
+  it('reads Irregular where the trips fill it (New York M, Late)', () => {
+    const n = line({ 5: 2, 12: 7, 22: 5, 23: 5, 24: 5, 25: 3 }, 'late');
+    expect([n?.code, plain(n?.text), n?.wholePeriod]).toEqual(['N9', 'Irregular', true]);
+  });
+
+  it('keeps the sentence for hours inside it (SEPTA B2, midday)', () => {
+    const n = line({ 8: 8, 9: 7, 13: 2, 14: 4, 15: 5 }, 'midday');
+    expect([plain(n?.text), n?.wholePeriod]).toEqual(['This route runs only from 9–10 AM and 1–3 PM.', undefined]);
   });
 });
 

@@ -20,17 +20,17 @@ ok: true
   {
    "route": "18",
    "name": "18 — Lakeshore West",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (5), but no regular frequency"
   },
   {
    "route": "21",
    "name": "21 — Milton",
-   "overnight": "some trips (12), but no regular frequency"
+   "overnight": "some trips (14), but no regular frequency"
   },
   {
    "route": "31",
    "name": "31 — Guelph / Toronto",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency"
   },
   {
    "route": "36",
@@ -55,17 +55,17 @@ ok: true
   {
    "route": "65",
    "name": "65 — Newmarket / Toronto",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency"
   },
   {
    "route": "71",
    "name": "71 — Stouffville",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency"
   },
   {
    "route": "90",
    "name": "90 — Lakeshore East",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency"
   },
   {
    "route": "92",
@@ -75,12 +75,12 @@ ok: true
   {
    "route": "94",
    "name": "94 — Pickering / Square One",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency"
   }
  ],
  "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 13 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 31 routes have no Overnight service.",
- "note": "No GO Transit route runs every 60 min or better from 2–5 AM on a weekday.",
+ "note": "No GO Transit route runs every 60 min or better from 2–5 AM on a weekday, and none runs every 90 min or better then either, the loosest grade Atlas's night rule has: give that one. Say this is Atlas's night rule, not a claim that nothing runs late in the evening or early in the morning: routes_by_hours gives each route's first and last trips.",
  "scheduleValidThrough": "2027-01-01",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",
  "source": "Atlas's published schedule data for this agency.",

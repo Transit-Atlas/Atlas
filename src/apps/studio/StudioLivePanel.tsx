@@ -3,7 +3,6 @@ import { PanelBody } from '../../components/ui/Panel';
 import StudioPanel from '../../components/ui/WidePanel';
 import { useColorMode } from '../../hooks/useColorMode';
 import { LIVE_TAB_LABEL } from '../../../shared/noticeCopy';
-import { SIDEBAR_CARD_ABOVE_KEY } from '../../mapOverlayLayout';
 import { SIDEBAR_CARD, SIDEBAR_CARD_MAX_H, SIDEBAR_PANEL_WIDTH } from '../../styles';
 import { LiveStatusPanel } from '../live/components/LiveStatusPill';
 import { PickVehicleList } from '../live/liveVehicles/PickVehicleList';
@@ -12,7 +11,7 @@ import type { StudioLiveVehicles } from './useStudioLiveVehicles';
 
 // No width on the panel here: it keeps its own. A percentage one animated back through the map's full width as the list closed,
 // so for a moment the panel covered the map and took the click meant for a vehicle (CIV-6002).
-const STATUS_COLUMN = `${SIDEBAR_CARD} ${SIDEBAR_PANEL_WIDTH} ${SIDEBAR_CARD_MAX_H} ${SIDEBAR_CARD_ABOVE_KEY} flex flex-col gap-3 *:!relative *:!inset-auto *:last:min-h-0`;
+const STATUS_COLUMN = `${SIDEBAR_CARD} ${SIDEBAR_PANEL_WIDTH} ${SIDEBAR_CARD_MAX_H} flex flex-col gap-3 *:!relative *:!inset-auto *:last:min-h-0`;
 
 /**
  * What takes the place of a Studio Live page's panel, the same on both pages (with weekly figures, or vehicles only): the

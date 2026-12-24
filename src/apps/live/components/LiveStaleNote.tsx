@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useNowSec } from '../../../hooks/useNowSec';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { liveLocationsUpdatedAt } from '../../../../shared/noticeCopy';
 import { RIGHT_NOW_STALE_SEC, agencyTime } from './LiveRoutePerformance';
@@ -22,12 +22,7 @@ export function staleReportSec(vehicles: ReadonlyArray<Pick<LiveVehicle, 'tsEpoc
  * on the agency's clock. It replaced CIV-3047 B's clock icon. Checked every 30 s, as "Right now" is.
  */
 export default function LiveStaleNote({ slug, vehicles }: { slug: string; vehicles: ReadonlyArray<Pick<LiveVehicle, 'tsEpoch'>> }) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    setNow(Date.now());
-    const t = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(t);
-  }, [vehicles]);
+  const now = useNowSec(30_000, [vehicles]);
   const at = staleReportSec(vehicles, now);
   if (at == null) return null;
   return <p className={`${CARD_NOTE} mt-0.5`} data-testid="live-stale-note">{liveLocationsUpdatedAt(agencyTime(slug, new Date(at * 1000)))}</p>;

@@ -191,6 +191,19 @@ describe('deinterleaveDuplicateSequences', () => {
     ]);
   });
 
+  it('passes sequences already in order straight through, unchanged', () => {
+    const pts = [
+      { seq: 0, lat: 43.650, lon: -79.380 },
+      { seq: 1, lat: 43.651, lon: -79.381 },
+      { seq: 2, lat: 43.652, lon: -79.382 },
+    ];
+    expect(deinterleaveDuplicateSequences(pts)).toEqual([
+      [43.650, -79.380],
+      [43.651, -79.381],
+      [43.652, -79.382],
+    ]);
+  });
+
   it('is a no-op (equivalent to a plain sort) when there are no duplicate sequences', () => {
     const pts = [
       { seq: 2, lat: 43.652, lon: -79.382 },
@@ -421,6 +434,34 @@ describe('groupShapes skipClusteredJumpRepair (#433)', () => {
     expect(anomalies[0]).toMatchObject({ clusteredJumps: true, repairedClusteredJumps: false });
     expect(shapes[0].points).toEqual(points);
   });
+
+  it('cuts at a long reversing step, then still detects and repairs the clustered jumps in the kept prefix', () => {
+    // The excerpt above (which repairs cleanly on its own) followed by a 16.7 km step due north
+    // and a tail doubling back at 165 degrees: the long-step guard cuts there, and the clustered
+    // jump guard then reads the kept prefix alone, exactly as when it recomputed its lengths.
+    const jumpEnd = walk(points[points.length - 1], 0, 1, 16700)[0];
+    const all = [...points, jumpEnd, ...walk(jumpEnd, 165, 20, 140)];
+    const cutRows = all.map(([lat, lon], i) => ({ shape_id: 's', shape_pt_lat: String(lat), shape_pt_lon: String(lon), shape_pt_sequence: String(i + 1) }));
+    const { shapes, anomalies } = groupShapes(cutRows);
+    expect(anomalies[0]).toMatchObject({ truncated: true, clusteredJumps: true, repairedClusteredJumps: true });
+    expect(shapes[0].points).not.toContainEqual(jumpEnd);
+    expect(shapes[0].points).not.toContainEqual([48.68454360961914, 6.168026924133301]);
+    expect(shapes[0].points.length).toBeLessThan(points.length);
+  });
+
+  it('flags repeated sequence numbers through groupShapes, on the one continuous path', () => {
+    const dupRows = [
+      { shape_id: 'dup', shape_pt_lat: '20.00', shape_pt_lon: '-103.00', shape_pt_sequence: '1' },
+      { shape_id: 'dup', shape_pt_lat: '20.40', shape_pt_lon: '-103.00', shape_pt_sequence: '1' },
+      { shape_id: 'dup', shape_pt_lat: '20.01', shape_pt_lon: '-103.00', shape_pt_sequence: '2' },
+      { shape_id: 'dup', shape_pt_lat: '20.41', shape_pt_lon: '-103.00', shape_pt_sequence: '2' },
+      { shape_id: 'dup', shape_pt_lat: '20.02', shape_pt_lon: '-103.00', shape_pt_sequence: '3' },
+      { shape_id: 'dup', shape_pt_lat: '20.42', shape_pt_lon: '-103.00', shape_pt_sequence: '3' },
+    ];
+    const { shapes, anomalies } = groupShapes(dupRows);
+    expect(anomalies[0]).toMatchObject({ deinterleaved: true, truncated: false, clusteredJumps: false });
+    expect(shapes[0].points).toEqual([[20, -103], [20.01, -103], [20.02, -103]]);
+  });
 });
 
 describe('synthesizeCalendarFromDates', () => {
@@ -503,6 +544,18 @@ describe('parseGtfsZip keepLongShapeJumps (#776)', () => {
   it('keeps the whole shape when the agency opts in, even with a reversal', async () => {
     const gtfs = await parseGtfsZip(await feed(-1), undefined, { keepLongShapeJumps: true });
     expect(gtfs.shapes.find(s => s.id === 'trunk')!.points).toHaveLength(20);
+  });
+
+  // CIV-6706 (#2006): NJ Transit's trains leave New York Penn with two points a metre apart, then a 3 km step under the Hudson.
+  // With no direction to judge the step by, the guard cut the line there and its stations fell off it.
+  it('keeps a line whose first real step is a tunnel when the agency opts in (NJ Transit out of New York Penn)', async () => {
+    const zip = await JSZip.loadAsync(await feed(1, 2));
+    const rows = ['shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence', 'trunk,40.750046,-73.992358,1', 'trunk,40.750048,-73.992366,2'];
+    for (let i = 0; i < 10; i++) rows.push(`trunk,${(40.762999 + i * 0.0003).toFixed(6)},${(-74.02259 - i * 0.0007).toFixed(6)},${i + 3}`);
+    zip.file('shapes.txt', rows.join('\n') + '\n');
+    const buf = await zip.generateAsync({ type: 'arraybuffer' });
+    expect((await parseGtfsZip(buf)).shapes[0].points).toHaveLength(2);
+    expect((await parseGtfsZip(buf, undefined, { keepLongShapeJumps: true })).shapes[0].points).toHaveLength(12);
   });
 
   it('cuts a rail shape at a reversal as it cuts a bus shape (CIV-2025: no rail exemption)', async () => {

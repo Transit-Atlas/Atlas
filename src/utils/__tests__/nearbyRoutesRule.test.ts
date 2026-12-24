@@ -87,7 +87,7 @@ describe('Nearby routes rule (CIV-3338)', () => {
     const card = readFileSync(resolve(__dirname, '../../components/Interval/panels/StopCard.tsx'), 'utf8');
     expect(card).toContain('nearbyConnections.map(');
     expect(card).not.toMatch(/ShowMore|slice\(0,/);
-    expect(card).toContain(': IRREGULAR_PERIOD_SHORT_LABEL}');
+    expect(card).toContain('limitedLabel={IRREGULAR_PERIOD_SHORT_LABEL}');
   });
 });
 

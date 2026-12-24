@@ -51,17 +51,48 @@ describe('hourly packs of recorded snapshots (#1815)', () => {
     const fromSingles = await read({ ...store(), getPack: undefined });
     const counts = { v2: 0, pack: 0 };
     const fromPacks = await read(store(packs, counts));
-    expect(fromPacks).toEqual(fromSingles);
+    const { gets: packGets, ...packRead } = fromPacks, { gets: singleGets, ...singleRead } = fromSingles;
+    expect(packRead).toEqual(singleRead);
     expect(fromSingles.results.length).toBe(Object.keys(singles).length);
     expect(counts).toEqual({ v2: 0, pack: 24 });
+    // CIV-6370: the day's R2 reads, counted: 24 packs instead of every slot.
+    expect(packGets).toEqual({ packs: 24, noPack: 0, packErrors: 0, singles: 0, v1: 0, lists: 0 });
+    expect(singleGets).toMatchObject({ packs: 0, singles: v2DayKeys(ON, DAY).length });
   });
   it('reads an hour with no pack, or a broken one, from its single snapshots', async () => {
     const packs: Record<string, Uint8Array> = {};
     for (const h of dayHours(DAY).slice(0, 12)) packs[livePackKey(ON, h)] = (await buildHourPack(ON, h, PACE, getSingle)).pack;
     packs[livePackKey(ON, dayHours(DAY)[5])] = new Uint8Array([0, 1, 2]);
     const counts = { v2: 0, pack: 0 };
-    expect(await read(store(packs, counts))).toEqual(await read({ ...store(), getPack: undefined }));
+    const { gets, ...got } = await read(store(packs, counts));
+    const { gets: _singleGets, ...want } = await read({ ...store(), getPack: undefined });
+    expect(got).toEqual(want);
     expect(counts.v2).toBe(13 * hourSlotKeys(ON, DAY_START, PACE).length);
+    // CIV-6370: 24 pack reads: 11 good, 12 hours without one and 1 broken (counted as an error), each read as single snapshots.
+    expect(gets).toEqual({ packs: 24, noPack: 12, packErrors: 1, singles: counts.v2, v1: 0, lists: 0 });
+  });
+  it('an hour with no pack reads only the slots the day folder lists, and the day is the same (CIV-6370)', async () => {
+    const packs: Record<string, Uint8Array> = {};
+    for (const h of dayHours(DAY).slice(0, 12)) packs[livePackKey(ON, h)] = (await buildHourPack(ON, h, PACE, getSingle)).pack;
+    const listed: string[] = [];
+    const counts = { v2: 0, pack: 0 };
+    const listing = { ...store(packs, counts), async listV2(prefix: string) { listed.push(prefix); return Object.keys(singles).filter(k => k.startsWith(prefix)); } };
+    const { gets, ...got } = await read(listing);
+    const { gets: _all, ...want } = await read({ ...store(), getPack: undefined });
+    expect(got).toEqual(want);
+    expect(listed).toEqual([`live/${ON}/${DAY}/`]);
+    // The 12 hours without a pack read their recorded slots only: the missing every-7th slots are never asked for.
+    const recorded = dayHours(DAY).slice(12).flatMap(h => hourSlotKeys(ON, h, PACE)).filter(k => singles[k]).length;
+    expect(counts.v2).toBe(recorded);
+    expect(gets).toEqual({ packs: 24, noPack: 12, packErrors: 0, singles: recorded, v1: 0, lists: 1 });
+  });
+  it('a day folder that cannot be listed reads every slot as before', async () => {
+    const counts = { v2: 0, pack: 0 };
+    const broken = { ...store({}, counts), async listV2(): Promise<string[]> { throw new Error('500'); } };
+    const { gets: _g, ...got } = await read(broken);
+    const { gets: _w, ...want } = await read({ ...store(), getPack: undefined });
+    expect(got).toEqual(want);
+    expect(counts.v2).toBe(v2DayKeys(ON, DAY).length);
   });
   it('writes no pack when a read fails', async () => {
     await expect(buildHourPack(ON, DAY_START, PACE, async () => { throw new Error('500'); })).rejects.toThrow();

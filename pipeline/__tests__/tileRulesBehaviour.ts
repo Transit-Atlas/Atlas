@@ -67,9 +67,11 @@ function stable(value: unknown): string {
  * pair. When the fingerprint changes, some tile value would change: decide whether TILE_RULES_VERSION needs a bump
  * (older apps or tiles would read it differently) and update both here. A change that leaves it alone needs nothing.
  */
+// CIV-6315 adds nt_<period> (a line with no trips of its own in the period): no version bump, since older tiles lack it and
+// draw as before, and older apps ignore it.
 export const TILE_RULES_PIN = {
   version: 7,
-  fingerprint: 'b31ad5880504a396417d5399a48ca24c830b3267b774eec9b12a744d4e208d1b',
+  fingerprint: '970b108f60d2abc55b1236628ab8d475dcdb90834a0a007d6f2d7d1a02ab332b',
 };
 
 export function tileRulesFingerprint(): string {

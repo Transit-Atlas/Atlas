@@ -2,7 +2,7 @@ import { agencyNames } from '../agencyName';
 import { agencyPossessiveSentenceStart } from '../agencyArticle';
 import { countOf, plural } from '../overflowText';
 import { delayAmount, headwayAbout, headwayOrBetter } from '../headwayText';
-import { shortDate } from '../dateText';
+import { monthDay, shortDate } from '../dateText';
 
 // N2 timetable-ended, N3 manual-timetable-ended
 /** Shared user-facing copy for every expired-feed notice. */
@@ -23,6 +23,12 @@ export function expiredFeedNotice(agencyName: string, expDateStr?: string, manua
   return expiredFeedSentence(agencyName, expDateStr);
 }
 
+// N148 temporary-schedule (CIV-6069): the week the map reads is a holiday or break week for this route or agency. The one source for
+// the route card, the agency card and the MCP. `until` is the last day of the temporary schedule; with none known
+// there is no note (temporaryScheduleUntil).
+export const temporaryScheduleNotice = (subject: 'route' | 'agency', until: string): string =>
+  `This ${subject} is on a temporary schedule until ${monthDay(until)}.`;
+
 /**
  * A time range kept on one line in running text (#1133): no break at its dash ("7–" / "11 PM") or before
  * its AM/PM. Word joiners hold the dash to its numbers and a no-break space holds the AM/PM; both are
@@ -33,6 +39,18 @@ export function keepRangeTogether(range: string): string {
     .replace(/\s*–\s*/g, '\u2060–\u2060')
     .replace(/ (AM|PM|a\.m\.|p\.m\.)/gi, '\u00a0$1');
 }
+
+/**
+ * A route search row's words with every figure kept whole where the row wraps (CIV-6936, CIV-6954): "every 6 min", "22 and
+ * 24 min", "one 60 min gap", "5 PM", and Compare's letter with its first word ("B every 6 min"). Only where a line may break
+ * changes: the spaces become no-break spaces, so the words read and copy the same.
+ */
+export const keepFiguresTogether = (words: string): string => keepRangeTogether(words)
+  .replace(/(\d) and (\d+) min\b/g, '$1\u00a0and\u00a0$2 min')
+  .replace(/(\d) min\b(?: (gaps?)\b)?/g, (_all, n: string, gap?: string) => `${n}\u00a0min${gap ? `\u00a0${gap}` : ''}`)
+  .replace(/\b(every) (\d)/gi, '$1\u00a0$2')
+  .replace(/(\d) (trips?)\b/g, '$1\u00a0$2')
+  .replace(/^([AB]) /, '$1\u00a0');
 
 // N13 part-period-filter. CIV-1251 (Ryan, 2026-11-01): one sentence shape with N9, "This route runs every 45 min, only from
 // 9 AM–1 PM.", and the rest of the period as a second sentence ("It has no trips from 6–7 AM.", "It runs less often after

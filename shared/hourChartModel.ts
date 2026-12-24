@@ -1,3 +1,5 @@
+import { branchBase, namesBranches } from './branchCode';
+import { rowBranchCode, withBranchCode } from './routeCardRowHelpers';
 import { feedPlaceName } from './nameCase';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { isHourInPeriod, periodKeyForHour, type PeriodKey } from './config';
@@ -5,11 +7,11 @@ import { branchStackColor } from './colors';
 import { branchDisplayHourHeadway } from './routeFacts';
 import { mainStretchHour, medianHeadway, sharedReadingInHour, shouldShowTrunkSummary, sparklineSourceDirections, trunkSparklineByHour, worstDirectionByHour } from './routeCardTrunk';
 import { HOUR_TO_PERIOD } from './sparklinePeriods';
-import { mainStretchTripsInHour } from './routeReading';
+import { mainStretchTripsInHour } from './measuringStop';
 import type { PeriodEdge } from './periodEdge';
 import { readCardAtMapStop } from './routeCardMapStop';
 import { directionStretch, type MainStretch } from './measuringStop';
-import { withMainStretch } from './routeReading';
+import { withMainStretch } from './measuringStop';
 import { minutesPerTrip } from './hourWait';
 
 /**
@@ -280,9 +282,13 @@ export function branchHourStack(
   /** A branch's colour by something steadier than its place in the stack (Compare's two cards, CIV-844). */
   colorOf?: BranchColorOf,
 ): HourStackSegment[] {
+  // CIV-6260: the chart's key names each bus as the card's rows do ("54M · Maplewood Mall", then "54 · Downtown").
+  const base = branchBase(branches.find(b => b.routeShortName)?.routeShortName ?? '');
+  const lettered = namesBranches(branches) && branches.some(b => rowBranchCode(b, base) != null);
+  const codes = branches.map(b => (lettered ? rowBranchCode(b, base) : null));
   return branches
     .map((branch, i) => ({
-      label: branch.headsign?.trim() ? feedPlaceName(branch.headsign) : `Branch ${i + 1}`,
+      label: withBranchCode(branch.headsign?.trim() ? feedPlaceName(branch.headsign) : `Branch ${i + 1}`, codes[i] ?? (lettered ? base : null)),
       headway: branchDisplayHourHeadway(branch, hour),
       color: colorOf?.(branch, i) ?? branchStackColor(i),
       ...(isSelected ? { faded: !isSelected(branch) } : {}),

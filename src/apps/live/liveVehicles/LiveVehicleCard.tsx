@@ -1,16 +1,18 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { CardBackLink } from '../../../components/CardBack';
 import Tag from '../../../components/ui/Tag';
 import { HOVER_TRANSITION } from '../../../styles';
 import { LocateFixed } from 'lucide-react';
 import { LIVE_FOLLOW_LABEL, LIVE_FOLLOWING_LABEL } from '../../../../shared/liveWording';
-import { CardDirectionRow, CardReportButton, SidebarCardHeaderBlock, SidebarCardSection, SidebarCardShell, REPORT_REASON } from '../../../components/Interval/cardUi';
+import { CardReportButton, SidebarCardHeaderBlock, SidebarCardSection, SidebarCardShell, REPORT_REASON } from '../../../components/Interval/cardUi';
+import CardDirectionRow from '../../../components/Interval/RouteDirectionRow';
 import { getVehicleColors } from '../../../../shared/colors';
 import { liveReportFlagTitle, LIVE_TAB_LABEL } from '../../../../shared/noticeCopy';
 import { liveVehicleReportDetails } from '../components/liveReport';
 import type { useLiveLateness } from '../../../hooks/useLiveLateness';
-import { cardTripEnd, placedRows, vehicleCardLayout, vehicleCardRows, vehicleRowName } from '../../../../shared/vehicleCardModel';
+import { cardTripEnd, mapStopPatterns, nextStopIdAfter, placedRows, stopPatternsByMapDirection, vehicleCardLayout, vehicleCardRows, vehicleRowName, type VehicleCardStop } from '../../../../shared/vehicleCardModel';
+import { tidyStopName } from '../../../../shared/liveStopName';
 import { replacementBusText } from '../../../../shared/headsignDisplay';
 import { CARD_NOTE } from '../../../styles';
 import { LiveStopStrip, fadeIn } from './LiveStopStrip';
@@ -41,12 +43,52 @@ interface Props {
   /** CIV-5301: whether the map follows this vehicle, and the Follow button's toggle; no button when left out. */
   following?: boolean;
   onFollow?: () => void;
+  /** CIV-6092: opens a strip stop's card through the host page's own stop-click path (its composite id, as a map click sends); left out, stops stay plain text. */
+  onStopClick?: (compositeId: string) => void;
+  /** CIV-6092: the agency's map data, for a stop the route's analysis doesn't hold (a detour just ended: the 504 back on King St West). */
+  mapStops?: GeoJSON.FeatureCollection;
 }
 
 export function LiveVehicleCard({
   selectedGroup, cardVehicle, routeCardTitle, reportAgencyName, hasAgencies, selectedAgencyName, allListed, selectedRouteModeWord,
-  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow,
+  selectedRouteModeLabel, cardDirectionLabel, cardAnalysis, cardAnalysisSettled, cardDirectionsReady, cardNowSec, measuredLateness, colorMode, onBack, backTo = LIVE_TAB_LABEL, following = false, onFollow, onStopClick, mapStops,
 }: Props) {
+  // CIV-5299 (Ryan picked 1): a header (vehicle, direction, status), the trip's stop strip and small print, from the
+  // card's own rows (vehicleCardLayout), so every word is the rows' own.
+  const layout = vehicleCardLayout(placedRows(vehicleCardRows(cardVehicle, cardDirectionLabel, cardTripEnd(cardVehicle.headsign, cardDirectionLabel, cardAnalysis), cardNowSec, measuredLateness), cardDirectionsReady && cardAnalysisSettled), measuredLateness);
+  const leftStops = layout.stops.filter(st => !st.next);
+  const nextStop = layout.stops.find(st => st.next);
+  const lastLeft = leftStops[leftStops.length - 1];
+  const lastLeftId = lastLeft?.stopId ?? null;
+  const lastLeftName = lastLeft?.name ?? null;
+  const nextName = nextStop?.name ?? null;
+  // CIV-6092: a strip stop is a button only when the route's stops (the analysis patterns and the map's own lines) hold
+  // its name: by its id when that id has this name there (the TTC's live timetable numbers stops its own way, so its id
+  // alone can be another stop's), else when the name is one stop's alone. Only the vehicle's own direction counts, so the
+  // stop across the street never opens in its place; with no direction known, every direction does. The next stop first takes the pattern
+  // stop after the last left one (nextStopIdAfter), so a loop serving its name twice still opens the visit ahead.
+  // No match, plain text.
+  const mapPatterns = useMemo(() => mapStopPatterns(mapStops, selectedGroup.routeShortName), [mapStops, selectedGroup.routeShortName]);
+  const stopTarget = useMemo(() => {
+    if (!onStopClick) return undefined;
+    const slug = selectedGroup.agencySlug;
+    const byDir = stopPatternsByMapDirection(cardAnalysis?.stopPatterns, mapPatterns);
+    const own = cardVehicle.directionId != null ? byDir[String(cardVehicle.directionId)] : undefined;
+    const patterns = own ?? Object.values(byDir).flat();
+    const byName = new Map<string, Set<string>>();
+    for (const p of patterns) for (const s of p.stops) {
+      const key = tidyStopName(s.name);
+      byName.set(key, (byName.get(key) ?? new Set()).add(s.stopId));
+    }
+    const followingId = nextName ? nextStopIdAfter(patterns, lastLeftName ? [{ name: lastLeftName, stopId: lastLeftId ?? undefined }] : [], nextName) : null;
+    return (stop: VehicleCardStop): string | null => {
+      const found = byName.get(tidyStopName(stop.name));
+      const id = stop.next && followingId ? followingId
+        : stop.stopId && found?.has(stop.stopId) ? stop.stopId
+        : found?.size === 1 ? [...found][0] : null;
+      return id ? `${slug}::${id}` : null;
+    };
+  }, [onStopClick, cardAnalysis, mapPatterns, cardVehicle.directionId, selectedGroup.agencySlug, lastLeftId, lastLeftName, nextName]);
   // A replacement bus says so under the title, in the hover box's own words (replacementBusText).
   const replacement = replacementBusText(cardVehicle.replacementBus);
   return (
@@ -92,9 +134,6 @@ export function LiveVehicleCard({
           vehicle's number is the card's first row. */}
       <SidebarCardSection label={selectedRouteModeLabel ?? selectedRouteModeWord}>
         {(() => {
-          // CIV-5299 (Ryan picked 1): a header (vehicle, direction, status), the trip's stop strip and small print, from the
-          // card's own rows (vehicleCardLayout), so every word is the rows' own.
-          const layout = vehicleCardLayout(placedRows(vehicleCardRows(cardVehicle, cardDirectionLabel, cardTripEnd(cardVehicle.headsign, cardDirectionLabel, cardAnalysis), cardNowSec, measuredLateness), cardDirectionsReady && cardAnalysisSettled), measuredLateness);
           const colour = (status: string | null | undefined) => (status && status !== 'no_data' ? getVehicleColors(status as LiveVehicle['status'], colorMode).border : undefined);
           return (
             <div className="space-y-2" data-testid="vehicle-card-layout">
@@ -122,7 +161,7 @@ export function LiveVehicleCard({
               )}
               {layout.stops.length > 0 && (
                 // CIV-5300: each stop the trip left, its dot in its status colour by the agency's on-time rule, then the next stop.
-                <LiveStopStrip stops={layout.stops} colour={colour} />
+                <LiveStopStrip key={cardVehicle.id} stops={layout.stops} colour={colour} stopTarget={stopTarget} onStopClick={onStopClick} />
               )}
               {layout.smallPrint.length > 0 && <p className={CARD_NOTE}>{layout.smallPrint.map((text, k) => <span key={k}>{k > 0 && ' · '}{text}</span>)}</p>}
             </div>

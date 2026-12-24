@@ -1,6 +1,9 @@
 {
   "slug": "sto",
   "officialName": "STO",
+  "fullNames": [
+    "Société de transport de l'Outaouais"
+  ],
   "displayArea": "Gatineau",
   "nameQualifier": "Gatineau",
   "websiteUrl": "http://www.sto.ca",
@@ -24,24 +27,25 @@
     -75.39
   ],
   "feedUrl": "https://contenu.sto.ca/GTFS/GTFS.zip",
-  "lastFeedExpiry": "20270207",
+  "lastFeedExpiry": "20270214",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-740/latest.zip",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "Gatineau, Quebec",
+    "Ottawa, Ontario",
+    "Chelsea, Quebec",
     "Aylmer, Quebec",
     "Hull, Quebec",
-    "Orléans, Ontario",
-    "Ottawa, Ontario"
+    "Orléans, Ontario"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270207",
+  "expiredFeedCheckExpiry": "20270214",
   "feedQuality": {
     "status": "review",
-    "score": 99,
+    "score": 98,
     "reasons": [
       "1 route has stops whose frequency differs from the overall route schedule."
     ],
@@ -50,15 +54,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
-      "featureCount": 292,
-      "feedExpiry": "20270207",
-      "routeCount": 101,
+      "featureCount": 216,
+      "feedExpiry": "20270214",
+      "routeCount": 61,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "timezone": "America/Montreal",
   "feedRefreshStatus": "current",
@@ -67,13 +71,15 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://contenu.sto.ca/GTFS/GTFS.zip",
-  "lastPeekedExpiry": "20270207",
-  "lastServiceWeek": "347a39cf8b7d466b",
-  "feedObtainedAt": "20261214",
-  "lastFeedStart": "20261213",
-  "lastRawArchiveKey": "20270207-1ac9fdba89979690",
-  "lastFeedContentKey": "220fab41c96edd94",
-  "lastTimetableKey": "f2cb7956300adcf3",
-  "timetableChangedAt": "20261130",
-  "lastProcessConfigKey": "ba2bd85bdc56c239"
+  "lastPeekedExpiry": "20270214",
+  "lastServiceWeek": "044aa301bae628a6",
+  "feedObtainedAt": "20261221",
+  "lastFeedStart": "20261220",
+  "lastRawArchiveKey": "20270214-cf809eb7245518aa",
+  "lastFeedContentKey": "04cb79ca6435f32e",
+  "lastTimetableKey": "9a6f675fba15dc77",
+  "timetableChangedAt": "20261221",
+  "lastProcessConfigKey": "ba2bd85bdc56c239",
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

@@ -65,3 +65,16 @@ export function liveStepRunner(opts: { work: string; log: string; onStdout?: (st
   };
   return { run, lastError: () => lastStepError };
 }
+
+/**
+ * Runs one of Live's shell scripts (live-analyze.sh) the same way, output in the private log only. LIVE_SPEED=1: each
+ * route's Speed file too (CIV-4070). CIV-6170: three routes at a time, as live-report-refresh.yml runs the same analysis.
+ */
+export function liveShellRunner(opts: { work: string; log: string; onStdout?: (stdout: string | null) => void }): RunScript {
+  return (script, args) => {
+    const r = spawnSync('bash', [script, ...args], { env: { ...process.env, LIVE_DATA: opts.work, LIVE_SPEED: '1', LIVE_ANALYZE_JOBS: '3', NODE_OPTIONS: '--max-old-space-size=8192' }, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+    appendFileSync(opts.log, `\n$ ${script} ${args.join(' ')}\n${r.stdout ?? ''}${r.stderr ?? ''}exit ${r.status}\n`);
+    opts.onStdout?.(r.stdout);
+    return r.status === 0;
+  };
+}

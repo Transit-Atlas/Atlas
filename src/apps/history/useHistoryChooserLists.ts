@@ -2,21 +2,23 @@ import { useEffect, useMemo } from 'react';
 import { compareAgencyName, compareRegion } from '../../utils/sortCompare';
 import { inViewFirst } from '../../utils/historyOpen';
 import type { AgencyHistory } from './types';
+import { searchFinds } from '../../../shared/searchFold';
 
-export function useHistoryChooserLists({ query, historyAgencies, regionFilter, setRegionFilter, historyData, openInView }: {
+export function useHistoryChooserLists({ query, historyAgencies, catalogBySlug, regionFilter, setRegionFilter, historyData, openInView }: {
   query: string;
   historyAgencies: AgencyHistory[];
+  /** The catalog's entries: an agency is found by its full name too (CIV-6268). */
+  catalogBySlug: ReadonlyMap<string, { fullNames?: string[] }>;
   regionFilter: Set<string>;
   setRegionFilter: (regions: Set<string>) => void;
   historyData: AgencyHistory[] | null;
   openInView: ReadonlySet<string>;
 }) {
   const filtered = useMemo(() => {
-    const q = query.toLowerCase();
     return historyAgencies
-      .filter(a => !q || a.name.toLowerCase().includes(q) || a.region.toLowerCase().includes(q))
+      .filter(a => searchFinds(query, [a.name, a.region, ...(catalogBySlug.get(a.slug)?.fullNames ?? [])]))
       .filter(a => regionFilter.size === 0 || regionFilter.has(a.region || 'Other'));
-  }, [query, historyAgencies, regionFilter]);
+  }, [query, historyAgencies, catalogBySlug, regionFilter]);
 
   const historyRegions = useMemo(() => {
     const regions = new Set(historyAgencies.map(a => a.region || 'Other'));

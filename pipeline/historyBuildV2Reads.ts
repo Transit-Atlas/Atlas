@@ -17,6 +17,17 @@ import type { ReadFailures } from './historyBuildArchive.js';
 export type SidecarRouteEntry = { periodKey: string; v2: HistoryV2Sidecar['routes'][string] & { refDate: string; olderReading?: true } };
 
 /** Archive keys under a v2 prefix, plus any local ones from --local-archive (CIV-415). */
+/**
+ * CIV-6037: which reading stands for a period that has a superseding file. The latest superseding file stands in for the
+ * first one (CIV-3209), except when it was read the older way and the first file has since been re-read the map's way
+ * (history-rebuild.yml, CIV-4374): a superseding file copies the mark of the file it was built from, so an unmarked one
+ * is older than a marked first file, and keeping it would hide the re-read.
+ */
+export function periodReading<T extends { sc?: HistoryV2Sidecar; mainStretch?: boolean }>(original: T, superseding: { sc: HistoryV2Sidecar; mainStretch: boolean }): { sc?: HistoryV2Sidecar; mainStretch?: boolean } {
+  if (original.mainStretch && !superseding.mainStretch) return { sc: original.sc, mainStretch: true };
+  return superseding;
+}
+
 async function listV2Archive(prefix: string, localArchive: string | null): Promise<string[]> {
   const keys = new Set(await r2ListArchive(prefix));
   if (localArchive && existsSync(resolve(localArchive, prefix))) {
@@ -72,7 +83,8 @@ export async function readV2Sidecars(v2: boolean, localArchive: string | null, c
     try {
       const raw = await getV2Archive(latest, localArchive);
       const sc = raw ? JSON.parse(raw) as HistoryV2Sidecar : null;
-      if (raw && sc?.version === 2 && sc.routes) { read.sc = sc; read.mainStretch = readByMainStretch(raw, sc); } else failures.record(latest);
+      if (raw && sc?.version === 2 && sc.routes) Object.assign(read, periodReading(read, { sc, mainStretch: readByMainStretch(raw, sc) }));
+      else failures.record(latest);
     } catch (err) {
       console.error(`Failed to parse superseding sidecar: ${latest}`, err);
       failures.record(latest);

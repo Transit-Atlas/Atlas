@@ -1,0 +1,167 @@
+{
+  "agency-derived-files.yml": {
+    "Move the rederived files onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Clear a stale automation/agency-derived-files branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." }
+  },
+  "agent-data-watch.yml": {
+    "Fetch last week's copy": { "hides": 2, "why": "The first run has no earlier copy." },
+    "Record API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
+  },
+  "batch-check.yml": {
+    "actions/checkout": { "hides": 1, "why": "Clean-up only: fetches the tag clean-up step. The result is already recorded on the commit." },
+    "Delete the batch/ tag": { "hides": 1, "why": "Clean-up only: the result is already recorded on the commit." }
+  },
+  "bug-triage.yml": {
+    "Record API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
+  },
+  "change-record-weekly.yml": {
+    "actions/checkout": { "hides": 2, "why": "The commit step needs this step's output and fails the run without it." },
+    "actions/setup-node": { "hides": 1, "why": "The commit step needs this step's output and fails the run without it." },
+    "Install": { "hides": 1, "why": "The commit step needs this step's output and fails the run without it." },
+    "Roll up last week": { "hides": 1, "why": "The commit step needs this step's output and fails the run without it." }
+  },
+  "cloudflare-site-test.yml": {
+    "Deploy to the test address": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." },
+    "Check the test address": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." },
+    "Check every address against vercel.json": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." }
+  },
+  "daily-feed-check.yml": {
+    "Read the open refresh pull request's dates": { "hides": 1, "why": "Optional: without the dates, an agency may be refreshed twice." },
+    "List held agencies ending soon or held over 14 days": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." },
+    "File or update the held agencies issue": { "hides": 1, "why": "It must not stop the daily refresh. \"Say when the held agencies check failed\" opens an issue." }
+  },
+  "data-landed-check.yml": {
+    "Read the live data pointer through the R2 API": { "hides": 1, "why": "The check that follows says when it could not read the pointer." }
+  },
+  "dryrun-tag.yml": {
+    "Find the change, its base on main, and one run date": { "hides": 1, "why": "A condition, not a failure: prints a line only when the two bases differ." },
+    "Download the base side's report": { "hides": 1, "why": "The compare step stops the run when a side has no files." },
+    "Download the base side's agency JSON": { "hides": 1, "why": "The compare step stops the run when a side has no files." },
+    "Download the change side's report": { "hides": 1, "why": "The compare step stops the run when a side has no files." },
+    "Download the change side's agency JSON": { "hides": 1, "why": "The compare step stops the run when a side has no files." }
+  },
+  "feed-accuracy-weekly.yml": {
+    "Audits": { "hides": 3, "why": "The weekly list names each audit that did not run." },
+    "MobilityData validator on this week's changed feeds": { "hides": 1, "why": "The weekly list names each audit that did not run." },
+    "Grading disagreements": { "hides": 1, "why": "The weekly list names each audit that did not run." }
+  },
+  "feed-url-check.yml": {
+    "Fetch the headers and first bytes": { "hides": 4, "why": "The job's purpose is to show what a link returns, errors included." },
+    "Download the whole file and list it": { "hides": 3, "why": "The job's purpose is to show what a link returns, errors included." }
+  },
+  "feed-watch-test.yml": {
+    "Record API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
+  },
+  "history-notrip-sidecars.yml": {
+    "Summary": { "hides": 1, "why": "Only copies text to the run page; the files are in the run's artifact." }
+  },
+  "history-rebuild.yml": {
+    "Rebuild every period pinned to its published reference date": { "hides": 5, "why": "Optional copies and log lines only. A failed rebuild turns the dry run red." },
+    "Diff every period and route against the published sidecars": { "hides": 2, "why": "The weekend comparison is for reference only. A failed main diff turns the dry run red." },
+    "Check this job reads routes as the live map does": { "hides": 2, "why": "Only copies text to the run page; the step's own exit code still carries the check." },
+    "Upload plan (dry run, with the approved-replacement check)": { "hides": 3, "why": "Soft so the report still uploads. The next step fails the dry run on a CONFLICT; another error is only in the log." },
+    "Fail the dry run on any CONFLICT the write would refuse": { "hides": 1, "why": "A search that finds nothing is normal here." },
+    "Rebuild every period pinned to its published reference date (or re-pick it, CIV-1313)": { "hides": 5, "why": "A search that finds nothing is normal here." },
+    "Upload (write, approved replacement only)": { "hides": 2, "why": "A search that finds nothing is normal here." }
+  },
+  "history-v1-grade-reread.yml": {
+    "Summary": { "hides": 1, "why": "Only copies text to the run page; the files are in the run's artifact." },
+    "Re-read and overwrite (write)": { "hides": 1, "why": "Only copies text to the run page; the files are in the run's artifact." }
+  },
+  "link-finder-manual.yml": {
+    "Record link finder API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
+  },
+  "live-report-refresh.yml": {
+    "Skip when today's refresh already succeeded": { "hides": 1, "why": "If GitHub can't say when it last ran, it runs again." },
+    "Download the published files": { "hides": 2, "why": "A file not published yet is normal. The log names each one." },
+    "Build the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. The step's own log shows the error." }
+  },
+  "mcp-bank-weekly.yml": {
+    "Check the key": { "hides": 1, "why": "A condition, not a failure: there is nothing to mask when the link is not set." },
+    "Record API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
+  },
+  "publish-built-release.yml": {
+    "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },
+    "Move the agency page files onto main": { "hides": 1, "why": "Tidies leftover files before the switch to main; the switch itself can still fail the step." },
+    "Clear a stale automation/agency-pages branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Auto-merge agency pages pull request once checks pass": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." }
+  },
+  "publish-pending-release.yml": {
+    "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },
+    "Move the agency page files onto main": { "hides": 1, "why": "Tidies leftover files before the switch to main; the switch itself can still fail the step." },
+    "Clear a stale automation/agency-pages branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Auto-merge agency pages pull request once checks pass": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." }
+  },
+  "rebuild-release.yml": {
+    "Download the new feed of each agency whose feedUrl changed": { "hides": 2, "why": "Dry run only: the report names each feed that could not be downloaded." },
+    "Reprocess each feed switch on its new feed (dry run)": { "hides": 1, "why": "Dry run only: the step writes an error naming each switch it could not build, and the full reprocess still runs." },
+    "Summarize the period figures": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
+    "Summarize the trips files": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
+    "Record the build settings": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
+    "Build Atlas Studio's buses-needed and schedule-change files (dry run)": { "hides": 1, "why": "The release never waits for Studio's files: it keeps the previous ones. The run page shows a warning." },
+    "Build the Atlas Studio MCP files (dry run)": { "hides": 1, "why": "Dry run only: the run page shows a warning." },
+    "Warn while the refresh safety stop is on": { "hides": 1, "why": "Only a warning: whoever starts the rebuild decides." },
+    "Move the stamps onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Clear a stale automation/reprocess-metadata branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Auto-merge reprocess metadata pull request once checks pass": { "hides": 1, "why": "The data is already out. The data-landed check reports a pull request that stays open." },
+    "Build Atlas Studio's buses-needed and schedule-change files": { "hides": 1, "why": "The release never waits for Studio's files: it keeps the previous ones. The run page shows a warning." },
+    "Upload Atlas Studio's buses-needed and schedule-change files": { "hides": 1, "why": "The release never waits for Studio's files: it keeps the previous ones. The run page shows a warning." },
+    "Build and upload the Atlas Studio MCP files": { "hides": 1, "why": "The step stays soft so the summary still runs. The publish step refuses a release with no MCP files." },
+    "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },
+    "Move the agency pages files onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Clear a stale automation/agency-pages branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Auto-merge agency pages pull request once checks pass": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." }
+  },
+  "record-api-spend/action.yml": {
+    "Commit the spend lines to Atlas-Internal": { "hides": 1, "why": "After three pushes that lose a race with another run it warns instead of failing the calling job; the spend file is kept until a push succeeds." }
+  },
+  "refresh-feeds.yml": {
+    "Refresh agency feeds": { "hides": 1, "why": "`read` returns an error at the end of its input even when it worked." },
+    "File publisher emails for feeds the gate held": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Feed watch (explain dropped routes)": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Fill missing agency city lists": { "hides": 1, "why": "It must not stop the data release. An agency it misses keeps no city list until the next refresh, and the run page shows a warning." },
+    "Regenerate the agency index and catalogs": { "hides": 1, "why": "The run page shows a warning, and the pull request's own checks fail on an old index." },
+    "Regenerate the agency exceptions doc": { "hides": 1, "why": "The run page shows a warning, and the pull request's own checks fail on an old doc." },
+    "Move the refreshed files onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Clear a stale automation/weekly-gtfs-refresh branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Open or update refresh pull request": { "hides": 1, "why": "The release must not wait for it. A later step saves the files and fails the run." },
+    "Auto-merge refresh pull request once checks pass": { "hides": 1, "why": "The data is already out. The data-landed check reports a pull request that stays open." },
+    "Report agencies on expired timetables": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Suggest newer links for agencies on expired timetables": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Build and upload the Atlas Studio MCP files": { "hides": 1, "why": "The step stays soft so the summary still runs. The publish step refuses a release with no MCP files." },
+    "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },
+    "Move the agency pages files onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Clear a stale automation/agency-pages branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
+    "Auto-merge agency pages pull request once checks pass": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },
+    "Keep the refresh pull request mergeable": { "hides": 2, "why": "The data is already out. The data-landed check reports a pull request that stays open." },
+    "Update the data check report": { "hides": 1, "why": "When the report can't be built, the step says so on its own issue. The data is already out." },
+    "Summarize the no-write run": { "hides": 5, "why": "A no-write run may have no such files, and a count of none is normal." },
+    "Record feed watch API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." },
+    "Record link finder API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
+  },
+  "refresh-monday.yml": {
+    "Read the live data pointer through the R2 API": { "hides": 1, "why": "Without the pointer the starter still decides; its message says the live release couldn't be read." }
+  },
+  "site-page-checks.yml": {
+    "Lighthouse and axe": { "hides": 1, "why": "Report only: the scores never block a merge (CIV-4473)." }
+  },
+  "studio-live-refresh.yml": {
+    "Skip when today's refresh already succeeded": { "hides": 1, "why": "If GitHub can't say when it last ran, it runs again." },
+    "Every agency built": { "hides": 1, "why": "The step shows red. The other agencies' files are up, so the job stays green, and the stale-build issue counts the one that failed." },
+    "Today's refresh is done": { "hides": 1, "why": "Marks the step, so the next scheduled run tries again." },
+    "Report stale builds and thin recorder days": { "hides": 1, "why": "The Live files are already out. \"Say when the stale build report failed\" opens an issue." }
+  },
+  "vercel-daily-deploy.yml": {
+    "Call the atlas-beta Deploy Hook (production, main; never fails the run)": { "hides": 1, "why": "The beta site must not stop the main deploy. The failed-deploy issue names it." },
+    "Report the MCP answer gate": { "hides": 1, "why": "Only files the issue: the gate itself fails the run." },
+    "Smoke check the live MCP": { "hides": 1, "why": "Tries again for two minutes, then fails the step." },
+    "Publish the on-demand zones' beta release": { "hides": 1, "why": "The beta zones must not stop the main deploy. The failed-deploy issue names it." },
+    "Check the hosted MCP, atlas-live-read and the site run the same commit": { "hides": 2, "why": "Shows a warning for a part on another commit; each part's own deploy step fails the run." },
+    "Report a failed daily deploy": { "hides": 1, "why": "Only files the issue. Going red here would stop a waiting data release. The next day's run tries again, and the daily health check tests the token it files with." },
+    "Rebuild and upload the live release's Atlas Studio MCP files": { "hides": 1, "why": "The next step opens an issue when it fails." },
+    "Report a failed MCP files rebuild": { "hides": 1, "why": "Only files the issue. Going red here would stop a waiting data release. The next day's run tries again, and the daily health check tests the token it files with." }
+  },
+  "worker-check-tag.yml": {
+    "Run the check": { "hides": 2, "why": "Keeps the check's exit code for run-checks.sh, then ends with that code." }
+  }
+}

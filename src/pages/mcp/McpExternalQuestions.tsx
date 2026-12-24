@@ -5,8 +5,9 @@ import { listIn, MCP_TESTERS_API_URL } from '../../../shared/mcpTesters';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FETCH_TIMEOUT_MS } from '../../lib/cachedFetch';
+import type { LoadStatus } from '../../hooks/loadState.ts';
 import type { McpExternalQuestion, McpExternalQuestionPage } from '../../../shared/mcpLinks';
-import DataTable, { figureColumn, nameColumn, type DataTableColumn } from '../../components/ui/DataTable';
+import DataTable, { figureColumn, nameColumn, wideFigureColumn, type DataTableColumn } from '../../components/ui/DataTable';
 import ScrollX from '../../components/ui/ScrollX';
 
 const P = C.pages;
@@ -24,7 +25,9 @@ const readPage = (d: unknown): McpExternalQuestionPage | null => {
  */
 export function useExternalQuestions() {
   const [pages, setPages] = useState<McpExternalQuestionPage[]>([]);
-  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [state, setState] = useState<LoadStatus>('loading');
+  // CIV-6102: when the newest page landed, for the page's "Updated …" line.
+  const [readAt, setReadAt] = useState<string | null>(null);
   const busy = useRef(false);
   const readFrom = useCallback(async (offset: number) => {
     if (busy.current) return;
@@ -35,6 +38,7 @@ export function useExternalQuestions() {
       const page = readPage(await res.json());
       if (!page) throw new Error('unreadable');
       setPages(now => (now.reduce((n, p) => n + p.questions.length, 0) === offset ? [...now, page] : now));
+      setReadAt(new Date().toISOString());
       setState('ready');
     } catch {
       setState('error');
@@ -51,7 +55,10 @@ export function useExternalQuestions() {
     more: held && state !== 'loading' && !!pages[pages.length - 1].more,
     reading: held && state === 'loading',
     moreFailed: held && state === 'error',
+    readAt: held ? readAt : null,
     showMore: () => { void readFrom(rows.length); },
+    /** CIV-6163: the first page again, for PageLoadState's Retry. */
+    retry: () => { void readFrom(0); },
   };
 }
 
@@ -59,7 +66,7 @@ const columns: DataTableColumn<McpExternalQuestion>[] = [
   nameColumn({ key: 'question', header: C.questions.question, rowHeader: true, className: 'font-normal', cell: q => q.question ?? MISSING_VALUE }),
   { key: 'link', header: P.link, cell: q => q.tester },
   figureColumn({ key: 'calls', header: P.calls, cell: q => countText(q.calls) }),
-  figureColumn({ key: 'asked', header: P.asked, className: 'whitespace-nowrap', cell: q => recentDateTimeText(q.at) ?? MISSING_VALUE }),
+  wideFigureColumn({ key: 'asked', header: P.asked, cell: q => recentDateTimeText(q.at) ?? MISSING_VALUE }),
 ];
 
 export function ExternalQuestionsTable({ rows }: { rows: readonly McpExternalQuestion[] }) {

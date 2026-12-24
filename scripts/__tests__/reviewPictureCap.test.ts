@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REVIEW_CAP_START, REVIEW_PICTURE_CAP, reviewPageProblem, reviewPictureCount, reviewPictureProblem } from '../reviewPictureCap';
+import { REVIEW_CAP_START, REVIEW_LIVE_PREVIEW_ORIGIN, REVIEW_PICTURE_CAP, reviewPageProblem, reviewPictureCount, reviewPictureProblem, withoutHtmlComments } from '../reviewPictureCap';
 
 const img = (n: number) => Array.from({ length: n }, (_, i) => `<img src="shot-${i}.png" alt="">`).join('\n');
 
@@ -11,10 +11,19 @@ describe('review page picture cap (CIV-4965)', () => {
 
   it('fails a third picture', () => {
     expect(reviewPictureProblem(`<main>${img(3)}</main>`)).toMatch(/3 pictures/);
+    // CIV-5104 (CIV-6027 recheck): the message points to the live preview on 5182, Ryan's one local server.
+    expect(REVIEW_LIVE_PREVIEW_ORIGIN).toBe('http://127.0.0.1:5182');
+    expect(reviewPictureProblem(`<main>${img(3)}</main>`)).toContain(`live preview on 5182 instead (${REVIEW_LIVE_PREVIEW_ORIGIN}/`);
   });
 
   it('counts videos and CSS images, and a <picture> with its <img> once', () => {
     expect(reviewPictureCount('<video src="a.mp4"></video><div style="background:url(b.png)"></div><picture><source srcset="c.webp"><img src="c.png"></picture>')).toBe(3);
+  });
+
+  it('takes out each whole comment and leaves an unclosed one as written', () => {
+    expect(withoutHtmlComments('a<!-- x -->b<!--\ny <!-- z -->c')).toBe('abc');
+    expect(withoutHtmlComments('a<!---->b<!-- open')).toBe('ab<!-- open');
+    expect(withoutHtmlComments('no comments')).toBe('no comments');
   });
 
   it('ignores pictures inside HTML comments (the template checklist)', () => {

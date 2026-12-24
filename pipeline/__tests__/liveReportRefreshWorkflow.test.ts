@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 import { describe, expect, it } from 'vitest';
 
 describe('live report refresh workflow contract', () => {
@@ -7,22 +8,27 @@ describe('live report refresh workflow contract', () => {
   const buildJob = workflow.slice(workflow.indexOf('\n  build:'), workflow.indexOf('\n  publish:'));
   const publishJob = workflow.slice(workflow.indexOf('\n  publish:'), workflow.indexOf('\n  mcp-live:'));
   // CIV-1860: the MCP's Live files are built after the publish step, in their own job.
-  const mcpLiveJob = workflow.slice(workflow.indexOf('\n  mcp-live:'));
+  const mcpLiveJob = workflow.slice(workflow.indexOf('\n  mcp-live:'), workflow.indexOf('\n  trip-record:'));
+  // CIV-5823: the trip record's write, the only other job with the write keys; it never analyses.
+  const tripRecordJob = workflow.slice(workflow.indexOf('\n  trip-record:'), workflow.indexOf('\n  store-timetable:'));
+  // CIV-6738: stores a new TTC timetable; runs only on a day the build used one that isn't stored.
+  const storeJob = workflow.slice(workflow.indexOf('\n  store-timetable:'));
 
   it('runs daily off the hour (CIV-1690), and a manual run does not publish unless asked', () => {
     expect(workflow).toContain('  workflow_dispatch:');
-    const crons = [...workflow.matchAll(/^\s+- cron: '([^']+)'/gm)].map(m => m[1]);
-    // CIV-2177: the two later ones are backups, run only when the day's refresh hasn't succeeded (the gate job).
-    expect(crons).toEqual(['17 11 * * *', '17 14 * * *', '17 19 * * *']);
+    // CIV-6370: the Cloudflare cron starts it at 11:20, 14:20 and 19:20 UTC as a scheduled run. CIV-2177: the two later ones
+    // are backups, run only when the day's refresh hasn't succeeded (the gate job).
+    expect(TIMED_JOBS.find(j => j.workflow === 'live-report-refresh.yml')).toMatchObject({ minute: 20, hours: [11, 14, 19], inputs: { mode: 'publish', scheduled: 'true' } });
+    expect(workflow).toContain('if [ "$GITHUB_EVENT_NAME" != "schedule" ] && [ "$SCHEDULED" != "true" ]; then');
     expect(workflow).toMatch(/mode:\n(.*\n)*?\s+default: no-publish/);
     expect(publishJob).toContain("if: github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')");
     expect(buildJob).toContain('"$GITHUB_REF" != "refs/heads/main"');
   });
 
-  it('has only a manual run and the daily schedule as triggers', () => {
+  it('has only a manual run as its trigger (the Cloudflare cron dispatches it, CIV-6370)', () => {
     const on = workflow.slice(workflow.indexOf('\non:\n') + 5, workflow.indexOf('\npermissions:'));
     const triggers = on.split('\n').filter(l => /^  [a-z_]+:/.test(l)).map(l => l.trim());
-    expect(triggers).toEqual(['workflow_dispatch:', 'schedule:']);
+    expect(triggers).toEqual(['workflow_dispatch:']);
   });
 
   it('keeps the jobs apart: publish waits for build, mcp-live waits for publish, and none keeps the checkout token', () => {
@@ -30,7 +36,7 @@ describe('live report refresh workflow contract', () => {
     expect(mcpLiveJob).toMatch(/^\n  mcp-live:\n    needs: \[gate, publish\]\n/);
     for (const job of [buildJob, publishJob, mcpLiveJob]) {
       expect(job.match(/uses: actions\/checkout@/g)).toHaveLength(1);
-      expect(job).toMatch(/uses: actions\/checkout@v\d+\n\s+with:\n\s+persist-credentials: false/);
+      expect(job).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v\d+\n\s+with:\n\s+persist-credentials: false/);
     }
   });
 
@@ -41,6 +47,27 @@ describe('live report refresh workflow contract', () => {
     expect(gateJob).not.toContain('secrets.');
     expect(buildJob).toMatch(/^\n  build:\n    needs: gate\n    if: needs\.gate\.outputs\.run == 'true'\n/);
     expect(mcpLiveJob).toContain("if: always() && needs.gate.outputs.run == 'true' &&");
+  });
+
+  it('records the trips (CIV-5823): built by the read-only job, written by its own job, never over an existing key', () => {
+    expect(buildJob).toContain('live-trip-record.ts build --slug ttc');
+    expect(buildJob).toContain('LIVE_TRIP_RECORD: \'1\'');
+    expect(tripRecordJob).toMatch(/^\n  trip-record:\n    needs: \[gate, build, publish\]\n/);
+    expect(tripRecordJob).toContain("github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')");
+    expect(tripRecordJob.match(/live-trip-record\.ts upload/g)).toHaveLength(1);
+    expect(tripRecordJob).toContain('R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}');
+    expect(tripRecordJob).not.toContain('live-analyze');
+    expect(tripRecordJob).not.toContain('live-fetch-archive');
+    expect(tripRecordJob.match(/uses: actions\/checkout@/g)).toHaveLength(1);
+    expect(tripRecordJob).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v\d+\n\s+with:\n\s+persist-credentials: false/);
+  });
+
+  it('stores a new TTC timetable (CIV-6738): main and publish only, after it matched the positions, with nothing else in the job', () => {
+    expect(storeJob).toContain("if: needs.build.outputs.new_timetable == 'true' && github.ref == 'refs/heads/main' && (inputs.mode == 'publish' || github.event_name == 'schedule')");
+    expect(storeJob.match(/run: npx tsx .*/g)).toEqual(['run: npx tsx scripts/live/live-store-surface-gtfs.ts "$RUNNER_TEMP/new-timetable/surfacegtfs.zip"']);
+    expect(storeJob).toMatch(/uses: actions\/checkout@[0-9a-f]{40} # v\d+\n\s+with:\n\s+persist-credentials: false/);
+    expect(buildJob.indexOf('id: new-timetable')).toBeGreaterThan(buildJob.indexOf('live-gtfs-for-window.ts'));
+    expect(buildJob).not.toContain('live-store-surface-gtfs.ts');
   });
 
   it('never passes the flags that are for a person at a keyboard', () => {

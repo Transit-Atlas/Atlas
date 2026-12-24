@@ -1,13 +1,14 @@
 import * as maplibregl from 'maplibre-gl';
-import { getHeadwayTiers, getTierColor, buildDefaultRouteLineOpacityExpression, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
+import { getHeadwayTiers, getTierColor, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
-import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tilePeriodServiceExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
-import { splitRouteKey } from '../../../../shared/routeKey';
-import { buildPartialMatchFilterExpression, type computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
+import { routeKeyMatchExpression, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
+import { buildRouteKey } from '../../../../shared/routeKey';
+import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
-import { CONTEXT_LINE_COLOUR, FALLBACK_GREY } from '../../../../shared/rules/colours';
+import { CONTEXT_LINE_COLOUR, FALLBACK_GREY, PART_PERIOD_LINE_DARK } from '../../../../shared/rules/colours';
 import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../shared/rules/limits';
 import { LINE_TRIAL_EXTRA_WIDTH_PX, LINE_TRIAL_FULL_COLOUR_OPACITY, lineTrialFullColour, lineTrialThicker } from '../../../../shared/lineTrial';
+import type { LiveGapColourEntry } from '../../../utils/liveFrequencyColours';
 
 /** The zoom where the simplified overview routes hand over to the detailed ones (mapLayers.ts addRouteLayers, useOverviewHandoff). */
 export const ROUTE_DETAIL_MIN_ZOOM = 8;
@@ -155,8 +156,8 @@ export function selectedRouteFade(match: unknown, options: SelectedRouteFadeOpti
 /** The main route layers (overview, tiles, local shapes): setRouteLayerPaint and setRouteLayerFade paint them together. */
 export const ROUTE_LAYER_IDS = ['overview-routes-layer', 'routes-layer', 'local-routes-layer'] as const;
 
-/** The main route layers behind a selection: the shared fade under their zoom gate. */
-export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway: { expr: unknown; mode: ColorVisionMode }) {
+/** The main route layers behind a selection: the shared fade, under their zoom gate where they have one (History's have none). */
+export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway?: { expr: unknown; mode: ColorVisionMode }) {
   const fade = selectedRouteFade(match, { headway });
   setRouteLayerPaint(map, 'line-opacity', fade.opacity);
   setRouteLayerWidth(map, fade.width);
@@ -169,36 +170,26 @@ export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway: 
  * their filter and their colours are untouched: this layer only adds lines the map would otherwise not draw.
  */
 export const PART_PERIOD_ROUTES_LAYER = 'part-period-routes-layer';
-export const PART_PERIOD_LINE_COLOUR = FALLBACK_GREY;
-export const PART_PERIOD_LINE_OPACITY = 0.5;
+/**
+ * The faded line by theme. Light: a faint grey. Dark (CIV-4910, Ryan, 2026-12-17, picked 1, "1 I suppose": dim the dark map's
+ * streets and keep a plain line): a light grey, near solid, that stands out from the dimmed streets (DARK_STREETS_BRIGHTNESS).
+ */
+export const PART_PERIOD_LINE = { light: { colour: FALLBACK_GREY, opacity: 0.5 }, dark: { colour: PART_PERIOD_LINE_DARK, opacity: 0.9 } } as const;
+export const partPeriodLine = (lightMode: boolean) => PART_PERIOD_LINE[lightMode ? 'light' : 'dark'];
+/** Live's lines with no live reading ("Not measured", CIV-6107), in the grey no palette covers. */
+export const NOT_MEASURED_LINE_COLOUR = FALLBACK_GREY;
 /** The zoom from which the map draws every route (the zoom gate's no-limit step): the faded lines show from there on. */
-const ALL_ROUTES_ZOOM = MAP_ZOOM_HEADWAY_STEPS.find(([, max]) => max >= NO_HEADWAY_LIMIT)![0];
-export const PART_PERIOD_LINE_OPACITY_BY_ZOOM = ['step', ['zoom'], 0, ALL_ROUTES_ZOOM, PART_PERIOD_LINE_OPACITY] as const;
-const NO_PART_PERIOD_LINES = ['==', ['get', 'agencySlug'], ''] as const;
-
-/** `expr` with every copy of `part` swapped for `withPart` (compared by value: both come from the same builder). */
-function swapClause(expr: unknown, part: unknown, withPart: unknown): unknown {
-  const key = JSON.stringify(part);
-  const walk = (e: unknown): unknown => {
-    if (!Array.isArray(e)) return e;
-    if (JSON.stringify(e) === key) return withPart;
-    return e.map(walk);
-  };
-  return walk(expr);
-}
+export const ALL_ROUTES_ZOOM = MAP_ZOOM_HEADWAY_STEPS.find(([, max]) => max >= NO_HEADWAY_LIMIT)![0];
+export const partPeriodOpacityByZoom = (lightMode: boolean) => ['step', ['zoom'], 0, ALL_ROUTES_ZOOM, partPeriodLine(lightMode).opacity] as const;
 
 /**
- * The faded layer's filter: the map's own route filter (search, agencies, day, hide settings), the line marked for the
- * period, and the main layers drawing nothing for it (its zoom-gate headway past every zoom's limit). With Frequency on
- * All the route filter's "runs in this period" test (tilePeriodServiceExpr) is lifted for these lines only: the card
- * reads a number for them, and that test, built from the map's own values, has none to read. Under a frequency grade
- * nothing is drawn: these lines have no number the grade could hold. Overnight and All day never mark a line.
+ * The route lines' click targets with the faded lines added, where the map draws those (CIV-4910): from the all-routes zoom, and
+ * not behind a picked route. Without them a faded line is on the map but opens no card.
  */
-export function partPeriodLineFilter(period: TimePeriod, routeFilter: unknown, maxHeadway: number): unknown {
-  if (period === 'all' || period === 'overnight' || maxHeadway !== Infinity) return NO_PART_PERIOD_LINES;
-  const marked = ['==', ['get', `ppl_${period}`], true];
-  const undrawn = ['>', tileDrawGateHeadwayExpr(period), NO_HEADWAY_LIMIT];
-  return concatFilters(swapClause(routeFilter, tilePeriodServiceExpr(period), ['literal', true]), marked, undrawn);
+export function withPartPeriodHits(hitFilter: unknown, period: TimePeriod, routeFilter: unknown, maxHeadway: number, routePicked: boolean): unknown {
+  if (routePicked) return hitFilter;
+  const drawn = concatFilters(partPeriodLineFilter(period, routeFilter, maxHeadway), ['step', ['zoom'], false, ALL_ROUTES_ZOOM, true]);
+  return ['any', hitFilter, drawn];
 }
 
 /** Live's context lines' opacity with no route picked; a picked route fades the others (liveContextPaint). */
@@ -313,7 +304,6 @@ function focusedOverlayWidth(defaultWidth: unknown, match: unknown, focusedWidth
   return out;
 }
 
-type PartialMatches = ReturnType<typeof computeFrequencySegmentOverlay>['partialMatches'];
 
 /** Flatten nested ['all', ...] filters into one clause list for MapLibre. */
 export function concatFilters(...parts: any[]): any {
@@ -325,12 +315,6 @@ export function concatFilters(...parts: any[]): any {
   }
   if (clauses.length === 0) return null;
   return clauses.length === 1 ? clauses[0] : ['all', ...clauses];
-}
-
-export function routeKeyMatchExpression(key: string): any {
-  const { agencySlug, routeId, routeBranch } = splitRouteKey(key);
-  if (routeBranch) return ['==', tileRouteKeyExpr(), key];
-  return ['==', ['concat', ['coalesce', ['get', 'agencySlug'], ''], '::', ['coalesce', ['get', 'routeId'], '']], `${agencySlug}::${routeId}`];
 }
 
 /**
@@ -362,7 +346,7 @@ export function buildServingStopMatchExpression(
       if (!routeId || !stopHeadways) continue;
       for (const id of stopIds) {
         if (Object.prototype.hasOwnProperty.call(stopHeadways, id)) {
-          keys.add(`${slug}::${routeId}`);
+          keys.add(buildRouteKey(slug, routeId, p?.routeBranch as string | null | undefined));
           break;
         }
       }
@@ -378,16 +362,43 @@ export function buildServingStopMatchExpression(
  * CIV-4993: the filter headway is bound once with `let` instead of repeated in every tier's test, so MapLibre parses a
  * fifth of the expression when it is set on each route layer at start-up (same colours, much less main-thread work).
  */
-export function buildEffectiveHeadwayColorExpression(period: TimePeriod, mode: ColorVisionMode): any {
+export function buildEffectiveHeadwayColorExpression(period: TimePeriod, mode: ColorVisionMode, darkMap = false): any {
   const headway = ['var', 'colourHeadway'];
   const expression: any[] = ['case'];
-  const tiers = getHeadwayTiers(mode);
+  const tiers = getHeadwayTiers(mode, darkMap);
   for (const tier of tiers) {
     if (tier.max === Infinity) break;
     expression.push(['<=', headway, tier.max], tier.color);
   }
   expression.push(tiers[tiers.length - 1].color);
   return ['let', 'colourHeadway', tileFilterColourHeadwayExpr(period), expression];
+}
+
+/**
+ * CIV-6107: main Live's line colours from the live gaps (liveNetworkColours, whose colours come from
+ * liveGapColour, the function Studio's Frequency view colours by). Each measured route matches on its agency and
+ * its route id first, then its short name (the analysis key is one or the other, as liveRouteColours reads), and
+ * on its direction where the entry carries one: tile directionIds arrive as numbers or strings by source. Every
+ * line with no entry takes `grey` (no reading): never a scheduled colour, so a Live page cannot show the schedule
+ * as if it were live. With no entries the expression is the grey alone.
+ */
+function liveGapClauses(entries: readonly LiveGapColourEntry[], values: (e: LiveGapColourEntry) => unknown): unknown[] {
+  const clause = (e: LiveGapColourEntry, prop: string) => {
+    const match: unknown[] = [['==', ['get', 'agencySlug'], e.agency], ['==', ['get', prop], e.route]];
+    if (e.directionId != null) match.push(['any', ['==', ['get', 'directionId'], e.directionId], ['==', ['get', 'directionId'], String(e.directionId)]]);
+    return [['all', ...match], values(e)];
+  };
+  return [...entries.flatMap(e => clause(e, 'routeId')), ...entries.flatMap(e => clause(e, 'routeShortName'))];
+}
+
+/** The live gaps' line colour expression (buildLiveGapColourExpression's doc); `grey` where there is no reading. */
+export function buildLiveGapColourExpression(entries: readonly LiveGapColourEntry[], grey: string): any {
+  return entries.length ? ['case', ...liveGapClauses(entries, e => e.color), grey] : grey;
+}
+
+/** The live gaps' draw-order ranks, as Studio's network ranks them (CIV-5735): the slower direction on top, no reading under every measured line. */
+export function buildLiveGapRankExpression(entries: readonly LiveGapColourEntry[]): any {
+  return entries.length ? ['case', ...liveGapClauses(entries, e => e.rank), -1] : -1;
 }
 
 export { localRouteHeadwayColor } from '../../../../shared/colors';
@@ -417,33 +428,6 @@ export function setRouteLayerPaint(map: maplibregl.Map, property: 'line-opacity'
 export function setRouteLayerWidth(map: maplibregl.Map, width: unknown) {
   for (const layerId of ROUTE_LAYER_IDS) {
     if (map.getLayer(layerId)) setLineWidth(map, layerId, width);
-  }
-}
-
-/** Default route paint (no selection or focus), keeping the #317 partial-match dim. */
-export function resetRoutesLayerDefaultPaint(map: maplibregl.Map, period: TimePeriod, partialMatches: PartialMatches) {
-  if (!map.getLayer('overview-routes-layer') && !map.getLayer('routes-layer') && !map.getLayer('local-routes-layer')) return;
-  // Must match the main filter effect's zoom gate (tileDrawGateHeadwayExpr(period), CIV-4678) exactly --
-  // this used to be a separately hand-maintained all-day-only expression that ignored the active
-  // period filter, so a route whose all-day headway differs from its period-specific headway could
-  // get a different zoom-gate opacity/visibility here than the main effect would compute for the
-  // same route, until something else triggered the main effect to re-run and overwrite it.
-  const headwayExpr: any = tileDrawGateHeadwayExpr(period);
-  setRouteLayerWidth(map, ROUTE_LINE_WIDTH_BY_ZOOM);
-  const defaultOpacity = buildDefaultRouteLineOpacityExpression(headwayExpr) as any;
-  if (partialMatches.length > 0) {
-    const partialMatch = buildPartialMatchFilterExpression(partialMatches);
-    if (map.getLayer('routes-layer')) {
-      map.setPaintProperty('routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(headwayExpr, partialMatch) as any);
-    }
-    if (map.getLayer('overview-routes-layer')) {
-      map.setPaintProperty('overview-routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(headwayExpr, partialMatch) as any);
-    }
-    if (map.getLayer('local-routes-layer')) map.setPaintProperty('local-routes-layer', 'line-opacity', LOCAL_ROUTE_LINE_OPACITY);
-  } else {
-    if (map.getLayer('routes-layer')) map.setPaintProperty('routes-layer', 'line-opacity', defaultOpacity);
-    if (map.getLayer('overview-routes-layer')) map.setPaintProperty('overview-routes-layer', 'line-opacity', defaultOpacity);
-    if (map.getLayer('local-routes-layer')) map.setPaintProperty('local-routes-layer', 'line-opacity', LOCAL_ROUTE_LINE_OPACITY);
   }
 }
 
@@ -480,6 +464,7 @@ export const ROUTE_LINE_LAYER_FADE: Record<string, RouteLineFade> = {
   'selected-route-layer': 'the-selection',
   'selected-local-route-layer': 'the-selection',
   'selected-route-segments-layer': 'the-selection',
+  'selected-route-stretch-layer': 'the-selection',
   'shared-hover-segments-layer': 'the-selection',
   'overview-routes-hit-layer': 'click-target',
   'routes-hit-layer': 'click-target',
@@ -488,6 +473,7 @@ export const ROUTE_LINE_LAYER_FADE: Record<string, RouteLineFade> = {
   'frequent-service-routes-hit-layer': 'click-target',
   'frequency-qualifying-segments-hit-layer': 'click-target',
   'route-segments-hit-layer': 'click-target',
+  'history-routes-hit-layer': 'click-target',
   'on-demand-service-area-line': 'not-a-route-line',
   'debug-highlight-layer': 'not-a-route-line',
   // CIV-4269: hidden while a route is picked (useRouteStyling), so only the selection stands out.

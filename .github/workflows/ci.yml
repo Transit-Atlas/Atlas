@@ -10,8 +10,14 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request cancels its older run. Every other run (main, or dispatched) has a group of its own, so
+# it is never cancelled: main's is the guard gate, and a dispatched one reports a bot pull request's check (CIV-1029).
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 # CIV-5851: the checks run as parallel jobs instead of one serial job; the test job is sharded
-# 4 ways across the matrix (`vitest run --shard=<n>/4`, passed through `npm run test --`). Every
+# 8 ways across the matrix (`vitest run --shard=<n>/8`, passed through `npm run test --`). Every
 # job repeats checkout -> setup-node (npm cache) -> npm ci, as the one job did, because jobs
 # share no filesystem; the internal-tests job alone adds the Atlas-Internal checkout after checkout.
 # The final `ci` job keeps the old job's exact name ("Type Check · Test · Build", the required
@@ -32,10 +38,11 @@ permissions:
 jobs:
   typecheck:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: no Atlas-Internal checkout in code jobs (any event, no token): PR code must
       # never read the private repo. Point readers at an empty dir instead of the home-folder
       # fallback; the tests that read the real repo run only in the push-only internal-tests job.
@@ -58,10 +65,11 @@ jobs:
 
   typecheck-workers:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
       - name: Point ATLAS_INTERNAL_DIR at an empty directory
         run: |
@@ -82,10 +90,11 @@ jobs:
 
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
       - name: Point ATLAS_INTERNAL_DIR at an empty directory
         run: |
@@ -101,8 +110,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # CIV-1776: no unused file or export (knip.json lists the entry points: the app, api, local-api, workers, scripts and
-      # pipeline; tests count as users). Pinned, run with npx so it adds no dependency.
+      # CIV-1776: no unused file or export (knip.ts lists the entry points: the app, api, local-api, workers, and the
+      # pipeline, scripts and mcp files something runs, CIV-6112; tests count as users). Pinned, run with npx so it adds no dependency.
       - name: Check for unused files and exports
         run: npm run check:unused
 
@@ -143,15 +152,17 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     strategy:
-      # One failing shard must not cancel the others: every failure shows in one run.
+      # One failing shard must not cancel the others: every failure shows in one run. 8 parts, not 4: CIV-6187
+      # (batch-check.yml has the timing).
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
       - name: Point ATLAS_INTERNAL_DIR at an empty directory
         run: |
@@ -167,12 +178,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Test (shard ${{ matrix.shard }}/4)
+      - name: Test (shard ${{ matrix.shard }}/8)
         env:
           # CIV-5856: exclude the guard tests that read Atlas-Internal (no checkout here, any
           # event); they run in the push-only internal-tests job below (scripts/ci/internal-repo-tests.txt).
           ATLAS_SKIP_INTERNAL_TESTS: '1'
-        run: npm run test -- --shard=${{ matrix.shard }}/4
+        run: npm run test -- --shard=${{ matrix.shard }}/8
 
   # CIV-5856: the only job that checks out Atlas-Internal, and only on trusted refs (push /
   # workflow_dispatch, never pull_request). It runs the guard tests the sharded test job
@@ -181,11 +192,12 @@ jobs:
   # and the style guard, which also checks the internal docs.
   internal-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.event_name != 'pull_request'
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
@@ -205,10 +217,11 @@ jobs:
 
   mcp-gate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
       - name: Point ATLAS_INTERNAL_DIR at an empty directory
         run: |
@@ -231,10 +244,11 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
       - name: Point ATLAS_INTERNAL_DIR at an empty directory
         run: |
@@ -274,6 +288,7 @@ jobs:
   ci:
     name: Type Check · Test · Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [typecheck, typecheck-workers, checks, test, internal-tests, mcp-gate, build]
     if: always()
     # Only for the automation pull requests (CIV-1029): a run dispatched on their branch reports its

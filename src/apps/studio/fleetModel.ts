@@ -1,7 +1,8 @@
 import { frequencyChange } from '../../../shared/frequencyChange';
 import { PERIOD_KEYS, type PeriodKey } from '../../../shared/config';
 import { RUN_STEP_MIN, SPAN_STEP_MIN, TRIP_STEP, changeSize, periodChange, routeFrequencyChange, type StudioBeforeAfterFile, type StudioPeriodChange, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
-import { type StudioVehiclesFile } from '../../../shared/studioVehicles';
+import { agencyFleet, agencyScheduledAtHour, type StudioDay, type StudioVehiclesFile } from '../../../shared/studioVehicles';
+import { fleetByMode, fleetByModeAtHour, type ModeCount } from './fleetModes';
 import type { MapLine } from '../../context/PageMapOverlay';
 import { STUDIO_CHANGES_TEXT } from '../../../shared/studioWording';
 import { pairFigures, routeFigureRows, routeTitle } from './StudioRouteTable';
@@ -170,4 +171,25 @@ export function modesFor(vehicles: StudioVehiclesFile, route: string | null): nu
 }
 
 
-export { agencyFleet } from '../../../shared/studioVehicles';
+export { agencyFleet };
+
+export interface ScheduledNowFigures { total: number | null; byMode: ModeCount[] | null; /** CIV-6391: the clock hour `total` and `byMode` are for, where each is that hour's own count (else its part of the day's). */ hour?: number; byModeHour?: number }
+
+/**
+ * Fleet's scheduled figures while Time is Now (agency total, and split by mode): the current clock hour's hourly
+ * figure where the file has one, else the period figure (including a file built before the hourly figures).
+ * CIV-6391: the agency's own service day's figures, Saturday and Sunday included; a file without that day's counts (built
+ * before CIV-5234) gives none, so the row is left out rather than shown with another day's count.
+ */
+export function scheduledNowFigures(vehicles: StudioVehiclesFile, now: { day: StudioDay; period: PeriodKey; clockHour: number } | null, isNow: boolean): ScheduledNowFigures {
+  if (!now || !(PERIOD_KEYS as readonly string[]).includes(now.period)) return { total: null, byMode: null };
+  const hourly = isNow ? agencyScheduledAtHour(vehicles, now.day, now.clockHour) : null;
+  const hourlyByMode = isNow ? fleetByModeAtHour(vehicles, now.period, now.clockHour, now.day) : null;
+  const clock = ((Math.floor(now.clockHour) % 24) + 24) % 24;
+  return {
+    ...(hourly != null ? { hour: clock } : {}),
+    ...(hourlyByMode != null ? { byModeHour: clock } : {}),
+    total: hourly ?? agencyFleet(vehicles, now.period, now.day)?.scheduled ?? null,
+    byMode: hourlyByMode ?? fleetByMode(vehicles, now.period, now.day),
+  };
+}

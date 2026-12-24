@@ -4,7 +4,7 @@
  * The VITE_* reads stay literal import.meta.env reads so Vite can drop off features from each build. Flag docs:
  * docs/FEATURE_FLAGS.md.
  */
-import { ANALYTICS_PATH, BUILD_STATS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, MCP_QUESTIONS_PATH, MCP_TESTING_PATH, MCP_ANALYTICS_COMBINED_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
+import { ANALYTICS_PATH, BUILD_STATS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, MCP_DOCS_PATH, MCP_SETUP_PATH, MCP_TOOLS_PATH, MCP_GENERATE_PATH, MCP_USERS_PATH, MCP_ANALYTICS_PATH, MCP_QUESTIONS_PATH, MCP_TESTING_PATH, RESEARCH_PATH, STUDIO_CHANGES_PATH, STUDIO_AI_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH, STUDIO_VEHICLES_PATH, LIVE_PRODUCT_PATH, STUDIO_PRODUCT_PATH, MCP_PRODUCT_PATH, researchPagePath, researchStoryPath, dataPath } from './paths.ts';
 import { resolveAtlasMode, type AtlasMode } from '../atlasMode.ts';
 
 // Live and History cover a tiny sliver of agencies with no scaling plan yet (Ryan, 2026-07-29) --
@@ -149,12 +149,16 @@ export const AI_ASSISTANT_ENABLED = typeof import.meta !== 'undefined' && !!impo
 export const NEARBY_ROUTES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
 // CIV-4269 (Ryan, 2026-12-11, picked 1: "Draw these lines faded, with no frequency colour"): a line whose card row reads a
 // number with start/stop words ("every 21 min until 12:10 AM") but that the map gives no colour value is drawn faded, in no
-// frequency colour, with its own map key entry. The dev server only until Ryan has looked at it.
-export const PART_PERIOD_LINES_ENABLED = typeof import.meta !== 'undefined' && !!import.meta.env && !!import.meta.env.DEV;
+// frequency colour, with its own map key entry. On in every build since CIV-4910 (Ryan, 2026-12-17, picked 1, "1 I suppose": dim
+// the dark map's streets and keep a plain line).
+export const PART_PERIOD_LINES_ENABLED = true;
 // CIV-1092 (Ryan, 2026-10-29, "1"; public, Ryan picked 1 on CIV-1092): a Settings switch "Combine shared stretches" that
 // colours shared stretches by their combined service. On in every build; the switch itself starts off (src/apps/Interval.tsx).
 // Its lines are the release's `<slug>-stretches.json`.
 export const CORRIDORS_ENABLED = true;
+// CIV-6334 (Ryan, 2026-12-16: "Should we track how many people use it", of "Go to my location"): count each press as allowed,
+// refused or failed. On in every build since the privacy policy names the count (Ryan, 2026-12-20, picked 1: "1 and next").
+export const LOCATE_COUNT_ENABLED = true;
 
 /**
  * Single source of truth for feature exposure. Consumers should use this registry for navigation,
@@ -173,6 +177,8 @@ export const FEATURES = {
   frequentService: RESEARCH_APPS_ENABLED,
   falloffStory: FALLOFF_STORY_ENABLED,
   shareUtm: SHARE_UTM_ENABLED,
+  /** CIV-6334: count "Go to my location" presses (src/lib/locateCount.ts). */
+  locateCount: LOCATE_COUNT_ENABLED,
   collapseModeTabs: COLLAPSE_MODE_TABS_ENABLED,
   onDemand: ON_DEMAND_ENABLED,
   cardClickToFlag: CARD_CLICK_TO_FLAG_ENABLED,
@@ -244,9 +250,8 @@ export const FEATURE_ROUTES = {
   mcpAnalytics: MCP_ANALYTICS_PATH,
   /** CIV-5772: every test question, local only like the MCP page. */
   mcpQuestions: MCP_QUESTIONS_PATH,
-  /** CIV-5775: Testing and the earlier combined Analytics page, local only like the MCP page. */
+  /** CIV-5775: Testing, local only like the MCP page. */
   mcpTesting: MCP_TESTING_PATH,
-  mcpAnalyticsCombined: MCP_ANALYTICS_COMBINED_PATH,
   /** CIV-4535: the MCP's tool list, local only like /internal. */
   mcpTools: MCP_TOOLS_PATH,
   /** CIV-2068: site visits from Google Analytics, local only like /internal. */
@@ -308,6 +313,16 @@ export function branchReadingsEnabled(envValue: string | undefined): boolean {
  * is byte-identical to what it was before the switch existed.
  */
 export function piecesByTripsEnabled(envValue: string | undefined): boolean {
+  return envValue === '1';
+}
+
+/**
+ * CIV-6370 phase 2: the storage switch ATLAS_AGENCY_REUSE=1, exactly (build-pmtiles reads the env; the publish job takes it
+ * from the repo variable). On, a release uploads only the agencies whose files changed and names the release holding each
+ * other one in its manifest's agencyReuse (pipeline/agencyReusePlan.ts). Off (unset), every agency file is uploaded as
+ * before. Nothing anyone sees changes either way; a dry run measures the plan with it off.
+ */
+export function agencyReuseEnabled(envValue: string | undefined): boolean {
   return envValue === '1';
 }
 

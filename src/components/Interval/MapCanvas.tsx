@@ -13,7 +13,6 @@ import { useHistoryLayer } from './map/useHistoryLayer';
 import { useCorridorsLayer } from './map/useCorridorsLayer';
 import { useContextLayer } from './map/useContextLayer';
 import { ContextPopup } from './ContextPopup';
-import { resetRoutesLayerDefaultPaint as resetRouteLayersPaint } from './map/routeStyle';
 import { useRouteStyling } from './map/useRouteStyling';
 import { useSelectionFraming } from './map/useSelectionFraming';
 import { useRouteLayerVisibility } from './map/useRouteLayerVisibility';
@@ -21,7 +20,7 @@ import { useOverviewHandoff } from './map/useOverviewHandoff';
 import { useViewSync } from './map/useViewSync';
 import { useColorVision } from '../../context/ColorVisionContext';
 import { useColorMode } from '../../hooks/useColorMode';
-import { buildPartialMatchFilterExpression, cardIrregularFeatures, cardIrregularRouteKeys, type computeFrequencySegmentOverlay } from '../../../shared/frequencySegments';
+import { buildPartialMatchFilterExpression, cardIrregularFeatures, cardIrregularRouteKeys } from '../../../shared/frequencySegmentFilters';
 import { MapContextPanel } from './MapContextPanel';
 import MapExportDialog from '../MapExportDialog';
 import { mapDrawsOnDemand, mapViewKind } from '../../../shared/viewLayers';
@@ -75,6 +74,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   setSelectedRoute,
   selectedStop,
   setSelectedStop,
+  vehicleCardStop = null,
   lightMode,
   setDisambiguationRoutes,
   onBoundsChange,
@@ -143,9 +143,9 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [mapLoaded, setMapLoaded] = useState(false);
   const [zoom, setZoom] = useState(11);
-  // Stop visibility only changes at zoom 12/14/17, so the style/filter effect depends on this tier
+  // Stop visibility only changes at zoom 14 and 17, so the style/filter effect depends on this tier
   // rather than raw zoom and doesn't rebuild on every zoom tick (CIV-104).
-  const stopZoomTier = zoom >= 17 ? 3 : zoom >= 14 ? 2 : zoom >= 12 ? 1 : 0;
+  const stopZoomTier = zoom >= 17 ? 2 : zoom >= 14 ? 1 : 0;
   // A map hint, and whether it reports an error: on phones errors collapse into the one "Error" pill (CIV-1057).
   const [mapHint, setMapHint] = useState<{ text: string; error: boolean } | null>(null);
   const isPhone = useMediaQuery(PHONE_MEDIA_QUERY);
@@ -220,28 +220,19 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const onClearSelectionRef = useRef(onClearSelection);
   const onMapDismissRef = useRef(onMapDismiss);
   onMapDismissRef.current = onMapDismiss;
-  const selectedRouteRef = useRef(selectedRoute);
   const highlightRoutesRef = useRef(highlightRoutes);
   const handleMapClickRef = useRef<(e: maplibregl.MapMouseEvent) => void>(() => {});
-  // Read by resetRoutesLayerDefaultPaint (called from several places, not just the main filter
-  // effect) so the #317 partial-match dim survives a paint reset instead of being wiped back to
-  // an undimmed default -- see the frequencySegmentOverlay useMemo + its sync effect in useRouteOverlays.
-  const frequencySegmentOverlayRef = useRef<{ partialMatches: ReturnType<typeof computeFrequencySegmentOverlay>['partialMatches'] }>({ partialMatches: [] });
 
   useBasemapLoading(mapRef, mapLoaded, lightMode, onBasemapLoadingChangeRef);
   const { pmtilesRoutesAvailable, localRouteData } = useRouteTileStatus(mapRef, mapLoaded, {
-    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, onTileLoadingChangeRef,
+    agencies, layers, filteredLayers, mapFilteredLayers, period, colorMode, lightMode, onTileLoadingChangeRef,
   });
   const mapContextPanelRef = useMapContextPanel({
     mapContextAgencies, mapContextMeasured, onMapContextAgencyCountChange, onMapContextRouteCountChange,
     showMapContext, mapContextOpen, onMapContextOpenChange,
   });
 
-  const resetRoutesLayerDefaultPaint = (map: maplibregl.Map) => resetRouteLayersPaint(map, period, frequencySegmentOverlayRef.current.partialMatches);
-
   const clearMapSelection = () => {
-    const map = mapRef.current;
-    if (map) resetRoutesLayerDefaultPaint(map);
     if (onClearSelectionRef.current) {
       onClearSelectionRef.current();
       return;
@@ -252,10 +243,6 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   };
 
   useLayoutEffect(() => {
-    selectedRouteRef.current = selectedRoute;
-  }, [selectedRoute]);
-
-  useLayoutEffect(() => {
     highlightRoutesRef.current = highlightRoutes;
   }, [highlightRoutes]);
 
@@ -263,9 +250,9 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   pageViewRef.current = pageView;
 
   useMapClickHandler(handleMapClickRef, {
-    mapRef, pageViewRef, deckOverlayRef, selectedRouteRef, selectedAgencySlugRef, setSelectedAgencySlugRef,
+    mapRef, pageViewRef, deckOverlayRef, selectedAgencySlugRef, setSelectedAgencySlugRef,
     setSelectedRouteRef, setSelectedStopRef, setDisambiguationRoutesRef, setQueryRef, onHistoryRouteClickRef,
-    onOnDemandStopClickRef, onOnDemandZoneClickRef, onMapDismissRef, resetRoutesLayerDefaultPaint, clearMapSelection,
+    onOnDemandStopClickRef, onOnDemandZoneClickRef, onMapDismissRef, clearMapSelection,
   });
 
   useLayoutEffect(() => {
@@ -290,7 +277,6 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
     layers, filteredLayers, mapFilteredLayers, period, day, maxHeadway, colorMode, showRouteLayers, selectedRoute, hoveredBranch,
     nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency,
     frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug,
-    frequencySegmentOverlayRef,
   });
 
   useMapInit(mapRef, mapContainerRef, mapLoaded, {
@@ -327,9 +313,12 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   useSelectionFraming(mapRef, mapLoaded, {
     // CIV-5990: a Studio page's open route styles the map but never frames it (CIV-5737).
     agencies, layers, selectedAgencySlug, selectedRoute: pageView ? selectedRoute : mapSelectedRoute, selectedStop, initialOnDemandSlug,
-    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding: liveFramePadding,
+    initialMapCenter, areaFocus, resetViewKey, regionalView, framePadding: liveFramePadding, frameCard: liveCardRef,
     // A Live vehicle card frames its vehicle; the route it belongs to must not refit over that.
     vehicleCardOpen: !selectedRoute && !!liveOverlay?.vehicleCardId,
+    stopFromVehicleCard: vehicleCardStop,
+    // CIV-6108: a link hand-off arrival keeps a positioned link's view in normal Live (Studio's pageView route never frames here).
+    linkRouteKey: liveOverlay?.linkRouteKey ?? null,
   });
 
   // CIV-2925: with "hide irregular routes" on, lines whose card reads "Irregular" in the period leave the map too.
@@ -341,9 +330,13 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
   const focusAgencySlugsInView = useFocusAgencyInView(mapRef, mapLoaded, focusAgencySlugs, agencies);
   useRouteStyling(mapRef, mapLoaded, {
     agencies, layers, q, period, maxHeadway, tileFilter: tileFilterWithCard, selectedRoute: mapSelectedRoute, hoveredSearchRoute, hoveredBranch,
-    selectedStop, routesForStop, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
+    selectedStop, routesForStop, lightMode, stopZoomTier, showRouteLayers, liveRoutesOnly, filterToAgencies,
     agencyFilterSlugs, nightServiceView, frequentServiceView, historyOverlay, frequencySegmentOverlay,
-    frequencySegmentOverlayRef, colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,
+    colorMode, colorVisionFriendly, onDemandFocus, focusRoutes, focusAgencySlugs: focusAgencySlugsInView,
+    // CIV-6107: Live's gaps-now answers (main Live's, Studio's), so its lines take the live gaps' colours; off outside Live,
+    // where the schedule's colours return at once.
+    liveGaps: liveRoutesOnly || pageView ? liveOverlay?.gapsByAgency : undefined,
+    onlyRoutes: liveOverlay?.onlyRoutes ?? null,
   });
   // CIV-1567 (beta): entering History, the map keeps its old picture until it has redrawn for History's agencies.
   const mapHoldRef = useMapHold(mapRef, mapLoaded, `${filterToAgencies}|${(agencyFilterSlugs ?? []).join(',')}`, true);
@@ -370,7 +363,7 @@ const MapCanvasInner: React.FC<MapCanvasProps> = ({
 
       {PageMapOverlayLayer && pageView && (
         <React.Suspense fallback={null}>
-          <PageMapOverlayLayer map={mapLoaded ? mapRef.current : null} light={lightMode} vehicleAt={point => pickLiveVehicles(deckOverlayRef.current, point).length > 0} />
+          <PageMapOverlayLayer map={mapLoaded ? mapRef.current : null} light={lightMode} linkView={!!initialMapCenter} vehicleAt={point => pickLiveVehicles(deckOverlayRef.current, point).length > 0} />
         </React.Suspense>
       )}
 

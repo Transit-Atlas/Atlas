@@ -4,24 +4,24 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import SparkTile from '../SparkTile';
+import FigureTile from '../../ui/FigureTile';
 
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const days = (n: number) => Array.from({ length: n }, (_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, '0')}`, value: i % 5 === 0 ? 2 : 0 }));
-const tile = (n: number) => renderToStaticMarkup(<SparkTile label="Questions" days={days(n)} totalLabel={() => 'in days'} latestLabel={k => `${k} today`} dayText={d => `${d.date}: ${d.value}`} />);
+const tile = (n: number) => renderToStaticMarkup(<FigureTile name="Questions" value="1" sparkline={{ days: days(n), dayText: d => `${d.date}: ${d.value}` }} />);
 
 describe('usage tiles draw the route card sparkline row (CIV-5976)', () => {
   it('the card and the tile render their bar row through SparkColumns; neither lays out columns itself', () => {
-    for (const file of ['../../Interval/HeadwaySparkline.tsx', '../SparkTile.tsx']) {
+    for (const file of ['../../Interval/HeadwaySparkline.tsx', '../../ui/FigureTile.tsx']) {
       expect(src(file)).toMatch(/<SparkColumns /);
       expect(src(file)).not.toMatch(/<SparkColumnBox |FULL_DAY_COLUMN_ROW/);
     }
-    expect(src('../SparkTile.tsx')).not.toMatch(/<li |<ul |rounded-full|style=\{\{ height/);
+    expect(src('../../ui/FigureTile.tsx')).not.toMatch(/<li |<ul |rounded-full|style=\{\{ height/);
   });
 
   it('every internal page with a daily-count chart uses the one tile and draws no bars of its own', () => {
-    for (const file of ['../../../pages/mcp/McpUsage.tsx', '../../../pages/mcp/McpLinkDialog.tsx']) {
-      expect(src(file)).toMatch(/import SparkTile from '..\/..\/components\/charts\/SparkTile'/);
+    for (const file of ['../../../pages/mcp/McpOverview.tsx', '../../../pages/mcp/McpLinkDialog.tsx']) {
+      expect(src(file)).toMatch(/import FigureTile[^\n]*from '..\/..\/components\/ui\/FigureTile'/);
       expect(src(file)).not.toMatch(/<SparkBar |<SparkColumns |rounded-full|style=\{\{ height/);
     }
   });

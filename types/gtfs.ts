@@ -27,6 +27,8 @@ export interface GtfsTrip {
     shape_id?: string;
     /** Optional agency/feed-specific branch or variant identifier. */
     route_variant?: string;
+    /** CIV-6260: the branch letter some agencies give in a column of their own (Metro Transit's 54M is "M" on route 54). */
+    branch_letter?: string;
     /**
      * Set by the pipeline (CIV-4022), never read from a feed: the trip's filled-in headsign names its last open stop, not
      * its own last stop (a closed layover), so it joins the pattern that already carries that name.
@@ -58,6 +60,8 @@ export interface GtfsStopTime {
     /** GTFS-Flex: zone / area id when stop_id is omitted. */
     location_id?: string;
     shape_dist_traveled?: string;
+    /** CIV-6221: not GTFS. The feed left this stop's time blank and Atlas worked it out between the trip's timed stops (interpolateUntimedStops). */
+    atlasEstimated?: true;
 }
 
 export interface GtfsCalendar {
@@ -162,6 +166,8 @@ export interface GtfsData {
     synthesizedDirectionRouteIds?: Set<string>;
     /** CIV-5490: letter-suffix branch routes folded into their parent (mergeLetterSuffixBranches), by route id, so the agency file can say where each went. */
     letterBranchMerges?: Array<{ branch: string; parent: string }>;
+    /** CIV-4682: absorbed pieces of joined split trips (joinSplitTrips), by trip_id, the trip_id of the run's first piece. Set by the pipeline, so the trips lookup can answer for a vehicle reporting a later piece. */
+    joinedSplitTripHeads?: Record<string, string>;
     /** Routes with no direction_id in the feed whose directions were read from stop order (CIV-1500); treated as the feed's. */
     inferredDirectionRouteIds?: Set<string>;
     agencies: GtfsAgency[];
@@ -315,6 +321,10 @@ export interface AnalysisResult {
     rushHourOnly?: boolean;
     /** For a partial-weekday rollup: periods with departures on the weekdays it does run. */
     partialWeekdayPeriods?: Array<'amPeak' | 'midday' | 'pmPeak' | 'evening' | 'late' | 'overnight'>;
+    /** Weekdays this route direction runs on, Weekday rollup only, set only below five (#710): the card, agency page and MCP name them. */
+    weekdayDays?: DayName[];
+    /** CIV-6757: beside weekdayDays, the Saturday and Sunday the route runs on, for the same label. */
+    weekendDays?: DayName[];
     /** Per-day: this day's only service is the previous night's after-midnight tail (#718). */
     previousNightTail?: boolean;
     /** Rollup: the representative day is such a tail, so the tier is infrequent with no headway (#718). */

@@ -9,9 +9,9 @@ import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours, MINUTES_PER_DAY, type Per
 import { arrivalsAt, departuresFrom, shardFor } from '../shared/timetable';
 import * as data from './atlasData';
 import { currentStore } from './atlasData';
-import { stopById } from './atlasData/stopsNear';
+import { caseTwinKeyOf, onePerStop, stopById, withoutCaseTwins } from './atlasData/stopsNear';
 import { routesByName } from './atlasData/routes';
-import { needAgency, validThrough, SOURCE, stopIdNameNote, type Args } from './toolHelpers';
+import { cutList, needAgency, validThrough, SOURCE, stopIdNameNote, type Args } from './toolHelpers';
 import type { McpStop } from '../shared/mcpStore';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
 import { MAX_SHARD_READS } from './tripData';
@@ -28,9 +28,10 @@ function periodOf(m: number): PeriodKey | null {
 /** Each arrival's wait until the next departure at or after it, in minutes; null where none leaves later that service day. */
 /** #1710 (D9): a station's stop names, at most TRANSFER_STOPS_SHOWN, and how many more were read. */
 const TRANSFER_STOPS_SHOWN = 4;
-const shownNames = (key: string, stops: readonly { name: string }[]) => {
-  const names = [...new Set(stops.map(s => s.name))];
-  return { [key]: names.slice(0, TRANSFER_STOPS_SHOWN), ...(names.length > TRANSFER_STOPS_SHOWN ? { [`${key}More`]: N.moreLeftOut(names.length - TRANSFER_STOPS_SHOWN, 'stops of this place read', 'every one is counted in the waits') } : {}) };
+const shownNames = (key: string, stops: readonly { name: string; lat: number; lon: number }[]) => {
+  // CIV-6057: one entry per stop, though two spellings differ only by case (where they stand together, CIV-6368).
+  const cut = cutList(withoutCaseTwins([...new Set(stops.map(s => s.name))], caseTwinKeyOf(stops)), TRANSFER_STOPS_SHOWN);
+  return { [key]: cut.rows, ...(cut.truncated ? { [`${key}More`]: N.moreLeftOut(cut.leftOut, 'stops of this place read', 'every one is counted in the waits') } : {}) };
 };
 
 export function transferWaits(arrivals: readonly number[], departures: readonly number[]): Array<{ arrive: number; wait: number | null }> {
@@ -76,7 +77,11 @@ const OTHER_AGENCY_STOP_M = STATION_STOPS_MAX_APART_M;
 
 /** CIV-5420: the stops of these names where they are all one station's (within STATION_STOPS_MAX_APART_M); else null. */
 async function stationStops(a: Awaited<ReturnType<typeof needAgency>>, names: readonly string[]): Promise<McpStop[] | null> {
-  const stops = (await data.stopsOf(a)).filter(s => names.includes(s.name));
+  // CIV-6057: the choices keep one spelling per stop, so stops are found by the twin key, twins included (CIV-6368: only twins that stand together).
+  const all = await data.stopsOf(a);
+  const keyOf = caseTwinKeyOf(all);
+  const keys = new Set(names.map(keyOf));
+  const stops = await onePerStop(a, all.filter(s => keys.has(keyOf(s.name))));
   if (stops.length < 2) return null;
   return stops.every((x, i) => stops.slice(i + 1).every(y => metresBetween(x, y) <= STATION_STOPS_MAX_APART_M)) ? stops : null;
 }
@@ -89,7 +94,7 @@ async function otherAgencyStops(b: Awaited<ReturnType<typeof needAgency>>, stopQ
     const station = m.choices.length && !m.more ? await stationStops(b, m.choices) : null;
     if (station) return station;
   }
-  return (await data.stopsOf(b)).filter(s => near.some(p => metresBetween(p, s) <= OTHER_AGENCY_STOP_M));
+  return onePerStop(b, (await data.stopsOf(b)).filter(s => near.some(p => metresBetween(p, s) <= OTHER_AGENCY_STOP_M)));
 }
 
 /** One agency's timetable visits at these stops' places (a stop's station counts as one place); null with no timetable here. */
@@ -134,7 +139,7 @@ export function byDirection<T extends { headsign: string | null }>(xs: readonly 
   const out = new Map<string, { label: string; items: T[] }>();
   for (const [k, g] of groups) {
     const names = [...g.names].sort((p, q) => q[1] - p[1]).map(([n]) => n);
-    const shown = names.slice(0, 2), more = names.length - shown.length;
+    const nameCut = cutList(names, 2), shown = nameCut.rows, more = nameCut.leftOut;
     out.set(k, { label: names.length ? `to ${shown.join(', ')}${more ? ` and ${more} more` : ''}` : 'unnamed direction', items: g.items });
   }
   return out;
@@ -214,8 +219,9 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     // (Expo Line to King George, Production Way, Edmonds) read as one direction, named for its headsigns.
     const [inDirs, outDirs] = await Promise.all([directionsByHeadsign(a, day, from!.name), directionsByHeadsign(toA, day, to!.name)]);
     const inbound = byDirection(arrivals, inDirs), outbound = byDirection(departures, outDirs);
-    const pairs = [...inbound.values()].flatMap(i => [...outbound.values()].map(o => ({ arriving: i.label, leaving: o.label, arr: i.items, dep: o.items })))
-      .sort((x, y) => y.arr.length - x.arr.length || y.dep.length - x.dep.length).slice(0, TRANSFER_DIRECTION_PAIRS_SHOWN);
+    const pairList = [...inbound.values()].flatMap(i => [...outbound.values()].map(o => ({ arriving: i.label, leaving: o.label, arr: i.items, dep: o.items })))
+      .sort((x, y) => y.arr.length - x.arr.length || y.dep.length - x.dep.length);
+    const pairs = cutList(pairList, TRANSFER_DIRECTION_PAIRS_SHOWN, p => p.arr.length).rows;
     const waits = transferWaits(arrivals.map(x => x.arrive), departures.map(x => x.start));
     const one = inbound.size === 1 && outbound.size === 1;
     return {

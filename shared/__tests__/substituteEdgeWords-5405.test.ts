@@ -51,9 +51,9 @@ describe('the stand-in until / from at a stop that counts the row\'s own buses',
     for (const f of own.features) f.properties.stopPeriodEdges = { '00312': { late: [1383, 1500, 3], ownEdge: { late: { until: 1500, every: 59 } } } };
     expect(plain(at('00312', 'late', own)?.periodText)).toBe('every 59 min until 1 AM');
   });
-  it('legitimate: a stop with no counts of its own (older data) keeps the stand-in', () => {
+  it('legitimate: a row with no counts of its own (older data) keeps the stand-in', () => {
     const older = structuredClone(go41) as unknown as { features: { properties: Record<string, unknown> }[] };
-    for (const f of older.features) delete (f.properties.stopOwnDepartures as Record<string, unknown>)['00312'];
+    for (const f of older.features) delete f.properties.stopOwnDepartures;
     expect(plain(at('00312', 'late', older)?.periodText)).toMatch(/^every 59 min until 12:59/);
   });
   it('a stop with counts but none in the period never reads the trips the row makes elsewhere', () => {
@@ -80,5 +80,20 @@ describe('a row kept for its line, at a stop where none of its buses come in the
   });
   it('legitimate: the same stop at midday, 21 buses, keeps its row', () => {
     expect(at('8552246', 'midday')).toHaveLength(1);
+  });
+});
+
+import cta125 from './fixtures/cta-125-weekday-5405.json';
+
+describe('a destination with no buses at the stop in the period (CIV-5405)', () => {
+  const at = (period: TimePeriod) => buildStopRoutes({
+    siblingIdsByAgency: { cta: new Set(['4626']) }, routesByAgency: { cta: new Set([(cta125.features[0].properties as { routeId: string }).routeId]) },
+    layers: { cta: cta125 as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period,
+  }).flatMap(r => r.branches).map(b => b.headsign);
+  it('CTA 125 at 4626, weekday midday: Chestnut\'s 3 buses only (Mies Van Der Rohe & Pearson read "every 16 min until 9:33 AM")', () => {
+    expect(at('midday')).toEqual(['Chestnut & Mies Van Der Rohe']);
+  });
+  it('legitimate: in the PM peak, when its 12 buses come, it keeps its row', () => {
+    expect(at('pmPeak')).toContain('Mies Van Der Rohe & Pearson');
   });
 });

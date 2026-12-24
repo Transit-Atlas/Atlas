@@ -93,6 +93,11 @@ export function timeChipLabel(nowActive: boolean, period: TimePeriod): string {
   return nowActive && period !== 'all' ? nowPeriodChipLabel(PERIOD_LABELS[period]) : TIME_LABEL;
 }
 
+/** CIV-6136: the part of the day someone picked themselves, for the Time chip's value ("Time · Evening"); on Now the label has it. */
+export function timeChipValue(nowActive: boolean, period: TimePeriod): string | undefined {
+  return nowActive || period === 'all' ? undefined : PERIOD_LABELS[period];
+}
+
 /** CIV-5798: the Time chip as shown: "Now" in the chip's weight, the period name light (PillLabelValue); else "Time". */
 export function timeChipContent(nowActive: boolean, period: TimePeriod): ReactNode {
   return nowActive && period !== 'all' ? <PillLabelValue label={NOW_PERIOD_LABEL} value={PERIOD_LABELS[period]} /> : TIME_LABEL;

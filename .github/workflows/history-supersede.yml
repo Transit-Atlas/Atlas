@@ -54,11 +54,33 @@ permissions:
   contents: read
 
 jobs:
-  supersede:
+  # CIV-6173: stops a write that would cancel a run waiting for the data release queue. Outside the queue on purpose.
+  queue:
+    name: Nothing else is waiting
+    if: inputs.mode == 'write'
     runs-on: ubuntu-latest
-    # Never beside a data release, which runs build-history over these sidecars.
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/data-release-queue-free
+        with:
+          token: ${{ github.token }}
+
+  supersede:
+    needs: queue
+    if: ${{ !cancelled() && (needs.queue.result == 'success' || needs.queue.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    # A write is never beside a data release, which runs build-history over these sidecars. A dry run writes nothing
+    # (read-only keys), so it gets a group of its own run, keyed by ref and run id (as live-report does): a shared dry
+    # group queued every agency's dry runs behind each other and let a queued one be replaced unstarted.
     concurrency:
-      group: ${{ inputs.mode == 'write' && 'atlas-data-release' || 'history-supersede-dry-run' }}
+      group: ${{ inputs.mode == 'write' && 'atlas-data-release' || format('history-supersede-dry-run-{0}-{1}', github.ref, github.run_id) }}
       cancel-in-progress: false
     timeout-minutes: 240
     env:
@@ -81,7 +103,7 @@ jobs:
           for s in $SLUGS; do [[ "$s" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "bad slug: $s"; exit 1; }; done
           if [ "$MODE" = write ]; then [[ "$TICKET" =~ ^CIV-[0-9]+$ ]] || { echo "write mode needs a ticket, got: '$TICKET'"; exit 1; }; fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ inputs.ref || 'main' }}
           persist-credentials: false
@@ -95,7 +117,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: npm
@@ -117,9 +139,11 @@ jobs:
             echo "::group::$s"
             ok=true
             npx tsx pipeline/history-v2-fetch-pinned.ts --slug "$s" --out "$dir" --latest-only 2>&1 | tee "$dir/fetch.log" || ok=false
+            # CIV-6037: the backfill refuses to run without the main-stretch switch, so a superseding file is always read the
+            # map's way; --reading-main-stretch marks it so, instead of copying the older file's missing mark.
             # CIV-3495: fetch-pinned names any extra flag the period was built with (--bus-only for LA Metro's bus period).
             extra=(); [ -s "$dir/backfill-args.txt" ] && mapfile -t extra < "$dir/backfill-args.txt"
-            $ok && { npx tsx pipeline/backfill-history-v2.ts --slug "$s" --zip-dir "$dir/zips" --out-dir "$dir/rebuilt" --pin-from "$dir/published" "${extra[@]}" > "$dir/backfill.log" 2>&1 || { tail -30 "$dir/backfill.log"; ok=false; }; }
+            $ok && { npx tsx pipeline/backfill-history-v2.ts --slug "$s" --zip-dir "$dir/zips" --out-dir "$dir/rebuilt" --pin-from "$dir/published" --reading-main-stretch "${extra[@]}" > "$dir/backfill.log" 2>&1 || { tail -30 "$dir/backfill.log"; ok=false; }; }
             args=(--slug "$s" --published "$dir/published" --rebuilt "$dir/rebuilt/full-rebuild" --out "$dir/plan.json")
             [ "$MODE" = write ] && args+=(--write --ticket "$TICKET")
             $ok && { npx tsx pipeline/history-v2-supersede.ts "${args[@]}" 2>&1 | tee "$dir/supersede.log" || ok=false; }
@@ -142,7 +166,7 @@ jobs:
 
       - name: Upload the plans
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: history-supersede-${{ inputs.mode }}-${{ github.run_id }}
           path: |

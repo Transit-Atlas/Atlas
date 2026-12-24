@@ -4,15 +4,19 @@ import { publicTierOf } from '../../shared/rules/frequency';
 import { readingKeptAt } from '../../shared/routeHeadwayFilter';
 import { clockTime, timeRange } from '../../shared/timeText';
 import { routeReading } from '../../shared/routeReading';
-import { listRangeOptions } from '../../shared/effectiveHeadway';
+import { partWeekListIrregular } from '../../shared/partWeekRows';
+import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../shared/noticeCopy';
+import { listRangeOptions, routeListNoRegularService } from '../../shared/effectiveHeadway';
 import { departuresInPeriodClockHours, routeRuns } from '../../shared/routeRuns';
+import { boardingFirst, boardingLast } from '../../shared/routeReadingFields';
 import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
-import { MINUTES_PER_DAY, PERIOD_MINUTES, isHourInPeriod } from '../../shared/rules/periods';
+import type { ShapeProperties } from '../../shared/cardTypes';
+import { MINUTES_PER_DAY, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
-import { cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
+import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
-import { serviceClock, serviceClockMinutes } from './serviceSpan';
+import { nextMorningStarts, serviceClock, serviceClockMinutes } from './serviceSpan';
 
 /** A part of the day with departures but no regular frequency, in route_frequency's words (its periods and its hours, #1788). */
 export const someTripsText = (trips: number) => `some trips (${trips}), but no regular frequency`;
@@ -26,7 +30,8 @@ export const NO_TRIPS_IN_HOUR = 'no trips';
  */
 export function nightAndMorningTrips(rows: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>, period: PeriodKey, lastBoarding: number | undefined) {
   const only = (keep: (h: number) => boolean) => rows.map(row => ({ departuresByHour: Object.fromEntries(Object.entries(row.departuresByHour ?? {}).filter(([h]) => keep(+h))) }));
-  const isMorning = (h: number) => h < 24;
+  // Atlas-Internal#2107: the 11 PM hour is the night's own (Roam 3's Late read "4 morning trips"), so morning ends where the day's first period starts.
+  const isMorning = (h: number) => h < TIME_PERIODS[0].startHour;
   const night = departuresInPeriodClockHours(only(h => h >= 24), period, lastBoarding);
   const morning = departuresInPeriodClockHours(only(isMorning), period, lastBoarding);
   // Round 4 P5: a period with only the next morning's first trips (TTC 510 Overnight: 6 in the 5 AM hour, after the night's last
@@ -99,6 +104,33 @@ export function rangeWhereIn(dirs: ReadonlyArray<{ direction: string | null; lin
   return `${headwayEvery(value)} to ${headwayEvery(top)} across the card's lines`;
 }
 
+/**
+ * CIV-6219: the first trip leaving in a part of the day (minutes) and how many do, from the timetable's starts, else the first or
+ * last boarding any of the route's rows gives in it (one is known, not how many); null where none does.
+ */
+function boardingIn(rows: RouteRows['rows'], period: PeriodKey, tripStarts: readonly number[] | null): { first: number; trips: number } | null {
+  // The next morning's first trips are no night service (#2204); route_frequency names them by the timetable's first trip (timetableOnly).
+  const inPart = (t: number) => isHourInPeriod(Math.floor(t / 60), period) && (period !== 'overnight' || t >= MINUTES_PER_DAY);
+  const starts = (tripStarts ?? []).filter(inPart);
+  if (starts.length) return { first: Math.min(...starts), trips: starts.length };
+  const times = (['all', 'full'] as const).flatMap(reading => rows.flatMap(row => [boardingFirst(row, reading), boardingLast(row, reading)]))
+    .filter((t): t is number => t != null && inPart(t));
+  return times.length ? { first: Math.min(...times), trips: 1 } : null;
+}
+
+/**
+ * CIV-7013 (Atlas-Internal#2182): the most departures any stop has in a part of the day, a stop where buses only arrive or only let
+ * people off left out. A last trip that set off earlier still leaves stops after the part of the day begins (PART 17: 6:50 PM from
+ * Winston-Salem, 7:10 PM at a stop along the way), though none starts in it and it skips the stop the figures are read at.
+ */
+function mostLeavingAStop(rows: RouteRows['rows'], period: PeriodKey): number {
+  return Math.max(0, ...rows.flatMap(row => {
+    const p = row as ShapeProperties;
+    const closed = new Set([...(p.arriveOnlyStops ?? []), ...(p.dropOffOnlyStops ?? [])]);
+    return Object.entries(p.stopOwnDepartures ?? {}).filter(([id]) => !closed.has(id)).map(([, own]) => own[period] ?? 0);
+  }));
+}
+
 /** How a figure's meaning says its service doesn't cover the whole period. */
 const PARTWAY_WORDS = 'service starts or stops partway through it';
 
@@ -106,16 +138,21 @@ const PARTWAY_WORDS = 'service starts or stops partway through it';
  * `firstStart` (Atlas-Internal#1581): the route's first trip of the day from the timetable, in minutes, as service.first gives
  * it (routeServiceSpan, the one first-trip reading). Where it comes before the hour the route rows' morning trips are counted
  * from, the Overnight words name it (OC Transpo 7 weekday: rows from the 5 AM hour, first trip 4:30 AM).
+ * `firstStops` (CIV-6970): that trip's stops where it is a short one before the first full-route bus, so the words say so.
  */
-export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number | null = null, context?: CardDirectionContext): PeriodFigure {
+export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number | null = null, context?: CardDirectionContext, tripStarts: readonly number[] | null = null, firstStops: number | null = null): PeriodFigure {
   // CIV-2953: the route's one reading (shared/routeReading.ts).
   const reading = routeReading(r.rows, period);
   const filter = reading.filterDisplay;
-  const shown = reading.text(false);
+  const text = reading.text(false);
   const waitMinutes = reading.wait;
   // #2190: no trips counted after the route's last boarding, the time serviceSpan gives as its last trip.
   const lastBoarding = routeRuns(r.rows as never, undefined, 'all')?.last;
   const trips = departuresInPeriodClockHours(r.rows as Array<{ departuresByHour?: Record<string, number> | null }>, period, lastBoarding);
+  // CIV-6761: a part-week row can read "Irregular" from its flag alone. The trip count and the timetable's own words (how many trips
+  // leave, the first at when) say more, so they come first and the list's word is used only without them.
+  const flagOnly = text === IRREGULAR_PERIOD_SHORT_LABEL && partWeekListIrregular(r.rows, period) && !routeListNoRegularService(r.rows, period);
+  const shown = flagOnly ? null : text;
   // #2204 (CIV-4253): a period that holds both the night's last trips and the next morning's first (Overnight 2–6 AM) says
   // which is which, so its count doesn't read as service after the last trip (TTC 504 Saturday: 18 in the 2 AM hour, all
   // boarded by 2:19 AM, and 6 in the 5 AM hour).
@@ -138,18 +175,32 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     : null;
   const earlierFirst = split && firstStart != null && isHourInPeriod(Math.floor(firstStart / 60), period) && firstStart < split.firstHour * 60 ? firstStart : null;
   // CIV-5538 (Editorial, CIV-4304): "All 3 start the morning" read as "three morning-starting trips" overnight.
-  const firstOfMorning = earlierFirst ? `; the first of the morning, from the timetable, leaves at ${serviceClock(earlierFirst)}` : '';
+  const firstOfMorning = earlierFirst ? `; the first of the morning, from the timetable, leaves at ${serviceClock(earlierFirst)}${firstStops == null ? '' : ` and runs only part of the route (${firstStops} stops)`}` : '';
   const morningTrips = (m: number) => (m === 1 ? 'this 1 is a morning trip' : `these ${m} are morning trips`);
   // #1581 (CIV-5140): the hour is read at the route's measuring stop, so beside an earlier first trip from the timetable
   // (TTC 504 weekday: 4:03 AM) "in the 5 AM hour" read as a contradiction; with earlierFirst the hour is left out.
   const morningHours = earlierFirst ? '' : `, ${split?.morningHours ?? ''}`;
   const splitMeaning = !split ? null
-    : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last boarding at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
-    : `None run through the night: the last boarding is at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
-  const meaning = [rangeMeaning, above, splitMeaning].filter(Boolean).join('. ');
+    : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last trip leaving at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
+    : `None run through the night: the last trip leaves at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
+  // CIV-6878: a wait faster than everything shown because the card's lines leave out buses on the shared stretch says so, in place of
+  // the warning that no cause is known.
+  const everyBus = !edge && (waitBelowShown(shown, waitMinutes) || sameGradeBelowShown(shown, waitMinutes)) && cardLeavesOutStretchBuses(r, period, waitMinutes, context)
+    ? MCP_ANSWER_NOTES.mapCountsEveryBus(waitMinutes!) : null;
+  const meaning = [rangeMeaning, above, everyBus, splitMeaning].filter(Boolean).join('. ');
   // Atlas-Internal#1605: the route's rows count no trip in this part of the day, but its first trip, from the timetable,
   // leaves in it (Kingston Transit 2 weekday: a 4:42 AM trip to the Bus Terminal, Overnight 2–6 AM): not "no service".
   const timetableOnly = shown == null && trips === 0 && firstStart != null && isHourInPeriod(Math.floor(firstStart / 60), period);
+  // CIV-6219, CIV-5428: the same for any direction's first or last trip the rows give: it leaves in this part of the day and
+  // passes the stops trips are counted at in another (TTC 304 Saturday: 1:40 AM, counted after 2, so Late read "no service").
+  // `tripStarts` (the route's timetable starts that day, where the caller has them) also finds a trip in the middle of the day.
+  const boardedOnly = shown == null && trips === 0 && !timetableOnly ? boardingIn(r.rows, period, tripStarts) : null;
+  // CIV-7013: "no service" only where no bus leaves any stop then.
+  const stillLeaving = shown == null && trips === 0 && !timetableOnly && boardedOnly == null && !flagOnly ? mostLeavingAStop(r.rows, period) : 0;
+  const morningStarts = stillLeaving ? nextMorningStarts(tripStarts, period) : null;
+  const running = !stillLeaving ? null : morningStarts?.length
+    ? { shown: MCP_ANSWER_NOTES.timetableOnlyTrips, meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(Math.min(...morningStarts)), morningStarts.length) }
+    : { shown: MCP_ANSWER_NOTES.stillRunning, meaning: MCP_ANSWER_NOTES.stillRunningAtStops(stillLeaving, morningStarts != null) };
   // CIV-5924 (Atlas-Internal#1790; accuracy first, manager's pick 1): a wait slower than every shown figure but in the same
   // grade (STM 1 weekday Midday: "every 4 min" beside a wait of 6, the card "every 4 min until 9:17 AM, then every 6 min")
   // gives the card's whole line as shown, so the faster figure isn't read as the whole part of the day.
@@ -158,15 +209,15 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     period: PERIOD_LABELS[period],
     hours: formatPeriodRange(period),
     waitMinutes,
-    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly ? MCP_ANSWER_NOTES.timetableOnlyTrips : 'no service'),
-    ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!)) } : {}),
+    shown: wholeLine?.value ?? shown ?? (trips > 0 ? someTripsText(trips) : timetableOnly || boardedOnly != null ? MCP_ANSWER_NOTES.timetableOnlyTrips : flagOnly ? text! : running?.shown ?? 'no service'),
+    ...(wholeLine ? { meaning: MCP_ANSWER_NOTES.shownWholeCardLine(wholeLine.direction, headwayEvery(waitMinutes)) } : meaning ? { meaning } : timetableOnly ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(serviceClock(firstStart!), firstStops) } : boardedOnly != null ? { meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(boardedOnly.first), boardedOnly.trips) } : running ? { meaning: running.meaning } : {}),
     // #1711: a range in shown drops the card's edge words (TTC 501 Sunday Late "every 5–10 min" beside a 47 min wait), so
     // the edge the filter read is named here in the card's own words ("every 5 min until 1:13 AM").
     // Atlas-Internal#1380 (CIV-4426): a wait below every shown figure but in the same public grade (TTC 510 Sunday Midday: 5 beside
     // "every 9 min", both ≤10) gets no warning, so the meaning says where the faster figure runs, from the card's own lines.
     ...(!edge && !meaning && sameGradeBelowShown(shown, waitMinutes) ? sameGradeMeaning(shown!, waitMinutes!, cardLinesFor(r, period, context)) : {}),
     ...(edge ? { meaning: `Atlas grades this part of the day as ${headwayEvery(waitMinutes)}, not by the trips that run: ${startsOrStopsIn(r, period) ? PARTWAY_WORDS : 'its first trip in it comes well after it starts, or its last well before it ends'}${cardEdge ? ` (the card: ${cardEdge})` : !edgeWait(shown, waitMinutes) && filter.edgeText ? ` (${filter.edgeText})` : ''}, and Atlas counts the wait to the edge of the period (${formatPeriodRange(period)}). This is Atlas's rule, not a data error.` } : {}),
-    ...(waitBelowShown(shown, waitMinutes) ? { warning: `waitMinutes (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
+    ...(!everyBus && waitBelowShown(shown, waitMinutes) ? { warning: `waitMinutes (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
     filter: reading.filter,
   };
 }
@@ -316,7 +367,8 @@ export function listFigure(r: RouteRows, period: PeriodKey): PeriodFigure {
 /** A wait longer than every figure shown, where the shown text says service starts or stops in the period: the wait to the period's edge counted (settled rule 3). */
 export function edgeWait(shown: string | null, waitMinutes: number | null): boolean {
   if (!shown || waitMinutes == null || !/\b(until|from)\b/.test(shown)) return false;
-  const shownMins = minutesInShownText(shown);
+  // Atlas-Internal#2077: a range by both ends: TTC 17's evening wait of 22 is "every 16–22 min"'s own slower end, not an edge.
+  const shownMins = minutesInShownText(shown, { ranges: true });
   return shownMins.length > 0 && waitMinutes > Math.max(...shownMins);
 }
 
@@ -377,4 +429,4 @@ export function waitBelowShown(shown: string | null, waitMinutes: number | null)
   return grade(waitMinutes) < grade(Math.min(...shownMins));
 }
 
-export { serviceClock, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, withDirectionFirsts, withTimetableLast, serviceSpan } from './serviceSpan';
+export { nextMorningStarts, serviceClock, serviceHourRange, exactFirstMinutes, serviceClockMinutes, withTimetableFirst, shorterTrips, shorterTripsOf, withoutShorterTrips, withDirectionFirsts, withFullRouteFirst, spanFrom, withTimetableLast, serviceSpan } from './serviceSpan';

@@ -57,7 +57,7 @@ function writeLink(path: string, state: ReturnType<typeof linkState>): string {
   });
   if (state.history) {
     const { view, ...h } = state.history;
-    qs = mergeUrlSearchParams(qs, encodeHistoryUrlState(h, 0));
+    qs = mergeUrlSearchParams(qs, encodeHistoryUrlState(h));
     qs = mergeUrlSearchParams(qs, encodeHistoryView(view));
   }
   if (state.agencies) qs = mergeUrlSearchParams(qs, { [AGENCIES_PARAM]: state.agencies.kind === 'include' ? state.agencies.slugs.join('.') : null, hide: state.agencies.kind === 'exclude' ? state.agencies.slugs.join('.') : null });
@@ -117,11 +117,13 @@ describe('older names and odd values still read', () => {
     expect(readLink('?dir=1&view=analysis', LIVE_ROUTE_URL)).toMatchObject({ dir: 1, view: 'analysis' });
     expect(readLink('?dir=&view=nope', LIVE_ROUTE_URL)).toMatchObject({ dir: undefined, view: undefined });
     expect(linkUpdate(LIVE_ROUTE_URL, { view: 'lite', dir: 0 })).toEqual({ view: null, dir: '0' });
-    expect(linkUpdate(LIVE_ROUTE_URL, { view: 'explore', day: 'all', band: 'midday' })).toEqual({ view: 'explore', day: null, band: 'midday' });
+    // CIV-6349: Live's report pages write the map's p too, dropping the old band and period spellings.
+    expect(linkUpdate(LIVE_ROUTE_URL, { view: 'explore', day: 'all', band: 'midday' })).toEqual({ view: 'explore', day: null, band: null, period: null, p: 'midday' });
     // CIV-1451: the Live map has no All day (the map has none, CIV-1097): an old band=all link reads as absent and opens on
     // the current period; the period is always written.
     expect(readLink('?band=all', LIVE_ROUTE_URL).band).toBeUndefined();
-    expect(linkUpdate(LIVE_ROUTE_URL, { band: 'midday' })).toEqual({ band: 'midday' });
+    expect(linkUpdate(LIVE_ROUTE_URL, { band: 'midday' })).toEqual({ band: null, period: null, p: 'midday' });
+    expect(readLink('?band=midday', LIVE_ROUTE_URL).band).toBe('midday');
     expect(readLink('?sort=delivered', LIVE_AGENCY_URL).sort).toBe('delivered');
     // Live's band shares p with the map's period, and is always written while a route is open.
     expect(readLink('?p=midday', LIVE_MAP_URL).band).toBe('midday');
