@@ -322,6 +322,9 @@ check_head() {
   for f in ${changed[@]+"${changed[@]}"}; do
     case "$f" in *.ts|*.tsx|*.js|*.mjs|*.cjs|*.jsx) code+=("$f") ;; esac
   done
+  data_tests; rc=$?
+  [ "$rc" = 3 ] && return 0 # every test ran and passed: the related ones were among them.
+  [ "$rc" = 0 ] || return 1
   if [ ${#code[@]} -eq 0 ]; then echo; echo "-- no code files changed: no related tests to run"; return 0; fi
   echo; echo "-- vitest related (${#code[@]} files)"
   out="$(mktemp "${TMPDIR:-/tmp}/merge-ready.XXXXXX")"
@@ -334,6 +337,34 @@ check_head() {
   [ "$rc" = 0 ] || { FAILED="the related tests"; FAILED_LOG="$(failure_lines < "$out")"; }
   rm -f "$out"
   [ "$rc" = 0 ]
+}
+
+# CIV-7198: a changed file that isn't code (deleted ones included) runs the tests that read it, found by
+# scripts/ops/testsReading.mjs. When no test can be tied to one, every test runs. Returns 0 (passed, or nothing to
+# run), 1 (failed) or 3 (every test ran and passed).
+data_tests() {
+  local data=() more=() untied=() f found kind path
+  while IFS= read -r f; do
+    case "$f" in ''|*.ts|*.tsx|*.js|*.mjs|*.cjs|*.jsx|*.mts) ;; *) data+=("$f") ;; esac
+  done < <(git diff --name-only --no-renames "$before" HEAD)
+  [ ${#data[@]} -gt 0 ] && [ -f scripts/ops/testsReading.mjs ] || return 0
+  if ! found="$(node scripts/ops/testsReading.mjs "${data[@]}")"; then
+    FAILED="node scripts/ops/testsReading.mjs" FAILED_LOG=""; return 1
+  fi
+  while read -r kind path; do
+    case "$kind" in
+      test) grep -qxF "$path" scripts/ops/guard-tests.txt 2>/dev/null || more+=("$path") ;; # the guard set already ran
+      untied) untied+=("$path") ;;
+    esac
+  done <<< "$found"
+  if [ ${#untied[@]} -gt 0 ]; then
+    echo; echo "-- no test could be tied to ${untied[*]}: running the full suite"
+    run "$checks" vitest run || return 1
+    return 3
+  fi
+  [ ${#more[@]} -gt 0 ] || return 0
+  echo; echo "-- tests that read the changed non-code files (${#data[@]} files, ${#more[@]} tests)"
+  run "$checks" vitest run "${more[@]}" || return 1
 }
 
 # build_and_check <index>...: returns 0 (all pass, HEAD holds the merges), 1 (a check failed) or 4 (conflict, on main).
