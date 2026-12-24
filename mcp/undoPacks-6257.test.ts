@@ -21,7 +21,7 @@ const md5 = (t: string) => createHash('md5').update(t).digest('hex');
 
 describe('packing, reusing and undoing it on a live release (CIV-6257)', () => {
   const bucket: Files = new Map();
-  const folder = (id: string) => new Map([...bucket].filter(([k]) => k.startsWith(`${releaseMcpPrefix(id)}/`)).map(([k, t]) => [k.slice(releaseMcpPrefix(id).length + 1), { size: Buffer.byteLength(t), etag: `"${md5(t)}"` }]));
+  const folder = (id: string) => new Map([...bucket].filter(([k]) => k.startsWith(`${releaseMcpPrefix(id)}/`)).map(([k, t]) => [k.slice(releaseMcpPrefix(id).length + 1), { size: Buffer.byteLength(t), etag: md5(t) }]));
   const server = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const text = bucket.get(new URL(String(input)).pathname.slice(1).split('/').map(decodeURIComponent).join('/'));
     if (text == null) return new Response(null, { status: 404 });
