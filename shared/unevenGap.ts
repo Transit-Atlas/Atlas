@@ -18,3 +18,23 @@ export const MIN_UNSUSTAINED_EXCESS_MINUTES = 15;
 // TTC/Bordeaux/GO/GCRTA at this threshold (routes 60, 927, 504, GCRTA 1) all still read as
 // genuine service problems, not noise.
 export const MIN_UNSUSTAINED_RATIO = 1.7;
+
+/**
+ * Is this direction's worst gap for the period materially worse than its own normal headway?
+ *
+ * headwayByPeriodSustained alone isn't enough to gate on: it also goes false when a route's
+ * first/last departure simply lands a normal amount inside the period window (e.g. service
+ * starting at 7:12 instead of 6:00) -- not a real gap between buses, just when service starts.
+ * That case can't be told apart from a real gap by the flag alone, but maxGapByPeriod only ever
+ * measures gaps between actual departures, never a window-edge void -- so re-checking maxGap
+ * against the route's own headway here filters out the edge-only false positives (#441-adjacent).
+ */
+export function isRiderMeaningfulGap(
+  maxGap: number,
+  headway: number | null | undefined,
+  minExcessMinutes = MIN_UNSUSTAINED_EXCESS_MINUTES,
+  minRatio = MIN_UNSUSTAINED_RATIO,
+): boolean {
+  if (!headway || headway <= 0 || maxGap <= 0) return false;
+  return (maxGap - headway >= minExcessMinutes) && (maxGap / headway >= minRatio);
+}

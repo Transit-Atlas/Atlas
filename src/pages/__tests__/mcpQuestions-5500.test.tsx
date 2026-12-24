@@ -12,8 +12,7 @@ import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { buildTally } from '../../../mcp/testTally';
 import type { BankQuestion } from '../../../mcp/questionBank';
-import { SECTIONS } from '../mcp/mcpShared';
-import { questionColumns, questionTableRows } from '../mcpTestColumns';
+import { questionColumns, questionColumnsFor, questionTableRows } from '../mcpTestColumns';
 
 const bank = (id: string, group: string, question: string): BankQuestion => ({ id, group, question, audience: 'planner', mustInclude: '', retired: null });
 const BANK = [bank('F1', 'Frequency', 'TTC 504 AM peak frequency'), bank('F2', 'Frequency', 'GO Lakeshore West midday'), bank('H1', 'History', 'Never asked')];
@@ -36,12 +35,6 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('the Questions section (CIV-5500)', () => {
   const rows = () => buildTally(dir, '', BANK).questions;
-  it('is its own section in the Analytics side menu, after Tests and before Calls', () => {
-    const ids = SECTIONS.map(s => s.id);
-    expect(ids.indexOf('mcp-questions')).toBe(ids.indexOf('mcp-rounds') + 1);
-    expect(ids.indexOf('mcp-calls')).toBe(ids.indexOf('mcp-questions') + 1);
-    expect(SECTIONS.find(s => s.id === 'mcp-questions')!.label).toBe(C.contents.questions);
-  });
   it('tallies one row per asked bank question: asked, passed, failed, calls, last day; never-asked ones have no row', () => {
     expect(rows()).toEqual([
       { id: 'F1', text: 'TTC 504 AM peak frequency', area: 'Frequency', asked: 3, passed: 1, failed: 2, avgCalls: 2, avgCostUsd: null, lastAsked: '2026-12-12' },
@@ -54,6 +47,13 @@ describe('the Questions section (CIV-5500)', () => {
     expect(html).toContain('TTC 504 AM peak frequency');
     expect(html).toContain('33%');
     expect(html).toContain(MISSING_VALUE);
+  });
+  it('has no cost column until a round saves a cost, then every column (CIV-6921)', () => {
+    const none = rows();
+    expect(questionColumnsFor(none).map(c => c.key)).toEqual(questionColumns.map(c => c.key).filter(k => k !== 'cost'));
+    expect(questionColumnsFor([none[0], { ...none[1], avgCostUsd: 0.04 }])).toEqual(questionColumns);
+    expect(C.questions.intro(false)).not.toMatch(/cost/i);
+    expect(C.questions.intro(true)).toContain('Calls and cost average');
   });
   it('lists the most failed first', () => {
     const fixture = [{ id: 'A', failed: 1, asked: 9 }, { id: 'B', failed: 9, asked: 12 }, { id: 'C', failed: 1, asked: 20 }].map(r => ({ ...r, text: r.id, area: '', passed: 0, avgCalls: null, avgCostUsd: null, lastAsked: '2026-12-01' }));

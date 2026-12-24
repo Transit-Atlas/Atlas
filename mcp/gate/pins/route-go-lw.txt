@@ -6,15 +6,45 @@ ok: true
   {
    "route": "18",
    "name": "18 — Lakeshore West",
-   "mode": "Bus"
+   "mode": "Bus",
+   "goesTo": [
+    "Hamilton GO",
+    "Union Station",
+    "Oakville GO"
+   ],
+   "day": "Weekday",
+   "service": {
+    "first": "during the 5 AM hour",
+    "last": "2:30 AM (after midnight)",
+    "breaks": [
+     "5:24 AM–7:06 AM",
+     "8:58 AM–7:48 PM",
+     "7:57 PM–9:45 PM",
+     "9:54 PM–11:05 PM"
+    ]
+   }
   },
   {
    "route": "LW",
    "name": "LW — Lakeshore West",
-   "mode": "Commuter rail"
+   "mode": "Commuter rail",
+   "goesTo": [
+    "West Harbour GO",
+    "Union Station GO",
+    "Oakville GO",
+    "Aldershot GO",
+    "Hamilton GO Centre",
+    "Confederation GO"
+   ],
+   "day": "Weekday",
+   "service": {
+    "first": "during the 5 AM hour",
+    "last": "11:47 PM",
+    "breaks": []
+   }
   }
  ],
- "note": "\"Lakeshore West\" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode), or call again with its route number as listed.",
+ "note": "\"Lakeshore West\" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or its askWith where it has one. askWith is only for calling again: never read it out as the route's name.",
  "scheduleValidThrough": "2027-01-01",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",
  "credit": "[Data used in this product or service is provided with the permission of Metrolinx. Metrolinx makes no representations or warranties of any kind, express or implied, with respect to the Data and assumes no responsibility for the accuracy or currency of the data used in this product or service.](https://www.gotransit.com/en/partner-with-us/software-developers)",

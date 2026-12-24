@@ -41,6 +41,12 @@ export function useLiveExploreData() {
     setJump(null);
   }, [jump, openTopic]);
   useEffect(() => { syncUrlParams(linkUpdate(LIVE_ROUTE_URL, { view: 'explore', dir, day, band: bandSetting })); }, [dir, day, bandSetting]);
+  // A `dir` the route does not have (`dir=7` on a two-direction route) clears to no pick, so the address bar and the Direction pill
+  // agree with the sections (dirsOf already shows every direction while it lasts, as main Live falls back in useLiveBody).
+  useEffect(() => {
+    if (dir == null || state.kind !== 'done' || state.data.status !== 'ready') return;
+    if (!Object.hasOwn(state.data.v3.directionLabels, String(dir))) setDir(null);
+  }, [dir, state]);
   // A link to a part of the page (the Summary's "Every stop", an old ?view=analysis#b2) lands on it once the page has drawn.
   useEffect(() => {
     if (state.kind !== 'done' || !window.location.hash) return;

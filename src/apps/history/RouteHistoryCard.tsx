@@ -2,7 +2,8 @@ import React, { useState, useCallback, useId } from 'react';
 import { sidebarCardFrame, CARD_NOTICE } from '../../styles';
 import { routeLabels } from '../../../shared/format';
 import { RouteTitleName } from '../../components/RouteRowName';
-import { CARD_CALLOUT_HEADLINE, CARD_CALLOUT_HEADLINE_TONE, CARD_CALLOUT_TEXT, CardCallout, CardDirectionRow, CardReportButton, SIDEBAR_CARD_BODY, SidebarCardHeaderBlock, SidebarCardListRows, SidebarCardShell, REPORT_REASON } from '../../components/Interval/cardUi';
+import { CARD_CALLOUT_HEADLINE, CARD_CALLOUT_HEADLINE_TONE, CARD_CALLOUT_TEXT, CardCallout, CardReportButton, SIDEBAR_CARD_BODY, SidebarCardHeaderBlock, SidebarCardListRows, SidebarCardShell, REPORT_REASON } from '../../components/Interval/cardUi';
+import CardDirectionRow from '../../components/Interval/RouteDirectionRow';
 import RouteCardTitle from '../../components/RouteCardTitle';
 import { useFadePresence } from '../../hooks/useFadePresence';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
@@ -15,7 +16,7 @@ import { CLOSE_PLACES, closeLabel, HISTORY_CHART_LABEL, HISTORY_EXPAND_CHART, HI
 import { TRIP_TIME_LABEL } from '../../../shared/liveWording';
 import { RouteHistoryChart } from './RouteHistoryChart';
 import type { RouteHistoryEntry, RouteSnapshot } from './types';
-import { historyEnds, historyRowBadgeLabel, historyStep, periodMinutes, MIN_CHART_VALUES, historyRouteMode, snapshotHeadwayLabel, changeHeadline, changeSummary, frequencyChangeNote, ChangeTone, tripTimeChange, routeHistorySnapshots } from './historySnapshots';
+import { historyEnds, historyRowBadgeLabel, historyStep, periodMinutes, MIN_CHART_VALUES, historyRouteMode, snapshotHeadwayLabel, changeHeadline, changeSummary, frequencyChangeNote, ChangeTone, tripTimeChange, routeHistorySnapshots, historyChartSnapshots } from './historySnapshots';
 
 /** The neutral callout's outline, for the tinted frequency box, so both History boxes have the same edge (CIV-1127). */
 const CALLOUT_OUTLINE = 'border border-[var(--border-primary)]';
@@ -68,9 +69,9 @@ export function RouteHistoryCard({
   const gradientId = `sparkline-grad-${useId().replace(/[^A-Za-z0-9_-]/g, '')}`;
   const { newestFirst: snaps } = routeHistorySnapshots(route);
   const routeMode = historyRouteMode(route, agencySlug);
-  // The chart and summary use the snapshots with a value in the period; rows list every snapshot.
-  const valued = snaps.filter(s => periodMinutes(s, period, day) != null);
-  const chartSnaps = [...valued].reverse();
+  // The chart uses the snapshots with a value in the period, without a displaced number standing in for a
+  // limited year (CIV-5952); the summary reads the same merge as the rows, which list every snapshot.
+  const chartSnaps = historyChartSnapshots(route, period, day);
   const showChart = chartSnaps.length >= MIN_CHART_VALUES;
   const snapHeadway = (snap: RouteSnapshot): number => periodMinutes(snap, period, day) ?? NaN;
 
@@ -148,7 +149,7 @@ export function RouteHistoryCard({
           // CIV-1425 weekend), else "limited" where the year's reading on that day is limited (CIV-5952).
           const badgeLabel = historyRowBadgeLabel(snap, period, day, routeMode);
           const delta = historyStep(snap, snaps[i + 1], period, day);
-          const charted = hw != null && showChart;
+          const charted = hw != null && showChart && chartSnaps.includes(snap);
           return (
             // Focus and a tap highlight the row and its point too (a tap elsewhere moves focus and clears it); the row's own hover does it for the pointer.
             <div

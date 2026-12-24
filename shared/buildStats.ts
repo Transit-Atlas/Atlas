@@ -16,8 +16,11 @@ export const BUILD_STATS_EVERY_HOURS = 24;
 /** Whether a daily run was missed, with half a day to spare, so the page says the figures are old (CIV-6006). */
 export const buildStatsStale = (readAt: string, now = Date.now()): boolean => !(now - Date.parse(readAt) <= (BUILD_STATS_EVERY_HOURS + 12) * 3_600_000);
 
-/** The AI tools whose logs are read, in the order the page shows them. */
-export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini', 'Muse'] as const;
+/**
+ * The AI tools whose logs are read, in the order the page shows them. CIV-6697 (Ryan: "We used Copilot too a little so
+ * should it be included in the count as well"): Copilot CLI is counted too.
+ */
+export const BUILD_STATS_TOOLS = ['Claude', 'Codex', 'Gemini', 'Muse', 'Copilot'] as const;
 export type BuildStatsTool = (typeof BUILD_STATS_TOOLS)[number];
 
 /** Token counts, kept apart because they cost differently: new input, input read from the cache, input written to it, output. */
@@ -67,7 +70,7 @@ export function launcherChats(launcherText: string): string[] {
 }
 
 /**
- * CIV-5969 (Ryan picked 1: one row per chat family, data = data + data2 + data3): a launcher chat's family is its name without
+ * CIV-5969, CIV-6679 (one dot per chat family, data = data + data2 + data3): a launcher chat's family is its name without
  * the trailing number (data2 is data, api1 is api); a chat the launcher doesn't list keeps its own name.
  */
 export function chatFamily(chat: string, chats: readonly string[]): string {
@@ -204,11 +207,13 @@ export const toolsByUse = (totalOf: (tool: BuildStatsTool) => number): BuildStat
 /** The page's words (new UI text: internal page, marketing round before it ships wider). */
 export const BUILD_STATS_COPY = {
   title: 'Build stats',
+  /** CIV-6890 (Ryan: "studio live analytics build mcp"): its short name in the internal header. */
+  headerLabel: 'Build',
   card: 'AI tokens used to build Atlas, by tool, day and chat.',
   /** CIV-6070 (Ryan: "\"all time\" is incorrect because we only started tracking them Nov 21"): the first counted day, said once for the page. */
   lead: (since: string | null) => `The AI tokens, hours and commits behind Atlas${since ? ` since ${since}` : ''}, counted from this Mac through the day.`,
   mainCheckout: 'main checkout',
-  /** CIV-6115: Claude sessions outside the Atlas folders that used the Atlas MCP server (chats opened in the home folder, MCP test runs), one row so the Chats table adds up to the Claude figure. */
+  /** CIV-6115: Claude sessions outside the Atlas folders that used the Atlas MCP server (chats opened in the home folder, MCP test runs), one dot so the Claude chats add up to the Claude figure. */
   otherAtlasMcp: `Other ${MCP_PRODUCT_NAME} sessions`,
   nav: { overview: 'Overview', daily: 'By day', chats: 'Claude chats' },
   /** CIV-5968 (Ryan: "You could put my all time messages as a marker? idk. and then sure to both too? idk"): his hours, the AI's, his messages. */
@@ -221,7 +226,7 @@ export const BUILD_STATS_COPY = {
   aiHours: 'AI working hours',
   aiHoursHint: (gap: number) => `Time the chats spent working, added together: two chats busy for the same hour count as two hours. Answers under ${gap} minutes apart count as one stretch.`,
   messages: 'Your messages',
-  messagesHint: 'Messages you typed to the Claude chats. Codex, Gemini and Muse only do jobs for those chats.',
+  messagesHint: 'Messages you typed to the Claude chats. Codex, Gemini, Muse and Copilot only do jobs for those chats.',
   /** CIV-5970 / CIV-5971 (Ryan: "This could be a sparkline instead"; "this could be a stacked bar sparkline or smth"): the sparklines' words. */
   dayHours: (date: string, hours: string) => `${date}: ${hours} hours`,
   dayCount: (date: string, n: number) => `${date}: ${countText(n)}`,
@@ -235,7 +240,8 @@ export const BUILD_STATS_COPY = {
   smallToolsNote: 'A small count still shows as a thin line, not to scale. Hover a day for the real numbers.',
   /** Ryan asked for emails sent and spend (CIV-5812); emails was dropped (CIV-6070) and spend is recorded by the AI jobs (CIV-6105). */
   apiSpend: 'API spend',
-  apiSpendHint: (since: string) => `What the cloud AI jobs spent on the Claude API since ${since}, from the record each run writes.`,
+  /** CIV-6676: Anthropic's cost report for Atlas's keys (ATLAS_API_WORKSPACES), the figure the console shows. */
+  apiSpendHint: (since: string) => `What Atlas’s Claude API keys spent since ${since}, from Anthropic’s cost report.`,
   /** CIV-6102: over a day old (buildStatsStale); the fresh line is the shared figuresUpdatedLine. */
   stale: (when: string) => `These figures are over a day old: they were last counted ${when}.`,
   loading: 'Loading the saved figures.',
@@ -251,7 +257,8 @@ export const BUILD_STATS_COPY = {
    * the other tools are judged the same way, by an Atlas folder or MCP use (CIV-6115). A session counts only when it
    * worked on Atlas; the rest is left out as unplaced.
    */
-  toolWhere: { Claude: `in its Atlas folders, or when it used the ${MCP_PRODUCT_NAME} server`, Codex: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Gemini: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Muse: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server` } satisfies Record<BuildStatsTool, string>,
-  columns: { chat: 'Chat', total: 'Total', input: 'Input', cacheRead: 'Cache read', cacheWrite: 'Cache write', output: 'Output' },
+  toolWhere: { Claude: `in its Atlas folders, or when it used the ${MCP_PRODUCT_NAME} server`, Codex: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Gemini: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Muse: `when it ran in an Atlas folder or used the ${MCP_PRODUCT_NAME} server`, Copilot: 'when it ran in an Atlas folder' } satisfies Record<BuildStatsTool, string>,
+  /** The Claude chats chart's axes. */
+  columns: { total: 'Total', output: 'Output' },
   unavailable: 'No figures are saved on this Mac yet. They’re counted through the day.',
 } as const;

@@ -32,9 +32,9 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠9 AM",
-    "Evening (7–11 PM)": "2 trips from 8⁠–⁠11 PM",
-    "Late (11 PM–2 AM)": "1 trip from 12⁠–⁠1 AM"
+    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠8 AM",
+    "Evening (7–11 PM)": "1 trip from 8⁠–⁠9 PM",
+    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM"
    }
   },
   {
@@ -64,7 +64,7 @@ ok: true
    ],
    "allDestinations": {
     "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠12 AM",
-    "Overnight (2–6 AM)": "Runs only from 5⁠–⁠6 AM"
+    "Overnight (2–6 AM)": "1 trip from 5⁠–⁠6 AM"
    }
   },
   {
@@ -81,10 +81,9 @@ ok: true
     }
    ],
    "allDestinations": {
-    "AM peak (6–9 AM)": "1 trip from 7⁠–⁠8 AM",
-    "PM peak (3–7 PM)": "2 trips from 3⁠–⁠4 PM and 5⁠–⁠6 PM",
-    "Evening (7–11 PM)": "1 trip from 8⁠–⁠9 PM",
-    "Late (11 PM–2 AM)": "1 trip from 11 PM⁠–⁠1 AM"
+    "AM peak (6–9 AM)": "2 trips from 6⁠–⁠7 AM and 8⁠–⁠9 AM",
+    "PM peak (3–7 PM)": "1 trip from 4⁠–⁠5 PM",
+    "Evening (7–11 PM)": "2 trips from 7⁠–⁠8 PM and 10⁠–⁠11 PM"
    }
   }
  ],

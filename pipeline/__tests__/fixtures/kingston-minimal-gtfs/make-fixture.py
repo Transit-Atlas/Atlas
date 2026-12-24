@@ -21,7 +21,7 @@ full = {t['trip_id'] for t in trips if t['route_id'] == '2'}  # route 2 keeps ev
 st = [s for s in st if s['trip_id'] in full or s['timepoint'] == '1' or s['stop_sequence'] == '1' or int(s['stop_sequence']) == last[s['trip_id']]]
 short = {t: f't{i}' for i, t in enumerate(sorted(tids))}
 for t in trips: t['trip_id'] = short[t['trip_id']]
-st = [{'trip_id': short[s['trip_id']], 'arrival_time': s['arrival_time'], 'departure_time': s['departure_time'], 'stop_id': s['stop_id'], 'stop_sequence': s['stop_sequence']} for s in st]
+st = [{'trip_id': short[s['trip_id']], 'arrival_time': s['arrival_time'], 'departure_time': s['departure_time'], 'stop_id': s['stop_id'], 'stop_sequence': s['stop_sequence'], 'stop_headsign': s['stop_headsign']} for s in st]
 sids = {s['stop_id'] for s in st}
 stops = [s for s in read('stops.txt') if s['stop_id'] in sids]
 shp = {t['shape_id'] for t in trips}

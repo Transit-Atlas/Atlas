@@ -192,7 +192,7 @@ describe('item 3: the faster row gives the number, limited and irregular hold on
       });
       const layers = { demo: { type: 'FeatureCollection', features: [feature('a'), feature('b')] } as GeoJSON.FeatureCollection };
       const { notableRoutes } = useSuggestedRoutes({
-        nonCorridorLayers: layers, searchFocused: true, drawnAgencySlugs: ['demo'], currentDay: 'Weekday', period: 'midday',
+        layers, searchFocused: true, drawnAgencySlugs: ['demo'], currentDay: 'Weekday', period: 'midday',
         recentlyViewed: [], compareActive: false, compareSideB: null,
       });
       expect(notableRoutes).toHaveLength(1);
@@ -305,13 +305,6 @@ describe('item 5: one cache-fetch-store helper for the geo worker', () => {
     expect(posted).toHaveLength(1);
     expect(posted[0]).toMatchObject({ slug: 'a', type: 'geo', success: true, normalized: true, part: 0, parts: 1 });
     expect(sentProps(posted[0])).toMatchObject({ routeId: 'r1', agencyName: 'Agency A' });
-  });
-
-  it('corridors are tagged with the agency slug and stored under their own key', async () => {
-    answers['https://x.test/c.json?v=w1'] = { ok: true, status: 200, body: fc() };
-    await handler({ data: { type: 'corridors', slug: 'a', url: 'https://x.test/c.json', name: 'Agency A', weekVer: 'w1' } });
-    expect(storedProps('a-corridors-w1')).toEqual({ routeId: 'r1', agencySlug: 'a' });
-    expect(posted[0]).toMatchObject({ slug: 'a', type: 'corridors', success: true, normalized: false });
   });
 
   it('a stored copy is sent as it is, with no fetch', async () => {

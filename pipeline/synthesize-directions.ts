@@ -1,6 +1,7 @@
 import type { GtfsData } from '../types/gtfs.js';
 import { isRedundantWithRouteName } from '../shared/headsignDisplay.js';
 import { lastOpenStopByTrip, lastStopsByTrip } from './lastOpenStop.js';
+import { readStopTimes } from './stopTimesView.js';
 
 function LevenshteinDistance(a: string, b: string): number {
   const tmp: number[][] = [];
@@ -243,7 +244,7 @@ export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
   if (unlabelledRoutes.size > 0) {
     const routeOfTrip = new Map(gtfs.trips.filter(t => unlabelledRoutes.has(t.route_id)).map(t => [t.trip_id, t.route_id]));
     const visits = new Map<string, { seq: number; stop: string }[]>();
-    for (const st of gtfs.stopTimes ?? []) {
+    for (const st of readStopTimes(gtfs)) {
       if (!routeOfTrip.has(st.trip_id)) continue;
       const seq = parseInt(st.stop_sequence);
       if (Number.isNaN(seq)) continue;

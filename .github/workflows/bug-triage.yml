@@ -27,7 +27,7 @@ permissions:
 
 # One group per issue, not one shared queue: GitHub keeps only one waiting run per group and cancels the
 # others, so five issues filed at once would lose three triages. Runs started together instead wait and
-# retry when Linear rate-limits them (CIV-4330, scripts/agents/lib/linear.ts).
+# retry when Linear rate-limits them (CIV-4330, shared/linearClient.ts).
 concurrency:
   group: bug-triage-${{ github.event.issue.number || inputs.issue }}
   cancel-in-progress: false
@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:

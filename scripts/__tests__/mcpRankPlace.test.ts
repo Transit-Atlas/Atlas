@@ -42,12 +42,12 @@ describe('rank_agencies says each agency\'s place (#2333)', () => {
     expect(out.shownLimit).toContain('of the 30 compared');
   });
 
-  // CIV-5063: a limit over the cap was cut to it with the note after every row, so answers said nothing; it now names the
-  // number asked and comes before the ranking.
-  it('says a limit over the cap was cut, before the rows', async () => {
+  // CIV-5063: a limit over the rows' cap was cut with the note after every row, so answers said nothing; it now names the
+  // number asked and comes before the ranking. Since CIV-6602 the rest follow as places (the last three tie at 28).
+  it('says a limit over the cap is continued past the rows, before the rows', async () => {
     const out = await handlers.rank_agencies({ period: 'midday', every: 10, limit: 100 }) as Out & Record<string, unknown>;
     expect(out.ranking).toHaveLength(RANK_AGENCIES_MAX);
-    expect(out.shownLimit).toBe(MCP_ANSWER_NOTES.rankShownLimit(100, RANK_AGENCIES_MAX, 30));
+    expect(out.shownLimit).toBe(MCP_ANSWER_NOTES.rankPlacesPast(100, RANK_AGENCIES_MAX, 30 - RANK_AGENCIES_MAX, 30, 28));
     expect(Object.keys(out).indexOf('shownLimit')).toBeLessThan(Object.keys(out).indexOf('ranking'));
   });
 

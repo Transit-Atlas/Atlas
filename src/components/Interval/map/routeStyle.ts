@@ -1,11 +1,9 @@
 import * as maplibregl from 'maplibre-gl';
-import { getHeadwayTiers, getTierColor, buildDefaultRouteLineOpacityExpression, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
+import { getHeadwayTiers, getTierColor, ROUTE_LINE_OPACITY_STOPS, buildFocusedRouteLineOpacityExpression, type ColorVisionMode } from '../../../../shared/colors';
 import type { TimePeriod } from '../../../hooks/useIntervalStats';
-import { tileDrawGateHeadwayExpr, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
-import { splitRouteKey } from '../../../../shared/routeKey';
+import { routeKeyMatchExpression, tileFilterColourHeadwayExpr, tileRouteKeyExpr } from '../../../../shared/tileFilterExprs';
+import { buildRouteKey } from '../../../../shared/routeKey';
 import { partPeriodLineFilter } from '../../../../shared/routeTileFilter';
-import type { computeFrequencySegmentOverlay } from '../../../../shared/frequencySegments';
-import { buildPartialMatchFilterExpression } from '../../../../shared/frequencySegmentFilters';
 import { buildFocusCase, FOCUS_DIM_OPACITY } from '../../../utils/routeFocus';
 import { CONTEXT_LINE_COLOUR, FALLBACK_GREY, PART_PERIOD_LINE_DARK } from '../../../../shared/rules/colours';
 import { MAP_ZOOM_HEADWAY_STEPS, NO_HEADWAY_LIMIT } from '../../../../shared/rules/limits';
@@ -158,8 +156,8 @@ export function selectedRouteFade(match: unknown, options: SelectedRouteFadeOpti
 /** The main route layers (overview, tiles, local shapes): setRouteLayerPaint and setRouteLayerFade paint them together. */
 export const ROUTE_LAYER_IDS = ['overview-routes-layer', 'routes-layer', 'local-routes-layer'] as const;
 
-/** The main route layers behind a selection: the shared fade under their zoom gate. */
-export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway: { expr: unknown; mode: ColorVisionMode }) {
+/** The main route layers behind a selection: the shared fade, under their zoom gate where they have one (History's have none). */
+export function setRouteLayerFade(map: maplibregl.Map, match: unknown, headway?: { expr: unknown; mode: ColorVisionMode }) {
   const fade = selectedRouteFade(match, { headway });
   setRouteLayerPaint(map, 'line-opacity', fade.opacity);
   setRouteLayerWidth(map, fade.width);
@@ -306,7 +304,6 @@ function focusedOverlayWidth(defaultWidth: unknown, match: unknown, focusedWidth
   return out;
 }
 
-type PartialMatches = ReturnType<typeof computeFrequencySegmentOverlay>['partialMatches'];
 
 /** Flatten nested ['all', ...] filters into one clause list for MapLibre. */
 export function concatFilters(...parts: any[]): any {
@@ -318,12 +315,6 @@ export function concatFilters(...parts: any[]): any {
   }
   if (clauses.length === 0) return null;
   return clauses.length === 1 ? clauses[0] : ['all', ...clauses];
-}
-
-export function routeKeyMatchExpression(key: string): any {
-  const { agencySlug, routeId, routeBranch } = splitRouteKey(key);
-  if (routeBranch) return ['==', tileRouteKeyExpr(), key];
-  return ['==', ['concat', ['coalesce', ['get', 'agencySlug'], ''], '::', ['coalesce', ['get', 'routeId'], '']], `${agencySlug}::${routeId}`];
 }
 
 /**
@@ -355,7 +346,7 @@ export function buildServingStopMatchExpression(
       if (!routeId || !stopHeadways) continue;
       for (const id of stopIds) {
         if (Object.prototype.hasOwnProperty.call(stopHeadways, id)) {
-          keys.add(`${slug}::${routeId}`);
+          keys.add(buildRouteKey(slug, routeId, p?.routeBranch as string | null | undefined));
           break;
         }
       }
@@ -440,33 +431,6 @@ export function setRouteLayerWidth(map: maplibregl.Map, width: unknown) {
   }
 }
 
-/** Default route paint (no selection or focus), keeping the #317 partial-match dim. */
-export function resetRoutesLayerDefaultPaint(map: maplibregl.Map, period: TimePeriod, partialMatches: PartialMatches) {
-  if (!map.getLayer('overview-routes-layer') && !map.getLayer('routes-layer') && !map.getLayer('local-routes-layer')) return;
-  // Must match the main filter effect's zoom gate (tileDrawGateHeadwayExpr(period), CIV-4678) exactly --
-  // this used to be a separately hand-maintained all-day-only expression that ignored the active
-  // period filter, so a route whose all-day headway differs from its period-specific headway could
-  // get a different zoom-gate opacity/visibility here than the main effect would compute for the
-  // same route, until something else triggered the main effect to re-run and overwrite it.
-  const headwayExpr: any = tileDrawGateHeadwayExpr(period);
-  setRouteLayerWidth(map, ROUTE_LINE_WIDTH_BY_ZOOM);
-  const defaultOpacity = buildDefaultRouteLineOpacityExpression(headwayExpr) as any;
-  if (partialMatches.length > 0) {
-    const partialMatch = buildPartialMatchFilterExpression(partialMatches);
-    if (map.getLayer('routes-layer')) {
-      map.setPaintProperty('routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(headwayExpr, partialMatch) as any);
-    }
-    if (map.getLayer('overview-routes-layer')) {
-      map.setPaintProperty('overview-routes-layer', 'line-opacity', buildDefaultRouteLineOpacityExpression(headwayExpr, partialMatch) as any);
-    }
-    if (map.getLayer('local-routes-layer')) map.setPaintProperty('local-routes-layer', 'line-opacity', LOCAL_ROUTE_LINE_OPACITY);
-  } else {
-    if (map.getLayer('routes-layer')) map.setPaintProperty('routes-layer', 'line-opacity', defaultOpacity);
-    if (map.getLayer('overview-routes-layer')) map.setPaintProperty('overview-routes-layer', 'line-opacity', defaultOpacity);
-    if (map.getLayer('local-routes-layer')) map.setPaintProperty('local-routes-layer', 'line-opacity', LOCAL_ROUTE_LINE_OPACITY);
-  }
-}
-
 /** How a map line layer behaves behind a selected route (CIV-3837). */
 export type RouteLineFade =
   /** Steps back behind a selection with selectedRouteFade: the pick at the selected width, the rest faded. */
@@ -500,6 +464,7 @@ export const ROUTE_LINE_LAYER_FADE: Record<string, RouteLineFade> = {
   'selected-route-layer': 'the-selection',
   'selected-local-route-layer': 'the-selection',
   'selected-route-segments-layer': 'the-selection',
+  'selected-route-stretch-layer': 'the-selection',
   'shared-hover-segments-layer': 'the-selection',
   'overview-routes-hit-layer': 'click-target',
   'routes-hit-layer': 'click-target',
@@ -508,6 +473,7 @@ export const ROUTE_LINE_LAYER_FADE: Record<string, RouteLineFade> = {
   'frequent-service-routes-hit-layer': 'click-target',
   'frequency-qualifying-segments-hit-layer': 'click-target',
   'route-segments-hit-layer': 'click-target',
+  'history-routes-hit-layer': 'click-target',
   'on-demand-service-area-line': 'not-a-route-line',
   'debug-highlight-layer': 'not-a-route-line',
   // CIV-4269: hidden while a route is picked (useRouteStyling), so only the selection stands out.

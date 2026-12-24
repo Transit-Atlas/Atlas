@@ -106,7 +106,7 @@ jobs:
 
       # The hosted MCP, at the site's commit (CIV-3258). Code only: the Worker reads the published release itself.
       - name: Checkout the site's commit
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ steps.site.outputs.sha }}
           # Full history, so the recorder check below can see which commits it hasn't deployed (CIV-3658).
@@ -381,7 +381,7 @@ jobs:
     timeout-minutes: 100
     steps:
       - name: Checkout the site's commit
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ needs.deploy.outputs.sha || github.sha }}
       - name: Setup Node

@@ -11,7 +11,8 @@ app are logged, and a round stopped by an app's quota picks up where it left off
                   on a command line; only its host is kept in the meta file)
 --server local    this checkout's mcp/atlas-mcp.ts over stdio
 --server <file>   a Claude-style MCP config file whose "atlas-studio" entry is used (Claude only: a branch server)
---locked          Claude only: no built-in tools, settings, CLAUDE.md or memory, only atlas-studio
+--locked          Claude only: no built-in tools, only atlas-studio (without it, the web tools too)
+                  Neither mode loads settings, CLAUDE.md or memory, and each question starts in an empty folder
 --resume          keep <out>.jsonl and ask only the questions it doesn't answer yet (after a quota stop)
 --dry-run         print what would run, one line per question; runs nothing and writes nothing
 --no-tally        skip rebuilding the test tally at the end
@@ -96,25 +97,40 @@ def start_scores(out: str, n: int) -> None:
         json.dump({str(i): None for i in range(1, n + 1)}, open(path, 'w'), indent=1)
 
 
+def fresh_dir():
+    """CIV-6853: each question starts in its own empty folder, so no checkout or notes sit where the app looks."""
+    return tempfile.TemporaryDirectory(prefix='atlas-round-')
+
+
+# CIV-6853: an outside user has no Atlas code, and a fresh folder alone doesn't stop a shell from finding it elsewhere on
+# this Mac. So a "normal" Claude round gets the web tools only: no shell, file, search or agent tools.
+NORMAL_TOOLS = 'WebSearch,WebFetch,ToolSearch'
+
+
 # ---- one question per app; each returns (tools, answer, raw text, stderr) ----
 
 def ask_claude(q: str, ctx: dict):
     cmd = ['claude', '-p', '--output-format', 'stream-json', '--verbose', *ctx['claude_flags'], '--', q]
-    p = subprocess.run(cmd, cwd=Path.home() / 'Desktop', env=ctx['env'], capture_output=True, text=True, timeout=TIMEOUT)
-    tools, answer = [], None
+    with fresh_dir() as cwd:
+        p = subprocess.run(cmd, cwd=cwd, env=ctx['env'], capture_output=True, text=True, timeout=TIMEOUT)
+    tools, results = [], []
     for line in p.stdout.splitlines():
         try: ev = json.loads(line)
         except Exception: continue
         if ev.get('type') == 'assistant':
             tools += [{'name': c['name'], 'input': c.get('input')} for c in ev['message'].get('content', []) if c.get('type') == 'tool_use']
         if ev.get('type') == 'result':
-            answer = ev.get('result')
+            results.append(None if ev.get('is_error') else ev.get('result'))
+    # CIV-6853: a second result is a follow-up to a background notice, not the answer. Nothing is saved then, so the
+    # round asks again and fails loudly rather than grading the follow-up line.
+    answer = results[0] if len(results) == 1 else None
     return tools, answer, p.stdout, p.stderr
 
 
 def ask_codex(q: str, ctx: dict):
     cmd = ['codex', 'exec', *ctx['codex_flags'], '--', q]
-    p = subprocess.run(cmd, cwd=Path.home() / 'Desktop', env=ctx['env'], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT)
+    with fresh_dir() as cwd:
+        p = subprocess.run(cmd, cwd=cwd, env=ctx['env'], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT)
     events = []
     for line in p.stdout.splitlines():
         try: events.append(json.loads(line))
@@ -127,7 +143,7 @@ def ask_codex(q: str, ctx: dict):
 
 def ask_agy(q: str, ctx: dict):
     log = Path(ctx['tool_log']); start = log.stat().st_size if log.exists() else 0
-    cmd = ['agy', f'--print={q}', '--settings', str(ctx['agy_settings']), '--output-format', 'json', *(['--model', ctx['model']] if ctx['model'] else [])]
+    cmd = ['agy', f'--print={q}', '--settings', str(ctx['agy_settings']), '--output-format', 'json', *(['--model', ctx['model']] if ctx['model'] else []), *(['--effort', ctx['effort']] if ctx.get('effort') else [])]
     p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT, cwd=ctx['agy_settings'].parent)
     try: o = json.loads(p.stdout)
     except Exception: o = {}
@@ -137,6 +153,22 @@ def ask_agy(q: str, ctx: dict):
             f.seek(start)
             tools = [json.loads(l) for l in f if l.strip()]
     return tools, o.get('response'), p.stdout, p.stderr
+
+
+# CIV-6653 (Ryan, via the manager, 2026-12-21): agy may test the MCP, "but never on a top-tier model". An agy round names
+# its model and effort (the CLI's defaults are not taken), and never a High or XHigh model or a high, xhigh or max effort.
+AGY_EFFORTS = ('none', 'low', 'medium')
+AGY_TOP_TIER = re.compile(r'-(x?high|max)$', re.I)
+
+
+def agy_model_refusal(a) -> str | None:
+    if a.app != 'agy':
+        return '--effort is for --app agy' if a.effort else None
+    if not a.model: return 'agy needs --model (a Low or Medium model; the default is not taken)'
+    if AGY_TOP_TIER.search(a.model): return f'agy never runs a top-tier model: {a.model}'
+    if not a.effort: return 'agy needs --effort (none, low or medium; the default is not taken)'
+    if a.effort not in AGY_EFFORTS: return f'agy never runs at effort {a.effort}: use none, low or medium'
+    return None
 
 
 ASK = {'claude': ask_claude, 'codex': ask_codex, 'agy': ask_agy}
@@ -157,7 +189,7 @@ def ask_until_answered(app: str, q: str, ctx: dict, secrets: list[str], pause: f
 
 def setup(args, out: str, dry: bool):
     """Each app's flags for --server; returns (ctx, meta-thunk, cleanup). Nothing secret goes on a command line."""
-    ctx = {'env': dict(os.environ), 'model': args.model, 'claude_flags': [], 'codex_flags': []}
+    ctx = {'env': dict(os.environ), 'model': args.model, 'effort': getattr(args, 'effort', None), 'claude_flags': [], 'codex_flags': []}
     secrets, cleanups = [], []
     hosted = args.server == 'hosted'
     if hosted and not dry: secrets.append(hosted_link())
@@ -174,11 +206,11 @@ def setup(args, out: str, dry: bool):
         # Only this server, under the usual name, so another atlas-studio entry can't answer instead.
         ctx['claude_flags'] = ['--strict-mcp-config', '--mcp-config', path]
         if args.model: ctx['claude_flags'] += ['--model', args.model]
-        if args.locked:
-            ctx['claude_flags'] += ['--tools', '', '--allowedTools', 'mcp__atlas-studio__*', '--setting-sources', '']
-            ctx['env']['CLAUDE_CODE_DISABLE_AUTO_MEMORY'] = '1'
-        else:
-            ctx['claude_flags'] += ['--permission-mode', 'auto']
+        # Neither mode reads this Mac's settings, CLAUDE.md, memory or extra folders; no background task can add a turn.
+        ctx['claude_flags'] += ['--setting-sources', '', '--tools', '' if args.locked else NORMAL_TOOLS]
+        ctx['claude_flags'] += ['--allowedTools', 'mcp__atlas-studio__*'] if args.locked else ['--permission-mode', 'auto']
+        ctx['env']['CLAUDE_CODE_DISABLE_AUTO_MEMORY'] = '1'
+        ctx['env']['CLAUDE_CODE_DISABLE_BACKGROUND_TASKS'] = '1'
         srv = cfg['mcpServers']['atlas-studio']
         client = f"claude-code {'locked' if args.locked else 'normal'}"
         meta = (lambda: meta_hosted(srv['url'], client)) if srv.get('type') == 'http' else (lambda: meta_local([srv['command'], *srv['args']], client))
@@ -215,7 +247,7 @@ def setup(args, out: str, dry: bool):
         else:
             subprocess.run(add, check=True, capture_output=True)
             cleanups.append(lambda: subprocess.run(['agy', 'mcp', 'remove', 'atlas-studio-test'], capture_output=True))
-        client = f"agy {args.model or 'default'}"
+        client = f"agy {args.model} effort {args.effort}"
         meta = (lambda: meta_hosted(secrets[0], client)) if hosted else (lambda: meta_local(local_server(), client))
     return ctx, meta, secrets, cleanups
 
@@ -325,10 +357,13 @@ def main() -> int:
     ap.add_argument('--server', required=True, help='hosted, local, or a Claude MCP config file')
     ap.add_argument('--questions', required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--model'); ap.add_argument('--locked', action='store_true'); ap.add_argument('--agy-settings')
+    ap.add_argument('--effort', help='agy only: none, low or medium (required for agy)')
     ap.add_argument('--resume', action='store_true'); ap.add_argument('--dry-run', action='store_true')
     ap.add_argument('--no-tally', action='store_true', help="don't rebuild shared/data/mcp-test-tally.json afterwards")
     a = ap.parse_args()
     if a.locked and a.app != 'claude': ap.error('--locked is for --app claude')
+    agy_refusal = agy_model_refusal(a)
+    if agy_refusal: ap.error(agy_refusal)
     return run(a)
 
 
