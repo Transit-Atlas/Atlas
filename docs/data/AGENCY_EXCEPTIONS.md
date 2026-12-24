@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1271 config exceptions across 412 agencies (267 with reason, link and date); 42 in code.
+1272 config exceptions across 412 agencies (268 with reason, link and date); 42 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -34,7 +34,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
 | Unnamed trips take the name of trips over the same stops | `headsignFromSameStops` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
-| Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
+| Direction headsign set | `directionHeadsigns` | 2 | 2 | 1 | 1 | 1 |
 | Direction labels set | `directionLabels` | 5 | 37 | 35 | 35 | 35 |
 | Direction route pairs | `directionRoutePairs` | 1 | 1 | 0 | 0 | 0 |
 | Branch end set | `branchEnds` | 1 | 1 | 0 | 0 | 0 |
@@ -1311,6 +1311,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | rfta | HC | — | — | — |
+| st-lawrence | 71 | Every weekday route 71 bus but the first ends at The Arc in Massena; the 7:15 AM ends at Price Chopper, and as the longest pattern it named the row in parts of… | CIV-6277 | 2026-12-24 |
 
 ## Direction labels set (`directionLabels`)
 
