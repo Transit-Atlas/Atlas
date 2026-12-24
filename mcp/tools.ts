@@ -286,7 +286,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const a = await needAgency(args.similar_to);
       const self = entryOf(entries, a);
       kind ??= self.kind;
-      like = `${self.name}: ${self.size} weekday routes${self.size < self.weekdayRoutes ? `, leaving out ${self.weekdayRoutes - self.size} occasional` : ''}, ${kindText(self)}`;
+      like = `${self.name}: ${self.size} weekday routes${!self.occasionalRoutes ? '' : self.size < self.weekdayRoutes ? `, leaving out ${self.occasionalRoutes} occasional` : `, counting all of them (${self.occasionalRoutes} occasional)`}, ${kindText(self)}`;
       selfSlug = self.slug;
       lo = Math.ceil(self.size / 2); hi = self.size * 2;
     }

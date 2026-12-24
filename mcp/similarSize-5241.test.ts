@@ -13,7 +13,7 @@ import { PERIOD_KEYS } from '../shared/rules/periods';
 import type { RankAgency } from '../shared/mcpStore';
 
 // [weekday routes, how many of them, from the last, are occasional]
-const plan: Record<string, [number, number]> = { suburb: [12, 8], small: [2, 0], city: [12, 0], schools: [6, 3], coaches: [4, 4] };
+const plan: Record<string, [number, number]> = { suburb: [12, 8], small: [2, 0], city: [12, 0], schools: [6, 3], coaches: [4, 4], bustang: [11, 8] };
 const slugs = Object.keys(plan);
 const agencies: RankAgency[] = slugs.map(slug => {
   const [n, off] = plan[slug];
@@ -44,10 +44,17 @@ describe('similar size without occasional routes (CIV-5241)', () => {
     expect(out.ranking.map(r => [r.agency, r.weekdayRoutes]).sort()).toEqual([['coaches', 4], ['schools', 6], ['small', 2], ['suburb', 12]]);
   });
 
+  it('sizes an agency by all its routes, and says so, where none is regular or it is named for it', async () => {
+    expect((await similar(agencies, 'coaches')).peersOf).toBe('coaches: 4 weekday routes, counting all of them (4 occasional), buses only');
+    const named = await similar(agencies, 'bustang');
+    expect(named.peersOf).toBe('bustang: 11 weekday routes, counting all of them (8 occasional), buses only');
+    expect(named.ranking.map(r => r.agency).sort()).toEqual(['bustang', 'city']);
+  });
+
   it('reads files built before it as it did: every route counts', async () => {
     const out = await similar(agencies.map(({ occasional: _, ...a }) => a), 'suburb');
     expect(out.peersOf).toBe('suburb: 12 weekday routes, buses only');
-    expect(out.ranking.map(r => r.agency).sort()).toEqual(['city', 'schools', 'suburb']);
+    expect(out.ranking.map(r => r.agency).sort()).toEqual(['bustang', 'city', 'schools', 'suburb']);
   });
 
   it('counts a parent agency\'s route once, regular where any feed runs it regularly', async () => {
