@@ -50,6 +50,14 @@ describe('a route that labels only some trips: a trip its stops can\'t place rea
   });
 });
 
+describe('a route listed in keepBlankDirections (CIV-6277, St. Lawrence 71)', () => {
+  const trips = [{ id: 'labelled', dir: '1', stops: ['ches', 'a', 'b', 'judy'] }, { id: 'back', stops: ['judy', 'c', 'd', 'ches'] }];
+  it('keeps its trips with no direction as the feed has them, and changes no other route', () => {
+    expect(dirs({ ...feed(trips), keepBlankDirections: ['A'] })).toEqual({ labelled: '1', back: '' });
+    expect(dirs({ ...feed(trips), keepBlankDirections: ['B'] })).toEqual({ labelled: '1', back: '0' });
+  });
+});
+
 describe('headsignsFromSameStops (CIV-7014, GPTC R4)', () => {
   const names = (g: GtfsData, routes: string[]) => Object.fromEntries(headsignsFromSameStops(g, routes).gtfs.trips.map(t => [t.trip_id, t.trip_headsign]));
   it('gives an unnamed trip the name its route uses over exactly the same stops', () => {

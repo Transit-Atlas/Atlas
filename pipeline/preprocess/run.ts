@@ -73,6 +73,8 @@ export interface GtfsTransformOptions {
   headsignFromLongName?: boolean;
   /** CIV-7014: route ids whose trips with no headsign take the one the route's trips over the same stops carry (GPTC R4). */
   headsignFromSameStops?: string[];
+  /** CIV-6277: route ids whose trips with no direction stay as the feed leaves them (St. Lawrence 71, until CIV-7174). */
+  keepBlankDirections?: string[];
   /** CIV-4022: a trip is never named after a last stop closed to riders (a layover or garage: LA Metro, Duluth, Santa Barbara). */
   lastOpenStopNames?: boolean;
   /** CIV-3976: read stops by stop_code, for an agency switching its stop_ids to its codes (WMATA; transforms/stop-ids-from-codes.ts). */
@@ -392,6 +394,7 @@ export function normalizeGtfs(
   if (bays.mergedTrips > 0) onStatus?.(`Terminal bays: ${bays.mergedTrips} trips of ${bays.mergedPatterns} pattern(s) end at the other bay of their terminal (#754)`);
   // CIV-4022: agency-level, before the headsigns are filled from last stops; read again in phase 1 and shape selection.
   if (options?.lastOpenStopNames) gtfs = { ...gtfs, skipClosedLastStops: true };
+  if (options?.keepBlankDirections?.length) gtfs = { ...gtfs, keepBlankDirections: options.keepBlankDirections };
   if (options?.headsignFromSameStops?.length) {
     const result = headsignsFromSameStops(gtfs, options.headsignFromSameStops);
     gtfs = result.gtfs;

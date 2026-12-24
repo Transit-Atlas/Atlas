@@ -67,16 +67,19 @@
   "timetableChangedAt": "20261208",
   "noFeedEndRolling": true,
   "noFeedEnd": true,
+  "keepBlankDirections": [
+    "5856"
+  ],
   "exceptionNotes": {
+    "keepBlankDirections": {
+      "reason": "Route 71 on weekdays, as before CIV-6277: its 7:15 AM bus has no direction in the feed, and with it placed the 6-9 AM card said the route runs only from 8-9 AM, the hour it arrives. Goes when CIV-7174 (#2259) is fixed.",
+      "issue": "CIV-6277",
+      "date": "2026-12-24"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",
       "date": "2026-12-15"
-    },
-    "directionHeadsigns": {
-      "reason": "Every weekday route 71 bus but the first ends at The Arc in Massena; the 7:15 AM ends at Price Chopper, and as the longest pattern it named the row in parts of the day it doesn't run.",
-      "issue": "CIV-6277",
-      "date": "2026-12-24"
     }
   },
   "lastProcessConfigKey": "8ebec5dec674c5d2",
@@ -98,10 +101,5 @@
     "Winthrop, New York"
   ],
   "nextResumeDate": "20270108",
-  "historyWaiting": "holiday",
-  "directionHeadsigns": {
-    "71": {
-      "0": "The Arc - Massena"
-    }
-  }
+  "historyWaiting": "holiday"
 }
