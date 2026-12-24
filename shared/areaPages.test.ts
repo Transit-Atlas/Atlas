@@ -37,6 +37,22 @@ describe('buildAreaPageData', () => {
     expect(d.newestRefresh).toBe('2026-09-01');
   });
 
+  it('names agencies with no regular midday service in their own line, and rush-hour-only ones in theirs', () => {
+    const evening = ag('evening', 'Evening Coach Lines', [{ ...r('E', 3, null), am: null, pm: null, evening: 60 }]);
+    const rush = ag('rush', 'Rush Commuter', [{ ...r('R', 3, null), am: 20, pm: 30, evening: null }]);
+    const area = { ...AREA, agencies: [...AREA.agencies, 'evening', 'rush'] };
+    const e = buildAreaPageData(area, new Map([...ALL, ['evening', evening], ['rush', rush]] as const), null);
+    expect(e.agencies.map(a => a.slug)).toEqual(['ttc', 'hsr']);
+    expect(e.noMiddayService).toEqual([{ slug: 'evening', name: 'Evening Coach Lines' }]);
+    expect(e.rushHourOnly).toEqual([{ slug: 'rush', name: 'Rush Commuter' }]);
+    expect(d.noMiddayService).toBeUndefined();
+    // Where agencies share a name, the line says which one, as the table does.
+    const valley = ag('valley', 'BC Transit (Pemberton Valley)', evening.routes);
+    const kelowna = ag('kelowna', 'BC Transit (Kelowna)', rush.routes);
+    const bc = buildAreaPageData({ ...area, agencies: [...area.agencies, 'valley'] }, new Map([...ALL, ['valley', valley], ['kelowna', kelowna]] as const), null);
+    expect(bc.noMiddayService).toEqual([{ slug: 'valley', name: 'BC Transit · Pemberton Valley' }]);
+  });
+
   it('carries an agency’s whole route count when only some of its routes stop here (CIV-1786, as on region pages)', () => {
     const tagged = (name: string, areas: string[]) => ({ ...r(name, 3, 10), areas });
     const wide = ag('wide', 'Wide Transit', [tagged('1', ['toronto']), tagged('2', ['elsewhere']), tagged('3', ['elsewhere'])]);
