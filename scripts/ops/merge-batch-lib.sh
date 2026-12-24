@@ -27,6 +27,20 @@
 # [Unreleased] with the list driver, never git's union driver.
 bash "$(dirname "${BASH_SOURCE[0]}")/changelog-merge-setup.sh" 2>/dev/null || echo "changelog-merge-setup.sh failed: CHANGELOG.md merges as plain text" >&2
 
+# private_refusal <commit>: CIV-7131. This repo is public, so nothing from Atlas-Editorial or Atlas-Internal may go up, copies
+# included. Names such files in what a push of <commit> would send and returns 1; a check that can't run refuses too. The one
+# checker, shared with the cloud jobs and critics (CIV-7128), lives beside the worktrees; PRIVATE_FILES_CHECK names another.
+private_refusal() {
+  local check="${PRIVATE_FILES_CHECK:-}" found
+  if [ -z "$check" ]; then
+    case "$(git remote get-url origin 2>/dev/null)" in *Transit-Atlas/Atlas|*Transit-Atlas/Atlas.git) ;; *) return 0 ;; esac
+    check="$(cd "$(git rev-parse --git-common-dir)/../.." && pwd)/Atlas-worktrees/_tools/private-files.py"
+  fi
+  found="$(python3 -I "$check" commit "$1" 2>&1)" && return 0
+  echo "Nothing pushed. The Atlas repo is public, and these files look private:"; printf '%s\n' "${found:-the check itself failed}"
+  return 1
+}
+
 # cloud_run_tag <tag> <message> <commit>: pushes an annotated check/ tag at <commit>, waits silently for
 # merge-check-tag.yml (the one cloud run of the list below, CIV-4856) and downloads its result file. Shared by
 # merge-ready.sh --cloud and worker-merge-check.sh (CIV-5075), so a worker's check is the merge's check. Sets CLOUD_URL
@@ -45,6 +59,7 @@ cloud_run_tag() {
     name="$earlier" made="$(cut -d' ' -f2 "$record")"
   fi
   if [ -z "$earlier" ]; then
+    private_refusal "$tip" >&2 || return 2
     git tag -a "$name" -m "$msg" "$tip" || { echo "Could not make the tag $name." >&2; return 2; }
     if ! git push --quiet origin "refs/tags/$name"; then echo "Could not push the tag $name." >&2; return 2; fi
     mkdir -p "$(dirname "$record")" && echo "$name $said $(gh_now)" > "$record"
