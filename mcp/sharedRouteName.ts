@@ -6,7 +6,7 @@
  */
 import { dayPlural } from '../shared/dayTypes';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
-import { MCP_ANSWER_NOTES } from './answerNotes';
+import { hasYet, MCP_ANSWER_NOTES } from './answerNotes';
 import * as data from './atlasData';
 import { exactRouteMatches, sameNameService } from './atlasData/routes';
 import { stopById } from './atlasData/stopsNear';
@@ -87,16 +87,16 @@ const liveFits = (names: (slug: string) => Promise<readonly string[] | null>) =>
 
 const NAME_USES: Readonly<Record<string, NameUse>> = {
   route_frequency: { args: ['route'] },
-  service_amounts: { args: ['route'], fits: amountsFit, lacks: 'service amounts', none: 'has service amounts in Atlas' },
-  buses_needed: { args: ['route'], fits: fleetFits, lacks: `${PAGE_NAMES.studioVehicles} figures`, none: `has ${PAGE_NAMES.studioVehicles} figures of its own` },
+  service_amounts: { args: ['route'], fits: amountsFit, lacks: 'service amounts', none: hasYet('service amounts') },
+  buses_needed: { args: ['route'], fits: fleetFits, lacks: `${PAGE_NAMES.studioVehicles} figures`, none: hasYet(`${PAGE_NAMES.studioVehicles} figures`) },
   stop_frequency: { args: ['route'], fits: atStop, none: 'stops there' },
   stop_now: { args: ['route'], fits: async (a, args) => (isLiveEligibleSlug(a.slug) ? atStop(a, args) : NONE), now: true, none: 'stops there' },
   transfer_waits: { args: ['from_route', 'to_route'], agency: arg => (arg === 'to_route' ? 'to_agency' : 'agency'), fits: atTransfer, none: 'stops there' },
-  route_history: { args: ['route'], fits: historyFits, everyDay: true, lacks: 'past schedules', none: 'has past schedules in Atlas' },
-  route_now: { args: ['route'], fits: async a => (recordingSlugsNow().includes(a.slug) ? liveFits(liveRouteNames)(a) : NONE), now: true, lacks: 'Live recordings', none: 'has Live recordings' },
-  route_reliability: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings', none: 'has Live recordings' },
-  route_bunching: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings', none: 'has Live recordings' },
-  route_speed: { args: ['route'], fits: liveFits(speedRoutes), everyDay: true, lacks: 'Live recordings', none: 'has Live recordings' },
+  route_history: { args: ['route'], fits: historyFits, everyDay: true, lacks: 'past schedules', none: hasYet('past schedules') },
+  route_now: { args: ['route'], fits: async a => (recordingSlugsNow().includes(a.slug) ? liveFits(liveRouteNames)(a) : NONE), now: true, lacks: 'Live recordings', none: hasYet('Live recordings') },
+  route_reliability: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings', none: hasYet('Live recordings') },
+  route_bunching: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings', none: hasYet('Live recordings') },
+  route_speed: { args: ['route'], fits: liveFits(speedRoutes), everyDay: true, lacks: 'Live recordings', none: hasYet('Live recordings') },
   trip_time: { args: ['routes'], fits: betweenStops },
 };
 

@@ -42,8 +42,21 @@ describe('a shared route name, where the answer comes from another agency or a f
   });
   it('buses_needed gives no guess at why for a route the Fleet file never has (CIV-7155)', async () => {
     const res = await ask('buses_needed', { route: '304', period: 'Midday' });
-    expect(res.answer).toMatch(/^Route 304 isn't in the .* Atlas has now; .* no figure for it yet/);
+    expect(res.answer).toMatch(/^Atlas has no .* figures for route 304 yet;/);
     expect(res.answer).not.toMatch(/may not run then/);
+  });
+  it('no sentence says Atlas never has figures for a route it only lacks for now (CIV-7155)', async () => {
+    const { MCP_ANSWER_NOTES: N } = await import('./answerNotes');
+    const said = [
+      N.busesRouteNotInFile('304', 'Fleet figures'), N.sharedNameNoFigures('King', ['304'], 'Fleet figures', '504'),
+      (await ask('buses_needed', { route: '304', period: 'Midday' })).answer, (await ask('buses_needed', { route: 'King', period: 'Midday' })).sayFirst,
+      ...await Promise.all(['service_amounts', 'route_history', 'route_reliability', 'route_bunching', 'route_speed'].map(async tool => (await ask(tool, { route: 'King' }).catch(() => ({} as Answer))).sayFirst)),
+    ].filter((s): s is string => typeof s === 'string');
+    expect(said.length).toBeGreaterThan(4);
+    for (const s of said) {
+      expect(s).toMatch(/Atlas has no .* yet|(neither|none of them) has .* yet/);
+      expect(s).not.toMatch(/never has|doesn't have|will not|won't/);
+    }
   });
   it('a route the file has at another time of day is never said to be missing, by number or by its long name (CIV-7155)', async () => {
     for (const route of ['4', 'Bayfront']) expect((await ask('buses_needed', { route, period: 'AM peak' })).answer).toMatch(/may not run then/);

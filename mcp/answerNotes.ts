@@ -21,6 +21,11 @@ import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
 import { ESTIMATED_TIME_HINT } from '../shared/noticeCopy/cards';
 import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
+/** CIV-7155: what Atlas has no figures for now may be added when its files are next worked out, so no sentence says it never has them. */
+export const noneYet = (what: string, routes: string) => `Atlas has no ${what} for ${routes} yet`;
+/** The same after a list of routes, none of which has any: "neither has service amounts in Atlas yet". */
+export const hasYet = (what: string) => `has ${what} in Atlas yet`;
+
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
 /**
@@ -137,14 +142,14 @@ export const MCP_ANSWER_NOTES = {
   /** CIV-7103: a shared name where Atlas has the tool's figures for only one of its routes. */
   busesSameNameInFile: (name: string, figures: string) => `Two of this agency's routes are called ${name}, and the ${figures} go by name, so Atlas has no figure for either one alone. Say so, and don't estimate a number yourself.`,
   /** CIV-7155: the Fleet page's file has nothing for the route at any time, so its hours are no reason. A new route can be missing only until the file is next worked out. */
-  busesRouteNotInFile: (route: string, figures: string) => `Route ${route} isn't in the ${figures} Atlas has now; they are worked out ahead of time, so it may be added later. Say Atlas has no figure for it yet, and don't estimate a number yourself.`,
+  busesRouteNotInFile: (route: string, figures: string) => `${noneYet(figures, `route ${route}`)}; they are worked out ahead of time, so it may be added later. Say so, and don't estimate a number yourself.`,
   /** CIV-7155: a route asked for at a stop it serves on other days. */
   routeOffTodayHere: (route: string, day: string) => `Route ${route} stops here on other days, but has no service on ${day === 'Weekday' ? 'weekdays' : `${day}s`}. Say so, and give no figure for it.`,
   changesSameNameLeftOut: (names: readonly string[]) => `${joinList(names)} ${names.length === 1 ? 'has' : 'have'} the same name, and this comparison doesn't say whether ${names.length === 1 ? 'it' : 'they'} changed: say so.`,
   changesSameNameTogether: (name: string) => `Two or more routes are called ${name}, and this comparison lists them as one: say its result can't be put on either one alone.`,
   sharedNameNoneFit: (typed: string, routes: readonly string[], lack: string) => `Open the answer with this: ${joinList(routes)} ${routes.length === 2 ? 'both' : 'all'} go by "${typed}", and ${routes.length === 2 ? 'neither' : 'none of them'} ${lack}. Say so for each. A route named below that isn't one of these isn't the one asked for: never give its figures as theirs.`,
   sharedNameOffToday: (typed: string, here: readonly string[], elsewhere: readonly string[], day: string) => `Open the answer with this: ${joinList(here)} ${here.length === 1 ? 'goes' : 'go'} by "${typed}" and ${here.length === 1 ? 'stops' : 'stop'} here, but ${here.length === 1 ? 'has' : 'have'} no service on ${day === 'Weekday' ? 'weekdays' : `${day}s`}. ${joinList(elsewhere)} ${elsewhere.length === 1 ? 'has' : 'have'} the same name and ${elsewhere.length === 1 ? 'runs' : 'run'} that day, but from other stops than the one asked about.`,
-  sharedNameNoFigures: (typed: string, others: readonly string[], what: string, only: string) => `Open the answer with this, before any figure: Atlas has no ${what} for ${joinList(others)}, which ${others.length === 1 ? 'shares' : 'share'} the name "${typed}". Every figure here is for ${only} only: name it with each figure, and never give one as the answer for "${typed}" or for ${joinList(others)}.`,
+  sharedNameNoFigures: (typed: string, others: readonly string[], what: string, only: string) => `Open the answer with this, before any figure: ${noneYet(what, joinList(others))}, which ${others.length === 1 ? 'shares' : 'share'} the name "${typed}". Every figure here is for ${only} only: name it with each figure, and never give one as the answer for "${typed}" or for ${joinList(others)}.`,
   // Atlas-Internal#1783 (CIV-5353 b3): a mistyped name loosely matched a route and the answer never said no route matches it.
   routeAskedNoExactMatch: (asked: unknown, found: string) => `No route is named "${asked}"; these figures are for ${found}, the closest match. Say both when you give them.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
