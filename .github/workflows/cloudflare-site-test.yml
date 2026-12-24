@@ -94,8 +94,6 @@ jobs:
       # vercel.json's rewrites answer "/" here too, link previews included.
       # GITHUB_ACTIONS is unset because vite.config.ts builds for /Atlas/ when it is there (CIV-5051).
       - name: Build the site
-        env:
-          VITE_SITE_HOST: cloudflare
         run: |
           set -euo pipefail
           VERCEL_GIT_COMMIT_SHA="$SITE_SHA" VERCEL=1 env -u GITHUB_ACTIONS npm run build:vercel

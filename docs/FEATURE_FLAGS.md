@@ -116,7 +116,7 @@ Verified 2026-09-28:
 
 The Public project has no explicit `VITE_ATLAS_MODE` production variable, so it relies on the public legacy fallback. The Beta project has an explicit production `VITE_ATLAS_MODE` and the Beta feature flags. Preview therefore uses the Beta project's production configuration unless this topology changes.
 
-The Public project has the Google Analytics measurement ID in Production. The Beta project also has a measurement ID in Production. Vercel Web Analytics remains project-specific. Do not document Preview as sharing a separate mode until it has its own project or independently verified environment.
+The Public project has the Google Analytics measurement ID in Production. The Beta project also has a measurement ID in Production. Do not document Preview as sharing a separate mode until it has its own project or independently verified environment.
 
 Both projects use the Vite framework preset. The documented Vercel output setting is not a separate `build` directory; keep it aligned with the repository's `dist` build output if the project settings are changed.
 
