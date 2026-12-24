@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest';
-import { check, downMarker, downReason, healthReason, issueBody, markerNames, pageReason, pointerFiles, UPTIME_TARGETS } from '../ops/uptime-check';
+import { check, downMarker, downReason, healthReason, issueBody, markerNames, pageReason, pointerFiles, uptimeLine, UPTIME_TARGETS } from '../ops/uptime-check';
 import { oneIssueAction } from '../ops/oneIssue';
 
 // CIV-3834: the 15-minute uptime check and its one GitHub issue.
@@ -68,16 +68,16 @@ describe('what a good answer holds', () => {
   });
   it('counts a release without one of its files as down, and a bot challenge on the site or pointer as up', async () => {
     answer(method => (method === 'HEAD' ? new Response(null, { status: 404 }) : new Response(pointer)));
-    expect(await check(target('pointer'))).toBe("the release's file atlas/releases/release-a/atlas.pmtiles: HTTP 404");
+    expect(await check(target('pointer'))).toEqual({ reason: "the release's file atlas/releases/release-a/atlas.pmtiles: HTTP 404", challenged: false });
     answer(method => (method === 'HEAD' ? new Response(null) : new Response(pointer)));
-    expect(await check(target('pointer'))).toBeNull();
+    expect(await check(target('pointer'))).toEqual({ reason: null, challenged: false });
     answer(() => new Response('<title>Security Checkpoint</title>', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } }));
-    expect(await check(target('page'))).toBeNull();
+    expect(uptimeLine('Site', await check(target('page')))).toBe('up   Site (challenged, not read)');
     answer(() => new Response('challenge', { status: 403, headers: { 'cf-mitigated': 'challenge' } }));
-    expect(await check(target('pointer'))).toBeNull();
+    expect(await check(target('pointer'))).toEqual({ reason: null, challenged: true });
   });
   it('reads a 200 blank page as down', async () => {
     answer(() => new Response(''));
-    expect(await check(target('page'))).toBe('blank page');
+    expect(uptimeLine('Site', await check(target('page')))).toBe('DOWN Site: blank page');
   });
 });

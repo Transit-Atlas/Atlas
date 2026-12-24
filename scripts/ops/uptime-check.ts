@@ -136,23 +136,34 @@ async function ask(url: string, method: 'GET' | 'HEAD'): Promise<{ reason: strin
   return { reason: null, body: await res.text(), length: res.headers.get('content-length') };
 }
 
-export async function check(target: UptimeTarget): Promise<string | null> {
+/** `reason` is why it is down, or null. `challenged`: up only because a bot challenge answered, so nothing was read. */
+export interface UptimeResult { reason: string | null; challenged: boolean; }
+const down = (reason: string | null): UptimeResult => ({ reason, challenged: false });
+
+export async function check(target: UptimeTarget): Promise<UptimeResult> {
   try {
     const { reason, body } = await ask(target.url, 'GET');
-    if (body === null) return reason;
-    if (target.kind === 'page') return pageReason(body);
-    if (target.kind === 'health') return healthReason(body);
+    if (body === null) return { reason, challenged: reason === null };
+    if (target.kind === 'page') return down(pageReason(body));
+    if (target.kind === 'health') return down(healthReason(body));
     const files = pointerFiles(body);
-    if ('reason' in files) return files.reason;
+    if ('reason' in files) return down(files.reason);
+    let challenged = false;
     for (const key of files.keys) {
       const file = await ask(withInternalFlag(new URL(`/${key}`, target.url).toString()), 'HEAD');
       const missing = file.reason ?? (file.length === '0' ? 'empty' : null);
-      if (missing) return `the release's file ${key}: ${missing}`;
+      if (missing) return down(`the release's file ${key}: ${missing}`);
+      challenged ||= file.body === null;
     }
-    return null;
+    return { reason: null, challenged };
   } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+    return down(error instanceof Error ? error.message : String(error));
   }
+}
+
+/** The log line of one address: every run says which answers were read, so a challenge isn't mistaken for a good page. */
+export function uptimeLine(name: string, { reason, challenged }: UptimeResult): string {
+  return reason ? `DOWN ${name}: ${reason}` : `up   ${name} (${challenged ? 'challenged, not read' : 'read'})`;
 }
 
 /**
@@ -173,11 +184,11 @@ async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
   const [first, firstRecorder] = await Promise.all([Promise.all(UPTIME_TARGETS.map(check)), checkRecorder()]);
   const failures: UptimeFailure[] = [];
-  if (first.some(Boolean) || firstRecorder) await new Promise(r => setTimeout(r, RETRY_AFTER_MS));
+  if (first.some(r => r.reason) || firstRecorder) await new Promise(r => setTimeout(r, RETRY_AFTER_MS));
   for (const [i, target] of UPTIME_TARGETS.entries()) {
-    const reason = first[i] ? await check(target) : null; // Only a check that failed is tried again.
-    console.log(`${reason ? 'DOWN' : 'up  '} ${target.name}${reason ? `: ${reason}` : ''}`);
-    if (reason) failures.push({ ...target, reason });
+    const result = first[i]!.reason ? await check(target) : first[i]!; // Only a check that failed is tried again.
+    console.log(uptimeLine(target.name, result));
+    if (result.reason) failures.push({ ...target, reason: result.reason });
   }
 
   const recorder = firstRecorder ? await checkRecorder() : null; // The same two-in-a-row rule: only a failed check is tried again.
