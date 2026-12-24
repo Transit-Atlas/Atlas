@@ -9,7 +9,6 @@ import { stopsOf } from './branches';
 import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
 import { agencyNamedAsRoute, agencyOwnNameNote, findRoute, routeInOtherFileNote, routeList } from './routes';
 import { DAY_TYPES } from '../../shared/rules/days';
-import { joinList } from '../../shared/overflowText';
 import { agencyTodayIso } from '../nowClock';
 import { routeName } from '../routeName';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
@@ -43,8 +42,8 @@ export async function noStopAnswer<E extends object>(agency: CatalogAgency, stop
 }
 
 /**
- * #2273 (CIV-4431): the answer when a route isn't found on the day asked. A route that runs on other days says which; one
- * on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
+ * #2273 (CIV-4431): the answer when a route isn't found on the day asked. A route Atlas has on other days says which,
+ * and never that those are the only days it runs (#2216: a Friday-only route can be missing from the weekdays); one on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
  * or an ended one isn't in it, rather than reading as a route that doesn't exist.
  * CIV-5614: kept here, beside closestRouteNames, so routes.ts and closestNames.ts don't import each other.
  */
@@ -57,7 +56,7 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   if (ownName) return ownName;
   const days: DayType[] = [];
   for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
-  if (days.length) return `${agency.name} has no route matching "${route}" on ${day}. It runs on ${joinList(days)}: call again with one of those days.`;
+  if (days.length) return MCP_ANSWER_NOTES.routeOnOtherDays(route, agency.name, day, days);
   // CIV-5280 (Atlas-Internal#1639): a schedule that has ended is not "current" (Simi Valley Transit, ended 2025-06-01).
   const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < agencyTodayIso(agency.slug, agency.timezone);
   const through = validThrough ? ` (valid through ${validThrough})` : '';
