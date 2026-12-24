@@ -39,9 +39,10 @@ token() {
   echo "No wrangler sign-in found: run npx wrangler login" >&2; exit 2
 }
 api() { # api METHOD PATH [JSON]; the token goes in through a file descriptor, never on the command line
-  local method=$1 path=$2 body=${3:-}
-  curl -fsS -X "$method" -H @<(printf 'Authorization: Bearer %s\n' "$(token)") -H 'Content-Type: application/json' \
-    ${body:+--data "$body"} "$API$path"
+  local method=$1 path=$2 body=${3:-} out
+  out=$(curl -sS --fail-with-body -X "$method" -H @<(printf 'Authorization: Bearer %s\n' "${TOKEN:-$(token)}") -H 'Content-Type: application/json' \
+    ${body:+--data "$body"} "$API$path") || { echo "Cloudflare refused $method $path: $out" >&2; return 1; }
+  printf '%s\n' "$out"
 }
 json() { node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);'"$1"'})' "${@:2}"; }
 zone_id() { api GET "/zones?name=$ZONE_NAME" | json 'console.log(j.result[0].id)'; }
@@ -86,17 +87,29 @@ case "${1:-}" in
     node -e 'const r=require(process.argv[1]);for(const x of [...r.www,...r.apex])console.log(`  ${x.type} ${x.name} -> ${x.content}`)' "$SAVED"
     echo "Worker custom domains now:"; worker_domains | sed 's/^/  /'
     echo "The live Worker answers: $(curl -fsS "https://$WORKER.rhanna-334.workers.dev/api/version" 2>/dev/null || echo 'not deployed yet')"
-    echo "switch www would call:  PUT $API/accounts/$ACCOUNT/workers/domains {hostname: $WWW, service: $WORKER, override_existing_dns_record: true}"
-    echo "switch apex would call: PUT $API/accounts/$ACCOUNT/workers/domains {hostname: $APEX, service: $WORKER, override_existing_dns_record: true}"
+    echo "switch www would call:  PUT $API/accounts/$ACCOUNT/workers/scripts/$WORKER/domains/records {origins: [$WWW], override_existing_dns_record: true}"
+    echo "switch apex would call: PUT $API/accounts/$ACCOUNT/workers/scripts/$WORKER/domains/records {origins: [$WWW, $APEX], override_existing_dns_record: true}"
     echo "rollback www would: check the stand-in record answers, DELETE www's Worker domain; then its saved record goes back in the dashboard (DNS only)."
     ;;
   switch)
     pick "${2:-}"
     [ -f "$SAVED" ] || { echo "Run plan first: no saved records at $SAVED" >&2; exit 2; }
-    z=$(zone_id)
-    api PUT "/accounts/$ACCOUNT/workers/domains" \
-      "{\"hostname\":\"$host\",\"service\":\"$worker\",\"zone_id\":\"$z\",\"environment\":\"production\",\"override_existing_dns_record\":true}" \
-      | json 'console.log(j.success ? `on the Worker: ${j.result.hostname}` : JSON.stringify(j.errors))'
+    if [ "$host" != "$APEX" ] && ! answers_with "$(unused_name)" "$(vercel_target)"; then
+      echo "Stopped, nothing changed. First add the stand-in in the dashboard, DNS only: CNAME  $stand_in  $(vercel_target)" >&2; exit 1
+    fi
+    TOKEN=$(token); z=$(zone_id)
+    # Cloudflare won't take over a name that still has a record (409, code 100117, whatever override is asked for: the Dec
+    # 24 rehearsal), so this keeps asking while the record is deleted by hand, and gets the name within a second or two.
+    echo "Now delete $host's own record in the dashboard. Waiting up to 5 minutes for it..."
+    end=$((SECONDS + 300))
+    until out=$(api PUT "/accounts/$ACCOUNT/workers/domains" \
+      "{\"environment\":\"production\",\"hostname\":\"$host\",\"service\":\"$worker\",\"zone_id\":\"$z\"}" 2>&1); do
+      case "$out" in *100117*) ;; *) echo "$out" >&2; exit 1 ;; esac
+      [ "$SECONDS" -lt "$end" ] || { echo "Stopped, nothing changed: $host still has its own record." >&2; exit 1; }
+      sleep 0.5
+    done
+    echo "$(date -u +%T) UTC: $host is on $worker."
+    [ "$host" = "$APEX" ] || echo "Now delete the stand-in: CNAME $stand_in"
     ;;
   rollback)
     pick "${2:-}"
