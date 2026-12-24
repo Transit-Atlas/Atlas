@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Live no longer drops most trips on routes that end where they start**: a bus waiting just short of the first stop was read as already at the end (three Kingston routes: 284 more trips in a week).
 - **AI answers no longer show Atlas's internal field names in the sentences about how often a route runs**: words like "waitMinutes" sat in the text the apps repeat; those sentences are now plain.
 - **Routes no longer lose their way back, or their early buses, where the agency's file gives a direction for only some trips**: the rest had no direction, so Bismarck 6 had no row for its 8 trips to Front Avenue and Gary R3 left out its 6 AM bus.
 - **A tab left open while the site updates loads itself again instead of going blank**: opening a page or panel for the first time after an update asked for a file that was gone. If it still can’t load, the page says so.
