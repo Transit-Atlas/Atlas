@@ -72,18 +72,18 @@
     "checkedOn": "2026-11-26"
   },
   "lastTimetableKey": "02c997575db3c1da",
-  "timetableChangedAt": "20261220",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
   },
   "exceptionNotes": {
     "shows": {
-      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
+      "reason": "Its terms bar sharing with other tools without consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
       "issue": "#1693",
-      "date": "2026-11-22"
+      "date": "2026-12-22"
     }
   },
+  "timetableChangedAt": "20261220",
   "lastProcessConfigKey": "7cbf5459363d3200",
   "lastRawArchiveKey": "20270117-2aadd2c3f567fa4d",
   "lastFeedContentKey": "6ffc05d2ae651fbb",

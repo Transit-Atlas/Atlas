@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { withoutLongEnded } from '../../../shared/feedAvailability';
 import { CARD_SECTION, COMPARE_GROUP, CURSOR_ARROW, FLOATING_CARD, PANEL_ENTER_TOP, TOP_BAR_OUTLINE } from '../../styles';
 import { AgencyRegionSection } from '../ui/AgencyList';
 import Pill from '../ui/Pill';
@@ -243,7 +244,7 @@ export function AgenciesChip({ agencies, selectedAgencies, setSelectedAgencies, 
     if (!open) { setAgencyQuery(''); return; }
     setTimeout(() => agencySearchRef.current?.focus(), 50);
   }, [open]);
-  const filtered = single || selectedAgencies.size < agencies.length;
+  const filtered = single || agencies.some(a => !selectedAgencies.has(a.slug));
   const picked = !single && mapAgencies.some(a => !selectedAgencies.has(a.slug));
   const only = selectedAgencies.size === 1 ? agencies.find(a => a.slug === [...selectedAgencies][0]) : undefined;
   // The list picks a parent agency (MTA New York, exo) as one row, so its feeds count as one here too.
@@ -296,6 +297,10 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   historyDayPicker: historyDayPickerOn = FEATURES.historyDayPicker,
   connectionsBar = null,
 }) => {
+  // #2144 (CIV-4830): an agency whose schedule is long over leaves the map's lists, this one included. Both lists can still
+  // hold it: the first is the whole catalog, and the map's keeps the ones History has.
+  const listed = useMemo(() => withoutLongEnded(agencies), [agencies]);
+  const listedOnMap = useMemo(() => mapAgencies && withoutLongEnded(mapAgencies), [mapAgencies]);
   const compactTopBar = useMediaQuery(COMPACT_TOP_BAR_QUERY);
   // The phone layout keeps the short pills exactly as they are; wider rows show a picked value while they fit.
   const phoneWidth = useMediaQuery(PHONE_MEDIA_QUERY);
@@ -436,7 +441,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   };
 
   const agenciesChip = (
-    <AgenciesChip agencies={agencies} mapAgencies={mapAgencies} selectedAgencies={selectedAgencies} setSelectedAgencies={setSelectedAgencies} bounds={bounds}
+    <AgenciesChip agencies={listed} mapAgencies={listedOnMap} selectedAgencies={selectedAgencies} setSelectedAgencies={setSelectedAgencies} bounds={bounds}
       open={openChip === 'agencies'} onToggle={() => toggle('agencies')} />
   );
 

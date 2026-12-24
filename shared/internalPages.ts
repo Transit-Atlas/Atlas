@@ -1,14 +1,14 @@
 import { HEADER_TAG_INTERNAL } from './siteMode';
 import { BUILD_STATS_COPY } from './buildStats';
-import { ANALYTICS_PATH, BUILD_STATS_PATH, INTERNAL_PATH, INTERNAL_RESEARCH_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH } from './rules/paths';
+import { ANALYTICS_PATH, BUILD_STATS_PATH, INTERNAL_RESEARCH_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_COVERAGE_PATH, STUDIO_PATH } from './rules/paths';
 import { MCP_DOCS } from './mcpDocsCopy';
 import { ANALYTICS_COPY } from './analyticsReport';
 import { FOOTER_HEADINGS, INTERNAL_HEADINGS, PAGE_NAMES } from './pageNames';
 import { INTERNAL_RESEARCH_COPY } from './internalResearch';
 
 /**
- * The local-only pages (CIV-1872): the /internal home page lists each once, in groups, and the content-page header's
- * internal links take the first few. The wording is new UI text (Ryan signs it off word for word), so it all lives here.
+ * The local-only pages (CIV-1872): the /internal home page lists each once, in groups, and the content-page header has
+ * its own short list (INTERNAL_HEADER_LINKS). The wording is new UI text (Ryan signs it off word for word), so it all lives here.
  * Every address is the page's own, read from where it is defined.
  */
 
@@ -63,21 +63,19 @@ export const INTERNAL_GROUPS: readonly InternalGroup[] = [
   },
 ];
 
-/** The header's internal links (dev only): the main internal products, then More, which opens the home page. */
+/** The header's internal links (dev only). CIV-6890 (Ryan: "mind changing these links to studio live analytics build mcp"): these five, in this order. */
 export const INTERNAL_HEADER_LINKS: readonly {
   label: string;
   path: string;
   /** CIV-5785: true where the link leaves the internal area (Studio, Live); it is drawn with the arrow, in-area links without. */
   leaves: boolean;
-  /** Drawn with the arrow though it stays in the area: More (Ryan: "more should have an arrow beside it"). */
-  arrow?: true;
 }[] = [
   { label: PAGE_NAMES.studio, path: STUDIO_PATH, leaves: true },
   { label: 'Live', path: LIVE_PATH, leaves: true },
+  { label: ANALYTICS_COPY.title, path: ANALYTICS_PATH, leaves: false },
+  { label: BUILD_STATS_COPY.headerLabel, path: BUILD_STATS_PATH, leaves: false },
   { label: MCP_DOCS.title, path: MCP_DOCS_PATH, leaves: false },
-  { label: PAGE_NAMES.studioCoverage, path: STUDIO_COVERAGE_PATH, leaves: false },
-  { label: 'More', path: INTERNAL_PATH, leaves: false, arrow: true },
 ];
 
 /** CIV-5785: whether a header link or home card is drawn with the arrow. */
-export const internalLinkHasArrow = (link: { leaves: boolean; arrow?: true }): boolean => link.leaves || !!link.arrow;
+export const internalLinkHasArrow = (link: { leaves: boolean }): boolean => link.leaves;

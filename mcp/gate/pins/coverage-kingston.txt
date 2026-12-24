@@ -2,7 +2,48 @@ ok: true
 {
  "city": "Kingston",
  "metros": [],
- "note": "Atlas has no coverage figure for Kingston. It has one only for the metros in its coverage table (whichMetrosNote below); say so rather than estimating.",
+ "metrosInTable": [
+  {
+   "country": "Canada",
+   "metros": [
+    "Toronto",
+    "Montréal",
+    "Vancouver",
+    "Ottawa–Gatineau",
+    "Calgary",
+    "Edmonton",
+    "Québec",
+    "Winnipeg",
+    "Hamilton",
+    "Kitchener–Cambridge–Waterloo"
+   ]
+  },
+  {
+   "country": "United States",
+   "metros": [
+    "New York",
+    "Los Angeles",
+    "Chicago",
+    "Dallas",
+    "Houston",
+    "Washington",
+    "Philadelphia",
+    "Miami",
+    "Atlanta",
+    "Phoenix",
+    "Buffalo",
+    "Bridgeport",
+    "Albuquerque",
+    "Bakersfield",
+    "Vallejo",
+    "Santa Maria",
+    "Salinas",
+    "Anchorage",
+    "Santa Cruz"
+   ]
+  }
+ ],
+ "note": "Atlas has no coverage figure for Kingston. It has one only for the metros in its coverage table: say so rather than estimating, and say which metros the table holds (metrosInTable; whichMetrosNote says how they were picked).",
  "source": {
   "figuresAsOf": "2026-11-23",
   "run": "Coverage cloud run 45115615007 (rule window-frequent, code 63f6c3c0e), 2026-11-23",

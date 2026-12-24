@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { LinearClient } from '../linear';
+import { LinearClient } from '../../../../shared/linearClient';
 
 // CIV-4359: Cloudflare Workers throw "Illegal invocation" when the global fetch is called with another `this`
 // (as this.fetchImpl(...) did), so the hosted MCP's requests for more use never reached Linear.

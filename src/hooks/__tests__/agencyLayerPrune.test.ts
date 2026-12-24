@@ -43,7 +43,7 @@ describe('pruneAgencyLayers', () => {
     const all = layers(...agencies.map(a => a.slug));
     const result = pruneAgencyLayers(all, agencies, bounds, new Set(), 5);
     expect(result).not.toBeNull();
-    expect(Object.keys(result!.layers).filter(k => !k.endsWith('-corridors')).length).toBe(5);
+    expect(Object.keys(result!.layers).length).toBe(5);
     expect(result!.layers['a0']).toBeDefined(); // in viewport
     expect(result!.dropped.length).toBe(25);
   });

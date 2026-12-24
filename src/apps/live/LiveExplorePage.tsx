@@ -32,7 +32,7 @@ export default function LiveExplorePage() {
   // CIV-1446: every route page, loaded or not (a route held back, an unknown route), leads back to the agency's page.
   const toAgency = <LiveBackLink agencyName={agencyName} href={liveAgencyPath(agency)} />;
   if (state.kind === 'loading') return <LiveReportShell wrapper="page" maxWidth="max-w-[1600px]" above={toAgency} loadingTitle={title} />;
-  if (state.kind === 'error') return <LiveReportShell wrapper="page" maxWidth="max-w-[1600px]" above={toAgency} empty={{ title, body: state.reason, action: back }} />;
+  if (state.kind === 'error') return <LiveReportShell wrapper="page" maxWidth="max-w-[1600px]" above={toAgency} loadingTitle={title} failed={{ title, action: back, onRetry: state.retry }} />;
   const data = state.data;
   if (data.status !== 'ready') {
     return <LiveReportShell wrapper="page" maxWidth="max-w-[1600px]" above={toAgency} empty={{ title, body: data.status === 'no_analysis' ? devOnly(data.reason) : data.reason, action: back }} />;

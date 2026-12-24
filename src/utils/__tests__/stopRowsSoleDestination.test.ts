@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildStopRoutes, stopPeriodFigure, stopRouteLineHeadway, stopRowHeadway } from '../../../shared/stopRoutes';
 import ttc29json from './fixtures/ttc-29-weekday.json';
 import ripta20json from './fixtures/ripta-20-weekday-dir0.json';
+import nfta2json from './fixtures/nfta-2-weekday-dir0.json';
+import severalOriginsJson from './fixtures/several-origins-stop-rows.json';
 
 // #2109 / CIV-3852: a stop's only destination in a direction reads the departures that go to it. RIPTA 20 at Elmwood & Reservoir
 // read every 30/40/45 on its one listed destination while the stop's trips ran every 15/20/15.
@@ -52,5 +54,23 @@ describe('a row merged from several patterns reads all its destination\'s buses 
     expect(stopRowHeadway(rows[0], period)).toBe({ amPeak: 15, midday: 20, pmPeak: 15 }[period]);
     // The route's own line shows only where it beats every row; the one row now says it all.
     expect(stopRouteLineHeadway(route.branches, period)).toBeNull();
+  });
+});
+
+// CIV-6526: two or more patterns to one destination, where one has no number of its own: its row was left out unseen, so the card read
+// one pattern's few trips. Checked against each feed (dry run 50925094744). NFTA's fixture is the held "from" rows data (CIV-6526).
+describe('a destination\'s row counts every pattern whose buses stop there (CIV-6526)', () => {
+  const several = severalOriginsJson as unknown as Record<string, GeoJSON.FeatureCollection>;
+  const cases = [
+    { name: 'GO 25 toward Square One, University at Weber, Saturday AM peak: 7:05, 8:00 and 9:00 (was 2 trips)', slug: 'go', route: '11260127-25', stop: '02874', day: 'Saturday', period: 'amPeak', dir: 0, headsign: 'Square One', every: 58, fc: several['go-25'] },
+    { name: 'GO 68 toward Allandale Waterfront, Holland St at Colborne, weekday AM peak: 6:53, 7:52 and 9:00 (was 2 trips)', slug: 'go', route: '11260127-68', stop: '01514', day: 'Weekday', period: 'amPeak', dir: 0, headsign: 'Allandale Waterfront GO', every: 64, fc: several['go-68'] },
+    { name: 'MBTA Newburyport/Rockport toward North Station, Chelsea, weekday AM peak: 6 trains from 6:08 to 8:53 (was every 66)', slug: 'mbta', route: 'CR-Newburyport', stop: 'ER-0042-02', day: 'Weekday', period: 'amPeak', dir: 1, headsign: 'North Station', every: 34, fc: several['mbta-CR-Newburyport'] },
+    { name: 'NFTA 2 toward Downtown, Clinton at Krakow, weekday evening: 7:14, 8:14, 9:00 and 10:00 (was 2 trips)', slug: 'nfta', route: '2', stop: '10000', day: 'Weekday', period: 'evening', dir: 0, headsign: 'Downtown', every: 60, fc: nfta2json as unknown as GeoJSON.FeatureCollection },
+  ] as const;
+  it.each(cases)('$name', ({ slug, route, stop, day, period, dir, headsign, every, fc }) => {
+    const [card] = buildStopRoutes({
+      siblingIdsByAgency: { [slug]: new Set([stop]) }, routesByAgency: { [slug]: new Set([route]) }, layers: { [slug]: fc }, day, period,
+    });
+    expect(card.branches.filter(b => b.directionId === dir).map(b => [b.headsign, stopRowHeadway(b, period)])).toEqual([[headsign, every]]);
   });
 });

@@ -18,8 +18,6 @@ vi.mock('../../lib/agencyGeo', () => ({
   fetchAgencyGeoOtherDays: (...args: unknown[]) => fetchAgencyGeoOtherDays(...args),
   agencyGeoDayOnly: (data: object) => dayOnly.get(data) ?? null,
   getCachedAgencyGeo: () => undefined,
-  fetchAgencyCorridors: vi.fn(),
-  getCachedAgencyCorridors: () => undefined,
 }));
 
 const { useAgencyData } = await import('../useAgencyData');

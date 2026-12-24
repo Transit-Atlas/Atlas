@@ -36,7 +36,7 @@ describe('route_frequency gives the route card lines (#1507)', () => {
   });
 
   it('route_frequency attaches them to each period and says which measure each figure is', () => {
-    const src = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
+    const src = ['tools.ts', 'routePeriods.ts'].map(f => readFileSync(join(import.meta.dirname, f), 'utf8')).join('\n');
     expect(src).toMatch(/cardPeriodFor\(r, p, cardContext, stopName\)/);
     expect(src).toMatch(/cardLinesNote: MCP_ANSWER_NOTES\.cardLines/);
     expect(MCP_ANSWER_NOTES.cardLines).toMatch(/name which measure each figure is/);

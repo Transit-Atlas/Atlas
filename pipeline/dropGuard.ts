@@ -2,18 +2,20 @@
  * The output-drop guard (CIV-5611: split out of archiveSelection.ts, unchanged): the counts a rebuild's output is compared
  * on against the live data, and the refusal when too much is lost.
  */
+import { stopPlaces } from './stopPlaces.js';
 
 /** Share of live stops, lines or departures a reprocess may lose before it is refused. */
 export const MAX_DROP_FRACTION = 0.2;
 
 export interface ArtifactCounts {
+  /** Physical stops in the stops index: two ids of one stop count once (stopPlaces, CIV-6762). */
   stops: number;
   stopPoints: number;
   /** Distinct route ids on the route lines. Not a drop measure: a feed that pairs or splits ids changes it with no service lost (CIV-3961). */
   routes: number;
   /** Distinct lines a rider sees (lineKeyOf, CIV-3961). */
   lines?: number;
-  /** Per day type, the distinct stops the route lines serve (their stopOrder) (CIV-3961). */
+  /** Per day type, the distinct physical stops the route lines serve (their stopOrder) (CIV-3961, CIV-6762). */
   stopsServed?: Record<string, number>;
   /** Per day type, the departures: the sum of the route lines' whole-day trip counts (CIV-3961). */
   departures?: Record<string, number>;
@@ -37,9 +39,11 @@ export function lineKeyOf(p: Record<string, unknown>): string {
 export const DROP_FIELDS = ['stops', 'lines'] as const;
 export const DROP_DAY_FIELDS = ['stopsServed', 'departures'] as const;
 
-/** Count stops.json entries, stop Point features, route ids, lines, and each day's stops served and departures. */
+/** Count the stops of stops.json (each physical stop once), stop Point features, route ids, lines, and each day's stops served and departures. */
 export function countArtifacts(geojson: string, stopsJson: string | null): ArtifactCounts {
-  const features = (JSON.parse(geojson) as { features?: Array<{ geometry?: { type?: string } | null; properties?: Record<string, unknown> | null }> }).features ?? [];
+  const features = (JSON.parse(geojson) as { features?: Array<{ geometry?: { type?: string; coordinates?: unknown } | null; properties?: Record<string, unknown> | null }> }).features ?? [];
+  const stopsIndex = stopsJson ? JSON.parse(stopsJson) as Record<string, unknown> : {};
+  const placeOf = stopPlaces(features, stopsIndex);
   const routes = new Set<string>();
   const lines = new Set<string>();
   const departures: Record<string, number> = {};
@@ -56,11 +60,11 @@ export function countArtifacts(geojson: string, stopsJson: string | null): Artif
       if (typeof p.departuresInDay === 'number') departures[p.day] = (departures[p.day] ?? 0) + p.departuresInDay;
       if (Array.isArray(p.stopOrder)) {
         const set = served.get(p.day) ?? served.set(p.day, new Set()).get(p.day)!;
-        for (const stop of p.stopOrder) set.add(String(stop));
+        for (const stop of p.stopOrder) set.add(placeOf(String(stop)));
       }
     }
   }
-  const stops = stopsJson ? Object.keys(JSON.parse(stopsJson) as Record<string, unknown>).length : 0;
+  const stops = new Set(Object.keys(stopsIndex).map(placeOf)).size;
   const stopsServed = Object.fromEntries([...served].map(([day, set]) => [day, set.size]));
   return { stops, stopPoints, routes: routes.size, lines: lines.size, stopsServed, departures };
 }

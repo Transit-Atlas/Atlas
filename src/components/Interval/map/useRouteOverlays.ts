@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import type * as maplibregl from 'maplibre-gl';
 import type { TimePeriod, HoveredBranch } from '../../../hooks/useIntervalStats';
 import type { DayType } from '../../../../shared/dayTypes';
@@ -21,7 +21,6 @@ export function useRouteOverlays(
     layers, filteredLayers, mapFilteredLayers, period, day, maxHeadway, colorMode, showRouteLayers, selectedRoute, hoveredBranch,
     nightServiceView, nightServiceFrequency, frequentServiceView, frequentServiceDays, frequentServiceFrequency,
     frequentServiceWindow, selectedModes, onDemandServiceAreaData, onDemandStopData, selectedAgencySlug,
-    frequencySegmentOverlayRef,
   }: ServiceViewChoices & {
     layers?: Layers;
     filteredLayers?: Layers;
@@ -36,7 +35,6 @@ export function useRouteOverlays(
     onDemandServiceAreaData: GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon>;
     onDemandStopData: GeoJSON.FeatureCollection<GeoJSON.Point>;
     selectedAgencySlug?: string | null;
-    frequencySegmentOverlayRef: React.RefObject<{ partialMatches: ReturnType<typeof computeFrequencySegmentOverlay>['partialMatches'] }>;
   },
 ) {
   // Frequency filter partial-match segments (#317): when a route only qualifies for the active
@@ -72,10 +70,6 @@ export function useRouteOverlays(
     () => buildSharedHoverSegments(layers, selectedRoute, hoveredBranch, day, colorMode),
     [layers, selectedRoute, hoveredBranch, day, colorMode],
   );
-
-  useLayoutEffect(() => {
-    frequencySegmentOverlayRef.current = frequencySegmentOverlay;
-  }, [frequencySegmentOverlay, frequencySegmentOverlayRef]);
 
   // Push the qualifying-segment overlay geometry to its GeoJSON source whenever it changes.
   useGeoJsonFeaturesSource(mapRef, mapLoaded, 'frequency-qualifying-segments', frequencySegmentOverlay.segments);

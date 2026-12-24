@@ -32,6 +32,18 @@ describe('agencyPageSummary', () => {
     expect(s.span).toEqual({ first: 6, last: 25 });
   });
 
+  // CIV-6757: a part-week route names its days on the page, its Saturday too (RTC 907); its numbers are unchanged.
+  it('records the days a part-week route runs on, weekend days included', () => {
+    const s = agencyPageSummary([
+      line('A', 0, 10, { weekdayDays: ['Thursday', 'Friday'] }),
+      line('A', 1, 10, { weekdayDays: ['Thursday', 'Friday'], weekendDays: ['Saturday'] }),
+      line('B', 0, 8),
+    ], 'x', '2026-10-01');
+    expect(s.routes.find(r => r.name === 'A')?.runDays).toEqual(['Thursday', 'Friday', 'Saturday']);
+    expect(s.routes.find(r => r.name === 'A')?.midday).toBe(10);
+    expect(s.routes.find(r => r.name === 'B')?.runDays).toBeUndefined();
+  });
+
   it('ignores other days and stops, and keeps routes with no midday service', () => {
     const s = agencyPageSummary([line('A', 0, 10), line('A', 1, 10), line('N', 0, null), line('S', 0, 5, { day: 'Saturday' }), { geometry: { type: 'Point' }, properties: { day: 'Weekday' } }], 'x', null);
     expect(s.routeCount).toBe(2);

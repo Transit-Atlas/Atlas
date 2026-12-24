@@ -90,6 +90,8 @@ export interface BandReliability {
 export interface RouteReliability {
   /** The service dates the figures count (days with good recordings). */
   dates: string[];
+  /** The recorded days of the two weeks left out for bad recordings, each week on its own; absent when every day counted, or in older files. */
+  leftOut?: { thisWeek: string[]; lastWeek: string[] };
   directions: Record<string, string>;
   /** False when either week has too few good days to compare (the Live page's own test). */
   weeksComparable: boolean;
@@ -121,6 +123,8 @@ export interface DirectionBunching {
 
 export interface RouteBunching {
   dates: string[];
+  /** As RouteReliability.leftOut. */
+  leftOut?: { thisWeek: string[]; lastWeek: string[] };
   bands: Partial<Record<LiveFigureBand, { thisWeek: WeekFigures['bunching']; lastWeek: WeekFigures['bunching']; byDirection: DirectionBunching[]; /** CIV-5237, CIV-6367: each of the map's kinds of day only; absent in older files. */ weekdays?: DayWeeks<WeekFigures['bunching']>; saturdays?: DayWeeks<WeekFigures['bunching']>; sundays?: DayWeeks<WeekFigures['bunching']>; /** As WeekFigures.cutoffCounts (CIV-1869). */ cutoffCounts?: { thisWeek: CutoffCounts | null; lastWeek: CutoffCounts | null } }>>;
   /** CIV-5478: as RouteReliability.fewTrips. */
   fewTrips?: LivePeriodKey[];
@@ -144,6 +148,13 @@ function weekFigures(w: WeekMetrics | null | undefined): WeekFigures | null {
 
 const goodDates = (v3: LiveV3) => v3.window.goodDates ?? v3.window.dates;
 
+/** The days each week left out (recorded, but too incomplete to count), as the Live pages name them; nothing when every day counted. */
+const leftOutWeeks = (v3: LiveV3): { leftOut?: { thisWeek: string[]; lastWeek: string[] } } => {
+  const left = (w: WeekMetrics | null | undefined) => (w ? w.dates.filter(d => !w.healthyDates.includes(d)) : []);
+  const out = { thisWeek: left(v3.weekly?.thisWeek), lastWeek: left(v3.weekly?.lastWeek) };
+  return out.thisWeek.length || out.lastWeek.length ? { leftOut: out } : {};
+};
+
 /** Schedule against actual for one route, by time of day: late share, trip time, service delivered, this week and last, and the stops most often late. */
 export function routeReliability(input: LiveV3, opts: { lateStops?: number; /** CIV-5991: the route's GTFS route_type, for the vehicle word in the near-normal spacing line. */ routeType?: number } = {}): RouteReliability {
   // #1557: trip time over each direction's main pattern, as the Live page shows it, not every short or partial trip's average.
@@ -164,7 +175,7 @@ export function routeReliability(input: LiveV3, opts: { lateStops?: number; /** 
       lateStops: stops.map(s => ({ stopId: s.stopId, name: s.name, direction: v3.directionLabels[String(s.directionId)] ?? String(s.directionId), lateShare: round3(s.lateShare), typicalDelayMin: roundTenth(s.medianMin), departures: s.n })),
     };
   }
-  return { dates: goodDates(v3), directions: v3.directionLabels, weeksComparable: v3.weekly?.comparable ?? false, bands, ...(fewTrips.length ? { fewTrips } : {}), definitions: RELIABILITY_DEFINITIONS };
+  return { dates: goodDates(v3), ...leftOutWeeks(v3), directions: v3.directionLabels, weeksComparable: v3.weekly?.comparable ?? false, bands, ...(fewTrips.length ? { fewTrips } : {}), definitions: RELIABILITY_DEFINITIONS };
 }
 
 /**
@@ -239,7 +250,7 @@ export function routeBunching(v3: LiveV3, opts: { worstStops?: number } = {}): R
       ...(tw?.cutoffCounts || lw?.cutoffCounts ? { cutoffCounts: { thisWeek: tw?.cutoffCounts ?? null, lastWeek: lw?.cutoffCounts ?? null } } : {}),
     };
   }
-  return { dates: goodDates(v3), bands, ...(fewTrips.length ? { fewTrips } : {}), definitions: RELIABILITY_DEFINITIONS };
+  return { dates: goodDates(v3), ...leftOutWeeks(v3), bands, ...(fewTrips.length ? { fewTrips } : {}), definitions: RELIABILITY_DEFINITIONS };
 }
 
 /** CIV-5923: a bunching stop with at least one gap between vehicles counted. */

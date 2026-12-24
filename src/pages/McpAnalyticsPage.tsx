@@ -14,9 +14,9 @@ import { Calls } from './mcp/McpCalls';
 export const ANALYTICS_INCLUDE = MCP_INCLUDE_DEFAULT;
 
 /**
- * CIV-5775 (Ryan, picked 1: "I think we can try 1 but keep the old version for now too"; spec ANALYTICS_PAGES.md): people
+ * CIV-5775 (Ryan, picked 1; spec ANALYTICS_PAGES.md): people
  * on External links only. How many asked questions and whether they came back, from the hosted server
- * alone. Our chats, test rounds and this Mac's local server are on Testing; the earlier combined page is kept.
+ * alone. Our chats, test rounds and this Mac's local server are on Testing.
  * CIV-5977 (Ryan: "feel like we should get rid of the asked section then in the analuytics page ngl"): no Asked section; what
  * people asked is on the Questions page.
  */

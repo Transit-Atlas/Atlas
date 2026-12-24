@@ -296,7 +296,12 @@ export function routeNow(input: {
       const along = last ? alongOf(last.stopId) - end : -Infinity;
       // CIV-5162 (#1593): the map's next stop can sit several stops past the last one seen passed (TTC 504's 4632: Shaw St
       // passed, King & Bay next, 12 stops on), so the answer says how many stops lie between rather than reading as adjacent.
-      const between = next && last ? best.pattern.stops.filter(s => s.along > alongOf(last.stopId) && s.along < next.along).length : 0;
+      // Atlas-Internal#2126: a next stop the matched pattern doesn't have (a Distillery trip's stops, for a car bound for Broadview
+      // seen only on the shared part) is counted along a pattern of the same direction that has both stops.
+      const betweenOn = (stops: Pattern['stops'], to: { along: number } | undefined, from: { along: number } | undefined) => (to && from ? stops.filter(s => s.along > from.along && s.along < to.along).length : 0);
+      const dirId = best.dir;
+      const other = nextName && !next && last ? patterns.filter(p => p.dir === dirId).map(p => ({ stops: p.pattern.stops, to: p.pattern.stops.find(s => stopNames.get(s.stopId) === nextName), from: p.pattern.stops.find(s => s.stopId === last.stopId) })).find(p => p.to && p.from && p.to.along > p.from.along) : undefined;
+      const between = next && last ? betweenOn(best.pattern.stops, next, { along: alongOf(last.stopId) }) : other ? betweenOn(other.stops, other.to, other.from) : 0;
       lasts.get(best.dir)!.push({ vehicleId: run.id, stop: last ? stopNames.get(last.stopId) ?? null : null, passedAt: last?.t ?? null, moving: best.moving, along, ...(between ? { stopsNotSeenPassed: between } : {}) });
     }
   }

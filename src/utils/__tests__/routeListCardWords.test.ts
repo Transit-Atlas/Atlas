@@ -24,11 +24,22 @@ describe('route lists read the card\'s words for an unsteady period', () => {
 const mbta65 = (mbta65json as unknown as GeoJSON.FeatureCollection).features.map(f => f.properties as unknown as ShapeProperties);
 
 describe('a list range reads the number of a row whose words name a time (#1684)', () => {
+  // The other direction from 6:39 AM too: with its real 5:10 AM start, the time is one direction's only (CIV-6933, below).
+  const together = mbta65.map(p => {
+    const main = p.stretchMeta?.main;
+    if (p.directionId !== 1 || !main?.departuresByHour) return p;
+    const departuresByHour = Object.fromEntries(Object.entries(main.departuresByHour).filter(([hour]) => Number(hour) >= 7));
+    return { ...p, stretchMeta: { ...p.stretchMeta, main: { ...main, span: { ...main.span, first: 420 }, departuresByHour } } } as ShapeProperties;
+  });
   it('MBTA 65 weekday AM peak: the Brighton Center row reads "every 16 min from 6:39 AM"; the list range is 8–16 (was 8–14)', () => {
-    const list = routeListDisplay(mbta65, 'amPeak');
+    const list = routeListDisplay(together, 'amPeak');
     expect([list.sharedHeadway, list.headway]).toEqual([8, 16]);
     // CIV-2969 (Ryan 2026-12-02, "1"): the map colours the route a tier slower for that late start, so the row names it.
     expect(routeListCellText(list)).toBe('every 16 min from 6:39 AM');
+  });
+  it('MBTA 65 as it runs, the other way since 5:10 AM: no time, and the range ends at the map\'s figure (CIV-6933, CIV-2967)', () => {
+    const list = routeListDisplay(mbta65, 'amPeak');
+    expect([list.sharedHeadway, list.headway, list.edgeText]).toEqual([8, 28, undefined]);
   });
 });
 

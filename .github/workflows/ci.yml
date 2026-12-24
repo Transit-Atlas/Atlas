@@ -42,7 +42,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: no Atlas-Internal checkout in code jobs (any event, no token): PR code must
       # never read the private repo. Point readers at an empty dir instead of the home-folder
       # fallback; the tests that read the real repo run only in the push-only internal-tests job.
@@ -69,7 +69,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
       - name: Point ATLAS_INTERNAL_DIR at an empty directory
         run: |
@@ -94,7 +94,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
       - name: Point ATLAS_INTERNAL_DIR at an empty directory
         run: |
@@ -162,7 +162,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
       - name: Point ATLAS_INTERNAL_DIR at an empty directory
         run: |
@@ -197,7 +197,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: ./.github/actions/atlas-internal
         with:
           token: ${{ secrets.ATLAS_INTERNAL_READ_TOKEN }}
@@ -221,7 +221,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
       - name: Point ATLAS_INTERNAL_DIR at an empty directory
         run: |
@@ -248,7 +248,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # CIV-5856: empty internal dir, no checkout (see typecheck and the header).
       - name: Point ATLAS_INTERNAL_DIR at an empty directory
         run: |

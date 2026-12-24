@@ -21,9 +21,23 @@ export function initializeResult(requested: string | undefined, version: string,
   return { protocolVersion, capabilities: { tools: {} }, serverInfo: { name: SERVER_NAME, title: SERVER_TITLE, version, description: SERVER_DESCRIPTION }, instructions };
 }
 
+/**
+ * CIV-6683: JSON with no indents, but a new line for each of the answer's own fields and each row of a list. Two
+ * models each misread a few rows when 24 long answers came as one line; with a row per line they read as well as before.
+ */
+function answerJson(value: unknown, top = false): string | undefined {
+  if (Array.isArray(value)) {
+    if (!value.some(x => x !== null && typeof x === 'object')) return JSON.stringify(value);
+    return `[\n${value.map(x => answerJson(x) ?? 'null').join(',\n')}\n]`;
+  }
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  const fields = Object.entries(value).flatMap(([key, x]) => { const text = answerJson(x); return text === undefined ? [] : [`${JSON.stringify(key)}:${text}`]; });
+  return `{${fields.join(top ? ',\n' : ',')}}`;
+}
+
 /** A tool's answer as MCP text content. */
 export function toolText(value: unknown): string {
-  return JSON.stringify(value, null, 1);
+  return answerJson(value, true) ?? 'null';
 }
 
 /** badInput: an error that answers the call's input (McpInputError), logged apart from failures (CIV-5198). */

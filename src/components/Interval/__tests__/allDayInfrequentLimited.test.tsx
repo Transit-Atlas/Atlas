@@ -239,8 +239,35 @@ describe('Infrequent routes show "limited" on All day and in specific periods (#
       expect(limitedRow.textContent).toContain(period === 'all' ? 'limited' : 'Irregular');
       expect(limitedRow.textContent).not.toContain('every');
       const { container: frequentRow } = render(<>{routeRowRight('Winter Park', frequent.headway, true, frequent.limited)}</>);
-      expect(frequentRow.textContent).toContain('every 12 min');
+      expect(frequentRow.textContent?.replace(/\u00a0/g, ' ')).toContain('every 12 min');
       expect(frequentRow.textContent).not.toContain('limited');
+    });
+    it('never breaks a figure across lines, with Compare on or off (CIV-6954)', () => {
+      const words = ['every 30 min, then every 15 from 7:22 AM', 'every 15 min until 5 PM', 'every 23 min until 10:08 PM, then every 30–60 min', 'every 30 min, with one 60 min gap', 'every 15 min, with gaps of 22 and 24 min', 'At 9:02 AM and 9:35 AM, then every 15 min from 10:05 AM', '5 trips from 9:04 AM–12:24 PM'];
+      for (const edgeText of words) {
+        const side = { headway: 30, limited: false, edgeText };
+        for (const compare of [undefined, { A: side, B: side }]) {
+          const row = render(<>{routeRowRight('UGA', 30, true, false, undefined, false, compare, edgeText)}</>).container;
+          const text = row.textContent!;
+          // The dot and the first word after it sit in one unbroken piece.
+          for (const dot of row.querySelectorAll('.rounded-full')) { expect(dot.parentElement!.className).toContain('whitespace-nowrap'); expect(dot.parentElement!.textContent).not.toBe(''); }
+          // Compare's "·" starts side B's line, never ends side A's.
+          if (compare) expect([...row.querySelectorAll('.rounded-full')][1].parentElement!.textContent).toMatch(/^·\u00a0B\u00a0/);
+          // Every place a line may break: never between a number and what it counts, nor after Compare's letter.
+          expect(text).not.toMatch(/\d (min|AM|PM|trips?|and \d+\u00a0min)\b|min gaps?\b|every \d|· [AB] /i);
+          expect(text.replace(/\u2060/g, '').replace(/\u00a0/g, ' ')).toContain(edgeText.slice(1));
+        }
+      }
+    });
+    it('Compare keeps each side\'s own words and dot colour, as the row reads with Compare off (Atlas-Internal#2148)', () => {
+      const late = { headway: 15, limited: false, edgeText: 'every 30 min, then every 15 from 7:22 AM', colorHeadway: 30 }, plain = { headway: 12, limited: false };
+      const off = render(<>{routeRowRight('UGA', 15, true, false, undefined, false, undefined, late.edgeText, 30)}</>).container;
+      const on = render(<>{routeRowRight('UGA', 15, true, false, undefined, false, { A: late, B: plain }, late.edgeText, 30)}</>).container;
+      const words = on.textContent?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
+      expect(words).toContain('A every 30 min, then every 15 from 7:22 AM');
+      expect(words).toContain('B every 12 min');
+      const dot = (c: HTMLElement) => c.querySelector<HTMLElement>('.rounded-full')!.style.background;
+      expect(dot(on)).toBe(dot(off));
     });
   });
 });

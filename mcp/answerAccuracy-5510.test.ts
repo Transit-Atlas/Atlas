@@ -92,6 +92,8 @@ describe('night_service lists routes with some trips and no regular frequency by
     const list = [route('1', fig('every 30 min', 30), 30), route('7', fig('some trips (1), but no regular frequency', null)), route('8', fig('every 120 min', 120)), route('9', fig('no service', null))];
     vi.resetModules();
     vi.doMock('./atlasData', async orig => ({ ...(await orig<typeof import('./atlasData')>()), routeList: async () => list }));
+    // The timetable is read too (Atlas-Internal#2073); this fixture has none.
+    vi.doMock('./tripData', async orig => ({ ...(await orig<typeof import('./tripData')>()), routeTripStarts: async () => null }));
     const { nightHandlers } = await import('./nightTools');
     const r = await nightHandlers.night_service({ agency: 'x', every: 30 }) as Record<string, any>;
     expect(r.routesWithSomeTripsNoRegularFrequency.map((x: { route: string }) => x.route)).toEqual(['7']);

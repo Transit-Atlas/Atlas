@@ -15,7 +15,7 @@ import { resolve } from 'node:path';
 import JSZip from 'jszip';
 import { peekFeedDates } from '../../pipeline/feedDates.js';
 import { parseCsv } from '../../pipeline/parseGtfs.js';
-import { recordedFeedExpiry } from '../../pipeline/refreshMeta.js';
+import { feedServiceEnd, isPlaceholderFeedEnd } from '../../pipeline/refreshMeta.js';
 import { lastServiceByRoute } from '../../pipeline/seasonalPause.js';
 import { isEntryPoint } from '../../pipeline/historyPublishLib.js';
 import { compareDirections, rtTrips, staticTripsFromZip } from '../live/rt-direction-check.js';
@@ -29,7 +29,11 @@ import type { GtfsCalendar, GtfsCalendarDate } from '../../types/gtfs.js';
 import { readStopTimes } from '../../pipeline/stopTimesView.js';
 
 export type Check =
-  | { type: 'feed-end-date'; slug: string }
+  /**
+   * Fixed when the feed's own end date is still to come (feedEndResult). weekdayTrips (CIV-6857): its coming weekdays need trips
+   * too (Moose Jaw's new file has Saturday trips only).
+   */
+  | { type: 'feed-end-date'; slug: string; weekdayTrips?: boolean }
   | { type: 'url-zip'; slug?: string; url?: string }
   | { type: 'rt-direction'; slug: string; routes: string[] }
   /** CIV-3279: a route's trips that start before a time of day (a trip coded 12 hours early). Fixed when none do. */
@@ -144,6 +148,28 @@ export async function sharedDates(buf: Buffer, group: readonly string[], today: 
   return found;
 }
 
+/**
+ * CIV-6857 (Atlas-Internal#2061): whether the agency has renewed its feed, by the end date Atlas records for it (feedServiceEnd).
+ * Where that is only Atlas's today + 2 years stand-in (a calendar running for years, isPlaceholderFeedEnd), the agency has given
+ * no new end date: Simi Valley's 2022 file, whose own end is still June 1, 2023, read "now runs to 20281221".
+ */
+export function feedEndResult(dates: { feedInfoEnd: string | null; feedExpiry: string | null; calendarOnlyEnd?: string | null }, today: string): { status: Status; detail: string } {
+  if (isPlaceholderFeedEnd(dates.feedInfoEnd, dates.feedExpiry, today, dates.calendarOnlyEnd)) {
+    return { status: 'broken', detail: dates.feedInfoEnd ? `the feed's own end date is still ${dates.feedInfoEnd}` : 'the feed gives no real end date' };
+  }
+  const end = feedServiceEnd(dates, today);
+  return end && end >= today ? { status: 'fixed', detail: `the feed now runs to ${end}` } : { status: 'broken', detail: `the feed still ends ${end ?? 'with no dates'}` };
+}
+
+/** CIV-6857: whether trips run on at least half the weekdays of the next four weeks (half, so a holiday on another day's service neither makes nor breaks it). */
+export function hasWeekdayTrips(gtfs: Pick<Awaited<ReturnType<typeof flagInputFromZip>>, 'trips' | 'calendar' | 'calendarDates'>, today: string): boolean {
+  const withTrips = new Set(gtfs.trips.map(t => t.service_id));
+  const { rows, changesByDay } = calendarRowsAndChanges(gtfs.calendar.filter(c => withTrips.has(c.service_id)), gtfs.calendarDates.filter(c => withTrips.has(c.service_id)));
+  const from = dayNumber(today);
+  const weekdays = Array.from({ length: 28 }, (_, i) => from + i).filter(n => { const d = ymdOf(n); return ![0, 6].includes(new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T00:00:00Z`).getUTCDay()); });
+  return weekdays.filter(n => runningServices(rows, changesByDay, n).length > 0).length * 2 >= weekdays.length;
+}
+
 /** What keeps a file from being the newer timetable the check waits for, or null when it is one. */
 export function oldTimetable(gtfs: Pick<Awaited<ReturnType<typeof flagInputFromZip>>, 'trips' | 'calendar' | 'calendarDates'>, c: { startsFrom?: string; runsPast?: string; routes?: readonly string[] }): string | null {
   if (c.startsFrom) {
@@ -223,12 +249,11 @@ export async function runCheck(p: Problem, today: string): Promise<Result> {
         const old = oldTimetable(await flagInputFromZip(d.buf), c);
         return old ? { id: p.id, status: 'broken', detail: old } : { id: p.id, status: 'fixed', detail: 'the feed now has the newer timetable' };
       }
-      // The end Atlas itself records for the feed (feed_info, a placeholder calendar capped), so "fixed" means Atlas would show it current.
-      const dates = await peekFeedDates(d.buf);
-      const end = recordedFeedExpiry(dates.feedInfoEnd, dates.feedExpiry, today, dates.calendarOnlyEnd);
-      return end && end >= today
-        ? { id: p.id, status: 'fixed', detail: `the feed now runs to ${end}` }
-        : { id: p.id, status: 'broken', detail: `the feed still ends ${end ?? 'with no dates'}` };
+      const ended = feedEndResult(await peekFeedDates(d.buf), today);
+      if (ended.status === 'fixed' && c.weekdayTrips && !hasWeekdayTrips(await flagInputFromZip(d.buf), today)) {
+        return { id: p.id, status: 'broken', detail: `${ended.detail}, but most coming weekdays have no trips` };
+      }
+      return { id: p.id, ...ended };
     }
     if (c.type === 'url-zip') {
       const url = c.url ?? (c.slug ? feedUrlOf(c.slug) : undefined);

@@ -23,14 +23,6 @@
     -75.99
   ],
   "feedUrl": "https://api.cityofkingston.ca/gtfs/gtfs.zip",
-  "correctionNotices": [
-    {
-      "type": "excludedNonRevenueTrips",
-      "routeShortNames": [
-        "2"
-      ]
-    }
-  ],
   "lastFeedExpiry": "20270502",
   "lastFeedVersion": "1/20261217 10:29:58/20261218 04:00:00",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-733/latest.zip",

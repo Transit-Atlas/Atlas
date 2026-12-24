@@ -1,4 +1,7 @@
 import { ACCENT_COLOUR, BORDER_PRIMARY, mapHalo } from '../../../../shared/rules/colours';
+/** A stop feature's agencySlug::stopId key, the form selectedStop takes: a stop ID alone can repeat across agencies. */
+export const STOP_KEY_EXPR = ['concat', ['coalesce', ['get', 'agencySlug'], ''], '::', ['coalesce', ['get', 'stopId'], '']] as const;
+
 /**
  * How the map draws a stop: the regular map's stop dot (its `stops-layer`). Shared so every map that shows stops draws
  * them the same (CIV-1405); change it here and every map follows.
@@ -11,7 +14,7 @@ export function stopDotPaint(lightMode: boolean, selectedStop?: string | null) {
   // composite key the click handler sets as selectedStop; the same stopId under another agency is a
   // different feature and stays dim. No selectedStop (a page map's own dots) draws every dot plain.
   const selected = selectedStop
-    ? ['==', ['concat', ['coalesce', ['get', 'agencySlug'], ''], '::', ['coalesce', ['get', 'stopId'], '']], selectedStop]
+    ? ['==', STOP_KEY_EXPR, selectedStop]
     : null;
   return {
     'circle-radius': [

@@ -57,6 +57,8 @@ export function useExternalQuestions() {
     moreFailed: held && state === 'error',
     readAt: held ? readAt : null,
     showMore: () => { void readFrom(rows.length); },
+    /** CIV-6163: the first page again, for PageLoadState's Retry. */
+    retry: () => { void readFrom(0); },
   };
 }
 

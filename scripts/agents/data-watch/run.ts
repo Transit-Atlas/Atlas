@@ -14,7 +14,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { runAgent, type RunAgentResult } from '../lib/claude';
 import { recordSpend } from '../lib/spend.js';
 import { arg } from '../../lib/cliArg';
-import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../lib/linear';
+import { LINEAR_PROJECT, LINEAR_TEAM, LinearClient } from '../../../shared/linearClient';
 import { writeSummary } from '../lib/summary';
 import { readPage } from './pageText';
 import { loadState, saveState } from './state';

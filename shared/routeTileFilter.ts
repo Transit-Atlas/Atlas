@@ -2,9 +2,24 @@ import type { PeriodKey } from './config.js';
 import { evaluateMapFilter, headwayFilterApplies, routeFilterTileProps } from './routeHeadwayFilter.js';
 import { NO_HEADWAY_LIMIT } from './rules/limits.js';
 import { effectiveMode, type EffectiveModeInput } from './modes.js';
-import { buildModeFilterClause, buildTileHeadwayFilterClause, tileDrawGateHeadwayExpr, tileLimitedServiceExpr, tilePeriodServiceExpr, tileRouteKeyExpr, tileShownByIrregularFilterExpr } from './tileFilterExprs.js';
+import { buildModeFilterClause, buildTileHeadwayFilterClause, routeKeyMatchExpression, tileDrawGateHeadwayExpr, tileLimitedServiceExpr, tilePeriodServiceExpr, tileShownByIrregularFilterExpr } from './tileFilterExprs.js';
 
 type PeriodFilter = PeriodKey | 'all';
+
+export interface HoveredDirection { routeKey: string; directionId: number }
+
+/** The direction a hovered card row draws: its own route's (a route card's rows leave the route out: the selected one). */
+export function hoveredDirectionOf(
+  hovered: { routeKey?: string; directionId?: number } | null | undefined, selectedRoute: string | null | undefined,
+): HoveredDirection | null {
+  const routeKey = hovered?.routeKey ?? selectedRoute;
+  return hovered?.directionId != null && routeKey ? { routeKey, directionId: hovered.directionId } : null;
+}
+
+/** The lines drawn while a card row is hovered. The section colours over them read it too (CIV-6749). */
+export function hoveredDirectionClause({ routeKey, directionId }: HoveredDirection): unknown[] {
+  return ['case', routeKeyMatchExpression(routeKey), ['==', ['get', 'directionId'], directionId], ['==', ['get', 'directionId'], 0]];
+}
 
 export interface RouteTileFilterInput {
   agencies: ReadonlySet<string>;
@@ -15,7 +30,7 @@ export interface RouteTileFilterInput {
   hideSpan?: boolean;
   hideLimitedService?: boolean;
   /** With a selected route, show only the hovered branch's direction for it; every other route draws direction 0. */
-  hoveredDirection?: { routeKey: string; directionId: number } | null;
+  hoveredDirection?: HoveredDirection | null;
   /** routeFeaturePassesMapFilter only: the lines the map draws faded pass too (partPeriodLineFilter), for the counts. */
   partPeriodLines?: boolean;
 }
@@ -33,13 +48,7 @@ export function buildRouteTileFilter(input: RouteTileFilterInput): unknown[] {
     ['in', ['get', 'agencySlug'], ['literal', Array.from(input.agencies)]],
     ['==', ['get', 'day'], input.day],
   ];
-  if (input.hoveredDirection) {
-    clauses.push(['case',
-      ['==', tileRouteKeyExpr(), input.hoveredDirection.routeKey],
-      ['==', ['get', 'directionId'], input.hoveredDirection.directionId],
-      ['==', ['get', 'directionId'], 0],
-    ]);
-  }
+  if (input.hoveredDirection) clauses.push(hoveredDirectionClause(input.hoveredDirection));
   if (input.hideSpan) clauses.push(tileShownByIrregularFilterExpr());
   if (input.hideLimitedService) clauses.push(['!', tileLimitedServiceExpr()]);
   const modeClause = buildModeFilterClause(input.modes);

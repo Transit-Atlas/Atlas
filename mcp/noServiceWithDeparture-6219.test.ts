@@ -51,6 +51,12 @@ describe('a part of the day with a departure is never "no service" (CIV-6219)', 
     // The timetable's own words say more, so they stay.
     expect(periodFigure(r, 'evening', null, undefined, [22 * 60 + 30]).shown).toBe(MCP_ANSWER_NOTES.timetableOnlyTrips);
   });
+  it("CIV-6822: a part-week route whose earlier trip still leaves stops reads as the card does, never no service", () => {
+    const r = route([{ day: 'Weekday', directionId: 0, partialWeekdayServiceByPeriod: { midday: true, pmPeak: false, evening: false }, partialWeekdayLeavesInPeriods: ['pmPeak'], departuresByHour: {}, headwayByPeriod: {} }]);
+    expect(periodFigure(r, 'pmPeak').shown).toBe('Irregular');
+    expect(periodFigure(r, 'evening').shown).toBe('no service');
+  });
+
   it('a part-week route whose trips are counted keeps the count (CIV-6761)', () => {
     const r = route([{ day: 'Weekday', directionId: 0, partialWeekdayServiceByPeriod: { midday: true }, departuresByHour: { '9': 1 }, headwayByPeriod: {} }]);
     expect(periodFigure(r, 'midday').shown).toBe(someTripsText(1));

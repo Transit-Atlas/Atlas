@@ -8,31 +8,35 @@ import { isHourInPeriod } from '../shared/rules/periods';
 import { loneTripWords } from '../shared/keptRowWords';
 import { periodWithHours, type PeriodKey } from '../shared/config';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { onPeriodClock } from './tripData';
+import { directionSplit, onPeriodClock, type DirectionTrip } from './tripData';
 
 interface StopRoute { route: string; destinations: readonly unknown[]; allDestinations?: Record<string, string> }
 interface StopCard { routes: StopRoute[]; servedWithoutDepartures?: string[]; servedWithoutDeparturesNote?: string }
 
 /**
  * `noNumber`: the route and part of the day of each such figure. `departures`: the stop's own, null when none could be read;
- * `oneStop` says one stop was read, so null with a timetable means none leave. `timetableRoutes`: the names the timetable has; a
+ * `oneStop` says one stop was read, so null with a timetable means none leave. `timetableRoutes`: the timetable's name for each route (timetableRouteNames); a
  * route it doesn't name, or a stop it couldn't read, keeps the card's words.
  */
-export function stopOwnTrips<T extends StopCard>(card: T, noNumber: ReadonlyArray<{ route: string; period: PeriodKey }>, departures: ReadonlyArray<{ byRoute?: ReadonlyMap<string, readonly number[]> }> | null, timetableRoutes: ReadonlySet<string> | null, oneStop: boolean): T {
+export function stopOwnTrips<T extends StopCard>(card: T, noNumber: ReadonlyArray<{ route: string; period: PeriodKey }>, departures: ReadonlyArray<{ byRoute?: ReadonlyMap<string, readonly number[]>; trips?: readonly DirectionTrip[] }> | null, timetableRoutes: ReadonlyMap<string, string> | null, oneStop: boolean): T {
   if (!noNumber.length || !timetableRoutes || (!departures && !oneStop)) return card;
   const word = noNumberRowLabel({ nightView: false });
   const noneLeave: string[] = [];
   const routes = card.routes.flatMap(r => {
     const mine = noNumber.filter(n => n.route === r.route);
     if (!mine.length || !timetableRoutes.has(r.route)) return [r];
-    const starts = (departures ?? []).flatMap(d => [...(d.byRoute?.get(r.route) ?? [])]).map(onPeriodClock);
+    const starts = (departures ?? []).flatMap(d => [...(d.byRoute?.get(timetableRoutes.get(r.route)!) ?? [])]).map(onPeriodClock);
+    const trips = (departures ?? []).flatMap(d => (d.trips ?? []).filter(t => t.route === timetableRoutes.get(r.route)));
     const all = { ...r.allDestinations };
     for (const { period } of mine) {
       const here = starts.filter(m => isHourInPeriod(Math.floor(m / 60), period));
       const label = periodWithHours(period);
       if (!here.length) delete all[label];
       // "Irregular" counts nothing, so it stays (CIV-3136).
-      else if (all[label] !== word) all[label] = loneTripWords(here, period, word);
+      else if (all[label] !== word) {
+        const split = directionSplit(trips.filter(t => isHourInPeriod(Math.floor(onPeriodClock(t.start) / 60), period)));
+        all[label] = `${loneTripWords(here, period, word)}${split ? `, ${split}` : ''}`;
+      }
     }
     const { allDestinations: _card, ...rest } = r;
     if (Object.keys(all).length) return [{ ...rest, allDestinations: all }];

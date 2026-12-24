@@ -21,6 +21,8 @@ const list = [
 
 vi.mock('./toolHelpers', async orig => ({ ...(await orig<typeof import('./toolHelpers')>()), needAgency: async () => agency, validThrough: () => '2027-04-17' }));
 vi.mock('./atlasData', async orig => ({ ...(await orig<typeof import('./atlasData')>()), routeList: async () => list }));
+// night_service also reads the timetable for trips the rows don't count (Atlas-Internal#2073); these fixtures have none.
+vi.mock('./tripData', async orig => ({ ...(await orig<typeof import('./tripData')>()), routeTripStarts: async () => null }));
 
 const { nightHandlers } = await import('./nightTools');
 const ask = async (every: number, notMeeting?: boolean) => nightHandlers.night_service({ agency: 'OC Transpo', every, ...(notMeeting ? { not_meeting: true } : {}) }) as Promise<Record<string, any>>;

@@ -35,4 +35,19 @@ describe('a stop card leads with a row that has a figure (CIV-5720)', () => {
     const text = renderRows([branch(1, 20), branch(0, 45)]);
     expect(text.indexOf('45')).toBeLessThan(text.indexOf('20'));
   });
+
+  // CIV-6931: words that only add a time ("every 45 min from 4:31 PM") change neither the row's place nor its colour.
+  it('a row that gains its own time keeps its place and its colour', () => {
+    const rows = (add: object) => render(
+      <StopRouteGroup shortName="3643" label={routeLabels({ shortName: '3643', longName: '' })} longName="" period="midday" onOpenRoute={() => {}}
+        branches={[{ ...branch(0, 45), ...add }, branch(1, 20)] as never} />,
+    ).container;
+    const colours = (c: HTMLElement) => [...c.querySelectorAll<HTMLElement>('.rounded-full')].map(d => d.style.background);
+    const before = rows({});
+    const after = rows({ periodText: 'every 45 min from 10:31 AM', wordsAddTime: true });
+    expect(after.textContent).toMatch(/from 10:31\sAM/);
+    expect(after.textContent!.indexOf('45')).toBeLessThan(after.textContent!.indexOf('20'));
+    expect(colours(before)).toHaveLength(2);
+    expect(colours(after)).toEqual(colours(before));
+  });
 });

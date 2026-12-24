@@ -15,7 +15,7 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 /** Runs `script` in bash with gh-wait.sh sourced, a fake gh (its rate_limit answer and whether other calls fail), a sleep that logs. */
-function run(script: string, gh: { fail: boolean; remaining: number; reset: number }, now = 1_000_000) {
+function run(script: string, gh: { fail: boolean; remaining: number; reset: number }, now = 1_000_000, env: Record<string, string> = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'ghwait-'));
   dirs.push(dir);
   const fakeGh = join(dir, 'gh');
@@ -30,7 +30,7 @@ ${gh.fail ? 'echo "API rate limit exceeded" >&2; exit 1' : 'echo 12345; exit 0'}
   chmodSync(fakeSleep, 0o755);
   const r = spawnSync('bash', ['-c', `. "${HELPER}"; ${script}`], {
     encoding: 'utf8',
-    env: { ...process.env, GH_SECURITY_BIN: 'no-keychain', GH_BIN: fakeGh, GH_WAIT_SLEEP: fakeSleep, GH_WAIT_NOW: `echo ${now}` },
+    env: { ...process.env, GH_SECURITY_BIN: 'no-keychain', GH_BIN: fakeGh, GH_WAIT_SLEEP: fakeSleep, GH_WAIT_NOW: `echo ${now}`, ...env },
   });
   const file = (f: string) => { try { return readFileSync(join(dir, f), 'utf8').trim(); } catch { return ''; } };
   return { out: r.stdout.trim(), err: r.stderr, slept: file('slept'), calls: file('calls') };
@@ -59,6 +59,25 @@ describe('gh-wait.sh: paced, rate-limit-aware GitHub polls (CIV-5567)', () => {
     const r = run('gh_poll run list; echo "rc=$? still here"', { fail: true, remaining: 4999, reset: 1_000_600 });
     expect(r.out).toBe('rc=1 still here');
     expect(r.slept).toBe('');
+  });
+
+  it('a call that hangs is stopped at its limit and asked again, never waited on (CIV-6704)', () => {
+    const r = run('gh_timed sleep 30; echo "rc $?"; gh_timed sh -c "echo hi; exit 3"; echo "rc $?"', { fail: false, remaining: 5000, reset: 0 }, 1_000_000, { GH_CALL_SEC: '1' });
+    expect(r.out.split('\n')).toEqual(['rc 124', 'hi', 'rc 3']);
+  });
+
+  it('says how long the Mac was asleep during a wait, and nothing when it was not (CIV-6704)', () => {
+    // The stand-in clock moves on by the pause asked for, then by 6,495 s (the lid closed) in one 15-second part.
+    const r = run('gh_now() { cat "$C"; }; GH_WAIT_SLEEP=nap; nap() { echo $(( $(cat "$C") + ${JUMP:-$1} )) > "$C"; };'
+      + ' C=$(mktemp); echo 1000 > "$C"; gh_pause 120; gh_asleep_note; echo "- $(cat "$C")"; JUMP=6495; gh_pause 120; gh_asleep_note; rm -f "$C"', { fail: false, remaining: 5000, reset: 0 });
+    expect(r.out.split('\n')).toEqual(['- 1120', 'The Mac was asleep for 108 min of this wait; the cloud run went on without it.']);
+  });
+
+  it('a pause ends as soon as the Mac wakes, and adds up every stretch of sleep (CIV-6704)', () => {
+    // Each nap moves the stand-in clock by the next number in $STEPS: awake for 15 s, then asleep twice.
+    const r = run('gh_now() { cat "$C"; }; GH_WAIT_SLEEP=nap; nap() { set -- $STEPS; echo $(( $(cat "$C") + $1 )) > "$C"; shift; STEPS="$*"; N=$((N + 1)); };'
+      + ' C=$(mktemp); echo 1000 > "$C"; N=0; STEPS="15 1015 615 15"; gh_pause 120; echo "$N"; gh_pause 120; echo "$N"; gh_asleep_note; rm -f "$C"', { fail: false, remaining: 5000, reset: 0 });
+    expect(r.out.split('\n')).toEqual(['2', '3', 'The Mac was asleep for 26 min of this wait; the cloud run went on without it.']);
   });
 
   it('every cloud poll goes through it: merge-batch-lib.sh polls with gh_poll and gh_poll_delay, with no bare gh run list', () => {

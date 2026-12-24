@@ -85,7 +85,7 @@ describe('routes_near and route_frequency give an all-night route the same servi
     const near = readFileSync(join(import.meta.dirname, '../../mcp/atlasData/stopsNear.ts'), 'utf8');
     const tools = readFileSync(join(import.meta.dirname, '../../mcp/tools.ts'), 'utf8');
     expect(near).toMatch(/runsThroughNight\(w\.night\) \? allNightServiceOf\(agency, w\) : spanOf\(w\)/);
-    expect(near).toMatch(/weekdayService: w \? await weekdayServiceOf\(agency, w, spanOf\)/);
+    expect(near).toMatch(/const hours = \(w \? await weekdayServiceOf\(agency, w, spanOf\) : null\) \?\? none;/);
     expect(tools).toMatch(/service: allNight \? await data\.allNightServiceOf\(a, found\)/);
   });
 });

@@ -10,7 +10,7 @@ import { tabTitle } from '../../shared/pageNames';
 /**
  * CIV-1872: the local-only home page, on the content-page layout, headings and card the rest of the site uses (Ryan: no new
  * sizes). One card per local-only page, in groups, all the same size, each with a line on what it is. The dev server serves
- * it (main.tsx), and the "Internal" tag beside the Atlas name opens it. Its words are in shared/internalPages.ts.
+ * it (main.tsx); no header link opens it (CIV-6890). Its words are in shared/internalPages.ts.
  */
 /** One size for every card: equal grid rows, and each card fills its cell and never goes below this minimum. */
 const CARD = 'min-h-40 w-full';

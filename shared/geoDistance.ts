@@ -67,3 +67,8 @@ const WEB_MERCATOR_EQUATOR_M = 2 * Math.PI * 6_378_137;
 export function metresPerPixel(lat: number, zoom: number, tileSize = 512): number {
   return (WEB_MERCATOR_EQUATOR_M * Math.cos(lat * RAD)) / (tileSize * 2 ** zoom);
 }
+
+/** Metres from a point to the nearest spot on a line of GeoJSON [lon, lat] positions (Infinity with under two positions). */
+export function metresToLine(p: LatLon, line: readonly (readonly number[])[]): number {
+  return Math.min(...line.slice(1).map((c, i) => projectOntoSegment(p, line[i], c).offM));
+}

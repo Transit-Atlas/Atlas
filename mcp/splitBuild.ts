@@ -29,7 +29,7 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   };
   for (const day of DAY_TYPES) {
     const routes = await routesOn(a, day);
-    files.push([splitPaths.summary(a.slug, day), routes.map(summarize)]);
+    files.push([splitPaths.summary(a.slug, day), routes.map(r => summarize(r, a.slug))]);
     for (const r of routes) {
       const names: Record<string, string> = {};
       const parents: Record<string, string> = {};
@@ -48,7 +48,7 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   const edges = await store.stopEdges?.(a.slug);
   // CIV-6370: only the fields readers use, so the file is byte for byte the same while the agency's stops don't change. The
   // agency file it comes from also carries the release's stamp, which made every agency's folder differ in every release.
-  if (edges && Object.keys(edges.edges).length > 0) files.push([splitPaths.stopEdges(a.slug), { version: edges.version, edges: edges.edges }]);
+  if (edges && Object.keys(edges.edges).length > 0) files.push([splitPaths.stopEdges(a.slug), { version: edges.version, edges: edges.edges, ...(edges.estimated ? { estimated: edges.estimated } : {}) }]);
   // CIV-3205: the timetable's index and its shards by place, for trip_time and combined_frequency.
   const tt = await store.timetableIndex?.(a.slug);
   if (tt) {
@@ -63,6 +63,7 @@ export const slimCatalog = (catalog: McpAgency[]): McpAgency[] => catalog.map(a 
   slug: a.slug, name: a.name, ...(a.region != null ? { region: a.region } : {}), ...(a.cities ? { cities: a.cities } : {}),
   ...(a.lastFeedExpiry != null ? { lastFeedExpiry: a.lastFeedExpiry } : {}), ...(a.noFeedEnd ? { noFeedEnd: true } : {}), ...(a.noFeedEnd && a.noFeedEndRolling ? { noFeedEndRolling: true } : {}),
   ...(a.timetableChangedAt != null ? { timetableChangedAt: a.timetableChangedAt } : {}), ...(a.lastRefreshedAt != null ? { lastRefreshedAt: a.lastRefreshedAt } : {}),
+  ...(a.temporaryService && a.temporaryUntil ? { temporaryService: true, temporaryUntil: a.temporaryUntil } : {}),
   ...(a.center ? { center: a.center } : {}), ...(a.feedCredit ? { feedCredit: a.feedCredit } : {}),
   ...(a.dataLicense ? { dataLicense: a.dataLicense } : {}),
 }));

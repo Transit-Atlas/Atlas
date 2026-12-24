@@ -11,7 +11,15 @@ export const partWeekRowsInPeriod = <T extends Pick<ShapeProperties, 'partialWee
 
 /**
  * Whether a part-week row makes a list read "Irregular" in the period. Never overnight: a list says so there only for a route that
- * runs through the night (#1322), and the flag is also set by a first trip at 5:30 AM.
+ * runs through the night (#1322), and the flag is also set by a first trip at 5:30 AM. The route card does read it overnight: that trip
+ * runs between 2 and 6 AM, so the card's "no trips from 2–6 AM" would be false.
  */
 export const partWeekListIrregular = (rows: readonly Pick<ShapeProperties, 'partialWeekdayServiceByPeriod'>[], period: PeriodKey): boolean =>
   period !== 'overnight' && partWeekRowsInPeriod(rows, period).length > 0;
+
+/**
+ * The rows that run in the period or, by the data, have a trip still leaving stops then (CIV-6822): what the route card shows as
+ * "Irregular". The map and the lists read the flag alone.
+ */
+export const partWeekRowsLeavingIn = <T extends Pick<ShapeProperties, 'partialWeekdayServiceByPeriod' | 'partialWeekdayLeavesInPeriods'>>(rows: readonly T[], period: PeriodKey): T[] =>
+  rows.filter(d => d.partialWeekdayServiceByPeriod?.[period] === true || d.partialWeekdayLeavesInPeriods?.includes(period));

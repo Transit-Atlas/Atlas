@@ -25,7 +25,6 @@ QUESTIONS = INTERNAL / 'mcp/QUESTIONS.md'
 TIMEOUT = 900
 DROP_POINTS = 5
 TREND_WEEKS = 4
-RAW_LIMIT = 20000
 # Every Claude call's tokens and cost, totalled under its serving model and written to $API_SPEND_FILE at the end
 # of the run (shared/apiSpend.ts): the workflow commits the lines to Atlas-Internal, and a failed write only warns.
 SPEND_CALLS = []
@@ -113,12 +112,14 @@ def mcp_config(link: str | None) -> str:
     return path
 
 
-def claude(prompt: str, flags: list, stream: bool) -> subprocess.CompletedProcess:
-    cmd = ['claude', '-p', '--output-format', 'stream-json' if stream else 'json', *(['--verbose'] if stream else []), '--setting-sources', '', *flags, '--', prompt]
+def claude(prompt: str, flags: list, stream: bool, stdin: bool = False) -> subprocess.CompletedProcess:
+    # CIV-6505: the grader's prompt carries every tool result in full, which can pass Linux's 128 KB cap on one
+    # argument, so it goes in on stdin.
+    cmd = ['claude', '-p', '--output-format', 'stream-json' if stream else 'json', *(['--verbose'] if stream else []), '--setting-sources', '', *flags, *([] if stdin else ['--', prompt])]
     env = {**os.environ, 'CLAUDE_CODE_DISABLE_AUTO_MEMORY': '1'}
     home = Path.home() / 'weekly-bank-chat'
     home.mkdir(exist_ok=True)
-    return subprocess.run(cmd, cwd=home, env=env, capture_output=True, text=True, timeout=TIMEOUT)
+    return subprocess.run(cmd, cwd=home, env=env, input=prompt if stdin else None, capture_output=True, text=True, timeout=TIMEOUT)
 
 
 def ask(question: str, config: str, model: str, redact) -> dict:
@@ -141,7 +142,8 @@ def ask(question: str, config: str, model: str, redact) -> dict:
                 if isinstance(c, dict) and c.get('type') == 'tool_result' and c.get('tool_use_id') in by_id:
                     body = c.get('content')
                     text = body if isinstance(body, str) else '\n'.join(x.get('text', '') for x in body or [] if isinstance(x, dict))
-                    calls[by_id[c['tool_use_id']]]['answer'] = redact(text[:RAW_LIMIT])
+                    # CIV-6505: kept whole, exactly as the assistant saw it, so the grader can check every figure.
+                    calls[by_id[c['tool_use_id']]]['answer'] = redact(text)
         if ev.get('type') == 'result':
             answer = ev.get('result')
             _add_spend(model, ev)
@@ -168,10 +170,11 @@ Reply with JSON only, on one line: {{"pass": true or false, "why": "..."}}"""
 
 
 def grade(q: dict, result: dict, model: str) -> dict:
-    calls = '\n\n'.join(f"{c['tool']}({json.dumps(c['args'])}):\n{(c['answer'] or '')[:6000]}" for c in result['calls']) or '(no tool calls)'
+    # CIV-6505: the grader sees each tool result whole; a 6,000-character cut marked down answers built on later text.
+    calls = '\n\n'.join(f"{c['tool']}({json.dumps(c['args'])}):\n{c['answer'] or ''}" for c in result['calls']) or '(no tool calls)'
     prompt = GRADE.format(rules=rules(), question=q['question'], must=q['mustInclude'], calls=calls, answer=result['answer'] or '(no answer)')
     for _ in range(2):
-        p = claude(prompt, ['--tools', '', '--model', model], False)
+        p = claude(prompt, ['--tools', '', '--model', model], False, stdin=True)
         try:
             parsed = json.loads(p.stdout)
             _add_spend(model, parsed)

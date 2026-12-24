@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as maplibregl from 'maplibre-gl';
-import { historyOverlaySlugs, useSideHistoryOverlay } from '../../../context/HistoryMapOverlay';
+import { historyOverlaySlugs, useSideHistoryOverlay, type HistoryMapOverlay } from '../../../context/HistoryMapOverlay';
 import { isDrawableLineCoordinates, lineCoordinates, type LonLat } from '../../../../shared/routeGeometry';
 import { fitTargetForPoints } from '../../../utils/routeFitTarget';
 import { selectionFramePadding } from './routeFraming';
@@ -29,6 +29,20 @@ function todaysLinePoints(map: maplibregl.Map, slugs: readonly string[], routeSh
     .flatMap(f => lineCoordinates(f.geometry));
 }
 
+/**
+ * The year's routes with their own shape, as history-routes draws them; the rest are today's map lines, filtered and
+ * coloured by useRouteStyling. The colour is already the shared tier colour. CIV-6693: each carries its agency and route as
+ * today's lines do, so a click opens it (useMapClick). CIV-6429: a line drawn from the stop order is dashed (mapLayers).
+ */
+export function historyOwnShapeFeatures(overlay: HistoryMapOverlay) {
+  const agencySlug = historyOverlaySlugs(overlay)[0];
+  return (overlay.yearRoutes ?? []).filter(r => isDrawableLineCoordinates(r.coordinates)).map(r => ({
+    type: 'Feature' as const,
+    geometry: { type: 'LineString' as const, coordinates: r.coordinates! },
+    properties: { agencySlug, color: r.color, routeShortName: r.routeShortName, ...(r.approximate ? { [HISTORY_APPROXIMATE_PROP]: true } : {}) },
+  }));
+}
+
 /** History map layers: route shape, time-scrubber routes, and camera fit. */
 export function useHistoryLayer(
   mapRef: React.RefObject<maplibregl.Map | null>,
@@ -47,16 +61,7 @@ export function useHistoryLayer(
     const source = map.getSource('history-routes') as maplibregl.GeoJSONSource;
     if (!source) return;
 
-    // Only the year routes with their own shape draw here; the rest are today's map lines,
-    // filtered and coloured by useRouteStyling. The colour is already the shared tier colour.
-    const features = (historyOverlay?.yearRoutes ?? [])
-      .filter(r => isDrawableLineCoordinates(r.coordinates))
-      .map(r => ({
-        type: 'Feature' as const,
-        geometry: { type: 'LineString' as const, coordinates: r.coordinates! },
-        // CIV-6429: a line drawn from the stop order, not a published shape, is dashed (mapLayers).
-        properties: { color: r.color, routeShortName: r.routeShortName, ...(r.approximate ? { [HISTORY_APPROXIMATE_PROP]: true } : {}) },
-      }));
+    const features = historyOverlay ? historyOwnShapeFeatures(historyOverlay) : [];
     source.setData({ type: 'FeatureCollection', features });
   }, [historyOverlay, mapLoaded, mapRef]);
 

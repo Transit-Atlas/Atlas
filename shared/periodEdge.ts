@@ -21,6 +21,12 @@ export interface PeriodEdge {
    * read "At 9:35 AM").
    */
   early?: readonly number[];
+  /**
+   * CIV-6221: the clock times this edge's words name (from, until, an early bus) that Atlas worked out between a trip's timed stops
+   * (the feed times only some stops), in minutes after midnight, written only where there is one. A card marks exactly these
+   * times "about"; an edge without the field reads as none estimated.
+   */
+  est?: readonly number[];
 }
 
 /**
@@ -44,5 +50,20 @@ export function copyPeriodEdge(e: PeriodEdge): PeriodEdge {
     ...(e.thenGap != null ? { thenGap: e.thenGap } : {}),
     ...(e.before != null ? { before: e.before } : {}),
     ...(e.early != null ? { early: e.early } : {}),
+    ...(e.est != null ? { est: e.est } : {}),
   };
+}
+
+/**
+ * CIV-6221: every clock time an edge's words can name, in minutes: its late start, its early end, the earlier buses of a slow
+ * start (the one `before` minutes ahead of `from`, or those listed in `early`). The one list the pipeline checks against the
+ * times Atlas worked out, so `est` can only ever hold a time the words name.
+ */
+export function edgeClockMinutes(e: Pick<PeriodEdge, 'from' | 'until' | 'before' | 'early'>): number[] {
+  const out: number[] = [];
+  if (e.from != null) out.push(e.from);
+  if (e.until != null) out.push(e.until);
+  if (e.from != null && e.before != null) out.push(e.from - e.before);
+  for (const t of e.early ?? []) out.push(t);
+  return out;
 }

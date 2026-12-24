@@ -11,7 +11,8 @@ app are logged, and a round stopped by an app's quota picks up where it left off
                   on a command line; only its host is kept in the meta file)
 --server local    this checkout's mcp/atlas-mcp.ts over stdio
 --server <file>   a Claude-style MCP config file whose "atlas-studio" entry is used (Claude only: a branch server)
---locked          Claude only: no built-in tools, settings, CLAUDE.md or memory, only atlas-studio
+--locked          Claude only: no built-in tools, only atlas-studio (without it, the web tools too)
+                  Neither mode loads settings, CLAUDE.md or memory, and each question starts in an empty folder
 --resume          keep <out>.jsonl and ask only the questions it doesn't answer yet (after a quota stop)
 --dry-run         print what would run, one line per question; runs nothing and writes nothing
 --no-tally        skip rebuilding the test tally at the end
@@ -96,25 +97,40 @@ def start_scores(out: str, n: int) -> None:
         json.dump({str(i): None for i in range(1, n + 1)}, open(path, 'w'), indent=1)
 
 
+def fresh_dir():
+    """CIV-6853: each question starts in its own empty folder, so no checkout or notes sit where the app looks."""
+    return tempfile.TemporaryDirectory(prefix='atlas-round-')
+
+
+# CIV-6853: an outside user has no Atlas code, and a fresh folder alone doesn't stop a shell from finding it elsewhere on
+# this Mac. So a "normal" Claude round gets the web tools only: no shell, file, search or agent tools.
+NORMAL_TOOLS = 'WebSearch,WebFetch,ToolSearch'
+
+
 # ---- one question per app; each returns (tools, answer, raw text, stderr) ----
 
 def ask_claude(q: str, ctx: dict):
     cmd = ['claude', '-p', '--output-format', 'stream-json', '--verbose', *ctx['claude_flags'], '--', q]
-    p = subprocess.run(cmd, cwd=Path.home() / 'Desktop', env=ctx['env'], capture_output=True, text=True, timeout=TIMEOUT)
-    tools, answer = [], None
+    with fresh_dir() as cwd:
+        p = subprocess.run(cmd, cwd=cwd, env=ctx['env'], capture_output=True, text=True, timeout=TIMEOUT)
+    tools, results = [], []
     for line in p.stdout.splitlines():
         try: ev = json.loads(line)
         except Exception: continue
         if ev.get('type') == 'assistant':
             tools += [{'name': c['name'], 'input': c.get('input')} for c in ev['message'].get('content', []) if c.get('type') == 'tool_use']
         if ev.get('type') == 'result':
-            answer = ev.get('result')
+            results.append(None if ev.get('is_error') else ev.get('result'))
+    # CIV-6853: a second result is a follow-up to a background notice, not the answer. Nothing is saved then, so the
+    # round asks again and fails loudly rather than grading the follow-up line.
+    answer = results[0] if len(results) == 1 else None
     return tools, answer, p.stdout, p.stderr
 
 
 def ask_codex(q: str, ctx: dict):
     cmd = ['codex', 'exec', *ctx['codex_flags'], '--', q]
-    p = subprocess.run(cmd, cwd=Path.home() / 'Desktop', env=ctx['env'], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT)
+    with fresh_dir() as cwd:
+        p = subprocess.run(cmd, cwd=cwd, env=ctx['env'], stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=TIMEOUT)
     events = []
     for line in p.stdout.splitlines():
         try: events.append(json.loads(line))
@@ -190,11 +206,11 @@ def setup(args, out: str, dry: bool):
         # Only this server, under the usual name, so another atlas-studio entry can't answer instead.
         ctx['claude_flags'] = ['--strict-mcp-config', '--mcp-config', path]
         if args.model: ctx['claude_flags'] += ['--model', args.model]
-        if args.locked:
-            ctx['claude_flags'] += ['--tools', '', '--allowedTools', 'mcp__atlas-studio__*', '--setting-sources', '']
-            ctx['env']['CLAUDE_CODE_DISABLE_AUTO_MEMORY'] = '1'
-        else:
-            ctx['claude_flags'] += ['--permission-mode', 'auto']
+        # Neither mode reads this Mac's settings, CLAUDE.md, memory or extra folders; no background task can add a turn.
+        ctx['claude_flags'] += ['--setting-sources', '', '--tools', '' if args.locked else NORMAL_TOOLS]
+        ctx['claude_flags'] += ['--allowedTools', 'mcp__atlas-studio__*'] if args.locked else ['--permission-mode', 'auto']
+        ctx['env']['CLAUDE_CODE_DISABLE_AUTO_MEMORY'] = '1'
+        ctx['env']['CLAUDE_CODE_DISABLE_BACKGROUND_TASKS'] = '1'
         srv = cfg['mcpServers']['atlas-studio']
         client = f"claude-code {'locked' if args.locked else 'normal'}"
         meta = (lambda: meta_hosted(srv['url'], client)) if srv.get('type') == 'http' else (lambda: meta_local([srv['command'], *srv['args']], client))

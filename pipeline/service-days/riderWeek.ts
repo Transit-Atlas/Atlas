@@ -6,7 +6,7 @@ import { type ServiceDayTableInput } from './types.js';
 import { buildServiceDayTable } from './table.js';
 import { pickServiceWeek, type ServiceWeek } from './serviceWeek.js';
 import { runningWeekOf } from './runningWeek.js';
-import { weekHasHoliday } from './publicHolidays.js';
+import { weekHasHoliday } from '../../shared/publicHolidays.js';
 import { isBreakWeek } from './breakWeek.js';
 import { anchorWeekOf, routesInWeek, routesLeftOutOfPick, skipAnchorWeekHolidays } from './anchorWeek.js';
 import { findListingEnd, type ListingEnd, type ListingRoutes } from './listingEnd.js';

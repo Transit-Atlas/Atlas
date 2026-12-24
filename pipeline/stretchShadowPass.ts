@@ -27,6 +27,7 @@ import { rowStretch } from '../shared/measuringStop.js';
 import { branchReadingsFromEnv, headlineFromTrunkFromEnv } from './pieces.js';
 import { noOwnServicePeriods } from './noOwnService.js';
 import { gatedRiderWait, ownEdgesAtStop } from './stretchPeriods.js';
+import { annotateEstimatedEdges, type EstimatedDeps } from './estimatedEdges.js';
 import { stopPeriodEdges, substituteMeasuringEdges } from './stopDeparturesToward.js';
 import { ownDeparturesInPeriod } from '../shared/ownDepartures.js';
 import { directionStretches } from './stretchDirections.js';
@@ -44,6 +45,8 @@ export interface StretchShadowContext {
   stopDepsByGroup: Map<string, Map<string, number[]>>;
   stopDepsByHeadsignGroup: Map<string, Map<string, number[]>>;
   stopDepsBySharedMember: Map<string, Map<string, number[]>>;
+  /** CIV-6221: the minutes at each stop and group that are times Atlas worked out (estimatedEdges.ts); empty for a feed with none. */
+  estimatedDeps: EstimatedDeps;
   directionMidday899: (key: string) => { wait: number | null; hasReading: boolean };
   nightHandoverAt: (day: string, stopId: string, route: string) => NightHandover | undefined;
   nextDaysAt: (route: string, dirId: string | number, day: string, stopId: string) => NextMorning[];
@@ -84,7 +87,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
     stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, featureMetricHeadsign, branchIndex,
     firstDepartureByTripId, lastDepartureByTripId, frequencyTemplateTripIds, rowOwnLists, withheldOvernightFeatures,
     partialWeekdayFeatures, rowNightStops, rowRunsAtNight, headlineBeforeRiderWait, sharedPatternKey, featureShapeId,
-    sharedPatternsOf, childToParent, ownCoverageStopsOf,
+    sharedPatternsOf, childToParent, ownCoverageStopsOf, estimatedDeps,
   } = ctx;
   // Frequency focus step 3, shadow only: the stretch selector's values beside today's, for the
   // report. Nothing reads them, and tiles leave them out. Routes with no direction_id in the feed
@@ -199,6 +202,14 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         if (Object.keys(substitute).length > 0) p.rowSubstituteEdge = substitute;
       }
     }
+    // CIV-6221: which clock times in those edges and in the stop edges are ones Atlas worked out (a feed that times only some stops).
+    annotateEstimatedEdges(features, estimatedDeps, feature => {
+      const slot = featureStopHeadwaySlots.get(feature as GeoJsonFeature);
+      if (!slot) return null;
+      const group = `${slot.shortName}::${slot.dirId}::${slot.day}`;
+      const headsign = featureMetricHeadsign(feature as GeoJsonFeature);
+      return { group, headsignGroup: headsign ? `${group}::${headsign}` : null };
+    });
     // #1514: the named route-periods take the branch-read value, only ever longer (applyBranchReadCorrections' guard).
     for (const change of applyBranchReadCorrections(features, options?.branchReadCorrections, feature => {
       const slot = featureStopHeadwaySlots.get(feature as GeoJsonFeature);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isRiderMeaningfulGap, unevenPeriodMaxGap } from '../../../shared/routeCardUneven';
+import { unevenPeriodMaxGap } from '../../../shared/routeCardUneven';
+import { isRiderMeaningfulGap } from '../../../shared/unevenGap';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 
 function branch(headway: number, maxGap: number): ShapeProperties {

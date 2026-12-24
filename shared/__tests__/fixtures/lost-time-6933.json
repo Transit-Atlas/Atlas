@@ -1,0 +1,487 @@
+{
+ "go 16 Weekday": [
+  {
+   "directionId": 0,
+   "routeShortName": "16",
+   "stretchPeriodEdge": {
+    "midday": {
+     "until": 782,
+     "every": 61,
+     "stretch": "main"
+    }
+   },
+   "routeFilterHeadwayByPeriod": {
+    "amPeak": null,
+    "midday": 146,
+    "pmPeak": null,
+    "evening": 96,
+    "late": 90,
+    "overnight": null
+   },
+   "directionFilterHeadwayByPeriod": {
+    "amPeak": null,
+    "midday": 118,
+    "pmPeak": null,
+    "evening": 60,
+    "late": 90,
+    "overnight": null
+   },
+   "stretchRole": "main",
+   "stretchMeta": {
+    "main": {
+     "refStop": "01004",
+     "period": {
+      "amPeak": null,
+      "midday": 118,
+      "pmPeak": 173,
+      "evening": 60,
+      "late": 90,
+      "overnight": null
+     },
+     "departuresByHour": {
+      "5": 1,
+      "9": 1,
+      "10": 1,
+      "11": 2,
+      "13": 1,
+      "17": 1,
+      "19": 1,
+      "20": 1,
+      "21": 1,
+      "22": 1,
+      "23": 1,
+      "24": 1
+     },
+     "span": {
+      "first": 320,
+      "last": 1470,
+      "gaps": [
+       [
+        320,
+        540
+       ],
+       [
+        717,
+        782
+       ],
+       [
+        782,
+        1073
+       ],
+       [
+        1073,
+        1143
+       ]
+      ]
+     }
+    },
+    "tails": []
+   }
+  },
+  {
+   "directionId": 1,
+   "routeShortName": "16",
+   "stretchPeriodEdge": {
+    "midday": {
+     "from": 686,
+     "every": 65,
+     "stretch": "main"
+    },
+    "evening": {
+     "from": 1236,
+     "every": 55,
+     "stretch": "main"
+    }
+   },
+   "routeFilterHeadwayByPeriod": {
+    "amPeak": null,
+    "midday": 146,
+    "pmPeak": null,
+    "evening": 96,
+    "late": 90,
+    "overnight": null
+   },
+   "directionFilterHeadwayByPeriod": {
+    "amPeak": null,
+    "midday": 146,
+    "pmPeak": null,
+    "evening": 96,
+    "late": 55,
+    "overnight": null
+   },
+   "stretchRole": "main",
+   "stretchMeta": {
+    "main": {
+     "refStop": "01011",
+     "period": {
+      "amPeak": 102,
+      "midday": 146,
+      "pmPeak": null,
+      "evening": 96,
+      "late": 55,
+      "overnight": null
+     },
+     "departuresByHour": {
+      "6": 1,
+      "7": 1,
+      "11": 1,
+      "12": 1,
+      "13": 1,
+      "14": 1,
+      "20": 1,
+      "21": 1,
+      "22": 1,
+      "23": 1,
+      "24": 1,
+      "25": 1
+     },
+     "span": {
+      "first": 376,
+      "last": 1516,
+      "gaps": [
+       [
+        438,
+        686
+       ],
+       [
+        891,
+        1236
+       ]
+      ]
+     }
+    },
+    "tails": []
+   }
+  }
+ ],
+ "translink 099 Saturday": [
+  {
+   "directionId": 0,
+   "maxGapByPeriod": {
+    "amPeak": 17,
+    "midday": 11,
+    "pmPeak": 12,
+    "evening": 20,
+    "late": 24,
+    "overnight": 154
+   },
+   "routeShortName": "099",
+   "headsign": "Commercial-Broadway",
+   "stretchPeriodEdge": {
+    "amPeak": {
+     "from": 393,
+     "every": 11,
+     "stretch": "main"
+    },
+    "late": {
+     "until": 1532,
+     "every": 12,
+     "stretch": "main"
+    }
+   },
+   "routeFilterHeadwayByPeriod": {
+    "amPeak": 11,
+    "midday": 7,
+    "pmPeak": 6,
+    "evening": 10,
+    "late": 14,
+    "overnight": null
+   },
+   "directionFilterHeadwayByPeriod": {
+    "amPeak": 11,
+    "midday": 7,
+    "pmPeak": 6,
+    "evening": 9,
+    "late": 12,
+    "overnight": null
+   },
+   "routeEdgeWaitFailByPeriod": {
+    "amPeak": 4,
+    "late": 6
+   },
+   "stretchRole": "main",
+   "stretchMeta": {
+    "main": {
+     "refStop": "2118",
+     "period": {
+      "amPeak": 11,
+      "midday": 7,
+      "pmPeak": 6,
+      "evening": 9,
+      "late": 12,
+      "overnight": 134
+     },
+     "departuresByHour": {
+      "6": 2,
+      "7": 5,
+      "8": 5,
+      "9": 7,
+      "10": 8,
+      "11": 8,
+      "12": 8,
+      "13": 9,
+      "14": 9,
+      "15": 10,
+      "16": 10,
+      "17": 11,
+      "18": 8,
+      "19": 8,
+      "20": 7,
+      "21": 6,
+      "22": 6,
+      "23": 5,
+      "24": 5,
+      "25": 3,
+      "26": 2,
+      "27": 3
+     },
+     "span": {
+      "first": 393,
+      "last": 1666
+     }
+    },
+    "tails": []
+   }
+  },
+  {
+   "directionId": 0,
+   "maxGapByPeriod": {
+    "amPeak": null,
+    "midday": null,
+    "pmPeak": 21,
+    "evening": 122,
+    "late": 114,
+    "overnight": 115
+   },
+   "routeShortName": "099",
+   "headsign": "Boundary Loop",
+   "stretchPeriodEdge": {
+    "amPeak": {
+     "from": 393,
+     "every": 11,
+     "stretch": "main"
+    },
+    "late": {
+     "until": 1532,
+     "every": 12,
+     "stretch": "main"
+    }
+   },
+   "routeFilterHeadwayByPeriod": {
+    "amPeak": 11,
+    "midday": 7,
+    "pmPeak": 6,
+    "evening": 10,
+    "late": 14,
+    "overnight": null
+   },
+   "directionFilterHeadwayByPeriod": {
+    "amPeak": 11,
+    "midday": 7,
+    "pmPeak": 6,
+    "evening": 9,
+    "late": 12,
+    "overnight": null
+   },
+   "routeEdgeWaitFailByPeriod": {
+    "amPeak": 4,
+    "late": 6
+   },
+   "stretchRole": "variant",
+   "stretchMeta": {
+    "main": {
+     "refStop": "2118",
+     "period": {
+      "amPeak": 11,
+      "midday": 7,
+      "pmPeak": 6,
+      "evening": 9,
+      "late": 12,
+      "overnight": 134
+     },
+     "departuresByHour": {
+      "6": 2,
+      "7": 5,
+      "8": 5,
+      "9": 7,
+      "10": 8,
+      "11": 8,
+      "12": 8,
+      "13": 9,
+      "14": 9,
+      "15": 10,
+      "16": 10,
+      "17": 11,
+      "18": 8,
+      "19": 8,
+      "20": 7,
+      "21": 6,
+      "22": 6,
+      "23": 5,
+      "24": 5,
+      "25": 3,
+      "26": 2,
+      "27": 3
+     },
+     "span": {
+      "first": 393,
+      "last": 1666
+     }
+    },
+    "tails": []
+   }
+  },
+  {
+   "directionId": 1,
+   "maxGapByPeriod": {
+    "amPeak": 52,
+    "midday": 135,
+    "pmPeak": 9,
+    "evening": 11,
+    "late": 17,
+    "overnight": 214
+   },
+   "routeShortName": "099",
+   "headsign": "UBC Exchange",
+   "routeFilterHeadwayByPeriod": {
+    "amPeak": 11,
+    "midday": 7,
+    "pmPeak": 6,
+    "evening": 10,
+    "late": 14,
+    "overnight": null
+   },
+   "directionFilterHeadwayByPeriod": {
+    "amPeak": 10,
+    "midday": 6,
+    "pmPeak": 6,
+    "evening": 10,
+    "late": 14,
+    "overnight": null
+   },
+   "routeEdgeWaitFailByPeriod": {
+    "amPeak": 4,
+    "late": 6
+   },
+   "stretchRole": "variant",
+   "stretchMeta": {
+    "main": {
+     "refStop": "934",
+     "period": {
+      "amPeak": 10,
+      "midday": 6,
+      "pmPeak": 6,
+      "evening": 10,
+      "late": 14,
+      "overnight": 220
+     },
+     "departuresByHour": {
+      "5": 1,
+      "6": 5,
+      "7": 6,
+      "8": 6,
+      "9": 9,
+      "10": 8,
+      "11": 8,
+      "12": 9,
+      "13": 10,
+      "14": 10,
+      "15": 10,
+      "16": 10,
+      "17": 8,
+      "18": 8,
+      "19": 6,
+      "20": 6,
+      "21": 6,
+      "22": 5,
+      "23": 5,
+      "24": 4,
+      "25": 4,
+      "26": 1
+     },
+     "span": {
+      "first": 345,
+      "last": 1565
+     }
+    },
+    "tails": []
+   }
+  },
+  {
+   "directionId": 1,
+   "maxGapByPeriod": {
+    "amPeak": 17,
+    "midday": 11,
+    "pmPeak": 9,
+    "evening": 11,
+    "late": 20,
+    "overnight": 214
+   },
+   "routeShortName": "099",
+   "headsign": "UBC Exchange",
+   "routeFilterHeadwayByPeriod": {
+    "amPeak": 11,
+    "midday": 7,
+    "pmPeak": 6,
+    "evening": 10,
+    "late": 14,
+    "overnight": null
+   },
+   "directionFilterHeadwayByPeriod": {
+    "amPeak": 10,
+    "midday": 6,
+    "pmPeak": 6,
+    "evening": 10,
+    "late": 14,
+    "overnight": null
+   },
+   "routeEdgeWaitFailByPeriod": {
+    "amPeak": 4,
+    "late": 6
+   },
+   "stretchRole": "main",
+   "stretchMeta": {
+    "main": {
+     "refStop": "934",
+     "period": {
+      "amPeak": 10,
+      "midday": 6,
+      "pmPeak": 6,
+      "evening": 10,
+      "late": 14,
+      "overnight": 220
+     },
+     "departuresByHour": {
+      "5": 1,
+      "6": 5,
+      "7": 6,
+      "8": 6,
+      "9": 9,
+      "10": 8,
+      "11": 8,
+      "12": 9,
+      "13": 10,
+      "14": 10,
+      "15": 10,
+      "16": 10,
+      "17": 8,
+      "18": 8,
+      "19": 6,
+      "20": 6,
+      "21": 6,
+      "22": 5,
+      "23": 5,
+      "24": 4,
+      "25": 4,
+      "26": 1
+     },
+     "span": {
+      "first": 345,
+      "last": 1565
+     }
+    },
+    "tails": []
+   }
+  }
+ ]
+}

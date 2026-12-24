@@ -149,7 +149,7 @@ describe('a stop\'s readings by part of the day, and a period\'s minutes', () =>
       'Midday (9 AM–3 PM)': { trips: 2, departures: 2, every: 'too few trips for a regular frequency' },
       'PM peak (3–7 PM)': { trips: 1, departures: 1, every: 'too few trips for a regular frequency' },
       'Late (11 PM–2 AM)': { trips: 1, departures: 1, every: 'too few trips for a regular frequency' },
-      'Overnight (2–6 AM)': { trips: 4, departures: 3, every: 'every 80–180 min' },
+      'Overnight (2–6 AM)': { trips: 4, departures: 3, every: 'uneven: waits up to 180 min' },
     });
     expect(full.stops[1].periods).toEqual({});
     const counts = allRoutesReading(sides, true, true);

@@ -5,6 +5,7 @@ import { PUBLIC_TIER_MAXES, edgeWaitBit } from './rules/frequency.js';
 import { buildEffectiveModeExpression } from './modes.js';
 import { tileNightServiceExpr } from './nightService.js';
 import { NO_HEADWAY_LIMIT } from './rules/limits.js';
+import { splitRouteKey } from './routeKey.js';
 
 type PeriodFilter = PeriodKey | 'all';
 
@@ -48,6 +49,13 @@ export function tileRouteKeyExpr(): unknown[] {
     [...base, '::branch:', ['get', 'routeBranch']],
     base,
   ];
+}
+
+/** Matches a route's tile features by its key: a key without a branch matches every branch of the route. */
+export function routeKeyMatchExpression(key: string): any {
+  const { agencySlug, routeId, routeBranch } = splitRouteKey(key);
+  if (routeBranch) return ['==', tileRouteKeyExpr(), key];
+  return ['==', ['concat', ['coalesce', ['get', 'agencySlug'], ''], '::', ['coalesce', ['get', 'routeId'], '']], `${agencySlug}::${routeId}`];
 }
 
 /**

@@ -1,2 +1,2 @@
 ok: false
-Massachusetts Bay Transportation Authority has no route matching "4" on Saturday. It runs on Weekday: call again with one of those days.
+Atlas has no Saturday figures for a route matching "4" at Massachusetts Bay Transportation Authority; it has weekday figures: call again with one of those days. Never say it doesn't run on Saturdays.

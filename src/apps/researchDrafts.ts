@@ -4,6 +4,7 @@ import type { DayType } from '../../shared/dayTypes';
 import type { NearbyChoice } from '../../shared/connections';
 import type { NightServiceFrequency } from '../../shared/nightService';
 import type { BustangData } from '../utils/bustangConnections';
+import type { StoryStage } from '../../shared/researchStories';
 import { EDITORIAL_DRAFTS_MISSING, RESEARCH_EDITORIAL_DRAFTS } from 'virtual:research-drafts';
 
 /**
@@ -27,6 +28,8 @@ export interface EditorialDraft extends Pick<ResearchEntry, 'href' | 'Icon' | 'k
    * opens the story here rather than its write-up on GitHub (storyLinks, shared/internalResearch.ts).
    */
   research?: string;
+  /** CIV-5769: where the story stands, from the one list (STORY_STAGES, shared/researchStories.ts). A draft is never Published. */
+  stage: Exclude<StoryStage, 'Published'>;
 }
 
 export const RESEARCH_DRAFTS: readonly EditorialDraft[] = import.meta.env.DEV ? RESEARCH_EDITORIAL_DRAFTS : [];

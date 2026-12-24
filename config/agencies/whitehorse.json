@@ -64,16 +64,7 @@
   "noFeedEnd": true,
   "lastTimetableKey": "5c17f34be70dc802",
   "timetableChangedAt": "20260629",
-  "shows": {
-    "default": "public",
-    "mcp": "nowhere"
-  },
   "exceptionNotes": {
-    "shows": {
-      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
-      "issue": "#1693",
-      "date": "2026-11-22"
-    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",

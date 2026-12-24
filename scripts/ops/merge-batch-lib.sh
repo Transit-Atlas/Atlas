@@ -30,14 +30,14 @@ bash "$(dirname "${BASH_SOURCE[0]}")/changelog-merge-setup.sh" 2>/dev/null || ec
 # cloud_run_tag <tag> <message> <commit>: pushes an annotated check/ tag at <commit>, waits silently for
 # merge-check-tag.yml (the one cloud run of the list below, CIV-4856) and downloads its result file. Shared by
 # merge-ready.sh --cloud and worker-merge-check.sh (CIV-5075), so a worker's check is the merge's check. Sets CLOUD_URL
-# and CLOUD_RESULT (a file the caller removes). Returns 0, 2 (tag not made or pushed) or 5 (no result in time).
+# and CLOUD_RESULT (a file the caller removes), and CLOUD_JOB_FAILED=1 when there is no result because a job failed. Returns 0, 2 (tag not made or pushed) or 5 (no result in time).
 # MERGE_CLOUD_WAIT_MIN caps the wait (120); MERGE_CLOUD_POLL_SEC fixes the poll (else gh_poll_delay: 30 s, then 120 s). The tag deletes itself on GitHub.
 # CIV-6282: a run for the same main and the same branch commits is picked up again instead of checked twice: after a lost
 # result or a stopped script, or when a merge follows the branch's own check (earlier_run). A run that failed a branch is
 # never picked up, so asking again checks again.
 cloud_run_tag() {
   local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause record said made="" earlier=""
-  CLOUD_URL="" CLOUD_RESULT=""
+  CLOUD_URL="" CLOUD_RESULT="" CLOUD_JOB_FAILED=0
   record="$(run_record "$msg")" said="$(git hash-object --stdin <<<"$msg")"
   if line="$(earlier_run "$record")"; then
     read -r earlier run_id status CLOUD_URL <<<"$line"
@@ -55,13 +55,14 @@ cloud_run_tag() {
   # CIV-5567: paced polls (gh_poll_delay), and a spent API limit waits for its reset instead of reading as "no run yet".
   while [ "$status" != completed ] && [ "$waited" -lt "$limit" ]; do
     pause=${MERGE_CLOUD_POLL_SEC:-$(gh_poll_delay "$waited")}
-    sleep "$pause"; waited=$((waited + pause + 1))
+    gh_pause "$pause"; waited=$((waited + pause + 1))
     line="$(gh_poll run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
       -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' | head -1)"
     [ -n "$line" ] || continue
     read -r run_id status CLOUD_URL <<<"$line"
     [ "$status" = completed ] && break
   done
+  gh_asleep_note >&2
   if [ "$status" != completed ]; then
     echo "The cloud run did not finish within ${MERGE_CLOUD_WAIT_MIN:-120} minutes${CLOUD_URL:+ ($CLOUD_URL)}." >&2
     git push --quiet origin --delete "refs/tags/$name" 2>/dev/null
@@ -109,6 +110,7 @@ cloud_run_failure() {
   while read -r id how name; do
     [ -n "$id" ] || continue
     found=1
+    [ "$how" != failure ] || CLOUD_JOB_FAILED=1
     echo "The cloud run's job \"$name\" ended as ${how/_/ } ($CLOUD_URL):"
     log="$(mktemp "${TMPDIR:-/tmp}/merge-job.XXXXXX")"
     gh_poll_again api "repos/{owner}/{repo}/actions/jobs/$id/logs" > "$log"

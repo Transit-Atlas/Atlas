@@ -65,6 +65,7 @@ export function readCardAtMapStop(p: ShapeProperties): ShapeProperties {
     // CIV-4411: CIV-4280's own-wait rule still reads the row's own trips (NJT 165 Saturday to Westwood: own every 30, stretch every 10).
     ...(p.headwayByPeriod ? { ownHeadwayByPeriod: p.headwayByPeriod } : {}),
     ...(p.departuresByHour ? { ownDeparturesByHour: p.departuresByHour } : {}),
+    ...(p.periodGapSpread ? { ownPeriodGapSpread: p.periodGapSpread } : {}),
     ...(stretch.departuresByHour ? { departuresByHour: stretch.departuresByHour } : {}),
     ...(typeof stretch.trips === 'number' ? { departuresInDay: stretch.trips } : {}),
     ...(stretch.span ? { departureSpan: stretch.span } : {}),

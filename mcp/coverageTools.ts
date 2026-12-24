@@ -52,7 +52,7 @@ export const coverageHandlers: Record<string, (args: Args) => unknown | Promise<
     const want = stopMatchText(q);
     const hits = coverageMetros.countries.flatMap(c => c.metros.filter(m => [m.name, m.runName].some(n => stopMatchText(n).split(/[–-]/).some(part => part.trim() === want) || stopMatchText(n) === want || stopMatchText(n).includes(want))).map(m => row(m, c.country)));
     if (!hits.length) {
-      return { city: q, metros: [], note: MCP_ANSWER_NOTES.noCoverage(q), source: SOURCE };
+      return { city: q, metros: [], metrosInTable: coverageMetros.countries.map(c => ({ country: COUNTRY_LABEL[c.country], metros: c.metros.map(m => m.name) })), note: MCP_ANSWER_NOTES.noCoverage(q), source: SOURCE };
     }
     // #2328: a city's figure comes with its country's total and other metros, so a comparison doesn't rest on memory.
     const cut = cutList(hits, COVERAGE_METROS_SHOWN);

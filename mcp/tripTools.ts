@@ -3,14 +3,14 @@
  * The only copy: the local schedule-zip twins were retired in CIV-3633 (Ryan picked the app's counting).
  */
 import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours } from '../shared/config';
-import { clockTime, hourRange, timeRange } from '../shared/timeText';
+import { clockTime, timeRange } from '../shared/timeText';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { plural } from '../shared/overflowText';
 import * as data from './atlasData';
 import * as trips from './tripData';
 import { distinctAgencyNames } from '../shared/agencyName';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
-import { cutList, needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, type Args } from './toolHelpers';
+import { cutList, needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cardSharedStretches } from './atlasData/branchShared';
 import { frequencyText } from '../shared/frequencyDisplay';
@@ -179,7 +179,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const ags = await agenciesOf(args);
     const t = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, Array.isArray(args.routes) ? args.routes.map(String) : []);
     const emptiedByRoutes = await noRouteBetween(args, ags, dayType, t);
-    const answered: Array<{ flaggedLegs?: ReadonlyArray<{ minutes: number; km: number }> }> = [];
+    const answered: Array<{ estimated?: true; flaggedLegs?: ReadonlyArray<{ minutes: number; km: number }> }> = [];
     const routes = [...t.byRoute.entries()].map(([route, runs]) => {
       const inWindow = w ? runs.filter(x => windowHas(x.start, w)) : runs;
       answered.push(...inWindow);
@@ -188,7 +188,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
         route, trips: inWindow.length,
         ...(inWindow.some(x => x.flagged) ? { flaggedTrips: inWindow.filter(x => x.flagged).length } : {}),
         ...trips.runsRange(inWindow.map(x => x.minutes)),
-        byHour: s ? Object.entries(s.byHour).map(([h, m]) => ({ leaving: hourRange(+h, +h + 1), minutes: m })) : [],
+        byHour: s ? Object.entries(s.byHour).map(([h, m]) => ({ leaving: data.serviceHourRange(+h), minutes: m })) : [],
         ...outsidePeriodsNote(inWindow),
       };
     }).sort((x, y) => (x.typicalMinutes ?? 1e9) - (y.typicalMinutes ?? 1e9));
@@ -197,6 +197,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...(w ? { window: w.label, windowNote: windowNote(w) } : {}), ...noTimetable(t.noTimetable),
       ...(t.noDirectTrip && !t.noTimetable.length ? { answer: emptiedByRoutes ?? NO_DIRECT } : {}),
       ...flaggedTripsWarning(answered),
+      // CIV-6221: a trip whose time at either stop Atlas worked out (the agency times only some stops).
+      ...estimatedTimesField(answered.some(x => x.estimated)),
       routes, note: MCP_ANSWER_NOTES.tripTime(TRIP_TIME_ONE_WAY), source: SOURCE,
     };
   },
@@ -262,6 +264,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       byWindow,
       ...(w && !byWindow.length && all.length ? { answer: MCP_ANSWER_NOTES.combinedNoTripsInWindow(w.label, listedRoutes, { word: nearest.word, at: clockTime(nearest.at % MINUTES_PER_DAY) }) } : {}),
       ...(w ? { windowNote: windowNote(w) } : {}),
+      // CIV-6221: the trips counted in the parts of the day listed (or the window asked) include a time Atlas worked out.
+      ...estimatedTimesField(byWindow.length > 0 && [...c.byRoute.values()].flat().some(x => x.estimated && (!w || inWin([x.start], windows[0]).length > 0))),
       leaveTogether: windows.map(win => trips.leaveTogether(win.name, inWin(all, win), win.start, win.end)).filter(x => x.departuresCountedAsOne > 0),
       leaveTogetherNote: trips.LEAVE_TOGETHER_NOTE,
       note: MCP_ANSWER_NOTES.tripDepartures, source: SOURCE,

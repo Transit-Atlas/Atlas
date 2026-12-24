@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { distance } from '../research/coverage-grid/src/coverage.mjs';
 // @ts-expect-error plain .mjs script, no types
 import { pointGrid } from '../research/coverage-grid/src/grid.mjs';
-import { LINEAR_PROJECT, LINEAR_TEAM } from '../agents/lib/linear';
+import { LINEAR_PROJECT, LINEAR_TEAM } from '../../shared/linearClient';
 import { parseGtfsCsv, serviceWindow, windowedDepartureTimes } from '../audit/auditFeeds';
 import { increment, tierRank } from '../audit/auditShared';
 import { serviceWindowFolders } from '../live/live-fetch-archive';
@@ -104,7 +104,7 @@ describe('CIV-5349: the audits read the day-type window and tiers through one he
 });
 
 describe('CIV-5349: one Linear team and project, one flag reader', () => {
-  it('holds the pair in lib/linear.ts', () => {
+  it('holds the pair in shared/linearClient.ts', () => {
     expect(LINEAR_TEAM).toBe('CIV');
     expect(LINEAR_PROJECT).toBe('Atlas');
     for (const path of ['scripts/agents/data-watch/run.ts', 'scripts/agents/bug-triage.ts', 'scripts/agents/feed-watch/feed-watch.ts']) {

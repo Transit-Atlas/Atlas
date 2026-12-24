@@ -12,9 +12,22 @@ describe('mac-slept.sh (CIV-5842)', () => {
     const out = execFileSync('bash', ['scripts/ops/mac-slept.sh', '0'], { encoding: 'utf8' });
     expect(out).toMatch(/^(\d+\n)?$/);
   });
+  // CIV-6713: a closed Mac's brief background wakes reset the kernel's last sleep time, so a run marks its own start.
+  it.runIf(process.platform === 'darwin')('counts every stretch of sleep since the mark', () => {
+    const run = (...args: string[]) => execFileSync('bash', ['scripts/ops/mac-slept.sh', ...args], { encoding: 'utf8' });
+    const mark = Number(run('--mark'));
+    expect(mark).toBeGreaterThanOrEqual(0);
+    expect(run('0', String(mark))).toBe('');
+    if (mark >= 7200) expect(run('0', String(mark - 6605))).toBe('110\n');
+  });
+  it.runIf(process.platform !== 'darwin')('prints nothing off a Mac, with or without a mark', () => {
+    expect(execFileSync('bash', ['scripts/ops/mac-slept.sh', '--mark'], { encoding: 'utf8' })).toBe('');
+    expect(execFileSync('bash', ['scripts/ops/mac-slept.sh', '0', ''], { encoding: 'utf8' })).toBe('');
+  });
   it('is read by merge-ready from its run start', () => {
     const script = readFileSync('scripts/ops/merge-ready.sh', 'utf8');
-    expect(script).toMatch(/mac-slept\.sh" "\$RUN_START"/);
+    expect(script).toMatch(/mac-slept\.sh" "\$RUN_START" "\$SLEEP_MARK"/);
+    expect(script).toMatch(/SLEEP_MARK=\$\(.*mac-slept\.sh" --mark\)/);
     expect(script).toContain('The Mac slept ${slept} min during this run');
   });
 });

@@ -6,7 +6,7 @@ import { ALL_DAYS, CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../shared/rules/days
 import { totalDepartures } from '../shared/combinedService.js';
 import { CALENDAR_PROXIMITY_DAYS, getActiveServiceIds, serviceRemovalsByDate } from './activeServiceIds';
 import { calendarYmdToDate } from './representativeWeek';
-import { HOLIDAY_WEEK_TRIP_SHARE, HOLIDAY_WEEK_WINDOW } from './service-days/days.js';
+import { dayNumber, HOLIDAY_WEEK_TRIP_SHARE, HOLIDAY_WEEK_WINDOW } from './service-days/days.js';
 
 /** The first and last dates calendar_dates adds service on, as local dates; null when it adds none. */
 function addedDatesSpan(calendarDates: GtfsCalendarDate[]): { first: Date; last: Date } | null {
@@ -130,9 +130,8 @@ export function detectReferenceDate(
         const grp = groups.get(start)!;
         return grp.reduce((max, c) => c.end_date > max ? c.end_date : max, grp[0].end_date);
     };
-    const daysBetween = (a: string, b: string): number =>
-        (new Date(+b.slice(0, 4), +b.slice(4, 6) - 1, +b.slice(6, 8)).getTime()
-            - new Date(+a.slice(0, 4), +a.slice(4, 6) - 1, +a.slice(6, 8)).getTime()) / 86400000;
+    // UTC day numbers: local dates read a 28-day period across the March clock change as 27.96 days (#1994).
+    const daysBetween = (a: string, b: string): number => dayNumber(b) - dayNumber(a);
     // Prefer the newest period that is still running today (start <= today <= end). The
     // newest started period can already be over: RCT's 2026 summer period (Jun 12-Aug 23)
     // started after the regular period (Dec 2025-Dec 2026), which is the one running in

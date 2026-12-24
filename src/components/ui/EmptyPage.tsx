@@ -4,10 +4,12 @@ import { PageTitle } from './PageTitle';
 import { titleCase } from '../../../shared/titleCase';
 
 /** A whole page that says "nothing here" (no such agency, no such region, no such address) with one way out. */
-export default function EmptyPage({ title, body, action, footer = true, maxWidth, above }: {
+export default function EmptyPage({ title, body, block, action, footer = true, maxWidth, above }: {
   title: ReactNode;
   /** Text, or text with inline parts (a command in `code`). Left out when the title says it all. */
   body?: ReactNode;
+  /** CIV-6163: a block under the title instead of a text body (a page's failed load, PageLoadState). */
+  block?: ReactNode;
   /** Usually an ArrowLink. Left out when there is nowhere to send people. */
   action?: ReactNode;
   footer?: boolean;
@@ -24,6 +26,7 @@ export default function EmptyPage({ title, body, action, footer = true, maxWidth
       {/* A page title, in title case (VISUAL.md): these are fixed words, never an agency's own name. */}
       <PageTitle className={above ? 'mt-2' : 'mt-24'}>{typeof title === 'string' ? titleCase(title) : title}</PageTitle>
       {body != null && <p className="mt-4 max-w-2xl text-base leading-7 text-[var(--text-muted)]">{body}</p>}
+      {block}
       {action && <div className="mt-6">{action}</div>}
     </PageShell>
   );

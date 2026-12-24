@@ -17,6 +17,11 @@ export function selectionFadeOverlayOpacity(match: unknown): unknown[] {
   return buildFocusCase(match, 1, 0);
 }
 
+/** CIV-6749: the same with a row of the picked route's card hovered: its other branches' pieces fade with their lines, other routes' stay hidden. */
+export function hoveredRowOverlayOpacity(branchMatch: unknown, routeMatch: unknown): unknown[] {
+  return ['case', branchMatch, 1, routeMatch, 0.4, 0];
+}
+
 /**
  * What a map selection keeps at full strength, for things that are not route lines (Live's vehicle dots): the
  * selected route's items, narrowed to `ids` when a part of the route (one direction) is picked.

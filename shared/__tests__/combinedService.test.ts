@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { departureMerge, collapseBunched, combinedPerMinute, pooledReading, averageRiderWait, gapFitsMean, gapFitsValue, pooledListIsEven, type WindowReaders } from '../combinedService';
+import { departureMerge, collapseBunched, combinedPerMinute, pooledReading, averageRiderWait, gapFitsMean, gapFitsValue, pooledListIsEven, rangeLowEnd, type WindowReaders } from '../combinedService';
 
 const every = (from: number, to: number, step: number) => { const out: number[] = []; for (let t = from; t <= to; t += step) out.push(t); return out; };
 
@@ -77,5 +77,19 @@ describe('averageRiderWait: a random rider\'s average wait, as an even headway',
   it('no value under 3 departures, or where service stops long before the period ends', () => {
     expect(averageRiderWait([540, 570], 540, 900)).toBeNull();
     expect(averageRiderWait([540, 550, 560, 570], 540, 900)).toBeNull();
+  });
+});
+
+describe('rangeLowEnd: a range starts at a wait that happens (CIV-6918)', () => {
+  it.each([
+    ['TTC Warden at Ellesmere', 57, [193, 15, 10, 10], 10],
+    ['YRT Carrville at Avenue Rd', 19, [4, 34], 4],
+    ['Spokane Maple at Indiana', 16, [...Array<number>(12).fill(15), 30], 15],
+    ['Hamilton Gray at Roxborough', 36, [30, 32, 30, 30, 58], 30],
+  ])('one long wait made the average: the middle wait stands (%s)', (_, typical, waits, low) => {
+    expect(rangeLowEnd(typical, waits)).toBe(low);
+  });
+  it('keeps the average where more than one wait is as long', () => {
+    expect(rangeLowEnd(14, [10, 18, 10, 18])).toBe(14);
   });
 });

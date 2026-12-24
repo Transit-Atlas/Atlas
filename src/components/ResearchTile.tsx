@@ -22,7 +22,8 @@ export const RESEARCH_ROW_COLUMNS = 'sm:grid-cols-3 sm:gap-8';
  * as they exist today"): this tile is the shared card's Compact size, so About's product cards and the /internal Research
  * list (CIV-5233) show it too; for them the kind tag and the picture (no share picture yet) are optional, and a link to another site opens in a new tab.
  */
-export type ResearchTileEntry = Pick<ResearchEntry, 'href' | 'title' | 'body' | 'linkText'> & { kind?: string; picture?: string; pictureExt?: string };
+/** `stage`: the story's stage on the /internal Research list (CIV-5769, STORY_STAGES), a tag beside its kind. */
+export type ResearchTileEntry = Pick<ResearchEntry, 'href' | 'title' | 'body' | 'linkText'> & { kind?: string; stage?: string; picture?: string; pictureExt?: string };
 
 export default function ResearchTile({ entry, tilt }: { entry: ResearchTileEntry; tilt?: number }) {
   const tilted = tilt != null;
@@ -39,8 +40,13 @@ export default function ResearchTile({ entry, tilt }: { entry: ResearchTileEntry
     >
       {entry.picture && <ThemedPicture base={entry.picture} ext={entry.pictureExt ?? 'svg'} className={RESEARCH_TILE_PICTURE} />}
       <div className="flex flex-1 flex-col p-5">
-        {entry.kind && <Tag className="self-start">{entry.kind}</Tag>}
-        <SectionTitle level="item" className={entry.kind ? 'mt-3' : undefined}>{entry.title}</SectionTitle>
+        {(entry.kind || entry.stage) && (
+          <div className="flex flex-wrap gap-2 self-start">
+            {entry.kind && <Tag>{entry.kind}</Tag>}
+            {entry.stage && <Tag>{entry.stage}</Tag>}
+          </div>
+        )}
+        <SectionTitle level="item" className={entry.kind || entry.stage ? 'mt-3' : undefined}>{entry.title}</SectionTitle>
         <p className="mt-2 text-sm leading-6 text-[var(--text-muted)]">{entry.body}</p>
         {/* Pinned to the bottom so the links line up across the row. */}
         <ArrowLink as="span" tone="inline" size="xs" nudge className="mt-auto self-start pt-4">{entry.linkText}</ArrowLink>
