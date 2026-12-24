@@ -606,7 +606,13 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
       const { places, ownTrips } = from;
       if (ownTrips !== undefined) return [keptRow(row, period, noRegularLabel, keptRowWords(row.feature, period, noRegularLabel, ownTrips ?? undefined))];
       if (row.display(null).value.edgeText == null) return [];
-      return [places.length === 1 ? row : { ...row, hover: { directionId: g.dirId, headsigns: [row.feature.headsign!, ...places] } }];
+      // The drawn row needs a number behind its words (RouteDirectionRow): the one the words give.
+      const display: CardRow['display'] = (...at) => {
+        const shown = row.display(...at);
+        const { shownHeadway } = shown.value;
+        return shown.value.headway != null || shown.value.isLimited || shownHeadway == null ? shown : { ...shown, value: { ...shown.value, displayH: shownHeadway, headway: shownHeadway } };
+      };
+      return [places.length === 1 ? { ...row, display } : { ...row, display, hover: { directionId: g.dirId, headsigns: [row.feature.headsign!, ...places] } }];
     });
     if (rows.length === 0) return directionRunsIn(inDirection, period) ? filledGroups.filter(f => f.dirId === g.dirId && f.hasVisibleRows) : [];
     return [{ ...built, source: g, shared: null, onlySharedPasses: false, spanRows: [], hasVisibleRows: true, filledIn: true, readsEdge: true,

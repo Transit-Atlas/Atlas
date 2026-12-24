@@ -39,6 +39,8 @@ describe('a card with no row where the list gives a figure keeps the row the fig
     expect(rows).toEqual(['to Starspray: every 10 min until 6:26 AM']);
     expect(plain(list.edgeText)).toBe('every 10 min until 6:26 AM');
     expect(model.doesNotRun).toBe(false);
+    // Without a number the row draws its name and no figure.
+    expect(model.groups.flatMap(g => g.rows).map(r => r.display(null).value.headway)).toEqual([10]);
     expect(notes).not.toContain('no trips from 6–9 AM');
   });
   it('names both places where the buses go to two (Cornwall 61 weekday midday)', () => {
