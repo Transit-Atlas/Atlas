@@ -1,7 +1,7 @@
 /**
- * CIV-7150 (Atlas-Internal#2249): the TTC's recorder keeps every route its feed sends, and the feed never sends the subway, so Line 2 read as
- * recorded: route_now gave the whole line as "none seen" at peak, and route_reliability said "no figures yet". A route with no figures
- * that isn't held back either has no recordings; one held back for too few departures (509, a night bus) is recorded.
+ * CIV-7150 (Atlas-Internal#2249): the TTC's recorder keeps every route its feed sends, and the feed never sends the subway, so route_now gave
+ * the whole of Line 2 as "none seen" at peak. It now says Live has no figures for the line. Never "doesn't record": a route missing from
+ * Live's files can still be recorded (Hamilton 12, seen on Live the morning it had dropped out of them).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,37 +27,35 @@ vi.mock('./atlasData', async orig => ({
 }));
 vi.mock('./liveData', () => ({ liveReader: () => reader }));
 
-const { liveHandlers, routeHasRecordings } = await import('./liveTools');
-const has = (slug: string, id: string) => routeHasRecordings(slug, { shortName: id, routeIds: [id] });
+const { liveHandlers, routeInLiveFiles } = await import('./liveTools');
+const has = (slug: string, id: string) => routeInLiveFiles(slug, { shortName: id, routeIds: [id] });
 
 describe('a route the live feed never sends', () => {
   beforeEach(() => { readable = true; });
 
-  it('has no recordings; one with figures, or held back for too few, has', async () => {
+  it('has nothing in Live's files; one with figures, or held back for too few, has', async () => {
     expect(await has('ttc', '2')).toBe(false);
     expect(await has('ttc', '504')).toBe(true);
     expect(await has('ttc', '509')).toBe(true);
   });
 
-  it('is never called unrecorded where the files that would say are missing', async () => {
+  it('counts as there where the files that would say are missing', async () => {
     readable = false;
     expect(await has('ttc', '2')).toBe(true);
   });
 
-  it("an agency's named routes still go by the recorder's own list", async () => {
-    expect(await has('mbta', '1')).toBe(false);
+  it("an agency whose recorder names its routes is left out", async () => {
     expect(await has('mbta', 'Green-B')).toBe(true); // recorded, though Live's files neither rank it nor hold it back
   });
 
-  it('route_reliability says it is not recorded, never "no figures yet"', async () => {
+  it('route_reliability says it has no figures yet, never that Live doesn\'t record it', async () => {
     const res = await liveHandlers.route_reliability({ agency: agency.name, route: '2' }) as Record<string, unknown>;
-    expect(res).toMatchObject({ live: null, note: MCP_ANSWER_NOTES.liveRoutesOnly(agency, '2') });
+    expect(res).toMatchObject({ live: null, note: MCP_ANSWER_NOTES.noLiveRoute('2') });
   });
 
-  it('route_now asks only where the half hour has no vehicle of the route, and before any stretch is worked out', () => {
+  it('route_now asks only where trips run now and the half hour has no vehicle of the route; stop_now where no arrival is left', () => {
     const src = readFileSync(join(import.meta.dirname, 'liveNowTools.ts'), 'utf8');
-    const asks = src.indexOf('if (!seenNow && !await routeHasRecordings(');
-    expect(asks).toBeGreaterThan(0);
-    expect(asks).toBeLessThan(src.indexOf('const r = routeNow('));
+    expect(src).toContain('if (!seen && !noTrips && !await routeInLiveFiles(');
+    expect(src.indexOf('if (!sidesOut.length) {')).toBeLessThan(src.indexOf('routeInLiveFiles(a.slug, { shortName: name'));
   });
 });

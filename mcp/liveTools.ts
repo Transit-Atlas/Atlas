@@ -178,9 +178,9 @@ async function liveNameFor(a: Parameters<typeof data.routeList>[0], route: unkno
   }
   return null;
 }
-async function inSchedule(a: Parameters<typeof data.routeList>[0], route: unknown) {
-  for (const day of DAY_TYPES) { const found = data.findRoute(await data.routeList(a, day).catch(() => []), String(route ?? '').trim()); if (found) return found; }
-  return null;
+async function inSchedule(a: Parameters<typeof data.routeList>[0], route: unknown): Promise<boolean> {
+  for (const day of DAY_TYPES) if (data.findRoute(await data.routeList(a, day).catch(() => []), String(route ?? '').trim())) return true;
+  return false;
 }
 /** CIV-5258: the schedule's name for a stop ID (stop_frequency's), for Live files built with the map's stop IDs. */
 export async function scheduleStopName(a: Parameters<typeof data.stopsOf>[0]): Promise<(id: string) => string | undefined> {
@@ -188,13 +188,13 @@ export async function scheduleStopName(a: Parameters<typeof data.stopsOf>[0]): P
   return id => names.get(id);
 }
 /**
- * CIV-7150 (Atlas-Internal#2249): whether Live has any recordings of a route. Where the recorder names its routes, that is the answer (MBTA's
- * B, recorded but neither ranked nor held). Where it keeps whatever the feed sends (the TTC's), a route the feed never sends (the
- * subway) has no figures and isn't held back for too few either.
- * True where the files that would say can't be read: "not recorded" is never a guess.
+ * CIV-7150 (Atlas-Internal#2249): whether Live's own files hold anything for a route: figures, or a reason they are held back. The TTC's
+ * recorder keeps every route the feed sends, and the feed never sends the subway, so Line 2 has neither. Neither doesn't prove it isn't
+ * recorded: Hamilton 12, seen on Live at 8:35 AM on Dec 24, had dropped out of both. So an answer says only that Live has no figures.
+ * True where the files can't be read, and where the recorder names its routes: those are recorded with or without figures (MBTA's B).
  */
-export async function routeHasRecordings(slug: string, route: { shortName: string; routeIds: readonly string[] }): Promise<boolean> {
-  if (!recordsWholeFeed(slug)) return routeIsRecorded(slug, route.routeIds);
+export async function routeInLiveFiles(slug: string, route: { shortName: string; routeIds: readonly string[] }): Promise<boolean> {
+  if (!recordsWholeFeed(slug)) return true;
   const reader = liveReader();
   const [manifest, ranking] = await Promise.all([reader.manifest(slug), reader.ranking(slug)]).catch(() => [null, null] as const);
   if (!manifest || !ranking) return true;
@@ -212,9 +212,7 @@ async function liveRoute(a: Parameters<typeof data.routeList>[0], m: { routes: s
     const held = heldRoutes.find(h => h.route.toLowerCase() === q) ?? heldRoutes.find(h => h.route === heldName);
     if (held) return { none: { agency: a.name, route: held.route, live: null, held: true, ...(held.reason ? { note: held.reason } : {}), ...(limits ? { limits } : {}) } };
     // CIV-5248: a recorder that keeps every route (the TTC's) matches any name, so the route must also be in the schedule.
-    // CIV-7150: one with neither figures nor a held reason was never in the feed (TTC Line 2), so it isn't "yet": it falls to "doesn't record".
-    const found = q && routeIsRecorded(a.slug, [String(route).trim()]) ? await inSchedule(a, route) : null;
-    if (found && await routeHasRecordings(a.slug, found)) return { none: { agency: a.name, live: null, note: MCP_ANSWER_NOTES.noLiveRoute(String(route).trim()), ...(limits ? { limits } : {}) } };
+    if (q && routeIsRecorded(a.slug, [String(route).trim()]) && await inSchedule(a, route)) return { none: { agency: a.name, live: null, note: MCP_ANSWER_NOTES.noLiveRoute(String(route).trim()), ...(limits ? { limits } : {}) } };
     return { none: { agency: a.name, live: null, routesWithFigures: m.routes, note: MCP_ANSWER_NOTES.liveRoutesOnly(a, route), ...(limits ? { limits } : {}) } };
   }
   const raw = await liveReader().route(a.slug, id);

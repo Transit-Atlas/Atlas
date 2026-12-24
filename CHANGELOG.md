@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **The MCP says when Live has no recordings of a route**: asked how the TTC's Line 2 is running now, it said no train had been seen along the line, though the agency's live feed never includes the subway.
+- **The MCP no longer says no TTC subway train has been seen**: asked how Line 2 is running now, it called the whole line empty at peak, though the agency's live feed doesn't include it; it now says Live has no figures for the line.
 - **Area and state pages name every agency in Atlas with no regular midday service**: rural and intercity agencies now appear under the table with a link to their page, instead of vanishing from pages browsed by place.
 - **Internal Research page shows each story's stage and filters by it**: a story's free-text status varied from file to file and couldn't be filtered.
 - **The MCP asks which route you mean when two share a name, in every tool that takes one**: most answered for the first match alone, so the TTC's "King" at a stop gave only the 304 night streetcar and not the 504.

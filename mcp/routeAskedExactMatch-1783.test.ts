@@ -70,6 +70,6 @@ describe('a route answered for a name it does not have is said to be the closest
     const live = readFileSync(new URL('./liveNowTools.ts', import.meta.url), 'utf8');
     const now = between(live, 'route_now: async', '\n};');
     expect(now).toMatch(/noExactRouteNameNote\(s, route, routeName\(a, s\.name, s\.longName\)\)/);
-    expect(now.match(/\.\.\.noExactName/g)?.length).toBe(5); // CIV-7150: also where the live feed never sends the route
+    expect(now.match(/\.\.\.noExactName/g)?.length).toBe(5); // CIV-7150: also where Live has nothing for the route
   });
 });
