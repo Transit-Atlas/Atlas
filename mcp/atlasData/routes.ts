@@ -204,12 +204,20 @@ export async function routeWithRows(agency: CatalogAgency, day: DayType, s: Rout
  * answer can name them. Empty when the query was the picked route's own short name, or nothing else shares it.
  */
 export function otherExactMatches<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName' | 'mode'>>(routes: R[], query: string, picked: R): R[] {
+  return exactRouteMatches(routes, query).filter(r => r !== picked && (!r.shortName || r.shortName !== picked.shortName));
+}
+
+/**
+ * CIV-7103 (Atlas-Internal#2232): every route a typed name is exactly the name of. A route's own number means that route alone, with
+ * any route that has no number and shows under those same words (Brazos's "Liberty" is one route's number and another's name).
+ */
+export function exactRouteMatches<R extends Pick<RouteRows, 'shortName' | 'name' | 'longName'>>(routes: readonly R[], query: string): R[] {
   const q = query.trim().toLowerCase();
-  if (picked.shortName.toLowerCase() === q) return [];
+  if (!q) return [];
+  if (routes.some(r => r.shortName.toLowerCase() === q)) return routes.filter(r => (r.shortName || r.name).toLowerCase() === q);
   // CIV-5279 (Atlas-Internal#1638): a name that differs only by the word "Line" is the same name: TTC "Finch West" is bus 36
   // and Line 6's "Finch West Line", and the answer for the bus names the line too.
-  const sameName = (n: string) => n === q || withoutLine(n) === withoutLine(q);
-  return routes.filter(r => r !== picked && r.name !== picked.name && [r.shortName, r.name, r.longName ?? ''].map(n => n.toLowerCase()).some(sameName));
+  return routes.filter(r => [r.shortName, r.name, r.longName ?? ''].map(n => n.toLowerCase()).some(n => n === q || (!!n && withoutLine(n) === withoutLine(q))));
 }
 
 /** A route name without a leading or trailing word "Line" ("finch west line" and "line finch west" are "finch west"). */
@@ -713,6 +721,27 @@ export function routesByName(idNames: ReadonlyMap<string, { name: string; longNa
     else byName.set(v.name, { shortName: v.name, name: v.name, longName: v.longName, mode: v.mode, routeIds: [id] });
   }
   return byName;
+}
+
+/**
+ * CIV-7103: a route asked for by id ("id:PM", or "LibAmes"): that route's own ids only, so two routes that share a name (Eau Claire's two
+ * "DRC Express") aren't read as one. Null where the words are a route's name, or no id.
+ */
+export async function routeCodeIds(agency: CatalogAgency, idNames: Parameters<typeof routesByName>[0], query: string): Promise<{ id: string; routeIds: string[] } | null> {
+  const q = query.trim().toLowerCase();
+  const id = [...idNames.keys()].find(k => q === `id:${k.toLowerCase()}` || q === k.toLowerCase());
+  if (id === undefined || [...idNames.values()].some(r => [r.name, r.longName ?? ''].some(n => n.toLowerCase() === q))) return null;
+  const own = new Set([id]);
+  for (const d of DAY_TYPES) for (const r of await routeList(agency, d)) if (r.routeIds.includes(id)) for (const x of r.routeIds) own.add(x);
+  return { id, routeIds: [...own] };
+}
+
+/** CIV-7103: the route a stop tool is asked for, with every route id it has: the name's (routesByName), or one route's own where asked by id. */
+export async function routeAskedFor(agency: CatalogAgency, idNames: Parameters<typeof routesByName>[0], query: string): Promise<NamedRoute | null> {
+  const code = await routeCodeIds(agency, idNames, query);
+  if (!code) return findRoute([...routesByName(idNames).values()], query);
+  const { name, longName, mode } = idNames.get(code.id)!;
+  return { shortName: name, name, longName, mode, routeIds: code.routeIds };
 }
 
 /** Each route id's names and mode (the last day a route appears wins, as the map's days run Weekday, Saturday, Sunday): from the store's ready-made list, else from the rows. */

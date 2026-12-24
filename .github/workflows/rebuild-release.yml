@@ -1142,6 +1142,8 @@ jobs:
       - name: Build and upload the Atlas Studio MCP files
         if: inputs.start_at != 'promote'
         continue-on-error: true
+        # CIV-7162: as refresh-feeds.yml's step, with the daily deploy's limit: a rebuild has taken up to 59 minutes here.
+        timeout-minutes: 80
         # CIV-3205: --timetable-prefix reads the timetables this run staged, not yet promoted to top-level.
         run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --timetable-prefix "$RUN_PREFIX" || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
         env:

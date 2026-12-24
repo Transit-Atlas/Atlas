@@ -18,6 +18,7 @@ import ExpandDialog from '../../components/ui/ExpandDialog';
 import ArrowLink from '../../components/ui/ArrowLink';
 import { CARD_NOTE, EXPAND_DIALOG_WIDTH } from '../../styles';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { CHART_PANEL_PADDED } from '../pageStyles';
 import { PARAGRAPH, TT, clientName } from './mcpShared';
@@ -42,6 +43,8 @@ const TOOL_CHART_HEIGHT = 190;
 function ToolScatter({ tools, columns, days }: { tools: McpCallTotal[]; columns: DataTableColumn<McpCallTotal>[]; days: number | null }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
+  // CIV-6955: on a phone a dot's popup doesn't fit in the short chart, so there it keeps the chart's own height.
+  const phone = useMediaQuery(PHONE_MEDIA_QUERY);
   const min = MCP_TOOL_CHART_MIN_CALLS;
   const shown = tools.filter(t => t.calls >= min).sort((a, b) => b.calls - a.calls);
   const title = days == null ? CL.toolsWithCallsAllTime(min) : CL.toolsWithCalls(min, days);
@@ -66,7 +69,7 @@ function ToolScatter({ tools, columns, days }: { tools: McpCallTotal[]; columns:
           yMin={0}
           labelDots
           xLog
-          height={TOOL_CHART_HEIGHT}
+          height={phone ? undefined : TOOL_CHART_HEIGHT}
           points={shown.map(t => ({ key: t.key ?? '', label: t.key ?? '', x: t.calls, y: t.averageMs, sentence: CL.toolDot(t.calls, CL.ms(t.averageMs), rate(t)), note: TOOL_SUMMARIES[t.key ?? ''] }))}
         />
       ) : <p className={CARD_NOTE}>{days == null ? CL.noToolsWithCallsAllTime(min) : CL.noToolsWithCalls(min, days)}</p>}

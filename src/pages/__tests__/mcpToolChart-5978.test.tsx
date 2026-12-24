@@ -49,6 +49,8 @@ describe('the tools chart follows the page\'s days (CIV-5978)', () => {
     expect(calls).toContain('tools.filter(t => t.calls >= min)');
     expect(calls).toContain('const min = MCP_TOOL_CHART_MIN_CALLS;');
     expect(calls).toContain('const TOOL_CHART_HEIGHT = 190;');
+    // CIV-6955: on a phone the chart is taller, so a dot's popup fits inside it.
+    expect(calls).toContain('height={phone ? undefined : TOOL_CHART_HEIGHT}');
     expect(calls).not.toMatch(/TOOLS_PLOTTED|height=\{380\}|topTools/);
     expect(calls).toContain('since=${encodeURIComponent(usageWindowStartIso(days))}');
     for (const page of ['../McpAnalyticsPage.tsx', '../McpTestingPage.tsx']) {
