@@ -38,11 +38,12 @@ describe('a part-week row with no trips in the period', () => {
       partialWeekdayServiceByPeriod: { amPeak: false, midday: true, pmPeak: false, evening: false, late: false, overnight: false } } as unknown as ShapeProperties;
     const said = (row: ShapeProperties, more: object = {}) => {
       const card = buildRouteCardModel({ directions: [row], routeShortName: '409', routeLongName: null, directionGroups: buildDirectionGroups({ directions: [row] }, 'pmPeak'), period: 'pmPeak', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
-      return plain(routeCardNotices({ directions: [row], model: card, period: 'pmPeak', maxHeadway: Infinity, selectedRouteOutOfFilter: false, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, ...more } as never).period?.text ?? '');
+      const { period, filter } = routeCardNotices({ directions: [row], model: card, period: 'pmPeak', maxHeadway: Infinity, selectedRouteOutOfFilter: true, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, ...more } as never);
+      return plain([period?.text, filter?.text].filter(Boolean).join(' '));
     };
     expect(said(one)).toBe('This route has no trips from 3–7 PM.');
     const leaving = { ...one, partialWeekdayLeavesInPeriods: ['pmPeak'] } as ShapeProperties;
-    expect(said(leaving)).toBe('');
+    expect(said(leaving)).toBe('Irregular');
     // A stop's own card can't tell whether that trip has passed the stop.
     expect(said(leaving, { forStopCard: true })).toBe('This route has no trips from 3–7 PM.');
   });
