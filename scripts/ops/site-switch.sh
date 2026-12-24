@@ -122,20 +122,46 @@ read_answer() { # read_answer NAME, the answer's headers on stdin: who sent it. 
   elif printf '%s\n' "$head" | grep -qi '^x-vercel-\|^server: vercel'; then echo Vercel
   else echo Worker; fi
 }
+address_now() { # the address a new visitor gets for the name: asked of the domain's own name servers, because this Mac may remember an old one
+  local ns got
+  for ns in $(name_servers); do
+    got=$(dig +short +time=3 +tries=2 A "$1" "@$ns" 2>/dev/null) || continue
+    case "$got" in
+      "") ;;
+      *[a-z]*) vercel_address "$1"; return ;;
+      *) printf '%s\n' "$got" | head -1; return ;;
+    esac
+  done
+}
+LATE="no answer in time" # says more about a busy Mac or its network than about the site: wait_for doesn't count it as a wrong answer
 who() { # who NAME [curl options]: which site answers it over https now. Vercel stamps every answer, its bot check's included.
-  local name=$1 head; shift
-  head=$(curl -sS -m 10 -D - -o /dev/null "$@" "https://$name/api/version?t=$RANDOM$RANDOM" 2>&1) || { echo "nobody ($(printf '%s' "$head" | tail -1))"; return; }
-  printf '%s\n' "$head" | read_answer "$name"
+  local name=$1 head ip code; shift
+  if [ $# = 0 ]; then
+    ip=$(address_now "$name"); [ -n "$ip" ] || { echo "$LATE (from the name servers)"; return; }
+    set -- --resolve "$name:443:$ip"
+  fi
+  code=0; head=$(curl -sS -m 10 -D - -o /dev/null "$@" "https://$name/api/version?atlas_internal=1&t=$RANDOM$RANDOM" 2>&1) || code=$?
+  case "$code" in
+    0) printf '%s\n' "$head" | read_answer "$name" ;;
+    28) echo "$LATE" ;;
+    *) echo "nobody ($(printf '%s' "$head" | tail -1))" ;;
+  esac
 }
 on_vercel() { # on_vercel ANSWER: Vercel's page, or its bot check where that is expected (DNS only as always, a rehearsal, or --anyway)
   [ "$1" = Vercel ] || { [ "$1" = "Vercel's bot check" ] && { [ "${state:-}" = direct ] || [ "$host" = "$TEST_HOST" ] || [ -n "$anyway" ]; }; }
 }
-wait_for() { # wait_for NAME Worker|Vercel SECONDS: ten answers in a row, one a second
-  local run=0 got end=$((SECONDS + $(patience "$3")))
+wait_for() { # wait_for NAME Worker|Vercel SECONDS: ten right answers with no wrong one between them, one a second.
+  # Up to five late ones are skipped, and time runs out only on an answer that isn't right, so a slow Mac alone can't fail it.
+  local run=0 late=0 got end=$((SECONDS + $(patience "$3")))
   while [ "$run" -lt 10 ]; do
     got=$(who "$1")
-    if [ "$got" = "$2" ] || { [ "$2" = Vercel ] && on_vercel "$got"; }; then run=$((run + 1)); else run=0; echo "  $(date -u +%T) UTC: $got answers"; fi
-    [ "$run" -ge 10 ] || [ "$SECONDS" -lt "$end" ] || return 1
+    if [ "$got" = "$2" ] || { [ "$2" = Vercel ] && on_vercel "$got"; }; then run=$((run + 1))
+    else
+      echo "  $(date -u +%T) UTC: $got"
+      case "$got" in "$LATE"*) late=$((late + 1)) ;; *) late=6 ;; esac
+      [ "$late" -le 5 ] || { run=0; late=0; }
+      [ "$SECONDS" -lt "$end" ] || return 1
+    fi
     sleep 1
   done
 }
@@ -263,10 +289,10 @@ case "${1:-}" in
     fi
     # So that back still counts visitors who hold Cloudflare's address, even if the record was set to DNS only by hand first.
     date -u +%FT%TZ > "$(dirname "$SAVED")/back-$host_key.unfinished"
-    # This Mac may hold Vercel's address for up to 5 minutes more.
     wait_for "$host" Worker 420 || {
-      echo "The Worker isn't answering $host steadily. The quick way back: $0 back $2 --anyway (with --live on a live name)." >&2
-      echo "That doesn't wait for Vercel's bot check to be on Log, so some visitors may meet it: put it on Log straight after (bot-check log)." >&2; exit 1; }
+      echo "NOT SURE: this Mac didn't get ten right answers from the Worker. Nothing was undone. Go by the cloud check, not by this line." >&2
+      echo "If the cloud check is good: run this again. If it meets the rule for going back: $0 back $2 --anyway (with --live on a live name)." >&2
+      echo "--anyway doesn't wait for Vercel's bot check to be on Log, so some visitors may meet it: put it on Log straight after (bot-check log)." >&2; exit 1; }
     echo "$(date -u +%T) UTC: $host is on $worker."
     ;;
   back)
