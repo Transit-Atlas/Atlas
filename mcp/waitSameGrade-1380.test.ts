@@ -15,7 +15,7 @@ describe('a wait faster than every shown figure, in the same grade, says where (
     expect(f.waitMinutes).toBe(5);
     expect(f.shown).toBe('every 9 min');
     expect(f.warning).toBeUndefined();
-    expect(f.meaning).toMatch(/^waitMinutes \(every 5 min\) is faster than the "every 9 min" shown, in the same grade: every 5 min to every 9 min across the card's lines/);
+    expect(f.meaning).toMatch(/^The wait Atlas grades this part of the day by \(every 5 min\) is faster than the "every 9 min" shown, in the same grade: every 5 min to every 9 min across the card's lines/);
   });
   it('says nothing where no card line reads the wait', () => {
     const dirs = [{ direction: null, lines: [{ label: 'to Union', value: 'every 9 min' }] }];
