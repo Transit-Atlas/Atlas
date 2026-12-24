@@ -8,16 +8,22 @@
  * The site sits behind Vercel's bot checkpoint, which answers a script with a challenge (429, x-vercel-mitigated:
  * challenge) rather than the page. That answer still shows the domain and Vercel's edge are up, so it counts as up;
  * a broken deployment behind the checkpoint can't be seen from here.
+ *
+ * CIV-7204: an answer that isn't a challenge is read, not only its status code, so a blank page, a pointer naming a release
+ * without its files, or a /health that says it isn't ok counts as down.
  */
 import { pathToFileURL } from 'node:url';
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.ts';
 import { BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, SITE_BETA_WORKER_ORIGIN, SITE_LIVE_WORKER_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest.ts';
 import { silentIssueReason, silentReason } from './recorderSilent.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
-export interface UptimeTarget { name: string; url: string; }
+/** What a good answer holds: the app's page, the release pointer, or a /health reply. */
+export type UptimeKind = 'page' | 'pointer' | 'health';
+export interface UptimeTarget { name: string; url: string; kind: UptimeKind; }
 
 /**
  * Every request carries Atlas's own-visit marker (?atlas_internal=1, the app's existing flag), so no analytics counts
@@ -35,13 +41,13 @@ export function withInternalFlag(url: string): string {
  * protection doesn't cover workers.dev, so the second address shows the Worker itself runs and can read its files.
  */
 export const UPTIME_TARGETS: readonly UptimeTarget[] = [
-  { name: 'Site', url: `${SITE_URL}/` },
-  { name: 'Site (Cloudflare Worker)', url: `${SITE_LIVE_WORKER_ORIGIN}/` },
-  { name: 'Beta site', url: `${BETA_SITE_URL}/` },
-  { name: 'Beta site (Cloudflare Worker)', url: `${SITE_BETA_WORKER_ORIGIN}/` },
-  { name: 'Data (release pointer)', url: `${DEFAULT_R2_PUBLIC_URL}/${RELEASE_POINTER_KEY}` },
-  { name: 'Hosted MCP', url: `${MCP_PILOT_ORIGIN}/health` },
-  { name: 'Live read server (atlas-live-read)', url: `${LIVE_CLOUD_ORIGIN}/health` },
+  { name: 'Site', url: `${SITE_URL}/`, kind: 'page' },
+  { name: 'Site (Cloudflare Worker)', url: `${SITE_LIVE_WORKER_ORIGIN}/`, kind: 'page' },
+  { name: 'Beta site', url: `${BETA_SITE_URL}/`, kind: 'page' },
+  { name: 'Beta site (Cloudflare Worker)', url: `${SITE_BETA_WORKER_ORIGIN}/`, kind: 'page' },
+  { name: 'Data (release pointer)', url: `${DEFAULT_R2_PUBLIC_URL}/${RELEASE_POINTER_KEY}`, kind: 'pointer' },
+  { name: 'Hosted MCP', url: `${MCP_PILOT_ORIGIN}/health`, kind: 'health' },
+  { name: 'Live read server (atlas-live-read)', url: `${LIVE_CLOUD_ORIGIN}/health`, kind: 'health' },
 ].map(t => ({ ...t, url: withInternalFlag(t.url) }));
 
 /** CIV-5463: the recorder feeds' own check; its issue line carries a count only (#1811), so one stable name stands for all feeds. */
@@ -65,6 +71,38 @@ export function downReason(status: number, mitigated: string | null): string | n
   return `HTTP ${status}`;
 }
 
+/** Why a page that answered 2xx isn't Atlas's app: the shell is the root element and the built app's script. */
+export function pageReason(html: string): string | null {
+  if (!html.trim()) return 'blank page';
+  return /<div id="root">/.test(html) && /<script type="module"[^>]*\ssrc="\/assets\/[^"]+\.js"/.test(html) ? null : "the page is not Atlas's app";
+}
+
+export function healthReason(body: string): string | null {
+  try {
+    return (JSON.parse(body) as { ok?: unknown } | null)?.ok === true ? null : '/health does not say ok';
+  } catch {
+    return '/health is not JSON';
+  }
+}
+
+/** One agency every release serves, to show the release's agency files are there beside its two tile files. */
+const SAMPLE_AGENCY = 'ttc';
+
+/** The files the release pointer names, or why the pointer can't be used. */
+export function pointerFiles(body: string): { keys: string[] } | { reason: string } {
+  let p: Partial<AgencyFilePointer> & { pmtilesKey?: unknown; overviewPmtilesKey?: unknown };
+  try {
+    p = JSON.parse(body) ?? {};
+  } catch {
+    return { reason: 'the release pointer is not valid JSON' };
+  }
+  const { releaseId, agencyPrefix, pmtilesKey, overviewPmtilesKey } = p;
+  if (typeof releaseId !== 'string' || typeof agencyPrefix !== 'string' || typeof pmtilesKey !== 'string' || typeof overviewPmtilesKey !== 'string') {
+    return { reason: 'the release pointer does not name a release and its files' };
+  }
+  return { keys: [pmtilesKey, overviewPmtilesKey, agencyFileKey(p as AgencyFilePointer, SAMPLE_AGENCY)] };
+}
+
 /** The marker kept in the issue body: which checks were down when it was last updated. */
 export function downMarker(names: readonly string[]): string {
   return `<!-- uptime-down: ${[...names].sort().join(' | ')} -->`;
@@ -77,7 +115,7 @@ export function markerNames(body: string | null | undefined): string[] {
 
 export function issueBody(failures: readonly UptimeFailure[], runUrl?: string): string {
   return [
-    'The uptime check (CIV-3834) could not reach these, twice, 30 seconds apart:',
+    'The uptime check (CIV-3834) failed on these, twice, 30 seconds apart:',
     '',
     ...failures.map(f => `- **${f.name}**: ${f.reason}${f.url ? ` (${f.url})` : ''}`),
     '',
@@ -87,11 +125,31 @@ export function issueBody(failures: readonly UptimeFailure[], runUrl?: string): 
   ].join('\n');
 }
 
-async function check(target: UptimeTarget): Promise<string | null> {
-  try {
-    const res = await fetch(target.url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { 'User-Agent': 'Atlas uptime check' } });
+/** One request. `body` is null when the answer is down or is a bot challenge, which there is nothing to read in. */
+async function ask(url: string, method: 'GET' | 'HEAD'): Promise<{ reason: string | null; body: string | null; length: string | null }> {
+  const res = await fetch(url, { method, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { 'User-Agent': 'Atlas uptime check' } });
+  const reason = downReason(res.status, res.headers.get('x-vercel-mitigated') ?? res.headers.get('cf-mitigated'));
+  if (reason || !res.ok) {
     await res.body?.cancel();
-    return downReason(res.status, res.headers.get('x-vercel-mitigated') ?? res.headers.get('cf-mitigated'));
+    return { reason, body: null, length: null };
+  }
+  return { reason: null, body: await res.text(), length: res.headers.get('content-length') };
+}
+
+export async function check(target: UptimeTarget): Promise<string | null> {
+  try {
+    const { reason, body } = await ask(target.url, 'GET');
+    if (body === null) return reason;
+    if (target.kind === 'page') return pageReason(body);
+    if (target.kind === 'health') return healthReason(body);
+    const files = pointerFiles(body);
+    if ('reason' in files) return files.reason;
+    for (const key of files.keys) {
+      const file = await ask(withInternalFlag(new URL(`/${key}`, target.url).toString()), 'HEAD');
+      const missing = file.reason ?? (file.length === '0' ? 'empty' : null);
+      if (missing) return `the release's file ${key}: ${missing}`;
+    }
+    return null;
   } catch (error) {
     return error instanceof Error ? error.message : String(error);
   }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest';
-import { downMarker, downReason, issueBody, markerNames, UPTIME_TARGETS } from '../ops/uptime-check';
+import { check, downMarker, downReason, healthReason, issueBody, markerNames, pageReason, pointerFiles, UPTIME_TARGETS } from '../ops/uptime-check';
 import { oneIssueAction } from '../ops/oneIssue';
 
 // CIV-3834: the 15-minute uptime check and its one GitHub issue.
@@ -39,5 +39,45 @@ describe('the uptime check', () => {
     expect(oneIssueAction(['Hosted MCP'], was)).toBe('none');
     expect(oneIssueAction(['Site', 'Hosted MCP'], was)).toBe('update');
     expect(oneIssueAction([], was)).toBe('close');
+  });
+});
+
+// CIV-7204: the answer is read, not only the status code.
+describe('what a good answer holds', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const shell = '<head><script type="module" crossorigin src="/assets/index-abc.js"></script></head><body><div id="root"></div></body>';
+  const pointer = JSON.stringify({ releaseId: 'release-a', agencyPrefix: 'atlas/releases/release-a/agencies', pmtilesKey: 'atlas/releases/release-a/atlas.pmtiles', overviewPmtilesKey: 'atlas/releases/release-a/atlas-overview.pmtiles' });
+  const target = (kind: string) => UPTIME_TARGETS.find(t => t.kind === kind)!;
+  const answer = (make: (method: string) => Response) => vi.stubGlobal('fetch', async (_url: unknown, init?: RequestInit) => make(init?.method ?? 'GET'));
+
+  it('wants the app shell, not a blank or an error page', () => {
+    expect(pageReason(shell)).toBeNull();
+    expect(pageReason('')).toBe('blank page');
+    expect(pageReason('<h1>Application error</h1>')).toBe("the page is not Atlas's app");
+    expect(pageReason('<div id="root"></div>')).toBe("the page is not Atlas's app");
+  });
+  it('wants ok: true from /health', () => {
+    expect(healthReason('{"ok":true,"build":"x"}')).toBeNull();
+    expect(healthReason('{"ok":false}')).toBe('/health does not say ok');
+    expect(healthReason('<html>')).toBe('/health is not JSON');
+  });
+  it('wants a pointer that is JSON and names a release and its files', () => {
+    expect(pointerFiles(pointer)).toEqual({ keys: ['atlas/releases/release-a/atlas.pmtiles', 'atlas/releases/release-a/atlas-overview.pmtiles', 'atlas/releases/release-a/agencies/ttc.json'] });
+    expect(pointerFiles('{"releaseId": ')).toHaveProperty('reason');
+    expect(pointerFiles('{"releaseId":"does-not-exist"}')).toHaveProperty('reason');
+  });
+  it('counts a release without one of its files as down, and a bot challenge on the site or pointer as up', async () => {
+    answer(method => (method === 'HEAD' ? new Response(null, { status: 404 }) : new Response(pointer)));
+    expect(await check(target('pointer'))).toBe("the release's file atlas/releases/release-a/atlas.pmtiles: HTTP 404");
+    answer(method => (method === 'HEAD' ? new Response(null) : new Response(pointer)));
+    expect(await check(target('pointer'))).toBeNull();
+    answer(() => new Response('<title>Security Checkpoint</title>', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } }));
+    expect(await check(target('page'))).toBeNull();
+    answer(() => new Response('challenge', { status: 403, headers: { 'cf-mitigated': 'challenge' } }));
+    expect(await check(target('pointer'))).toBeNull();
+  });
+  it('reads a 200 blank page as down', async () => {
+    answer(() => new Response(''));
+    expect(await check(target('page'))).toBe('blank page');
   });
 });
