@@ -30,7 +30,7 @@ import { type SharedStretchIn, type SharedStretchReading } from './hourChartMode
 import { rowNightGrade } from './nightService';
 import { keepLastWordsTogether, type CardRow, type CardRowDisplay, type CardSpanRow, type CardSharedRow, type CardGroup, type RouteCardModelInput, type RouteCardModel } from './routeCardRowTypes';
 import { rowBranchCode, withBranchCode, rowHover, cardGroupLines, shortenUnderSameDestination } from './routeCardRowHelpers';
-import { type DirectionReading, type DirectionReadingContext, directionHeadlineWork, stampedHeadline, directionReading, sharedStretchEdge, noTripsInPeriodGroups } from './routeCardDirectionReadings';
+import { type DirectionReading, type DirectionReadingContext, directionHeadlineWork, stampedHeadline, directionReading, sharedStretchEdge, noTripsInPeriodGroups, partWeekRowsWorded } from './routeCardDirectionReadings';
 
 /**
  * CIV-3965 (Ryan, 2026-12-05, picked 1: "1 but look into 2?"): the agencies whose cards show the Shared stretch line only in a
@@ -570,7 +570,8 @@ export function buildRouteCardModel(input: RouteCardModelInput): RouteCardModel 
     const read = buildGroup({ ...group, directionFeatures: group.idleStretchFeatures }, gi, false);
     return read.hasVisibleRows ? { ...read, source: group } : built;
   });
-  const shownGroups = hasPeriodService ? noTripsInPeriodGroups(builtGroups, period) : builtGroups;
+  const { groups: wordedRows, worded } = partWeekRowsWorded(builtGroups, period, limitedWord);
+  const shownGroups = hasPeriodService || worded ? noTripsInPeriodGroups(wordedRows, period) : wordedRows;
   // CIV-5144 (Ryan, 2026-12-11, picked 1, "1"): a row with no trips of its own in the period, which would show an empty figure, is
   // hidden (Yakima 2 "to City Hall", a short trip from 6:00 to 6:45 AM on weekdays, at midday and PM peak). A direction left with
   // nothing to show reads as any direction with no rows in the period does.

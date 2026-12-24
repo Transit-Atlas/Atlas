@@ -5,6 +5,7 @@ import type { PeriodKey } from '../config';
 import { buildDirectionGroups, spanRowIdle } from '../routeCardDirectionGroups';
 import { routeCardNotices } from '../routeCardNotices';
 import { buildRouteCardModel } from '../routeCardRows';
+import avta94 from './fixtures/avta-94-weekday-6822.json';
 import vernon41 from './fixtures/vernon-41-weekday-6822.json';
 
 /**
@@ -57,6 +58,13 @@ describe('a part-week row with no trips in the period', () => {
       .groups.filter(g => g.hasVisibleRows).map(g => [g.dirId, g.spanRows.length + g.rows.length]);
     expect(shown('pmPeak')).toEqual([[1, 1]]);
     expect(shown('midday')).toEqual([[0, 1], [1, 1]]);
+  });
+  // Real rows of the live release; partialWeekdayLeavesInPeriods is added by hand (the 3 PM trip's bus leaves stops before 3).
+  it('reads "Irregular" where it had shown its name alone, and the other direction says it has no trips (AVTA 94, 9 AM-3 PM)', () => {
+    const own = avta94 as unknown as ShapeProperties[];
+    const lines = (period: PeriodKey) => buildRouteCardModel({ directions: own, routeShortName: '94', routeLongName: null, directionGroups: buildDirectionGroups({ directions: own }, period), period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false })
+      .groups.flatMap(g => g.rows.map(r => `${r.feature.headsign}: ${plain(r.display(null).limitedLabel ?? '')}`)).sort();
+    expect(lines('midday')).toEqual(['Eastside HS: No trips from 9 AM–3 PM', 'Owen Mem Park: Irregular']);
   });
   it('stays without the flag, or where a stop counts a trip', () => {
     const row = rows[0];
