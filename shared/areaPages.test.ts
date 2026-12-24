@@ -46,6 +46,11 @@ describe('buildAreaPageData', () => {
     expect(e.noMiddayService).toEqual([{ slug: 'evening', name: 'Evening Coach Lines' }]);
     expect(e.rushHourOnly).toEqual([{ slug: 'rush', name: 'Rush Commuter' }]);
     expect(d.noMiddayService).toBeUndefined();
+    // Where agencies share a name, the line says which one, as the table does.
+    const valley = ag('valley', 'BC Transit (Pemberton Valley)', evening.routes);
+    const kelowna = ag('kelowna', 'BC Transit (Kelowna)', rush.routes);
+    const bc = buildAreaPageData({ ...area, agencies: [...area.agencies, 'valley'] }, new Map([...ALL, ['valley', valley], ['kelowna', kelowna]] as const), null);
+    expect(bc.noMiddayService).toEqual([{ slug: 'valley', name: 'BC Transit · Pemberton Valley' }]);
   });
 
   it('carries an agency’s whole route count when only some of its routes stop here (CIV-1786, as on region pages)', () => {

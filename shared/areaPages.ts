@@ -169,6 +169,10 @@ export function agencyGroupData(members: readonly AgencyPageSummary[], all: Read
   const best = bestRoute(members.flatMap(a => a.routes.map(r => ({ ...r, agency: a.displayName }))));
   const byMode = [...modeCounts.entries()].map(([label, routes]) => ({ label, routes }))
     .sort((x, y) => modeLabelSortIndex(x.label) - modeLabelSortIndex(y.label));
+  // The lines under the table: the short name, or the table's own title where agencies share a name ("BC Transit · Pemberton Valley").
+  const named = (list: readonly AgencyPageSummary[]) => list
+    .map(a => ({ slug: a.slug, name: shared.has(agencyNames(a.name).official) ? agencyTitle(a, shared) : agencyNames(a.name).name }))
+    .sort((x, y) => compareAgencyName(x.name, y.name));
   return {
     totalRoutes: allRoutes.length,
     bands: bandCounts(allRoutes),
@@ -178,8 +182,8 @@ export function agencyGroupData(members: readonly AgencyPageSummary[], all: Read
     modeColumns: [...AREA_TABLE_MODES, ...(rows.some(r => r.modes[AREA_TABLE_OTHER]) ? [AREA_TABLE_OTHER] : [])],
     newestRefresh: newest,
     releaseDate,
-    ...(rushHourOnly.length ? { rushHourOnly: rushHourOnly.map(a => ({ slug: a.slug, name: agencyNames({ name: a.name }).name })).sort((x, y) => compareAgencyName(x.name, y.name)) } : {}),
-    ...(noMiddayService.length ? { noMiddayService: noMiddayService.map(a => ({ slug: a.slug, name: agencyNames({ name: a.name }).name })).sort((x, y) => compareAgencyName(x.name, y.name)) } : {}),
+    ...(rushHourOnly.length ? { rushHourOnly: named(rushHourOnly) } : {}),
+    ...(noMiddayService.length ? { noMiddayService: named(noMiddayService) } : {}),
   };
 }
 
