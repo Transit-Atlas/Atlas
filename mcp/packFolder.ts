@@ -12,7 +12,7 @@ import { mcpPackOf, packFiles, splitPaths, type SplitManifest } from '../shared/
 import { folderReader } from './folderReader';
 
 /** The part of a pack file's name that follows its content. */
-export const packHash = (text: string) => createHash('md5').update(text).digest('hex').slice(0, 16);
+export const packHash = (text: string) => createHash('md5').update(text).digest('hex');
 
 export async function packFolder(out: string): Promise<{ before: number; after: number; packed: number }> {
   const logical: Array<[string, string]> = [];
