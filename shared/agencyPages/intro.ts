@@ -1,6 +1,7 @@
 import { agencyInSentence, agencySentenceStart } from '../agencyArticle';
 import { countText } from '../numberText';
-import { stoppedRouteText } from '../noticeCopy/emptyStates';
+import { agencyTodayYmd } from '../feedAvailability';
+import { agencyStoppedText } from '../noticeCopy/emptyStates';
 import { plural } from '../overflowText';
 import { CONNECTS_WITH, PART_OF, namesList } from './places';
 import { agencyTitle } from './titles';
@@ -12,17 +13,19 @@ import type { AgencyPageSummary } from './types';
  * Stops are unique places (same-name stops within 150 m count once); the connects-with clause drops when there are none.
  */
 export function agencyIntroSentence(
-  a: Pick<AgencyPageSummary, 'name' | 'city' | 'routes' | 'stops' | 'resumesOn'>,
+  a: Pick<AgencyPageSummary, 'name' | 'city' | 'routes' | 'stops' | 'resumesOn' | 'timezone'>,
   place: string,
   connections: ReadonlyArray<{ name: string }> = [],
   modes: ReadonlyArray<{ label: string; routes: number }> = [],
   title: string = agencyTitle(a),
   /** CIV-1277: the member's parent agency, named after it ("MTA NYCT Subway, part of MTA New York, operates …"). */
   parentName?: string,
+  todayYmd: string = agencyTodayYmd(a),
 ): string {
   const n = a.routes.length;
-  // CIV-6177: an agency between seasons says when it's back, in the words search uses for a route on a break (CIV-6292).
-  if (n === 0) return `${agencySentenceStart(title)} has no weekday routes in the data.${a.resumesOn ? ` ${stoppedRouteText(a.resumesOn)}.` : ''}`;
+  // CIV-6177: an agency with no service at all until a later day says so; once that day comes, the plain words are back.
+  if (n === 0 && a.resumesOn && a.resumesOn > todayYmd) return agencyStoppedText(agencySentenceStart(title), a.resumesOn);
+  if (n === 0) return `${agencySentenceStart(title)} has no weekday routes in the data.`;
   let s = `${introLead(a, place, modes, title, parentName)}${place}`;
   if (a.stops) s += ` with ${countText(a.stops)} ${plural(a.stops, 'stop')}`;
   if (connections.length) s += `${CONNECTS_WITH}${namesList(connections.map(c => agencyInSentence(c.name)))}`;

@@ -65,12 +65,16 @@ describe('night routes and weekend service', () => {
     },
   });
 
-  it('with every route between seasons, carries the earliest day one runs again (CIV-6177)', () => {
-    const paused = agencyPageSummary([line('S', 0, 5, { day: 'Saturday' })], 'x', null, undefined, undefined, { G1: '20261122', G2: '20261120' });
-    expect(paused.routes).toEqual([]);
-    expect(paused.resumesOn).toBe('20261120');
-    expect(agencyPageSummary([line('A', 0, 10)], 'x', null, undefined, undefined, { G1: '20261122' }).resumesOn).toBeUndefined();
-    expect(agencyPageSummary([], 'x', null).resumesOn).toBeUndefined();
+  it('carries the first day a route runs again only when nothing runs on any day (CIV-6177)', () => {
+    const back = (features: Parameters<typeof agencyPageSummary>[0], slug = 'x', days: Record<string, string> = { G1: '20270112', G2: '20270110' }) =>
+      agencyPageSummary(features, slug, null, undefined, undefined, days, '20261224').resumesOn;
+    expect(back([])).toBe('20270110');
+    expect(back([line('A', 0, 10)])).toBeUndefined();
+    expect(back([line('S', 0, 5, { day: 'Saturday' })])).toBeUndefined();
+    expect(back([line('S', 0, 5, { day: 'Sunday' })])).toBeUndefined();
+    // Durango's on-demand zone runs while its routes don't.
+    expect(back([], 'durango-transit')).toBeUndefined();
+    expect(back([], 'x', {})).toBeUndefined();
   });
 
   it('records overnight and evening cadence from the route card rule', () => {

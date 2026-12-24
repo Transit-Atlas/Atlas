@@ -9,7 +9,17 @@ import type { AgencyPageRoute, AgencyPageSummary } from '../../shared/agencyPage
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { areasForStops, type AreaBoundaries } from '../../shared/areaBoundaries';
 import { routeRunDays } from '../../shared/rules/days';
+import { ATTACHED_ON_DEMAND_SERVICES } from '../../shared/onDemand/onDemandRegistry';
+import { onDemandZonesInEffect } from '../../shared/onDemandAvailability';
+import { isoDate } from '../../shared/dateText';
+import { agencyTodayYmd } from '../../shared/feedAvailability';
 import type { Feature } from './agencyPageRelease';
+
+/** Whether any of the agency's on-demand zones is in effect today. */
+function hasOnDemandRunning(slug: string, todayYmd: string = agencyTodayYmd({})): boolean {
+  const service = ATTACHED_ON_DEMAND_SERVICES[slug];
+  return !!service && onDemandZonesInEffect(service, isoDate(todayYmd)!).features.length > 0;
+}
 
 export function agencyPageSummary(
   features: Feature[],
@@ -19,8 +29,9 @@ export function agencyPageSummary(
   boundaries?: AreaBoundaries,
   /** #1283: and with the states and provinces, by the same rule. */
   regionBoundaries?: AreaBoundaries,
-  /** CIV-6177: the route file's resumingRoutes; with no weekday routes listed, the earliest is the day service is back. */
-  resumingRoutes?: Record<string, string>,
+  /** CIV-6177: the route file's resumingRoutes: with no routes on any day and no on-demand zone running, the earliest is the day service is back. */
+  resumingRoutes: Record<string, string> = {},
+  todayYmd?: string,
 ): Pick<AgencyPageSummary, 'routeCount' | 'routes' | 'span' | 'lastRefreshedAt' | 'sat' | 'sun' | 'resumesOn'> {
   const lines = features.filter(f => f.geometry?.type === 'LineString' && f.properties.day === 'Weekday');
   normalizeRouteFilterFeatures(lines);
@@ -102,10 +113,12 @@ export function agencyPageSummary(
   const hasDay = (day: string) => features.some(f => f.geometry?.type === 'LineString' && f.properties.day === day
     && Object.values((hourlyHeadways(f.properties as WithHours) as Record<string, number | null> | undefined) ?? {}).some(v => v != null));
   const list = [...routes.values()].sort((a, b) => compareRouteNumber(a.name, b.name, a.longName, b.longName));
+  const stopped = !features.some(f => f.geometry?.type === 'LineString') && !hasOnDemandRunning(slug, todayYmd);
+  const resumesOn = stopped ? Object.values(resumingRoutes).sort()[0] : undefined;
   return {
     routeCount: list.length,
     routes: list,
-    ...(list.length === 0 && resumingRoutes && Object.keys(resumingRoutes).length ? { resumesOn: Object.values(resumingRoutes).sort()[0] } : {}),
+    ...(resumesOn ? { resumesOn } : {}),
     span: Number.isFinite(first) ? { first, last } : null,
     lastRefreshedAt,
     sat: hasDay('Saturday'),

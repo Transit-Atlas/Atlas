@@ -85,7 +85,7 @@ export interface AgencyPageSummary extends AgencyPageIdentity {
   country?: string;
   /** Distinct weekday routes in the release. */
   routeCount: number;
-  /** CIV-6177: with no weekday routes listed because every route is between seasons, the first day one runs again (yyyymmdd). */
+  /** CIV-6177: with no routes on any day and no on-demand zone running, the first day a route runs again (yyyymmdd). */
   resumesOn?: string;
   /** Unique stops and stations (same-name stops within 150 m count once). */
   stops?: number;
