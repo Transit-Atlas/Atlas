@@ -126,7 +126,7 @@ export default function BuildStatsPage() {
               </PageSection>
               <PageSection id={SECTIONS[2].id} title={SECTIONS[2].label}>
                 <div className="mt-4">
-                  <ScatterPlot label={SECTIONS[2].label} xTitle={C.columns.total} yTitle={C.columns.output} formatX={compactCountShort} formatY={compactCountShort} xLog labelDots fitPopup points={chatDots} />
+                  <ScatterPlot label={SECTIONS[2].label} xTitle={C.columns.total} yTitle={C.columns.output} formatX={compactCountShort} formatY={compactCountShort} xLog labelDots points={chatDots} />
                 </div>
               </PageSection>
             </>
