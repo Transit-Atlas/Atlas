@@ -115,3 +115,8 @@ describe('write permission is given to a job, never to a whole data workflow', (
     }
   });
 });
+
+it('CIV-7162: a stuck MCP files upload ends after 40 minutes in a refresh, so the site deploys behind it go ahead', () => {
+  const step = workflow('refresh-feeds.yml').jobs!.refresh.steps!.find(s => s.run?.includes('mcp/releaseMcpFiles.ts')) as Step & { 'timeout-minutes'?: number };
+  expect(step['timeout-minutes']).toBe(40);
+});
