@@ -42,7 +42,7 @@ describe('a shared route name, where the answer comes from another agency or a f
   });
   it('buses_needed gives no guess at why for a route the Fleet file never has (CIV-7155)', async () => {
     const res = await ask('buses_needed', { route: '304', period: 'Midday' });
-    expect(res.answer).toMatch(/^Atlas has no .* figures for route 304\./);
+    expect(res.answer).toMatch(/^Route 304 isn't in the .* Atlas has now; .* no figure for it yet/);
     expect(res.answer).not.toMatch(/may not run then/);
   });
   it('a route the file has at another time of day is never said to be missing, by number or by its long name (CIV-7155)', async () => {
