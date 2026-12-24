@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest';
-import { check, downMarker, downReason, healthReason, issueBody, markerNames, pageReason, pointerFiles, uptimeLine, UPTIME_TARGETS } from '../ops/uptime-check';
+import { check, downMarker, downReason, healthReason, issueBody, markerNames, pageReason, uptimePointerFiles, uptimeLine, UPTIME_TARGETS } from '../ops/uptime-check';
 import { oneIssueAction } from '../ops/oneIssue';
 
 // CIV-3834: the 15-minute uptime check and its one GitHub issue.
@@ -62,9 +62,9 @@ describe('what a good answer holds', () => {
     expect(healthReason('<html>')).toBe('/health is not JSON');
   });
   it('wants a pointer that is JSON and names a release and its files', () => {
-    expect(pointerFiles(pointer)).toEqual({ keys: ['atlas/releases/release-a/atlas.pmtiles', 'atlas/releases/release-a/atlas-overview.pmtiles', 'atlas/releases/release-a/agencies/ttc.json'] });
-    expect(pointerFiles('{"releaseId": ')).toHaveProperty('reason');
-    expect(pointerFiles('{"releaseId":"does-not-exist"}')).toHaveProperty('reason');
+    expect(uptimePointerFiles(pointer)).toEqual({ keys: ['atlas/releases/release-a/atlas.pmtiles', 'atlas/releases/release-a/atlas-overview.pmtiles', 'atlas/releases/release-a/agencies/ttc.json'] });
+    expect(uptimePointerFiles('{"releaseId": ')).toHaveProperty('reason');
+    expect(uptimePointerFiles('{"releaseId":"does-not-exist"}')).toHaveProperty('reason');
   });
   it('counts a release without one of its files as down, and a bot challenge on the site or pointer as up', async () => {
     answer(method => (method === 'HEAD' ? new Response(null, { status: 404 }) : new Response(pointer)));

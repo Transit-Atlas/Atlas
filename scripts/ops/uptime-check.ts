@@ -89,7 +89,7 @@ export function healthReason(body: string): string | null {
 const SAMPLE_AGENCY = 'ttc';
 
 /** The files the release pointer names, or why the pointer can't be used. */
-export function pointerFiles(body: string): { keys: string[] } | { reason: string } {
+export function uptimePointerFiles(body: string): { keys: string[] } | { reason: string } {
   let p: Partial<AgencyFilePointer> & { pmtilesKey?: unknown; overviewPmtilesKey?: unknown };
   try {
     p = JSON.parse(body) ?? {};
@@ -146,7 +146,7 @@ export async function check(target: UptimeTarget): Promise<UptimeResult> {
     if (body === null) return { reason, challenged: reason === null };
     if (target.kind === 'page') return down(pageReason(body));
     if (target.kind === 'health') return down(healthReason(body));
-    const files = pointerFiles(body);
+    const files = uptimePointerFiles(body);
     if ('reason' in files) return down(files.reason);
     let challenged = false;
     for (const key of files.keys) {
