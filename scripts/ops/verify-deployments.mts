@@ -18,7 +18,8 @@ const deployments = [
 /** How long a challenge page may take to clear before the address counts as failed. */
 const CHALLENGE_TIMEOUT_MS = 30_000;
 
-const challenged = (response: Response) => response.headers()['x-vercel-mitigated'] === 'challenge';
+/** Vercel's challenge page, or Cloudflare's (beta since Dec 18, www from its move: CIV-6009). */
+const challenged = (response: Response) => [response.headers()['x-vercel-mitigated'], response.headers()['cf-mitigated']].includes('challenge');
 
 class ChallengeNotCleared extends Error {}
 

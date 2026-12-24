@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { atlasInternalDir } from '../lib/atlasInternal';
+import { MCP_ORIGIN, MCP_WORKERS_DEV_ORIGIN } from '../../shared/rules/paths';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const SCRIPT = join(ROOT, 'mcp/weekly-bank.py');
@@ -23,6 +24,11 @@ args = sys.argv[1:]
 prompt = args[-1] if 'stream-json' in args else sys.stdin.read()
 if 'stream-json' in args:
     print(json.dumps({'type': 'system', 'subtype': 'init', 'mcp_servers': [{'name': 'atlas-studio', 'status': os.environ.get('FAKE_MCP', 'connected')}]}))
+    if os.environ.get('FAKE_SAY_URL'):
+        url = json.load(open(args[args.index('--mcp-config') + 1]))['mcpServers']['atlas-studio']['url']
+        open(os.path.join(os.environ['HOME'], 'asked-url'), 'w').write(url)
+        print(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 't1', 'name': 'mcp__atlas-studio__find_route', 'input': {}}]}}))
+        print(json.dumps({'type': 'result', 'result': 'asked ' + url})); sys.exit(0)
     if os.environ.get('FAKE_NO_CALLS'):
         print(json.dumps({'type': 'result', 'result': 'From memory: every 10 minutes.'})); sys.exit(0)
     print(json.dumps({'type': 'assistant', 'message': {'content': [{'type': 'tool_use', 'id': 't1', 'name': 'mcp__atlas-studio__route_frequency', 'input': {'agency': 'X', 'route': '1'}}]}}))
@@ -52,6 +58,19 @@ describe('weekly question bank (CIV-3199)', () => {
     expect(first.calls[0].answer).toContain('END-OF-RESULT');
     expect(first.answer).toBe('Every 15 minutes.');
     expect(log).not.toContain('https://example.invalid/secret-link');
+  });
+
+  // CIV-5719: Cloudflare challenges GitHub's machines at the MCP's own domain, so the run asks the same Worker's other address there.
+  it.each([
+    ['on GitHub', { GITHUB_ACTIONS: 'true' }, MCP_WORKERS_DEV_ORIGIN],
+    ['anywhere else', { GITHUB_ACTIONS: '' }, MCP_ORIGIN],
+  ])('asks the hosted MCP at the address that answers %s, and logs neither link', (_, env, origin) => {
+    const out = join(dir, `address-${env.GITHUB_ACTIONS}`);
+    py(['run', '--out', out, '--n', '0'], { ATLAS_MCP_TESTS_LINK: `${MCP_ORIGIN}/t/secret-token/mcp`, FAKE_SAY_URL: '1', ...env });
+    expect(readFileSync(join(dir, 'asked-url'), 'utf8')).toBe(`${origin}/t/secret-token/mcp`);
+    const log = readFileSync(join(out, 'log.jsonl'), 'utf8');
+    expect(log).toContain('<tester link>');
+    expect(log).not.toContain('secret-token');
   });
 
   // CIV-5714: a run whose Atlas server never connected scored 0 of 47 and filed a drop; now it fails and records nothing.

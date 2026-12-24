@@ -8,7 +8,7 @@ ok: true
   "Midday (9 AM–3 PM)",
   "Evening (7–11 PM)"
  ],
- "figureNote": "figures are each tested part of the day's schedule in plain words, in periodsTested's order: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
+ "figureNote": "figures are each tested part of the day's schedule in plain words, in the order they were tested: give those first. The first figure in each why line is the typical wait, the one the standard is tested on.",
  "tested": 8,
  "pass": 1,
  "fail": 7,
