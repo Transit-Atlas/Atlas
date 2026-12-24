@@ -24,6 +24,7 @@ import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keptRow, keptRowWords } from './routeCardKeptRows';
+import { routePartwayEdge } from './partwayEdge';
 import { directionRunsIn, emptyCardRows } from './routeCardEmptyCard';
 import { borrowedRowFixes, type BorrowedRowFix } from './borrowedRowNumbers';
 import { type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
@@ -594,7 +595,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
   }).map((g): CardGroup => (noRowNamed && !allLackHeadsigns && sameHeadway && partPeriodGroups.length === 0 && g.dirId !== directionGroups[0].dirId ? { ...g, broughtBack: true } : g));
   // CIV-6855: a card with no figure and no row but "Irregular" names, where the list gives a figure, keeps a row for each direction it is read from.
   // The map's marks read the card without them (CIV-7064 draws those lines).
-  const emptyCard = !nightView && !input.forMap && !filledGroups.some(g => g.shared != null || g.rows.length > 0);
+  const emptyCard = !nightView && !input.forMap && !filledGroups.some(g => g.shared != null || g.rows.length > 0) && routePartwayEdge(directions, period) != null;
   const edgeGroups = !emptyCard ? [] : directionGroups.flatMap((g, gi): CardGroup[] => {
     const inDirection = directions.filter(d => dirIdNum(d.directionId) === dirIdNum(g.dirId));
     const read = emptyCardRows(inDirection, period);

@@ -9,6 +9,7 @@ import type { DayType, ShapeProperties } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
 import ttc354json from './fixtures/ttc-354-weekday.json';
 import cornwall61json from './fixtures/cornwall-61-weekday.json';
+import kingston4json from './fixtures/kingston-4-saturday.json';
 import sault3json from './fixtures/sault-3-sunday.json';
 
 // Release-my07zmos. Each card had no row in the part of the day while its list gave a figure (Atlas-Internal#2060, CIV-6855).
@@ -48,6 +49,11 @@ describe('a card with no row where the list gives a figure keeps the row the fig
     const { rows, list } = read(sault3json, 'sault-ste-marie', '3', 'Sunday', 'amPeak');
     expect(rows).toEqual(['to Westside 1 CW: 2 trips from 7–9 AM', 'to Westside 2 CCW: 1 trip from 7–9 AM']);
     expect(list).toMatchObject({ headway: null, noRegular: true });
+  });
+  it('adds no row where the list itself gives no figure (Kingston 4 Saturday 6-9 AM: one way has too few buses)', () => {
+    const { rows, list } = read(kingston4json, 'kingston', '4', 'Saturday', 'amPeak');
+    expect(list).toMatchObject({ headway: null });
+    expect(rows).toEqual([]);
   });
   it('adds no row where the figure is known to be untrue (UNTRUE_FIGURE_CARDS)', () => {
     expect(read(ttc354json, 'smat', '354', 'Weekday', 'amPeak', '30').rows).toEqual([]);
