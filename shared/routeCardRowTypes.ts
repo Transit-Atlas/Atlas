@@ -153,6 +153,8 @@ export interface RouteCardModel {
   primaryMultiBranch: RouteCardDirectionGroup | undefined;
   activeRangeDirections: ShapeProperties[];
   doesNotRun: boolean;
+  /** CIV-6855: the rows were read from the list's figure on a card whose only line was when the route runs. */
+  hadHoursLine?: true;
   /** Identical unnamed directions shown as one. */
   collapseGroups: boolean;
   /** The groups the card shows, after collapsing identical unnamed directions. */

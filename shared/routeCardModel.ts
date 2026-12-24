@@ -645,7 +645,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
   return {
     stretchMode, contract, allDay, noRegularService, noRegularLabel, limitedWord, hasPeriodService: hasPeriodService || readsEdge, hasPartialPeriodService: hasPartialPeriodService && !readsEdge,
     unevenGap: () => unevenPeriodMaxGap(directionGroups, period),
-    primaryMultiBranch, activeRangeDirections, doesNotRun: doesNotRun && !readsEdge, collapseGroups, displayGroups: readsEdge ? edgeGroups.map(g => g.source) : displayGroups,
+    primaryMultiBranch, activeRangeDirections, doesNotRun: doesNotRun && !readsEdge, ...(readsEdge && (!hasPeriodService || doesNotRun) ? { hadHoursLine: true as const } : {}), collapseGroups, displayGroups: readsEdge ? edgeGroups.map(g => g.source) : displayGroups,
     showDirectionSections: readsEdge ? shouldShowDirectionSections(edgeGroups.map(g => g.source)) : showDirectionSections, groups, rowHeadways, reportServiceLines,
   };
 }

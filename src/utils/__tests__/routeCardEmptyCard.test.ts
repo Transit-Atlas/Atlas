@@ -8,6 +8,7 @@ import { routeListDisplay } from '../../../shared/routeListDisplay';
 import type { DayType, ShapeProperties } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
 import ttc354json from './fixtures/ttc-354-weekday.json';
+import ttc320json from './fixtures/ttc-320-11902-weekday.json';
 import cornwall61json from './fixtures/cornwall-61-weekday.json';
 import kingston4json from './fixtures/kingston-4-saturday.json';
 import sault3json from './fixtures/sault-3-sunday.json';
@@ -46,6 +47,17 @@ describe('a card with no row where the list gives a figure keeps the row the fig
   it("leaves the stop card's words for a route with no number at the stop as they were", () => {
     const rows = ttc354json.features.map(f => ({ ...f.properties, agencySlug: 'ttc' })) as unknown as ShapeProperties[];
     expect(plain(routeCardNoNumberWords(rows, 'amPeak'))).toBe('Runs only from 6–7 AM');
+  });
+  it('keeps the line saying when the route runs until every direction with buses has a row and the rows give its hours', () => {
+    // TTC 320 weekday late: three northbound buses from 1:49 AM, and no figure to give them a row.
+    const late = read(ttc320json, 'ttc', '320', 'Weekday', 'late');
+    expect(late.rows).toEqual(['to Queens Quay: every 5 min from 1:26 AM']);
+    expect(late.notes).toContain('This route runs only from 1–2 AM.');
+    expect(read(ttc354json, 'ttc', '354', 'Weekday', 'amPeak').notes).not.toContain('This route runs only');
+    // A bus that leaves outside its hours makes it untrue, so it goes.
+    const early = structuredClone(ttc320json);
+    for (const f of early.features) if (f.properties.directionId === 1) Object.assign(f.properties, { tripStartFirst: 24 * 60 + 5 });
+    expect(read(early, 'ttc', '320', 'Weekday', 'late').notes).not.toContain('This route runs only');
   });
   it('names both places where the buses go to two (Cornwall 61 weekday midday)', () => {
     const routeId = String(cornwall61json.features.find(f => (f.properties as { stretchPeriodEdge?: Record<string, unknown> }).stretchPeriodEdge?.midday)!.properties.routeId);

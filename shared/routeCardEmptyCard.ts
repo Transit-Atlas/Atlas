@@ -85,6 +85,12 @@ export function emptyCardRows(direction: readonly ShapeProperties[], period: Tim
   return [{ feature, places }];
 }
 
+/** Whether every direction with buses to board in the period has a row on the card (TTC 320 late: its northbound has buses and no row). */
+export function everyRunningDirectionHasRow(directions: readonly ShapeProperties[], groups: ReadonlyArray<{ dirId: number; rows: readonly unknown[] }>, period: TimePeriod): boolean {
+  return [...new Set(directions.map(d => d.directionId ?? 0))].every(dir => groups.some(g => g.dirId === dir && g.rows.length > 0)
+    || !directionRunsIn(directions.filter(d => (d.directionId ?? 0) === dir), period));
+}
+
 /** Whether a direction beside those rows has any bus in the period; one with none gets no row (TTC 354 westbound, after 6 AM). */
 export function directionRunsIn(direction: readonly ShapeProperties[], period: TimePeriod): boolean {
   return period !== 'all' && (runningLines(direction, period).length > 0
