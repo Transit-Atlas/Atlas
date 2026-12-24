@@ -114,7 +114,7 @@ describe('readers give each packed file back as built', () => {
     const seen: string[] = [];
     const store = splitStore(urlReader('https://data.invalid/atlas/releases/release-a/mcp', undefined, server(files, true, seen)));
     expect(await store.routeRows!('stm', 'Weekday', '51')).toEqual(rows(1).rows);
-    expect(seen.some(k => /^atlas\/releases\/release-old\/mcp\/agencies\/stm\/rows-[0-9a-f]+\.pack$/.test(k))).toBe(true);
+    expect(seen.some(k => /^atlas\/releases\/release-old\/mcp\/agencies\/stm\/rows-[0-9a-f]{32}\.pack$/.test(k))).toBe(true);
     expect(seen).toContain('atlas/releases/release-old/mcp/agencies/stm/rows.pack.json');
   });
 });
