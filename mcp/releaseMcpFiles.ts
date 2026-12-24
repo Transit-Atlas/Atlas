@@ -27,7 +27,7 @@ import { createHash } from 'node:crypto';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
-import { MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, mcpReuseGroup, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
+import { MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, isPackFile, mcpReuseGroup, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
 import { packFolder } from './packFolder';
 import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
@@ -236,7 +236,9 @@ if (dryRun) {
   const p = await plan();
   console.log(say(p));
   writeFileSync(join(work, 'report.json'), JSON.stringify(report, null, 2));
-  await runWithConcurrency(p.send.map(f => async () => { await r2PutFile(`${prefix}/${f}`, join(out, f), 'application/json', { cacheControl }); }), MCP_UPLOAD_CONCURRENCY);
+  // CIV-6257: packs first. A live release's folder is being read while it is rewritten, so each pack is up before its index names it.
+  for (const batch of [p.send.filter(isPackFile), p.send.filter(f => !isPackFile(f))])
+    await runWithConcurrency(batch.map(f => async () => { await r2PutFile(`${prefix}/${f}`, join(out, f), 'application/json', { cacheControl }); }), MCP_UPLOAD_CONCURRENCY);
   // CIV-5857: every built file, sent, skipped or reused, is in R2 as built before the manifest (which publish requires) goes up.
   for (const id of [releaseId, ...new Set(Object.values(p.reuse))]) await listFolder(id, true);
   const problems = servedProblems(releaseId, built, p.reuse, id => listings.get(id) ?? new Map());
