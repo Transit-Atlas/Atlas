@@ -42,6 +42,8 @@ describe('similar size without occasional routes (CIV-5241)', () => {
     expect(out.sizeRange).toBe('2–8 weekday routes, leaving out occasional ones');
     // city (12) is no longer a peer; coaches, all occasional, keeps its 4. Each row still gives the agency's own full count.
     expect(out.ranking.map(r => [r.agency, r.weekdayRoutes]).sort()).toEqual([['coaches', 4], ['schools', 6], ['small', 2], ['suburb', 12]]);
+    // A row over the size range says how many of its routes are the occasional ones left out of it.
+    expect(out.ranking.find(r => r.agency === 'suburb')).toMatchObject({ weekdayRoutes: 12, ofThoseOccasional: 8 });
   });
 
   it('sizes an agency by all its routes, and says so, where none is regular or it is named for it', async () => {

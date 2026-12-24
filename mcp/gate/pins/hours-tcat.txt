@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "endsBefore": "10 PM",
  "routesOnDay": 24,
- "count": 17,
+ "count": 11,
  "routes": [
   {
    "route": "10",
@@ -43,46 +43,10 @@ ok: true
    "last": "8:04 PM"
   },
   {
-   "route": "31",
-   "name": "31",
-   "first": "6:58 AM",
-   "last": "8:32 PM"
-  },
-  {
-   "route": "36",
-   "name": "36",
-   "first": "6:05 AM",
-   "last": "8:47 PM"
-  },
-  {
-   "route": "37",
-   "name": "37",
-   "first": "6:18 AM",
-   "last": "8:10 PM"
-  },
-  {
    "route": "40",
    "name": "40",
    "first": "6:40 AM",
    "last": "7:58 PM"
-  },
-  {
-   "route": "43",
-   "name": "43",
-   "first": "6:36 AM",
-   "last": "8:55 PM"
-  },
-  {
-   "route": "52",
-   "name": "52",
-   "first": "6:39 AM",
-   "last": "7:15 PM"
-  },
-  {
-   "route": "65",
-   "name": "65",
-   "first": "6:37 AM",
-   "last": "6:24 PM"
   },
   {
    "route": "67",
@@ -109,6 +73,45 @@ ok: true
    "last": "4:22 PM"
   }
  ],
+ "occasionalRoutes": [
+  {
+   "route": "31",
+   "name": "31",
+   "first": "6:58 AM",
+   "last": "8:32 PM"
+  },
+  {
+   "route": "36",
+   "name": "36",
+   "first": "6:05 AM",
+   "last": "8:47 PM"
+  },
+  {
+   "route": "37",
+   "name": "37",
+   "first": "6:18 AM",
+   "last": "8:10 PM"
+  },
+  {
+   "route": "43",
+   "name": "43",
+   "first": "6:36 AM",
+   "last": "8:55 PM"
+  },
+  {
+   "route": "52",
+   "name": "52",
+   "first": "6:39 AM",
+   "last": "7:15 PM"
+  },
+  {
+   "route": "65",
+   "name": "65",
+   "first": "6:37 AM",
+   "last": "6:24 PM"
+  }
+ ],
+ "occasionalNote": "The routes in occasionalRoutes also fit, but they are occasional: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "2026-12-19",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 19, 2026.",

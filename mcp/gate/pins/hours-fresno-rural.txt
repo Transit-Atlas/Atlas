@@ -4,29 +4,11 @@ ok: true
  "day": "Weekday",
  "endsBefore": "10 PM",
  "routesOnDay": 7,
- "count": 7,
+ "count": 3,
  "routes": [
-  {
-   "route": "Coalinga Transit",
-   "name": "Coalinga Transit",
-   "first": "8 AM",
-   "last": "2:50 PM"
-  },
-  {
-   "route": "Huron Transit",
-   "name": "Huron Transit",
-   "first": "9 AM",
-   "last": "4:18 PM"
-  },
   {
    "route": "Kingsburg-Reedley",
    "name": "Kingsburg-Reedley",
-   "first": "7 AM",
-   "last": "3:45 PM"
-  },
-  {
-   "route": "Orange Cove Transit",
-   "name": "Orange Cove Transit",
    "first": "7 AM",
    "last": "3:45 PM"
   },
@@ -41,6 +23,26 @@ ok: true
    "name": "Southeast Transit",
    "first": "7:05 AM",
    "last": "4:45 PM"
+  }
+ ],
+ "occasionalRoutes": [
+  {
+   "route": "Coalinga Transit",
+   "name": "Coalinga Transit",
+   "first": "8 AM",
+   "last": "2:50 PM"
+  },
+  {
+   "route": "Huron Transit",
+   "name": "Huron Transit",
+   "first": "9 AM",
+   "last": "4:18 PM"
+  },
+  {
+   "route": "Orange Cove Transit",
+   "name": "Orange Cove Transit",
+   "first": "7 AM",
+   "last": "3:45 PM"
   },
   {
    "route": "Westside Transit",
@@ -49,6 +51,7 @@ ok: true
    "last": "4:12 PM"
   }
  ],
+ "occasionalNote": "The routes in occasionalRoutes also fit, but they are occasional: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "2026-12-31",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until December 31, 2026.",
