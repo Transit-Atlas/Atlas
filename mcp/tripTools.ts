@@ -105,7 +105,9 @@ async function noRouteBetween(args: Args, ags: Awaited<ReturnType<typeof agencie
   if (!any.byRoute.size) return null;
   const a = await needAgency(args.agency), list = await data.routeList(a, dayType);
   const near = (await Promise.all(asked.filter(r => !data.findRoute(list, r)).map(r => data.closestRouteNames(a, r, dayType)))).flat();
-  return MCP_ANSWER_NOTES.tripTimeNoRoute(await routesAskedNames(a, asked), [...any.byRoute.keys()], [...new Set(near)]);
+  const names = await routesAskedNames(a, asked);
+  // A route of the same name that does serve both is the other one (Eau Claire's two "DRC Express").
+  return MCP_ANSWER_NOTES.tripTimeNoRoute(names, [...any.byRoute.keys()].map(n => (names.includes(n) ? `the other ${n}` : n)), [...new Set(near)]);
 }
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});
 
