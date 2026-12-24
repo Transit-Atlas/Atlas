@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COMPARED_HEADERS, MISSING_ASSET, PREVIEW_BOT, differences, expected, expectationMisses, probes, realAsset } from '../ops/site-compare';
+import { COMPARED_HEADERS, HTTP_PATH, MISSING_ASSET, PREVIEW_BOT, differences, expected, expectationMisses, httpMiss, probes, realAsset } from '../ops/site-compare';
 
 // CIV-6008: the Cloudflare copy is checked against the live site at every address vercel.json names.
 describe('the live-vs-Cloudflare site compare (CIV-6008)', () => {
@@ -50,5 +50,15 @@ describe('the live-vs-Cloudflare site compare (CIV-6008)', () => {
     expect(expectationMisses(fn, { status: 404, headers: { ...fn.headers, 'cache-control': YEAR } })).toHaveLength(1);
     expect(expectationMisses(fn, { status: 200, headers: fn.headers })).toEqual([]);
     expect(realAsset(['about', 'index-AbCdEf12.css', 'index-AbCdEf12.js'])).toEqual([{ path: '/assets/index-AbCdEf12.js' }]);
+  });
+
+  it('fails a copy that answers http without sending it to https, as beta did (CIV-7223)', () => {
+    const at = 'https://copy.example';
+    expect(httpMiss(at, { status: 200, location: null })).toMatch(/no redirect/);
+    expect(httpMiss(at, { status: 308, location: `${at}/about` })).not.toBeNull();
+    expect(httpMiss(at, { status: 301, location: `${at}${HTTP_PATH}` })).not.toBeNull();
+    expect(httpMiss(at, { status: 308, location: `${at}${HTTP_PATH}` })).toBeNull();
+    expect(COMPARED_HEADERS).toContain('strict-transport-security');
+    expect(expected({ path: '/no/such/page' }, () => false).headers['strict-transport-security']).toBeTruthy();
   });
 });
