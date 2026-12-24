@@ -1,2 +1,2 @@
 ok: false
-Petaluma Transit has no route matching "2" on Sunday. It runs on Weekday: call again with one of those days.
+Atlas has no Sunday figures for a route matching "2" at Petaluma Transit; it has weekday figures: call again with one of those days. Never say it doesn't run on Sundays.

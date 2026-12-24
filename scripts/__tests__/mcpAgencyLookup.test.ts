@@ -145,9 +145,9 @@ describe('a route not found on the day asked (#2273)', () => {
     expect(note).toBe(`Cape Cod Regional Transit Authority (CCRTA)'s current schedule (valid through 2027-02-01) has no route matching "WHOOSH Trolley" on any day. A route that runs only in another season, or has ended, isn't in it, so Atlas has no figure for it now.`);
   });
 
-  it('names the days a route does run when it is not on the day asked', async () => {
+  it('names the days Atlas has a route on when it is not on the day asked', async () => {
     data.useStore(st);
-    expect(await data.routeNotFoundNote(a, 'Flex', 'Weekday', '2027-02-01')).toMatch(/no route matching "Flex" on Weekday\. It runs on Saturday: call again/);
+    expect(await data.routeNotFoundNote(a, 'Flex', 'Weekday', '2027-02-01')).toBe(`Atlas has no weekday figures for a route matching "Flex" at Cape Cod Regional Transit Authority (CCRTA); it has Saturday figures: call again with one of those days. Never say it doesn't run on weekdays.`);
   });
 });
 
