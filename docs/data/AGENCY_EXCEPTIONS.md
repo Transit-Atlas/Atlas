@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1262 config exceptions across 411 agencies (258 with reason, link and date); 42 in code.
+1271 config exceptions across 412 agencies (267 with reason, link and date); 42 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -14,7 +14,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Mode corrected | `modeOverrides` | 44 | 119 | 119 | 36 | 2 |
 | Stop renamed | `stopRenames` | 5 | 465 | 2 | 2 | 2 |
 | Route renamed | `routeRenames` | 7 | 97 | 6 | 6 | 6 |
-| Headsign renamed | `headsignRenames` | 3 | 15 | 8 | 8 | 8 |
+| Headsign renamed | `headsignRenames` | 4 | 24 | 17 | 17 | 17 |
 | Same-number routes told apart | `sameNameRoutes` | 11 | 47 | 2 | 2 | 2 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
@@ -1061,6 +1061,15 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | sfmta | routeId 39, from Fisherman`s Wharf, to Fisherman's Wharf | — | — | — |
 | sfmta | routeId 8BX, from Fisherman`s Wharf, to Fisherman's Wharf | — | — | — |
 | sfmta | routeId FBUS, from Fisherman`s Wharf, to Fisherman's Wharf | — | — | — |
+| wata | routeId 1, from Elm hurst St at Lee Hall, to Elmhurst St at Lee Hall | The feed's destinations are written for the voice announcer: speech codes and words spelled as they sound ("roshahmhbeau"). Each entry takes the name the feed … | CIV-7092 | 2026-12-23 |
+| wata | routeId 2, from East roshahmhbeau drive at \\sel=alt3\\Wal-Mart, to E Rochambeau Dr at Wal-… | The feed's destinations are written for the voice announcer: speech codes and words spelled as they sound ("roshahmhbeau"). Each entry takes the name the feed … | CIV-7092 | 2026-12-23 |
+| wata | routeId 4, from East roshahmhbeau drive at \\sel=alt3\\Wal-Mart, to E Rochambeau Dr at Wal-… | The feed's destinations are written for the voice announcer: speech codes and words spelled as they sound ("roshahmhbeau"). Each entry takes the name the feed … | CIV-7092 | 2026-12-23 |
+| wata | routeId 4, from New Town \\sel=alt2\\Avenue at Velocity., to New Town Ave at Velocity | The feed's destinations are written for the voice announcer: speech codes and words spelled as they sound ("roshahmhbeau"). Each entry takes the name the feed … | CIV-7092 | 2026-12-23 |
+| wata | routeId 6, from Colonial Pkwy at The \\sel=alt2\\Settlement, to Colonial Pkwy at The Settle… | The feed's destinations are written for the voice announcer: speech codes and words spelled as they sound ("roshahmhbeau"). Each entry takes the name the feed … | CIV-7092 | 2026-12-23 |
+| wata | routeId 7, from East roshahmhbeau drive at \\sel=alt3\\Wal-Mart, to E Rochambeau Dr at Wal-… | The feed's destinations are written for the voice announcer: speech codes and words spelled as they sound ("roshahmhbeau"). Each entry takes the name the feed … | CIV-7092 | 2026-12-23 |
+| wata | routeId 9, from Bahruhm's villroad at LaGrange Park way., to Barhamsville Rd at LaGrange … | The feed's destinations are written for the voice announcer: speech codes and words spelled as they sound ("roshahmhbeau"). Each entry takes the name the feed … | CIV-7092 | 2026-12-23 |
+| wata | routeId 9, from East roshahmhbeau drive at \\sel=alt3\\Wal-Mart, to E Rochambeau Dr at Wal-… | The feed's destinations are written for the voice announcer: speech codes and words spelled as they sound ("roshahmhbeau"). Each entry takes the name the feed … | CIV-7092 | 2026-12-23 |
+| wata | routeId 11, from Bahruhm Blvd at Rivermeade, to Barham Blvd at Rivermeade | The feed's destinations are written for the voice announcer: speech codes and words spelled as they sound ("roshahmhbeau"). Each entry takes the name the feed … | CIV-7092 | 2026-12-23 |
 
 ## Same-number routes told apart (`sameNameRoutes`)
 

@@ -55,6 +55,7 @@ jobs:
       feed_base: ${{ steps.refs.outputs.feed_base }}
       tag_base: ${{ steps.refs.outputs.tag_base }}
       archive_listing: ${{ steps.listing.outputs.artifact }}
+      slot: ${{ steps.refs.outputs.slot }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -138,6 +139,7 @@ jobs:
             echo "feed_base=$feed_base"
             echo "tag_base=$named"
           } >> "$GITHUB_OUTPUT"
+          echo "slot=$(( GITHUB_RUN_NUMBER % 3 + 1 ))" >> "$GITHUB_OUTPUT"
           {
             echo "## Dry run for \`$GITHUB_REF_NAME\`"
             echo ""
@@ -181,6 +183,12 @@ jobs:
       fail-fast: false
       matrix:
         side: ${{ fromJSON(needs.plan.outputs.sides) }}
+    # CIV-7067: GitHub runs 20 of our jobs at once, and a dry run holds two of them for over an hour (five held up main's own
+    # checks on Dec 23, 2026, and the 6 PM deploy was skipped). So three dry runs build at a time; the next one waits its
+    # turn, first come first served, without holding a runner.
+    concurrency:
+      group: dryrun-build-${{ needs.plan.outputs.slot }}-${{ matrix.side }}
+      queue: max
     uses: ./.github/workflows/rebuild-release.yml
     with:
       ref: ${{ matrix.side == 'base' && needs.plan.outputs.base || needs.plan.outputs.change }}
