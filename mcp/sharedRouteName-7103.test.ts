@@ -65,7 +65,7 @@ describe('a route name two routes share (CIV-7103)', () => {
   it('where History has only one of them, the answer opens with the one it lacks, then names the one its figures are for', async () => {
     const res = await ask('route_history', { route: 'King' });
     expect(Object.keys(res)[0]).toBe('sayFirst');
-    expect(res.sayFirst).toMatch(/no past schedules for 304.*Every figure here is for 504/);
+    expect(res.sayFirst).toMatch(/no past schedules yet for 304.*Every figure here is for 504/);
     expect(res.route).toBe('504');
   });
   it('routes with no number are asked about by a code every stop tool takes, each for that route alone (Eau Claire DRC Express)', async () => {

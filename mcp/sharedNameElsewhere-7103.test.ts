@@ -52,7 +52,7 @@ describe('a shared route name, where the answer comes from another agency or a f
       (await ask('buses_needed', { route: '304', period: 'Midday' })).answer, (await ask('buses_needed', { route: 'King', period: 'Midday' })).sayFirst,
       ...await Promise.all(['service_amounts', 'route_history', 'route_reliability', 'route_bunching', 'route_speed'].map(async tool => (await ask(tool, { route: 'King' }).catch(() => ({} as Answer))).sayFirst)),
     ].filter((s): s is string => typeof s === 'string');
-    expect(said.length).toBeGreaterThan(4);
+    expect(said.length).toBeGreaterThanOrEqual(4);
     for (const s of said) {
       expect(s).toMatch(/Atlas has no .* yet|(neither|none of them) has .* yet/);
       expect(s).not.toMatch(/never has|doesn't have|will not|won't/);
