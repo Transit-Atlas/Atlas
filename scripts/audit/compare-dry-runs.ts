@@ -54,8 +54,8 @@ import type { AgencyStopEdges } from '../../shared/stopEdges.js';
 
 export const EXAMPLES_PER_KIND = 20;
 
-export type Kind = 'headways' | 'map colours' | 'map overlays' | 'trip counts' | 'night values' | 'stop figures' | 'card rows' | 'stop cards' | 'stop directions' | 'stop edges' | 'release gate';
-export const KINDS: Kind[] = ['headways', 'map colours', 'map overlays', 'trip counts', 'night values', 'stop figures', 'card rows', 'stop cards', 'stop directions', 'stop edges', 'release gate'];
+export type Kind = 'headways' | 'map colours' | 'map overlays' | 'trip counts' | 'night values' | 'stop figures' | 'shared stretch lines' | 'card rows' | 'stop cards' | 'stop directions' | 'stop edges' | 'release gate';
+export const KINDS: Kind[] = ['headways', 'map colours', 'map overlays', 'trip counts', 'night values', 'stop figures', 'shared stretch lines', 'card rows', 'stop cards', 'stop directions', 'stop edges', 'release gate'];
 
 export interface Diff {
   kind: Kind;
@@ -89,7 +89,7 @@ const rowName = (p: Props) => `${p.routeShortName || p.routeLongName || p.routeI
 const NIGHT_FIELDS = ['nightService', 'nightService30', 'nightService60', 'nightService90'] as const;
 const STOP_FIELDS = [['stopHeadways', 'stop figure'], ['stopTiers', 'stop tier'], ['stopPeriodHeadways', 'stop period figures']] as const;
 /** The fields the kinds above read off a row; card rows names every other field that changed. */
-const ROW_KIND_FIELDS = new Set<string>(['departuresInDay', ...NIGHT_FIELDS, ...STOP_FIELDS.map(([f]) => f)]);
+const ROW_KIND_FIELDS = new Set<string>(['departuresInDay', ...NIGHT_FIELDS, 'directionReading', ...STOP_FIELDS.map(([f]) => f)]);
 
 const directionOf = (p: Props) => JSON.stringify([p.routeId, p.day, p.directionId ?? '']);
 
@@ -111,6 +111,7 @@ export function diffAgencyRows(slug: string, base: readonly Feature[], change: r
   const c = featureRows(change);
   const [baseRows, changeRows] = [b, c].map(rows => Map.groupBy(rows.values(), directionOf));
   const seenStops = new Set<string>();
+  const seenLines = new Set<string>();
   for (const [key, cp] of c) {
     const bp = b.get(key);
     if (!bp) { out.push({ kind: 'map colours', slug, where: rowName(cp), what: 'row', base: 'none', change: `tier ${show(cp.tier)}` }); continue; }
@@ -132,6 +133,14 @@ export function diffAgencyRows(slug: string, base: readonly Feature[], change: r
           out.push(diff);
         }
       }
+    }
+    // CIV-7034: a changed Shared stretch line is its own kind, period by period: under card rows, 45 of them sat behind 10,594 stretchMeta changes.
+    const [bl, cl] = [bp, cp].map(p => (p.directionReading ?? {}) as Record<string, unknown>);
+    for (const period of new Set([...Object.keys(bl), ...Object.keys(cl)])) {
+      const line = [directionOf(cp), period, show(bl[period]), show(cl[period])];
+      if (line[2] === line[3] || seenLines.has(line.join('|'))) continue; // every row of the direction carries the same line: once is enough
+      seenLines.add(line.join('|'));
+      out.push({ kind: 'shared stretch lines', slug, where, what: period, base: line[2], change: line[3] });
     }
     const fields = [...new Set([...Object.keys(bp), ...Object.keys(cp)])]
       .filter(f => !ROW_KIND_FIELDS.has(f) && JSON.stringify(bp[f] ?? null) !== JSON.stringify(cp[f] ?? null)).sort();
