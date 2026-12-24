@@ -37,7 +37,7 @@ private_refusal() {
     check="$(cd "$(git rev-parse --git-common-dir)/../.." && pwd)/Atlas-worktrees/_tools/private-files.py"
   fi
   found="$(python3 -I "$check" commit "$1" 2>&1)" && return 0
-  echo "Nothing pushed. The Atlas repo is public, and these files look private:"; printf '%s\n' "${found:-the check itself failed}"
+  echo "Private files can't go into the public Atlas repo: $(tr '\n' ' ' <<<"${found:-the check itself failed}")"
   return 1
 }
 
@@ -59,7 +59,8 @@ cloud_run_tag() {
     name="$earlier" made="$(cut -d' ' -f2 "$record")"
   fi
   if [ -z "$earlier" ]; then
-    private_refusal "$tip" >&2 || return 2
+    # Not "no answer from the cloud": merge-ready must not go on to the Mac's checks and merge it (CIV-6928's fallback).
+    private_refusal "$tip" >&2 || { echo "Nothing pushed." >&2; CLOUD_JOB_FAILED=1; return 2; }
     git tag -a "$name" -m "$msg" "$tip" || { echo "Could not make the tag $name." >&2; return 2; }
     if ! git push --quiet origin "refs/tags/$name"; then echo "Could not push the tag $name." >&2; return 2; fi
     mkdir -p "$(dirname "$record")" && echo "$name $said $(gh_now)" > "$record"

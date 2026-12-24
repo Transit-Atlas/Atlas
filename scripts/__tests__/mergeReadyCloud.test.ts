@@ -120,6 +120,29 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
     expect(git('show', 'main:src/x.ts')).toContain('x = 2');
   });
 
+  it('leaves out a branch with a private file, and pushes or merges nothing when main itself has one (CIV-7131)', () => {
+    branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+    branch('admin/story', 'docs/story.md', 'a draft\n');
+    // Stands in for private-files.py: refuses any commit that holds docs/story.md.
+    const checker = join(dir, 'check.py');
+    writeFileSync(checker, 'import subprocess, sys\nif "docs/story.md" in subprocess.check_output(["git", "ls-tree", "-r", "--name-only", sys.argv[2]], text=True):\n    print("docs/story.md: same as a private file")\n    sys.exit(1)\n');
+    writeFileSync(join(dir, 'batch.txt'), 'admin/good|CIV-1|x is 2\nadmin/story|CIV-2|a story\n');
+    const r = merge({ PRIVATE_FILES_CHECK: checker }, '--batch', join(dir, 'batch.txt'), '--cloud');
+    expect(r.stderr).toMatch(/REFUSED: admin\/story \(CIV-2\) Private files .*docs\/story\.md: same as a private file/);
+    expect(git('show', 'main:src/x.ts')).toContain('x = 2');
+    expect(git('ls-tree', '-r', '--name-only', 'main')).not.toContain('docs/story.md');
+
+    git('merge', '-q', '--no-edit', 'admin/story');
+    const head = git('rev-parse', 'main');
+    branch('admin/next', 'src/z.ts', 'export const z = 1;\n');
+    // The branch itself is refused too, since it starts from that main: nothing is pushed, checked on the Mac or merged.
+    const again = merge({ PRIVATE_FILES_CHECK: checker }, 'admin/next', 'CIV-3', '--cloud');
+    expect(again.status).not.toBe(0);
+    expect(again.stdout).not.toContain('Pushed check/');
+    expect(again.stdout + again.stderr).not.toContain('running the same checks on the Mac');
+    expect(git('rev-parse', 'main')).toBe(head);
+  });
+
   it('merges the branches the cloud passed, leaves out the one it failed, and cleans up the tag', () => {
     branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
     branch('admin/bad', 'src/fail-me.ts', 'export const y = 1;\n');
