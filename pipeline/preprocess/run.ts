@@ -73,7 +73,7 @@ export interface GtfsTransformOptions {
   headsignFromLongName?: boolean;
   /** CIV-7014: route ids whose trips with no headsign take the one the route's trips over the same stops carry (GPTC R4). */
   headsignFromSameStops?: string[];
-  /** CIV-6277: route ids left as the feed has them: trips with no direction stay so, and partly timed stops aren't filled (St. Lawrence 71 until CIV-7174, Bangor A until CIV-5837). */
+  /** CIV-6277: route ids left as the feed has them: trips with no direction stay so, and partly timed stops aren't filled (St. Lawrence 71 until CIV-7174, Bangor A until CIV-7051). */
   keepBlankDirections?: string[];
   /** CIV-4022: a trip is never named after a last stop closed to riders (a layover or garage: LA Metro, Duluth, Santa Barbara). */
   lastOpenStopNames?: boolean;
