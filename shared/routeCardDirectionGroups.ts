@@ -13,7 +13,7 @@ import type { PeriodKey } from './config';
 import { firstMainStretch } from './routeReadingFields';
 import { directionStretch } from './measuringStop';
 import { departuresInPeriodClockHours } from './routeRuns';
-import { ownDeparturesInPeriod, rowHasNoOwnTrips } from './ownDepartures';
+import { rowHasNoOwnTrips } from './ownDepartures';
 
 export interface RouteCardDirectionGroup {
   dirId: number;
@@ -63,7 +63,7 @@ export function buildDirectionGroups(
   forList = false,
 ): RouteCardDirectionGroup[] {
   if (!currentRoute) return [];
-  if (directionHeadsigns) currentRoute = withDirectionHeadsigns(currentRoute, directionHeadsigns, period);
+  if (directionHeadsigns) currentRoute = withDirectionHeadsigns(currentRoute, directionHeadsigns);
   const routeFeatures = (currentRoute as { features?: GeoJSON.Feature[] }).features ?? [];
   type Group = RouteCardDirectionGroup;
   const map = new Map<number, Group>();
@@ -153,16 +153,8 @@ export function buildDirectionGroups(
   return groups;
 }
 
-/**
- * Every feature of a direction named in `headsigns` takes that destination, on the card's rows and in its line lookups. Where the direction has
- * a row of its own to that destination, only in the parts of the day a bus of that row runs (St. Lawrence 71, 6-9 AM: its one bus goes to Price
- * Chopper, not The Arc; Strategy, 2026-12-24, CIV-6277).
- */
-function withDirectionHeadsigns<T extends { directions: ShapeProperties[] }>(route: T, named: Record<string, string>, period: TimePeriod): T {
-  const headsigns = Object.fromEntries(Object.entries(named).filter(([dir, to]) => {
-    const own = route.directions.filter(p => String(p.directionId ?? 0) === dir && p.headsign === to && p.departuresByHour);
-    return period === 'all' || !own.length || own.some(p => ownDeparturesInPeriod(p.departuresByHour!, period) > 0);
-  }));
+/** Every feature of a direction named in `headsigns` takes that destination, on the card's rows and in its line lookups. */
+function withDirectionHeadsigns<T extends { directions: ShapeProperties[] }>(route: T, headsigns: Record<string, string>): T {
   const swap = (p: ShapeProperties): ShapeProperties => {
     const h = headsigns[String(p.directionId ?? 0)];
     return h ? { ...p, headsign: h } : p;

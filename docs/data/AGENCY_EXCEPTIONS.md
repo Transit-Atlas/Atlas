@@ -32,9 +32,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
 | Headsign from the last stop | `headsignFromLastStop` | 10 | 10 | 3 | 3 | 3 |
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
+| Trips with no direction left as the feed has them | `keepBlankDirections` | 1 | 1 | 1 | 1 | 1 |
 | Unnamed trips take the name of trips over the same stops | `headsignFromSameStops` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
-| Direction headsign set | `directionHeadsigns` | 2 | 2 | 1 | 1 | 1 |
+| Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
 | Direction labels set | `directionLabels` | 5 | 37 | 35 | 35 | 35 |
 | Direction route pairs | `directionRoutePairs` | 1 | 1 | 0 | 0 | 0 |
 | Branch end set | `branchEnds` | 1 | 1 | 0 | 0 | 0 |
@@ -1301,6 +1302,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 |---|---|---|---|---|
 | bangor | — | The feed has no headsigns and its stops are named by code ("A - 300", "000 Transit Center"), so cards read "to 300"; each outer end reads the place in the rout… | CIV-5143 | 2026-12-11 |
 
+## Trips with no direction left as the feed has them (`keepBlankDirections`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| st-lawrence | 5856 | Route 71 on weekdays, as before CIV-6277: its 7:15 AM bus has no direction in the feed, and with it placed the 6-9 AM card said the route runs only from 8-9 AM… | CIV-6277 | 2026-12-24 |
+
 ## Unnamed trips take the name of trips over the same stops (`headsignFromSameStops`)
 
 | Agency | Entry | Reason | Link | Date |
@@ -1320,7 +1327,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | rfta | HC | — | — | — |
-| st-lawrence | 71 | Every weekday route 71 bus but the first ends at The Arc in Massena; the 7:15 AM ends at Price Chopper, and as the longest pattern it named the row in parts of… | CIV-6277 | 2026-12-24 |
 
 ## Direction labels set (`directionLabels`)
 

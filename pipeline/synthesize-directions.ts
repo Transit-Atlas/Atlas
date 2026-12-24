@@ -329,6 +329,7 @@ export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
     const hasAnyDir = rTrips.some(hasDir);
     if (hasAnyDir) {
       filledCount += fillBlankDirections(rTrips, hasDir, lastStopByTrip, stopNameById);
+      if (gtfs.keepBlankDirections?.includes(rTrips[0].route_id)) continue;
       const placed = placeBlankDirections(rTrips, hasDir, stopsByTrip);
       if (placed > 0) (gtfs.inferredDirectionRouteIds ??= new Set()).add(rTrips[0].route_id);
       inferredCount += placed;
