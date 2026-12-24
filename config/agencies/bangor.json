@@ -61,7 +61,13 @@
   "lastFeedContentKey": "e629559b31ca88c8",
   "lastTimetableKey": "b6c91a13bef25bda",
   "timetableChangedAt": "20261221",
+  "preprocess": "fill-partly-timed-stops",
   "exceptionNotes": {
+    "preprocess": {
+      "reason": "The feed times some stops on only some of a route's buses (route A at stop 161052: every other bus), and such a stop read as a part of the route with fewer buses: \"every 30–60 min\" for a bus every 30, and \"Irregular\" beside the shared line on B and V. Only those stops are filled in. Filling every blank stop moved other routes' times too, and U from every 30 to every 60.",
+      "issue": "CIV-6277",
+      "date": "2026-12-24"
+    },
     "headsignFromLongName": {
       "reason": "The feed has no headsigns and its stops are named by code (\"A - 300\", \"000 Transit Center\"), so cards read \"to 300\"; each outer end reads the place in the route's full name (\"to Capehart\"), the inbound end \"to Transit Center\", and the O loop no destination (Ryan picked 1, 2026-12-11).",
       "issue": "CIV-5143",

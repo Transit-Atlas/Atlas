@@ -28,7 +28,7 @@ import { fixSiskiyouRoute5PmTrip } from '../transforms/siskiyou-route5-pm-trip.j
 import { fixStopTimes, type StopTimeFix } from '../transforms/stop-time-fixes.js';
 import { renameCalendarServices, type CalendarServiceRename } from '../transforms/calendar-service-renames.js';
 import { fixStopCoordinates, type StopCoordinateFix } from '../transforms/stop-coordinate-fixes.js';
-import { interpolateUntimedStops } from '../transforms/interpolate-untimed-stops.js';
+import { fillPartlyTimedStops, interpolateUntimedStops } from '../transforms/interpolate-untimed-stops.js';
 import { dropMnrExpressBusPairs } from '../transforms/mnr-bus-pairs.js';
 import { dropSameSlotSubsetTrips } from '../transforms/same-slot-subset-trips.js';
 import { relabelCtaSameWayLoops } from '../transforms/cta-loop-directions.js';
@@ -43,7 +43,7 @@ import type { CorrectionNotice } from '../../shared/correctionNotices.js';
 
 // WVU PRT publishes route geometry separately from the schedule feed.
 // Keep this agency-specific transform opt-in rather than changing shared shape handling.
-export type GtfsPreprocess = 'nrt-day-night' | 'nrt-cleanup' | 'london-route-names' | 'metrolink-shapes' | 'wvu-prt-shapes' | 'wvu-prt-line' | 'brantford-route-labels' | 'st-george-labels' | 'interpolate-untimed-stops' | 'mountain-line-frequency-fix' | 'santafe-pickup-schedule' | 'mnr-bus-pairs' | 'cta-loop-directions' | 'eugene-emx-patterns' | 'siskiyou-route5-pm-trip';
+export type GtfsPreprocess = 'nrt-day-night' | 'nrt-cleanup' | 'london-route-names' | 'metrolink-shapes' | 'wvu-prt-shapes' | 'wvu-prt-line' | 'brantford-route-labels' | 'st-george-labels' | 'interpolate-untimed-stops' | 'fill-partly-timed-stops' | 'mountain-line-frequency-fix' | 'santafe-pickup-schedule' | 'mnr-bus-pairs' | 'cta-loop-directions' | 'eugene-emx-patterns' | 'siskiyou-route5-pm-trip';
 
 /**
  * CIV-3747: an agency's preprocess setting is one step or a list of them (Eugene LTD: "eugene-emx-patterns" and
@@ -367,6 +367,11 @@ export function normalizeGtfs(
     const result = interpolateUntimedStops(gtfs);
     gtfs = result.gtfs;
     onStatus?.(`Untimed stops: interpolated ${result.filled} stop times between timepoints`);
+  }
+  if (steps.has('fill-partly-timed-stops')) {
+    const result = fillPartlyTimedStops(gtfs);
+    gtfs = result.gtfs;
+    onStatus?.(`Partly timed stops: filled ${result.filled} stop times at stops the feed times on other trips of the same path`);
   }
   if (options?.headsignFromLastStop) {
     // CIV-2999: before the bay merge and the headsign fill, which group trips by the names set here.
