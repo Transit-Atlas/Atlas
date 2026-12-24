@@ -94,8 +94,11 @@ export function loneStopDepartures<F extends Feature>(
   for (const [feature, { slot, byStop }] of offDay) {
     const usual = usualAt.get(`${slot.shortName}::${slot.dirId}::${feature.properties.headsign ?? ''}`);
     const lone = out.get(feature)!;
+    // The stops the destination's rows list, known once the row pass has run; before it (the rows' own figures) no stop counts as off the list.
+    const sameDestination = rows.filter(([f, s]) => f.properties.routeId === feature.properties.routeId && s.dirId === slot.dirId && s.day === slot.day && f.properties.headsign === feature.properties.headsign);
+    const listed = Array.isArray(feature.properties.stopOrder) ? new Set(sameDestination.flatMap(([f]) => (f.properties.stopOrder as string[] | undefined) ?? [])) : null;
     for (const [stopId, list] of byStop) {
-      const oneDay = oneDayDepartures(list, usual?.get(stopId) ?? []);
+      const oneDay = oneDayDepartures(list, usual?.get(stopId) ?? [], listed != null && !listed.has(stopId));
       if (oneDay.length > 0) lone[stopId] = oneDay; else delete lone[stopId];
     }
     if (Object.keys(lone).length === 0) out.delete(feature);

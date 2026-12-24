@@ -44,8 +44,9 @@ describe('applyLoneTripStops', () => {
     const trips = new Map([at('mon', '09:10:00'), at('rest', '09:12:00'), at('daily', '11:12:00'), at('usual', '10:00:00')]);
     const on = (id: string, days: readonly string[]) => group([1], { headsign: 'Bus Terminal', lone: true, loneTripIds: [id] }).filter(g => days.includes(g.day));
     const inGroup = (id: string, yes: boolean) => [id, [{ shortName: '2', dirId: '0', dayType: 'Weekday', inGroup: yes, displayHeadsign: 'Bus Terminal' }]] as const;
-    const read = (loneGroups: RawRouteDepartures[], groups: ReturnType<typeof inGroup>[]) => {
+    const read = (loneGroups: RawRouteDepartures[], groups: ReturnType<typeof inGroup>[], stopOrder?: string[]) => {
       const feature = row('Bus Terminal');
+      if (stopOrder) feature.properties.stopOrder = stopOrder;
       applyLoneTripStops([[feature, slot]], loneGroups, trips, new Set(), new Map(groups));
       return feature.properties.stopLoneDepartures;
     };
@@ -60,6 +61,11 @@ describe('applyLoneTripStops', () => {
     });
     it("leaves another weekday's trip out where the row's usual trips leave that part of the day", () => {
       expect(read(on('mon', ['Monday']), [inGroup('mon', false), inGroup('usual', true)])).toBeUndefined();
+    });
+    it('reads those usual trips where the stop is off the row\'s own list, as nothing else says them there (BC Ferries at Swartz Bay)', () => {
+      const groups = [inGroup('mon', false), inGroup('usual', true)];
+      expect(read(on('mon', ['Monday']), groups, ['S2'])).toEqual({ S1: [600] });
+      expect(read(on('mon', ['Monday']), groups, ['S1', 'S2'])).toBeUndefined();
     });
   });
 
