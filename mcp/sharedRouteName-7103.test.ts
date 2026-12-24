@@ -25,7 +25,7 @@ beforeAll(async () => {
     ...lines('61', '61', 'Richmond Hill'), ...lines('RH', 'RH', 'Richmond Hill'), ...lines('40', '40', 'Hamilton / Richmond Hill', 'Saturday'),
     ...lines('10', '10', 'Harbour'), ...lines('11', '11', 'Harbour', 'Saturday'),
     ...lines('AM', '', 'DRC Express'), ...lines('PM', '', 'DRC Express'),
-    stop('drc', 'Depot', ['PM', '10']), stop('drc2', 'Campus', ['AM', 'PM', '10']), stop('none', 'Lakeview', ['10']),
+    stop('drc', 'Depot', ['PM', '10']), stop('drc2', 'Campus', ['AM', 'PM', '10']), stop('none', 'Lakeview', ['10']), stop('pier', 'Pier', ['11', '61']), stop('depot-pm', 'Garage', ['PM', '61']),
     stop('both', 'King at Portland', ['r-504', 'r-304']), stop('one', 'King at Yonge', ['r-504']),
   ] }, history: [{ slug: 'fixture', name: 'Fixture Transit', routes: [{ routeShortName: '504', routeName: 'King', snapshots: [] }] }] } as never));
   const { serverHandlers } = await import('./serverTools');
@@ -97,6 +97,20 @@ describe('a route name two routes share (CIV-7103)', () => {
       expect(res.sayFirst).toMatch(/304.*504.*none of them stops there/);
     }
     expect(await ask('stop_frequency', { route: 'King', stop: 'Nowhere at all' })).not.toHaveProperty('sayFirst');
+  });
+  it('where the one that stops there has no service that day, it says so and answers about that one (GO Milton at Milton GO on a Saturday)', async () => {
+    const here = await ask('stop_frequency', { route: 'Harbour', stop: 'Pier' });
+    expect(here.sayFirst).toMatch(/11.*stops here, but has no service on weekdays\. 10.*from other stops/);
+    expect(JSON.stringify(here.servedWithoutDepartures ?? here.routes)).not.toContain('10');
+    const wait = await ask('transfer_waits', { from_route: 'Harbour', to_route: '10', stop: 'Pier' });
+    expect(wait.sayFirst).toMatch(/11.*no service on weekdays/);
+    expect(wait).not.toHaveProperty('sameRoute');
+  });
+  it("asked by code at a stop only the other route serves, a transfer names the other and gives this route's own nearest stops", async () => {
+    const res = await ask('transfer_waits', { from_route: 'id:AM', to_route: '61', stop: 'Garage' });
+    expect(res.routeNotHere).toEqual(['DRC Express']);
+    expect(res.routesHere).toContain('the other DRC Express');
+    expect((res.nearestStops as Record<string, Array<{ stop: string }>>)['DRC Express'].map(x => x.stop)).toEqual(['Campus']);
   });
   it('a number other routes only have in a longer name is that route alone', () => {
     const r = (shortName: string, longName: string) => ({ shortName, name: shortName || longName, longName });

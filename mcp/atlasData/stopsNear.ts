@@ -300,7 +300,7 @@ export async function matchForRoute(agency: CatalogAgency, m: Awaited<ReturnType
   if (!served.length && m.matched === null) {
     const choiceKeys = new Set(m.choices.map(keyOf));
     const at = stops.filter(s => choiceKeys.has(keyOf(s.name)));
-    return { ...m, routeNotHere: { route: r.name, nearest: await routeStopsNearest(agency, r.name, at) } };
+    return { ...m, routeNotHere: { route: r.name, nearest: await routeStopsNearest(agency, r.name, at, 3, r.routeIds) } };
   }
   if (served.length !== 1) return m;
   const others = [...(m.matched === null ? [] : [m.matched]), ...candidates].filter(n => n !== served[0]);
@@ -311,8 +311,8 @@ export async function matchForRoute(agency: CatalogAgency, m: Awaited<ReturnType
  * CIV-5278 (Atlas-Internal#1637): the stop names a route uses closest to these stops, closest first with metres, for an
  * answer whose matched stop the route doesn't serve (TTC 501 at Queen Station's Yonge St stops: it stops on Queen).
  */
-export async function routeStopsNearest(agency: CatalogAgency, routeName: string, at: ReadonlyArray<{ lat: number; lon: number }>, shown = 3): Promise<Array<{ stop: string; metresAway: number }>> {
-  const ids = new Set([...(await routeIdNames(agency))].filter(([, v]) => v.name === routeName).map(([id]) => id));
+export async function routeStopsNearest(agency: CatalogAgency, routeName: string, at: ReadonlyArray<{ lat: number; lon: number }>, shown = 3, routeIds?: readonly string[]): Promise<Array<{ stop: string; metresAway: number }>> {
+  const ids = new Set(routeIds ?? [...(await routeIdNames(agency))].filter(([, v]) => v.name === routeName).map(([id]) => id));
   const best = new Map<string, number>();
   for (const s of await stopsOf(agency)) {
     if (!s.routeIds.some(id => ids.has(id))) continue;

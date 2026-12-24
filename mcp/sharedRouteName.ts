@@ -105,6 +105,12 @@ async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args
   const fits = use.fits ? await use.fits(a, args, day) : null;
   const running = use.everyDay ? all : today;
   const left = fits ? running.filter(fits) : running;
+  // The one that does stop there has no service that day (GO "Milton" at Milton GO on a Saturday: the train, not the 21 bus): the answer is about it.
+  const offToday = !left.length && fits && use.none && !use.everyDay ? all.filter(r => !today.some(t => t.key === r.key) && fits(r)) : [];
+  if (offToday.length) {
+    const named = (rs: readonly Route[]) => rs.map(r => routeName(a, r.name, r.longName));
+    return { use: offToday.length === 1 ? callName(offToday[0], all) : typed, first: MCP_ANSWER_NOTES.sharedNameOffToday(typed, named(offToday), named(running), day) };
+  }
   if (!left.length) return use.none && fits !== NONE && running.length > 1 ? { use: typed, first: MCP_ANSWER_NOTES.sharedNameNoneFit(typed, running.map(r => routeName(a, r.name, r.longName)), use.none) } : null;
   if (left.length === 1) {
     const others = all.filter(r => r.key !== left[0].key).map(r => routeName(a, r.name, r.longName));

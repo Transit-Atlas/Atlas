@@ -191,14 +191,15 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const toPlace = cross ? await otherAgencyStops(toA, stopQ, at) : at;
     const serves = (r: { routeIds: string[] }) => (s: McpStop) => r.routeIds.some(id => s.routeIds.includes(id));
     const fromAt = oneStation || cross ? at.filter(serves(from!)) : at, toAt = oneStation || cross ? toPlace.filter(serves(to!)) : at;
-    const missing = [...(fromAt.length && fromAt.some(serves(from!)) ? [] : [from!.name]), ...(toAt.length && toAt.some(serves(to!)) ? [] : [to!.name])];
+    const fromMissing = !(fromAt.length && fromAt.some(serves(from!)));
+    const missing = [...(fromMissing ? [from!.name] : []), ...(toAt.length && toAt.some(serves(to!)) ? [] : [to!.name])];
     const servingHere = [...new Set([...at.flatMap(s => s.routeIds.map(id => idNames.get(id)?.name)), ...(cross ? toPlace.flatMap(s => s.routeIds.map(id => toIdNames.get(id)?.name)) : [])].filter((n): n is string => !!n))].sort();
     if (missing.length) {
       // #1617 (CIV-5425): a route missing here may stop at the same corner under another name (TTC 505's "Dundas St West at
       // Dufferin St", 0 m from the 29's "Dufferin St at Dundas St West"): name where each does stop, in its own agency.
       const ownAgency = (r: string) => (cross && r === to!.name && r !== from!.name ? toA : a);
-      const nearest = Object.fromEntries(await Promise.all(missing.map(async r => [r, await data.routeStopsNearest(ownAgency(r), r, at)] as const)));
-      return { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), stop: name, ...nameNote, routeNotHere: missing, routesHere: servingHere, nearestStops: nearest, note: N.transferRouteNotHere };
+      const nearest = Object.fromEntries(await Promise.all(missing.map(async r => [r, await data.routeStopsNearest(ownAgency(r), r, at, 3, (r === from!.name && fromMissing ? from! : to!).routeIds)] as const)));
+      return { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), stop: name, ...nameNote, routeNotHere: missing, routesHere: servingHere.map(n => (missing.includes(n) ? `the other ${n}` : n)), nearestStops: nearest, note: N.transferRouteNotHere };
     }
     const base = { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), from: from!.name, to: to!.name, stop: name, ...nameNote, day, scheduleValidThrough: validThrough(a), ...(cross ? { toScheduleValidThrough: validThrough(toA) } : {}) };
     // Both routes' visits at their stops' places (a stop's station counts as one place), from each agency's timetable shards.
