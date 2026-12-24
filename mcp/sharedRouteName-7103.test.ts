@@ -58,7 +58,7 @@ describe('a route name two routes share (CIV-7103)', () => {
     const res = await ask('route_frequency', { route: 'Harbour' });
     expect(res).not.toHaveProperty('matches');
     expect(res.route).toBe('10');
-    expect(res.sharedNameNote).toMatch(/11.*no service on a weekday/);
+    expect(res.sharedNameNote).toMatch(/11.*no service on weekdays/);
   });
   it('where History has only one of them, the answer opens with the one it lacks, then names the one its figures are for', async () => {
     const res = await ask('route_history', { route: 'King' });

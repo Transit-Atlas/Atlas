@@ -18,7 +18,7 @@ const file = { day: 'Weekday', before: { date: '20261021' }, after: { date: '202
 vi.mock('./toolHelpers', async orig => ({ ...(await orig<typeof import('./toolHelpers')>()), needPublicAgency: async () => agency, needAgency: async () => agency, validThrough: () => '2027-04-17' }));
 vi.mock('./atlasData', async orig => ({
   ...(await orig<typeof import('./atlasData')>()),
-  scheduleComparison: async () => file, hasHistory: async () => true, frequencyChanges: () => changes, pairedChanges: () => [],
+  routeList: async () => [], scheduleComparison: async () => file, hasHistory: async () => true, frequencyChanges: () => changes, pairedChanges: () => [],
   comparisonRoutes: (_f: unknown, q: string) => [{ route: q, name: null, kind: 'changed' }],
 }));
 
