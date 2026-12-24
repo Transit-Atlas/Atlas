@@ -32,6 +32,20 @@ describe('a part-week row with no trips in the period', () => {
     expect(listed('pmPeak')).toEqual(['Salmon Arm']);
     expect(notice('pmPeak')).not.toContain('no trips');
   });
+  it('is not contradicted by the line under the title: a school route\'s one trip, 2:44 PM, still leaves stops after 3 PM (SEPTA 409)', () => {
+    const none = { amPeak: null, midday: null, pmPeak: null, evening: null, late: null, overnight: null };
+    const one = { routeId: '409', routeShortName: '409', directionId: 0, day: 'Weekday', tier: 'span', headsign: '409: 84th-Crane', headwayByPeriod: none, departuresByHour: { 14: 1 }, departuresInDay: 1,
+      partialWeekdayServiceByPeriod: { amPeak: false, midday: true, pmPeak: false, evening: false, late: false, overnight: false } } as unknown as ShapeProperties;
+    const said = (row: ShapeProperties, more: object = {}) => {
+      const card = buildRouteCardModel({ directions: [row], routeShortName: '409', routeLongName: null, directionGroups: buildDirectionGroups({ directions: [row] }, 'pmPeak'), period: 'pmPeak', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
+      return plain(routeCardNotices({ directions: [row], model: card, period: 'pmPeak', maxHeadway: Infinity, selectedRouteOutOfFilter: false, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, ...more } as never).period?.text ?? '');
+    };
+    expect(said(one)).toBe('This route has no trips from 3–7 PM.');
+    const leaving = { ...one, partialWeekdayLeavesInPeriods: ['pmPeak'] } as ShapeProperties;
+    expect(said(leaving)).toBe('');
+    // A stop's own card can't tell whether that trip has passed the stop.
+    expect(said(leaving, { forStopCard: true })).toBe('This route has no trips from 3–7 PM.');
+  });
   it('stays without the flag, or where a stop counts a trip', () => {
     const row = rows[0];
     expect(spanRowIdle(row, 'evening')).toBe(true);

@@ -1,4 +1,4 @@
-import { partWeekRowsInPeriod } from './partWeekRows';
+import { partWeekRowsInPeriod, partWeekRowsLeavingIn } from './partWeekRows';
 import { temporaryScheduleUntil } from './feedAvailability';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
@@ -381,7 +381,9 @@ function dropRepeatedNotices(
   // trips has no trips by hour, only which periods it runs in (Comox Valley 14, Tuesdays and Thursdays: 3 midday trips read "no
   // trips from 9 AM–3 PM"). Where any such row runs, no hours are named, since they'd leave its trips out: the period line names
   // the whole period, which reads as the card's word for no regular number (CIV-6220).
-  const partWeek = selectedPeriod ? partWeekRowsInPeriod(directions, period as PeriodKey) : [];
+  // CIV-6822: so does one whose trip set off earlier and still leaves stops then (SEPTA 409's 2:44 PM trip: "no trips from 3–7 PM" stood
+  // beside its "Irregular" row). A stop's own card reads the flag alone: that trip can have passed the stop already.
+  const partWeek = selectedPeriod ? (input.forStopCard ? partWeekRowsInPeriod : partWeekRowsLeavingIn)(directions, period as PeriodKey) : [];
   const noTripsLine = periodLine?.code === 'N8' || (filter?.code === 'N11' && periodLine == null);
   if (noTripsLine && selectedPeriod && partWeek.length > 0 && !input.hideFilterNotices) {
     const hoursKnown = partWeek.every(d => ownDeparturesInPeriod((d.departuresByHour ?? {}) as Record<string, number>, period as PeriodKey) > 0);
