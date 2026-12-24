@@ -248,12 +248,12 @@ if [ ${#flags[@]} -gt 0 ]; then
 else
   echo "Nothing deleted, restored or out of area."
 fi
-# CIV-6058: what the commit-msg hook would refuse, named here instead of at the merge. Such a branch is left out (step 3b);
+# CIV-6058, CIV-7131: what the commit-msg hook would refuse, or a private file on the branch, named here instead of at the merge. Such a branch is left out (step 3b);
 # it never stops the rest of the batch.
 REFUSED=()
 for i in "${!B[@]}"; do
   REF[$i]="$(git rev-parse "${B[$i]}")"
-  REFUSED[$i]="$(merge_refusal "$(git rev-parse main)" "${REF[$i]}" "$(msg_of "$i")")" && continue
+  REFUSED[$i]="$(merge_refusal "$(git rev-parse main)" "${REF[$i]}" "$(msg_of "$i")" && private_refusal "${REF[$i]}")" && continue
   echo "The merge of ${B[$i]} (${C[$i]}) would be refused, so it will be left out:"
   sed 's/^/    /' <<<"${REFUSED[$i]}"
 done
@@ -424,7 +424,7 @@ if [ ${#CLASH[@]} -gt 0 ] || [ ${#refused[@]} -gt 0 ]; then
   for i in "${!B[@]}"; do
     h="$(holder_of "${B[$i]}")"
     if [ -n "${REFUSED[$i]:-}" ]; then
-      why="$(grep -E '^(commit-msg: blocked|No reason given by)' <<<"${REFUSED[$i]}" | tr '\n' ' ')"
+      why="$(grep -E '^(commit-msg: blocked|No reason given by|Private files)' <<<"${REFUSED[$i]}" | tr '\n' ' ')"
       dropped+=("REFUSED: ${B[$i]} (${C[$i]}) ${why% }. Send it back${h:+ to the chat in worktree $h}.")
     elif [ -n "${CLASH[$i]:-}" ]; then
       clashed+=("${B[$i]} (${C[$i]}) ${CLASH[$i]}. Send it back${h:+ to the chat in worktree $h} to be rebased on main.")
