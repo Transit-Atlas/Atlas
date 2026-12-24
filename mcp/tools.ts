@@ -623,7 +623,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }
     // The file names routes by short name ("blue" for Viva Blue, #1632): resolve the name as the other tools do, then fall back to it as typed.
     const named = data.findRoute(list, route);
-    const tried = named ? await data.busesNeeded(a.slug, named.shortName, key, dayType) : null;
+    const nameInFile = named ? named.shortName || named.name : '';
+    // CIV-7103: the file names routes only, so two routes it would call the same (Eau Claire's two "DRC Express") have no figure of their own.
+    if (named && list.some(r => r.key !== named.key && (r.shortName || r.name) === nameInFile)) return { agency: a.name, route: nameInFile, period: periodWithHours(key), day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: MCP_ANSWER_NOTES.busesSameNameInFile(nameInFile, figuresName) };
+    const tried = named ? await data.busesNeeded(a.slug, nameInFile, key, dayType) : null;
     const res = tried?.cached && tried.groups.length ? tried : await data.busesNeeded(a.slug, route, key, dayType);
     const period = periodWithHours(key);
     if (!res.cached) return { agency: a.name, route, period, ...nowInfo, scheduleValidThrough: validThrough(a), answer: `${MCP_SERVER_TITLE} has no ${figuresName} for ${a.name} yet. They are worked out once per agency ahead of time, not while you wait. Don't estimate a number yourself.` };

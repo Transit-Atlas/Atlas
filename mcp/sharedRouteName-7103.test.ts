@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { exactRouteMatches } from './atlasData/routes';
+import { routeIdsNamed } from './tripData';
 
 type Feature = { geometry: unknown; properties: Record<string, unknown> };
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Feature[] };
@@ -21,6 +22,7 @@ beforeAll(async () => {
   data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: [
     ...lines('r-504', '504', 'King'), ...lines('r-504', '504', 'King', 'Saturday'), ...lines('r-304', '304', 'King'),
     ...lines('LibAmes', 'Liberty', 'to Ames'), ...lines('Liberty', '', 'Liberty'),
+    ...lines('61', '61', 'Richmond Hill'), ...lines('RH', 'RH', 'Richmond Hill'), ...lines('40', '40', 'Hamilton / Richmond Hill', 'Saturday'),
     ...lines('10', '10', 'Harbour'), ...lines('11', '11', 'Harbour', 'Saturday'),
     ...lines('AM', '', 'DRC Express'), ...lines('PM', '', 'DRC Express'),
     stop('drc', 'Depot', ['PM', '10']), stop('drc2', 'Campus', ['AM', 'PM', '10']), stop('none', 'Lakeview', ['10']),
@@ -76,6 +78,19 @@ describe('a route name two routes share (CIV-7103)', () => {
     }
     expect(await ask('transfer_waits', { from_route: 'id:PM', to_route: '10', stop: 'Depot' })).not.toHaveProperty('routeNotFound');
     expect(await ask('transfer_waits', { from_route: 'DRC Express', to_route: '10', stop: 'Depot' })).toMatchObject({ from: 'DRC Express', to: '10' });
+  });
+  it('a code is one route alone in trip_time and buses_needed too, and is never read out as a name', async () => {
+    const index: Array<[string, string]> = [['AM', 'DRC Express'], ['PM', 'DRC Express'], ['10', '10']];
+    expect([...routeIdsNamed(index, new Map(), new Set(['id:am']))]).toEqual(['AM']);
+    expect([...routeIdsNamed(index, new Map(), new Set(['drc express']))]).toEqual(['AM', 'PM']);
+    const buses = await ask('buses_needed', { route: 'id:AM', period: 'Midday' });
+    expect(buses.answer).toMatch(/Two of this agency's routes are called DRC Express.*no figure for either/);
+    const here = await ask('stop_frequency', { route: 'id:AM', stop: 'Depot' });
+    expect(here.routeNotHereNote).toMatch(/the other DRC Express/);
+  });
+  it('where none of them runs that day, that comes first, before a route whose name only holds theirs (GO Richmond Hill on a Saturday)', async () => {
+    expect((await ask('route_frequency', { route: 'Richmond Hill', day: 'Saturday' })).sayFirst).toMatch(/61.*RH.*none of them runs on Saturdays/);
+    expect(routes(await ask('route_frequency', { route: 'Richmond Hill' }))).toEqual(['61', 'RH']);
   });
   it('at a stop none of them serves, it names every one, not only the first', async () => {
     for (const res of [await ask('stop_frequency', { route: 'King', stop: 'Lakeview' }), await ask('transfer_waits', { from_route: 'King', to_route: '10', stop: 'Lakeview' })]) {

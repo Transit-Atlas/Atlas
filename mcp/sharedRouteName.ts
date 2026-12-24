@@ -4,6 +4,7 @@
  * (CIV-5481); where only one of them fits the question (runs that day, stops there, has figures) it answers for that one.
  * A number or an id never asks.
  */
+import { dayPlural } from '../shared/dayTypes';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import * as data from './atlasData';
@@ -46,12 +47,14 @@ async function atStop(a: Agency, args: Args): Promise<Fits> {
 async function historyFits(a: Agency): Promise<Fits> {
   const names = await data.currentStore().historyIndex(a.slug);
   const kept = new Set((names ?? []).map(([short]) => short.toLowerCase()));
+  if (!names?.length) return NONE;
   return (r => kept.has((r.shortName || r.name).toLowerCase()) || r.routeIds.some(id => kept.has(id.toLowerCase())));
 }
 
 const liveFits = (names: (slug: string) => Promise<readonly string[] | null>) => async (a: Agency): Promise<Fits> => {
   // No figures for the agency, or files that can't be read: none to choose from, and the tool says so itself.
   const live = await names(a.slug).catch(() => null) ?? [];
+  if (!live.length) return NONE;
   return r => liveNameOf(r, live) != null;
 };
 
@@ -62,11 +65,11 @@ const NAME_USES: Readonly<Record<string, NameUse>> = {
   stop_frequency: { args: ['route'], fits: atStop, none: 'stops there' },
   stop_now: { args: ['route'], fits: async (a, args) => (isLiveEligibleSlug(a.slug) ? atStop(a, args) : NONE), now: true, none: 'stops there' },
   transfer_waits: { args: ['from_route', 'to_route'], agency: arg => (arg === 'to_route' ? 'to_agency' : 'agency'), fits: atStop, none: 'stops there' },
-  route_history: { args: ['route'], fits: historyFits, everyDay: true, lacks: 'past schedules' },
+  route_history: { args: ['route'], fits: historyFits, everyDay: true, lacks: 'past schedules', none: 'has past schedules in Atlas' },
   route_now: { args: ['route'], fits: async a => (recordingSlugsNow().includes(a.slug) ? null : NONE), now: true },
-  route_reliability: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings' },
-  route_bunching: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings' },
-  route_speed: { args: ['route'], fits: liveFits(speedRoutes), everyDay: true, lacks: 'Live recordings' },
+  route_reliability: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings', none: 'has Live recordings' },
+  route_bunching: { args: ['route'], fits: liveFits(liveRouteNames), everyDay: true, lacks: 'Live recordings', none: 'has Live recordings' },
+  route_speed: { args: ['route'], fits: liveFits(speedRoutes), everyDay: true, lacks: 'Live recordings', none: 'has Live recordings' },
   trip_time: { args: ['routes'], fits: betweenStops },
 };
 
@@ -97,6 +100,8 @@ async function settle(a: Agency, typed: string, day: DayType, use: NameUse, args
   const byKey = new Map(lists.flatMap(([, rs]) => rs.map(r => [r.key, r] as const)));
   if (byKey.size < 2) return null;
   const all = [...byKey.values()], today = lists.find(([d]) => d === day)![1];
+  // None of them runs that day: said first, or the answer is another route's (GO "Richmond Hill" on a Saturday gave the 40, Hamilton / Richmond Hill).
+  if (!use.everyDay && !today.length) return { use: typed, first: MCP_ANSWER_NOTES.sharedNameNoneFit(typed, all.map(r => routeName(a, r.name, r.longName)), `runs on ${dayPlural(day)}`) };
   const fits = use.fits ? await use.fits(a, args, day) : null;
   const running = use.everyDay ? all : today;
   const left = fits ? running.filter(fits) : running;

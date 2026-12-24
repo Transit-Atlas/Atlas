@@ -604,7 +604,8 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   // #2330 (CIV-4553): a route that's in the agency but serves none of these stops (TTC 504 at Union Station Streetcar
   // Platform) says so plainly, naming the routes that do stop here, so an empty list isn't read as missing data.
   const servingHere = wanted != null && !routeIds.size
-    ? [...new Set(at.flatMap(s => s.routeIds).map(id => routeNames.get(id)?.name).filter((n): n is string => !!n))].sort((x, y) => compareRouteNumber(x, y))
+    // CIV-7103: a route of the same name that does stop here is called the other one, never by the name alone.
+    ? [...new Set(at.flatMap(s => s.routeIds).map(id => routeNames.get(id)?.name).filter((n): n is string => !!n))].sort((x, y) => compareRouteNumber(x, y)).map(n => (n === wanted ? `the other ${n}` : n))
     : null;
   const withoutDepartures = [...atNames].filter((n): n is string => !!n && !named.has(n)).sort((x, y) => compareRouteNumber(x, y));
   return {

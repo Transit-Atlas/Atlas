@@ -438,6 +438,9 @@ export function routeIdsNamed(routes: ReadonlyArray<[string, string]>, longNames
   }
   const list = [...byName.values()];
   for (const q of want) {
+    // CIV-7103: "id:PM" is that route id alone, never the others its name groups with it.
+    const one = q.startsWith('id:') ? routes.find(([id]) => `id:${id.toLowerCase()}` === q) : undefined;
+    if (one) { ids.add(one[0]); continue; }
     if (routes.some(([, n]) => n.toLowerCase() === q)) continue;
     const hit = findRoute(list, q);
     if (hit) hit.routeIds.forEach(id => ids.add(id));

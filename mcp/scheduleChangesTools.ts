@@ -98,6 +98,10 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       const stale = comparisonIsStale(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone)));
       if (sameName.length > 1) for (const r of sameName) add(data.comparisonRoutes(file, r.shortName || r.name));
       if (sameName.length > 1 && !Array.isArray(file.unchanged) && !stale) add(sameName.map(r => ({ route: r.shortName || r.name, name: null, kind: 'unchanged' as const })));
+      // A route of the name the comparison doesn't list (an old file with no unchanged list), and two it lists under one name, are said.
+      const leftOut = sameName.length > 1 && matches.length ? sameName.filter(r => !matches.some(m => m.route === (r.shortName || r.name))).map(r => r.name) : [];
+      const together = matches.filter(m => sameName.filter(r => (r.shortName || r.name) === m.route).length > 1).map(m => m.route);
+      const sameNameNote = [...(leftOut.length ? [MCP_ANSWER_NOTES.changesSameNameLeftOut(leftOut)] : []), ...together.map(MCP_ANSWER_NOTES.changesSameNameTogether)].join(' ');
       if (!matches.length) {
         const current = data.findRoute(list, String(routeQuery));
         if (current) matches = data.comparisonRoutes(file, current.shortName);
@@ -112,6 +116,7 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
       return {
         compares, agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
+        ...(sameNameNote ? { sameNameNote } : {}),
         figureNote: gradeFigure('before and after are each', 'route_frequency'),
         routes: await Promise.all(matches.map(async m => {
           const ownChanges = changes.filter(c => c.route === m.route), own = ownChanges.map(changeRow), stepRows = ownChanges.filter(c => c.publicChange);

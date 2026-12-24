@@ -7,6 +7,7 @@ import { clockTime, timeRange } from '../shared/timeText';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { plural } from '../shared/overflowText';
 import * as data from './atlasData';
+import { routeCodeIds } from './atlasData/routes';
 import * as trips from './tripData';
 import { distinctAgencyNames } from '../shared/agencyName';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
@@ -84,6 +85,19 @@ export function outsidePeriodsNote(runs: ReadonlyArray<{ start: number }>): { ou
  * CIV-5509 (#1711 E1): trip_time with `routes` that no trip matches says which filter emptied it. The routes that do go between
  * the stops come from the same read without the filter; a name Atlas has no route for gets the closest route names.
  */
+/** CIV-7103: the routes asked for, one asked by id as each of its own route ids (Eau Claire's "id:AM"), so its trips aren't added to the other route of its name. */
+async function routesAskedByCode(args: Args): Promise<string[]> {
+  const asked = Array.isArray(args.routes) ? args.routes.map(String).filter(r => r.trim()) : [];
+  if (!asked.length) return [];
+  const a = await needAgency(args.agency), idNames = await data.routeIdNames(a);
+  return (await Promise.all(asked.map(async r => (await routeCodeIds(a, idNames, r))?.routeIds.map(id => `id:${id}`) ?? [r]))).flat();
+}
+/** The routes asked for as they are named: a code is only for calling again, never read out. */
+async function routesAskedNames(a: Awaited<ReturnType<typeof needAgency>>, asked: readonly string[]): Promise<string[]> {
+  const idNames = await data.routeIdNames(a);
+  return Promise.all(asked.map(async r => { const code = await routeCodeIds(a, idNames, r); return code ? idNames.get(code.id)!.name : r; }));
+}
+
 async function noRouteBetween(args: Args, ags: Awaited<ReturnType<typeof agenciesOf>>, dayType: ReturnType<typeof data.parseDay>, read: Awaited<ReturnType<typeof trips.tripTimes>>): Promise<string | null> {
   const asked = Array.isArray(args.routes) ? args.routes.map(String).filter(x => x.trim()) : [];
   if (!asked.length || read.byRoute.size || read.noTimetable.length) return null;
@@ -91,7 +105,7 @@ async function noRouteBetween(args: Args, ags: Awaited<ReturnType<typeof agencie
   if (!any.byRoute.size) return null;
   const a = await needAgency(args.agency), list = await data.routeList(a, dayType);
   const near = (await Promise.all(asked.filter(r => !data.findRoute(list, r)).map(r => data.closestRouteNames(a, r, dayType)))).flat();
-  return MCP_ANSWER_NOTES.tripTimeNoRoute(asked, [...any.byRoute.keys()], [...new Set(near)]);
+  return MCP_ANSWER_NOTES.tripTimeNoRoute(await routesAskedNames(a, asked), [...any.byRoute.keys()], [...new Set(near)]);
 }
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});
 
@@ -177,7 +191,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const dayType = data.parseDay(args.day);
     const w = window(args);
     const ags = await agenciesOf(args);
-    const t = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, Array.isArray(args.routes) ? args.routes.map(String) : []);
+    const t = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, await routesAskedByCode(args));
     const emptiedByRoutes = await noRouteBetween(args, ags, dayType, t);
     const answered: Array<{ estimated?: true; flaggedLegs?: ReadonlyArray<{ minutes: number; km: number }> }> = [];
     const routes = [...t.byRoute.entries()].map(([route, runs]) => {
