@@ -164,5 +164,8 @@
   },
   "worker-check-tag.yml": {
     "Run the check": { "hides": 2, "why": "Keeps the check's exit code for run-checks.sh, then ends with that code." }
+  },
+  "worker-routes.yml": {
+    "job read": { "hides": 1, "why": "Soft only in the daily deploy (report_only). The uptime check alerts when the saved list is missing or over 26 hours old. A hand run fails." }
   }
 }
