@@ -76,7 +76,8 @@ cloud_run_tag() {
       -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' | head -1)"
     [ -n "$line" ] || continue
     read -r run_id status CLOUD_URL <<<"$line"
-    [ "$status" = completed ] && break
+    # CIV-7357: its result is there once its checks have ended, not when the tag's clean-up job has found a runner too.
+    [ "$status" = completed ] || ! gh_checks_done "$run_id" || status=completed
   done
   gh_asleep_note >&2
   if [ "$status" != completed ]; then
