@@ -216,7 +216,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       // CIV-6221: a trip whose time at either stop Atlas worked out (the agency times only some stops).
       ...estimatedTimesField(answered.some(x => x.estimated)),
       routes, note: MCP_ANSWER_NOTES.tripTime(TRIP_TIME_ONE_WAY), source: SOURCE,
-    }, ags.map(x => x.name));
+    }, trips.agenciesGiven(t, ags));
   },
   combined_frequency: async (args) => {
     const a = await needAgency(args.agency);
@@ -285,6 +285,6 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       leaveTogether: windows.map(win => trips.leaveTogether(win.name, inWin(all, win), win.start, win.end)).filter(x => x.departuresCountedAsOne > 0),
       leaveTogetherNote: trips.LEAVE_TOGETHER_NOTE,
       note: MCP_ANSWER_NOTES.tripDepartures, source: SOURCE,
-    }, ags.map(x => x.name));
+    }, trips.agenciesGiven(c, ags));
   },
 };

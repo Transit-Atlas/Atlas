@@ -136,11 +136,11 @@ export function scheduleEndsSoon(result: unknown, today = todayIso()): unknown {
   return { ...(result as object), scheduleEndsSoon: `This schedule ends ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`} (${end}). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.` };
 }
 
-/** Every agency name an answer names: its `agency` fields at any depth, and list_agencies' "name | …" rows. */
+/** Every agency name an answer names: its `agency` and `toAgency` (transfer_waits, CIV-7346) fields at any depth, and list_agencies' "name | …" rows. */
 export function agencyNamesIn(result: unknown): string[] {
   const out: string[] = [];
   const walk = (v: unknown, key?: string) => {
-    if (typeof v === 'string') { if (key === 'agency' || key === 'agencies') out.push(v); return; }
+    if (typeof v === 'string') { if (key === 'agency' || key === 'agencies' || key === 'toAgency') out.push(v); return; }
     if (Array.isArray(v)) { for (const x of v) walk(x, key); return; }
     if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
   };
