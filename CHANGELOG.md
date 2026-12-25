@@ -9,6 +9,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio says when the bus or train leaves where only a few run**: asked for GO from Union to Niagara Falls, it said "1 trip" and not that it's at 4:57 PM.
 - **Atlas Studio lists the stops of more routes with only a trip or two each way**: many, such as Redwood Coast 199, came back with an empty stop list and no starting stop.
 - **Atlas Studio reads both timetables when you change between two routes**: apps often answered with how often the second route runs, so getting off TTC's 35 Jane for Line 1 at Pioneer Village read about 4 minutes, not 1 to 2.
+- **Atlas Studio gives Fairfax Connector's credit as a credit, linked to the Connector's own site**: "Visit fairfaxconnector.com" read as advice, and its link opened the bus tracker's data page.
 - **The MCP no longer says a route had "no service" in a past year when Atlas only has no figure for it**: its year-by-year network answer also counted such routes as running, though History mostly can't tell.
 - **Analytics’ filter choices line up under their bars**: they sat on the left under each filter’s name.
 - **A data update now stops when an agency's live file can't be read**: it compared the new timetable with an unpublished copy instead, which could hide a big loss of service.

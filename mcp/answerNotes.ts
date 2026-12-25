@@ -468,6 +468,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5280 (Atlas-Internal#1639): NFTA ended 2026-12-05 and read as current.
   scheduleEndedRecently: (n: number) => `${n === 1 ? 'its schedule has' : 'their schedules have'} ended. Atlas still shows ${n === 1 ? 'its' : 'their'} figures for ${ENDED_SCHEDULE_HIDE_DAYS} days after the end, as the ended schedule's: say ${n === 1 ? 'it has' : 'they have'} ended before giving any figure.`,
   // CIV-5282 (Atlas-Internal#1641): STM's credit was given for REM, whose licence asks for none.
+  /** CIV-5282 (Strategy, 2026-12-25): Fairfax Connector's credit reads as advice to visit a web page. */
+  creditOwnWords: (agencies: readonly string[]) => `${joinList([...agencies])}: this is the credit the data's licence requires, in its own words and with its own link, not advice to the person. The rule against giving agency web pages doesn't apply to it.`,
   creditForOnly: "Each credit is for the agencies creditFor names with it, only: the other agencies here ask for no credit, so give none for them and never one agency's credit for another.",
   lateStopsDays: "Each part of the day's lateStops count every good recorded day in lateStopsDays (both weeks together), while thisWeek and lastWeek count one week each, so a stop's departures can be more than the route's late.departures for one week. Compare a stop's lateShare with the route's, never its departures.",
   // CIV-5494 (Atlas-Internal#1704, planner sim PS16 on SF Muni): stop shares of 70-76% beside route shares of 14-28% with
