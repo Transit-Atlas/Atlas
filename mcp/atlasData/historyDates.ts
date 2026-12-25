@@ -90,13 +90,16 @@ function carriedSide(asked: Exclude<AskedDate, { kind: 'now' }>, s: DatedSchedul
     says: `${askedText(asked)}: Atlas has no schedule kept for ${s.year}: older History saved a schedule only when the route's frequency changed, so the route ran as in the latest earlier schedule for each part of the day (${from}).` };
 }
 
-/** The schedule nearest the date asked: "now" is today's schedule where History ends with it, else History's newest. */
-export function pickSchedule(asked: AskedDate, all: DatedSchedule[], todayIso: string, keysHeld: PeriodKey[]): PickedSide | null {
+/**
+ * The schedule nearest the date asked: "now" is today's schedule where History ends with it, else History's newest, which
+ * `noCurrent` (CIV-7489) names as the last one Atlas has where the route has no current schedule.
+ */
+export function pickSchedule(asked: AskedDate, all: DatedSchedule[], todayIso: string, keysHeld: PeriodKey[], noCurrent?: string): PickedSide | null {
   if (!all.length) return null;
   let s: DatedSchedule, match: PickedSide['match'];
   if (asked.kind === 'now') {
     s = all.find(x => x.today) ?? [...all].sort((a, b) => msOf(b) - msOf(a))[0];
-    match = 'exact date';
+    match = noCurrent ? 'nearest Atlas has' : 'exact date';
   } else {
     const t = targetMs(asked);
     const askedYear = asked.kind === 'day' ? Number(asked.ymd.slice(0, 4)) : asked.year;
@@ -110,7 +113,7 @@ export function pickSchedule(asked: AskedDate, all: DatedSchedule[], todayIso: s
   const scheduleDate = s.today ? todayIso : s.date ?? `${s.year}-${pad(s.month ?? 1)} (Atlas holds the month only, not the day)`;
   const missing = keysHeld.filter(k => !s.cells[k]);
   const label = s.today ? "today's schedule" : `the ${s.label} schedule`;
-  const says = asked.kind === 'now' ? `Now: ${label}, ${scheduleDate}.`
+  const says = asked.kind === 'now' ? noCurrent ?? `Now: ${label}, ${scheduleDate}.`
     : match === 'exact date' ? `${askedText(asked)}: ${label}, ${scheduleDate}, the exact date asked.`
     : match === 'nearest Atlas has' ? `${askedText(asked)}: Atlas has no schedule for exactly that; the nearest is ${label}, ${scheduleDate}.`
     : `${askedText(asked)}: ${label}, ${scheduleDate}, the schedule Atlas has ${match === 'in the year asked' ? 'in that year' : 'in that month'} (not a date you named).`;

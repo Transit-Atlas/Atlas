@@ -14,6 +14,7 @@ import { headwayEvery } from '../../shared/headwayText';
 import { LIMITED_SERVICE_LABEL } from '../../shared/noticeCopy';
 import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisplay';
 import { findRoute, routeList } from './routes';
+import { noCurrentScheduleFor } from './noCurrentSchedule';
 import { vehiclesWordForLabels } from '../../shared/modeVehicles';
 import { store } from './state';
 import type { PeriodFigure } from '../../shared/mcpStore';
@@ -237,11 +238,14 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
       }
     } catch { /* no route data here: History alone */ }
   }
+  // CIV-7489: a route on no day of today's schedule says so, instead of its last schedule standing for now.
+  const noCurrent = current || !newest ? null : await noCurrentScheduleFor(agency, { name: route.routeShortName, longName: route.routeName ?? null }, { label: newest.label, month: newestMonth }).catch(() => null);
   const nowOf = historyNow(todayWait, k => valueOf(newest, k));
   const suspect = (s: typeof snaps[number], k: PeriodKey) => (todayWait != null || s !== newest) && isDoubtfulHistoryFigure(valueOf(s, k), nowOf(k));
   let flagged = 0;
   const out = {
     route: route.routeShortName, name: route.routeName ?? null,
+    ...(noCurrent ? { noCurrentSchedule: noCurrent.tell } : {}),
     schedules: [...snaps.map(s => ({ schedule: current && s === newest && olderWay(s) ? MCP_ANSWER_NOTES.historyOlderRow(s.label) : s.label, ...Object.fromEntries(PERIOD_KEYS.map(k => {
       const v = historyDayPeriodValue(s as never, day, k);
       if (v.kind === 'value' && suspect(s, k)) { flagged++; return [PERIOD_LABELS[k], `${historyText(s, k, v.min)} (doubtful: likely a data error, being checked)`]; }
@@ -269,7 +273,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
   if (current) dated.push({ label: "Today's schedule", date: todayIso, year: Number(todayIso.slice(0, 4)), month: Number(todayIso.slice(5, 7)), today: true, v1: false, readingWay: 'current', cells: todayFigures });
   // The parts of the day History holds for this route in any schedule: a schedule lacking one of them is partial.
   const held = PERIOD_KEYS.filter(k => dated.some(d => d.cells[k] && !d.cells[k]!.none));
-  const from = pickSchedule(asks[0], dated, todayIso, held), to = pickSchedule(asks[1], dated, todayIso, held);
+  const from = pickSchedule(asks[0], dated, todayIso, held, noCurrent?.says), to = pickSchedule(asks[1], dated, todayIso, held, noCurrent?.says);
   if (!from || !to) return out;
   const mode = await routeList(agency, day).then(l => findRoute(l, route.routeShortName)?.mode ?? null).catch(() => null);
   return { ...out, comparison: compareHistorySides(from, to, vehiclesWordForLabels(mode ? [mode] : [])) };
