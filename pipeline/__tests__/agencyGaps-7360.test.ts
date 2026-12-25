@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { byRidesThenTrips, findGaps, gapNotes, nameKey, readTimetable, type GapConfig, type MdbFeed, type NtdServiceRow } from '../agencyGaps';
+import { byRidesThenTrips, enoughOpened, findGaps, gapNotes, nameKey, readTimetable, type GapConfig, type MdbFeed, type NtdServiceRow } from '../agencyGaps';
 
 const feed = (o: Partial<MdbFeed> & { id: string; provider: string }): MdbFeed => ({
   data_type: 'gtfs', status: 'active', name: '', features: '', 'redirect.id': '', 'location.country_code': 'US', 'location.subdivision_name': 'Texas',
@@ -61,6 +61,15 @@ describe('which agencies Atlas is missing (CIV-7360)', () => {
     expect(gaps).toMatchObject([{ id: 'mdb-60', reportedBy: 'big' }]);
   });
 
+  it('names a second federal reporter with the same file, and a feed left off as on-demand', () => {
+    const found = search({ service: [ntd({ ntd: '60020', agency: 'Town', rides: '900' }), ntd({ ntd: '60021', agency: 'Campus', rides: '10' })],
+      links: [link('60020', 'https://a.example/g.zip'), link('60021', 'https://a.example/g.zip')], mdb: [feed({ id: 'mdb-80', provider: 'Rural', name: 'Rural Flex' }), feed({ id: 'mdb-81', provider: 'Gone', status: 'inactive' })] });
+    expect(found.gaps.map(g => g.id)).toEqual(['NTD 60020']);
+    expect(found.sharesFile).toEqual([{ id: 'NTD 60021', name: 'Campus', region: 'Texas', with: 'NTD 60020' }]);
+    expect(found.onDemand).toEqual([{ id: 'mdb-80', name: 'Rural', region: 'Texas' }]);
+    expect(found.inactive).toBe(1);
+  });
+
   it('skips on-demand, inactive and foreign entries, and those ruled out by id or address on either list', () => {
     const mdb = [feed({ id: 'mdb-70', provider: 'A', name: 'A Flex' }), feed({ id: 'mdb-71', provider: 'B', status: 'inactive' }), feed({ id: 'mdb-72', provider: 'C', 'location.country_code': 'MX' }), feed({ id: 'mdb-73', provider: 'D' })];
     expect(search({ mdb, ruledOut: [{ id: 'mdb-73', name: 'D', reason: 'intercity' }] })).toMatchObject({ gaps: [], ruledOut: 1 });
@@ -84,7 +93,7 @@ describe('opening a timetable (CIV-7360)', () => {
 
   it('reads a running timetable', async () => {
     const read = await readTimetable(await zip(calendar('20260901', '20270601')), today);
-    expect(read).toEqual({ routes: 1, weekdayTrips: 3, busiestDay: 3, ends: '20270601', current: true, hasRouteLines: true });
+    expect(read).toEqual({ routes: 1, weekdayTrips: 3, busiestDay: 3, ends: '20270601', current: true, hasRouteLines: true, repeatsTrips: false });
     expect(gapNotes({}, 'https://a.example/g.zip', read, today)).toEqual([]);
   });
 
@@ -96,6 +105,17 @@ describe('opening a timetable (CIV-7360)', () => {
   it('says what to check first', async () => {
     const read = await readTimetable(await zip({ ...calendar('20260901', '20261231'), 'shapes.txt': 'shape_id\n', 'trips.txt': 'route_id,service_id,trip_id\nr,wk,a\n' }), today);
     expect(gapNotes({ reportedBy: 'big' }, 'https://s3.amazonaws.com/datatools-511ny/public/x.zip', read, today)).toHaveLength(5);
+  });
+
+  it('never calls a line written as frequencies "two or fewer trips a day"', async () => {
+    const read = await readTimetable(await zip({ ...calendar('20260901', '20270601'), 'trips.txt': 'route_id,service_id,trip_id\nr,wk,a\n', 'frequencies.txt': 'trip_id,start_time,end_time,headway_secs\na,06:00:00,22:00:00,600\n' }), today);
+    expect(gapNotes({}, 'https://a.example/g.zip', read, today)).toEqual(['some trips are written as frequencies: it runs more than counted']);
+  });
+
+  it('keeps the old list when most addresses fail, as when the network is down', () => {
+    expect(enoughOpened(700, 700)).toBe(false);
+    expect(enoughOpened(700, 200)).toBe(true);
+    expect(enoughOpened(0, 0)).toBe(true);
   });
 
   it('refuses a page that is not a timetable', async () => {

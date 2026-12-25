@@ -160,6 +160,11 @@ export interface GapSearch {
   gaps: GapAgency[];
   /** Matched by name alone, kept on the list's file so a wrong match can be seen. */
   nameOnly: Array<{ id: string; name: string; region: string; slug: string }>;
+  /** Left off without opening a file, kept on the list's file: a federal reporter whose file another one on the list also gives, and feeds named as on-demand service. */
+  sharesFile: Array<{ id: string; name: string; region: string; with: string }>;
+  onDemand: Array<{ id: string; name: string; region: string }>;
+  /** Database rows marked as no longer running. */
+  inactive: number;
   ruledOut: number;
 }
 
@@ -169,7 +174,7 @@ export function findGaps(input: { configs: readonly GapConfig[]; mdb: readonly M
   const outIds = new Set((input.ruledOut ?? []).flatMap(r => (r.id ? [r.id] : [])));
   const outFeeds = new Set((input.ruledOut ?? []).flatMap(r => (r.feed ? [addressKey(r.feed)] : [])));
   const isOut = (id: string, feeds: readonly string[]) => outIds.has(id) || feeds.some(u => outFeeds.has(addressKey(u)));
-  const result: GapSearch = { gaps: [], nameOnly: [], ruledOut: 0 };
+  const result: GapSearch = { gaps: [], nameOnly: [], sharesFile: [], onDemand: [], inactive: 0, ruledOut: 0 };
   const byAddress = new Map<string, GapAgency>();
   const byName = new Map<string, GapAgency>();
   /** Addresses of agencies ruled out, so the other list doesn't bring the same one back. */
@@ -210,15 +215,15 @@ export function findGaps(input: { configs: readonly GapConfig[]; mdb: readonly M
       continue;
     }
     // Two federal reporters can share one file (a campus and its town): the busier one stands for both.
-    if (feeds.some(url => byAddress.has(addressKey(url)))) continue;
+    const busier = feeds.map(url => byAddress.get(addressKey(url))).find(Boolean);
+    if (busier) { result.sharesFile.push({ id, name, region, with: busier.id }); continue; }
     add({ id, name, place: `${row.city}, ${row.state}`, region, country: 'US', ridesAYear: row.total, feeds }, [row.agency]);
   }
 
   for (const f of input.mdb) {
     const country = f['location.country_code'];
-    if (f.data_type !== 'gtfs' || f.status !== 'active' || (country !== 'US' && country !== 'CA')) continue;
-    // "Flex" feeds are on-demand service.
-    if (/\bflex\b/i.test(f.name ?? '')) continue;
+    if (f.data_type !== 'gtfs' || (country !== 'US' && country !== 'CA')) continue;
+    if (f.status !== 'active') { if (f.status === 'inactive') result.inactive++; continue; }
     const feeds = [f['urls.direct_download'], f['urls.latest']].filter(Boolean);
     if (!feeds.length) continue;
     const region = f['location.subdivision_name'] || '';
@@ -229,6 +234,8 @@ export function findGaps(input: { configs: readonly GapConfig[]; mdb: readonly M
       continue;
     }
     if (isOut(f.id, feeds)) { result.ruledOut++; continue; }
+    // "Flex" feeds are on-demand service.
+    if (/\bflex\b/i.test(f.name ?? '')) { result.onDemand.push({ id: f.id, name: f.provider, region }); continue; }
     if (feeds.some(url => ruledOutAddresses.has(addressKey(url)))) continue;
     const same = feeds.map(url => byAddress.get(addressKey(url))).find(Boolean)
       ?? nameParts(f.provider).map(nameKey).filter(Boolean).map(key => byName.get(`${regionKey(region)}|${key}`)).find(Boolean);
@@ -255,6 +262,8 @@ export interface TimetableRead {
   current: boolean;
   /** False when the file has no route shapes, so Atlas can't draw it. */
   hasRouteLines: boolean;
+  /** True when frequencies.txt repeats some trips: the counts above are then too low. */
+  repeatsTrips: boolean;
 }
 
 /** The weeks read for a usual weekday: from next week, long enough that a holiday week isn't the middle one. */
@@ -286,7 +295,8 @@ export async function readTimetable(buf: Buffer, today: string): Promise<Timetab
     if (day >= READ_FROM_DAY && dow > 0 && dow < 6) weekdays.push(count);
   }
   for (let day = READ_TO_DAY + 1; !busiestDay && ends && day <= LOOK_AHEAD_DAYS && addDaysYmd(today, day) <= ends; day++) busiestDay = tripsOn(addDaysYmd(today, day));
-  const shapes = zipEntry(await JSZip.loadAsync(buf), 'shapes.txt');
+  const zip = await JSZip.loadAsync(buf);
+  const shapes = zipEntry(zip, 'shapes.txt'), frequencies = zipEntry(zip, 'frequencies.txt');
   return {
     routes: tables.routes.length,
     weekdayTrips: weekdays.sort((a, b) => a - b)[Math.floor(weekdays.length / 2)] ?? 0,
@@ -294,6 +304,7 @@ export async function readTimetable(buf: Buffer, today: string): Promise<Timetab
     ends,
     current: busiestDay > 0,
     hasRouteLines: !!shapes && await hasDataRow(shapes),
+    repeatsTrips: !!frequencies && await hasDataRow(frequencies),
   };
 }
 
@@ -307,8 +318,14 @@ export function gapNotes(gap: Pick<GapAgency, 'reportedBy'>, feed: string, read:
   if (/datatools-511ny/i.test(feed)) notes.push('on 511NY terms: ask Ryan first');
   if (!read.hasRouteLines) notes.push('no route lines in the file');
   if (read.ends && read.ends <= addDaysYmd(today, ENDS_SOON_DAYS)) notes.push('timetable ends soon');
-  if (Math.max(read.weekdayTrips, read.busiestDay) <= 2) notes.push('two or fewer trips a day');
+  if (read.repeatsTrips) notes.push('some trips are written as frequencies: it runs more than counted');
+  else if (Math.max(read.weekdayTrips, read.busiestDay) <= 2) notes.push('two or fewer trips a day');
   return notes;
+}
+
+/** Whether enough files opened to replace last week's list: when most addresses fail, the fault is this run's, not the agencies'. */
+export function enoughOpened(tried: number, unopened: number): boolean {
+  return tried === 0 || unopened <= tried / 2;
 }
 
 /** Most rides a year first, then those with no federal figure by trips on a weekday. */

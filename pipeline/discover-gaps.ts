@@ -19,7 +19,7 @@ import { dirname, resolve } from 'node:path';
 import { mapWithConcurrency } from '../scripts/audit/auditShared.js';
 import { readAgencyConfigs } from '../scripts/audit/agencyExceptions.js';
 import { dateToYmd } from '../shared/ymdDates.js';
-import { byRidesThenTrips, findGaps, gapNotes, readTimetable, type GapAgency, type GapConfig, type MdbFeed, type NtdLinkRow, type NtdServiceRow, type RuledOut, type TimetableRead } from './agencyGaps.js';
+import { byRidesThenTrips, enoughOpened, findGaps, gapNotes, readTimetable, type GapAgency, type GapConfig, type MdbFeed, type NtdLinkRow, type NtdServiceRow, type RuledOut, type TimetableRead } from './agencyGaps.js';
 import { downloadFeedBuffer } from './downloadFeed.js';
 import { fetchJsonWithRetry } from './fetchJsonRetry.js';
 import { MDB_FILES_ORIGIN } from './mdbApi.js';
@@ -37,9 +37,11 @@ const FEWEST_ROWS = 800;
 const DOWNLOADS_AT_ONCE = 6;
 const DOWNLOAD_TIMEOUT_MS = 45_000;
 const DOWNLOAD_MAX_BYTES = 60 * 1024 * 1024;
+/** The second tries run one at a time, so they stop here and the weekly job (60 minutes) can still save its list. */
+const RETRY_MINUTES = 20;
 
 type ReadGap = GapAgency & { feed: string; notes: string[] } & TimetableRead;
-type UnreadGap = GapAgency & { why: 'no address listed' | "the address didn't open" | 'the timetable has ended or is empty'; ends?: string | null };
+type UnreadGap = GapAgency & { why: 'no address listed' | "the address didn't open" | "the file couldn't be read" | 'the timetable has ended or is empty'; ends?: string | null };
 
 function parseArgs(args: string[]) {
   const value = (flag: string) => { const i = args.indexOf(flag); return i >= 0 ? args[i + 1] : undefined; };
@@ -59,21 +61,23 @@ const worthRetry = (error: unknown) => !/^HTTP |too large/.test(error instanceof
 async function openTimetable(gap: GapAgency, today: string, curl: boolean): Promise<{ read?: ReadGap; unread?: UnreadGap; retry: boolean }> {
   let ended: TimetableRead | null = null;
   let retry = false;
+  let unreadable = false;
   for (const feed of gap.feeds) {
     let buf: Buffer;
     try {
       buf = await downloadFeedBuffer(feed, { maxBytes: DOWNLOAD_MAX_BYTES, timeoutMs: DOWNLOAD_TIMEOUT_MS, curl });
     } catch (error) {
       retry ||= worthRetry(error);
+      unreadable ||= /too large/.test(error instanceof Error ? error.message : String(error));
       continue;
     }
     try {
       const read = await readTimetable(buf, today);
       if (read.current) return { read: { ...gap, feed, notes: gapNotes(gap, feed, read, today), ...read }, retry: false };
       ended ??= read;
-    } catch { /* not a usable timetable: the next address may be */ }
+    } catch { unreadable = true; /* not a usable timetable: the next address may be */ }
   }
-  const why = ended ? 'the timetable has ended or is empty' as const : gap.feeds.length ? "the address didn't open" as const : 'no address listed' as const;
+  const why = ended ? 'the timetable has ended or is empty' as const : unreadable ? "the file couldn't be read" as const : gap.feeds.length ? "the address didn't open" as const : 'no address listed' as const;
   return { unread: { ...gap, why, ...(ended ? { ends: ended.ends } : {}) }, retry };
 }
 
@@ -103,17 +107,27 @@ async function main() {
 
   const opened = await mapWithConcurrency(gaps, DOWNLOADS_AT_ONCE, gap => openTimetable(gap, today, false));
   // One more try, one at a time, with curl: it blocks everything else while it runs, so never beside other downloads.
-  for (const [i, result] of opened.entries()) if (result.retry) opened[i] = await openTimetable(gaps[i], today, true);
+  const stopAt = Date.now() + RETRY_MINUTES * 60_000;
+  let notRetried = 0;
+  for (const [i, result] of opened.entries()) {
+    if (!result.retry) continue;
+    if (Date.now() < stopAt) opened[i] = await openTimetable(gaps[i], today, true); else notRetried++;
+  }
+  if (notRetried) console.log(`${notRetried} addresses weren't tried a second time: ${RETRY_MINUTES} minutes had passed.`);
+  const unopened = opened.filter(o => o.unread?.why === "the address didn't open").length;
+  const tried = gaps.filter(g => g.feeds.length).length;
+  if (!enoughOpened(tried, unopened)) throw new Error(`${unopened} of ${tried} addresses didn't open; the old list is kept.`);
 
   const missing = opened.flatMap(o => (o.read ? [o.read] : [])).sort(byRidesThenTrips);
   const noUsableTimetable = opened.flatMap(o => (o.unread ? [o.unread] : [])).sort(byRidesThenTrips);
   const outPath = resolve(out);
   if (!existsSync(dirname(outPath))) mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(outPath, `${JSON.stringify({ missing, noUsableTimetable, matchedByNameOnly: found.nameOnly }, null, 1)}\n`);
+  writeFileSync(outPath, `${JSON.stringify({ missing, noUsableTimetable, matchedByNameOnly: found.nameOnly, sharesAFile: found.sharesFile, onDemand: found.onDemand }, null, 1)}\n`);
 
   console.log(`${missing.length} have a current timetable, ${missing.filter(m => !m.notes.length).length} of them with nothing to check first.`);
   for (const why of new Set(noUsableTimetable.map(u => u.why))) console.log(`${noUsableTimetable.filter(u => u.why === why).length} left off: ${why}.`);
   console.log(`${found.nameOnly.length} counted as in Atlas by name alone (in the file, to check); ${found.ruledOut} ruled out by hand.`);
+  console.log(`${found.sharesFile.length} give a file another agency on the list gives, ${found.onDemand.length} are named as on-demand service (both in the file); ${found.inactive} rows are marked inactive.`);
   for (const m of missing.slice(0, show)) console.log([m.ridesAYear ?? '-', m.weekdayTrips, m.name, m.place, m.notes.join('; ')].join(' | '));
 }
 
