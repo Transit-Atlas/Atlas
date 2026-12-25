@@ -3,7 +3,7 @@
  * card's kept rows (CIV-3676) and the stop card's rows with no figure in the period (CIV-3966, Ryan 2026-12-04 picked 1).
  */
 import type { ShapeProperties, TimePeriod } from './cardTypes';
-import { isHourInPeriod, TIME_PERIODS } from './rules/periods';
+import { isHourInPeriod, periodKeyForHour, TIME_PERIODS, toGtfsHour } from './rules/periods';
 import { joinList } from './overflowText';
 import { totalDepartures } from './combinedService';
 import { formatPeriodRangeLong } from './config';
@@ -24,13 +24,14 @@ function byHourAtMapStop(feature: ShapeProperties): Record<number, number> | und
 
 /**
  * CIV-4537: the hours' trip counts with the stop's lone trips (RouteProperties.stopLoneDepartures, minutes of day) added: a trip
- * that runs alone on its pattern never counts in a row's own figures, but it is a trip at the stops it serves.
+ * that runs alone on its pattern never counts in a row's own figures, but it is a trip at the stops it serves. A lone trip written in
+ * clock time after midnight (1:12) goes in the night's own hour (25), the one the period's hours are read from (CIV-7059).
  */
 export function withLoneTrips(byHour: Record<number, number> | undefined, loneMinutes: readonly number[] | undefined): Record<number, number> | undefined {
   if (!loneMinutes?.length) return byHour;
   const out: Record<number, number> = { ...byHour };
   for (const mins of loneMinutes) {
-    const hour = Math.floor(mins / 60);
+    const clock = Math.floor(mins / 60), hour = periodKeyForHour(clock) === 'late' ? toGtfsHour(clock) : clock;
     out[hour] = (out[hour] ?? 0) + 1;
   }
   return out;
