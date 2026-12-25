@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1287 config exceptions across 412 agencies (283 with reason, link and date); 54 in code.
+1288 config exceptions across 412 agencies (284 with reason, link and date); 54 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
-| Feed preprocessing fix | `preprocess` | 18 | 19 | 4 | 4 | 4 |
+| Feed preprocessing fix | `preprocess` | 19 | 20 | 5 | 5 | 5 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
@@ -1228,6 +1228,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | amarillo | interpolate-untimed-stops | — | — | — |
 | bangor | fill-partly-timed-stops | The feed times some stops on only some of a route's buses (B and V), and such a stop read as a part of the route with fewer buses: "Irregular" beside the share… | CIV-6277 | 2026-12-24 |
 | brantford | brantford-route-labels | — | — | — |
+| citylink-edmond | interpolate-untimed-stops | The feed times only some of each trip's stops, so most stops between them had no frequency. Embark's copy of the same trips times them all. | CIV-7517 | 2026-12-25 |
 | cta | cta-loop-directions | — | — | — |
 | eugene-ltd | eugene-emx-patterns | — | — | — |
 | eugene-ltd | interpolate-untimed-stops | — | — | — |
