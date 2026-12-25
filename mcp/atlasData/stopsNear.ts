@@ -664,16 +664,18 @@ async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[numb
 }
 
 /** CIV-7436: where a stop typed with its city stands, read from the agencies that serve the city; the city itself where they have no one such place. */
-async function stopInCity(query: string, all: readonly McpAgency[]): Promise<{ centre: [number, number]; near: string; centredOn: string } | null> {
+async function stopInCity(query: string, all: readonly McpAgency[]): Promise<{ centre: [number, number]; near: string; centredOn: string; note?: string } | null> {
   const asked = cityAndStop(query);
   if (!asked) return null;
   const { stop, city } = asked, cityName = `${city.name}, ${city.region}`;
   const serving = all.filter(a => sameRegion(city.region, a.region ?? '') && (a.cities ?? []).some(c => plainText(c.split(',')[0]) === plainText(city.name)));
   const lists = await Promise.all(serving.map(async a => wholeNameFirst(stopsNamed((await store.stops(a.slug)) ?? [], placeParts(stop)), stop)));
   const sites = stopSites(lists.flat());
-  if (sites.length !== 1) return { centre: [city.lat, city.lon], near: cityName, centredOn: `the city of ${cityName}` };
+  if (sites.length !== 1) return { centre: [city.lat, city.lon], near: cityName, centredOn: `the city of ${cityName}`, note: MCP_ANSWER_NOTES.stopNotInCity(stop, cityName, sites.length) };
   const mean = (of: (s: McpStop) => number) => sites[0].reduce((n, s) => n + of(s), 0) / sites[0].length;
-  return { centre: [mean(s => s.lat), mean(s => s.lon)], near: `${stop}, ${cityName}`, centredOn: `${stop} in ${cityName}` };
+  // The timetable's own name for it, the shortest where its platforms differ, never the words typed.
+  const name = sites[0].map(s => s.name).reduce((a, b) => (b.length < a.length ? b : a));
+  return { centre: [mean(s => s.lat), mean(s => s.lon)], near: `${name}, ${cityName}`, centredOn: `${name} in ${cityName}` };
 }
 
 export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM) {
@@ -710,6 +712,7 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
       // CIV-7436: "Union Station, Toronto": the stop of that name at the city's own agencies, else the city.
       const inCity = await stopInCity(query, all);
       if (inCity) ({ centre, near, centredOn } = inCity);
+      if (inCity?.note) notes.push(inCity.note);
     }
   }
   if (!centre) return null;
