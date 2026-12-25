@@ -1,87 +1,117 @@
 /**
- * CIV-7293 (Transit-Atlas/Atlas-Internal#2299): a route whose agency's timetable has no trip of it on the day asked has no service then, and
- * the answer says so. Where the timetable can't show that, today's careful words stay.
+ * CIV-7293 (Transit-Atlas/Atlas-Internal#2299): a route with no trip on the day asked, in the week Atlas reads or an ordinary one, doesn't run then,
+ * and the answer says so. Where only the date read has none (a holiday Saturday) it names the date, and where Atlas can't tell, today's careful
+ * words stay.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
-import { holidayMayHideService, noServiceThatDay } from './atlasData/noServiceDay';
+import { noServiceThatDay } from './atlasData/noServiceDay';
 import { nearSchedule } from './toolHelpers';
+import { handlers } from './tools';
+import { ordinaryDaysOf, packOrdinaryDays, unpackOrdinaryDays } from '../shared/ordinaryDays';
 import type { AtlasStore } from '../shared/mcpStore';
 
-const agency = { slug: 'valley-transit', name: 'Valley Transit', region: 'Wisconsin' };
-const ORDINARY = '20261209', HOLIDAY_WEEK = '20261223';
 const [WEEKDAY, SATURDAY, SUNDAY] = [1, 2, 4];
-// Each route's id, name and the day types its trips run on, as Valley Transit's file has them: 11 runs on weekdays only.
-const ROUTES: Array<[id: string, name: string, days: number]> = [['11', '11', WEEKDAY], ['1', '1', WEEKDAY | SATURDAY]];
-const stop = { id: 's1', name: 'Transit Center', lat: 44.26, lon: -88.41, routeIds: ['11', '1'] };
+type Route = [id: string, name: string, days: number];
+type Counts = [weekday: number, saturday: number, sunday: number];
+const stop = { id: 's1', name: 'Transit Center', lat: 44.26, lon: -88.41 };
 
-function use({ routes = ROUTES, referenceDate = ORDINARY, timetable = true, listed = routes, stopped = [] as string[], region = agency.region } = {}) {
-  const at = (bit: number) => listed.filter(([, , days]) => days & bit);
+interface City { name: string; region: string; /** Each route's id, name and the day types it runs on in the week read. */ routes: Route[]; /** Trips in an ordinary week, by line, as the agency's file has them; null in a release without them. */ ordinary: Record<string, Counts> | null }
+const VALLEY: City = { name: 'Valley Transit', region: 'Wisconsin', routes: [['11', '11', WEEKDAY], ['1', '1', WEEKDAY | SATURDAY]], ordinary: { 11: [20, 0, 0], 1: [30, 24, 0] } };
+// release-my1wkmxm, the week of December 21, 2026: nothing runs on Saturday the 26th, and 46 trips of the 1 do on an ordinary one.
+const BELLEVILLE: City = { name: 'Belleville Transit', region: 'Ontario', routes: [['1', '1', WEEKDAY | SUNDAY], ['2', '2', WEEKDAY | SUNDAY]], ordinary: { 1: [60, 46, 38], 2: [72, 52, 44] } };
+// The same release: weekdays only, in every week. Its file's lines go by short name ("1"), its route ids don't ("1-DAW").
+const DAWSON: City = { name: 'BC Transit (Dawson Creek)', region: 'British Columbia', routes: [['1-DAW', '1', WEEKDAY], ['2-DAW', '2', WEEKDAY]], ordinary: { 1: [10, 0, 0], 2: [10, 0, 0] } };
+
+function use(city: City, { timetable = true, listed = city.routes, stopped = [] as string[] } = {}) {
+  const a = { slug: 'fixture', name: city.name, region: city.region };
   const bits: Record<string, number> = { Weekday: WEEKDAY, Saturday: SATURDAY, Sunday: SUNDAY };
-  const figures = {};
   data.useStore({
-    catalog: async () => [{ ...agency, region }], available: async () => new Set([agency.slug]), meta: async () => new Map(),
-    summaries: async (_slug: string, day: string) => at(bits[day]).map(([id, name]) => ({ key: name, name, shortName: name, longName: null, mode: 'Bus', routeIds: [id], figures, span: null, bounds: null })),
+    catalog: async () => [a], available: async () => new Set([a.slug]), meta: async () => new Map([[a.slug, { shortName: '', parentAgency: null }]]),
+    summaries: async (_slug: string, day: string) => listed.filter(([, , days]) => days & bits[day]).map(([id, name]) => ({ key: name, name, shortName: name, longName: null, mode: 'Bus', routeIds: [id], figures: {}, span: null, bounds: null })),
     routeNames: async () => listed.map(([id, name]) => [id, name, null, 'Bus']),
-    stops: async () => [stop],
+    stops: async () => [{ ...stop, routeIds: listed.map(([id]) => id) }],
     stoppedRoutes: async () => stopped.map(id => ({ routeId: id, shortName: id, longName: '', routeType: 3, backOn: '2099-01-04' })),
-    timetableIndex: async () => (timetable ? { v: 1, referenceDate, days: { Weekday: 'Wednesday', Saturday: 'Saturday', Sunday: 'Sunday' }, shards: 1, headsigns: [], routes: routes.map(([id, name]) => [id, name]), trips: routes.flatMap(([, , days], i) => [[i, -1, days, 10, 420], [i, -1, days, 10, 480]]) } : null),
+    ordinaryDays: async () => city.ordinary && unpackOrdinaryDays(packOrdinaryDays(ordinaryDaysOf(Object.fromEntries(Object.entries(city.ordinary).map(([line, ordinary]) => [line, { ordinary }]))))),
+    timetableIndex: async () => (timetable ? { v: 1, referenceDate: '20261223', days: { Weekday: 'Wednesday', Saturday: null, Sunday: 'Sunday' }, shards: 1, headsigns: [], routes: city.routes.map(([id, name]) => [id, name]), trips: city.routes.flatMap(([, , days], i) => [[i, -1, days, 10, 420, 450, 5], [i, -1, days, 10, 480, 510, 5]]) } : null),
   } as unknown as AtlasStore);
-  return { ...agency, region } as never;
+  return a as never;
 }
 const note = (a: never, route: string, day: 'Weekday' | 'Saturday' | 'Sunday') => data.routeNotFoundNote(a, route, day, '2027-12-31');
 const careful = /Atlas has no .* figures for a route matching .* Never say it doesn't run on/;
+const nearOn = async (a: never, route: string) => (await data.routesNear(a, 'Transit Center', 400, async () => null, 'Saturday')).routes.find(r => r.route === route) as { service?: unknown };
 
 describe('a route with no service on the day asked (#2299)', () => {
-  let a: never;
-  beforeEach(() => { a = use(); });
-
-  it('says so where the timetable has other routes that day and none of its trips', async () => {
-    const text = await note(a, '11', 'Saturday');
-    expect(text).toBe(N.routeNoServiceThatDay('11', 'Valley Transit', 'Saturday', ['Weekday']));
-    expect(text).toMatch(/^Route "11" has no Saturday service at Valley Transit/);
+  it('says it doesn\'t run then where an ordinary week has none either (Valley Transit 11, Dawson Creek 1)', async () => {
+    expect(await note(use(VALLEY), '11', 'Saturday')).toBe(N.routeNoServiceThatDay('11', 'Valley Transit', 'Saturday', ['Weekday'], null));
+    const text = await note(use(DAWSON), '1', 'Saturday');
+    expect(text).toMatch(/^Route "1" doesn't run on Saturdays at BC Transit \(Dawson Creek\)/);
     expect(text).not.toMatch(/[Nn]ever say/);
   });
 
-  it('says so for a route near a place, and as "no service" in a part of that day', async () => {
-    const res = await data.routesNear(a, 'Transit Center', 400, async () => null, 'Saturday');
-    const near = res.routes.find(r => r.route === '11')! as { service?: unknown };
-    expect(near.service).toBe('none: this route has no Saturday service');
-    expect(nearSchedule(near, 'Saturday', null)).toBe('no service');
-    // Route 1 is in Saturday's list with no hours to give, so it keeps the careful words.
-    expect((res.routes.find(r => r.route === '1') as { service?: unknown }).service).toBe(N.nearNoHours('Saturday'));
+  it('names the date where only the week read has none (Belleville 1, Saturday, December 26)', async () => {
+    const text = await note(use(BELLEVILLE), '1', 'Saturday');
+    expect(text).toBe(N.routeNoServiceThatDay('1', 'Belleville Transit', 'Saturday', ['Weekday', 'Sunday'], 'Sat, Dec 26'));
+    expect(text).toMatch(/no service at Belleville Transit on Sat, Dec 26.*never say it doesn't run on Saturdays/);
   });
 
-  it('keeps the careful words with no timetable, or where no route at all runs that day', async () => {
-    expect(await note(use({ timetable: false }), '11', 'Saturday')).toMatch(careful);
-    expect(await note(use(), '11', 'Sunday')).toMatch(careful);
+  it('says the same of a route near a place, and never a plain "no service" for one date', async () => {
+    const never = await nearOn(use(VALLEY), '11');
+    expect(never.service).toBe(N.nearNoServiceThatDay('Saturday', null));
+    expect(nearSchedule(never, 'Saturday', null)).toBe('no service');
+    const once = await nearOn(use(BELLEVILLE), '1');
+    expect(once.service).toBe(N.nearNoServiceThatDay('Saturday', 'Sat, Dec 26'));
+    expect(nearSchedule(once, 'Saturday', null)).toBe(once.service);
+  });
+
+  it('keeps the careful words in a release without ordinary weeks, for a line with none, and with no timetable', async () => {
+    const unknown = use({ ...BELLEVILLE, ordinary: null });
+    expect(await note(unknown, '1', 'Saturday')).toMatch(careful);
+    expect((await nearOn(unknown, '1')).service).toBe(N.nearNoHours('Saturday'));
+    expect(await note(use({ ...VALLEY, ordinary: { 11: [0, 0, 0], 1: [30, 24, 0] } }), '11', 'Saturday')).toMatch(careful);
+    expect(await note(use(VALLEY, { timetable: false }), '11', 'Saturday')).toMatch(careful);
+  });
+
+  it('keeps them on a weekday the holiday week hides, which is no one date (#2216)', async () => {
+    expect(await note(use({ ...VALLEY, routes: [['D', 'D', SATURDAY], ['1', '1', WEEKDAY]], ordinary: { D: [8, 9, 0], 1: [30, 0, 0] } }), 'D', 'Weekday')).toMatch(careful);
   });
 
   it('keeps them where the timetable has the route that day under another id (Hamilton 10: 5829, and 5934 on Sundays)', async () => {
-    const routes: typeof ROUTES = [['5829', '10', WEEKDAY | SATURDAY], ['5934', '10', SUNDAY], ['1', '1', SUNDAY]];
+    const routes: Route[] = [['5829', '10', WEEKDAY | SATURDAY], ['5934', '10', SUNDAY]];
+    const hamilton = { ...VALLEY, routes, ordinary: { 10: [60, 50, 40] as Counts } };
     // As if Sunday's list had missed it: its trips are in the timetable all the same.
-    expect(await note(use({ routes, listed: [routes[0], routes[2]] }), '10', 'Sunday')).toMatch(careful);
-    expect(await noServiceThatDay(use({ routes }), ['5829'], 'Sunday')).toBe(false);
+    expect(await note(use(hamilton, { listed: [routes[0]] }), '10', 'Sunday')).toMatch(careful);
+    use(hamilton);
+    expect(await noServiceThatDay({ slug: 'fixture' }, ['5829'], 'Sunday')).toBeNull();
   });
 
-  it('keeps them in a week with a public holiday, on every day type', async () => {
-    const holiday = use({ referenceDate: HOLIDAY_WEEK });
-    expect(await note(holiday, '11', 'Saturday')).toMatch(careful);
-    expect((await data.routesNear(holiday, 'Transit Center', 400, async () => null, 'Saturday')).routes.map(r => (r as { service?: unknown }).service)).toEqual([N.nearNoHours('Saturday'), N.nearNoHours('Saturday')]);
-    expect(holidayMayHideService(HOLIDAY_WEEK, 'Wisconsin')).toBe(true);
-    expect(holidayMayHideService('20261227', 'Wisconsin')).toBe(true);
-    expect(holidayMayHideService(ORDINARY, 'Wisconsin')).toBe(false);
-    // US Thanksgiving is an ordinary week in Canada.
-    expect(holidayMayHideService('20261125', 'Ontario')).toBe(false);
+  it('keeps them for a route out for a break, or one the timetable has no trips of', async () => {
+    const out = use(VALLEY, { stopped: ['11'] });
+    expect(await noServiceThatDay({ slug: 'fixture' }, ['11'], 'Saturday')).toBeNull();
+    expect(await note(out, '11', 'Saturday')).toMatch(/isn't running now/);
+    use({ ...VALLEY, routes: [VALLEY.routes[1]] }, { listed: VALLEY.routes });
+    expect(await noServiceThatDay({ slug: 'fixture' }, ['11'], 'Saturday')).toBeNull();
+  });
+});
+
+describe('an agency with no route at all that day (Belleville, Saturday, December 26)', () => {
+  let ask: (tool: 'service_amounts' | 'routes_at_frequency') => Promise<Record<string, unknown>>;
+  beforeEach(() => { ask = tool => handlers[tool]({ agency: 'fixture', day: 'Saturday', period: 'midday', every: 15 }) as Promise<Record<string, unknown>>; });
+
+  it('says so in service_amounts and routes_at_frequency, which gave 0 with no word of why', async () => {
+    use(BELLEVILLE);
+    for (const tool of ['service_amounts', 'routes_at_frequency'] as const) {
+      const out = await ask(tool);
+      expect(out.answer, tool).toBe(N.agencyNoServiceThatDay('Belleville Transit', 'Saturday', 'Sat, Dec 26'));
+      expect(out, tool).not.toHaveProperty('answerMustCover');
+    }
+    use(DAWSON);
+    expect((await ask('service_amounts')).answer).toBe(N.agencyNoServiceThatDay('BC Transit (Dawson Creek)', 'Saturday', null));
   });
 
-  it('keeps them for a route out for a break', async () => {
-    expect(await noServiceThatDay(use({ stopped: ['11'] }), ['11'], 'Saturday')).toBe(false);
-    expect(await note(use({ stopped: ['11'] }), '11', 'Saturday')).toMatch(/isn't running now/);
-  });
-
-  it('never says it of a route the timetable has no trips of on any day', async () => {
-    expect(await noServiceThatDay(use({ routes: [ROUTES[1]], listed: ROUTES }), ['11'], 'Saturday')).toBe(false);
+  it('adds nothing where Atlas can\'t tell why', async () => {
+    use({ ...BELLEVILLE, ordinary: null });
+    expect(await ask('service_amounts')).not.toHaveProperty('answer');
   });
 });

@@ -12,6 +12,7 @@ import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
+import { packOrdinaryDays, type OrdinaryDaysFile } from '../shared/ordinaryDays';
 import type { IndexedAgency, McpStoppedRoute, RouteSummary } from '../shared/mcpStore';
 import { cachedReleaseId, diskStore } from './diskStore';
 import { agencyFiles, historyFiles, indexEntryOf, rankFiles, slimCatalog } from './splitBuild';
@@ -44,6 +45,8 @@ if (history) for (const [path, value] of historyFiles(history)) put(path, value)
 const places: Record<string, Array<[number, number]>> = {};
 // CIV-6292: every agency's routes out for a break, in one small file, so a route asked for with no agency finds them too.
 const stopped: Record<string, McpStoppedRoute[]> = {};
+// CIV-7293: the day types each line runs on in its file's ordinary weeks, so a holiday week's empty Saturday isn't read as every Saturday's.
+const ordinary: OrdinaryDaysFile = {};
 // Each split agency's ranking index entry, from the summaries just made for it (splitBuild indexEntryOf), so the
 // ranking files need no second pass over every route file.
 const entries = new Map<string, IndexedAgency>();
@@ -59,6 +62,8 @@ for (const [i, a] of agencies.entries()) {
     if (points.length) places[a.slug] = points;
     const out = (await store.stoppedRoutes?.(a.slug)) ?? [];
     if (out.length) stopped[a.slug] = out.map(({ routeId, shortName, longName, routeType, backOn }) => ({ routeId, shortName, longName, routeType, backOn }));
+    const days = await store.ordinaryDays?.(a.slug);
+    if (days) ordinary[a.slug] = packOrdinaryDays(days);
   }
   data.forget(a.slug);
   if ((i + 1) % 25 === 0 || i + 1 === agencies.length) console.error(`${i + 1}/${agencies.length}`);
@@ -75,6 +80,7 @@ for (const a of unsplit) {
 for (const [path, value] of rankFiles(have.map(a => entries.get(a.slug)!).filter(a => mayRedistribute(a.slug)))) put(path, value);
 put(splitPaths.places, places);
 put(splitPaths.stoppedRoutes, stopped);
+put(splitPaths.ordinaryDays, ordinary);
 const manifest: SplitManifest = { releaseId: process.env.ATLAS_MCP_RELEASE ?? cachedReleaseId() ?? 'local', builtAt: new Date().toISOString(), // A check build of a few agencies can still list every agency (ATLAS_SPLIT_MANIFEST_ALL=1), so list_agencies answers as the full release does.
   agencies: (process.env.ATLAS_SPLIT_MANIFEST_ALL ? have : agencies).map(a => a.slug) };
 put(splitPaths.manifest, manifest);

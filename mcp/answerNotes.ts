@@ -282,9 +282,16 @@ export const MCP_ANSWER_NOTES = {
   findRouteNoneClose: (route: string, agency: string, count: number) => `None of ${agency}'s ${count} routes matches "${route}" or comes close: ask for a route by its number or name.`,
   routeIsAgency: (route: string, asked: string, other: string) => `"${route}" isn't a route of ${asked}: it is its own agency in Atlas, ${other}. Call again with agency "${other}".`,
   routeOnOtherDays: (route: string, agency: string, day: DayType, days: readonly DayType[], holidayWeek: string | null) => `Atlas has no ${dayInSentence(day)} figures for a route matching "${route}" at ${agency}; it has ${joinList(days.map(dayInSentence))} figures: call again with one of those days.${holidayWeek ? ` The week it reads (${holidayWeek}) has a public holiday, so a route that runs on only one weekday can be missing.` : ''} Never say it doesn't run on ${dayPlural(day)}.`,
-  /** CIV-7293: a route the agency's own timetable shows has no trips that day (noServiceThatDay). */
-  routeNoServiceThatDay: (route: string, agency: string, day: DayType, days: readonly DayType[]) => `Route "${route}" has no ${dayInSentence(day)} service at ${agency}: Atlas has the agency's ${dayInSentence(day)} timetable, and no trip in it is this route's. Say so plainly. Atlas has its ${joinList(days.map(dayInSentence))} figures: call again with one of those days for them.`,
-  nearNoServiceThatDay: (day: DayType) => `none: this route has no ${dayInSentence(day)} service`,
+  // CIV-7293 (#2299): no service on a day (noServiceDay.ts): never, or only on the date read, when ordinary weeks have some.
+  routeNoServiceThatDay: (route: string, agency: string, day: DayType, days: readonly DayType[], date: string | null) => `${date == null
+    ? `Route "${route}" doesn't run on ${dayPlural(day)} at ${agency}: its schedule has no ${dayInSentence(day)} trip of it, in this week or an ordinary one. Say so plainly.`
+    : `Route "${route}" has no service at ${agency} on ${date}, the ${dayInSentence(day)} Atlas reads. Ordinary ${dayPlural(day)} differ: the schedule has trips of it on them, and Atlas has no figures for those. Say both, and never say it doesn't run on ${dayPlural(day)}.`} Atlas has its ${joinList(days.map(dayInSentence))} figures: call again with one of those days for them.`,
+  agencyNoServiceThatDay: (agency: string, day: DayType, date: string | null) => date == null
+    ? `${agency} runs no service on ${dayPlural(day)}: its schedule has no ${dayInSentence(day)} trip on any route, in this week or an ordinary one. Say so plainly.`
+    : `${agency} has no service on ${date}, the ${dayInSentence(day)} Atlas reads. Ordinary ${dayPlural(day)} differ: the schedule has trips on them, and Atlas has no figures for those. Say both, and never say it doesn't run on ${dayPlural(day)}.`,
+  nearNoServiceThatDay: (day: DayType, date: string | null) => date == null
+    ? `none: this route doesn't run on ${dayPlural(day)}`
+    : `none on ${date}; ordinary ${dayPlural(day)} differ (never say it doesn't run on ${dayPlural(day)})`,
   /** CIV-7155: a route near a place that Atlas has no figures for on the day asked: its hours, and its schedule in the part of the day, say the same. */
   nearNoHours: (day: DayType) => `none: Atlas has no ${dayInSentence(day)} hours for this route (never say it doesn't run then)`,
   nearNoFigures: (day: DayType) => `Atlas has no ${dayInSentence(day)} figures for this route (never say it doesn't run then)`,

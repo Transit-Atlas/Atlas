@@ -109,6 +109,8 @@ export interface AtlasStore {
   stops(slug: string): Promise<McpStop[] | null>;
   /** Optional (CIV-6292): an agency's routes out for a break, or null when it has none or the release was built before the list. */
   stoppedRoutes?(slug: string): Promise<McpStoppedRoute[] | null>;
+  /** Optional (CIV-7293): the day types each of an agency's lines (by short name, else route id) runs on in its file's ordinary weeks; null in a release built before the list. */
+  ordinaryDays?(slug: string): Promise<Record<string, DayType[]> | null>;
   /** Optional: the agencies that have any, for a store that holds every agency's in one file. */
   agenciesWithStopped?(): Promise<Set<string>>;
   /** The ranking index, or null when it hasn't been built for the current data. */

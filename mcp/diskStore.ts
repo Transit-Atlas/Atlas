@@ -13,6 +13,8 @@ import { buildHistoryNetwork } from './historyNetwork';
 import { placeCoords, splitTimetable, type Timetable, type TimetableIndex, type TimetableShard } from '../shared/timetable';
 import type { AtlasStore, IndexedAgency, McpAgency, McpAgencyMeta, McpFeature, McpHistoryAgency, McpStop, McpStoppedRoute } from '../shared/mcpStore';
 import { stopPeriodBitsOf } from '../shared/mcpStore';
+import { ordinaryDaysOf, type OrdinaryService } from '../shared/ordinaryDays';
+import type { DayType } from '../shared/rules/days';
 import { agencyShows } from '../shared/agencyShows.js';
 import { isRouteFeature, isStopFeature } from '../shared/routeGeometry.js';
 
@@ -44,7 +46,7 @@ export function studioFile(name: string): string | null {
   return null;
 }
 
-type RouteFile = { features: Array<{ geometry: { type: string; coordinates?: [number, number] } | null; properties: Record<string, unknown> }>; stoppedRoutes?: McpStoppedRoute[] };
+type RouteFile = { features: Array<{ geometry: { type: string; coordinates?: [number, number] } | null; properties: Record<string, unknown> }>; stoppedRoutes?: McpStoppedRoute[]; ordinaryService?: OrdinaryService };
 
 /**
  * Each agency with a route file on disk, and where it is. `releaseCache: false` leaves out the release cache
@@ -125,6 +127,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
   };
   const features = new Map<string, RouteFile['features']>();
   const stopped = new Map<string, McpStoppedRoute[]>();
+  const ordinary = new Map<string, Record<string, DayType[]> | null>();
   /** A route file read once. Features and stops come from one read, as before. */
   const read = (slug: string): RouteFile['features'] | null => {
     if (!features.has(slug)) {
@@ -133,6 +136,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
       const j = JSON.parse(readFileSync(file, 'utf8')) as RouteFile;
       features.set(slug, j.features);
       stopped.set(slug, j.stoppedRoutes ?? []);
+      ordinary.set(slug, j.ordinaryService ? ordinaryDaysOf(j.ordinaryService) : null);
     }
     return features.get(slug)!;
   };
@@ -162,6 +166,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
       }));
     },
     async stoppedRoutes(slug) { read(slug); return stopped.get(slug) ?? null; },
+    async ordinaryDays(slug) { read(slug); return ordinary.get(slug) ?? null; },
     async index() {
       if (index) return index;
       const file = indexFile();
@@ -192,7 +197,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     allHistory,
     // CIV-3206: built from the History file this checkout reads, as the release build builds it.
     async historyNetwork(slug) { const ag = (await allHistory())?.find(x => x.slug === slug); return ag ? buildHistoryNetwork(ag) : null; },
-    evict(slug) { features.delete(slug); stopped.delete(slug); timetables.delete(slug); },
+    evict(slug) { features.delete(slug); stopped.delete(slug); ordinary.delete(slug); timetables.delete(slug); },
   };
   return store;
 }

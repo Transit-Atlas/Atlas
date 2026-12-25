@@ -1,2 +1,2 @@
 ok: false
-Route "Hollis" has no Sunday service at Emery Go-Round: Atlas has the agency's Sunday timetable, and no trip in it is this route's. Say so plainly. Atlas has its weekday figures: call again with one of those days for them.
+Atlas has no Sunday figures for a route matching "Hollis" at Emery Go-Round; it has weekday figures: call again with one of those days. Never say it doesn't run on Sundays.
