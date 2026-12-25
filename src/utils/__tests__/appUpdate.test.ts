@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { isNewerBuild, reloadForNewerBuild, RELOAD_GAP_MS, UPDATE_CHECK_COOLDOWN_MS } from '../appUpdate';
+import { isNewerBuild, reloadForMissingCode, RELOAD_GAP_MS, UPDATE_CHECK_COOLDOWN_MS } from '../appUpdate';
 
 describe('isNewerBuild', () => {
   it('detects a different published build', () => {
@@ -25,7 +25,13 @@ describe('a code file that is gone after a deploy (CIV-7179)', () => {
     kept.clear();
     vi.stubGlobal('sessionStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => { kept.set(k, v); } });
   });
-  const tried = async (latest: string | null, reload = vi.fn()) => { await reloadForNewerBuild('old-sha', reload, async () => latest); return reload; };
+  const tried = async (latest: string | null, reload = vi.fn()) => { await reloadForMissingCode(reload, async () => latest); return reload; };
+
+  it('loads the page again once when the build is the same, since the other host names its files differently (CIV-7306)', async () => {
+    const reload = await tried('old-sha');
+    await tried('old-sha', reload);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
 
   it('loads the page again when a newer build is live, once, whichever build answers next', async () => {
     const reload = await tried('new-sha');
@@ -42,8 +48,7 @@ describe('a code file that is gone after a deploy (CIV-7179)', () => {
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
-  it('leaves the page alone when the build is the same, or none can be read (offline)', async () => {
-    expect(await tried('old-sha')).not.toHaveBeenCalled();
+  it('leaves the page alone when the site does not answer (offline)', async () => {
     expect(await tried(null)).not.toHaveBeenCalled();
   });
 

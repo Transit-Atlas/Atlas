@@ -6,8 +6,18 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Atlas Studio credits the data's publisher with trip times and combined frequency too**: for agencies like the TTC and UP Express those two answers left out the credit their data licence requires.
+- **Atlas Studio counts the buses before 6 AM when asked how often buses run between two stops**: with no hours given it left them out, and said no trip runs where every one leaves that early (Antelope Valley 786).
+- **Atlas Studio says when the bus or train leaves where only a few run**: asked for GO from Union to Niagara Falls, it said "1 trip" and not that it's at 4:57 PM.
+- **Atlas Studio lists the stops of more routes with only a trip or two each way**: many, such as Redwood Coast 199, came back with an empty stop list and no starting stop.
+- **Atlas Studio reads both timetables when you change between two routes**: apps often answered with how often the second route runs, so getting off TTC's 35 Jane for Line 1 at Pioneer Village read about 4 minutes, not 1 to 2.
+- **Atlas Studio gives Fairfax Connector's credit as a credit, linked to the Connector's own site**: "Visit fairfaxconnector.com" read as advice, and its link opened the bus tracker's data page.
+- **Deleting an Atlas Studio link deletes all of its log**: records of when an app connected, and of calls that were turned away, stayed behind under the link's name.
+- **Asking for more Atlas Studio use no longer uses up the link's daily limit**: each request counted as one of the day's calls.
 - **The MCP no longer says a route had "no service" in a past year when Atlas only has no figure for it**: its year-by-year network answer also counted such routes as running, though History mostly can't tell.
 - **Analytics’ filter choices line up under their bars**: they sat on the left under each filter’s name.
+- **A data update now stops when an agency's live file can't be read**: it compared the new timetable with an unpublished copy instead, which could hide a big loss of service.
+- **A full data rebuild no longer publishes a timetable file that has lost its weekday trips**: only the regular update checked for one, after Moose Jaw's put a map with no weekday buses online for about three days.
+- **Live's lasting trip record saves only whole days**: a day could be kept for good with a Toronto route missing, or before its last buses had run.
 - **A shared map link's preview no longer falls back to the city's ready-made picture because of a robot check**: Cloudflare could take our own picture maker for a robot and refuse it the map data.
 - **A visit during a site update no longer leaves the map blank afterwards**: a browser that asked for the page's code while it was being replaced kept the “not found” for a year.
 - **The MCP compares an agency with others of its real size**: school runs counted as routes, so York Region was matched with networks twice as big. They're also listed apart when you ask which routes end early or start late.

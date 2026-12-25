@@ -86,12 +86,12 @@ export async function writeTripRecords(files: ReadonlyMap<string, Uint8Array>, a
 
 /**
  * The windows a backfill reads, newest first: each ends on a service date and spans `chunkDays`, together covering at least
- * `keptDays` back from `yesterday` (the recordings that are kept). Dates before the recorder started simply have nothing in them.
+ * `keptDays` back from `lastDate`, the agency's last finished service date (the recordings that are kept). Dates before the recorder started simply have nothing in them.
  */
-export function backfillWindows(yesterday: string, keptDays: number, chunkDays: number): { through: string; days: number }[] {
+export function backfillWindows(lastDate: string, keptDays: number, chunkDays: number): { through: string; days: number }[] {
   const out: { through: string; days: number }[] = [];
   const day = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
-  for (let covered = 0; covered < keptDays; covered += chunkDays) out.push({ through: day(yesterday, -covered), days: chunkDays });
+  for (let covered = 0; covered < keptDays; covered += chunkDays) out.push({ through: day(lastDate, -covered), days: chunkDays });
   return out;
 }
 

@@ -195,11 +195,22 @@ describe('api/geo.ts privacy-region reads its two country headers', () => {
   it('answers the same for Node-style headers', async () => {
     expect(await call({ 'x-vercel-ip-country': 'ca' })).toEqual(answer('CA'));
     expect(await call({ 'cf-ipcountry': 'us' })).toEqual(answer('US'));
-    expect(await call({ 'x-vercel-ip-country': 'ca', 'cf-ipcountry': 'us' })).toEqual(answer('CA'));
+    expect(await call({ 'x-vercel-ip-country': 'ca', 'cf-ipcountry': 'us' })).toEqual(answer('US'));
     expect(await call({})).toEqual(answer('XX'));
     expect(await call({ 'x-vercel-ip-country': 'Canada' })).toEqual(answer('XX'));
     expect(await call({ 'x-vercel-ip-country': ['de', 'fr'] })).toEqual(answer('DE'));
     expect(await call({ 'x-vercel-ip-country': '', 'cf-ipcountry': 'gb' })).toEqual(answer('GB'));
+  });
+
+  it("uses Cloudflare's country while www passes through Cloudflare to Vercel, so a visitor in Europe is asked (CIV-7306)", async () => {
+    expect(await call({ 'cf-ipcountry': 'DE', 'x-vercel-ip-country': 'US' })).toEqual(answer('DE'));
+    expect(await call({ 'cf-ipcountry': 'T1', 'x-vercel-ip-country': 'CA' })).toEqual(answer('CA'));
+    expect(await call({ 'cf-ipcountry': 'XX', 'x-vercel-ip-country': 'CA' })).toEqual(answer('CA'));
+  });
+
+  it('still asks a visitor in Europe whose request, sent straight to Vercel, carries a made-up Cloudflare country', async () => {
+    expect(await call({ 'cf-ipcountry': 'US', 'x-vercel-ip-country': 'FR' })).toEqual(answer('FR'));
+    expect(await call({ 'cf-ipcountry': 'zzz', 'x-vercel-ip-country': 'GB' })).toEqual(answer('GB'));
   });
 
   it('answers the same for Fetch headers, whatever the name\'s case', async () => {

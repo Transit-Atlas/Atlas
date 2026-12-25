@@ -153,6 +153,21 @@ ok: true
      "every": "every 30 min"
     }
    }
+  },
+  {
+   "window": "Overnight (2–6 AM)",
+   "combined": {
+    "trips": 1,
+    "departures": 1,
+    "every": "too few trips for a regular frequency"
+   },
+   "eachRoute": {
+    "6 — Tapley's/Blueberry": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    }
+   }
   }
  ],
  "leaveTogether": [

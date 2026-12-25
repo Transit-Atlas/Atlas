@@ -15,12 +15,29 @@ ok: true
   {
    "route": "3 — Almaden",
    "trips": 14,
+   "leaves": [
+    "5:58 AM",
+    "6:58 AM",
+    "7:58 AM",
+    "8:58 AM",
+    "9:58 AM",
+    "10:58 AM",
+    "11:58 AM",
+    "12:58 PM",
+    "1:58 PM",
+    "2:58 PM",
+    "3:58 PM",
+    "4:58 PM",
+    "5:58 PM",
+    "6:58 PM"
+   ],
    "typicalMinutes": 34,
    "shortest": 34,
    "longest": 36,
    "byHour": []
   }
  ],
+ "leavesNote": "Where only a few trips run, the time each one leaves the stop asked about is listed. Give those times, not only how many there are.",
  "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
  "source": "Atlas's published schedule data for this agency."
 }
