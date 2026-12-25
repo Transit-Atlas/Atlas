@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
+import { TOOLS } from './toolDefs';
 
 const night = vi.hoisted(() => ({ on: false }));
 vi.mock('./atlasData/night', async importOriginal => {
@@ -44,6 +45,12 @@ describe('answers say what the tool already knows (CIV-6250)', () => {
     expect(all.length).toBeGreaterThan(0);
     for (const r of all) expect(r).toMatchObject({ first: null, last: null, runsAllNight: true });
     for (const r of await data.routesByHours(a, 'Weekday', null, null, async () => null as never, 0)) expect(r).not.toHaveProperty('runsAllNight');
+  });
+  // CIV-7309: 353 routes the map calls occasional have 8 or more trips one way (Barrie 8A: 40), so they aren't said to make a few trips a day.
+  it('never says an occasional route makes a few trips a day', () => {
+    expect(N.occasionalByHours).toContain('"Hide occasional routes" setting hides');
+    expect(N.occasionalByHours).toContain('never say they make a few trips a day');
+    for (const said of [N.rankPeers, ...TOOLS.map(t => t.description)]) expect(said).not.toContain('few trips a day');
   });
   it('rank_agencies says what similar means, only when asked for similar agencies', async () => {
     const ask = { period: 'Midday', every: 15 };

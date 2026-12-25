@@ -75,7 +75,7 @@ ok: true
    "last": "6:45 PM"
   }
  ],
- "occasionalNote": "The occasional routes listed apart from the rest also fit: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.",
+ "occasionalNote": "The routes listed apart also fit. They're the ones the map's \"Hide occasional routes\" setting hides: school runs, rush-hour trips, on-demand service, and routes the map doesn't class as regular. Some have many trips, so go by each one's own trips, and never say they make a few trips a day. Say how many there are, apart from the main list.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "2027-01-01",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",

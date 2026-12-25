@@ -19,6 +19,7 @@ import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
 import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
 import { ESTIMATED_TIME_HINT } from '../shared/noticeCopy/cards';
+import { HIDE_ONE_OFF_SETTING } from '../shared/noticeCopy/routeLabels';
 import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
 /** CIV-7155: what Atlas has no figures for now may be added when its files are next worked out, so no sentence says it never has them. */
@@ -226,7 +227,7 @@ export const MCP_ANSWER_NOTES = {
     : `${n} of the ${base} routes running on ${day === 'Weekday' ? 'weekdays' : `${day}s`} in the ${periodWithHours}`,
   // CIV-5063: a limit over the cap was cut to it with the note last, after the rows, so answers missed it; it now comes before the ranking and names the number asked.
   // Atlas-Internal#1897
-  rankPeers: "Similar means half to double the agency's own weekday routes, leaving out occasional ones (school runs, a few trips a day), and the same kind of agency. Every route counts at an agency that runs only occasional ones, and at four whose service is mainly commuter, intercity or campus (Bustang, Duke, TriCounty Link and Xpress GA). Say so with the ranking.",
+  rankPeers: "Similar means half to double the agency's own weekday routes, leaving out the ones the map calls occasional (school runs, on-demand service, and others it doesn't class as regular), and the same kind of agency. Every route counts at an agency that runs only occasional ones, and at four whose service is mainly commuter, intercity or campus (Bustang, Duke, TriCounty Link and Xpress GA). Say so with the ranking.",
   // Atlas-Internal#1776 (CIV-6602): a ranking of more agencies than its rows gives the rest as places and counts, ties whole.
   rankPlacesPast: (asked: number, rows: number, past: number, compared: number, lastRank: number | null) => `You asked for ${asked} agencies: the first ${rows} are in ranking with their routes, the next ${past} in rankingContinued with their place and counts, ${rows + past} of the ${compared} compared. Give all ${rows + past}, in one list. ${lastRank != null ? `The last place given is ${lastRank}, and every agency tied at it is listed. ` : ''}tiedWith says how many others share a place, and scheduleValidThrough is the date each agency's schedule runs to. For the later ones' routes, call routes_at_frequency.`,
   // CIV-5869: the limit stops in the middle of a tie, so the last row shown reads as alone at its rank unless the rest are named.
@@ -371,7 +372,7 @@ export const MCP_ANSWER_NOTES = {
   // Atlas-Internal#1895: 35 TTC night routes came back with no times and no word why.
   runsAllNight: 'A route marked runsAllNight runs all night, so it has no first or last trip of the day: say it runs all night.',
   // CIV-5510 (Atlas-Internal#1712 F4): TTC 301 and the other all-night routes read "starts after 7 AM" with no first or last trip.
-  occasionalByHours: 'The occasional routes listed apart from the rest also fit: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.',
+  occasionalByHours: `The routes listed apart also fit. They're the ones the map's "${HIDE_ONE_OFF_SETTING.label}" setting hides: school runs, rush-hour trips, on-demand service, and routes the map doesn't class as regular. Some have many trips, so go by each one's own trips, and never say they make a few trips a day. Say how many there are, apart from the main list.`,
   startsAfterAllNight: 'The routes in allNightRoutes run all night: they have no first or last trip, so they are left out of routes and never "start after" a time. Say so beside the list.',
 
   // schedule_changes

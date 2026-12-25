@@ -4,7 +4,7 @@ ok: true
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
  "peersOf": "Kingston Transit: 25 weekday routes, leaving out 1 occasional, buses only",
- "peersNote": "Similar means half to double the agency's own weekday routes, leaving out occasional ones (school runs, a few trips a day), and the same kind of agency. Every route counts at an agency that runs only occasional ones, and at four whose service is mainly commuter, intercity or campus (Bustang, Duke, TriCounty Link and Xpress GA). Say so with the ranking.",
+ "peersNote": "Similar means half to double the agency's own weekday routes, leaving out the ones the map calls occasional (school runs, on-demand service, and others it doesn't class as regular), and the same kind of agency. Every route counts at an agency that runs only occasional ones, and at four whose service is mainly commuter, intercity or campus (Bustang, Duke, TriCounty Link and Xpress GA). Say so with the ranking.",
  "kind": "agencies that run buses (some also run rail)",
  "sizeRange": "13–50 weekday routes, leaving out occasional ones",
  "agenciesCompared": 5,
