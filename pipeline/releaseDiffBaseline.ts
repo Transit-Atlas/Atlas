@@ -91,12 +91,21 @@ export async function liveReleaseAgencies(get: (key: string) => Promise<string |
   return new Set((JSON.parse(raw) as { agencies?: string[] }).agencies ?? []);
 }
 
-/** A cached live-summary reader over the public release first (liveBaselinePrefixesBySlug), resolving the pointer once. */
+/**
+ * A cached live-summary reader over the public release first (liveBaselinePrefixesBySlug), resolving the pointer once.
+ * CIV-7311: null for an agency the live release lists whose file there is missing, so the gate holds it (live-missing). The
+ * top-level file it fell back to can be a failed run's unpublished output, which hid a big loss.
+ */
 export function releaseBaselineReader(get: (key: string) => Promise<string | null>): (slug: string) => Promise<ArtifactSummary | null> {
   let prefixes: Promise<(slug: string) => string[]> | null = null;
+  let listed: Promise<ReadonlySet<string>> | null = null;
   return cachedSummaryReader(async slug => {
     prefixes ??= liveBaselinePrefixesBySlug(get);
-    return readLiveSummary(slug, get, (await prefixes)(slug));
+    const [first, ...rest] = (await prefixes)(slug);
+    const live = await readLiveSummary(slug, get, [first]);
+    if (live || !rest.length) return live;
+    listed ??= liveReleaseAgencies(get);
+    return (await listed).has(slug) ? null : readLiveSummary(slug, get, rest);
   });
 }
 
