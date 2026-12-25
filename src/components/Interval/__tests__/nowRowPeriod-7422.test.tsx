@@ -10,7 +10,8 @@ import { FilterChips } from '../FilterChips';
 import { PeriodPicker, periodChoices } from '../pickers';
 
 // CIV-7422: a Time menu's Now row names the part of the day it is now, whatever is picked. Every case here picks Midday late
-// at night: 11:30 PM in Edmonton, 1:30 AM in Toronto (both Late), and 10:30 PM in Vancouver (Evening).
+// at night: 1:30 AM in Toronto and about midnight in Edmonton (both Late), and 10:30 PM in Los Angeles (Evening). Not Vancouver: British
+// Columbia keeps UTC-7 all year from 2026, so its hour here depends on how new the machine's time zone data is.
 const NOW = new Date('2026-12-25T06:30:00Z');
 const EDMONTON: NowClock = { timezone: 'America/Edmonton', needsZone: true };
 const nowRow = () => screen.getByRole('button', { name: new RegExp(`^${NOW_PERIOD_LABEL}`) }).textContent;
@@ -39,12 +40,12 @@ describe('the Now row names the current part of the day', () => {
   });
 
   it('in the agency\'s zone, not the viewer\'s', () => {
-    menu({ timezone: 'America/Vancouver' });
+    menu({ timezone: 'America/Los_Angeles' });
     expect(nowRow()).toBe(`${NOW_PERIOD_LABEL}${PERIOD_LABELS.evening}`);
   });
 
   it('and moves on when the clock does', () => {
-    menu({ timezone: 'America/Vancouver' });
+    menu({ timezone: 'America/Los_Angeles' });
     vi.setSystemTime(new Date('2026-12-25T07:00:30Z'));
     act(() => { vi.advanceTimersByTime(NOW_PERIOD_CHECK_MS); });
     expect(nowRow()).toBe(`${NOW_PERIOD_LABEL}${PERIOD_LABELS.late}`);
