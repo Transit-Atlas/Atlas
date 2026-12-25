@@ -39,7 +39,7 @@ describe('a stretch ends at arrival, not after a wait at its last stop (CIV-4657
   it('speedTraversals ends each stretch through arrivedAt', () => {
     const src = readFileSync(join(import.meta.dirname, '../liveSpeed.ts'), 'utf8');
     expect(src).toContain('const b = arrivedAt(standing, s.toStopId, a, crossed);');
-    expect(src).toContain('const standing = detectHolds(projected, pattern);');
+    expect(src).toContain('const standing = times.stands;');
   });
 });
 

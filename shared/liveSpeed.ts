@@ -10,9 +10,10 @@ import { LIVE_PERIOD_KEYS, type LivePeriodKey } from './rules/periods.js';
 import type { PeriodRecord } from './livePeriods.js';
 import { SPEED_MINIMUMS, STUCK_TIME } from './rules/live.js';
 import { patternLineEnd, stuckSpells, type StuckOpts, type StuckSpell, type TrafficSignal } from './liveStuck.js';
-import { bandForHour, stopPassages, type Pattern, type Projected, SEGMENT_DEFAULTS } from './segmentDelay.js';
+import { bandForHour, type Pattern, type Projected } from './segmentDelay.js';
+import { arrivedAt, runStopTimes } from './stopTimes.js';
 import { roundTenth } from './liveFormat.js';
-import { detectHolds, type HoldEvent } from './segmentHolds.js';
+import type { HoldEvent } from './segmentHolds.js';
 import { lineEndStops, touchesLineEnd } from './liveSpeedRank.js';
 
 /** One stretch of a pattern: pattern stop indexes from and to, and its length along the shape (metres). */
@@ -78,20 +79,18 @@ export function speedTraversals(
 ): SpeedTraversal[] {
   const spells = stuck ? stuckSpells(projected, pattern, stuck, signals) : null;
   const atLineEnd = patternLineEnd(pattern);
-  const arrivals = stopPassages(projected, pattern, SEGMENT_DEFAULTS, 0);
-  const departures = stopPassages(projected, pattern, SEGMENT_DEFAULTS, offsetM);
+  const times = runStopTimes(projected, pattern, { offsetM });
   // CIV-4657 (accuracy first): a stretch ends when the vehicle reaches its last stop, but where it stands at that stop (a
   // timed hold: STA's Plaza Bay 3 holds 9 min) its positions can sit short of the stop's point until it leaves, so the
   // crossing came at departure and the hold read as slow running. The stretch now ends where it began standing at that
   // stop (detectHolds: 2+ min in place within 60 m), its arrival, so no wait at the end stop is counted, scheduled or not.
-  const standing = detectHolds(projected, pattern);
+  const standing = times.stands;
   const out: SpeedTraversal[] = [];
   // Both lists split the run into the same legs (the split doesn't depend on the offset).
-  for (let leg = 0; leg < Math.min(arrivals.length, departures.length); leg++) {
-    const left = new Map(departures[leg].map(p => [p.stopId, p.t]));
-    const reached = new Map(arrivals[leg].map(p => [p.stopId, p.t]));
+  for (let leg = 0; leg < Math.min(times.arrivals.length, times.departures.length); leg++) {
     for (const s of stretches) {
-      const a = left.get(s.fromStopId), crossed = reached.get(s.toStopId);
+      // A stop a leg passes twice (a loop's end) reads its last time here.
+      const a = times.at(s.fromStopId, { leg, keep: 'last' }).leave, crossed = times.at(s.toStopId, { leg, keep: 'last' }).arrive;
       if (a == null || crossed == null || crossed <= a) continue;
       const b = arrivedAt(standing, s.toStopId, a, crossed);
       // CIV-4657: a timed hold at a stop inside the stretch (STA route 36, Garland @ Regal: 7 min) is a wait, not running;
@@ -110,11 +109,7 @@ export function speedTraversals(
   return out;
 }
 
-/** CIV-4657: when a run arrived at a stretch's last stop: where it stood there before crossing its point, the spell's start; else the crossing. */
-export function arrivedAt(standing: readonly HoldEvent[], stopId: string, left: number, crossed: number): number {
-  const spell = standing.find(h => h.stopId === stopId && h.start > left && h.start < crossed);
-  return spell ? spell.start : crossed;
-}
+export { arrivedAt };
 
 /**
  * CIV-6202: a run's trip time between two stops, from leaving the first to arriving at the second, standing there left out

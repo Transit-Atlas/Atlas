@@ -12,7 +12,8 @@
  */
 import { buildShape } from './shapeProjection.js';
 import { towardHeadsignLabel } from './cleanHeadsign.js';
-import { projectRun, stopPassages, SEGMENT_DEFAULTS, type Pattern, type PositionSample } from './segmentDelay.js';
+import { projectRun, type Pattern, type PositionSample } from './segmentDelay.js';
+import { runStopTimes } from './stopTimes.js';
 import { DEFAULT_CUTOFFS, type Cutoffs } from './liveCutoffs.js';
 import { stopGapKind, type GapKind } from './bunching.js';
 import { isLongGap, LIVE_MOVED_M, LIVE_MOVED_WITHIN_SEC, LIVE_NOW_WINDOW_MIN, LIVE_PLACE_ON_STOP_LINE_MAX_M, LIVE_STALE_SEC } from './rules/live.js';
@@ -212,7 +213,7 @@ function patternOf(id: string, directionId: number, stops: NowStop[]): Pattern {
 
 function place(samples: PositionSample[], pattern: Pattern) {
   const projected = projectRun(samples, pattern);
-  const passages = stopPassages(projected, pattern, { ...SEGMENT_DEFAULTS, maxPerpM: NOW_MAX_OFF_LINE_M }).flat();
+  const passages = runStopTimes(projected, pattern, { maxPerpM: NOW_MAX_OFF_LINE_M }).arrivals.flat();
   const newest = samples.at(-1)!;
   const recent = projected.filter(p => p.perpM <= NOW_MAX_OFF_LINE_M && p.t >= newest.t - NOW_RECENT_MIN * 60).map(p => p.along);
   // CIV-4233: a vehicle seen passing a stop in the last NOW_RECENT_MIN minutes is running, never standing, so "standing"

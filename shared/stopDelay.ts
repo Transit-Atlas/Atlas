@@ -5,7 +5,8 @@
  * Pure functions over per-run stop delays; scripts/live/live-segment-delay.ts builds the runs.
  */
 import { delayStatus } from './liveDelayStatus.js';
-import { median, percentile, projectRun, stopPassages, SEGMENT_DEFAULTS, type Pattern, type PositionSample, type StopPassage } from './segmentDelay.js';
+import { median, percentile, projectRun, type Pattern, type PositionSample, type StopPassage } from './segmentDelay.js';
+import { runStopTimes } from './stopTimes.js';
 import { DEFAULT_ON_TIME_WINDOW, LIVE_MIN_SAMPLE, type OnTimeWindow } from './rules/live.js';
 import { dayTypeOfDate, type DayType } from './rules/days.js';
 import { latenessCounter, latenessStep, type Steps } from './liveCutoffs.js';
@@ -274,11 +275,10 @@ export function delayBuildup(runs: readonly RunDelays[], order: ReadonlyMap<numb
 
 /**
  * CIV-2033: History's lateness method, shared so Live's vehicle card and History measure the same way. Delay at a stop =
- * when the vehicle LEFT it (DEPARTURE_OFFSET_M past it, interpolated from its positions) minus its trip's timetable
+ * when the vehicle LEFT it (runStopTimes' leave, interpolated from its positions) minus its trip's timetable
  * departure there. scripts/live/live-segment-delay.ts (History) and Live both call these.
  */
-/** The departure moment: the vehicle is this far past the stop. */
-export const DEPARTURE_OFFSET_M = 25;
+export { DEPARTURE_OFFSET_M } from './stopTimes.js';
 /** A stop passage more than this far from the timetable is a wrong trip match or a bad fix, not a delay. */
 export const MAX_STOP_DELAY_SEC = 3600;
 
@@ -343,7 +343,7 @@ export function lastStopDelay(samples: readonly PositionSample[], pattern: Patte
 export function tripStopDelays(samples: readonly PositionSample[], pattern: Pattern, times: readonly ScheduledStopTime[], serviceDayStartSec: number): LastStopDelay[] {
   if (samples.length < 2 || !times.length) return [];
   const sorted = [...samples].sort((a, b) => a.t - b.t);
-  const deps = stopPassages(projectRun(sorted, pattern), pattern, SEGMENT_DEFAULTS, DEPARTURE_OFFSET_M).flat();
+  const deps = runStopTimes(projectRun(sorted, pattern), pattern).departures.flat();
   return stopDepartureDelays(firstDepartures(deps), times, serviceDayStartSec)
     .filter(r => Math.abs(r.delaySec) <= MAX_STOP_DELAY_SEC)
     .sort((a, b) => a.p.t - b.p.t)
