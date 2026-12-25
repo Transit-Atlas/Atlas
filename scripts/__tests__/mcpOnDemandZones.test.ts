@@ -460,5 +460,6 @@ describe('on_demand_zones for a place and a service drawn only as stops (CIV-548
     const r = await ask('Nowhere');
     expect(r.zones).toHaveLength(2);
     expect(r.note).toContain(MCP_ANSWER_NOTES.noPlaceZones);
+    expect(r.note).toContain(MCP_ANSWER_NOTES.zonesNotAtPlace('Hamilton Street Railway', 'Nowhere'));
   });
 });

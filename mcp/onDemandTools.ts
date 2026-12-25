@@ -285,7 +285,7 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
       const loose = !named.length && nearStops.some(f => onDemandStopZoneNames(service, f.properties).length === 0);
       const list = [...areas.map(n => zoneText(service, n)), ...(loose || !areas.length ? [zoneText(service, undefined)] : [])];
       const others = withStops.filter(n => !areas.includes(n));
-      return { ...base, ...(asked ? { place } : {}), ...(seeds.length ? matchedStopsOf(seeds) : {}), ...groupedZones(list), note: [MCP_ANSWER_NOTES.noZoneOutline, ...(unplaced ? [unplaced] : [])].join(' '), ...otherZones(others) };
+      return { ...base, ...(asked ? { place } : {}), ...(seeds.length ? matchedStopsOf(seeds) : {}), ...groupedZones(list), note: [MCP_ANSWER_NOTES.noZoneOutline, ...(unplaced ? [unplaced, MCP_ANSWER_NOTES.zonesNotAtPlace(name, place)] : [])].join(' '), ...otherZones(others) };
     }
     const areaName = (f: GeoJSON.Feature) => (f.properties as { areaName?: string } | null)?.areaName;
     // A zone drawn in several pieces is listed once.
@@ -298,7 +298,8 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
     // CIV-4539 (OD1): when the place can't be placed by stops, every zone is listed with the one named for the place first,
     // and a note asks for the others too (West Glanbrook was listed third and the answer gave it alone).
     const allFor = (fallback: string) => {
-      if (!named.length) return { ...all(), note: fallback };
+      // CIV-5488: a place that matched nothing gets every zone, said to be every zone and not the place's.
+      if (!named.length) return { ...all(), note: `${fallback} ${MCP_ANSWER_NOTES.zonesNotAtPlace(name, place)}` };
       const first = zones.filter(f => named.includes(f)), rest = zones.filter(f => !named.includes(f));
       return { ...groupedZones(once([...first, ...rest].map(f => ({ f }))).map(({ f }) => zoneText(service, areaName(f)))), note: MCP_ANSWER_NOTES.namedZoneFirst(fallback, place) };
     };

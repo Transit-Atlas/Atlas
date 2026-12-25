@@ -12,6 +12,7 @@ import { splitPaths, splitStore } from '../shared/mcpSplitStore';
 import { PERIOD_KEYS } from '../shared/rules/periods';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { tripHandlers } from './tripTools';
+import { PARENT_AGENCIES } from '../shared/parentAgencyList';
 
 type Out = Record<string, any>;
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ properties: Record<string, unknown> }> };
@@ -132,5 +133,19 @@ describe('spans and pages past the end', () => {
     use();
     const out = await handlers.route_standards({ agency: 'TTC', every: 1, periods: ['Midday'], offset: 500 }) as Out;
     expect(out.shown).toBe(`0 of ${out.fail} shown`);
+  });
+});
+
+describe('list_agencies gives include_parts with Live and History', () => {
+  it("lists a parent's feeds under its name", async () => {
+    const parent = PARENT_AGENCIES[0];
+    const catalog = [
+      { slug: 'one-5488', name: 'Feed One', region: 'Ontario', lastFeedExpiry: '20271231' },
+      { slug: 'two-5488', name: 'Feed Two', region: 'Ontario', lastFeedExpiry: '20271231' },
+    ];
+    data.useStore({ ...memoryStore({ catalog: catalog as never, meta: Object.fromEntries(catalog.map(a => [a.slug, { shortName: null, parentAgency: parent.slug }])) as never, files: Object.fromEntries(catalog.map(a => [a.slug, []])) as never }), historyYears: async () => ({ 'one-5488': [2019, 2021], 'two-5488': [2024] }) });
+    const out = await handlers.list_agencies({ history: true, include_parts: true }) as Out;
+    expect(out.agencies).toHaveLength(1);
+    expect(out.parts[parent.name]).toEqual(['Feed One | 2019–2021', 'Feed Two | 2024']);
   });
 });

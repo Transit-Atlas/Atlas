@@ -566,6 +566,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-4539 (OD1): the answer gave the zone asked about and left out the agency's other zones the tool listed.
   namedZoneFirst: (fallback: string, place: unknown) => `${fallback} The first zone listed is the one named "${place}"; the others are the agency's other on-demand zones. Give each one's name and hours too.`,
   noPlaceZones: 'No stop name matches every part of that place, so these are all the zones. Try a station or a street name as the stops are named.',
+  zonesNotAtPlace: (agency: unknown, place: unknown) => `These are all of ${agency}'s zones, not zones at ${place}. Never say from this list that ${place} is served.`,
+  kmWithoutNear: 'km was not used, because it works only with near. Say so if the question relied on it.',
   // CIV-4737 (M4): a place answer listed one zone and the assistant guessed at the agency's other zones' weekend service.
   otherZonesNotListed: (count: number) => `These are only the zones for that place. ${count === 1 ? '1 other zone is' : `${count} other zones are`} not listed here (otherZones): their hours aren\'t in this answer, so say nothing about their service; ask without a place for them.`,
   // Atlas-Internal#1898
@@ -679,6 +681,6 @@ export const MCP_ANSWER_NOTES = {
   // CIV-4902 (round 5 AG7, AG6): the rows are every route that day; the answer kept a brand's routes without saying how, and miscounted its own rows.
   routeStandardsChosen: 'These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.',
   ownCountRows: 'A count of rows here, or a row\'s place among them, is yours unless a field gives it: count each row before you say it, and say "by my count".',
-  routeStandardsEarlySpan: (span: string) => `Atlas can't test ${span} as hours: they all fall before its first part of the day, ${periodWithHours('amPeak')}, begins. For the night, ask by part of the day instead: ${periodWithHours('late')} or ${periodWithHours('overnight')}, each tested whole.`,
+  routeStandardsEarlySpan: (span: string) => `Atlas can't test ${span} on its own. For the night, ask by part of the day instead: ${periodWithHours('late')} or ${periodWithHours('overnight')}. Each is tested whole, so say which hours the answer covers.`,
   routeStandardsNeedSpan: 'Give periods (such as ["Midday", "Evening"]) or from_time and to_time (such as "06:00" and "24:00"), and every as minutes.',
 } as const;
