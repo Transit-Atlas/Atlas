@@ -527,8 +527,8 @@ jobs:
           watcher=$!
           rc=0
           nice -n 10 npx tsx scripts/studio/studio-builds.ts --dry-run || rc=1
-          kill "$watcher" 2>/dev/null || true
-          sha256sum tmp/studio/*.json || true
+          kill "$watcher"
+          if compgen -G 'tmp/studio/*.json' > /dev/null; then sha256sum tmp/studio/*.json; fi
           [ "$rc" -eq 0 ] || { echo "::warning::Some Studio files failed to build; see the log."; exit 1; }
         env:
           STUDIO_BUILDS_CONCURRENCY: 2
