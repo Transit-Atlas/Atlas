@@ -109,6 +109,13 @@ ok: true
   {
    "route": "43",
    "trips": 5,
+   "leaves": [
+    "7:38 AM",
+    "8:39 AM",
+    "9:29 AM",
+    "12:02 PM",
+    "4:15 PM"
+   ],
    "typicalMinutes": 4,
    "shortest": 4,
    "longest": 4,
@@ -117,6 +124,12 @@ ok: true
   {
    "route": "52",
    "trips": 4,
+   "leaves": [
+    "7:39 AM",
+    "8:45 AM",
+    "2:02 PM",
+    "5:36 PM"
+   ],
    "typicalMinutes": 4,
    "shortest": 4,
    "longest": 4,
@@ -142,6 +155,10 @@ ok: true
   {
    "route": "32",
    "trips": 2,
+   "leaves": [
+    "7:45 AM",
+    "10:01 PM"
+   ],
    "typicalMinutes": 4,
    "shortest": 4,
    "longest": 4,
@@ -150,6 +167,11 @@ ok: true
   {
    "route": "65",
    "trips": 3,
+   "leaves": [
+    "8 AM",
+    "2:51 PM",
+    "5:32 PM"
+   ],
    "typicalMinutes": 4,
    "shortest": 4,
    "longest": 4,
@@ -171,6 +193,9 @@ ok: true
   {
    "route": "40",
    "trips": 1,
+   "leaves": [
+    "8:03 AM"
+   ],
    "typicalMinutes": 4,
    "shortest": 4,
    "longest": 4,
@@ -210,6 +235,7 @@ ok: true
    ]
   }
  ],
+ "leavesNote": "Where only a few trips run, the time each one leaves the stop asked about is listed. Give those times, not only how many there are.",
  "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
  "source": "Atlas's published schedule data for this agency."
 }
