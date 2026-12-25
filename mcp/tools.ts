@@ -35,7 +35,7 @@ import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../
 import { withShorterTripsNote, busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, nearSchedule, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
 import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
-import { endedNotes, heldNote, listNotes, noHitAnswer } from './listAgenciesSteps';
+import { endedNotes, heldNote, listNotes, matchAgencies, noHitAnswer } from './listAgenciesSteps';
 import { totalDepartures } from '../shared/combinedService';
 import { STUDIO_TARGETS, agencyFleet, fleetPartsByMode, groupVehiclesAt, groupsVehiclesAt, parseStudioTarget, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles';
 import { routeName } from './routeName';
@@ -228,23 +228,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row under its name.
     const entries = groupAgencies(all);
     if (!q && !reg && !ctry) return allAgenciesAnswer(entries);
-    // #1681: an operator's name (Metrolinx) lists the agencies it runs, which Atlas lists under their own names.
-    const operator = q ? data.operatorNamed(q, all) : null;
-    // An agency's short name (HSR, #1705), former names (#2049), full name (CIV-6268) and aliases find it too.
-    const namesOf = q ? await data.otherNames() : new Map<string, string[]>();
-    // A name or place matches where a word starts ("GO Transit" is not inside "Chicago Transit", #1682).
-    const namedBy = (g: (typeof entries)[number], t: string) => (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, t))) || g.members.some(a => [a.slug, a.name, ...(namesOf.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(data.withoutAccents(x), data.withoutAccents(t))));
-    const matches = (g: (typeof entries)[number]) => {
-      return (!q || namedBy(g, q) || !!operator?.members.some(a => g.members.includes(a))) && groupInPlace(g);
-    };
-    const byWords = entries.filter(matches);
-    // #2297 (CIV-4515), CIV-4523: a name the route tools resolve ("NJ Transit Bus" is NJ Transit) finds it here too, through
-    // findAgency's own matcher; where that matcher would ask which agency is meant, each of them is listed.
-    // A mode typed beyond the agency's names ("County Transit Rail") keeps only agencies that may run it, by their ranking rows.
-    const rankRows = !byWords.length && q ? new Map(((await data.rankAgencies().catch(() => null)) ?? []).map(x => [x.slug, x])) : null;
-    const tie = !byWords.length && q ? await data.agenciesMatching(String(query), all, slug => { const r = rankRows?.get(slug); return r ? data.modesMaybeRun(r) : null; }) : { agencies: [] };
+    const { operator, namedBy, matches, rankRows, tie, hitGroups } = await matchAgencies({ q, query, all, entries, groupInPlace });
     const resolved = tie.agencies;
-    const hitGroups = resolved.length ? entries.filter(g => g.members.some(m => resolved.includes(m)) && groupInPlace(g)) : byWords;
     const earliest = (xs: Array<string | null>) => xs.filter((x): x is string => !!x).sort()[0] ?? null;
     // CIV-2081: when its schedule runs out (the earliest of a parent's feeds). #1905: no "schedule added" date: Atlas records
     // when it last refreshed an agency, not when the schedule changed, so an old schedule read as new.
