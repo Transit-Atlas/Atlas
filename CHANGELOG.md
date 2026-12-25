@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Agencies go back to their usual week after the holidays even when no new timetable comes**: one whose timetable ended during a holiday or break week kept that thin week on the map, labelled as ordinary service (University of Michigan: 204 weekday trips instead of about 1,676); it now shows its last usual week and says the timetable has ended.
 - **Deleting an Atlas Studio link deletes all of its log**: records of when an app connected, and of calls that were turned away, stayed behind under the link's name.
 - **Asking for more Atlas Studio use no longer uses up the link's daily limit**: each request counted as one of the day's calls.
+- **Schedule changes no longer call a route removed because it runs only part of the week**: the comparison counted Wednesday's trips alone, so York Region's 360, which runs on Fridays, read as having none.
 - **A data update now stops when an agency's live file can't be read**: it compared the new timetable with an unpublished copy instead, which could hide a big loss of service.
 - **A full data rebuild no longer publishes a timetable file that has lost its weekday trips**: only the regular update checked for one, after Moose Jaw's put a map with no weekday buses online for about three days.
 - **Live's lasting trip record saves only whole days**: a day could be kept for good with a Toronto route missing, or before its last buses had run.

@@ -6,6 +6,7 @@ import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../../../shared/conf
 import { headwayAmount, periodShapeParts, runTimeRange } from '../../../shared/headwayText';
 import { clockTime } from '../../../shared/timeText';
 import { countText } from '../../../shared/numberText';
+import { countedOnDifferentDays } from '../../../shared/comparedWeekday';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { dateRange } from '../../../shared/dateText';
 import { STOPS_TERM } from '../../../shared/liveGlossary';
@@ -68,7 +69,8 @@ export function routeFigureRows(c: Pick<StudioRouteChange, 'before' | 'after'>):
   const periods = PERIOD_KEYS.filter(k => MAIN_PERIODS.includes(k) || b?.headway[k] != null || a?.headway[k] != null);
   return [
     ...periods.map(k => ({ key: k, label: PERIOD_LABELS[k], ...pairFigures(b, a, k), beforeNote: longestNote(b, k), afterNote: longestNote(a, k) })),
-    { key: 'trips', label: T.trips, before: b ? countText(b.trips) : MISSING_VALUE, after: a ? countText(a.trips) : MISSING_VALUE },
+    // CIV-6866: trips counted on two different weekdays are never set side by side.
+    ...(countedOnDifferentDays(b, a) ? [] : [{ key: 'trips', label: T.trips, before: b ? countText(b.trips) : MISSING_VALUE, after: a ? countText(a.trips) : MISSING_VALUE }]),
     { key: 'first', label: T.firstTrip, before: clockOrMissing(b?.first), after: clockOrMissing(a?.first) },
     { key: 'last', label: T.lastTrip, before: clockOrMissing(b?.last), after: clockOrMissing(a?.last) },
     { key: 'run', label: T.tripTime, before: runText(b), after: runText(a) },

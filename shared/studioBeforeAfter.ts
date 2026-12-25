@@ -10,9 +10,10 @@ import { pairChanges, routePairKey } from './scheduleChangePairing';
 import type { DayType } from './dayTypes';
 import type { PeriodEdge } from './periodEdge';
 import { compareRouteNumber } from './sortCompare';
+import { countedOnDifferentDays, type CountedOn } from './comparedWeekday';
 
 /** One route on the compared day, on one side. Minutes after midnight for first/last (past 1440 runs into the night). */
-export interface StudioRouteDay {
+export interface StudioRouteDay extends CountedOn {
   /** The map's route figure per period, in minutes; null or missing where the route has none. */
   headway: Partial<Record<PeriodKey, number | null>>;
   trips: number;
@@ -63,6 +64,8 @@ export interface StudioBeforeAfterFile {
   /** Changed, added and removed routes, in route order. */
   changes: StudioRouteChange[];
   unchanged: string[];
+  /** CIV-6866: of the unchanged routes, those whose weekdays differ between the two weeks. For the MCP: the page shows nothing for them. Missing in older files. */
+  otherWeekdays?: Array<Omit<StudioRouteChange, 'size'>>;
   /**
    * Every route's drawn lines on the compared day, by side and route name (CIV-1731's map), changed or not. Missing in
    * files built before CIV-1731; a route that doesn't run on a side has no entry there.
@@ -88,7 +91,7 @@ export const studioBeforeAfterDevUrl = (slug: string) => `/dev-studio/${slug}-be
 
 // ---- Building the file from a comparison ----
 
-interface InputDay { headway: Partial<Record<PeriodKey, number | null>>; trips: number; first: number | null; last: number | null; runMinutes: Record<string, number>; edge?: Partial<Record<PeriodKey, PeriodEdge>>; stops?: [number, number]; ends?: [string, string]; byHour?: Record<string, number>; longest?: Partial<Record<PeriodKey, number>> }
+interface InputDay extends CountedOn { headway: Partial<Record<PeriodKey, number | null>>; trips: number; first: number | null; last: number | null; runMinutes: Record<string, number>; edge?: Partial<Record<PeriodKey, PeriodEdge>>; stops?: [number, number]; ends?: [string, string]; byHour?: Record<string, number>; longest?: Partial<Record<PeriodKey, number>> }
 interface InputRoute { route: string; longName: string | null; days: Partial<Record<DayType, InputDay>> }
 /** The parts of pipeline/feedCompare.ts's FeedComparison this file reads. */
 export interface StudioComparisonInput {
@@ -102,6 +105,7 @@ export interface StudioComparisonInput {
   removed: InputRoute[];
   changed: Array<{ route: string; longName: string | null; days: Partial<Record<DayType, { before: InputDay | null; after: InputDay | null }>> }>;
   unchanged: string[];
+  otherWeekdays?: StudioComparisonInput['changed'];
 }
 /** The parts of pipeline/feedCompare.ts's FeedSide the lines come from. */
 export interface StudioSideInput { routes: Record<string, { days: Partial<Record<DayType, { lines?: StudioRouteLine[] }>> }> }
@@ -117,6 +121,8 @@ const slim = (d: InputDay | null | undefined): StudioRouteDay | null => d ? {
   ...(d.ends ? { ends: d.ends } : {}),
   ...(d.byHour && Object.keys(d.byHour).length ? { byHour: d.byHour } : {}),
   ...(d.longest && Object.keys(d.longest).length ? { longest: d.longest } : {}),
+  ...(d.countedOn ? { countedOn: d.countedOn } : {}),
+  ...(d.runsOn ? { runsOn: d.runsOn } : {}),
 } : null;
 
 const movedBy = (a: number | null | undefined, b: number | null | undefined, step: number) =>
@@ -156,7 +162,7 @@ export function periodChange(before: StudioRouteDay | null, after: StudioRouteDa
 export function changeSize(before: StudioRouteDay | null, after: StudioRouteDay | null): StudioChangeSize {
   if (!before || !after) return 'frequency';
   if (frequencyMoved(before, after)) return 'frequency';
-  if (Math.abs(before.trips - after.trips) >= TRIP_STEP) return 'frequency';
+  if (!countedOnDifferentDays(before, after) && Math.abs(before.trips - after.trips) >= TRIP_STEP) return 'frequency';
   if (movedBy(before.first, after.first, SPAN_STEP_MIN) || movedBy(before.last, after.last, SPAN_STEP_MIN)) return 'hours';
   const lo = (d: StudioRouteDay) => d.runMinutes[0], hi = (d: StudioRouteDay) => d.runMinutes[d.runMinutes.length - 1];
   if (movedBy(lo(before), lo(after), RUN_STEP_MIN) || movedBy(hi(before), hi(after), RUN_STEP_MIN)) return 'hours';
@@ -188,6 +194,7 @@ export function studioBeforeAfterFile(cmp: StudioComparisonInput, sides?: { befo
   // A route renamed only in case, spacing or punctuation is one changed route, not one removed and one added (CIV-1864, #1631).
   const paired = pairChanges<StudioRouteDay, StudioRouteChange>(changes).map(c => (c.before && c.after ? { ...c, size: changeSize(c.before, c.after) } : c));
   paired.sort(byRoute);
+  const otherWeekdays = day === 'Weekday' ? (cmp.otherWeekdays ?? []).map(c => ({ route: c.route, name: c.longName, before: slim(c.days.Weekday?.before), after: slim(c.days.Weekday?.after) })) : [];
   const leftOut = (Object.entries(cmp.notRead) as Array<[DayType, string[]]>).map(([d, why]) => ({
     day: d,
     sides: (['before', 'after'] as const).filter(side => why.some(w => w.startsWith(`${side}:`))),
@@ -200,6 +207,7 @@ export function studioBeforeAfterFile(cmp: StudioComparisonInput, sides?: { befo
     leftOut,
     changes: paired,
     unchanged: cmp.unchanged,
+    ...(otherWeekdays.length ? { otherWeekdays } : {}),
     ...(sides && day ? { lines: { before: sideLines(sides.before, day), after: sideLines(sides.after, day) } } : {}),
   };
 }

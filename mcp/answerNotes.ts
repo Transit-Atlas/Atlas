@@ -395,6 +395,12 @@ export const MCP_ANSWER_NOTES = {
   /** Atlas-Internal#2074: the comparison counts one date of each schedule, so a route running only some weekdays can read as none. */
   changesRemovedSameDay: (day: string) => `runsSameDayToday names routes listed as removed that today's ${day} schedule runs. The comparison counts trips on one date of each schedule, so a route that runs only on some dates can read as 0 trips. Say each runs on ${dayPlural(day as DayType)} in today's schedule (route_frequency gives how often), and never that it was removed, cut or ended.`,
   changesRouteUnchanged: 'No change in this schedule.',
+  // CIV-6866: a route that runs part of the week, counted on a weekday it runs. Strategy's sentences (2026-12-25).
+  changesWeekdayShared: (older: string, newer: string, day: string) => `In the weeks read, it runs on ${older} in the older schedule and ${newer} in the newer. Both counts are for a ${day}: say so with them.`,
+  changesWeekdayApart: (older: string, newer: string) => `In the weeks read, it runs on ${older} in the older schedule and ${newer} in the newer. Give each schedule's trips with its day. Don't compare them or say it has more or fewer trips.`,
+  changesOlderWeekOnly: (days: string, trips: string) => `In the week read from the older schedule, it runs on ${days} (${trips}). The week read from the newer schedule has no weekday trips for it. Don't say it was removed: call route_frequency for today's service.`,
+  changesNewerWeekOnly: (days: string, trips: string) => `In the week read from the newer schedule, it runs on ${days} (${trips}). The week read from the older schedule has no weekday trips for it. Don't say it's new: call route_frequency for today's service.`,
+  changesCountedDay: "A route that doesn't run on Wednesday in both schedules is counted on a weekday it does run, named beside the count.",
   changesRouteChanged: (n: number, day: string) => `Its frequency moved a step on Atlas\u2019s scale in ${n} ${n === 1 ? 'part' : 'parts'} of the day on ${day}s, listed in frequencyChanges.`,
   changesRouteNoStep: (day: string) => `Its frequency didn\u2019t move a step on Atlas\u2019s scale in any part of the day on ${day}s, the one day type this comparison reads: it may have changed on another day type. Its times may still differ slightly: call route_frequency for its own figures.`,
   // CIV-5510 (Atlas-Internal#1712 F1): rows marked sameOnTheMap changed in minutes but not on the map's scale (TTC 29: every 10 min both sides, wait 8 to 9).
