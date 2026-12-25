@@ -11,22 +11,48 @@ import { findRoute, numberWord, ROUTE_FILLER, routeList, type RouteRows, type Ro
 
 type Named = Pick<RouteRows, 'shortName' | 'name' | 'longName'>;
 
-/** A name's words, without the ones people put around it ("Route 1", "the 1 bus"), unless it has no others. */
-function ownWords(name: string): string {
-  const words = nameWords(name).map(numberWord), own = words.filter(w => !ROUTE_FILLER.has(w));
+/** The words asked for, without the ones people put around a name ("Route 1", "the 1 bus"), unless it has no others. */
+function askedWords(query: string): string {
+  const words = nameWords(query).map(numberWord), own = words.filter(w => !ROUTE_FILLER.has(w));
   return (own.length ? own : words).join(' ');
+}
+
+/** A route's own name in words, without "Route" before it or "Line" after it ("Line/Linwood" keeps its "Line"). */
+function ownWords(name: string): string {
+  const words = nameWords(name).map(numberWord);
+  if (words.length > 1 && words[0] === 'route') words.shift();
+  if (words.length > 1 && ROUTE_FILLER.has(words[words.length - 1])) words.pop();
+  return words.join(' ');
 }
 
 /** Whether the words asked for are the whole of a route's number, name or both ("1", "via Ball", "1 via Ball"), never a part of one. */
 export function isNamed(r: Named, query: string): boolean {
-  const q = ownWords(query);
-  return !!q && [r.shortName, r.name, r.longName ?? '', `${r.shortName} ${r.longName ?? ''}`].some(n => ownWords(n) === q);
+  const asked = [askedWords(query), ownWords(query)].filter(Boolean);
+  return [r.shortName, r.name, r.longName ?? '', `${r.shortName} ${r.longName ?? ''}`].some(n => asked.includes(ownWords(n)));
+}
+
+/** The words a route's name uses for the days it runs on ("61X Saturday", "Shell/Pow Sat"). */
+const DAY_WORDS: Record<DayType, readonly string[]> = { Weekday: ['weekday', 'weekdays'], Saturday: ['saturday', 'saturdays', 'sat', 'weekend', 'weekends'], Sunday: ['sunday', 'sundays', 'sun', 'weekend', 'weekends'] };
+const EVERY_DAY_WORD = new Set(Object.values(DAY_WORDS).flat());
+
+/** Whether a route is the one asked for with the day added to its name ("61X Saturday" for "61X" on a Saturday); a name for another day isn't. */
+function isNamedForDay(r: Named, query: string, day: DayType): boolean {
+  const q = askedWords(query);
+  return !!q && [r.shortName, r.name, r.longName ?? ''].some(n => {
+    const words = ownWords(n).split(' ');
+    return words.some(w => DAY_WORDS[day].includes(w)) && words.filter(w => !EVERY_DAY_WORD.has(w)).join(' ') === q;
+  });
 }
 
 /** The route a name asks for on a day, or null where it is another route's own name and that one isn't in the day's routes. */
 export async function findRouteOn(agency: CatalogAgency, query: string, day: DayType): Promise<RouteSummary | null> {
-  const found = findRoute(await routeList(agency, day), query);
+  const list = await routeList(agency, day), found = findRoute(list, query);
   if (!found || isNamed(found, query)) return found;
+  // A route in the day's own list comes first, and a route id only gives way to a name ("B46+" is the B46-SBS's id, never the B46).
+  const today = list.find(r => isNamed(r, query));
+  if (today) return found.routeIds.some(id => id.toLowerCase() === query.trim().toLowerCase()) ? found : today;
+  const forDay = list.find(r => isNamedForDay(r, query, day));
+  if (forDay) return forDay;
   for (const d of DAY_TYPES) {
     const own = d === day ? undefined : (await routeList(agency, d)).find(r => isNamed(r, query));
     if (own) return own.routeIds.some(id => found.routeIds.includes(id)) ? found : null;
@@ -34,10 +60,15 @@ export async function findRouteOn(agency: CatalogAgency, query: string, day: Day
   return found;
 }
 
-/** The route findRouteOn passed over, where its number starts with the one asked for ("1-3-4-2" for "1", "4D" for "4"), as answers name it. */
+/** Whether a route's number holds the one asked for: as a word of it ("1-3-4-2" for "1"), or a number with letters after it ("4D" for "4", never "10" for "1"). */
+export function holdsNumber(shortName: string, query: string): boolean {
+  const words = ownWords(shortName), q = askedWords(query);
+  return !!q && (` ${words} `.includes(` ${q} `) || (/\d$/.test(q) && words.startsWith(q) && !/^\d/.test(words.slice(q.length))));
+}
+
+/** The route findRouteOn passed over, where its number holds the one asked for, as answers name it. */
 export async function similarRouteOn(agency: CatalogAgency, query: string, day: DayType): Promise<string | null> {
-  const found = findRoute(await routeList(agency, day), query), q = ownWords(query);
-  if (!found || !q || await findRouteOn(agency, query, day)) return null;
-  const words = ownWords(found.shortName);
-  return words.startsWith(q) || words.split(' ').includes(q) ? routeName(agency, found.shortName, found.longName) : null;
+  const found = findRoute(await routeList(agency, day), query);
+  if (!found || !holdsNumber(found.shortName || found.name, query) || await findRouteOn(agency, query, day)) return null;
+  return routeName(agency, found.shortName, found.longName);
 }
