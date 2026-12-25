@@ -6,7 +6,7 @@
 // figure"): the same per-row map goes to computeRowStopValues, which adds these departures to the row's published per-stop
 // figures only (rowStopValues.ts). Nothing a route figure, grade, colour or trip count reads changes.
 import { DAY_TO_TYPE, WEEKDAYS, type DayName, type RawRouteDepartures } from '../types/gtfs.js';
-import { KEEPS_EVERY_WEEKDAY, oneDayDepartures, periodOf, type LoneDeparture } from './loneTripDays.js';
+import { oneDayDepartures, periodOf, withKeptWeekdays, type LoneDeparture } from './loneTripDays.js';
 import { t2m } from './transit-utils.js';
 import { resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
 
@@ -104,15 +104,14 @@ export function loneStopDepartures<F extends Feature>(
     const sameDestination = rows.filter(([f, s]) => f.properties.routeId === feature.properties.routeId && s.dirId === slot.dirId && s.day === slot.day && f.properties.headsign === feature.properties.headsign);
     const listed = new Set(sameDestination.flatMap(([f]) => (f.properties.stopOrder as string[] | undefined) ?? []));
     for (const [stopId, list] of byStop) {
-      if (KEEPS_EVERY_WEEKDAY.has(`${agencySlug}::${feature.properties.routeId}::${slot.dirId}::${stopId}`)) continue;
       const usualHere = usual?.get(stopId) ?? [];
       const count = own?.[stopId] as Record<string, number> | undefined;
       const standIn = rowPassRun && (count != null || !listed.has(stopId));
       // Only as many as the row's own count holds: CTA 119's 12:49 AM ends at Ashland, so it isn't one of the row's 5 to 119th Street.
       const inCount = count == null ? usualHere : usualHere.filter(mins => usualHere.filter(m => periodOf(m) === periodOf(mins)).length <= (count[periodOf(mins)] ?? 0));
-      const oneDay = oneDayDepartures(list, usualHere, standIn ? inCount : []);
+      const oneDay = withKeptWeekdays(agencySlug, slot.shortName, slot.dirId, stopId, list, oneDayDepartures(list, usualHere, standIn ? inCount : []));
       if (standIn) markInOwn(feature, stopId, oneDay.filter(mins => inCount.includes(mins)));
-      if (oneDay.length > 0) lone[stopId] = oneDay; else delete lone[stopId];
+      if (oneDay.length > 0) lone[stopId] = [...oneDay]; else delete lone[stopId];
     }
     if (Object.keys(lone).length === 0) out.delete(feature);
   }

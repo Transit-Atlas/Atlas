@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyLoneTripStops } from '../loneTripStops';
+import { withKeptWeekdays } from '../loneTripDays';
 import { buildStopsIndex } from '../stopFeatures';
 import type { GtfsData } from '../../types/gtfs';
 import type { GeoJsonFeature } from '../geojson-types';
@@ -89,11 +90,17 @@ describe('applyLoneTripStops', () => {
       const kept = (slug: string) => {
         const feature = row('Bus Terminal');
         feature.properties.routeId = '28';
-        applyLoneTripStops([[feature, { ...slot, dirId: '1' }]], [...on('mon', ['Monday']), ...on('rest', rest)].map(g => ({ ...g, route: '28', dir: '1' })), at2826, new Set(), new Map([inGroup('mon', false), inGroup('rest', true)]), slug);
+        applyLoneTripStops([[feature, { ...slot, shortName: '28', dirId: '1' }]], [...on('mon', ['Monday']), ...on('rest', rest)].map(g => ({ ...g, route: '28', dir: '1' })), at2826, new Set(), new Map([inGroup('mon', false), inGroup('rest', true)]), slug);
         return feature.properties.stopLoneDepartures;
       };
       expect(kept('broome')).toEqual({ 2826: [550, 552] });
       expect(kept('rtc-quebec')).toEqual({ 2826: [552] });
+    });
+    it('keeps them only in the part of the day a line is named for (Nanaimo 8 to VIU, 3 to 7 PM, #2284)', () => {
+      const every = [600, 923].map(mins => ({ mins, onRowDay: false, weekdays: new Set([1]) }));
+      expect(withKeptWeekdays('nanaimo', '8', '1', '104186', every, [863])).toEqual([863, 923]);
+      expect(withKeptWeekdays('nanaimo', '8', '0', '104186', every, [863])).toEqual([863]);
+      expect(withKeptWeekdays('go', 'LW', '0', 'AL', every, [863])).toEqual([863]);
     });
     it('does so for a row of one-off trips alone, which never gets a stop list', () => {
       const feature = row('Bus Terminal'), other = row('Division Street');

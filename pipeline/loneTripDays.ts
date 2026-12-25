@@ -9,12 +9,30 @@
  */
 import { PERIOD_KEYS, isHourInPeriod } from '../shared/rules/periods.js';
 
+/** A line that keeps every weekday's one-off trips: at the stops named (every stop of the direction without them) and in the part of the day named (all of them without it). */
+interface KeptLine { agency: string; route: string; dirId: string; stops?: readonly string[]; period?: string }
 /**
- * Stops that keep every weekday's one-off trips (agency::route::direction::stop). Broome 28 at stop 2826: buses leave at 7:20, 7:50 and
- * 8:00 on most weekdays, but the 7:50 is in no count (Atlas-Internal#2256), so Wednesday's 8:20 is what keeps the card at 3 trips from
- * 7 to 9 AM. It comes out with #2256's fix.
+ * Broome 28 at stop 2826: buses leave at 7:20, 7:50 and 8:00 on most weekdays, but the 7:50 is in no count (Atlas-Internal#2256), so
+ * Wednesday's 8:20 is what keeps the card at 3 trips from 7 to 9 AM. It comes out with #2256's fix.
+ * The other five (Atlas-Internal#2284, Strategy 2026-12-24): with one day's trips their wait reads further from the timetable than
+ * before (Nanaimo 8 to VIU, 3 to 7 PM: 50 min became 60, where buses average 45). Each comes out as its cause is fixed there.
  */
-export const KEEPS_EVERY_WEEKDAY: ReadonlySet<string> = new Set(['broome::28::1::2826']);
+const KEEPS_EVERY_WEEKDAY: readonly KeptLine[] = [
+  { agency: 'broome', route: '28', dirId: '1', stops: ['2826'] },
+  { agency: 'nanaimo', route: '8', dirId: '1', period: 'pmPeak' },
+  { agency: 'octa', route: '54', dirId: '1', period: 'pmPeak' },
+  { agency: 'lavta', route: '15', dirId: '0', stops: ['882206', '882207'], period: 'midday' },
+  { agency: 'westcat', route: 'J', dirId: '0', stops: ['791469'], period: 'amPeak' },
+  { agency: 'go', route: 'LW', dirId: '0', stops: ['WR'], period: 'pmPeak' },
+];
+
+/** The departures a stop lists: `oneDay`, but every weekday's in a part of the day a named line keeps. */
+export function withKeptWeekdays(agency: string | undefined, route: string, dirId: string, stopId: string, every: readonly LoneDeparture[], oneDay: readonly number[]): readonly number[] {
+  const line = KEEPS_EVERY_WEEKDAY.find(k => k.agency === agency && k.route === route && k.dirId === String(dirId) && (!k.stops || k.stops.includes(stopId)));
+  if (!line) return oneDay;
+  const kept = (mins: number) => line.period == null || periodOf(mins) === line.period;
+  return [...new Set([...oneDay.filter(m => !kept(m)), ...every.map(d => d.mins).filter(kept)])].sort((a, b) => a - b);
+}
 
 /** One departure of a lone trip at a stop: whether its trip runs on the row's own weekday, and every weekday (0-4) it runs. */
 export interface LoneDeparture { mins: number; onRowDay: boolean; weekdays: ReadonlySet<number> }
