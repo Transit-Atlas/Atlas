@@ -17,7 +17,11 @@ import { isPublicHoliday } from '../shared/publicHolidays';
 import { dateServiceOf, heldOnHoliday, type DateService } from '../shared/serviceDates';
 
 /** The agency's now, with what its date runs. `day` is the day type whose figures stand for today, or the ordinary one where none do. */
-export interface NowService extends NowInfo { service: DateService; who: string; vehicles: string }
+export interface NowService extends NowInfo {
+  service: DateService; who: string; vehicles: string;
+  /** Overnight (2 to 6 AM), still the day before's service: what the new calendar date runs, whose morning is next. */
+  morning?: DateService;
+}
 
 type Agency = { slug: string; name: string; region?: string | null };
 /** The most routes named: with no trips that date, and with other trips (Strategy: names where there are ten or fewer). */
@@ -34,15 +38,16 @@ export async function nowOf(a: Agency, ms = nowMs()): Promise<NowService> {
   const service = on(n.date), day = dayOf(service);
   const tomorrow = ymdOf(dayNumber(n.date) + 1);
   // The next part of the day is this date's, or the next date's first.
-  const nextDay = n.period === PERIOD_KEYS.at(-1) ? dayOf(on(tomorrow)) : day;
+  const morning = n.period === PERIOD_KEYS.at(-1) ? on(tomorrow) : undefined, nextDay = morning ? dayOf(morning) : day;
   // Before 6 AM the new calendar day's own first trips run only where that date has service like the day type's.
   const newDay = n.newDay && figuresAreTodays(on(tomorrow)) ? dayOf(on(tomorrow)) : undefined;
   const { newDay: _newDay, ...rest } = n;
-  const vehicles = service.kind === 'none' ? vehiclesWordForLabels((await data.routeList(a as never, service.own)).map(r => r.mode)) : '';
+  const vehicles = service.kind === 'none' || morning?.kind === 'none' ? vehiclesWordForLabels((await data.routeList(a as never, service.own)).map(r => r.mode)) : '';
   return {
-    ...rest, ...(newDay ? { newDay } : {}), day, service, who: a.name, vehicles: vehicles === 'vehicles' ? 'trips' : vehicles || 'trips',
+    ...rest, ...(newDay ? { newDay } : {}), day, service, ...(morning ? { morning } : {}), who: a.name, vehicles: vehicles === 'vehicles' ? 'trips' : vehicles || 'trips',
     used: n.used.replace(/^[^,]+/, figuresAreTodays(service) ? day : `The ordinary ${dayInSentence(day)}`),
-    next: { ...n.next, day: nextDay, label: `${nextDay}, ${periodWithHours(n.next.period)}` },
+    // Named only where that date runs the day's timetable: at 5:30 AM on December 25, Kingston's next service isn't "Weekday, AM peak".
+    next: { ...n.next, day: nextDay, label: figuresAreTodays(morning ?? service) ? `${nextDay}, ${periodWithHours(n.next.period)}` : '' },
   };
 }
 
@@ -70,8 +75,29 @@ function routeLine(s: Extract<DateService, { kind: 'runs' }>, about: About): { s
     : { say: MCP_ANSWER_NOTES.dateDiffers('This route', s.date, s.day), out: false };
 }
 
+/** What to say of a route the file has no id for, on a date that differs: its figures aren't known to be today's (Miami's Metrorail). */
+export const unsureToday = (s: DateService, routeIds: readonly string[]): string | null => {
+  const line = s.kind === 'runs' ? routeLine(s, { routeIds }) : null;
+  return line?.whole ? line.say : null;
+};
+
 /** Whether a route has no trips on the date though the day its figures are read from does. */
 export const outToday = (s: DateService, routeIds: readonly string[]): boolean => s.kind === 'runs' && !!routeLine(s, { routeIds })?.out;
+
+const notRunning = (who: string, vehicles: string, s: Exclude<DateService, { kind: 'runs' }>) =>
+  s.kind === 'unknown' ? MCP_ANSWER_NOTES.dateUnknown(who, s) : MCP_ANSWER_NOTES.dateNoService(`${who}'s timetable`, vehicles, s.date);
+
+/**
+ * From 2 to 6 AM, when "now" is still the day before's service: what the new date itself runs, where it isn't its ordinary day.
+ * No figures here are that date's, so nothing is said of them. A date Atlas can't tell isn't said twice.
+ */
+export function morningSay(n: Pick<NowService, 'service' | 'who' | 'vehicles' | 'morning'>, about: About = {}): string | null {
+  const s = n.morning;
+  if (!s || (s.kind === 'unknown' && n.service.kind === 'unknown')) return null;
+  if (s.kind !== 'runs') return notRunning(n.who, n.vehicles, s);
+  if (about.routeIds) { const line = routeLine(s, about); if (line?.out) return line.say; }
+  return s.other ? MCP_ANSWER_NOTES.dateDiffers(n.who, s.date, s.own) : s.day !== s.own ? MCP_ANSWER_NOTES.dateOtherDay(n.who, s.date, s.day, s.own) : null;
+}
 
 /**
  * What today's date runs, in the order an answer gives it: no service, another day's, something else, or that Atlas can't tell, then
@@ -79,8 +105,7 @@ export const outToday = (s: DateService, routeIds: readonly string[]): boolean =
  */
 export function todaySay(n: Pick<NowService, 'service' | 'who' | 'vehicles'>, shown: DayType, about: About = {}): string | null {
   const s = n.service, own = MCP_ANSWER_NOTES.dateFiguresAre(shown);
-  if (s.kind === 'unknown') return `${MCP_ANSWER_NOTES.dateUnknown(n.who, s)} ${own}`;
-  if (s.kind === 'none') return `${MCP_ANSWER_NOTES.dateNoService(`${n.who}'s timetable`, n.vehicles, s.date)} ${own}`;
+  if (s.kind !== 'runs') return `${notRunning(n.who, n.vehicles, s)} ${own}`;
   const said: string[] = [];
   if (about.routeIds) {
     const line = routeLine(s, about);

@@ -34,7 +34,7 @@ import { routesMeetingWithTimetable } from './timetableOnly';
 import { stopOwnTrips } from './stopOwnTrips';
 import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
 import { withShorterTripsNote, busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, nearSchedule, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
-import { figuresAreTodays, outToday, todayLine, todaySay } from './todayService';
+import { figuresAreTodays, outToday, todayLine, todaySay, unsureToday } from './todayService';
 import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
 import { endedNotes, heldNote, listNotes, matchAgencies, noHitAnswer } from './listAgenciesSteps';
@@ -423,7 +423,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       ...(w ? { window: w.label, hourly: data.hourlyFrequency(r, w.start, w.end, await data.endOfRows(a, dayType, r), await data.stopNameOfRows(a, dayType, r)), windowNote: windowNote(w), hourlyNote: data.HOURLY_NOTE } : {}),
       // CIV-5925 (#1789): before 6 AM "now" is the previous day's Overnight, whose file has little or nothing left, while the new
       // day's first trips (written 4:03 AM in its own file) already run: those hours are read from the new day's rows too.
-      ...(w && now?.newDay && args.day == null ? await newDayHourly(a, found, now.newDay, w) : {}),
+      ...(w && now?.newDay && args.day == null && !(now.morning && outToday(now.morning, found.routeIds)) ? await newDayHourly(a, found, now.newDay, w) : {}),
       mapLink: mapLink({ route: found.routeIds[0] != null ? { agency: a.slug, routeId: found.routeIds[0] } : undefined, day: dayType }),
       scheduleValidThrough: validThrough(a), source: SOURCE,
     };
@@ -690,7 +690,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const noFigures = MCP_ANSWER_NOTES.nearNoFigures(now.day), todays = figuresAreTodays(now.service);
     const listed = res.routes.map(r => ({ ...r, now: outToday(now.service, today.get(r.route)?.ids ?? []) ? 'no service' : nearSchedule(r, now.day, today.get(r.route)?.shown) }));
     // CIV-7507: where today's date doesn't run that day's timetable, its figures are never called now's.
-    const routes = todays ? listed : listed.map(({ now: schedule, ...r }) => ({ ...r, ordinarySchedule: schedule }));
+    const routes = listed.map(({ now: schedule, ...r }) => {
+      const unsure = todays ? unsureToday(now.service, today.get(r.route)?.ids ?? []) : null;
+      return todays && !unsure ? { ...r, now: schedule } : { ...r, ...(unsure ? { today: unsure } : {}), ordinarySchedule: schedule };
+    });
     return { agency: a.name, place, ...nowBlock(now, now.day, listed.every(r => r.now === 'no service'), { names: new Set(res.routes.map(r => r.route)) }), ...(todays && listed.some(r => r.now === noFigures) && listed.every(r => r.now === 'no service' || r.now === noFigures) ? { nowNote: MCP_ANSWER_NOTES.nowNoneShown(now) } : {}), day: now.day, ...res, routes, scheduleNote: MCP_ANSWER_NOTES.nearScheduleWholeRoute, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
   },
   stop_frequency: async ({ agency: q, stop, stop_id, route, day: d }) => {

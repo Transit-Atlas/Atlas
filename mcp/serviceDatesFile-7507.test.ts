@@ -90,7 +90,7 @@ describe('the table\'s own step', () => {
     expect(dateServiceOf(made, 'kingston', '20270123').kind).toBe('unknown');
   });
   it('a timetable the archive no longer has: said, and the answer can\'t tell', async () => {
-    expect(await send({})).toMatchObject({ agencies: 0, without: 1 });
+    expect(await send({})).toMatchObject({ agencies: 0, without: 1, faults: 1 }); // faults make the step fail, so the daily job opens its issue
     expect(log.join('\n')).toContain('the timetable it was built from is not in the archive: kingston');
     expect(dateServiceOf(null, 'kingston', TODAY).kind).toBe('unknown');
   });

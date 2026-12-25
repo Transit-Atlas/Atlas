@@ -24,7 +24,7 @@ import { UNEVEN_SHARED_RANGE_RULE } from '../shared/unevenSharedRange';
 const CARD_COMPARE_MAX_ROUTES = 3;
 
 import { MCP_SERVER_TITLE } from '../shared/pageNames';
-import { todayLine, todaySay } from './todayService';
+import { outToday, todayLine, todaySay, type NowService } from './todayService';
 const NO_DIRECT = `No scheduled trip goes from the first stop to the second without a transfer on these agencies. ${MCP_SERVER_TITLE} counts direct trips only.`;
 /** The agencies asked about, each labelled by its short name; two that share it read apart by place (CIV-4003). */
 const agenciesOf = async (args: Args) => {
@@ -250,7 +250,10 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const modes = await routeModes(args, read.routeIdsOf, dayType);
     const asked = String(args.mode ?? '').trim();
     const kept = asked ? new Map([...read.byRoute].filter(([route]) => modes.has(route) && modeMatches(modes.get(route)!, asked))) : read.byRoute;
-    const c = { ...read, byRoute: kept };
+    // CIV-7507: a route with no trips on today's date is named in the answer's first line, and its buses aren't counted in "now".
+    const services = new Map<string, NowService>(now && dayType === now.day ? await Promise.all(ags.map(async (x, i) => [x.slug, i ? await nowAt(x) : now] as const)).catch(() => [[ags[0].slug, now] as const]) : []);
+    const outOn = (on: 'service' | 'morning', route: string, of: typeof read.routeIdsOf) => { const r = of.get(route), s = r && services.get(r.slug)?.[on]; return !!s && outToday(s, [...r!.ids]); };
+    const c = { ...read, byRoute: new Map([...kept].filter(([route]) => !outOn('service', route, read.routeIdsOf))) };
     const leftOutByMode = asked ? [...read.byRoute.keys()].filter(r => !kept.has(r)) : [];
     const windows = w ? [{ name: w.label, start: w.start, end: w.end }] : PERIOD_KEYS.map(k => ({ name: periodWithHours(k), start: PERIOD_MINUTES[k].start, end: PERIOD_MINUTES[k].end }));
     const all = [...c.byRoute.values()].flat().map(x => x.start);
@@ -279,7 +282,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const newDay = w && now?.newDay && args.day == null ? await (async () => {
       const day = now.newDay!, start = w.start - MINUTES_PER_DAY, end = w.end - MINUTES_PER_DAY;
       const nd = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), day, []);
-      const runs = [...nd.byRoute].filter(([route]) => !asked || (modes.has(route) && modeMatches(modes.get(route)!, asked)))
+      const runs = [...nd.byRoute].filter(([route]) => !outOn('morning', route, nd.routeIdsOf)).filter(([route]) => !asked || (modes.has(route) && modeMatches(modes.get(route)!, asked)))
         .map(([route, rs]) => [route, rs.map(x => x.start).filter(t => dayStartHas(t, { start, end }))] as const);
       const starts = runs.flatMap(([, s]) => s);
       return starts.length ? { newDay: {

@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as data from './atlasData';
-import { todayLine } from './todayService';
+import { nowOf, todayLine, unsureToday } from './todayService';
 import { handlers } from './tools';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import type { AgencyServiceDates, ServiceDateTable } from '../shared/serviceDates';
@@ -94,6 +94,25 @@ describe('"now" on a date with its own service', () => {
     expect((await route()).today).toMatch(/^The timetable Atlas has for Kingston Transit ended on December 20, so Atlas can't tell what runs today\. .*ordinary weekday's/);
     use();
     expect((await route()).today).toContain("so Atlas can't tell what runs today");
+  });
+  it('before 6 AM on December 25 says the new date has no buses, and names no next service', async () => {
+    process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-25T10:30:00Z') / 1000);
+    // December 24 is the ordinary day, December 25 has nothing.
+    use(dates({ day: 0 }, { patterns: [{ day: 0 }, null], dates: [0, 1, 1] }));
+    const a = await route(), said = JSON.stringify(a);
+    expect(a.today).toBe("Kingston Transit's timetable has no buses on Friday, December 25.");
+    expect(a.now!.date).toMatch(/^Thursday, December 24 runs the ordinary weekday/);
+    expect(said).not.toContain('The next part of the day is');
+    expect(said).not.toContain('newDayHourly');
+    // An ordinary Friday morning still names it.
+    use(dates({ day: 0 }));
+    expect((await route()).today).toMatch(/December 25 is a public holiday/);
+  });
+  it('a route the file has no id for is one Atlas can\'t tell about on a date that differs, in a list too', async () => {
+    use(dates({ day: 2, differs: [[1, 0, null, null, 20, 360, 1200]] }, { unmatched: ['501'] }));
+    const { service } = await nowOf(catalog[0]);
+    expect(unsureToday(service, ['501'])).toMatch(/^Atlas can't tell which trips this route has on Friday, December 25/);
+    expect(unsureToday(service, ['4'])).toBeNull();
   });
   it("route_frequency asked about a weekday says so when today is one and doesn't run it (\"the last bus today\")", async () => {
     use(dates(null));

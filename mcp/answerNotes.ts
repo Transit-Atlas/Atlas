@@ -54,6 +54,9 @@ function partwayMiss(shown: string, every: number): string | null {
 /** "Friday, December 25" from a YYYYMMDD service date. */
 const dayOfDate = (ymd: string) => `${DAYS_SUNDAY_FIRST[new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8))).getUTCDay()]}, ${longMonthDay(ymd)}`;
 
+/** The next part of the day, left out where Atlas can't name whose timetable it runs (CIV-7507). */
+const nextPart = (label: string) => (label ? ` The next part of the day is ${label}; ask about it for the next service.` : '');
+
 export const MCP_ANSWER_NOTES = {
   // CIV-5508 (#1710): the one place a cut list says what it left out, "N of M shown; <how to get the rest>", as route_speed's
   // `more` line does. Every capped or filtered list builds its note here; mcp/cutNotes-5508.test.ts keeps the wording in one place.
@@ -618,8 +621,8 @@ export const MCP_ANSWER_NOTES = {
   dateFiguresOther: (day: DayType) => `The figures here are the ${dayInSentence(day)} timetable's.`,
   nowSay: 'Give the local time, the day and the part of the day with its hours, for each agency asked about.',
   /** CIV-7155: routes_near, where no route listed shows service now and Atlas lacks the day's figures for some. */
-  nowNoneShown: (n: { next: { label: string } }) => `Atlas shows no service at these stops in this part of the day now, and has no figures today for some of these routes: say which, and never say those don't run. The next part of the day is ${n.next.label}; ask about it for the next service.`,
-  nowNoService: (n: { next: { label: string } }) => `No scheduled service in this part of the day now. The next part of the day is ${n.next.label}; ask about it for the next service.`,
+  nowNoneShown: (n: { next: { label: string } }) => `Atlas shows no service at these stops in this part of the day now, and has no figures today for some of these routes: say which, and never say those don't run.${nextPart(n.next.label)}`,
+  nowNoService: (n: { next: { label: string } }) => `No scheduled service in this part of the day now.${nextPart(n.next.label)}`,
 
   // tripTools.ts
   /**

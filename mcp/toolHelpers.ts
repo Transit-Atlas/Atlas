@@ -6,7 +6,7 @@ import { hasEstimatedClockTime, timeRange } from '../shared/timeText';
 import type { RouteEstimates } from '../shared/routeEstimatedMinutes';
 import * as data from './atlasData';
 import { agencyTodayIso, isNow, todayIso } from './nowClock';
-import { figuresAreTodays, nowOf, outToday, todaySay, type About, type NowService } from './todayService';
+import { figuresAreTodays, morningSay, nowOf, outToday, todaySay, type About, type NowService } from './todayService';
 import { PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from '../shared/config';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { PUBLIC_TIER_MAXES } from '../shared/rules/frequency';
@@ -340,10 +340,10 @@ export async function nowAt(a: { slug: string; name: string; region?: string | n
  * no-service note when nothing is scheduled in this period. `shown` is the day type the answer's figures are for.
  */
 export const nowBlock = (n: NowService, shown: DayType, noService = false, about: About = {}) => {
-  const today = todaySay(n, shown, about), todays = figuresAreTodays(n.service) && !(about.routeIds && outToday(n.service, about.routeIds));
+  const own = todaySay(n, shown, about), today = [own, morningSay(n, about)].filter(Boolean).join(' '), todays = figuresAreTodays(n.service) && !(about.routeIds && outToday(n.service, about.routeIds));
   return {
     ...(today ? { today } : {}),
-    now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, ...(today ? {} : { date: MCP_ANSWER_NOTES.dateOrdinary(n.service.date, n.service.own) }) },
+    now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, ...(own ? {} : { date: MCP_ANSWER_NOTES.dateOrdinary(n.service.date, n.service.own) }) },
     ...(noService && todays ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
   };
 };

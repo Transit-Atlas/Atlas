@@ -20,7 +20,8 @@ const minutes = Number(args[args.indexOf('--minutes') + 1]);
 if (!args.includes('--minutes') || !(minutes > 0)) throw new Error('--minutes must say how long it may take.');
 const from = existsSync(DATES_FROM_FILE) ? JSON.parse(readFileSync(DATES_FROM_FILE, 'utf8')) as DatesFrom : null;
 const key = from && `${releaseMcpPrefix(from.releaseId)}/${splitPaths.serviceDates}`;
-await sendServiceDates(from, async () => { const body = await r2Get(key!); return body ? JSON.parse(body) as ServiceDateTable : null; },
+const sent = await sendServiceDates(from, async () => { const body = await r2Get(key!); return body ? JSON.parse(body) as ServiceDateTable : null; },
   async text => { if (!args.includes('--dry-run')) await r2Put(key!, text, 'application/json', { cacheControl: `public, max-age=${MCP_FILE_CACHE_SECONDS}` }); }, minutes * 60_000);
 // An archive read still waiting for its answer would keep the step open.
-process.exit(0);
+// No table, or an agency left without one because its file couldn't be read, is a fault: the daily job then opens its issue.
+process.exit(sent && !sent.faults ? 0 : 1);

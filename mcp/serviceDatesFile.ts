@@ -32,6 +32,8 @@ interface DatesSource { madeFrom: string; feeds: string[] | null; read: Partial<
 /** What each agency's entry is made from: its timetable zips by content, the date each day type was read on, and the routes Atlas gives. */
 export interface DatesFrom { releaseId: string; agencies: Record<string, DatesSource> }
 /** Beside the split files, never in them: the step that makes the table reads it on the same machine. */
+/** Not a fault of the day's run: the release was built before Atlas saved this, and only a rebuild of the agency adds it. */
+const NOT_NAMED = 'its file does not name every timetable it was built from';
 export const DATES_FROM_FILE = 'tmp/mcp-release/service-dates-from.json';
 
 export interface Archive { read(key: string): Promise<Buffer | null>; list(prefix: string): Promise<Array<{ key: string; lastModified: Date | null }>> }
@@ -129,7 +131,7 @@ export async function makeServiceDates({ agencies: from }: DatesFrom, earlier: S
     if (late) return;
     const source = from[slug], a = config.get(slug);
     // Every timetable it was built from must be named: with NJ Transit's trains missing, a day with only trains would read as no service.
-    if (!a || source.feeds?.length !== 1 + (a.supplementalFeedUrls?.length ?? 0)) { failed[slug] = 'its file does not name every timetable it was built from'; return; }
+    if (!a || source.feeds?.length !== 1 + (a.supplementalFeedUrls?.length ?? 0)) { failed[slug] = NOT_NAMED; return; }
     try {
       const zips: Buffer[] = [];
       for (const [i, key] of source.feeds.entries()) {
@@ -148,8 +150,8 @@ export async function makeServiceDates({ agencies: from }: DatesFrom, earlier: S
   await Promise.race([work, new Promise<void>(stop => { timer = setTimeout(() => { late = true; stop(); }, maxMs); })]);
   clearTimeout(timer);
   if (late) for (const slug of todo) if (!failed[slug] && left(slug) <= REMAKE_AT) failed[slug] = 'the time allowed ran out';
-  const without = Object.keys(failed).filter(slug => !table.agencies[slug]).length;
-  return { table, report: { agencies: Object.keys(table.agencies).length, ...used, keptOld: Object.keys(failed).length - without, without, late }, failed };
+  const none = Object.keys(failed).filter(slug => !table.agencies[slug]), without = none.length;
+  return { table, report: { agencies: Object.keys(table.agencies).length, ...used, keptOld: Object.keys(failed).length - without, without, faults: none.filter(slug => failed[slug] !== NOT_NAMED).length, late }, failed };
 }
 
 /** The table's step as the workflows run it: makes and sends it, says in the log what is missing and why, and never throws. */
