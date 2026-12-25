@@ -50,7 +50,13 @@ describe('similar size without occasional routes (CIV-5241)', () => {
     expect((await similar(agencies, 'coaches')).peersOf).toBe('coaches: 4 weekday routes, counting all of them (4 occasional), buses only');
     const named = await similar(agencies, 'bustang');
     expect(named.peersOf).toBe('bustang: 11 weekday routes, counting all of them (8 occasional), buses only');
+    expect(named.sizeRange).toBe("6–22 weekday routes, leaving out other agencies' occasional ones");
     expect(named.ranking.map(r => r.agency).sort()).toEqual(['bustang', 'city']);
+  });
+
+  it('a named agency listed as its own parent keeps every route too (Bustang read as 3)', async () => {
+    const out = await similar(agencies.map(a => (a.slug === 'bustang' ? { ...a, partOf: 'Bustang' } : a)), 'Bustang');
+    expect(out.peersOf).toBe('Bustang: 11 weekday routes, counting all of them (8 occasional), buses only');
   });
 
   it('reads files built before it as it did: every route counts', async () => {

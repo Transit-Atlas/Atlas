@@ -41,7 +41,7 @@ export async function rankEntries(feeds: readonly RankAgency[], parts: boolean):
     // #2237 (CIV-4375): a parent is rail or ferry only when every feed is, as kindOfAgency reads one feed's routes (CIV-2025);
     // exo's train feed beside its bus feeds made it "rail only" with 222 weekday routes.
     const kinds = g.members.map(m => m.kind);
-    return { slug: g.slug, name: g.parent.name, region: home.region, country: home.country, partOf: null, kind: kinds.every(k => k === 'rail') ? 'rail' as const : kinds.every(k => k === 'ferry') ? 'ferry' as const : 'bus' as const, hasRail: g.members.some(m => m.railRoutes > 0), weekdayRoutes: weekday.size, ...sizeOf(weekday.size, regular.size, false), members: g.members };
+    return { slug: g.slug, name: g.parent.name, region: home.region, country: home.country, partOf: null, kind: kinds.every(k => k === 'rail') ? 'rail' as const : kinds.every(k => k === 'ferry') ? 'ferry' as const : 'bus' as const, hasRail: g.members.some(m => m.railRoutes > 0), weekdayRoutes: weekday.size, ...sizeOf(weekday.size, regular.size, SIZED_BY_ALL_ROUTES.has(g.slug)), members: g.members };
   }));
 }
 
