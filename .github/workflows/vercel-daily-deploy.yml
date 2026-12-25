@@ -449,7 +449,7 @@ jobs:
             [ -z "$num" ] || gh issue close "$num" --comment "The daily rebuild of the live release's MCP files passed: $RUN_URL"
           else
             if [ "$OUTCOME" = "success" ]; then
-              body=$(printf "The MCP files were rebuilt, but the table of what each date runs could not be made (CIV-7507). The hosted MCP keeps the table it has, and once its dates run out, answers about now say Atlas can't tell.\n\nRun: %s" "$RUN_URL")
+              body=$(printf "The MCP files were rebuilt, but the table of what each date runs could not be made, or not for every agency (CIV-7507; the run's log names them). Agencies not made keep the dates they had, and once those run out, answers about now say Atlas can't tell.\n\nRun: %s" "$RUN_URL")
             else
               body=$(printf "The daily deploy could not rebuild and upload the live release's Atlas Studio MCP files (CIV-4852). The hosted MCP keeps the files it has.\n\nRun: %s" "$RUN_URL")
             fi

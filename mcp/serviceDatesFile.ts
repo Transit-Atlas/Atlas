@@ -34,6 +34,7 @@ export interface DatesFrom { releaseId: string; agencies: Record<string, DatesSo
 /** Beside the split files, never in them: the step that makes the table reads it on the same machine. */
 /** Not a fault of the day's run: the release was built before Atlas saved this, and only a rebuild of the agency adds it. */
 const NOT_NAMED = 'its file does not name every timetable it was built from';
+const OUT_OF_TIME = 'the time allowed ran out';
 export const DATES_FROM_FILE = 'tmp/mcp-release/service-dates-from.json';
 
 export interface Archive { read(key: string): Promise<Buffer | null>; list(prefix: string): Promise<Array<{ key: string; lastModified: Date | null }>> }
@@ -149,9 +150,11 @@ export async function makeServiceDates({ agencies: from }: DatesFrom, earlier: S
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([work, new Promise<void>(stop => { timer = setTimeout(() => { late = true; stop(); }, maxMs); })]);
   clearTimeout(timer);
-  if (late) for (const slug of todo) if (!failed[slug] && left(slug) <= REMAKE_AT) failed[slug] = 'the time allowed ran out';
+  if (late) for (const slug of todo) if (!failed[slug] && left(slug) <= REMAKE_AT) failed[slug] = OUT_OF_TIME;
   const none = Object.keys(failed).filter(slug => !table.agencies[slug]), without = none.length;
-  return { table, report: { agencies: Object.keys(table.agencies).length, ...used, keptOld: Object.keys(failed).length - without, without, faults: none.filter(slug => failed[slug] !== NOT_NAMED).length, late }, failed };
+  // A file that can't be read is a fault though yesterday's dates still hold: a broken archive would otherwise show only once they run out.
+  const faults = Object.keys(failed).filter(slug => failed[slug] !== NOT_NAMED && (failed[slug] !== OUT_OF_TIME || !table.agencies[slug])).length;
+  return { table, report: { agencies: Object.keys(table.agencies).length, ...used, keptOld: Object.keys(failed).length - without, without, faults, late }, failed };
 }
 
 /** The table's step as the workflows run it: makes and sends it, says in the log what is missing and why, and never throws. */

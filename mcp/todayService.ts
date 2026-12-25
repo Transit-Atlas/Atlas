@@ -51,11 +51,11 @@ export async function nowOf(a: Agency, ms = nowMs()): Promise<NowService> {
   };
 }
 
-/** Which routes an answer is about: one route by its ids, or the names it lists; everything when left out. */
-export interface About { routeIds?: readonly string[]; names?: ReadonlySet<string> }
+/** Which routes an answer is about: one route by its ids, or the ones it lists, by name or by id; everything when left out. */
+export interface About { routeIds?: readonly string[]; names?: ReadonlySet<string>; ids?: ReadonlySet<string> }
 
 type Differs = Extract<DateService, { kind: 'runs' }>['differs'][number];
-const hit = (d: Differs, about: About) => (about.routeIds ? d.ids.some(id => about.routeIds!.includes(id)) : !about.names || about.names.has(d.name));
+const hit = (d: Differs, about: About) => (about.routeIds ? d.ids.some(id => about.routeIds!.includes(id)) : about.ids ? d.ids.some(id => about.ids!.has(id)) : !about.names || about.names.has(d.name));
 
 /** One route's own line for the date, or null where it runs exactly the day its figures are read from. */
 function routeLine(s: Extract<DateService, { kind: 'runs' }>, about: About): { say: string; out: boolean; whole?: true } | null {
@@ -84,7 +84,7 @@ export const unsureToday = (s: DateService, routeIds: readonly string[]): string
 /** Whether a route has no trips on the date though the day its figures are read from does. */
 export const outToday = (s: DateService, routeIds: readonly string[]): boolean => s.kind === 'runs' && !!routeLine(s, { routeIds })?.out;
 
-const notRunning = (who: string, vehicles: string, s: Exclude<DateService, { kind: 'runs' }>) =>
+export const notRunning = (who: string, vehicles: string, s: Exclude<DateService, { kind: 'runs' }>) =>
   s.kind === 'unknown' ? MCP_ANSWER_NOTES.dateUnknown(who, s) : MCP_ANSWER_NOTES.dateNoService(`${who}'s timetable`, vehicles, s.date);
 
 /**

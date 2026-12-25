@@ -23,5 +23,5 @@ const key = from && `${releaseMcpPrefix(from.releaseId)}/${splitPaths.serviceDat
 const sent = await sendServiceDates(from, async () => { const body = await r2Get(key!); return body ? JSON.parse(body) as ServiceDateTable : null; },
   async text => { if (!args.includes('--dry-run')) await r2Put(key!, text, 'application/json', { cacheControl: `public, max-age=${MCP_FILE_CACHE_SECONDS}` }); }, minutes * 60_000);
 // An archive read still waiting for its answer would keep the step open.
-// No table, or an agency left without one because its file couldn't be read, is a fault: the daily job then opens its issue.
+// No table, or an agency whose file couldn't be read, is a fault: the daily job then opens its issue.
 process.exit(sent && !sent.faults ? 0 : 1);

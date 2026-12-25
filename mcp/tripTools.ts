@@ -24,7 +24,8 @@ import { UNEVEN_SHARED_RANGE_RULE } from '../shared/unevenSharedRange';
 const CARD_COMPARE_MAX_ROUTES = 3;
 
 import { MCP_SERVER_TITLE } from '../shared/pageNames';
-import { outToday, todayLine, todaySay, type NowService } from './todayService';
+import { notRunning, outToday, todayLine, todaySay, type NowService } from './todayService';
+import type { DateService } from '../shared/serviceDates';
 const NO_DIRECT = `No scheduled trip goes from the first stop to the second without a transfer on these agencies. ${MCP_SERVER_TITLE} counts direct trips only.`;
 /** The agencies asked about, each labelled by its short name; two that share it read apart by place (CIV-4003). */
 const agenciesOf = async (args: Args) => {
@@ -244,15 +245,19 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const ags = await agenciesOf(args);
     const read = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, []);
     // CIV-7507: what today's date runs, for the routes between these stops; each other agency asked about says its own.
-    const names = new Set([...read.routeShortNames.values(), ...read.byRoute.keys()]);
-    const elsewhere = now ? (await Promise.all(ags.slice(1).map(x => nowAt(x).then(n => todaySay(n, dayType), () => null)))).filter((x): x is string => x != null) : [];
     // CIV-153: each route's mode, and with `mode` only that mode's routes are combined (the 505 without the Line 2 subway).
     const modes = await routeModes(args, read.routeIdsOf, dayType);
     const asked = String(args.mode ?? '').trim();
     const kept = asked ? new Map([...read.byRoute].filter(([route]) => modes.has(route) && modeMatches(modes.get(route)!, asked))) : read.byRoute;
     // CIV-7507: a route with no trips on today's date is named in the answer's first line, and its buses aren't counted in "now".
-    const services = new Map<string, NowService>(now && dayType === now.day ? await Promise.all(ags.map(async (x, i) => [x.slug, i ? await nowAt(x) : now] as const)).catch(() => [[ags[0].slug, now] as const]) : []);
-    const outOn = (on: 'service' | 'morning', route: string, of: typeof read.routeIdsOf) => { const r = of.get(route), s = r && services.get(r.slug)?.[on]; return !!s && outToday(s, [...r!.ids]); };
+    const nows = new Map<string, NowService>(now ? (await Promise.all(ags.map(async (x, i) => [x.slug, i ? await nowAt(x).catch(() => null) : now] as const))).flatMap(([s, n]) => (n ? [[s, n] as const] : [])) : []);
+    const services = now && dayType === now.day ? nows : new Map<string, NowService>();
+    // Another agency with no buses at all that date isn't counted either; where it is the first one, its figures stay, given as its ordinary day's.
+    const shut = (s: DateService | undefined, slug: string) => s?.kind === 'none' && slug !== ags[0].slug && now?.service.kind !== 'none';
+    const outOn = (on: 'service' | 'morning', route: string, of: typeof read.routeIdsOf) => { const r = of.get(route), s = r && services.get(r.slug)?.[on]; return !!s && (shut(s, r!.slug) || outToday(s, [...r!.ids])); };
+    // Each agency's own line is about its routes between these stops, by id: with several agencies a route's name here carries its agency's.
+    const about = (slug: string) => ({ ids: new Set([...read.routeIdsOf.values()].filter(r => r.slug === slug).flatMap(r => [...r.ids])) });
+    const elsewhere = ags.slice(1).flatMap(x => { const n = nows.get(x.slug); if (!n) return []; if (services.size && shut(n.service, x.slug)) return [notRunning(n.who, n.vehicles, n.service as Extract<DateService, { kind: 'none' }>)]; const say = todaySay(n, dayType, about(x.slug)); return say ? [say.includes(n.who) ? say : `${n.who}: ${say}`] : []; });
     const c = { ...read, byRoute: new Map([...kept].filter(([route]) => !outOn('service', route, read.routeIdsOf))) };
     const leftOutByMode = asked ? [...read.byRoute.keys()].filter(r => !kept.has(r)) : [];
     const windows = w ? [{ name: w.label, start: w.start, end: w.end }] : PERIOD_KEYS.map(k => ({ name: periodWithHours(k), start: PERIOD_MINUTES[k].start, end: PERIOD_MINUTES[k].end }));
@@ -293,7 +298,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       } } : {};
     })() : {};
     return usingAgencies({
-      ...(now ? { ...nowBlock(now, dayType, !inWin(all, w!).length && !('newDay' in newDay), { names }), ...(elsewhere.length ? { todayElsewhere: elsewhere } : {}) } : {}),
+      ...(now ? { ...nowBlock(now, dayType, !inWin(all, w!).length && !('newDay' in newDay), about(ags[0].slug)), ...(elsewhere.length ? { todayElsewhere: elsewhere } : {}) } : {}),
       ...newDay,
       ...tripHeader(ags, c, dayType),
       ...noTimetable(c.noTimetable), ...(c.noDirectTrip && !c.noTimetable.length ? { answer: NO_DIRECT } : {}),

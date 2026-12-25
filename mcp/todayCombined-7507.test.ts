@@ -36,6 +36,31 @@ describe('combined_frequency "now"', () => {
   });
 });
 
+describe('combined_frequency "now" across two agencies', () => {
+  // The same two routes run by each agency, between the same stops.
+  const useTwo = (first: unknown[], second: unknown[]) => {
+    const { index, shards } = splitTimetable(t), patterns = (d: unknown[]) => ({ routes: [['2', ['2']]], patterns: d, dates: [0, 0, 0] });
+    data.useStore({ ...memoryStore({ catalog: ['fixture', 'other'].map(slug => ({ slug, name: slug === 'other' ? 'Other Transit' : 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' })) as never, meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' }, other: { shortName: 'OT', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: files.fixture, other: files.fixture } as never, serviceDates: { from: '20261216', days: 3, agencies: { fixture: patterns(first), other: patterns(second) } } as never }),
+      routeNames: async () => [['1', '1', 'Route 1', 'Bus'], ['2', '2', 'Route 2', 'Bus']] as Array<[string, string, string | null, string]>, timetableIndex: async () => index, timetableShard: async (_s, n) => shards[n]?.places ?? null });
+  };
+  const askTwo = async () => await tripHandlers.combined_frequency({ agency: 'FX', also_agencies: ['OT'], from_stop: 'First Street', to_stop: 'Last Street', from_time: 'now' }) as Record<string, unknown> & { routes: string[]; todayElsewhere?: string[] };
+  const out = { day: 0, differs: [[0, 0, null, null, 18, 550, 890]] };
+  it('names each agency\'s route with no trips today, and counts neither', async () => {
+    useTwo([out], [out]);
+    const a = await askTwo();
+    expect(a.routes).toHaveLength(2);
+    expect(a.routes.every(r => r.endsWith('1'))).toBe(true);
+    expect(a.today).toContain('No trips that date: 2.');
+    expect(a.todayElsewhere).toEqual([expect.stringMatching(/Other Transit.*No trips that date: 2\./)]);
+  });
+  it('leaves out an agency with no buses at all today, and says so', async () => {
+    useTwo([{ day: 0 }], [null]);
+    const a = await askTwo();
+    expect(a.routes).toHaveLength(2);
+    expect(a.todayElsewhere).toEqual([expect.stringMatching(/^Other Transit's timetable has no buses on Thursday, December 17\.$/)]);
+  });
+});
+
 it('the table is read again after a while, and a read that fails keeps the last one', async () => {
   vi.useFakeTimers({ now: 0 });
   let sent: unknown = { from: '20261224', days: 30, agencies: {} };
