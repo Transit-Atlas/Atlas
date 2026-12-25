@@ -20,7 +20,7 @@ function database() {
   const named = tables.filter(t => columns(t).some(c => c.name === 'tester'));
   for (const name of ['leaving', 'staying']) { add('testers', 'name', name); for (const t of named) add(t, 'tester', name); }
   const db = {
-    prepare: (q: string) => ({ bind: (...a: string[]) => ({ q, a }) }),
+    prepare: (q: string) => ({ bind: (...a: string[]) => ({ q, a, first: async () => sql.prepare(q).get(...a) ?? null }) }),
     batch: async (all: Array<{ q: string; a: string[] }>) => all.map(({ q, a }) => ({ meta: { changes: Number(sql.prepare(q).run(...a).changes) } })),
   } as unknown as D1Database;
   const rows = (name: string) => Object.fromEntries(named.map(t => [t, (sql.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE tester = ?`).get(name) as { n: number }).n]));
@@ -42,6 +42,12 @@ describe('a link and the rows under its name', () => {
     const { db, rows } = database();
     expect(await deleteLinkLog(db, 'leaving')).toBe(1);
     expect(rows('leaving')).toEqual({ ...each(0), link_rows: 1 });
+  });
+  it('touches no rows when no link has the old name', async () => {
+    const { db, rows, add } = database();
+    add('connections', 'tester', 'new name');
+    expect(await renameLink(db, 'mistyped', 'new name')).toEqual({ calls: 0, renamed: false });
+    expect(rows('new name')).toEqual({ ...each(0), connections: 1 });
   });
   it('moves them all to a new name, never joined to what an earlier link of that name left', async () => {
     const { db, rows, add } = database();

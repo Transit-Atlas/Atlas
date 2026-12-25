@@ -19,8 +19,9 @@ export async function deleteLink(db: D1Database, name: string): Promise<{ calls:
   return { calls: changes(done[0]), deleted: changes(done.at(-1)) > 0 };
 }
 
-/** Moves a link and every row under its name to a name no link has, in one transaction. Rows an earlier link of that name left behind go first, so they never pass to this one. */
+/** Moves a link and every row under its name to a name no link has, in one transaction. Rows an earlier link of that name left behind go first, so they never pass to this one; a rename that finds no link touches nothing. */
 export async function renameLink(db: D1Database, name: string, to: string): Promise<{ calls: number; renamed: boolean }> {
+  if (!await db.prepare('SELECT 1 FROM testers WHERE name = ?').bind(name).first()) return { calls: 0, renamed: false };
   const done = await db.batch([
     db.prepare('UPDATE testers SET name = ? WHERE name = ?').bind(to, name),
     ...LINK_TABLES.map(t => db.prepare(`DELETE FROM ${t} WHERE tester = ?`).bind(to)),
