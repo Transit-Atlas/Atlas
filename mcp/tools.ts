@@ -126,7 +126,7 @@ async function allAgenciesAnswer(entries: ReadonlyArray<AgencyGroup<Awaited<Retu
  * 504 runs from 4:03 AM): the same clock hour read on the new day's own rows, as its day starts, beside "now"'s hourly.
  */
 async function newDayHourly(a: Awaited<ReturnType<typeof needAgency>>, found: NonNullable<ReturnType<typeof data.findRoute>>, day: DayType, w: { start: number; end: number }) {
-  const same = data.findRoute(await data.routeList(a, day), found.name);
+  const same = await data.findRouteOn(a, found.name, day);
   if (!same) return {};
   const r = await data.routeWithRows(a, day, same);
   const start = w.start - MINUTES_PER_DAY, end = w.end - MINUTES_PER_DAY;
@@ -631,6 +631,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     }
     // The file names routes by short name ("blue" for Viva Blue, #1632): resolve the name as the other tools do, then fall back to it as typed.
     const named = await data.findRouteOn(a, route, dayType);
+    // CIV-7331: a route with figures on other days only is said so. The file's own matcher would take another route its name fits (Galveston 1: 1-3-4-2).
+    if (!named && (await Promise.all(DAY_TYPES.map(d => data.findRouteOn(a, route, d)))).some(Boolean)) return { agency: a.name, route, period: periodWithHours(key), day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: await data.routeNotFoundNote(a, route, dayType, validThrough(a)) };
     const nameInFile = named ? named.shortName || named.name : '';
     // CIV-7103: the file names routes only, so two routes it would call the same (Eau Claire's two "DRC Express") have no figure of their own.
     if (named && list.some(r => r.key !== named.key && (r.shortName || r.name) === nameInFile)) return { agency: a.name, route: nameInFile, period: periodWithHours(key), day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: MCP_ANSWER_NOTES.busesSameNameInFile(nameInFile, figuresName) };

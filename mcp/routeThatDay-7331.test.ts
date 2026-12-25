@@ -68,4 +68,13 @@ describe('the route a name asks for on one day (#2306)', () => {
     expect(isNamed({ shortName: 'Line/Linwood', name: 'Line/Linwood', longName: 'Line / Linwood' }, 'line/linwood')).toBe(true);
     expect(isNamed({ shortName: '', name: 'Hudson Line', longName: 'Hudson Line' }, 'Hudson')).toBe(true);
   });
+  it("buses_needed says the route has no figures that day, and never gives another route's vehicles", async () => {
+    const group = (route: string) => ({ routes: [route], scheduled: 3, implied: 3, runningMin: 60, layoverMin: 10, atTarget: { 10: 6 } });
+    const store = data.currentStore();
+    data.useStore({ ...store, routeFeatures: async () => null, stops: async () => [], vehicles: async () => ({ feed: 'x', referenceDate: '20261202', periods: { amPeak: [group('1')] }, days: { Saturday: { amPeak: [group('1-3-4-2')] }, Sunday: {} } }) } as unknown as AtlasStore);
+    const { handlers } = await import('./tools');
+    const answer = JSON.stringify(await handlers.buses_needed({ agency: 'Island Transit (Galveston)', route: '1', period: 'AM peak', day: 'Saturday' }));
+    expect(answer).toContain('it has weekday figures');
+    expect(answer).not.toContain('routesSharingBuses');
+  });
 });
