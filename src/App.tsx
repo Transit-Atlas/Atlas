@@ -344,7 +344,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
     setHistoryFollowsNow(false);
     setHistoryViewSavingDay({ ...historyView, period });
   }, [historyView, setHistoryViewSavingDay]);
-  const historyPeriodNow = useMemo(() => ({ active: historyFollowsNow, pick: () => setHistoryFollowsNow(true), disabled: agencies.length > 0 && !historyNowTimezone }), [historyFollowsNow, agencies.length, historyNowTimezone]);
+  const historyPeriodNow = useMemo(() => ({ active: historyFollowsNow, pick: () => setHistoryFollowsNow(true), disabled: agencies.length > 0 && !historyNowTimezone, clock: { timezone: historyNowTimezone, needsZone: true } }), [historyFollowsNow, agencies.length, historyNowTimezone]);
   const historyViewControl = useMemo(() => ({ view: historyViewShown, setView: setHistoryViewSavingDay, dayShown: historyDayShown, setPeriod: setHistoryPeriod, periodNow: historyPeriodNow }), [historyViewShown, setHistoryViewSavingDay, historyDayShown, setHistoryPeriod, historyPeriodNow]);
   const handleUserMoveMap = useCallback(() => setUserMovedMap(true), []);
   const [frequentLink] = useState(() => readLink(currentSearch(), FREQUENT_URL));

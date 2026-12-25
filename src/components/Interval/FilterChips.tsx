@@ -435,7 +435,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     return (
     <ChipMenu className={className} label={timeChipContent(!!periodNow?.active, period)} labelHasValue={!!nowPeriod} value={pickedPeriod} ariaLabel={nowPeriod ? nowPeriodChipLabel(nowPeriod) : pickedPeriod ? `${TIME_LABEL}: ${pickedPeriod}` : undefined} active open={openChip === 'period'} onToggle={() => toggle('period')} panelClassName="w-56">
           <ChipOptions value={periodNow?.active ? NOW_PERIOD : period} onPick={p => { if (p === NOW_PERIOD) periodNow?.pick(); else setPeriod(p as TimePeriod); setOpenChip(null); }}
-            options={periodChoices(PERIOD_KEYS, periodNow ? period : undefined).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint className="px-3 pb-1" /> , disabled: periodNow?.disabled } : {}) }))} />
+            options={periodChoices(PERIOD_KEYS, periodNow?.clock).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint className="px-3 pb-1" /> , disabled: periodNow?.disabled } : {}) }))} />
     </ChipMenu>
     );
   };
