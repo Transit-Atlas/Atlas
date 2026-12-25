@@ -23,7 +23,16 @@ cd "$TMP"
 export VERCEL=1
 npm ci --no-audit --no-fund
 echo "check:vercel: public build"
-npm run build
+# Without GITHUB_ACTIONS, which vite.config.ts reads as base /Atlas/ (CIV-5051): this build is served at / below.
+env -u GITHUB_ACTIONS npm run build
+# CIV-7197: the built page is opened in a browser and the map must be on screen. In GitHub Actions only, never a browser on
+# the Mac. The install is tried twice, so one failed download doesn't fail a branch.
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  (cd "$ROOT" && { npx playwright install chromium || npx playwright install chromium; })
+  (cd "$ROOT" && npx tsx scripts/ci/mapVisible.ts "$TMP/dist")
+else
+  echo "check:vercel: the map-on-screen check runs in GitHub Actions only; skipped here"
+fi
 echo "check:vercel: beta build"
 # The switches the deployed beta site has (docs/FEATURE_FLAGS.md): reports on, Live map off.
 VITE_ATLAS_MODE=beta VITE_BETA_BUILD=true VITE_LIVE_REPORTS_ENABLED=true VITE_HISTORY_ENABLED=true \

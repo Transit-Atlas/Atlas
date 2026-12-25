@@ -207,6 +207,7 @@ scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
 scripts/__tests__/liveTripRecordWorkflow-5823.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
+scripts/__tests__/mapVisible-7197.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts
 scripts/__tests__/mcpBusesNeeded.test.ts
 scripts/__tests__/mcpCreditLinkUtm.test.ts
