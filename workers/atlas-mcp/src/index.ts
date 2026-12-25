@@ -19,7 +19,7 @@ import { countBlockedCall, deleteOldBlocked } from './blockedCalls';
 import { readUsage } from './usage';
 import { readOverview } from './overview';
 import { CALL_GROUPS_SINCE_SQL, CALL_GROUPS_SQL, callsSinceOf, LINK_APPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
-import { dailyCapFor, overDailyCap } from './dailyCap';
+import { dailyCapFor, HAS_DAILY_CAP_SQL, overDailyCap } from './dailyCap';
 import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, logRefused, type RefusalReason } from './connections';
 import { addressBlocked, addressHashOf, noteFailedAttempt } from './addressLimit';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
@@ -63,6 +63,8 @@ const questionIdOf = (questionId: unknown) => (typeof questionId === 'string' &&
 const dayAgo = () => new Date(Date.now() - DAY_MS).toISOString();
 /** A link's calls in the last 24 hours, as a column of a testers (t) query; one `?` for dayAgo(). */
 const CALLS_USED = `(SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND ${countedCall()}) AS used`;
+/** The same, read only where the link has a daily limit; 0 on an unlimited link (CIV-7286). */
+const CALLS_USED_IF_CAPPED = CALLS_USED.replace(/^(.*) AS used$/, `CASE WHEN ${HAS_DAILY_CAP_SQL} THEN $1 ELSE 0 END AS used`);
 /** A ?limit= on an admin log read: the number asked for (else `fallback`), held to 1 to MCP_USAGE_LOG_LIMIT. */
 const limitParam = (url: URL, fallback: number) => limitOf(url.searchParams.get('limit'), fallback, MCP_USAGE_LOG_LIMIT);
 
@@ -330,7 +332,7 @@ async function testerFor(token: string, env: Env): Promise<Tester | null> {
   const since = dayAgo();
   const hash = await sha256(token);
   // CIV-5878: with the link's own rows, whose Live kinds may open a Mac-only Live agency for this link alone.
-  const row = await env.DB.prepare(`SELECT t.name, t.kind, t.daily_cap, t.expires_at, ${CALLS_USED}, (SELECT json_group_array(json_object('city', r.city, 'kinds', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL`).bind(since, hash).first<{ name: string; kind: string | null; used: number; daily_cap: number | null ; expires_at: string | null; link_rows: string | null }>();
+  const row = await env.DB.prepare(`SELECT t.name, t.kind, t.daily_cap, t.expires_at, ${CALLS_USED_IF_CAPPED}, (SELECT json_group_array(json_object('city', r.city, 'kinds', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL`).bind(since, hash).first<{ name: string; kind: string | null; used: number; daily_cap: number | null ; expires_at: string | null; link_rows: string | null }>();
   return row ? { name: row.name, used: row.used, liveSlugs: linkLiveSlugs(rowsOfLink(row.link_rows)), dailyCap: row.daily_cap, kind: row.kind, expiresAt: row.expires_at ?? null, ref: refOf(hash) } : null;
 }
 
