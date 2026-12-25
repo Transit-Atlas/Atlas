@@ -50,10 +50,10 @@ describe('night_service and the first buses of the morning (CIV-7336)', () => {
     try { expect((await ask()).routesWithOnlyMorningTripsNote).toBe('No route at this agency runs through the night on this day. The trips listed are the first of the morning.'); }
     finally { list.splice(1, 0, ...all); }
   });
-  it('gives the sentence with not_meeting too', async () => {
+  it('names a morning-only route apart with not_meeting too, never among the routes that miss the grade (CIV-7341)', async () => {
     const r = await ask({ not_meeting: true });
-    expect(r.routesNotMeetingGrade.map((x: { meaning?: string }) => x.meaning)).toEqual([morning, mixed]);
-    expect(r).not.toHaveProperty('routesWithOnlyMorningTrips');
+    expect(r.routesNotMeetingGrade.map((x: { meaning?: string }) => x.meaning)).toEqual([mixed]);
+    expect(r.routesWithOnlyMorningTrips.map((x: { meaning?: string }) => x.meaning)).toEqual([morning]);
   });
   it('knows the case from the figure route_frequency makes', () => {
     expect(onlyMorningTrips(fig('some trips (3), but no regular frequency', null, morning))).toBe(true);
