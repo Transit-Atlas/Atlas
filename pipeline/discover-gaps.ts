@@ -16,8 +16,8 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { mapWithConcurrency } from '../scripts/audit/auditShared.js';
-import { readAgencyConfigs } from '../scripts/audit/agencyExceptions.js';
+import { readAgencyConfigs } from './agencyConfigFiles.js';
+import { runWithConcurrency } from './utils.js';
 import { dateToYmd } from '../shared/ymdDates.js';
 import { byRidesThenTrips, enoughOpened, findGaps, gapNotes, readTimetable, type GapAgency, type GapConfig, type MdbFeed, type NtdLinkRow, type NtdServiceRow, type RuledOut, type TimetableRead } from './agencyGaps.js';
 import { downloadFeedBuffer } from './downloadFeed.js';
@@ -105,7 +105,7 @@ async function main() {
   const gaps = region ? found.gaps.filter(g => g.region.toLowerCase().includes(region)) : found.gaps;
   console.log(`${gaps.length} agencies aren't in Atlas by address, id or name; opening their timetables.`);
 
-  const opened = await mapWithConcurrency(gaps, DOWNLOADS_AT_ONCE, gap => openTimetable(gap, today, false));
+  const opened = await runWithConcurrency(gaps.map(gap => () => openTimetable(gap, today, false)), DOWNLOADS_AT_ONCE);
   // One more try, one at a time, with curl: it blocks everything else while it runs, so never beside other downloads.
   const stopAt = Date.now() + RETRY_MINUTES * 60_000;
   let notRetried = 0;

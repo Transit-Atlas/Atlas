@@ -6,6 +6,7 @@
  */
 import JSZip from 'jszip';
 import { nameWords, STATE_POSTAL } from '../shared/agencyNameMatch.js';
+import { totalDepartures } from '../shared/combinedService.js';
 import { addDaysYmd, ymdToDate } from '../shared/ymdDates.js';
 import { normalizeFeedUrl } from './agencyIdentity.js';
 import { readFeedTables } from './feedDates.js';
@@ -283,7 +284,7 @@ export async function readTimetable(buf: Buffer, today: string): Promise<Timetab
   const calendar = used.calendar as unknown as GtfsCalendar[];
   const calendarDates = used.calendarDates as unknown as GtfsCalendarDate[];
   const ends = latestAdvertisedServiceDate({ calendarEnds: calendar.map(c => c.end_date), calendarDates });
-  const tripsOn = (date: string) => [...servicesRunningOn(calendar, calendarDates, date)].reduce((n, id) => n + (trips.get(id) ?? 0), 0);
+  const tripsOn = (date: string) => totalDepartures([...servicesRunningOn(calendar, calendarDates, date)].map(id => trips.get(id)));
   const weekdays: number[] = [];
   let busiestDay = 0;
   for (let day = 0; day <= READ_TO_DAY; day++) {
