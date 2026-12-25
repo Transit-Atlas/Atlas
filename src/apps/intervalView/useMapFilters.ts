@@ -178,17 +178,23 @@ export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hi
   }, [selectedModes]);
 }
 
-export function useFilterUrlSync({ maxHeadway, periodSetting }: { maxHeadway: number; periodSetting: PeriodSetting }) {
+export function useFilterUrlSync({ maxHeadway, periodSetting, keptMapLink }: { maxHeadway: number; periodSetting: PeriodSetting; keptMapLink: string | null }) {
   // Sync filter state (maxHeadway, period) to URL for active view persistence (refresh/share).
   // On load: URL wins (see initializers), else LS/default; effects then ensure URL reflects
   // current (like lat/lon/z). Every value is written, h=60 and p=all included, so a copied link reopens this view (#1141).
+  // CIV-7210: History uses the same h and p for its own Frequency and Time, so while the map's come from its kept link they stay out
+  // of History's address; useLinkPathRewrite writes them when the map's own view opens. Not a dependency: leaving History alone writes nothing.
   useEffect(() => {
+    if (keptMapLink !== null) return;
     syncUrlParams(urlParamUpdate(MAP_URL.headway, maxHeadway));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [maxHeadway]);
 
   useEffect(() => {
+    if (keptMapLink !== null) return;
     // CIV-4422: p=now while the map follows the clock, so a shared link opens on Now too.
     syncUrlParams(urlParamUpdate(MAP_URL.period, periodSetting));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periodSetting]);
 }
 

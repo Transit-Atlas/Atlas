@@ -6,7 +6,17 @@ import { HISTORY_PATH } from '../../shared/rules/paths';
 
 // CIV-7210: the whole app opens on History after it loaded itself again, so taking the wiring out of App fails here.
 const seen = vi.hoisted(() => ({ map: null as Record<string, unknown> | null, history: null as Record<string, unknown> | null }));
-vi.mock('../apps/Interval', () => ({ default: (props: Record<string, unknown>) => { seen.map = props; return null; } }));
+// The map's stand-in reads and writes its filters with the real hooks, so the address is the real one.
+vi.mock('../apps/Interval', async () => {
+  const { useMapFilters, useFilterUrlSync } = await import('../apps/intervalView/useMapFilters');
+  return { default: (props: Record<string, unknown>) => {
+    const keptMapLink = props.keptMapLink as string | null;
+    const { maxHeadway, periodSetting } = useMapFilters({ searchParams: new URLSearchParams(keptMapLink ?? window.location.search), keptMapLink, agencies: [], onDemandAllowed: true });
+    useFilterUrlSync({ maxHeadway, periodSetting, keptMapLink });
+    seen.map = { ...props, maxHeadway, periodSetting };
+    return null;
+  } };
+});
 vi.mock('../apps/History', () => ({ default: (props: Record<string, unknown>) => { seen.history = props; return null; } }));
 vi.mock('../../shared/config', async original => {
   const real = await original<typeof import('../../shared/config')>();
@@ -38,6 +48,14 @@ describe('the app opened on History (CIV-7210)', () => {
     expect([link.get('day'), link.get('route'), link.get('agencies')]).toEqual(['Saturday', 'ttc::510', 'ttc']);
     await waitFor(() => expect(seen.history!.initialAgencySlug).toBe('ttc'));
     expect(sessionStorage.getItem('atlas-map-link')).toBeNull();
+  });
+  it("after loading itself again: the address keeps History's own Frequency and Time, not the map's", async () => {
+    sessionStorage.setItem('atlas-map-link', `${KEPT}&h=60&p=midday`);
+    window.history.replaceState(null, '', `${HISTORY_PATH}?lat=43.70&lon=-79.40&z=13.00&h=all&p=amPeak`);
+    await open();
+    expect([seen.map!.maxHeadway, seen.map!.periodSetting]).toEqual([60, 'midday']);
+    const address = new URLSearchParams(window.location.search);
+    expect([address.get('h'), address.get('p')]).toEqual(['all', 'amPeak']);
   });
   it('on any other load: no link is kept', async () => {
     await open();

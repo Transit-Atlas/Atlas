@@ -460,7 +460,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   useSelectionLinkSync({ selectedRoute, selectedStop, pageView, handedToLiveRef, stopBackTargetState, disambiguationRoutes, setDisambiguationRoutes, pendingRouteChooser, setPendingRouteChooser, selectedAgencySlug, onDemandStopAgencySlug, showUi, showSelectionUi, layers, failedSlugs });
 
   // Sync filter state (maxHeadway, period) to URL for active view persistence (refresh/share).
-  useFilterUrlSync({ maxHeadway, periodSetting });
+  useFilterUrlSync({ maxHeadway, periodSetting, keptMapLink });
   // CIV-4422: the map's Time pickers offer Now (History and Compare keep their own periods).
   const periodNow = useMemo(() => ({ active: periodSetting === NOW_PERIOD, pick: setPeriodNow, disabled: agencies.length > 0 && !viewTimezone }), [periodSetting, setPeriodNow, agencies.length, viewTimezone]);
   useLinkPathRewrite({ pathname, showUi, showSelectionUi, maxHeadway, periodSetting, hideSpan, hideLimitedService, selectedRoute, selectedStop, selectedOnDemandSelection, agencies, selectedAgencies, selectedModes, compareActive, compareSide });
