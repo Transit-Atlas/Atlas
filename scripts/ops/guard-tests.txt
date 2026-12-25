@@ -264,6 +264,7 @@ scripts/__tests__/studioLiveSpeed-6350.test.ts
 scripts/__tests__/studioLiveTtcAllRoutes-6170.test.ts
 scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/tagDeleteIfUnchanged.test.ts
+scripts/__tests__/uptimeCheck.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
 scripts/__tests__/workerMergeCheck-5075.test.ts

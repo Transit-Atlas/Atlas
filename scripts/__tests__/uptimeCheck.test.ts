@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest';
-import { check, downMarker, downReason, healthReason, issueBody, markerNames, pageReason, sharePicture, uptimePointerFiles, uptimeLine, UPTIME_TARGETS } from '../ops/uptime-check';
+import { check, downMarker, healthReason, issueBody, markerNames, pageReason, readAnswer, sharePicture, uptimePointerFiles, uptimeLine, UPTIME_TARGETS } from '../ops/uptime-check';
 import { oneIssueAction } from '../ops/oneIssue';
+import { savedWorkerRoutes, type WorkerRoutes } from '../ops/workerRoutes';
 import { sharePreviewHtml } from '../../shared/sharePreview';
 
 // CIV-3834: the 15-minute uptime check and its one GitHub issue.
@@ -20,13 +21,18 @@ describe('the uptime check', () => {
   it('marks every request as Atlas\'s own visit, so no analytics counts it', () => {
     for (const t of UPTIME_TARGETS) expect(new URL(t.url).searchParams.get(INTERNAL_TEST_PARAM), t.name).toBe('1');
   });
-  it('counts 2xx and Vercel\'s bot checkpoint as up, anything else as down', () => {
-    expect(downReason(200, null)).toBeNull();
-    expect(downReason(429, 'challenge')).toBeNull();
-    expect(downReason(429, null)).toBe('HTTP 429');
-    expect(downReason(403, 'challenge')).toBeNull(); // #2170: Cloudflare Bot Fight Mode on the data bucket
-    expect(downReason(403, null)).toBe('HTTP 403');
-    expect(downReason(502, null)).toBe('HTTP 502');
+  it('tells a good answer, each bot check and a fault apart by the header, not by a date', () => {
+    const vercel = new Headers({ 'x-vercel-mitigated': 'challenge' });
+    const cloudflare = new Headers({ 'cf-mitigated': 'challenge', server: 'cloudflare' });
+    expect(readAnswer(200, new Headers())).toEqual({ reason: null });
+    expect(readAnswer(429, vercel)).toEqual({ reason: null, botCheck: 'vercel' });
+    expect(readAnswer(403, cloudflare)).toEqual({ reason: null, botCheck: 'cloudflare' });
+    // Any other 403, 429 or 5xx is a fault, one that only half looks like Cloudflare's bot check included.
+    expect(readAnswer(403, new Headers({ server: 'cloudflare' }))).toEqual({ reason: 'HTTP 403' });
+    expect(readAnswer(403, new Headers({ 'cf-mitigated': 'challenge' }))).toEqual({ reason: 'HTTP 403' });
+    expect(readAnswer(503, cloudflare)).toEqual({ reason: 'HTTP 503' });
+    expect(readAnswer(429, new Headers())).toEqual({ reason: 'HTTP 429' });
+    expect(readAnswer(502, new Headers())).toEqual({ reason: 'HTTP 502' });
   });
   it('keeps what was down in the issue body, in a fixed order', () => {
     expect(markerNames(`text\n${downMarker(['Site', 'Hosted MCP'])}`)).toEqual(['Hosted MCP', 'Site']);
@@ -69,13 +75,13 @@ describe('what a good answer holds', () => {
   });
   it('counts a release without one of its files as down, and a bot challenge on the site or pointer as up', async () => {
     answer(method => (method === 'HEAD' ? new Response(null, { status: 404 }) : new Response(pointer)));
-    expect(await check(target('pointer'))).toEqual({ reason: "the release's file atlas/releases/release-a/atlas.pmtiles: HTTP 404", challenged: false });
+    expect(await check(target('pointer'))).toEqual({ reason: "the release's file atlas/releases/release-a/atlas.pmtiles: HTTP 404" });
     answer(method => (method === 'HEAD' ? new Response(null) : new Response(pointer)));
-    expect(await check(target('pointer'))).toEqual({ reason: null, challenged: false });
+    expect(await check(target('pointer'))).toEqual({ reason: null });
     answer(() => new Response('<title>Security Checkpoint</title>', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } }));
     expect(uptimeLine('Site', await check(target('page')))).toBe('not read: Site (a bot check answered)');
-    answer(() => new Response('challenge', { status: 403, headers: { 'cf-mitigated': 'challenge' } }));
-    expect(await check(target('pointer'))).toEqual({ reason: null, challenged: true });
+    answer(() => new Response('challenge', { status: 403, headers: { 'cf-mitigated': 'challenge', server: 'cloudflare' } }));
+    expect(await check(target('pointer'))).toEqual({ reason: null, botCheck: 'cloudflare' }); // #2170: never an alarm
   });
   it('reads a 200 blank page as down', async () => {
     answer(() => new Response(''));
@@ -92,7 +98,7 @@ describe('what a good answer holds', () => {
     it('is up when the preview names its title, text and picture and the picture is drawn', async () => {
       expect(sharePicture(html)).toEqual({ path: '/api/share-image?lat=43.650&lon=-79.380' });
       preview(html, png);
-      expect(await check(target('share'))).toEqual({ reason: null, challenged: false });
+      expect(await check(target('share'))).toEqual({ reason: null });
     });
     it('is down when either function fails, as on Vercel', async () => {
       preview(html, () => new Response('FUNCTION_INVOCATION_FAILED', { status: 500 }));
@@ -114,5 +120,65 @@ describe('what a good answer holds', () => {
       answer(() => new Response('', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } }));
       expect(uptimeLine('Shared link preview', await check(target('share')))).toBe('not read: Shared link preview (a bot check answered)');
     });
+  });
+});
+
+// CIV-7252: once www is on Cloudflare, its bot check answers GitHub's machines whether or not the site behind it is up.
+describe("behind Cloudflare's bot check", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const shell = '<head><script type="module" crossorigin src="/assets/index-abc.js"></script></head><body><div id="root"></div></body>';
+  const site = UPTIME_TARGETS.find(t => t.name === 'Site')!;
+  const wwwHost = new URL(site.url).host;
+  const worker = new URL(site.workerOrigin!).host.split('.')[0]!;
+  const botCheck = () => new Response('Just a moment', { status: 403, headers: { 'cf-mitigated': 'challenge', server: 'cloudflare' } });
+  const world = (www: () => Response, own: () => Response) => vi.stubGlobal('fetch', async (url: string) => (new URL(url).host === wwwHost ? www() : own()));
+  const leadsTo = (to: string | null | undefined): WorkerRoutes => ({ readAt: '2026-12-26T10:10:00.000Z', byHost: to === undefined ? {} : { [wwwHost]: to } });
+
+  it('is up when all three hold: the challenge, the Worker\'s real page, and the route to that Worker', async () => {
+    world(botCheck, () => new Response(shell));
+    const result = await check(site, leadsTo(worker));
+    expect(result).toEqual({ reason: null, botCheck: 'cloudflare', shown: true });
+    expect(uptimeLine('Site', result)).toMatch(/^up   Site \(a bot check answered/);
+  });
+  it("1. is down on a 403 that isn't the bot check, or a certificate that isn't valid", async () => {
+    world(() => new Response('', { status: 403, headers: { server: 'cloudflare' } }), () => new Response(shell));
+    expect((await check(site, leadsTo(worker))).reason).toBe('HTTP 403');
+    world(() => { throw new Error('certificate has expired'); }, () => new Response(shell));
+    expect((await check(site, leadsTo(worker))).reason).toBe('certificate has expired');
+  });
+  it("2. is down when the Worker's own address is blank, fails, or is behind a bot check too", async () => {
+    for (const [own, says] of [[() => new Response(''), 'blank page'], [() => new Response('', { status: 500 }), 'HTTP 500'], [botCheck, 'a bot check too']] as const) {
+      world(botCheck, own);
+      expect((await check(site, leadsTo(worker))).reason).toContain(says);
+    }
+  });
+  it('3. is down when the address leads to another Worker, has none, or its route is switched off', async () => {
+    world(botCheck, () => new Response(shell));
+    expect((await check(site, leadsTo('atlas-site-test'))).reason).toContain('leads to the Worker atlas-site-test');
+    expect((await check(site, leadsTo(undefined))).reason).toContain('leads to no Worker');
+    expect((await check(site, leadsTo(null))).reason).toContain('leads to no Worker');
+  });
+  it("on Vercel, its own bot check raises no alarm, whatever the list says", async () => {
+    world(() => new Response('', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } }), () => new Response('', { status: 500 }));
+    expect(await check(site, { reason: 'missing' })).toEqual({ reason: null, botCheck: 'vercel' });
+  });
+  it('reads the page itself when nothing hides it', async () => {
+    world(() => new Response(shell), () => new Response('', { status: 500 }));
+    expect(uptimeLine('Site', await check(site, leadsTo(undefined)))).toBe('up   Site');
+  });
+  it('is down on a bot check at an address that has none, such as a workers.dev one', async () => {
+    vi.stubGlobal('fetch', async () => botCheck());
+    expect((await check(UPTIME_TARGETS.find(t => t.name === 'Site (Cloudflare Worker)')!)).reason).toContain('where there should be none');
+  });
+  it('every address on our own domain but the data bucket names the Worker it leads to', () => {
+    for (const t of UPTIME_TARGETS) expect(Boolean(t.workerOrigin), t.name).toBe(new URL(t.url).host.endsWith('.transitatlas.fyi') && t.kind !== 'pointer');
+  });
+
+  it('is down when the list of where each address leads is missing', async () => {
+    world(botCheck, () => new Response(shell));
+    expect((await check(site, savedWorkerRoutes(undefined, 0))).reason).toBe("a bot check answered, and the daily deploy's list of where each address leads is missing");
+  });
+  it('the check holds no Cloudflare token', () => {
+    expect(readFileSync('.github/workflows/uptime-check.yml', 'utf8')).not.toMatch(/secrets\.CLOUDFLARE/);
   });
 });
