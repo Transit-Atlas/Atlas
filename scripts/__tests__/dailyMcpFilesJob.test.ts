@@ -25,6 +25,8 @@ describe('daily MCP files rebuild (CIV-4852) runs in its own job', () => {
     const step = job.slice(job.indexOf('id: mcpfiles'));
     expect(step).toMatch(/continue-on-error: true/);
     expect(Number(step.match(/timeout-minutes: (\d+)/)?.[1])).toBeLessThan(minutes(job));
+    // CIV-7507: without the archive's name the job makes no table of what each date runs, and every "now" answer says Atlas can't tell.
+    expect(step).toContain('R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}');
     expect(job).toContain('Report a failed MCP files rebuild');
     expect(job).toContain('OUTCOME: ${{ steps.mcpfiles.outcome }}');
   });

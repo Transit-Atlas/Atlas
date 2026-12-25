@@ -445,6 +445,8 @@ jobs:
         timeout-minutes: 40
         run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
         env:
+          # CIV-7507: read only, for each changed agency's saved timetable: what each of the next weeks' dates runs.
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}

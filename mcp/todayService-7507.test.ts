@@ -1,0 +1,71 @@
+/**
+ * CIV-7507: asked "right now" on December 25, the MCP gave Kingston and Ann Arbor their ordinary weekday, though neither had a bus
+ * that day. Every tool that takes "now" says first what the date runs.
+ */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import * as data from './atlasData';
+import { handlers } from './tools';
+import { memoryStore } from '../shared/mcpMemoryStore';
+import type { AgencyServiceDates, ServiceDateTable } from '../shared/serviceDates';
+
+const row = (route: string, day: string, headway: number) => ({
+  geometry: { type: 'LineString', coordinates: [[-76.5, 44.2], [-76.4, 44.3]] as never },
+  properties: { routeId: route, routeShortName: route, routeLongName: `Route ${route}`, routeType: 3, day, directionId: 0, headway, headsign: 'Downtown', headwayByPeriod: { midday: headway, amPeak: headway, pmPeak: headway } },
+});
+const files = { kingston: ['501', '4'].flatMap(r => [row(r, 'Weekday', 15), row(r, 'Saturday', 30), row(r, 'Sunday', 60)]) };
+const catalog = [{ slug: 'kingston', name: 'Kingston Transit', region: 'Ontario', lastFeedExpiry: '20271231' }];
+const dates = (pattern: AgencyServiceDates['patterns'][number], more: Partial<AgencyServiceDates> = {}): ServiceDateTable =>
+  ({ from: '20261224', days: 3, agencies: { kingston: { routes: [['501', ['501']], ['4', ['4']]], patterns: [pattern], dates: [0, 0, 0], ...more } } });
+const use = (serviceDates?: ServiceDateTable) => data.useStore(memoryStore({ catalog: catalog as never, meta: { kingston: { shortName: '', parentAgency: null, timezone: 'America/Toronto' } }, files: files as never, index: [], serviceDates }));
+const ask = async (tool: string, args: Record<string, unknown> = {}) => (await handlers[tool]({ agency: 'Kingston Transit', ...args })) as Record<string, unknown> & { now?: { used: string; date?: string } };
+const route = (more = {}) => ask('route_frequency', { route: '501', from_time: 'now', ...more });
+
+const had = process.env.ATLAS_MCP_NOW_AT;
+beforeEach(() => { process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-25T15:00:00Z') / 1000); });
+afterEach(() => { if (had == null) delete process.env.ATLAS_MCP_NOW_AT; else process.env.ATLAS_MCP_NOW_AT = had; });
+
+describe('"now" on a date with its own service', () => {
+  it('no buses: said first, and the weekday is only the ordinary one', async () => {
+    use(dates(null));
+    const a = await route();
+    expect(a.today).toMatch(/^Kingston Transit's timetable has no buses on Friday, December 25\. Say that first\. The figures here are its ordinary weekday's/);
+    expect(a.now!.used).toMatch(/^The ordinary weekday, Midday/);
+    expect(a.nowNote).toBeUndefined();
+    for (const [tool, args] of [['routes_at_frequency', { period: 'now', every: 15 }], ['buses_needed', { period: 'now' }]] as const) expect((await ask(tool, args)).today, tool).toContain('has no buses on Friday, December 25');
+    expect(JSON.stringify(await handlers.compare_agencies({ agencies: ['Kingston Transit'], period: 'now', every: 15 }))).toContain('has no buses on Friday, December 25');
+  });
+  it('its Sunday: that day\'s own figures', async () => {
+    use(dates({ day: 2 }));
+    const a = await route();
+    expect(a.day).toBe('Sunday');
+    expect(a.today).toBe('On Friday, December 25, Kingston Transit runs its Sunday timetable, not its ordinary weekday one. The figures here are the Sunday timetable\'s.');
+  });
+  it('one route changed: both counts for it, nothing for the others, its name for the agency', async () => {
+    use(dates({ day: 0, differs: [[0, 82, 360, 1400, 80, 360, 1380]] }));
+    expect((await route()).today).toMatch(/^On Friday, December 25 this route's timetable has 82 trips, not the 80 of its ordinary weekday\./);
+    const other = await route({ route: '4' });
+    expect(other.today).toBeUndefined();
+    expect(other.now!.date).toContain('runs the ordinary weekday timetable');
+    expect((await ask('routes_at_frequency', { period: 'now', every: 15 })).today).toContain('that date: 501.');
+  });
+  it('one route out: no trips that date', async () => {
+    use(dates({ day: 0, differs: [[0, 0, null, null, 80, 360, 1380]] }));
+    expect((await route()).today).toMatch(/^This route has no trips on Friday, December 25\./);
+    expect((await ask('routes_at_frequency', { period: 'now', every: 15 })).today).toContain('No trips that date: 501.');
+  });
+  it('can\'t tell: says so and why, then the ordinary weekday, never as now\'s', async () => {
+    use(dates(null, { dates: [-1, -1, -1], end: '20261220' }));
+    expect((await route()).today).toMatch(/^The timetable Atlas has for Kingston Transit ended on December 20, so Atlas can't tell what runs today\. .*ordinary weekday's/);
+    use();
+    expect((await route()).today).toContain("so Atlas can't tell what runs today");
+  });
+  it('an ordinary day has no such line', async () => {
+    use(dates({ day: 0 }));
+    expect((await route()).today).toBeUndefined();
+  });
+  it('before 6 AM it is the day before\'s service', async () => {
+    process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-26T06:30:00Z') / 1000);
+    use(dates(null, { patterns: [null, { day: 1 }], dates: [1, 0, 1] }));
+    expect((await route()).today).toContain('Friday, December 25');
+  });
+});

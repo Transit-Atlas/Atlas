@@ -5,6 +5,7 @@
  */
 import { PERIOD_KEYS, type PeriodKey, periodWithHours } from '../shared/config';
 import { clockTime } from '../shared/timeText';
+import { dayNumber, ymdOf } from '../shared/dayNumbers';
 import { dayTypeOfDow, type DayType } from '../shared/rules/days';
 import { periodKeyForHour } from '../shared/rules/periods';
 import { LIVE_AGENCY_TIMEZONES } from '../shared/livePollingConfig';
@@ -20,7 +21,8 @@ export interface NowInfo {
   used: string;
   /** The period after this one, for "no scheduled service now". */
   next: { day: DayType; period: PeriodKey; label: string };
-  holidays: string;
+  /** The service day's date (YYYYMMDD): before 6 AM, the day before. */
+  date: string;
   /**
    * CIV-5925 (Atlas-Internal#1789): before 6 AM, the calendar day whose own service has already begun (Monday at 5:47 AM:
    * the Weekday file's 504 runs from 4:03 AM), while "now" is still the previous day's Overnight by the service-day rule.
@@ -76,7 +78,7 @@ export function agencyNow(a: { slug: string; name: string }, timeZone: string | 
     day, period, minutes: (early ? hour + 24 : hour) * 60 + minute, timeZone: tz,
     used: `${day}, ${periodWithHours(period)}: it's ${clock} ${DOW[dow]} in ${tz}${early ? `, still the previous day's service` : ''}`,
     next: { ...next, label: `${next.day}, ${periodWithHours(next.period)}` },
-    holidays: "Atlas reads the day of the week only, not holidays: on a public holiday the agency may run a Sunday or holiday schedule instead.",
+    date: ymdOf(dayNumber(localDate(ms, tz).replace(/-/g, '')) - (early ? 1 : 0)),
     ...(early ? { newDay: dayTypeOfDow(dow) } : {}),
   };
 }

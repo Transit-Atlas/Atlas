@@ -29,6 +29,8 @@ import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
 import { runWithConcurrency } from '../pipeline/utils';
 import { MCP_READS_PACKS, MCP_READS_REUSE, MCP_ROUTE_SIDECARS, isPackFile, mcpReuseGroup, splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
 import { packFolder } from './packFolder';
+import { writeServiceDates } from './serviceDatesFile';
+import type { ServiceDateTable } from '../shared/serviceDates';
 import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
@@ -138,6 +140,21 @@ const env = { ...process.env, ATLAS_ROOT: process.cwd(), ATLAS_MCP_DATA_DIR: rou
 const run = spawnSync(process.execPath, [resolve('node_modules/tsx/dist/cli.mjs'), 'mcp/splitRelease.ts', out, ...(only ?? [])], { env, stdio: 'inherit' });
 if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.status}).`);
 
+// 3a. CIV-7507: what each of the next weeks' dates runs at every agency, in one file. A failure leaves the file out, and an answer
+// about "now" then says Atlas can't tell what runs today; it never stops the rest. Needs the private archive (read only).
+let dateReport: Awaited<ReturnType<typeof writeServiceDates>> | null = null;
+if (process.env.R2_ARCHIVE_BUCKET_NAME) {
+  try {
+    // The daily run makes every agency's again, with the days moved on; a new release only those whose timetable changed.
+    const earlier = liveRelease || dataDir ? null : await r2Get(`${releaseMcpPrefix((await livePointer()).releaseId)}/${splitPaths.serviceDates}`);
+    dateReport = await writeServiceDates(out, routes, catalog, earlier ? JSON.parse(earlier) as ServiceDateTable : null);
+    const { without, ...made } = dateReport, reasons = new Map<string, string[]>();
+    for (const [slug, why] of Object.entries(without)) (reasons.get(why) ?? reasons.set(why, []).get(why)!).push(slug);
+    console.log(`Service dates: ${JSON.stringify(made)}.`);
+    for (const [why, slugs] of reasons) console.log(`::warning::Service dates: ${slugs.length} agencies have none, ${why}: ${slugs.sort().join(', ')}`);
+  } catch (e) { console.log(`::warning::Service dates: not made (${(e as Error).message}).`); }
+} else console.log('Service dates: R2_ARCHIVE_BUCKET_NAME not set, so none made.');
+
 // Live figures (CIV-1860) are not in the release: they go to a private bucket (mcp/releaseLivePrivate.ts).
 
 // 3b. CIV-6370 fix 3: each agency's per-route files (rows, timetable shards, History routes) go into one pack file per
@@ -216,7 +233,7 @@ async function plan(checkReader = true): Promise<{ send: string[]; reuse: Record
   }
   return { ...planReuse(releaseId, built, earlier, ownUsable), why };
 }
-const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort() } as Record<string, unknown>;
+const report = { releaseId, dryRun, prefix, files: files.length, megabytes: Math.round(bytes / 1e5) / 10, agencies: catalog.length - missing.length, missing: missing.sort(), serviceDates: dateReport } as Record<string, unknown>;
 const say = (p: Awaited<ReturnType<typeof plan>>) => {
   const groups = Object.keys(p.reuse).length;
   const reused = [...built.keys()].filter(f => { const g = mcpReuseGroup(f); return g != null && g in p.reuse; }).length;

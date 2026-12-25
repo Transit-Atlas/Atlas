@@ -1,0 +1,178 @@
+/**
+ * CIV-7507: one agency's part of the service-date table (shared/serviceDates.ts), from its timetable zips: which of its ordinary
+ * weekday, Saturday or Sunday each of the next weeks' dates runs, nothing, or something else, and the routes that differ.
+ * A route differs where its number of trips or its first or last trip does. Dates are read from the file's own calendar.
+ */
+import JSZip from 'jszip';
+import { StringDecoder } from 'node:string_decoder';
+import type { GtfsCalendar, GtfsCalendarDate, GtfsData, GtfsFrequency, GtfsRoute, GtfsTrip } from '../types/gtfs.js';
+import type { AgencyServiceDates, DatePattern, RouteDiffers } from '../shared/serviceDates.js';
+import { DAY_TYPES, dayTypeOfDate, type DayType } from '../shared/rules/days.js';
+import { isoDate } from '../shared/dateText.js';
+import type { AgencyFeedConfig } from './agencyFeeds.js';
+import { filterGtfsByAgencyId, filterGtfsByAgencyName, filterGtfsByExcludedShortNames, filterGtfsByExcludedTripHeadsigns, filterGtfsByRouteTypes, filterGtfsToShortNames } from './filterGtfs.js';
+import { pairDirectionRoutes } from './transforms/direction-route-pairs.js';
+import { mergeLetterSuffixBranches } from './transforms/letter-suffix-branches.js';
+import { renameRoutes } from './transforms/route-renames.js';
+import { renameCalendarServices } from './transforms/calendar-service-renames.js';
+import { calendarRowsAndChanges, dayNumber, runningServices, ymdOf } from './service-days/days.js';
+import { parseCsvRecords } from './parseGtfs.js';
+import { zipCsvRows, zipEntry } from './zipRows.js';
+
+/** How far from the weeks read the file's service is looked for, so a term break or a closed season isn't its end. */
+const LOOK_DAYS = 400;
+/** Past this share of its routes, a date that matches no day type is something else for the whole agency (Strategy, 2026-12-25). */
+const OTHER_SHARE = 0.5;
+
+/** A route's trips on one day: how many, and when the first and last leave their first stop. */
+type RouteDay = { trips: number; first: number; last: number };
+type DayRoutes = Map<string, RouteDay>;
+
+const minutesOf = (t: string | undefined): number | null => { const m = /^\s*(\d+):(\d\d)/.exec(t ?? ''); return m ? +m[1] * 60 + +m[2] : null; };
+
+/** Each trip's first departure, read as a stream: a big agency's stop_times is over a gigabyte unzipped. */
+export async function tripStarts(zip: JSZip): Promise<Map<string, number>> {
+  const starts = new Map<string, number>();
+  const entry = zipEntry(zip, 'stop_times.txt');
+  if (!entry) return starts;
+  let trip = -1, dep = -1, arr = -1, rest = '';
+  const decoder = new StringDecoder('utf8');
+  const line = (raw: string) => {
+    const text = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
+    if (!text) return;
+    const cells = text.includes('"') ? parseCsvRecords(text)[0] ?? [] : text.split(',');
+    if (trip < 0) {
+      const names = cells.map(c => c.replace(/^\uFEFF/, '').trim());
+      trip = names.indexOf('trip_id'); dep = names.indexOf('departure_time'); arr = names.indexOf('arrival_time');
+      if (trip < 0 || (dep < 0 && arr < 0)) throw new Error('stop_times.txt has no trip_id or times.');
+      return;
+    }
+    const at = minutesOf(cells[dep]) ?? minutesOf(cells[arr]);
+    if (at == null) return;
+    const id = cells[trip]?.trim(), had = starts.get(id);
+    if (had == null || at < had) starts.set(id, at);
+  };
+  for await (const chunk of entry.nodeStream() as AsyncIterable<Buffer>) {
+    const lines = (rest + decoder.write(chunk)).split('\n');
+    rest = lines.pop()!;
+    for (const l of lines) line(l);
+  }
+  line(rest + decoder.end());
+  return starts;
+}
+
+/** The agency's own routes and trips of a feed, by the settings its processing reads (agencyProcessOptions). Stop times aren't read. */
+function ownTrips(gtfs: GtfsData, agency: Partial<AgencyFeedConfig>): GtfsData {
+  let g = gtfs;
+  if (agency.calendarServiceRenames?.length) g = renameCalendarServices(g, agency.calendarServiceRenames).gtfs;
+  if (agency.agencyName) g = filterGtfsByAgencyName(g, agency.agencyName);
+  if (agency.routeTypes?.length) g = filterGtfsByRouteTypes(g, agency.routeTypes);
+  if (agency.agencyId) g = filterGtfsByAgencyId(g, agency.agencyId);
+  if (agency.routeRenames?.length) g = renameRoutes(g, agency.routeRenames).gtfs;
+  if (agency.directionRoutePairs?.suffixes.length) g = pairDirectionRoutes(g, agency.directionRoutePairs).gtfs;
+  if (agency.excludeRouteShortNames?.length) g = filterGtfsByExcludedShortNames(g, agency.excludeRouteShortNames);
+  if (agency.onlyRouteShortNames?.length) g = filterGtfsToShortNames(g, agency.onlyRouteShortNames);
+  g = filterGtfsByExcludedTripHeadsigns(g, agency.excludeTripHeadsigns);
+  return agency.skipLetterSuffixMerge ? g : mergeLetterSuffixBranches(g).gtfs;
+}
+
+/** One zip's days: each date's running services, and what they run by route. */
+async function feedDays(buf: Buffer, agency: Partial<AgencyFeedConfig>) {
+  const zip = await JSZip.loadAsync(buf);
+  const rows = async <T>(name: string) => (await zipCsvRows(zip, name)).map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k.trim(), typeof v === 'string' ? v.trim() : v]))) as T[];
+  const [agencies, routes, trips, calendar, calendarDates, frequencies] = await Promise.all([
+    rows<GtfsData['agencies'][number]>('agency.txt'), rows<GtfsRoute>('routes.txt'), rows<GtfsTrip>('trips.txt'),
+    rows<GtfsCalendar>('calendar.txt'), rows<GtfsCalendarDate>('calendar_dates.txt'), rows<GtfsFrequency>('frequencies.txt'),
+  ]);
+  const own = ownTrips({ agencies, routes, trips, stops: [], stopTimes: [], calendar, calendarDates, shapes: [], frequencies }, agency);
+  const byService = new Map<string, GtfsTrip[]>();
+  for (const t of own.trips) (byService.get(t.service_id) ?? byService.set(t.service_id, []).get(t.service_id)!).push(t);
+  const cal = calendarRowsAndChanges(own.calendar, own.calendarDates);
+  const services = (day: number) => runningServices(cal.rows, cal.changesByDay, day).filter(s => byService.has(s));
+  const every = new Map<string, typeof frequencies>();
+  for (const f of frequencies) (every.get(f.trip_id) ?? every.set(f.trip_id, []).get(f.trip_id)!).push(f);
+  let starts: Map<string, number> | null = null;
+  const perService = new Map<string, DayRoutes>();
+  const add = (into: DayRoutes, route: string, d: RouteDay) => {
+    const had = into.get(route);
+    into.set(route, had ? { trips: had.trips + d.trips, first: Math.min(had.first, d.first), last: Math.max(had.last, d.last) } : d);
+  };
+  const serviceRoutes = (id: string): DayRoutes => {
+    let found = perService.get(id);
+    if (found) return found;
+    found = new Map();
+    for (const t of byService.get(id)!) {
+      const runs = every.get(t.trip_id)?.flatMap(f => { const a = minutesOf(f.start_time), b = minutesOf(f.end_time), w = Number(f.headway_secs) / 60; return a != null && b != null && w > 0 && b > a ? [{ trips: Math.ceil((b - a) / w), first: a, last: Math.floor(a + (Math.ceil((b - a) / w) - 1) * w) }] : []; });
+      const at = starts!.get(t.trip_id);
+      if (runs?.length) for (const r of runs) add(found, t.route_id, r);
+      else if (at != null) add(found, t.route_id, { trips: 1, first: at, last: at });
+    }
+    perService.set(id, found);
+    return found;
+  };
+  return {
+    names: new Map(own.routes.map(r => [r.route_id, (r.route_short_name || r.route_long_name || r.route_id).trim()])),
+    services,
+    async routesOn(day: number): Promise<DayRoutes> {
+      starts ??= await tripStarts(zip);
+      const out: DayRoutes = new Map();
+      for (const s of services(day)) for (const [route, d] of serviceRoutes(s)) add(out, route, d);
+      return out;
+    },
+  };
+}
+
+/**
+ * The agency's dates from `from` (YYYYMMDD) for `days` days. `read`: the date each day type's published figures were read on, so
+ * a date is set against exactly what Atlas shows. Throws when a zip can't be read.
+ */
+export async function agencyServiceDates(zips: readonly Buffer[], agency: Partial<AgencyFeedConfig>, read: Partial<Record<DayType, string>>, from: string, days: number): Promise<AgencyServiceDates> {
+  const feeds = await Promise.all(zips.map(z => feedDays(z, agency)));
+  const servicesOn = (day: number) => feeds.map(f => f.services(day));
+  const runs = (day: number) => servicesOn(day).some(s => s.length > 0);
+  const first = dayNumber(from), last = first + days - 1;
+  const find = (at: number, step: 1 | -1) => { for (let i = 0; i < LOOK_DAYS; i++) if (runs(at + i * step)) return at + i * step; return null; };
+  const before = find(first - 1, -1), after = find(last + 1, 1);
+  const start = before != null ? null : find(first, 1), end = after != null ? null : find(last, -1);
+  const names = new Map(feeds.flatMap(f => [...f.names]));
+  const keyOf = (day: number) => JSON.stringify(servicesOn(day));
+  const memo = new Map<string, Promise<DayRoutes>>();
+  const routesOn = (day: number) => {
+    const key = keyOf(day);
+    return memo.get(key) ?? memo.set(key, Promise.all(feeds.map(f => f.routesOn(day))).then(all => new Map(all.flatMap(m => [...m])))).get(key)!;
+  };
+  // CIV-4682: routes whose trips the file cuts in two; joining them needs every stop time, so their counts are marked instead.
+  const split = new Set(agency.joinSplitTripRoutes ?? []);
+  const readDays = DAY_TYPES.flatMap((d, i) => (read[d] ? [{ day: d, i, at: dayNumber(read[d]!) }] : []));
+  const routes: AgencyServiceDates['routes'] = [], routeAt = new Map<string, number>();
+  const placeOf = (id: string) => routeAt.get(id) ?? (routeAt.set(id, routes.length), routes.push([names.get(id) ?? id, [id]]) - 1);
+  const patternOf = async (at: number, own: DayType): Promise<DatePattern> => {
+    // The day's own type first, so a tie reads as the ordinary day.
+    const against = [...readDays].sort((a, b) => Number(b.day === own) - Number(a.day === own));
+    const same = against.find(r => keyOf(r.at) === keyOf(at));
+    if (same) return { day: same.i };
+    const here = await routesOn(at);
+    if (!here.size) return null;
+    let best: { i: number; share: number; differs: Array<[string, RouteDay | undefined, RouteDay | undefined]> } | null = null, ofOwn = best;
+    for (const r of against) {
+      const there = await routesOn(r.at), all = new Set([...here.keys(), ...there.keys()]);
+      const differs = [...all].flatMap(id => { const a = here.get(id), b = there.get(id); return a?.trips === b?.trips && a?.first === b?.first && a?.last === b?.last ? [] : [[id, a, b] as [string, RouteDay | undefined, RouteDay | undefined]]; });
+      const found = { i: r.i, share: differs.length / all.size, differs };
+      if (r.day === own) ofOwn = found;
+      if (!best || found.share < best.share) best = found;
+    }
+    if (!best) return { day: DAY_TYPES.indexOf(own), other: true };
+    const other = best.share > OTHER_SHARE, used = other ? ofOwn ?? best : best;
+    const differs = used.differs.map(([id, a, b]): RouteDiffers => [placeOf(id), a?.trips ?? 0, a?.first ?? null, a?.last ?? null, b?.trips ?? 0, b?.first ?? null, b?.last ?? null, ...(split.has(names.get(id) ?? id) ? [1 as const] : [])]);
+    return { day: used.i, ...(differs.length ? { differs } : {}), ...(other ? { other: true as const } : {}) };
+  };
+  const patterns: DatePattern[] = [], at = new Map<string, number>(), dates: number[] = [];
+  for (let day = first; day <= last; day++) {
+    if ((start != null && day < start) || (end != null && day > end) || (before == null && start == null)) { dates.push(-1); continue; }
+    const own = dayTypeOfDate(isoDate(ymdOf(day))!);
+    const p = runs(day) ? await patternOf(day, own) : read[own] && runs(dayNumber(read[own]!)) ? null : { day: DAY_TYPES.indexOf(own) };
+    const key = JSON.stringify(p);
+    dates.push(at.get(key) ?? (at.set(key, patterns.length), patterns.push(p) - 1));
+  }
+  return { ...(start != null ? { start: ymdOf(start) } : {}), ...(end != null ? { end: ymdOf(end) } : {}), routes, patterns, dates };
+}

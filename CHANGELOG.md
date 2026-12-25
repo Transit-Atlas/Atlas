@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Asked about buses "right now" on a holiday, Atlas Studio says what the agency's timetable runs that day**: it gave the ordinary weekday, so Kingston and Ann Arbor, with no buses on December 25, read as running as usual.
 - **Deleting an Atlas Studio link deletes all of its log**: records of when an app connected, and of calls that were turned away, stayed behind under the link's name.
 - **Asking for more Atlas Studio use no longer uses up the link's daily limit**: each request counted as one of the day's calls.
 - **The MCP no longer says a route had "no service" in a past year when Atlas only has no figure for it**: its year-by-year network answer also counted such routes as running, though History mostly can't tell.

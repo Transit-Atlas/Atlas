@@ -9,6 +9,7 @@
  * store reads a folder on disk (tests, the build check), an R2 binding, static assets or a URL.
  */
 import type { DayType } from './rules/days';
+import type { ServiceDateTable } from './serviceDates';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
 import type { StudioVehiclesFile } from './studioVehicles';
 import type { HistoryNetwork } from './historyNetwork';
@@ -149,6 +150,7 @@ export const splitPaths = {
   routeNameText: 'rank/route-names.json',
   places: 'places.json',
   stoppedRoutes: 'stopped-routes.json',
+  serviceDates: 'service-dates.json',
   historyIndex: (slug: string) => `history/${slug}/index.json`,
   historyRoute: (slug: string, i: number) => `history/${slug}/${i}.json`,
   historyNetwork: (slug: string) => `history/${slug}/network.json`,
@@ -260,6 +262,7 @@ export function splitStore(read: SplitRead): AtlasStore {
     },
     async stoppedRoutes(slug) { return (await get<Record<string, McpStoppedRoute[]>>(splitPaths.stoppedRoutes))?.[slug] ?? null; },
     async agenciesWithStopped() { return new Set(Object.keys((await get<Record<string, McpStoppedRoute[]>>(splitPaths.stoppedRoutes)) ?? {})); },
+    async serviceDates() { return get<ServiceDateTable>(splitPaths.serviceDates); },
     async index() { return null; },
     async historyIndex(slug) { return get<Array<[string, string | null]>>(splitPaths.historyIndex(slug)); },
     async historyRoute(slug, i) { return get<McpHistoryRoute>(splitPaths.historyRoute(slug, i)); },

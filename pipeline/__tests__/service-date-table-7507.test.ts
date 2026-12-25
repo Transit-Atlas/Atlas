@@ -1,0 +1,68 @@
+/** CIV-7507: which ordinary day each date runs, read from the timetable's own calendar: nothing, its Sunday, or its weekday with one route changed. */
+import JSZip from 'jszip';
+import { describe, expect, it } from 'vitest';
+import { agencyServiceDates } from '../serviceDateTable.js';
+import { dateServiceOf, type AgencyServiceDates } from '../../shared/serviceDates.js';
+
+const csv = (rows: string[]) => rows.join('\r\n');
+interface Feed { calendar?: string[]; dates?: string[]; trips: Array<[route: string, service: string, starts: string[]]>; quoted?: boolean }
+async function feed({ calendar = [], dates = [], trips, quoted }: Feed): Promise<Buffer> {
+  const zip = new JSZip(), all = trips.flatMap(([route, service, starts]) => starts.map((at, i) => ({ route, service, at, id: `${route}-${service}-${i}` })));
+  zip.file('agency.txt', csv(['agency_id,agency_name', 'x,X']));
+  zip.file('routes.txt', csv(['route_id,agency_id,route_short_name,route_long_name,route_type', ...[...new Set(trips.map(t => t[0]))].map(r => `id${r},x,${r},Route ${r},3`)]));
+  zip.file('trips.txt', csv(['route_id,service_id,trip_id,direction_id,trip_headsign', ...all.map(t => `id${t.route},${t.service},${t.id},0,Downtown`)]));
+  zip.file('stop_times.txt', csv(['\uFEFFtrip_id,arrival_time,departure_time,stop_id,stop_sequence', ...all.flatMap(t => [`${quoted ? `"${t.id}"` : t.id},${t.at}:00,${t.at}:00,a,1`, `${t.id},,,b,2`, `${t.id},25:10:00,25:10:00,c,3`])]));
+  zip.file('calendar.txt', csv(['service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date', ...calendar]));
+  zip.file('calendar_dates.txt', csv(['service_id,date,exception_type', ...dates]));
+  return zip.generateAsync({ type: 'nodebuffer' });
+}
+const READ = { Weekday: '20261207', Saturday: '20261212', Sunday: '20261213' };
+const RUNS = { calendar: ['wk,1,1,1,1,1,0,0,20261201,20270228', 'su,0,0,0,0,0,0,1,20261201,20270228'], trips: [['1', 'wk', ['06:00', '07:00', '08:00']], ['2', 'wk', ['06:30', '07:30']], ['3', 'wk', ['09:00']], ['1', 'su', ['09:00', '11:00']]] as Feed['trips'] };
+const made = async (f: Feed, agency = {}, days = 14) => agencyServiceDates([await feed(f)], agency, READ, '20261221', days);
+const on = (a: AgencyServiceDates, ymd: string) => dateServiceOf({ from: '20261221', days: a.dates.length, agencies: { x: a } }, 'x', ymd);
+
+describe('what a date runs', () => {
+  it('nothing on a holiday the file takes out, and the ordinary day either side', async () => {
+    const a = await made({ ...RUNS, dates: ['wk,20261225,2'] });
+    expect(on(a, '20261225')).toMatchObject({ kind: 'none', own: 'Weekday' });
+    expect(on(a, '20261224')).toMatchObject({ kind: 'runs', day: 'Weekday', other: false, differs: [] });
+    expect(on(a, '20261227')).toMatchObject({ kind: 'runs', day: 'Sunday', differs: [] });
+  });
+  it('a day with no service of its own kind is that ordinary day, not a holiday', async () => {
+    expect(on(await made(RUNS), '20261226')).toMatchObject({ kind: 'runs', own: 'Saturday', day: 'Saturday', differs: [] });
+  });
+  it('its Sunday, whether by the same service or another with the same trips', async () => {
+    const same = await made({ ...RUNS, dates: ['wk,20261225,2', 'su,20261225,1'] });
+    expect(on(same, '20261225')).toMatchObject({ kind: 'runs', day: 'Sunday', other: false, differs: [] });
+    const copy = await made({ ...RUNS, trips: [...RUNS.trips, ['1', 'hol', ['09:00', '11:00']]], dates: ['wk,20261225,2', 'hol,20261225,1'] });
+    expect(on(copy, '20261225')).toMatchObject({ kind: 'runs', day: 'Sunday', other: false, differs: [] });
+  });
+  it('names the one route that differs, by trips or by its first and last', async () => {
+    const more = await made({ ...RUNS, trips: [...RUNS.trips, ['1', 'fri', ['22:00']]], dates: ['fri,20261225,1'] });
+    expect(on(more, '20261225')).toMatchObject({ kind: 'runs', day: 'Weekday', other: false, differs: [{ name: '1', ids: ['id1'], trips: 4, last: 1320, ordinary: { trips: 3, last: 480 } }] });
+    const later = await made({ ...RUNS, trips: [...RUNS.trips.slice(1), ['1', 'wk2', ['06:00', '07:00', '08:00']], ['1', 'hol', ['10:00', '11:00', '12:00']]], calendar: [...RUNS.calendar, 'wk2,1,1,1,1,1,0,0,20261201,20270228'], dates: ['wk2,20261225,2', 'hol,20261225,1'] });
+    expect(on(later, '20261225')).toMatchObject({ day: 'Weekday', differs: [{ name: '1', trips: 3, first: 600, ordinary: { trips: 3, first: 360 } }] });
+  });
+  it('a route with no trips that date', async () => {
+    const a = await made({ ...RUNS, calendar: [...RUNS.calendar, 'sch,1,1,1,1,1,0,0,20261201,20270228'], trips: [...RUNS.trips, ['S', 'sch', ['08:10']]], dates: ['sch,20261225,2'] });
+    expect(on(a, '20261225')).toMatchObject({ day: 'Weekday', differs: [{ name: 'S', trips: 0, first: null }] });
+  });
+  it('something else, against the ordinary day, where most routes differ', async () => {
+    const a = await made({ ...RUNS, trips: [...RUNS.trips, ['1', 'hol', ['12:00']], ['2', 'hol', ['12:00']], ['3', 'hol', ['12:00']]], dates: ['wk,20261225,2', 'hol,20261225,1'] });
+    expect(on(a, '20261225')).toMatchObject({ kind: 'runs', day: 'Weekday', other: true });
+  });
+  it('can\'t tell past the file\'s last date, never "nothing"', async () => {
+    const a = await made({ ...RUNS, calendar: RUNS.calendar.map(c => c.replace('20270228', '20261224')) });
+    expect(on(a, '20261225')).toEqual({ kind: 'unknown', date: '20261225', own: 'Weekday', ended: '20261224' });
+    expect(on(a, '20261224')).toMatchObject({ kind: 'runs' });
+  });
+  it('can\'t tell with no table, no entry, or a date outside it', async () => {
+    const a = await made(RUNS);
+    expect(on(a, '20270301')).toEqual({ kind: 'unknown', date: '20270301', own: 'Weekday' });
+    expect(dateServiceOf(null, 'x', '20261225').kind).toBe('unknown');
+  });
+  it('counts only the agency\'s own routes, and reads quoted ids', async () => {
+    const a = await made({ ...RUNS, quoted: true, trips: [...RUNS.trips, ['9', 'fri', ['22:00']]], dates: ['fri,20261225,1'] }, { excludeRouteShortNames: ['9'] });
+    expect(on(a, '20261225')).toMatchObject({ day: 'Weekday', differs: [] });
+  });
+});

@@ -11,7 +11,7 @@ import { routeCodeIds } from './atlasData/routes';
 import * as trips from './tripData';
 import { distinctAgencyNames } from '../shared/agencyName';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
-import { cutList, needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, type Args } from './toolHelpers';
+import { cutList, needAgency, window, withAlso, windowOrNow, nowAt, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cardSharedStretches } from './atlasData/branchShared';
 import { frequencyText } from '../shared/frequencyDisplay';
@@ -22,6 +22,7 @@ import { UNEVEN_SHARED_RANGE_RULE } from '../shared/unevenSharedRange';
 const CARD_COMPARE_MAX_ROUTES = 3;
 
 import { MCP_SERVER_TITLE } from '../shared/pageNames';
+import { todayLine, todaySay } from './todayService';
 const NO_DIRECT = `No scheduled trip goes from the first stop to the second without a transfer on these agencies. ${MCP_SERVER_TITLE} counts direct trips only.`;
 /** The agencies asked about, each labelled by its short name; two that share it read apart by place (CIV-4003). */
 const agenciesOf = async (args: Args) => {
@@ -209,7 +210,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       };
     }).sort((x, y) => (x.typicalMinutes ?? 1e9) - (y.typicalMinutes ?? 1e9));
     return {
-      ...tripHeader(ags, t, dayType),
+      ...tripHeader(ags, t, dayType), ...(await todayLine(ags[0], dayType, { names: new Set(t.routeShortNames.values()) })),
       ...(w ? { window: w.label, windowNote: windowNote(w) } : {}), ...noTimetable(t.noTimetable),
       ...(t.noDirectTrip && !t.noTimetable.length ? { answer: emptiedByRoutes ?? NO_DIRECT } : {}),
       ...flaggedTripsWarning(answered),
@@ -227,6 +228,9 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const dayType = now && args.day == null ? now.day : data.parseDay(args.day);
     const ags = await agenciesOf(args);
     const read = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, []);
+    // CIV-7507: what today's date runs, for the routes between these stops; each other agency asked about says its own.
+    const names = new Set([...read.routeShortNames.values(), ...read.byRoute.keys()]);
+    const elsewhere = now ? (await Promise.all(ags.slice(1).map(x => nowAt(x).then(n => todaySay(n, dayType), () => null)))).filter((x): x is string => x != null) : [];
     // CIV-153: each route's mode, and with `mode` only that mode's routes are combined (the 505 without the Line 2 subway).
     const modes = await routeModes(args, read.routeIdsOf, dayType);
     const asked = String(args.mode ?? '').trim();
@@ -269,7 +273,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       } } : {};
     })() : {};
     return {
-      ...(now ? nowBlock(now, !inWin(all, w!).length && !('newDay' in newDay)) : {}),
+      ...(now ? { ...nowBlock(now, dayType, !inWin(all, w!).length && !('newDay' in newDay), { names }), ...(elsewhere.length ? { todayElsewhere: elsewhere } : {}) } : {}),
       ...newDay,
       ...tripHeader(ags, c, dayType),
       ...noTimetable(c.noTimetable), ...(c.noDirectTrip && !c.noTimetable.length ? { answer: NO_DIRECT } : {}),

@@ -9,6 +9,7 @@ import type { AgencyDataLicense } from './agencyCatalog';
 import type { NightServiceFrequency } from './nightService';
 import type { RouteFilterReading } from './routeHeadwayFilter';
 import type { DayName, DayType } from './rules/days';
+import type { ServiceDateTable } from './serviceDates';
 import type { AgencyStopEdges } from './stopEdges';
 import type { PeriodKey } from './config';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
@@ -111,6 +112,8 @@ export interface AtlasStore {
   stoppedRoutes?(slug: string): Promise<McpStoppedRoute[] | null>;
   /** Optional: the agencies that have any, for a store that holds every agency's in one file. */
   agenciesWithStopped?(): Promise<Set<string>>;
+  /** Optional (CIV-7507): what each of the next weeks' dates runs at every agency, or null when this release has no table. A store without it can't tell. */
+  serviceDates?(): Promise<ServiceDateTable | null>;
   /** The ranking index, or null when it hasn't been built for the current data. */
   index(): Promise<IndexedAgency[] | null>;
   /** The routes History has for an agency, in order, as [short name, name]; null when it has none. */

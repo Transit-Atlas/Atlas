@@ -1,0 +1,108 @@
+/**
+ * CIV-7507: the one place every tool that takes "now" learns what today's date runs. On a holiday the MCP gave the ordinary
+ * weekday as now's service (Kingston and Ann Arbor on December 25, 2026, with no buses at all). The date is read from the table
+ * the daily job makes from each agency's own timetable (shared/serviceDates.ts), never from the day of the week alone.
+ */
+import * as data from './atlasData';
+import { MCP_ANSWER_NOTES } from './answerNotes';
+import { cutList } from './listCut';
+import { agencyNow, nowMs, type NowInfo } from './nowClock';
+import { PERIOD_KEYS, periodWithHours } from '../shared/config';
+import { clockTime } from '../shared/timeText';
+import { dayNumber, ymdOf } from '../shared/dayNumbers';
+import { vehiclesWordForLabels } from '../shared/modeVehicles';
+import { joinList } from '../shared/overflowText';
+import { dayInSentence, type DayType } from '../shared/rules/days';
+import { dateServiceOf, type DateService } from '../shared/serviceDates';
+
+/** The agency's now, with what its date runs. `day` is the day type whose figures stand for today, or the ordinary one where none do. */
+export interface NowService extends NowInfo { service: DateService; who: string; vehicles: string }
+
+type Agency = { slug: string; name: string };
+/** The most routes named: with no trips that date, and with other trips (Strategy: names where there are ten or fewer). */
+const OUT_NAMED = 40, DIFFER_NAMED = 10;
+
+/** Whether today's date runs the timetable the figures are read from, so they can be given as now's. */
+export const figuresAreTodays = (s: DateService): boolean => s.kind === 'runs' && !s.other;
+
+export async function nowOf(a: Agency, ms = nowMs()): Promise<NowService> {
+  const n = agencyNow(a, await data.timeZoneOf(a.slug), ms);
+  const table = (await data.currentStore().serviceDates?.()) ?? null;
+  const on = (date: string) => dateServiceOf(table, a.slug, date);
+  const dayOf = (s: DateService): DayType => (s.kind === 'runs' ? s.day : s.own);
+  const service = on(n.date), day = dayOf(service);
+  const tomorrow = ymdOf(dayNumber(n.date) + 1);
+  // The next part of the day is this date's, or the next date's first.
+  const nextDay = n.period === PERIOD_KEYS.at(-1) ? dayOf(on(tomorrow)) : day;
+  // Before 6 AM the new calendar day's own first trips run only where that date has service like the day type's.
+  const newDay = n.newDay && figuresAreTodays(on(tomorrow)) ? dayOf(on(tomorrow)) : undefined;
+  const { newDay: _newDay, ...rest } = n;
+  const vehicles = service.kind === 'none' ? vehiclesWordForLabels((await data.routeList(a as never, service.own)).map(r => r.mode)) : '';
+  return {
+    ...rest, ...(newDay ? { newDay } : {}), day, service, who: a.name, vehicles: vehicles === 'vehicles' ? 'trips' : vehicles || 'trips',
+    used: n.used.replace(/^[^,]+/, figuresAreTodays(service) ? day : `The ordinary ${dayInSentence(day)}`),
+    next: { ...n.next, day: nextDay, label: `${nextDay}, ${periodWithHours(n.next.period)}` },
+  };
+}
+
+/** Which routes an answer is about: one route by its ids, or the names it lists; everything when left out. */
+export interface About { routeIds?: readonly string[]; names?: ReadonlySet<string> }
+
+type Differs = Extract<DateService, { kind: 'runs' }>['differs'][number];
+const hit = (d: Differs, about: About) => (about.routeIds ? d.ids.some(id => about.routeIds!.includes(id)) : !about.names || about.names.has(d.name));
+
+/** One route's own line for the date, or null where it runs exactly the day its figures are read from. */
+function routeLine(s: Extract<DateService, { kind: 'runs' }>, about: About): { say: string; out: boolean } | null {
+  const mine = s.differs.filter(d => hit(d, about));
+  if (!mine.length) return null;
+  // A route the agency doesn't list has no ids and gets no line.
+  const ids = about.routeIds!, every = ids.every(id => mine.some(d => d.ids.includes(id)));
+  const out = mine.every(d => d.trips === 0);
+  if (out && every) return { say: MCP_ANSWER_NOTES.dateNoService('This route', 'trips', s.date), out: true };
+  const [d] = mine, counted = mine.length === 1 && every && !d.countsUnsure;
+  if (counted && d.trips !== d.ordinary.trips && d.ordinary.trips) return { say: MCP_ANSWER_NOTES.dateRouteTrips(s.date, s.day, d.trips, d.ordinary.trips), out: false };
+  const firsts = mine.flatMap(x => x.first ?? []), lasts = mine.flatMap(x => x.last ?? []);
+  return every && firsts.length ? { say: MCP_ANSWER_NOTES.dateRouteTimes(s.date, s.day, { first: clockTime(Math.min(...firsts)), last: clockTime(Math.max(...lasts)) }), out: false }
+    : { say: MCP_ANSWER_NOTES.dateDiffers('This route', s.date, s.day), out: false };
+}
+
+/** Whether a route has no trips on the date though the day its figures are read from does. */
+export const outToday = (s: DateService, routeIds: readonly string[]): boolean => s.kind === 'runs' && !!routeLine(s, { routeIds })?.out;
+
+/**
+ * What today's date runs, in the order an answer gives it: no service, another day's, something else, or that Atlas can't tell, then
+ * what the figures beside it are. `shown` is the day type the figures are for. Null where the date is the ordinary day.
+ */
+export function todaySay(n: Pick<NowService, 'service' | 'who' | 'vehicles'>, shown: DayType, about: About = {}): string | null {
+  const s = n.service, own = MCP_ANSWER_NOTES.dateFiguresAre(shown);
+  if (s.kind === 'unknown') return `${MCP_ANSWER_NOTES.dateUnknown(n.who, s.date, s)} ${own}`;
+  if (s.kind === 'none') return `${MCP_ANSWER_NOTES.dateNoService(`${n.who}'s timetable`, n.vehicles, s.date)} ${own}`;
+  const said: string[] = [];
+  if (about.routeIds) {
+    const line = routeLine(s, about);
+    if (line?.out) return `${line.say} ${own}`;
+    if (!s.other && s.day !== s.own) said.push(MCP_ANSWER_NOTES.dateOtherDay(n.who, s.date, s.day, s.own));
+    if (line) said.push(line.say);
+    if (!said.length) return null;
+    return [...said, line || s.day !== shown ? own : MCP_ANSWER_NOTES.dateFiguresOther(shown)].join(' ');
+  }
+  if (s.other) said.push(MCP_ANSWER_NOTES.dateDiffers(n.who, s.date, s.own));
+  else if (s.day !== s.own) said.push(MCP_ANSWER_NOTES.dateOtherDay(n.who, s.date, s.day, s.own));
+  const mine = s.differs.filter(d => hit(d, about));
+  const out = [...new Set(mine.filter(d => d.trips === 0).map(d => d.name))], other = [...new Set(mine.filter(d => d.trips > 0).map(d => d.name))];
+  if (out.length) { const named = cutList(out, OUT_NAMED); said.push(MCP_ANSWER_NOTES.dateRoutesOut(named.rows.join(', '), out.length - named.rows.length)); }
+  if (other.length) said.push(MCP_ANSWER_NOTES.dateRoutesDiffer(other.length, other.length <= DIFFER_NAMED ? joinList(other) : null));
+  if (!said.length) return null;
+  return [...said, s.other || s.day !== shown ? own : s.day !== s.own ? MCP_ANSWER_NOTES.dateFiguresOther(shown) : ''].filter(Boolean).join(' ');
+}
+
+/**
+ * The same line for a tool asked about a kind of day, not "now", when today is that kind of day and doesn't run it as usual: an app
+ * asked about today often reads stop_frequency or trip_time. Nothing on an ordinary day, or where Atlas can't tell.
+ */
+export async function todayLine(a: Agency, dayType: DayType, about: About = {}): Promise<{ today?: string }> {
+  const n = await nowOf(a).catch(() => null);
+  if (!n || n.service.kind === 'unknown' || n.service.own !== dayType) return {};
+  const say = todaySay(n, dayType, about);
+  return say ? { today: say } : {};
+}
