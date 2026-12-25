@@ -19,6 +19,7 @@ import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
 import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
 import { ESTIMATED_TIME_HINT } from '../shared/noticeCopy/cards';
+import { OVERNIGHT_PART_OF_ROUTE } from '../shared/noticeCopy/mapKeys';
 import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
 /** CIV-7155: what Atlas has no figures for now may be added when its files are next worked out, so no sentence says it never has them. */
@@ -544,7 +545,11 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5510 (Atlas-Internal#1712 F6): the YRT, MiWay, Brampton and GO routes with trips after 2 AM and no frequency were called "none".
   nightSomeTripsOnly: (n: number) => `routesWithSomeTripsNoRegularFrequency: ${n === 1 ? 'a route with some' : `${n} routes with some`} trips between 2 and 6 AM but no regular frequency, so ${n === 1 ? 'it does' : 'they do'} not meet the grade. Name ${n === 1 ? 'it' : 'them'}; never say the agency has no night service while they are listed.`,
   /** CIV-7336: the routes whose only trips from 2 to 6 AM are the morning's first (Calgary: 110 on a weekday). */
-  nightMorningTripsOnly: (n: number) => `${n === 1 ? 'The only trips this route has' : `The only trips these ${n} routes have`} between 2 and 6 AM are morning trips. None run through the night: never call them night service.`,
+  nightMorningTripsOnly: (n: number) => `Between 2 and 6 AM, ${n === 1 ? 'this route runs' : `these ${n} routes run`} only the first trips of the morning. ${n === 1 ? "It doesn't run" : 'None of them runs'} through the night: never list ${n === 1 ? 'it' : 'them'} as night service, or count ${n === 1 ? 'it' : 'them'} among the routes that run at night.`,
+  /** CIV-7336: the same, where every route listed is a morning one. */
+  nightAllMorningTrips: 'No route at this agency runs through the night on this day. The trips listed are the first of the morning.',
+  /** CIV-7341: the card's words for night service on part of a route, and what that means for the figure beside them. */
+  nightPartOfRoute: `${OVERNIGHT_PART_OF_ROUTE}. The figure holds only on that part.`,
   // CIV-5353 b3 (Atlas-Internal#1832, N17): "does any route run all night?" said yes for the one route without saying it was the only one.
   /** Atlas-Internal#2122, #2139: `n` routes that miss the grade asked but run at a looser one, up to `widest`. */
   nightLooserGrade: (n: number, widest: number) => n === 0

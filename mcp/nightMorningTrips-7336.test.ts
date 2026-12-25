@@ -31,13 +31,18 @@ describe('night_service and the first buses of the morning (CIV-7336)', () => {
     const r = await ask();
     expect(names(r.routesWithOnlyMorningTrips)).toEqual(['1']);
     expect(r.routesWithOnlyMorningTrips[0].meaning).toBe(morning);
-    expect(r.routesWithOnlyMorningTripsNote).toMatch(/between 2 and 6 AM are morning trips\. None run through the night/);
+    expect(r.routesWithOnlyMorningTripsNote).toBe("Between 2 and 6 AM, this route runs only the first trips of the morning. It doesn't run through the night: never list it as night service, or count it among the routes that run at night.");
   });
   it('keeps a route with trips of the night among those with some trips, with which are which', async () => {
     const r = await ask();
     expect(names(r.routesWithSomeTripsNoRegularFrequency)).toEqual(['7']);
     expect(r.routesWithSomeTripsNoRegularFrequency[0].meaning).toBe(mixed);
     expect(r.routesNotMeetingGrade).toBe(2);
+  });
+  it('says no route runs through the night where every route listed is a morning one', async () => {
+    const all = list.splice(1, 1);
+    try { expect((await ask()).routesWithOnlyMorningTripsNote).toBe('No route at this agency runs through the night on this day. The trips listed are the first of the morning.'); }
+    finally { list.splice(1, 0, ...all); }
   });
   it('gives the sentence with not_meeting too', async () => {
     const r = await ask({ not_meeting: true });
