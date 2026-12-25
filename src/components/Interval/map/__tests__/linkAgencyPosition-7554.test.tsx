@@ -16,7 +16,7 @@ function open(initialMapCenter: typeof link | undefined, listFirst: boolean) {
   const props = (slug: string | null, list = agencies) => ({ agencies: list, selectedAgencySlug: slug, selectedRoute: null, selectedStop: null, initialOnDemandSlug: null, initialMapCenter, regionalView: undefined as never });
   const { rerender } = renderHook((p: ReturnType<typeof props>) => useSelectionFraming({ current: map }, true, p), { initialProps: props('nashvillemta', listFirst ? agencies : ([] as never)) });
   rerender(props('nashvillemta'));
-  return { pick: (slug: string | null) => rerender(props(slug)), centres: () => moved.mock.calls.map(call => (call[2] as { fly: { center: number[] } }).fly.center) };
+  return { pick: (slug: string | null) => rerender(props(slug)), centres: () => moved.mock.calls.map(call => { const move = call[2] as { fly?: { center: number[] }; jump?: { center: number[] } }; return [move.jump ? 'jump' : 'fly', ...(move.jump ?? move.fly)!.center]; }) };
 }
 
 describe('a link that opens an agency at a position (CIV-7554)', () => {
@@ -24,15 +24,15 @@ describe('a link that opens an agency at a position (CIV-7554)', () => {
     expect(open(link, true).centres()).toEqual([]);
     expect(open(link, false).centres()).toEqual([]);
   });
-  it('goes to the agency when the link has no position', () => {
-    expect(open(undefined, false).centres()).toEqual([[-86.78, 36.16]]);
+  it('starts at the agency, without a flight, when the link has no position', () => {
+    expect(open(undefined, false).centres()).toEqual([['jump', -86.78, 36.16]]);
   });
   it('still goes to an agency picked afterwards, the link’s own one included', () => {
     const map = open(link, true);
     map.pick('marta');
-    expect(map.centres()).toEqual([[-84.39, 33.75]]);
+    expect(map.centres()).toEqual([['fly', -84.39, 33.75]]);
     map.pick(null);
     map.pick('nashvillemta');
-    expect(map.centres()).toEqual([[-84.39, 33.75], [-86.78, 36.16]]);
+    expect(map.centres()).toEqual([['fly', -84.39, 33.75], ['fly', -86.78, 36.16]]);
   });
 });
