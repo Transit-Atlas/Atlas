@@ -44,6 +44,11 @@ export function sameTimetable(a: TimetableUsed, b: TimetableUsed): boolean | nul
 export const ALLOW_TIMETABLE_MISMATCH = '--allow-timetable-mismatch';
 /** CIV-7462: --feed-change=<feed>[,<feed>]: the feeds (TimetableUsed.feed) a branch adds, removes or switches on purpose. */
 export const FEED_CHANGE = '--feed-change';
+/** The feeds named by --feed-change on a command line; none when it isn't given. */
+export const intendedFeeds = (argv: readonly string[]): string[] => (argv.find(a => a.startsWith(`${FEED_CHANGE}=`))?.slice(FEED_CHANGE.length + 1) ?? '').split(/[\s,]+/).filter(Boolean);
+/** The report's line on them, or null when none were named. */
+export const intendedNote = (intended: readonly string[] | undefined): string | null => (intended
+  ? `Feeds named as changing on purpose: ${intended.join('; ')}. At their agencies, differences can come from the timetable as well as the code (CIV-7462).` : null);
 
 /**
  * An error when any agency both sides processed was read from a different timetable; a warning when a side doesn't say.

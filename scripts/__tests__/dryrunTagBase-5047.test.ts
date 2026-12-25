@@ -64,6 +64,9 @@ describe('a feed that changes on purpose (CIV-7462)', () => {
     expect(feeds('base=abc1234\nfeed_change=wmata--supplemental-1\nfeed_change= la-metro ')).toEqual({ ok: true, out: 'wmata--supplemental-1,la-metro' });
     expect(feeds('base=abc1234\nfeed_base=abc1234')).toEqual({ ok: true, out: '' });
   });
+  it('is read with spaces before it too, so an indented line is never skipped without a word', () => {
+    expect(feeds('base=abc1234\n  feed_change=wmata--supplemental-1')).toEqual({ ok: true, out: 'wmata--supplemental-1' });
+  });
   it('stops the run when a line is not a feed\'s name', () => {
     for (const bad of ['', 'wmata, septa', 'wmata--supplemental-0', 'WMATA', 'wmata; echo x', '--allow-timetable-mismatch', '$(id)']) expect(feeds(`feed_change=${bad}`).ok, bad).toBe(false);
   });

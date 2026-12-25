@@ -119,7 +119,7 @@ jobs:
                 [[ "$feed" =~ ^[a-z0-9]+(-[a-z0-9]+)*(--supplemental-[1-9][0-9]*)?$ ]] \
                   || { echo "::error::A feed_change= line in the tag message is not a feed's name (<slug> or <slug>--supplemental-<n>), one per line." >&2; return 1; }
                 all="${all:+$all,}$feed"
-              done < <(printf '%s\n' "$message" | sed -n 's/^feed_change=[[:space:]]*\(.*\)$/\1/p' | sed 's/[[:space:]]*$//')
+              done < <(printf '%s\n' "$message" | sed -n 's/^[[:space:]]*feed_change=[[:space:]]*\(.*\)$/\1/p' | sed 's/[[:space:]]*$//')
               echo "$all"
             }
             feed_change="$(feed_changes_of)" || exit 1

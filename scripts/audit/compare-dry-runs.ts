@@ -52,7 +52,7 @@ import { diffOverlays, loadOverlayFn, overlayShapes, type OverlayFn } from './ov
 import { emptyCounts, mergeCounts, routeDayCountLines, sideCounts } from './routeDayCounts.js';
 import { diffStopCards, loadStopCardCode, stopCardRows, type StopCardCode } from './stopCardDiffs.js';
 import { NOT_ON_SITE_REASON } from '../../pipeline/reprocessArgs.js';
-import { ALLOW_TIMETABLE_MISMATCH, FEED_CHANGE, timetableCheck, type TimetableReport } from '../../pipeline/timetablesUsed.js';
+import { ALLOW_TIMETABLE_MISMATCH, intendedFeeds, intendedNote, timetableCheck, type TimetableReport } from '../../pipeline/timetablesUsed.js';
 import type { AgencyStopEdges } from '../../shared/stopEdges.js';
 
 export const EXAMPLES_PER_KIND = 20;
@@ -560,7 +560,7 @@ async function main(): Promise<void> {
   const changeDir = arg('change');
   if (!baseDir || !changeDir) throw new Error('Usage: npx tsx scripts/audit/compare-dry-runs.ts --base=<dir> --change=<dir> [--base-src=<base checkout>] [--target=slug,slug] [--out=<file.md>] [--json=<file.json>]');
   const sides = { base: readSide(resolve(baseDir)), change: readSide(resolve(changeDir)) };
-  const timetables = timetableCheck(sides.base.report as TimetableReport | null, sides.change.report as TimetableReport | null, undefined, (arg(FEED_CHANGE.slice(2)) ?? '').split(/[\s,]+/).filter(Boolean));
+  const timetables = timetableCheck(sides.base.report as TimetableReport | null, sides.change.report as TimetableReport | null, undefined, intendedFeeds(process.argv));
   if (timetables.error && !process.argv.includes(ALLOW_TIMETABLE_MISMATCH)) throw new Error(timetables.error);
   const target = (arg('target') ?? '').split(/[\s,]+/).filter(Boolean);
   const baseSrc = arg('base-src');
@@ -572,7 +572,8 @@ async function main(): Promise<void> {
   const { diffs, compared, leftOut, notes, sizes, counts } = compareSides(sides.base, sides.change, overlays, stopCards, colours);
   const timetableNote = timetables.error ?? timetables.warning;
   if (timetableNote) notes.unshift(timetableNote);
-  if (timetables.intended) notes.unshift(`Feeds named as changing on purpose: ${timetables.intended.join('; ')}. At their agencies, differences can come from the timetable as well as the code (CIV-7462).`);
+  const feedNote = intendedNote(timetables.intended);
+  if (feedNote) notes.unshift(feedNote);
   const summary = renderSummary(diffs, { target, compared, leftOut, notes, sizes, counts });
   const out = arg('out');
   const json = arg('json');
