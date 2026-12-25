@@ -13,10 +13,10 @@
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, stillOpen } from './askCheck';
+import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, sourceText, stillOpen } from './askCheck';
 import { branchChange, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir } from './askCheckGit';
 import { readItem, openStates } from './askCheckLinear';
-import { addedSince, changeSince, checkProblems, firstProblems, newShort, readShort, shortBrief, shortComment, shortFile, shortHasAnswers } from './askCheckShort';
+import { changeSince, checkProblems, firstProblems, newShort, readShort, shortBrief, shortComment, shortFile, shortHasAnswers } from './askCheckShort';
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const [item, given] = args;
@@ -64,15 +64,14 @@ if (process.argv.includes('--diff')) {
   if (!since) stop(`\n${problems.map(p => `- ${p}`).join('\n')}`);
   if (!since!.lines.length) stop(`Nothing that can show or change a figure changed since ${first!.commit.slice(0, 7)}.`);
   if (since!.refused.length) stop(`Only wording, a named list or a fix to something the first review found can have one, so this needs a full review (--replace, without --diff):\n${since!.refused.map(r => `- ${r}`).join('\n')}`);
-  // The brief lists the full review's quotes, so anything the item has gained since must be nothing of his.
+  // The brief lists the full review's quotes. A script can't tell whose words a new comment holds, so any change to the item needs a full review.
   const now = await readItem(item).catch((error: unknown) => stop(`The item couldn't be read from Linear, so words Ryan added since can't be ruled out: ${error instanceof Error ? error.message.split('\n')[0] : error}`));
-  const added = addedSince(first!.source, now);
-  if ('refused' in added) stop(`${added.refused}, so this needs a full review (--replace, without --diff).`);
+  if (sourceText(now) !== first!.source) stop('The item\'s text or comments changed since the full review read them, and may hold new words of Ryan\'s, so this needs a full review (--replace, without --diff).');
   const short = newShort(first!, { name: branch, commit: change.commit }, since!, new Date().toISOString());
   const file = shortFile(item), brief = file.replace(/\.json$/, '.md');
   writeFileSync(file, `${JSON.stringify(short, null, 2)}\n`);
-  writeFileSync(brief, shortBrief(first!, short, file, recordFile(item), 'comments' in added ? added.comments : []));
-  console.log(`${item}: ${short.lines.length} changed lines since ${short.first.commit.slice(0, 7)}, reaching ${short.reaches.length} files.\nBrief for the reviewer: ${brief}\nRecord it fills in: ${file}\nThe item's comments were read now, not again at the merge: if Ryan adds words before then, start a full review.`);
+  writeFileSync(brief, shortBrief(first!, short, file, recordFile(item)));
+  console.log(`${item}: ${short.lines.length} changed lines since ${short.first.commit.slice(0, 7)}, reaching ${short.reaches.length} files.\nBrief for the reviewer: ${brief}\nRecord it fills in: ${file}\nThe item was read now, not again at the merge: if Ryan adds words before then, start a full review.`);
   process.exit(0);
 }
 

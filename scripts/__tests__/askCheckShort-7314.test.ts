@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { sourceText, type AskRecord } from '../ops/askCheck';
-import { addedSince, listOnlyShown, shapesOf, type ShortRecord } from '../ops/askCheckShort';
+import type { AskRecord } from '../ops/askCheck';
+import { listOnlyShown, shapesOf, type ShortRecord } from '../ops/askCheckShort';
 
 // CIV-7314: after a full review passed, a review of only the difference counts, for wording, a named list or a fix it asked for.
 describe('what a change is made of', () => {
@@ -19,7 +19,7 @@ describe('what a change is made of', () => {
     expect(kinds("const CITIES = ['Halifax'];", "const CITIES = ['Halifax', 'Regina'];")).toBe('named list');
     expect(kinds('const a = <div><p>Bus</p></div>;', 'const a = <div><p>Bus</p><p className="mt-2">Trips are counted once</p></div>;')).toBe('fix');
     expect(kinds("const a = { note: 'Only the buses that run' };", "const a = { note: 'Just the buses that run' };")).toBe('wording');
-    expect(kinds('const a = <p className="mt-2 text-red-500">Bus</p>;', 'const a = <p className="mt-4 text-red-500">Bus</p>;')).toBe('fix');
+    expect(kinds("const note = 'Every bus is counted once';", "const note = 'Each bus is counted once';")).toBe('wording');
   });
   it('sends anything that could change a figure, colour or filter to a full review', () => {
     const full = (before: string, after: string, path?: string, asked?: string[]) => expect(kinds(before, after, path, asked), after).toBe('full review');
@@ -55,6 +55,20 @@ describe('what a change is made of', () => {
     full('const a = <div><p>Bus</p><p>Trips are counted once</p></div>;', 'const a = <div><p>Bus</p></div>;');
     full("import { a } from './a';", "import { a } from './a';\nimport { b } from './b';");
   });
+  it('sends anything that can hide or remove something on screen to a full review', () => {
+    const full = (before: string, after: string) => expect(kinds(before, after), after).toBe('full review');
+    const classes = (before: string, after: string) => full(`const a = <span className="${before}">Search</span>;`, `const a = <span className="${after}">Search</span>;`);
+    // The first is the desktop search placeholder in AppHeaderBar.
+    for (const [before, after] of [['hidden sm:inline', 'hidden'], ['w-4', 'w-0'], ['max-h-6', 'max-h-0'], ['size-4', 'size-0'], ['mt-2', '-mt-96'], ['h-6 w-6 p-1', 'h-6 w-6 p-6'], ['mt-2', 'mt-4'], ['flex', 'flex truncate']]) classes(before, after);
+    full("const box = 'block relative flex grow';", "const box = 'hidden relative flex grow';");
+    full('const a = <input placeholder="Search" />;', 'const a = <input placeholder="" />;');
+    full("const a = <p>{late ? 'Late' : 'On time'}</p>;", "const a = <p>{late ? '' : 'On time'}</p>;");
+    full('const a = <p>{`Only ${n} buses`}</p>;', 'const a = <p>{`${n} buses`}</p>;');
+    full("const CITIES = ['Halifax', 'Regina'];", "const CITIES = ['Halifax'];");
+    full("const CITIES = ['Halifax'];", "const CITIES = ['Regina'];");
+    full('const a = <div><p>Bus</p></div>;', 'const a = <div><p>Bus</p><p className="absolute">Trips are counted once</p></div>;');
+    full('const a = <div><p>Bus</p></div>;', 'const a = <div><p>Bus</p><p className="h-screen">Trips are counted once</p></div>;');
+  });
   it('takes a named list only when all code that names it just puts it on screen', () => {
     const shown = (...uses: string[]) => listOnlyShown('LIST', ["export const LIST = ['am', 'pm'] as const;", ...uses].map((text, i) => ({ path: `src/${i}.tsx`, text })));
     const on = "import { LIST } from './0';\nexport const A = () => <ul>{LIST.map(x => <li key={x}>{x}</li>)}</ul>;";
@@ -64,14 +78,12 @@ describe('what a change is made of', () => {
     for (const use of ['for (const k of LIST) add(k);', 'export const INCLUDE = LIST;', 'const f = (on = LIST) => on;', 'const s = new Set(LIST);', 'const o = LIST.includes(x);', 'type T = (typeof LIST)[number];',
       "import { LIST as other } from './0';", 'const o = [...LIST];', 'const o = { LIST };', 'const n = LIST.length;', 'const a = <ul>{LIST.map(x => <li key={x}>{stats[x]}</li>)}</ul>;', 'const a = <ul>{LIST.map(row)}</ul>;', "const LIST = ['x'];"]) expect(shown(on, use), use).toBe(false);
   });
-  it('says what the item has gained since, and stops where that may be his words', () => {
-    const item = (...bodies: string[]) => ({ id: 'CIV-1', title: 'Card', description: 'Say it. Pick 1', comments: bodies.map((body, i) => ({ body, createdAt: `2026-12-0${i + 1}T00:00:00.000Z` })) });
-    const had = sourceText(item('one'));
-    expect(addedSince(had, item('one'))).toEqual({ comments: [] });
-    expect(addedSince(had, item('one', 'built', '1')), 'a bare "1" is not lost among the older text').toEqual({ comments: ['built', '1'] });
-    expect(addedSince(had, item('one', 'Ryan: "make it red"'))).toMatchObject({ refused: expect.stringContaining('make it red') });
-    expect(addedSince(had, { ...item('one'), description: 'Say it in red' })).toMatchObject({ refused: expect.stringContaining('has changed') });
-    expect(addedSince(had, item('one, edited'))).toMatchObject({ refused: expect.stringContaining('has changed') });
+  it('counts a list as only shown in plain elements, never through a component', () => {
+    const shown = (use: string) => listOnlyShown('LIST', [{ path: 'src/a.tsx', text: `const LIST = ['am', 'pm'];\nexport const A = () => ${use};` }]);
+    for (const use of ['<ul className="mt-2">{LIST.map(x => <li key={x} className="mt-2">{x}</li>)}</ul>', '<ul>{LIST.map(x => (<li key={x}><b>{x}</b> service</li>))}</ul>', "<Card><p>{LIST.join(', ')}</p></Card>", "<p title={LIST.join(', ')}>Bus</p>"]) expect(shown(use), use).toBe(true);
+    for (const use of ['<ul>{LIST.map(x => <Stats key={x}>{x}</Stats>)}</ul>', '<ul>{LIST.map(x => <Column key={x}>{x}</Column>)}</ul>', '<ul>{LIST.map(x => <Stats key={x} />)}</ul>', '<ul>{LIST.map(x => <li key={x}>{x}<Stats /></li>)}</ul>',
+      '<ul>{LIST.map(x => <li key={x}><Stats>{x}</Stats></li>)}</ul>', "<Stats>{LIST.join(', ')}</Stats>", '<Stats>{LIST.map(x => <li key={x}>{x}</li>)}</Stats>', "<Stats><>{LIST.join(', ')}</></Stats>", "<Stats title={LIST.join(', ')} />",
+      '<ul>{LIST.map(x => <li key={x}>{x}{total += 1}</li>)}</ul>', '<ul>{LIST.map((x, i) => <li key={x}>{i}</li>)}</ul>']) expect(shown(use), use).toBe(false);
   });
 });
 
@@ -205,16 +217,19 @@ describe('the two records', { timeout: 120_000 }, () => {
     fillSecond({ kind: 'named list' });
     expect(gate().status).toBe(0);
   });
-  it('reads the item again: his new words need a full review, and other new comments go in the brief', () => {
+  it('reads the item again: any new comment or changed text needs a full review, whoever it seems to be from', () => {
     commit(card('Some buses run'));
-    itemNow('Ryan: "make it red"');
-    expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining("may hold Ryan's words") });
-    expect(() => read(SECOND)).toThrow();
+    for (const said of ['Ryan: "make it red"', 'make it red', 'He said make it red', '1', 'Built it, two files.']) {
+      itemNow(said);
+      expect(ask('--diff'), said).toMatchObject({ status: 1, stderr: expect.stringContaining("may hold new words of Ryan's") });
+      expect(() => read(SECOND), said).toThrow();
+    }
     rmSync(join(dir, 'item.json'));
     expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining("couldn't be read from Linear") });
-    itemNow('Built it, two files.');
+    writeFileSync(join(dir, 'item.json'), JSON.stringify({ id: 'CIV-1', title: 'Card', description: 'Ryan: "say how many buses run in red"', comments: [] }));
+    expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining("may hold new words of Ryan's") });
+    itemNow();
     expect(ask('--diff').status).toBe(0);
-    expect(readFileSync(join(repo, '.git/ask-checks/CIV-1.diff.md'), 'utf8')).toContain('> Built it, two files.');
   });
   it('never wipes a second review that failed or found something, until a new full review is started', () => {
     commit(card('Some buses run'));

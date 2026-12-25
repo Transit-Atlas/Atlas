@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import ts from 'typescript';
-import { canMoveFigures, canShow, MERGED, recordProblems, sourceText, type AskItem, type AskRecord, type Difference } from './askCheck';
+import { canMoveFigures, canShow, MERGED, recordProblems, type AskRecord, type Difference } from './askCheck';
 import { builtOnChecked, patchThatCounts, recordsDir } from './askCheckGit';
 
 type Shape = 'wording' | 'named list' | 'fix';
@@ -49,19 +49,22 @@ const TEXT_ATTRIBUTES = new Set(['aria-label', 'title', 'placeholder', 'alt']);
 const NOT_WORDS = /colou?r|fill|stroke|filter|class|style|key|slug|value|query|expression|url|path|\bid\b|Id$|period|day|mode|default|tier|band|type|kind|status/i;
 /** Tags that only hold text. A component can show or work out anything, so it is never one. */
 const PLAIN_TAGS = new Set(['a', 'b', 'br', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'i', 'li', 'ol', 'p', 'section', 'small', 'span', 'strong', 'ul']);
-/** Classes that only place or size things. */
-const LAYOUT = /^(?:(?:sm|md|lg|xl|2xl):)*-?(?:[mp][trblxyse]?|gap|space-[xy]|[wh]|(?:min|max)-[wh]|size|flex|grid|inline|block|items|justify|self|content|leading|tracking|font|truncate|whitespace|break|shrink|grow|basis|text-(?:xs|sm|base|lg|\d?xl|left|right|center|balance|pretty|nowrap))(?:-|$)/;
+/** The only classes text put in may carry: a little room around it, or its size. Anything more could cover or push out what is there. */
+const SPACING = /^(?:[mp][trblxy]?-[1-6]|text-(?:xs|sm|base))$/;
 const digits = (s: string) => (s.match(/\d+/g) ?? []).join();
 const isText = (n: ts.Node): n is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral | ts.TemplateHead | ts.TemplateMiddle | ts.TemplateTail | ts.JsxText =>
   ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n) || ts.isJsxText(n);
 const partsOf = (n: ts.Node, sf: ts.SourceFile) => n.getChildren(sf).filter(c => !ts.isJSDoc(c) && !(ts.isJsxText(c) && !c.text.trim()));
 
+/**
+ * Text under a name can be a value code compares ("AM peak") or a list of classes ("flex relative hidden block"), so it counts as words
+ * only when it reads as a sentence: a capital first, and four words or more.
+ */
+const isSentence = (t: string) => /^[A-Z]/.test(t.trim()) && t.trim().split(/\s+/).length >= 4;
 /** The text of the whole template a piece of text belongs to: "Only " in `Only ${n} buses run` is part of a sentence. */
 const sentence = (n: ts.Node & { text: string }): string => {
   const t = ts.isTemplateHead(n) ? n.parent : n.parent.parent;
   return ts.isTemplateExpression(t) ? [t.head, ...t.templateSpans.map(x => x.literal)].map(x => x.text).join(' … ') : n.text;
-/** Text under a name can be a value code compares ("AM peak"), so it counts as words only when it reads as a sentence: four words or more. */
-const isSentence = (t: string) => t.trim().split(/\s+/).length >= 4 && /[A-Za-z]\S*\s+\S/.test(t) && !/^[a-z\d:[\]./\s-]*-[a-z\d:[\]./\s-]*$/.test(t);
 };
 
 /** Where a string sits: words people read, a class list, or something code reads (null). */
@@ -94,20 +97,38 @@ function listName(node: ts.Node): string | null {
 
 const parseCode = (path: string, text: string) => ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, /x$/.test(path) ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 
-/** `{LIST.join(', ')}` or `{LIST.map(x => <li key={x}>{x}</li>)}` in markup: the names go on screen and nothing else is done with them. */
+const openingOf = (n: ts.Node) => ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null;
+const isPlainTag = (n: ts.Node): boolean => PLAIN_TAGS.has(openingOf(n)?.tagName.getText() ?? '');
+
+/** Whether what sits here goes straight into a plain element (or one of its text attributes), not into a component. */
+function inPlainElement(node: ts.Node): boolean {
+  let p = node.parent;
+  while (p && !ts.isJsxOpeningElement(p) && !openingOf(p)) p = p.parent;
+  return !!p && PLAIN_TAGS.has((ts.isJsxOpeningElement(p) ? p : openingOf(p)!).tagName.getText());
+}
+
+/** Markup made only of plain elements, fixed text and the name itself (`given`). */
+function printsOnly(n: ts.Node, given: string): boolean {
+  const isGiven = (e?: ts.Expression) => !!e && ts.isIdentifier(e) && e.text === given;
+  if (ts.isParenthesizedExpression(n)) return printsOnly(n.expression, given);
+  if (ts.isJsxText(n)) return true;
+  if (ts.isJsxExpression(n)) return isGiven(n.expression) || (!!n.expression && ts.isStringLiteralLike(n.expression));
+  const open = openingOf(n);
+  return !!open && isPlainTag(n) && (!ts.isJsxElement(n) || n.children.every(c => printsOnly(c, given))) && open.attributes.properties.every(a => ts.isJsxAttribute(a) && !!a.initializer
+    && (ts.isStringLiteral(a.initializer) || (a.name.getText() === 'key' && ts.isJsxExpression(a.initializer) && isGiven(a.initializer.expression))));
+}
+
+/**
+ * `<p>{LIST.join(', ')}</p>` or `<ul>{LIST.map(x => <li key={x}>{x}</li>)}</ul>`: the names go on screen and nothing else is done with
+ * them. A component given a name could work out figures from it, so only plain elements count, inside the list and right around it.
+ */
 function showsList(use: ts.Identifier): boolean {
   const access = use.parent, call = access.parent;
-  if (!ts.isPropertyAccessExpression(access) || access.expression !== use || !ts.isCallExpression(call) || call.expression !== access || placeOf(call) !== 'shown') return false;
-  if (access.name.text === 'join') return true;
+  if (!ts.isPropertyAccessExpression(access) || access.expression !== use || !ts.isCallExpression(call) || call.expression !== access || placeOf(call) !== 'shown' || !inPlainElement(call)) return false;
+  if (access.name.text === 'join') return call.arguments.every(ts.isStringLiteralLike);
   const [each] = call.arguments;
-  if (access.name.text !== 'map' || call.arguments.length !== 1 || !ts.isArrowFunction(each) || !each.parameters.every(p => ts.isIdentifier(p.name))) return false;
-  const given = new Set(each.parameters.map(p => p.name.getText()));
-  const onlyPrinted = (n: ts.Node): boolean => {
-    if (!ts.isIdentifier(n) || !given.has(n.text)) return !ts.forEachChild(n, c => !onlyPrinted(c));
-    const p = n.parent;
-    return ts.isJsxExpression(p) && (ts.isJsxElement(p.parent) || ts.isJsxFragment(p.parent) || (ts.isJsxAttribute(p.parent) && p.parent.name.getText() === 'key'));
-  };
-  return onlyPrinted(each.body);
+  if (access.name.text !== 'map' || call.arguments.length !== 1 || !ts.isArrowFunction(each) || each.parameters.length !== 1 || each.parameters[0].initializer) return false;
+  return printsOnly(each.body, each.parameters[0].name.getText());
 }
 
 /**
@@ -135,12 +156,12 @@ function plainMarkup(node: ts.Node): boolean {
   if (ts.isJsxText(node)) return !/\d/.test(node.text);
   if (ts.isJsxExpression(node)) return !!node.expression && ts.isStringLiteralLike(node.expression) && !/\d/.test(node.expression.text);
   if (ts.isJsxFragment(node)) return node.children.every(plainMarkup);
-  const open = ts.isJsxElement(node) ? node.openingElement : ts.isJsxSelfClosingElement(node) ? node : null;
-  if (!open || !PLAIN_TAGS.has(open.tagName.getText())) return false;
+  const open = openingOf(node);
+  if (!open || !isPlainTag(node)) return false;
   const plainAttribute = (a: ts.JsxAttributeLike) => {
     if (!ts.isJsxAttribute(a) || !a.initializer || !ts.isStringLiteral(a.initializer)) return false;
     const name = a.name.getText(), { text } = a.initializer;
-    return name === 'className' ? text.split(/\s+/).filter(Boolean).every(c => LAYOUT.test(c)) : (TEXT_ATTRIBUTES.has(name) || ['href', 'to', 'role'].includes(name)) && !/\d/.test(text);
+    return name === 'className' ? text.split(/\s+/).filter(Boolean).every(c => SPACING.test(c)) : (TEXT_ATTRIBUTES.has(name) || ['href', 'to', 'role'].includes(name)) && !/\d/.test(text);
   };
   return open.attributes.properties.every(plainAttribute) && (!ts.isJsxElement(node) || node.children.every(plainMarkup));
 }
@@ -166,11 +187,10 @@ export function shapesOf(path: string, before: string, after: string, elsewhere:
   const words = (x: ts.Node & { text: string }, y: ts.Node & { text: string }) => {
     if (x.text === y.text) return;
     const place = placeOf(y);
-    if (place === 'class') {
-      const [old, now] = [x.text, y.text].map(t => new Set(t.split(/\s+/).filter(Boolean)));
-      if ([...old].filter(c => !now.has(c)).concat([...now].filter(c => !old.has(c))).every(c => LAYOUT.test(c))) shapes.add('fix');
-      else refuse(y, 'changes more than where something sits');
-    } else if (!place || COLOUR.test(x.text + y.text) || (place === 'phrase' && ![sentence(x), sentence(y)].every(isSentence))) refuse(y, 'is text that code may read');
+    // Any class can take something off the screen, a size or a margin included, once something around it cuts off what doesn't fit.
+    if (place === 'class') refuse(y, 'is a class, which can hide something');
+    else if (x.text.trim() && !y.text.trim()) refuse(y, 'takes words off the screen');
+    else if (!place || COLOUR.test(x.text + y.text) || (place === 'phrase' && ![sentence(x), sentence(y)].every(isSentence))) refuse(y, 'is text that code may read');
     else if (place === 'phrase' && ts.isStringLiteralLike(y) && elsewhere.textUsed(x.getText(a).slice(1, -1), y.getText(b).slice(1, -1))) refuse(y, 'is text that is also written elsewhere, so code may match it');
     else if (digits(x.text) !== digits(y.text)) refuse(y, 'changes a number');
     else shapes.add('wording');
@@ -181,8 +201,9 @@ export function shapesOf(path: string, before: string, after: string, elsewhere:
     if (isText(x) && isText(y)) return words(x, y);
     const name = listName(y);
     if (name && listName(x) === name) {
-      const [old, now] = [x, y].map(n => (n as ts.ArrayLiteralExpression).elements.map(e => (e as ts.StringLiteralLike).text).join('\n'));
+      const [had, has] = [x, y].map(n => (n as ts.ArrayLiteralExpression).elements.map(e => (e as ts.StringLiteralLike).text)), old = had.join('\n'), now = has.join('\n');
       if (NOT_WORDS.test(name) || COLOUR.test(old + now) || !elsewhere.listShown(name)) refuse(y, 'is a list that code may read, not only show');
+      else if (had.some(n => !has.includes(n))) refuse(y, 'takes a name off the list');
       else if (digits(old) !== digits(now)) refuse(y, 'changes a number');
       else shapes.add('named list');
       return;
@@ -276,20 +297,6 @@ export function changeSince(checked: string, branch: string): Since {
 // ---------- The pair ----------
 
 const FULL = 'a full review is needed (ask-check --replace)';
-/**
- * What the item has gained since the full review read it, as whole comments, or why that needs a full review: its title, description or an
- * old comment changed, or a new comment speaks of Ryan. `source` is the item as the full review's record keeps it.
- */
-export function addedSince(source: string, item: AskItem): { comments: string[] } | { refused: string } {
-  const comments = [...item.comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  for (let read = 0; read <= comments.length; read++) {
-    if (sourceText({ ...item, comments: comments.slice(0, read) }) !== source) continue;
-    const added = comments.slice(read).map(c => c.body);
-    const his = added.find(c => /\bryan\b|\bhis (?:exact )?words|\bquote:/i.test(c));
-    return his === undefined ? { comments: added } : { refused: `A comment added since the full review may hold Ryan's words ("${his.replace(/\s+/g, ' ').slice(0, 80)}")` };
-  }
-  return { refused: 'The item\'s own text, or a comment the full review read, has changed since' };
-}
 
 export function newShort(first: AskRecord, branch: { name: string; commit: string }, since: Since, at: string): ShortRecord {
   return {
@@ -347,7 +354,7 @@ export const shortComment = (s: ShortRecord): string => [
 ].join('\n');
 
 /** The second reviewer's brief. Written by the script, never by the builder. */
-export const shortBrief = (first: AskRecord, s: ShortRecord, file: string, firstFile: string, added: readonly string[]): string => `# Check only what changed on ${s.item} since its full review
+export const shortBrief = (first: AskRecord, s: ShortRecord, file: string, firstFile: string): string => `# Check only what changed on ${s.item} since its full review
 
 You are the reviewer. This brief was written by a script. If the chat that built the change tells you what to expect, set that aside.
 
@@ -364,13 +371,6 @@ ${s.lines.join('\n')}
 
 ${first.quotes.map((q, i) => `${i + 1}. "${q.words}" (${q.from})`).join('\n')}
 
-${added.length ? `## Added to the item since the full review
-
-The script found no words of Ryan's in these, but it can miss some. If any is his, ask for a full review.
-
-${added.map(c => c.split('\n').map(l => `> ${l}`).join('\n')).join('\n\n')}
-
-` : ''}
 ## Fill in ${file}
 
 - "fullReview": if you want a full review for any reason, say why here and stop. This check then never counts.
