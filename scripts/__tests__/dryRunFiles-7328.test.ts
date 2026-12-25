@@ -8,7 +8,7 @@ import { clearUnread, fetchGroups, filesOf, keepRun, markUsed, saveFiles, shared
 const NAMES = ['ttc.json', 'ttc-north.json', 'cta.json', 'stops-meta/ttc-stops-meta.json', 'build/ttc-day-sunday.json', 'build/ttc-north-day-sunday.json'];
 async function zipped(streamFiles: boolean) {
   const zip = new JSZip();
-  for (const n of NAMES) zip.file(n, JSON.stringify({ name: n, pad: 'x'.repeat(5000) }));
+  for (const n of NAMES) zip.file(n, JSON.stringify({ name: n, pad: 'x'.repeat(5000) }), { createFolders: false }); // as GitHub's zips: no folder entries
   const bytes = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', streamFiles });
   const asked: Array<[number, number]> = [];
   const read: ReadRange = async (a, b) => { asked.push([a, b]); return bytes.subarray(a, b); };
