@@ -10,7 +10,8 @@ import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { routeCardDirectionOrder } from '../../../shared/routeCardRoute';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { buildRouteCardModel, cardGroupLines } from '../../../shared/routeCardRows';
-import { noNumberRowLabel } from '../../../shared/noticeCopy';
+import { noNumberRowLabel, stopRunsOnlyText } from '../../../shared/noticeCopy';
+import { routeCardNotices } from '../../../shared/routeCardNotices';
 import type { CardLine } from './judge';
 
 export function cardLines(features: GeoJSON.Feature[]): CardLine[] {
@@ -31,7 +32,14 @@ export function cardLines(features: GeoJSON.Feature[]): CardLine[] {
       const model = buildRouteCardModel({ ...card, directionGroups: buildDirectionGroups(card, period), agencyFeatures: features, period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
       const base = { day: String(first.day), period, routeId: String(first.routeId), route: String(first.routeShortName || '') };
       if (model.doesNotRun) {
-        out.push({ ...base, directionId: null, line: 'card', label: '', headsign: null, words: 'no trips', stop: null, ownStop: false, alone: true });
+        // No rows: the card says what it says in its period line, or its filter line.
+        const notices = routeCardNotices({ directions, model, period, maxHeadway: Infinity, selectedRouteOutOfFilter: true, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '', listingEndedDate: '', listingEnded: false, forStopCard: false });
+        const said = notices.period ?? notices.filter;
+        if (said) {
+          const words = said.code === 'N9' && 'activeRange' in said && said.activeRange ? stopRunsOnlyText(said.activeRange, 'trips' in said ? said.trips as number | null : null)
+            : said.code === 'N8' || said.code === 'N11' ? 'no trips' : said.text;
+          out.push({ ...base, directionId: null, line: 'card', label: '', headsign: null, words, stop: null, ownStop: false, alone: true });
+        }
         continue;
       }
       model.groups.forEach((group, gi) => {

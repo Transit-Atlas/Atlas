@@ -82,6 +82,13 @@ describe('a right line agrees and a planted wrong one is caught', () => {
     expect(verdict('no trips', card)).toMatchObject({ verdict: 'disagrees', cause: 'says no trips where trips start' });
   });
 
+  it('checks a card with no rows that says it runs, and a gap that runs past the part of the day', () => {
+    const card = { line: 'card' as const, directionId: null, stop: null };
+    expect(verdict('2 trips from 11 PM–1 AM', { ...card, period: 'late' })).toEqual({ verdict: 'agrees' });
+    expect(verdict('2 trips from 7–9 AM', { ...card, day: 'Saturday', routeId: 'r2', route: '2' })).toMatchObject({ cause: 'says the route runs where no trip does' });
+    expect(verdict('every 20 min until 8:40 PM, with one 145 min gap', { period: 'evening' })).toEqual({ verdict: 'agrees' });
+  });
+
   it('counts a line it cannot judge as not checked, never as right', () => {
     for (const v of [
       verdict('every so often'), verdict('no data for this period'), verdict('every 10 min', { stop: null }),

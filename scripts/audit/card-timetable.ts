@@ -28,7 +28,9 @@ import { emptyReport, addLine, mergeReports, summaryText, toCsv, type Report } f
 
 type Config = ShowsEntry & { slug: string; lastRawArchiveKey?: string } & Record<string, unknown>;
 /** Settings under which the build reads more, or other, than the one archived zip: not checked rather than guessed. */
-const ADJUSTED = ['supplementalFeedUrls', 'preprocess', 'stopTimeFixes', 'tripSplits', 'routeSplits', 'joinSplitTripRoutes', 'stopIdsFromCodes'];
+const ADJUSTED = ['supplementalFeedUrls', 'preprocess', 'stopTimeFixes', 'tripSplits', 'stopIdsFromCodes'];
+/** The route numbers the build rewrites: only their lines go unchecked. */
+const adjustedRoutes = (config: Config) => new Set([...(config.joinSplitTripRoutes as string[] | undefined ?? []), ...(config.routeSplits as { routeShortName: string }[] | undefined ?? []).map(r => r.routeShortName)]);
 /** How many archived zips are tried, newest first, to find the one the release was built from. */
 const ZIPS_TRIED = 8;
 
@@ -76,7 +78,8 @@ async function checkAgency(config: Config, pointer: AgencyFilePointer & { genera
   if (typeof zip === 'string') return all(zip);
   const feed = await readCheckFeed(zip, new Set(lines.map(l => l.stop).filter((s): s is string => !!s)));
   const timetable = { feed, releaseDate: pointer.generatedAt.slice(0, 10).replace(/-/g, ''), publishedRouteIds: new Set(lines.map((l: CardLine) => l.routeId)) };
-  for (const line of lines) addLine(report, config.slug, line, judge(timetable, line));
+  const rewritten = adjustedRoutes(config);
+  for (const line of lines) addLine(report, config.slug, line, rewritten.has(line.route) ? { verdict: 'notChecked', reason: 'the build rewrites this route (agency settings)' } : judge(timetable, line));
   report.agenciesChecked++;
 }
 

@@ -125,8 +125,11 @@ export function faultOf(claim: Claim, times: Times, period: PeriodKey): Fault | 
     if (!near(slow, every, every)) return { cause: 'wrong frequency for the "then" part', found: `every ${Math.round(slow)} min` };
   }
   if (claim.gap != null) {
+    // The named gap may be the one that runs past either end of the part of the day.
+    const i = times.all.indexOf(at[0]), j = times.all.indexOf(at[at.length - 1]);
+    const across = gapsOf(times.all.slice(Math.max(0, i - 1), j + 2));
     const longest = Math.max(...gapsOf(at), 0);
-    if (!near(longest, claim.gap, claim.gap)) return { cause: 'wrong longest gap', found: `longest ${Math.round(longest)} min` };
+    if (!near(longest, claim.gap, claim.gap) && !across.some(g => near(g, claim.gap!, claim.gap!))) return { cause: 'wrong longest gap', found: `longest ${Math.round(longest)} min` };
   }
   const hole = UNSAID_EDGE_WAITS * claim.high;
   if (from == null && !claim.early && at[0] - start > hole) return { cause: 'service starts later and the line does not say', found: `first ${clock(at[0])}` };
@@ -198,12 +201,19 @@ export function judge(t: AgencyTimetable, line: CardLine): Verdict {
   const serviceIds = new Set([...routeIds].flatMap(id => (t.feed.starts.get(id) ?? []).map(s => s.serviceId)));
   const dates = timetables(t.feed, serviceIds, line.day, t.releaseDate);
 
-  if (claim.kind === 'noTrips') {
+  // A card with no rows names no stop: its trips are read first stop to last.
+  if (claim.kind === 'noTrips' || line.line === 'card') {
+    if (claim.kind !== 'noTrips' && claim.kind !== 'trips') return notChecked('words the check cannot read');
+    if (!dates.length) return notChecked('no date of this day type in the timetable');
     const { start, end } = PERIOD_MINUTES[line.period];
-    const starts = (ids: ReadonlySet<string>) => [...routeIds].flatMap(id => t.feed.starts.get(id) ?? []).filter(s => ids.has(s.serviceId))
-      .filter(s => (s.min >= start && s.min < end) || (end > MINUTES_PER_DAY && s.min < end - MINUTES_PER_DAY)).length;
-    const n = dates.length ? starts(dates[0]) : 0;
-    return n ? { verdict: 'disagrees', cause: 'says no trips where trips start', found: `${n} trips` } : { verdict: 'agrees' };
+    const trips = [...routeIds].flatMap(id => t.feed.starts.get(id) ?? []).filter(s => dates[0].has(s.serviceId));
+    const shifts = end > MINUTES_PER_DAY ? [0, MINUTES_PER_DAY] : [0];
+    if (claim.kind === 'noTrips') {
+      const n = trips.filter(s => shifts.some(m => s.min + m >= start && s.min + m < end)).length;
+      return n ? { verdict: 'disagrees', cause: 'says no trips where trips start', found: `${n} trips` } : { verdict: 'agrees' };
+    }
+    return trips.some(s => shifts.some(m => s.min + m < end && s.end + m >= start))
+      ? { verdict: 'agrees' } : { verdict: 'disagrees', cause: 'says the route runs where no trip does', found: 'no trips' };
   }
   if (!line.stop) return notChecked('no measuring stop in the published data');
   if (!t.feed.stopIds.has(line.stop)) return notChecked('measuring stop not found in the timetable');
