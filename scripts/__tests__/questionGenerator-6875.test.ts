@@ -24,7 +24,9 @@ function gtfs(trips: T[], extra: Partial<GtfsData> = {}): GtfsData {
   } as unknown as GtfsData;
 }
 const every = (route: string, dir: string, stops: string[], starts: number[], service?: string): T[] => starts.map(start => ({ id: `${route}-${dir}-${stops.at(-1)}-${service ?? ''}${start}`, route, dir, stops, start, service }));
-const read = (g: GtfsData) => readFeed(g, '20261221', '20270315');
+/** Read once: readFeed empties the timetable's stop times as it goes, so a second read of the same one has no routes. */
+const readAlready = new WeakMap<GtfsData, ReturnType<typeof readFeed>>();
+const read = (g: GtfsData) => readAlready.get(g) ?? readAlready.set(g, readFeed(g, '20261221', '20270315')).get(g)!;
 const ctx = (g: GtfsData, seed = 1): Ctx => { const feed = read(g); return { agency: 'Test Transit', feed, routes: feed.routes, today: MON, random: seededRandom(seed), dates: { Weekday: [0, 1, 2, 3, 4].map(i => feed.addDays(MON, i)), Saturday: [SAT], Sunday: [SUN] } }; };
 /** Draws until the template gives something, over a few seeds. */
 const draw = (id: string, g: GtfsData) => { for (let s = 1; s < 60; s++) { const d = TEMPLATES.find(t => t.id === id)!.draw(ctx(g, s)); if (d) return d; } return null; };
@@ -114,6 +116,23 @@ describe('the templates', () => {
     const g = gtfs(every('4', '0', ['A', 'B'], [360, 420]), { calendarDates: [{ service_id: 'wk', date: '20270106', exception_type: '2' }] } as never);
     expect(draw('T19', g)!.answer).toContain('Wednesday: 0 trips, usually 2');
     expect(draw('T19', gtfs(every('4', '0', ['A', 'B'], [360, 420])))).toBeNull();
+  });
+  it('T19 compares only weeks the route runs in, never "usually 0" once its timetable ends (CIV-7082: Advance Transit, January 1)', () => {
+    const ending = (end: string) => {
+      const g = gtfs([...every('4', '0', ['A', 'B'], [360]), ...every('9', '0', ['A', 'B'], [600, 660], 'short')], { calendarDates: [{ service_id: 'short', date: '20270106', exception_type: '2' }] } as never);
+      g.calendar.push({ ...g.calendar[0], service_id: 'short', end_date: end } as never);
+      return draw('T19', g);
+    };
+    expect(ending('20270108')).toBeNull();
+    expect(ending('20270122')).toMatchObject({ route: '9', answer: "No. Wednesday: 0 trips, usually 2. Saying Atlas can't tell is also right." });
+  });
+  it('T14 and T20 say when each route\'s last bus in the hours leaves (CIV-7082: AC Transit NL)', () => {
+    const quick = Array.from({ length: 126 }, (_, i) => 350 + i * 10), g = gtfs([...['1', '2', '3'].flatMap(r => every(r, '0', ['A', 'B', 'C'], quick)), ...every('9', '0', ['A', 'B', 'C'], quick.filter(t => (t % 180) < 100))]);
+    for (const id of ['T14', 'T20']) {
+      const d = draw(id, g)!, facts = d.versions[0].facts as { waits: Array<{ route: string; waits: Array<{ last: number }> }> };
+      expect(d.answer).toMatch(/\. Last departure in those hours, each way: 1 [\d:]+\s[AP]M/);
+      for (const r of facts.waits) for (const w of r.waits) expect(quick).toContain(w.last);
+    }
   });
 });
 
