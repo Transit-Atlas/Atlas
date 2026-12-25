@@ -205,6 +205,8 @@ const pinnedExpiryBySlug = new Map(indexAgencies.map(a => [String(a.slug), pinne
   feedVersion: (a.lastFeedVersion as string | undefined) ?? null,
   feedExpiry: (a.lastFeedExpiry as string | undefined) ?? null,
 })]));
+// CIV-6242: the refresh put an ended timetable's usual week back; its end passes here too, as that refresh recorded it.
+const usualAfterEndBySlug = new Map(indexAgencies.map(a => [String(a.slug), (a.usualWeekAfterEnd as string | undefined) ?? null]));
 // CIV-4307 at publish: the refresh's gate passes a line that ended with the live feed (Sonoma 66X) from this feed's start
 // and the live feed's expiry. Publish reads the same two: the start from the refreshed config, the live expiry from the
 // config at the commit the release was built from (the refresh's checkout, before it rewrote the configs). Either one
@@ -244,6 +246,7 @@ const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(s
     liveFeedExpiry: (currentRelease?.codeVersion ? configField(slug, 'lastFeedExpiry', currentRelease.codeVersion) : null)
       ?? configField(slug, 'lastFeedExpiry', manifest.codeVersion ?? 'HEAD'),
     pinnedExpiry: pinnedExpiryBySlug.get(slug) ?? null,
+    usualAfterEnd: usualAfterEndBySlug.get(slug) ?? null,
   },
   // CIV-3282: another agency's stops under this slug are held (wrong-place).
   home: homeOf(indexAgencies.find(a => a.slug === slug)),
