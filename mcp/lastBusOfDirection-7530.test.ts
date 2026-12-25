@@ -6,7 +6,7 @@ import { cardPeriodFor } from './atlasData/cardLines';
 import type { RouteRows } from './atlasData/routes';
 
 const rows = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/last-bus-7530.json'), 'utf8')) as Record<string, RouteRows['rows']>;
-const line = (route: string, period: 'evening' | 'late' | 'overnight') => cardPeriodFor({ rows: rows[route] }, period, undefined, id => id);
+const line = (route: string, period: 'amPeak' | 'pmPeak' | 'evening' | 'late' | 'overnight') => cardPeriodFor({ rows: rows[route] }, period, undefined, id => id);
 
 describe("a direction's last bus", () => {
   it('CTA 28 weekday evening: buses run past 11 PM, though the branch from Union Station ends at 7:02', () => {
@@ -21,5 +21,11 @@ describe("a direction's last bus", () => {
   });
   it('CTA 9 overnight: runs all night, so its day ending at 4:52 AM is no last bus', () => {
     expect(line('cta9', 'overnight').schedule).toBe('Every 31 min from 2 AM to 6 AM');
+  });
+  it('CTA 21 on Sunday: from its first bus at 6:12 AM, though a branch has one at 12:20 AM and then none until 9:02', () => {
+    expect(line('cta21Sunday', 'amPeak').schedule).toContain('to 25th Street & Michigan: Every 20 min from 6:12 AM to 9 AM');
+  });
+  it('SEPTA 52 on Saturday: past a branch\'s last bus at 6:47 PM', () => {
+    expect(line('septa52Saturday', 'pmPeak').schedule).toBe('Every 10 min from 3 PM to 7 PM');
   });
 });
