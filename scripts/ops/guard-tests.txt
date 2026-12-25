@@ -247,6 +247,7 @@ scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/reviewPictureScale-6367.test.ts
 scripts/__tests__/routeDayCounts-6432.test.ts
 scripts/__tests__/routeNameGuard.test.ts
+scripts/__tests__/ruleScope-7185.test.ts
 scripts/__tests__/scheduleWatch-6347.test.ts
 scripts/__tests__/scheduledJobs-6370.test.ts
 scripts/__tests__/scriptCopiesParity.test.ts
