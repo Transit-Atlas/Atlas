@@ -7,6 +7,11 @@ import { handlers } from './tools';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { liveReader, useLiveReader } from './liveData';
 import { LIVE_ARCHIVE_SLUGS } from '../shared/liveAccess';
+import { splitTimetable, type Timetable } from '../shared/timetable';
+import { splitPaths, splitStore } from '../shared/mcpSplitStore';
+import { PERIOD_KEYS } from '../shared/rules/periods';
+import { MCP_ANSWER_NOTES } from './answerNotes';
+import { tripHandlers } from './tripTools';
 
 type Out = Record<string, any>;
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ properties: Record<string, unknown> }> };
@@ -56,5 +61,68 @@ describe('list_agencies keeps history and live', () => {
     const out = await handlers.list_agencies({ region: 'Ontario', live: true, history: true }) as Out;
     expect(out.live.liveAgencies).toBe(1);
     expect(out.history.historyAgencies).toBe(2);
+  });
+});
+
+describe('trip answers name what they leave out', () => {
+  const trip = { agency: 'TTC', from_stop: 'Alpha Loop', to_stop: 'Bravo Loop' };
+  const use = () => {
+    const at = (id: string, name: string, lon: number) => ({ geometry: { type: 'Point', coordinates: [lon, 43.65] }, properties: { stopId: id, stopName: name, routeIds: ['29'] } });
+    const base = memoryStore({ catalog: [{ slug: 'ttc', name: 'Toronto Transit Commission', lastFeedExpiry: '20271231' }, { slug: 'other-5488', name: 'Other Bus', lastFeedExpiry: '20271231' }] as never, meta: { ttc: { shortName: 'TTC', parentAgency: null }, 'other-5488': { shortName: null, parentAgency: null } } as never, files: { ttc: [...lines, at('A', 'Alpha Loop', -79.4), at('B', 'Bravo Loop', -79.3)] as never, 'other-5488': [] as never } });
+    // Two weekday trips, leaving at 5:00 and 5:30 AM.
+    const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['A', 'B'], routes: [['29', '29']], headsigns: [], trips: [[0, -1, 1, [0, 300, 300, 1, 320, 320]], [0, -1, 1, [0, 330, 330, 1, 350, 350]]] };
+    const { index, shards } = splitTimetable(t);
+    data.useStore({ ...base, timetableIndex: async slug => (slug === 'ttc' ? index : null), timetableShard: async (_slug, n) => shards[n] ?? null });
+  };
+
+  it('counts 5 AM trips in the all-day combined answer', async () => {
+    use();
+    const out = await tripHandlers.combined_frequency(trip) as Out;
+    expect(out.byWindow).toHaveLength(1);
+    expect(out.byWindow[0].window).toMatch(/^Overnight/);
+    expect(out.byWindow[0].combined.departures).toBe(2);
+  });
+
+  it('names a route in the list that no trip matches', async () => {
+    use();
+    const out = await tripHandlers.trip_time({ ...trip, routes: ['29', '9999'] }) as Out;
+    expect(out.routes).toHaveLength(1);
+    expect(out.routesNotServing).toContain('No route 9999 serves both stops');
+  });
+});
+
+describe('rank_agencies with similar_to and agency', () => {
+  it('gives the asked agency its place too', async () => {
+    const slugs = ['guelph', 'brampton'];
+    const agencies = slugs.map(slug => ({ slug, name: slug, partOf: null, region: 'Ontario', country: 'Canada', railRoutes: 0, weekdayRoutes: 2, kind: 'bus' }));
+    const labels = [['1', 'One'], ['2', 'Two']];
+    const made: Record<string, unknown> = {
+      [splitPaths.manifest]: { releaseId: 'r', builtAt: '2026-12-11', agencies: slugs },
+      [splitPaths.catalog]: agencies.map(a => ({ slug: a.slug, name: a.name, region: 'Ontario', cities: [], lastFeedExpiry: '20991231' })),
+      [splitPaths.meta]: Object.fromEntries(slugs.map(s => [s, { shortName: null, parentAgency: null }])),
+      [splitPaths.rankAgencies]: agencies,
+      [splitPaths.rankWaits('Weekday')]: Object.fromEntries(slugs.map(s => [s, labels.map(() => PERIOD_KEYS.map(() => 10))])),
+      ...Object.fromEntries(slugs.map(s => [splitPaths.rankLabels(s), { Weekday: labels }])),
+    };
+    data.useStore(splitStore(async path => (made[path] ?? null) as never));
+    const out = await handlers.rank_agencies({ period: 'midday', every: 15, similar_to: 'guelph', agency: 'brampton' }) as Out;
+    expect(out.askedAgency.agency).toBe('brampton');
+  });
+});
+
+describe('spans and pages past the end', () => {
+  const use = () => data.useStore(memoryStore({ catalog: [{ slug: 'ttc', name: 'Toronto Transit Commission', lastFeedExpiry: '20271231' }] as never, meta: { ttc: { shortName: 'TTC', parentAgency: null } } as never, files: { ttc: lines as never } }));
+
+  it('route_standards reads 1-5 AM as the late night, not as no span given', async () => {
+    use();
+    const out = await handlers.route_standards({ agency: 'TTC', every: 30, from_time: '01:00', to_time: '05:00' }) as Out;
+    expect(out.periodsTested.join()).toMatch(/Overnight/);
+    expect(out.periodsNote).not.toBe(MCP_ANSWER_NOTES.routeStandardsNeedSpan);
+  });
+
+  it('route_standards past the end shows none, not "1–1 of 1"', async () => {
+    use();
+    const out = await handlers.route_standards({ agency: 'TTC', every: 1, periods: ['Midday'], offset: 500 }) as Out;
+    expect(out.shown).toBe(`0 of ${out.fail} shown`);
   });
 });

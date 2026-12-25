@@ -109,6 +109,20 @@ async function noRouteBetween(args: Args, ags: Awaited<ReturnType<typeof agencie
   // A route of the same name that does serve both is the other one (Eau Claire's two "DRC Express").
   return MCP_ANSWER_NOTES.tripTimeNoRoute(names, [...any.byRoute.keys()].map(n => (names.includes(n) ? `the other ${n}` : n)), [...new Set(near)]);
 }
+/** CIV-5488: with several `routes`, the ones no trip matches while others do, each read by the same matcher; said in tripTimeNoRoute's words. */
+async function routesNotBetween(args: Args, ags: Awaited<ReturnType<typeof agenciesOf>>, dayType: ReturnType<typeof data.parseDay>, read: Awaited<ReturnType<typeof trips.tripTimes>>): Promise<string | null> {
+  const asked = Array.isArray(args.routes) ? args.routes.map(String).filter(x => x.trim()) : [];
+  if (asked.length < 2 || !read.byRoute.size || read.noTimetable.length) return null;
+  const missing: string[] = [];
+  for (const r of asked) {
+    const own = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, await routesAskedByCode({ ...args, routes: [r] }));
+    if (!own.byRoute.size) missing.push(r);
+  }
+  if (!missing.length) return null;
+  const a = await needAgency(args.agency), list = await data.routeList(a, dayType);
+  const near = (await Promise.all(missing.filter(r => !data.findRoute(list, r)).map(r => data.closestRouteNames(a, r, dayType)))).flat();
+  return MCP_ANSWER_NOTES.tripTimeNoRoute(await routesAskedNames(a, missing), [...read.byRoute.keys()], [...new Set(near)]);
+}
 const noTimetable = (list: string[]) => (list.length ? { noTimetable: `Atlas has no trip times yet for ${list.join(', ')}; say so rather than estimating.` } : {});
 
 type CardDiffers = { route: string; routeCard: string; here: string; note: string };
@@ -178,8 +192,12 @@ async function routeCardDiffers(
  * No older-file warning beside them: the zip reads that warning served retired in CIV-3633, and trip times now read the
  * published timetable; the end date shown is the catalog's (scheduleValidThrough), per agency when more than one is asked.
  */
-export function tripHeader(ags: ReadonlyArray<{ label: string; scheduleEnds?: string | null }>, read: Parameters<typeof trips.stopsCut>[0] & { from: unknown; to: unknown; readOn: unknown; scheduleEnds?: string | null }, dayType: string) {
+export function tripHeader(ags: ReadonlyArray<{ slug: string; label: string; scheduleEnds?: string | null }>, read: Parameters<typeof trips.stopsCut>[0] & { from: unknown; to: unknown; readOn: unknown; scheduleEnds?: string | null; routeIdsOf: ReadonlyMap<string, { slug: string }>; noTimetable: readonly string[] }, dayType: string) {
+  // CIV-5488: an agency asked for that has no trip here is named; one with no trip times at all already is (noTimetable).
+  const found = new Set([...read.routeIdsOf.values()].map(r => r.slug));
+  const none = found.size ? ags.filter(x => !found.has(x.slug) && !read.noTimetable.includes(x.label)).map(x => x.label) : [];
   return {
+    ...(none.length ? { agenciesWithNoTrip: MCP_ANSWER_NOTES.alsoAgencyNoTrip(none) } : {}),
     agency: ags.map(x => x.label).join(', '), from: read.from, to: read.to, ...trips.stopsCut(read), day: dayType, scheduleRead: read.readOn,
     scheduleValidThrough: read.scheduleEnds ?? ags.map(x => x.scheduleEnds).find(Boolean) ?? null,
     // CIV-5933 (#1759): with also_agencies, the one date above is the earliest; each agency's own end date is listed too,
@@ -194,7 +212,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const w = window(args);
     const ags = await agenciesOf(args);
     const t = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, await routesAskedByCode(args));
-    const emptiedByRoutes = await noRouteBetween(args, ags, dayType, t);
+    const emptiedByRoutes = await noRouteBetween(args, ags, dayType, t), someMissing = await routesNotBetween(args, ags, dayType, t);
     const answered: Array<{ estimated?: true; flaggedLegs?: ReadonlyArray<{ minutes: number; km: number }> }> = [];
     const routes = [...t.byRoute.entries()].map(([route, runs]) => {
       const inWindow = w ? runs.filter(x => windowHas(x.start, w)) : runs;
@@ -212,6 +230,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...tripHeader(ags, t, dayType),
       ...(w ? { window: w.label, windowNote: windowNote(w) } : {}), ...noTimetable(t.noTimetable),
       ...(t.noDirectTrip && !t.noTimetable.length ? { answer: emptiedByRoutes ?? NO_DIRECT } : {}),
+      ...(someMissing ? { routesNotServing: someMissing } : {}),
       ...flaggedTripsWarning(answered),
       // CIV-6221: a trip whose time at either stop Atlas worked out (the agency times only some stops).
       ...estimatedTimesField(answered.some(x => x.estimated)),
@@ -236,7 +255,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const windows = w ? [{ name: w.label, start: w.start, end: w.end }] : PERIOD_KEYS.map(k => ({ name: periodWithHours(k), start: PERIOD_MINUTES[k].start, end: PERIOD_MINUTES[k].end }));
     const all = [...c.byRoute.values()].flat().map(x => x.start);
     // A window that starts after midnight (12 AM–3 AM) is also read as the late night of the service day (24:00–27:00).
-    const inWin = (starts: number[], win: { start: number; end: number }) => (w ? startsInWindow(starts, win) : starts);
+    // CIV-5488: with no window, a 2-6 AM trip counts in Overnight as the stop figures count it (onPeriodClock), never in no row.
+    const inWin = (starts: number[], win: { start: number; end: number }) => (w ? startsInWindow(starts, win) : starts.map(trips.onPeriodClock));
     // #2010: a route with no trip in a window isn't listed for it ("York Region Transit 098|099", late night only, read "no trips" at 7–9 AM).
     const reading = (runs: Array<{ start: number }>, win: { start: number; end: number }) => trips.combinedReading(inWin(runs.map(x => x.start), win), win.start, win.end);
     const shown = windows.filter(win => inWin(all, win).length);

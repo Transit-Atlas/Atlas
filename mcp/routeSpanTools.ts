@@ -7,6 +7,7 @@ import { PERIOD_KEYS, PERIOD_LABELS, periodWithHours } from '../shared/config';
 import { clockTime } from '../shared/timeText';
 import type { DayType } from '../shared/rules/days';
 import type { NightServiceFrequency } from '../shared/nightService';
+import { MINUTES_PER_DAY, PERIOD_MINUTES } from '../shared/rules/periods';
 import * as data from './atlasData';
 import { cardPeriodFor } from './atlasData/cardLines';
 import * as trips from './tripData';
@@ -91,7 +92,9 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     const clockWindow = args.from_time != null || args.to_time != null;
     if (!asked.length === !clockWindow) throw inputError(MCP_ANSWER_NOTES.routeStandardsNeedSpan);
     const midnight = (t: unknown) => (/^\s*midnight\s*$/i.test(String(t ?? '')) ? '24:00' : t);
-    const w = clockWindow ? window({ from_time: midnight(args.from_time), to_time: midnight(args.to_time) }) : null;
+    let w = clockWindow ? window({ from_time: midnight(args.from_time), to_time: midnight(args.to_time) }) : null;
+    // CIV-5488: a span that ends by the first period's start (1-5 AM) is the service day's late night (25:00-29:00).
+    if (w && w.end <= PERIOD_MINUTES[PERIOD_KEYS[0]].start) w = { ...w, start: w.start + MINUTES_PER_DAY, end: w.end + MINUTES_PER_DAY };
     const split = w ? data.periodsForSpan(w) : null;
     const periods = split ? split.tested : PERIOD_KEYS.filter(k => asked.includes(k));
     if (!periods.length) throw inputError(MCP_ANSWER_NOTES.routeStandardsNeedSpan);
@@ -110,7 +113,8 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     const paged = passingPage ? pass : fail;
     const pageCut = cutList(paged, size, undefined, from);
     const page = pageCut.rows;
-    const shown = paged.length ? `${Math.min(from + 1, paged.length)}–${Math.min(from + size, paged.length)} of ${paged.length}` : 'none';
+    // CIV-5488: an offset past the end read "23–23 of 23" over no rows.
+    const shown = page.length ? `${from + 1}–${from + page.length} of ${paged.length}` : paged.length ? `0 of ${paged.length} shown` : 'none';
     return {
       agency: a.name, day: dayType, every: minutes, span: spanText, periodsTested: periods.map(periodWithHours),
       ...(split?.edge.length ? { periodsPartlyInSpan: split.edge.map(periodWithHours) } : {}),

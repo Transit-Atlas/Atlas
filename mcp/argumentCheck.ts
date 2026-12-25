@@ -93,6 +93,7 @@ export const ARGUMENT_CONFLICTS: ReadonlyArray<{ tools?: readonly string[]; when
   { when: a => isNow(a.from_time) && given(a.to_time), note: () => MCP_ANSWER_NOTES.conflictIgnored(['to_time'], 'from_time "now" reads the hour from now') },
   { tools: ['rank_agencies'], when: a => given(a.similar_to) && (given(a.min_routes) || given(a.max_routes)), note: a => MCP_ANSWER_NOTES.conflictIgnored(['min_routes', 'max_routes'].filter(k => given(a[k])), 'similar_to sets the size range from that agency') },
   { tools: ['list_agencies'], when: a => given(a.near) && ['query', 'region', 'country', 'include_parts'].some(k => given(a[k])), note: a => MCP_ANSWER_NOTES.conflictIgnored(['query', 'region', 'country', 'include_parts'].filter(k => given(a[k])), 'near lists the agencies near that place') },
+  { tools: ['list_agencies'], when: a => given(a.km) && !given(a.near), note: () => MCP_ANSWER_NOTES.conflictIgnored(['km'], 'km counts only from near') },
   { tools: ['frequent_coverage'], when: a => given(a.city) && given(a.country), note: () => MCP_ANSWER_NOTES.conflictIgnored(['country'], 'a city is read with its own country') },
   { tools: ['on_demand_zones'], when: a => given(a.metres) && !given(a.place), note: () => MCP_ANSWER_NOTES.conflictIgnored(['metres'], 'metres counts only from a place') },
   { tools: ['routes_near'], when: a => isNow(a.when) && (given(a.period) || given(a.day)), note: a => MCP_ANSWER_NOTES.conflictIgnored(['period', 'day'].filter(k => given(a[k])), 'when "now" reads the part of the day now falls in') },

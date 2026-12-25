@@ -22,3 +22,11 @@ describe('conflicting arguments are named in the answer (#1709)', () => {
     expect(argumentConflicts('route_frequency', { from_time: '07:00', to_time: '09:00' })).toEqual([]);
   });
 });
+
+// CIV-5488: list_agencies ignored km beside a name search without a word.
+describe('km without near is named (CIV-5488)', () => {
+  it('says km was not used, and says nothing when near is given', () => {
+    expect(argumentConflicts('list_agencies', { query: 'Kingston', km: 5 })).toEqual([MCP_ANSWER_NOTES.conflictIgnored(['km'], 'km counts only from near')]);
+    expect(argumentConflicts('list_agencies', { near: 'Kingston', km: 5 })).toEqual([]);
+  });
+});

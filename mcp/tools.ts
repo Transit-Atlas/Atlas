@@ -291,11 +291,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       lo = Math.ceil(self.size / 2); hi = self.size * 2;
     }
     // CIV-4790: an agency whose own place is wanted (Guelph among Ontario's), peers or not.
-    if (args.agency != null && selfSlug == null) {
-      const a = await needAgency(args.agency);
-      const self = entryOf(entries, a);
-      selfSlug = self.slug;
-    }
+    // CIV-5488: with similar_to too, both get their place: selfSlug is the peers' agency, askedSlug the one asked about.
+    const askedSlug = args.agency != null ? entryOf(entries, await needAgency(args.agency)).slug : null;
+    selfSlug ??= askedSlug;
     const byShare = args.rank_by === 'share';
     const reg = String(args.region ?? '').trim().toLowerCase(), ctry = String(args.country ?? '').trim();
     const pool = entries.filter(a => inRegionAndCountry(a.region, reg, ctry, a.country) && (like ? a.size : a.weekdayRoutes) >= lo && (like ? a.size : a.weekdayRoutes) <= hi
@@ -331,10 +329,14 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // Atlas-Internal#2129: an agency with no route that has a figure then (Ontario Northland's coaches) read as 0 routes running.
     const runningOf = (running: number) => (running ? { routesRunningInPeriod: running } : { noFigureInPeriod: true as const });
     // A peer asked about (similar_to) already in the rows has its place there; the agency asked about by name always gets its own block.
-    const askedAgency = selfAt >= 0 && (selfAt >= limit || args.agency != null)
-      ? { agency: counted[selfAt].a.name, ...placeOf(metric(counted[selfAt])), ofAgencies: counted.length, routesMeeting: counted[selfAt].meeting.length, routesOnDay: counted[selfAt].routesOnDay, ...runningOf(counted[selfAt].running), share: shareOf(counted[selfAt].meeting.length, counted[selfAt].running), ...(selfAt < limit ? { inRows: true } : {}) }
-      : selfAt < 0 && selfEntry ? { agency: selfEntry.name, inRanking: false, whyNot: MCP_ANSWER_NOTES.askedAgencyOutside(selfEntry.name, endedLongOut.includes(selfEntry.name) ? `its schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago` : noFigureInPeriod.includes(selfEntry.name) ? 'none of its routes has a frequency figure in that part of the day (a route with only a few trips has none), so it is not ranked fewest' : 'it falls outside the country, region, kind or size asked for') } : null;
-    const someWithout = [...cut.rows, ...past, ...(selfAt >= 0 ? [counted[selfAt]] : [])].some(c => !c.running);
+    const placeBlock = (slug: string | null) => {
+      const at = counted.findIndex(c => c.a.slug === slug), entry = entries.find(x => x.slug === slug);
+      return at >= 0 && (at >= limit || slug === askedSlug)
+      ? { agency: counted[at].a.name, ...placeOf(metric(counted[at])), ofAgencies: counted.length, routesMeeting: counted[at].meeting.length, routesOnDay: counted[at].routesOnDay, ...runningOf(counted[at].running), share: shareOf(counted[at].meeting.length, counted[at].running), ...(at < limit ? { inRows: true } : {}) }
+      : at < 0 && entry ? { agency: entry.name, inRanking: false, whyNot: MCP_ANSWER_NOTES.askedAgencyOutside(entry.name, endedLongOut.includes(entry.name) ? `its schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago` : noFigureInPeriod.includes(entry.name) ? 'none of its routes has a frequency figure in that part of the day (a route with only a few trips has none), so it is not ranked fewest' : 'it falls outside the country, region, kind or size asked for') } : null;
+    };
+    const askedAgency = placeBlock(askedSlug ?? selfSlug), similarTo = askedSlug && askedSlug !== selfSlug ? placeBlock(selfSlug) : null;
+    const someWithout = [...cut.rows, ...past, ...counted.filter(c => c.a.slug === selfSlug || c.a.slug === askedSlug)].some(c => !c.running);
     const endOf = (a: (typeof entries)[number]) => scheduleEndsSoon({ scheduleValidThrough: a.members.map(m => ends.get(m.slug)).filter((x): x is string => !!x).sort()[0] ?? null }) as { scheduleValidThrough: string | null };
     const shown = await Promise.all(cut.rows.map(async ({ a, routesOnDay, running, meeting }) => {
       const labels = new Map(await Promise.all(a.members.map(async m => [m.slug, await data.rankLabels(m.slug, dayType)] as const)));
@@ -349,7 +351,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     return {
       day: dayType, period: periodWithHours(key), every: minutes,
       ...(like ? { peersOf: like, peersNote: MCP_ANSWER_NOTES.rankPeers } : {}), ...(kind ? { kind: KIND_FILTER_TEXT[kind] } : {}), ...(parts ? { listed: 'each feed of a larger agency on its own' } : {}), sizeRange: `${lo}–${hi === Infinity ? 'any' : hi} weekday routes${like ? `, leaving out ${selfEntry?.occasionalRoutes && selfEntry.size === selfEntry.weekdayRoutes ? "other agencies' " : ''}occasional ones` : ''}`,
-      agenciesCompared: counted.length, ...(byShare ? { rankedBy: 'share of the routes running in that part of the day that meet the bar (not the count of routes)' } : {}), ...(fewest ? { order: MCP_ANSWER_NOTES.rankFewest } : {}), ...(noFigureInPeriod.length ? { noFigureInPeriod, noFigureInPeriodNote: MCP_ANSWER_NOTES.rankNoFigureInPeriod } : {}), ...(past.length ? { shownLimit: MCP_ANSWER_NOTES.rankPlacesPast(asked, limit, past.length, counted.length, tiedAtCutoff.length ? null : placeOf(metric(past.at(-1)!)).rank) } : {}), ...(cutoff ? tieAtCutoff(tiedAtCutoff, { rank: tiedAtCutoffRank, given, minutes }) : {}), ranking: shown, ...(past.length ? { rankingContinued: past.map(c => ({ ...placeOf(metric(c)), agency: c.a.name, ...withoutEndDateNote(endOf(c.a)), routesOnDay: c.routesOnDay, routesMeeting: c.meeting.length, ...runningOf(c.running) })) } : {}), ...(someWithout && !fewest ? { noFigureInPeriodNote: MCP_ANSWER_NOTES.rankRowNoFigure } : {}), countNote: MCP_ANSWER_NOTES.countedAsMap, shareNote: MCP_ANSWER_NOTES.shareHowToRead, ownFiguresNote: MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureAgencies), ...(askedAgency ? { askedAgency } : {}), ...(leftOutNote ? { leftOutAgencies: leftOutNote } : {}), ...(endedLongOut.length ? { leftOutEndedSchedules: `${endedLongOut.join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLongOut.length === 1 ? 'it' : 'them'}, so ${endedLongOut.length === 1 ? 'it is' : 'they are'} left out of this ranking.` } : {}), ...(await unknownRegion(String(args.region ?? '').trim()) ?? {}), source: SOURCE,
+      agenciesCompared: counted.length, ...(byShare ? { rankedBy: 'share of the routes running in that part of the day that meet the bar (not the count of routes)' } : {}), ...(fewest ? { order: MCP_ANSWER_NOTES.rankFewest } : {}), ...(noFigureInPeriod.length ? { noFigureInPeriod, noFigureInPeriodNote: MCP_ANSWER_NOTES.rankNoFigureInPeriod } : {}), ...(past.length ? { shownLimit: MCP_ANSWER_NOTES.rankPlacesPast(asked, limit, past.length, counted.length, tiedAtCutoff.length ? null : placeOf(metric(past.at(-1)!)).rank) } : {}), ...(cutoff ? tieAtCutoff(tiedAtCutoff, { rank: tiedAtCutoffRank, given, minutes }) : {}), ranking: shown, ...(past.length ? { rankingContinued: past.map(c => ({ ...placeOf(metric(c)), agency: c.a.name, ...withoutEndDateNote(endOf(c.a)), routesOnDay: c.routesOnDay, routesMeeting: c.meeting.length, ...runningOf(c.running) })) } : {}), ...(someWithout && !fewest ? { noFigureInPeriodNote: MCP_ANSWER_NOTES.rankRowNoFigure } : {}), countNote: MCP_ANSWER_NOTES.countedAsMap, shareNote: MCP_ANSWER_NOTES.shareHowToRead, ownFiguresNote: MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureAgencies), ...(askedAgency ? { askedAgency } : {}), ...(similarTo ? { similarToAgency: similarTo } : {}), ...(leftOutNote ? { leftOutAgencies: leftOutNote } : {}), ...(endedLongOut.length ? { leftOutEndedSchedules: `${endedLongOut.join(', ')}: schedule ended over ${ENDED_SCHEDULE_HIDE_DAYS} days ago; Atlas no longer shows figures for ${endedLongOut.length === 1 ? 'it' : 'them'}, so ${endedLongOut.length === 1 ? 'it is' : 'they are'} left out of this ranking.` } : {}), ...(await unknownRegion(String(args.region ?? '').trim()) ?? {}), source: SOURCE,
     };
   },
   route_frequency: async (args) => {
@@ -571,6 +573,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // CIV-5509 (#1711 E3): a route asked for that has no trips says so, as the no-route path does.
       ...(asked && notCounted.length ? { routesNotCounted: notCounted, notCountedNote: MCP_ANSWER_NOTES.notCounted, answer: MCP_ANSWER_NOTES.serviceAmountsNoTrips(notCounted[0], dayType) } : {}),
       ...noExactRouteNameNote(asked, args.route, asked ? mapLabel(a, asked.name, asked.longName) : ''),
+      ...(!page.rows.length && rows.length ? { shown: `0 of ${rows.length} shown` } : {}),
       routes: page.rows.map(({ firstMin: _f, lastMin: _l, minutes: _m, ...x }) => x),
       ...(!amounts.kmMeasured ? { kmNote: MCP_ANSWER_NOTES.kmNotBuilt(a.name) } : rows.some(x => x.tripsWithoutKm) ? { kmNote: MCP_ANSWER_NOTES.km } : {}),
       ...(page.truncated ? { more: `Call again with offset ${from + size} for the next ${(n => (n === 1 ? 'route' : `${n} routes`))(Math.min(size, rows.length - from - size))}.` } : {}),
