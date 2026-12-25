@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "Each route's figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait routes_at_frequency gives. Each year's routes meeting the bar and routes running are counted on that slowest-wait basis, from the routes History holds that year only: give them as History's counts for that year, never as today's totals or as the same measure as routes_at_frequency's typical-wait count for today.",
+ "figureNote": "Each route's figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait routes_at_frequency gives. Each year's routes meeting the bar and routes with a frequency are counted on that slowest-wait basis, from the routes History holds that year only: give them as History's counts for that year, never as today's totals or as the same measure as routes_at_frequency's typical-wait count for today.",
  "yearsWithHistory": [
   2011,
   2012,
@@ -27,7 +27,7 @@ ok: true
   {
    "year": 2011,
    "routesMeeting": 28,
-   "routesRunning": 160,
+   "routesWithFrequency": 160,
    "routes": [
     "1",
     "9",
@@ -62,7 +62,7 @@ ok: true
   {
    "year": 2012,
    "routesMeeting": 28,
-   "routesRunning": 153,
+   "routesWithFrequency": 153,
    "routes": [
     "1",
     "9",
@@ -98,10 +98,10 @@ ok: true
      "31"
     ],
     "noLongerMeeting": [],
-    "meetingButNoServiceYearBefore": [
+    "meetingButNoFigureYearBefore": [
      "880_"
     ],
-    "metYearBeforeButNoServiceThisYear": [
+    "metYearBeforeButNoFigureThisYear": [
      "602",
      "881_"
     ]
@@ -110,7 +110,7 @@ ok: true
   {
    "year": 2013,
    "routesMeeting": 27,
-   "routesRunning": 153,
+   "routesWithFrequency": 153,
    "routes": [
     "1",
     "9",
@@ -150,7 +150,7 @@ ok: true
   {
    "year": 2014,
    "routesMeeting": 25,
-   "routesRunning": 166,
+   "routesWithFrequency": 166,
    "routes": [
     "1",
     "22",
@@ -183,10 +183,10 @@ ok: true
     "noLongerMeeting": [
      "9"
     ],
-    "meetingButNoServiceYearBefore": [
+    "meetingButNoFigureYearBefore": [
      "813_"
     ],
-    "metYearBeforeButNoServiceThisYear": [
+    "metYearBeforeButNoFigureThisYear": [
      "812_",
      "852_"
     ]
@@ -195,7 +195,7 @@ ok: true
   {
    "year": 2015,
    "routesMeeting": 24,
-   "routesRunning": 170,
+   "routesWithFrequency": 170,
    "routes": [
     "1",
     "22",
@@ -227,7 +227,7 @@ ok: true
     "noLongerMeeting": [
      "111"
     ],
-    "meetingButNoServiceYearBefore": [
+    "meetingButNoFigureYearBefore": [
      "B",
      "Blue",
      "C",
@@ -237,7 +237,7 @@ ok: true
      "Orange",
      "Red"
     ],
-    "metYearBeforeButNoServiceThisYear": [
+    "metYearBeforeButNoFigureThisYear": [
      "813_",
      "831_",
      "880_",
@@ -252,7 +252,7 @@ ok: true
   {
    "year": 2016,
    "routesMeeting": 24,
-   "routesRunning": 169,
+   "routesWithFrequency": 169,
    "routes": [
     "1",
     "22",
@@ -287,7 +287,7 @@ ok: true
   {
    "year": 2017,
    "routesMeeting": 24,
-   "routesRunning": 168,
+   "routesWithFrequency": 168,
    "routes": [
     "1",
     "9",
@@ -326,7 +326,7 @@ ok: true
   {
    "year": 2018,
    "routesMeeting": 25,
-   "routesRunning": 170,
+   "routesWithFrequency": 170,
    "routes": [
     "1",
     "22",
@@ -359,7 +359,7 @@ ok: true
     "noLongerMeeting": [
      "9"
     ],
-    "meetingButNoServiceYearBefore": [
+    "meetingButNoFigureYearBefore": [
      "Shuttle005",
      "SL3"
     ]
@@ -368,7 +368,7 @@ ok: true
   {
    "year": 2019,
    "routesMeeting": 26,
-   "routesRunning": 164,
+   "routesWithFrequency": 164,
    "routes": [
     "1",
     "15",
@@ -404,7 +404,7 @@ ok: true
      "66"
     ],
     "noLongerMeeting": [],
-    "metYearBeforeButNoServiceThisYear": [
+    "metYearBeforeButNoFigureThisYear": [
      "Shuttle",
      "Shuttle005"
     ]
@@ -413,7 +413,7 @@ ok: true
   {
    "year": 2020,
    "routesMeeting": 29,
-   "routesRunning": 153,
+   "routesWithFrequency": 153,
    "routes": [
     "1",
     "15",
@@ -451,7 +451,7 @@ ok: true
      "SL4"
     ],
     "noLongerMeeting": [],
-    "meetingButNoServiceYearBefore": [
+    "meetingButNoFigureYearBefore": [
      "Green Line Shuttle"
     ]
    }
@@ -459,7 +459,7 @@ ok: true
   {
    "year": 2021,
    "routesMeeting": 26,
-   "routesRunning": 154,
+   "routesWithFrequency": 154,
    "routes": [
     "1",
     "15",
@@ -500,7 +500,7 @@ ok: true
   {
    "year": 2022,
    "routesMeeting": 26,
-   "routesRunning": 152,
+   "routesWithFrequency": 152,
    "routes": [
     "1",
     "15",
@@ -532,10 +532,10 @@ ok: true
    "sincePreviousYear": {
     "nowMeeting": [],
     "noLongerMeeting": [],
-    "meetingButNoServiceYearBefore": [
+    "meetingButNoFigureYearBefore": [
      "Green Line D Shuttle"
     ],
-    "metYearBeforeButNoServiceThisYear": [
+    "metYearBeforeButNoFigureThisYear": [
      "Green Line Shuttle"
     ]
    }
@@ -543,7 +543,7 @@ ok: true
   {
    "year": 2023,
    "routesMeeting": 24,
-   "routesRunning": 155,
+   "routesWithFrequency": 155,
    "routes": [
     "1",
     "15",
@@ -575,7 +575,7 @@ ok: true
     "noLongerMeeting": [
      "Red"
     ],
-    "metYearBeforeButNoServiceThisYear": [
+    "metYearBeforeButNoFigureThisYear": [
      "Green Line D Shuttle"
     ]
    }
@@ -583,7 +583,7 @@ ok: true
   {
    "year": 2024,
    "routesMeeting": 25,
-   "routesRunning": 154,
+   "routesWithFrequency": 154,
    "routes": [
     "1",
     "15",
@@ -618,7 +618,7 @@ ok: true
     "noLongerMeeting": [
      "SL4"
     ],
-    "meetingButNoServiceYearBefore": [
+    "meetingButNoFigureYearBefore": [
      "Red Line Shuttle"
     ]
    }
@@ -626,7 +626,7 @@ ok: true
   {
    "year": 2025,
    "routesMeeting": 29,
-   "routesRunning": 152,
+   "routesWithFrequency": 152,
    "routes": [
     "1",
     "15",
@@ -667,7 +667,7 @@ ok: true
      "216"
     ],
     "noLongerMeeting": [],
-    "metYearBeforeButNoServiceThisYear": [
+    "metYearBeforeButNoFigureThisYear": [
      "Red Line Shuttle"
     ]
    }
@@ -675,7 +675,7 @@ ok: true
   {
    "year": 2026,
    "routesMeeting": 33,
-   "routesRunning": 156,
+   "routesWithFrequency": 156,
    "routes": [
     "1",
     "9",
@@ -722,7 +722,7 @@ ok: true
    }
   }
  ],
- "note": "Only the years listed: Atlas's History has no schedule for this agency in other years. routesRunning counts the routes with service in this part of the day that year. A route carried from an older schedule hadn't changed since. The newest year counts only the routes History holds a schedule for in that year, so it can list fewer routes than run today (#2235): give its routesRunning as History's count, never as the agency's route total. Route numbers can change between years, so a route that leaves one year and one that joins may be the same service. sincePreviousYear names the routes that meet the bar that year but didn't in the year listed before it, and those that stopped, with routes that had no service in this part of the day in one of the two years named apart (History may hold no schedule for them that year); take any \"new\" or \"dropped\" route from it, not from comparing the lists by hand. For today's schedule use routes_at_frequency; its figure can differ.",
+ "note": "Only the years listed: Atlas's History has no schedule for this agency in other years. routesWithFrequency counts the routes History has a frequency for in this part of the day that year. Others may have run a few trips or none: History can't tell which, so never call it the number of routes running. A higher or lower count, or share of it, doesn't by itself mean more or less service, because History may just hold more figures one year than another. A route carried from an older schedule hadn't changed since. The newest year counts only the routes History holds a schedule for in that year, so it can list fewer routes than run today (#2235): give its routesWithFrequency as History's count, never as the agency's route total. Route numbers can change between years, so a route that leaves one year and one that joins may be the same service. sincePreviousYear names the routes that meet the bar that year but didn't in the year listed before it, and those that stopped, with two kinds named apart: the NoService lists are routes History recorded with no trips in this part of the day in one of the two years, so say they had no service; the NoFigure lists are routes it has no figure for that year, so say only that, never that they didn't run; take any \"new\" or \"dropped\" route from it, not from comparing the lists by hand. For today's schedule use routes_at_frequency; its figure can differ.",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's History data.",
  "scheduleEndsSoon": "This schedule ends tomorrow (2026-12-12). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.",
