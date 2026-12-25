@@ -59,6 +59,6 @@ describe('a shared route name, where the answer comes from another agency or a f
     }
   });
   it('a route the file has at another time of day is never said to be missing, by number or by its long name (CIV-7155)', async () => {
-    for (const route of ['4', 'Bayfront']) expect((await ask('buses_needed', { route, period: 'AM peak' })).answer).toMatch(/may not run then/);
+    for (const route of ['4', 'Bayfront']) expect((await ask('buses_needed', { route, period: 'AM peak' })).answer).toMatch(/^Atlas has no .* in the .*never say it doesn't run then.*another day or part of the day/);
   });
 });

@@ -144,6 +144,7 @@ export const MCP_ANSWER_NOTES = {
   /** CIV-7103: a shared name where Atlas has the tool's figures for only one of its routes. */
   busesSameNameInFile: (name: string, figures: string) => `Two of this agency's routes are called ${name}, and the ${figures} go by name, so Atlas has no figure for either one alone. Say so, and don't estimate a number yourself.`,
   /** CIV-7155: the Fleet page's file has nothing for the route at any time, so its hours are no reason. A new route can be missing only until the file is next worked out. */
+  busesRouteNotThen: (route: string, figures: string, period: string, day: DayType) => `Atlas has no ${figures} for route ${route} in the ${period} on a ${dayInSentence(day)} (never say it doesn't run then). It has them for another day or part of the day: say so, and don't estimate a number yourself.`,
   busesRouteNotInFile: (route: string, figures: string) => `${noneYet(figures, `route ${route}`)}; they are worked out ahead of time, and this route isn't among them. Say so, and don't estimate a number yourself.`,
   changesSameNameLeftOut: (names: readonly string[]) => `${joinList(names)} ${names.length === 1 ? 'has' : 'have'} the same name, and this comparison doesn't say whether ${names.length === 1 ? 'it' : 'they'} changed: say so.`,
   changesSameNameTogether: (name: string) => `Two or more routes are called ${name}, and this comparison lists them as one: say its result can't be put on either one alone.`,
@@ -595,6 +596,8 @@ export const MCP_ANSWER_NOTES = {
   newDay: (day: string, key: string) => `Before 6 AM "now" is still the previous day's service, but ${day}'s own first trips already run: ${key} gives this hour from ${day}'s schedule. Give both, each with its day.`,
   // Atlas-Internal#1825: two cities' "right now", one with no part of the day.
   nowSay: 'Give the local time, the day and the part of the day with its hours, for each agency asked about.',
+  /** CIV-7155: routes_near, where no route listed shows service now and Atlas lacks the day's figures for some. */
+  nowNoneShown: (n: { next: { label: string } }) => `Atlas shows no service at these stops in this part of the day now, and has no figures today for some of these routes: say which, and never say those don't run. The next part of the day is ${n.next.label}; ask about it for the next service.`,
   nowNoService: (n: { next: { label: string } }) => `No scheduled service in this part of the day now. The next part of the day is ${n.next.label}; ask about it for the next service.`,
 
   // tripTools.ts
