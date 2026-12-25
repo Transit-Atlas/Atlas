@@ -320,8 +320,8 @@ describe('Live route dashboard', () => {
       vi.setSystemTime(new Date('2026-10-25T20:00:00Z'));
       renderPage(ready);
       // Staleness is the header line's own "data up to" segment (role=status, plain grey as the pill: CIV-2007); the age is its hover text. No second line.
-      const status = await screen.findByRole('status');
-      expect(status.textContent).toBe('data up to Oct 14');
+      // The page's loading line is a status too, so wait for the header's by its words.
+      const status = await screen.findByText('data up to Oct 14', { selector: '[role=status]' });
       expect(status.getAttribute('title')).toBe('Data up to Oct 14, 11 days ago.');
       expect(status.className).not.toContain('status-caution');
       expect(status.parentElement?.textContent).toBe('Week of Oct 8–14 · 1,234 trips · estimated from vehicle positions, not reported by the TTC · data up to Oct 14');

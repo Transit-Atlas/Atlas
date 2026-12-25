@@ -13,7 +13,7 @@ import { distinctAgencyNames } from '../shared/agencyName';
 import { HEADLINE_MIN_DEPARTURES } from '../pipeline/headway/windows';
 import { serviceClock } from './atlasData/serviceSpan';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
-import { cutList, needAgency, window, withAlso, windowOrNow, nowAt, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, type Args } from './toolHelpers';
+import { cutList, needAgency, window, withAlso, windowOrNow, nowAt, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, usingAgencies, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cardSharedStretches } from './atlasData/branchShared';
 import { frequencyText } from '../shared/frequencyDisplay';
@@ -224,7 +224,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
         ...outsidePeriodsNote(inWindow),
       };
     }).sort((x, y) => (x.typicalMinutes ?? 1e9) - (y.typicalMinutes ?? 1e9));
-    return {
+    return usingAgencies({
       ...tripHeader(ags, t, dayType), ...(await todayLine(ags[0], dayType, { names: new Set(t.routeShortNames.values()) })),
       ...(w ? { window: w.label, windowNote: windowNote(w) } : {}), ...noTimetable(t.noTimetable),
       ...(t.noDirectTrip && !t.noTimetable.length ? { answer: emptiedByRoutes ?? NO_DIRECT } : {}),
@@ -232,7 +232,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       // CIV-6221: a trip whose time at either stop Atlas worked out (the agency times only some stops).
       ...estimatedTimesField(answered.some(x => x.estimated)),
       routes, ...(routes.some(x => x.leaves) ? { leavesNote: MCP_ANSWER_NOTES.tripLeaves } : {}), note: MCP_ANSWER_NOTES.tripTime(TRIP_TIME_ONE_WAY), source: SOURCE,
-    };
+    }, trips.agenciesGiven(t, ags));
   },
   combined_frequency: async (args) => {
     const a = await needAgency(args.agency);
@@ -292,7 +292,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
         note: MCP_ANSWER_NOTES.newDay(day, 'newDay'),
       } } : {};
     })() : {};
-    return {
+    return usingAgencies({
       ...(now ? { ...nowBlock(now, dayType, !inWin(all, w!).length && !('newDay' in newDay), { names }), ...(elsewhere.length ? { todayElsewhere: elsewhere } : {}) } : {}),
       ...newDay,
       ...tripHeader(ags, c, dayType),
@@ -309,6 +309,6 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       leaveTogether: windows.map(win => trips.leaveTogether(win.name, inWin(all, win), win.start, win.end)).filter(x => x.departuresCountedAsOne > 0),
       leaveTogetherNote: trips.LEAVE_TOGETHER_NOTE,
       note: MCP_ANSWER_NOTES.tripDepartures, source: SOURCE,
-    };
+    }, trips.agenciesGiven(c, ags));
   },
 };

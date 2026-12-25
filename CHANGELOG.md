@@ -6,6 +6,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Asked about buses "right now" on a holiday, Atlas Studio says what the agency's timetable runs that day**: it gave the ordinary weekday, so Kingston and Ann Arbor, with no buses on December 25, read as running as usual.
+- **The Time menu's Now row names the part of the day it is now**: it named the one already picked, so with Midday picked late at night it promised Midday and gave Late.
+- **An agency card no longer says “No routes loaded yet” when the picked mode doesn’t run on the new day**: it shows all routes again.
+- **A stop card no longer goes blank when you change the time or day with one agency picked**: it shows every agency again when the picked one has no routes then.
+- **Atlas Studio credits the data's publisher with trip times and combined frequency too**: for agencies like the TTC and UP Express those two answers left out the credit their data licence requires.
 - **Agencies go back to their usual week after the holidays even when no new timetable comes**: one whose timetable ended during a holiday or break week kept that thin week on the map, labelled as ordinary service (University of Michigan: 204 weekday trips instead of about 1,676); it now shows its last usual week and says the timetable has ended.
 - **Deleting an Atlas Studio link deletes all of its log**: records of when an app connected, and of calls that were turned away, stayed behind under the link's name.
 - **Asking for more Atlas Studio use no longer uses up the link's daily limit**: each request counted as one of the day's calls.

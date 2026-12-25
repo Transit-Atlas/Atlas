@@ -137,11 +137,11 @@ export function scheduleEndsSoon(result: unknown, today = todayIso()): unknown {
   return { ...(result as object), scheduleEndsSoon: `This schedule ends ${days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`} (${end}). Atlas has no figures past that date until the agency publishes its next schedule; say so beside the figures.` };
 }
 
-/** Every agency name an answer names: its `agency` fields at any depth, and list_agencies' "name | …" rows. */
+/** Every agency name an answer names: its `agency` and `toAgency` (transfer_waits, CIV-7346) fields at any depth, and list_agencies' "name | …" rows. */
 export function agencyNamesIn(result: unknown): string[] {
   const out: string[] = [];
   const walk = (v: unknown, key?: string) => {
-    if (typeof v === 'string') { if (key === 'agency' || key === 'agencies') out.push(v); return; }
+    if (typeof v === 'string') { if (key === 'agency' || key === 'agencies' || key === 'toAgency') out.push(v); return; }
     if (Array.isArray(v)) { for (const x of v) walk(x, key); return; }
     if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, k);
   };
@@ -149,9 +149,9 @@ export function agencyNamesIn(result: unknown): string[] {
   return out;
 }
 /** #1694, CIV-3102: an answer that uses an agency whose licence or feed publisher requires a credit carries it, to give at the end with its link. */
-export async function withFeedCredits(result: unknown): Promise<unknown> {
+export async function withFeedCredits(result: unknown, usedNames: readonly string[] = []): Promise<unknown> {
   if (!result || typeof result !== 'object' || Array.isArray(result)) return result;
-  const names = agencyNamesIn(result);
+  const names = [...new Set([...agencyNamesIn(result), ...usedNames])];
   if (!names.length) return result;
   const credits = await data.creditsFor(names);
   if (!credits.length) return result;
@@ -249,6 +249,13 @@ export async function withTemporarySchedule(result: unknown, args: Args, tool: s
 const UNCREDITED = new WeakSet<object>();
 export const withoutCredit = <T extends object>(answer: T): T => { UNCREDITED.add(answer); return answer; };
 
+/**
+ * CIV-7346 (Atlas-Internal#2322): the catalog names of the agencies an answer uses, where it writes them another way ("UP Express", "TTC").
+ * Credits are found by catalog name, so without these the answer carries none.
+ */
+const USED_AGENCIES = new WeakMap<object, readonly string[]>();
+export const usingAgencies = <T extends object>(answer: T, names: readonly string[]): T => { USED_AGENCIES.set(answer, names); return answer; };
+
 /** Every tool's answer, with the schedule-ending warning (CIV-2081) and any credit a feed publisher requires (#1694). */
 export function withScheduleWarning<T extends Record<string, (args: Args) => unknown | Promise<unknown>>>(handlers: T): T {
   return Object.fromEntries(Object.entries(handlers).map(([name, h]) => [name, async (args: Args) => {
@@ -257,7 +264,7 @@ export function withScheduleWarning<T extends Record<string, (args: Args) => unk
     // answers keep the UTC default until each row can carry its zone.
     const named = await namedAgency(args);
     const out = await withTemporarySchedule(scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone)), args, name, named);
-    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? out : withFeedCredits(out);
+    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? out : withFeedCredits(out, raw && typeof raw === 'object' ? USED_AGENCIES.get(raw) : undefined);
   }])) as T;
 }
 export const SOURCE = "Atlas's published schedule data for this agency.";
