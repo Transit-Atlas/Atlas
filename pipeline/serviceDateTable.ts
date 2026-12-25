@@ -164,17 +164,22 @@ export async function agencyServiceDates(zips: readonly Buffer[], agency: Partia
     if (same) return { day: same.i };
     const here = await routesOn(at);
     if (!here.size) return null;
-    let best: { i: number; share: number; differs: Array<[string, RouteDay | undefined, RouteDay | undefined]> } | null = null, ofOwn = best;
+    type Found = { i: number; share: number; differs: Array<[string, RouteDay | undefined, RouteDay | undefined]> };
+    let best: Found | null = null, ofOwn: Found | null = null;
     for (const r of against) {
       const there = await routesOn(r.at), all = new Set([...here.keys(), ...there.keys()]);
       const differs = [...all].flatMap(id => { const a = here.get(id), b = there.get(id); return a?.trips === b?.trips && a?.first === b?.first && a?.last === b?.last ? [] : [[id, a, b] as [string, RouteDay | undefined, RouteDay | undefined]]; });
-      const found = { i: r.i, share: differs.length / all.size, differs };
+      const found: Found = { i: r.i, share: differs.length / all.size, differs };
       if (r.day === own) ofOwn = found;
       if (!best || found.share < best.share) best = found;
     }
     if (!best) return { day: DAY_TYPES.indexOf(own), other: true };
     const other = best.share > OTHER_SHARE, used = other ? ofOwn ?? best : best;
-    const differs = used.differs.map(([id, a, b]): RouteDiffers => [placeOf(id), a?.trips ?? 0, a?.first ?? null, a?.last ?? null, b?.trips ?? 0, b?.first ?? null, b?.last ?? null, ...(split.has(inFile.get(id) ?? id) ? [1 as const] : [])]);
+    const differs = used.differs.map(([id, a, b]): RouteDiffers => {
+      const both: RouteDiffers = [placeOf(id), a?.trips ?? 0, a?.first ?? null, a?.last ?? null, b?.trips ?? 0, b?.first ?? null, b?.last ?? null];
+      if (split.has(inFile.get(id) ?? id)) both.push(1);
+      return both;
+    });
     return { day: used.i, ...(differs.length ? { differs } : {}), ...(other ? { other: true as const } : {}) };
   };
   const patterns: DatePattern[] = [], at = new Map<string, number>(), dates: number[] = [];
