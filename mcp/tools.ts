@@ -454,7 +454,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-5271 (Atlas-Internal#1630): routes with some trips but no regular frequency are counted and named beside
     // routesRunningInPeriod (routes with a frequency figure, the share's base), so 0 never reads as no service at all. Every one with its
     // name and trips (CIV-6725): a model given a bare number (TTC 996) could give neither.
-    const someTrips = res.someTripsOnly.length ? { routesWithSomeTripsOnly: res.someTripsOnly.length, someTripsOnly: res.someTripsOnly.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), schedule: data.scheduleInPeriod(m.shown, key) })), someTripsNote: MCP_ANSWER_NOTES.someTripsOnly } : {};
+    const someTrips = res.someTripsOnly.length ? { routesWithSomeTripsOnly: res.someTripsOnly.length, someTripsOnly: res.someTripsOnly.map(m => ({ route: m.route, name: mapLabel(a, m.route, m.longName), schedule: data.scheduleRow(m, key).schedule })), someTripsNote: MCP_ANSWER_NOTES.someTripsOnly } : {};
     // Atlas-Internal#2065: Late ends at 2 AM, so a question about "at night" gets Overnight's counts in the same answer.
     const night = key === 'late' ? await routesMeetingWithTimetable(a, dayType, 'overnight', minutes) : null;
     const overnightToo = night ? { overnightToo: MCP_ANSWER_NOTES.overnightToo(minutes, night.meeting.filter(m => data.shownMeets(m.shown, minutes)).length, night.someTripsOnly.length, night.partOfPeriod.length) } : {};
@@ -691,8 +691,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const ownFiguresNote = MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureNear);
     // Atlas-Internal#1823, #1826 (round b3): answers named one or a few of the routes listed here, as if they were all.
     const everyRowNote = res.routes.length > 1 ? { everyRowNote: MCP_ANSWER_NOTES.giveEveryRow(res.routes.length, 'routes') } : {};
-    const inPeriod = asked && new Map((await data.routeList(a, asked.day)).map(r => [r.name, r.figures[asked.key]?.shown]));
-    if (asked && inPeriod) return { agency: a.name, place, day: asked.day, period: periodWithHours(asked.key), ...res, routes: res.routes.map(r => ({ ...r, schedule: nearSchedule(r, asked.day, inPeriod.get(r.route) && data.scheduleInPeriod(inPeriod.get(r.route)!, asked.key)) })), scheduleNote: MCP_ANSWER_NOTES.nearScheduleWholeRoute, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
+    const inPeriod = asked && new Map((await data.routeList(a, asked.day)).map(r => [r.name, r.figures[asked.key] && { shown: r.figures[asked.key].shown, schedule: data.scheduleRow(r.figures[asked.key], asked.key).schedule }] as const));
+    if (asked && inPeriod) return { agency: a.name, place, day: asked.day, period: periodWithHours(asked.key), ...res, routes: res.routes.map(r => ({ ...r, schedule: nearSchedule(r, asked.day, inPeriod.get(r.route)?.schedule) })), scheduleNote: MCP_ANSWER_NOTES.nearScheduleWholeRoute, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
     if (!now) return { agency: a.name, place, ...res, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
     // when "now" (#1627): each route's service in the current part of the day, on that same service day.
     const today = new Map((await data.routeList(a, now.day)).map(r => [r.name, r.figures[now.period]?.shown]));

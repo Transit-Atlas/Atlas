@@ -14,7 +14,7 @@ import { frequencyShown } from '../../shared/frequencyDisplay';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
-import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
+import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, serviceEndsIn, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { nextMorningStarts, serviceClock, serviceClockMinutes } from './serviceSpan';
 
@@ -368,13 +368,27 @@ export function scheduleWithEveryEnd(schedule: string | null, period: PeriodKey)
 }
 
 /**
- * CIV-5687: a list row's figure. Where service starts or ends inside the period, shown's time can be one direction's (TTC Line 1
+ * CIV-5687: a list row's figure, with its schedule line wherever scheduleInPeriod's whole part of the day would be wrong. Where service starts or ends inside the period, shown's time can be one direction's (TTC Line 1
  * Saturday Late: until 1:43 AM, while the other way runs to 1:51 AM), so the row's schedule gives every end.
  */
 export function listFigure(r: RouteRows, period: PeriodKey): PeriodFigure {
   const f = periodFigure(r, period);
-  const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period).schedule, period) : null;
+  const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period).schedule, period)
+    : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, serviceEndsIn(r, period)) : null;
   return schedule ? { ...f, schedule } : f;
+}
+
+/**
+ * CIV-7468: a list's words with no clock time of their own, from the first trip and to the last where service starts or ends inside the
+ * part of the day: Montréal's 361 on Saturday night read "Every 30 min from 2 AM to 6 AM", and its last buses leave at 4:29 and 4:52.
+ * The directions' own times, as route_frequency gives them; null where they fill the part of the day.
+ */
+export function scheduleToItsEnds(shown: string, ends: ReturnType<typeof serviceEndsIn>): string | null {
+  if (!ends) return null;
+  const said = ([low, high]: readonly [number, number]) => (clockTime(low) === clockTime(high) ? clockTime(low) : timeRange(low, high));
+  const from = said(ends.start), to = said(ends.end);
+  const line = headwayScheduleLine(shown, from, to);
+  return clockTime(ends.end[0]) === clockTime(ends.end[1]) ? line : line.replace(` to ${to}`, ` until ${to}`);
 }
 
 /** A wait longer than every figure shown, where the shown text says service starts or stops in the period: the wait to the period's edge counted (settled rule 3). */
