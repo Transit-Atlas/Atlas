@@ -112,7 +112,7 @@ describe('one issue per agency and id (CIV-7321)', () => {
   it('files a new one, comments on an open one and reopens a closed one', () => {
     expect(calls([note], [{ number: 4, title: `${title} (old)`, state: 'OPEN' }])).toEqual([`create --title ${title}`]);
     expect(calls([note], [{ number: 7, title, state: 'OPEN' }])).toEqual(['comment 7 --body']);
-    expect(calls([note], [{ number: 7, title, state: 'CLOSED' }])).toEqual(['comment 7 --body', 'reopen 7 ']);
+    expect(calls([note], [{ number: 7, title, state: 'CLOSED' }])).toEqual(['comment 7 --body', 'reopen 7']);
     expect(calls([], [])).toEqual([]);
   });
 });
