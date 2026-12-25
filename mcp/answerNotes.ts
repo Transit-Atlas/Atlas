@@ -183,7 +183,7 @@ export const MCP_ANSWER_NOTES = {
   serviceAmountsNotBuilt: (agency: string) => `Atlas has not built service amounts for ${agency} yet: they come with its next schedule rebuild.`,
   inService: 'Trip-hours count each trip\'s scheduled time from its first stop to its last. An agency\'s own published hours also count time between trips, such as waiting at the end of the line, so they run higher; Atlas has no figure for that time.',
   total: 'The agency total is the sum of the routes listed here; its span runs from the earliest first trip to the latest last trip.',
-  notCounted: 'These routes are on the map that day but have no trips in Atlas\'s schedule on the date read, so they are not in the total.',
+  notCounted: 'These routes are on the map that day but have no trips in Atlas\'s schedule on the day read, so they are not in the total.',
   km: 'tripsWithoutKm are trips with no shape to measure; their km is not in the figure.',
   // #1568 (CIV-5095): the agency's published timetable predates km, so no km is given at all.
   kmNotBuilt: (agency: string) => `Atlas has no km figure for ${agency} yet: its published timetable was built before Atlas measured km. Give trips and trip-hours only; never work out a km figure.`,
@@ -613,8 +613,8 @@ export const MCP_ANSWER_NOTES = {
   tripTimeNoRoute: (asked: readonly string[], serving: readonly string[], near: readonly string[]) => `No route ${joinList([...asked])} serves both stops; ${serving.length === 1 ? 'this one does' : 'these do'}: ${serving.join('; ')}.${near.length ? ` Atlas has no route named ${joinList([...asked])} here.${MCP_ANSWER_NOTES.closestNames(near)}` : ''}`,
   combinedNoTripsInWindow: (window: string, routes: readonly string[], nearest: { word: 'next' | 'last'; at: string }) => `No trips leave between these stops in ${window}; ${joinList([...routes])} ${routes.length === 1 ? 'goes' : 'go'} there at other times, and the ${nearest.word} one leaves at ${nearest.at}.`,
   serviceAmountsNoTrips: (route: string, day: string) => `Route ${route} is on the map on ${day} but has no trips in Atlas's timetable, so Atlas has no amounts for it.`,
-  /** CIV-6184: weekday amounts are read on one date, and a route that runs on other weekdays only has none on it (Tahoe 51: Thursday and Friday, read on a Monday). */
-  serviceAmountsOneWeekday: (route: string, date: string) => `Atlas reads weekday amounts from one date, ${date}, and route ${route} has no trips on it, so Atlas has no amounts for it. It may run on other weekdays: never say it has no weekday service.`,
+  /** CIV-6184: weekday amounts are read on one weekday, and a route that runs on other weekdays only has none on it (Tahoe 51: Thursday and Friday, read on a Monday). */
+  serviceAmountsOneWeekday: (route: string, weekday: string) => `Atlas reads weekday amounts from one weekday, ${weekday}, and route ${route} has no trips on it, so Atlas has no amounts for it. It may run on other weekdays: never say it has no weekday service.`,
   /** CIV-6184: a route whose every weekday line runs on fewer than three weekdays, with no list of which. */
   weekdaysNotListed: 'This route seems to run on only some weekdays, and Atlas has no list of which ones. Say so when you give its weekday service. Never say it runs Monday to Friday, and never name its days.',
   tripDepartures: 'Departures from the first stop on trips that go on to the second.',

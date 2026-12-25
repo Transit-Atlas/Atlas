@@ -83,7 +83,7 @@ describe('empty answers name the filter that emptied them (#1711, CIV-5509)', ()
     expect(out.routes).toEqual([]);
     expect(out.routesNotCounted).toHaveLength(1);
     expect(out.notCountedNote).toBe(N.notCounted);
-    // CIV-6184: weekday amounts are one date's, so a route with none on it may still run on other weekdays.
+    // CIV-6184: weekday amounts are one weekday's, so a route with none on it may still run on other weekdays.
     expect(out.answer).toBe(N.serviceAmountsOneWeekday(out.routesNotCounted[0], out.readOn as string));
     expect(out.answer).toMatch(/may run on other weekdays/);
     const counted = await handlers.service_amounts({ agency: 'FX', day: 'Weekday', route: '29' }) as Out;
