@@ -311,6 +311,14 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     stays('shared', 'is linked into by another worktree');
   });
 
+  it('leaves a worktree another one sits inside, even in an ignored folder (CIV-7190)', () => {
+    ignoring('tmp/\n');
+    worktree('outer', 'fix/outer');
+    git('worktree', 'add', '-q', '--detach', join(dir, 'outer/tmp/also'), 'main');
+    stays('outer', 'has another worktree inside it');
+    expect(existsSync(join(dir, 'outer/tmp/also/.git'))).toBe(true);
+  });
+
   it('leaves a worktree whose git-ignored files are too big to save (CIV-7190)', () => {
     ignoring('tmp/\n');
     worktree('big', 'fix/big');

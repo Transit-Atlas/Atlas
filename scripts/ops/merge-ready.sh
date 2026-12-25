@@ -176,6 +176,8 @@ held_by() {
   local wt="$1" real cwds
   [ -z "$(git -C "$wt" status --porcelain)" ] || { echo "has uncommitted work"; return; }
   leftovers "$wt" | grep -qE '(^|/)\.env(\.|$)' && { echo "has a real .env file"; return; }
+  # Removing it would take a worktree inside it too, with any commits only that one holds; git status hides one in tmp/.
+  git worktree list --porcelain | awk -v w="$wt/" '/^worktree /&&index(substr($0,10),w)==1{f=1} END{exit !f}' && { echo "has another worktree inside it"; return; }
   real="$(cd "$wt" && pwd -P)"
   if command -v lsof >/dev/null; then cwds="$(lsof -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')"; else cwds="$(readlink /proc/[0-9]*/cwd 2>/dev/null)"; fi
   awk -v w="$real" '$0==w||index($0,w"/")==1{f=1} END{exit !f}' <<<"$cwds" && { echo "has a process running in it"; return; }
