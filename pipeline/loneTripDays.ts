@@ -14,7 +14,8 @@ interface KeptLine { agency: string; route: string; dirId: string; stops?: reado
 /**
  * Broome 28 at stop 2826: buses leave at 7:20, 7:50 and 8:00 on most weekdays, but the 7:50 is in no count (Atlas-Internal#2256), so
  * Wednesday's 8:20 is what keeps the card at 3 trips from 7 to 9 AM. It comes out with #2256's fix.
- * The other five (Atlas-Internal#2284, Strategy 2026-12-24): with one day's trips their wait reads further from the timetable than
+ * The others (Atlas-Internal#2284, Strategy 2026-12-24: a new wait more than a minute further from the timetable's middle gap than
+ * today's doesn't ship): with one day's trips their wait reads further from the timetable than
  * before (Nanaimo 8 to VIU, 3 to 7 PM: 50 min became 60, where buses average 45). Each comes out as its cause is fixed there.
  */
 const KEEPS_EVERY_WEEKDAY: readonly KeptLine[] = [
@@ -24,6 +25,13 @@ const KEEPS_EVERY_WEEKDAY: readonly KeptLine[] = [
   { agency: 'lavta', route: '15', dirId: '0', stops: ['882206', '882207'], period: 'midday' },
   { agency: 'westcat', route: 'J', dirId: '0', stops: ['791469'], period: 'amPeak' },
   { agency: 'go', route: 'LW', dirId: '0', stops: ['WR'], period: 'pmPeak' },
+  { agency: 'wmata', route: 'S', dirId: '0', stops: ['PF_C01_C'], period: 'overnight' },
+  { agency: 'septa', route: '63', dirId: '1', period: 'pmPeak' },
+  { agency: 'victoria', route: '22A', dirId: '1', stops: ['101119'], period: 'midday' },
+  {
+    agency: 'beach-cities-transit', route: '102', dirId: '0', period: 'pmPeak',
+    stops: ['5726735', '5726736', '5726737', '5726738', '5726739', '5726752', '5726753', '5726754', '5726757', '5726758', '5726759', '5726760', '5726761'],
+  },
 ];
 
 /** The departures a stop lists: `oneDay`, but every weekday's in a part of the day a named line keeps. */
