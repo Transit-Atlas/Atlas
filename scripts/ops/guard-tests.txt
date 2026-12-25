@@ -521,6 +521,7 @@ src/pages/__tests__/mcpFiguresUpdated-6102.test.tsx
 src/pages/__tests__/mcpQuestionsPage-5772.test.tsx
 src/pages/__tests__/mcpTestColumns-5499.test.tsx
 src/pages/__tests__/mcpToolChart-5978.test.tsx
+src/pages/__tests__/mcpToolNames-7285.test.tsx
 src/pages/__tests__/mcpTwoPages-5775.test.ts
 src/pages/__tests__/trafficSplit-5774.test.ts
 src/styles/__tests__/cssColourParity.test.ts
