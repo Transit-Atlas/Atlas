@@ -57,7 +57,7 @@ export function probes(): Probe[] {
 }
 
 /** The headers that must match: vercel.json's own and the ones a page's behaviour depends on. */
-export const COMPARED_HEADERS = ['location', 'content-type', 'strict-transport-security', ...new Set(vercel.headers.flatMap(h => (h as unknown as { headers: { key: string }[] }).headers.map(x => x.key.toLowerCase())))]
+export const COMPARED_HEADERS = ['location', 'content-type', 'strict-transport-security', 'cache-control', ...new Set(vercel.headers.flatMap(h => (h as unknown as { headers: { key: string }[] }).headers.map(x => x.key.toLowerCase())))]
   .filter(h => h !== 'x-robots-tag');
 
 /** What every error answer says, so no browser keeps it (CIV-7179). */
