@@ -4,7 +4,6 @@
  */
 import { SEGMENT_DEFAULTS, stopPassages, type Pattern, type Projected, type StopPassage } from './segmentProjection.js';
 import { HOLD_DEFAULTS, detectHolds, detectStandStills, type HoldEvent, type StandStill } from './segmentHolds.js';
-import { delayStatus } from './liveDelayStatus.js';
 import type { OnTimeWindow } from './rules/live.js';
 
 /** The departure moment: the vehicle is this far past the stop. */
@@ -44,15 +43,13 @@ function once<T>(make: () => T): () => T {
 
 /** Shortest wait counted at a line's first stop (seconds): two reports a minute apart in the same place. */
 const FIRST_STOP_WAIT_SEC = 60;
-/** From here on (seconds), a wait just past the first stop is a bus waiting for its time; a shorter one can be a red light. */
-const FIRST_STOP_LONG_WAIT_SEC = HOLD_DEFAULTS.minSec;
 
 /**
  * CIV-7262 (#2291): a bus that pulls in and parks a little past its line's first stop crosses the departure point before it waits,
  * so its wait counted as part of the trip and an on-time start read early. Where it stood within reach of that stop after
  * crossing, it left when it moved DEPARTURE_OFFSET_M on from the last place it stood; until it is seen there, it hasn't left. First stop only: past any other
  * stop, a bus standing still can be at a red light. It can be here too: a bus that stood at the stop itself and then left started then, and standing
- * further on doesn't move that, unless it left early by its agency's on-time window (`start`) and then waited FIRST_STOP_LONG_WAIT_SEC or more.
+ * further on doesn't move that, early or not. Read only where the trip's own first stop is known (`start`).
  */
 function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: Pattern, offsetM: number, maxPerpM: number, trip?: TripStartDue): StopPassage[][] {
   const first = pattern.stops[0];
@@ -80,8 +77,7 @@ function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: P
     if (!wait) return leg;
     const stood = !atStop(wait) && trip?.stopId === first.stopId ? waits.findLast(w => w.end < wait.start && atStop(w)) : undefined;
     const stoodUntil = stood && (stood.end <= start.t ? start.t : movedOff(stood));
-    const short = wait.end - wait.start < FIRST_STOP_LONG_WAIT_SEC;
-    const t = stoodUntil != null && (short || delayStatus((stoodUntil - trip!.due) / 60, trip!.window) !== 'early') ? stoodUntil : movedOff(wait);
+    const t = stoodUntil ?? movedOff(wait);
     if (t == null) return next ? leg : leg.slice(1);
     return t > start.t && (!next || t < next.t) ? [{ ...start, t }, ...leg.slice(1)] : leg;
   });
