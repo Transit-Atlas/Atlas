@@ -9,8 +9,9 @@
  * DECISION_CHECK_POST=on, posts the block as a comment on each of the rest; otherwise prints what it would post.
  */
 import { resolve } from 'node:path';
-import { loadChunks, refreshIssuesIfStale } from './findRule';
-import { keychainKey, refreshLinearAnswers, refreshLinearIfStale } from './findRuleLinear';
+import { loadChunks } from './findRule';
+import { refreshGithubTitles } from './findRuleFresh';
+import { keychainKey, refreshLinearAnswers } from './findRuleLinear';
 import { type CheckItem, CLOUD_NOTE, alreadyChecked, checkComment, settledHits } from './decisionCheck';
 
 const args = process.argv.slice(2);
@@ -50,10 +51,10 @@ if (waiting) {
   raws.push(...data.issues.nodes);
 }
 
-refreshIssuesIfStale();
-// The cloud job starts with no copy of Ryan's Linear answers: it waits for one instead of refreshing in the background.
-if (post) await refreshLinearAnswers(key);
-else refreshLinearIfStale();
+const [titlesWarning, answersWarning] = await Promise.all([refreshGithubTitles(), refreshLinearAnswers()]);
+for (const w of [titlesWarning, answersWarning]) if (w) console.error(w);
+// The cloud job posts what it finds: without Ryan's answers it would post a check that missed them.
+if (post && answersWarning) process.exit(1);
 const chunks = loadChunks(resolve(import.meta.dirname, '../..'));
 for (const r of raws) {
   const item = toItem(r);

@@ -7,9 +7,13 @@
  *
  * Run it before stating what is on anywhere. A site whose deploy predates /flags.json shows "no flags.json".
  *
- *   --json   print the raw results instead of the table
+ * Under the table (CIV-7185): the bugs closed as fixed with no traced Cause: line.
+ *
+ *   --json   print the raw results instead of the table and the bugs
  */
 import { devScriptEnv, featuresForEnv, type FlagsFile } from '../featureFlags.js';
+import { causeFlagLines } from './bugCause';
+import { fetchCauseBugs } from './bugCauseFetch';
 import { BETA_SITE_URL, SITE_URL } from '../../shared/rules/paths';
 
 const SITES = [
@@ -75,12 +79,14 @@ export function renderTable(columns: Column[]): string {
 }
 
 async function main() {
-  const columns = await Promise.all([
-    ...SITES.map(s => fetchSite(s.name, s.url)),
-    ...LOCAL.map(l => localColumn(l.name, l.script)),
+  const json = process.argv.includes('--json');
+  const [columns, causes] = await Promise.all([
+    Promise.all([...SITES.map(s => fetchSite(s.name, s.url)), ...LOCAL.map(l => localColumn(l.name, l.script))]),
+    json ? null : fetchCauseBugs(),
   ]);
-  if (process.argv.includes('--json')) { console.log(JSON.stringify(columns, null, 2)); return; }
+  if (!causes) { console.log(JSON.stringify(columns, null, 2)); return; }
   console.log(renderTable(columns));
+  console.log(`\n${causeFlagLines(causes.bugs, causes.failures).join('\n')}`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
