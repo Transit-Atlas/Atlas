@@ -46,7 +46,7 @@ const FIRST_STOP_WAIT_SEC = 60;
 /**
  * CIV-7262 (#2291): a bus that pulls in and parks a little past its line's first stop crosses the departure point before it waits,
  * so its wait counted as part of the trip and an on-time start read early. Where it stood within reach of that stop after
- * crossing, it left when it moved DEPARTURE_OFFSET_M on from the last place it stood. First stop only: past any other
+ * crossing, it left when it moved DEPARTURE_OFFSET_M on from the last place it stood; until it is seen there, it hasn't left. First stop only: past any other
  * stop, a bus standing still can be at a red light.
  */
 function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: Pattern, offsetM: number, maxPerpM: number): StopPassage[][] {
@@ -60,17 +60,15 @@ function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: P
   return legs.map(leg => {
     const [start, next] = leg;
     if (start?.stopId !== first.stopId) return leg;
-    // Until it is out of the stop's reach: a later pass of the same place (a loop) is not this wait.
-    const gone = pts.find(p => p.t > start.t && !near(p.along))?.t ?? Infinity;
+    // Until it is out of the stop's reach: a later pass of the same place (a loop) is not this wait. One report away and back is a bad position.
+    const gone = pts.find((p, i) => p.t > start.t && !near(p.along) && !(pts[i + 1] && near(pts[i + 1].along)))?.t ?? Infinity;
     const wait = waits.filter(w => w.end > start.t && w.start < gone).at(-1);
     if (!wait) return leg;
     const from = pts.findLast(p => p.t <= wait.end)!;
     const on = pts.findIndex(p => p.t > wait.end && p.along >= from.along + offsetM);
-    let t = wait.end;
-    if (on > 0) {
-      const a = pts[on - 1], b = pts[on];
-      if (b.t - a.t <= SEGMENT_DEFAULTS.maxBracketGapSec) t = a.t + Math.max(0, (from.along + offsetM - a.along) / (b.along - a.along)) * (b.t - a.t);
-    }
+    if (on < 0) return next ? leg : leg.slice(1);
+    const a = pts[on - 1], b = pts[on];
+    const t = b.t - a.t <= SEGMENT_DEFAULTS.maxBracketGapSec ? a.t + Math.max(0, (from.along + offsetM - a.along) / (b.along - a.along)) * (b.t - a.t) : wait.end;
     return t > start.t && (!next || t < next.t) ? [{ ...start, t }, ...leg.slice(1)] : leg;
   });
 }
