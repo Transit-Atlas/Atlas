@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { HEADING_GAP, HOVER_TRANSITION, LIST_ROW_DIM, LIST_ROW_PRIMARY, PANEL_SECTION_HEAD, SELECTION_ACTIVE_TEXT } from '../../styles';
 import type { AgencySearchGroup } from '../../utils/agencySearch';
 import { SEARCH_RESULTS_PROPS } from '../../utils/searchRegion';
 import type { RouteSearchResult, StopSearchResult } from '../../utils/searchResults';
 import RouteListRow from '../RouteListRow';
 import AgencyName from '../ui/AgencyName';
+import Announcement from '../ui/Announcement';
 import { routeRowRight, stoppedRouteRight } from './SearchSuggestionsPanel';
 import { splitRouteKey } from '../../../shared/routeKey';
 import { nameCase, routesShortLabel } from '../../../shared/format';
@@ -39,19 +40,6 @@ export function SearchSplitList<T>({
       {items.map(item => <React.Fragment key={itemKey(item)}>{renderItem(item)}</React.Fragment>)}
     </div>
   );
-}
-
-/** How long results must hold still before they are read out, so typing isn't answered letter by letter. */
-const ANNOUNCE_AFTER_MS = 500;
-
-/** A status line only screen readers get. It starts empty: a reader skips text that is there when the line appears. */
-function SearchAnnouncement({ text }: { text: string }) {
-  const [said, setSaid] = useState('');
-  useEffect(() => {
-    const timer = setTimeout(() => setSaid(text), ANNOUNCE_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [text]);
-  return <p role="status" className="sr-only">{said}</p>;
 }
 
 interface SearchResultsListProps {
@@ -271,7 +259,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
 
   return (
     <div {...SEARCH_RESULTS_PROPS} className="-mx-4 mb-4 flex flex-col gap-5">
-      <SearchAnnouncement text={announcement} />
+      <Announcement text={announcement} />
       {noResults ? (
         // Stops and agencies are searched everywhere, so with nothing found the only miss can be a route outside the
         // loaded map area (CIV-959 gap 6).

@@ -16,6 +16,7 @@ import { type FrequentServiceFrequency } from '../../../shared/frequentService';
 import { type NightServiceFrequency } from '../../../shared/nightService';
 import ResearchLegend from '../../components/Interval/ResearchLegend';
 import { usePageMapOverlay } from '../../context/PageMapOverlay';
+import Announcement from '../../components/ui/Announcement';
 import Spinner from '../../components/ui/Spinner';
 import { liveUnableToLoadPill, loadingText, ON_DEMAND_AREAS_FAILED, networksFailedHint, networksFailedText, networksLoadingText, noRoutesMatchText, AGENCIES_IN_VIEW_LABEL, ROUTES_IN_VIEW_LABEL } from '../../../shared/noticeCopy';
 import { useLiveFeedsDown } from '../../context/LiveVehiclesMapOverlay';
@@ -244,9 +245,10 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
  *  `down`: Live's "Unable to load" badge in the same spot, without the spinner. */
 function MapLoadingPill({ label, down = false }: { label: string; down?: boolean }) {
   return (
-    <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} role="status">
+    <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}>
       {!down && <Spinner />}
-      <span className={MAP_BADGE_LABEL}>{label}</span>
+      <span className={MAP_BADGE_LABEL} aria-hidden>{label}</span>
+      <Announcement text={label} />
     </div>
   );
 }

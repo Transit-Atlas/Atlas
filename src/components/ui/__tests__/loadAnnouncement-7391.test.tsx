@@ -1,18 +1,30 @@
 // CIV-7391: loading and failed loads were silent to a screen reader.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen } from '@testing-library/react';
-import { expect, it } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import PageLoadState from '../PageLoadState';
 
-it('a page’s loading line is a status and its failed line an alert', () => {
+beforeEach(() => { vi.useFakeTimers(); });
+afterEach(() => { vi.useRealTimers(); });
+
+it('a page’s loading line starts as an empty status, then says its words, and its failed line is an alert', () => {
   const { rerender } = render(<PageLoadState state="loading" what="agencies" loading="Loading agencies" onRetry={() => {}} />);
+  // A reader skips words that are already there when the status appears, so they come after it.
+  expect(screen.getByRole('status').textContent).toBe('');
+  act(() => { vi.advanceTimersByTime(600); });
   expect(screen.getByRole('status').textContent).toBe('Loading agencies');
+  // The words on screen show at once, and a reader gets them once, from the status.
+  expect(screen.getAllByText('Loading agencies').filter(el => !el.closest('[aria-hidden]'))).toHaveLength(1);
+  // Inside aria-busy a reader holds back the news.
+  expect(screen.getByRole('status').closest('[aria-busy="true"]')).toBeNull();
   rerender(<PageLoadState state="error" what="agencies" failed="Could not load" onRetry={() => {}} />);
   expect(screen.getByRole('alert').textContent).toBe('Could not load');
 });
 
-it('the map’s loading pill is a status while loading too, not only when Live is down', () => {
+it('the map’s loading pill says its words the same way, while loading too, not only when Live is down', () => {
   const row = readFileSync(resolve(__dirname, '../../../apps/intervalView/MapFooterRow.tsx'), 'utf8');
-  expect(row).toContain('<div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} role="status">');
+  const pill = row.slice(row.indexOf('function MapLoadingPill'));
+  expect(pill).toContain('<Announcement text={label} />');
+  expect(pill).not.toContain('role="status"');
 });

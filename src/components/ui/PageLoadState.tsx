@@ -1,3 +1,4 @@
+import Announcement from './Announcement';
 import Pill from './Pill';
 import Spinner from './Spinner';
 import { AGENCY_DATA_LOAD_FAILED, loadingText } from '../../../shared/noticeCopy';
@@ -24,9 +25,10 @@ export default function PageLoadState({ state, what, loading, failed = AGENCY_DA
   const at = PLACE[place];
   return state === 'loading'
     ? (
-      <div className={`${at} flex items-center gap-2 text-sm text-[var(--text-dim)]`} aria-busy="true" role="status">
+      <div className={`${at} flex items-center gap-2 text-sm text-[var(--text-dim)]`}>
         {place === 'panel' && <Spinner />}
-        <span>{loading ?? loadingText(what)}</span>
+        <span aria-hidden>{loading ?? loadingText(what)}</span>
+        <Announcement text={loading ?? loadingText(what)} />
       </div>
     )
     : (
