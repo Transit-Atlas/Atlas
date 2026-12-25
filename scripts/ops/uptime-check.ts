@@ -66,10 +66,13 @@ export const UPTIME_TARGETS: readonly UptimeTarget[] = [
   { name: 'Live read server (atlas-live-read)', url: `${LIVE_CLOUD_ORIGIN}/health`, kind: 'health' },
 ].map(t => ({ ...t, url: withInternalFlag(t.url) }));
 
-/** CIV-5463: the recorder feeds' own check; its issue line carries a count only (#1811), so one stable name stands for all feeds. */
+/** CIV-5463: the recorder feeds' own check; its issue line carries a count only (#1811), so in the log one name stands for all feeds. */
 export const RECORDER_CHECK_NAME = 'Live recorder feeds';
 export const RECORDER_LISTING_FAILED = 'could not list the recorder\'s snapshots to check the feeds';
-export type UptimeFailure = { name: string; url?: string; reason: string };
+/** `parts`: what is down inside one check, for the issue's marker, so a second one going down is news too (CIV-7397). */
+export type UptimeFailure = { name: string; url?: string; reason: string; parts?: readonly string[] };
+/** The names the issue's marker keeps: each part of a check that has them, else the check. */
+export const downNames = (failures: readonly UptimeFailure[]): string[] => failures.flatMap(f => (f.parts?.length ? f.parts.map(part => `${f.name}: ${part}`) : [f.name]));
 
 export const UPTIME_ISSUE_TITLE = 'Uptime check: part of Atlas is not answering';
 const FETCH_TIMEOUT_MS = 20_000;
@@ -149,7 +152,7 @@ export function issueBody(failures: readonly UptimeFailure[], runUrl?: string): 
     '',
     ...(runUrl ? [`Run: ${runUrl}`, ''] : []),
     'This issue closes itself when everything answers again.',
-    downMarker(failures.map(f => f.name)),
+    downMarker(downNames(failures)),
   ].join('\n');
 }
 
@@ -241,11 +244,11 @@ export function uptimeLine(name: string, { reason, botCheck, shown }: UptimeResu
  * The recorder check: null when no feed is silent, else the log line (a count only, #1811) and the issue reason (each feed
  * and when it last recorded, CIV-6238; the issue is in the private repo), or that the listing failed.
  */
-async function checkRecorder(): Promise<{ log: string; issue: string } | null> {
+async function checkRecorder(): Promise<{ log: string; issue: string; feeds?: string[] } | null> {
   try {
     const { silentRecorderFeeds } = await import('./recorderSilentR2.ts');
     const silent = await silentRecorderFeeds();
-    return silent.length > 0 ? { log: silentReason(silent.length), issue: silentIssueReason(silent) } : null;
+    return silent.length > 0 ? { log: silentReason(silent.length), issue: silentIssueReason(silent), feeds: silent.map(f => f.slug) } : null;
   } catch {
     return { log: RECORDER_LISTING_FAILED, issue: RECORDER_LISTING_FAILED };
   }
@@ -264,18 +267,18 @@ async function main(): Promise<void> {
 
   const recorder = firstRecorder ? await checkRecorder() : null; // The same two-in-a-row rule: only a failed check is tried again.
   console.log(`${recorder ? 'DOWN' : 'up  '} ${RECORDER_CHECK_NAME}${recorder ? `: ${recorder.log}` : ''}`);
-  if (recorder) failures.push({ name: RECORDER_CHECK_NAME, reason: recorder.issue });
+  if (recorder) failures.push({ name: RECORDER_CHECK_NAME, reason: recorder.issue, parts: recorder.feeds });
 
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
   const open = dryRun ? null : await findOpenIssueByTitle(UPTIME_ISSUE_TITLE);
-  const action = oneIssueAction(failures.map(f => f.name), open ? markerNames(open.body) : null);
+  const action = oneIssueAction(downNames(failures), open ? markerNames(open.body) : null);
   const body = issueBody(failures, runUrl);
-  // The dry run prints the body with the recorder's count-only line: the log is public (#1811), the issue is not.
-  const logBody = issueBody(failures.map(f => (f.name === RECORDER_CHECK_NAME && recorder ? { ...f, reason: recorder.log } : f)), runUrl);
+  // The dry run prints the body with the recorder's count-only line and no feed names in the marker: the log is public (#1811), the issue is not.
+  const logBody = issueBody(failures.map(f => (f.name === RECORDER_CHECK_NAME && recorder ? { name: f.name, reason: recorder.log } : f)), runUrl);
   if (dryRun) { console.log(`Would ${action === 'none' ? 'do nothing' : `${action} the issue`}.${failures.length ? `\n\n${logBody}` : ''}`); return; }
 
   const run = runUrl ? ` Run: ${runUrl}` : '';
-  await applyIssueAction(action, { title: UPTIME_ISSUE_TITLE, body, open, updateNote: `Now down: ${failures.map(f => f.name).sort().join(', ')}.${run}`, closeNote: `Everything answers again.${run}` });
+  await applyIssueAction(action, { title: UPTIME_ISSUE_TITLE, body, open, updateNote: `Now down: ${downNames(failures).sort().join(', ')}.${run}`, closeNote: `Everything answers again.${run}` });
   // The run itself stays green: the issue is the alarm, so a red run every 15 minutes doesn't bury it.
 }
 
