@@ -1,12 +1,12 @@
 # Privacy Policy
 
-Last updated December 20, 2026.
+Last updated December 26, 2026.
 
 Atlas is a free public transit map and analysis service operated by Civic Minds. You do not need an account or need to provide personal information to browse the map.
 
 ## Scope {#scope}
 
-This policy applies to the Atlas website (transitatlas.fyi) and its beta site, map, documentation, the Atlas MCP pilot, and related contact and feedback features. It does not govern transit agencies, linked websites, CARTO, OpenStreetMap, Cloudflare, Vercel, Google, or other third-party services; their own policies apply to their processing.
+This policy applies to the Atlas website (transitatlas.fyi) and its beta site, map, documentation, the Atlas MCP pilot, and related contact and feedback features. It does not govern transit agencies, linked websites, CARTO, OpenStreetMap, Cloudflare, Google, or other third-party services; their own policies apply to their processing.
 
 ## Who’s Responsible {#responsible}
 
@@ -20,13 +20,11 @@ If you contact us, we receive the email address, message, and any attachments yo
 
 ## Analytics {#analytics}
 
-The public Atlas site and its beta site use Vercel Web Analytics to understand usage. It may receive page views, your device and browser, approximate location and the page you came from.
-
-The public Atlas site also uses Umami, a cookie-free analytics service, for every visitor. Umami receives page views and the actions you take (such as choosing an agency, route or stop, changing a filter, searching, or opening a link or the feedback form), with the agency, route or stop you chose, your device and browser, approximate location and the page you came from. Map positions and anything you typed are removed from page addresses, including the page you came from. It does not set cookies, so it runs without the consent prompt.
+The public Atlas site uses Umami, a cookie-free analytics service, for every visitor. Umami receives page views and the actions you take (such as choosing an agency, route or stop, changing a filter, searching, or opening a link or the feedback form), with the agency, route or stop you chose, your device and browser, approximate location and the page you came from. Map positions and anything you typed are removed from page addresses, including the page you came from. It does not set cookies, so it runs without the consent prompt.
 
 When Atlas breaks in your browser, Sentry receives an error report: the error, the page address without its query string, and the browser and device type, with personal data and session recording off.
 
-Google Analytics 4 may load on both sites. In the European Union, the United Kingdom, Switzerland, Norway, Iceland and Liechtenstein, it loads only after you accept. Elsewhere it loads unless you decline or your browser sends Global Privacy Control. Google Analytics can receive page views, basic usage events, device and browser information, approximate location, and referrer information. Atlas does not use these analytics services for advertising or account profiling.
+Google Analytics 4 may load on the public Atlas site and its beta site. In the European Union, the United Kingdom, Switzerland, Norway, Iceland and Liechtenstein, it loads only after you accept. Elsewhere it loads unless you decline or your browser sends Global Privacy Control. Google Analytics can receive page views, basic usage events, device and browser information, approximate location, and referrer information. Atlas does not use these analytics services for advertising or account profiling.
 
 You can allow or decline Google Analytics through *Privacy and analytics* in the About panel. Atlas also respects Global Privacy Control by declining Google Analytics. Declining Google Analytics does not disable the map.
 
@@ -62,7 +60,7 @@ For help with Atlas MCP or to have your log deleted, [contact us](/privacy#conta
 
 Atlas processes public transit schedule data, including GTFS feeds published by transit agencies and data providers. Map tiles and map data are provided through CARTO and OpenStreetMap and are subject to their own terms, licences, and privacy practices.
 
-Atlas is hosted and delivered through third-party infrastructure. Vercel provides hosting and Web Analytics; Cloudflare provides parts of Atlas’s data delivery and storage; Umami provides cookie-free analytics; Google may provide optional Analytics; and CARTO and OpenStreetMap provide map services and data. These providers may process technical request information as part of hosting, security, delivery or analytics.
+Atlas is hosted and delivered through third-party infrastructure. Cloudflare provides hosting, delivery and storage; Umami provides cookie-free analytics; Google may provide optional Analytics; and CARTO and OpenStreetMap provide map services and data. These providers may process technical request information as part of hosting, security, delivery or analytics.
 
 Atlas does not sell personal information or use analytics for advertising or account profiling. We disclose information to service providers only as needed to operate, secure, measure, support, or improve Atlas, or when required by law.
 
