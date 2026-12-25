@@ -243,7 +243,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
   const out = {
     route: route.routeShortName, name: route.routeName ?? null,
     // CIV-6126: ahead of the figures: after them, an assistant had already set 2019 against today (TTC 504).
-    ...(snaps.some(olderWay) ? { olderReading: MCP_ANSWER_NOTES.historyOlderReading(snaps.filter(olderWay).map(s => s.label).join(', '), snaps.filter(s => olderWay(s) && snapshotReadingWay(s as never) === 'single').map(s => s.label).join(', ')) } : {}),
+    ...(snaps.some(olderWay) ? { olderReading: MCP_ANSWER_NOTES.historyOlderReading(snaps.filter(olderWay).map(s => s.label).join(', '), snaps.filter(s => olderWay(s) && snapshotReadingWay(s as never) === 'single').map(s => s.label).join(', '), current ? snaps.filter(s => !olderWay(s)).map(s => s.label).join(', ') : '') } : {}),
     schedules: [...snaps.map(s => ({ schedule: current && s === newest && olderWay(s) ? MCP_ANSWER_NOTES.historyOlderRow(s.label) : s.label, ...Object.fromEntries(PERIOD_KEYS.map(k => {
       const v = historyDayPeriodValue(s as never, day, k);
       if (v.kind === 'value' && suspect(s, k)) { flagged++; return [PERIOD_LABELS[k], `${historyText(s, k, v.min)} (doubtful: likely a data error, being checked)`]; }

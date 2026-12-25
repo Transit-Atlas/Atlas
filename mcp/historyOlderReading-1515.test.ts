@@ -22,7 +22,7 @@ describe('route_history names schedules read the older way (#1515)', () => {
 
   it('lists the schedules read the older way, and only those', async () => {
     const h = await routeHistory({ slug: 'older', name: 'Brampton Transit' } as never, '1', 'Weekday') as { olderReading?: string };
-    expect(h.olderReading).toBe(MCP_ANSWER_NOTES.historyOlderReading('Dec 2026', 'Dec 2026'));
+    expect(h.olderReading).toBe(MCP_ANSWER_NOTES.historyOlderReading('Dec 2026', 'Dec 2026', ''));
     expect(h.olderReading).toContain('not the map\'s grade');
     // CIV-6126: read after the figures, or after the one-direction line, it didn't stop an assistant setting 2019 against today.
     expect(Object.keys(h).indexOf('olderReading')).toBeLessThan(Object.keys(h).indexOf('schedules'));
@@ -31,9 +31,15 @@ describe('route_history names schedules read the older way (#1515)', () => {
 
   it("calls only a save never read again one direction's own wait (CIV-6126)", async () => {
     const h = await routeHistory({ slug: 'reread', name: 'Brampton Transit' } as never, '1', 'Weekday') as { olderReading?: string };
-    expect(h.olderReading).toBe(MCP_ANSWER_NOTES.historyOlderReading('Dec 2025', ''));
+    expect(h.olderReading).toBe(MCP_ANSWER_NOTES.historyOlderReading('Dec 2025', '', ''));
     expect(h.olderReading).not.toContain("one direction's own wait");
     expect(h.olderReading).toContain("Atlas can't compare any schedule listed here with today's");
+  });
+
+  it('names the schedules that do compare with today, and only where there are some (CIV-6126)', () => {
+    // CDTA 10 with six years read again: without this, an assistant refused 2020 against today because the newest save was listed.
+    expect(MCP_ANSWER_NOTES.historyOlderReading('Sep 2018, Nov 2026', '', 'Oct 2020, Oct 2025')).toContain("The schedules not listed here (Oct 2020, Oct 2025) can be compared with today's");
+    expect(MCP_ANSWER_NOTES.historyOlderReading('Sep 2018, Nov 2026', '', '')).not.toContain('not listed here (');
   });
 
   it('says nothing extra when every schedule is read the map\'s way', async () => {
