@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1280 config exceptions across 412 agencies (276 with reason, link and date); 54 in code.
+1287 config exceptions across 412 agencies (283 with reason, link and date); 54 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -19,7 +19,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
 | Split trips joined | `joinSplitTripRoutes` | 2 | 4 | 4 | 4 | 4 |
-| Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
+| Routes left out | `excludeRouteShortNames` | 9 | 32 | 7 | 7 | 7 |
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
@@ -1167,6 +1167,13 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | appalcart | POP1 | — | — | — |
 | appalcart | R1 | — | — | — |
 | appalcart | GR1 | — | — | — |
+| embark | 1 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 2 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 3 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 4 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 5 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 6 | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
+| embark | 100X | Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips. | CIV-7517 | 2026-12-25 |
 | kingcountymetro | South Lake Union Streetcar | — | — | — |
 | kingcountymetro | First Hill Streetcar | — | — | — |
 | knoxville | 51-A | — | — | — |

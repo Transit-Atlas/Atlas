@@ -65,11 +65,25 @@
   "lastFeedStart": "20261021",
   "lastRawArchiveKey": "20271220-81217f06238747f6",
   "lastFeedContentKey": "ad6582efd687b188",
+  "excludeRouteShortNames": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "100X"
+  ],
   "shows": {
     "default": "public",
     "mcp": "nowhere"
   },
   "exceptionNotes": {
+    "excludeRouteShortNames": {
+      "reason": "Citylink Edmond's seven routes are in Embark's file and in Edmond's own, so the map drew them twice. Edmond's copy has the same stops and daily trips.",
+      "issue": "CIV-7517",
+      "date": "2026-12-25"
+    },
     "shows": {
       "reason": "Its terms bar sharing with other tools without consent, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
       "issue": "#1693",
