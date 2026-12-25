@@ -1,0 +1,139 @@
+import JSZip from 'jszip';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { csvFields, readFeed } from '../card-timetable/gtfs';
+import { judge, type AgencyTimetable, type CardLine } from '../card-timetable/judge';
+import { readWords } from '../card-timetable/words';
+import { cardLines } from '../card-timetable/lines';
+import { emptyReport, addLine, mergeReports, summaryText, toCsv } from '../card-timetable/report';
+
+/**
+ * CIV-7187: the card-against-timetable check, proven by planting wrong answers. The made-up timetable, on weekdays at stop B:
+ * route 1 to Harbour every 10 minutes from 6:00 to 8:50 (AM peak); in the evening, every 20 minutes from 7:00 until 8:40 PM;
+ * three uneven trips late at night. Route 2 runs Saturdays only.
+ */
+const clock = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:00`;
+const weekday = [
+  ...Array.from({ length: 18 }, (_, i) => 360 + i * 10),
+  ...[1140, 1160, 1180, 1200, 1220, 1240],
+  ...[1385, 1395, 1470],
+];
+async function zip(): Promise<Buffer> {
+  const z = new JSZip();
+  z.file('routes.txt', 'route_id,route_short_name,route_long_name\nr1,1,"Main, Street"\nr2,2,Hill\n');
+  z.file('stops.txt', 'stop_id,stop_name\nA,Depot\nB,Middle\nC,Harbour\n');
+  z.file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nwk,1,1,1,1,1,0,0,20260101,20261231\nsa,0,0,0,0,0,1,0,20260101,20261231\n');
+  const trips = [...weekday.map((t, i) => ({ id: `t${i}`, route: 'r1', service: 'wk', start: t - 5 })), { id: 's', route: 'r2', service: 'sa', start: 600 }];
+  z.file('trips.txt', `route_id,service_id,trip_id,direction_id,trip_headsign\n${trips.map(t => `${t.route},${t.service},${t.id},0,Harbour`).join('\n')}\n`);
+  // Stop B's time is left blank: the check places it between its neighbours (5 minutes after A, 5 before C).
+  z.file('stop_times.txt', `trip_id,arrival_time,departure_time,stop_id,stop_sequence\n${trips.flatMap(t => [
+    `${t.id},${clock(t.start)},${clock(t.start)},A,1`, `${t.id},,,B,2`, `${t.id},${clock(t.start + 10)},${clock(t.start + 10)},C,3`,
+  ]).join('\n')}\n`);
+  return z.generateAsync({ type: 'nodebuffer' });
+}
+
+let timetable: AgencyTimetable;
+beforeAll(async () => {
+  timetable = { feed: await readFeed(await zip(), new Set(['B', 'C'])), releaseDate: '20260601', publishedRouteIds: new Set(['r1', 'r2']) };
+});
+
+const line = (words: string, over: Partial<CardLine> = {}): CardLine => ({
+  day: 'Weekday', period: 'amPeak', routeId: 'r1', route: '1', directionId: 0, line: 'row', label: 'to Harbour', headsign: 'Harbour', words, stop: 'B', ownStop: true, alone: true, ...over,
+});
+const verdict = (words: string, over: Partial<CardLine> = {}) => judge(timetable, line(words, over));
+
+describe('the check reads the timetable itself', () => {
+  it('places a blank stop time between its neighbours, and counts no arrival at a last stop as a bus to board', () => {
+    expect(timetable.feed.departures.get('B')![0]).toMatchObject({ min: 360, estimated: true });
+    expect(timetable.feed.departures.get('C')).toBeUndefined();
+    expect(timetable.feed.arrivals.get('C')!.length).toBeGreaterThan(0);
+    expect(csvFields('a,"b, ""c""",d')).toEqual(['a', 'b, "c"', 'd']);
+  });
+});
+
+describe('a right line agrees and a planted wrong one is caught', () => {
+  const evening = { period: 'evening' as const };
+  it.each<[string, string, Partial<CardLine>?]>([
+    ['every 10 min', 'every 30 min'],
+    ['every 20 min until 8:40 PM', 'every 20 min', evening],
+    ['every 20 min until 8:40 PM', 'every 20 min until 10:15 PM', evening],
+    ['every 20 min until 8:40 PM', 'every 8 min until 8:40 PM', evening],
+    ['18 trips from 6–9 AM', '12 trips from 6–9 AM'],
+    ['18 trips from 6–9 AM', '18 trips from 7–9 AM'],
+    ['every 10 min', 'every 10 min from 7:30 AM'],
+    ['every 10 min', 'every 10 min, with one 45 min gap'],
+    ['every 10 min', 'Irregular'],
+    ['Irregular', 'every 10 min', { period: 'late' }],
+  ])('%s is right, %s is wrong', (right, wrong, over = {}) => {
+    expect(verdict(right, over)).toEqual({ verdict: 'agrees' });
+    expect(verdict(wrong, over).verdict).toBe('disagrees');
+  });
+
+  it('names the cause', () => {
+    expect(verdict('every 5 min')).toMatchObject({ cause: 'shows buses more often than they come' });
+    expect(verdict('every 30 min')).toMatchObject({ cause: 'shows buses less often than they come, another colour band', found: 'every 10 min (18 trips)' });
+    expect(verdict('every 20 min', evening)).toMatchObject({ cause: 'service stops earlier and the line does not say' });
+    expect(verdict('every 10 min', { stop: 'C' })).toMatchObject({ cause: 'the measuring stop only sets down' });
+    expect(verdict('every 10 min', { day: 'Saturday', routeId: 'r2', route: '2' })).toMatchObject({ cause: 'gives a frequency for a single trip' });
+  });
+
+  it('checks a "no trips" card against the trips that start', () => {
+    const card = { line: 'card' as const, directionId: null, stop: null };
+    expect(verdict('no trips', { ...card, period: 'overnight' })).toEqual({ verdict: 'agrees' });
+    expect(verdict('no trips', card)).toMatchObject({ verdict: 'disagrees', cause: 'says no trips where trips start' });
+  });
+
+  it('counts a line it cannot judge as not checked, never as right', () => {
+    for (const v of [
+      verdict('every so often'), verdict('no data for this period'), verdict('every 10 min', { stop: null }),
+      verdict('every 10 min', { stop: 'Z' }), verdict('every 10 min', { routeId: 'x', route: '9' }),
+      verdict('every 10 min', { alone: false, headsign: 'Airport' }), verdict('every 10 min', { day: 'Sunday' }),
+    ]) expect(v.verdict).toBe('notChecked');
+  });
+});
+
+describe('words', () => {
+  it('reads the shapes the card writes', () => {
+    expect(readWords('At 6 AM, then every 15 min from 6:38 AM')).toMatchObject({ kind: 'every', low: 15, early: [360], from: 398 });
+    expect(readWords('every 4 min until 9:18 AM, then every 16 min')).toMatchObject({ low: 4, thenEvery: 16 });
+    expect(readWords('every 32 min, then every 17 from 4:37 PM')).toMatchObject({ beforeEvery: 32, low: 17, from: 997 });
+    expect(readWords('every 8 min until 1:19–1:22 AM')).toMatchObject({ until: { from: 79, to: 82 } });
+    expect(readWords('every 15–28 min on part of the route')).toMatchObject({ low: 15, high: 28 });
+    expect(readWords('2\u00a0trips from 11 PM–1\u2060–\u2060AM')).toBeNull();
+    expect(readWords('2 trips from 11\u00a0PM\u2060–\u20601\u00a0AM')).toMatchObject({ kind: 'trips', count: 2, spans: [{ from: 1380, to: 60 }] });
+  });
+});
+
+describe('end to end, from a published route feature', () => {
+  const feature = (every: number): GeoJSON.Feature => ({
+    type: 'Feature',
+    geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] },
+    properties: {
+      routeId: 'r1', routeShortName: '1', directionId: 0, day: 'Weekday', headsign: 'Harbour', routeType: 3, tier: '10', headway: every,
+      headwayByPeriod: { amPeak: every }, directionFilterHeadwayByPeriod: { amPeak: every }, routeFilterHeadwayByPeriod: { amPeak: every },
+      headwayByPeriodSustained: { amPeak: true }, periodCoverageHeadway: { amPeak: every }, departuresByHour: { 6: 6, 7: 6, 8: 6 },
+      stretchPeriodHeadway: { amPeak: every }, stretchPeriodSustained: { amPeak: true }, stretchRole: 'main', stretchCovers: ['main'],
+      stretchMeta: { main: { refStop: 'B', stops: 3, trips: 27, period: { amPeak: every } }, tails: [] },
+    },
+  });
+  const judged = (every: number) => cardLines([feature(every)]).filter(l => l.period === 'amPeak').map(l => ({ words: l.words, stop: l.stop, ...judge(timetable, l) }));
+
+  it('judges what the card shows, and catches a planted wrong figure', () => {
+    expect(judged(10)).toEqual([{ words: 'every 10 min', stop: 'B', verdict: 'agrees' }]);
+    expect(judged(30)).toMatchObject([{ words: 'every 30 min', verdict: 'disagrees' }]);
+  });
+});
+
+describe('report', () => {
+  it('adds the parts up, keeps counts only in the summary and the full list in the file', () => {
+    const a = emptyReport('release-x', '2026-06-01T00:00:00Z'), b = emptyReport('release-x', '2026-06-01T00:00:00Z');
+    addLine(a, 'somewhere', line('every 30 min'), verdict('every 30 min'));
+    addLine(b, 'somewhere', line('every 10 min'), verdict('every 10 min'));
+    addLine(b, 'somewhere', line('?'), verdict('?'));
+    const all = mergeReports([a, b]);
+    expect(all).toMatchObject({ agrees: 1, disagrees: 1, notChecked: 1 });
+    expect(summaryText(all)).toContain('**1 lines disagree** of 2 judged');
+    expect(summaryText(all)).not.toMatch(/Harbour|somewhere/);
+    expect(toCsv(all)).toContain('somewhere,1,r1,Weekday,amPeak,0,row,to Harbour,every 30 min,B');
+    expect(() => mergeReports([a, emptyReport('release-y', '')])).toThrow(/different releases/);
+  });
+});

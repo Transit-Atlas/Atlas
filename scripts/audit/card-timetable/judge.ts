@@ -1,0 +1,232 @@
+/**
+ * CIV-7187: does a route card line agree with the timetable? Reads only the card's words (words.ts), this check's own GTFS
+ * reading (gtfs.ts) and the shared period and tier constants.
+ *
+ * What a line claims, and the stop it is read at:
+ * - "every N min": the typical (median) wait between buses that can be boarded at the row's measuring stop, over the part of
+ *   the day, or over the hours its "from" / "until" names. With no such words, service covers the whole part of the day.
+ * - "from T" / "until T" / "At T, then": a bus boards at that time there, the first or the last of the part of the day.
+ * - "N trips from A–B": that many buses board there, inside those hours.
+ * - "with one G min gap": the longest wait there is G.
+ * - "Irregular": the buses there do not come evenly through the whole part of the day.
+ * - "no trips" (the whole card): no trip of the route starts in the part of the day.
+ *
+ * The allowances below are the check's own, not a rule of the app's.
+ */
+import { MINUTES_PER_DAY, PERIOD_MINUTES, type PeriodKey } from '../../../shared/rules/periods';
+import { PUBLIC_TIER_MAXES } from '../../../shared/rules/frequency';
+import { dayOfWeek, type Departure, type Feed } from './gtfs';
+import { readWords, type Claim } from './words';
+
+export interface CardLine {
+  day: string;
+  period: PeriodKey;
+  /** As the published files name them. */
+  routeId: string;
+  route: string;
+  directionId: number | null;
+  /** A destination row, the Shared stretch line, or the card's own "no trips". */
+  line: 'row' | 'shared' | 'card';
+  label: string;
+  headsign: string | null;
+  words: string;
+  stop: string | null;
+  /** The stop is the row's own stretch's, so no bus of the row there is a finding, not a gap in the check. */
+  ownStop: boolean;
+  /** The direction shows this one line, so every bus of the direction at the stop is its bus. */
+  alone: boolean;
+}
+
+/** Allowances: a wait may differ by the larger of 2 minutes and a fifth; a clock time by 2 minutes (3 where interpolated). */
+export const WAIT_ALLOWANCE_MIN = 2, WAIT_ALLOWANCE_SHARE = 0.2, TIME_ALLOWANCE_MIN = 2, ESTIMATED_TIME_ALLOWANCE_MIN = 3;
+/** A start or end the words don't name: no bus for more than this many of the claimed waits. */
+export const UNSAID_EDGE_WAITS = 2;
+/** How far ahead of the release's date a day type's timetables are looked for. */
+export const DATE_WINDOW_DAYS = 56;
+
+const near = (wait: number, low: number, high: number) =>
+  wait >= low - Math.max(WAIT_ALLOWANCE_MIN, low * WAIT_ALLOWANCE_SHARE) && wait <= high + Math.max(WAIT_ALLOWANCE_MIN, high * WAIT_ALLOWANCE_SHARE);
+export const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+const gapsOf = (times: number[]) => times.slice(1).map((t, i) => t - times[i]);
+const band = (wait: number) => { const i = PUBLIC_TIER_MAXES.findIndex(max => wait <= max); return i < 0 ? PUBLIC_TIER_MAXES.length : i; };
+
+/** `all` and `inPart` are the minutes buses come, each once, for waits; `trips` is one per bus of the part, for counts: two to
+ * different destinations in one minute are two trips. */
+export interface Times { all: number[]; inPart: number[]; trips: number[]; estimated: boolean }
+
+/** The part of the day's departure minutes; after midnight counts on either way of writing it. */
+export function partTimes(departures: readonly Departure[], period: PeriodKey): Times {
+  const { start, end } = PERIOD_MINUTES[period];
+  const buses = new Map<string, number>();
+  for (const d of departures) {
+    let min = Math.round(d.min);
+    if (end > MINUTES_PER_DAY && min < end - MINUTES_PER_DAY) min += MINUTES_PER_DAY;
+    buses.set(`${min}|${d.headsign}|${d.lastStopName}`, min);
+  }
+  const sorted = [...buses.values()].sort((a, b) => a - b);
+  const all = [...new Set(sorted)];
+  const inside = (t: number) => t >= start && t < end;
+  return { all, inPart: all.filter(inside), trips: sorted.filter(inside), estimated: departures.some(d => d.estimated) };
+}
+
+export interface Fault { cause: string; found: string }
+
+/** Judges one claim against one set of departures: null where they agree. */
+export function faultOf(claim: Claim, times: Times, period: PeriodKey): Fault | null {
+  const { start, end } = PERIOD_MINUTES[period];
+  const allow = times.estimated ? ESTIMATED_TIME_ALLOWANCE_MIN : TIME_ALLOWANCE_MIN;
+  const onPartClock = (t: number) => (t < start && t + MINUTES_PER_DAY < end + allow ? t + MINUTES_PER_DAY : t);
+  const at = times.inPart;
+  if (claim.kind === 'trips') {
+    if (claim.count != null && claim.count !== times.trips.length) return { cause: times.trips.length < claim.count ? 'the line counts more trips than board' : 'the line counts fewer trips than board', found: `${times.trips.length} trips` };
+    const inside = (t: number) => claim.spans.some(s => t >= onPartClock(s.from) - allow && t <= Math.max(onPartClock(s.to), onPartClock(s.from)) + allow);
+    return at.every(inside) ? null : { cause: 'trips board outside the hours the line gives', found: at.map(clock).join(' ') };
+  }
+  if (claim.kind === 'irregular') {
+    if (at.length < 3) return null;
+    const gaps = gapsOf(at), typical = median(gaps);
+    const even = typical <= PUBLIC_TIER_MAXES[PUBLIC_TIER_MAXES.length - 1] && gaps.every(g => near(g, typical, typical))
+      && at[0] - start <= typical + allow && end - at[at.length - 1] <= typical + allow;
+    return even ? { cause: 'says irregular where buses come evenly all through', found: `every ${Math.round(typical)} min` } : null;
+  }
+  if (claim.kind !== 'every') return null;
+
+  if (at.length === 0) return { cause: 'gives a frequency where no bus boards', found: 'no trips' };
+  const from = claim.from == null ? undefined : onPartClock(claim.from);
+  const until = claim.until ? { from: onPartClock(claim.until.from), to: onPartClock(claim.until.to) } : undefined;
+  if (claim.early?.some(t => !at.some(a => Math.abs(a - onPartClock(t)) <= allow))) return { cause: 'wrong time named for an early bus', found: at.slice(0, 3).map(clock).join(' ') };
+  if (from != null) {
+    if (!at.some(a => Math.abs(a - from) <= allow)) return { cause: 'wrong "from" time', found: `first ${clock(at[0])}` };
+    if (claim.beforeEvery == null && !claim.early && at[0] < from - allow) return { cause: 'wrong "from" time', found: `first ${clock(at[0])}` };
+  }
+  const last = at[at.length - 1];
+  if (until) {
+    const atUntil = at.some(a => a >= until.from - allow && a <= until.to + allow);
+    if (!atUntil || (claim.thenEvery == null && last > until.to + allow)) return { cause: 'wrong "until" time', found: `last ${clock(last)}` };
+  }
+  const steady = at.filter(t => (from == null || t >= from - allow) && (!until || t <= until.to + allow));
+  // With one bus in the stretch read, its wait is to the buses on either side of the part of the day.
+  let gaps = gapsOf(steady);
+  if (gaps.length === 0 && steady.length === 1) {
+    const i = times.all.indexOf(steady[0]);
+    gaps = gapsOf(times.all.slice(Math.max(0, i - 1), i + 2));
+  }
+  if (gaps.length === 0) return { cause: 'gives a frequency for a single trip', found: `1 trip at ${clock(at[0])}` };
+  const typical = median(gaps);
+  if (!near(typical, claim.low, claim.high)) {
+    const better = typical > claim.high;
+    const other = band(typical) !== band(better ? claim.high : claim.low) ? ', another colour band' : '';
+    return { cause: `${better ? 'shows buses more often than they come' : 'shows buses less often than they come'}${other}`, found: `every ${Math.round(typical)} min (${steady.length} trips)` };
+  }
+  for (const [every, part] of [[claim.beforeEvery, at.filter(t => from != null && t < from + allow)], [claim.thenEvery, at.filter(t => until && t >= until.from - allow)]] as const) {
+    if (every == null || part.length < 2) continue;
+    const slow = median(gapsOf(part));
+    if (!near(slow, every, every)) return { cause: 'wrong frequency for the "then" part', found: `every ${Math.round(slow)} min` };
+  }
+  if (claim.gap != null) {
+    const longest = Math.max(...gapsOf(at), 0);
+    if (!near(longest, claim.gap, claim.gap)) return { cause: 'wrong longest gap', found: `longest ${Math.round(longest)} min` };
+  }
+  const hole = UNSAID_EDGE_WAITS * claim.high;
+  if (from == null && !claim.early && at[0] - start > hole) return { cause: 'service starts later and the line does not say', found: `first ${clock(at[0])}` };
+  if (!until && end - last > hole) return { cause: 'service stops earlier and the line does not say', found: `last ${clock(last)}` };
+  return null;
+}
+
+export function clock(min: number): string {
+  const m = ((Math.round(min) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+}
+
+const addDays = (ymd: string, days: number) => new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8) + days)).toISOString().slice(0, 10).replace(/-/g, '');
+const isDayType = (ymd: string, day: string) => { const d = dayOfWeek(ymd); return day === 'Saturday' ? d === 6 : day === 'Sunday' ? d === 0 : d >= 1 && d <= 5; };
+
+/**
+ * The different timetables a route runs on one day type from the release's date on, as sets of service ids, the one most
+ * dates run first. A date it doesn't run at all is left out; a feed that has ended is read over its last weeks.
+ */
+export function timetables(feed: Feed, serviceIds: ReadonlySet<string>, day: string, releaseDate: string): Set<string>[] {
+  const from = releaseDate > feed.lastDate ? addDays(feed.lastDate, -DATE_WINDOW_DAYS) : releaseDate < feed.firstDate ? feed.firstDate : releaseDate;
+  const counts = new Map<string, { n: number; ids: Set<string> }>();
+  for (let i = 0; i <= DATE_WINDOW_DAYS; i++) {
+    const date = addDays(from, i);
+    if (date > feed.lastDate || !isDayType(date, day)) continue;
+    const ids = [...feed.servicesOn(date)].filter(id => serviceIds.has(id)).sort();
+    if (!ids.length) continue;
+    const key = ids.join('|');
+    const entry = counts.get(key) ?? counts.set(key, { n: 0, ids: new Set(ids) }).get(key)!;
+    entry.n++;
+  }
+  return [...counts.values()].sort((a, b) => b.n - a.n).map(c => c.ids);
+}
+
+export type Verdict =
+  | { verdict: 'agrees' }
+  | { verdict: 'disagrees'; cause: string; found: string }
+  | { verdict: 'notChecked'; reason: string };
+
+const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+/** A trip goes to the row's destination: its sign or its last stop names it. */
+export function goesTo(d: Departure, headsign: string): boolean {
+  const want = squash(headsign);
+  if (!want) return false;
+  return [d.headsign, d.lastStopName].some(name => { const have = squash(name); return have === want || (want.length >= 4 && have.includes(want)); });
+}
+
+export interface AgencyTimetable {
+  feed: Feed;
+  releaseDate: string;
+  /** Every route id the published files use, so a route sharing its number with another isn't pooled with it. */
+  publishedRouteIds: ReadonlySet<string>;
+}
+
+/** The feed's route ids behind a published route: its own, with any unpublished twin under the same number. */
+export function feedRouteIds(t: AgencyTimetable, line: Pick<CardLine, 'routeId' | 'route'>): Set<string> {
+  const own = t.feed.routes.filter(r => r.id === line.routeId);
+  const number = own[0]?.shortName ?? line.route;
+  return new Set(t.feed.routes.filter(r => r.id === line.routeId || (number && r.shortName === number && !t.publishedRouteIds.has(r.id))).map(r => r.id));
+}
+
+export function judge(t: AgencyTimetable, line: CardLine): Verdict {
+  const notChecked = (reason: string): Verdict => ({ verdict: 'notChecked', reason });
+  const claim = readWords(line.words);
+  if (!claim) return notChecked('words the check cannot read');
+  if (claim.kind === 'noFigure') return notChecked('the line gives no figure');
+  const routeIds = feedRouteIds(t, line);
+  if (!routeIds.size) return notChecked('route not found in the timetable');
+  const serviceIds = new Set([...routeIds].flatMap(id => (t.feed.starts.get(id) ?? []).map(s => s.serviceId)));
+  const dates = timetables(t.feed, serviceIds, line.day, t.releaseDate);
+
+  if (claim.kind === 'noTrips') {
+    const { start, end } = PERIOD_MINUTES[line.period];
+    const starts = (ids: ReadonlySet<string>) => [...routeIds].flatMap(id => t.feed.starts.get(id) ?? []).filter(s => ids.has(s.serviceId))
+      .filter(s => (s.min >= start && s.min < end) || (end > MINUTES_PER_DAY && s.min < end - MINUTES_PER_DAY)).length;
+    const n = dates.length ? starts(dates[0]) : 0;
+    return n ? { verdict: 'disagrees', cause: 'says no trips where trips start', found: `${n} trips` } : { verdict: 'agrees' };
+  }
+  if (!line.stop) return notChecked('no measuring stop in the published data');
+  if (!t.feed.stopIds.has(line.stop)) return notChecked('measuring stop not found in the timetable');
+  if (!dates.length) return notChecked('no date of this day type in the timetable');
+  const here = (map: Map<string, Departure[]>) => (map.get(line.stop!) ?? []).filter(d => routeIds.has(d.routeId));
+  const anyDirection = [...here(t.feed.departures), ...here(t.feed.arrivals)];
+  if (anyDirection.some(d => d.dir === '')) return notChecked('the timetable does not say which direction');
+  const inDirection = (list: Departure[]) => list.filter(d => d.dir === String(line.directionId ?? 0));
+  const boards = inDirection(here(t.feed.departures));
+  let own = boards;
+  if (line.line === 'row' && !line.alone) {
+    const headsign = line.headsign ?? '';
+    own = boards.filter(d => goesTo(d, headsign));
+    if (!own.length && !inDirection(here(t.feed.arrivals)).some(d => goesTo(d, headsign))) return notChecked("the row's destination cannot be matched to trips at the stop");
+  }
+  const on = (list: Departure[], ids: ReadonlySet<string>) => partTimes(list.filter(d => ids.has(d.serviceId)), line.period);
+  const times = on(own, dates[0]);
+  if (!times.inPart.length && !line.ownStop) return notChecked("the row's buses do not board at the measuring stop");
+  const fault = faultOf(claim, times, line.period);
+  if (!fault) return { verdict: 'agrees' };
+  // The likely cause, most telling first. It stays a disagreement either way.
+  let cause = fault.cause;
+  if (dates.slice(1).some(ids => !faultOf(claim, on(own, ids), line.period))) cause = 'matches the timetable of other dates only';
+  else if (own !== boards && !faultOf(claim, on(boards, dates[0]), line.period)) cause = "the figure counts other destinations' buses";
+  else if (!times.inPart.length && on(inDirection(here(t.feed.arrivals)), dates[0]).inPart.length) cause = 'the measuring stop only sets down';
+  return { verdict: 'disagrees', cause, found: fault.found };
+}
