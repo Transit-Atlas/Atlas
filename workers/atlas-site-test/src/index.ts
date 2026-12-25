@@ -1,6 +1,7 @@
 import { API_PATH, APEX_SITE_URL, SITE_TEST_DATA_PATH, SITE_URL, apiPath } from '../../../shared/rules/paths';
 import vercelJson from '../../../vercel.json';
 import { runApi } from './api';
+import { HSTS, REDIRECT_CACHE, httpsAddress, withCharset } from './vercelDefaults';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
 
 /**
@@ -12,6 +13,7 @@ import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercel
  * CIV-6012: the same Worker serves the live site as atlas-site-live (wrangler.live.jsonc, SITE_ROLE "live"). There only
  * the public address (SITE_URL) goes without noindex, so its own workers.dev address stays out of search, and the bare
  * address (APEX_SITE_URL) answers a 308 to the same path on SITE_URL, as Vercel's domain setting does today.
+ * CIV-7223: an http request gets a 308 to the same address on https before anything else, as on Vercel.
  */
 interface Env { ASSETS: Fetcher; ATLAS_DATA: R2Bucket; SITE_ROLE?: string }
 const config = vercelJson as VercelConfig;
@@ -23,10 +25,13 @@ const APEX_HOST = new URL(APEX_SITE_URL).host;
 /** CIV-6012: a request the live Worker answers as the public site, with no noindex. */
 export const isLiveAddress = (env: Pick<Env, 'SITE_ROLE'>, url: URL): boolean => env.SITE_ROLE === 'live' && url.host === LIVE_HOST;
 
+const redirectTo = (status: number, location: string, headers: Record<string, string> = {}): Response =>
+  new Response(null, { status, headers: { Location: location, 'Cache-Control': REDIRECT_CACHE, ...headers } });
+
 /** CIV-6012: the live Worker sends the bare address to the public one, path and query kept. */
 export function apexRedirect(env: Pick<Env, 'SITE_ROLE'>, url: URL): Response | null {
   if (env.SITE_ROLE !== 'live' || url.host !== APEX_HOST) return null;
-  return new Response(null, { status: 308, headers: { Location: `${SITE_URL}${url.pathname}${url.search}` } });
+  return redirectTo(308, `${SITE_URL}${url.pathname}${url.search}`, { 'Strict-Transport-Security': HSTS });
 }
 const plain = (status: number, text: string, headers: Record<string, string> = {}) =>
   new Response(text, { status, headers: { ...NOINDEX, 'Cache-Control': 'no-store', ...headers } });
@@ -77,6 +82,8 @@ async function dataFile(request: Request, bucket: R2Bucket, key: string): Promis
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    const secure = httpsAddress(url);
+    if (secure) return redirectTo(308, secure);
     const apex = apexRedirect(env, url);
     if (apex) return apex;
     const { pathname } = url;
@@ -95,6 +102,7 @@ function withHeaders(response: Response, request: Request, live = false): Respon
   const out = new Response(response.body, response);
   for (const [k, v] of headersFor(config, request, new URL(request.url))) out.headers.set(k, v);
   if (response.status >= 400) out.headers.set('Cache-Control', 'no-store');
+  out.headers.set('Strict-Transport-Security', HSTS);
   if (!live) for (const [k, v] of Object.entries(NOINDEX)) out.headers.set(k, v);
   return out;
 }
@@ -106,13 +114,19 @@ async function file(env: Env, request: Request, path: string): Promise<Response 
   url.pathname = pathname;
   url.search = search;
   const response = await env.ASSETS.fetch(new Request(url, request));
-  return response.status === 404 ? null : response;
+  if (response.status === 404) return null;
+  const out = new Response(response.body, response);
+  const type = out.headers.get('Content-Type');
+  if (type) out.headers.set('Content-Type', withCharset(type));
+  // Any site may read a file, as on Vercel.
+  out.headers.set('Access-Control-Allow-Origin', '*');
+  return out;
 }
 
 export async function site(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const redirect = redirectFor(config, request, url);
-  if (redirect) return new Response(null, { status: redirect.status, headers: { Location: redirect.location } });
+  if (redirect) return redirectTo(redirect.status, redirect.location);
   if (url.pathname !== '/' && !url.pathname.endsWith('/')) {
     const real = await file(env, request, url.pathname + url.search);
     if (real) return real;

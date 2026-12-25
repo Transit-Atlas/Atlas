@@ -12,7 +12,7 @@ import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { splitPaths, type SplitManifest } from '../shared/mcpSplitStore';
-import type { IndexedAgency, RouteSummary } from '../shared/mcpStore';
+import type { IndexedAgency, McpStoppedRoute, RouteSummary } from '../shared/mcpStore';
 import { cachedReleaseId, diskStore } from './diskStore';
 import { agencyFiles, historyFiles, indexEntryOf, rankFiles, slimCatalog } from './splitBuild';
 import { indexAgency } from './localData';
@@ -42,6 +42,8 @@ if (history) for (const [path, value] of historyFiles(history)) put(path, value)
 
 // CIV-3289: each agency's place points for list_agencies near, made while its route file is loaded.
 const places: Record<string, Array<[number, number]>> = {};
+// CIV-6292: every agency's routes out for a break, in one small file, so a route asked for with no agency finds them too.
+const stopped: Record<string, McpStoppedRoute[]> = {};
 // Each split agency's ranking index entry, from the summaries just made for it (splitBuild indexEntryOf), so the
 // ranking files need no second pass over every route file.
 const entries = new Map<string, IndexedAgency>();
@@ -55,6 +57,8 @@ for (const [i, a] of agencies.entries()) {
   if (mayRedistribute(a.slug)) {
     const points = await data.agencyPlacesOf(a.slug);
     if (points.length) places[a.slug] = points;
+    const out = (await store.stoppedRoutes?.(a.slug)) ?? [];
+    if (out.length) stopped[a.slug] = out.map(({ routeId, shortName, longName, routeType, backOn }) => ({ routeId, shortName, longName, routeType, backOn }));
   }
   data.forget(a.slug);
   if ((i + 1) % 25 === 0 || i + 1 === agencies.length) console.error(`${i + 1}/${agencies.length}`);
@@ -70,6 +74,7 @@ for (const a of unsplit) {
 // #1693: an agency whose terms bar serving its data to other tools gets no ranking files here (its catalog entry stays, so the hosted server can say why it can't answer).
 for (const [path, value] of rankFiles(have.map(a => entries.get(a.slug)!).filter(a => mayRedistribute(a.slug)))) put(path, value);
 put(splitPaths.places, places);
+put(splitPaths.stoppedRoutes, stopped);
 const manifest: SplitManifest = { releaseId: process.env.ATLAS_MCP_RELEASE ?? cachedReleaseId() ?? 'local', builtAt: new Date().toISOString(), // A check build of a few agencies can still list every agency (ATLAS_SPLIT_MANIFEST_ALL=1), so list_agencies answers as the full release does.
   agencies: (process.env.ATLAS_SPLIT_MANIFEST_ALL ? have : agencies).map(a => a.slug) };
 put(splitPaths.manifest, manifest);

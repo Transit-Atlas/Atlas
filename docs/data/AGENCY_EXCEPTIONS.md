@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1275 config exceptions across 412 agencies (271 with reason, link and date); 54 in code.
+1279 config exceptions across 412 agencies (275 with reason, link and date); 54 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -23,7 +23,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
-| Feed preprocessing fix | `preprocess` | 17 | 18 | 3 | 3 | 3 |
+| Feed preprocessing fix | `preprocess` | 18 | 19 | 4 | 4 | 4 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
@@ -32,7 +32,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
 | Headsign from the last stop | `headsignFromLastStop` | 10 | 10 | 3 | 3 | 3 |
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
-| Trips with no direction left as the feed has them | `keepBlankDirections` | 2 | 2 | 2 | 2 | 2 |
+| Trips with no direction left as the feed has them | `keepBlankDirections` | 3 | 4 | 4 | 4 | 4 |
 | Unnamed trips take the name of trips over the same stops | `headsignFromSameStops` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
@@ -52,7 +52,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Origin read from its own trips | `originOwnTripRows` | 1 | 1 | 1 | 1 | 1 |
 | Stop card shows its own destination's wait | `stopValuesOwnDestination` | 1 | 1 | 1 | 1 | 1 |
 | Main stretch by visits | `mainStretchByVisits` | 1 | 1 | 1 | 1 | 0 |
-| Reference stop set | `refStopOverrides` | 4 | 4 | 4 | 4 | 3 |
+| Reference stop set | `refStopOverrides` | 5 | 5 | 5 | 5 | 4 |
 | Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
 | Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 2 | 2 | 2 | 2 | 2 |
@@ -1224,6 +1224,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | eugene-ltd | eugene-emx-patterns | — | — | — |
 | eugene-ltd | interpolate-untimed-stops | — | — | — |
 | evansville | interpolate-untimed-stops | The feed times only each trip's first and last stop, so every stop between them was dropped (stops 373 to 0) | CIV-4443 | 2026-12-07 |
+| frederick | fill-partly-timed-stops | The feed times some stops of route 50 on only some of its buses, so a bus about every 30 minutes read as one every 60. The buses without a time take the same m… | CIV-7161 | 2026-12-24 |
 | gptc | fill-partly-timed-stops | The feed times 5 stops of route R4 on only 6 of its 13 weekday buses, so an hourly line read "Irregular" and "no trips from 7–11 PM". Only those stops are fill… | CIV-6277 | 2026-12-24 |
 | london | london-route-names | — | — | — |
 | lynx | interpolate-untimed-stops | — | — | — |
@@ -1312,6 +1313,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | bangor | 6113 | Route A, as before CIV-6277: with its last two inbound buses placed, the weekday 3-7 PM card lost "until 5:25 PM", because they end at the stop the card reads … | CIV-6277 | 2026-12-24 |
+| frederick | 6155 | Routes 20 and BJS stay as the feed has them. It leaves some of their stop times blank too, and nobody has checked that those buses stop there, so only route 50… | CIV-7161 | 2026-12-24 |
+| frederick | 6164 | Routes 20 and BJS stay as the feed has them. It leaves some of their stop times blank too, and nobody has checked that those buses stop there, so only route 50… | CIV-7161 | 2026-12-24 |
 | st-lawrence | 5856 | Route 71 on weekdays, as before CIV-6277: its 7:15 AM bus has no direction in the feed, and with it placed the 6-9 AM card said the route runs only from 8-9 AM… | CIV-6277 | 2026-12-24 |
 
 ## Unnamed trips take the name of trips over the same stops (`headsignFromSameStops`)
@@ -1485,6 +1488,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | cape-cod | routeShortName id:2976, stopId 800576, directionId 0 | CIV-4428: the Sealine toward Hyannis was read at Community Health Center, 42 minutes down the line, so each period's first wait ran from the period start to a … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1381 | 2026-12-07 |
+| frederick | routeShortName 50, stopId 162844, directionId 0 | Toward Waverley, the middle stop is one the feed times on only some buses, and the filled-in times made a bus every 30 minutes read as every 33; read at 162844… | https://github.com/Transit-Atlas/Atlas-Internal/issues/2255 | 2026-12-24 |
 | nyct-subway | routeShortName J, stopId J27S, directionId 1 | The J's AM skip-stop pattern runs past Chauncey St (J28S), the middle stop; read at Broadway Junction, which every J serves. | https://github.com/Transit-Atlas/Atlas-Internal/issues/750 | — |
 | sun-metro | routeShortName 02, stopId 4520, directionId 1 | Toward Downtown, 15 of the 02's 23 weekday trips go by Father Rahm Ave (486, the middle stop) and 8 by Seventh Ave, swapping three times a day; read at 509 St … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1888 | 2026-12-16 |
 | ttc | routeShortName 133, stopId 1379, directionId 0 | The version without Centenary Hospital, which runs the whole weekday AM peak, skips 11597, the middle stop; read at 1379, the stop before it, which every 133 s… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1873 | 2026-12-20 |

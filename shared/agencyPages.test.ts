@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   agencyIntroSentence, agencyMention, agencyTitle, sharedOfficialNames, agencySpansArea, namesList, agencyBreadcrumbs, agencyDatesText, agencyLeadSentence, agencyMapHref, agencyPageDescription, agencyPageH1, agencyPageJsonLd, hasMiddayService,
-  agencyPageData, agencyPagePath, agencyPageTitle, agencyStats, bandCounts, nearbyAgencies, resolveAgencySeo, trimRedundantCity,
+  agencyPageData, agencyPageWords, agencyPagePath, agencyPageTitle, agencyStats, bandCounts, nearbyAgencies, resolveAgencySeo, trimRedundantCity,
   type AgencyPageRoute, type AgencyPageSummary, bestRoute, modesText, listingEndedNotice, listingEndHasPassed, rushHourOnlyAgency, noMiddayServiceAgency,
 } from './agencyPages';
 import { agencyTodayYmd } from './feedAvailability';
@@ -227,6 +227,35 @@ describe('agencyIntroSentence', () => {
     expect(agencyIntroSentence({ ...base, routes: rs([3, 10]) }, 'Hamilton')).toBe('The Hamilton Street Railway operates 1 route in Hamilton with 1,980 stops.');
     expect(agencyIntroSentence({ ...base, stops: undefined, routes: rs([3, 10]) }, 'the Bay Area')).toBe('The Hamilton Street Railway operates 1 route in the Bay Area.');
     expect(agencyIntroSentence({ ...base, routes: [] }, 'Hamilton')).toBe('The Hamilton Street Railway has no weekday routes in the data.');
+  });
+
+  // CIV-6177: nothing runs until a later day (Telluride's Galloping Goose): the page says when it's back, until that day comes.
+  it('an agency that has stopped for a while says when it is back', () => {
+    const on = (today: string, resumesOn?: string) => agencyIntroSentence({ ...base, routes: [], resumesOn }, 'Hamilton', [], [], undefined, undefined, today);
+    const plain = 'The Hamilton Street Railway has no weekday routes in the data.';
+    expect(on('20261224', '20270110')).toBe('The Hamilton Street Railway isn’t running until January 10.');
+    expect(on('20270109', '20270110')).toContain('until January 10.');
+    expect(on('20270110', '20270110')).toBe(plain);
+    expect(on('20270201', '20270110')).toBe(plain);
+    expect(on('20261224')).toBe(plain);
+  });
+
+  it('by its common name where it has one: the town has not stopped, its bus has', () => {
+    const a = { name: 'Town of Telluride (Galloping Goose)', commonName: 'Galloping Goose', city: 'Telluride', routes: [], resumesOn: '20270110' };
+    expect(agencyIntroSentence(a, 'Telluride', [], [], undefined, undefined, '20261224')).toBe('Galloping Goose isn’t running until January 10.');
+    expect(agencyIntroSentence(a, 'Telluride', [], [], undefined, undefined, '20270110')).toBe('Town of Telluride has no weekday routes in the data.');
+  });
+
+  it('a page not rebuilt since drops that sentence, in its description too, on the day service is back', () => {
+    const plain = 'The Hamilton Street Railway has no weekday routes in the data.';
+    const stopped = { ...TTC, ...base, routes: [], routeCount: 0, connections: [], resumesOn: '29990110' };
+    const data = agencyPageData(stopped, [stopped]);
+    const sentence = 'The Hamilton Street Railway isn’t running until January 10.';
+    expect(agencyPageWords(data, '29990109')).toEqual({ intro: sentence, description: sentence });
+    expect(agencyPageWords(data, '29990110')).toEqual({ intro: plain, description: plain });
+    const open = agencyPageData({ ...stopped, resumesOn: undefined }, [stopped]);
+    expect(open.onceBack).toBeUndefined();
+    expect(agencyPageWords(open, '29990110').intro).toBe(plain);
   });
 
   it('lists names', () => {

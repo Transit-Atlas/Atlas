@@ -245,7 +245,7 @@ jobs:
       - name: Build the trip record
         id: trips
         continue-on-error: true
-        run: npx tsx scripts/live/live-trip-record.ts build --slug ttc --obs "$LIVE_DATA/out" --out "$LIVE_DATA/trips-out"
+        run: npx tsx scripts/live/live-trip-record.ts build --slug ttc --obs "$LIVE_DATA/out" --out "$LIVE_DATA/trips-out" --fetch "$LIVE_DATA/review/fetch.json"
 
       - name: Write the summary
         if: always()
