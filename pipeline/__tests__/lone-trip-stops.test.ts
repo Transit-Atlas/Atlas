@@ -66,6 +66,9 @@ describe('applyLoneTripStops', () => {
     it('keeps one other weekday where the row has no trip there on its own, so the line stays', () => {
       expect(read([...on('mon', ['Monday']), ...on('rest', ['Friday'])], day('Wednesday'))).toEqual({ S1: [550] });
     });
+    it('keeps one weekday where the direction has none of its own (Marin 625 at 40472: 3:29 on three days, 3:46 on Fridays)', () => {
+      expect(read([...on('mon', ['Monday', 'Tuesday', 'Thursday']), ...on('rest', ['Friday'])], day(undefined))).toEqual({ S1: [550] });
+    });
     it("leaves another weekday's trip out of the rows' own figures where the usual trips leave that part of the day", () => {
       expect(read(on('mon', ['Monday']), day('Wednesday', 600))).toBeUndefined();
     });
@@ -108,7 +111,7 @@ describe('applyLoneTripStops', () => {
       expect([at.weekday, at.calls?.get('S1'), at.arrivesOnly('S1', 552), at.arrivesOnly('END', 1380)]).toEqual(['Wednesday', [552], false, true]);
       expect(read(row(null as unknown as string), slot)).toMatchObject({ weekday: 'Monday' });
     });
-    it("counts one day's trips at a stop no row lists where the destination's weekday isn't the direction's (Marin 625 at 40472)", () => {
+    it("counts one day's trips at a stop no row lists where the destination's weekday isn't the direction's", () => {
       // The one-off trips: 9:10 on Mondays, the direction's day, and 9:12 on Fridays, the destination's. The off-list step adds the direction's.
       const trip = (inGroup: boolean, inHeadsign: boolean) => [{ shortName: '2', dirId: '0', dayType: 'Weekday', headsign: 'Bus Terminal', inGroup, inHeadsign }];
       const tripGroupByTripId = new Map([['mon', trip(true, false)], ['rest', trip(false, true)]]);

@@ -104,12 +104,14 @@ export function loneStopDepartures<F extends Feature>(
     const sameDestination = rows.filter(([f, s]) => f.properties.routeId === feature.properties.routeId && s.dirId === slot.dirId && s.day === slot.day && f.properties.headsign === feature.properties.headsign);
     const listed = new Set(sameDestination.flatMap(([f]) => (f.properties.stopOrder as string[] | undefined) ?? []));
     // At a stop no row of the direction lists, addOffListDepartures adds the direction's trips of the direction's weekday. The one-off
-    // trips are that day's too, or two days' trips were counted as one's (Marin 625 at 40472: 3:29 on Mondays and 3:46 on Fridays read 2).
+    // trips are that day's too, or two days' trips would be counted as one's.
     const anyRowLists = ownDay.offList && rowPassRun
       ? new Set(rows.filter(([, s]) => s.shortName === slot.shortName && s.dirId === slot.dirId && s.day === slot.day).flatMap(([f]) => (f.properties.stopOrder as string[] | undefined) ?? [])) : null;
+    // A direction with no weekday of its own keeps the one weekday with the most one-off trips, never every weekday's (Marin 625 at 40472:
+    // 3:29 on three days and 3:46 on Fridays read 2 trips).
     const stops = [...byStop].map(([stopId, trips]) => {
       const rowDay = anyRowLists && !anyRowLists.has(stopId) ? ownDay.offList! : ownDay, day = rowDay.weekday;
-      return { stopId, rowDay, list: trips.map(d => ({ ...d, onRowDay: day === undefined || d.weekdays.has(WEEKDAYS.indexOf(day)) })) };
+      return { stopId, rowDay, list: trips.map(d => ({ ...d, onRowDay: day !== undefined && d.weekdays.has(WEEKDAYS.indexOf(day)) })) };
     });
     if (stops.every(({ list }) => list.every(d => d.onRowDay))) continue;
     for (const { stopId, rowDay, list } of stops) {
