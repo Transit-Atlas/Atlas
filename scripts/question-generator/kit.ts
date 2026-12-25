@@ -4,7 +4,8 @@ import { WEEKDAYS, type DayType } from '../../shared/rules/days';
 import { seededShuffle } from '../../shared/seededRandom';
 import { clockTime, hourTime } from '../../shared/timeText';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
-import { firstBoarding, isUneven, tripsIn, usualWait, waitIn, type Departure, type Feed, type Route, type Trip, type Wait } from './feed';
+import { metresBetween } from '../../shared/geoDistance';
+import { everyLap, isUneven, tripsIn, usualWait, waitIn, type Departure, type Feed, type Route, type Trip, type Wait } from './feed';
 
 export interface Ctx {
   agency: string;
@@ -53,13 +54,59 @@ export const destinations = (c: Ctx, trips: readonly Trip[]) => {
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([name]) => name);
 };
 
-/** A route's trips by the feed's own direction; null where the feed gives none (nothing here guesses one). */
-export function directionsOf(r: Route): Map<string, Trip[]> | null {
-  const out = new Map<string, Trip[]>();
-  for (const t of r.trips) {
-    if (t.direction == null) return null;
-    (out.get(t.direction) ?? out.set(t.direction, []).get(t.direction)!).push(t);
+/** Stops of one name farther apart than this are two places, so the name alone has no one answer. */
+export const ONE_PLACE_M = 400;
+
+/** One way's trips and the pattern most of them run. */
+interface Way { trips: Trip[]; usual: Trip }
+const apart = (c: Ctx, a: string, b: string) => { const x = c.feed.stops.get(a), y = c.feed.stops.get(b); return x && y ? metresBetween(x, y) : NaN; };
+const firstOf = (t: Trip) => t.visits[0].stop, lastOf = (t: Trip) => t.visits[t.visits.length - 1].stop;
+/** Whether `t` heads back to where `u` comes from. Branches from one end, and a trip that carries on from where `u` stops, don't. */
+const headsBack = (c: Ctx, t: Trip, u: Trip) =>
+  apart(c, lastOf(t), firstOf(u)) + ONE_PLACE_M < apart(c, firstOf(t), firstOf(u)) && apart(c, firstOf(t), lastOf(u)) + ONE_PLACE_M < apart(c, lastOf(t), lastOf(u));
+
+/**
+ * CIV-7294: some feeds file both ways under one direction (Blacksburg CRC, Sunshine CONN-EX#1), so the trips the feed calls one direction
+ * are told apart by where they start and end. The rest (short turns, loops) go with the way whose end they share, else whose stops.
+ */
+function waysIn(c: Ctx, trips: readonly Trip[]): Way[] {
+  const patterns = new Map<string, Trip[]>();
+  for (const t of trips) { const k = t.visits.map(v => v.stop).join('|'); (patterns.get(k) ?? patterns.set(k, []).get(k)!).push(t); }
+  const runs = (list: readonly Trip[]) => list.reduce((n, t) => n + t.shifts.length, 0), all = [...patterns.values()].sort((a, b) => runs(b) - runs(a));
+  const there = all.find(([t]) => apart(c, firstOf(t), lastOf(t)) > ONE_PLACE_M)?.[0], back = there && all.find(([t]) => headsBack(c, t, there))?.[0];
+  if (!there || !back) return [{ trips: [...trips], usual: there ?? all[0][0] }];
+  const legs = (t: Trip) => new Set(t.visits.slice(1).map((v, i) => `${t.visits[i].stop}|${v.stop}`)), legsThere = legs(there), legsBack = legs(back);
+  const sharesEnd = (t: Trip, u: Trip) => apart(c, firstOf(t), firstOf(u)) <= ONE_PLACE_M || apart(c, lastOf(t), lastOf(u)) <= ONE_PLACE_M;
+  const isBack = (t: Trip) => {
+    if (headsBack(c, t, there)) return true;
+    const a = sharesEnd(t, there), b = sharesEnd(t, back);
+    if (a !== b) return b;
+    const own = [...legs(t)];
+    return own.filter(l => legsBack.has(l)).length > own.filter(l => legsThere.has(l)).length;
+  };
+  const ways: [Way, Way] = [{ trips: [], usual: there }, { trips: [], usual: back }];
+  for (const list of all) ways[isBack(list[0]) ? 1 : 0].trips.push(...list);
+  return ways;
+}
+
+const directions = new WeakMap<Route, Map<string, Trip[]> | null>();
+/** A route's trips by direction: the feed's own, split where it holds both ways; null where the feed gives none (nothing here guesses one). */
+export function directionsOf(c: Ctx, r: Route): Map<string, Trip[]> | null {
+  const known = directions.get(r);
+  if (known !== undefined) return known;
+  const byFeed = new Map<string, Trip[]>();
+  for (const t of r.trips) if (t.direction != null) (byFeed.get(t.direction) ?? byFeed.set(t.direction, []).get(t.direction)!).push(t);
+  let out: Map<string, Trip[]> | null = null;
+  if (r.trips.every(t => t.direction != null)) {
+    const split = [...byFeed].map(([d, trips]) => ({ d, ways: waysIn(c, trips) }));
+    out = new Map(split.map(({ d, ways }) => [d, ways[0].trips]));
+    for (const { d, ways: [there, back] } of split) if (back) {
+      // Where the feed's other direction already runs that way, they are the same way.
+      const same = split.find(o => o.d !== d && headsBack(c, o.ways[0].usual, there.usual));
+      if (same) out.get(same.d)!.push(...back.trips); else out.set(`${d} back`, back.trips);
+    }
   }
+  directions.set(r, out);
   return out;
 }
 
@@ -86,7 +133,7 @@ export function mostServedStop(trips: readonly Trip[]): string | null {
   return [...n].sort((a, b) => b[1].trips - a[1].trips || a[1].order / a[1].trips - b[1].order / b[1].trips || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
 }
 
-export const departures = (c: Ctx, trips: readonly Trip[], stops: ReadonlySet<string>, ymd: string, start: number, end: number): Departure[] => tripsIn(c.feed, trips, ymd, start, end, firstBoarding(stops));
+export const departures = (c: Ctx, trips: readonly Trip[], stops: ReadonlySet<string>, ymd: string, start: number, end: number): Departure[] => tripsIn(c.feed, trips, ymd, start, end, everyLap(stops));
 export const waitAt = (c: Ctx, trips: readonly Trip[], stops: ReadonlySet<string>, ymd: string, p: Period): Wait => waitIn((start, end) => departures(c, trips, stops, ymd, start, end), startOf(p), endOf(p));
 
 /** Rule 2: each date worked out on its own, dates with the same answer together; null when any date doesn't suit. */
