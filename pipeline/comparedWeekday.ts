@@ -42,13 +42,18 @@ export function countOnComparedWeekday<D extends CountedWeekday>(before: D | nul
   const leftOut = [...weeks.before.leftOut, ...weeks.after.leftOut];
   const ordinary = (days: DayName[]) => days.filter(day => !leftOut.includes(day));
   const differ = ordinary(ranBefore).join() !== ordinary(ranAfter).join();
-  if (!differ && ranBefore.includes(weeks.before.counted) && ranAfter.includes(weeks.after.counted)) return { before, after };
-  const shared = ranBefore.filter(day => ranAfter.includes(day));
+  // A holiday's trips are its own, so an ordinary shared day comes first, the usual counted day included.
+  const all = ranBefore.filter(day => ranAfter.includes(day)), shared = ordinary(all).length ? ordinary(all) : all;
+  const asCounted = (day: DayName, ran: DayName[]) => ran.includes(day) && (shared.includes(day) || !shared.length || shared === all);
+  if (!differ && asCounted(weeks.before.counted, ranBefore) && asCounted(weeks.after.counted, ranAfter)) return { before, after };
   const day = [weeks.after.counted, weeks.before.counted].find(d => shared.includes(d)) ?? (shared.length ? usualWeekday(shared, after.tripsByWeekday!, leftOut) : null);
-  // A week whose only days are left-out ones names them: there is nothing else to say.
-  const named = (ran: DayName[]) => (!differ ? undefined : ordinary(ran).length ? ordinary(ran) : ran);
+  // Each week's days without its own left-out ones; a week whose only days are left-out names them: there is nothing else to say.
+  const named = (ran: DayName[], own: readonly DayName[]) => {
+    const usual = ran.filter(d => !own.includes(d));
+    return !differ ? undefined : usual.length ? usual : ran;
+  };
   return {
-    before: on(before, day ?? usualWeekday(ranBefore, before.tripsByWeekday!, leftOut), named(ranBefore)),
-    after: on(after, day ?? usualWeekday(ranAfter, after.tripsByWeekday!, leftOut), named(ranAfter)),
+    before: on(before, day ?? usualWeekday(ranBefore, before.tripsByWeekday!, leftOut), named(ranBefore, weeks.before.leftOut)),
+    after: on(after, day ?? usualWeekday(ranAfter, after.tripsByWeekday!, leftOut), named(ranAfter, weeks.after.leftOut)),
   };
 }

@@ -1,5 +1,4 @@
 import { frequencyChange } from '../../../shared/frequencyChange';
-import { countedOnDifferentDays } from '../../../shared/comparedWeekday';
 import { PERIOD_KEYS, type PeriodKey } from '../../../shared/config';
 import { RUN_STEP_MIN, SPAN_STEP_MIN, TRIP_STEP, changeSize, periodChange, routeFrequencyChange, type StudioBeforeAfterFile, type StudioPeriodChange, type StudioRouteChange } from '../../../shared/studioBeforeAfter';
 import { agencyFleet, agencyScheduledAtHour, type StudioDay, type StudioVehiclesFile } from '../../../shared/studioVehicles';
@@ -130,7 +129,7 @@ const GROUP_KEYS: Record<StudioRouteChange['size'], ReadonlyArray<string> | null
 function movedSteps(c: StudioRouteChange, key: string): number {
   const b = c.before!, a = c.after!;
   const by = (x: number | null | undefined, y: number | null | undefined, step: number) => (x == null && y == null ? 0 : x == null || y == null ? Infinity : Math.abs(x - y) / step);
-  if (key === 'trips') return countedOnDifferentDays(b, a) ? 0 : by(b.trips, a.trips, TRIP_STEP);
+  if (key === 'trips') return by(b.trips, a.trips, TRIP_STEP);
   if (key === 'first' || key === 'last') return by(b[key], a[key], SPAN_STEP_MIN);
   if (key === 'run') return Math.max(by(b.runMinutes[0], a.runMinutes[0], RUN_STEP_MIN), by(b.runMinutes.at(-1), a.runMinutes.at(-1), RUN_STEP_MIN));
   return frequencyChange(b.headway[key as PeriodKey], a.headway[key as PeriodKey])?.steps ?? 0;

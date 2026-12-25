@@ -47,12 +47,11 @@ describe('schedule_changes on part-week routes (CIV-6866)', () => {
     expect(r.daysNote).toBe('In the weeks read, it runs on Friday in the older schedule and Monday to Friday in the newer. Both counts are for a Friday: say so with them.');
     expect(r.frequencyChanges[0].tripsPerDay).toBe('30 → 10 on Friday');
   });
-  it('no shared day: no arrow and no better or worse', async () => {
+  it('no shared day: nothing is compared, grades included', async () => {
     const r = await one('3');
-    expect(r.daysNote).toBe("In the weeks read, it runs on Friday in the older schedule and Monday to Thursday in the newer. Give each schedule's trips with its day. Don't compare them or say it has more or fewer trips.");
-    expect(r.frequencyChanges[0].tripsByDay).toEqual({ older: '30 on Friday', newer: '10 on Monday' });
-    expect(r.frequencyChanges[0]).not.toHaveProperty('tripsPerDay');
-    expect(r.frequencyChanges[0]).not.toHaveProperty('better');
+    expect(r.result).toBe("In the weeks read, it runs on Friday in the older schedule and Monday to Thursday in the newer. Give each schedule's trips with its day. Don't compare them or say it has more or fewer trips.");
+    expect(r.tripsByDay).toEqual({ older: '30 on Friday', newer: '10 on Monday' });
+    expect(r.frequencyChanges).toBeUndefined();
   });
   it('the same part-week days: the day beside the count, no sentence', async () => {
     const r = await one('4');
@@ -69,6 +68,6 @@ describe('schedule_changes on part-week routes (CIV-6866)', () => {
     expect(r.routesAddedOrRemovedTrips.map((x: { route: string }) => x.route)).toEqual(['9']);
     expect(r.partWeekRoutes.map((x: { route: string }) => x.route)).toEqual(['360', '361', '2', '3', '5']);
     expect(r.countedDayNote).toBe(MCP_ANSWER_NOTES.changesCountedDay);
-    expect(r.frequencyChanges.some((x: { route: string }) => /^36/.test(x.route))).toBe(false);
+    expect(r.frequencyChanges.some((x: { route: string }) => /^3/.test(x.route))).toBe(false);
   });
 });

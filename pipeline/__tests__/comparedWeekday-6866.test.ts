@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DayName } from '../../shared/rules/days';
 import { countOnComparedWeekday, type CountedWeek } from '../comparedWeekday';
 import { compareFeedSides, comparisonMarkdown, readFeedSide } from '../feedCompare';
-import { studioBeforeAfterFile } from '../../shared/studioBeforeAfter';
+import { pairedStudioFile, studioBeforeAfterFile } from '../../shared/studioBeforeAfter';
 
 // CIV-6866: the schedule comparison counted Wednesday's trips only, so a route that runs part of the week (YRT 360, Fridays) read 0.
 
@@ -36,6 +36,17 @@ describe('the weekday a comparison counts (Strategy, 2026-12-25)', () => {
     const noMonday = ran({ Tuesday: 20, Wednesday: 20, Thursday: 20, Friday: 20 });
     expect(count(noMonday, all(20), { before: ['Monday'] })).toEqual({ before: noMonday, after: all(20) });
     expect(count(noMonday, all(20)).before!.runsOn).toEqual(['Tuesday', 'Wednesday', 'Thursday', 'Friday']);
+  });
+  it('never a holiday where an ordinary day is shared, the usual Wednesday included', () => {
+    const { before, after } = count(all(20), ran({ Wednesday: 6, Thursday: 20 }), { after: ['Wednesday'] });
+    expect([before!.countedOn, before!.trips, after!.countedOn, after!.trips]).toEqual(['Thursday', 20, 'Thursday', 20]);
+    const same = count(all(20), ran({ Monday: 20, Tuesday: 20, Wednesday: 6, Thursday: 20, Friday: 20 }), { after: ['Wednesday'] });
+    expect([same.before!.trips, same.after!.trips, same.after!.runsOn]).toEqual([20, 20, undefined]);
+    expect(same.after!.countedOn).not.toBe('Wednesday');
+  });
+  it("one week's holiday is still named among the other week's days", () => {
+    const { before, after } = count(all(20), ran({ Friday: 20 }), { after: ['Monday'] });
+    expect([before!.runsOn!.length, after!.runsOn]).toEqual([5, ['Friday']]);
   });
   it('a route in one week only is counted on a day it runs, and a full-week one is left alone', () => {
     expect(count(ran({ Friday: 30 }), null)).toEqual({ before: { trips: 30, tripsByWeekday: { Friday: 30 }, countedOn: 'Friday', runsOn: ['Friday'] }, after: null });
@@ -97,11 +108,15 @@ describe('two schedules, read and compared', () => {
     expect(cmp.changed.find(c => c.route === 'F')!.days.Weekday!.what).toContain('trips');
   });
 
-  it('no shared day is never compared by trips', async () => {
-    const { cmp } = await compare(await feed([full, { id: 'F', days: ['Friday'], trips: 15 }]), await feed([full, { id: 'F', days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'], trips: 10 }]));
-    const change = cmp.changed.find(c => c.route === 'F') ?? cmp.otherWeekdays.find(c => c.route === 'F')!;
-    expect(change.days.Weekday!.what).not.toContain('trips');
-    expect(comparisonMarkdown(cmp)).not.toMatch(/15 on Friday → /);
+  it('no shared day is never compared', async () => {
+    const { cmp, file } = await compare(await feed([full, { id: 'F', days: ['Friday'], trips: 15 }]), await feed([full, { id: 'F', days: ['Monday', 'Tuesday', 'Wednesday', 'Thursday'], trips: 10 }]));
+    expect(cmp.changed.map(c => c.route)).toEqual([]);
+    const { before, after } = cmp.otherWeekdays.find(c => c.route === 'F')!.days.Weekday!;
+    expect([before!.trips, before!.countedOn, after!.trips, after!.countedOn]).toEqual([15, 'Friday', 10, 'Monday']);
+    expect(comparisonMarkdown(cmp)).not.toMatch(/15 on Friday/);
+    expect(file.changes).toEqual([]);
+    // Studio's page doesn't count it among the routes that didn't change.
+    expect(pairedStudioFile(file).unchanged).toEqual(['A']);
   });
 
   it('other days with the same figures stay unchanged on the page and are kept for the MCP', async () => {

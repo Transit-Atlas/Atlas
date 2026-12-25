@@ -506,10 +506,11 @@ export function dayDifferences(before: RouteDay | null, after: RouteDay | null):
   if (!before && !after) return [];
   if (!before) return ['service starts'];
   if (!after) return ['service ends'];
+  // CIV-6866: two weeks with no weekday in common are never compared, in trips, frequency or times.
+  if (countedOnDifferentDays(before, after)) return [];
   const what: string[] = [];
   if (PERIOD_KEYS.some(k => (before.headway[k] ?? null) !== (after.headway[k] ?? null))) what.push('headway');
-  // CIV-6866: trips counted on two different weekdays are never compared.
-  if (before.trips !== after.trips && !countedOnDifferentDays(before, after)) what.push('trips');
+  if (before.trips !== after.trips) what.push('trips');
   if (before.first !== after.first || before.last !== after.last) what.push('span');
   if (JSON.stringify(runs(before)) !== JSON.stringify(runs(after))) what.push('run time');
   return what;
@@ -564,7 +565,7 @@ export function compareFeedSides(slug: string, before: FeedSide & { file: string
     if (Object.keys(change.days).length) { out.changed.push(change); continue; }
     out.unchanged.push(name);
     const bd = b.days.Weekday, ad = a.days.Weekday;
-    if (comparedDays.includes('Weekday') && bd?.runsOn && ad?.runsOn) out.otherWeekdays.push({ ...change, days: { Weekday: { before: bd, after: ad, what: [] } } });
+    if (comparedDays.includes('Weekday') && bd && ad && (countedOnDifferentDays(bd, ad) || (bd.runsOn && ad.runsOn))) out.otherWeekdays.push({ ...change, days: { Weekday: { before: bd, after: ad, what: [] } } });
   }
   return out;
 }
