@@ -211,15 +211,8 @@ export function rowDayReader<F extends Feature>(ctx: {
 }
 
 /** Writes each row's map as RouteProperties.stopLoneDepartures (what the lone-only stop row and the first/last trip read). */
-export function applyLoneTripStops<F extends Feature>(
-  slots: Iterable<[F, Slot]>,
-  loneGroups: readonly RawRouteDepartures[],
-  stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
-  noDirectionIdRouteIds: ReadonlySet<string>,
-  rowDayOf: RowDayOf<F>,
-  agencySlug: string | undefined,
-): void {
-  for (const [feature, byStop] of loneStopDepartures(slots, loneGroups, stopTimesByTripId, noDirectionIdRouteIds, rowDayOf, agencySlug)) feature.properties.stopLoneDepartures = byStop;
+export function applyLoneTripStops<F extends Feature>(...args: Parameters<typeof loneStopDepartures<F>>): void {
+  for (const [feature, byStop] of loneStopDepartures<F>(...args)) feature.properties.stopLoneDepartures = byStop;
 }
 
 /**
