@@ -26,12 +26,14 @@ export const RELOAD_GAP_MS = 60 * 60 * 1000;
 
 /**
  * CIV-7179: a tab left open over a deploy asks for its own build's code files, which are gone, and Retry can't bring them back.
- * When a view's code file fails and a newer build is live, the page loads again, at the same address. It does so once: if the new
- * build's file is missing too, or two builds answer in turn while a deploy spreads, a second failure within RELOAD_GAP_MS is left
- * alone. With no newer build (the visitor is offline, say) nothing happens here and the view's own error text shows.
+ * When a view's code file fails and the site answers, the page loads again, at the same address. The live build's ID doesn't
+ * matter (CIV-7306): Vercel and Cloudflare name the same build's files differently, so a tab open while www moves between them
+ * misses files under one ID. It does so once: if the file is missing after that too, or two builds answer in turn while a deploy
+ * spreads, a second failure within RELOAD_GAP_MS is left alone. When the site doesn't answer (the visitor is offline, say)
+ * nothing happens here and the view's own error text shows.
  */
-export async function reloadForNewerBuild(currentBuildId: string, reload: () => void, latest: () => Promise<string | null> = liveBuildId): Promise<void> {
-  if (!isNewerBuild(currentBuildId, await latest())) return;
+export async function reloadForMissingCode(reload: () => void, latest: () => Promise<string | null> = liveBuildId): Promise<void> {
+  if (await latest() === null) return;
   try {
     if (Date.now() - Number(sessionStorage.getItem(RELOADED_AT_KEY)) < RELOAD_GAP_MS) return;
     sessionStorage.setItem(RELOADED_AT_KEY, String(Date.now()));
@@ -54,7 +56,7 @@ export function watchForMissingCode(): void {
  * file. One fetched ahead of time (History's warm-up) or behind the scenes (analytics) never takes the page from the visitor.
  */
 export function reloadIfCodeMissing(error: unknown, reload: () => void = () => window.location.reload(), latest?: () => Promise<string | null>): void {
-  if (typeof error === 'object' && error !== null && missingCode.has(error)) void reloadForNewerBuild(__ATLAS_BUILD_ID__, reload, latest);
+  if (typeof error === 'object' && error !== null && missingCode.has(error)) void reloadForMissingCode(reload, latest);
 }
 
 export function useAppUpdate(enabled: boolean): boolean {
