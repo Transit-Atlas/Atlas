@@ -21,7 +21,7 @@ ok: true
    "Evening": "every 40 min"
   }
  ],
- "olderReading": "These schedules were read the older way: each figure is one direction's own wait in that part of the day, not the map's grade, so it can be shorter than route_frequency's figure for the same schedule: Sep 2023, 2026. Say so beside any of their figures you give. Where the newest is one of them, today's row gives the map's figure for the current schedule: give that as today's figure.",
+ "olderReading": "These schedules were read the older way: Sep 2023, 2026. Don't compare these with the other schedules, or call a difference between them a change in service. Say so beside any of their figures you give. Where the newest is one of them, today's row gives the map's figure for the current schedule: give that as today's figure.",
  "todaysService": {
   "first": "5:02 AM",
   "last": "10:20 PM",

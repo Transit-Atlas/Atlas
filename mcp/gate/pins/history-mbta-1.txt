@@ -143,7 +143,7 @@ ok: true
    "Late": "every 14 min (the map's frequency filter keeps it at ≤60 min)"
   }
  ],
- "olderReading": "These schedules were read the older way: each figure is one direction's own wait in that part of the day, not the map's grade, so it can be shorter than route_frequency's figure for the same schedule: Sep 2011, Aug 2012, Aug 2013, Aug 2014, Aug 2015, Aug 2016, Sep 2017, Sep 2018, Oct 2019, Sep 2020, Sep 2021, Oct 2022, Sep 2023, Sep 2024, Sep 2025, Sep 2026. Say so beside any of their figures you give. Where the newest is one of them, today's row gives the map's figure for the current schedule: give that as today's figure.",
+ "olderReading": "These schedules were read the older way: Sep 2011, Aug 2012, Aug 2013, Aug 2014, Aug 2015, Aug 2016, Sep 2017, Sep 2018, Oct 2019, Sep 2020, Sep 2021, Oct 2022, Sep 2023, Sep 2024, Sep 2025, Sep 2026. Don't compare these with the other schedules, or call a difference between them a change in service. Say so beside any of their figures you give. Where the newest is one of them, today's row gives the map's figure for the current schedule: give that as today's figure.",
  "todaysService": {
   "first": "during the 5 AM hour",
   "last": "1:20 AM (after midnight)",
