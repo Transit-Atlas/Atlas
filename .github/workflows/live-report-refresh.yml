@@ -239,13 +239,14 @@ jobs:
 
 
       # CIV-5823 (Ryan, 2026-12-16): the lasting trip record, from the analysis just done: one file per complete service date,
-      # built here with the read-only keys (scripts/live/live-trip-record.ts) for dates not in R2 yet. The trip-record job below
+      # built here with the read-only keys (scripts/live/live-trip-record.ts) for dates not in R2 yet, and only when every route was
+      # analysed (CIV-7398): the report leaves a failed route out, but a saved day is never written again. The trip-record job below
       # writes them; this job never sees a write key. A failure here must not stop the report from publishing, so the step
       # continues on error (scripts/ops/hidden-failures.json). Older dates: live-trip-record.yml (backfill).
       - name: Build the trip record
         id: trips
         continue-on-error: true
-        run: npx tsx scripts/live/live-trip-record.ts build --slug ttc --obs "$LIVE_DATA/out" --out "$LIVE_DATA/trips-out" --fetch "$LIVE_DATA/review/fetch.json"
+        run: npx tsx scripts/live/live-trip-record.ts build --slug ttc --obs "$LIVE_DATA/out" --out "$LIVE_DATA/trips-out" --fetch "$LIVE_DATA/review/fetch.json" --failed "$LIVE_DATA/review/analyze-failed.txt"
 
       - name: Write the summary
         if: always()
