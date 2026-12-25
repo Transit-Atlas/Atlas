@@ -12,7 +12,7 @@ const totals = { visits: 10, visitors: 9, pageViews: 20, visitSeconds: 60 };
 const values = ['midday', 'pmPeak', 'amPeak', 'evening', 'overnight'];
 const window28: AnalyticsWindow = {
   days: 28, totals, previous: totals, pages: [{ name: '/docs', value: 3 }], countries: [{ name: 'Canada', value: 9 }], sources: [{ name: 'google', value: 5 }],
-  daily: [{ date: '20261220', visitors: 1 }], regions: [], returning: 2, actions: [], cities: [], engaged: { now: 1, previous: 1 },
+  daily: [{ date: '20261220', visitors: 1 }], regions: [], returning: 2, actions: [{ name: 'filter_change', value: 20 }], cities: [], engaged: { now: 1, previous: 1 },
   filters: values.map((value, i) => ({ filter: 'period', value, count: 20 - i })),
 };
 
