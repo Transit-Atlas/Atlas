@@ -39,3 +39,10 @@ export function gapsNow(rows: readonly GapRow[], minute: number): GapNow[] {
   }
   return [...best.values()].sort((a, b) => (a.gap ?? Infinity) - (b.gap ?? Infinity));
 }
+
+/** The gap a minute falls in, or the next one where that's longer: one short gap can be luck. Null before the first of the day's times and after the last. */
+export function longerOfTwoGaps(times: readonly number[], minute: number): number | null {
+  const i = times.findIndex(t => t > minute);
+  if (i < 1) return null;
+  return Math.max(times[i] - times[i - 1], i + 1 < times.length ? times[i + 1] - times[i] : 0);
+}

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Asked which routes are frequent right now, Atlas Studio counts only those running that often at that minute**: it used the whole evening's figure, so at 10:25 PM it named routes whose last bus had left.
 - **The MCP no longer says a route had "no service" in a past year when Atlas only has no figure for it**: its year-by-year network answer also counted such routes as running, though History mostly can't tell.
 - **Analytics’ filter choices line up under their bars**: they sat on the left under each filter’s name.
 - **A shared map link's preview no longer falls back to the city's ready-made picture because of a robot check**: Cloudflare could take our own picture maker for a robot and refuse it the map data.
