@@ -19,10 +19,10 @@ const weekday = [
 ];
 async function zip(): Promise<Buffer> {
   const z = new JSZip();
-  z.file('routes.txt', 'route_id,route_short_name,route_long_name\nr1,1,"Main, Street"\nr2,2,Hill\nr3,3,Gap\n');
+  z.file('routes.txt', 'route_id,route_short_name,route_long_name\nr1,1,"Main, Street"\nr2,2,Hill\nr3,3,Gap\nr4,4,Fork\nr4a,4 A,Fork\n');
   z.file('stops.txt', 'stop_id,stop_name\nA,Depot\nB,Middle\nC,Harbour\n');
   z.file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nwk,1,1,1,1,1,0,0,20260101,20261231\nsa,0,0,0,0,0,1,0,20260101,20261231\n');
-  const trips = [...weekday.map((t, i) => ({ id: `t${i}`, route: 'r1', service: 'wk', start: t - 5 })), { id: 's', route: 'r2', service: 'sa', start: 600 }, ...[360, 370, 380, 390, 510, 520, 530].map(t => ({ id: `g${t}`, route: 'r3', service: 'wk', start: t - 5 }))];
+  const trips = [...weekday.map((t, i) => ({ id: `t${i}`, route: 'r1', service: 'wk', start: t - 5 })), { id: 's', route: 'r2', service: 'sa', start: 600 }, ...[360, 370, 380, 390, 510, 520, 530].map(t => ({ id: `g${t}`, route: 'r3', service: 'wk', start: t - 5 })), ...Array.from({ length: 18 }, (_, i) => ({ id: `f${i}`, route: i % 2 ? 'r4a' : 'r4', service: 'wk', start: 355 + i * 10 }))];
   z.file('trips.txt', `route_id,service_id,trip_id,direction_id,trip_headsign\n${trips.map(t => `${t.route},${t.service},${t.id},0,Harbour`).join('\n')}\n`);
   // Stop B's time is left blank: the check places it between its neighbours (5 minutes after A, 5 before C).
   z.file('stop_times.txt', `trip_id,arrival_time,departure_time,stop_id,stop_sequence\n${trips.flatMap(t => [
@@ -31,8 +31,12 @@ async function zip(): Promise<Buffer> {
   return z.generateAsync({ type: 'nodebuffer' });
 }
 
-// The card code's notices as they are, but for the one test of a card that says nothing.
+// The card code as it is, but for the one test of a card with no rows that says nothing.
 const cardSays = vi.hoisted(() => ({ nothing: false }));
+vi.mock('../../../shared/routeCardRows', async load => {
+  const real = await load<typeof import('../../../shared/routeCardRows')>();
+  return { ...real, buildRouteCardModel: (input: Parameters<typeof real.buildRouteCardModel>[0]) => ({ ...real.buildRouteCardModel(input), ...(cardSays.nothing ? { doesNotRun: true } : {}) }) };
+});
 vi.mock('../../../shared/routeCardNotices', async load => {
   const real = await load<typeof import('../../../shared/routeCardNotices')>();
   return { ...real, routeCardNotices: (input: Parameters<typeof real.routeCardNotices>[0]) => (cardSays.nothing ? {} : real.routeCardNotices(input)) };
@@ -40,7 +44,7 @@ vi.mock('../../../shared/routeCardNotices', async load => {
 
 let timetable: AgencyTimetable;
 beforeAll(async () => {
-  timetable = { feed: await readCheckFeed(await zip(), new Set(['B', 'C'])), releaseDate: '20260601', publishedRouteIds: new Set(['r1', 'r2', 'r3']) };
+  timetable = { feed: await readCheckFeed(await zip(), new Set(['B', 'C'])), releaseDate: '20260601', publishedRouteIds: new Set(['r1', 'r2', 'r3', 'r4']) };
 });
 
 const line = (words: string, over: Partial<CardLine> = {}): CardLine => ({
@@ -79,7 +83,7 @@ describe('a right line agrees and a planted wrong one is caught', () => {
     expect(verdict('every 5 min')).toMatchObject({ cause: 'shows buses more often than they come' });
     expect(verdict('every 30 min')).toMatchObject({ cause: 'shows buses less often than they come, another colour band', found: 'every 10 min (18 trips)' });
     expect(verdict('every 20 min', evening)).toMatchObject({ cause: 'service stops earlier and the line does not say' });
-    expect(verdict('every 10 min', { stop: 'C' })).toMatchObject({ cause: 'the measuring stop only sets down' });
+    expect(verdict('every 30 min', { stop: 'C' })).toMatchObject({ cause: 'the measuring stop only sets down' });
     expect(verdict('every 10 min', { day: 'Saturday', period: 'midday', routeId: 'r2', route: '2' })).toMatchObject({ cause: 'gives a frequency for a single trip' });
   });
 
@@ -131,6 +135,14 @@ describe('what the check used to pass, or fail, wrongly', () => {
     expect(verdict('Irregular', { ...saturday, period: 'midday' })).toEqual({ verdict: 'notChecked', reason: 'too few buses to judge "Irregular"' });
     expect(verdict('every 20 min until 8:40 PM, then every 60 min', { period: 'evening' })).toEqual({ verdict: 'notChecked', reason: 'too few buses to judge the "then" part' });
     expect(verdict('Runs only from 7–9 AM', saturday)).toMatchObject({ verdict: 'disagrees', cause: 'gives hours where no bus boards' });
+  });
+
+  it('counts a lettered twin no card of its own shows with the route', () => {
+    expect(verdict('every 10 min', { routeId: 'r4', route: '4' })).toEqual({ verdict: 'agrees' });
+  });
+
+  it('does not call a figure wrong where only arrivals can be read and they bear it out', () => {
+    expect(verdict('every 10 min', { stop: 'C' })).toEqual({ verdict: 'notChecked', reason: 'the measuring stop only sets down, and the figure matches the buses arriving' });
   });
 
   it('fails a run that read or judged too little', () => {
