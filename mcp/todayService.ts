@@ -103,11 +103,13 @@ export function todaySay(n: Pick<NowService, 'service' | 'who' | 'vehicles'>, sh
 
 /**
  * The same line for a tool asked about a kind of day, not "now", when today is that kind of day and doesn't run it as usual: an app
- * asked about today often reads stop_frequency or trip_time. Where Atlas can't tell, it says so and why (Strategy, 2026-12-25). Nothing on an ordinary day.
+ * asked about today often reads stop_frequency, trip_time or route_frequency ("the last bus today", asked as Weekday). Where Atlas can't tell, it says so and why (Strategy, 2026-12-25). Nothing on an ordinary day.
+ * `onlyWhenSure` is route_frequency's, which most questions about ordinary days call: "can't tell" is said there only on a public holiday.
  */
-export async function todayLine(a: Agency, dayType: DayType, about: About = {}): Promise<{ today?: string }> {
+export async function todayLine(a: Agency, dayType: DayType, about: About = {}, { onlyWhenSure = false } = {}): Promise<{ today?: string }> {
   const n = await nowOf(a).catch(() => null);
   if (!n || n.service.own !== dayType) return {};
+  if (n.service.kind === 'unknown' && onlyWhenSure && !isPublicHoliday(n.service.date, a.region)) return {};
   if (n.service.kind === 'unknown') return { today: `${MCP_ANSWER_NOTES.dateUnknown(n.who, n.service)} ${MCP_ANSWER_NOTES.dateTheseAre(dayType)}` };
   const say = todaySay(n, dayType, about);
   return say ? { today: say } : {};

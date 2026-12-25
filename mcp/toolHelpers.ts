@@ -334,7 +334,7 @@ const FIRST_PERIOD_START = PERIOD_MINUTES[PERIOD_KEYS[0]].start;
 const EARLY_WINDOW_NOTE = ' Before 6 AM a day type holds two mornings: an hour or time marked "(after midnight)" is the night after this day\'s evening, early the next calendar morning, as the service day runs, and the 5 AM hour is this day\'s own first hour. Say which morning each figure is.';
 
 /** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone, and what its date runs (CIV-7507). */
-export async function nowAt(a: { slug: string; name: string }): Promise<NowService> { return nowOf(a); }
+export async function nowAt(a: { slug: string; name: string; region?: string | null }): Promise<NowService> { return nowOf(a); }
 /**
  * What "now" used, for the answer: first what today's date runs where it isn't the ordinary day (CIV-7507), then the clock, plus a
  * no-service note when nothing is scheduled in this period. `shown` is the day type the answer's figures are for.
@@ -351,13 +351,13 @@ export const nowBlock = (n: NowService, shown: DayType, noService = false, about
 export const nearSchedule = (r: { service?: unknown; weekdayService?: unknown }, day: DayType, shown: string | null | undefined): string =>
   shown && shown !== 'no service' ? shown : (r.service ?? r.weekdayService) === MCP_ANSWER_NOTES.nearNoHours(day) ? MCP_ANSWER_NOTES.nearNoFigures(day) : 'no service';
 /** A period argument that may be "now": the period and day to read, and the "now" used, if any. */
-export async function periodOrNow(a: { slug: string; name: string }, p: unknown, d: unknown): Promise<{ key: PeriodKey; dayType: DayType; now: NowService | null }> {
+export async function periodOrNow(a: { slug: string; name: string; region?: string | null }, p: unknown, d: unknown): Promise<{ key: PeriodKey; dayType: DayType; now: NowService | null }> {
   if (!isNow(p)) return { key: needPeriod(p, true), dayType: data.parseDay(d), now: null };
   const now = await nowAt(a);
   return { key: now.period, dayType: d != null ? data.parseDay(d) : now.day, now };
 }
 /** A time window that may start "now": the hour from the agency's current time, on the service day's clock (1:30 AM after a weekday is 25:30). */
-export async function windowOrNow(a: { slug: string; name: string }, args: Args): Promise<{ w: ReturnType<typeof window>; now: NowService | null }> {
+export async function windowOrNow(a: { slug: string; name: string; region?: string | null }, args: Args): Promise<{ w: ReturnType<typeof window>; now: NowService | null }> {
   if (!isNow(args.from_time) && !isNow(args.to_time)) return { w: window(args), now: null };
   const now = await nowAt(a);
   const start = now.minutes, end = now.minutes + 60;

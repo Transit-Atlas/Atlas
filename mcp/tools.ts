@@ -392,7 +392,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst: firstOfAny, firstStops, tripStarts, cardContext, stopName, branchSource, directionTrips: directionTripsIn(r, cardContext, startsByDirection) });
     return {
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
-      agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, ...(now ? nowBlock(now, dayType, found.figures[now.period]?.shown === 'no service', { routeIds: found.routeIds }) : {}), scheduleNote: MCP_ANSWER_NOTES.scheduleFirst,
+      agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, ...(now ? nowBlock(now, dayType, found.figures[now.period]?.shown === 'no service', { routeIds: found.routeIds }) : await todayLine(a, dayType, { routeIds: found.routeIds }, { onlyWhenSure: true })), scheduleNote: MCP_ANSWER_NOTES.scheduleFirst,
       // #710: on Weekday, the weekdays it runs on where fewer than five (its figures are unchanged).
       ...(dayType === 'Weekday' ? (() => { const weekdayDays = routeWeekdayDays(r.rows); return weekdayDays ? { weekdayDays } : {}; })() : {}),
       periodsRead: oneWay
