@@ -31,7 +31,7 @@ export async function timetableOnlyRoutes(slug: string, list: readonly Listed[],
 export async function morningOnlyFirst(slug: string, route: Listed, day: DayType): Promise<number | null> {
   const starts = await trips.routeTripStarts(slug, route.routeIds, day), first = !starts?.length ? null : startsMayBeNightTail(starts) ? dayFirstAfterNightTail(starts) : Math.min(...starts);
   const night = PERIOD_MINUTES.overnight, then = (starts ?? []).filter(t => trips.onPeriodClock(t) >= night.start && trips.onPeriodClock(t) < night.end);
-  return first != null && then.length > 0 && then.every(t => t >= first && t < night.start && trips.onPeriodClock(t) >= NIGHT_MIDPOINT_MIN) ? Math.min(...then) : null;
+  return first != null && then.length > 0 && then.every(t => t >= first && trips.onPeriodClock(t) >= NIGHT_MIDPOINT_MIN) ? Math.min(...then) : null;
 }
 
 /** routesMeeting with those routes among someTripsOnly, so a list for a part of the day names every route route_frequency gives trips in it. */

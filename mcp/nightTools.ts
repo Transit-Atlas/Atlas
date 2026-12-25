@@ -51,7 +51,7 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const listMissing = args.not_meeting === true || args.not_meeting === 'true';
     // CIV-5510 (Atlas-Internal#1712 F6): the routes with some overnight trips but no regular frequency are named by default.
     // CIV-7341: a route named at a looser grade is in that list alone (Seattle's 44, 48, C, D and E were in both).
-    const unlisted = listMissing ? [] : notMeeting.filter(r => !looser.includes(r));
+    const unlisted = notMeeting.filter(r => !looser.includes(r));
     // CIV-7336: a route whose only trips then are the morning's first is no night service (Calgary: 110 of its routes), so it is listed apart.
     // One the list's figures count no trip for is read from the timetable (Kingston: seven routes, their first buses before 6 AM).
     const morningFirst = new Map(await Promise.all([...leavesThen].map(async r => [r, await morningOnlyFirst(a.slug, r, day)] as const)));
@@ -66,11 +66,11 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
       routesRunningThroughNight: meets.length, routesOnDay: list.length, routes: regular.map(row),
       ...(irregular.length ? { routesMeetingRuleWithoutRegularOvernight: irregular.map(row), routesMeetingRuleWithoutRegularOvernightNote: MCP_ANSWER_NOTES.nightWithoutRegularOvernight } : {}),
       routesNotMeetingGrade: listMissing
-        ? notMeeting.map(missingRow)
+        ? unlisted.filter(r => !morningOnly.includes(r)).map(missingRow)
         : notMeeting.length,
-      ...(someTripsOnly.length ? { routesWithSomeTripsNoRegularFrequency: someTripsOnly.map(missingRow), routesWithSomeTripsNoRegularFrequencyNote: MCP_ANSWER_NOTES.nightSomeTripsOnly(someTripsOnly.length) } : {}),
+      ...(someTripsOnly.length && !listMissing ? { routesWithSomeTripsNoRegularFrequency: someTripsOnly.map(missingRow), routesWithSomeTripsNoRegularFrequencyNote: MCP_ANSWER_NOTES.nightSomeTripsOnly(someTripsOnly.length) } : {}),
       ...(morningOnly.length ? { routesWithOnlyMorningTrips: morningOnly.map(missingRow), routesWithOnlyMorningTripsNote: allMorning ? MCP_ANSWER_NOTES.nightAllMorningTrips : MCP_ANSWER_NOTES.nightMorningTripsOnly(morningOnly.length) } : {}),
-      routesNotMeetingGradeNote: MCP_ANSWER_NOTES.nightNotMeeting(every, list.length - meets.length - notMeeting.length, listMissing),
+      routesNotMeetingGradeNote: MCP_ANSWER_NOTES.nightNotMeeting(every, list.length - meets.length - notMeeting.length, listMissing, looser.length + morningOnly.length > 0),
       ...(looser.length ? { routesAtLooserGrade: looser.map(row) } : {}),
       ...(meets.length && every < NIGHT_GRADE_WIDEST ? { looserGradeNote: MCP_ANSWER_NOTES.nightLooserGrade(looser.length, NIGHT_GRADE_WIDEST) } : {}),
       ...(meets.length ? (meets.length < list.length ? { note: MCP_ANSWER_NOTES.onlyNightRoutes(meets.length, list.length) } : {}) : { note: MCP_ANSWER_NOTES.noNightRoute(a, every, day, list.some(r => r.night != null && r.night <= NIGHT_GRADE_WIDEST) ? null : NIGHT_GRADE_WIDEST) }),
