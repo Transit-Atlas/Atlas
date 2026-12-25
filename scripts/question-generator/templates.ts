@@ -423,11 +423,10 @@ const t17: Template = c => {
     const dates = [...c.dates.Weekday, ...c.dates.Saturday, ...c.dates.Sunday];
     const versions = perDate(dates, ymd => {
       // CIV-7294: each way by itself. Suffolk 6 stops there on every westbound trip and no eastbound one, which is not "half its trips".
-      const ways = [...dirs.values()].flatMap(way => {
-        const all = tripsIn(c.feed, way, ymd, DAY_START, DAY_START + MINUTES_PER_DAY, firstBoarding(a)).map(x => x.trip);
-        return all.length ? [{ toward: destinations(c, all).join(' or '), trips: all.length, stopThere: all.filter(t => goes(a, b)(t) != null).length }] : [];
-      });
-      const trips = ways.reduce((n, w) => n + w.trips, 0), stopThere = ways.reduce((n, w) => n + w.stopThere, 0);
+      const fromHere = [...dirs.values()].map(way => tripsIn(c.feed, way, ymd, DAY_START, DAY_START + MINUTES_PER_DAY, firstBoarding(a)).map(x => x.trip)).filter(all => all.length);
+      const reaching = (all: readonly Trip[]) => all.filter(t => goes(a, b)(t) != null).length;
+      const ways = fromHere.map(all => ({ toward: destinations(c, all).join(' or '), trips: all.length, stopThere: reaching(all) }));
+      const trips = fromHere.flat().length, stopThere = reaching(fromHere.flat());
       return { answer: !trips ? 'no service' : !stopThere ? 'no' : stopThere === trips ? 'yes' : 'some', trips, stopThere, ways };
     });
     const answers = new Set(versions?.map(v => v.facts.answer).filter(x => x !== 'no service'));

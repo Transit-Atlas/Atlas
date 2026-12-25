@@ -80,7 +80,7 @@ const headsBack = (c: Ctx, t: Trip, u: Trip) =>
 function waysIn(c: Ctx, trips: readonly Trip[]): Way[] {
   const patterns = new Map<string, Trip[]>();
   for (const t of trips) { const k = t.visits.map(v => v.stop).join('|'); (patterns.get(k) ?? patterns.set(k, []).get(k)!).push(t); }
-  const runs = (list: readonly Trip[]) => list.reduce((n, t) => n + t.shifts.length, 0), all = [...patterns.values()].sort((a, b) => runs(b) - runs(a));
+  const runs = (list: readonly Trip[]) => list.flatMap(t => t.shifts).length, all = [...patterns.values()].sort((a, b) => runs(b) - runs(a));
   const there = all.find(([t]) => apart(c, firstOf(t), lastOf(t)) > ONE_PLACE_M)?.[0], back = there && all.find(([t]) => headsBack(c, t, there))?.[0];
   if (!there || !back) return [{ trips: [...trips], usual: there ?? all[0][0] }];
   const legs = (t: Trip) => new Set(t.visits.slice(1).map((v, i) => `${t.visits[i].stop}|${v.stop}`)), legsThere = legs(there), legsBack = legs(back);
