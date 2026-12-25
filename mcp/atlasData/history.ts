@@ -248,7 +248,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
       // CIV-5952: a limited reading says so with no figure, never left out as if unknown.
       return [PERIOD_LABELS[k], v.kind === 'value' ? historyText(s, k, v.min) : v.kind === 'none' ? 'no service' : v.kind === 'limited' ? LIMITED_SERVICE_LABEL : null];
     }).filter(([, v]) => v != null)) })), ...(current ? [current] : [])],
-    ...(snaps.some(olderWay) ? { olderReading: MCP_ANSWER_NOTES.historyOlderReading(snaps.filter(olderWay).map(s => s.label).join(', ')) } : {}),
+    ...(snaps.some(olderWay) ? { olderReading: MCP_ANSWER_NOTES.historyOlderReading(snaps.filter(olderWay).map(s => s.label).join(', '), snaps.filter(s => olderWay(s) && snapshotReadingWay(s as never) === 'single').map(s => s.label).join(', ')) } : {}),
     ...(flagged ? { warning: `${flagged} figure(s) marked doubtful: every 3 minutes or less in an old schedule, on a route that now runs every 30 minutes or more. These are most likely data errors, not real service; don't report them as fact.` } : {}),
   };
   if (!compare) return out;

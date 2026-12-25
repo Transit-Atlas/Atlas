@@ -10,7 +10,9 @@ import type { AtlasStore } from '../shared/mcpStore';
 const v1 = (label: string, year: number, by: Record<string, number>) => ({ label, year, weekdayHeadwayMin: null, headwayByPeriod: by });
 const v2 = (label: string, year: number, refDate: string, by: Record<string, number>) => ({ ...v1(label, year, by), v2: { refDate, key: '1', rep: { p: by } } });
 const routes: Record<string, unknown> = {
-  older: { routeShortName: '1', routeName: 'Queen', snapshots: [v2('Sep 2025', 2025, '20250910', { evening: 20 }), v1('Dec 2026', 2026, { evening: 20 })] },
+  older: { routeShortName: '1', routeName: 'Queen', snapshots: [v2('Sep 2025', 2025, '20250910', { evening: 20 }), { ...v1('Dec 2026', 2026, { evening: 20 }), olderReading: true }] },
+  // A save History read again to the map's grade: no mark (snapshotReadingWay's 'reread').
+  reread: { routeShortName: '1', routeName: 'Queen', snapshots: [v1('Dec 2025', 2025, { evening: 37 }), v2('Dec 2026', 2026, '20261203', { evening: 37 })] },
   v2only: { routeShortName: '1', routeName: 'Queen', snapshots: [v2('Sep 2025', 2025, '20250910', { evening: 20 }), v2('Dec 2026', 2026, '20261203', { evening: 37 })] },
 };
 const store = { historyIndex: async (s: string) => routes[s] ? [['1', 'Queen']] : null, historyRoute: async (s: string) => routes[s] } as unknown as AtlasStore;
@@ -18,10 +20,17 @@ const store = { historyIndex: async (s: string) => routes[s] ? [['1', 'Queen']] 
 describe('route_history names schedules read the older way (#1515)', () => {
   useStore(store);
 
-  it('lists the schedules with no v2 reading, and only those', async () => {
+  it('lists the schedules read the older way, and only those', async () => {
     const h = await routeHistory({ slug: 'older', name: 'Brampton Transit' } as never, '1', 'Weekday') as { olderReading?: string };
-    expect(h.olderReading).toBe(MCP_ANSWER_NOTES.historyOlderReading('Dec 2026'));
+    expect(h.olderReading).toBe(MCP_ANSWER_NOTES.historyOlderReading('Dec 2026', 'Dec 2026'));
     expect(h.olderReading).toContain('not the map\'s grade');
+  });
+
+  it("calls only a save never read again one direction's own wait (CIV-6126)", async () => {
+    const h = await routeHistory({ slug: 'reread', name: 'Brampton Transit' } as never, '1', 'Weekday') as { olderReading?: string };
+    expect(h.olderReading).toBe(MCP_ANSWER_NOTES.historyOlderReading('Dec 2025', ''));
+    expect(h.olderReading).not.toContain("one direction's own wait");
+    expect(h.olderReading).toContain("Don't compare these with the other schedules");
   });
 
   it('says nothing extra when every schedule is read the map\'s way', async () => {

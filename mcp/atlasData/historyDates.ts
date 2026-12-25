@@ -162,7 +162,7 @@ export function comparableChange(a: DatedSchedule['cells'][PeriodKey], b: DatedS
 }
 
 /** The change given for two waits read in different ways: none, as History shows none (STM 64 AM peak: 30, then one direction's own 8). */
-const READ_DIFFERENTLY = { changeMinutes: null, direction: 'not comparable' as const, change: 'Not comparable: Atlas read these two schedules in different ways, or in a way that can follow a different direction in each, so the difference may not be a change in service.' };
+const READ_DIFFERENTLY = { changeMinutes: null, direction: 'not comparable' as const, change: "Atlas can't compare these two schedules: it read them in different ways, or they may cover different directions. A difference between them may not be a change in service." };
 
 /**
  * CIV-6126: whether two sides' waits in a part of the day may be compared: by History's own rule (waysCompare, CIV-6036), or
