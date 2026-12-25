@@ -274,6 +274,7 @@ scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
 scripts/agents/feed-watch/feedWatch.test.ts
+scripts/audit/__tests__/cardCompareTimetable-7307.test.ts
 scripts/audit/__tests__/cardTimetableImports-7187.test.ts
 scripts/audit/__tests__/stopCardRowText-6452.test.ts
 scripts/audit/audit-live-state.test.ts

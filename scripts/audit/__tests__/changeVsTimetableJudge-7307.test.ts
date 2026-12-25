@@ -78,3 +78,20 @@ describe('two route ids under one number', () => {
     expect(stopRows.map(l => [l.routeId, l.words])).toEqual([['r7', 'every 10 min'], ['r7b', 'every 20 min']]);
   });
 });
+
+describe('a timetable that changes soon after the release date', () => {
+  it('is not checked where the two timetables answer differently', async () => {
+    const z = new JSZip();
+    const old = Array.from({ length: 18 }, (_, i) => 360 + i * 10), next = [360, 390, 420, 450, 480, 510];
+    const trips = [...old.map(t => ({ id: `o${t}`, t, service: 'old' })), ...next.map(t => ({ id: `n${t}`, t, service: 'new' }))];
+    z.file('routes.txt', 'route_id,route_short_name,route_long_name\nr7,7,Early\n');
+    z.file('stops.txt', 'stop_id,stop_name\nB,Middle\nC,Harbour\n');
+    z.file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nold,1,1,1,1,1,0,0,20260101,20260610\nnew,1,1,1,1,1,0,0,20260611,20261231\n');
+    z.file('trips.txt', `route_id,service_id,trip_id,direction_id,trip_headsign\n${trips.map(t => `r7,${t.service},${t.id},0,Harbour`).join('\n')}\n`);
+    z.file('stop_times.txt', `trip_id,arrival_time,departure_time,stop_id,stop_sequence\n${trips.flatMap(t => [`${t.id},${time(t.t)},${time(t.t)},B,1`, `${t.id},${time(t.t + 5)},${time(t.t + 5)},C,2`]).join('\n')}\n`);
+    const changing: AgencyTimetable = { ...timetable, feed: await readCheckFeed(await z.generateAsync({ type: 'nodebuffer' }), new Set(['B'])) };
+    expect(compareLines(changing, line('every 10 min'), line('every 30 min'))).toMatchObject({ change: 'notChecked', note: expect.stringContaining('changes soon') });
+    // Read once the old one is past, the same change is judged.
+    expect(compareLines({ ...changing, releaseDate: '20260615' }, line('every 10 min'), line('every 30 min')).change).toBe('closer');
+  });
+});

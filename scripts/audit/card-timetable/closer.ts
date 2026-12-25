@@ -15,7 +15,8 @@
  * "No trips" is judged by rule 1 alone: it agrees only where no trip starts in the part of the day.
  *
  * Where the timetable can be read more than one way (a bus passing a stop twice, the two builds measuring at different
- * stops), every reading is tried: one answer for all of them stands, otherwise the line is not checked.
+ * stops, a new timetable starting soon after the release's date), every reading is tried: one answer for all of them stands,
+ * otherwise the line is not checked.
  */
 import { MINUTES_PER_DAY, PERIOD_MINUTES } from '../../../shared/rules/periods';
 import type { Departure } from './gtfs';
@@ -27,6 +28,8 @@ export type Change = 'closer' | 'same' | 'further' | 'notChecked';
 export interface Outcome { change: Change; note: string; lost?: boolean }
 
 const out = (change: Change, note = '', lost = false): Outcome => ({ change, note, ...(lost ? { lost } : {}) });
+/** A timetable this soon after the release's date is read on its own too: the card may be from before a change. */
+const SOON_DAYS = 13;
 /** Figures this close (minutes or trips) read the same. */
 const SAME_WITHIN = 0.5;
 
@@ -193,5 +196,6 @@ export function compareLines(t: AgencyTimetable, before: CardLine | null, after:
   if (results.some(r => r.change !== results[0].change)) return out('notChecked', 'the two builds measure at different stops, which answer differently', results.some(r => r.lost));
   const twice = withSecondPasses(t, [before, after].filter((l): l is CardLine => !!l));
   if (twice && read(twice).some(r => r.change !== results[0].change)) return out('notChecked', 'a bus passes this stop twice, and the answer depends on counting it once or twice', results.some(r => r.lost));
+  if (read({ ...t, window: SOON_DAYS }).some(r => r.change !== results[0].change)) return out('notChecked', 'the timetable changes soon after the release date, and the answer depends on which is read', results.some(r => r.lost));
   return results[0];
 }

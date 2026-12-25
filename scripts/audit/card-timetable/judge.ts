@@ -217,10 +217,10 @@ const isDayType = (ymd: string, day: string) => { const d = dayOfWeek(ymd); retu
  * The different timetables a route runs on one day type from the release's date on, as sets of service ids, the one most
  * dates run first. A date it doesn't run at all is left out; a feed that has ended is read over its last weeks.
  */
-export function timetables(feed: Feed, serviceIds: ReadonlySet<string>, day: string, releaseDate: string): Set<string>[] {
+export function timetables(feed: Feed, serviceIds: ReadonlySet<string>, day: string, releaseDate: string, window = DATE_WINDOW_DAYS): Set<string>[] {
   const from = releaseDate > feed.lastDate ? addDays(feed.lastDate, -DATE_WINDOW_DAYS) : releaseDate < feed.firstDate ? feed.firstDate : releaseDate;
   const counts = new Map<string, { n: number; ids: Set<string> }>();
-  for (let i = 0; i <= DATE_WINDOW_DAYS; i++) {
+  for (let i = 0; i <= window; i++) {
     const date = addDays(from, i);
     if (date > feed.lastDate || !isDayType(date, day)) continue;
     const ids = [...feed.servicesOn(date)].filter(id => serviceIds.has(id)).sort();
@@ -250,6 +250,8 @@ export interface AgencyTimetable {
   releaseDate: string;
   /** Every route id the published files use, so a route sharing its number with another isn't pooled with it. */
   publishedRouteIds: ReadonlySet<string>;
+  /** How far ahead of the release's date to read; the default is DATE_WINDOW_DAYS. */
+  window?: number;
 }
 
 /** The feed's route ids behind a published route: its own, with any unpublished twin under the same number, or under it
@@ -265,7 +267,7 @@ export function feedRouteIds(t: AgencyTimetable, line: Pick<CardLine, 'routeId' 
 export function stopReading(t: AgencyTimetable, line: CardLine) {
   const routeIds = feedRouteIds(t, line);
   const serviceIds = new Set([...routeIds].flatMap(id => (t.feed.starts.get(id) ?? []).map(s => s.serviceId)));
-  const dates = timetables(t.feed, serviceIds, line.day, t.releaseDate);
+  const dates = timetables(t.feed, serviceIds, line.day, t.releaseDate, t.window);
   if (!line.stop) return 'no measuring stop in the published data';
   if (!t.feed.stopIds.has(line.stop)) return 'measuring stop not found in the timetable';
   if (!dates.length) return 'no date of this day type in the timetable';
@@ -295,7 +297,7 @@ export function judge(t: AgencyTimetable, line: CardLine): Verdict {
   const routeIds = feedRouteIds(t, line);
   if (!routeIds.size) return notChecked('route not found in the timetable');
   const serviceIds = new Set([...routeIds].flatMap(id => (t.feed.starts.get(id) ?? []).map(s => s.serviceId)));
-  const dates = timetables(t.feed, serviceIds, line.day, t.releaseDate);
+  const dates = timetables(t.feed, serviceIds, line.day, t.releaseDate, t.window);
 
   // A card with no rows names no stop: its trips are read first stop to last.
   if (claim.kind === 'noTrips' || line.line === 'card') {

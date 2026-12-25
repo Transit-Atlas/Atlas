@@ -19,6 +19,7 @@ export interface Departure {
 export interface Feed {
   routes: { id: string; shortName: string; longName: string }[];
   stopIds: Set<string>;
+  stopNames: Map<string, string>;
   /** Departures at each asked stop (a bus that can be boarded: not the trip's last stop, pickup allowed). */
   departures: Map<string, Departure[]>;
   /** Trips that only arrive or set down at an asked stop. */
@@ -192,5 +193,5 @@ export async function readCheckFeed(buffer: Buffer | Uint8Array, askedStops: Rea
     cache.set(ymd, on);
     return on;
   };
-  return { routes, stopIds: new Set(stopNames.keys()), departures, arrivals, again, twoWay, starts, servicesOn, firstDate: allDates[0] ?? '', lastDate: allDates[allDates.length - 1] ?? '' };
+  return { routes, stopIds: new Set(stopNames.keys()), stopNames, departures, arrivals, again, twoWay, starts, servicesOn, firstDate: allDates[0] ?? '', lastDate: allDates[allDates.length - 1] ?? '' };
 }
