@@ -291,10 +291,14 @@ if (stillBlocked.length) {
 // Counted once the release's agencies are settled, each from the folder it is served from. Imported here, as pruneRuns below, for an
 // older commit's tree without the module. A failure leaves the count out and never blocks the publish.
 try {
-  const { agenciesByCode, builtCommitOf, codeVersionLines } = await import('./releaseCodeVersions.js');
+  const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine } = await import('./releaseCodeVersions.js');
+  const noFile: string[] = [];
   const commits = (await runWithConcurrency(includedSlugs.map(slug => async () => {
-    const response = await fetch(`${base}/${agencyFileKey(manifest, slug, '')}?${bust}`, { headers: { Range: 'bytes=0-1023' } });
-    if (response.status === 404) return [];
+    const url = `${base}/${agencyFileKey(manifest, slug, '')}?${bust}`;
+    let response = await fetch(url, { headers: { Range: 'bytes=0-1023' } });
+    // One busy answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
+    if (response.status === 429 || response.status >= 500) response = await fetch(url, { headers: { Range: 'bytes=0-1023' } });
+    if (response.status === 404) { noFile.push(slug); return []; }
     if (!response.ok) throw new Error(`${slug}: HTTP ${response.status}`);
     return [builtCommitOf((await response.text()).slice(0, 1024))];
   }), 12)).flat();
@@ -306,8 +310,8 @@ try {
       return null;
     }
   });
-  const lines = codeVersionLines(manifest.agenciesByCode);
-  const title = `The code that built each agency's file in ${manifest.releaseId} (${commits.length} agencies)`;
+  const lines = [...codeVersionLines(manifest.agenciesByCode), ...noFileLine(noFile)];
+  const title = `The code that built each agency's file in ${manifest.releaseId} (${commits.length} of ${includedSlugs.length} agencies)`;
   console.log(`${title}:\n  ${lines.join('\n  ')}`);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### ${title}\n\n${lines.map(line => `- ${line}`).join('\n')}\n`);
 } catch (err) {

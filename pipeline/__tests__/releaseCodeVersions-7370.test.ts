@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildStamp } from '../agencyFeeds';
-import { agenciesByCode, builtCommitOf, codeVersionLines } from '../releaseCodeVersions';
+import { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine } from '../releaseCodeVersions';
 
 describe('how old each agency\'s file in a release is (CIV-7370)', () => {
   it('reads the commit an agency file was built from, and none from a file that names none', () => {
@@ -27,5 +27,10 @@ describe('how old each agency\'s file in a release is (CIV-7370)', () => {
       '1 agency built by lost (date not known)',
       '3 agencies built by unknown (the file names no version)',
     ]);
+  });
+
+  it('names the agencies with no file, and says nothing where every file is there', () => {
+    expect(noFileLine([])).toEqual([]);
+    expect(noFileLine(['b', 'a'])).toEqual(['2 agencies have no route file in the release, so not counted: a, b']);
   });
 });

@@ -152,6 +152,23 @@ describe('publish-data-release', () => {
     expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency built by unknown (the file names no version)');
   });
 
+  it('says which agency has no file, and asks again after one busy answer', async () => {
+    const summary = path.join(dir, 'summary.md');
+    vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
+    // Every file is checked before this count, so only one that goes missing in between can be absent here.
+    const real = globalThis.fetch;
+    let busy = 0;
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: { headers?: { Range?: string } }) => {
+      if (init?.headers?.Range && String(input).includes('/alpha.json')) return new Response(null, { status: 404 });
+      if (init?.headers?.Range && String(input).includes('/beta.json') && busy++ === 0) return new Response(null, { status: 503 });
+      return real(input, init as RequestInit);
+    }));
+    await runScript();
+    const pointer = JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
+    expect(pointer.agenciesByCode).toEqual([{ commit: null, date: null, agencies: 1 }]);
+    expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency has no route file in the release, so not counted: alpha');
+  });
+
   it('refuses without a local manifest', async () => {
     fs.rmSync(writtenManifest);
     await expect(runScript()).rejects.toThrow(/Missing .*atlas-release-manifest\.json/);

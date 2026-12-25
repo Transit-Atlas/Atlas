@@ -40,3 +40,8 @@ export function codeVersionLines(rows: readonly AgenciesByCode[]): string[] {
     return `${agencies} ${agencies === 1 ? 'agency' : 'agencies'} built by ${code}`;
   });
 }
+
+/** The agencies whose route file isn't there: named beside the count, never dropped from it without a word. No line where every file is there. */
+export function noFileLine(slugs: readonly string[]): string[] {
+  return slugs.length ? [`${slugs.length} ${slugs.length === 1 ? 'agency has' : 'agencies have'} no route file in the release, so not counted: ${[...slugs].sort().join(', ')}`] : [];
+}
