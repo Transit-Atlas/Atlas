@@ -1,7 +1,8 @@
-import { API_PATH, APEX_SITE_URL, SITE_TEST_DATA_PATH, SITE_URL, apiPath } from '../../../shared/rules/paths';
+import { API_PATH, APEX_SITE_URL, DEFAULT_R2_PUBLIC_URL, SITE_TEST_DATA_PATH, SITE_URL, apiPath } from '../../../shared/rules/paths';
 import vercelJson from '../../../vercel.json';
+import type { ReadData } from '../../../shared/request';
 import { runApi } from './api';
-import { HSTS, REDIRECT_CACHE, httpsAddress, withCharset } from './vercelDefaults';
+import { HASHED_FILE, HASHED_FILE_CACHE, HSTS, REDIRECT_CACHE, httpsAddress, withCharset } from './vercelDefaults';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
 
 /**
@@ -79,6 +80,15 @@ async function dataFile(request: Request, bucket: R2Bucket, key: string): Promis
   });
 }
 
+/**
+ * CIV-7253: the functions read Atlas's data from the bucket itself. Asked at its public address, Cloudflare's bot check could
+ * answer this Worker too (it did for visits from GitHub's machines), and a shared link then got the city's ready-made picture.
+ */
+const readDataFrom = (bucket: R2Bucket): ReadData => (url, init) => {
+  if (!url.startsWith(`${DEFAULT_R2_PUBLIC_URL}/`)) return fetch(url, init);
+  return dataFile(new Request(url, { headers: init?.headers }), bucket, decodeURIComponent(new URL(url).pathname.slice(1)));
+};
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -95,13 +105,14 @@ export default {
 
 /**
  * vercel.json's headers for this address, added to (and replacing) the answer's own, and noindex except on the live address.
- * An error is never kept: vercel.json gives everything under /assets/ a year, and with that on a 404 a browser that asked for a
+ * An error is never kept, and only a real file under /assets/ gets a year: with that on a 404, a browser that asked for a
  * code file at a moment it was missing would hold the "not found" for a year (CIV-7179).
  */
 function withHeaders(response: Response, request: Request, live = false): Response {
   const out = new Response(response.body, response);
   for (const [k, v] of headersFor(config, request, new URL(request.url))) out.headers.set(k, v);
   if (response.status >= 400) out.headers.set('Cache-Control', 'no-store');
+  else if (HASHED_FILE.test(new URL(request.url).pathname)) out.headers.set('Cache-Control', HASHED_FILE_CACHE);
   out.headers.set('Strict-Transport-Security', HSTS);
   if (!live) for (const [k, v] of Object.entries(NOINDEX)) out.headers.set(k, v);
   return out;
@@ -133,14 +144,14 @@ export async function site(request: Request, env: Env): Promise<Response> {
   }
   // Vercel's functions answer at their own paths (api/<name>) before any rewrite.
   if (url.pathname.startsWith(`${API_PATH}/`)) {
-    const answered = await apiCached(url.pathname + url.search, request);
+    const answered = await apiCached(url.pathname + url.search, request, env);
     if (answered) return answered;
   }
   const target = rewriteFor(config, request, url);
   if (target) {
     if (/^https?:\/\//.test(target)) return fetch(new Request(target, { method: request.method, headers: request.headers }));
     if (target.startsWith(`${API_PATH}/`)) {
-      const answered = await apiCached(target, request);
+      const answered = await apiCached(target, request, env);
       if (answered) return answered;
     }
     const page = await file(env, request, target);
@@ -151,14 +162,14 @@ export async function site(request: Request, env: Env): Promise<Response> {
 }
 
 /** A function's answer; the share picture is kept in Cloudflare's cache as long as its Cache-Control allows (s-maxage). */
-async function apiCached(target: string, request: Request): Promise<Response | null> {
+async function apiCached(target: string, request: Request, env: Env): Promise<Response | null> {
   const cacheable = request.method === 'GET' && target.startsWith(apiPath('share-image'));
   const key = new Request(new URL(target, request.url), { method: 'GET' });
   if (cacheable) {
     const hit = await caches.default.match(key);
     if (hit) return hit;
   }
-  const answered = await runApi(target, request);
+  const answered = await runApi(target, request, readDataFrom(env.ATLAS_DATA));
   if (answered && cacheable && answered.status === 200) await caches.default.put(key, answered.clone());
   return answered;
 }

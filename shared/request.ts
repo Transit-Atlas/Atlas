@@ -1,6 +1,11 @@
+/** Reads one of Atlas's published files by its public address, as fetch does. */
+export type ReadData = (url: string, init?: { headers?: Record<string, string>; signal?: AbortSignal }) => Promise<Response>;
+
 export type ApiRequest = {
   url?: string;
   headers: Headers | Record<string, string | string[] | undefined>;
+  /** CIV-7253: set where the host holds the data bucket itself (the Cloudflare Worker); fetch otherwise. */
+  readData?: ReadData;
 };
 
 /** Read a request header from either Fetch's Headers or Vercel's Node headers. */

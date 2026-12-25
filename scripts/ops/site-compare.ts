@@ -19,7 +19,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { HSTS, REDIRECT_CACHE } from '../../workers/atlas-site-test/src/vercelDefaults.ts';
+import { HASHED_FILE, HASHED_FILE_CACHE, HSTS, REDIRECT_CACHE } from '../../workers/atlas-site-test/src/vercelDefaults.ts';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from '../../workers/atlas-site-test/src/vercelRules.ts';
 import { SITE_TEST_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
 
@@ -57,7 +57,7 @@ export function probes(): Probe[] {
 }
 
 /** The headers that must match: vercel.json's own and the ones a page's behaviour depends on. */
-export const COMPARED_HEADERS = ['location', 'content-type', 'strict-transport-security', ...new Set(vercel.headers.flatMap(h => (h as unknown as { headers: { key: string }[] }).headers.map(x => x.key.toLowerCase())))]
+export const COMPARED_HEADERS = ['location', 'content-type', 'strict-transport-security', 'cache-control', ...new Set(vercel.headers.flatMap(h => (h as unknown as { headers: { key: string }[] }).headers.map(x => x.key.toLowerCase())))]
   .filter(h => h !== 'x-robots-tag');
 
 /** What every error answer says, so no browser keeps it (CIV-7179). */
@@ -117,7 +117,7 @@ export function expected(probe: Probe, hasFile: (path: string) => boolean, origi
   const redirect = redirectFor(config, request, url);
   if (redirect) return { status: redirect.status, headers: { ...headers, location: redirect.location, 'cache-control': REDIRECT_CACHE } };
   const isFile = (p: string) => !p.endsWith('/') && p !== '/' && hasFile(p.split('?')[0]);
-  if (isFile(url.pathname)) return { status: 200, headers };
+  if (isFile(url.pathname)) return { status: 200, headers: HASHED_FILE.test(url.pathname) ? { ...headers, 'cache-control': HASHED_FILE_CACHE } : headers };
   // A function, or a rewrite to one or to another address: its own answer, so only "not broken" is expected.
   if (url.pathname.startsWith('/api/')) return { status: 0, anyStatusBelow: 500, headers };
   const target = rewriteFor(config, request, url);
