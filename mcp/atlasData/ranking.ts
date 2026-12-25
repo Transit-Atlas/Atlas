@@ -113,14 +113,29 @@ export function lineRunsRoute(line: string, route: string): boolean {
 }
 
 /**
+ * CIV-7392: the words of a route asked by name ("the Dufferin", "Dufferin bus"), or null for a number or a short code ("29", "E"), which
+ * only a route's short name answers.
+ */
+export function routeNameAsked(route: string): string | null {
+  const words = route.trim().replace(/^the\s+/i, '').replace(/\s+(bus|streetcar|tram|train|ferry|route)$/i, '').trim();
+  return /\d/.test(words) || words.length < 3 ? null : words;
+}
+
+type RunningRoute = { agency: string; region: string | null; route?: string; routes?: string[]; routesMore?: string };
+/**
  * CIV-5764: every agency this server has schedules for that runs a weekday route with exactly this short name, biggest
  * network first, each with the route as the map names it; for a route number asked with no agency (CIV-5695: ask which).
+ * CIV-7392: asked by name, the agencies whose routes hold the name too (TTC 29 Dufferin), with up to six of those routes.
  */
-export async function agenciesRunningRoute(route: string): Promise<Array<{ agency: string; region: string | null; route: string }>> {
+export async function agenciesRunningRoute(route: string): Promise<RunningRoute[]> {
+  const named = routeNameAsked(route);
   const have = new Set((await availableAgencies()).map(a => a.slug));
   const pick = (a: { name: string; region: string | null }, lines: readonly string[]) => {
     const line = lines.find(l => l && lineRunsRoute(l, route));
-    return line ? [{ agency: a.name, region: a.region, route: lineLabel(line) }] : [];
+    if (line) return [{ agency: a.name, region: a.region, route: lineLabel(line) }];
+    const { routes, routesMore } = named ? routesNamed(lines, named) : { routes: [], routesMore: undefined };
+    if (!routes.length) return [];
+    return [{ agency: a.name, region: a.region, ...(routes.length === 1 ? { route: routes[0] } : { routes }), ...(routesMore ? { routesMore } : {}) }];
   };
   if (store.routeNameText) {
     const [agencies, texts] = await Promise.all([rankAgencies(), store.routeNameText()]);
@@ -131,15 +146,20 @@ export async function agenciesRunningRoute(route: string): Promise<Array<{ agenc
     .flatMap(a => pick({ name: a.name, region: a.region ?? null }, (a.days.Weekday ?? []).map(r => routeNameLine(a, [r.route, r.name ?? null]))));
 }
 
+/** Up to six of these route-name lines' routes that hold the text as whole words, with what was left out. */
+function routesNamed(lines: readonly string[], text: string): { routes: string[]; routesMore?: string } {
+  const cut = cutList([...new Set(lines.filter(line => line && lineMatches(line, text)).map(lineLabel))], 6);
+  return { routes: cut.rows, ...(cut.truncated ? { routesMore: MCP_ANSWER_NOTES.routeNamesMore(cut.leftOut) } : {}) };
+}
+
 /** Agencies with a weekday route whose name holds the text as whole words (#1682), each with up to six of those routes' names (finding a service brand such as Viva). */
 export async function agenciesWithRouteName(text: string): Promise<Array<{ agency: string; routes: string[]; routesMore?: string }>> {
   const q = text.trim().toLowerCase();
   // #1687: only agencies this server has schedules for, so a pointer never leads to "no data here".
   const have = new Set((await availableAgencies()).map(a => a.slug));
   const found = (agency: string, lines: readonly string[]) => {
-    const names = [...new Set(lines.filter(line => line && lineMatches(line, q)).map(lineLabel))];
-    const cut = cutList(names, 6);
-    return names.length ? [{ agency, routes: cut.rows, ...(cut.truncated ? { routesMore: MCP_ANSWER_NOTES.routeNamesMore(cut.leftOut) } : {}) }] : [];
+    const named = routesNamed(lines, q);
+    return named.routes.length ? [{ agency, ...named }] : [];
   };
   if (store.routeNameText) {
     const [agencies, texts] = await Promise.all([rankAgencies(), store.routeNameText()]);

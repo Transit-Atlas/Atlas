@@ -58,4 +58,24 @@ describe('find_route lists the agencies that run a route asked with no agency (C
     expect(await noteFor(1)).toBe(MCP_ANSWER_NOTES.routeNumberOne);
     expect(await noteFor(2)).toBe(MCP_ANSWER_NOTES.routeNumberAsk);
   });
+
+  // CIV-7392: "How often does the Dufferin run?" was told no agency runs it, since only a route's number was matched.
+  it('finds a route by its name, with "the" or a vehicle word around it, and never by part of a word or a number', async () => {
+    const data = await import('./atlasData');
+    const { handlers } = await import('./tools');
+    const agencies = ['big', 'small', 'other'].map(slug => ({ slug: `fixture-${slug}`, name: `Fixture ${slug}`, region: 'Ontario', cities: [], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] }));
+    const routes: Record<string, string> = { 'fixture-big': '29 Dufferin\t29 Dufferin\n929 Dufferin Express\t929 Dufferin Express\n504 King\t504 King', 'fixture-small': 'Dufferin\tDufferin', 'fixture-other': '7 Dufferington\t7 Dufferington' };
+    data.useStore({
+      ...memoryStore({ catalog: agencies, meta: {}, files: Object.fromEntries(agencies.map(a => [a.slug, []])) }),
+      rankAgencies: async () => agencies.map((a, i) => ({ slug: a.slug, name: a.name, region: a.region, country: null, partOf: null, railRoutes: 0, weekdayRoutes: 3 - i, kind: 'bus' as const })),
+      routeNameText: async () => routes,
+    } as never);
+    const ask = async (route: string) => handlers.find_route({ route }) as Promise<{ result: string; matches: unknown[] }>;
+    const both = [{ agency: 'Fixture big', region: 'Ontario', routes: ['29 Dufferin', '929 Dufferin Express'] }, { agency: 'Fixture small', region: 'Ontario', route: 'Dufferin' }];
+    for (const asked of ['Dufferin', 'the Dufferin', 'the dufferin bus']) expect((await ask(asked)).matches).toEqual(both);
+    expect((await ask('the Dufferin')).result).toBe('2 agencies in Atlas run a weekday route with "Dufferin" in its name (the biggest networks first).');
+    expect((await ask('King')).matches).toEqual([{ agency: 'Fixture big', region: 'Ontario', route: '504 King' }]);
+    expect((await ask('9')).matches).toEqual([]);
+    expect((await ask('Main')).result).toBe('No agency in Atlas runs a weekday route with "Main" in its name.');
+  });
 });

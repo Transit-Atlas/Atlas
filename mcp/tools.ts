@@ -166,7 +166,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (!q) {
       const running = await data.agenciesRunningRoute(r), stopped = await data.agenciesWithStoppedRoute(r); const cut = cutList(running, FIND_ROUTE_NUMBER_SHOWN);
       return withoutCredit({
-        asked: { route: r }, result: MCP_ANSWER_NOTES.routeNumberAgencies(r, running.length),
+        asked: { route: r }, result: MCP_ANSWER_NOTES.routeNumberAgencies(data.routeNameAsked(r) ?? r, running.length, data.routeNameAsked(r) != null),
         matches: cut.rows,
         ...(cut.truncated ? { more: cut.leftOut } : {}),
         ...(stopped.length ? { notRunningNow: stopped, notRunningNote: MCP_ANSWER_NOTES.notRunningNow } : {}),
