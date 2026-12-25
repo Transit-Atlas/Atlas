@@ -9,7 +9,7 @@ import { sharePreviewHtml } from '../../shared/sharePreview';
 // CIV-3834: the 15-minute uptime check and its one GitHub issue.
 describe('the uptime check', () => {
   it('checks the site and beta (each at its address and its Worker), the data bucket, the hosted MCP and atlas-live-read, one GET each', () => {
-    expect(UPTIME_TARGETS.map(t => t.name)).toEqual(['Site', 'Site (Cloudflare Worker)', 'Beta site', 'Beta site (Cloudflare Worker)', 'Shared link preview', 'Shared link preview (Cloudflare Worker)', 'Data (release pointer)', 'Hosted MCP', 'Live read server (atlas-live-read)']);
+    expect(UPTIME_TARGETS.map(t => t.name)).toEqual(['Site', 'Site (Cloudflare Worker)', 'Beta site', 'Beta site (Cloudflare Worker)', 'Bare address', 'Shared link preview', 'Shared link preview (Cloudflare Worker)', 'Data (release pointer)', 'Hosted MCP', 'Live read server (atlas-live-read)']);
   });
   it('both site Workers keep the workers.dev address the check asks (CIV-6012)', () => {
     for (const site of ['live', 'beta']) {
@@ -215,7 +215,7 @@ describe("behind Cloudflare's bot check", () => {
     expect((await check(UPTIME_TARGETS.find(t => t.name === 'Site (Cloudflare Worker)')!)).reason).toContain('where there should be none');
   });
   it('every address on our own domain but the data bucket names the Worker it leads to', () => {
-    for (const t of UPTIME_TARGETS) expect(Boolean(t.workerOrigin), t.name).toBe(new URL(t.url).host.endsWith('.transitatlas.fyi') && t.kind !== 'pointer');
+    for (const t of UPTIME_TARGETS) expect(Boolean(t.workerOrigin), t.name).toBe(/(^|\.)transitatlas\.fyi$/.test(new URL(t.url).host) && t.kind !== 'pointer');
   });
 
   it("stays up when the Worker's own page is read and only its script is hidden, and says the script wasn't read", async () => {
