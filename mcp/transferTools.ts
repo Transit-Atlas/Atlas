@@ -17,6 +17,7 @@ import { MCP_ANSWER_NOTES as N } from './answerNotes';
 import { MAX_SHARD_READS } from './tripData';
 import { inputError } from '../shared/mcpInputError';
 import { metresBetween } from '../shared/geoDistance';
+import { placeParts, stopMatchText } from '../shared/stopNameText';
 import { STATION_STOPS_MAX_APART_M } from '../shared/rules/limits';
 
 /** The part of the day a minute of the service day falls in; a time past midnight is read as the night it ends. */
@@ -84,6 +85,18 @@ async function stationStops(a: Awaited<ReturnType<typeof needAgency>>, names: re
   const stops = await onePerStop(a, all.filter(s => keys.has(keyOf(s.name))));
   if (stops.length < 2) return null;
   return stops.every((x, i) => stops.slice(i + 1).every(y => metresBetween(x, y) <= STATION_STOPS_MAX_APART_M)) ? stops : null;
+}
+
+/**
+ * CIV-7344 (Atlas-Internal#2314): the stops at this corner named with its two streets the other way round, no farther than a street corner
+ * (CORNER_MAX_APART_M). The TTC names a stop for its own street first: the 504's is "Queen St West at Lansdowne Ave", the 47's, 38 m away,
+ * "Lansdowne Ave at Queen St West". Only names of the same two streets count, so a stop round the corner on a third street never does.
+ */
+export function sameCornerStops<S extends { name: string; lat: number; lon: number }>(all: readonly S[], name: string, at: readonly S[]): S[] {
+  const parts = placeParts(name);
+  if (parts.length !== 2 || parts[0] === parts[1]) return [];
+  const turned = stopMatchText(`${parts[1]} ${parts[0]}`);
+  return all.filter(s => { const p = placeParts(s.name); return p.length === 2 && stopMatchText(p.join(' ')) === turned && at.some(q => metresBetween(q, s) <= data.CORNER_MAX_APART_M); });
 }
 
 /** CIV-5420: another agency's stops at the place: those of the name there (or one station's), else its stops a short walk from `near`. */
@@ -190,7 +203,13 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     // CIV-5420: the other agency's stops are the ones of the name there, else its stops a short walk from these.
     const toPlace = cross ? await otherAgencyStops(toA, stopQ, at) : at;
     const serves = (r: { routeIds: string[] }) => (s: McpStop) => r.routeIds.some(id => s.routeIds.includes(id));
-    const fromAt = oneStation || cross ? at.filter(serves(from!)) : at, toAt = oneStation || cross ? toPlace.filter(serves(to!)) : at;
+    // CIV-7344: a route with no stop of this name is read at the same corner's stop named the other way round, where it has one.
+    const lacks = (r: { routeIds: string[] }) => !cross && !oneStation && !at.some(serves(r));
+    const turned = lacks(from!) || lacks(to!) ? await onePerStop(a, sameCornerStops(await data.stopsOf(a), name, at)) : [];
+    const oneCorner = turned.length > 0 && [from!, to!].every(r => !lacks(r) || turned.some(serves(r)));
+    const ownStops = oneStation || cross || oneCorner;
+    const cornerAt = oneCorner ? [...at, ...turned] : null;
+    const fromAt = ownStops ? (cornerAt ?? at).filter(serves(from!)) : at, toAt = ownStops ? (cornerAt ?? toPlace).filter(serves(to!)) : at;
     const fromMissing = !(fromAt.length && fromAt.some(serves(from!)));
     const missing = [...(fromMissing ? [from!.name] : []), ...(toAt.length && toAt.some(serves(to!)) ? [] : [to!.name])];
     const servingHere = [...new Set([...at.flatMap(s => s.routeIds.map(id => idNames.get(id)?.name)), ...(cross ? toPlace.flatMap(s => s.routeIds.map(id => toIdNames.get(id)?.name)) : [])].filter((n): n is string => !!n))].sort();
@@ -210,13 +229,13 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     }
     const base = { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), from: from!.name, to: to!.name, stop: name, ...nameNote, day, scheduleValidThrough: validThrough(a), ...(cross ? { toScheduleValidThrough: validThrough(toA) } : {}) };
     // Both routes' visits at their stops' places (a stop's station counts as one place), from each agency's timetable shards.
-    const [inRead, outRead] = await Promise.all([timetableAt(a, fromAt), cross || oneStation ? timetableAt(toA, toAt) : null]);
+    const [inRead, outRead] = await Promise.all([timetableAt(a, fromAt), ownStops ? timetableAt(toA, toAt) : null]);
     const out = outRead ?? inRead;
     if (!inRead || !out) return { ...base, noTimetable: N.transferNoTimetable };
     const arrivals = arrivalsAt(inRead.index, inRead.visitsAt, inRead.places, day, new Set(from!.routeIds));
     const departures = departuresFrom(out.index, out.visitsAt, out.places, day, new Set(to!.routeIds));
     const scheduleRead = inRead.index.days[day];
-    const stopsRead = oneStation || cross ? { ...shownNames('fromStops', fromAt), ...shownNames('toStops', toAt), stopsNote: N.transferOwnStops } : {};
+    const stopsRead = ownStops ? { ...shownNames('fromStops', fromAt), ...shownNames('toStops', toAt), stopsNote: oneCorner ? N.transferOneCorner : N.transferOwnStops } : {};
     if (!arrivals.length || !departures.length) {
       return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `Atlas has no ${from!.name} trip that arrives at ${name} from an earlier stop on this day.` : `Atlas has no ${to!.name} trip that leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
     }
@@ -234,7 +253,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const one = inbound.size === 1 && outbound.size === 1;
     return {
       ...base, scheduleRead,
-      ...(oneStation || cross ? stopsRead : at.length > 1 ? { stopsRead: at.length, stopsNote: N.transferStopsTogether(at.length) } : {}),
+      ...(ownStops ? stopsRead : at.length > 1 ? { stopsRead: at.length, stopsNote: N.transferStopsTogether(at.length) } : {}),
       ...(one ? (() => { const byPeriod = waitsByPeriod(waits); return { byPeriod, noArrivalsIn: noArrivalsIn(byPeriod) }; })() : {
         byDirection: pairs.map(p => { const byPeriod = waitsByPeriod(transferWaits(p.arr.map(x => x.arrive), p.dep.map(x => x.start))); return { arriving: `${from!.name} ${p.arriving}`, leaving: `${to!.name} ${p.leaving}`, byPeriod, noArrivalsIn: noArrivalsIn(byPeriod) }; }),
         byDirectionNote: N.transferByDirection(inbound.size * outbound.size > TRANSFER_DIRECTION_PAIRS_SHOWN),
