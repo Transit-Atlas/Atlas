@@ -83,6 +83,21 @@ function runServiceDate(t: number, tripId: string): string {
   return off(today) <= off(prevDate(today)) ? today : prevDate(today);
 }
 
+/**
+ * Transit-Atlas/Atlas-Internal#2275: the timetable a run's trip number is looked up in is the one of the day its trip starts, as
+ * runServiceDate says, not of the clock's day: a bus out before the service day's end on the first morning of a new timetable
+ * (Halifax, 2026-11-30: 120 runs) is on a trip only the new one has. With the number in both, the start nearest its first report wins.
+ */
+function tripIdFor(t: number, raw: string): string {
+  const clock = serviceDateOf(t), today = local(t).date;
+  const own = prefixedId(FEEDS, feedForDate(FEEDS, clock), raw), next = prefixedId(FEEDS, feedForDate(FEEDS, today), raw);
+  if (next === own) return own;
+  const known = (id: string) => tripById.has(id) || excludedTripIds.has(id);
+  if (!known(own) || !known(next)) return known(next) ? next : own;
+  const off = (id: string, d: string) => { const start = timesByTrip.get(id)?.[0]?.dep; return start == null ? Infinity : Math.abs(serviceDayStart(d) + start - t); };
+  return off(next, today) < off(own, clock) ? next : own;
+}
+
 export let runsTotal = 0, runsMatched = 0, runsUnmatched = 0, runsExcluded = 0;
 export const observations: SegmentObservation[] = [];
 // Passages by stop+direction, for headways.
@@ -133,8 +148,7 @@ for (const [key, samples] of runs) {
   const [vehicle, raw] = key.split('|');
   if (!samples.length) continue;
   const first = samples.reduce((a, b) => (b.t < a.t ? b : a));
-  const clock = serviceDateOf(first.t);
-  const id = prefixedId(FEEDS, feedForDate(FEEDS, clock), raw);
+  const id = tripIdFor(first.t, raw);
   const k = `${runServiceDate(first.t, id)}|${id}`;
   (vehiclesOnTrip.get(k) ?? vehiclesOnTrip.set(k, new Set()).get(k)!).add(vehicle);
 }
@@ -149,9 +163,8 @@ for (const [key, samples] of runs) {
     const run = dedup.slice(start, i);
     start = i;
     runsTotal++;
-    const clockDate = serviceDateOf(run[0].t);
     // The position feed's trip number belongs to the timetable in force on the run's service date.
-    const tripId = prefixedId(FEEDS, feedForDate(FEEDS, clockDate), rawTripId);
+    const tripId = tripIdFor(run[0].t, rawTripId);
     const runDate = runServiceDate(run[0].t, tripId);
     allRunDates.add(runDate);
     if (excludedTripIds.has(tripId)) leftOutRuns.push({ date: runDate, reason: 'excluded' });

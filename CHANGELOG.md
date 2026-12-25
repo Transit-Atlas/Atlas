@@ -9,6 +9,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A visit during a site update no longer leaves the map blank afterwards**: a browser that asked for the page's code while it was being replaced kept the “not found” for a year.
 - **Atlas Studio's note on which routes Live records names the ones out for the holidays too**: MiWay's left out the 126 and 135, which Live does record.
 - **Atlas Studio says when a route is out for the holidays, and the day it's back**: asked about MiWay 126, it answered that no route has that number.
+- **Live counts early-morning buses on the first day of a new timetable**: a bus out before 6 AM was looked up in the old timetable and left out (Halifax, November 30: 120 trips).
 - **AI answers no longer show Atlas's internal field names in the sentences about how often a route runs**: words like "waitMinutes" sat in the text the apps repeat; those sentences are now plain.
 - **Routes no longer lose their way back, or their early buses, where the agency's file gives a direction for only some trips**: the rest had no direction, so Bismarck 6 had no row for its 8 trips to Front Avenue and Gary R3 left out its 6 AM bus.
 - **A tab left open while the site updates loads itself again instead of going blank**: opening a page or panel for the first time after an update asked for a file that was gone. If it still can’t load, the page says so.
