@@ -49,9 +49,11 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const looser = every < NIGHT_GRADE_WIDEST ? list.filter(r => r.night != null && r.night > every && r.night <= NIGHT_GRADE_WIDEST).sort((x, y) => x.night! - y.night! || byNumber(x, y)) : [];
     const listMissing = args.not_meeting === true || args.not_meeting === 'true';
     // CIV-5510 (Atlas-Internal#1712 F6): the routes with some overnight trips but no regular frequency are named by default.
+    // CIV-7341: a route named at a looser grade is in that list alone (Seattle's 44, 48, C, D and E were in both).
+    const unlisted = listMissing ? [] : notMeeting.filter(r => !looser.includes(r));
     // CIV-7336: a route whose only trips then are the morning's first is no night service (Calgary: 110 of its routes), so it is listed apart.
-    const morningOnly = listMissing ? [] : notMeeting.filter(r => onlyMorningTrips(r.figures.overnight));
-    const someTripsOnly = listMissing ? [] : notMeeting.filter(r => r.figures.overnight.waitMinutes == null && !morningOnly.includes(r));
+    const morningOnly = unlisted.filter(r => onlyMorningTrips(r.figures.overnight));
+    const someTripsOnly = unlisted.filter(r => r.figures.overnight.waitMinutes == null && !morningOnly.includes(r));
     const missingRow = (r: Route) => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: overnightShown(r), ...(r.figures.overnight.waitMinutes == null && r.figures.overnight.meaning ? { meaning: r.figures.overnight.meaning } : {}) });
     return {
       agency: a.name, day, rule: nightRuleText(every),
