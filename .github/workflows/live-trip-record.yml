@@ -93,6 +93,8 @@ jobs:
       - run: npm ci
 
       - name: Record the trips
+        id: record
+        continue-on-error: true # the last step fails the run, after the issue is opened
         run: |
           days="${DAYS_INPUT:-7}"
           case "$days" in ''|*[!0-9]*) echo "days must be a number"; exit 1;; esac
@@ -105,3 +107,17 @@ jobs:
       - name: Count the run's R2 reads of the Live recordings
         if: always()
         run: npx tsx scripts/ci/sum-r2-reads.ts "$LIVE_R2_READS_LOG"
+
+      # CIV-7398: a day that isn't recorded opens one issue in the private issues repo, which updates and closes itself.
+      - name: Say when the trips were not recorded
+        if: ${{ !cancelled() && inputs.scheduled }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          STEPS: |
+            ${{ steps.record.outcome }} Record the trips
+        run: npx tsx scripts/ops/tell-quiet-failures.ts "Live trip record, other agencies"
+
+      - name: Fail when the trips were not recorded
+        if: ${{ !cancelled() && steps.record.outcome != 'success' }}
+        run: exit 1

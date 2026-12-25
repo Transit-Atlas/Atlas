@@ -1,6 +1,8 @@
 // CIV-7262 study only: is a changed start's new time right? Read from the bus's own reports along its line. Counts only, by agency number (public log).
 //   check.mjs <label> <study dir> <out dir without the fix> <out dir with it>
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { delayStatus } from '../../../shared/liveDelayStatus.ts';
+import { onTimeWindow } from '../../../shared/rules/live.ts';
 const [label, study, o0, o1] = process.argv.slice(2);
 const say = s => console.log(`${label}: ${s}`);
 process.on('uncaughtException', e => { say(`stopped: ${e.name} at ${(e.stack ?? '').match(/check\.mjs:\d+/)?.[0] ?? '?'}`); process.exit(1); });
@@ -74,6 +76,23 @@ const maybeLight = paused.filter(r => stoodFirst(r) && left(r));
 say(`paused a minute or more there: ${paused.length}; stood at the stop first and pulled out no more than a minute early: ${maybeLight.length}; those with a signal within 60 m ${maybeLight.filter(r => r.signalM != null && r.signalM <= 60).length}; middle move ${maybeLight.length ? min(mid(maybeLight.map(r => r.n - r.o))) : '?'} min; at a place where 5 or more others paused too ${maybeLight.filter(r => samePlace(r) >= 5).length}`);
 say(`would cross from on time to late with the new time: ${maybeLight.filter(r => (r.o - r.due) / 60 <= 5.5 && (r.n - r.due) / 60 > 5.5).length}`);
 say(`too late, by how much after it was seen moving: ${tally(changed.filter(r => verdict(r) === 'too late'), r => { const x = (r.n - drove(r.pts, cameBack(r) ?? r.o).moving) / 60; return x < 1 ? 'under 1 min' : x < 2 ? '1 to 2 min' : '2 min or more'; })}`);
+
+// Live's own early, on time and late, by the agency's window.
+const obs = dir => readdirSync(dir).filter(f => f.endsWith('-obs.json')).map(f => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));
+const today = obs(o0), withFix = obs(o1), window = onTimeWindow(today[0]?.agency);
+const kind = (t, due) => delayStatus((t - due) / 60, window);
+const table = (name, files) => { const n = { early: 0, on_time: 0, late: 0 }; for (const j of files) for (const r of j.runs) for (const s of r.stops) if (s.tripStart) n[delayStatus(s.delaySec / 60, window)]++; const all = n.early + n.on_time + n.late; say(`starts ${name}: ${all} counted, early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(1)}%), late ${n.late}`); };
+table('today', today); table('with the fix', withFix);
+
+// Starts the fix now leaves alone: the bus stood at the stop, left on time and stood again further on.
+const kept = rows.filter(r => r.o === r.n && r.w != null && r.w !== r.o), pause = r => wait(r.pts, r.w)?.sec ?? 0, long = kept.filter(r => pause(r) >= 120);
+say(`left alone, on time and then a pause: ${kept.length}; the pause 2 minutes or more ${long.length}; by the pause's length in minutes ${tally(kept, r => Math.min(10, Math.floor(pause(r) / 60)))}`);
+some(long, 5).forEach((r, i) => say(`long pause ${i + 1}: waited ${pause(r)} s at ${wait(r.pts, r.w).place} m, the wider fix ${min(r.w - r.due)} min; ${line({ ...r, n: r.w })}`));
+
+// Early by the window, a short pause 25 to 100 m on, and now on time: a red light there would hide an early departure.
+const hid = lights.filter(r => r.due != null && kind(r.o, r.due) === 'early' && kind(r.n, r.due) === 'on_time');
+say(`early to on time after a pause under 2 minutes 25 to 100 m on: ${hid.length}; stood at the stop first ${hid.filter(stoodFirst).length}; a known signal within 60 m ${hid.filter(r => r.signalM != null && r.signalM <= 60).length}; waited a minute or more there ${hid.filter(r => wait(r.pts, r.n).sec >= 55).length}`);
+some(hid.filter(stoodFirst), label === 'agency 1' ? 10 : 3).forEach((r, i) => say(`early to on time ${i + 1}: waited ${wait(r.pts, r.n).sec} s at ${wait(r.pts, r.n).place} m, nearest signal ${r.signalM ?? '?'} m; ${line(r)}`));
 
 // Trip times, both ways, by route and direction.
 const by = new Map();
