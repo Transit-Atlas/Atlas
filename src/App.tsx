@@ -586,7 +586,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         inLive={inLive} inHistory={inHistory} inNight={inNight} inStudio={inStudio} setActiveApp={setActiveApp} onGoHome={onGoHome}
         navigate={navigate} inResearch={inResearch} searchBarRef={searchBarRef} isPhone={isPhone} phoneSearchCollapsed={phoneSearchCollapsed}
         compareActive={compareActive} sidebarLeft={sidebarLeft} searchInputRef={searchInputRef} query={query} setQuery={setQuery}
-        searchPlaceholder={searchPlaceholder} searchBlurTimer={searchBlurTimer} setSearchFocused={setSearchFocused}
+        searchPlaceholder={searchPlaceholder} searchBlurTimer={searchBlurTimer} setSearchFocused={setSearchFocused} searchFocused={searchFocused}
         searchEnterRef={searchEnterRef} handleSearchClear={handleSearchClear} showLiveControl={showLiveControl}
         liveAgencyCount={liveAgencyCount} liveTabOn={liveTabOn} liveHere={liveHere} noteFor={noteFor}
         showHistoryControl={showHistoryControl} historyExploreAgencyCount={historyExploreAgencyCount} historyHere={historyHere}
