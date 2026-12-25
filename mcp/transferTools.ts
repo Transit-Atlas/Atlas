@@ -18,7 +18,7 @@ import { MAX_SHARD_READS } from './tripData';
 import { inputError } from '../shared/mcpInputError';
 import { metresBetween } from '../shared/geoDistance';
 import { placeParts, stopMatchText } from '../shared/stopNameText';
-import { STATION_STOPS_MAX_APART_M } from '../shared/rules/limits';
+import { STATION_STOPS_MAX_APART_M, TURNED_CORNER_MAX_APART_M } from '../shared/rules/limits';
 
 /** The part of the day a minute of the service day falls in; a time past midnight is read as the night it ends. */
 function periodOf(m: number): PeriodKey | null {
@@ -73,6 +73,9 @@ const text = (v: unknown) => String(v ?? '').trim();
 /** How many direction pairs (one arriving, one leaving) transfer_waits lists, most arrivals first. */
 const TRANSFER_DIRECTION_PAIRS_SHOWN = 6;
 
+/** CIV-7344: how much farther a route's farthest stop at the corner must be than its closest for the answer to say so. */
+const STOPS_APART_SAID_M = 50;
+
 /** CIV-5420: how far another agency's stop may be from the stop asked (Kipling Station to MiWay's Kipling Terminal). */
 const OTHER_AGENCY_STOP_M = STATION_STOPS_MAX_APART_M;
 
@@ -88,15 +91,23 @@ async function stationStops(a: Awaited<ReturnType<typeof needAgency>>, names: re
 }
 
 /**
- * CIV-7344 (Atlas-Internal#2314): the stops at this corner named with its two streets the other way round, no farther than a street corner
- * (CORNER_MAX_APART_M). The TTC names a stop for its own street first: the 504's is "Queen St West at Lansdowne Ave", the 47's, 38 m away,
+ * CIV-7344 (Atlas-Internal#2314): the stops at this corner named with its two streets the other way round, no farther than TURNED_CORNER_MAX_APART_M.
+ * The TTC names a stop for its own street first: the 504's is "Queen St West at Lansdowne Ave", the 47's, 38 m away,
  * "Lansdowne Ave at Queen St West". Only names of the same two streets count, so a stop round the corner on a third street never does.
  */
 export function sameCornerStops<S extends { name: string; lat: number; lon: number }>(all: readonly S[], name: string, at: readonly S[]): S[] {
   const parts = placeParts(name);
   if (parts.length !== 2 || parts[0] === parts[1]) return [];
   const turned = stopMatchText(`${parts[1]} ${parts[0]}`);
-  return all.filter(s => { const p = placeParts(s.name); return p.length === 2 && stopMatchText(p.join(' ')) === turned && at.some(q => metresBetween(q, s) <= data.CORNER_MAX_APART_M); });
+  return all.filter(s => { const p = placeParts(s.name); return p.length === 2 && stopMatchText(p.join(' ')) === turned && at.some(q => metresBetween(q, s) <= TURNED_CORNER_MAX_APART_M); });
+}
+
+/** How far apart the two routes' stops are, in a straight line to the nearest 10 m: the closest pair, and the farthest where it is a different place to walk to. */
+export function stopsApart(from: readonly { lat: number; lon: number }[], to: readonly { lat: number; lon: number }[]): { metresApart?: number; metresApartAtMost?: number } {
+  const all = from.flatMap(x => to.map(y => metresBetween(x, y)));
+  if (!all.length) return {};
+  const near = Math.round(Math.min(...all) / 10) * 10, far = Math.round(Math.max(...all) / 10) * 10;
+  return { metresApart: near, ...(far - near >= STOPS_APART_SAID_M ? { metresApartAtMost: far } : {}) };
 }
 
 /** CIV-5420: another agency's stops at the place: those of the name there (or one station's), else its stops a short walk from `near`. */
@@ -235,7 +246,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const arrivals = arrivalsAt(inRead.index, inRead.visitsAt, inRead.places, day, new Set(from!.routeIds));
     const departures = departuresFrom(out.index, out.visitsAt, out.places, day, new Set(to!.routeIds));
     const scheduleRead = inRead.index.days[day];
-    const stopsRead = ownStops ? { ...shownNames('fromStops', fromAt), ...shownNames('toStops', toAt), stopsNote: oneCorner ? N.transferOneCorner : N.transferOwnStops } : {};
+    const stopsRead = ownStops ? { ...shownNames('fromStops', fromAt), ...shownNames('toStops', toAt), ...(oneCorner ? stopsApart(fromAt, toAt) : {}), stopsNote: oneCorner ? N.transferOneCorner : N.transferOwnStops } : {};
     if (!arrivals.length || !departures.length) {
       return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `Atlas has no ${from!.name} trip that arrives at ${name} from an earlier stop on this day.` : `Atlas has no ${to!.name} trip that leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
     }

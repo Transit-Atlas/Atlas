@@ -633,7 +633,7 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5508 (D10, D11): what the arrivals and departures leave out, and a part of the day with none said as such.
   transferLeftOut: (from: string, to: string) => `Left out: a ${from} trip that starts at this stop doesn't arrive here, and a ${to} trip that ends here or only passes without boarding doesn't leave from it; a trip that calls here twice counts once. noArrivalsIn names the parts of the day with no ${from} arrival ("none" when every part has one): never say a part of the day with no row has a wait.`,
   transferOwnStops: "Each route is read at the stops it serves here (fromStops, toStops): one station's street stops and platforms, or the other agency's stops at the place. Atlas counts no walking time between them, so say the wait is from the schedule only.",
-  transferOneCorner: "The two routes stop at the same corner under two names, so each is read at its own stop there. Name both stops. Atlas counts no walking time between them, so say the wait is from the schedule only.",
+  transferOneCorner: 'The two routes stop here under two names, with the same two streets the other way round, so each is read at its own stop. Name both stops, and say how far apart they are in a straight line. Atlas counts no walking time between them, so say the wait is from the schedule only.',
   transferOtherTimeZone: (a: string, b: string) => `The two agencies keep different time zones (${a}, ${b}), so Atlas gives no wait between their schedules.`,
   transferNoTimetable: 'Atlas has no trip times for this stop yet; say so rather than estimating.',
   transferNoWaits: 'Atlas gives no wait when it has no trip here for one of the routes on this day. Say so, never that the route doesn\'t run; don\'t estimate one.',

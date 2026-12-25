@@ -87,6 +87,11 @@ export const MCP_VERSIONS_SHOWN = 5;
 export const FIND_ROUTE_FAMILY_MAX = 12;
 /** CIV-4982 (#1537): the farthest apart a station's platforms and bays may be and still be read as one station when a name matches them all (MiWay's Kipling Terminal platforms 3-14). */
 export const STATION_STOPS_MAX_APART_M = 400;
+/**
+ * CIV-7344: the farthest apart two stops named with the same two streets, one the other way round, may be and still be one corner. Two streets can
+ * meet twice: in Laval, Lévesque and Samson do, 380 m apart. 8,789 of the 8,867 pairs across the agencies are within it.
+ */
+export const TURNED_CORNER_MAX_APART_M = 200;
 /** CIV-6368: the farthest apart two stops whose names differ only by letter case may be and still be read as one stop written two ways ("McCaul St", "Mccaul St"); 47 such pairs are farther apart, on other corners or other streets. */
 export const CASE_TWIN_MAX_APART_M = 150;
 /** CIV-6763: how far apart two stop records of one name can be and still be the same stop under two ids (STL's running and next timetables). */
