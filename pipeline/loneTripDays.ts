@@ -48,7 +48,7 @@ export function withKeptWeekdays(agency: string | undefined, route: string, dirI
   return [...new Set([...oneDay.filter(m => !kept(m)), ...every.map(d => d.mins).filter(kept)])].sort((a, b) => a - b);
 }
 
-/** One departure of a lone trip at a stop: whether its trip runs on the row's own weekday, and every weekday (0-4) it runs. */
+/** One departure of a lone trip at a stop: whether its trip is alone on its pattern on the row's own weekday, and every weekday (0-4) it is. */
 export interface LoneDeparture { mins: number; onRowDay: boolean; weekdays: ReadonlySet<number> }
 
 export const periodOf = (mins: number): string => PERIOD_KEYS.find(key => isHourInPeriod(Math.floor(mins / 60), key)) ?? '';

@@ -18,10 +18,15 @@ async function tripsAt(stop: string, trips: Trip[]): Promise<(string | undefined
   file('stops.txt', 'stop_id,stop_name,stop_lat,stop_lon', ...STOPS.map((s, i) => `${s},Stop ${s},${(40.7 + i * 0.01).toFixed(2)},-73.90`));
   file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date',
     'wk,1,1,1,1,1,0,0,20260101,20301231', 'mon,1,0,0,0,0,0,0,20260101,20301231', 'rest,0,1,1,1,1,0,0,20260101,20301231');
-  file('trips.txt', 'route_id,service_id,trip_id,trip_headsign,direction_id', ...trips.map(([id, service, , , headsign]) => `R,${service},${id},${headsign ?? 'Far End'},0`));
+  // One shape for each list of stops: trips group by shape, so without one no trip here would run alone on its pattern.
+  file('shapes.txt', 'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence',
+    ...[...new Set(trips.map(([, , , calls]) => calls.join('')))].flatMap(id => [...id].map((s, i) => `${id},${(40.7 + STOPS.indexOf(s) * 0.01).toFixed(2)},-73.90,${i + 1}`)));
+  file('trips.txt', 'route_id,service_id,trip_id,trip_headsign,direction_id,shape_id', ...trips.map(([id, service, , calls, headsign]) => `R,${service},${id},${headsign ?? 'Far End'},0,${calls.join('')}`));
   file('stop_times.txt', 'trip_id,arrival_time,departure_time,stop_id,stop_sequence', ...trips.flatMap(([id, , start, calls]) => calls.map((s, i) => `${id},${clock(start + i * 5)},${clock(start + i * 5)},${s},${i + 1}`)));
   const result = await processGtfsBuffer(await zip.generateAsync({ type: 'nodebuffer' }), () => {}, { slug: 'test-lone-one-day', region: null } as never);
   const layer = JSON.parse(result.geojson) as GeoJSON.FeatureCollection;
+  // The feed must really hold a one-off trip here, or these tests would pass on any code.
+  expect(layer.features.some(f => (f.properties?.stopLoneDepartures as Record<string, number[]> | undefined)?.[stop]?.length)).toBe(true);
   const routes = buildStopRoutes({ siblingIdsByAgency: { x: new Set([stop]) }, routesByAgency: { x: new Set(['R']) }, layers: { x: layer }, day: 'Weekday', period: 'midday' } as never);
   return routes.flatMap(r => r.branches).map(b => (b.tripsText as string | undefined)?.replace(/[\u00a0\u202f]/g, ' '));
 }
@@ -37,15 +42,16 @@ describe('a stop card counts one weekday of one-off trips, from the feed to its 
     expect(said).toEqual([expect.stringMatching(/^2 trips/)]);
   });
   it('two usual trips in one minute keep the stop its line when a Monday trip gives way to them', async () => {
-    const said = await tripsAt('A', [...usual(PEAKS), ...usual([1040], 'rest'), ...usual([600]), ['twin', 'wk', 600, ALL], ['m', 'mon', 620, ['A', 'B', 'D', 'E']]]);
+    const said = await tripsAt('A', [...usual(PEAKS), ...usual([1040, 1060], 'rest'), ...usual([600]), ['twin', 'wk', 600, ALL], ['m', 'mon', 620, ['A', 'B', 'D', 'E']]]);
     expect(said).toEqual([expect.stringMatching(/^1 trip /)]);
   });
   it("a destination busiest on another weekday than its direction still counts one day's trips", async () => {
-    // Mondays carry most buses to Near, so the direction's day is Monday; Far End's is a later one.
+    // Far End has 11 trips on Mondays and 13 on other days, so its day is Tuesday. Near's extra Monday trips make every weekday 15 for the
+    // direction, whose day is then the first: Monday.
     const near = ['A', 'X', 'Y'];
     const said = await tripsAt('B', [
-      ...usual(PEAKS), ...usual([1040, 1060], 'rest'), ...usual([400, 410, 430, 450, 470, 490, 970, 990], 'mon', 'Near', near), ...usual([425, 965], 'wk', 'Near', near),
-      ['m', 'mon', 550, ['A', 'B', 'D', 'E']], ['r', 'rest', 552, ['A', 'B', 'C', 'E']], ['d', 'wk', 672, ['B', 'X', 'E']],
+      ...usual(PEAKS), ...usual([1040, 1060], 'rest'), ...usual([400, 410], 'mon', 'Near', near), ...usual([425, 965], 'wk', 'Near', near),
+      ['m', 'mon', 550, ['A', 'B', 'D', 'E']], ['r', 'rest', 552, ['A', 'B', 'C', 'E']], ['d', 'wk', 672, ['A', 'B', 'E']],
     ]);
     expect(said.filter(Boolean)).toEqual([expect.stringMatching(/^2 trips/)]);
   });
