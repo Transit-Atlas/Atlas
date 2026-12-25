@@ -144,6 +144,7 @@ async function routeCardDiffers(
   a: Awaited<ReturnType<typeof needAgency>>, dayType: ReturnType<typeof data.parseDay>, c: Awaited<ReturnType<typeof trips.tripTimes>>,
   windows: Array<{ name: string; start: number; end: number; key: (typeof PERIOD_KEYS)[number] }>,
   reading: (runs: Array<{ start: number }>, win: { start: number; end: number }) => { departures: number; every: string },
+  inWin: (starts: number[], win: { start: number; end: number }) => number[],
   /** CIV-5368: each window's routes whose own reading here is their stretch's uneven range, as the card gives it. */
   ranges = new Map<string, Map<string, string>>(),
 ): Promise<Map<string, CardDiffers[]>> {
@@ -165,7 +166,7 @@ async function routeCardDiffers(
       if (!stretch || stretch.every === here.every) continue;
       const range = unevenStretchEvery(here.every, stretch.unevenRange);
       if (range) { (ranges.get(win.name) ?? ranges.set(win.name, new Map()).get(win.name)!).set(label, range); continue; }
-      const spread = trips.gapSpread(runs.map(x => x.start), win.start, win.end);
+      const spread = trips.gapSpread(inWin(runs.map(x => x.start), win), win.start, win.end);
       const list = out.get(win.name) ?? out.set(win.name, []).get(win.name)!;
       list.push({ route: label, routeCard: stretch.every, here: here.every, note: MCP_ANSWER_NOTES.combinedVsCard(label, stretch.every, here.every, spread) });
     }
@@ -236,7 +237,9 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const windows = w ? [{ name: w.label, start: w.start, end: w.end }] : PERIOD_KEYS.map(k => ({ name: periodWithHours(k), start: PERIOD_MINUTES[k].start, end: PERIOD_MINUTES[k].end }));
     const all = [...c.byRoute.values()].flat().map(x => x.start);
     // A window that starts after midnight (12 AM–3 AM) is also read as the late night of the service day (24:00–27:00).
-    const inWin = (starts: number[], win: { start: number; end: number }) => (w ? startsInWindow(starts, win) : starts);
+    // CIV-7437: with no hours asked, each part of the day is read on the period clock, as a stop's are: AVTA 786's trips at 4:00 to 5:20 AM, written as
+    // 4:00 and not 28:00, were in no part, and the answer was that no trip runs between its stops.
+    const inWin = (starts: number[], win: { start: number; end: number }) => (w ? startsInWindow(starts, win) : starts.map(trips.onPeriodClock));
     // #2010: a route with no trip in a window isn't listed for it ("York Region Transit 098|099", late night only, read "no trips" at 7–9 AM).
     const reading = (runs: Array<{ start: number }>, win: { start: number; end: number }) => trips.combinedReading(inWin(runs.map(x => x.start), win), win.start, win.end);
     const shown = windows.filter(win => inWin(all, win).length);
@@ -244,7 +247,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const pairs = pairsNote(listedRoutes, modes);
     const ranges = new Map<string, Map<string, string>>();
     // CIV-5368: a windowed call reads the card stretch too, where the window sits in one part of the day, so its range shows as it does with no window.
-    const cardDiffers = await routeCardDiffers(a, dayType, c, w ? cardPartOfWindow(w.start, w.end).map(key => ({ name: w.label, start: w.start, end: w.end, key })) : windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading, ranges);
+    const cardDiffers = await routeCardDiffers(a, dayType, c, w ? cardPartOfWindow(w.start, w.end).map(key => ({ name: w.label, start: w.start, end: w.end, key })) : windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading, inWin, ranges);
     const byWindow = windows.map(win => ({
       window: win.name,
       combined: trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))),
