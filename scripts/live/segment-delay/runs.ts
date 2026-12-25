@@ -166,7 +166,8 @@ function studyRun({ projected, run, pattern, times, base }: { projected: ReturnT
     return { leave, trip: trip != null && trip > 0 && sched! > 0 && Math.abs(trip - sched!) <= 3600 ? trip : null };
   });
   if (was == null) delete process.env.START_FIX; else process.env.START_FIX = was;
-  if (o.leave == null || n.leave == null) return;
+  if (o.leave == null) return;
+  if (n.leave == null) { studyRows.push({ gone: true, arrived: o.trip != null }); return; }
   const row = { p: pattern.id, dir: pattern.directionId, o: o.leave, n: n.leave, tripO: o.trip, tripN: n.trip, due: times[0]?.stopId === first.stopId ? base + times[0].dep : null };
   if (o.leave === n.leave) { studyRows.push(row); return; }
   const near = (s: PositionSample) => (SIGNALS?.length ? Math.round(Math.min(...SIGNALS.map(g => haversineM(s.lat, s.lon, g.lat, g.lon)))) : null);

@@ -4,7 +4,8 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 const [label, study, o0, o1] = process.argv.slice(2);
 const say = s => console.log(`${label}: ${s}`);
 process.on('uncaughtException', e => { say(`stopped: ${e.name} at ${(e.stack ?? '').match(/check\.mjs:\d+/)?.[0] ?? '?'}`); process.exit(1); });
-const rows = readdirSync(study).filter(f => f.endsWith('.json')).flatMap((f, i) => JSON.parse(readFileSync(`${study}/${f}`, 'utf8')).map(r => ({ ...r, r: i })));
+const read0 = readdirSync(study).filter(f => f.endsWith('.json')).flatMap((f, i) => JSON.parse(readFileSync(`${study}/${f}`, 'utf8')).map(r => ({ ...r, r: i })));
+const rows = read0.filter(r => !r.gone), gone = read0.filter(r => r.gone);
 if (!rows.length) { say('stopped: no runs read'); process.exit(1); }
 const mid = v => { const s = [...v].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : NaN; };
 const min = s => (s / 60).toFixed(1);
@@ -39,6 +40,7 @@ const shuffle = bus([0, 0], [60, 40], [120, 40], [180, 40], [240, 80], [300, 80]
 const tests = [[{ o: 40, n: 246, pts: parked }, 'right'], [{ o: 40, n: 340, pts: parked }, 'too late'], [{ o: 40, n: 195, pts: shuffle }, 'still too early, closer than before'], [{ o: 40, n: 50, pts: bus([0, 0], [60, 40]) }, 'not clear from the reports']];
 if (tests.some(([r, v]) => verdict(r) !== v) || wait(parked, 246).sec !== 180) { say('stopped: a made-up bus reads wrong'); process.exit(1); }
 
+say(`starts the fix gives no time, the bus never seen moving off: ${gone.length}; of them, timed at the last stop too ${gone.filter(r => r.arrived).length}`);
 const changed = rows.filter(r => r.o !== r.n);
 const tally = (list, f) => { const m = {}; for (const x of list) { const k = f(x); m[k] = (m[k] ?? 0) + 1; } return JSON.stringify(m); };
 say(`${rows.length} runs with a first-stop time, ${changed.length} changed by the fix`);
