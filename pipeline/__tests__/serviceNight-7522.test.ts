@@ -105,19 +105,30 @@ describe('which night a bus belongs to', () => {
     expect(starts(d.Saturday)).toBe('12:00 24:30 25:30 26:30 27:30 28:30 29:30');
   });
 
-  it('every bus is on exactly one day, whatever the lists', () => {
+  it('a feed with no Monday: Sunday takes no morning, not even its own, and keeps the buses written past 24:00', () => {
+    const noMonday = { feedDays: new Set<TripList>(['Weekday', 'Saturday', 'Sunday']) };
+    const d = read({ Weekday: `${OWL} 12:00`, Saturday: `${OWL} 12:00`, Sunday: `${OWL} 12:00 24:40 26:40` }, noMonday);
+    expect(starts(d.Sunday)).toBe('12:00 24:40 26:40');
+    expect(starts(d.Saturday)).toBe('12:00 24:30 25:30 26:30 27:30 28:30 29:30');
+    const alone = read({ Sunday: `${OWL} 12:00` }, { feedDays: new Set<TripList>(['Sunday']) });
+    expect(starts(alone.Sunday)).toBe('12:00');
+    expect(clocksOf(alone.Sunday.stayed)).toBe(OWL);
+  });
+
+  it.each([[true], [false]])('every bus is on exactly one day, whatever the lists (the feed has a Monday: %s)', hasMonday => {
     const clocks = ['0:10', '0:52', '1:59', '2:30', '3:30', '5:50', '6:00', '12:00', '24:52', '26:10', '29:50'];
     let seed = 7;
     const next = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     for (let i = 0; i < 400; i++) {
       const some = () => clocks.filter(() => next() < 0.45).join(' ');
-      const trips = { Weekday: some(), Saturday: some(), Sunday: some(), Monday: some() };
-      const d = read(trips);
+      const trips: Partial<Record<TripList, string>> = { Weekday: some(), Saturday: some(), Sunday: some(), ...(hasMonday ? { Monday: some() } : {}) };
+      const d = read(trips, hasMonday ? {} : { feedDays: new Set<TripList>(['Weekday', 'Saturday', 'Sunday']) });
+      if (!hasMonday) expect(d.Sunday.trips.filter(t => t.from !== 'Sunday' || t.shift)).toEqual([]);
       // No day holds two nights: what stayed from the night before is never beside its own night's buses.
       for (const x of Object.values(d)) expect(x.trips.filter(t => t.start < 210)).toEqual([]);
       const counted = Object.values(d).flatMap(x => [...x.trips, ...x.stayed].map(t => `${t.from}|${t.id}`));
       expect(new Set(counted).size).toBe(counted.length);
-      for (const day of ['Weekday', 'Saturday', 'Sunday'] as const) for (const t of list(day, trips[day])) {
+      for (const day of ['Weekday', 'Saturday', 'Sunday'] as const) for (const t of list(day, trips[day]!)) {
         if (counted.includes(`${day}|${t.id}`)) continue;
         // Not counted by name: the night before holds it as its own copy, or (Friday's night) counts the weekday's instead.
         const held = day === 'Saturday' ? d.Weekday.trips.some(x => x.start >= 1440) : d[day === 'Sunday' ? 'Saturday' : 'Weekday'].trips.some(x => x.start === t.start + 1440);

@@ -4,7 +4,7 @@
  * - Runs at night: a trip sets off from 2:00 up to 3:30 AM (CIV-1764). If none does, only the trips before 2:00 are the night
  *   before's; the later ones start the new day (CIV-4587).
  * - A Weekday's night runs into the typical weekday's morning (CIV-6666), a Saturday's into Sunday's (CIV-1384), and a Sunday's
- *   into the services that really run that Monday.
+ *   into the services that really run that Monday. A feed with no service on that Monday gives Sunday no next morning.
  * - 24:52 on one day and 0:52 on the next are the same night, and one bus written both ways counts once.
  * - It is decided once a trip, from when it sets off. Each stop and row then picks its own buses (timesAtStop); from 6:00 at a
  *   stop, the bus is the new day's, even if it set off at 5:50.
@@ -29,7 +29,7 @@ export interface DayTrip {
 
 export interface NightInput {
   trips: Readonly<Partial<Record<TripList, readonly DayTrip[]>>>;
-  /** The lists the feed has any service on. The day's own morning stands in for a next day the feed doesn't have. */
+  /** The lists the feed has any service on. The day's own morning stands in for a next day the feed doesn't have, but never for Monday. */
   feedDays: ReadonlySet<TripList>;
   /** Lists that may be missing trips: nothing moves to or from them. */
   incomplete?: ReadonlySet<TripList>;
@@ -79,6 +79,7 @@ export function serviceDays({ trips, feedDays, incomplete = new Set() }: NightIn
   /** The list a day's night runs into; null: not known, so nothing moves. */
   const morningOf = (day: DayType): TripList | null => {
     const next = MORNING_AFTER[day], known = feedDays.has(next) ? next : day;
+    if (next === 'Monday' && known !== next) return null;
     return incomplete.has(day) || incomplete.has(known) || !list(day).length ? null : known;
   };
   const taken = Object.fromEntries(DAY_TYPES.map(day => {
