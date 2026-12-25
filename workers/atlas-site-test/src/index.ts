@@ -2,7 +2,7 @@ import { API_PATH, APEX_SITE_URL, DEFAULT_R2_PUBLIC_URL, SITE_TEST_DATA_PATH, SI
 import vercelJson from '../../../vercel.json';
 import type { ReadData } from '../../../shared/request';
 import { runApi } from './api';
-import { HASHED_FILE, HASHED_FILE_CACHE, HSTS, REDIRECT_CACHE, httpsAddress, withCharset } from './vercelDefaults';
+import { HASHED_FILE, HASHED_FILE_CACHE, HSTS, NOINDEX_HEADER, NOINDEX_VALUE, REDIRECT_CACHE, httpsAddress, withCharset } from './vercelDefaults';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
 
 /**
@@ -19,7 +19,7 @@ import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercel
 interface Env { ASSETS: Fetcher; ATLAS_DATA: R2Bucket; SITE_ROLE?: string }
 const config = vercelJson as VercelConfig;
 
-const NOINDEX = { 'X-Robots-Tag': 'noindex, nofollow' };
+const NOINDEX = { [NOINDEX_HEADER]: NOINDEX_VALUE };
 const LIVE_HOST = new URL(SITE_URL).host;
 const APEX_HOST = new URL(APEX_SITE_URL).host;
 
@@ -110,6 +110,8 @@ export default {
  */
 function withHeaders(response: Response, request: Request, live = false): Response {
   const out = new Response(response.body, response);
+  // CIV-7304: a file can come with noindex of its own (a _headers file in the build). Only this function says who gets it.
+  out.headers.delete(NOINDEX_HEADER);
   for (const [k, v] of headersFor(config, request, new URL(request.url))) out.headers.set(k, v);
   if (response.status >= 400) out.headers.set('Cache-Control', 'no-store');
   else if (HASHED_FILE.test(new URL(request.url).pathname)) out.headers.set('Cache-Control', HASHED_FILE_CACHE);

@@ -96,11 +96,14 @@ jobs:
       - name: Build the site
         env:
           VITE_SITE_HOST: cloudflare
+          SITE: ${{ inputs.site || 'test' }}
         run: |
           set -euo pipefail
           VERCEL_GIT_COMMIT_SHA="$SITE_SHA" VERCEL=1 env -u GITHUB_ACTIONS npm run build:vercel
           echo "Files in this build: $(find dist -type f | wc -l | tr -d ' ')"
-          cp workers/atlas-site-test/_headers dist/_headers
+          # CIV-7304: Cloudflare puts this file's noindex on every page. Never in the live copy: www must be found by search
+          # engines, and the Worker itself adds noindex at the live copy's workers.dev address.
+          if [ "$SITE" != live ]; then cp workers/atlas-site-test/_headers dist/_headers; fi
       - name: Deploy to the test address
         id: deploy
         continue-on-error: ${{ inputs.report_only == true }}
