@@ -77,15 +77,14 @@ async function main() {
   const [mode, ...rest] = process.argv.slice(2);
   await import('../../pipeline/loadEnv.js');
   if (mode === 'windows') {
-    // One line per backfill window, newest first: "<through date> <days>"; before them "saved <n>" when n windows have every day saved. A window is at most the report's window tools' longest.
+    // One line per backfill window, newest first: "<through date> <days>", or "<through date> saved" where every day of it is saved. A window is at most the report's window tools' longest.
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     // An agency with its own report run (the TTC) goes a week at a time: its 220 routes take about 25 minutes a week, and eight weeks of its positions at once is more than the runner holds.
     const slug = rest[rest.indexOf('--slug') + 1], chunk = LIVE_TRIP_RECORD_IN_REPORT_REFRESH.includes(slug) ? LIVE_WINDOW_DAYS : LIVE_ARCHIVE_KEPT_DAYS;
     const client = liveArchiveClient(), sink = client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null;
     const windows = backfillWindows(yesterday, LIVE_RAW_KEPT_DAYS + LIVE_ARCHIVE_KEPT_DAYS, chunk);
     const left = sink && slug ? await windowsLeft(windows, d => sink.exists(tripRecordKey(slug, d))) : windows;
-    if (left.length < windows.length) console.log(`saved ${windows.length - left.length}`);
-    for (const w of left) console.log(`${w.through} ${w.days}`);
+    for (const w of windows) console.log(`${w.through} ${left.includes(w) ? w.days : 'saved'}`);
     return;
   }
   if (mode === 'agencies') { console.log(tripRecordAgencies().join(',')); return; }
