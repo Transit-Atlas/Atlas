@@ -35,6 +35,7 @@
  *   yellow future-start  the same with no running live feed, or no live expiry given
  *   yellow placeholder-expiry the calendar end is more than 2 years past today,
  *                        likely a placeholder; the recorded expiry is capped
+ *   red    live-missing  the live release lists the agency but its live file can't be read (CIV-7203)
  *   yellow added         no live artifact to compare with (new to the release),
  *                        or the live one predates route schema v2; no diff is taken
  *   red    wrong-place   the agency's configured center is outside the area the new stops and route line ends

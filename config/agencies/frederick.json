@@ -62,7 +62,32 @@
   "timetableChangedAt": "20261127",
   "noFeedEndRolling": true,
   "noFeedEnd": true,
+  "preprocess": "fill-partly-timed-stops",
+  "keepBlankDirections": [
+    "6155",
+    "6164"
+  ],
+  "refStopOverrides": [
+    {
+      "routeShortName": "50",
+      "directionId": 0,
+      "stopId": "162844",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/2255",
+      "date": "2026-12-24",
+      "reason": "Toward Waverley, the middle stop is one the feed times on only some buses, and the filled-in times made a bus every 30 minutes read as every 33; read at 162844, which the feed times on every 50, the stop it was read at before."
+    }
+  ],
   "exceptionNotes": {
+    "keepBlankDirections": {
+      "reason": "Routes 20 and BJS stay as the feed has them. It leaves some of their stop times blank too, and nobody has checked that those buses stop there, so only route 50 is filled in.",
+      "issue": "CIV-7161",
+      "date": "2026-12-24"
+    },
+    "preprocess": {
+      "reason": "The feed times some stops of route 50 on only some of its buses, so a bus about every 30 minutes read as one every 60. The buses without a time take the same minutes over the same streets, so they do stop there. Only those stops are filled in.",
+      "issue": "CIV-7161",
+      "date": "2026-12-24"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",

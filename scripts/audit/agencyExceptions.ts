@@ -39,6 +39,8 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   referenceDateFromRunDate: 'Reference date from the run date',
   headsignFromLastStop: 'Headsign from the last stop',
   headsignFromLongName: 'Headsign from the route\'s full name',
+  keepBlankDirections: 'Trips with no direction left as the feed has them',
+  headsignFromSameStops: 'Unnamed trips take the name of trips over the same stops',
   lastOpenStopNames: 'Destination skips a closed layover stop',
   directionHeadsigns: 'Direction headsign set',
   directionLabels: 'Direction labels set',

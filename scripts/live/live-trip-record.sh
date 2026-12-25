@@ -44,7 +44,7 @@ else
 fi
 rm -f "$DATA"/out/"$AGENCY"-*-obs.json
 LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS="${LIVE_ANALYZE_JOBS:-$([ "$AGENCY" = ttc ] && echo 3 || echo 1)}" step analyse bash scripts/live/live-analyze.sh all --agency "$AGENCY" --days "$ANALYSE_DAYS" || exit 1
-step build npx tsx scripts/live/live-trip-record.ts build --slug "$AGENCY" --obs "$DATA/out" --out "$DATA/trips-out" "${BUILD_EXTRA[@]}" || exit 1
+step build npx tsx scripts/live/live-trip-record.ts build --slug "$AGENCY" --obs "$DATA/out" --out "$DATA/trips-out" --fetch "$REVIEW/fetch.json" "${BUILD_EXTRA[@]}" || exit 1
 # The counts and sizes are the only output of build that is safe to print (no agency name).
 tail -n 1 "$REVIEW/build.log" | sed -E 's/^trip record [a-z0-9-]+:/trip record:/'
 step upload npx tsx scripts/live/live-trip-record.ts upload --slug "$AGENCY" --from "$DATA/trips-out" || exit 1

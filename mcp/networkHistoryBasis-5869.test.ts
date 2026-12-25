@@ -47,7 +47,7 @@ describe('each headline names its wait basis (CIV-5869)', () => {
     const out = await handlers.network_history({ agency: 'FX', period: 'AM peak', every: 15, day: 'Weekday' }) as HistOut;
     expect(out.figureNote).toBe(MCP_ANSWER_NOTES.networkHistoryFigure(gradeFigure("Each route's figure is", 'routes_at_frequency')));
     expect(out.figureNote).toMatch(/slowest regular wait.*not the typical wait routes_at_frequency gives/);
-    expect(out.figureNote).toMatch(/routesMeeting and routesRunning are counted on that slowest-wait basis, from the routes History holds that year only/);
+    expect(out.figureNote).toMatch(/routes meeting the bar and routes running are counted on that slowest-wait basis, from the routes History holds that year only/);
     expect(out.figureNote).toMatch(/never as today's totals or as the same measure as routes_at_frequency's typical-wait count/);
     expect(Object.keys(out).indexOf('figureNote')).toBeLessThan(Object.keys(out).indexOf('years'));
     // The counts themselves are unchanged: computed, not reworded into a different figure.
@@ -57,7 +57,7 @@ describe('each headline names its wait basis (CIV-5869)', () => {
   it('routes_at_frequency: figureNote names the typical-wait basis of the meeting count, mirroring network_history', async () => {
     const out = await handlers.routes_at_frequency({ agency: 'FX', period: 'midday', every: 60, day: 'Weekday' }) as TodayOut;
     expect(out.figureNote).toBe(MCP_ANSWER_NOTES.routesAtFrequencyFigure(FIGURE_LABELS.typical));
-    expect(out.figureNote).toMatch(/waitMinutes is the typical wait, and meeting is counted on that typical-wait basis/);
+    expect(out.figureNote).toMatch(/The wait on it is the typical wait, and meeting is counted on that typical-wait basis/);
     expect(out.figureNote).toMatch(/never as the same measure as network_history's slowest-wait counts/);
     expect(Object.keys(out).indexOf('figureNote')).toBeLessThan(Object.keys(out).indexOf('meeting'));
     expect(out.meeting.length).toBeGreaterThan(0);

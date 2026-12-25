@@ -19,7 +19,7 @@ let ask: (tool: string, args: Record<string, unknown>) => Promise<Answer>;
 
 beforeAll(async () => {
   const data = await import('./atlasData');
-  data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: [
+  data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: [
     ...lines('r-504', '504', 'King'), ...lines('r-504', '504', 'King', 'Saturday'), ...lines('r-304', '304', 'King'),
     ...lines('LibAmes', 'Liberty', 'to Ames'), ...lines('Liberty', '', 'Liberty'),
     ...lines('61', '61', 'Richmond Hill'), ...lines('RH', 'RH', 'Richmond Hill'), ...lines('40', '40', 'Hamilton / Richmond Hill', 'Saturday'),
@@ -100,9 +100,18 @@ describe('a route name two routes share (CIV-7103)', () => {
     }
     expect(await ask('stop_frequency', { route: 'King', stop: 'Nowhere at all' })).not.toHaveProperty('sayFirst');
   });
+  it("near a stop, a route with no figures that day never reads \"no service\" beside a note not to say so (CIV-7155)", async () => {
+    const near = async (args: Record<string, unknown>) => ((await ask('routes_near', { place: 'Pier', ...args })).routes as Array<Record<string, any>>).find(r => r.route === '11')!;
+    const row = await near({ period: 'Midday', day: 'Weekday' });
+    expect(row.weekdayService).toMatch(/no weekday hours.*never say it doesn't run/);
+    expect(row.schedule).toMatch(/^Atlas has no weekday figures.*never say it doesn't run/);
+    expect((await near({ period: 'Midday', day: 'Saturday' })).schedule).toMatch(/^Every /);
+    process.env.ATLAS_MCP_NOW_AT = String(Date.UTC(2026, 11, 14, 17, 0) / 1000);
+    try { expect((await near({ when: 'now' })).now).toMatch(/^Atlas has no weekday figures/); } finally { delete process.env.ATLAS_MCP_NOW_AT; }
+  });
   it('where the one that stops there has no service that day, it says so and answers about that one (GO Milton at Milton GO on a Saturday)', async () => {
     const here = await ask('stop_frequency', { route: 'Harbour', stop: 'Pier' });
-    expect(here.sayFirst).toMatch(/11.*stops here, but Atlas has no weekday figures for it: never say it doesn't run that day\. 10.*from other stops/);
+    expect(here.sayFirst).toMatch(/11.*stops here, but Atlas has no weekday figures for it: never say it doesn't run that day\. 10.*has the same name and weekday figures in Atlas, but from other stops/);
     expect(JSON.stringify(here.servedWithoutDepartures ?? here.routes)).not.toContain('10');
     const wait = await ask('transfer_waits', { from_route: 'Harbour', to_route: '10', stop: 'Pier' });
     expect(wait.sayFirst).toMatch(/11.*no weekday figures/);

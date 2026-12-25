@@ -1,7 +1,7 @@
 /**
  * CIV-5823: the lasting trip record (shared/liveTripRecord.ts): one gzipped file per agency per complete service date.
  *
- *   build   npx tsx scripts/live/live-trip-record.ts build --slug <agency> --obs <out dir> --out <dir> [--through <date>]
+ *   build   npx tsx scripts/live/live-trip-record.ts build --slug <agency> --obs <out dir> --out <dir> [--through <date>] [--fetch <fetch report>]
  *           Reads <obs dir>/<agency>-<route>-obs.json (live-analyze.sh with LIVE_TRIP_RECORD=1), writes <dir>/trips/<agency>/<date>.json.gz
  *           for each complete date whose key is not in R2 yet (read-only keys; with none, every date), and prints counts and sizes.
  *   upload  npx tsx scripts/live/live-trip-record.ts upload --slug <agency> --from <dir>
@@ -13,8 +13,8 @@ import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'n
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_KEPT_DAYS, LIVE_TRIP_RECORD_IN_REPORT_REFRESH, LIVE_RAW_KEPT_DAYS, LIVE_TRIP_RECORD_PREFIX, LIVE_TRIP_RECORD_WRITES } from '../../shared/rules/live';
-import { backfillWindows, buildTripRecords, tripRecordKey, writeTripRecords, type ObsFile, type TripRecordSink } from '../../shared/liveTripRecord';
+import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_KEPT_DAYS, LIVE_TRIP_RECORD_IN_REPORT_REFRESH, LIVE_TRIP_RECORD_ON_HOLD, LIVE_RAW_KEPT_DAYS, LIVE_TRIP_RECORD_PREFIX, LIVE_TRIP_RECORD_WRITES, LIVE_WINDOW_DAYS } from '../../shared/rules/live';
+import { backfillWindows, windowsLeft, buildTripRecords, tripRecordKey, writeTripRecords, type ObsFile, type TripRecordSink } from '../../shared/liveTripRecord';
 import { liveArchiveClient } from '../../shared/liveArchive';
 import { LIVE_ARCHIVE_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
 import { r2ReadClient } from '../../shared/r2ReadClient';
@@ -34,14 +34,14 @@ export function s3Sink(client: S3Client, bucket: string): TripRecordSink {
 }
 
 /** The agencies the daily trip-record workflow covers besides the TTC (which live-report-refresh.yml covers): every recorder agency Live analyses. */
-export const tripRecordAgencies = (): string[] => RECORDER_SLUGS.filter(s => !LIVE_TRIP_RECORD_IN_REPORT_REFRESH.includes(s) && LIVE_ARCHIVE_SLUGS.includes(s));
+export const tripRecordAgencies = (): string[] => RECORDER_SLUGS.filter(s => !LIVE_TRIP_RECORD_IN_REPORT_REFRESH.includes(s) && !LIVE_TRIP_RECORD_ON_HOLD.includes(s) && LIVE_ARCHIVE_SLUGS.includes(s));
 
 const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
 
-export async function build(agency: string, obsDir: string, outDir: string, through: string | undefined, sink: Pick<TripRecordSink, 'exists'> | null) {
+export async function build(agency: string, obsDir: string, outDir: string, through: string | undefined, sink: Pick<TripRecordSink, 'exists'> | null, from?: string) {
   const files = readdirSync(obsDir).filter(f => f.startsWith(`${agency}-`) && f.endsWith('-obs.json')).sort();
   const obs = files.map(f => JSON.parse(readFileSync(join(obsDir, f), 'utf8')) as ObsFile).filter(o => o.schema === 2 && o.agency === agency);
-  const records = buildTripRecords(obs, through);
+  const records = buildTripRecords(obs, through, from);
   let made = 0, bytes = 0, existing = 0;
   for (const [date, day] of records) {
     if (sink && await sink.exists(tripRecordKey(agency, date))) { existing++; continue; }
@@ -77,9 +77,15 @@ async function main() {
   const [mode, ...rest] = process.argv.slice(2);
   await import('../../pipeline/loadEnv.js');
   if (mode === 'windows') {
-    // One line per backfill window, newest first: "<through date> <days>". A window is at most the report's window tools' longest.
+    // One line per backfill window, newest first: "<through date> <days>"; before them "saved <n>" when n windows have every day saved. A window is at most the report's window tools' longest.
     const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-    for (const w of backfillWindows(yesterday, LIVE_RAW_KEPT_DAYS + LIVE_ARCHIVE_KEPT_DAYS, LIVE_ARCHIVE_KEPT_DAYS)) console.log(`${w.through} ${w.days}`);
+    // An agency with its own report run (the TTC) goes a week at a time: its 220 routes take about 25 minutes a week, and eight weeks of its positions at once is more than the runner holds.
+    const slug = rest[rest.indexOf('--slug') + 1], chunk = LIVE_TRIP_RECORD_IN_REPORT_REFRESH.includes(slug) ? LIVE_WINDOW_DAYS : LIVE_ARCHIVE_KEPT_DAYS;
+    const client = liveArchiveClient(), sink = client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null;
+    const windows = backfillWindows(yesterday, LIVE_RAW_KEPT_DAYS + LIVE_ARCHIVE_KEPT_DAYS, chunk);
+    const left = sink && slug ? await windowsLeft(windows, d => sink.exists(tripRecordKey(slug, d))) : windows;
+    if (left.length < windows.length) console.log(`saved ${windows.length - left.length}`);
+    for (const w of left) console.log(`${w.through} ${w.days}`);
     return;
   }
   if (mode === 'agencies') { console.log(tripRecordAgencies().join(',')); return; }
@@ -89,8 +95,10 @@ async function main() {
   if (mode === 'build') {
     if (!args.obs || !args.out) throw new Error('build needs --obs <dir> and --out <dir>');
     if (args.through && !/^\d{4}-\d{2}-\d{2}$/.test(args.through)) throw new Error('--through must be YYYY-MM-DD');
+    // --fetch <fetch.json>: the days the fetch read, so nothing before the first of them is saved.
+    const from = args.fetch ? (JSON.parse(readFileSync(resolve(args.fetch), 'utf8')) as { days: { day: string }[] }).days.map(d => d.day).sort()[0] : undefined;
     const client = liveArchiveClient();
-    await build(args.slug, resolve(args.obs), resolve(args.out), args.through, client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null);
+    await build(args.slug, resolve(args.obs), resolve(args.out), args.through, client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null, from);
   } else if (mode === 'upload') {
     if (!args.from) throw new Error('upload needs --from <dir>');
     await upload(args.slug, args.from);

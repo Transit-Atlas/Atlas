@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COMPARED_HEADERS, PREVIEW_BOT, differences, expected, expectationMisses, probes } from '../ops/site-compare';
+import { COMPARED_HEADERS, HTTP_PATH, MISSING_ASSET, PREVIEW_BOT, differences, expected, expectationMisses, httpMiss, probes, realAsset } from '../ops/site-compare';
 
 // CIV-6008: the Cloudflare copy is checked against the live site at every address vercel.json names.
 describe('the live-vs-Cloudflare site compare (CIV-6008)', () => {
@@ -38,5 +38,27 @@ describe('the live-vs-Cloudflare site compare (CIV-6008)', () => {
     const want = expected({ path: '/robots.txt' }, has);
     expect(expectationMisses(want, { status: 200, headers: { ...want.headers, 'content-type': 'text/plain' } })).toEqual([]);
     expect(expectationMisses(want, { status: 404, headers: {} })[0]).toBe('status 404, expected 200');
+  });
+
+  it('fails a copy that lets a browser keep an error, as beta did for a missing code file (CIV-7179)', () => {
+    const none = () => false, YEAR = 'public, max-age=31536000, immutable';
+    expect(paths).toContain(MISSING_ASSET);
+    const want = expected({ path: MISSING_ASSET }, none);
+    expect(expectationMisses(want, { status: 404, headers: { ...want.headers, 'cache-control': YEAR } })).toEqual([`cache-control: ${YEAR}, expected no-store`]);
+    expect(expectationMisses(want, { status: 404, headers: want.headers })).toEqual([]);
+    const fn = expected({ path: '/api/geo' }, none);
+    expect(expectationMisses(fn, { status: 404, headers: { ...fn.headers, 'cache-control': YEAR } })).toHaveLength(1);
+    expect(expectationMisses(fn, { status: 200, headers: fn.headers })).toEqual([]);
+    expect(realAsset(['about', 'index-AbCdEf12.css', 'index-AbCdEf12.js'])).toEqual([{ path: '/assets/index-AbCdEf12.js' }]);
+  });
+
+  it('fails a copy that answers http without sending it to https, as beta did (CIV-7223)', () => {
+    const at = 'https://copy.example';
+    expect(httpMiss(at, { status: 200, location: null })).toMatch(/no redirect/);
+    expect(httpMiss(at, { status: 308, location: `${at}/about` })).not.toBeNull();
+    expect(httpMiss(at, { status: 301, location: `${at}${HTTP_PATH}` })).not.toBeNull();
+    expect(httpMiss(at, { status: 308, location: `${at}${HTTP_PATH}` })).toBeNull();
+    expect(COMPARED_HEADERS).toContain('strict-transport-security');
+    expect(expected({ path: '/no/such/page' }, () => false).headers['strict-transport-security']).toBeTruthy();
   });
 });

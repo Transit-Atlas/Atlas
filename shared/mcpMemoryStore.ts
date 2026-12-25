@@ -1,4 +1,4 @@
-import type { AtlasStore, McpAgency, McpAgencyMeta, McpFeature, McpStop, IndexedAgency, McpHistoryAgency } from './mcpStore';
+import type { AtlasStore, McpAgency, McpAgencyMeta, McpFeature, McpStop, IndexedAgency, McpHistoryAgency, McpStoppedRoute } from './mcpStore';
 import { stopPeriodBitsOf } from './mcpStore';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
 import type { StudioVehiclesFile } from './studioVehicles';
@@ -15,6 +15,7 @@ export interface MemoryData {
   history?: McpHistoryAgency[] | null;
   comparisons?: Record<string, StudioBeforeAfterFile>;
   vehicles?: Record<string, StudioVehiclesFile>;
+  stopped?: Record<string, McpStoppedRoute[]>;
 }
 
 export function memoryStore(d: MemoryData): AtlasStore {
@@ -27,6 +28,8 @@ export function memoryStore(d: MemoryData): AtlasStore {
       const all = d.files[slug];
       return all ? all.filter(isStopFeature).map((f): McpStop => ({ id: String(f.properties.stopId), name: String(f.properties.stopName ?? ''), lon: f.geometry!.coordinates![0], lat: f.geometry!.coordinates![1], routeIds: ((f.properties.routeIds as string[] | undefined) ?? []).map(String), ...(f.properties.parentStation ? { parent: String(f.properties.parentStation) } : {}), ...stopPeriodBitsOf(f.properties) })) : null;
     },
+    async stoppedRoutes(slug) { return d.stopped?.[slug] ?? null; },
+    async agenciesWithStopped() { return new Set(Object.keys(d.stopped ?? {})); },
     async index() { return d.index ?? null; },
     async historyIndex(slug) { const ag = d.history?.find(a => a.slug === slug); return ag ? ag.routes.map(r => [r.routeShortName, r.routeName ?? null]) : null; },
     async historyRoute(slug, i) { return d.history?.find(a => a.slug === slug)?.routes[i] ?? null; },

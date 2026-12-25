@@ -66,6 +66,13 @@ describe('compare-dry-runs (CIV-3951)', () => {
     expect(renderSummary(diffs, { compared: 1 })).toContain('Fields: stopPeriodCoverageHeadways 3, stretchRole 2');
   });
 
+  it('CIV-7034: a changed Shared stretch line is its own kind, once per direction and period, with both readings', () => {
+    const side = (line: unknown) => ['Downtown', 'Airport'].map(headsign => row({ headsign, directionReading: { pmPeak: line, evening: null } }));
+    const diffs = diffAgencyRows('octranspo', side({ headway: 15 }), side({ headway: 30 }));
+    expect(diffs).toEqual([{ kind: 'shared stretch lines', slug: 'octranspo', where: '20 Weekday dir 0 to Downtown', what: 'pmPeak', base: '{"headway":15}', change: '{"headway":30}' }]);
+    expect(renderSummary(diffs, { compared: 1 })).toContain('| shared stretch lines | 1 | 1 |');
+  });
+
   it('reads gate verdicts and flag levels', () => {
     const diffs = diffGate(
       { report: { agencies: [{ slug: 'stl', status: 'processed' }] }, flags: [{ slug: 'ttc', flag: 'drop', level: 'yellow' }] },

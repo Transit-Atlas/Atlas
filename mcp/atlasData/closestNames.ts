@@ -8,6 +8,7 @@ import { type DayType } from '../../shared/rules/days';
 import { stopsOf } from './branches';
 import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
 import { agencyNamedAsRoute, agencyOwnNameNote, findRoute, routeInOtherFileNote, routeList } from './routes';
+import { stoppedRouteNote } from './stoppedRoutes';
 import { DAY_TYPES } from '../../shared/rules/days';
 import { agencyTodayIso } from '../nowClock';
 import { routeName } from '../routeName';
@@ -63,9 +64,12 @@ export async function otherDaysNote(agency: CatalogAgency, route: string, day: D
  * #2273 (CIV-4431): the answer when a route isn't found on the day asked. A route Atlas has on other days says which,
  * and never that those are the only days it runs (#2216: in a week with a public holiday, a route that runs on one weekday can be missing); one on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
  * or an ended one isn't in it, rather than reading as a route that doesn't exist.
+ * CIV-6292: a route out for a break says so first, with the day it's back.
  * CIV-5614: kept here, beside closestRouteNames, so routes.ts and closestNames.ts don't import each other.
  */
 export async function routeNotFoundNote(agency: CatalogAgency, route: string, day: DayType, validThrough: string | null): Promise<string> {
+  const stopped = await stoppedRouteNote(agency, route);
+  if (stopped) return stopped;
   const other = await routeInOtherFileNote(agency, route, day);
   if (other) return other;
   const ownAgency = await agencyNamedAsRoute(agency, route);

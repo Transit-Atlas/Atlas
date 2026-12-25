@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { TIMED_JOBS } from '../../workers/daily-deploy-cron/src/timedJobs';
 import { tripRecordAgencies } from '../live/live-trip-record';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
+import { LIVE_TRIP_RECORD_ON_HOLD } from '../../shared/rules/live';
 
 const workflow = readFileSync('.github/workflows/live-trip-record.yml', 'utf8');
 const code = workflow.replace(/^\s*#.*$/gm, '');
@@ -23,6 +24,12 @@ describe('the daily trip record for the other agencies (CIV-5823)', () => {
     expect(list.length).toBeGreaterThan(0);
     for (const s of list) expect(RECORDER_SLUGS).toContain(s);
     expect(code).toContain('scripts/live/live-trip-record.ts agencies');
+    for (const s of LIVE_TRIP_RECORD_ON_HOLD) { expect(RECORDER_SLUGS).toContain(s); expect(list).not.toContain(s); }
+  });
+
+  it('tells the build which days were read, in this job and the report refresh', () => {
+    expect(one).toContain('--fetch "$REVIEW/fetch.json"');
+    expect(readFileSync('.github/workflows/live-report-refresh.yml', 'utf8')).toContain('--out "$LIVE_DATA/trips-out" --fetch "$LIVE_DATA/review/fetch.json"');
   });
 
   it('names no agency, uploads no artifact, and logs no per-agency name', () => {
@@ -47,17 +54,18 @@ describe('the daily trip record for the other agencies (CIV-5823)', () => {
     expect(one).toContain('live-fetch-archive.ts "${FETCH[@]}"');
     expect(one).toContain('--through "$THROUGH"');
     expect(all).toContain('live-trip-record.ts windows');
+    expect(all).toContain('windows already saved in full, not read again');
     expect(readFileSync('scripts/live/live-gtfs-for-window.ts', 'utf8')).toContain('windowServiceDates(days, nowFor(args)');
   });
 
   /** Runs live-trip-record-all.sh as a backfill of three windows whose exit codes are given, newest first. */
-  const backfill = (codes: readonly number[]) => {
+  const backfill = (codes: readonly number[], saved = '') => {
     const dir = mkdtempSync(join(tmpdir(), 'trip-record-'));
     try {
       mkdirSync(join(dir, 'scripts/live'), { recursive: true });
       copyFileSync('scripts/live/live-trip-record-all.sh', join(dir, 'scripts/live/live-trip-record-all.sh'));
       writeFileSync(join(dir, 'scripts/live/live-trip-record.sh'), 'case "$THROUGH" in w1) exit ' + `${codes[0]};; w2) exit ${codes[1]};; *) exit ${codes[2]};; esac\n`);
-      writeFileSync(join(dir, 'npx'), '#!/bin/bash\nprintf "w1 56\\nw2 56\\nw3 56\\n"\n');
+      writeFileSync(join(dir, 'npx'), `#!/bin/bash\nprintf "${saved}w1 56\\nw2 56\\nw3 56\\n"\n`);
       chmodSync(join(dir, 'npx'), 0o755);
       return spawnSync('bash', [join(dir, 'scripts/live/live-trip-record-all.sh')], { env: { PATH: `${dir}:${process.env.PATH}`, AGENCIES: 'one', BACKFILL: '1', LIVE_DATA: join(dir, 'data') } as unknown as NodeJS.ProcessEnv }).status;
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -70,5 +78,8 @@ describe('the daily trip record for the other agencies (CIV-5823)', () => {
     expect(backfill([0, 0, 1])).toBe(1);
     expect(backfill([1, 0, 0])).toBe(1);
     expect(backfill([3, 3, 3])).toBe(1);
+    // The newest weeks are saved already: what is left can all be from before the first recording.
+    expect(backfill([3, 3, 3], 'saved 2\\n')).toBe(0);
+    expect(backfill([1, 3, 3], 'saved 2\\n')).toBe(1);
   });
 });

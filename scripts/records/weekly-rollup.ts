@@ -54,6 +54,21 @@ function fixMerges(week: Week) {
   return { mergesAll: merges.length, fixMerges: fixTotal, byPrefix, touchingPipeline, touchingMcp, touchingEither };
 }
 
+/**
+ * Atlas-Internal #2277: a token with no access to issues gets an empty list, not an error, and W50 and W51 were saved as 0
+ * closed. #2 was closed on July 6, 2026: if the same search can't find it, the issues are not read and the run fails.
+ */
+const KNOWN_CLOSED = { number: 2, date: '2026-07-06' };
+
+function checkIssuesRead(): void {
+  let found = false;
+  try {
+    found = (JSON.parse(run('gh', ['issue', 'list', '-R', INTERNAL_REPO, '--state', 'closed', '--search', `closed:${KNOWN_CLOSED.date}`, '--json', 'number', '--limit', '1000'])) as Array<{ number: number }>)
+      .some(i => i.number === KNOWN_CLOSED.number);
+  } catch { /* the same failure as an empty answer */ }
+  if (!found) throw new Error(`Atlas-Internal issues not read: the closed issue #${KNOWN_CLOSED.number} did not come back. Check the token in GH_TOKEN.`);
+}
+
 async function internalIssues(week: Week) {
   const list = JSON.parse(run('gh', ['issue', 'list', '-R', INTERNAL_REPO, '--state', 'closed', '--search', `closed:>=${week.startDate}`, '--json', 'number,closedAt,labels', '--limit', '2000'])) as Array<{ number: number; closedAt: string; labels: Array<{ name: string }> }>;
   const closed = list.filter(i => new Date(i.closedAt) >= week.start && new Date(i.closedAt) < week.end);
@@ -69,6 +84,7 @@ async function main() {
   const records = cliArg('--records'), out = cliArg('--out');
   if (!records || !out) throw new Error('Give --records <dir> and --out <file>.');
   const week = cliArg('--week') ? parseWeek(cliArg('--week')!) : previousWeek(new Date());
+  checkIssuesRead();
   const since = `--since=${week.start.toISOString()}`, until = `--until=${week.end.toISOString()}`;
   const summary = {
     version: 1,
