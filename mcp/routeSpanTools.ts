@@ -7,7 +7,6 @@ import { PERIOD_KEYS, PERIOD_LABELS, periodWithHours } from '../shared/config';
 import { clockTime } from '../shared/timeText';
 import type { DayType } from '../shared/rules/days';
 import type { NightServiceFrequency } from '../shared/nightService';
-import { MINUTES_PER_DAY, PERIOD_MINUTES } from '../shared/rules/periods';
 import * as data from './atlasData';
 import { cardPeriodFor } from './atlasData/cardLines';
 import * as trips from './tripData';
@@ -92,12 +91,11 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     const clockWindow = args.from_time != null || args.to_time != null;
     if (!asked.length === !clockWindow) throw inputError(MCP_ANSWER_NOTES.routeStandardsNeedSpan);
     const midnight = (t: unknown) => (/^\s*midnight\s*$/i.test(String(t ?? '')) ? '24:00' : t);
-    let w = clockWindow ? window({ from_time: midnight(args.from_time), to_time: midnight(args.to_time) }) : null;
-    // CIV-5488: a span that ends by the first period's start (1-5 AM) is the service day's late night (25:00-29:00).
-    if (w && w.end <= PERIOD_MINUTES[PERIOD_KEYS[0]].start) w = { ...w, start: w.start + MINUTES_PER_DAY, end: w.end + MINUTES_PER_DAY };
+    const w = clockWindow ? window({ from_time: midnight(args.from_time), to_time: midnight(args.to_time) }) : null;
     const split = w ? data.periodsForSpan(w) : null;
     const periods = split ? split.tested : PERIOD_KEYS.filter(k => asked.includes(k));
-    if (!periods.length) throw inputError(MCP_ANSWER_NOTES.routeStandardsNeedSpan);
+    // CIV-5488: a span with no period (1-5 AM, all before the first one starts) says so, not that no span was given.
+    if (!periods.length) throw inputError(w ? MCP_ANSWER_NOTES.routeStandardsEarlySpan(w.label) : MCP_ANSWER_NOTES.routeStandardsNeedSpan);
     // CIV-5419: the covered hours of a part of the day the span only partly covers, each direction at its measuring stop.
     const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType), { periods: split?.edge ?? [], readingsOf: r => partialPeriodReadings(a, dayType, r) }, async r => {
       const rows = await data.routeWithRows(a, dayType, r), context = await data.cardDirectionContext(a, rows);

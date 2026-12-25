@@ -72,7 +72,7 @@ describe('trip answers name what they leave out', () => {
     // Two weekday trips, leaving at 5:00 and 5:30 AM.
     const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['A', 'B'], routes: [['29', '29']], headsigns: [], trips: [[0, -1, 1, [0, 300, 300, 1, 320, 320]], [0, -1, 1, [0, 330, 330, 1, 350, 350]]] };
     const { index, shards } = splitTimetable(t);
-    data.useStore({ ...base, timetableIndex: async slug => (slug === 'ttc' ? index : null), timetableShard: async (_slug, n) => shards[n] ?? null });
+    data.useStore({ ...base, timetableIndex: async slug => (slug === 'ttc' ? index : null), timetableShard: async (_slug, n) => shards[n]?.places ?? null });
   };
 
   it('counts 5 AM trips in the all-day combined answer', async () => {
@@ -113,11 +113,10 @@ describe('rank_agencies with similar_to and agency', () => {
 describe('spans and pages past the end', () => {
   const use = () => data.useStore(memoryStore({ catalog: [{ slug: 'ttc', name: 'Toronto Transit Commission', lastFeedExpiry: '20271231' }] as never, meta: { ttc: { shortName: 'TTC', parentAgency: null } } as never, files: { ttc: lines as never } }));
 
-  it('route_standards reads 1-5 AM as the late night, not as no span given', async () => {
+  it('route_standards says why 1-5 AM can\'t be tested, not that no span was given', async () => {
     use();
-    const out = await handlers.route_standards({ agency: 'TTC', every: 30, from_time: '01:00', to_time: '05:00' }) as Out;
-    expect(out.periodsTested.join()).toMatch(/Overnight/);
-    expect(out.periodsNote).not.toBe(MCP_ANSWER_NOTES.routeStandardsNeedSpan);
+    const ask = handlers.route_standards({ agency: 'TTC', every: 30, from_time: '01:00', to_time: '05:00' }) as Promise<Out>;
+    expect(await ask.then(() => '', (e: Error) => e.message)).toBe(MCP_ANSWER_NOTES.routeStandardsEarlySpan('1–5 AM'));
   });
 
   it('route_standards past the end shows none, not "1–1 of 1"', async () => {

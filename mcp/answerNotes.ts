@@ -679,5 +679,6 @@ export const MCP_ANSWER_NOTES = {
   // CIV-4902 (round 5 AG7, AG6): the rows are every route that day; the answer kept a brand's routes without saying how, and miscounted its own rows.
   routeStandardsChosen: 'These routes are every route the agency runs that day. When the question names some of them (a brand, a street, a list), say which routes you kept and how you picked them, by their names here.',
   ownCountRows: 'A count of rows here, or a row\'s place among them, is yours unless a field gives it: count each row before you say it, and say "by my count".',
+  routeStandardsEarlySpan: (span: string) => `Atlas can't test ${span} as hours: they all fall before its first part of the day, ${periodWithHours('amPeak')}, begins. For the night, ask by part of the day instead: ${periodWithHours('late')} or ${periodWithHours('overnight')}, each tested whole.`,
   routeStandardsNeedSpan: 'Give periods (such as ["Midday", "Evening"]) or from_time and to_time (such as "06:00" and "24:00"), and every as minutes.',
 } as const;
