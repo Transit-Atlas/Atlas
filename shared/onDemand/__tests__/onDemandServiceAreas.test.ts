@@ -240,7 +240,7 @@ describe('Edmonton On Demand areas', () => {
     expect(EDMONTON_ON_DEMAND_SERVICE_AREA.zoneMetadata['Keswick'].availability?.Weekday).toEqual([]);
     for (const zone of ['Glenora East', 'Glenora West', '124 Street & 102 Avenue', '142 Street & Stony Plain Road']) {
       expect(EDMONTON_ON_DEMAND_SERVICE_AREA.zoneMetadata[zone].availability?.Weekday, zone).toEqual([{ startHour: 7, endHour: 19 }]);
-      expect(EDMONTON_ON_DEMAND_SERVICE_AREA.zoneMetadata[zone].validUntil, zone).toBe('2026-12-31');
+      expect(EDMONTON_ON_DEMAND_SERVICE_AREA.zoneMetadata[zone].validUntil, zone).toBe('2026-11-28');
     }
     for (const hub of ['137 Ave & 156 ST', 'Lessard Rd & 57 Ave', '65 St and 106 Ave', 'Meadows Recreation Centre']) {
       expect(EDMONTON_ON_DEMAND_SERVICE_AREA.zoneMetadata[hub].availability, hub).toBeUndefined();

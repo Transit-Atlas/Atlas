@@ -114,10 +114,12 @@ export const EDMONTON_ON_DEMAND_FEATURES: GeoJSON.Feature<GeoJSON.Polygon>[] = [
 const WELLINGTON_BRIDGE_HOURS: OnDemandZoneDetails & { serviceName: string } = {
   serviceName: 'ETS On Demand',
   serviceHours: 'Monday\u2013Friday 7 AM\u20137 PM; weekends and holidays 9 AM\u20134 PM.',
-  hoursNote: 'Temporary service while the Wellington Bridge is replaced, expected to end in fall 2026.',
+  hoursNote: 'Temporary service while the Wellington Bridge was replaced.',
   availability: { Weekday: [{ startHour: 7, endHour: 19 }], Saturday: [{ startHour: 9, endHour: 16 }], Sunday: [{ startHour: 9, endHour: 16 }] },
   hoursSource: { url: 'https://www.edmonton.ca/sites/default/files/public-files/Wellington-Bridge-Transit-Service-Adjustments.pdf', retrievedAt: '2026-10-11' },
-  validUntil: '2026-12-31',
+  // CIV-7400: edmonton.ca/ets/on-demand-transit (read 2026-12-25): "On Demand Transit service will be cancelled in the Glenora area
+  // once the Wellington Bridge opens on November 29", with Routes 2 and 2-Owl back; the bridge's page says it reopened November 27.
+  validUntil: '2026-11-28',
 };
 
 export const EDMONTON_ON_DEMAND_ZONE_METADATA: Record<string, OnDemandZoneDetails & { serviceName: string }> = {
