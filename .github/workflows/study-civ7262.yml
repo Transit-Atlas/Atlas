@@ -48,3 +48,12 @@ jobs:
             mv "$L/out" "$L/out$x"
           done
           NODE_OPTIONS=--max-old-space-size=12000 node scripts/research/civ7262/count.mjs "agency $n" "$L/out0" "$L/out1" "$L/out2" "$AR" "$FE"
+          # The shared code with no fix against main's own code: the same stop times, or a line that says how many files differ.
+          [ "$a" = ttc ] && exit 0
+          git fetch -q --depth 1 origin main && git worktree add -q --detach "$RUNNER_TEMP/m" FETCH_HEAD && ln -s "$PWD/node_modules" "$RUNNER_TEMP/m/node_modules"
+          (cd "$RUNNER_TEMP/m" && LIVE_DATA="$L" LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS=3 bash scripts/live/live-analyze.sh all --agency "$a" --days 8 > "$RUNNER_TEMP/am.log" 2>&1) || echo "agency $n: a route or the summary failed (main)"
+          node -e '
+            const fs = require("fs"), [l, m, o] = process.argv.slice(1), t = p => JSON.stringify(JSON.parse(fs.readFileSync(p, "utf8")), (k, v) => (/^(generated|built|analy[sz]ed)(At)?$/.test(k) ? undefined : v));
+            const f = fs.readdirSync(m).filter(x => /-(obs|segments)\.json$/.test(x)), d = f.filter(x => !fs.existsSync(`${o}/${x}`) || t(`${m}/${x}`) !== t(`${o}/${x}`));
+            console.log(`${l}: ${f.length} files from main, ${d.length} differ from the shared code with no fix`);
+          ' "agency $n" "$L/out" "$L/out0"
