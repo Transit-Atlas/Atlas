@@ -9,7 +9,7 @@ import { standardEdgeMisses } from './standardEdges';
 import { partialPeriodMisses, type DirectionTimes } from './partialPeriods';
 import { headwayEvery } from '../../shared/headwayText';
 import { MCP_ANSWER_NOTES as N } from '../answerNotes';
-import { DAY_TYPES, routeWeekdayDays, type DayType } from '../../shared/rules/days';
+import { DAY_TYPES, routeWeekdayDays, type DayName, type DayType } from '../../shared/rules/days';
 import { routeGroupKey } from '../../shared/routeGroupKey';
 import { readingPassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
@@ -122,6 +122,18 @@ export async function routesOn(agency: CatalogAgency, day: DayType): Promise<Rou
     r.rows.push(p as unknown as ShapeProperties);
   }
   return [...byKey.values()].sort((a, b) => compareRouteNumber(a.name, b.name, a.longName, b.longName));
+}
+
+/**
+ * CIV-6184: route_frequency's words on which weekdays a route runs: the list, where its rows carry one (#710), or a note that Atlas
+ * has none, where every row is a part-week one (it runs on fewer than three weekdays in the week read: Conneaut Lake, Tahoe 51).
+ * A route whose file was built before the list existed can miss it without a sign of it here, so the tool's description says
+ * what no list means.
+ */
+export function weekdayDaysField(rows: RouteRows['rows']): { weekdayDays?: DayName[]; weekdayDaysNote?: string } {
+  const weekdayDays = routeWeekdayDays(rows);
+  if (weekdayDays) return { weekdayDays };
+  return rows.length > 0 && rows.every(row => row.partialWeekdayServiceByPeriod) ? { weekdayDaysNote: N.weekdaysNotListed } : {};
 }
 
 export function summarize(r: RouteRows, slug: string): RouteSummary {

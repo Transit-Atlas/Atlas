@@ -6,7 +6,7 @@
  */
 import { PERIOD_KEYS, periodWithHours, type PeriodKey } from '../shared/config';
 import { PERIOD_WORD } from '../shared/periodWords';
-import { DAY_TYPES, routeWeekdayDays, type DayType } from '../shared/rules/days';
+import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { timeRange } from '../shared/timeText';
 import * as data from './atlasData';
@@ -406,7 +406,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
       agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, scheduleNote: MCP_ANSWER_NOTES.scheduleFirst,
       // #710: on Weekday, the weekdays it runs on where fewer than five (its figures are unchanged).
-      ...(dayType === 'Weekday' ? (() => { const weekdayDays = routeWeekdayDays(r.rows); return weekdayDays ? { weekdayDays } : {}; })() : {}),
+      ...(dayType === 'Weekday' ? data.weekdayDaysField(r.rows) : {}),
       periodsRead: oneWay
         ? 'The whole route, not one stop. Its schedule gives every trip the same direction, so there is no slower direction to pick: the figures read its main stretch plus its consistent branches, and the branches may run opposite ways. Don\'t call this the slower direction. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).'
         : 'The whole route, not one stop: its slower direction\'s main stretch plus its consistent branches, read at that direction\'s measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction\'s wait across the part\'s edge, so it can be slower than departures at a terminal. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).',
@@ -570,7 +570,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         ...(notCounted.length ? { routesNotCounted: notCounted, notCountedNote: MCP_ANSWER_NOTES.notCounted } : {}),
       }),
       // CIV-5509 (#1711 E3): a route asked for that has no trips says so, as the no-route path does.
-      ...(asked && notCounted.length ? { routesNotCounted: notCounted, notCountedNote: MCP_ANSWER_NOTES.notCounted, answer: MCP_ANSWER_NOTES.serviceAmountsNoTrips(notCounted[0], dayType) } : {}),
+      ...(asked && notCounted.length ? { routesNotCounted: notCounted, notCountedNote: MCP_ANSWER_NOTES.notCounted, answer: dayType === 'Weekday' && amounts.date ? MCP_ANSWER_NOTES.serviceAmountsOneWeekday(notCounted[0], amounts.date) : MCP_ANSWER_NOTES.serviceAmountsNoTrips(notCounted[0], dayType) } : {}),
       ...noExactRouteNameNote(asked, args.route, asked ? mapLabel(a, asked.name, asked.longName) : ''),
       routes: page.rows.map(({ firstMin: _f, lastMin: _l, minutes: _m, ...x }) => x),
       ...(!amounts.kmMeasured ? { kmNote: MCP_ANSWER_NOTES.kmNotBuilt(a.name) } : rows.some(x => x.tripsWithoutKm) ? { kmNote: MCP_ANSWER_NOTES.km } : {}),
