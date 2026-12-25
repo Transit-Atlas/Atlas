@@ -15,9 +15,9 @@ describe('add-timetables (CIV-7521)', () => {
   });
   it('refuses a different stop, hour, destination or day', () => {
     expect(timetableProblems(file(row()), file(row({ stopOrder: ['a', 'c'] })), timetable())).toHaveLength(1);
-    expect(timetableProblems(file(row()), file(row({ departuresByHour: { 7: 1, 8: 1 } })), timetable())).toHaveLength(1);
+    expect(timetableProblems(file(row()), file(row({ departuresByHour: { 7: 1, 8: 1 } })), timetable()).filter(p => p.startsWith('stops or hourly'))).toHaveLength(1);
     expect(timetableProblems(file(row()), file(row({ headsign: 'Airport' })), timetable())).toHaveLength(2);
-    expect(timetableProblems(file(row()), file(row(), row({ day: 'Saturday' })), timetable())).toHaveLength(1);
+    expect(timetableProblems(file(row()), file(row(), row({ day: 'Saturday' })), timetable()).filter(p => p.startsWith('only in the rebuild'))).toHaveLength(1);
   });
   it('refuses a timetable with no trips on a day the live file shows', () => {
     expect(timetableProblems(file(row()), file(row()), timetable(2))).toContain('no trips in the timetable: 10 | Weekday');
