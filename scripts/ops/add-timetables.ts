@@ -51,7 +51,7 @@ for (const slug of slugs) {
   }
   const body = readFileSync(file, 'utf8'), readOn = (json: string) => (JSON.parse(json) as Timetable).referenceDate;
   const { missed, read, unread } = timetableTimeProblems(JSON.parse(readFileSync(built, 'utf8')) as RouteFile, JSON.parse(body) as Timetable);
-  console.log(`MATCHES ${slug}: ${before == null ? 'adds' : `replaces the one read on ${readOn(before)} in`} ${key} (read on ${readOn(body)}, ${Buffer.byteLength(body)} bytes). Rows whose hours match: ${read - missed.length} of ${read}; with no hours to compare: ${unread}${missed.map(m => `\n  hours not matched, but the route's other rows are: ${m}`).join('')}`);
+  console.log(`MATCHES ${slug}: ${before == null ? 'adds' : `replaces the one read on ${readOn(before)} in`} ${key} (read on ${readOn(body)}, ${Buffer.byteLength(body)} bytes). Rows whose hours match: ${read - missed.length} of ${read}; with no hours to compare: ${unread}${missed.map(m => `\n  hours not matched exactly: ${m}`).join('')}`);
   ready.push({ key, body });
 }
 console.log(`${ready.length} of ${slugs.length} match the live route file. Keys: ${ready.map(r => r.key).join(', ') || 'none'}`);

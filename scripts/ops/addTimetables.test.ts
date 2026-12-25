@@ -47,6 +47,18 @@ describe('add-timetables (CIV-7521)', () => {
     const { problems, missed } = timetableTimeProblems(file(row(), row({ headsign: 'Airport', departuresByHour: { 7: 1 } })), timetable());
     expect([problems, missed]).toEqual([[], ['10 | 0 | Weekday | Airport']]);
   });
+  it('refuses one direction an hour late while the other fits (Mountain Metro)', () => {
+    const both = file(row(), row({ directionId: 1, headsign: 'Airport' }));
+    const day = (late: number) => ({ ...timetable(), headsigns: ['Mall', 'Airport'], tripDirections: [0, 0, 0, 1, 1, 1],
+      trips: [...timetable().trips, ...timetable(1, late).trips.map(([route, , days, visits]): Timetable['trips'][number] => [route, 1, days, visits])] });
+    expect(timetableProblems(both, both, day(0))).toEqual([]);
+    expect(timetableProblems(both, both, day(60))).toEqual(["the timetable's times don't give its rows' departures by hour: 10 | 1 | Weekday"]);
+  });
+  it('a direction whose only row counts some of its buses fits while the timetable has them all', () => {
+    const some = file(row({ departuresByHour: { 8: 2 } }));
+    expect(timetableProblems(some, some, timetable())).toEqual([]);
+    expect(timetableProblems(some, some, timetable(1, 60))).toHaveLength(1);
+  });
   it('reads a row at a platform by its station', () => {
     const platform = row({ stopOrder: ['a', 'b1'] });
     expect(timetableTimeProblems(file(platform), { ...timetable(), childStops: { b1: [0, 1] } }).problems).toEqual([]);

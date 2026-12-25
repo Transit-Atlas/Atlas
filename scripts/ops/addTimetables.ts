@@ -3,8 +3,9 @@
  * 1. The feed is the one the live file was built from: a rebuild of it has the live file's destinations each day, the same stops in order
  *    and the same departures each hour. Today's code counts some buses differently (LeeTran: 18 of 113 rows), so that rebuild can be made
  *    with the code of the day the live file was written.
- * 2. The timetable has the times its own build's rows were read from: on every route and day, a row's departures by hour are the
- *    timetable's at one of the row's stops.
+ * 2. The timetable has the times its own build's rows were read from: on every route, direction and day, a row's departures by hour are the
+ *    timetable's at one of the row's stops, or where none are, every row's buses are among them. Hours can't see a few minutes' change:
+ *    that takes a trip-by-trip comparison with the agency's own file.
  * Any difference is listed and that agency is refused.
  */
 import type { Timetable } from '../../shared/timetable.js';
@@ -30,10 +31,11 @@ const byHour = (hours: Record<string, number>): string => Object.entries(hours).
 const minuteAt = (visits: readonly number[], at: number): number | null => visits[at * 3 + 1] ?? visits[at * 3 + 2] ?? null;
 
 /**
- * The routes and days on which no row's departures by hour are the timetable's at one of the row's stops, counting the row's route,
- * direction and day, for all its trips or for one headsign's. A row with no stop list is read at every stop its trips serve. One row alone
- * can miss: a row's count can hold some of a headsign's trips and not others (LeeTran 140 to Edison Mall). Those are `missed`, to be listed.
- * `unread`: rows with no hours to compare.
+ * The routes' directions and days whose rows don't have the timetable's times (both ways are read apart: one a whole hour late still left
+ * the other fitting). A row fits where its departures by hour are the timetable's at one of its stops, for all the direction's trips or for
+ * one headsign's. A row with no stop list is read at every stop its trips serve. A row's count can hold some of a headsign's trips and not
+ * others (LeeTran 140 to Edison Mall): it is `missed`, to be listed, and where no row of its direction fits, every row must have no more
+ * buses in any hour than the timetable has at one of its stops. `unread`: rows with no hours to compare.
  */
 export function timetableTimeProblems(built: RouteFile, timetable: Timetable): { problems: string[]; missed: string[]; read: number; unread: number } {
   const station = new Map<string, string>();
@@ -49,7 +51,7 @@ export function timetableTimeProblems(built: RouteFile, timetable: Timetable): {
       if (list) list.push(trip); else trips.set(key, [trip]);
     }
   });
-  const missed: string[] = [], fits = new Map<string, boolean>();
+  const missed: string[] = [], fits = new Map<string, { exact: boolean; within: boolean }>();
   let read = 0, unread = 0;
   for (const { properties: p } of built.features) {
     if (p.routeId == null || p.day == null || p.stopId != null) continue;
@@ -59,7 +61,9 @@ export function timetableTimeProblems(built: RouteFile, timetable: Timetable): {
     const own = trips.get([p.routeId, directions ? p.directionId ?? 0 : '', p.day].join('|')) ?? [];
     const stops = Array.isArray(p.stopOrder) && p.stopOrder.length ? new Set((p.stopOrder as string[]).map(id => station.get(id) ?? id)) : null;
     const signs = [...new Set(own.map(t => t[1]))];
-    const matches = [own, ...signs.map(sign => own.filter(t => t[1] === sign))].some(group => {
+    const wanted = Object.entries((p.departuresByHour ?? {}) as Record<string, number>).filter(([, n]) => n > 0);
+    let matches = false, within = false;
+    for (const group of [own, ...signs.map(sign => own.filter(t => t[1] === sign))]) {
       const at = new Map<string, Record<string, number>>();
       const count = (stop: string, minute: number | null) => {
         if (minute == null) return;
@@ -76,13 +80,16 @@ export function timetableTimeProblems(built: RouteFile, timetable: Timetable): {
         }
         if (last >= 0) { count('(first stop)', minuteAt(visits, 0)); count('(last stop)', minuteAt(visits, last)); }
       }
-      return [...at.values()].some(hours => byHour(hours) === want);
-    });
+      for (const hours of at.values()) {
+        matches ||= byHour(hours) === want;
+        within ||= wanted.every(([hour, n]) => (hours[Number(hour)] ?? 0) >= n);
+      }
+    }
     if (!matches) missed.push([p.routeId, p.directionId ?? 0, p.day, p.headsign ?? ''].join(' | '));
-    const routeDay = `${p.routeId} | ${p.day}`;
-    fits.set(routeDay, matches || (fits.get(routeDay) ?? false));
+    const group = [p.routeId, p.directionId ?? 0, p.day].join(' | '), so = fits.get(group);
+    fits.set(group, { exact: matches || (so?.exact ?? false), within: within && (so?.within ?? true) });
   }
-  const problems = [...fits].filter(([, fit]) => !fit).map(([key]) => `the timetable's times give no row's departures by hour: ${key}`);
+  const problems = [...fits].filter(([, fit]) => !fit.exact && !fit.within).map(([key]) => `the timetable's times don't give its rows' departures by hour: ${key}`);
   if (read === 0) problems.push('no row of its build says how many buses leave each hour, so the timetable\'s times can\'t be checked');
   return { problems, missed, read, unread };
 }
