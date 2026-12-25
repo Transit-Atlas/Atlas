@@ -1,0 +1,42 @@
+/**
+ * CIV-7370: how old each agency's file in a release really is. The release's `codeVersion` names the code that put the release
+ * together, while each agency's route file names the commit it was built from (builtFrom.commit, agencyFeeds.ts buildStamp).
+ * publish-data-release counts the files by that commit, writes the count into the release pointer and prints it.
+ */
+export interface AgenciesByCode {
+  /** The commit the files were built from; null for files that don't name one, which are never taken for the newest. */
+  commit: string | null;
+  /** That commit's date (ISO), or null when it can't be read. */
+  date: string | null;
+  agencies: number;
+}
+
+/** The commit named in the builtFrom stamp at the head of an agency file, or null when it names none. */
+export function builtCommitOf(head: string): string | null {
+  const stamp = head.match(/"builtFrom":(\{[^{}]*\})/);
+  if (!stamp) return null;
+  try {
+    const { commit } = JSON.parse(stamp[1]) as { commit?: unknown };
+    return typeof commit === 'string' && commit ? commit : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The agencies counted by commit: newest first, then commits with no readable date, then the files that name none. */
+export function agenciesByCode(commits: ReadonlyArray<string | null>, dateOf: (commit: string) => string | null): AgenciesByCode[] {
+  const counts = new Map<string | null, number>();
+  for (const commit of commits) counts.set(commit, (counts.get(commit) ?? 0) + 1);
+  const at = (row: AgenciesByCode) => (row.date ? Date.parse(row.date) : row.commit ? -1 : -2);
+  return [...counts]
+    .map(([commit, agencies]) => ({ commit, date: commit ? dateOf(commit) : null, agencies }))
+    .sort((a, b) => at(b) - at(a) || b.agencies - a.agencies);
+}
+
+/** The count as lines for the publish run's log and summary. */
+export function codeVersionLines(rows: readonly AgenciesByCode[]): string[] {
+  return rows.map(({ commit, date, agencies }) => {
+    const code = commit ? `${commit.slice(0, 10)} (${date?.slice(0, 10) ?? 'date not known'})` : 'unknown (the file names no version)';
+    return `${agencies} ${agencies === 1 ? 'agency' : 'agencies'} built by ${code}`;
+  });
+}

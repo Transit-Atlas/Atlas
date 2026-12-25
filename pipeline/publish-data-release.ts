@@ -287,6 +287,33 @@ if (stillBlocked.length) {
     + 'Fix the data, or rerun publish-data-release with --allow <slug>:<flag> for each reviewed red flag.');
 }
 
+// CIV-7370: how many agencies' files each version of the code built. codeVersion only names the code that put the release together.
+// Counted once the release's agencies are settled, each from the folder it is served from. Imported here, as pruneRuns below, for an
+// older commit's tree without the module. A failure leaves the count out and never blocks the publish.
+try {
+  const { agenciesByCode, builtCommitOf, codeVersionLines } = await import('./releaseCodeVersions.js');
+  const commits = (await runWithConcurrency(includedSlugs.map(slug => async () => {
+    const response = await fetch(`${base}/${agencyFileKey(manifest, slug, '')}?${bust}`, { headers: { Range: 'bytes=0-1023' } });
+    if (response.status === 404) return [];
+    if (!response.ok) throw new Error(`${slug}: HTTP ${response.status}`);
+    return [builtCommitOf((await response.text()).slice(0, 1024))];
+  }), 12)).flat();
+  manifest.agenciesByCode = agenciesByCode(commits, commit => {
+    ensureRev(commit);
+    try {
+      return execFileSync('git', ['show', '-s', '--format=%cI', commit], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null;
+    } catch {
+      return null;
+    }
+  });
+  const lines = codeVersionLines(manifest.agenciesByCode);
+  const title = `The code that built each agency's file in ${manifest.releaseId} (${commits.length} agencies)`;
+  console.log(`${title}:\n  ${lines.join('\n  ')}`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### ${title}\n\n${lines.map(line => `- ${line}`).join('\n')}\n`);
+} catch (err) {
+  console.warn(`::warning::The release's count of agencies by code version was left out: ${err instanceof Error ? err.message : err}`);
+}
+
 await r2Put(RELEASE_POINTER_KEY, JSON.stringify(manifest, null, 2));
 await bumpPublicDataVersion(`release ${manifest.releaseId}`);
 // Public list of every release, read by the changelog page. A failure here must not undo or

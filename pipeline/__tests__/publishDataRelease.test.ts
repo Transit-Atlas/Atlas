@@ -125,6 +125,33 @@ describe('publish-data-release', () => {
     expect(spawnSync).toHaveBeenCalledTimes(1);
   });
 
+  // CIV-7370: codeVersion names the code that put the release together; the count says which code built each agency's file.
+  it('counts the agencies by the code that built each file, and leaves codeVersion alone', async () => {
+    const [older, together] = ['a'.repeat(40), 'b'.repeat(40)];
+    const files: Record<string, string | null> = { alpha: older, beta: null, gamma: together, delta: together };
+    vi.stubEnv('GITHUB_SHA', together);
+    const summary = path.join(dir, 'summary.md');
+    vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
+    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: Object.keys(files).map(agency) }));
+    fs.writeFileSync(writtenManifest, JSON.stringify({ ...manifest, codeVersion: together }));
+    bucket.set(`${prefix}/manifest.json`, JSON.stringify({ ...manifest, codeVersion: together }));
+    for (const [slug, commit] of Object.entries(files)) {
+      const file = { ...(commit ? { builtFrom: { commit, runId: '1' } } : {}), ...JSON.parse(routeFile(RELEASE, `${slug}-1`)) };
+      bucket.set(`${manifest.agencyPrefix}/${slug}.json`, JSON.stringify(file));
+      bucket.set(`${manifest.agencyPrefix}/${slug}-stretches.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
+    }
+    await runScript();
+
+    const pointer = JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
+    expect(pointer.codeVersion).toBe(together);
+    expect(pointer.agenciesByCode).toEqual([
+      { commit: together, date: null, agencies: 2 },
+      { commit: older, date: null, agencies: 1 },
+      { commit: null, date: null, agencies: 1 },
+    ]);
+    expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency built by unknown (the file names no version)');
+  });
+
   it('refuses without a local manifest', async () => {
     fs.rmSync(writtenManifest);
     await expect(runScript()).rejects.toThrow(/Missing .*atlas-release-manifest\.json/);
