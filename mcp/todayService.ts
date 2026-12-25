@@ -52,9 +52,9 @@ type Differs = Extract<DateService, { kind: 'runs' }>['differs'][number];
 const hit = (d: Differs, about: About) => (about.routeIds ? d.ids.some(id => about.routeIds!.includes(id)) : !about.names || about.names.has(d.name));
 
 /** One route's own line for the date, or null where it runs exactly the day its figures are read from. */
-function routeLine(s: Extract<DateService, { kind: 'runs' }>, about: About): { say: string; out: boolean } | null {
+function routeLine(s: Extract<DateService, { kind: 'runs' }>, about: About): { say: string; out: boolean; whole?: true } | null {
   // The date differs somewhere and the file has no such route id, so nothing says whether this one is among them.
-  if ((s.differs.length || s.other) && about.routeIds!.some(id => s.unmatched?.includes(id))) return { say: MCP_ANSWER_NOTES.dateRouteUnknown(s.date), out: false };
+  if ((s.differs.length || s.other) && about.routeIds!.some(id => s.unmatched?.includes(id))) return { say: MCP_ANSWER_NOTES.dateRouteUnknown(s.date, s.day), out: false, whole: true };
   const mine = s.differs.filter(d => hit(d, about));
   if (!mine.length) return null;
   // A route the agency doesn't list has no ids and gets no line.
@@ -82,6 +82,7 @@ export function todaySay(n: Pick<NowService, 'service' | 'who' | 'vehicles'>, sh
   const said: string[] = [];
   if (about.routeIds) {
     const line = routeLine(s, about);
+    if (line?.whole) return line.say;
     if (line?.out) return `${line.say} ${own}`;
     if (!s.other && s.day !== s.own) said.push(MCP_ANSWER_NOTES.dateOtherDay(n.who, s.date, s.day, s.own));
     if (line) said.push(line.say);
@@ -100,11 +101,12 @@ export function todaySay(n: Pick<NowService, 'service' | 'who' | 'vehicles'>, sh
 
 /**
  * The same line for a tool asked about a kind of day, not "now", when today is that kind of day and doesn't run it as usual: an app
- * asked about today often reads stop_frequency or trip_time. Nothing on an ordinary day, or where Atlas can't tell.
+ * asked about today often reads stop_frequency or trip_time. Where Atlas can't tell, it says so and why (Strategy, 2026-12-25). Nothing on an ordinary day.
  */
 export async function todayLine(a: Agency, dayType: DayType, about: About = {}): Promise<{ today?: string }> {
   const n = await nowOf(a).catch(() => null);
-  if (!n || n.service.kind === 'unknown' || n.service.own !== dayType) return {};
+  if (!n || n.service.own !== dayType) return {};
+  if (n.service.kind === 'unknown') return { today: `${MCP_ANSWER_NOTES.dateUnknown(n.who, n.service.date, n.service)} ${MCP_ANSWER_NOTES.dateTheseAre(dayType)}` };
   const say = todaySay(n, dayType, about);
   return say ? { today: say } : {};
 }

@@ -64,7 +64,11 @@ const madeFrom = (s: DatesSource) => [...(s.feeds ?? []), ...DAY_TYPES.map(d => 
 const yesterday = (today: string) => ymdOf(dayNumber(today) - 1);
 const utcToday = () => ymdOf(Math.floor(Date.now() / 86400000));
 
-/** The earlier table's entries still made from the same timetable and dates, moved on to start `from`; one with no date left is dropped. */
+/**
+ * The earlier table's entries still made from the same timetable and dates, moved on to start `from`; one with no date left is dropped.
+ * Kept dates don't go stale: each says what one calendar date runs in the timetable Atlas still shows. They run out 28 days after the day
+ * they were made, and from the next day Atlas can't tell. A new timetable drops them at once.
+ */
 function carried(from: string, agencies: DatesFrom['agencies'], earlier: ServiceDateTable | null): ServiceDateTable {
   const by = earlier ? dayNumber(from) - dayNumber(earlier.from) : 0;
   return { from, days: DAYS, agencies: Object.fromEntries(Object.entries(agencies).flatMap(([slug, s]) => {
@@ -91,7 +95,8 @@ export async function carryServiceDates(out: string, routes: string, slugs: read
     mkdirSync(dirname(fromFile), { recursive: true });
     writeFileSync(fromFile, JSON.stringify({ releaseId, agencies } satisfies DatesFrom));
     const table = carried(yesterday(today), agencies, await earlier()), kept = Object.keys(table.agencies).length;
-    if (kept) writeFileSync(join(out, splitPaths.serviceDates), JSON.stringify(table));
+    // Written with none kept too: the file already there could hold dates made from an older timetable.
+    writeFileSync(join(out, splitPaths.serviceDates), JSON.stringify(table));
     log(`Service dates: ${kept} of ${Object.keys(agencies).length} agencies' carried over from the live release.`);
     return { kept, of: Object.keys(agencies).length };
   } catch (e) { log(`::warning::Service dates: none carried over (${(e as Error).message}).`); return null; }

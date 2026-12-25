@@ -2,7 +2,7 @@
  * CIV-7507: the table of what each date runs is an extra. When its archive can't be read, or never answers, the release files still go
  * up, the log says so, an agency keeps the dates it had, and with none the answers say Atlas can't tell.
  */
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -34,7 +34,7 @@ describe('the release files\' half', () => {
   it('writes down what each table entry is made from, and reads no archive', async () => {
     expect(await carry()).toEqual({ kept: 0, of: 1 });
     expect(JSON.parse(readFileSync(fromFile, 'utf8'))).toEqual({ releaseId: 'release-x', agencies: { kingston: { feeds: ['abc'], read: { Weekday: '20261221', Saturday: '20261226', Sunday: '20261227' }, routes: [['r501', '501']] } } });
-    expect(existsSync(join(out, splitPaths.serviceDates))).toBe(false);
+    expect(JSON.parse(readFileSync(join(out, splitPaths.serviceDates), 'utf8'))).toEqual({ from: '20261224', days: 30, agencies: {} });
   });
   it('carries over the live table\'s entry, moved on to yesterday, and drops one made from another timetable', async () => {
     await carry(async () => table('20261222', entry(5)));
@@ -61,6 +61,20 @@ describe('the table\'s own step', () => {
     expect(dateServiceOf(sent[0], 'kingston', TODAY).kind).toBe('none');
     // Past the dates it had, it can't tell.
     expect(dateServiceOf(sent[0], 'kingston', '20261227').kind).toBe('unknown');
+  });
+  it('dates kept because the time ran out answer to their own last date, 28 days on, and the next day it can\'t tell', async () => {
+    // Made on December 25 from yesterday's date on: December 24 to January 22. Every run since has run out of time.
+    const made = table('20261224', { ...entry(30), patterns: [{ day: 0 }] });
+    const late = async (today: string) => {
+      await carryServiceDates(out, routes, ['kingston'], 'release-x', async () => made, { fromFile, today, log: () => {} });
+      await sendServiceDates(JSON.parse(readFileSync(fromFile, 'utf8')) as DatesFrom, async () => made, async text => { sent.push(JSON.parse(text) as ServiceDateTable); }, 20, { archive: { read: never, list: never }, today, log: () => {} });
+      return dateServiceOf(sent.at(-1) ?? null, 'kingston', today).kind;
+    };
+    expect(await late('20270122')).toBe('runs');
+    expect(await late('20270123')).toBe('unknown');
+    // The table itself left where it was, with no job at all since: the same edge.
+    expect(dateServiceOf(made, 'kingston', '20270122').kind).toBe('runs');
+    expect(dateServiceOf(made, 'kingston', '20270123').kind).toBe('unknown');
   });
   it('a timetable the archive no longer has: said, and the answer can\'t tell', async () => {
     expect(await send({})).toMatchObject({ agencies: 0, without: 1 });

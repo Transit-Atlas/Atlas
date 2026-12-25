@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import * as data from './atlasData';
+import { todayLine } from './todayService';
 import { handlers } from './tools';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import type { AgencyServiceDates, ServiceDateTable } from '../shared/serviceDates';
@@ -53,9 +54,21 @@ describe('"now" on a date with its own service', () => {
     expect((await route()).today).toMatch(/^This route has no trips on Friday, December 25\./);
     expect((await ask('routes_at_frequency', { period: 'now', every: 15 })).today).toContain('No trips that date: 501.');
   });
+  it('a tool asked for a kind of day, when today is one and Atlas can\'t tell: said with the true reason, and only for that kind', async () => {
+    const kingston = catalog[0], told = (day: 'Weekday' | 'Sunday') => todayLine(kingston, day);
+    use(dates(null, { dates: [-1, -1, -1], end: '20261220' }));
+    expect((await told('Weekday')).today).toBe("The timetable Atlas has for Kingston Transit ended on December 20, so Atlas can't tell what runs today. These are its ordinary weekday's figures.");
+    expect(await told('Sunday')).toEqual({});
+    use(dates(null, { dates: [-1, -1, -1], start: '20270104' }));
+    expect((await told('Weekday')).today).toMatch(/^The timetable Atlas has for Kingston Transit starts on January 4, so/);
+    use();
+    expect((await told('Weekday')).today).toMatch(/^Atlas has not read which service Kingston Transit runs on Friday, December 25, so/);
+    use(dates({ day: 0 }));
+    expect(await told('Weekday')).toEqual({});
+  });
   it('a route the file has no id for: Atlas can\'t tell on a date that differs, and says nothing on one that doesn\'t', async () => {
     use(dates({ day: 0, differs: [[1, 0, null, null, 80, 360, 1380]] }, { unmatched: ['501'] }));
-    expect((await route()).today).toMatch(/^Atlas can't tell which trips this route has on Friday, December 25\. .*ordinary weekday's/);
+    expect((await route()).today).toBe("Atlas can't tell which trips this route has on Friday, December 25, because the agency's timetable for that date differs from its ordinary weekday. These are the ordinary weekday's figures.");
     use(dates({ day: 0 }, { unmatched: ['501'] }));
     expect((await route()).today).toBeUndefined();
   });
