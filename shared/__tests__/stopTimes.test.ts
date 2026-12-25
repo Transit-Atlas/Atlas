@@ -64,13 +64,13 @@ describe('runStopTimes', () => {
     };
     const loop: Pattern = {
       id: 'loop', directionId: 0, shape: buildShape([0, 1000, 2000, 3000, 4000].map(m => [corner(m).lon, corner(m).lat] as [number, number])),
-      stops: [{ stopId: 'A', along: 0 }, { stopId: 'B', along: 1000 }, { stopId: 'C', along: 2000 }, { stopId: 'D', along: 3000 }, { stopId: 'A', along: 4000 }],
+      stops: [{ stopId: 'A', along: 0 }, { stopId: 'B', along: 1000 }, { stopId: 'C', along: 2000 }, { stopId: 'D', along: 3000 }, { stopId: 'A', along: 3990 }], // a touch before the line's end, which measures 3,995 m
     };
     const samples = Array.from({ length: 9 }, (_, i) => ({ t: i * 60, ...corner(i * 500) }));
     const run = runStopTimes(projectRun(samples, loop), loop);
     near(run.at('A').arrive, 0);
     near(run.at('A').leave, 3);
-    near(run.at('A', { keep: 'last' }).arrive, 480);
+    near(run.at('A', { keep: 'last' }).arrive, 479);
     near(run.at('A', { keep: 'last' }).leave, 3); // nothing is seen 25 m past the line's end
   });
 
