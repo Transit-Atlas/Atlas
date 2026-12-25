@@ -10,7 +10,7 @@ import { compareSideListText, IRREGULAR_PERIOD_SHORT_LABEL, listEdgeText, routeL
 import ListRow from '../ui/ListRow';
 import PanelEmpty from '../ui/PanelEmpty';
 import { CardDivider, HeadwayBadge, LimitedBadge } from './cardUi';
-import { stoppedRouteText, LIMITED_SERVICE_LABEL, NO_ROUTE_SUGGESTIONS, CLEAR_LABEL } from '../../../shared/noticeCopy';
+import { stoppedRouteText, NO_ROUTE_SUGGESTIONS, CLEAR_LABEL } from '../../../shared/noticeCopy';
 import { HEADWAY_NO_SERVICE_FROM } from '../../../shared/rules/limits';
 
 // Reusable/helper interfaces for route snippets
@@ -119,7 +119,7 @@ export function routeRowRight(agencyName: string, headway?: number | null, stack
       <span className={`${LIST_ROW_DIM} ${layout}`}>
         {agency}
         {SEP}
-        <LimitedBadge secondLine label={noRegular ? IRREGULAR_PERIOD_SHORT_LABEL : LIMITED_SERVICE_LABEL} />
+        <LimitedBadge secondLine label={IRREGULAR_PERIOD_SHORT_LABEL} />
       </span>
     );
   }
