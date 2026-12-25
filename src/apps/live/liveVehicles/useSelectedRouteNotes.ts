@@ -50,22 +50,27 @@ export function useSelectedRouteHeadwayLine(selectedGroup: RouteGroup | null, he
  * right now" while ten were out, because Live didn't read that route's vehicles). A route Live doesn't read says so, with the
  * routes it does; only a route it reads, on a feed that answered, says none is running.
  */
-export function liveRouteEmptyNoteFor(agencyName: string, slug: string, routeShortName: string, feedFailed: boolean, scheduledNow = false): string {
+export function liveRouteEmptyNoteFor(agencyName: string, slug: string, routeShortName: string, feedFailed: boolean, scheduledNow: boolean | null = false): string {
   if (!liveFollowsHere(slug, routeShortName)) {
     const followed = LIVE_POLLING_ROUTES.filter(r => r.slug === slug).map(r => r.displayRouteShortName);
     return liveRouteEmptyNotice(agencyName, routeShortName, false, followed, false, liveRecordingDays(slug));
   }
   // A route the timetable has running now with no vehicle in the feed has no reading, never "none running" (the TTC's
   // subway lines: the feed sends no subway trains, every 4 to 5 min by schedule).
-  if (scheduledNow && !feedFailed) return STUDIO_ROUTE_PANEL_PENDING.noReading;
+  // Nor while the timetable is still loading (null), so it can't tell yet: Studio said none of TTC 1 were running until it had.
+  if (scheduledNow !== false && !feedFailed) return STUDIO_ROUTE_PANEL_PENDING.noReading;
   return liveRouteEmptyNotice(agencyName, routeShortName, true, [], feedFailed);
 }
+
+/** Whether the timetable has the route running now; null until the agency's routes have loaded. */
+export const scheduledNowOrLoading = (geo: GeoJSON.FeatureCollection | null | undefined, slug: string, routeShortName: string): boolean | null =>
+  (geo ? liveRouteScheduledNow(geo, slug, routeShortName) : null);
 
 /** A route picked (from a link or the address) that has no card: say why, never show nothing. */
 export function useRequestedRouteNote(selectedRoute: string | null, selectedGroup: RouteGroup | null, isLoading: boolean, agencies: Agency[], errorBySlug: Feeds['errorBySlug'], routeLayer: RouteLayerFn) {
   return useMemo((): string | null => {
     if (!selectedRoute || selectedGroup || isLoading) return null;
     const { agencySlug: slug, routeId: routeShortName } = splitRouteKey(selectedRoute);
-    return liveRouteEmptyNoteFor(agencyNameBySlug(agencies, slug), slug, routeShortName, errorBySlug[slug] != null, liveRouteScheduledNow(routeLayer(slug), slug, routeShortName));
+    return liveRouteEmptyNoteFor(agencyNameBySlug(agencies, slug), slug, routeShortName, errorBySlug[slug] != null, scheduledNowOrLoading(routeLayer(slug), slug, routeShortName));
   }, [selectedRoute, selectedGroup, isLoading, agencies, errorBySlug, routeLayer]);
 }
