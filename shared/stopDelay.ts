@@ -6,7 +6,7 @@
  */
 import { delayStatus } from './liveDelayStatus.js';
 import { median, percentile, projectRun, type Pattern, type PositionSample, type StopPassage } from './segmentDelay.js';
-import { runStopTimes } from './stopTimes.js';
+import { runStopTimes, tripStartDue } from './stopTimes.js';
 import { DEFAULT_ON_TIME_WINDOW, LIVE_MIN_SAMPLE, type OnTimeWindow } from './rules/live.js';
 import { dayTypeOfDate, type DayType } from './rules/days.js';
 import { latenessCounter, latenessStep, type Steps } from './liveCutoffs.js';
@@ -328,10 +328,10 @@ export interface LastStopDelay {
  * the last stop the vehicle left, from its recent positions on its own trip. Null when no stop of the trip's timetable
  * was left within the positions, or the only ones are further off than MAX_STOP_DELAY_SEC (a wrong trip match).
  */
-export function lastStopDelay(samples: readonly PositionSample[], pattern: Pattern, times: readonly ScheduledStopTime[], serviceDayStartSec: number): LastStopDelay | null {
+export function lastStopDelay(samples: readonly PositionSample[], pattern: Pattern, times: readonly ScheduledStopTime[], serviceDayStartSec: number, window?: OnTimeWindow): LastStopDelay | null {
   if (samples.length < 2 || !times.length) return null;
   const sorted = [...samples].sort((a, b) => a.t - b.t);
-  const rows = tripStopDelays(sorted, pattern, times, serviceDayStartSec);
+  const rows = tripStopDelays(sorted, pattern, times, serviceDayStartSec, window);
   return rows.length ? rows[rows.length - 1] : null;
 }
 
@@ -340,10 +340,10 @@ export function lastStopDelay(samples: readonly PositionSample[], pattern: Patte
  * every timetabled stop the vehicle left within the positions, in the order it left them, measured as lastStopDelay
  * measures the last one (its last row is lastStopDelay's answer).
  */
-export function tripStopDelays(samples: readonly PositionSample[], pattern: Pattern, times: readonly ScheduledStopTime[], serviceDayStartSec: number): LastStopDelay[] {
+export function tripStopDelays(samples: readonly PositionSample[], pattern: Pattern, times: readonly ScheduledStopTime[], serviceDayStartSec: number, window?: OnTimeWindow): LastStopDelay[] {
   if (samples.length < 2 || !times.length) return [];
   const sorted = [...samples].sort((a, b) => a.t - b.t);
-  const deps = runStopTimes(projectRun(sorted, pattern), pattern).departures.flat();
+  const deps = runStopTimes(projectRun(sorted, pattern), pattern, { start: tripStartDue(times, serviceDayStartSec, window) }).departures.flat();
   return stopDepartureDelays(firstDepartures(deps), times, serviceDayStartSec)
     .filter(r => Math.abs(r.delaySec) <= MAX_STOP_DELAY_SEC)
     .sort((a, b) => a.p.t - b.p.t)

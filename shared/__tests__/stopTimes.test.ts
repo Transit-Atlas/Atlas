@@ -4,6 +4,7 @@ import { arrivedAt, runStopTimes } from '../stopTimes';
 import { tripStopDelays } from '../stopDelay';
 import { projectRun, type Pattern } from '../segmentDelay';
 import { buildShape } from '../shapeProjection';
+import { onTimeWindow, type OnTimeWindow } from '../rules/live';
 
 const LAT = 43.65;
 const lonAt = (m: number) => -79.4 + m / 80_500;
@@ -50,6 +51,35 @@ describe('runStopTimes', () => {
   it('a bus that keeps moving, or stands past reach of the first stop, leaves at the 25 m point as before', () => {
     near(times([[0, 0], [60, 600], [120, 1200]]).at('A').leave, 2.5);
     near(times([[0, 0], [60, 100], [120, 100], [180, 100], [240, 700]]).at('A').leave, 15);
+  });
+
+  describe('a pause further on, once it left the first stop (Strategy, 2026-12-25)', () => {
+    // Stood at the stop to 180 s, pulled 45 m on, paused there from 240 to 300 s (a red light, or still waiting), then drove off.
+    const paused: Array<[number, number]> = [[0, 0], [60, 0], [120, 0], [180, 0], [240, 45], [300, 45], [360, 645]];
+    const startOf = (rows: Array<[number, number]>, dep: number, window?: OnTimeWindow) => tripStopDelays(reports(rows), line, [{ stopId: 'A', dep }], 0, window)[0].t;
+    const left = 180 + 25 / 45 * 60, movedOn = 302.5;
+
+    it('stood, left on time, paused: it started when it left the stop, however long the pause', () => {
+      near(startOf(paused, 180), left);
+      near(startOf([...paused.slice(0, 6), [360, 45], [420, 45], [480, 645]], 180), left);
+    });
+
+    it('stood, left early, paused: it started when it moved on; early is by its agency’s own window', () => {
+      near(startOf(paused, 330), movedOn);
+      near(startOf(paused, 270), left); // 57 s early: on time by Atlas's 1.5 min
+      near(startOf(paused, 270, onTimeWindow('ttc')), movedOn); // early by the TTC's 30 s
+    });
+
+    it('pulled past the stop and waited: it started when it moved off, on time or not', () => {
+      const pulledPast: Array<[number, number]> = [[0, 0], [60, 45], [120, 45], [180, 45], [240, 645]];
+      for (const dep of [0, 180, 600]) near(startOf(pulledPast, dep), 182.5);
+    });
+
+    it('came back to the stop: the last time it left it counts', () => {
+      const back: Array<[number, number]> = [[0, 0], [60, 0], [120, 50], [180, 0], [240, 0], [300, 0], [360, 600]];
+      near(startOf(back, 60), 302.5);
+      near(startOf([...back.slice(0, 6), [360, 45], [420, 45], [480, 645]], 300), 300 + 25 / 45 * 60);
+    });
   });
 
   it('standing past any other stop does not change when it left that stop', () => {

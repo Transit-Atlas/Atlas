@@ -6,12 +6,12 @@ import { join } from 'path';
 import { haversineM } from '../../../shared/shapeProjection.js';
 import { SEGMENT_DEFAULTS, standingStillExcess, median, projectRun, segmentObservations, type HoldEvent, type TripPing, type PositionSample, type SegmentObservation } from '../../../shared/segmentDelay.js';
 import { DEPARTURE_OFFSET_M, dueAt, firstDepartures, stopDepartureDelays, type RunDelays, type RunStopDelay } from '../../../shared/stopDelay.js';
-import { arrivedAt, runStopTimes } from '../../../shared/stopTimes.js';
+import { arrivedAt, runStopTimes, tripStartDue } from '../../../shared/stopTimes.js';
 import { feedGaps } from '../../../shared/feedOutages.js';
 import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
 import { serviceDateAtLocal } from '../../../shared/liveAgencyConfig.js';
-import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
+import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, WINDOW, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
 import { activeServices, excludedTripIds, patternFor, pieceHeadRaw, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
 export let partwayDuplicates = 0;
@@ -205,7 +205,8 @@ for (const [key, samples] of runs) {
     }
     tripOffRoute.set(tripId, off);
     const times = timesByTrip.get(tripId) ?? [];
-    const stopTimes = runStopTimes(projected, pattern);
+    const stopTimesFor = (tid: string) => runStopTimes(projected, pattern, { start: tripStartDue(timesByTrip.get(tid) ?? [], serviceDayStart(runDate), WINDOW) });
+    let stopTimes = stopTimesFor(tripId);
     const standing = stopTimes.stands;
     for (const h of standing) {
       if (!times.length) continue;
@@ -236,7 +237,7 @@ for (const [key, samples] of runs) {
     if (firstDeparture && times.length) {
       const svcDate = runDate;
       const base = serviceDayStart(svcDate);
-      const observed = firstDepartures(deps);
+      let observed = firstDepartures(deps);
       // CIV-2033: the same delay-at-a-stop the Live vehicle card uses (shared/stopDelay.ts).
       const delaysFor = (tid: string) => stopDepartureDelays(observed, timesByTrip.get(tid) ?? [], base);
       let assigned = tripId;
@@ -260,7 +261,7 @@ for (const [key, samples] of runs) {
           const share = cr.filter(r => Math.abs(r.delaySec) <= SWAP_FIT_SEC).length / cr.length;
           if (share >= SWAP_FIT_SHARE && (!best || share > best.share)) best = { id: c.trip_id, share };
         }
-        if (best) { assigned = best.id; rows = delaysFor(best.id); swapLog.push({ date: svcDate, outcome: 'reassigned' }); }
+        if (best) { assigned = best.id; stopTimes = stopTimesFor(best.id); observed = firstDepartures(stopTimes.departures.flat()); rows = delaysFor(best.id); swapLog.push({ date: svcDate, outcome: 'reassigned' }); }
         else {
           // CIV-5312 (accuracy first): a run that fits no other trip ran its own trip far off the timetable (DRT 920/921's
           // very late buses): it stays on it, late or early. CIV-5409: one that fits a trip of another service day stays too,
