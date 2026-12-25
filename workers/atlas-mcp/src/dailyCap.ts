@@ -15,10 +15,25 @@ export function dailyCapFor(own: number | null | undefined, env: CapEnv): number
 /**
  * Whether a link has used up its calls for the day. CIV-4347 (Ryan, 2026-12-06, picked "letting Internal links skip the
  * daily limit"): Internal links skip the shared daily cap. Ryan, 2026-12-10: "Then for internal we should be able to change
- * limits if needed": an Internal link with its own cap set keeps to it; with none it stays unlimited. Every link keeps the
- * 30-a-minute limit, which is checked before this.
+ * limits if needed": an Internal link with its own cap set keeps to it; with none it stays unlimited. Every link keeps its
+ * limit a minute (minuteLimiter below), which is checked before this.
  */
 export function overDailyCap(link: { kind: string | null | undefined; dailyCap: number | null | undefined; used: number }, env: CapEnv): boolean {
   if (link.kind === MCP_LINK_KIND_KEPT && !(Number(link.dailyCap) > 0)) return false;
   return link.used >= dailyCapFor(link.dailyCap, env);
+}
+
+/**
+ * The same rule for a testers (t) query: whether the link has a daily limit at all. CIV-7286: the count of its last 24 hours
+ * is read only then, because on an unlimited link nothing uses it and every call would read all the calls before it.
+ */
+export const HAS_DAILY_CAP_SQL = `(t.kind IS NOT '${MCP_LINK_KIND_KEPT}' OR t.daily_cap > 0)`;
+
+/**
+ * The calls-a-minute limiter for a link, by its kind and never its name (CIV-7286): Internal links have their own, higher
+ * limit, since every chat's checks share one link. The numbers are in wrangler.jsonc; a config without the Internal one
+ * (the pilot test and perf Workers) holds every link to the shared limit.
+ */
+export function minuteLimiter(kind: string | null | undefined, env: { TESTER_LIMIT: RateLimit; INTERNAL_LIMIT?: RateLimit }): RateLimit {
+  return kind === MCP_LINK_KIND_KEPT ? env.INTERNAL_LIMIT ?? env.TESTER_LIMIT : env.TESTER_LIMIT;
 }

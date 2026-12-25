@@ -19,7 +19,7 @@ import { countBlockedCall, deleteOldBlocked } from './blockedCalls';
 import { readUsage } from './usage';
 import { readOverview } from './overview';
 import { CALL_GROUPS_SINCE_SQL, CALL_GROUPS_SQL, callsSinceOf, LINK_APPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
-import { dailyCapFor, overDailyCap } from './dailyCap';
+import { dailyCapFor, HAS_DAILY_CAP_SQL, minuteLimiter, overDailyCap } from './dailyCap';
 import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, logRefused, type RefusalReason } from './connections';
 import { addressBlocked, addressHashOf, noteFailedAttempt } from './addressLimit';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
@@ -63,6 +63,8 @@ const questionIdOf = (questionId: unknown) => (typeof questionId === 'string' &&
 const dayAgo = () => new Date(Date.now() - DAY_MS).toISOString();
 /** A link's calls in the last 24 hours, as a column of a testers (t) query; one `?` for dayAgo(). */
 const CALLS_USED = `(SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND ${countedCall()}) AS used`;
+/** The same, read only where the link has a daily limit; 0 on an unlimited link (CIV-7286). */
+const CALLS_USED_IF_CAPPED = CALLS_USED.replace(/^(.*) AS used$/, `CASE WHEN ${HAS_DAILY_CAP_SQL} THEN $1 ELSE 0 END AS used`);
 /** A ?limit= on an admin log read: the number asked for (else `fallback`), held to 1 to MCP_USAGE_LOG_LIMIT. */
 const limitParam = (url: URL, fallback: number) => limitOf(url.searchParams.get('limit'), fallback, MCP_USAGE_LOG_LIMIT);
 
@@ -79,7 +81,7 @@ async function sameSecret(a: string, b: string): Promise<boolean> {
 let activeRelease: { id: string; checkedAt: number; stamp?: string } | null = null;
 
 /** Test deployments only (wrangler.pilot-test.jsonc): the split files ship inside the Worker as static assets, for a first test with nothing uploaded to R2. */
-type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; /** CIV-5498: the deployed MCP code's hash (mcp/code-hash.ts, set with --var). */ CODE_HASH?: string; /** CIV-5773: the version the daily deploy gave this code (deployVersion.ts); the repo version when not set. */ MCP_VERSION?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher; /** CIV-5878: atlas-live-read's MacLiveRead entrypoint, called only for a link that opens a Mac-only Live agency. */ LIVE_READ_MAC?: Fetcher };
+type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; /** CIV-7286: Internal links' own limit a minute (wrangler.jsonc). */ INTERNAL_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; /** CIV-5498: the deployed MCP code's hash (mcp/code-hash.ts, set with --var). */ CODE_HASH?: string; /** CIV-5773: the version the daily deploy gave this code (deployVersion.ts); the repo version when not set. */ MCP_VERSION?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher; /** CIV-5878: atlas-live-read's MacLiveRead entrypoint, called only for a link that opens a Mac-only Live agency. */ LIVE_READ_MAC?: Fetcher };
 
 /**
  * The Live tools read the private bucket (CIV-1860; mcp/releaseLivePrivate.ts writes it daily), with a short
@@ -262,13 +264,13 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   if (name === REQUEST_MORE_TOOL_NAME) return callRequestTool(id, params.arguments ?? {}, env, ctx, tester, info, run);
   const handler = served(name, env) ? handlers[name] : undefined;
   if (!handler) return rpcError(id, -32602, `Unknown tool ${name}`);
-  const { success } = await env.TESTER_LIMIT.limit({ key: tester.name });
+  const { success } = await minuteLimiter(tester.kind, env).limit({ key: tester.name });
   // Said as a tool result, not a bare HTTP error, so the assistant can tell the person plainly.
   const limited = (message: string, retryAfter: string) => json({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: message }], isError: true } }, 200, { 'Retry-After': retryAfter });
   // CIV-5453: every lookup turned away counts toward its link's blocked minute (blocked_calls), the limit or the cap.
   const blocked = () => ctx.waitUntil(countBlockedCall(env.DB, tester.name));
   if (!success) { blocked(); return limited('Too many requests in a short time. Wait a minute and try again.', '60'); }
-  // CIV-4347: Internal links skip the daily cap (the 30-a-minute limit above still holds).
+  // CIV-4347: Internal links skip the daily cap (the limit a minute above still holds).
   if (overDailyCap(tester, env)) {
     const cap = dailyCapFor(tester.dailyCap, env);
     // CIV-4354: how long until it can be used again (the counted call whose ageing out brings the count under the cap),
@@ -330,7 +332,7 @@ async function testerFor(token: string, env: Env): Promise<Tester | null> {
   const since = dayAgo();
   const hash = await sha256(token);
   // CIV-5878: with the link's own rows, whose Live kinds may open a Mac-only Live agency for this link alone.
-  const row = await env.DB.prepare(`SELECT t.name, t.kind, t.daily_cap, t.expires_at, ${CALLS_USED}, (SELECT json_group_array(json_object('city', r.city, 'kinds', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL`).bind(since, hash).first<{ name: string; kind: string | null; used: number; daily_cap: number | null ; expires_at: string | null; link_rows: string | null }>();
+  const row = await env.DB.prepare(`SELECT t.name, t.kind, t.daily_cap, t.expires_at, ${CALLS_USED_IF_CAPPED}, (SELECT json_group_array(json_object('city', r.city, 'kinds', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL`).bind(since, hash).first<{ name: string; kind: string | null; used: number; daily_cap: number | null ; expires_at: string | null; link_rows: string | null }>();
   return row ? { name: row.name, used: row.used, liveSlugs: linkLiveSlugs(rowsOfLink(row.link_rows)), dailyCap: row.daily_cap, kind: row.kind, expiresAt: row.expires_at ?? null, ref: refOf(hash) } : null;
 }
 

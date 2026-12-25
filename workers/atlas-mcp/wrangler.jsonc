@@ -43,8 +43,10 @@
   // CIV-5878: its MacLiveRead entrypoint, reachable only through this binding, for the one link opened for a Mac-only Live agency.
   "services": [{ "binding": "LIVE_READ", "service": "atlas-live-read" }, { "binding": "LIVE_READ_MAC", "service": "atlas-live-read", "entrypoint": "MacLiveRead" }],
   "ratelimits": [
-    // 30 calls a minute per tester, per Cloudflare location (approximate). The namespace id is a placeholder.
+    // 30 calls a minute per tester or agency link, per Cloudflare location (approximate). The namespace id is a placeholder.
     { "name": "TESTER_LIMIT", "namespace_id": "184001", "simple": { "limit": 30, "period": 60 } },
+    // CIV-7286 (manager, 2026-12-24, after Ryan asked whether there was a reason for 30): Internal links get 120 a minute.
+    { "name": "INTERNAL_LIMIT", "namespace_id": "184003", "simple": { "limit": 120, "period": 60 } },
     // CIV-4354: requests for more use (the request_more_use tool and the /more page): 3 a minute per link, past the daily cap.
     { "name": "REQUEST_MORE_LIMIT", "namespace_id": "184002", "simple": { "limit": 3, "period": 60 } }
   ]

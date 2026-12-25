@@ -36,9 +36,9 @@ describe('daily call cap per link', () => {
     }
     expect(overDailyCap({ kind: null, dailyCap: null, used: 300 }, env)).toBe(true);
   });
-  it('checks the 30-a-minute limit before the daily cap, so Internal links keep it (CIV-4347)', () => {
+  it('checks the limit a minute before the daily cap, so Internal links keep one (CIV-4347)', () => {
     const src = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
-    const minute = src.indexOf('env.TESTER_LIMIT.limit({ key: tester.name })');
+    const minute = src.indexOf('minuteLimiter(tester.kind, env).limit({ key: tester.name })');
     const daily = src.indexOf('overDailyCap(tester, env)');
     expect(minute).toBeGreaterThan(-1);
     expect(daily).toBeGreaterThan(minute);
