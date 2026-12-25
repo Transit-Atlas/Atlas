@@ -2,7 +2,7 @@
 // then"): on Analytics "All N tools" goes to the Tools page, and every tool's figures are a table under the chart for the
 // page's days, most-called first. Testing keeps the popup.
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { Calls } from '../mcp/McpCalls';
 import { MCP_DOCS } from '../../../shared/mcpDocsCopy';

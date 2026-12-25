@@ -2,6 +2,7 @@
 // two most-called tools and then the slowest, five in all, each beside its dot with no line; the others are named by their
 // dot's popup.
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import ScatterPlot, { scatterLayout } from '../../components/charts/ScatterPlot';
@@ -34,7 +35,7 @@ describe('which tools the chart names (CIV-7285)', () => {
   });
 
   it('the page asks the chart for those names alone', () => {
-    expect(readFileSync(new URL('../mcp/McpCalls.tsx', import.meta.url), 'utf8')).toContain('labelOnly={toolsToName(shown)}');
+    expect(readFileSync(join(import.meta.dirname, '../mcp/McpCalls.tsx'), 'utf8')).toContain('labelOnly={toolsToName(shown)}');
   });
 });
 
