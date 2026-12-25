@@ -20,7 +20,9 @@ const list = [
 ];
 vi.mock('./toolHelpers', async orig => ({ ...(await orig<typeof import('./toolHelpers')>()), needAgency: async () => ({ slug: 'calgary', name: 'Calgary Transit' }), validThrough: () => '2027-04-17' }));
 vi.mock('./atlasData', async orig => ({ ...(await orig<typeof import('./atlasData')>()), routeList: async () => list }));
-vi.mock('./tripData', async orig => ({ ...(await orig<typeof import('./tripData')>()), routeTripStarts: async () => null }));
+vi.mock('./tripData', async orig => ({ ...(await orig<typeof import('./tripData')>()), routeTripStarts: async (_slug: string, ids: string[]) => timetable[ids[0]] ?? null }));
+/** Starts in the timetable, for a route the list's figures count no trip for. */
+const timetable: Record<string, number[]> = {};
 const { nightHandlers } = await import('./nightTools');
 const { onlyMorningTrips } = await import('./atlasData/figures');
 const ask = (args = {}) => nightHandlers.night_service({ agency: 'Calgary', ...args }) as Promise<Record<string, any>>;
@@ -55,6 +57,22 @@ describe('night_service and the first buses of the morning (CIV-7336)', () => {
     const f = real({ 5: 3, 12: 2, 24: 1 });
     expect(f.meaning, f.shown).toMatch(/morning trip/);
     expect(onlyMorningTrips(f)).toBe(true);
+  });
+  it('never counts a 4 AM bus among the night\'s last, after the last trip it names (CIV-7098 keeps that hour as 28)', () => {
+    const f = real({ 12: 2, 26: 1, 28: 1, 5: 2 }, 26 * 60 + 20);
+    expect(f.meaning).toBe("Of these 4, 1 is the night's last, with the last trip leaving at 2:20 AM (after midnight), and 3 are morning trips, from the 4 AM hour");
+    // A route still running at 4 AM keeps it as the night's.
+    expect(real({ 12: 2, 26: 1, 27: 1, 28: 1, 5: 1 }, 28 * 60 + 10).meaning).toMatch(/^Of these 4, 3 are the night's last, .* and 1 is a morning trip, in the 5 AM hour$/);
+  });
+  it('lists a route whose only trips then are the morning\'s by the timetable (Kingston 1: 5:30 and 5:52 AM), but not one with a bus of the night', async () => {
+    list.push(route('T1', null, fig('no service', null)), route('T2', null, fig('no service', null)));
+    Object.assign(timetable, { T1: [330, 352, 700, 1380], T2: [130, 340, 700, 1439] });
+    try {
+      const r = await ask();
+      expect(names(r.routesWithOnlyMorningTrips)).toEqual(['1', 'T1']);
+      expect(r.routesWithOnlyMorningTrips[1].meaning).toContain('first trip of the morning, from the published timetable, leaves at 5:30 AM');
+      expect(names(r.routesWithSomeTripsNoRegularFrequency)).toContain('T2');
+    } finally { list.splice(-2); delete timetable.T1; delete timetable.T2; }
   });
   it('does not call a route morning-only when its last bus leaves after 2 AM (TCAT 17: 2:30 AM)', () => {
     const f = real({ 5: 1, 12: 2 }, 26 * 60 + 30);

@@ -12,7 +12,7 @@ import { boardingFirst, boardingLast } from '../../shared/routeReadingFields';
 import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
 import type { ShapeProperties } from '../../shared/cardTypes';
-import { MINUTES_PER_DAY, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
+import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
 import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
@@ -31,13 +31,15 @@ export const NO_TRIPS_IN_HOUR = 'no trips';
 export function nightAndMorningTrips(rows: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>, period: PeriodKey, lastBoarding: number | undefined) {
   const only = (keep: (h: number) => boolean) => rows.map(row => ({ departuresByHour: Object.fromEntries(Object.entries(row.departuresByHour ?? {}).filter(([h]) => keep(+h))) }));
   // Atlas-Internal#2107: the 11 PM hour is the night's own (Roam 3's Late read "4 morning trips"), so morning ends where the day's first period starts.
-  const isMorning = (h: number) => h < TIME_PERIODS[0].startHour;
-  const night = departuresInPeriodClockHours(only(h => h >= 24), period, lastBoarding);
-  const morning = departuresInPeriodClockHours(only(isMorning), period, lastBoarding);
+  // CIV-7336: an hour kept as the next day's (28 for 4 AM) is the morning's too where the night's last trip left before the middle of the night.
+  const nextDay = (h: number) => h >= 24 && h * 60 >= NIGHT_MIDPOINT_MIN && lastBoarding != null && lastBoarding < NIGHT_MIDPOINT_MIN;
+  const isMorning = (h: number) => h < TIME_PERIODS[0].startHour || nextDay(h);
+  const night = departuresInPeriodClockHours(only(h => h >= 24 && !nextDay(h)), period, lastBoarding);
+  const morning = departuresInPeriodClockHours(only(h => isMorning(h) && !nextDay(h)), period, lastBoarding) + departuresInPeriodClockHours(only(nextDay), period);
   // Round 4 P5: a period with only the next morning's first trips (TTC 510 Overnight: 6 in the 5 AM hour, after the night's last
   // boarding at 1:18 AM) says so too, so "some trips" doesn't read as night service.
   if (!morning || lastBoarding == null || (!night && period !== 'overnight')) return null;
-  const hours = [...new Set(rows.flatMap(row => Object.entries(row.departuresByHour ?? {}).filter(([h, n]) => isMorning(+h) && isHourInPeriod(+h, period) && n > 0).map(([h]) => +h)))].sort((a, b) => a - b);
+  const hours = [...new Set(rows.flatMap(row => Object.entries(row.departuresByHour ?? {}).filter(([h, n]) => isMorning(+h) && isHourInPeriod(+h, period) && n > 0).map(([h]) => +h % 24)))].sort((a, b) => a - b);
   return { night, morning, firstHour: hours[0], morningHours: `${hours.length > 1 ? 'from' : 'in'} the ${clockTime(hours[0] * 60)} hour` };
 }
 
@@ -186,7 +188,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // (TTC 504 weekday: 4:03 AM) "in the 5 AM hour" read as a contradiction; with earlierFirst the hour is left out.
   const morningHours = earlierFirst ? '' : `, ${split?.morningHours ?? ''}`;
   const splitMeaning = !split ? null
-    : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last trip leaving at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
+    : split.night ? `Of these ${split.night + split.morning}, ${split.night} ${split.night === 1 ? 'is' : 'are'} the night's last, with the last trip leaving at ${serviceClock(lastBoarding!)}, and ${split.morning === 1 ? '1 is a morning trip' : `${split.morning} are morning trips`}${morningHours}${firstOfMorning}`
     // A last trip at 2 AM or later is a bus of the night, so the morning's aren't the only ones (TCAT 17: 2:30 AM, which no hour counts).
     : `${lastBoarding! < PERIOD_MINUTES.overnight.start ? `${MORNING_ONLY}: the` : 'The'} last trip leaves at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
   // CIV-6878: a wait faster than everything shown because the card's lines leave out buses on the shared stretch says so, in place of

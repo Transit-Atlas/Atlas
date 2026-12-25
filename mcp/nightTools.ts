@@ -11,7 +11,7 @@ import { compareRouteNumber } from '../shared/sortCompare';
 import { nightRuleText } from '../shared/researchRules';
 import { headwayOrBetter } from '../shared/headwayText';
 import * as data from './atlasData';
-import { timetableOnlyRoutes } from './timetableOnly';
+import { morningOnlyFirst, timetableOnlyRoutes } from './timetableOnly';
 import { onlyMorningTrips, scheduleRow } from './atlasData/figures';
 import { needAgency, SOURCE, validThrough, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -53,11 +53,13 @@ export const nightHandlers: Record<string, (args: Args) => unknown | Promise<unk
     // CIV-7341: a route named at a looser grade is in that list alone (Seattle's 44, 48, C, D and E were in both).
     const unlisted = listMissing ? [] : notMeeting.filter(r => !looser.includes(r));
     // CIV-7336: a route whose only trips then are the morning's first is no night service (Calgary: 110 of its routes), so it is listed apart.
-    const morningOnly = unlisted.filter(r => onlyMorningTrips(r.figures.overnight));
+    // One the list's figures count no trip for is read from the timetable (Kingston: seven routes, their first buses before 6 AM).
+    const morningFirst = new Map(await Promise.all([...leavesThen].map(async r => [r, await morningOnlyFirst(a.slug, r, day)] as const)));
+    const morningOnly = unlisted.filter(r => onlyMorningTrips(r.figures.overnight) || morningFirst.get(r) != null);
     const someTripsOnly = unlisted.filter(r => r.figures.overnight.waitMinutes == null && !morningOnly.includes(r));
     // Every route with trips then is a morning one, and none runs through the night by any grade.
     const allMorning = morningOnly.length > 0 && morningOnly.length === notMeeting.length && !meets.length;
-    const missingRow = (r: Route) => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: overnightShown(r), ...(r.figures.overnight.waitMinutes == null && r.figures.overnight.meaning ? { meaning: r.figures.overnight.meaning } : {}) });
+    const missingRow = (r: Route) => ({ route: r.name, name: routeName(a, r.name, r.longName), overnight: overnightShown(r), ...(morningFirst.get(r) != null ? { meaning: MCP_ANSWER_NOTES.timetableOnlyFirst(data.serviceClock(morningFirst.get(r)!)) } : r.figures.overnight.waitMinutes == null && r.figures.overnight.meaning ? { meaning: r.figures.overnight.meaning } : {}) });
     return {
       agency: a.name, day, rule: nightRuleText(every),
       periods: Object.fromEntries(LATE_PERIODS.map(k => [k, periodWithHours(k)])),
