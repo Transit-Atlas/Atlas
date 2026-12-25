@@ -324,14 +324,15 @@ export default function Fleet({ view = 'fleet', slug, agency, route, setRoute, o
   const periods = PERIOD_KEYS.filter(k => (vehicles && vehicles !== 'missing' && vehicles.periods[k]?.length)
     || (ready && ready.changes.some(c => c.before?.headway[k] != null || c.after?.headway[k] != null)));
   const fallbackPeriod = periods.includes(DEFAULT_PERIOD) || !periods.length ? DEFAULT_PERIOD : periods[0];
-  const period = useNowPeriodWithin(periodSetting, periods.length ? periods : [DEFAULT_PERIOD], fallbackPeriod, agencies.find(a => a.slug === slug)?.timezone);
+  const timezone = agencies.find(a => a.slug === slug)?.timezone;
+  const period = useNowPeriodWithin(periodSetting, periods.length ? periods : [DEFAULT_PERIOD], fallbackPeriod, timezone);
   useEffect(() => {
     if (periodSetting !== NOW_PERIOD && periods.length && !periods.includes(periodSetting)) setPeriod(fallbackPeriod);
   }, [periods.join(), periodSetting]); // eslint-disable-line react-hooks/exhaustive-deps
   const menus: (StudioMenu | null)[] = [
     agencyMenu,
     // CIV-2001 (Ryan chose 1): no Route chip; the top bar's search box finds a route (StudioSearch.tsx).
-    periods.length ? { key: 'period', label: timeChipLabel(periodSetting === NOW_PERIOD, period), face: timeChipContent(periodSetting === NOW_PERIOD, period), picked: timeChipValue(periodSetting === NOW_PERIOD, period), value: periodSetting, options: periodChoices(periods, period), onPick: k => setPeriod(k as PeriodKey | typeof NOW_PERIOD), panelClassName: 'w-56' } : null,
+    periods.length ? { key: 'period', label: timeChipLabel(periodSetting === NOW_PERIOD, period), face: timeChipContent(periodSetting === NOW_PERIOD, period), picked: timeChipValue(periodSetting === NOW_PERIOD, period), value: periodSetting, options: periodChoices(periods, { timezone, within: { keys: periods, fallback: fallbackPeriod } }), onPick: k => setPeriod(k as PeriodKey | typeof NOW_PERIOD), panelClassName: 'w-56' } : null,
   ];
   return (
     <>
