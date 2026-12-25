@@ -166,7 +166,7 @@ jobs:
             echo "- Base on main: \`$base\` ($base_from)"
             echo "- Run date for both: \`$run_at\`"
             [ "$feed_base" = "$base" ] || echo "- Feed switches compared with: \`$feed_base\` (feed_base in the tag)"
-            [ -z "$feed_change" ] || echo "- Feeds that change on purpose: \`$feed_change\` (feed_change in the tag)"
+            if [ -n "$feed_change" ]; then echo "- Feeds that change on purpose: \`$feed_change\` (feed_change in the tag)"; fi
             echo "- $note"
             echo ""
             echo "Artifacts: \`rebuild-report-dry-run-$GITHUB_RUN_ID-<side>\` and \`rebuild-all-agency-json-$GITHUB_RUN_ID-<side>\`, side = change or base."
