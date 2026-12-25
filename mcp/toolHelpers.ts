@@ -336,6 +336,9 @@ export const nowBlock = (n: NowInfo, noService = false) => ({
   now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, holidays: n.holidays },
   ...(noService ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
 });
+/** CIV-7155: what a route near a place has in a part of the day. "no service" only where Atlas has its hours that day; else its hours and its schedule would disagree. */
+export const nearSchedule = (r: { service?: unknown; weekdayService?: unknown }, day: DayType, shown: string | null | undefined): string =>
+  shown && shown !== 'no service' ? shown : (r.service ?? r.weekdayService) === MCP_ANSWER_NOTES.nearNoHours(day) ? MCP_ANSWER_NOTES.nearNoFigures(day) : 'no service';
 /** A period argument that may be "now": the period and day to read, and the "now" used, if any. */
 export async function periodOrNow(a: { slug: string; name: string }, p: unknown, d: unknown): Promise<{ key: PeriodKey; dayType: DayType; now: NowInfo | null }> {
   if (!isNow(p)) return { key: needPeriod(p, true), dayType: data.parseDay(d), now: null };

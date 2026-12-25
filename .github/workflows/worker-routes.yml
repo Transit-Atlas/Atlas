@@ -1,0 +1,43 @@
+name: "Site: where each address leads"
+
+# CIV-7252: saves which Worker each of our addresses leads to (www by a route, beta and the MCP by custom domains), read from
+# Cloudflare's API. Cloudflare's bot check answers GitHub's machines before the site does, so the 15-minute uptime check needs
+# this to tell that the site behind it is still ours. That check holds no Cloudflare token: it reads the list saved here, and
+# alerts when the list is over 26 hours old. Reads only.
+# Runs with every daily deploy, and by hand right after an address is moved (scripts/ops/site-switch.sh).
+# Secrets: CLOUDFLARE_API_TOKEN, the daily deploy's own.
+
+on:
+  workflow_call:
+    inputs:
+      report_only:
+        description: 'Never fail the run that calls this; the uptime check alerts when the list gets old.'
+        type: boolean
+        default: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: ${{ inputs.report_only == true }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Read where each address leads
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx tsx scripts/ops/workerRoutes.ts worker-routes.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: worker-routes
+          path: worker-routes.json
+          if-no-files-found: error
+          retention-days: 3

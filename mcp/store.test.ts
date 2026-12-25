@@ -6,7 +6,7 @@ import { NEARBY_SEARCH_METERS } from '../shared/rules/limits';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { PERIOD_KEYS } from '../shared/config';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { splitPaths, splitStore } from '../shared/mcpSplitStore';
@@ -75,6 +75,31 @@ describe('Atlas Studio MCP stores (CIV-1840)', () => {
     expect('choices' in fromDisk.stopChoices && fromDisk.stopChoices.choices).toEqual(expect.arrayContaining(['Dufferin Station', 'Dufferin St at Bloor St']));
     expect(fromDisk.stop.matched).toBe('Dufferin Station');
 
+  });
+});
+
+describe('an agency\'s own direction settings (CIV-6277)', () => {
+  it('reach the hosted reader through the release\'s meta file, so both MCPs name a direction as the route card does', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'atlas-mcp-'));
+    mkdirSync(join(root, 'public/data'), { recursive: true });
+    mkdirSync(join(root, 'config/agencies'), { recursive: true });
+    writeFileSync(join(root, 'public/data/catalog-public.json'), JSON.stringify({ agencies: [AGENCY] }));
+    writeFileSync(join(root, 'config/agencies/fixture.json'), JSON.stringify({ shortName: 'FX', directionLabels: { 29: { 1: 'Inbound' } }, directionHeadsigns: { 29: { 0: 'The Arc - Massena' } } }));
+    process.env.ATLAS_ROOT = root;
+    vi.resetModules();
+    const { diskStore } = await import('./diskStore');
+    const { useStore } = await import('./atlasData');
+    const { directionOverridesOf } = await import('./atlasData/catalog');
+    const own = { directionLabels: { 1: 'Inbound' }, directionHeadsigns: { 0: 'The Arc - Massena' } };
+    const disk = diskStore();
+    useStore(disk);
+    expect(await directionOverridesOf('fixture', '29')).toEqual(own);
+    // The daily deploy writes meta.json from the disk store (splitRelease.ts); the Worker reads it back through splitStore.
+    const written = JSON.stringify(Object.fromEntries(await disk.meta()));
+    useStore(splitStore(async path => (path === splitPaths.meta ? JSON.parse(written) : null)));
+    expect(await directionOverridesOf('fixture', '29')).toEqual(own);
+    expect(await directionOverridesOf('fixture', '30')).toEqual({ directionLabels: undefined, directionHeadsigns: undefined });
+    expect(readFileSync(join(import.meta.dirname, 'splitRelease.ts'), 'utf8')).toContain('put(splitPaths.meta, Object.fromEntries(meta))');
   });
 });
 

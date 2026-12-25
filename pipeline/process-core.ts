@@ -10,6 +10,7 @@ import { applySlotTripStartEdges, stopStationIndex } from './stopStations.js';
 import { type HeadwayByPeriod } from '../shared/config.js';
 import { buildStopRoutePeriodBits } from './stopRoutePeriods.js';
 import { buildStopFeatures } from './stopFeatures.js';
+import { buildStopHeadsignBits } from './stopHeadsignBits.js';
 import { createNightReaders } from './nightReaders.js';
 import { type FrequencyWindow } from './transit-utils.js';
 import { headwayToTier } from './headway-utils.js';
@@ -262,7 +263,9 @@ export async function processGtfsBuffer(
     firstDepartureByTripId,
     lastDepartureByTripId,
   });
-  const stopFeatures = buildStopFeatures({ gtfs, routesByStop, routeById, stopRoutePeriodBits, stopDirections });
+  // CIV-5670: each stop's destinations per route and period, for a stop card row with no number.
+  const stopHeadsignBits = buildStopHeadsignBits(stretchVisitsByGroup, stretchTripHeadsign, childToParent);
+  const stopFeatures = buildStopFeatures({ gtfs, routesByStop, routeById, stopRoutePeriodBits, stopHeadsignBits, stopDirections });
 
   // Resolve per-stop headways + stopOrder onto route features.
   // Use headsign-scoped departures for a feature whenever available. The route-level map is

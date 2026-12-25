@@ -50,6 +50,8 @@ const NOT_HIS = /\b(?:claim(?:s|ed)?|chat line|not his|isn't his|no words of his
 const WRITTEN_FOR_HIM = /(?<!\baccording )\b(?:for|to|tell(?:s|ing)?|told|ask(?:s|ed|ing)?)[\s*]+$/i;
 /** CIV-7004: ...unless it goes on to give his answer ("Asked Ryan, who picked "1"") or his own rule ("No question for Ryan: his Dec 7 rule ("...")"). */
 const HE_ANSWERS = /\b(?:who|his|said|says|picked|picks|chose|answer(?:s|ed)?|repl(?:y|ies|ied)|wrote|typed|confirmed)\b/i;
+/** CIV-6640: "Ryan's line" ("Ryan's new line:", "Ryan's final line is") is the line we wrote for him, unless it goes on to give his answer. */
+const HIS_LINE = /^Ryan['’]s(?:[\s*]+[\w-]+){0,2}?[\s*]+line\b/i;
 /** A line's text with every quote blanked to the same length, so a quoted label's full stop or words never count. */
 const unquoted = (line: string): string => line.replace(QUOTED, m => ' '.repeat(m.length));
 
@@ -73,7 +75,8 @@ function quotesNearHim(text: string): { his: string[]; ours: string[] } {
       const stop = ends < 0 ? line.length : from + ends + 1;
       const begins = Math.max(0, ...[...bare.slice(0, lead.index).matchAll(new RegExp(SENTENCE_END.source, 'g'))].map(m => m.index + 1));
       if (NOT_HIS.test(bare.slice(begins, stop))) continue;
-      const draft = (start: number) => WRITTEN_FOR_HIM.test(bare.slice(begins, lead.index)) && !HE_ANSWERS.test(bare.slice(from, start));
+      const forHim = WRITTEN_FOR_HIM.test(bare.slice(begins, lead.index)) || HIS_LINE.test(bare.slice(lead.index));
+      const draft = (start: number) => forHim && !HE_ANSWERS.test(bare.slice(from, start));
       // The first quote must sit in that sentence; JOIN may then carry on past it ("x". Then: "y").
       const after = quotes.filter(q => q.start >= from);
       let at = after.findIndex(q => q.start < stop && /:[\s*]*$/.test(line.slice(from - 1, q.start)));

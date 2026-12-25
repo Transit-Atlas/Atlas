@@ -35,7 +35,8 @@
  * - Release gate: each agency's dry-run verdict (processed, refused, failed) and its red and yellow flags.
  *
  * Run:
- *   npx tsx scripts/audit/compare-dry-runs.ts --base=<dir> --change=<dir> [--base-src=<base checkout>] [--target=slug,slug] [--out=<file.md>] [--json=<file.json>]
+ *   npx tsx scripts/audit/compare-dry-runs.ts --base=<dir> --change=<dir> [--base-src=<base checkout>] [--target=slug,slug] [--out=<file.md>] [--json=<file.json>] [--allow-timetable-mismatch]
+ * It stops when the two sides read different timetables for any agency (CIV-7280), unless told to go on.
  * --base-src: the base commit's checkout, whose map colour, overlay and stop-card code reads the base side; without it this
  * checkout's reads both, and the summary says a change to that code itself won't show.
  */
@@ -50,12 +51,13 @@ import { diffOverlays, loadOverlayFn, overlayShapes, type OverlayFn } from './ov
 import { emptyCounts, mergeCounts, routeDayCountLines, sideCounts } from './routeDayCounts.js';
 import { diffStopCards, loadStopCardCode, stopCardRows, type StopCardCode } from './stopCardDiffs.js';
 import { NOT_ON_SITE_REASON } from '../../pipeline/reprocessArgs.js';
+import { ALLOW_TIMETABLE_MISMATCH, timetableCheck, type TimetableReport } from '../../pipeline/timetablesUsed.js';
 import type { AgencyStopEdges } from '../../shared/stopEdges.js';
 
 export const EXAMPLES_PER_KIND = 20;
 
-export type Kind = 'headways' | 'map colours' | 'map overlays' | 'trip counts' | 'night values' | 'stop figures' | 'card rows' | 'stop cards' | 'stop directions' | 'stop edges' | 'release gate';
-export const KINDS: Kind[] = ['headways', 'map colours', 'map overlays', 'trip counts', 'night values', 'stop figures', 'card rows', 'stop cards', 'stop directions', 'stop edges', 'release gate'];
+export type Kind = 'headways' | 'map colours' | 'map overlays' | 'trip counts' | 'night values' | 'stop figures' | 'shared stretch lines' | 'card rows' | 'stop cards' | 'stop directions' | 'stop edges' | 'release gate';
+export const KINDS: Kind[] = ['headways', 'map colours', 'map overlays', 'trip counts', 'night values', 'stop figures', 'shared stretch lines', 'card rows', 'stop cards', 'stop directions', 'stop edges', 'release gate'];
 
 export interface Diff {
   kind: Kind;
@@ -89,7 +91,7 @@ const rowName = (p: Props) => `${p.routeShortName || p.routeLongName || p.routeI
 const NIGHT_FIELDS = ['nightService', 'nightService30', 'nightService60', 'nightService90'] as const;
 const STOP_FIELDS = [['stopHeadways', 'stop figure'], ['stopTiers', 'stop tier'], ['stopPeriodHeadways', 'stop period figures']] as const;
 /** The fields the kinds above read off a row; card rows names every other field that changed. */
-const ROW_KIND_FIELDS = new Set<string>(['departuresInDay', ...NIGHT_FIELDS, ...STOP_FIELDS.map(([f]) => f)]);
+const ROW_KIND_FIELDS = new Set<string>(['departuresInDay', ...NIGHT_FIELDS, 'directionReading', ...STOP_FIELDS.map(([f]) => f)]);
 
 const directionOf = (p: Props) => JSON.stringify([p.routeId, p.day, p.directionId ?? '']);
 
@@ -111,6 +113,7 @@ export function diffAgencyRows(slug: string, base: readonly Feature[], change: r
   const c = featureRows(change);
   const [baseRows, changeRows] = [b, c].map(rows => Map.groupBy(rows.values(), directionOf));
   const seenStops = new Set<string>();
+  const seenLines = new Set<string>();
   for (const [key, cp] of c) {
     const bp = b.get(key);
     if (!bp) { out.push({ kind: 'map colours', slug, where: rowName(cp), what: 'row', base: 'none', change: `tier ${show(cp.tier)}` }); continue; }
@@ -132,6 +135,14 @@ export function diffAgencyRows(slug: string, base: readonly Feature[], change: r
           out.push(diff);
         }
       }
+    }
+    // CIV-7034: a changed Shared stretch line is its own kind, period by period: under card rows, 45 of them sat behind 10,594 stretchMeta changes.
+    const [bl, cl] = [bp, cp].map(p => (p.directionReading ?? {}) as Record<string, unknown>);
+    for (const period of new Set([...Object.keys(bl), ...Object.keys(cl)])) {
+      const line = [directionOf(cp), period, show(bl[period]), show(cl[period])];
+      if (line[2] === line[3] || seenLines.has(line.join('|'))) continue; // every row of the direction carries the same line: once is enough
+      seenLines.add(line.join('|'));
+      out.push({ kind: 'shared stretch lines', slug, where, what: period, base: line[2], change: line[3] });
     }
     const fields = [...new Set([...Object.keys(bp), ...Object.keys(cp)])]
       .filter(f => !ROW_KIND_FIELDS.has(f) && JSON.stringify(bp[f] ?? null) !== JSON.stringify(cp[f] ?? null)).sort();
@@ -547,6 +558,9 @@ async function main(): Promise<void> {
   const baseDir = arg('base');
   const changeDir = arg('change');
   if (!baseDir || !changeDir) throw new Error('Usage: npx tsx scripts/audit/compare-dry-runs.ts --base=<dir> --change=<dir> [--base-src=<base checkout>] [--target=slug,slug] [--out=<file.md>] [--json=<file.json>]');
+  const sides = { base: readSide(resolve(baseDir)), change: readSide(resolve(changeDir)) };
+  const timetables = timetableCheck(sides.base.report as TimetableReport | null, sides.change.report as TimetableReport | null);
+  if (timetables.error && !process.argv.includes(ALLOW_TIMETABLE_MISMATCH)) throw new Error(timetables.error);
   const target = (arg('target') ?? '').split(/[\s,]+/).filter(Boolean);
   const baseSrc = arg('base-src');
   const changeFn = await loadOverlayFn();
@@ -554,7 +568,9 @@ async function main(): Promise<void> {
   const changeCards = await loadStopCardCode();
   const stopCards = { base: baseSrc ? await loadStopCardCode(resolve(baseSrc)) : changeCards, change: changeCards, sameCode: !baseSrc };
   const colours = { base: await loadMapColourCode(baseSrc && resolve(baseSrc)), change: OWN_MAP_COLOURS, sameCode: !baseSrc };
-  const { diffs, compared, leftOut, notes, sizes, counts } = compareSides(readSide(resolve(baseDir)), readSide(resolve(changeDir)), overlays, stopCards, colours);
+  const { diffs, compared, leftOut, notes, sizes, counts } = compareSides(sides.base, sides.change, overlays, stopCards, colours);
+  const timetableNote = timetables.error ?? timetables.warning;
+  if (timetableNote) notes.unshift(timetableNote);
   const summary = renderSummary(diffs, { target, compared, leftOut, notes, sizes, counts });
   const out = arg('out');
   const json = arg('json');

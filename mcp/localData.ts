@@ -5,6 +5,7 @@
  */
 import { PERIOD_KEYS } from '../shared/config';
 import { DAY_TYPES } from '../shared/rules/days';
+import { isOccasionalRoute } from '../shared/irregularRoutes';
 import { countryForRegion } from '../shared/regionCountry';
 import type { IndexedAgency } from '../shared/mcpStore';
 import { writeIndexFile } from './diskStore';
@@ -24,7 +25,7 @@ export async function indexAgency(a: Awaited<ReturnType<typeof availableAgencies
       // CIV-2014: ranking counts by the map filter's reading, as routes_at_frequency does.
       const readings = PERIOD_KEYS.map(k => { const f = periodFigure(r, k); return [k, hasPeriodWait(f) ? f.filter! : { wait: null, breaks: 0 }] as const; });
       const breaks = Object.fromEntries(readings.filter(([, f]) => f.breaks).map(([k, f]) => [k, f.breaks]));
-      return { route: r.name, name: r.longName, mode: r.mode, wait: Object.fromEntries(readings.map(([k, f]) => [k, f.wait])), ...(Object.keys(breaks).length ? { breaks } : {}) };
+      return { route: r.name, name: r.longName, mode: r.mode, wait: Object.fromEntries(readings.map(([k, f]) => [k, f.wait])), ...(Object.keys(breaks).length ? { breaks } : {}), ...(isOccasionalRoute(r.rows) ? { occasional: true as const } : {}) };
     });
   }
   const railRoutes = (await routesOn(a, 'Weekday')).filter(r => RAIL_MODE_LABELS.has(r.mode)).length;

@@ -10,6 +10,7 @@
   "compatibility_flags": ["nodejs_compat"],
   // The functions share app code that reads Vite's import.meta.env; here it reads the Worker's own settings instead.
   "define": { "import.meta.env": "process.env" },
+  // Keep this address public: the 15-minute uptime check asks the Worker here (CIV-6012).
   "workers_dev": true,
   "preview_urls": false,
   "assets": {
@@ -25,5 +26,7 @@
   "r2_buckets": [{ "binding": "ATLAS_DATA", "bucket_name": "atlas" }],
   // The functions read the site mode the way the beta build does (share previews name beta).
   "vars": { "VITE_ATLAS_MODE": "beta", "VITE_BETA_BUILD": "true" },
-  "observability": { "enabled": true }
+  // CIV-7255: no entry per request (each held the visitor's IP address, rough location and shared map position), and no
+  // query in the addresses of what is kept: the lines our own code writes.
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

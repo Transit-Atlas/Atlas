@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1270 config exceptions across 412 agencies (266 with reason, link and date); 58 in code.
+1280 config exceptions across 412 agencies (276 with reason, link and date); 63 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -18,12 +18,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Same-number routes told apart | `sameNameRoutes` | 11 | 47 | 2 | 2 | 2 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
-| Split trips joined | `joinSplitTripRoutes` | 1 | 3 | 3 | 3 | 3 |
+| Split trips joined | `joinSplitTripRoutes` | 2 | 4 | 4 | 4 | 4 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
-| Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
+| Feed preprocessing fix | `preprocess` | 18 | 19 | 4 | 4 | 4 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
@@ -32,6 +32,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
 | Headsign from the last stop | `headsignFromLastStop` | 10 | 10 | 3 | 3 | 3 |
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
+| Trips with no direction left as the feed has them | `keepBlankDirections` | 3 | 4 | 4 | 4 | 4 |
+| Unnamed trips take the name of trips over the same stops | `headsignFromSameStops` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
 | Direction labels set | `directionLabels` | 5 | 37 | 35 | 35 | 35 |
@@ -50,7 +52,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Origin read from its own trips | `originOwnTripRows` | 1 | 1 | 1 | 1 | 1 |
 | Stop card shows its own destination's wait | `stopValuesOwnDestination` | 1 | 1 | 1 | 1 | 1 |
 | Main stretch by visits | `mainStretchByVisits` | 1 | 1 | 1 | 1 | 0 |
-| Reference stop set | `refStopOverrides` | 4 | 4 | 4 | 4 | 3 |
+| Reference stop set | `refStopOverrides` | 5 | 5 | 5 | 5 | 4 |
 | Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
 | Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 2 | 2 | 2 | 2 | 2 |
@@ -79,6 +81,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | File | What | Reason | Link | Date |
 |---|---|---|---|---|---|
+| tricounty-link | `mcp/rankCounts.ts` | sizes TriCounty Link by all its weekday routes when the MCP finds agencies of similar size | most of its routes are rural or commuter lines with a few trips morning and late afternoon; regular routes alone leave 2 of 14 | CIV-5241 | 2026-12-24 |
+| bustang | `mcp/rankCounts.ts` | sizes Bustang by all its weekday routes when the MCP finds agencies of similar size | it runs intercity coaches; regular routes alone leave 3 of 11 | CIV-5241 | 2026-12-24 |
+| duke | `mcp/rankCounts.ts` | sizes Duke by all its weekday routes when the MCP finds agencies of similar size | it runs campus and hospital shuttles; regular routes alone leave 2 of 10 | CIV-5241 | 2026-12-24 |
+| xpress-ga | `mcp/rankCounts.ts` | sizes Xpress GA by all its weekday routes when the MCP finds agencies of similar size | every route is a weekday rush-hour commuter bus; regular routes alone leave 1 of 27 | CIV-5241 | 2026-12-24 |
 | mbta | `pipeline/history-v2-fetch-pinned.ts` | reads MBTA's own archived-feeds index for the pinned History fetch | MBTA publishes its feed archive at cdn.mbta.com, used when the archive has no feed | — | — |
 | niagara | `pipeline/process-core.ts` | runs Niagara's analysis results through the NRT evening/night variant normaliser | NRT publishes evening/night variants as separate routes; their short window made phase 2 call them span/limited service | — | — |
 | broome | `pipeline/loneTripDays.ts` | keeps every weekday's one-off trips at stop 2826 on route 28 (direction 1) | its 7:50 AM bus is in no count, so the card gives the right 3 trips from 7 to 9 AM only with Wednesday's 8:20; comes out with #2256's fix | Transit-Atlas/Atlas-Internal#2256 | 2026-12-24 |
@@ -94,6 +100,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ttc | `pipeline/reprocessShards.ts` | runs TTC first on sharded reprocess shard 1, which gets the bigger heap | TTC (6.4M stop_times rows) shared a shard with CTA, which ran out of its 4608 MB heap twice; the stop_times-by-column series (CIV-6497) is the lasting fix | CIV-6650 | 2026-12-21 |
 | cta | `pipeline/reprocessShards.ts` | runs CTA right after TTC on sharded reprocess shard 1, which gets the bigger heap | CTA ran a dry-run shard out of its 4608 MB heap twice; the stop_times-by-column series (CIV-6497) is the lasting fix | CIV-6650 | 2026-12-21 |
 | ttc | `scripts/ci/sitePageChecks.ts` | uses TTC's agency page and route 504's Studio page as the sample pages Lighthouse and axe check | the CI page checks need one agency and route that always have pages; any agency would do | CIV-4473 | 2026-12-07 |
+| ttc | `scripts/ops/uptime-check.ts` | asks for TTC's agency file to show the published release still has its agency files | the data bucket can't be listed, so the check needs one agency every release serves; any agency would do | CIV-7204 | 2026-12-24 |
 | ttc | `scripts/live/live-traffic-signals.ts` | rebuilds the TTC traffic-signal file the Live stuck-time red-light tag reads | the only signal data on file is the City of Toronto's; other agencies get no red-light tags until their city's signals are added | CIV-4173 | 2026-12-05 |
 | communitytransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Community Transit's schedule file | #1911 | — |
 | kingcountymetro | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in King County Metro's schedule file | #1911 | — |
@@ -1154,6 +1161,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| niagara | 115 | The feed publishes route 115's runs toward the bus terminal as two trips split at Victoria Av + Queen St: Morrison-Dorchester Hub to Victoria/Queen (headsign "… | CIV-5114 | 2026-12-12 |
 | ttc | 63 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 47 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 900 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
@@ -1220,11 +1228,14 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | amarillo | interpolate-untimed-stops | — | — | — |
+| bangor | fill-partly-timed-stops | The feed times some stops on only some of a route's buses (B and V), and such a stop read as a part of the route with fewer buses: "Irregular" beside the share… | CIV-6277 | 2026-12-24 |
 | brantford | brantford-route-labels | — | — | — |
 | cta | cta-loop-directions | — | — | — |
 | eugene-ltd | eugene-emx-patterns | — | — | — |
 | eugene-ltd | interpolate-untimed-stops | — | — | — |
 | evansville | interpolate-untimed-stops | The feed times only each trip's first and last stop, so every stop between them was dropped (stops 373 to 0) | CIV-4443 | 2026-12-07 |
+| frederick | fill-partly-timed-stops | The feed times some stops of route 50 on only some of its buses, so a bus about every 30 minutes read as one every 60. The buses without a time take the same m… | CIV-7161 | 2026-12-24 |
+| gptc | fill-partly-timed-stops | The feed times 5 stops of route R4 on only 6 of its 13 weekday buses, so an hourly line read "Irregular" and "no trips from 7–11 PM". Only those stops are fill… | CIV-6277 | 2026-12-24 |
 | london | london-route-names | — | — | — |
 | lynx | interpolate-untimed-stops | — | — | — |
 | metrolink | metrolink-shapes | — | — | — |
@@ -1306,6 +1317,21 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | bangor | — | The feed has no headsigns and its stops are named by code ("A - 300", "000 Transit Center"), so cards read "to 300"; each outer end reads the place in the rout… | CIV-5143 | 2026-12-11 |
+
+## Trips with no direction left as the feed has them (`keepBlankDirections`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| bangor | 6113 | Route A, as before CIV-6277: with its last two inbound buses placed, the weekday 3-7 PM card lost "until 5:25 PM", because they end at the stop the card reads … | CIV-6277 | 2026-12-24 |
+| frederick | 6155 | Routes 20 and BJS stay as the feed has them. It leaves some of their stop times blank too, and nobody has checked that those buses stop there, so only route 50… | CIV-7161 | 2026-12-24 |
+| frederick | 6164 | Routes 20 and BJS stay as the feed has them. It leaves some of their stop times blank too, and nobody has checked that those buses stop there, so only route 50… | CIV-7161 | 2026-12-24 |
+| st-lawrence | 5856 | Route 71 on weekdays, as before CIV-6277: its 7:15 AM bus has no direction in the feed, and with it placed the 6-9 AM card said the route runs only from 8-9 AM… | CIV-6277 | 2026-12-24 |
+
+## Unnamed trips take the name of trips over the same stops (`headsignFromSameStops`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| gptc | 7 | The feed names most R4 trips toward Indy Blvd and Ridge Road ("To South Hammond Walmart") but leaves the weekday 10 AM and noon ones blank, so an hourly line w… | CIV-7014 | 2026-12-23 |
 
 ## Destination skips a closed layover stop (`lastOpenStopNames`)
 
@@ -1472,6 +1498,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | cape-cod | routeShortName id:2976, stopId 800576, directionId 0 | CIV-4428: the Sealine toward Hyannis was read at Community Health Center, 42 minutes down the line, so each period's first wait ran from the period start to a … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1381 | 2026-12-07 |
+| frederick | routeShortName 50, stopId 162844, directionId 0 | Toward Waverley, the middle stop is one the feed times on only some buses, and the filled-in times made a bus every 30 minutes read as every 33; read at 162844… | https://github.com/Transit-Atlas/Atlas-Internal/issues/2255 | 2026-12-24 |
 | nyct-subway | routeShortName J, stopId J27S, directionId 1 | The J's AM skip-stop pattern runs past Chauncey St (J28S), the middle stop; read at Broadway Junction, which every J serves. | https://github.com/Transit-Atlas/Atlas-Internal/issues/750 | — |
 | sun-metro | routeShortName 02, stopId 4520, directionId 1 | Toward Downtown, 15 of the 02's 23 weekday trips go by Father Rahm Ave (486, the middle stop) and 8 by Seventh Ave, swapping three times a day; read at 509 St … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1888 | 2026-12-16 |
 | ttc | routeShortName 133, stopId 1379, directionId 0 | The version without Centenary Hospital, which runs the whole weekday AM peak, skips 11597, the middle stop; read at 1379, the stop before it, which every 133 s… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1873 | 2026-12-20 |

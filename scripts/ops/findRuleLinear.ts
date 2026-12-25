@@ -14,7 +14,7 @@ import { FIND_RULE_CACHE, issuesStale } from './findRule';
 
 export const LINEAR_FILE = join(FIND_RULE_CACHE, 'linear-answers.md');
 export const KEYCHAIN_SERVICE = 'atlas-find-rule-linear';
-const API = 'https://api.linear.app/graphql';
+export const LINEAR_API = 'https://api.linear.app/graphql';
 const PAGES = 40;
 
 /** A comment that records Ryan's answer or words. */
@@ -37,7 +37,7 @@ export async function fetchComments(key: string, fetchImpl: typeof fetch = fetch
   const out: LinearComment[] = [];
   let after: string | null = null;
   for (let page = 0; page < PAGES; page++) {
-    const res = await fetchImpl(API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: key }, body: JSON.stringify({ query: QUERY, variables: { after } }) });
+    const res = await fetchImpl(LINEAR_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: key }, body: JSON.stringify({ query: QUERY, variables: { after } }) });
     if (!res.ok) throw new Error(`Linear answered ${res.status}`);
     const json = await res.json() as { data?: { comments: { nodes: LinearComment[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } };
     const c = json.data?.comments;

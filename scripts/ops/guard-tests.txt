@@ -183,6 +183,7 @@ scripts/__tests__/dryrunTagBase-5047.test.ts
 scripts/__tests__/endedScheduleHiddenGuard.test.ts
 scripts/__tests__/feedSwitchZips.test.ts
 scripts/__tests__/feedUrlCheckWorkflow.test.ts
+scripts/__tests__/findRuleBugs-7185.test.ts
 scripts/__tests__/ghAppRead-6288.test.ts
 scripts/__tests__/ghWait-5567.test.ts
 scripts/__tests__/hangRetry-6344.test.ts
@@ -263,10 +264,13 @@ scripts/__tests__/studioLiveSkip-5681.test.ts
 scripts/__tests__/studioLiveSpeed-6350.test.ts
 scripts/__tests__/studioLiveTtcAllRoutes-6170.test.ts
 scripts/__tests__/sumR2Reads-6370.test.ts
+scripts/__tests__/siteWorkerLogs-7255.test.ts
 scripts/__tests__/tagDeleteIfUnchanged.test.ts
+scripts/__tests__/uptimeCheck.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts
 scripts/__tests__/workerMergeCheck-5075.test.ts
+scripts/__tests__/workerRoutes.test.ts
 scripts/__tests__/workflowHardening-5856.test.ts
 scripts/__tests__/workflowTagPrefixes.test.ts
 scripts/__tests__/workflowsCheckOutAtlasInternal-4572.test.ts
@@ -277,6 +281,7 @@ scripts/audit/find-expired-feed-links.test.ts
 scripts/build/build-agency-page-summaries.test.ts
 scripts/ops/guardTests.test.ts
 scripts/records/changeRecordWorkflow.test.ts
+scripts/records/weeklyRollupIssues-2277.test.ts
 scripts/vercel-asset-cache.test.ts
 scripts/vercelignore-build-graph.test.ts
 shared/__tests__/addressReadsGuard.test.ts
@@ -573,3 +578,5 @@ mcp/routeNowSummaryFirst-6645.test.ts
 mcp/shortTripFirst-6937.test.ts
 mcp/unrecordedRoute-7150.test.ts
 scripts/__tests__/liveCurrentSurface-6738.test.ts
+mcp/fieldNamesInText-5525.test.ts
+scripts/__tests__/liveTimetableChange-2275.test.ts

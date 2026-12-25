@@ -330,11 +330,17 @@ export const LIVE_TRIP_RECORD_PREFIX = 'trips/';
 /** The agencies whose trip record is built inside live-report-refresh.yml (from the analysis it has already done), not by live-trip-record.yml. */
 export const LIVE_TRIP_RECORD_IN_REPORT_REFRESH: readonly string[] = ['ttc'];
 /**
- * The switch for the trip record's R2 writes. OFF: the job builds the files, writes them to the run's folder (an artifact) and
- * prints counts and sizes, nothing to R2. The write step uses the write-capable R2 keys (secrets R2_ACCESS_KEY_ID and
- * R2_SECRET_ACCESS_KEY, bucket atlas-live) only when this is true. Turned on only with Ryan's go-ahead (production write).
+ * Agencies whose daily trip record waits (CIV-5823, 2026-12-24): Live's analysis drops whole trips on routes that end where they start
+ * (Transit-Atlas/Atlas-Internal#2269), and a saved day is never replaced. Kingston loses about 46 trips a day; Edmonton has 35 such
+ * routes and isn't measured yet. Their recordings are kept, so their days are filled in once the fix is live: empty this list then.
  */
-export const LIVE_TRIP_RECORD_WRITES = false;
+export const LIVE_TRIP_RECORD_ON_HOLD: readonly string[] = ['kingston', 'edmonton'];
+/**
+ * The switch for the trip record's R2 writes, on since Ryan's go-ahead (CIV-5823, 2026-12-21). OFF: the job counts and sizes
+ * the files it would make, and saves nothing. The write step uses the write-capable R2 keys (secrets R2_ACCESS_KEY_ID and
+ * R2_SECRET_ACCESS_KEY, bucket atlas-live) only when this is true.
+ */
+export const LIVE_TRIP_RECORD_WRITES = true;
 /**
  * The raw recorder prefixes in atlas-live, the only ones the delete rule may name: the v2 snapshots, the hour packs, the
  * counted hours, the v1 positions, and (scripts/ops/live-lifecycle.ts adds them) each trip-update feed's own `<slug>/`.

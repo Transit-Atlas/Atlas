@@ -11,7 +11,7 @@
  */
 
 export { currentStore, forget, useStore } from './atlasData/state';
-export { CLOSEST_NAMES_SHOWN, closestNamesIn, closestRouteNames, closestStopNames, noStopAnswer, routeNotFoundNote } from './atlasData/closestNames';
+export { CLOSEST_NAMES_SHOWN, closestNamesIn, closestRouteNames, closestStopNames, daysOfRoute, noStopAnswer, otherDaysNote, routeNotFoundNote } from './atlasData/closestNames';
 export { AgencyChoiceError, SERVICE_OPERATORS, agenciesMatching, agencyNotOnThisServer, availableAgencies, closestAgencies, coveredAgencies, creditsFor, excludedAgencies, excludedAgencyNote, excludedCatalog, findAgency, otherNames, searchAliases, withoutAccents, hasEveryWord, hasWholeWords, hasWordsAt, heldNamed, noAgencyMatching, notOnThisServerNote, operatorNamed, parentNamed, publicAgencies, timeZoneOf, catalogNamesIn } from './atlasData/catalog';
 export { type AgencyEntry, ROUTES_IN_OTHER_FILES, type RouteRows, runsRouteNamed, allNightServiceOf, allNightRoutesByHours, daysRunningEveryHour, entryRoutesMeeting, figurePasses, failingStandardRow, hasPeriodWait, hasTripIn, findAgencyEntry, findRoute, routeAskedByOwnName, leftOutByRule, letterVariants, otherExactMatches, parseDay, parsePeriod, routeIdNames, routeInOtherFileNote, routeList, routeWithRows, routeStandards, periodsForSpan, routesByHours, routesMeeting, routesOn, runsOneDirection, sameNameRoutes, summarize } from './atlasData/routes';
 export { allNightService, isNightRoute, runsThroughNight } from './atlasData/night';
@@ -22,5 +22,6 @@ export { CORNER_MAX_APART_M, agenciesNear, agencyPlacesOf, cornerSeeds, matchSto
 export { RAIL_MODE_LABELS, agenciesRunningRoute, agenciesWithRouteName, lineRunsRoute, agencyIndex, kindOfAgency, modesMaybeRun, labelsOf, rankAgencies, rankAgencyOf, rankLabels, rankWaitPasses, rankWaitReading, rankWaitRuns, rankWaitValue, rankWaits, routeLongNames, routeNameLine, waitsOf } from './atlasData/ranking';
 export { hasHistory, historyNetwork, historyYearsOf, historyNow, historyRouteIndex, isDoubtfulHistoryFigure, networkYears, routeHistory } from './atlasData/history';
 export { type BusesNeeded, busesNeeded, agencyBusesNeeded, comparisonRoutes, frequencyChanges, pairedChanges, scheduleComparison } from './atlasData/studio';
+export { type StoppedMatch, agenciesWithStoppedRoute, stoppedRouteIdNames, stoppedRouteMatches, stoppedRouteNote } from './atlasData/stoppedRoutes';
 export { sameCountry } from '../shared/regionCountry';
 export type { IndexedAgency, RouteSummary } from '../shared/mcpStore';

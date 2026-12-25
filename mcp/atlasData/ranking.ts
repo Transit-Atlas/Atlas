@@ -46,7 +46,10 @@ export function kindOfAgency(a: Pick<IndexedAgency, 'railRoutes' | 'days'>): 'bu
   return weekday.every(r => r.mode != null && RAIL_MODE_LABELS.has(r.mode)) ? 'rail' : weekday.every(r => r.mode === FERRY) ? 'ferry' : 'bus';
 }
 /** The ranking list's row for an indexed agency. */
-export const rankAgencyOf = (a: IndexedAgency): RankAgency => ({ slug: a.slug, name: a.name, region: a.region, country: a.country, partOf: a.partOf, railRoutes: a.railRoutes, weekdayRoutes: a.days.Weekday?.length ?? 0, kind: kindOfAgency(a) });
+export const rankAgencyOf = (a: IndexedAgency): RankAgency => {
+  const occasional = (a.days.Weekday ?? []).flatMap((r, i) => (r.occasional ? [i] : []));
+  return { slug: a.slug, name: a.name, region: a.region, country: a.country, partOf: a.partOf, railRoutes: a.railRoutes, weekdayRoutes: a.days.Weekday?.length ?? 0, kind: kindOfAgency(a), ...(occasional.length ? { occasional } : {}) };
+};
 /** Each route's wait in each part of the day, in the shared PERIOD_KEYS order. */
 export const waitsOf = (routes: NonNullable<IndexedAgency['days'][DayType]>): Array<Array<RankWait>> => routes.map(r => PERIOD_KEYS.map(k => { const w = r.wait[k] ?? null; const b = r.breaks?.[k]; return w != null && b ? [w, b] : w; }));
 export const labelsOf = (routes: NonNullable<IndexedAgency['days'][DayType]>): RouteLabel[] => routes.map(r => [r.route, r.name]);

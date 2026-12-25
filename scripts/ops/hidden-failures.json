@@ -74,7 +74,8 @@
   "live-report-refresh.yml": {
     "Skip when today's refresh already succeeded": { "hides": 1, "why": "If GitHub can't say when it last ran, it runs again." },
     "Download the published files": { "hides": 2, "why": "A file not published yet is normal. The log names each one." },
-    "Build the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. The step's own log shows the error." }
+    "Build the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. The step's own log shows the error." },
+    "Encrypt the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. Nothing is handed on, so the trip-record job fails and shows it." }
   },
   "mcp-bank-weekly.yml": {
     "Check the key": { "hides": 1, "why": "A condition, not a failure: there is nothing to mask when the link is not set." },
@@ -163,5 +164,8 @@
   },
   "worker-check-tag.yml": {
     "Run the check": { "hides": 2, "why": "Keeps the check's exit code for run-checks.sh, then ends with that code." }
+  },
+  "worker-routes.yml": {
+    "job read": { "hides": 1, "why": "Soft only in the daily deploy (report_only). The uptime check alerts when the saved list is missing or over 26 hours old. A hand run fails." }
   }
 }

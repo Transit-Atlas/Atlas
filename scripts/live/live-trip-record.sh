@@ -33,6 +33,10 @@ else
 fi
 
 step fetch npx tsx scripts/live/live-fetch-archive.ts "${FETCH[@]}" --out "$ARCHIVE" --agency "$AGENCY" --routes all --prune --report "$REVIEW/fetch.json" || exit 1
+# Exit 3: a backfill window with no recording at all (it ends before the agency's first one), so there is nothing to record.
+if [ -n "${THROUGH:-}" ] && node -e 'process.exit(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).days.every(d => d.snapshots === 0 && !d.skipped) ? 0 : 1)' "$REVIEW/fetch.json"; then
+  echo "$LABEL: no recordings in this window"; exit 3
+fi
 if [ "$AGENCY" = "ttc" ]; then
   step timetable npx tsx scripts/live/live-gtfs-for-window.ts --days "$DAYS" "${GTFS_EXTRA[@]}" --feeds-dir "$FEEDS_DIR" --surface "$DATA/gtfs/candidates/surface" --archive "$ARCHIVE" --report "$REVIEW/timetable-match.json" || exit 1
 else
@@ -40,7 +44,7 @@ else
 fi
 rm -f "$DATA"/out/"$AGENCY"-*-obs.json
 LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS="${LIVE_ANALYZE_JOBS:-$([ "$AGENCY" = ttc ] && echo 3 || echo 1)}" step analyse bash scripts/live/live-analyze.sh all --agency "$AGENCY" --days "$ANALYSE_DAYS" || exit 1
-step build npx tsx scripts/live/live-trip-record.ts build --slug "$AGENCY" --obs "$DATA/out" --out "$DATA/trips-out" "${BUILD_EXTRA[@]}" || exit 1
+step build npx tsx scripts/live/live-trip-record.ts build --slug "$AGENCY" --obs "$DATA/out" --out "$DATA/trips-out" --fetch "$REVIEW/fetch.json" "${BUILD_EXTRA[@]}" || exit 1
 # The counts and sizes are the only output of build that is safe to print (no agency name).
 tail -n 1 "$REVIEW/build.log" | sed -E 's/^trip record [a-z0-9-]+:/trip record:/'
 step upload npx tsx scripts/live/live-trip-record.ts upload --slug "$AGENCY" --from "$DATA/trips-out" || exit 1
