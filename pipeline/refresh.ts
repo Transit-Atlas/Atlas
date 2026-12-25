@@ -43,10 +43,10 @@ import { agencyIdNotes, gateOverrides, onlySlugs, forceCountryLaunch, gateChecke
 import type { AgencyEntry } from './refresh/types.js';
 import { keptCopyReport } from './refresh/heldFeedCopy.js';
 import { refreshAgency } from './refresh/refreshAgency.js';
-import { agencyIdIssueRows, agencyIdLine, agencyIdReport } from './leftOutAgencyIds.js';
+import { AGENCY_ID_NOTES_FILE, agencyIdLine, agencyIdReport } from './leftOutAgencyIds.js';
 import { slugsToHold } from './refreshSafetyStop.js';
 
-const AGENCY_ID_ISSUES_PATH = resolve('tmp/agency-ids-not-in-config.tsv');
+const AGENCY_ID_NOTES_PATH = resolve(AGENCY_ID_NOTES_FILE);
 
 function writeJsonAtomically(filePath: string, value: unknown): void {
   const tempPath = `${filePath}.tmp-${process.pid}`;
@@ -238,12 +238,12 @@ async function main() {
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, keptCopyReport(keptCopies));
   }
 
-  // CIV-7321: said on the run page here; the workflow keeps one issue per agency and id from the file.
-  rmSync(AGENCY_ID_ISSUES_PATH, { force: true });
+  // CIV-7321: said on the run page here; scripts/ops/agency-id-issues.ts keeps one issue per agency and id from the file.
+  rmSync(AGENCY_ID_NOTES_PATH, { force: true });
   if (agencyIdNotes.length > 0) {
     for (const note of agencyIdNotes) console.warn(`::warning title=Agency id not in the config::${agencyIdLine(note)}`);
-    mkdirSync(dirname(AGENCY_ID_ISSUES_PATH), { recursive: true });
-    writeFileSync(AGENCY_ID_ISSUES_PATH, agencyIdIssueRows(agencyIdNotes));
+    mkdirSync(dirname(AGENCY_ID_NOTES_PATH), { recursive: true });
+    writeFileSync(AGENCY_ID_NOTES_PATH, JSON.stringify(agencyIdNotes));
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, agencyIdReport(agencyIdNotes));
   }
 

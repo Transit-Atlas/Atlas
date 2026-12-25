@@ -1,7 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
 import { load } from 'js-yaml';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,7 +19,8 @@ vi.mock('../refresh/state.js', () => ({
   gateOverrides: { allow: [], allowDrop: false }, readRefreshLive: async () => null, refreshLiveListed: async () => new Set<string>(),
 }));
 
-import { agencyIdIssueRows, noteAgencyIds, unnamedAgencyRoutes } from '../leftOutAgencyIds.js';
+import { reportAgencyIds } from '../../scripts/ops/agency-id-issues.js';
+import { agencyIdIssueTitle, noteAgencyIds, unnamedAgencyRoutes } from '../leftOutAgencyIds.js';
 import { refreshAgency } from '../refresh/refreshAgency.js';
 
 /** Breckenridge's ids (Atlas-Internal#2302), with the routes filed under each. The timetable starts in the future, so the refresh holds it. */
@@ -43,6 +41,8 @@ describe('the refresh reports agency ids a config leaves out (CIV-7321)', () => 
   afterAll(() => { vi.useRealTimers(); });
   beforeEach(() => { h.notes.length = 0; });
 
+  /** What agency-id-issues.ts keeps on the config once each issue exists. */
+  const reported = (agency: AgencyEntry, notes: AgencyIdNote[]) => { for (const n of notes) agency.otherAgencyIdRoutes = { ...agency.otherAgencyIdRoutes, [n.id]: n.routes }; };
   const refresh = async (agency: AgencyEntry, routes: Record<string, number>) => {
     h.feed = await feed(routes); h.notes.length = 0;
     const { summary } = await refreshAgency(agency, undefined, { log: () => {} });
@@ -53,13 +53,16 @@ describe('the refresh reports agency ids a config leaves out (CIV-7321)', () => 
     const agency = { slug: 'breck-free-ride', name: 'Breckenridge Free Ride', region: 'Colorado', center: [39.48, -106.04], timezone: 'America/Denver', url: '', stopsUrl: '', feedUrl: 'https://example.test/a.zip', agencyId: '103', lastFeedExpiry: '20270101' } as unknown as AgencyEntry;
     const fall = await refresh(agency, FALL);
     expect(fall.notes.map(n => n.text)).toEqual(['not in the config, 0 routes', 'not in the config, 0 routes']);
+    expect((await refresh(agency, FALL)).notes).toEqual(fall.notes); // not reported yet, so said again
+    reported(agency, fall.notes);
     const winter = await refresh(agency, WINTER);
     expect(winter.notes).toEqual([
-      { slug: 'breck-free-ride', id: '111', text: 'went from 0 routes to 3' },
-      { slug: 'breck-free-ride', id: '124', text: 'went from 0 routes to 1' },
+      { slug: 'breck-free-ride', id: '111', text: 'went from 0 routes to 3', routes: 3 },
+      { slug: 'breck-free-ride', id: '124', text: 'went from 0 routes to 1', routes: 1 },
     ]);
     expect(winter.summary).toBe(fall.summary);
     expect(agency.agencyId).toBe('103');
+    reported(agency, winter.notes);
     expect((await refresh(agency, WINTER)).notes).toEqual([]);
   });
 });
@@ -80,6 +83,12 @@ describe('which ids count (CIV-7321)', () => {
   it('with an exclude list, also counts an id the list does not name, which goes on the map', async () => {
     expect(await note({ agencyId: { exclude: ['111'] }, otherAgencyIdRoutes: { 103: 6, 111: 3 } }, WINTER)).toEqual(['124 not in the config, 1 route']);
   });
+  it('an id the list leaves out by name is no news when first seen, and says so when it gains routes', async () => {
+    const agency: { agencyId: unknown; otherAgencyIdRoutes?: Record<string, number> } = { agencyId: { exclude: ['111', '124'] } };
+    expect(await note(agency, { 103: 6, 124: 1 })).toEqual(['103 not in the config, 6 routes']);
+    expect(agency.otherAgencyIdRoutes).toEqual({ 111: 0, 124: 1 });
+    expect(await note({ ...agency, otherAgencyIdRoutes: { 103: 6, 111: 0, 124: 1 } }, WINTER)).toEqual(['111 left out by the config, went from 0 routes to 3']);
+  });
   it('reads nothing with no filter, one agency with no id, or a file it cannot read', async () => {
     expect(await note({}, WINTER)).toEqual([]);
     expect(unnamedAgencyRoutes({ agencies: [{}], routes: [{}] }, '1')).toEqual({});
@@ -90,29 +99,38 @@ describe('which ids count (CIV-7321)', () => {
 });
 
 describe('one issue per agency and id (CIV-7321)', () => {
-  const wf = load(readFileSync('.github/workflows/refresh-feeds.yml', 'utf8')) as { jobs: Record<string, { steps?: { id?: string; run?: string }[] }> };
-  const script = Object.values(wf.jobs).flatMap(j => j.steps ?? []).find(s => s.id === 'agency-ids')!.run!;
-  /** Runs the step with a stand-in gh that lists `issues` and records every other call. */
-  function calls(notes: AgencyIdNote[], issues: { number: number; title: string; state: string }[]): string[] {
-    const dir = mkdtempSync(join(tmpdir(), 'agency-ids-'));
-    try {
-      mkdirSync(join(dir, 'bin')); mkdirSync(join(dir, 'tmp'));
-      writeFileSync(join(dir, 'issues.json'), JSON.stringify(issues));
-      writeFileSync(join(dir, 'bin/gh'), `#!/bin/bash\nif [ "$2" = list ]; then cat "${dir}/issues.json"; else echo "$2 $3 $4" >> "${dir}/calls"; fi\n`);
-      chmodSync(join(dir, 'bin/gh'), 0o755);
-      writeFileSync(join(dir, 'calls'), '');
-      writeFileSync(join(dir, 'tmp/agency-ids-not-in-config.tsv'), agencyIdIssueRows(notes));
-      execFileSync('bash', ['-e', '-c', script], { cwd: dir, env: { ...process.env, PATH: `${dir}/bin:${process.env.PATH}` }, stdio: 'pipe' });
-      return readFileSync(join(dir, 'calls'), 'utf8').trim().split('\n').filter(Boolean);
-    } finally { rmSync(dir, { recursive: true, force: true }); }
-  }
-  const note = { slug: 'breck-free-ride', id: '111', text: 'went from 0 routes to 3' };
+  const note: AgencyIdNote = { slug: 'breck-free-ride', id: '111', text: 'went from 0 routes to 3', routes: 3 };
   const title = "breck-free-ride: agency id 111 isn't in its config";
+  /** Runs the report against a stand-in issue list; `fail` is a call that errors. */
+  async function run(notes: AgencyIdNote[], issues: { number: number; title: string; state: string }[], fail?: string) {
+    const calls: string[] = [], kept: string[] = [];
+    const failed = await reportAgencyIds(notes, async (path, init) => {
+      const call = `${init?.method ?? 'GET'} ${path.split('?')[0]}`;
+      if (init?.method) calls.push(call);
+      if (call === fail) throw new Error('HTTP 502');
+      return { json: async () => issues };
+    }, n => { kept.push(`${n.id}=${n.routes}`); });
+    return { calls, kept, failed: failed.map(n => n.id) };
+  }
 
-  it('files a new one, comments on an open one and reopens a closed one', () => {
-    expect(calls([note], [{ number: 4, title: `${title} (old)`, state: 'OPEN' }])).toEqual([`create --title ${title}`]);
-    expect(calls([note], [{ number: 7, title, state: 'OPEN' }])).toEqual(['comment 7 --body']);
-    expect(calls([note], [{ number: 7, title, state: 'CLOSED' }])).toEqual(['comment 7 --body', 'reopen 7']);
-    expect(calls([], [])).toEqual([]);
+  it('files a new one, comments on an open one and reopens a closed one', async () => {
+    expect((await run([note], [{ number: 4, title: `${title} (old)`, state: 'open' }])).calls).toEqual(['POST /issues']);
+    expect((await run([note], [{ number: 7, title, state: 'open' }])).calls).toEqual(['POST /issues/7/comments']);
+    expect((await run([note], [{ number: 7, title, state: 'closed' }])).calls).toEqual(['PATCH /issues/7', 'POST /issues/7/comments']);
+    expect((await run([], [])).calls).toEqual([]);
+  });
+  it('a failed call keeps no count for that id, and the others are still reported', async () => {
+    const other = { ...note, id: '124', routes: 1 };
+    expect(await run([note, other], [{ number: 7, title, state: 'open' }], 'POST /issues/7/comments')).toEqual({ calls: ['POST /issues/7/comments', 'POST /issues'], kept: ['124=1'], failed: ['111'] });
+  });
+  it('files nothing when the list of issues cannot be read', async () => {
+    await expect(run([note], [], 'GET /issues')).rejects.toThrow('HTTP 502');
+  });
+  it('the refresh runs it', () => {
+    const wf = load(readFileSync('.github/workflows/refresh-feeds.yml', 'utf8')) as { jobs: Record<string, { steps?: { id?: string; run?: string }[] }> };
+    expect(Object.values(wf.jobs).flatMap(j => j.steps ?? []).find(x => x.id === 'agency-ids')!.run).toContain('scripts/ops/agency-id-issues.ts');
+  });
+  it('an id left out by name is never called missing from the config', () => {
+    expect(agencyIdIssueTitle({ ...note, slug: 'guadalajara', id: 'PV', leftOut: true })).toBe('guadalajara: agency id PV is left out by its config and gained routes');
   });
 });
