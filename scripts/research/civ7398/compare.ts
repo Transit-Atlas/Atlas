@@ -5,8 +5,9 @@
  * cut short when the timetable's late trips are missing far more often than its midday ones. Prints counts only: no agency or route name.
  */
 import { gunzipSync } from 'node:zlib';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readFileSync, readSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { parseCsv } from '../../../pipeline/parseGtfs';
 import { liveArchiveClient } from '../../../shared/liveArchive';
@@ -16,13 +17,27 @@ import { DEFAULT_LIVE_ARCHIVE_BUCKET as Bucket, LIVE_TRIP_RECORD_PREFIX } from '
 const [label, slug, archive, feedsDir] = process.argv.slice(2);
 type Row = Record<string, string>;
 const csv = (dir: string, f: string) => (existsSync(join(dir, f)) ? parseCsv<Row>(readFileSync(join(dir, f), 'utf8')) : []);
+/** A big file in parts: the TTC's stop times are 545 MB, more than one string can hold in Node. */
+function* rowsInParts(file: string, size = 32 << 20): Generator<Row[]> {
+  if (!existsSync(file)) return;
+  const fd = openSync(file, 'r'), buf = Buffer.alloc(size), decoder = new StringDecoder('utf8');
+  let header = '', rest = '';
+  for (let n = readSync(fd, buf); n > 0; n = readSync(fd, buf)) {
+    rest += decoder.write(buf.subarray(0, n));
+    if (!header) { const i = rest.indexOf('\n'); if (i < 0) continue; header = rest.slice(0, i + 1); rest = rest.slice(i + 1); }
+    const cut = rest.lastIndexOf('\n') + 1;
+    if (cut > 0) { yield parseCsv<Row>(header + rest.slice(0, cut)); rest = rest.slice(cut); }
+  }
+  closeSync(fd);
+  if (rest.trim()) yield parseCsv<Row>(header + rest);
+}
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 interface Trip { id: string; name: string; service: string; start: number }
 interface Feed { trips: Map<string, Trip>; activeOn: (d: string) => Set<string> }
 function feed(dir: string): Feed {
   const names = new Map(csv(dir, 'routes.txt').map(r => [r.route_id, (r.route_short_name || r.route_id).trim()]));
   const start = new Map<string, { seq: number; t: number }>();
-  for (const s of csv(dir, 'stop_times.txt')) {
+  for (const rows of rowsInParts(join(dir, 'stop_times.txt'))) for (const s of rows) {
     const time = s.departure_time || s.arrival_time;
     if (!time) continue;
     const seq = Number(s.stop_sequence), was = start.get(s.trip_id);
