@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **A shared map link's preview no longer falls back to the city's ready-made picture because of a robot check**: Cloudflare could take our own picture maker for a robot and refuse it the map data.
 - **A visit during a site update no longer leaves the map blank afterwards**: a browser that asked for the page's code while it was being replaced kept the “not found” for a year.
+- **The MCP compares an agency with others of its real size**: school runs counted as routes, so York Region was matched with networks twice as big. They're also listed apart when you ask which routes end early or start late.
 - **Atlas Studio's note on which routes Live records names the ones out for the holidays too**: MiWay's left out the 126 and 135, which Live does record.
 - **Atlas Studio says when a route is out for the holidays, and the day it's back**: asked about MiWay 126, it answered that no route has that number.
 - **Live counts early-morning buses on the first day of a new timetable**: a bus out before 6 AM was looked up in the old timetable and left out (Halifax, November 30: 120 trips).
