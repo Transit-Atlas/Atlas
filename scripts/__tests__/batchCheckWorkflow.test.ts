@@ -31,6 +31,12 @@ describe('batch check workflow (CIV-4414)', () => {
     ]) expect(code).toContain(step);
   });
 
+  it('installs before the build check, whose map check needs the packages in the checkout (CIV-7197)', () => {
+    const job = code.slice(code.indexOf('  vercel-build:\n'), code.indexOf('  record:\n'));
+    expect(job).toContain('- run: npm ci');
+    expect(job.indexOf('- run: npm ci')).toBeLessThan(job.indexOf('npm run check:vercel'));
+  });
+
   it('records success only when every job passed, under the context the hook reads', () => {
     expect(code).toMatch(/needs: \[tests, checks, vercel-build\]/);
     expect(code).toMatch(/needs\.tests\.result == 'success' && needs\.checks\.result == 'success' && needs\['vercel-build'\]\.result == 'success'/);

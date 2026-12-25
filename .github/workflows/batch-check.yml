@@ -82,6 +82,8 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
+      # The build makes its own install in a copy; the check that opens the built page (CIV-7197) runs from this checkout.
+      - run: npm ci
       - name: Build a copy without the .vercelignore files
         run: npm run check:vercel
 
