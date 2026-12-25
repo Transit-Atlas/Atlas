@@ -39,6 +39,10 @@ export interface CardLine {
   ownStop: boolean;
   /** The direction shows this one line, so every bus of the direction at the stop is its bus. */
   alone: boolean;
+  /** A stop card's row (CIV-7307): it names a stop and no direction. */
+  stopCard?: true;
+  /** Other published route ids under the line's number, which the card shows as one route. */
+  sameNumber?: string[];
 }
 
 /** Allowances: a wait may differ by the larger of 2 minutes and a fifth; a clock time by 2 minutes (3 where interpolated). */
@@ -91,7 +95,7 @@ export function unjudged(claim: Claim, times: Times, period: PeriodKey): string 
   return thenParts(claim, times, period).some(p => p.part.length < 2) ? 'too few buses to judge the "then" part' : null;
 }
 
-function clockFor(times: Times, period: PeriodKey) {
+export function clockFor(times: Times, period: PeriodKey) {
   const { start, end } = PERIOD_MINUTES[period];
   const allow = times.estimated ? ESTIMATED_TIME_ALLOWANCE_MIN : TIME_ALLOWANCE_MIN;
   return { start, end, allow, onPartClock: (t: number) => (t < start && t + MINUTES_PER_DAY < end + allow ? t + MINUTES_PER_DAY : t) };
@@ -249,10 +253,35 @@ export interface AgencyTimetable {
 }
 
 /** The feed's route ids behind a published route: its own, with any unpublished twin under the same number. */
-export function feedRouteIds(t: AgencyTimetable, line: Pick<CardLine, 'routeId' | 'route'>): Set<string> {
+export function feedRouteIds(t: AgencyTimetable, line: Pick<CardLine, 'routeId' | 'route' | 'sameNumber'>): Set<string> {
   const own = t.feed.routes.filter(r => r.id === line.routeId);
   const number = own[0]?.shortName ?? line.route;
-  return new Set(t.feed.routes.filter(r => r.id === line.routeId || (number && r.shortName === number && !t.publishedRouteIds.has(r.id))).map(r => r.id));
+  return new Set(t.feed.routes.filter(r => r.id === line.routeId || line.sameNumber?.includes(r.id) || (number && r.shortName === number && !t.publishedRouteIds.has(r.id))).map(r => r.id));
+}
+
+/** The buses a line with a stop is read by, on the timetable most dates run; or why there are none to read. */
+export function stopReading(t: AgencyTimetable, line: CardLine) {
+  const routeIds = feedRouteIds(t, line);
+  const serviceIds = new Set([...routeIds].flatMap(id => (t.feed.starts.get(id) ?? []).map(s => s.serviceId)));
+  const dates = timetables(t.feed, serviceIds, line.day, t.releaseDate);
+  if (!line.stop) return 'no measuring stop in the published data';
+  if (!t.feed.stopIds.has(line.stop)) return 'measuring stop not found in the timetable';
+  if (!dates.length) return 'no date of this day type in the timetable';
+  const here = (map: Map<string, Departure[]>) => (map.get(line.stop!) ?? []).filter(d => routeIds.has(d.routeId));
+  const anyDirection = [...here(t.feed.departures), ...here(t.feed.arrivals)];
+  if (anyDirection.some(d => d.dir === '')) return 'the timetable does not say which direction';
+  const inDirection = (list: Departure[]) => list.filter(d => d.dir === String(line.directionId ?? 0));
+  const boards = inDirection(here(t.feed.departures));
+  let own = boards;
+  if (line.line === 'row' && !line.alone) {
+    const headsign = line.headsign ?? '';
+    own = boards.filter(d => goesTo(d, headsign));
+    if (!own.length && !inDirection(here(t.feed.arrivals)).some(d => goesTo(d, headsign))) return "the row's destination cannot be matched to trips at the stop";
+  }
+  const on = (list: Departure[], ids: ReadonlySet<string>) => partTimes(list.filter(d => ids.has(d.serviceId)), line.period);
+  const times = on(own, dates[0]);
+  if (!times.inPart.length && !line.ownStop) return "the row's buses do not board at the measuring stop";
+  return { routeIds, dates, here, inDirection, boards, own, on, times };
 }
 
 export function judge(t: AgencyTimetable, line: CardLine): Verdict {
@@ -280,23 +309,9 @@ export function judge(t: AgencyTimetable, line: CardLine): Verdict {
     const n = trips.filter(s => shifts.some(m => s.min + m >= start && s.min + m < end)).length;
     return n ? { verdict: 'disagrees', cause: 'says no trips where trips start', found: `${n} trips` } : { verdict: 'agrees' };
   }
-  if (!line.stop) return notChecked('no measuring stop in the published data');
-  if (!t.feed.stopIds.has(line.stop)) return notChecked('measuring stop not found in the timetable');
-  if (!dates.length) return notChecked('no date of this day type in the timetable');
-  const here = (map: Map<string, Departure[]>) => (map.get(line.stop!) ?? []).filter(d => routeIds.has(d.routeId));
-  const anyDirection = [...here(t.feed.departures), ...here(t.feed.arrivals)];
-  if (anyDirection.some(d => d.dir === '')) return notChecked('the timetable does not say which direction');
-  const inDirection = (list: Departure[]) => list.filter(d => d.dir === String(line.directionId ?? 0));
-  const boards = inDirection(here(t.feed.departures));
-  let own = boards;
-  if (line.line === 'row' && !line.alone) {
-    const headsign = line.headsign ?? '';
-    own = boards.filter(d => goesTo(d, headsign));
-    if (!own.length && !inDirection(here(t.feed.arrivals)).some(d => goesTo(d, headsign))) return notChecked("the row's destination cannot be matched to trips at the stop");
-  }
-  const on = (list: Departure[], ids: ReadonlySet<string>) => partTimes(list.filter(d => ids.has(d.serviceId)), line.period);
-  const times = on(own, dates[0]);
-  if (!times.inPart.length && !line.ownStop) return notChecked("the row's buses do not board at the measuring stop");
+  const read = stopReading(t, line);
+  if (typeof read === 'string') return notChecked(read);
+  const { here, inDirection, boards, own, on, times } = read;
   const fault = faultOf(claim, times, line.period);
   if (!fault) {
     const reason = unjudged(claim, times, line.period);

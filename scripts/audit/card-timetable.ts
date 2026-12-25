@@ -17,22 +17,14 @@ import { join, resolve } from 'node:path';
 import { R2_PUBLIC_URL } from '../../shared/config.js';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.js';
 import { releaseAgenciesPrefix } from '../../shared/rules/paths.js';
-import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.js';
-import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects } from '../../pipeline/r2.js';
-import { zipContentKey } from '../../pipeline/feedPeek.js';
+import { agencyShowsPublicly } from '../../shared/agencyShows.js';
+import { r2Get } from '../../pipeline/r2.js';
+import { ADJUSTED, adjustedRoutes, builtZip, type Config } from './card-timetable/agency';
 import { arg } from '../lib/cliArg';
 import { readCheckFeed } from './card-timetable/gtfs';
 import { judge, type CardLine } from './card-timetable/judge';
 import { cardLines } from './card-timetable/lines';
 import { emptyReport, addLine, mergeReports, summaryText, toCsv, brokenRun, type Report } from './card-timetable/report';
-
-type Config = ShowsEntry & { slug: string; lastRawArchiveKey?: string } & Record<string, unknown>;
-/** Settings under which the build reads more, or other, than the one archived zip: not checked rather than guessed. */
-const ADJUSTED = ['supplementalFeedUrls', 'preprocess', 'stopTimeFixes', 'tripSplits', 'stopIdsFromCodes'];
-/** The route numbers the build rewrites: only their lines go unchecked. */
-const adjustedRoutes = (config: Config) => new Set([...(config.joinSplitTripRoutes as string[] | undefined ?? []), ...(config.routeSplits as { routeShortName: string }[] | undefined ?? []).map(r => r.routeShortName)]);
-/** How many archived zips are tried, newest first, to find the one the release was built from. */
-const ZIPS_TRIED = 8;
 
 const out = resolve(arg('--out') ?? 'tmp/card-timetable');
 const zips = arg('--zips');
@@ -46,25 +38,6 @@ async function getJson<T>(key: string): Promise<T | null> {
   return await res.json() as T;
 }
 
-/** The archived zip whose content key the published file names, or why there is none. */
-async function builtZip(config: Config, feed: string): Promise<Buffer | string> {
-  if (zips) {
-    const path = join(zips, `${config.slug}.zip`);
-    if (!existsSync(path)) return 'no zip given for this agency';
-    const body = readFileSync(path);
-    return zipContentKey(body) === feed ? body : 'the zip is not the one the release was built from';
-  }
-  const prefix = `gtfs/archive/${config.slug}/`;
-  const objects = (await r2ListArchiveObjects(prefix)).filter(o => o.key.endsWith('.zip'))
-    .sort((a, b) => Number(new Date(b.lastModified ?? 0)) - Number(new Date(a.lastModified ?? 0)));
-  const keys = [...new Set([...(config.lastRawArchiveKey ? [`${prefix}${config.lastRawArchiveKey}.zip`] : []), ...objects.map(o => o.key)])];
-  for (const key of keys.filter(k => objects.some(o => o.key === k)).slice(0, ZIPS_TRIED)) {
-    const body = await r2GetArchiveBuffer(key);
-    if (body && zipContentKey(body) === feed) return body;
-  }
-  return 'the zip the release was built from was not found in the archive';
-}
-
 interface Published { features: GeoJSON.Feature[]; builtFrom?: { feed?: string } }
 
 async function checkAgency(config: Config, pointer: AgencyFilePointer & { generatedAt: string }, report: Report): Promise<void> {
@@ -74,7 +47,7 @@ async function checkAgency(config: Config, pointer: AgencyFilePointer & { genera
   const all = (reason: string) => { for (const line of lines) addLine(report, config.slug, line, { verdict: 'notChecked', reason }); };
   if (ADJUSTED.some(k => config[k] != null)) return all('the build adjusts this feed (agency settings)');
   if (!data.builtFrom?.feed) { report.unread++; return all('the published file does not name its feed'); }
-  const zip = await builtZip(config, data.builtFrom.feed);
+  const zip = await builtZip(config, data.builtFrom.feed, zips);
   if (typeof zip === 'string') { report.unread++; return all(zip); }
   const feed = await readCheckFeed(zip, new Set(lines.map(l => l.stop).filter((s): s is string => !!s)));
   const timetable = { feed, releaseDate: pointer.generatedAt.slice(0, 10).replace(/-/g, ''), publishedRouteIds: new Set(lines.map((l: CardLine) => l.routeId)) };

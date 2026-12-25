@@ -23,6 +23,10 @@ export interface Feed {
   departures: Map<string, Departure[]>;
   /** Trips that only arrive or set down at an asked stop. */
   arrivals: Map<string, Departure[]>;
+  /** A trip's second or later boarding call at an asked stop, left out of `departures`. */
+  again: Map<string, Departure[]>;
+  /** "<route id>|<direction id>" where the feed files both ways under one direction: a trip runs another's ends reversed. */
+  twoWay: Set<string>;
   /** Each route's trips, first stop to last, for the lines of a card with no rows. */
   starts: Map<string, { min: number; end: number; serviceId: string; dir: string }[]>;
   /** The service ids running on a date (YYYYMMDD). */
@@ -82,15 +86,15 @@ export async function readCheckFeed(buffer: Buffer | Uint8Array, askedStops: Rea
   await eachRow(zip, 'trips.txt', g => trips.set(g('trip_id'), { routeId: g('route_id'), dir: g('direction_id'), serviceId: g('service_id'), headsign: g('trip_headsign') }));
 
   // First pass: each trip's first and last stop, and which trips call at an asked stop.
-  const ends = new Map<string, { firstSeq: number; lastSeq: number; lastStop: string; start: number | null; end: number | null }>();
+  const ends = new Map<string, { firstSeq: number; lastSeq: number; firstStop: string; lastStop: string; start: number | null; end: number | null }>();
   const wanted = new Set<string>();
   await eachRow(zip, 'stop_times.txt', g => {
     const id = g('trip_id'), seq = Number(g('stop_sequence')), stop = g('stop_id');
     const start = minutesOf(g('departure_time') || g('arrival_time'));
     const e = ends.get(id);
-    if (!e) ends.set(id, { firstSeq: seq, lastSeq: seq, lastStop: stop, start, end: start });
+    if (!e) ends.set(id, { firstSeq: seq, lastSeq: seq, firstStop: stop, lastStop: stop, start, end: start });
     else {
-      if (seq < e.firstSeq) { e.firstSeq = seq; e.start = start; }
+      if (seq < e.firstSeq) { e.firstSeq = seq; e.firstStop = stop; e.start = start; }
       if (seq > e.lastSeq) { e.lastSeq = seq; e.lastStop = stop; e.end = start; }
     }
     if (askedStops.has(stop)) wanted.add(id);
@@ -118,7 +122,7 @@ export async function readCheckFeed(buffer: Buffer | Uint8Array, askedStops: Rea
     return rows.flatMap(r => Array.from({ length: Math.max(0, Math.ceil((r.end - r.start) / r.every)) }, (_, i) => r.start + i * r.every - first));
   };
 
-  const departures = new Map<string, Departure[]>(), arrivals = new Map<string, Departure[]>();
+  const departures = new Map<string, Departure[]>(), arrivals = new Map<string, Departure[]>(), again = new Map<string, Departure[]>();
   for (const [id, list] of calls) {
     const trip = trips.get(id), end = ends.get(id)!;
     if (!trip) continue;
@@ -127,7 +131,7 @@ export async function readCheckFeed(buffer: Buffer | Uint8Array, askedStops: Rea
     const seen = new Set<string>();
     for (let i = 0; i < list.length; i++) {
       const call = list[i];
-      if (!askedStops.has(call.stop) || seen.has(call.stop)) continue;
+      if (!askedStops.has(call.stop)) continue;
       let min = call.min;
       if (min == null) {
         let a = i - 1, b = i + 1;
@@ -137,10 +141,12 @@ export async function readCheckFeed(buffer: Buffer | Uint8Array, askedStops: Rea
         min = list[a].min! + (list[b].min! - list[a].min!) * (i - a) / (b - a);
       }
       const boards = !call.noPickup && call.seq !== end.lastSeq;
-      if (boards) seen.add(call.stop);
-      const into = boards ? departures : arrivals;
+      // The same stop listed twice running is one call, a layover.
+      if (seen.has(call.stop) && (!boards || list[i - 1]?.stop === call.stop)) continue;
+      const into = !boards ? arrivals : seen.has(call.stop) ? again : departures;
       let at = into.get(call.stop);
       if (!at) into.set(call.stop, at = []);
+      if (boards) seen.add(call.stop);
       for (const offset of runs) {
         at.push({ min: min + offset, routeId: trip.routeId, dir: trip.dir, serviceId: trip.serviceId, headsign: call.headsign || trip.headsign, lastStopName: stopNames.get(end.lastStop) ?? '', estimated: call.min == null });
       }
@@ -154,6 +160,18 @@ export async function readCheckFeed(buffer: Buffer | Uint8Array, askedStops: Rea
     if (!list) starts.set(trip.routeId, list = []);
     const last = ends.get(id)!.end ?? first;
     for (const offset of offsets(id)) list.push({ min: first + offset, end: last + offset, serviceId: trip.serviceId, dir: trip.dir });
+  }
+
+  // Both ways under one direction: some trip starts where another of the route and direction ends, and ends where it starts.
+  const pairs = new Set<string>(), twoWay = new Set<string>();
+  for (const [id, trip] of trips) {
+    const e = ends.get(id);
+    if (!e) continue;
+    const from = stopNames.get(e.firstStop) || e.firstStop, to = stopNames.get(e.lastStop) || e.lastStop;
+    if (from === to) continue;
+    const way = `${trip.routeId}|${trip.dir}`;
+    if (pairs.has(`${way}|${to}|${from}`)) twoWay.add(way);
+    pairs.add(`${way}|${from}|${to}`);
   }
 
   const calendar: { serviceId: string; days: boolean[]; from: string; to: string }[] = [];
@@ -174,5 +192,5 @@ export async function readCheckFeed(buffer: Buffer | Uint8Array, askedStops: Rea
     cache.set(ymd, on);
     return on;
   };
-  return { routes, stopIds: new Set(stopNames.keys()), departures, arrivals, starts, servicesOn, firstDate: allDates[0] ?? '', lastDate: allDates[allDates.length - 1] ?? '' };
+  return { routes, stopIds: new Set(stopNames.keys()), departures, arrivals, again, twoWay, starts, servicesOn, firstDate: allDates[0] ?? '', lastDate: allDates[allDates.length - 1] ?? '' };
 }
