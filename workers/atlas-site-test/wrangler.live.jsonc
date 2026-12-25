@@ -26,5 +26,7 @@
   // The public data bucket, read only (the code only calls get). data.transitatlas.fyi answers only Atlas's own addresses.
   "r2_buckets": [{ "binding": "ATLAS_DATA", "bucket_name": "atlas" }],
   "vars": { "SITE_ROLE": "live" },
-  "observability": { "enabled": true }
+  // CIV-7255: no entry per request (each held the visitor's IP address, rough location and shared map position), and no
+  // query in the addresses of what is kept: the lines our own code writes.
+  "observability": { "enabled": true, "redact_query_string": true, "logs": { "enabled": true, "invocation_logs": false } }
 }
