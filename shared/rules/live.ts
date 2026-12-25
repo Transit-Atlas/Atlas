@@ -336,12 +336,12 @@ export const LIVE_TRIP_RECORD_IN_REPORT_REFRESH: readonly string[] = ['ttc'];
  */
 export const LIVE_TRIP_RECORD_ON_HOLD: readonly string[] = ['kingston', 'edmonton'];
 /**
- * The switch for the trip record's R2 writes. On from Ryan's go-ahead (CIV-5823, 2026-12-21); PAUSED since 2026-12-25 (CIV-7262):
- * a saved day is never replaced, and trip starts are still timed as the bus pulls in. CIV-7262's fix turns it back on in the
- * same merge. OFF: the job counts and sizes the files it would make, and saves nothing. The write step uses the write-capable R2 keys (secrets R2_ACCESS_KEY_ID and
+ * The switch for the trip record's R2 writes. On since Ryan's go-ahead (CIV-5823, 2026-12-21), but for a pause from 2026-12-25
+ * until CIV-7262 timed trip starts right, because a saved day is never replaced. OFF: the job counts and sizes the files it
+ * would make, and saves nothing. The write step uses the write-capable R2 keys (secrets R2_ACCESS_KEY_ID and
  * R2_SECRET_ACCESS_KEY, bucket atlas-live) only when this is true.
  */
-export const LIVE_TRIP_RECORD_WRITES = false;
+export const LIVE_TRIP_RECORD_WRITES = true;
 /**
  * The raw recorder prefixes in atlas-live, the only ones the delete rule may name: the v2 snapshots, the hour packs, the
  * counted hours, the v1 positions, and (scripts/ops/live-lifecycle.ts adds them) each trip-update feed's own `<slug>/`.

@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../shared/liveArchive', () => ({ liveArchiveClient: () => null }));
 vi.mock('../../pipeline/loadEnv.js', () => ({}));
-// Which days get built is tested with saving on, whatever the switch says today (paused by CIV-7262).
+// Which days get built is tested with saving on, whatever the switch says.
 const saving = vi.hoisted(() => ({ on: true }));
 vi.mock('../../shared/rules/live', async original => ({ ...await original<object>(), get LIVE_TRIP_RECORD_WRITES() { return saving.on; } }));
 
@@ -94,7 +94,7 @@ describe("a day is saved only once it is over where the agency runs", () => {
   });
 });
 
-describe('while saving is paused (CIV-7262)', () => {
+describe('while saving is switched off', () => {
   it('the build and the upload both succeed and save nothing, so the pause opens no issue', async () => {
     saving.on = false;
     const b = await cli('2026-12-25T13:00:00Z', analysed('ttc', ['2026-12-23', '2026-12-24']));
