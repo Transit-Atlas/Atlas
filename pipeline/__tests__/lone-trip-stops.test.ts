@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyLoneTripStops } from '../loneTripStops';
+import { applyLoneTripStops as applyWith, rowDayReader, type RowDay } from '../loneTripStops';
 import { withKeptWeekdays } from '../loneTripDays';
 import { buildStopsIndex } from '../stopFeatures';
 import type { GtfsData } from '../../types/gtfs';
@@ -15,6 +15,11 @@ const group = (departureTimes: number[], extra: Partial<RawRouteDepartures> = {}
 }));
 
 // computeRawDepartures keeps a lone group out of its result (transit-phase1.test.ts), so no route figure can read it.
+type Rows = Parameters<typeof applyWith<{ properties: Record<string, unknown> }>>;
+/** The rows' own counts hold no other trip unless a test says so. */
+const applyLoneTripStops = (slots: Rows[0], groups: Rows[1], stopTimes: Rows[2], noDirection: Rows[3] = new Set(), day: RowDay = { weekday: undefined, calls: undefined, arrivesOnly: () => false }, slug?: string) =>
+  applyWith(slots, groups, stopTimes, noDirection, () => day, slug);
+
 const lone = group([282], { shapeId: 'early', headsign: 'B - Bus Terminal', lone: true, loneTripIds: ['early'] });
 
 describe('applyLoneTripStops', () => {
@@ -44,53 +49,71 @@ describe('applyLoneTripStops', () => {
       [id, [{ stop_id: 'S1', stop_sequence: '1', departure_time: time }, { stop_id: 'END', stop_sequence: '2', departure_time: '23:00:00' }]];
     const trips = new Map([at('mon', '09:10:00'), at('rest', '09:12:00'), at('daily', '11:12:00'), at('usual', '10:00:00')]);
     const on = (id: string, days: readonly string[]) => group([1], { headsign: 'Bus Terminal', lone: true, loneTripIds: [id] }).filter(g => days.includes(g.day));
-    const inGroup = (id: string, yes: boolean) => [id, [{ shortName: '2', dirId: '0', dayType: 'Weekday', inGroup: yes, displayHeadsign: 'Bus Terminal' }]] as const;
-    const read = (loneGroups: RawRouteDepartures[], groups: ReturnType<typeof inGroup>[], stopOrder?: string[]) => {
+    /** The row's own weekday, and the minutes its own count holds at S1. */
+    const day = (weekday: RowDay['weekday'], ...mins: number[]): RowDay => ({ weekday, calls: new Map([['S1', mins]]), arrivesOnly: () => false });
+    const read = (loneGroups: RawRouteDepartures[], rowDay: RowDay, stopOrder?: string[]) => {
       const feature = row('Bus Terminal');
       if (stopOrder) feature.properties.stopOrder = stopOrder;
-      applyLoneTripStops([[feature, slot]], loneGroups, trips, new Set(), new Map(groups));
+      applyLoneTripStops([[feature, slot]], loneGroups, trips, new Set(), rowDay);
       return feature.properties.stopLoneDepartures;
     };
     const rest = ['Tuesday', 'Wednesday', 'Thursday', 'Friday'];
 
     it("keeps the trips of the row's own weekday", () => {
-      expect(read([...on('mon', ['Monday']), ...on('rest', rest), ...on('daily', WEEKDAYS)], [inGroup('mon', false), inGroup('rest', true), inGroup('daily', true)]))
+      expect(read([...on('mon', ['Monday']), ...on('rest', rest), ...on('daily', WEEKDAYS)], day('Wednesday', 552, 672)))
         .toEqual({ S1: [552, 672] });
     });
     it('keeps one other weekday where the row has no trip there on its own, so the line stays', () => {
-      expect(read([...on('mon', ['Monday']), ...on('rest', ['Friday'])], [inGroup('mon', false), inGroup('rest', false)])).toEqual({ S1: [550] });
+      expect(read([...on('mon', ['Monday']), ...on('rest', ['Friday'])], day('Wednesday'))).toEqual({ S1: [550] });
     });
     it("leaves another weekday's trip out of the rows' own figures where the usual trips leave that part of the day", () => {
-      expect(read(on('mon', ['Monday']), [inGroup('mon', false), inGroup('usual', true)])).toBeUndefined();
+      expect(read(on('mon', ['Monday']), day('Wednesday', 600))).toBeUndefined();
     });
     it('lists those usual trips in its place at a stop no row lists (BC Ferries at Swartz Bay), never where only another row counts them', () => {
-      const groups = [inGroup('mon', false), inGroup('usual', true)];
+      const groups = day('Wednesday', 600);
       expect(read(on('mon', ['Monday']), groups, ['S2'])).toEqual({ S1: [600] });
       expect(read(on('mon', ['Monday']), groups, ['S1', 'S2'])).toBeUndefined();
     });
     it("lists them where the row's own count holds them, marked so the card never adds them twice (SEPTA T5)", () => {
       const feature = row('Bus Terminal');
       Object.assign(feature.properties, { stopOrder: ['S1'], stopOwnDepartures: { S1: { midday: 1 } } });
-      applyLoneTripStops([[feature, slot]], on('mon', ['Monday']), trips, new Set(), new Map([inGroup('mon', false), inGroup('usual', true)]));
+      applyLoneTripStops([[feature, slot]], on('mon', ['Monday']), trips, new Set(), day('Wednesday', 600));
       expect(feature.properties).toMatchObject({ stopLoneDepartures: { S1: [600] }, stopLoneInOwn: { S1: [600] } });
       // Capital Metro 550 at 5542: the usual trip leaves at the one-off trip's own minute.
       const same = row('Bus Terminal');
       Object.assign(same.properties, { stopOrder: ['S1'], stopOwnDepartures: { S1: { midday: 1 } } });
-      applyLoneTripStops([[same, slot]], on('mon', ['Monday']), new Map([...trips, at('usual', '09:10:00')]), new Set(), new Map([inGroup('mon', false), inGroup('usual', true)]));
+      applyLoneTripStops([[same, slot]], on('mon', ['Monday']), trips, new Set(), day('Wednesday', 550));
       expect(same.properties).toMatchObject({ stopLoneDepartures: { S1: [550] }, stopLoneInOwn: { S1: [550] } });
     });
     it("never lists more of them than the row's own count holds (CTA 119's 12:49 AM ends short of 119th Street)", () => {
       const feature = row('Bus Terminal');
       Object.assign(feature.properties, { stopOrder: ['S1'], stopOwnDepartures: { S1: { midday: 1 } } });
-      applyLoneTripStops([[feature, slot]], on('mon', ['Monday']), trips, new Set(), new Map([inGroup('mon', false), inGroup('usual', true), inGroup('rest', true)]));
+      applyLoneTripStops([[feature, slot]], on('mon', ['Monday']), trips, new Set(), day('Wednesday', 600, 552));
       expect(feature.properties.stopLoneDepartures).toBeUndefined();
+    });
+    it('counts two usual trips in one minute once, as the row does, so the stop keeps its line', () => {
+      const feature = row('Bus Terminal');
+      Object.assign(feature.properties, { stopOrder: ['S1'], stopOwnDepartures: { S1: { midday: 1 } } });
+      applyLoneTripStops([[feature, slot]], on('mon', ['Monday']), trips, new Set(), day('Wednesday', 600, 600));
+      expect(feature.properties).toMatchObject({ stopLoneDepartures: { S1: [600] }, stopLoneInOwn: { S1: [600] } });
+    });
+    it("reads the destination's weekday and list where they differ from the direction's, less the buses that only arrive", () => {
+      const own = { shortName: '2', dirId: '0', dayType: 'Weekday', headsign: 'Bus Terminal', inGroup: false, inHeadsign: true };
+      const read = rowDayReader({
+        headsignOf: f => f.properties.headsign as string | null, representativeWeekday: { group: new Map([['2::0', 'Monday']]), headsign: new Map([['2::0::Bus Terminal', 'Wednesday']]) },
+        stopDepsByGroup: new Map([['2::0::Weekday', new Map([['S1', [550]]])]]), stopDepsByHeadsignGroup: new Map([['2::0::Weekday::Bus Terminal', new Map([['S1', [552]], ['END', [1380]]])]]),
+        tripGroupByTripId: new Map([['rest', [own]]]), stopTimesByTripId: trips,
+      });
+      const at = read(row('Bus Terminal'), slot);
+      expect([at.weekday, at.calls?.get('S1'), at.arrivesOnly('S1', 552), at.arrivesOnly('END', 1380)]).toEqual(['Wednesday', [552], false, true]);
+      expect(read(row(null as unknown as string), slot)).toMatchObject({ weekday: 'Monday' });
     });
     it('keeps every weekday at the one named stop (Broome 28 at 2826, #2256)', () => {
       const at2826 = new Map([...trips].map(([id, stops]) => [id, stops.map(st => (st.stop_id === 'S1' ? { ...st, stop_id: '2826' } : st))]));
       const kept = (slug: string) => {
         const feature = row('Bus Terminal');
         feature.properties.routeId = '28';
-        applyLoneTripStops([[feature, { ...slot, shortName: '28', dirId: '1' }]], [...on('mon', ['Monday']), ...on('rest', rest)].map(g => ({ ...g, route: '28', dir: '1' })), at2826, new Set(), new Map([inGroup('mon', false), inGroup('rest', true)]), slug);
+        applyLoneTripStops([[feature, { ...slot, shortName: '28', dirId: '1' }]], [...on('mon', ['Monday']), ...on('rest', rest)].map(g => ({ ...g, route: '28', dir: '1' })), at2826, new Set(), { ...day('Wednesday'), calls: new Map([['2826', [552]]]) }, slug);
         return feature.properties.stopLoneDepartures;
       };
       expect(kept('broome')).toEqual({ 2826: [550, 552] });
@@ -105,7 +128,7 @@ describe('applyLoneTripStops', () => {
     it('does so for a row of one-off trips alone, which never gets a stop list', () => {
       const feature = row('Bus Terminal'), other = row('Division Street');
       other.properties.stopOrder = ['S2'];
-      applyLoneTripStops([[other, slot], [feature, slot]], on('mon', ['Monday']), trips, new Set(), new Map([inGroup('mon', false), inGroup('usual', true)]));
+      applyLoneTripStops([[other, slot], [feature, slot]], on('mon', ['Monday']), trips, new Set(), day('Wednesday', 600));
       expect(feature.properties.stopLoneDepartures).toEqual({ S1: [600] });
     });
   });

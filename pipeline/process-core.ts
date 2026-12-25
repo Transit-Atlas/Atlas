@@ -18,7 +18,7 @@ import { computeRouteBaseFares } from './route-metadata.js';
 import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { isPoolablePattern } from './sharedStretch.js';
 import { readServiceWeek } from './serviceWeek.js';
-import { applyLoneTripStops, addOffListDepartures, loneStopDepartures } from './loneTripStops.js';
+import { applyLoneTripStops, addOffListDepartures, loneStopDepartures, rowDayReader } from './loneTripStops.js';
 import { runFeatureDedupe, type AbsorbedPatterns, type HeadlineStretch } from './featureDedupe.js';
 import { createSharedPools } from './sharedPools.js';
 import { createStopDepIndex, runFrequencyExpansion, runStopTimesPass } from './stopDepartureIndex.js';
@@ -289,7 +289,9 @@ export async function processGtfsBuffer(
   // CIV-4659: each row's lone trips by stop. They join the row's published per-stop figures (rowStopValues.ts), never a route figure.
   // CIV-5483: the routes with no direction_id in the feed, where a lone trip may sit in the other inferred direction.
   const noDirectionIdRouteIds = new Set([...(gtfs.inferredDirectionRouteIds ?? []), ...(gtfs.synthesizedDirectionRouteIds ?? [])]);
-  const loneByRow = loneStopDepartures(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds, tripGroupByTripId, options?.slug);
+  // CIV-7059: the one weekday each row's own counts read, and the calls they hold.
+  const rowDayOf = rowDayReader({ headsignOf: featureMetricHeadsign, representativeWeekday, stopDepsByGroup, stopDepsByHeadsignGroup, tripGroupByTripId, stopTimesByTripId });
+  const loneByRow = loneStopDepartures(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds, rowDayOf, options?.slug);
   const rowRunsAtNight = new Map<GeoJsonFeature, boolean>();
   const rowNightStops = new Map<GeoJsonFeature, string[]>();
   // CIV-5726: what the row pass reads (stopRowPass.ts), gathered once; processStopRow runs each row.
@@ -311,7 +313,7 @@ export async function processGtfsBuffer(
   // CIV-4165: each row's first/last boarding over only the trips running its whole line (needs the stopOrder set above).
   applyFullRouteBoardings(featureStopHeadwaySlots, tripStartEntriesByGroup, stopTimesByTripId, { coords: stopsById, parentOf: childToParent });
   // CIV-4537: a trip alone on its pattern that day, at the stops it serves (loneTripStops.ts): the field the lone-only stop row reads.
-  applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds, tripGroupByTripId, options?.slug);
+  applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds, rowDayOf, options?.slug);
   // CIV-5720: at a stop no row lists, every departure the route makes there that day, not only its lone trips.
   addOffListDepartures(featureStopHeadwaySlots, tripGroupByTripId, stopTimesByTripId, frequencyTemplateTripIds);
 

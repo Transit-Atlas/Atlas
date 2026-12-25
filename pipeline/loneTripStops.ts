@@ -12,8 +12,9 @@ import { resolveDisplayHeadsign } from '../shared/headsignDisplay.js';
 
 type StopTimeRow = { stop_id: string; stop_sequence: string | number; departure_time?: string; arrival_time?: string; pickup_type?: string };
 type Slot = { shortName: string; dirId: string; day: string };
-/** The part of a trip's stop group (StopTripGroup) read here: `inGroup`, whether it runs on its direction's own weekday. */
-type TripGroup = { shortName: string; dirId: string; dayType: string; inGroup: boolean; displayHeadsign?: string | null };
+/** What a Weekday row's own counts at its stops (stopOwnDepartures) read: the weekday, and the minutes its trips call at each stop that day. */
+export interface RowDay { weekday: DayName | undefined; calls: ReadonlyMap<string, readonly number[]> | undefined; arrivesOnly: (stopId: string, mins: number) => boolean }
+export type RowDayOf<F> = (feature: F, slot: Slot) => RowDay;
 
 /** The stop times a rider can board at, in order, as minutes: not a trip's last stop, not a drop-off-only one (pickup_type 1). */
 function boardings(stopTimes: readonly StopTimeRow[] | undefined): { stopId: string; mins: number }[] {
@@ -31,18 +32,15 @@ export function loneStopDepartures<F extends Feature>(
   slots: Iterable<[F, Slot]>,
   loneGroups: readonly RawRouteDepartures[],
   stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
-  noDirectionIdRouteIds: ReadonlySet<string> = new Set(),
-  tripGroupByTripId: ReadonlyMap<string, readonly TripGroup[]> = new Map(),
-  agencySlug?: string,
+  noDirectionIdRouteIds: ReadonlySet<string>,
+  // Required, so a merge that drops it fails the type check instead of bringing the double count back (CIV-7059).
+  rowDayOf: RowDayOf<F>,
+  agencySlug: string | undefined,
 ): Map<F, Record<string, number[]>> {
   const out = new Map<F, Record<string, number[]>>();
   if (loneGroups.length === 0) return out;
   // CIV-7059: each lone departure of a Weekday row with the days it runs, read down to one day's below.
-  const weekday = new Map<F, { slot: Slot; byStop: Map<string, LoneDeparture[]> }>();
-  const onRowDay = (tripId: string): boolean => {
-    const own = tripGroupByTripId.get(tripId)?.find(g => g.dayType === 'Weekday');
-    return own?.inGroup ?? true;
-  };
+  const weekday = new Map<F, { slot: Slot; rowDay: RowDay; byStop: Map<string, LoneDeparture[]> }>();
   const rows = [...slots];
   // One entry per distinct trip: a lone group repeats on each weekday it runs, with the same trip.
   const tripsByGroup = new Map<string, { route: string; dir: string; dayType: string; headsign?: string; tripIds: Map<string, Set<number>> }>();
@@ -82,8 +80,9 @@ export function loneStopDepartures<F extends Feature>(
         const list = (byStop[stopId] ??= []);
         if (!list.includes(mins)) list.push(mins);
         if (dayType !== 'Weekday') continue;
-        const days = weekday.get(target) ?? weekday.set(target, { slot, byStop: new Map() }).get(target)!;
-        days.byStop.set(stopId, [...(days.byStop.get(stopId) ?? []), { mins, onRowDay: onRowDay(tripId), weekdays }]);
+        const days = weekday.get(target) ?? weekday.set(target, { slot, rowDay: rowDayOf(target, slot), byStop: new Map() }).get(target)!;
+        const day = days.rowDay.weekday;
+        days.byStop.set(stopId, [...(days.byStop.get(stopId) ?? []), { mins, onRowDay: day === undefined || weekdays.has(WEEKDAYS.indexOf(day)), weekdays }]);
       }
     }
     for (const list of Object.values(byStop)) list.sort((a, b) => a - b);
@@ -91,12 +90,10 @@ export function loneStopDepartures<F extends Feature>(
   }
   const offDay = [...weekday].filter(([, { byStop }]) => [...byStop.values()].some(list => list.some(d => !d.onRowDay)));
   if (offDay.length === 0) return out;
-  const usualAt = usualBoardings(new Set(offDay.map(([, { slot }]) => `${slot.shortName}::${slot.dirId}`)), tripGroupByTripId, stopTimesByTripId);
   // Usual trips stand in only once the row pass has run: before it the rows' own figures are built, which hold those trips already.
   // A row of one-off trips alone never gets a stop list (BC Ferries' Long Harbour), so the row pass is read off any row.
   const rowPassRun = rows.some(([f]) => Array.isArray(f.properties.stopOrder));
-  for (const [feature, { slot, byStop }] of offDay) {
-    const usual = usualAt.get(`${slot.shortName}::${slot.dirId}::${feature.properties.headsign ?? ''}`);
+  for (const [feature, { slot, rowDay, byStop }] of offDay) {
     const lone = out.get(feature)!;
     const own = feature.properties.stopOwnDepartures as Record<string, unknown> | undefined;
     // They stand in where this row's own count holds them, or where no row of the destination lists the stop. At a stop only another row of the
@@ -104,10 +101,11 @@ export function loneStopDepartures<F extends Feature>(
     const sameDestination = rows.filter(([f, s]) => f.properties.routeId === feature.properties.routeId && s.dirId === slot.dirId && s.day === slot.day && f.properties.headsign === feature.properties.headsign);
     const listed = new Set(sameDestination.flatMap(([f]) => (f.properties.stopOrder as string[] | undefined) ?? []));
     for (const [stopId, list] of byStop) {
-      const usualHere = usual?.get(stopId) ?? [];
+      // The very minutes the row's own count holds, less the buses that only arrive: CTA 119's 12:49 AM ends at Ashland. Each minute once, as
+      // that count has them, or two usual trips in one minute would look like more than it holds and leave the stop with no line.
+      const usualHere = [...new Set(rowDay.calls?.get(stopId))].filter(mins => !rowDay.arrivesOnly(stopId, mins));
       const count = own?.[stopId] as Record<string, number> | undefined;
       const standIn = rowPassRun && (count != null || !listed.has(stopId));
-      // Only as many as the row's own count holds: CTA 119's 12:49 AM ends at Ashland, so it isn't one of the row's 5 to 119th Street.
       const inCount = count == null ? usualHere : usualHere.filter(mins => usualHere.filter(m => periodOf(m) === periodOf(mins)).length <= (count[periodOf(mins)] ?? 0));
       const oneDay = withKeptWeekdays(agencySlug, slot.shortName, slot.dirId, stopId, list, oneDayDepartures(list, usualHere, standIn ? inCount : []));
       if (standIn) markInOwn(feature, stopId, oneDay.filter(mins => inCount.includes(mins)));
@@ -126,22 +124,66 @@ function markInOwn(feature: Feature, stopId: string, mins: readonly number[]): v
   feature.properties.stopLoneInOwn = { ...held, [stopId]: [...new Set([...(held[stopId] ?? []), ...mins])].sort((a, b) => a - b) };
 }
 
-/** The boardings by stop of every trip on its direction's own weekday, for the directions given, by the destination rows are named by. */
-function usualBoardings(
-  directions: ReadonlySet<string>,
-  tripGroupByTripId: ReadonlyMap<string, readonly TripGroup[]>,
-  stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
-): Map<string, Map<string, number[]>> {
-  const out = new Map<string, Map<string, number[]>>();
-  for (const [tripId, groups] of tripGroupByTripId) {
-    for (const g of groups) {
-      if (g.dayType !== 'Weekday' || !g.inGroup || !directions.has(`${g.shortName}::${g.dirId}`)) continue;
-      const key = `${g.shortName}::${g.dirId}::${g.displayHeadsign ?? ''}`;
-      const byStop = out.get(key) ?? out.set(key, new Map()).get(key)!;
-      for (const { stopId, mins } of boardings(stopTimesByTripId.get(tripId))) byStop.set(stopId, [...(byStop.get(stopId) ?? []), mins]);
+type StopLists = ReadonlyMap<string, ReadonlyMap<string, readonly number[]>>;
+type TripGroup = { shortName: string; dirId: string; dayType: string; headsign: string | null; inGroup: boolean; inHeadsign: boolean };
+
+/**
+ * Reads each Weekday row's day from what its own count at a stop reads: its destination's list and weekday, or its direction's for a row with
+ * no destination. The direction's weekday can be another one: with a trip at 9:10 that day and 9:12 on the destination's, the stop
+ * listed the 9:10 beside a count that held the 9:12.
+ */
+export function rowDayReader<F extends Feature>(ctx: {
+  headsignOf: (feature: F) => string | null;
+  representativeWeekday: { group: ReadonlyMap<string, DayName>; headsign: ReadonlyMap<string, DayName> };
+  stopDepsByGroup: StopLists;
+  stopDepsByHeadsignGroup: StopLists;
+  tripGroupByTripId: ReadonlyMap<string, readonly TripGroup[]>;
+  stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>;
+}): RowDayOf<F> {
+  const { headsignOf, representativeWeekday, stopDepsByGroup, stopDepsByHeadsignGroup, tripGroupByTripId, stopTimesByTripId } = ctx;
+  let tripsByGroup: Map<string, [string, TripGroup][]> | undefined;
+  const tripsOf = (group: string) => {
+    if (!tripsByGroup) {
+      tripsByGroup = new Map();
+      for (const [tripId, groups] of tripGroupByTripId) {
+        const own = groups.find(g => g.dayType === 'Weekday');
+        if (!own) continue;
+        const key = `${own.shortName}::${own.dirId}`, list = tripsByGroup.get(key);
+        if (list) list.push([tripId, own]); else tripsByGroup.set(key, [[tripId, own]]);
+      }
     }
-  }
-  return out;
+    return tripsByGroup.get(group) ?? [];
+  };
+  // The minutes the row's trips are at each stop, true where one can be boarded: read only for a row with another weekday's one-off trip.
+  const visitsOf = (group: string, headsign: string | null) => {
+    const byStop = new Map<string, Map<number, boolean>>();
+    for (const [tripId, own] of tripsOf(group)) {
+      if (headsign === null ? !own.inGroup : !own.inHeadsign || own.headsign !== headsign) continue;
+      const stopTimes = stopTimesByTripId.get(tripId);
+      for (const st of stopTimes ?? []) {
+        const mins = t2m(st.departure_time || st.arrival_time || '');
+        if (mins === null) continue;
+        const at = byStop.get(st.stop_id) ?? byStop.set(st.stop_id, new Map()).get(st.stop_id)!;
+        if (!at.has(mins)) at.set(mins, false);
+      }
+      for (const { stopId, mins } of boardings(stopTimes)) byStop.get(stopId)!.set(mins, true);
+    }
+    return byStop;
+  };
+  return (feature, slot) => {
+    const group = `${slot.shortName}::${slot.dirId}`, headsign = headsignOf(feature);
+    const own = headsign ? stopDepsByHeadsignGroup.get(`${group}::Weekday::${headsign}`) : undefined;
+    let visits: ReturnType<typeof visitsOf> | undefined;
+    return {
+      weekday: (own ? representativeWeekday.headsign.get(`${group}::${headsign}`) : undefined) ?? representativeWeekday.group.get(group),
+      calls: own ?? (headsign ? undefined : stopDepsByGroup.get(`${group}::Weekday`)),
+      // A minute from a frequency table is in no trip's own times: it leaves where any of the row's trips can be boarded.
+      arrivesOnly: (stopId, mins) => {
+        const at = (visits ??= visitsOf(group, own ? headsign : null)).get(stopId);
+        return at !== undefined && !(at.get(mins) ?? [...at.values()].some(Boolean));
+      },
+    };
+  };
 }
 
 /** Writes each row's map as RouteProperties.stopLoneDepartures (what the lone-only stop row and the first/last trip read). */
@@ -149,11 +191,11 @@ export function applyLoneTripStops<F extends Feature>(
   slots: Iterable<[F, Slot]>,
   loneGroups: readonly RawRouteDepartures[],
   stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>,
-  noDirectionIdRouteIds?: ReadonlySet<string>,
-  tripGroupByTripId?: ReadonlyMap<string, readonly TripGroup[]>,
-  agencySlug?: string,
+  noDirectionIdRouteIds: ReadonlySet<string>,
+  rowDayOf: RowDayOf<F>,
+  agencySlug: string | undefined,
 ): void {
-  for (const [feature, byStop] of loneStopDepartures(slots, loneGroups, stopTimesByTripId, noDirectionIdRouteIds, tripGroupByTripId, agencySlug)) feature.properties.stopLoneDepartures = byStop;
+  for (const [feature, byStop] of loneStopDepartures(slots, loneGroups, stopTimesByTripId, noDirectionIdRouteIds, rowDayOf, agencySlug)) feature.properties.stopLoneDepartures = byStop;
 }
 
 /**

@@ -1,7 +1,7 @@
 /**
  * CIV-7059 (Atlas-Internal#2206): the one-off trips a stop lists for a Weekday row are one day's trips. A one-off trip repeats on each
  * weekday it runs, so a trip timed 9:10 on two dates and 9:12 on the rest was listed as two (RTC 382 at Chauveau read 3 trips from
- * 9 AM to 3 PM where 2 leave). The day is the one the row's other figures read (its direction's representative weekday). A part of the day
+ * 9 AM to 3 PM where 2 leave). The day is the one the row's other figures read (its destination's representative weekday). A part of the day
  * the row has no trip in at the stop on that day keeps the trips of the one other weekday with the most, so no line goes missing.
  * Where the row's usual trips leave in that part of the day they stand in for the other days' one-off trip, as nothing else may say them
  * there: BC Ferries' 12:10 to Long Harbour leaves Swartz Bay every weekday, one-off on one of them, and SEPTA T5 to Elmwood-Island has
