@@ -27,10 +27,10 @@ async function handlers() {
 describe('network_history (CIV-3206)', () => {
   it("counts each year's routes every N min or better in the part of the day, by History's limit", async () => {
     const h = await handlers();
-    const res = await h.network_history({ agency: 'Fixture Transit', period: 'Midday', every: 10 }) as { yearsWithHistory: number[]; years: Array<{ year: number; routesMeeting: number; routes: string[]; routesRunning: number; notCountedDoubtful?: string[] }> };
+    const res = await h.network_history({ agency: 'Fixture Transit', period: 'Midday', every: 10 }) as { yearsWithHistory: number[]; years: Array<{ year: number; routesMeeting: number; routes: string[]; routesWithFrequency: number; notCountedDoubtful?: string[] }> };
     expect(res.yearsWithHistory).toEqual([2019, 2021, 2024]);
     expect(res.years.map(y => [y.year, y.routes])).toEqual([[2019, ['1', '2']], [2021, ['1']], [2024, ['1']]]);
-    expect(res.years[0].routesRunning).toBe(4);
+    expect(res.years[0].routesWithFrequency).toBe(4);
     // The 2019 "every 2 min" on route 4 is left out and named.
     expect(res.years[0].notCountedDoubtful).toEqual(['4: every 2 min']);
   });
@@ -52,7 +52,7 @@ describe('network_history (CIV-3206)', () => {
   });
   it('says the agency has no figures for a day its old schedules never stored, rather than counting zero routes', async () => {
     const h = await handlers();
-    // #2235: the newest year's routesRunning is History's count, which can be smaller than today's route list.
+    // #2235: the newest year's routesWithFrequency is History's count, which can be smaller than today's route list.
     expect(((await h.network_history({ agency: 'Fixture Transit', period: 'Midday', every: 10 })) as { note: string }).note).toMatch(/fewer routes than run today/);
     expect(await h.network_history({ agency: 'Fixture Transit', period: 'Midday', every: 10, day: 'Saturday' })).toMatchObject({ history: null, yearsWithHistory: [2019, 2021, 2024], note: expect.stringMatching(/no Saturday figures.*it has Weekday ones/) });
   });
