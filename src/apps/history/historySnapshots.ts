@@ -165,6 +165,20 @@ export function routeHistorySnapshots(entry: RouteHistoryEntry): {
   return { newestFirst, oldestFirst: [...newestFirst].reverse() };
 }
 
+/**
+ * The snapshots the route card chart draws, oldest first, valued in the period on the day. A schedule-change
+ * reading in a year whose main reading has no value in that period is a displaced number (CIV-5952: the year's
+ * own reading is limited, so that period's figure was kept only as a dated schedule change): the rows list it
+ * under its own date, but the chart line does not draw it as the year's point beside the limited reading.
+ */
+export function historyChartSnapshots(entry: RouteHistoryEntry, period: TimePeriod, day: DayType = 'Weekday'): RouteSnapshot[] {
+  const extras = new Set(entry.scheduleChanges ?? []);
+  const mainValuedByYear = new Map<number, boolean>();
+  for (const s of entry.snapshots) mainValuedByYear.set(s.year, (mainValuedByYear.get(s.year) ?? false) || periodMinutes(s, period, day) != null);
+  return routeHistorySnapshots(entry).oldestFirst.filter(s =>
+    periodMinutes(s, period, day) != null && !(extras.has(s) && mainValuedByYear.has(s.year) && !mainValuedByYear.get(s.year)));
+}
+
 export function formatXLabel(label: string): string {
   const match = label.match(/^(?:([A-Za-z]+)\s+)?(\d{4})$/);
   if (match) {

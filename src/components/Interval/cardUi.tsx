@@ -1,5 +1,3 @@
-export { default as CardDirectionRow } from './RouteDirectionRow';
-
 export {
   CARD_TITLE, CARD_HEADER_BLOCK, CARD_HEADER_ONLY, SIDEBAR_CARD_BODY, CARD_SUMMARY,
   CARD_BODY_TEXT, CardBodyText, CARD_CALLOUT, CARD_CALLOUT_HEADLINE, CARD_CALLOUT_TEXT,

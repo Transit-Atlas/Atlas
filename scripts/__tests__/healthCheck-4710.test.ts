@@ -1,5 +1,5 @@
 import { FULL_REFRESH_TITLE, WEEK_LEAD_MS, isFullRefresh } from '../../.github/scripts/start-weekly-refresh.mjs';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   credentialProblem, dailyDueAt, daysLeft, errorSpike, EXPIRY_WARN_DAYS, isoDay, loadCredentials, markerProblems,
@@ -52,6 +52,21 @@ describe('tokens', () => {
       expect(c.expires === null || /^\d{4}-\d{2}-\d{2}$/.test(c.expires), c.name).toBe(true);
     }
     expect(readFileSync('config/credential-expiries.json', 'utf8')).not.toMatch(/"(value|token|key)"\s*:/);
+  });
+
+  // CIV-6487: an expired token breaks a job silently, so every token or key a workflow reads is tracked here, and every
+  // GitHub secret the check reads live is handed to it.
+  it('tracks every token and key the workflows read, and the health check is given each one it checks live', () => {
+    const tracked = new Set(loadCredentials().map(c => c.name));
+    const dir = '.github/workflows';
+    const read = new Set(readdirSync(dir).flatMap(f => [...readFileSync(`${dir}/${f}`, 'utf8').matchAll(/secrets\.([A-Z0-9_]+)/g)].map(m => m[1])));
+    const tokenLike = [...read]
+      // GITHUB_TOKEN is the run's own token from Actions: it never expires.
+      .filter(n => n !== 'GITHUB_TOKEN' && /(TOKEN|API_KEY|ANTHROPIC_KEY|ACCESS_KEY_ID)$|^LINEAR_API_KEY/.test(n)).sort();
+    expect(tokenLike.filter(n => !tracked.has(n))).toEqual([]);
+    const healthEnv = readFileSync(`${dir}/health-check.yml`, 'utf8');
+    const liveInGithub = loadCredentials().filter(c => c.check !== 'none' && c.where.startsWith('GitHub secret') && read.has(c.name));
+    expect(liveInGithub.filter(c => !healthEnv.includes(`${c.name}: \${{ secrets.${c.name} }}`)).map(c => c.name)).toEqual([]);
   });
 });
 

@@ -1,4 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { parseSpendLines } from '../../shared/apiSpend';
 import JSZip from 'jszip';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -643,6 +646,27 @@ describe('the whole run', () => {
     const { gh, posted } = fakeGh();
     expect(await runLinkFinder({ env: key, agencies, gh, createAsk: () => ask({}), log: () => undefined, today: TODAY })).toBe('all-failed');
     expect(posted).toEqual([]);
+  });
+
+  // CIV-6389: the 2026-12-21 run's line read "date":"20261221" and Atlas-Internal skipped it as malformed ($2.48 lost).
+  it('records its spend under a YYYY-MM-DD day, the form the spend record keeps', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'spend-'));
+    const file = join(dir, 'spend.jsonl');
+    const { gh } = fakeGh();
+    const askModel: AskModel = async (_agency, _signal, onStats) => {
+      onStats?.({ stopReason: 'end_turn', requests: 1, searchesUsed: 1, searchesAllowed: 5, cap: null, inputTokens: 1000, outputTokens: 100, cacheReadTokens: 0, cacheWriteTokens: 0 });
+      return { outcome: 'nothing_found', link_url: null, source_page_url: null };
+    };
+    const before = process.env.API_SPEND_FILE;
+    process.env.API_SPEND_FILE = file;
+    try {
+      expect(await runLinkFinder({ env: key, agencies, gh, createAsk: () => askModel, log: () => undefined, today: TODAY })).toBe('posted');
+    } finally {
+      if (before === undefined) delete process.env.API_SPEND_FILE; else process.env.API_SPEND_FILE = before;
+    }
+    const records = parseSpendLines(readFileSync(file, 'utf8'));
+    expect(records).toHaveLength(1);
+    expect(records[0]).toMatchObject({ date: '2026-11-09', job: 'link-finder' });
   });
 
   // CIV-1362: usage goes to the workflow log only.

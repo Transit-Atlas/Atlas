@@ -99,6 +99,15 @@ export class TripStopTimes implements ReadonlyMap<string, GtfsStopTime[]> {
   }
 }
 
+/**
+ * CIV-6512: every stop_times row of a feed, for a loop that reads each row's fields while it is on it. Today it is the
+ * row array itself; once the store is columns (CIV-6517) it is one reused cursor, so a loop must never keep the row
+ * (push it, store it, return it) past its own iteration: copy the fields it needs instead.
+ */
+export function readStopTimes<T extends object = GtfsStopTime>(source: { readonly stopTimes?: readonly T[] }): Iterable<Readonly<T>> {
+  return source.stopTimes ?? [];
+}
+
 const views = new WeakMap<readonly GtfsStopTime[], StopTimesView>();
 const EMPTY: readonly GtfsStopTime[] = Object.freeze([]);
 

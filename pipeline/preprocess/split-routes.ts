@@ -9,6 +9,7 @@
  * named by its short name: Miami-Dade's route_id changes between feed versions (30979, 31009).
  */
 import type { GtfsData, GtfsRoute } from '../../types/gtfs.js';
+import { readStopTimes } from '../stopTimesView';
 
 export interface RouteSplitPart {
   shortName: string;
@@ -44,7 +45,7 @@ export function splitRoutes(gtfs: GtfsData, splits: readonly RouteSplit[]): { gt
     if (![...bySplit.values()].includes(split)) throw new Error(`routeSplits: route ${split.routeShortName} is not in the feed`);
   }
   const served = new Map<string, Set<number>>();
-  for (const st of gtfs.stopTimes) {
+  for (const st of readStopTimes(gtfs)) {
     const split = tripSplit.get(st.trip_id);
     if (!split) continue;
     const names = `${stopName.get(st.stop_id) ?? ''}\u0000${parentName.get(st.stop_id) ?? ''}`;

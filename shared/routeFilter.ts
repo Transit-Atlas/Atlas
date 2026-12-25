@@ -24,9 +24,7 @@ export function passesRouteFilter(
   const isCorridor = !!p.isCorridor;
   // routesForStop drives stop-card sidebar and map dimming (sibling stopHeadways match)
 
-  // Strip -corridors suffix so corridor layers (keyed as "{slug}-corridors") still pass the agency filter.
-  const agencySlug = slug.endsWith('-corridors') ? slug.slice(0, -10) : slug;
-  if (filters.agencies.size > 0 && !filters.agencies.has(agencySlug)) return false;
+  if (filters.agencies.size > 0 && !filters.agencies.has(slug)) return false;
   if (filters.livePollingOnly && p.routeId && !isLivePollingRoute(slug, p.routeShortName)) return false;
 
   if (isCorridor) {
@@ -50,14 +48,14 @@ export function passesRouteFilter(
       hideSpan: filters.hideSpan,
       hideLimitedService: filters.hideLimitedService,
       partPeriodLines: filters.partPeriodLines,
-    }, agencySlug);
+    }, slug);
   }
 
   // Stops and corridors: their own checks, not the route filter.
   if (filters.modes.size > 0) {
     // On-demand matches booked routes (CIV-1006) as well as the zones.
     const routeModes = [...filters.modes];
-    const modeSlug = (p as ShapeProperties).agencySlug ?? agencySlug;
+    const modeSlug = (p as ShapeProperties).agencySlug ?? slug;
     if (!routeModes.includes(effectiveMode({
       routeType: p.routeType,
       routeLongName: p.routeLongName,

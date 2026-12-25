@@ -48,9 +48,24 @@ export function parseMergeShardsArg(argv: readonly string[]): number | null {
   return count;
 }
 
-/** The targets one shard processes: every count-th one, starting at its index. */
-export function shardTargets<T>(targets: readonly T[], shard: ShardSpec): T[] {
-  return targets.filter((_, i) => i % shard.count === shard.index - 1);
+/**
+ * CIV-6650: agencies too big to share a shard's heap with a hundred others. CTA ran shard 2 out of its 4608 MB heap twice on
+ * 2026-12-21 (runs 50769711145, 50811966502), at its combined corridors, after the agencies before it. TTC (6.4M stop_times
+ * rows) sat in the same shard but had been refused at validation both times, so its later stages never ran; it is here for
+ * its size. Each goes to shard 1 and runs first there, and reprocess-sharded.sh gives shard 1 a bigger heap
+ * (REPROCESS_HEAVY_SHARD_HEAP_MB). The CIV-6497 series is the lasting fix.
+ */
+export const HEAVY_SHARD_SLUGS: readonly string[] = ['ttc', 'cta'];
+
+/**
+ * The targets one shard processes: the heavy agencies first on shard 1, then every count-th one of the rest, starting at
+ * its index. `slugOf` reads a target's slug (targets are slugs themselves by default).
+ */
+export function shardTargets<T>(targets: readonly T[], shard: ShardSpec, slugOf: (t: T) => string = t => String(t)): T[] {
+  const heavy = targets.filter(t => HEAVY_SHARD_SLUGS.includes(slugOf(t)));
+  const rest = targets.filter(t => !HEAVY_SHARD_SLUGS.includes(slugOf(t)));
+  const mine = rest.filter((_, i) => i % shard.count === shard.index - 1);
+  return shard.index === 1 ? [...heavy, ...mine] : mine;
 }
 
 export function shardResultPath(outputDir: string, index: number): string {

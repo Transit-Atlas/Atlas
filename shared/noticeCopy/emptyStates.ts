@@ -1,6 +1,6 @@
 import { NEARBY_ROUTES_METERS } from '../connections.js';
 import { agencyPossessive } from '../agencyArticle.js';
-import { monthDay } from '../dateText.js';
+import { longMonthDay, monthDay } from '../dateText.js';
 import { metresText } from '../unitText.js';
 
 // ---- Loading, errors and empty lists ----
@@ -37,6 +37,12 @@ export const noRoutesMatchText = (modeLabel?: string | null) => `No ${modeLabel 
 // N149 route-stopped (CIV-6292; Ryan, 2026-12-16, picked "MiWay · Not running, back Jan 4"): a search row, or a link's card, for a route out for a break.
 export const stoppedRouteText = (backOn: string) => `Not running, back ${monthDay(backOn)}`;
 
+/**
+ * CIV-6177 (Ryan, 2026-12-20, "1 but worded better"): an agency's page while none of its service runs, with its name as a sentence starts:
+ * "Galloping Goose isn’t running until January 10."
+ */
+export const agencyStoppedText = (agency: string, backOn: string) => `${agency} isn’t running until ${longMonthDay(backOn)}.`;
+
 // N38 no-search-matches
 export const NO_SEARCH_MATCHES = 'No matches found.';
 
@@ -45,6 +51,9 @@ export const NO_SEARCH_MATCHES_NEAR_MAP = 'No routes in this map area match. Ope
 
 // N40 no-agencies-match
 export const NO_AGENCIES_MATCH = 'No agencies match.';
+
+/** The internal Research page's stage filter with nothing at that stage (CIV-5769); internal, so it has no notice code. */
+export const NO_STORIES_MATCH = 'No stories match.';
 
 // N41 in-view-no-agencies: the same words as N40, from one place.
 export const NO_MATCHING_AGENCIES = NO_AGENCIES_MATCH;

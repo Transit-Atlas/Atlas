@@ -15,10 +15,22 @@
 #                                   empty. A spent limit waits for its reset and tries again; any other failure is tried
 #                                   GH_DOWNLOAD_TRIES (3) times, 10 seconds apart. CIV-6282: a finished merge check was
 #                                   thrown away on 2026-12-16 because its result was asked for once, at the limit.
+#   gh_checks_done <run id>         0 once every job of a run but its last, delete-tag, has ended: its result is there, and
+#                                   delete-tag can wait many minutes for a runner (22 on 2026-12-25, CIV-7357). GitHub lists
+#                                   a job only when the jobs before it have ended, so a run without delete-tag in its list
+#                                   isn't done, even when every job listed is.
 #   gh_read <gh args...>            runs gh for a read, on Atlas's own GitHub app when this Mac has its key, so another
 #                                   project using up the account's limit can't stop Atlas's checks (CIV-6288). Without a
 #                                   key, or when the app's call fails, it runs on the normal sign-in. The app can only
 #                                   read, so pushes, issues and tag deletes never come through here.
+#   gh_timed <command...>           runs a gh call, stopped after GH_CALL_SEC (120) seconds, so one that hangs (a dead
+#                                   connection after the Mac slept) fails and is asked again instead of holding the wait (CIV-6704).
+#   gh_pause <seconds>              sleeps between polls, and adds to GH_ASLEEP_SEC any time the clock jumped past it by a
+#                                   minute or more: the Mac was asleep (a sleep's own count stops while the Mac does).
+#                                   It sleeps 15 seconds at a time and returns at once after such a jump, so the caller
+#                                   asks for the run's state as soon as the Mac is awake, not at the end of the old pause.
+#   gh_asleep_note                  says how long that was in all, or nothing (CIV-6704: a run that ended while the lid was
+#                                   closed for 1h50m read as a wait that noticed it 1h40m late).
 # The key is one keychain item, GH_APP_ITEM (atlas-github-app): "<app id> <installation id> <the .pem file in base64>".
 # No value is ever printed or put on a command line.
 # GH_BIN (gh), GH_WAIT_SLEEP (sleep) and GH_WAIT_NOW (date +%s) can be swapped for tests.
@@ -51,12 +63,34 @@ gh_app_token() {
   printf '%s' "$token"
 }
 
+# perl watches the call because macOS has no `timeout`, and gh ignores a plain alarm signal.
+gh_timed() {
+  perl -e 'my $t = shift; my $p = fork; if (!$p) { exec @ARGV or exit 127 } $SIG{ALRM} = sub { kill 9, $p }; alarm $t; waitpid $p, 0; exit($? & 127 ? 124 : $? >> 8)' "${GH_CALL_SEC:-120}" "$@"
+}
+
+GH_ASLEEP_SEC=0
+gh_pause() {
+  local left=$1 part from over
+  while :; do
+    part=$left; if [ "$part" -gt 15 ]; then part=15; fi
+    from=$(gh_now)
+    ${GH_WAIT_SLEEP:-sleep} "$part"
+    over=$(( $(gh_now) - from - part ))
+    if [ "$over" -ge 60 ]; then GH_ASLEEP_SEC=$((GH_ASLEEP_SEC + over)); return 0; fi
+    left=$((left - part))
+    if [ "$left" -le 0 ]; then return 0; fi
+  done
+}
+gh_asleep_note() {
+  if [ "$GH_ASLEEP_SEC" -ge 60 ]; then echo "The Mac was asleep for $((GH_ASLEEP_SEC / 60)) min of this wait; the cloud run went on without it."; fi
+}
+
 gh_read() {
   local token out
   token=$(gh_app_token)
   # Held until it has worked, so a call that fails halfway leaves nothing in front of the second one's output.
-  if [ -n "$token" ] && out=$(GH_TOKEN="$token" "${GH_BIN:-gh}" "$@" 2>/dev/null); then printf '%s\n' "$out"; return 0; fi
-  "${GH_BIN:-gh}" "$@"
+  if [ -n "$token" ] && out=$(GH_TOKEN="$token" gh_timed "${GH_BIN:-gh}" "$@" 2>/dev/null); then printf '%s\n' "$out"; return 0; fi
+  gh_timed "${GH_BIN:-gh}" "$@"
 }
 
 gh_poll() {
@@ -64,7 +98,7 @@ gh_poll() {
   GH_WAIT_SLEPT=0
   out=$(gh_read "$@" 2>/dev/null); rc=$?
   if [ "$rc" -eq 0 ]; then printf '%s\n' "$out"; return 0; fi
-  read -r remaining reset <<<"$("${GH_BIN:-gh}" api rate_limit -q '"\(.resources.core.remaining) \(.resources.core.reset)"' 2>/dev/null)"
+  read -r remaining reset <<<"$(gh_timed "${GH_BIN:-gh}" api rate_limit -q '"\(.resources.core.remaining) \(.resources.core.reset)"' 2>/dev/null)"
   if [ "${remaining:-1}" = 0 ] && [ -n "${reset:-}" ]; then
     now=$(gh_now)
     pause=$(( reset - now + 5 ))
@@ -80,6 +114,11 @@ gh_poll() {
 gh_poll_again() {
   gh_poll "$@" && return 0
   [ "${GH_WAIT_SLEPT:-0}" -gt 0 ] && gh_poll "$@"
+}
+
+gh_checks_done() {
+  [ "$(gh_poll api "repos/{owner}/{repo}/actions/runs/$1/jobs?per_page=100" \
+    -q '[.jobs[] | select(.name != "delete-tag")] as $checks | ($checks | length) > 0 and ($checks | length) < (.jobs | length) and all($checks[]; .status == "completed")')" = true ]
 }
 
 gh_download() {

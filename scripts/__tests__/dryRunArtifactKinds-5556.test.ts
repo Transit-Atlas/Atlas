@@ -6,7 +6,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { describe, expect, it } from 'vitest';
-import { fileChangeNotes, readSide } from '../audit/compare-dry-runs';
+import { fileChangeNotes, readSide, SECTIONS_FILES_LABEL, STRETCHES_FILES_LABEL } from '../audit/compare-dry-runs';
 
 describe('the dry-run artifact carries every compared kind (CIV-5556)', () => {
   it('copies and uploads route, stops-meta, stop-edges, sections and stretches files', () => {
@@ -31,7 +31,19 @@ describe('the dry-run artifact carries every compared kind (CIV-5556)', () => {
     const base = side('{"a":1}'), change = side('{"a":2}');
     expect([...change.agencies.keys()]).toEqual(['ttc']);
     expect([...change.stretches.keys()]).toEqual(['ttc']);
-    expect(fileChangeNotes('Stretches files', base.stretches, change.stretches)).toEqual(['Stretches files: 1 of 1 agencies changed (ttc).']);
-    expect(fileChangeNotes('Sections files', base.sections, change.sections)).toEqual(['Sections files: 0 of 1 agencies changed.']);
+    expect(fileChangeNotes(STRETCHES_FILES_LABEL, base.stretches, change.stretches)).toEqual([`${STRETCHES_FILES_LABEL}: 1 of 1 agencies changed (ttc).`]);
+    expect(fileChangeNotes(SECTIONS_FILES_LABEL, base.sections, change.sections)).toEqual([`${SECTIONS_FILES_LABEL}: 0 of 1 agencies changed.`]);
+  });
+});
+
+describe('the report names each file kind by what it holds (CIV-6531)', () => {
+  it("never calls the map's stretches file plain 'Stretches files', and points card stretch rows to card rows", () => {
+    // CIV-6520's dry run read "Stretches files: 0 changed" as "no Shared stretch row changed" while 95 agencies' rows moved.
+    const src = readFileSync('scripts/audit/compare-dry-runs.ts', 'utf8');
+    expect(src).not.toMatch(/['`]Stretches files['`:]/);
+    expect(src).not.toMatch(/['`]Sections files['`:]/);
+    expect(STRETCHES_FILES_LABEL).toContain('map');
+    expect(STRETCHES_FILES_LABEL).toContain('counted under card rows');
+    expect(SECTIONS_FILES_LABEL).toContain('colour');
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GtfsData, GtfsStopTime } from '../../types/gtfs';
-import { interpolateUntimedStops } from '../transforms/interpolate-untimed-stops';
+import { fillPartlyTimedStops, interpolateUntimedStops } from '../transforms/interpolate-untimed-stops';
 
 const st = (seq: number, time: string, dist?: number): GtfsStopTime => ({
   trip_id: 't1', stop_id: `s${seq}`, stop_sequence: String(seq), arrival_time: time, departure_time: time,
@@ -40,5 +40,36 @@ describe('interpolateUntimedStops', () => {
     const { gtfs, filled } = run([st(1, '07:00:00'), st(2, '07:05'), st(3, '07:10:00')]);
     expect(filled).toBe(0);
     expect(gtfs.stopTimes[1].departure_time).toBe('07:05');
+  });
+});
+
+// CIV-6277: Bangor A's stop 161052 has a time on every other bus only, and read as a part of the route with half the buses.
+describe('fillPartlyTimedStops', () => {
+  const trip = (trip_id: string, times: string[], stops = times.map((_, i) => `s${i}`)) => times.map((time, i): GtfsStopTime => ({
+    trip_id, stop_id: stops[i], stop_sequence: String(i + 1), arrival_time: time, departure_time: time, shape_dist_traveled: undefined,
+  }));
+  const fill = (...trips: GtfsStopTime[][]) => {
+    const { gtfs, filled } = fillPartlyTimedStops({ trips: trips.map(t => ({ trip_id: t[0].trip_id, route_id: 'A' })), stopTimes: trips.flat() } as unknown as GtfsData);
+    return { filled, times: gtfs.stopTimes.map(s => s.departure_time) };
+  };
+
+  it('fills a stop another trip of the same stops is timed at', () => {
+    expect(fill(trip('t1', ['07:15:00', '', '07:25:00']), trip('t2', ['07:45:00', '07:53:00', '07:55:00'])))
+      .toEqual({ filled: 1, times: ['07:15:00', '07:20:00', '07:25:00', '07:45:00', '07:53:00', '07:55:00'] });
+  });
+
+  it('leaves a route the agency keeps as the feed has it (Bangor A, until CIV-7051)', () => {
+    const trips = [trip('t1', ['07:15:00', '', '07:25:00']), trip('t2', ['07:45:00', '07:53:00', '07:55:00'])];
+    const gtfs = { trips: trips.map(t => ({ trip_id: t[0].trip_id, route_id: 'A' })), stopTimes: trips.flat() } as unknown as GtfsData;
+    expect(fillPartlyTimedStops(gtfs, ['A']).filled).toBe(0);
+    expect(fillPartlyTimedStops(gtfs, ['V']).filled).toBe(1);
+  });
+
+  it('leaves a stop no trip is timed at blank', () => {
+    expect(fill(trip('t1', ['07:15:00', '', '07:25:00']), trip('t2', ['07:45:00', '', '07:55:00'])).filled).toBe(0);
+  });
+
+  it("leaves a stop blank where only a trip on other stops is timed there", () => {
+    expect(fill(trip('t1', ['07:15:00', '', '07:25:00']), trip('t2', ['07:45:00', '07:53:00', '07:55:00'], ['s0', 's1', 's9'])).filled).toBe(0);
   });
 });

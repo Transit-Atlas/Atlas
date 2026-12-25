@@ -546,6 +546,18 @@ describe('parseGtfsZip keepLongShapeJumps (#776)', () => {
     expect(gtfs.shapes.find(s => s.id === 'trunk')!.points).toHaveLength(20);
   });
 
+  // CIV-6706 (#2006): NJ Transit's trains leave New York Penn with two points a metre apart, then a 3 km step under the Hudson.
+  // With no direction to judge the step by, the guard cut the line there and its stations fell off it.
+  it('keeps a line whose first real step is a tunnel when the agency opts in (NJ Transit out of New York Penn)', async () => {
+    const zip = await JSZip.loadAsync(await feed(1, 2));
+    const rows = ['shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence', 'trunk,40.750046,-73.992358,1', 'trunk,40.750048,-73.992366,2'];
+    for (let i = 0; i < 10; i++) rows.push(`trunk,${(40.762999 + i * 0.0003).toFixed(6)},${(-74.02259 - i * 0.0007).toFixed(6)},${i + 3}`);
+    zip.file('shapes.txt', rows.join('\n') + '\n');
+    const buf = await zip.generateAsync({ type: 'arraybuffer' });
+    expect((await parseGtfsZip(buf)).shapes[0].points).toHaveLength(2);
+    expect((await parseGtfsZip(buf, undefined, { keepLongShapeJumps: true })).shapes[0].points).toHaveLength(12);
+  });
+
   it('cuts a rail shape at a reversal as it cuts a bus shape (CIV-2025: no rail exemption)', async () => {
     const gtfs = await parseGtfsZip(await feed(-1, 2));
     expect(gtfs.shapes.find(s => s.id === 'trunk')!.points).toHaveLength(10);

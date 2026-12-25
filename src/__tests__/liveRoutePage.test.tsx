@@ -377,7 +377,11 @@ describe('Live route dashboard', () => {
     expect(await screen.findByText("The 512 isn’t included yet.")).toBeTruthy();
     unmount();
     renderPage(new Error('down'));
-    expect(await screen.findByText(/didn’t answer. Start Live with "npm run live"/)).toBeTruthy();
+    // CIV-6163 (Ryan picked 1): a failed read keeps the page's title and names it, with the shared Retry, never a local-server hint.
+    expect(await screen.findByText('TTC 505 couldn’t load.')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'TTC 505' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+    expect(screen.queryByText(/npm run live/)).toBeNull();
   });
 
   it('every route page leads back to the agency page with the Live map’s "← TTC", held and unknown routes too (CIV-1446)', async () => {

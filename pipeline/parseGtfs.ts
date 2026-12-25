@@ -4,6 +4,7 @@ import Papa from 'papaparse';
 import { StringDecoder } from 'node:string_decoder';
 import { GtfsData, GtfsShape, GtfsCalendar, GtfsCalendarDate, ShapeAnomaly } from '../types/gtfs';
 import { haversineDistance, bearing, bearingDiff } from './utils.js';
+import { dayNumber } from './service-days/days.js';
 import { EARTH_RADIUS_M } from '../shared/rules/limits.js';
 
 /**
@@ -510,9 +511,7 @@ export function synthesizeCalendarFromDates(calendarDates: GtfsCalendarDate[]): 
         // entirely. Result: every Monday and Thursday pooled that service_id's low-frequency
         // Sunday trips in with the real weekday trips (Suffolk County Transit route 66: real
         // ~30 min weekday headway computed as 16/22 min, #338).
-        const my = parseInt(minDate.substring(0, 4)), mm = parseInt(minDate.substring(4, 6)) - 1, md = parseInt(minDate.substring(6, 8));
-        const xy = parseInt(maxDate.substring(0, 4)), xm = parseInt(maxDate.substring(4, 6)) - 1, xd = parseInt(maxDate.substring(6, 8));
-        const spanDays = (new Date(xy, xm, xd).getTime() - new Date(my, mm, md).getTime()) / 86400000;
+        const spanDays = dayNumber(maxDate) - dayNumber(minDate);
         const totalWeeks = Math.max(1, spanDays / 7);
         const threshold = Math.max(2, totalWeeks * 0.2);
 

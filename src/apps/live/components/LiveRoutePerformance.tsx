@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { liveDirectionLabel } from '../../../../shared/cleanHeadsign';
-import { CardDirectionRow, CardHelpNotice, CardSectionLabel, SidebarCardSection } from '../../../components/Interval/cardUi';
+import { CardHelpNotice, CardSectionLabel, SidebarCardSection } from '../../../components/Interval/cardUi';
+import CardDirectionRow from '../../../components/Interval/RouteDirectionRow';
 import { countOf } from '../../../../shared/overflowText';
 import { useSegmentDelayStatus } from '../../../hooks/useSegmentDelay';
 import { useNowSec } from '../../../hooks/useNowSec';

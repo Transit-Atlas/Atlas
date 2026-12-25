@@ -1,6 +1,7 @@
 import type { GtfsData } from '../types/gtfs';
 import type { CorrectionNotice } from '../shared/correctionNotices.js';
-import { isNonPassengerHeadsign } from '../shared/nonPassengerHeadsign.js';
+import { destinationOnStopSigns, isNonPassengerHeadsign } from '../shared/nonPassengerHeadsign.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /**
  * A config's `agencyId`: which agency_ids it takes out of a multi-agency feed. One id or a list keeps those agencies;
@@ -150,8 +151,27 @@ export function filterGtfsByExcludedShortNames(gtfs: GtfsData, excludeShortNames
 const headsignKey = (headsign: string | undefined | null) => (headsign ?? '').trim().toLowerCase();
 
 /**
+ * CIV-6742: trips headed "not in service" whose own stops name a real destination carry passengers (Kingston 2 to the VIA
+ * station), so they take that destination as their headsign and are kept like any other trip.
+ */
+export function nameTripsFromStopSigns(gtfs: GtfsData): { gtfs: GtfsData; named: number } {
+  const marked = (gtfs.trips ?? []).filter(trip => isNonPassengerHeadsign(trip.trip_headsign));
+  if (!marked.length) return { gtfs, named: 0 };
+  const signs = new Map<string, (string | undefined)[]>(marked.map(trip => [trip.trip_id, []]));
+  for (const st of readStopTimes(gtfs)) signs.get(st.trip_id)?.push(st.stop_headsign);
+  const names = new Map<string, string>();
+  for (const [id, onStops] of signs) {
+    const name = destinationOnStopSigns(onStops);
+    if (name) names.set(id, name);
+  }
+  if (!names.size) return { gtfs, named: 0 };
+  return { gtfs: { ...gtfs, trips: gtfs.trips!.map(trip => (names.has(trip.trip_id) ? { ...trip, trip_headsign: names.get(trip.trip_id)! } : trip)) }, named: names.size };
+}
+
+/**
  * Remove trips that are not passenger service: every agency's trips whose headsign says "not in service" or "out of service"
- * (CIV-4946), plus any headsign the agency's excludeTripHeadsigns lists (whole text, any case).
+ * (CIV-4946), plus any headsign the agency's excludeTripHeadsigns lists (whole text, any case). nameTripsFromStopSigns runs
+ * first, so a trip that carries passengers no longer has such a headsign here.
  */
 export function filterGtfsByExcludedTripHeadsigns(gtfs: GtfsData, excludedHeadsigns: readonly string[] = []): GtfsData {
   const excluded = new Set(excludedHeadsigns.map(headsignKey));

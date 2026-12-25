@@ -56,6 +56,7 @@
 import { configNames } from './agencyIdentity.js';
 import { logGateRun } from './gateHoldLog.js';
 import { reprocessArchivePick } from './archivePick.js';
+import { timetableUsed, type TimetableUsed } from './timetablesUsed.js';
 import { invalidNewerArchiveReason } from './invalidArchiveRefusal.js';
 import { archiveLister } from './archiveListingPin.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -72,7 +73,7 @@ import { runWithConcurrency } from './utils.js';
 import { uploadedArtifactSuffixes, parseRunPrefixArg } from './runArtifacts.js';
 import { parseMergeShardsArg, parseShardArg, readShardResults, shardResultPath, shardTargets, type ShardResult } from './reprocessShards.js';
 import { feedDateRefusal, matchesExpiredFeedPin, type ExpiredFeedPin, liveExpiryToCompare } from './archiveSelection.js';
-import { peekFeedDates, zipFileDate } from './feedDates.js';
+import { peekFeedDates, zipFileDate, feedWeekdayServicesWithoutTrips } from './feedDates.js';
 import { outputDropRefusal, type ArtifactCounts } from './dropGuard.js';
 import { includeHiddenArgError, includeUnrefreshedArgError, reprocessAllowsMissingLive, isReprocessTarget, parseSkipSlugs, partitionSkippedSlugs, skipSlugArgErrors, reprocessCountryLaunchSkip } from './reprocessArgs.js';
 import {
@@ -90,6 +91,7 @@ import {
   gateOverridesForRun,
   hasRedHeadwayShift,
   isSameFeedCalendarSwitch,
+  liveReleaseAgencies,
   releaseBaselineReader,
   summarizeArtifact,
   unknownOverrideSlugs,
@@ -102,6 +104,8 @@ import {
   type SameWeekLive,
 } from './releaseDiff.js';
 import { sameWeekLiveCounts } from './refresh/sameWeekDrop.js';
+import { isPastWeekRun, listLiveDifferences } from './pastWeekRun.js';
+import { NOT_ON_SITE_REASON } from './reprocessArgs.js';
 import type { AgencyEntry } from './refresh/types.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../shared/artifactSchema.js';
 import { assessByCounts, type FeedQuality } from '../shared/feedQuality.js';
@@ -170,6 +174,8 @@ interface ReportRow {
    * only a warning: it never changes `status`, so the agency's map files go ahead and Studio keeps its last file.
    */
   studioVehicles?: { status: 'built' | 'failed'; ms: number; reason?: string };
+  /** CIV-7280: the exact version of every timetable this agency was built from, its extra feeds included. */
+  timetables?: TimetableUsed[];
 }
 
 class Refusal extends Error {}
@@ -196,6 +202,8 @@ const localArchiveDir = process.env.ATLAS_LOCAL_ARCHIVE_DIR
   : null;
 assertKnownFlags(process.argv.slice(2), { '--write': 'flag', '--include-hidden': 'flag', '--include-unrefreshed': 'flag', '--i-am-launching-country': 'flag', '--allow-drop': 'flag', '--allow': 'value', '--only-slug': 'value', '--skip-slug': 'value', '--run-prefix': 'value', '--shard': 'value', '--merge-shards': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 const writeToR2 = process.argv.includes('--write');
+const pastWeek = isPastWeekRun(); // CIV-7101: a dry run of a past week isn't held for being behind live
+if (pastWeek && writeToR2) throw new Error('ATLAS_RUN_AT is in the past: a run of a past week is for dry runs only, never --write (CIV-7101).');
 // CIV-522: with --run-prefix atlas/runs/<run id>, --write puts each agency's files under that prefix
 // and leaves the top-level files alone; promote-run-artifacts copies them up once the release is public.
 const runPrefix = parseRunPrefixArg(process.argv.slice(2), '--run-prefix');
@@ -235,14 +243,16 @@ function localArchivePath(fileStem: string): string | null {
   return existsSync(path) ? path : null;
 }
 
-async function readSupplementalFeed(agency: Agency, url: string): Promise<Buffer> {
+async function readSupplementalFeed(agency: Agency, url: string, used: TimetableUsed[]): Promise<Buffer> {
   const index = (agency.supplementalFeedUrls ?? []).indexOf(url);
   const stem = supplementalArchiveStem(agency.slug, index);
   const localPath = localArchivePath(stem);
-  if (localPath) return readFileSync(localPath);
   const archiveKey = agency.lastSupplementalFeeds?.[index]?.rawArchiveKey;
-  const archived = archiveKey ? await r2GetArchiveBuffer(`gtfs/archive/${stem}/${archiveKey}.zip`) : null;
-  return archived ?? downloadFeedBuffer(url);
+  const key = !localPath && archiveKey ? `gtfs/archive/${stem}/${archiveKey}.zip` : null;
+  const archived = key ? await r2GetArchiveBuffer(key) : null;
+  const buf = localPath ? readFileSync(localPath) : archived ?? await downloadFeedBuffer(url);
+  used.push(timetableUsed(stem, archived ? key : null, buf));
+  return buf;
 }
 
 /**
@@ -275,6 +285,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
       ? readFileSync(localPath)
       : pinned ?? await r2GetArchiveBuffer(sourceKey!);
     if (!body) throw new Error(`could not read ${sourceKey ?? localPath}`);
+    const timetables = row.timetables = [timetableUsed(agency.slug, sourceKey, body)];
 
     console.log(`\n${agency.slug}: ${row.sourceKey} (${row.selection})`);
     // The same expiry the publish step reads from index.json (#875): a placeholder calendar
@@ -283,10 +294,10 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const { feedStart, feedExpiry: calendarEnd, feedInfoEnd, calendarOnlyEnd, feedContact } = processedDates;
     const feedExpiry = recordedFeedExpiry(feedInfoEnd, calendarEnd, todayYmd, calendarOnlyEnd);
     row.feedExpiry = feedExpiry;
-    const dateRefusal = feedDateRefusal(feedExpiry, liveExpiryToCompare(sourceKey, agency), agencyTodayYmd(agency), pinned ? agency.expiredFeedPin!.feedExpiry : null, todayYmd);
+    const dateRefusal = feedDateRefusal(feedExpiry, pastWeek ? null : liveExpiryToCompare(sourceKey, agency), agencyTodayYmd(agency), pinned ? agency.expiredFeedPin!.feedExpiry : null, todayYmd);
     if (dateRefusal) throw new Refusal(dateRefusal);
 
-    const supplementalFeeds = await loadSupplementalFeeds(agency, url => readSupplementalFeed(agency, url));
+    const supplementalFeeds = await loadSupplementalFeeds(agency, url => readSupplementalFeed(agency, url, timetables));
     // The safeguard's file date: the archive upload, or for a pinned or local file the agency's record,
     // else the zip's own date (#1253), never the last refresh.
     const fileDate = selected?.uploaded ?? agency.feedObtainedAt ?? await zipFileDate(body, todayYmd) ?? null;
@@ -311,7 +322,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const sameWeek = live && dropIsDayCountsOnly(live.counts, next.counts)
       ? await sameWeekLiveCounts(agency as AgencyEntry, agency.lastRawArchiveKey, result.serviceWeekStart, message => process.stdout.write(`  ${message}`))
       : null;
-    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
+    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(body, agencyTodayYmd(agency)) }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
       ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256
@@ -403,6 +414,7 @@ async function gateProcessedRows(rows: ReportRow[], registry: Agency[]): Promise
     registry: registry as Array<{ slug: string; center?: number[]; bbox?: number[] }>,
     todayYmd: slug => agencyTodayYmd(registry.find(a => a.slug === slug) ?? {}),
     allowMissingLive: reprocessAllowsMissingLive(includeUnrefreshed, writeToR2),
+    liveListed: await liveReleaseAgencies(r2Get),
   });
   let sameWeekFlags = flags;
   for (const row of processed) {
@@ -411,7 +423,7 @@ async function gateProcessedRows(rows: ReportRow[], registry: Agency[]): Promise
     if (input.calendarSwitch && hasRedHeadwayShift(sameWeekFlags, row.slug)) sameWeekFlags = acceptCalendarSwitch(sameWeekFlags, row.slug, input.calendarSwitch);
     else delete input.calendarSwitch;
   }
-  const result = applyOverrides(sameWeekFlags, overrides);
+  const result = applyOverrides(pastWeek ? listLiveDifferences(sameWeekFlags) : sameWeekFlags, overrides);
   const report = buildGateReport(gateRunId(writeToR2 ? 'reprocess' : 'reprocess-dry'), 'reprocess-derived-artifacts', processed.map(row => row.slug), overrides, result);
   console.log(`\n${formatGateSummary(report, writeGateReport(report))}`);
   // CIV-2312: a publish's holds go in the committed log its metadata pull request carries; a dry run's never do.
@@ -514,7 +526,7 @@ async function main(): Promise<void> {
   // publishing routes with no fare (#1535). A shard merge reprocesses nothing, so it skips the read.
   const fareOverrides = mergeShards ? {} : await loadFareOverrides();
   if (shard) {
-    const mine = shardTargets(targets, shard);
+    const mine = shardTargets(targets, shard, agency => agency.slug);
     console.log(`Shard ${shard.index}/${shard.count}: reprocessing ${mine.length} of ${targets.length} ${includeHidden ? 'named (hidden included)' : 'production-visible'} agencies from archived GTFS (concurrency ${concurrency}).`);
     const shardRows = await runWithConcurrency(mine.map(agency => () => processAgency(agency, fareOverrides)), concurrency);
     const result: ShardResult<ReportRow, unknown, unknown> = {
@@ -537,7 +549,7 @@ async function main(): Promise<void> {
 
   rows.push(...selected
     .filter(agency => !shouldProcess(agency))
-    .map(agency => ({ slug: agency.slug, status: 'skipped' as const, reason: 'not production-visible or no refresh marker' })));
+    .map(agency => ({ slug: agency.slug, status: 'skipped' as const, reason: NOT_ON_SITE_REASON })));
   rows.push(...skipRows);
   rows.push(...[...countrySkips].map(([slug, reason]) => ({ slug, status: 'skipped' as const, reason })));
   if (mergeShards) {

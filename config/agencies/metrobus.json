@@ -25,8 +25,8 @@
   "feedUrl": "http://www.metrobustransit.ca/google/google_transit.zip",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-758/latest.zip",
   "lastFeedExpiry": "20270103",
-  "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-12-11",
+  "lastFeedVersion": "20261216",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "St. John's, Newfoundland and Labrador",
     "Mount Pearl, Newfoundland and Labrador",
@@ -46,7 +46,7 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 106,
+      "featureCount": 72,
       "feedExpiry": "20270103",
       "routeCount": 22,
       "problemShapes": 0,
@@ -54,25 +54,55 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://www.metrobustransit.ca/google/google_transit.zip",
   "lastPeekedExpiry": "20270103",
-  "feedRefreshStatus": "held",
+  "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "9572260237f41d7f",
-  "feedObtainedAt": "20261211",
+  "lastServiceWeek": "95a74b52dd6abd03",
+  "feedObtainedAt": "20261221",
   "lastFeedStart": "20261026",
-  "lastRawArchiveKey": "20270103-53259b01f68f8a6d",
-  "lastFeedContentKey": "c07b7f45f4d0fd71",
+  "lastRawArchiveKey": "20270103-edf5141e468bb75e",
+  "lastFeedContentKey": "c660511bd5231638",
   "lastTimetableKey": "b60c38b68dc203f2",
   "timetableChangedAt": "20261021",
   "lastProcessConfigKey": "0ed2c636b95d0551",
-  "refusedFeedSha256": "28cb96e2db3017049e66878133b8529b44eadafb2b5b13a7ce5dd16e4e0d0bdf",
-  "refusedSince": "20261221",
-  "refusedConfigKey": "fc1ecc3f628f8b67"
+  "sameWeekDrop": {
+    "feed": "gtfs/archive/metrobus/20270103-53259b01f68f8a6d.zip",
+    "weekStart": "20261221",
+    "counts": {
+      "stops": 923,
+      "stopPoints": 923,
+      "routes": 22,
+      "lines": 22,
+      "stopsServed": {
+        "Weekday": 870,
+        "Sunday": 733
+      },
+      "departures": {
+        "Weekday": 849,
+        "Sunday": 362
+      }
+    },
+    "forCounts": {
+      "stops": 923,
+      "stopPoints": 923,
+      "routes": 22,
+      "lines": 22,
+      "stopsServed": {
+        "Weekday": 870,
+        "Sunday": 733
+      },
+      "departures": {
+        "Weekday": 849,
+        "Sunday": 362
+      }
+    }
+  },
+  "lastServiceStart": "20261026",
+  "historyWaiting": "holiday"
 }

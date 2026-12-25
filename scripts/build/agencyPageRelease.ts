@@ -19,7 +19,8 @@ export function pruneReleaseCache(releaseId: string, cacheRoot: string | null = 
   for (const dir of readdirSync(cacheRoot)) if (dir !== releaseId) rmSync(join(cacheRoot, dir), { recursive: true, force: true });
 }
 
-type RouteFile = { features: Feature[] };
+/** CIV-6177: resumingRoutes is each route between seasons and the first day it runs again (yyyymmdd, pipeline/seasonalPause.ts). */
+type RouteFile = { features: Feature[]; resumingRoutes?: Record<string, string> };
 const isRouteFile = (data: unknown): data is RouteFile => Array.isArray((data as RouteFile | null)?.features);
 
 /**

@@ -5,7 +5,7 @@ import SiteHeader, { MAIN_CONTENT_ID } from '../SiteHeader';
 import { SKIP_TO_CONTENT } from '../../../shared/noticeCopy';
 import ModeTag from '../ModeTag';
 import { INTERNAL_GROUPS, INTERNAL_HEADER_LINKS } from '../../../shared/internalPages';
-import { INTERNAL_PATH, LIVE_PATH } from '../../../shared/pagePaths';
+import { ANALYTICS_PATH, BUILD_STATS_PATH, LIVE_PATH, MCP_DOCS_PATH, STUDIO_PATH } from '../../../shared/rules/paths';
 
 describe('SiteHeader on phones (CIV-1301)', () => {
   it('hides Docs below the sm breakpoint, so the other links fit on one line; it stays in the footer', () => {
@@ -36,13 +36,11 @@ describe('skip link (CIV-6113)', () => {
 });
 
 describe('internal links (CIV-1872)', () => {
-  it('puts the local-only links in their own nav, ending with More, and keeps Studio out of the public one', () => {
+  it('puts the local-only links in their own nav, in the order Ryan gave (CIV-6890), and keeps Studio out of the public one', () => {
     render(<SiteHeader />);
     const internal = screen.getByRole('navigation', { name: 'Internal pages' });
-    expect([...internal.querySelectorAll('a')].map(a => a.textContent?.replace(/\s*→$/, ''))).toEqual(INTERNAL_HEADER_LINKS.map(l => l.label));
-    // More carries the same arrow as Go to Atlas.
-    expect(internal.querySelectorAll('a')[INTERNAL_HEADER_LINKS.length - 1].innerHTML).toBe(screen.getByRole('link', { name: /Go to Atlas/ }).innerHTML.replace('Go to Atlas', 'More'));
-    expect(internal.querySelectorAll('a')[INTERNAL_HEADER_LINKS.length - 1]).toHaveAttribute('href', INTERNAL_PATH);
+    expect([...internal.querySelectorAll('a')].map(a => a.textContent?.replace(/\s*→$/, ''))).toEqual(['Studio', 'Live', 'Analytics', 'Build', 'MCP']);
+    expect([...internal.querySelectorAll('a')].map(a => a.getAttribute('href'))).toEqual([STUDIO_PATH, LIVE_PATH, ANALYTICS_PATH, BUILD_STATS_PATH, MCP_DOCS_PATH]);
     expect(screen.getByRole('navigation', { name: 'Site navigation' }).textContent).not.toMatch(/Studio|Status/);
     expect(screen.getAllByRole('link', { name: /Go to Atlas/ })).toHaveLength(1);
     // The row carries the word Internal on the left, in the pale selected tint (never a dark fill).
@@ -50,14 +48,14 @@ describe('internal links (CIV-1872)', () => {
     expect(internal.className).toContain('bg-[var(--control-active-bg)]');
   });
 
-  it('lists every internal page once on the home page, and the header links are among them, More, or Live (the main map, not an internal page)', () => {
+  it('lists every internal page once on the home page, and the header links are among them, or Live (the main map, not an internal page)', () => {
     const pages = INTERNAL_GROUPS.flatMap(g => g.pages);
     const paths = pages.map(p => p.path);
     expect(new Set(pages.map(p => p.title)).size).toBe(pages.length);
-    for (const link of INTERNAL_HEADER_LINKS.filter(l => l.path !== INTERNAL_PATH && l.path !== LIVE_PATH)) expect(paths).toContain(link.path);
+    for (const link of INTERNAL_HEADER_LINKS.filter(l => l.path !== LIVE_PATH)) expect(paths).toContain(link.path);
   });
 
-  // #1737: the Internal tag is plain text inside the logo's link, so the whole logo goes to About; More opens the home page.
+  // #1737: the Internal tag is plain text inside the logo's link, so the whole logo goes to About.
   it('leaves the Internal tag as plain text in the logo', () => {
     render(<MemoryRouter><ModeTag word="Internal" /></MemoryRouter>);
     expect(screen.getByText('Internal')).toBeTruthy();

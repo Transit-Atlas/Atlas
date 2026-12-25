@@ -23,11 +23,11 @@ specs=(); while IFS= read -r p; do specs+=("$p"); done < <(paths)
 before="$(git diff --name-only -- "${specs[@]}")"
 for e in "${BASELINES[@]}"; do
   cmd="${e#*|}"
-  # check-line-counts --update exits 1 when a file is still over; it has still written the lowered counts. A real raise
-  # is the merge checks' to report, so only a shrinker that wrote nothing it should have is an error here.
+  # check-line-counts --update exits 3 (STILL_OVER) when a file is still over; it has still written the lowered counts, and
+  # a real raise is the merge checks' to report. Any other exit is a failure: a crash (1, 2, 127), a kill (137) or
+  # step-limit's hang (124) wrote nothing to rely on (CIV-6660).
   scripts/ops/step-limit.sh --quiet nice -n 15 $cmd; rc=$?
-  # line-counts exits 1 when a file grew (the static group reports that); a hang (step-limit's 124) is a failure here too.
-  [ "$rc" = 0 ] || { [ "${e%%|*}" = scripts/line-counts-baseline.json ] && [ "$rc" != 124 ]; } || { echo "shrink-baselines: '$cmd' failed" >&2; exit 2; }
+  [ "$rc" = 0 ] || { [ "${e%%|*}" = scripts/line-counts-baseline.json ] && [ "$rc" = 3 ]; } || { echo "shrink-baselines: '$cmd' failed (exit $rc)" >&2; exit 2; }
 done
 changed="$(git diff --name-only -- "${specs[@]}" | grep -vxF -f <(printf '%s\n' "$before") || true)"
 [ -n "$changed" ] && echo "$changed"

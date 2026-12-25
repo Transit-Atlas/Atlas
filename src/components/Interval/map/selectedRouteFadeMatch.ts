@@ -1,6 +1,6 @@
 import { historyOverlaySlugs, type HistoryMapOverlay } from '../../../context/HistoryMapOverlay';
 import { historyTileKeyExpression } from '../../../../shared/historyYearMap';
-import { routeKeyMatchExpression } from './routeStyle';
+import { routeKeyMatchExpression } from '../../../../shared/tileFilterExprs';
 
 export interface SelectedRouteFadeState {
   historyOverlay: Pick<HistoryMapOverlay, 'slug' | 'slugs' | 'routeShortName'> | null;

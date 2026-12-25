@@ -3,7 +3,7 @@ import { WEEKDAYS } from '../../shared/rules/days.js';
 import { calendarRowsAndChanges, dayNumber, HOLIDAY_WEEK_TRIP_SHARE, MIN_NEW_PERIOD_WEEKS, runningServices, WINDOW_WEEKS_AFTER, ymdOf } from './days.js';
 import { lineKeyOf } from '../dropGuard.js';
 import type { ListingRoutes } from './listingEnd.js';
-import { weekHasHoliday } from './publicHolidays.js';
+import { weekHasHoliday } from '../../shared/publicHolidays.js';
 import type { ServiceWeek } from './serviceWeek.js';
 import type { ServiceDayTableInput } from './types.js';
 

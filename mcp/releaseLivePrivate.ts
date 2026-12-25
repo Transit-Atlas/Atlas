@@ -122,7 +122,7 @@ function fromArchive(slug: string): Built {
   for (const [route, r] of analysed) if (r.v3 && liveFiguresReady(r.v3, liveRouteKey(slug, short(route)))) ready.set(route, { generatedAt: r.generatedAt ?? new Date().toISOString(), v3: r.v3 });
   const routes = [...ready.keys()].map(short);
   if (!routes.length) return { files, routes, manifest: null };
-  // Titles and the ranking come from the agency summary live-segment-delay.ts rebuilds after each route.
+  // Titles and the ranking come from the agency summary analyseArchivedAgency builds after the last route.
   const agencyFile = join(out, `${slug}-agency.json`);
   const summary = existsSync(agencyFile) ? JSON.parse(readFileSync(agencyFile, 'utf8')) as AgencySummary : null;
   const title = (route: string) => summary?.routes.find(x => x.route === route)?.titleLabel ?? `Route ${route}`;

@@ -79,6 +79,7 @@ export interface AgencyFeedConfig extends Omit<GtfsTransformOptions, 'dayTypesFr
   stopValuesOwnDestination?: boolean;
   /** #2195: dedupe gives an unrated tie to the pattern whose row shows more trips (pipeline/featureDedupe.ts). */
   unratedTieMoreTrips?: boolean;
+  unratedPatternStopRoutes?: string[];
   /** CIV-3808: route directions whose converging origins are judged without the stop-share floor (pipeline/convergingOrigins.ts). */
   convergingOriginRows?: ConvergingOriginRow[];
   /** CIV-4854: hand-checked full-route shapes under the short-turn cut-off (pipeline/fullRouteShapes.ts). */
@@ -219,6 +220,8 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     routeNumberFromLongName: agency.routeNumberFromLongName,
     headsignFromLastStop: agency.headsignFromLastStop,
     headsignFromLongName: agency.headsignFromLongName,
+    headsignFromSameStops: agency.headsignFromSameStops,
+    keepBlankDirections: agency.keepBlankDirections,
     lastOpenStopNames: agency.lastOpenStopNames,
     stopIdsFromCodes: agency.stopIdsFromCodes,
     stopRenames: agency.stopRenames,
@@ -249,6 +252,7 @@ export function agencyProcessOptions(agency: AgencyFeedConfig, overrides: Agency
     sharedLineNamesBranches: agency.sharedLineNamesBranches,
     stopValuesOwnDestination: agency.stopValuesOwnDestination,
     unratedTieMoreTrips: agency.unratedTieMoreTrips,
+    unratedPatternStopRoutes: agency.unratedPatternStopRoutes,
     convergingOriginRows: agency.convergingOriginRows,
     fullRouteShapes: agency.fullRouteShapes,
     originOwnTripRows: agency.originOwnTripRows,

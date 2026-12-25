@@ -21,6 +21,21 @@ describe('stop card with none of its routes in the chosen time', () => {
     expect(text.indexOf('No routes stop here')).toBeLessThan(text.indexOf('Nearby routes'));
   });
 
+  // CIV-6957 critic: the row was blank (name and distance only), because the word was passed as a number's label (RTC 82, weekday PM peak).
+  it('writes "Irregular" on a Nearby routes row with no number', () => {
+    const text = render(
+      <StopCard
+        currentStop={{ stopName: 'des Mûriers' }}
+        setSelectedStop={vi.fn()} setSelectedRoute={vi.fn()}
+        stopAgencies={['RTC']} stopAgencyFilter={null} setStopAgencyFilter={vi.fn()}
+        filteredStopRoutes={[]} stopRoutes={[]}
+        period="pmPeak" day="Weekday"
+        nearbyConnections={[{ rKey: 'rtc::82', routeShortName: '82', label: { text: '82', primary: '82', secondary: null } as never, routeLongName: '', agencyName: 'RTC', headway: null, nearestStopName: 'des Mûriers', distanceMeters: 120 }]}
+      />,
+    ).container.textContent ?? '';
+    expect(text).toContain('Irregular');
+  });
+
   it('names the day when the whole day is chosen and no route runs that day', () => {
     const text = render(
       <StopCard

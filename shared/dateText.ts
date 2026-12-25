@@ -40,6 +40,12 @@ export function monthDay(value: string | null | undefined): string | null {
   return p ? `${SHORT_MONTHS[p.month - 1]} ${p.day}` : null;
 }
 
+/** "January 10": the month in full and the day, for a sentence; null when the value isn't a date. */
+export function longMonthDay(value: string | null | undefined): string | null {
+  const p = dateParts(value);
+  return p ? `${LONG_MONTHS[p.month - 1]} ${p.day}` : null;
+}
+
 export function longDate(value: string | null | undefined): string | null {
   const p = dateParts(value);
   return p ? `${LONG_MONTHS[p.month - 1]} ${p.day}, ${p.year}` : null;

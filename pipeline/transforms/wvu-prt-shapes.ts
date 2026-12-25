@@ -1,4 +1,5 @@
 import type { GtfsData } from '../../types/gtfs.js';
+import { readStopTimes } from '../stopTimesView';
 
 const STOP_CODES: Record<string, string> = {
   HSC: 'HSC',
@@ -17,7 +18,7 @@ export function linkWvuPrtShapes(gtfs: GtfsData): GtfsData {
       .filter((entry): entry is [string, string] => Boolean(entry[1])),
   );
   const stopIdsByTrip = new Map<string, Array<{ stopId: string; sequence: number }>>();
-  for (const stopTime of gtfs.stopTimes ?? []) {
+  for (const stopTime of readStopTimes(gtfs)) {
     const stops = stopIdsByTrip.get(stopTime.trip_id) ?? [];
     stops.push({ stopId: stopTime.stop_id, sequence: Number(stopTime.stop_sequence) });
     stopIdsByTrip.set(stopTime.trip_id, stops);

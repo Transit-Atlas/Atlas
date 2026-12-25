@@ -1,9 +1,11 @@
 /**
  * CIV-4153: the clickable stop points and the stops index, moved out of process-core.ts unchanged.
  */
+import { stopHeadsignBitsOf } from './stopHeadsignBits.js';
 import type { GtfsData } from '../types/gtfs.js';
 import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { routeGroupName } from './terminalReadings.js';
+import { readStopTimes } from './stopTimesView.js';
 
 type GtfsRoute = NonNullable<GtfsData['routes']>[number];
 
@@ -29,9 +31,11 @@ export function buildStopFeatures(args: {
   routesByStop: ReadonlyMap<string, ReadonlySet<string>>;
   routeById: ReadonlyMap<string, GtfsRoute>;
   stopRoutePeriodBits: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  /** CIV-5670: each stop's destinations per route, with their period bits (stopHeadsignBits.ts). */
+  stopHeadsignBits?: ReadonlyMap<string, ReadonlyMap<string, ReadonlyMap<string, number>>>;
   stopDirections: ReadonlyMap<string, string>;
 }): GeoJsonFeature[] {
-  const { gtfs, routesByStop, routeById, stopRoutePeriodBits, stopDirections } = args;
+  const { gtfs, routesByStop, routeById, stopRoutePeriodBits, stopHeadsignBits, stopDirections } = args;
   const stopFeatures: GeoJsonFeature[] = [];
   // Unique route short names per stop — more accurate hub detection than raw route_id count,
   // which inflates when agencies use separate IDs per direction or schedule period.
@@ -44,7 +48,7 @@ export function buildStopFeatures(args: {
     uniqueShortsByStop.set(stopId, shorts.size);
   }
 
-  const servedStopIds = new Set((gtfs.stopTimes ?? []).map(st => st.stop_id));
+  const servedStopIds = new Set(Array.from(readStopTimes(gtfs), st => st.stop_id));
   // CIV-1305: each stop's GTFS parent_station and that parent's name, so stop cards can keep a
   // station's platforms together. Left out for a stop with no parent and for a parent itself.
   const stopNameByIdForParents = new Map((gtfs.stops ?? []).map(s => [s.stop_id, s.stop_name]));
@@ -75,6 +79,7 @@ export function buildStopFeatures(args: {
         stopCode: stop.stop_code || null,
         routeIds,
         routePeriodBits: routeIds.map(rid => stopRoutePeriodBits.get(stop.stop_id)?.get(rid) ?? 0),
+        ...(stopHeadsignBits && stopHeadsignBitsOf(stopHeadsignBits, stop.stop_id) ? { routeHeadsigns: stopHeadsignBitsOf(stopHeadsignBits, stop.stop_id) } : {}),
         isHub,
         direction: stopDirections.get(stop.stop_id) ?? null,
         ...parentStationProps(stop, stopNameByIdForParents),

@@ -1,7 +1,7 @@
 /**
  * Build the Live agency dashboard file (CIV-262) from the route analysis files that exist.
  *
- *   npx tsx scripts/live/live-agency-summary.ts [agency=ttc]
+ *   npx tsx scripts/live/live-agency-summary.ts [agency=ttc] [--gtfs <dir>[,<dir>...]]
  *
  * Reads ../_live-data/out/<agency>-<route>-segments.json for every route with Live analysis (shared/livePollingConfig
  * LIVE_ANALYSIS_ROUTES), leaves held routes out (LIVE_DASHBOARD_HOLD, or failing qualityHold) and lists them, counts the agency's routes in its
@@ -9,7 +9,7 @@
  * ../_live-data/out/<agency>-agency.json, which /api/live-agency serves. Light: it reads a few small files, no analysis.
  * Set LIVE_DATA to use another data folder.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { LIVE_ANALYSIS_ROUTES } from '../../shared/livePollingConfig';
 import { LIVE_DASHBOARD_HOLD, LIVE_DASHBOARD_UNCERTAIN_START, liveRouteKey, qualityHold, type LiveV3 } from '../../shared/liveDashboard';
@@ -21,6 +21,7 @@ import { mapStopIdOf } from '../../shared/liveStopIds';
 import { parseCsv } from '../../pipeline/parseGtfs';
 import { csvTextRows, parseCsvText } from '../../shared/csvText';
 import { loadLiveAgencyConfig } from './live-agency-config';
+import { readFeedCoverage } from './live-gtfs-feeds';
 
 /** CIV-4867: quote-aware CSV records, fields may be quoted with "" inside (one parser for the Live scripts). */
 export function csvRows(text: string): string[][] {
@@ -100,6 +101,28 @@ export function writeAgencySummary(agency: string, gtfs: string, out: string): s
 }
 
 /**
+ * Rebuilds the summary, or drops the old one when that fails, so a summary can never be older than the route files beside
+ * it (CIV-305). True when it was written.
+ */
+export function rebuildAgencySummary(agency: string, gtfs: string, out: string): boolean {
+  try {
+    console.log(writeAgencySummary(agency, gtfs, out));
+    return true;
+  } catch (e) {
+    rmSync(resolve(out, `${agency}-agency.json`), { force: true });
+    console.error(`live-agency-summary: could not rebuild the ${agency} summary (${(e as Error).message}); removed the old one so it cannot go stale. Run "npx tsx scripts/live/live-agency-summary.ts ${agency}".`);
+    return false;
+  }
+}
+
+/** The newest of several timetable folders (comma-separated), by the dates they cover: the one the route analysis names routes from. */
+export function newestTimetable(folders: string): string {
+  const dirs = folders.split(',').map(d => d.trim()).filter(Boolean);
+  if (dirs.length < 2) return dirs[0] ?? '';
+  return dirs.map(d => readFeedCoverage(d, f => readCsvByLine(readFileSync(f, 'utf8')))).sort((a, b) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0)).at(-1)!.dir;
+}
+
+/**
  * The timetable the summary reads (#1491): gtfs/candidates/surface when it holds one, else the newest feed under
  * gtfs/candidates/surface-feeds/ (the folders live:analyze reads; the analysis itself passes its newest feed too).
  */
@@ -129,7 +152,9 @@ function main() {
   const agency = process.argv[2] ?? 'ttc';
   const data = resolve(process.env.LIVE_DATA ?? '../_live-data');
   const out = resolve(data, 'out');
-  console.log(writeAgencySummary(agency, summaryTimetable(data), out));
+  // CIV-6682: a batch of routes passes its timetable folders (--gtfs a,b) and builds the summary once, after the last route.
+  const gtfsAt = process.argv.indexOf('--gtfs');
+  if (!rebuildAgencySummary(agency, gtfsAt > 0 ? newestTimetable(process.argv[gtfsAt + 1] ?? '') : summaryTimetable(data), out)) process.exit(1);
   if (process.argv.includes('--check-share')) {
     const at = process.argv.indexOf('--attempted');
     const attempted = at > 0 ? Number(process.argv[at + 1]) : undefined;

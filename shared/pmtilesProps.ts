@@ -1,4 +1,5 @@
 import { PERIOD_KEYS, type PeriodKey } from './config.js';
+import { rowHasNoOwnTrips } from './ownDepartures.js';
 
 /** Nested GeoJSON period maps → flat keys for PMTiles/MVT (tippecanoe drops nested objects). */
 const PERIOD_FLAT_PREFIXES = [
@@ -55,7 +56,14 @@ export function flattenPeriodHeadwayProps(props: Record<string, unknown>): void 
       }
     }
   }
+  // CIV-6315 (#1912): a line none of whose own trips leaves any of its stops in the period (rowHasNoOwnTrips, the card's
+  // CIV-5144 rule) is marked there, so the map doesn't draw it over the route's running line (Spokane 6 "Downtown Spokane
+  // Only", whose four trips are early morning and late night, drew grey at midday). Only the true marks are kept.
+  for (const key of PERIOD_KEYS) if (rowHasNoOwnTrips(props as Parameters<typeof rowHasNoOwnTrips>[0], key)) props[`${NO_OWN_TRIPS_PREFIX}_${key}`] = true;
 }
+
+/** CIV-6315: the flat key prefix marking a period the line has no trips of its own in (`nt_midday`). */
+export const NO_OWN_TRIPS_PREFIX = 'nt';
 
 /** MapLibre property names for period headway coalesce (matches flattenPeriodHeadwayProps). */
 export function periodHeadwayFlatKeys(period: PeriodKey): [string, string, string] {
@@ -89,7 +97,7 @@ export const TILE_ROUTE_SCALAR_KEYS: readonly string[] = [
   'temporaryService', 'temporaryUntil',
 ];
 
-export const TILE_ROUTE_FLAT_KEY = /^(pch|wdpch|hps|msph|wdph|hph|pws|rv|rr|tv|ewf|srv|ppl)_/;
+export const TILE_ROUTE_FLAT_KEY = /^(pch|wdpch|hps|msph|wdph|hph|pws|rv|rr|tv|ewf|srv|ppl|nt)_/;
 
 /** The route properties that go into tiles: the allowed scalars plus the flat period keys. */
 export function pickTileRouteProperties(props: Record<string, unknown>): Record<string, unknown> {

@@ -33,7 +33,7 @@ export function StudioStopCard({ slug, stopId, geo, mapLayers, agencies, day, pe
   const [stopAgencyFilter, setStopAgencyFilter] = useState<string | null>(null);
   const layers = useMemo(() => ({ ...mapLayers, ...(geo ? { [slug]: geo } : {}) }), [mapLayers, geo, slug]);
   const data = useStopCardData({
-    nonCorridorLayers: layers, selectedStop: `${slug}::${stopId}`, currentDay: day, period, agencies, stopAgencyFilter,
+    layers, selectedStop: `${slug}::${stopId}`, currentDay: day, period, agencies, stopAgencyFilter,
   });
   const { currentStop } = data;
   if (!currentStop) return null;

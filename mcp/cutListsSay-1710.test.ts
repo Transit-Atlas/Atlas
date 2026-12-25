@@ -20,7 +20,7 @@ const CUT_LISTS: Record<string, Array<[string, RegExp]>> = {
   // CIV-6396: the stops a place matched, and the agencies or route names a name search found, count what they leave out.
   routes_near: [['atlasData/stopsNear.ts', /matchedStopsOf\(seeds\)/], ['matchedStops.ts', /matchedStopsMore: MCP_ANSWER_NOTES\.matchedStopsMore/]],
   on_demand_zones: [['onDemandTools.ts', /\.\.\.matchedStopsOf\(seeds\)/], ['onDemandTools.ts', /nearCut\.truncated \? \{ more:/]],
-  list_agencies: [['tools.ts', /routesNamedMore: own\.routesMore/], ['atlasData/ranking.ts', /routesMore: MCP_ANSWER_NOTES\.routeNamesMore/], ['tools.ts', /inRouteNamesMore: MCP_ANSWER_NOTES\.agenciesInRouteNamesMore/]],
+  list_agencies: [['listAgenciesSteps.ts', /routesNamedMore: own\.routesMore/], ['atlasData/ranking.ts', /routesMore: MCP_ANSWER_NOTES\.routeNamesMore/], ['listAgenciesSteps.ts', /inRouteNamesMore: MCP_ANSWER_NOTES\.agenciesInRouteNamesMore/]],
 };
 const NO_CUTS_CHECKED = TOOLS.map(t => t.name).filter(n => !(n in CUT_LISTS));
 

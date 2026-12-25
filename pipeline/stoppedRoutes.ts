@@ -9,6 +9,7 @@ import { lineKeyOf } from './dropGuard.js';
 import { lineTripsByDay, type LineServiceInput } from './ordinaryService.js';
 import { calendarRowsAndChanges, dayNumber, runningServices, ymdOf } from './service-days/days.js';
 import type { temporaryServiceByLine } from './temporaryService.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /** `lat` / `lon`: the centre of its stops, to 3 decimals like the search index. `backOn`: YYYY-MM-DD. */
 export interface StoppedRoute { routeId: string; shortName: string; longName: string; routeType: number; lat: number; lon: number; backOn: string }
@@ -57,7 +58,7 @@ export function stoppedRoutes(
   if (chosen.length === 0) return [];
   const wanted = new Map(chosen.flatMap(c => [...c.trips].map(trip => [trip, c] as const)));
   const stopsOf = new Map<(typeof chosen)[number], Set<string>>(chosen.map(c => [c, new Set()]));
-  for (const st of stopTimes) {
+  for (const st of readStopTimes({ stopTimes })) {
     const c = wanted.get(st.trip_id);
     if (c) stopsOf.get(c)!.add(st.stop_id);
   }

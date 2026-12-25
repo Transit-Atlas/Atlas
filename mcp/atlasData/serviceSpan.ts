@@ -2,16 +2,22 @@
  * CIV-5614: a route's service span (first and last trips, breaks) and the clock words it is said in, apart from figures.ts so
  * cardLines.ts can read them without an import cycle (figures.ts reads cardLines.ts for the card's lines).
  */
-import { clockTime } from '../../shared/timeText';
+import { clockTime, hourRange } from '../../shared/timeText';
 import { routeRuns } from '../../shared/routeRuns';
-import { MINUTES_PER_DAY, SPARKLINE_START_HOUR } from '../../shared/rules/periods';
+import type { PeriodKey } from '../../shared/config';
+import { MINUTES_PER_DAY, SPARKLINE_START_HOUR, isHourInPeriod } from '../../shared/rules/periods';
 import { nightGradeOf, runsThroughNight } from './night';
 import type { RouteRows } from './routes';
 import { cardRows } from './cardRows';
+import type { ShorterTrip } from '../../shared/mcpStore';
 
 /** The first and last departures of the day, and any break inside it, as clock times. */
 /** A clock time in the service day, said as a rider hears it: a trip at 28:23 leaves at 4:23 AM after midnight (CIV-1840: the 329's last trip read as before its first). */
-export const serviceClock = (minutes: number) => `${clockTime(minutes)}${minutes >= MINUTES_PER_DAY ? ' (after midnight)' : ''}`;
+/** The words a time past the service day's midnight carries ("1:16 AM (after midnight)"). */
+export const AFTER_MIDNIGHT = ' (after midnight)';
+/** One service-day hour as a range, marked as serviceClock marks a time past midnight ("2–3 AM (after midnight)"), so the night's hours aren't read as the day's own early hours (#1629). */
+export const serviceHourRange = (h: number) => `${hourRange(h, h + 1)}${h >= 24 ? AFTER_MIDNIGHT : ''}`;
+export const serviceClock = (minutes: number) => `${clockTime(minutes)}${minutes >= MINUTES_PER_DAY ? AFTER_MIDNIGHT : ''}`;
 
 const DURING_HOUR = 'during the ';
 /** Atlas-Internal#1581: a service span's first trip in minutes where it is an exact time (withTimetableFirst's), else null ("during the 5 AM hour"). */
@@ -55,12 +61,39 @@ export function withTimetableFirst<S extends { first: string | null }>(span: S |
   return { ...span, first: serviceClock(first) };
 }
 
+/** What a span says of short buses: those before its first full-route bus, or that its first is one itself (CIV-6970). */
+interface ShortFirstFields { shorterTripsFirst?: ShorterTrip[]; firstIsShort?: string }
+
+/** CIV-6783: the shorter buses before a first full-route bus, as every tool names them. */
+export const shorterTrips = (list: ReadonlyArray<{ start: number; stops: number }> | undefined): { shorterTripsFirst?: ShorterTrip[] } =>
+  list?.length ? { shorterTripsFirst: list.map(t => ({ leaves: serviceClock(t.start), stops: t.stops })) } : {};
+/** CIV-6783: a span's shorter buses for a tool that lists first and last on the row itself. */
+export const shorterTripsOf = (span: ShortFirstFields | null | undefined): ShortFirstFields => ({
+  ...(span?.shorterTripsFirst ? { shorterTripsFirst: span.shorterTripsFirst } : {}), ...(span?.firstIsShort ? { firstIsShort: span.firstIsShort } : {}),
+});
+export const withoutShorterTrips = <S extends { first: string | null } & ShortFirstFields>(span: S | null): Omit<S, keyof ShortFirstFields> | null => {
+  if (!span) return null;
+  const { shorterTripsFirst: _shorter, firstIsShort: _short, ...rest } = span;
+  return rest;
+};
+
+/** CIV-6956: a span that starts at a later first bus: a break that began before it is no longer one. */
+export const spanFrom = <S extends { first: string | null; breaks?: string[] }>(span: S, first: number): S =>
+  ({ ...span, first: serviceClock(first), ...(span.breaks ? { breaks: span.breaks.filter(b => (serviceClockMinutes(b.split('–')[0]) ?? first) >= first) } : {}) });
+
+/** CIV-6783: a span said by the hour with its first full-route bus (fullRouteFirstsOf) in place of the hour; null where it has none, or the span has another exact first (CIV-6937: one that is that bus stays, so an earlier short trip never replaces it). */
+export function withFullRouteFirst<S extends { first: string | null }>(span: S | null, fullFirst: number | null | undefined): S | null {
+  return span?.first != null && fullFirst != null && (span.first.startsWith(DURING_HOUR) || span.first === serviceClock(fullFirst)) ? { ...span, first: serviceClock(fullFirst) } : null;
+}
+
 /**
  * Atlas-Internal#1653 (CIV-5380): a line's first trip from its directions' own firsts (directionSpansFor), where one is earlier:
  * GO Barrie on a Saturday read "first 3:17 PM", a time at a stop along the line, beside its southbound's 2:05 PM from Allandale
  * Waterfront. An hour-only first ("during the 3 PM hour") is replaced by a direction's exact first before that hour ends.
+ * CIV-6783: a line read at its first full-route bus (`fullLine`) keeps it: an earlier direction first is then a short trip (TTC 154, Sunday).
  */
-export function withDirectionFirsts<S extends { first: string | null }>(span: S | null, directions: ReadonlyArray<{ first: string | null }>): S | null {
+export function withDirectionFirsts<S extends { first: string | null }>(span: S | null, directions: ReadonlyArray<{ first: string | null }>, fullLine?: number | null): S | null {
+  if (span && fullLine != null && span.first === serviceClock(fullLine)) return span;
   const exact = directions.map(d => exactFirstMinutes(d)).filter((t): t is number => t != null);
   if (!span || !exact.length) return span;
   const earliest = Math.min(...exact);
@@ -112,3 +145,10 @@ function lineBreaks(rows: RouteRows['rows'], gaps: ReadonlyArray<[number, number
   const own = dirs.map(d => routeRuns(feats.filter(p => Number(p.directionId ?? 0) === d) as never, undefined)?.gaps ?? []);
   return gaps.filter(([a, b]) => own.every(dirGaps => dirGaps.some(([c, d]) => c < b && d > a)));
 }
+
+/**
+ * The timetable's starts in a part of the day at their clock time, for the ones boardingIn leaves out: the next morning's in Overnight,
+ * and a night route's written past 6 AM of the next day (TTC 301's 6:08 AM, as 30:08). Null without the timetable's starts.
+ */
+export const nextMorningStarts = (tripStarts: readonly number[] | null, period: PeriodKey): number[] | null =>
+  !tripStarts?.length ? null : tripStarts.map(t => t % MINUTES_PER_DAY).filter(t => isHourInPeriod(Math.floor(t / 60), period));

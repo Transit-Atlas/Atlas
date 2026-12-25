@@ -20,6 +20,6 @@ describe('a number stored with leading zeros is found as typed without them (#18
   });
   it('schedule_changes reads the name as route_frequency does before saying a route is in neither schedule', () => {
     const src = readFileSync(new URL('./scheduleChangesTools.ts', import.meta.url), 'utf8');
-    expect(src).toMatch(/const current = data\.findRoute\(await data\.routeList\(a, file\.day \?\? DAY_TYPES\[0\]\), String\(routeQuery\)\);\n\s+if \(current\) matches = data\.comparisonRoutes\(file, current\.shortName\);/);
+    expect(src).toMatch(/const list = await data\.routeList\(a, file\.day \?\? DAY_TYPES\[0\]\)[\s\S]+const current = data\.findRoute\(list, String\(routeQuery\)\);\n\s+if \(current\) matches = data\.comparisonRoutes\(file, current\.shortName\);/);
   });
 });

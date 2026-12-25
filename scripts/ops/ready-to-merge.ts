@@ -7,14 +7,14 @@
  * Default file: ~/.cache/atlas-merge/ready.batch, rewritten on every run (nothing kept by hand). Verdicts come from the
  * merge-check-tag.yml runs (their result files are cached in ~/.cache/atlas-merge/results); Linear statuses from the
  * read-only key in the keychain (find-rule's, service atlas-find-rule-linear), never printed. Without the key the board
- * still lists the PASSes, marked "Linear not read". Reads only: it moves no branch and pushes nothing.
+ * still lists the PASSes, held and marked "Linear not read" (CIV-6661). Reads only: it moves no branch and pushes nothing.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { keychainKey } from './findRuleLinear';
-import { type AsMergeRun, type RowInput, type TrialMerge, type Verdict, batchLines, boardLines, buildRow, parseTrialMerge, runVerdict } from './readyToMerge';
+import { type AsMergeRun, type RowInput, type TrialMerge, type Verdict, batchLines, boardLines, buildRow, parseLinearStatuses, parseTrialMerge, runVerdict } from './readyToMerge';
 
 const REPO = 'Transit-Atlas/Atlas';
 const CACHE = join(homedir(), '.cache', 'atlas-merge');
@@ -64,14 +64,7 @@ async function linearStatuses(ids: string[]): Promise<Map<string, { status: stri
   const fields = ids.map((id, i) => `i${i}: issue(id: "${id}") { identifier state { name } inverseRelations { nodes { type issue { state { type } } } } }`).join('\n');
   try {
     const res = await fetch('https://api.linear.app/graphql', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: key }, body: JSON.stringify({ query: `query { ${fields} }` }) });
-    const json = await res.json() as { data?: Record<string, { identifier: string; state: { name: string }; inverseRelations: { nodes: { type: string; issue: { state: { type: string } } }[] } } | null> };
-    const map = new Map<string, { status: string; blocked: boolean }>();
-    for (const v of Object.values(json.data ?? {})) {
-      if (!v) continue;
-      const blocked = v.inverseRelations.nodes.some(n => n.type === 'blocks' && !['completed', 'canceled'].includes(n.issue.state.type));
-      map.set(v.identifier, { status: v.state.name, blocked });
-    }
-    return map;
+    return parseLinearStatuses(res.ok, await res.json().catch(() => null));
   } catch { return null; }
 }
 
@@ -90,7 +83,7 @@ const passIds = [...new Set(rows.filter(r => r.verdict === 'pass' && r.civ).map(
 const linear = await linearStatuses(passIds);
 rows = inputs.map((i, n) => {
   const l = linear?.get(rows[n].civ);
-  return buildRow({ ...i, status: l?.status, blocked: l?.blocked });
+  return buildRow({ ...i, status: l?.status, blocked: l?.blocked, linearUnread: !l });
 });
 // Only branches with a check are on the board; the rest are listed as a count.
 const checked = rows.filter(r => r.verdict !== 'none');
@@ -101,5 +94,5 @@ writeFileSync(out, [`# ready-to-merge (CIV-5840), written ${new Date().toISOStri
 for (const l of boardLines(checked)) console.log(l);
 const unchecked = rows.length - checked.length;
 if (unchecked) console.log(`\n${unchecked} other local branch${unchecked === 1 ? '' : 'es'} not in main have no as-merge check of their tip.`);
-if (!linear && passIds.length) console.log('Linear not read (no key in the keychain): Waiting on Ryan and blocked items are not held back.');
+if (!linear && passIds.length) console.log('Linear not read (no key in the keychain, or the read failed): every PASS is held until its status is known.');
 console.log(`\n${lines.length} ready, written to ${out}\nMerge them: scripts/ops/merge-ready.sh --batch ${out} --cloud`);

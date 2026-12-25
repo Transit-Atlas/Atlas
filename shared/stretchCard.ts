@@ -65,11 +65,13 @@ export const agencyNamedRow = (p: ShapeProperties): boolean =>
 /**
  * The features that become destination rows for one direction: the main stretch's feature and one per tail. When several
  * features share a role and index, one with trips in the period beats one without (CIV-4732), and one that runs regularly beats
- * one that barely runs (CIV-4797; neither on rows an agency setting names, agencyNamedRow), then the one that draws the most stops wins, then the one that runs through more of the
+ * one that barely runs (CIV-4797), and one with its own number and more trips beats one that borrows its number (CIV-6844; none of the
+ * three on rows an agency setting names, agencyNamedRow), then the one that draws the most stops wins, then the one that runs through more of the
  * period (its longest full-period wait), then the faster one. Variants get no row. #1526: TTC 110's two Long Branch
  * patterns tie on stops and midday median, and input order picked the 30th Street one, which skips 9:00 to 14:00.
+ * `forList`: the route lists and the hide setting pick as they did before CIV-6844, whose rule is for the card's rows only.
  */
-export function stretchRowFeatures(features: readonly ShapeProperties[], period: TimePeriod): ShapeProperties[] {
+export function stretchRowFeatures(features: readonly ShapeProperties[], period: TimePeriod, forList = false): ShapeProperties[] {
   const best = new Map<string, ShapeProperties>();
   const stops = (p: ShapeProperties) => p.stopOrder?.length ?? 0;
   const coverage = (p: ShapeProperties) => (period !== 'all' ? p.periodCoverageHeadway?.[period] : null) ?? Infinity;
@@ -82,11 +84,29 @@ export function stretchRowFeatures(features: readonly ShapeProperties[], period:
   // departuresByHour; a pattern's own trips are on ownHeadwayByPeriod / ownDeparturesByHour (as rowOwnPeriodNumber reads them).
   const ownHeadway = (p: ShapeProperties) => (period !== 'all' ? (p.ownHeadwayByPeriod ?? p.headwayByPeriod)?.[period] : null);
   const ownTrips = (p: ShapeProperties) => (period !== 'all' ? departuresInPeriodClockHours([{ departuresByHour: p.ownDeparturesByHour ?? p.departuresByHour }], period) : 0);
+  const mostAtOneStop = (p: ShapeProperties) => (period !== 'all' ? Object.values(p.stopOwnDepartures ?? {}).reduce((most, own) => Math.max(most, own?.[period] ?? 0), 0) : 0);
+  const passesAnyStop = (p: ShapeProperties) => mostAtOneStop(p) >= MIN_SCHEDULE_DEPARTURES;
+  // CIV-6844 (accuracy first, #2056): where both run, the one with a number of its own and more of its own trips beats one whose number is
+  // borrowed from the buses it shares the road with (OC Transpo 566 weekday AM: 9 trips to Carling Campus, every 16, over 3 to Innovation).
+  const hasOwnNumber = (p: ShapeProperties) => period !== 'all' && !p.noOwnServiceByPeriod?.includes(period) && ownHeadway(p) != null;
+  const tripsRun = (p: ShapeProperties) => Math.max(ownTrips(p), mostAtOneStop(p));
+  const beatsBorrowed = (p: ShapeProperties, other: ShapeProperties) => hasOwnNumber(p) && !hasOwnNumber(other) && tripsRun(p) > tripsRun(other);
+  const noBusAtAll = (p: ShapeProperties) =>
+    period !== 'all' && p.stopOwnDepartures != null && (p.ownDeparturesByHour ?? p.departuresByHour) != null && ownTrips(p) === 0 && mostAtOneStop(p) === 0;
   // CIV-4797 (accuracy first): a pattern that runs regularly in the period (a number of its own, or MIN_SCHEDULE_DEPARTURES
   // trips) beats one that barely runs (Calgary MAX Purple weekday AM: 1 trip to Chestermere against every 20 to East Hills).
   const runs = (p: ShapeProperties): 0 | 1 | 2 => {
     if (period === 'all') return 0;
-    if (ownHeadway(p) != null || ownTrips(p) >= MIN_SCHEDULE_DEPARTURES) return 2;
+    // #2056: a pattern with under MIN_SCHEDULE_DEPARTURES of its own buses then carries its neighbours' number, pooled on the stretch: TTC 87
+    // weekday AM kept "via East York Acres", with no buses, over Main Street, every 10. The pipeline marks those periods (noOwnServiceByPeriod),
+    // but not one the stretch starts or ends in (TTC 87 Sunday AM: none before 9:32), so there a pattern with no bus at all, by its own
+    // hours and at every stop, borrows too. One with a bus or two keeps its place there: its number can be its own.
+    // A marked one still counts as running where that many of its own buses pass any one of its stops: trips are counted at their start,
+    // so a long trip's first ones fall outside the period (Victoria 61 to Grant & W Coast, NJT 606 to Princeton).
+    // Overnight stays as it was: its number is the direction's night verdict, not a row's (TTC 334 to Kennedy, Sunday, would read "every 17").
+    const borrowed = period !== 'overnight' && (p.noOwnServiceByPeriod?.includes(period) ? !passesAnyStop(p) : noBusAtAll(p));
+    const ownNumber = borrowed ? null : ownHeadway(p);
+    if (ownNumber != null || ownTrips(p) >= MIN_SCHEDULE_DEPARTURES) return 2;
     return Number.isFinite(coverage(p)) || ownTrips(p) > 0 ? 1 : 0;
   };
   for (const f of features) {
@@ -95,6 +115,11 @@ export function stretchRowFeatures(features: readonly ShapeProperties[], period:
     const current = best.get(key);
     if (!current) { best.set(key, f); continue; }
     if (!agencyNamedRow(f) && !agencyNamedRow(current) && runs(f) !== runs(current)) { if (runs(f) > runs(current)) best.set(key, f); continue; }
+    // Not overnight: the number there is the direction's night verdict, no row's own.
+    if (!forList && period !== 'overnight' && !agencyNamedRow(f) && !agencyNamedRow(current) && runs(f) === 2) {
+      if (beatsBorrowed(f, current)) { best.set(key, f); continue; }
+      if (beatsBorrowed(current, f)) continue;
+    }
     if (stops(f) !== stops(current)) { if (stops(f) > stops(current)) best.set(key, f); continue; }
     if (coverage(f) !== coverage(current)) { if (coverage(f) < coverage(current)) best.set(key, f); continue; }
     if (speed(f) < speed(current)) best.set(key, f);

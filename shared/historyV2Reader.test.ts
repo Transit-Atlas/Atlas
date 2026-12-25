@@ -152,6 +152,18 @@ describe('routesForYear / yearsAvailable', () => {
     expect(routesForYear({ routes: [{ routeShortName: 'A', snapshots: [old(2016, 10), old(2019, 15)] }, { routeShortName: 'C', snapshots: [old(2014, 5), old(2015, 6)] }] }, 2015)
       .map(r => r.route.routeShortName)).toEqual(['C']);
   });
+  it('never carries across a change in reading way, and still carries between two saves read the same way (CIV-6036)', () => {
+    const single = (year: number, h: number) => ({ label: String(year), year, weekdayHeadwayMin: h, olderReading: true as const });
+    const reread = (year: number, h: number) => ({ label: String(year), year, weekdayHeadwayMin: h });
+    const ag = { coverageYears: [2015, 2017, 2020], routes: [
+      { routeShortName: 'A', snapshots: [single(2015, 15), reread(2020, 15)] },
+      { routeShortName: 'B', snapshots: [single(2015, 30), single(2020, 30)] },
+      { routeShortName: 'C', snapshots: [reread(2015, 20), reread(2020, 20)] },
+    ] };
+    // A sits on the single-to-re-read boundary: its carried figure would read as the grade though the saves never
+    // compare (CIV-6036). B and C keep their carry, as the older data always has (#1591).
+    expect(routesForYear(ag, 2017).map(r => [r.route.routeShortName, r.carriedFrom])).toEqual([['B', 2015], ['C', 2015]]);
+  });
   it('never carries into a year with no schedule, or across year-by-year data', () => {
     const old = (year: number, h: number) => ({ label: String(year), year, weekdayHeadwayMin: h });
     // No route has a snapshot in 2017 or 2018, and no coverage is published: Atlas has no schedule then.

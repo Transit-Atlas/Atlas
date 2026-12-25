@@ -26,6 +26,35 @@ export function clockTime(minutes: number): string {
 }
 
 /**
+ * CIV-6221: matches each clock time clockTime writes ("7 AM", "7:42 AM") inside longer words, so a card can mark the times in
+ * "every 29 min until 8:04 PM". The space may be the no-break one a card puts before the last word. A fresh regex each call.
+ * Either end of a range timeRange or hourRange writes ("3–7 PM", "9 AM–1 PM", a part of the day's hours, not a stop time) is
+ * never matched.
+ */
+export const clockTimeMatcher = (): RegExp => /(?<![\d:–\u2060])\b\d{1,2}(?::\d{2})?[ \u00a0](?:AM|PM)\b(?!\u2060?–)/g;
+
+/**
+ * CIV-6221: which clock times in a row's words are ones Atlas worked out: true means every one (a stop whose every time was),
+ * a list of minutes after midnight names exactly those. Returns the test for one clock time as clockTimeMatcher found it, so the
+ * stop card marks a time and the MCP decides on its note by the same rule.
+ */
+export type EstimatedClockTimes = boolean | readonly number[];
+export function estimatedClockTest(which: EstimatedClockTimes | undefined): (shown: string) => boolean {
+  if (which === true) return () => true;
+  if (!which) return () => false;
+  const named = new Set(which.map(clockTime));
+  return shown => named.has(shown.replace(/\u00a0/g, ' '));
+}
+
+/** Whether any clock time in `text` is one `which` names as worked out by Atlas. */
+export function hasEstimatedClockTime(text: string, which: EstimatedClockTimes | undefined): boolean {
+  if (!which) return false;
+  const isEstimated = estimatedClockTest(which);
+  for (const m of text.matchAll(clockTimeMatcher())) if (isEstimated(m[0])) return true;
+  return false;
+}
+
+/**
  * Whole minutes from one moment to another (epoch seconds) as their clock times read, each cut to its minute (CIV-5098,
  * Atlas-Internal#1571): "in N min" always equals the clock time shown minus the time asked, where rounding the seconds
  * between them put it a minute off.

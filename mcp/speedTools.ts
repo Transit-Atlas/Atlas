@@ -14,7 +14,7 @@ import { liveArchiveSlugsNow, liveHeldBack } from '../shared/liveAccess';
 import { STUDIO_LIVE_PENDING } from '../shared/liveWording';
 import { liveFiles } from '../local-api/liveFiles';
 import { liveReader } from './liveData';
-import { liveAgencyFor, liveBand, scheduleStopName } from './liveTools';
+import { leftOutDaysOf, liveAgencyFor, liveBand, scheduleStopName } from './liveTools';
 import { withScheduleStopNames } from '../shared/liveStopIds';
 import { cutList, validThrough, type Args } from './toolHelpers';
 import * as data from './atlasData';
@@ -46,7 +46,7 @@ function listLimit(limit: unknown): { n: number; clamped?: { limitNote: string }
 }
 
 /** The routes with a Speed file for an agency, by the route key the file name carries. */
-async function speedRoutes(slug: string): Promise<string[]> {
+export async function speedRoutes(slug: string): Promise<string[]> {
   const prefix = `${slug}-`;
   return (await liveFiles().list())
     .filter(f => f.startsWith(prefix) && f.endsWith(SPEED_FILE_SUFFIX))
@@ -137,7 +137,7 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const cut = cutList(slowest, n, s => s.kmh);
     const unmeasured = cutList(notMeasured, n);
     return {
-      agency: a.name, route: hit.shortName, name: speedLabel(a, hit), weekdays: weekdaysOf(f), measured: measuredText(band),
+      agency: a.name, route: hit.shortName, name: speedLabel(a, hit), weekdays: weekdaysOf(f), ...leftOutDaysOf(f.leftOutDates), measured: measuredText(band),
       stretches: { total: f.stretches.length, withFigure: slowest.length, withoutFigure: notMeasured.length, atLineEnds },
       ...(slowest.length && fastestStretch ? {
         overallSpeedRange: {
@@ -148,6 +148,7 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
       } : {}),
       // CIV-4234: the list leaves out stretches at a line end, and says why, as Studio's list does.
       lineEnds: STUDIO_LIVE_PENDING.slowestLineEndNote,
+      stretchNote: MCP_ANSWER_NOTES.speedStretchRows,
       slowest: cut.rows.map(s => row(f, s, f.minWeekdays)),
       ...(cut.truncated ? { more: `${cut.leftOut} more stretches with a figure; ask with a higher limit (at most ${SPEED_LIST_MAX}).` } : {}),
       ...(notMeasured.length ? { withoutFigure: unmeasured.rows.map(s => ({ direction: directionName(f, s.directionId), from: s.fromName, to: s.toName, why: s.reason })) } : {}),
@@ -175,7 +176,7 @@ export const speedHandlers: Record<string, (args: Args) => unknown | Promise<unk
     const recorded = (await liveReader().manifest(a.slug))?.routes;
     const cut = cutList(ranked, n, s => s.kmh);
     return {
-      agency: a.name, routesWithFigures: net.routes.length, weekdays: weekdaysOf(net),
+      agency: a.name, routesWithFigures: net.routes.length, weekdays: weekdaysOf(net), ...leftOutDaysOf(net.leftOutDates),
       measured: measuredText(band), stretchesWithFigure: ranked.length, lineEnds: STUDIO_LIVE_PENDING.slowestLineEndNote,
       slowest: cut.rows.map(s => { const r = byRoute.get(s.route)!; const n = named.get(s.route)!; const label = n.shortName !== s.route || n.longName ? speedLabel(a, n) : r.title; return { route: n.shortName, ...(label ? { name: label } : {}), ...row(r, s, net.minWeekdays) }; }),
       ...(cut.truncated ? { more: MCP_ANSWER_NOTES.moreLeftOut(cut.leftOut, 'stretches with a figure', `ask with a higher limit (at most ${SPEED_LIST_MAX})`) } : {}),

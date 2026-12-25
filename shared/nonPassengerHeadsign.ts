@@ -10,3 +10,20 @@ export const isNonPassengerHeadsign = (headsign: string | undefined | null): boo
   const key = (headsign ?? '').trim().toLowerCase();
   return NON_PASSENGER_HEADSIGN_WORDS.some(words => key.includes(words));
 };
+
+/**
+ * CIV-6742 (Atlas-Internal#2016): where a trip marked "not in service" really goes, read from the signs its own stops give, or
+ * null when it carries no passengers. Kingston 2's buses to the VIA station are headed "Not In Service", yet 62 of their 63
+ * stops are signed "Train Station", and the city's printed timetable lists them. Pickup being allowed can't tell the two
+ * apart: feeds leave it on by default, on Fairfax's garage test runs and Brampton's garage trips too. So a trip is kept only
+ * when more than half of its stops name one real destination.
+ */
+export function destinationOnStopSigns(stopHeadsigns: readonly (string | undefined | null)[]): string | null {
+  const counts = new Map<string, number>();
+  for (const sign of stopHeadsigns) {
+    const name = (sign ?? '').trim();
+    if (name && !isNonPassengerHeadsign(name)) counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  for (const [name, n] of counts) if (n * 2 > stopHeadsigns.length) return name;
+  return null;
+}

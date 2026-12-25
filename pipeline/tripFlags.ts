@@ -14,6 +14,7 @@ import { ROUTE_TYPE } from '../shared/rules/modes';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { TRIP_FLAG_RULES, type TripFlagRules } from '../shared/rules/tripFlags';
 import type { GtfsData } from '../types/gtfs';
+import { stopTimesOf, TripStopTimes } from './stopTimesView.js';
 
 export type TripFlagRule = 'time-of-day-isolated' | 'speed-too-fast' | 'speed-too-slow' | 'times-backwards' | 'stop-far-from-area';
 
@@ -100,16 +101,13 @@ interface TripSpan { tripId: string; routeId: string; serviceId: string; first: 
 
 /** Each trip's first departure and last arrival, in minutes after the service day's midnight. */
 export function tripSpans(gtfs: TripFlagInput): TripSpan[] {
-  const byTrip = new Map<string, { seq: number; dep: number | null; arr: number | null }[]>();
-  for (const st of gtfs.stopTimes) {
-    let rows = byTrip.get(st.trip_id);
-    if (!rows) byTrip.set(st.trip_id, (rows = []));
-    rows.push({ seq: Number(st.stop_sequence), dep: gtfsTimeToMinutes(st.departure_time), arr: gtfsTimeToMinutes(st.arrival_time) });
-  }
+  // CIV-6515: a trip's rows from the stop_times view (stopTimesView.ts), not a map built here.
+  const stopTimes = stopTimesOf(gtfs);
   const out: TripSpan[] = [];
   for (const trip of gtfs.trips) {
-    const rows = byTrip.get(trip.trip_id);
-    if (!rows?.length) continue;
+    const indices = stopTimes.rowsOfTrip(trip.trip_id);
+    if (!indices.length) continue;
+    const rows = indices.map(i => ({ seq: stopTimes.sequence(i), dep: gtfsTimeToMinutes(stopTimes.departureTime(i)), arr: gtfsTimeToMinutes(stopTimes.arrivalTime(i)) }));
     rows.sort((a, b) => a.seq - b.seq);
     const timed = rows.map(r => r.dep ?? r.arr).filter((t): t is number => t != null);
     if (!timed.length) continue;
@@ -208,7 +206,7 @@ export function flagTripSpeed(gtfs: SpeedFlagInput, rules: { readonly [K in keyo
   const tripRoute = new Map(gtfs.trips.map(t => [t.trip_id, t.route_id]));
   const templated = frequencyTripIds(gtfs);
   const flags: TripFlag[] = [];
-  for (const [tripId, rows] of stopTimesByTrip(gtfs.stopTimes)) {
+  for (const [tripId, rows] of new TripStopTimes(stopTimesOf(gtfs))) {
     const routeId = tripRoute.get(tripId);
     if (routeId == null) continue;
     const checkSlow = !templated.has(tripId);
@@ -240,17 +238,6 @@ export function flagTripSpeed(gtfs: SpeedFlagInput, rules: { readonly [K in keyo
   return flags;
 }
 
-/** Each trip's stop times, in feed order (each caller sorts by stop_sequence). */
-function stopTimesByTrip<T extends { trip_id: string }>(stopTimes: readonly T[]): Map<string, T[]> {
-  const byTrip = new Map<string, T[]>();
-  for (const st of stopTimes) {
-    let rows = byTrip.get(st.trip_id);
-    if (!rows) byTrip.set(st.trip_id, (rows = []));
-    rows.push(st);
-  }
-  return byTrip;
-}
-
 /**
  * CIV-3302: stop times that go backwards within a trip, in stop_sequence order. Times are compared as elapsed minutes
  * from the service day's midnight, so 23:50 then 24:10 runs forward, while 24:10 then 00:15 (an hour past midnight
@@ -259,7 +246,7 @@ function stopTimesByTrip<T extends { trip_id: string }>(stopTimes: readonly T[])
 export function flagTripBackwardsTimes(gtfs: TripFlagInput): TripFlag[] {
   const tripRoute = new Map(gtfs.trips.map(t => [t.trip_id, t.route_id]));
   const flags: TripFlag[] = [];
-  for (const [tripId, rows] of stopTimesByTrip(gtfs.stopTimes)) {
+  for (const [tripId, rows] of new TripStopTimes(stopTimesOf(gtfs))) {
     const routeId = tripRoute.get(tripId);
     if (routeId == null) continue;
     rows.sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));

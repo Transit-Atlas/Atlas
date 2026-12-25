@@ -8,6 +8,7 @@ import type { DayType } from '../shared/dayTypes.js';
 import { totalDepartures } from '../shared/combinedService.js';
 import { SHORT_TURN_LEN_RATIO } from '../shared/rules/limits.js';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /**
  * Real geographic length (meters), not raw point count — a shape's point count
@@ -321,7 +322,7 @@ export function buildShapeSelectionContext(
       for (const trip of gtfs.trips ?? []) if (trip.shape_id && !tripOfShape.has(trip.shape_id)) tripOfShape.set(trip.shape_id, trip.trip_id);
       const shapeOfTrip = new Map([...tripOfShape].map(([shapeId, tripId]) => [tripId, shapeId]));
       const seqStops = new Map<string, [number, string][]>();
-      for (const st of gtfs.stopTimes ?? []) {
+      for (const st of readStopTimes(gtfs)) {
         const shapeId = shapeOfTrip.get(st.trip_id);
         if (shapeId == null) continue;
         const list = seqStops.get(shapeId) ?? [];
@@ -401,9 +402,13 @@ export function buildShapeSelectionContext(
  * CIV-4215: the shapes of a route direction (`routeId::dirId`) that the analysis left out as short turns (shorter than
  * SHORT_TURN_LEN_RATIO of the longest), sorted. Their trips still leave from their own stops, so a stop only they serve
  * gets the row's stop values (pipeline/featureDedupe.ts), whatever their share of the direction's trips.
+ *
+ * CIV-6706: `unrated` (the routes an agency names in unratedPatternStopRoutes) adds the full-length shapes too. One with too few
+ * trips to rate is neither a short turn nor a rated pattern, so a stop only it serves had no value (NJ Transit's Gladstone
+ * Branch trains from New York Penn, on a row drawn from Hoboken). The caller leaves out the row's drawn and rated shapes.
  */
-export function shortTurnShapes(ctx: Pick<ShapeSelectionContext, 'shapeCounts' | 'routeDirToAnalysisShapes'>, key: string): string[] {
-  const analysed = ctx.routeDirToAnalysisShapes.get(key) ?? new Set<string>();
+export function shortTurnShapes(ctx: Pick<ShapeSelectionContext, 'shapeCounts' | 'routeDirToAnalysisShapes'>, key: string, unrated = false): string[] {
+  const analysed = unrated ? new Set<string>() : ctx.routeDirToAnalysisShapes.get(key) ?? new Set<string>();
   return [...(ctx.shapeCounts.get(key)?.keys() ?? [])].filter(shapeId => !analysed.has(shapeId)).sort();
 }
 

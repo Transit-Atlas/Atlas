@@ -8,7 +8,18 @@ import type { RouteProperties as ShapeProperties } from '../../shared/routePrope
 import type { AgencyPageRoute, AgencyPageSummary } from '../../shared/agencyPages';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { areasForStops, type AreaBoundaries } from '../../shared/areaBoundaries';
+import { routeRunDays } from '../../shared/rules/days';
+import { ATTACHED_ON_DEMAND_SERVICES } from '../../shared/onDemand/onDemandRegistry';
+import { onDemandZonesInEffect } from '../../shared/onDemandAvailability';
+import { isoDate } from '../../shared/dateText';
+import { agencyTodayYmd } from '../../shared/feedAvailability';
 import type { Feature } from './agencyPageRelease';
+
+/** Whether any of the agency's on-demand zones is in effect today. */
+function hasOnDemandRunning(slug: string, todayYmd: string = agencyTodayYmd({})): boolean {
+  const service = ATTACHED_ON_DEMAND_SERVICES[slug];
+  return !!service && onDemandZonesInEffect(service, isoDate(todayYmd)!).features.length > 0;
+}
 
 export function agencyPageSummary(
   features: Feature[],
@@ -18,7 +29,10 @@ export function agencyPageSummary(
   boundaries?: AreaBoundaries,
   /** #1283: and with the states and provinces, by the same rule. */
   regionBoundaries?: AreaBoundaries,
-): Pick<AgencyPageSummary, 'routeCount' | 'routes' | 'span' | 'lastRefreshedAt' | 'sat' | 'sun'> {
+  /** CIV-6177: the route file's resumingRoutes: with no routes on any day and no on-demand zone running, the earliest is the day service is back. */
+  resumingRoutes: Record<string, string> = {},
+  todayYmd?: string,
+): Pick<AgencyPageSummary, 'routeCount' | 'routes' | 'span' | 'lastRefreshedAt' | 'sat' | 'sun' | 'resumesOn'> {
   const lines = features.filter(f => f.geometry?.type === 'LineString' && f.properties.day === 'Weekday');
   normalizeRouteFilterFeatures(lines);
   const routes = new Map<string, AgencyPageRoute>();
@@ -73,6 +87,9 @@ export function agencyPageSummary(
       if (shown != null && shown !== reading.filterText(true)) text[col] = shown;
     }
     if (limited.length) r.limited = limited;
+    // CIV-6757: the days a part-week route runs, as the route card names them; its numbers above are unchanged.
+    const runDays = routeRunDays(ps);
+    if (runDays) r.runDays = runDays;
     if (noRegular.length) r.noRegular = noRegular;
     if (Object.keys(shared).length) r.shared = shared;
     if (Object.keys(edge).length) r.edge = edge;
@@ -96,9 +113,12 @@ export function agencyPageSummary(
   const hasDay = (day: string) => features.some(f => f.geometry?.type === 'LineString' && f.properties.day === day
     && Object.values((hourlyHeadways(f.properties as WithHours) as Record<string, number | null> | undefined) ?? {}).some(v => v != null));
   const list = [...routes.values()].sort((a, b) => compareRouteNumber(a.name, b.name, a.longName, b.longName));
+  const stopped = !features.some(f => f.geometry?.type === 'LineString') && !hasOnDemandRunning(slug, todayYmd);
+  const resumesOn = stopped ? Object.values(resumingRoutes).sort()[0] : undefined;
   return {
     routeCount: list.length,
     routes: list,
+    ...(resumesOn ? { resumesOn } : {}),
     span: Number.isFinite(first) ? { first, last } : null,
     lastRefreshedAt,
     sat: hasDay('Saturday'),

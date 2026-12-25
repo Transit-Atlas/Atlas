@@ -7,7 +7,7 @@
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { UsageTotals } from './claude.js';
-import type { ApiSpendJob, SpendRecord } from '../../../shared/apiSpend.js';
+import { isSpendDay, type ApiSpendJob, type SpendRecord } from '../../../shared/apiSpend.js';
 
 /** A finished Claude run's spend, as runAgent returns it. */
 export interface SpendResultLike {
@@ -51,6 +51,9 @@ export function spendRecordsFromResults(
 
 function writeSpendRecords(records: readonly SpendRecord[], file: string | undefined): boolean {
   if (!records.length) return true;
+  // CIV-6389: a line whose day isn't YYYY-MM-DD is skipped when it is recorded, so its spend never counts; say so here.
+  const bad = records.filter(r => !isSpendDay(r.date));
+  if (bad.length) console.warn(`::warning::${bad.length} API spend line(s) have a day that isn't YYYY-MM-DD (${String(bad[0].date)}) and will not be recorded.`);
   const target = file ?? process.env.API_SPEND_FILE;
   if (!target) return true;
   try {

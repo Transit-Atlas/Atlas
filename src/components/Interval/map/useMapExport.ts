@@ -25,7 +25,7 @@ export function paintColorToHex(value: unknown): string | null {
   return `#${channel(r)}${channel(g)}${channel(b)}`;
 }
 
-const EXPORT_SELECTED_LAYERS = ['selected-route-layer', 'selected-local-route-layer'] as const;
+const EXPORT_SELECTED_LAYERS = ['selected-route-layer', 'selected-local-route-layer', 'selected-route-stretch-layer'] as const;
 const EXPORT_CASING_SUFFIX = '-export-casing';
 const exportSavedWidths = new WeakMap<maplibregl.Map, Map<string, unknown>>();
 

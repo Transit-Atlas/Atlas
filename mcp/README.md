@@ -64,6 +64,12 @@ The ask: "scheduled vehicle-hours, km, trips and span by day type, per route and
 
 `python3 mcp/run-round.py --app claude|codex|agy --server hosted|local --questions <round>-questions.txt --out <reports dir>/<round>` asks each question in a fresh chat, logs every app's tool calls, and writes the round's log, meta and scores files for `score-round.ts` and the tally. After a quota stop (exit code 3), rerun with `--resume`. A blank answer is asked up to 3 times, then fails loudly (BLANK ANSWER, exit code 4) and isn't logged, so `--resume` asks it again. `--dry-run` prints the plan without running anything. The hosted tester link is read from `~/.config/atlas-studio/mcp-chat.json` and never goes on a command line or into a log. `--help` lists the rest.
 
+## Generated questions (CIV-6875)
+
+`gh workflow run mcp-question-generator.yml -f questions=40` draws random agencies, routes, stops and hours for Strategy's 20 templates and works each answer out from the agency's own timetable, so a wrong Atlas figure shows. The artifact `generated-questions` holds the questions with their answers and the grading rules (`generated.md`), every time behind them (`generated.json`), and the two files `run-round.py` reads. `-f seed=N` starts from the same draw again; it gives the same questions only while the release and the date are the same. They are asked beside the bank, never instead of it, and their IDs never count in the bank's tally. The answers use none of Atlas's frequency code on purpose (`scripts/question-generator/feed.ts`).
+
+An agency is skipped when its archived timetable isn't the one behind the live release, or when fewer than 80% of its routes have the same trip count as the release. The grading table shows any route whose count differs.
+
 ## Answer gate (CIV-3199)
 
 Before the daily deploy ships MCP code, `npm run check:mcp-gate` runs every call in `mcp/gate/calls.json` (about 300, every tool) and compares each answer with its pin in `gate/pins/` (one file per call: an `ok:` line, then the answer). Any change stops the run before the database migrations and the Worker deploy, files one Atlas-Internal issue, and skips the `mcp-files` rebuild. The same check runs in CI on every push. No AI and no secrets are involved.
@@ -76,7 +82,7 @@ Before the daily deploy ships MCP code, `npm run check:mcp-gate` runs every call
 
 ## Weekly question bank (CIV-3199)
 
-Every Monday at 12:05 UTC the daily-deploy-cron Worker starts `.github/workflows/mcp-bank-weekly.yml`, which runs `mcp/weekly-bank.py`. It asks the Core 12 and 38 questions drawn from [QUESTIONS.md](QUESTIONS.md), each in a fresh Claude chat with only Atlas Studio connected. A second Claude call then grades each answer against its "must include" and the rules every good answer follows. The full log keeps each question, every tool call with its raw answer, the final answer and the verdict, as a 90-day run artifact.
+Every Monday at 12:05 UTC the daily-deploy-cron Worker starts `.github/workflows/mcp-bank-weekly.yml`, which runs `mcp/weekly-bank.py`. It asks the Core 12 and 38 questions drawn from [QUESTIONS.md](QUESTIONS.md), each in a fresh Claude chat with only Atlas Studio connected. A second Claude call then grades each answer against its "must include" and the rules every good answer follows. On GitHub it asks the hosted MCP at the Worker's own workers.dev address, because Cloudflare challenges GitHub's machines at mcp.transitatlas.fyi (CIV-5719). The full log keeps each question, every tool call with its raw answer, the final answer and the verdict, as a 90-day run artifact.
 
 - **The score**: each week's score is a comment on the Atlas-Internal issue "MCP weekly question bank: scores". A drop opens or updates "MCP weekly question bank: score dropped", and a good week closes it. A drop means 5 or more points under the last 4 weeks' median, or any Core 12 fail.
 - **A trend check only**: these AI grades don't count toward the 300-question bar, which stays graded by hand.

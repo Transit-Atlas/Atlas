@@ -25,7 +25,7 @@ const CLIENT_READS_FROM_TILE_FEATURES = [
 
 /** Property names in style expressions that belong to GeoJSON overlays built in the browser, or to the stops layer. */
 const NOT_ROUTE_TILE_PROPERTIES = new Set([
-  'selected', 'color', 'frequentServiceBand', 'localHeadwayColor', 'stopId', 'isRail', 'isHub', 'isHubRef',
+  'selected', 'color', 'frequentServiceBand', 'localHeadwayColor', 'stopId', 'isRail', 'isHubRef',
   'hoursConfirmed', 'stopHeadways', 'name', 'hubId', 'onDemandZoneId', 'areaName',
 ]);
 

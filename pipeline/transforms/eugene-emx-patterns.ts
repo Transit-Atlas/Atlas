@@ -1,4 +1,5 @@
 import type { GtfsData } from '../../types/gtfs.js';
+import { readStopTimes } from '../stopTimesView';
 
 /**
  * Lane Transit District EmX (CIV-2012). Eastbound EmX (direction 0, Willow Creek to Gateway) runs two patterns turn
@@ -28,7 +29,7 @@ export function nameEugeneEmxPatterns(gtfs: GtfsData): { gtfs: GtfsData; renamed
   if (routeIds.size === 0) return { gtfs, renamed: {}, reason: 'no EmX route in the feed' };
   const stopName = new Map((gtfs.stops ?? []).map(s => [s.stop_id, (s.stop_name ?? '').trim()]));
   const stopsByTrip = new Map<string, Array<{ seq: number; stopId: string }>>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     let list = stopsByTrip.get(st.trip_id);
     if (!list) { list = []; stopsByTrip.set(st.trip_id, list); }
     list.push({ seq: Number(st.stop_sequence), stopId: st.stop_id });

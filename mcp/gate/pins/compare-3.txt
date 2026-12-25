@@ -8,7 +8,7 @@ ok: true
    "agency": "Massachusetts Bay Transportation Authority",
    "routesOnDay": 182,
    "routesRunningInPeriod": 154,
-   "routesWithSomeTripsOnly": 19,
+   "routesWithSomeTripsOnly": 20,
    "routesMeeting": 33,
    "share": {
     "percent": 21,

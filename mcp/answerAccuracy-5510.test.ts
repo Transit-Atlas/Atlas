@@ -18,7 +18,7 @@ const file = { day: 'Weekday', before: { date: '20261021' }, after: { date: '202
 vi.mock('./toolHelpers', async orig => ({ ...(await orig<typeof import('./toolHelpers')>()), needPublicAgency: async () => agency, needAgency: async () => agency, validThrough: () => '2027-04-17' }));
 vi.mock('./atlasData', async orig => ({
   ...(await orig<typeof import('./atlasData')>()),
-  scheduleComparison: async () => file, hasHistory: async () => true, frequencyChanges: () => changes, pairedChanges: () => [],
+  routeList: async () => [], scheduleComparison: async () => file, hasHistory: async () => true, frequencyChanges: () => changes, pairedChanges: () => [],
   comparisonRoutes: (_f: unknown, q: string) => [{ route: q, name: null, kind: 'changed' }],
 }));
 
@@ -92,6 +92,8 @@ describe('night_service lists routes with some trips and no regular frequency by
     const list = [route('1', fig('every 30 min', 30), 30), route('7', fig('some trips (1), but no regular frequency', null)), route('8', fig('every 120 min', 120)), route('9', fig('no service', null))];
     vi.resetModules();
     vi.doMock('./atlasData', async orig => ({ ...(await orig<typeof import('./atlasData')>()), routeList: async () => list }));
+    // The timetable is read too (Atlas-Internal#2073); this fixture has none.
+    vi.doMock('./tripData', async orig => ({ ...(await orig<typeof import('./tripData')>()), routeTripStarts: async () => null }));
     const { nightHandlers } = await import('./nightTools');
     const r = await nightHandlers.night_service({ agency: 'x', every: 30 }) as Record<string, any>;
     expect(r.routesWithSomeTripsNoRegularFrequency.map((x: { route: string }) => x.route)).toEqual(['7']);

@@ -22,6 +22,8 @@ import { NEW_FILE_CAP, compareLineCounts, lowerBaseline } from './lineGuardLogic
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const BASELINE = join(ROOT, 'scripts', 'line-counts-baseline.json');
+/** --update's exit when the counts were lowered but a file is still over; node's own crash exits 1 (CIV-6660). */
+const STILL_OVER = 3;
 const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts', 'api', 'local-api', 'workers'];
 
 const isSource = f => {
@@ -52,7 +54,7 @@ if (process.argv.includes('--update')) {
   const { grew, tooBig } = compareLineCounts(found, listed);
   writeFileSync(BASELINE, JSON.stringify({ note: JSON.parse(readFileSync(BASELINE, 'utf8')).note, files: kept }, null, 2) + '\n');
   console.log(`Baseline lowered: ${Object.keys(listed).length} -> ${Object.keys(kept).length} files.`);
-  if (grew.length || tooBig.length) { console.error(`${grew.length + tooBig.length} file(s) are still over: --update never raises the baseline.`); process.exit(1); }
+  if (grew.length || tooBig.length) { console.error(`${grew.length + tooBig.length} file(s) are still over: --update never raises the baseline.`); process.exit(STILL_OVER); }
   process.exit(0);
 }
 

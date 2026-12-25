@@ -18,13 +18,14 @@ import ExpandDialog from '../../components/ui/ExpandDialog';
 import ArrowLink from '../../components/ui/ArrowLink';
 import { CARD_NOTE, EXPAND_DIALOG_WIDTH } from '../../styles';
 import { useFetchJson } from '../../hooks/useFetchJson';
+import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { CHART_PANEL_PADDED } from '../pageStyles';
 import { PARAGRAPH, TT, clientName } from './mcpShared';
+import PageLoadState from '../../components/ui/PageLoadState';
 
 /** CIV-5532: the MCP Analytics page's Calls section (per app, per version, and the tools scatter), split out of McpDocsPage. */
 
-const T = C.testers;
 const CL = C.calls;
 /** CIV-4622: an app's friendly name with its raw client name beside it, muted; a client with no friendly name shows just the raw one. */
 function clientCell(t: McpCallTotal) {
@@ -42,6 +43,8 @@ const TOOL_CHART_HEIGHT = 190;
 function ToolScatter({ tools, columns, days }: { tools: McpCallTotal[]; columns: DataTableColumn<McpCallTotal>[]; days: number | null }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
+  // CIV-6955: on a phone a dot's popup doesn't fit in the short chart, so there it keeps the chart's own height.
+  const phone = useMediaQuery(PHONE_MEDIA_QUERY);
   const min = MCP_TOOL_CHART_MIN_CALLS;
   const shown = tools.filter(t => t.calls >= min).sort((a, b) => b.calls - a.calls);
   const title = days == null ? CL.toolsWithCallsAllTime(min) : CL.toolsWithCalls(min, days);
@@ -66,7 +69,7 @@ function ToolScatter({ tools, columns, days }: { tools: McpCallTotal[]; columns:
           yMin={0}
           labelDots
           xLog
-          height={TOOL_CHART_HEIGHT}
+          height={phone ? undefined : TOOL_CHART_HEIGHT}
           points={shown.map(t => ({ key: t.key ?? '', label: t.key ?? '', x: t.calls, y: t.averageMs, sentence: CL.toolDot(t.calls, CL.ms(t.averageMs), rate(t)), note: TOOL_SUMMARIES[t.key ?? ''] }))}
         />
       ) : <p className={CARD_NOTE}>{days == null ? CL.noToolsWithCallsAllTime(min) : CL.noToolsWithCalls(min, days)}</p>}
@@ -94,9 +97,9 @@ export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days }: { in
   const [view, setView] = useState<'app' | 'version'>('app');
   const [allVersions, setAllVersions] = useState(false);
   const [openVersion, setOpenVersion] = useState<string | null>(null);
-  if (load.state === 'loading') return <p className={PARAGRAPH}>{T.loading}</p>;
+  if (load.state === 'loading') return <PageLoadState state="loading" what="calls" loading={C.testers.loading} onRetry={load.retry} />;
   const res = load.data;
-  if (!res || (!res.hosted && !res.local)) return <p className={PARAGRAPH}>{CL.unavailable}</p>;
+  if (!res || (!res.hosted && !res.local)) return <PageLoadState state="error" what="calls" failed={CL.unavailable} onRetry={load.retry} />;
   const groups = [...(res.hosted ?? []), ...(hostedOnly ? [] : res.local ?? [])].filter(g => included(include, g.tags));
   const hostedNotSplit = (res.hosted ?? []).some(g => g.tags == null);
   if (!groups.length) return <p className={PARAGRAPH}>{CL.none}</p>;

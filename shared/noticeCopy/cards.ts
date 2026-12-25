@@ -176,3 +176,8 @@ export const periodWithHourText = (period: PeriodKey, hour: number | null | unde
 /** Above an agency's History list when no route has the picked weekend day's values by time of day (Ryan approved word for word, CIV-1436, 2026-11-13). */
 export const historyWeekendPeriodsMissingNote = (day: 'Saturday' | 'Sunday') =>
   `${day} values by time of day aren’t available for this agency yet.`;
+
+// CIV-6221 (Ryan, 2026-12-20, picked 1: "1 but reword the explanation to not use a ;"): a stop time Atlas worked out, for an agency whose
+// feed times only some stops, reads "about 7:42 AM" with a dotted underline and this explanation. The stop card and the MCP's note read it from here.
+export const ESTIMATED_TIME_PREFIX = 'about ';
+export const ESTIMATED_TIME_HINT = 'The agency times only some stops. Atlas worked this time out from the distance between them.';

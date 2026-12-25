@@ -4,7 +4,7 @@ import { AREA_INDEX } from '../areaIndex';
 import { agencyPagePath, parentAgencyPagePath, regionPagePath } from '../pagePaths';
 import { parentMembers, parentRoutes, parentSummary } from '../parentSummary';
 import { countryForRegion } from '../regionCountry';
-import { hasMiddayService, rushHourOnlyAgency } from './bands';
+import { hasMiddayService, noMiddayServiceAgency, rushHourOnlyAgency } from './bands';
 import { agencyPlaces } from './places';
 import type { AgencyPageSummary } from './types';
 import { agencyPagesWhere, agencyShowsOf } from '../agencyShows';
@@ -73,10 +73,23 @@ export function areaAgencySummaries(area: { slug: string; agencies: readonly str
   return withParents(out, all.values());
 }
 
+/** The agencies with no regular midday service (noMiddayServiceAgency) whose routes stop in a state or province, by the state pages' rule (agencyPlaces). */
+export function regionNoMiddayService<T extends Pick<AgencyPageSummary, 'region' | 'routes'>>(country: string, region: string, all: readonly T[]): T[] {
+  if (countryForRegion(region) !== country) return [];
+  return all.filter(a => noMiddayServiceAgency(a) && agencyPlaces(a).regions.some(r => r.name === region));
+}
+
 /** The rush-hour-only agencies (rushHourOnlyAgency) in an area, by the area pages' rule (areaAgencySummaries). */
 export function areaRushHourOnly(area: { slug: string; agencies: readonly string[] }, all: ReadonlyMap<string, AgencyPageSummary>, betaBuild: boolean = BETA_BUILD): AgencyPageSummary[] {
   const tagged = [...all.values()].some(a => a.routes.some(r => r.areas !== undefined));
   return [...all.values()].filter(a => agencyShowsOf(a, 'agencyPages', agencyPagesWhere(betaBuild)) && rushHourOnlyAgency(a)
+    && (tagged ? agencyPlaces(a).areas.some(x => x.slug === area.slug) : area.agencies.includes(a.slug)));
+}
+
+/** The agencies with no regular midday service (noMiddayServiceAgency) in an area, by the area pages' rule (areaAgencySummaries). */
+export function areaNoMiddayService(area: { slug: string; agencies: readonly string[] }, all: ReadonlyMap<string, AgencyPageSummary>, betaBuild: boolean = BETA_BUILD): AgencyPageSummary[] {
+  const tagged = [...all.values()].some(a => a.routes.some(r => r.areas !== undefined));
+  return [...all.values()].filter(a => agencyShowsOf(a, 'agencyPages', agencyPagesWhere(betaBuild)) && noMiddayServiceAgency(a)
     && (tagged ? agencyPlaces(a).areas.some(x => x.slug === area.slug) : area.agencies.includes(a.slug)));
 }
 

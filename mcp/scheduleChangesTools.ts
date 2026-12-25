@@ -7,6 +7,7 @@ import { headwayEvery } from '../shared/headwayText';
 import { publicTierOf } from '../shared/rules/frequency';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import * as data from './atlasData';
+import { exactRouteMatches } from './atlasData/routes';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { agencyTodayIso } from './nowClock';
 import { cutList, gradeFigure, needPublicAgency, pageOf, validThrough, type Args } from './toolHelpers';
@@ -37,15 +38,20 @@ const betterKnown = (c: { before: number | null; after: number | null; beforeRun
  * CIV-1612 (Atlas-Internal#1612): of the routes a one-day comparison lists as removed, those today's schedule still runs on
  * another day type, with those days (YRT 360: removed on weekdays, runs Sundays 9 AM to 9:57 PM).
  */
-async function removedRunsOtherDays(a: Awaited<ReturnType<typeof needPublicAgency>>, day: DayType | null, removed: readonly string[]): Promise<{ runsOtherDays?: Array<{ route: string; days: DayType[] }>; runsOtherDaysNote?: string }> {
+async function removedRunsOtherDays(a: Awaited<ReturnType<typeof needPublicAgency>>, day: DayType | null, removed: readonly string[]): Promise<{ runsOtherDays?: Array<{ route: string; days: DayType[] }>; runsOtherDaysNote?: string; runsSameDayToday?: string[]; runsSameDayTodayNote?: string }> {
   if (!removed.length || !day) return {};
-  const others = DAY_TYPES.filter(d => d !== day);
-  const lists = await Promise.all(others.map(async d => [d, await data.routeList(a, d).catch(() => [])] as const));
+  const lists = await Promise.all(DAY_TYPES.map(async d => [d, await data.routeList(a, d).catch(() => [])] as const));
   const rows = removed.flatMap(route => {
     const days = lists.filter(([, list]) => list.some(r => r.shortName === route || r.name === route)).map(([d]) => d);
     return days.length ? [{ route, days }] : [];
   });
-  return rows.length ? { runsOtherDays: rows, runsOtherDaysNote: MCP_ANSWER_NOTES.changesRemovedOtherDays(day) } : {};
+  // Atlas-Internal#2074: YRT 360 read as removed on weekdays while today's schedule runs it 23 times a weekday each way.
+  const sameDay = rows.filter(r => r.days.includes(day)).map(r => r.route);
+  const others = rows.filter(r => !r.days.includes(day));
+  return {
+    ...(others.length ? { runsOtherDays: others, runsOtherDaysNote: MCP_ANSWER_NOTES.changesRemovedOtherDays(day) } : {}),
+    ...(sameDay.length ? { runsSameDayToday: sameDay, runsSameDayTodayNote: MCP_ANSWER_NOTES.changesRemovedSameDay(day) } : {}),
+  };
 }
 
 export const scheduleSideText = (grade: number | null, runs: boolean): string =>
@@ -85,8 +91,19 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
       let matches = data.comparisonRoutes(file, String(routeQuery));
       // Atlas-Internal#1816: an unchanged route is listed by its number alone ("02"), so "2 Barton" matched nothing there and the
       // answer said the route was in neither schedule. The name is read as route_frequency reads it, then looked up by number.
+      // CIV-7103 (Atlas-Internal#2232): an unchanged route is listed without its name, so one sharing the name asked for (TTC "King": the 504
+      // beside the 304) was left out. Every route of the name today is looked up by number.
+      const list = await data.routeList(a, file.day ?? DAY_TYPES[0]), sameName = exactRouteMatches(list, String(routeQuery));
+      const add = (more: typeof matches) => { for (const m of more) if (!matches.some(x => x.route === m.route)) matches = [...matches, m]; };
+      const stale = comparisonIsStale(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone)));
+      if (sameName.length > 1) for (const r of sameName) add(data.comparisonRoutes(file, r.shortName || r.name));
+      if (sameName.length > 1 && !Array.isArray(file.unchanged) && !stale) add(sameName.map(r => ({ route: r.shortName || r.name, name: null, kind: 'unchanged' as const })));
+      // A route of the name the comparison doesn't list (an old file with no unchanged list), and two it lists under one name, are said.
+      const leftOut = sameName.length > 1 ? sameName.filter(r => !matches.some(m => m.route === (r.shortName || r.name))).map(r => r.name) : [];
+      const together = matches.filter(m => list.filter(r => (r.shortName || r.name) === m.route).length > 1).map(m => m.route);
+      const sameNameNote = [...(leftOut.length ? [MCP_ANSWER_NOTES.changesSameNameLeftOut(leftOut)] : []), ...together.map(MCP_ANSWER_NOTES.changesSameNameTogether)].join(' ');
       if (!matches.length) {
-        const current = data.findRoute(await data.routeList(a, file.day ?? DAY_TYPES[0]), String(routeQuery));
+        const current = data.findRoute(list, String(routeQuery));
         if (current) matches = data.comparisonRoutes(file, current.shortName);
         // CIV-6054 (#1872): a file built before the unchanged list was written has none, so an unchanged route (TTC 29)
         // matched nothing and read as in neither schedule. The route is in the agency's own routes and not among the
@@ -94,19 +111,21 @@ export const scheduleChangesHandlers: Record<string, (args: Args) => unknown | P
         // the comparison is stale: a route launched after its later schedule is in today's routes but in neither
         // compared schedule, so today's list must not speak for it then. A route drawn on both sides is already
         // matched above from the file's own lines, stale or not.
-        if (!matches.length && current && !Array.isArray(file.unchanged) && !comparisonIsStale(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone)))) matches = [{ route: current.shortName || current.name, name: null, kind: 'unchanged' }];
+        if (!matches.length && current && !Array.isArray(file.unchanged) && !stale) matches = [{ route: current.shortName || current.name, name: null, kind: 'unchanged' }];
       }
-      if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
+      if (!matches.length) return { compares, agency: a.name, ...historyNote, route: String(routeQuery), routes: [], note: sameNameNote || MCP_ANSWER_NOTES.changesRouteNotInComparison(String(routeQuery)) };
       return {
         compares, agency: a.name, scheduleValidThrough: validThrough(a), ...historyNote,
+        ...(sameNameNote ? { sameNameNote } : {}),
         figureNote: gradeFigure('before and after are each', 'route_frequency'),
         routes: await Promise.all(matches.map(async m => {
           const ownChanges = changes.filter(c => c.route === m.route), own = ownChanges.map(changeRow), stepRows = ownChanges.filter(c => c.publicChange);
-          const otherDays = m.kind === 'removed' ? (await removedRunsOtherDays(a, file.day, [m.route])).runsOtherDays?.[0]?.days : undefined;
+          const today = m.kind === 'removed' ? await removedRunsOtherDays(a, file.day, [m.route]) : {};
+          const otherDays = today.runsOtherDays?.[0]?.days;
           const day = file.day ?? 'one day';
-          const result = m.kind === 'added' ? MCP_ANSWER_NOTES.changesRouteAdded : m.kind === 'removed' ? MCP_ANSWER_NOTES.changesRouteRemoved
+          const result = m.kind === 'uncounted' ? MCP_ANSWER_NOTES.changesRouteUncounted(day) : m.kind === 'added' ? MCP_ANSWER_NOTES.changesRouteAdded : m.kind === 'removed' ? (today.runsSameDayTodayNote ? MCP_ANSWER_NOTES.changesRouteNoneCounted(day) : MCP_ANSWER_NOTES.changesRouteRemoved)
             : m.kind === 'unchanged' ? MCP_ANSWER_NOTES.changesRouteUnchanged : stepRows.length ? MCP_ANSWER_NOTES.changesRouteChanged(stepRows.length, day) : own.length ? MCP_ANSWER_NOTES.changesRouteSameOnMap(day) : MCP_ANSWER_NOTES.changesRouteNoStep(day);
-          return { route: m.route, ...(m.name ? { name: m.name } : {}), result, ...(otherDays ? { runsOtherDays: otherDays, runsOtherDaysNote: MCP_ANSWER_NOTES.changesRemovedOtherDays(file.day ?? 'one day') } : {}), ...(own.length ? { frequencyChanges: own } : {}) };
+          return { route: m.route, ...(m.name ? { name: m.name } : {}), result, ...(otherDays ? { runsOtherDays: otherDays, runsOtherDaysNote: MCP_ANSWER_NOTES.changesRemovedOtherDays(file.day ?? 'one day') } : {}), ...(today.runsSameDayTodayNote ? { runsSameDayToday: true, runsSameDayTodayNote: today.runsSameDayTodayNote } : {}), ...(own.length ? { frequencyChanges: own } : {}) };
         })),
         ...staleComparisonNote(file.after.date, Date.parse(agencyTodayIso(a.slug, a.timezone))),
         howToRead: MCP_ANSWER_NOTES.changesHowToRead,

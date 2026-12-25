@@ -80,6 +80,24 @@ export function branchSummary(subjectsOldestFirst: string[]): string {
 /** Linear says a person must act before it ships. */
 export const HOLD_STATUSES = new Set(['Waiting on Ryan']);
 
+export interface LinearItem { identifier: string; state: { name: string }; inverseRelations: { nodes: { type: string; issue: { state: { type: string } } }[] } }
+
+/**
+ * CIV-6661: each item's status and whether an open item blocks it, from one Linear GraphQL reply; null when it read
+ * nothing (HTTP error, an expired key or a rate limit, no item returned), so the caller holds every branch instead of
+ * reading an empty map as "nothing held". An item missing from a partial reply is simply absent: its row is held too.
+ */
+export function parseLinearStatuses(ok: boolean, json: { data?: Record<string, LinearItem | null> | null; errors?: unknown[] } | null): Map<string, { status: string; blocked: boolean }> | null {
+  if (!ok || !json?.data || !Object.values(json.data).some(Boolean)) return null;
+  const map = new Map<string, { status: string; blocked: boolean }>();
+  for (const v of Object.values(json.data)) {
+    if (!v) continue;
+    const blocked = v.inverseRelations.nodes.some(n => n.type === 'blocks' && !['completed', 'canceled'].includes(n.issue.state.type));
+    map.set(v.identifier, { status: v.state.name, blocked });
+  }
+  return map;
+}
+
 export interface RowInput {
   branch: string;
   tip: string;
@@ -89,6 +107,8 @@ export interface RowInput {
   check?: { run: AsMergeRun; trial: TrialMerge; verdict: Verdict };
   status?: string;
   blocked?: boolean;
+  /** CIV-6661: Linear gave no status for this item (no key, a failed or errored read): it can't be called ready. */
+  linearUnread?: boolean;
 }
 
 export function buildRow(i: RowInput): BranchRow {
@@ -97,7 +117,8 @@ export function buildRow(i: RowInput): BranchRow {
   const olderMain = !!i.check && i.check.trial.main !== i.localMain;
   const held = !!i.status && HOLD_STATUSES.has(i.status);
   const blocked = !!i.blocked;
-  const ready = verdict === 'pass' && !held && !blocked;
+  const unread = verdict === 'pass' && !!i.linearUnread;
+  const ready = verdict === 'pass' && !held && !blocked && !unread;
   const notes: string[] = [];
   if (verdict === 'none') notes.push('no as-merge check of this tip');
   if (verdict === 'running') notes.push('check running');
@@ -105,6 +126,7 @@ export function buildRow(i: RowInput): BranchRow {
   if (verdict === 'pass' && olderMain) notes.push('older main: passed before the last merge round');
   if (held) notes.push(i.status!);
   if (blocked) notes.push('blocked in Linear');
+  if (unread) notes.push('Linear not read: status unknown');
   return {
     branch: i.branch, tip: i.tip, civ, summary: branchSummary(i.subjectsOldestFirst), verdict, run: i.check?.run,
     checkedMain: i.check?.trial.main, olderMain, status: i.status, blocked, ready, note: notes.join('; '),

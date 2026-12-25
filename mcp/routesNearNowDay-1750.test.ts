@@ -99,4 +99,10 @@ describe('routes_near "now" reads one service day (#1750)', () => {
     expect(route.weekdayService.first).toContain('6 AM');
     expect(res.weekdayServiceNote).toContain('weekdayService');
   });
+  it('CIV-7155: on a day Atlas has no figures for, "now" still names the next part of the day, and never says the route does not run', async () => {
+    const { res, route } = await route29(await setup(), String(Date.UTC(2026, 11, 12, 17, 0) / 1000)); // Saturday noon
+    expect(route.now).toMatch(/^Atlas has no Saturday figures for this route/);
+    expect(res.nowNote).toMatch(/has no figures today for some of these routes.*The next part of the day is/);
+    expect(res.nowNote).not.toMatch(/No scheduled service/);
+  });
 });

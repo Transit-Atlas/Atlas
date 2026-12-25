@@ -5,8 +5,9 @@ import { isHourInPeriod, PERIOD_KEYS } from './config';
 import { filterHeadway, hourlyHeadways } from './routeReadingFields';
 import { pairedTripSafeHeadway } from './pairedTripFloor';
 import { frequencyShown, frequencyWithLowText, type FrequencyShownOptions } from './frequencyDisplay';
-import { LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from './noticeCopy';
-import { headwayEvery } from './headwayText';
+import { ESTIMATED_TIME_PREFIX, LIMITED_SERVICE_LABEL, IRREGULAR_PERIOD_SHORT_LABEL } from './noticeCopy';
+import { clockTimeMatcher, estimatedClockTest } from './timeText';
+import { tierOfHeadway } from './colors';
 import { routeCardDisplayHeadway, hasDirectionPeriodService, rowIrregularInPeriod, rowTooFewInPeriod } from './rowHeadwayRules';
 import { routeFilterAllDayContract, routeFilterContract, routeValueIsOneGap } from './routeContract';
 import type { PeriodEdge } from './periodEdgeWords';
@@ -198,7 +199,7 @@ export interface RouteListDisplay {
   sharedHeadway?: number;
   /** CIV-2909: the range is wider than RANGE_MAX_RATIO and shows because its slow line has its own number; show it as is. */
   wideRange?: true;
-  /** CIV-1447: the number the dot is coloured by, where the card colours slower than `headway` (its rows' filter numbers). */
+  /** CIV-1447: the number the dot is coloured by, where the card colours slower than `headway` (its rows' filter numbers); HEADWAY_NO_SERVICE_FROM (grey) where the map has no number (#2196). */
   colorHeadway?: number;
   /** Compare (CIV-844): each map's own reading of the route, for "A every 3 · B every 4". */
   compare?: { A: RouteListDisplay; B: RouteListDisplay };
@@ -207,17 +208,32 @@ export interface RouteListDisplay {
    * so a list never shows the full-period wait ("every 72") the card already explains. The number stays the filter's.
    */
   edgeText?: string;
+  /** CIV-6903: edgeText's clock times Atlas worked out (minutes); a list marks them "about", as the route card does (CIV-6221). */
+  estimated?: readonly number[];
   /** The edge behind edgeText, for data that is rendered later (agency pages). */
   edge?: PeriodEdge;
 }
 
+/** Words that open with a capital ("At 9:02 AM, then every 15 min") read on from the side's letter: "A at 9:02 AM, ...". */
+const afterLetter = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
+
 /**
- * One compare side in a list row (CIV-844, Ryan's format "A every 3 · B every 4"): the side's letter and its number in the
- * shared words ("A every 3 min", CIV-3751 adds the unit), or its existing limited / irregular-period word. Null when the
- * route has nothing on that side.
+ * CIV-6903: a route's reading as one side of a compare row, which has room for a number only. A row that names its early buses because the
+ * map grades it past the last tier ("At 7:20 AM, then every 15 min from 7:50 AM", grey dot) stays Irregular there: "A every 15 min" alone
+ * would hide the wait.
+ */
+export function compareSide(display: RouteListDisplay): RouteListDisplay {
+  const named = display.edge?.before != null && display.colorHeadway != null && display.colorHeadway < HEADWAY_NO_SERVICE_FROM && tierOfHeadway(display.colorHeadway) === 'infrequent';
+  return named ? { headway: null, limited: false, noRegular: true } : display;
+}
+
+/**
+ * One compare side in a list row (CIV-844, Ryan's format "A every 3 · B every 4"): the side's letter, then the words the
+ * list row has without Compare (routeListCellText): its number, its range ("A every 15–30 min", CIV-6944), or the words that name its
+ * late start or early end (Atlas-Internal#2148); or its limited / irregular-period word. Null when the route has nothing on that side.
  */
 export function compareSideListText(label: 'A' | 'B', display: RouteListDisplay): string | null {
-  if (display.headway != null && display.headway < HEADWAY_NO_SERVICE_FROM) return `${label} ${headwayEvery(display.headway)}`;
+  if (display.headway != null && display.headway < HEADWAY_NO_SERVICE_FROM) return `${label} ${afterLetter(routeListCellText(display)!)}`;
   if (display.noRegular) return `${label} ${IRREGULAR_PERIOD_SHORT_LABEL}`;
   if (display.limited) return `${label} ${LIMITED_SERVICE_LABEL}`;
   return null;
@@ -245,13 +261,23 @@ export function routeListCellText(display: RouteListDisplay, compact = false): s
  * The badge words on the agency card's and Near You's route rows (CIV-3751): the card's words, else the list's range where
  * the row has one. Undefined leaves the badge its own number.
  */
-export function routeListBadgeLabel(display: Pick<RouteListDisplay, 'headway' | 'sharedHeadway' | 'edgeText' | 'wideRange'>): string | undefined {
+export function routeListBadgeLabel(display: Pick<RouteListDisplay, 'headway' | 'sharedHeadway' | 'edgeText' | 'wideRange' | 'estimated'>): string | undefined {
   if (display.headway == null) return undefined;
-  return display.edgeText ?? (display.sharedHeadway != null ? routeListHeadwayText(display.headway, display.sharedHeadway, false, display) : undefined);
+  return listEdgeText(display.edgeText, display.estimated) ?? (display.sharedHeadway != null ? routeListHeadwayText(display.headway, display.sharedHeadway, false, display) : undefined);
+}
+
+/**
+ * CIV-6903: a list row's words with the clock times Atlas worked out marked "about", as the route card marks them (CIV-6221). Plain text,
+ * without the card's hint: the whole row is one button, and a hint inside it would take the press that opens the route.
+ */
+export function listEdgeText(text: string | undefined, estimated: readonly number[] | undefined): string | undefined {
+  if (!text || !estimated?.length) return text;
+  const isEstimated = estimatedClockTest(estimated);
+  return text.replace(clockTimeMatcher(), time => (isEstimated(time) ? `${ESTIMATED_TIME_PREFIX}${time}` : time));
 }
 
 /** The flag a list row's range is read with (routeListDisplay): CIV-2909's wide range (CIV-2967's widening sets it too). */
-export type ListRangeFlags = Pick<RouteListDisplay, 'wideRange'>;
+export type ListRangeFlags = Pick<RouteListDisplay, 'wideRange' | 'estimated'>;
 
 /**
  * CIV-3751: how frequencyDisplay reads a list row's range. A wide range (CIV-2909, and CIV-2967's widening to the map's wait)

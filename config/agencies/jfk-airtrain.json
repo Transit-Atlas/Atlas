@@ -67,17 +67,6 @@
   "lastFeedContentKey": "9a37fd6c1e845854",
   "lastTimetableKey": "ca9ca1683263638a",
   "timetableChangedAt": "20261116",
-  "shows": {
-    "default": "public",
-    "mcp": "nowhere"
-  },
-  "exceptionNotes": {
-    "shows": {
-      "reason": "Its data terms bar sharing with other tools, so the MCP leaves it out (the reason: shared/rules/redistribution.ts).",
-      "issue": "#1693",
-      "date": "2026-11-22"
-    }
-  },
   "dataLicense": {
     "url": "https://511ny.org/developers/daa",
     "attribution": "optional",

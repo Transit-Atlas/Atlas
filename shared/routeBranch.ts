@@ -9,6 +9,8 @@ export function deriveRouteBranch(
   headsign: string | null | undefined,
 ): string | null {
   if (agencySlug !== 'rideon' || routeShortName?.toUpperCase() !== 'FLASH' || !headsign) return null;
-  const match = headsign.match(/\(\s*(Orange|Blue)\s*\)\s*$/i);
-  return match?.[1] ? match[1][0].toUpperCase() + match[1].slice(1).toLowerCase() : null;
+  // CIV-6749: the feed writes the name last for Orange and first for Blue ("(Blue) Columbia Merriweather Dr").
+  const match = headsign.match(/^\s*\(\s*(Orange|Blue)\s*\)|\(\s*(Orange|Blue)\s*\)\s*$/i);
+  const name = match?.[1] ?? match?.[2];
+  return name ? name[0].toUpperCase() + name.slice(1).toLowerCase() : null;
 }

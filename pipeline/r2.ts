@@ -22,7 +22,7 @@ const R2_WRITE_KEYS = new Set(['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_A
 
 /**
  * Worktrees link .env.local to the main checkout's .env.dev-public, which has no
- * R2 keys on purpose, so pipeline writes there stop here instead of touching R2.
+ * R2 write keys on purpose, so pipeline writes there stop here instead of touching R2.
  */
 /** The public bucket, refusing a staging run (ATLAS_ENV=staging) that would use production (#1129). */
 export function publicBucketName(): string {
@@ -50,7 +50,7 @@ export function requireEnv(key: string): string {
   if (R2_WRITE_KEYS.has(key)) {
     throw new Error(
       `Missing env var: ${key}. Refusing to talk to R2 without write keys. ` +
-      'This is expected in a worktree (its .env.local is the key-free .env.dev-public): ' +
+      'This is expected in a worktree (its .env.local is .env.dev-public, which has no R2 write keys): ' +
       'use --dry-run there, or run real uploads from the main checkout.',
     );
   }
@@ -76,6 +76,12 @@ export function getR2Client() {
     // the archive pipeline on a single stable address family.
     requestHandler: {
       requestTimeout: 600_000,
+      // CIV-7162: without this the limit above only prints a warning, so one upload R2 never answered held a feed refresh,
+      // and every site deploy behind it, for 73 minutes. As an error it is retried (withR2Retries).
+      throwOnRequestTimeout: true,
+      // Nothing sent or received for 2 minutes is a dead connection, a download that stops halfway included, which the
+      // limit above doesn't cover (it ends when the answer starts).
+      socketTimeout: 120_000,
       connectionTimeout: 30_000,
       // CIV-5857: 32, so the MCP files upload's 24 at a time (MCP_UPLOAD_CONCURRENCY) isn't held to 10; callers set
       // their own concurrency, so this only lifts the cap.

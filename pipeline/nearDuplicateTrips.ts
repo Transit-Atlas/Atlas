@@ -15,6 +15,7 @@
  */
 import type { GtfsData } from '../types/gtfs.js';
 import { t2m } from './transit-utils.js';
+import { readStopTimes } from './stopTimesView.js';
 
 const NEAR_DUPLICATE_MAX_MINUTES = 1;
 
@@ -40,7 +41,7 @@ export function nearDuplicateTripIds(
   };
 
   const timesByTrip = new Map<string, Array<{ seq: number; stopId: string; minutes: number | null }>>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     let list = timesByTrip.get(st.trip_id);
     if (!list) { list = []; timesByTrip.set(st.trip_id, list); }
     list.push({ seq: Number(st.stop_sequence), stopId: st.stop_id, minutes: t2m(st.departure_time || st.arrival_time) });

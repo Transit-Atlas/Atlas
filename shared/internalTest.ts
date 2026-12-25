@@ -31,14 +31,15 @@ export const COUNTED_ORIGINS: readonly string[] = [SITE_URL, BETA_SITE_URL];
 
 /**
  * True for traffic that should never count as a visitor: any address other than the public site and beta
- * (COUNTED_ORIGINS), locally served builds, and browsers marked with `?atlas_internal=1`.
+ * (COUNTED_ORIGINS), locally served builds, browsers marked with `?atlas_internal=1`, and script-driven browsers
+ * (CIV-7237: `navigator.webdriver`, read for the visit in hand and never saved).
  * The marker persists in localStorage. This is a testing convenience, not an
  * access-control mechanism.
  */
 export function isInternalTestSession(): boolean {
   if (typeof window === 'undefined') return false;
   // CIV-5774: shared/trafficGroup's rule decides what is Internal; this reads the two things it asks about.
-  return trafficGroupOfVisit({ local: isLocalHost() || !COUNTED_ORIGINS.includes(window.location.origin), marked: internalMarked() }) === 'internal';
+  return trafficGroupOfVisit({ local: isLocalHost() || !COUNTED_ORIGINS.includes(window.location.origin), marked: internalMarked(), automated: window.navigator?.webdriver === true }) === 'internal';
 }
 
 /** The ?atlas_internal=1 marker, kept in localStorage once seen. */

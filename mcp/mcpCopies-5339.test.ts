@@ -149,7 +149,7 @@ describe('a stop\'s readings by part of the day, and a period\'s minutes', () =>
       'Midday (9 AM–3 PM)': { trips: 2, departures: 2, every: 'too few trips for a regular frequency' },
       'PM peak (3–7 PM)': { trips: 1, departures: 1, every: 'too few trips for a regular frequency' },
       'Late (11 PM–2 AM)': { trips: 1, departures: 1, every: 'too few trips for a regular frequency' },
-      'Overnight (2–6 AM)': { trips: 4, departures: 3, every: 'every 80–180 min' },
+      'Overnight (2–6 AM)': { trips: 4, departures: 3, every: 'uneven: waits up to 180 min' },
     });
     expect(full.stops[1].periods).toEqual({});
     const counts = allRoutesReading(sides, true, true);
@@ -236,7 +236,9 @@ describe('buses needed for a route and for the agency read the same file the sam
     expect(await data.busesNeeded('fixture', '29', 'midday')).toEqual({ ...head, groups: [group(['029'], 15, { 10: 13, 15: 9 })] });
     expect(await data.busesNeeded('fixture', '29', 'midday', 'Saturday')).toEqual({ ...head, groups: [group(['029'], 6, { 10: 5, 15: 4 })] });
     expect(await data.busesNeeded('fixture', '29', 'midday', 'Sunday')).toEqual({ ...head, groups: [], noDayFigure: true });
-    expect(await data.busesNeeded('fixture', '77', 'midday')).toEqual({ ...head, groups: [] });
+    expect(await data.busesNeeded('fixture', '77', 'midday')).toEqual({ ...head, groups: [], notInFile: true });
+    // CIV-7155: a route the file has on weekdays only is not one it lacks.
+    expect(await data.busesNeeded('fixture', '2', 'midday', 'Saturday')).toEqual({ ...head, groups: [] });
     expect(await data.busesNeeded('fixture', '2', 'amPeak')).toEqual({ ...head, groups: [] });
   });
   it('the agency, by day', async () => {

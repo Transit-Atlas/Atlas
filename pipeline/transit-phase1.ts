@@ -13,6 +13,7 @@ import { lastStopsByTrip } from './lastOpenStop';
 import { TIME_PERIODS } from '../shared/config.js';
 import { FOLD_SAME_STOP_LONE_TRIPS } from '../shared/rules/flags.js';
 import { DEFAULT_CRITERIA } from './defaults';
+import { readStopTimes } from './stopTimesView.js';
 
 /** CIV-1722: departures a day-pick pattern needs in a period to count as that period's service (MIN_SCHEDULE_DEPARTURES). */
 const MIN_DAY_PICK_PERIOD_DEPARTURES = 3;
@@ -43,7 +44,7 @@ function expandFrequencies(
     // First-to-last stop_times span per frequency trip, measured the same way as
     // process-core (earliest and latest departure_time or arrival_time).
     const spanBounds = new Map<string, [number, number]>();
-    for (const st of stopTimes ?? []) {
+    for (const st of readStopTimes({ stopTimes })) {
         if (!byTrip.has(st.trip_id)) continue;
         const mins = t2m(st.departure_time || st.arrival_time);
         if (mins === null) continue;
@@ -75,7 +76,7 @@ type TripDepartureData = { depTime: number; routeId: string; dirId: string; serv
  */
 function findBlockTrips(stopTimes: GtfsData['stopTimes']): Set<string> {
     const stats = new Map<string, { stops: number; timed: number; firstSeq: number; lastSeq: number; firstTimed: boolean; lastTimed: boolean }>();
-    for (const st of stopTimes) {
+    for (const st of readStopTimes({ stopTimes })) {
         const seq = parseInt(st.stop_sequence);
         if (Number.isNaN(seq)) continue;
         const timed = !!(st.departure_time || st.arrival_time);
@@ -152,7 +153,7 @@ function buildTripDepartures(
 
     // The last stop riders can use names a trip with a blank headsign (CIV-4022). Origins read every stop, closed ones too.
     const { open: lastStopByTrip, last: lastAnyStopByTrip } = lastStopsByTrip(stopTimes, gtfs.skipClosedLastStops, gtfs.stops);
-    for (const st of stopTimes) {
+    for (const st of readStopTimes({ stopTimes })) {
         const seq = parseInt(st.stop_sequence);
         if (Number.isNaN(seq)) continue;
         const existing = tripFirstSeq.get(st.trip_id);
@@ -442,7 +443,7 @@ function foldSameStopLoneTrips(
     for (const t of targets) { const first = tripIdsOf.get(t)?.[0]; if (first) wanted.add(first); }
     // Each wanted trip's stop pattern: stop, and whether riders can board and alight there, in stop order.
     const rows = new Map<string, Array<{ seq: number; key: string }>>();
-    for (const st of stopTimes ?? []) {
+    for (const st of readStopTimes({ stopTimes })) {
         if (!wanted.has(st.trip_id)) continue;
         const key = `${st.stop_id}|${st.pickup_type === '1' ? 0 : 1}${st.drop_off_type === '1' ? 0 : 1}`;
         (rows.get(st.trip_id) ?? rows.set(st.trip_id, []).get(st.trip_id)!).push({ seq: Number(st.stop_sequence), key });

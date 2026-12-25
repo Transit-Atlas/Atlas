@@ -15,6 +15,7 @@ import type { WatchedLeg } from './watchedTripFlags.js';
 import { expandTripFrequencyWindows, parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
 import { kmAlongShape, shapeFromLatLon } from './tripKm.js';
 import type { Shape } from '../shared/shapeProjection.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /**
  * `week` is the read week processing used (its reference date and each calendar day's active services), so an agency's
@@ -28,7 +29,7 @@ export function buildTimetable(gtfs: GtfsData, week: { referenceDate: string; by
   for (const ids of byDay.values()) for (const id of ids) anyDay.add(id);
   const trips = (gtfs.trips ?? []).filter(t => anyDay.has(t.service_id) && !duplicates.has(t.trip_id));
   const byTrip = new Map(trips.map(t => [t.trip_id, [] as Array<{ seq: number; stop: string; place: string; dep: number | null; arr: number | null; noPickup: boolean; estimated: boolean }>]));
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     const list = byTrip.get(st.trip_id);
     const seq = parseInt(st.stop_sequence);
     if (!list || Number.isNaN(seq)) continue;

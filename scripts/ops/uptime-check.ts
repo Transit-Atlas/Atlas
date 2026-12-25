@@ -6,18 +6,38 @@
  *   npx tsx scripts/ops/uptime-check.ts [--dry-run]   (--dry-run: print the checks and what it would post; post nothing)
  *
  * The site sits behind Vercel's bot checkpoint, which answers a script with a challenge (429, x-vercel-mitigated:
- * challenge) rather than the page. That answer still shows the domain and Vercel's edge are up, so it counts as up;
+ * challenge) rather than the page. That answer still shows the domain and Vercel's edge are up, so it isn't down;
  * a broken deployment behind the checkpoint can't be seen from here.
+ *
+ * CIV-7252: Cloudflare's bot check answers before the site does, so on its own it shows nothing about the site. There an address is
+ * up only when three things hold: its own challenge came over a valid certificate, the Worker's workers.dev address gives the
+ * real page, and Cloudflare's own list, saved by the daily deploy, says the address leads to that Worker (workerRoutes.ts).
+ * The answer's header picks the rule.
+ *
+ * CIV-7204: an answer that isn't a challenge is read, not only its status code, so a blank page, a pointer naming a release
+ * without its files, or a /health that says it isn't ok counts as down.
+ *
+ * CIV-7228: a shared map link is read as a preview bot reads it: the title, the text, then the picture it names. Both had
+ * answered an error on Vercel for weeks with every check green.
  */
 import { pathToFileURL } from 'node:url';
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
-import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, SITE_URL } from '../../shared/rules/paths.ts';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.ts';
+import { BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, MCP_WORKERS_DEV_ORIGIN, RELEASE_POINTER_KEY, SITE_BETA_WORKER_ORIGIN, SITE_LIVE_WORKER_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest.ts';
+import { PREVIEW_BOT } from './site-compare.ts';
 import { silentIssueReason, silentReason } from './recorderSilent.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
+import { savedWorkerRoutes, type WorkerRoutes } from './workerRoutes.ts';
 
-export interface UptimeTarget { name: string; url: string; }
+/** What a good answer holds: the app's page, the release pointer, a /health reply, or a shared map link's preview. */
+export type UptimeKind = 'page' | 'pointer' | 'health' | 'share';
+export interface UptimeTarget {
+  name: string; url: string; kind: UptimeKind;
+  /** The workers.dev address of the Worker this address leads to, read when Cloudflare's bot check hides the page. */
+  workerOrigin?: string;
+}
 
 /**
  * Every request carries Atlas's own-visit marker (?atlas_internal=1, the app's existing flag), so no analytics counts
@@ -29,11 +49,21 @@ export function withInternalFlag(url: string): string {
   return u.toString();
 }
 
+/**
+ * CIV-6012: each site is asked at its own address and at its Cloudflare Worker's workers.dev address, which the zone's bot
+ * protection doesn't cover.
+ */
+const SHARED_SPOT = '/?lat=43.65&lon=-79.38';
 export const UPTIME_TARGETS: readonly UptimeTarget[] = [
-  { name: 'Site', url: `${SITE_URL}/` },
-  { name: 'Data (release pointer)', url: `${DEFAULT_R2_PUBLIC_URL}/${RELEASE_POINTER_KEY}` },
-  { name: 'Hosted MCP', url: `${MCP_PILOT_ORIGIN}/health` },
-  { name: 'Live read server (atlas-live-read)', url: `${LIVE_CLOUD_ORIGIN}/health` },
+  { name: 'Site', url: `${SITE_URL}/`, kind: 'page', workerOrigin: SITE_LIVE_WORKER_ORIGIN },
+  { name: 'Site (Cloudflare Worker)', url: `${SITE_LIVE_WORKER_ORIGIN}/`, kind: 'page' },
+  { name: 'Beta site', url: `${BETA_SITE_URL}/`, kind: 'page', workerOrigin: SITE_BETA_WORKER_ORIGIN },
+  { name: 'Beta site (Cloudflare Worker)', url: `${SITE_BETA_WORKER_ORIGIN}/`, kind: 'page' },
+  { name: 'Shared link preview', url: `${SITE_URL}${SHARED_SPOT}`, kind: 'share', workerOrigin: SITE_LIVE_WORKER_ORIGIN },
+  { name: 'Shared link preview (Cloudflare Worker)', url: `${SITE_LIVE_WORKER_ORIGIN}${SHARED_SPOT}`, kind: 'share' },
+  { name: 'Data (release pointer)', url: `${DEFAULT_R2_PUBLIC_URL}/${RELEASE_POINTER_KEY}`, kind: 'pointer' },
+  { name: 'Hosted MCP', url: `${MCP_PILOT_ORIGIN}/health`, kind: 'health', workerOrigin: MCP_WORKERS_DEV_ORIGIN },
+  { name: 'Live read server (atlas-live-read)', url: `${LIVE_CLOUD_ORIGIN}/health`, kind: 'health' },
 ].map(t => ({ ...t, url: withInternalFlag(t.url) }));
 
 /** CIV-5463: the recorder feeds' own check; its issue line carries a count only (#1811), so one stable name stands for all feeds. */
@@ -45,16 +75,60 @@ export const UPTIME_ISSUE_TITLE = 'Uptime check: part of Atlas is not answering'
 const FETCH_TIMEOUT_MS = 20_000;
 const RETRY_AFTER_MS = 30_000;
 
+export type BotCheck = 'vercel' | 'cloudflare';
+
 /**
- * Why a response counts as down, or null when it is up. A bot challenge counts as up: the edge answered. That covers
- * Vercel's checkpoint on the site (429, x-vercel-mitigated: challenge) and Cloudflare's Bot Fight Mode on the data
- * bucket (403, cf-mitigated: challenge), which challenges every GitHub runner (#2170) and can't be skipped by a rule on
- * the free plan. A 403 without the challenge header is still down.
+ * What an answer is before its body is read: `reason` when it is down, `botCheck` when a bot check answered in the site's
+ * place, neither when it can be read. Vercel's is a 429 or 403 with its own header, Cloudflare's a 403 with Cloudflare's.
  */
-export function downReason(status: number, mitigated: string | null): string | null {
-  if (status >= 200 && status < 300) return null;
-  if ((status === 429 || status === 403) && mitigated === 'challenge') return null;
-  return `HTTP ${status}`;
+export function readAnswer(status: number, headers: Headers): { reason: string | null; botCheck?: BotCheck } {
+  if (status >= 200 && status < 300) return { reason: null };
+  if ((status === 429 || status === 403) && headers.get('x-vercel-mitigated') === 'challenge') return { reason: null, botCheck: 'vercel' };
+  if (status === 403 && headers.get('cf-mitigated') === 'challenge' && headers.get('server') === 'cloudflare') return { reason: null, botCheck: 'cloudflare' };
+  return { reason: `HTTP ${status}` };
+}
+
+/** Why a page that answered 2xx isn't Atlas's app: the shell is the root element and the built app's script. */
+export function pageReason(html: string): string | null {
+  if (!html.trim()) return 'blank page';
+  return /<div id="root">/.test(html) && /<script type="module"[^>]*\ssrc="\/assets\/[^"]+\.js"/.test(html) ? null : "the page is not Atlas's app";
+}
+
+export function healthReason(body: string): string | null {
+  try {
+    return (JSON.parse(body) as { ok?: unknown } | null)?.ok === true ? null : '/health does not say ok';
+  } catch {
+    return '/health is not JSON';
+  }
+}
+
+/** What a preview bot was given: the picture's path, or why the preview is no good. */
+export function sharePicture(html: string): { path: string } | { reason: string } {
+  const meta = (name: string) => new RegExp(`<meta property="${name}" content="([^"]+)"`).exec(html)?.[1].replaceAll('&amp;', '&');
+  for (const [name, what] of [['og:title', 'title'], ['og:description', 'text'], ['og:image', 'picture']]) {
+    if (!meta(name!)) return { reason: `the preview has no ${what}` };
+  }
+  const { pathname, search } = new URL(meta('og:image')!, SITE_URL);
+  // Without the function the same address gives the app's page, whose picture is the ready-made one.
+  return pathname === '/api/share-image' ? { path: pathname + search } : { reason: "the preview doesn't name the shared spot's own picture" };
+}
+
+/** One agency every release serves, to show the release's agency files are there beside its two tile files. */
+const SAMPLE_AGENCY = 'ttc';
+
+/** The files the release pointer names, or why the pointer can't be used. */
+export function uptimePointerFiles(body: string): { keys: string[] } | { reason: string } {
+  let p: Partial<AgencyFilePointer> & { pmtilesKey?: unknown; overviewPmtilesKey?: unknown };
+  try {
+    p = JSON.parse(body) ?? {};
+  } catch {
+    return { reason: 'the release pointer is not valid JSON' };
+  }
+  const { releaseId, agencyPrefix, pmtilesKey, overviewPmtilesKey } = p;
+  if (typeof releaseId !== 'string' || typeof agencyPrefix !== 'string' || typeof pmtilesKey !== 'string' || typeof overviewPmtilesKey !== 'string') {
+    return { reason: 'the release pointer does not name a release and its files' };
+  }
+  return { keys: [pmtilesKey, overviewPmtilesKey, agencyFileKey(p as AgencyFilePointer, SAMPLE_AGENCY)] };
 }
 
 /** The marker kept in the issue body: which checks were down when it was last updated. */
@@ -69,7 +143,7 @@ export function markerNames(body: string | null | undefined): string[] {
 
 export function issueBody(failures: readonly UptimeFailure[], runUrl?: string): string {
   return [
-    'The uptime check (CIV-3834) could not reach these, twice, 30 seconds apart:',
+    'The uptime check (CIV-3834) failed on these, twice, 30 seconds apart:',
     '',
     ...failures.map(f => `- **${f.name}**: ${f.reason}${f.url ? ` (${f.url})` : ''}`),
     '',
@@ -79,14 +153,88 @@ export function issueBody(failures: readonly UptimeFailure[], runUrl?: string): 
   ].join('\n');
 }
 
-async function check(target: UptimeTarget): Promise<string | null> {
-  try {
-    const res = await fetch(target.url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { 'User-Agent': 'Atlas uptime check' } });
+type Answer = { reason: string | null; botCheck?: BotCheck; body: string | null; length: string | null; type: string | null };
+
+/** One request. `body` is null when the answer is down or is a bot check, which there is nothing to read in. */
+async function ask(url: string, method: 'GET' | 'HEAD', userAgent = 'Atlas uptime check'): Promise<Answer> {
+  const res = await fetch(url, { method, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { 'User-Agent': userAgent } });
+  const { reason, botCheck } = readAnswer(res.status, res.headers);
+  if (reason || botCheck) {
     await res.body?.cancel();
-    return downReason(res.status, res.headers.get('x-vercel-mitigated') ?? res.headers.get('cf-mitigated'));
-  } catch (error) {
-    return error instanceof Error ? error.message : String(error);
+    return { reason, botCheck, body: null, length: null, type: null };
   }
+  return { reason: null, body: await res.text(), length: res.headers.get('content-length'), type: res.headers.get('content-type') };
+}
+
+/**
+ * `reason` is why it is down, or null. `botCheck`: one answered, so the address itself wasn't read. `shown`: Cloudflare's
+ * answered, and the Worker's own address and the saved list show the site is up.
+ */
+export interface UptimeResult { reason: string | null; botCheck?: BotCheck; shown?: true; }
+
+/** The picture is asked at the address under check, not the public one the preview names. */
+async function checkShare(url: string): Promise<UptimeResult> {
+  const page = await ask(url, 'GET', PREVIEW_BOT);
+  if (page.body === null) return page.reason ? { reason: `the preview: ${page.reason}` } : { reason: null, botCheck: page.botCheck };
+  const picture = sharePicture(page.body);
+  if ('reason' in picture) return picture;
+  const image = await ask(withInternalFlag(new URL(picture.path, url).toString()), 'GET', PREVIEW_BOT);
+  if (image.body === null) return image.reason ? { reason: `the picture: ${image.reason}` } : { reason: null, botCheck: image.botCheck };
+  // When it can't draw the spot, the function sends the city's ready-made JPEG instead.
+  if (!image.type?.startsWith('image/png')) return { reason: `the picture isn't the drawn map (${image.type ?? 'no type'})` };
+  return { reason: image.body ? null : 'the picture is empty' };
+}
+
+async function checkAddress(target: UptimeTarget): Promise<UptimeResult> {
+  if (target.kind === 'share') return checkShare(target.url);
+  const { reason, botCheck, body } = await ask(target.url, 'GET');
+  if (body === null) return { reason, botCheck };
+  if (target.kind === 'page') return { reason: pageReason(body) };
+  if (target.kind === 'health') return { reason: healthReason(body) };
+  const files = uptimePointerFiles(body);
+  if ('reason' in files) return files;
+  let hidden: BotCheck | undefined;
+  for (const key of files.keys) {
+    const file = await ask(withInternalFlag(new URL(`/${key}`, target.url).toString()), 'HEAD');
+    const missing = file.reason ?? (file.length === '0' ? 'empty' : null);
+    if (missing) return { reason: `the release's file ${key}: ${missing}` };
+    hidden ??= file.botCheck;
+  }
+  return { reason: null, botCheck: hidden };
+}
+
+type SavedRoutes = WorkerRoutes | { reason: string };
+
+/** CIV-7252: Cloudflare's bot check answered. Whether the site behind it is up, from the Worker's own address and the saved list. */
+async function behindBotCheck(target: UptimeTarget, workerOrigin: string, routes: SavedRoutes): Promise<UptimeResult> {
+  const { host, pathname, search } = new URL(target.url);
+  const own = await checkAddress({ ...target, url: workerOrigin + pathname + search });
+  if (own.reason || own.botCheck) return { reason: `a bot check answered, and its Worker's own address says: ${own.reason ?? 'a bot check too'}` };
+  if ('reason' in routes) return { reason: `a bot check answered, and ${routes.reason}` };
+  const wanted = new URL(workerOrigin).host.split('.')[0]!;
+  const found = routes.byHost[host];
+  if (found === wanted) return { reason: null, botCheck: 'cloudflare', shown: true };
+  if (!found && !routes.routesSeen) return { reason: `a bot check answered, and Cloudflare's list showed no routes, so where ${host} leads couldn't be read (${routes.readAt})` };
+  return { reason: `a bot check answered, and ${host} leads to ${found ? `the Worker ${found}` : 'no Worker'}, not ${wanted} (read ${routes.readAt})` };
+}
+
+export async function check(target: UptimeTarget, routes: SavedRoutes = savedWorkerRoutes(process.env.WORKER_ROUTES_FILE, Date.now())): Promise<UptimeResult> {
+  try {
+    const result = await checkAddress(target);
+    if (result.reason || result.botCheck !== 'cloudflare') return result;
+    if (target.workerOrigin) return await behindBotCheck(target, target.workerOrigin, routes);
+    // #2170: the data bucket has no Worker, and Cloudflare challenges GitHub's machines there on some days. Never an alarm.
+    return target.kind === 'pointer' ? result : { reason: 'a bot check answered where there should be none' };
+  } catch (error) {
+    return { reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** The log line of one address: every run says which answers were read, so a bot check isn't mistaken for a good page. */
+export function uptimeLine(name: string, { reason, botCheck, shown }: UptimeResult): string {
+  if (reason) return `DOWN ${name}: ${reason}`;
+  if (shown) return `up   ${name} (a bot check answered; its Worker gives the real answer, and the address leads to it)`;
+  return botCheck ? `not read: ${name} (a bot check answered)` : `up   ${name}`;
 }
 
 /**
@@ -105,13 +253,13 @@ async function checkRecorder(): Promise<{ log: string; issue: string } | null> {
 
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
-  const [first, firstRecorder] = await Promise.all([Promise.all(UPTIME_TARGETS.map(check)), checkRecorder()]);
+  const [first, firstRecorder] = await Promise.all([Promise.all(UPTIME_TARGETS.map(t => check(t))), checkRecorder()]);
   const failures: UptimeFailure[] = [];
-  if (first.some(Boolean) || firstRecorder) await new Promise(r => setTimeout(r, RETRY_AFTER_MS));
+  if (first.some(r => r.reason) || firstRecorder) await new Promise(r => setTimeout(r, RETRY_AFTER_MS));
   for (const [i, target] of UPTIME_TARGETS.entries()) {
-    const reason = first[i] ? await check(target) : null; // Only a check that failed is tried again.
-    console.log(`${reason ? 'DOWN' : 'up  '} ${target.name}${reason ? `: ${reason}` : ''}`);
-    if (reason) failures.push({ ...target, reason });
+    const result = first[i]!.reason ? await check(target) : first[i]!; // Only a check that failed is tried again.
+    console.log(uptimeLine(target.name, result));
+    if (result.reason) failures.push({ ...target, reason: result.reason });
   }
 
   const recorder = firstRecorder ? await checkRecorder() : null; // The same two-in-a-row rule: only a failed check is tried again.

@@ -1,6 +1,7 @@
 import type { GtfsData } from '../types/gtfs.js';
 import { isRedundantWithRouteName } from '../shared/headsignDisplay.js';
 import { lastOpenStopByTrip, lastStopsByTrip } from './lastOpenStop.js';
+import { readStopTimes } from './stopTimesView.js';
 
 function LevenshteinDistance(a: string, b: string): number {
   const tmp: number[][] = [];
@@ -226,6 +227,72 @@ function readDirections(
   return out;
 }
 
+/**
+ * CIV-6277 (Transit-Atlas/Atlas-Internal#1904): the trips still blank after fillBlankDirections, placed by the order they
+ * visit stops (inferDirectionsFromStopOrder) beside the labelled ones. Bis-Man 6 labels 1 of its 32 trips; the 16 back to
+ * Front Avenue share no shape or headsign with it, stayed blank, and were read as direction 0 with the trips out.
+ * Only when every trip can be placed and every labelled trip agrees with the read, one way round or the other; otherwise the
+ * blanks stay as they were.
+ */
+function placeBlankDirections(
+  trips: NonNullable<GtfsData['trips']>,
+  hasDir: (t: NonNullable<GtfsData['trips']>[number]) => boolean,
+  stopsByTrip: ReadonlyMap<string, readonly string[]>,
+): number {
+  const blank = trips.filter(t => !hasDir(t));
+  if (blank.length === 0) return 0;
+  const read = inferDirectionsFromStopOrder(trips, stopsByTrip);
+  if (!read) return 0;
+  const labelled = trips.filter(hasDir);
+  const agree = labelled.filter(t => String(t.direction_id).trim() === read.get(t.trip_id)).length;
+  if (agree !== 0 && agree !== labelled.length) return 0;
+  const swapped = agree === 0;
+  for (const t of blank) {
+    const dir = read.get(t.trip_id)!;
+    t.direction_id = swapped ? (dir === '0' ? '1' : '0') : dir;
+  }
+  return blank.length;
+}
+
+/**
+ * CIV-7014: the trips still blank where the whole route couldn't be read (placeBlankDirections gives up when one trip can't
+ * be placed). Each takes the direction its own stops run in beside the labelled trips', so only the trips the stops can't
+ * place read direction 0 (Cecil Transit GC). None is left blank: the frequency pass read a blank as 0 and the stop pass as
+ * no direction, so its row had no stops and lost the trips before 7 AM. Returns how many trips it wrote.
+ */
+function placeEachBlankTrip(
+  trips: NonNullable<GtfsData['trips']>,
+  hasDir: (t: NonNullable<GtfsData['trips']>[number]) => boolean,
+  stopsByTrip: ReadonlyMap<string, readonly string[]>,
+): number {
+  const labelled = new Map<string, { stops: readonly string[]; dir: '0' | '1' }>();
+  for (const t of trips) {
+    const stops = stopsByTrip.get(t.trip_id);
+    if (!hasDir(t) || !stops) continue;
+    const dir = String(t.direction_id).trim() === '1' ? '1' : '0';
+    labelled.set(`${dir}\u0000${stops.join('\u0000')}`, { stops, dir });
+  }
+  const patterns = [...labelled.values()];
+  const blank = trips.filter(t => !hasDir(t));
+  for (const t of blank) t.direction_id = directionByStops(stopsByTrip.get(t.trip_id) ?? [], patterns) ?? '0';
+  return blank.length;
+}
+
+/** CIV-7014: the one direction a trip's stops run in beside the labelled patterns, or null when none says or two disagree. */
+function directionByStops(stops: readonly string[], labelled: readonly { stops: readonly string[]; dir: '0' | '1' }[]): '0' | '1' | null {
+  if (stops.length < 2) return null;
+  // A trip over part of a round trip is part of it, whichever of the round trip's stops it calls at first (St. Lawrence 69).
+  const round = new Set(labelled.filter(p => p.stops[0] === p.stops[p.stops.length - 1] && stops.every(s => p.stops.includes(s))).map(p => p.dir));
+  if (round.size === 1) return [...round][0];
+  const all = labelled.map(p => p.stops);
+  const dirs = new Set<'0' | '1'>();
+  for (const p of labelled) {
+    const r = relation(p.stops, stops, all);
+    if (r) dirs.add(r === 'same' ? p.dir : p.dir === '0' ? '1' : '0');
+  }
+  return dirs.size === 1 ? [...dirs][0] : null;
+}
+
 export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
   if (!gtfs.trips || gtfs.trips.length === 0) return gtfs;
 
@@ -237,13 +304,13 @@ export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
 
   const lastStopByTrip = lastOpenStopByTrip(gtfs.stopTimes ?? [], gtfs.skipClosedLastStops, gtfs.stops);
   const stopNameById = new Map((gtfs.stops ?? []).map(s => [s.stop_id, s.stop_name]));
-  // Each unlabelled route's trips' stops in visiting order (CIV-1500), only for routes with no direction_id at all.
-  const unlabelledRoutes = new Set([...tripsByRoute].filter(([, ts]) => !ts.some(t => t.direction_id != null && String(t.direction_id).trim() !== '')).map(([id]) => id));
+  // Each route's trips' stops in visiting order (CIV-1500), only for routes with a trip the feed gives no direction_id.
+  const unlabelledRoutes = new Set([...tripsByRoute].filter(([, ts]) => ts.some(t => t.direction_id == null || String(t.direction_id).trim() === '')).map(([id]) => id));
   const stopsByTrip = new Map<string, readonly string[]>();
   if (unlabelledRoutes.size > 0) {
     const routeOfTrip = new Map(gtfs.trips.filter(t => unlabelledRoutes.has(t.route_id)).map(t => [t.trip_id, t.route_id]));
     const visits = new Map<string, { seq: number; stop: string }[]>();
-    for (const st of gtfs.stopTimes ?? []) {
+    for (const st of readStopTimes(gtfs)) {
       if (!routeOfTrip.has(st.trip_id)) continue;
       const seq = parseInt(st.stop_sequence);
       if (Number.isNaN(seq)) continue;
@@ -262,6 +329,11 @@ export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
     const hasAnyDir = rTrips.some(hasDir);
     if (hasAnyDir) {
       filledCount += fillBlankDirections(rTrips, hasDir, lastStopByTrip, stopNameById);
+      if (gtfs.keepBlankDirections?.includes(rTrips[0].route_id)) continue;
+      const placed = placeBlankDirections(rTrips, hasDir, stopsByTrip);
+      if (placed > 0) (gtfs.inferredDirectionRouteIds ??= new Set()).add(rTrips[0].route_id);
+      inferredCount += placed;
+      filledCount += placeEachBlankTrip(rTrips, hasDir, stopsByTrip);
       continue;
     }
 
@@ -320,7 +392,7 @@ export function synthesizeMissingDirections(gtfs: GtfsData): GtfsData {
     console.log(`Synthesized direction_id for ${synthesizedCount} trips across routes lacking direction_id.`);
   }
   if (inferredCount > 0) {
-    console.log(`Inferred direction_id for ${inferredCount} trips from the order they visit stops (routes lacking direction_id).`);
+    console.log(`Inferred direction_id for ${inferredCount} trips from the order they visit stops (routes lacking direction_id on some or all trips).`);
   }
   if (filledCount > 0) {
     console.log(`Filled direction_id for ${filledCount} unlabelled trips from labelled trips on the same shape or headsign.`);

@@ -1,4 +1,5 @@
 import { BETA_BUILD } from '../config';
+import { agencyTodayYmd } from '../feedAvailability';
 import { zoomForSpan } from '../mapZoom';
 import { metresBetween } from '../geoDistance';
 import { AGENCY_CARD_PARAM, agencyPagePath, parentAgencyPagePath } from '../pagePaths';
@@ -47,16 +48,28 @@ export function agencyPageData(
   const { connections: _drop, ...agency } = a;
   const modes = agencyStats(a).byMode.map(m => ({ label: m.label, routes: m.routes.length }));
   const parent = group ? undefined : parentAgency(a.parentAgency);
-  const intro = agencyIntroSentence(a, place, connections, modes, title, parent?.name);
   // The same sentence with registry names sizes the search description, so it keeps what it kept before (#1245).
   const registryName = new Map(all.map(o => [o.slug, o.name]));
-  const sizedBy = agencyIntroSentence(a, place, connections.map(c => ({ ...c, name: registryName.get(c.slug) ?? c.name })), modes, sizingName(a.name, place), parent?.name);
+  const sizedConnections = connections.map(c => ({ ...c, name: registryName.get(c.slug) ?? c.name }));
+  const wordsFor = (s: AgencyPageSummary) => {
+    const intro = agencyIntroSentence(s, place, connections, modes, title, parent?.name);
+    const sizedBy = agencyIntroSentence(s, place, sizedConnections, modes, sizingName(a.name, place), parent?.name);
+    return { intro, description: agencyPageDescription(s, intro, sizedBy, { full: place, short: introPlace.short }) };
+  };
+  const words = wordsFor(a);
+  const onceBack = a.resumesOn ? wordsFor({ ...a, resumesOn: undefined }) : words;
   const regionPage = regionPageHref(a, all);
   const path = group ? parentAgencyPagePath(a.slug) : agencyPagePath(a.slug);
   const mapHref = agencyMapHref(a, group ? group.members.map(m => m.slug) : [a.slug]);
   // A parent keeps its own name in search; its members say what tells them apart (#1291).
   const pageTitle = agencyPageTitle(a, group ? NO_SHARED_NAMES : sharedShortLabels(all));
-  return { agency, path, mapHref, ...(parent ? { parent: { name: parent.name, path: parentAgencyPagePath(parent.slug) } } : {}), title, pageTitle, releaseDate, ...(areaRef ? { area: areaRef } : {}), ...(regionPage ? { regionPage } : {}), nearby: others.map(o => ({ slug: o.slug, name: o.members ? o.name : titleOf.get(o.slug) ?? agencyTitle(o), path: o.members ? parentAgencyPagePath(o.slug) : agencyPagePath(o.slug) })), intro, description: agencyPageDescription(a, intro, sizedBy, { full: place, short: introPlace.short }), place, places: { named: introPlace.named, others: introPlace.others }, introLead: introLead(a, place, modes, title, parent?.name), connections };
+  return { agency, path, mapHref, ...(parent ? { parent: { name: parent.name, path: parentAgencyPagePath(parent.slug) } } : {}), title, pageTitle, releaseDate, ...(areaRef ? { area: areaRef } : {}), ...(regionPage ? { regionPage } : {}), nearby: others.map(o => ({ slug: o.slug, name: o.members ? o.name : titleOf.get(o.slug) ?? agencyTitle(o), path: o.members ? parentAgencyPagePath(o.slug) : agencyPagePath(o.slug) })), ...words, ...(onceBack.intro !== words.intro ? { onceBack } : {}), place, places: { named: introPlace.named, others: introPlace.others }, introLead: introLead(a, place, modes, title, parent?.name), connections };
+}
+
+/** CIV-6177: the page's words for today: a page built while its agency was stopped, and not rebuilt since, drops the "isn't running until" sentence on the day service is back. */
+export function agencyPageWords(data: AgencyPageData, todayYmd: string = agencyTodayYmd(data.agency)): { intro: string; description?: string } {
+  const { resumesOn } = data.agency;
+  return data.onceBack && resumesOn && resumesOn <= todayYmd ? data.onceBack : { intro: data.intro, description: data.description };
 }
 
 const MAX_AREA_LIST = 12;

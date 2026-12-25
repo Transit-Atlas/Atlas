@@ -2,10 +2,11 @@
  * Helpers the MCP's tool handlers share (CIV-1864): reading an agency, a period or a time window from the arguments,
  * map links, and the notes answers carry.
  */
-import { timeRange } from '../shared/timeText';
+import { hasEstimatedClockTime, timeRange } from '../shared/timeText';
+import type { RouteEstimates } from '../shared/routeEstimatedMinutes';
 import * as data from './atlasData';
 import { agencyNow, agencyTodayIso, isNow, todayIso, type NowInfo } from './nowClock';
-import type { PeriodKey } from '../shared/config';
+import { PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from '../shared/config';
 import { DAY_TYPES, type DayType } from '../shared/rules/days';
 import { PUBLIC_TIER_MAXES } from '../shared/rules/frequency';
 import { SITE_URL } from '../shared/rules/paths';
@@ -16,7 +17,8 @@ import { isoDate } from '../shared/dateText';
 import { noEndDateValidThrough } from '../shared/agencyPages';
 import { NO_END_DATE_SHORT, ROLLING_END_SHORT } from '../shared/agencyPages/dates';
 import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS, LIST_PAGE_DEFAULT, LIST_PAGE_MAX } from '../shared/rules/limits';
-import { endedScheduleHidden, givesNoEndDate } from '../shared/feedAvailability';
+import { endedScheduleHidden, givesNoEndDate, temporaryScheduleUntil } from '../shared/feedAvailability';
+import { temporaryScheduleNotice } from '../shared/noticeCopy';
 import { PERIODS } from './toolDefs';
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -67,6 +69,22 @@ export const pageOf = (args: Args): { from: number; size: number } => ({
 });
 /** The shared list cut (listCut.ts, apart so atlasData can use it without a cycle), re-exported here with the other shared helpers. */
 export { cutList } from './listCut.js';
+/** CIV-6221: the stop card's explanation of a time Atlas worked out, as a note, when `estimated` says an answer gives one. */
+/**
+ * CIV-6221: whether route_frequency gives a clock time Atlas worked out: in a card line's words, or a direction's last departure at
+ * its line stop. `est` is what the route's rows name (data.routeEstimatedTimes); a line's own minutes are its `estimated`, from the edge that wrote its words.
+ */
+export function estimatedLinesShown(
+  est: RouteEstimates,
+  periods: ReadonlyArray<{ period: PeriodKey; cardLines?: Array<{ lines: Array<{ value: string; estimated?: readonly number[] }> }> }>,
+  directionSpans: ReadonlyArray<{ lastAtLineStop?: { time: string } }>,
+): boolean {
+  const lineHit = periods.some(p => (p.cardLines ?? []).flatMap(d => d.lines).some(l => hasEstimatedClockTime(l.value, est.all || l.estimated)));
+  return lineHit || directionSpans.some(d => !!d.lastAtLineStop && hasEstimatedClockTime(d.lastAtLineStop.time, est.all || est.spans));
+}
+
+export const estimatedTimesField = (estimated: boolean): { estimatedTimesNote: string } | Record<string, never> =>
+  estimated ? { estimatedTimesNote: MCP_ANSWER_NOTES.estimatedTimes } : {};
 /**
  * Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered
  * for named. A route asked for by its own name (routeAskedByOwnName) carries no such note.
@@ -204,6 +222,25 @@ export async function withAgencyScheduleEnd(result: unknown, args: Args, agency?
   return a ? { ...result, scheduleValidThrough: validThrough(a) } : result;
 }
 
+/** CIV-6870: the tools whose figures come from the week the map reads. History, comparisons and the Live tools read other dates. */
+const READS_MAP_WEEK = new Set(['route_frequency', 'stop_frequency', 'combined_frequency', 'trip_time', 'transfer_waits', 'night_service', 'routes_by_hours',
+  'routes_at_frequency', 'route_standards', 'service_amounts', 'buses_needed']);
+
+/**
+ * CIV-6870 (#2101): the route card's and agency card's own sentence (N148) where the week read is a holiday or break week, beside the
+ * schedule's end date: Kingston 12's answer gave May 2, 2027 and never said its trips were the Christmas break's. A route named in
+ * the question reads its own rows for the day answered; with no route named, the agency's own note, which is about weekdays.
+ */
+export async function withTemporarySchedule(result: unknown, args: Args, tool: string, a: Awaited<ReturnType<typeof namedAgency>>): Promise<unknown> {
+  if (!a || !READS_MAP_WEEK.has(tool) || !result || typeof result !== 'object' || Array.isArray(result) || 'scheduleEnded' in result || 'figuresHidden' in result) return result;
+  const day = data.parseDay((result as { day?: unknown }).day ?? args.day);
+  const route = typeof args.route === 'string' && args.route.trim() ? args.route : null;
+  const found = route && data.findRoute(await data.routeList(a, day), route);
+  const until = found ? (await data.routeWithRows(a, day, found)).rows.map(row => temporaryScheduleUntil(row, a)).find(d => d != null)
+    : !route && day === 'Weekday' ? temporaryScheduleUntil(a, a) : null;
+  return until ? { ...result, temporarySchedule: temporaryScheduleNotice(found ? 'route' : 'agency', until), temporaryScheduleNote: MCP_ANSWER_NOTES.temporarySchedule } : result;
+}
+
 /** #1591: answers that use no agency's data (find_route's closest guesses), so they carry no feed credit. */
 const UNCREDITED = new WeakSet<object>();
 export const withoutCredit = <T extends object>(answer: T): T => { UNCREDITED.add(answer); return answer; };
@@ -215,7 +252,7 @@ export function withScheduleWarning<T extends Record<string, (args: Args) => unk
     // A one-agency answer's end-date wording reads that agency's own today, as the site does; multi-agency
     // answers keep the UTC default until each row can carry its zone.
     const named = await namedAgency(args);
-    const out = scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone));
+    const out = await withTemporarySchedule(scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone)), args, name, named);
     return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? out : withFeedCredits(out);
   }])) as T;
 }
@@ -284,15 +321,24 @@ export async function withAlso(a: Awaited<ReturnType<typeof needAgency>>, args: 
   const more = await Promise.all((Array.isArray(args.also_agencies) ? args.also_agencies : []).map(q => needAgency(q)));
   return [a, ...more].filter((x, i, all) => all.findIndex(y => y.slug === x.slug) === i);
 }
-export const windowNote = (w: { label: string; periods: string[] }) => `The window ${w.label} overlaps these Atlas periods: ${w.periods.join(', ')}. Hourly figures are the typical wait in trips leaving that hour.`;
+/**
+ * #1629 point 5: a window before 6 AM reads two mornings, so the note says which is which (TTC 320 Saturday 5-6 AM read
+ * Saturday's own first hour while naming Overnight, which on Saturday's service day is Sunday morning).
+ */
+export const windowNote = (w: { start: number; label: string; periods: string[] }) => `The window ${w.label} overlaps these Atlas periods: ${w.periods.join(', ')}. Hourly figures are the typical wait in trips leaving that hour.${w.start < FIRST_PERIOD_START ? EARLY_WINDOW_NOTE : ''}`;
+const FIRST_PERIOD_START = PERIOD_MINUTES[PERIOD_KEYS[0]].start;
+const EARLY_WINDOW_NOTE = ' Before 6 AM a day type holds two mornings: an hour or time marked "(after midnight)" is the night after this day\'s evening, early the next calendar morning, as the service day runs, and the 5 AM hour is this day\'s own first hour. Say which morning each figure is.';
 
 /** The agency's "now" (#1627): its local time, day type and Atlas period, from its own time zone. */
 export async function nowAt(a: { slug: string; name: string }): Promise<NowInfo> { return agencyNow(a, await data.timeZoneOf(a.slug)); }
 /** What "now" used, for the answer, plus a no-service note when nothing is scheduled in this period. */
 export const nowBlock = (n: NowInfo, noService = false) => ({
-  now: { used: n.used, holidays: n.holidays },
+  now: { used: n.used, say: MCP_ANSWER_NOTES.nowSay, holidays: n.holidays },
   ...(noService ? { nowNote: MCP_ANSWER_NOTES.nowNoService(n) } : {}),
 });
+/** CIV-7155: what a route near a place has in a part of the day. "no service" only where Atlas has its hours that day; else its hours and its schedule would disagree. */
+export const nearSchedule = (r: { service?: unknown; weekdayService?: unknown }, day: DayType, shown: string | null | undefined): string =>
+  shown && shown !== 'no service' ? shown : (r.service ?? r.weekdayService) === MCP_ANSWER_NOTES.nearNoHours(day) ? MCP_ANSWER_NOTES.nearNoFigures(day) : 'no service';
 /** A period argument that may be "now": the period and day to read, and the "now" used, if any. */
 export async function periodOrNow(a: { slug: string; name: string }, p: unknown, d: unknown): Promise<{ key: PeriodKey; dayType: DayType; now: NowInfo | null }> {
   if (!isNow(p)) return { key: needPeriod(p, true), dayType: data.parseDay(d), now: null };
@@ -337,3 +383,7 @@ export function busesMapTier(every: number | null): { mapTier?: string; mapTierN
   const tier = every == null ? null : studioTargetMapTier(every);
   return every != null && tier != null && tier !== every ? { mapTier: headwayEvery(tier), mapTierNote: MCP_ANSWER_NOTES.busesMapTier(every, tier) } : {};
 }
+
+/** CIV-6783: an answer in which any route names shorter buses before its first full-route bus also says what they are. */
+export const withShorterTripsNote = (answer: unknown): unknown =>
+  JSON.stringify(answer)?.includes('"shorterTripsFirst":') ? { ...(answer as object), shorterTripsFirstNote: MCP_ANSWER_NOTES.shorterTripsFirstRow } : answer;

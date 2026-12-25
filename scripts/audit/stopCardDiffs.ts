@@ -137,7 +137,11 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
   return out;
 }
 
-const showRow = (r: StopCardRow | undefined) => (!r ? 'no row' : `${r.figure != null ? `every ${r.figure}` : 'no figure'}${r.words ? `, ${r.words}` : ''}`);
+/**
+ * A row as the card prints it. CIV-6792: a row the card shows in words is those words alone ("every 10 min until 7:50 AM"); with
+ * "no figure" in front, a figure that only gained its hours read as a lost one. "blank" is a row with neither.
+ */
+const showRow = (r: StopCardRow | undefined) => (!r ? 'no row' : r.figure == null ? r.words || 'blank' : `every ${r.figure}${r.words ? `, ${r.words}` : ''}`);
 
 /** One agency's stop-card rows, base against change: per route, day, period and destination, the stops whose row changed. */
 export function diffStopCards(slug: string, base: ReadonlyMap<string, ReadonlyMap<string, StopCardRow>>, change: ReadonlyMap<string, ReadonlyMap<string, StopCardRow>>): { diffs: StopCardDiff[]; rows: number } {

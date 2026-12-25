@@ -9,7 +9,7 @@
  */
 import type { GtfsData, GtfsStopTime, GtfsTrip } from '../types/gtfs.js';
 import { t2m } from './transit-utils.js';
-import { stopTimesByTripId } from './stopTimesByTripId.js';
+import { stopTimesOf, TripStopTimes } from './stopTimesView.js';
 
 export interface RouteTripDuration {
   routeId: string;
@@ -65,7 +65,8 @@ export function computeTripDurations(gtfs: GtfsData): RouteTripDuration[] {
     if (stop.parent_station) childToParent.set(stop.stop_id, stop.parent_station);
   }
 
-  const stopTimesByTrip = stopTimesByTripId(gtfs.stopTimes ?? []);
+  // CIV-6515: each trip's rows from the stop_times view (stopTimesView.ts).
+  const stopTimesByTrip = new TripStopTimes(stopTimesOf(gtfs));
   const results: RouteTripDuration[] = [];
 
   for (const route of routes) {

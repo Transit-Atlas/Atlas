@@ -134,7 +134,7 @@ ok: true
      "minutes": 4
     },
     {
-     "leaving": "1–2 AM",
+     "leaving": "1–2 AM (after midnight)",
      "minutes": 4
     }
    ]
@@ -200,11 +200,11 @@ ok: true
      "minutes": 4
     },
     {
-     "leaving": "12–1 AM",
+     "leaving": "12–1 AM (after midnight)",
      "minutes": 4
     },
     {
-     "leaving": "1–2 AM",
+     "leaving": "1–2 AM (after midnight)",
      "minutes": 4
     }
    ]

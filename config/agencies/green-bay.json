@@ -12,7 +12,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-917/latest.zip",
   "lastFeedExpiry": "20270504",
   "lastFeedVersion": null,
-  "lastRefreshedAt": "2026-11-16",
+  "lastRefreshedAt": "2026-12-21",
   "websiteUrl": "https://greenbaywi.gov/231/Metro-Transit",
   "dataLicense": {
     "url": "https://greenbaywi.gov/496/Transit-Data-Developer",
@@ -35,7 +35,7 @@
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270504",
-  "feedRefreshStatus": "held",
+  "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -50,26 +50,25 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 56,
+      "featureCount": 52,
       "feedExpiry": "20270504",
-      "routeCount": 18,
+      "routeCount": 14,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-21"
   },
   "lastPeekedExpiry": "20270504",
-  "lastServiceWeek": "7c251cd0df4bd2d9",
+  "lastServiceWeek": "c4d0f36f1dddc437",
   "feedObtainedAt": "20261116",
   "lastFeedStart": "20261105",
   "lastFeedContentKey": "a268a4f10cc08b23",
   "lastTimetableKey": "45657c3d2194e6b5",
   "timetableChangedAt": "20261116",
   "lastProcessConfigKey": "3dccb7342e7692b2",
-  "refusedFeedSha256": "e386c008d39da263629b7eb30464e37635a6ffa01118d215775b857b47080b06",
-  "refusedSince": "20261221",
-  "refusedConfigKey": "6cdb049b026ccaeb"
+  "lastServiceStart": "20261105",
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday"
 }

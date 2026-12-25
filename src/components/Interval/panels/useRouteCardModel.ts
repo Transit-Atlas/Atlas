@@ -1,15 +1,15 @@
 import React from 'react';
-import type { ShapeProperties, TimePeriod } from '../../../hooks/useIntervalStats';
+import type { Agency } from '../../../App';
+import type { TimePeriod } from '../../../hooks/useIntervalStats';
 import { FEATURES } from '../../../../shared/config';
-import { buildRouteCardModel } from '../../../../shared/routeCardRows';
-import { dirIdNum } from '../../../../shared/routeCardTrunk';
-import { buildDirectionGroups } from '../../../../shared/routeCardDirectionGroups';
-import { keepRowsThatWouldGo } from '../../../../shared/routeCardKeptRows';
+import { routeDirectionOverrides } from '../../../../shared/routeCardDirectionGroups';
+import { shownRouteCard, withHoveredParts, type CardRoute } from '../../../../shared/routeCardHoverRows';
 import type { CurrentRouteData, DirectionGroup } from './RouteCardHeadway';
 
 /** The card's rows, built once (CIV-987): every part of the card reads this model. */
 export function useRouteCardModel(args: {
   currentRoute: CurrentRouteData;
+  routeAgency: Agency | undefined;
   directionGroups: DirectionGroup[];
   agencyFeatures: readonly GeoJSON.Feature[] | undefined;
   period: TimePeriod;
@@ -18,7 +18,7 @@ export function useRouteCardModel(args: {
   stableColors: boolean;
   hideSpan: boolean;
 }) {
-  const { currentRoute, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan } = args;
+  const { currentRoute, routeAgency, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan } = args;
   return React.useMemo(() => {
     const input = {
       directions: currentRoute.directions,
@@ -33,16 +33,8 @@ export function useRouteCardModel(args: {
       hideSpan,
       sectionColours: FEATURES.segmentColours,
     };
-    const atMapStop = buildRouteCardModel(input);
-    // CIV-3676: a row today's card shows (read at its last stop) stays when the map-stop reading would drop it.
-    const lastStop = (currentRoute as { lastStopDirections?: ShapeProperties[] }).lastStopDirections;
-    if (!lastStop || nightView) return atMapStop;
-    // Today's groups take the card's own direction names (its overrides live with the card's groups).
-    const todayGroups = buildDirectionGroups({ ...currentRoute, directions: lastStop }, period).map(g => {
-      const named = directionGroups.find(d => dirIdNum(d.dirId) === dirIdNum(g.dirId));
-      return named?.boundLabel ? { ...g, boundLabel: named.boundLabel } : g;
-    });
-    const today = buildRouteCardModel({ ...input, directions: lastStop, directionGroups: todayGroups });
-    return keepRowsThatWouldGo(atMapStop, today, period);
-  }, [currentRoute, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan]);
+    const { directionHeadsigns } = routeDirectionOverrides(routeAgency ? [routeAgency] : [], routeAgency?.slug, currentRoute.routeShortName);
+    const route = { ...(currentRoute as CurrentRouteData & Pick<CardRoute, 'lastStopDirections' | 'inFeedOrder'>), directionHeadsigns };
+    return withHoveredParts(route, input, shownRouteCard(route, input));
+  }, [currentRoute, routeAgency, directionGroups, agencyFeatures, period, maxHeadway, nightView, stableColors, hideSpan]);
 }

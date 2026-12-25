@@ -21,6 +21,6 @@ describe('the compare builds the stop card\'s route list (CIV-6400)', () => {
     const withList = stopCardRows(code, 'abqride', fixture.agency.features, fixture.stopEdges);
     const without = stopCardRows({ ...code, periodBits: undefined }, 'abqride', fixture.agency.features, fixture.stopEdges);
     const found = diffStopCards('abqride', withList, without);
-    expect(found.diffs).toContainEqual(expect.objectContaining({ where: `11 Saturday to ${ROUTE_LIST_ROW}, amPeak`, base: 'no figure, Irregular', change: 'no row' }));
+    expect(found.diffs).toContainEqual(expect.objectContaining({ where: `11 Saturday to ${ROUTE_LIST_ROW}, amPeak`, base: 'Irregular', change: 'no row' }));
   });
 });

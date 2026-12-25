@@ -16,6 +16,7 @@ import { parseCsvStream } from '../../pipeline/parseGtfs';
 import { addStopTime, buildRouteTripTimes, mergeRouteTripTimes, routeTripTimesFile, type RouteTripTimes, type TimesByTrip } from '../../shared/tripTimes';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { arg } from '../lib/cliArg';
+import { loadLiveAgencyConfig } from './live-agency-config';
 
 const read = (dir: string, file: string) => (existsSync(join(dir, file)) ? readCsv(readFileSync(join(dir, file), 'utf8')) : []);
 /** stop_times.txt through the streaming parser: TTC's is too big to read whole, and a quoted newline stays in its field (CIV-5850). */
@@ -35,7 +36,9 @@ async function main() {
   if (!slug || !dirs.length || !out) throw new Error('Usage: --agency <slug> --gtfs <dir>[,<dir>...] --out <dir>');
 
   const folders: RouteTripTimes[][] = [];
-  for (const dir of [...dirs].sort()) folders.push(buildRouteTripTimes(slug, { routes: read(dir, 'routes.txt'), trips: read(dir, 'trips.txt'), timesByTrip: await readTimes(dir), stops: read(dir, 'stops.txt'), shapes: read(dir, 'shapes.txt') }));
+  // CIV-6504: each stop's map id goes in the file (mapIds) where the Live timetable keys stops its own way (the TTC's).
+  const codes = loadLiveAgencyConfig(slug).timetableStopCodes;
+  for (const dir of [...dirs].sort()) folders.push(buildRouteTripTimes(slug, { routes: read(dir, 'routes.txt'), trips: read(dir, 'trips.txt'), timesByTrip: await readTimes(dir), stops: read(dir, 'stops.txt'), shapes: read(dir, 'shapes.txt') }, codes));
   const merged = new Map(mergeRouteTripTimes(folders).map(f => [f.route, f]));
   mkdirSync(out, { recursive: true });
   for (const f of merged.values()) writeFileSync(join(out, routeTripTimesFile(slug, f.route)!), JSON.stringify(f));

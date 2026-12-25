@@ -1,5 +1,5 @@
 import type React from 'react';
-import { CardDirectionRow } from './cardUi';
+import CardDirectionRow from './RouteDirectionRow';
 import { CARD_ROUTE_ROW_INSET, HOVER_TRANSITION } from '../../styles';
 import type { routeLabels } from '../../../shared/format';
 

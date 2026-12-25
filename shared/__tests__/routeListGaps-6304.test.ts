@@ -26,4 +26,8 @@ describe('routeListGaps (CIV-6304)', () => {
       expect(src).not.toContain('slowerDirectionGap(');
     }
   });
+  it("Studio's list gives held routes their dot too (CIV-6471), as main Live's list leaves no route out", () => {
+    const src = readFileSync(join(__dirname, '../../src/apps/studio/Live.tsx'), 'utf8');
+    expect(src).toContain('buildRouteListGaps([...s.routes, ...s.held].map(');
+  });
 });

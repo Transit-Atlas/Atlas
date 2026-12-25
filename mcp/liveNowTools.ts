@@ -5,6 +5,7 @@
  * wait) come from shared/liveNow.ts. Served by the local MCP and the hosted Worker (workers/atlas-mcp).
  */
 import { periodWithHours } from '../shared/config';
+import { routeInLiveFiles } from './liveTools';
 import { routeName } from './routeName';
 import { clockMinutesBetween, clockTime } from '../shared/timeText';
 import { weekdayDate } from '../shared/dateText';
@@ -44,6 +45,7 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 
 import { PRODUCT_NAMES } from '../shared/pageNames';
 import { livePaceSec } from '../shared/rules/live';
+import { joinList } from '../shared/overflowText';
 import { inputError } from '../shared/mcpInputError';
 import { sixtiethsToTenth } from '../shared/liveFormat';
 /**
@@ -369,7 +371,12 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     if (read.every(r => !r.live)) return { agency: a.name, stop: m.matched, ...others, live: null, note: MCP_ANSWER_NOTES.liveUnreadable(a) };
     const clockAt = (sec: number) => clockTime(localClock(sec, timeZone).minutes);
     const sidesOut = arrivalSides(read, { at, names, wanted, n, now, clockAt, cutoffs });
-    if (!sidesOut.length) return { agency: a.name, stop: m.matched, ...others, asOf: clockAt(now), live: null, note: MCP_ANSWER_NOTES.noArrivals(wanted) };
+    if (!sidesOut.length) {
+      // CIV-7150: "no arrivals" at a subway stop isn't "no trains" where Live has nothing for the line (TTC Lines 1 and 2 at Bloor-Yonge).
+      const inFiles = await Promise.all(routeNamesHere.map(name => routeInLiveFiles(a.slug, { shortName: name, routeIds: [...names].filter(([, e]) => e.name === name).map(([id]) => id) })));
+      const without = routeNamesHere.filter((_, i) => !inFiles[i]).sort((x, y) => x.localeCompare(y, 'en', { numeric: true })).map((name, i) => (i ? `route ${name}` : name));
+      return { agency: a.name, stop: m.matched, ...others, asOf: clockAt(now), live: null, note: [MCP_ANSWER_NOTES.noArrivals(wanted), ...(without.length ? [MCP_ANSWER_NOTES.noLiveRoute(joinList(without))] : [])].join(' ') };
+    }
     return {
       agency: a.name, stop: m.matched, ...others, asOf: localStamp(now, timeZone), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
@@ -507,12 +514,17 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     if (r.stale) {
       return { ...base, live: null, ...(asOf ? { latestReading: asOf } : {}), ...notRunning, ...noExactName, note: MCP_ANSWER_NOTES.noRouteReading(asOf) };
     }
+    // CIV-7150 (Atlas-Internal#2249): a route whose trips run now, with no vehicle seen in the half hour and nothing in Live's files, may be one
+    // the agency's feed never sends (TTC Line 2): no stretch of it is called "none seen".
+    const seen = snapshots.some(sn => sn.vehicles.some(v => ids.has(v.r)));
+    if (!seen && !noTrips && !await routeInLiveFiles(a.slug, { shortName: s.shortName, routeIds })) return { ...base, live: null, ...noExactName, note: MCP_ANSWER_NOTES.noLiveRoute(s.name) };
     return {
       ...base,
       ...noExactName,
       asOf, dataAgeMin: sixtiethsToTenth(r.ageSec ?? 0), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       ...notRunning,
+      vehiclesEachNote: MCP_ANSWER_NOTES.vehiclesEach,
       // CIV-6645 (#1781, #1793, #1810-#1813): what an answer must carry comes first: each direction's counts and stretches
       // here, then the vehicle notes, then each direction with its vehicles and stretches ahead of its stop lists (about
       // 70 stop names on the 504, which buried them).

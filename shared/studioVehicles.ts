@@ -153,6 +153,14 @@ export function agencyScheduledAtHour(vehicles: StudioVehiclesFile, day: StudioD
   return totalDepartures(groups.map(g => g.scheduledByHour![hour]!));
 }
 
+/**
+ * CIV-6391: the day Fleet's chart and its figures read: the agency's own service day where the file has its counts, else
+ * Weekday (a file from before CIV-5234), which the chart's title then names.
+ */
+export function fleetChartDay(vehicles: StudioVehiclesFile, day: StudioDay | null | undefined): StudioDay {
+  return day && day !== 'Weekday' && vehicles.days?.[day] ? day : 'Weekday';
+}
+
 /** The agency's scheduled vehicles at each hour of the chart's day (the shared sparkline hours), null where the file has no hourly figure for that hour. */
 export function agencyScheduledByHour(vehicles: StudioVehiclesFile, day: StudioDay = 'Weekday'): Record<number, number | null> {
   return Object.fromEntries(SPARKLINE_HOURS.map(h => [h, agencyScheduledAtHour(vehicles, day, h % 24)]));

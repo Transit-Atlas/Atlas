@@ -1,7 +1,8 @@
 import { deflateSync } from 'node:zlib';
-import { PMTiles, FetchSource } from 'pmtiles';
+import { PMTiles, type Source } from 'pmtiles';
 import { VectorTile } from '@mapbox/vector-tile';
 import { PbfReader } from 'pbf';
+import type { ReadData } from './request.js';
 import { PAGE_BACKGROUND } from './rules/colours.js';
 import { featurePassesHeadwayFilter, routeFilterColourHeadway } from './routeHeadwayFilter.js';
 import { filterHeadway } from './routeReadingFields.js';
@@ -83,9 +84,19 @@ export function tileLines(data: ArrayBuffer | Uint8Array, tile: { z: number; x: 
   return lines;
 }
 
-/** Fetches and decodes the frame's tiles from a PMTiles archive. */
-export async function frameLines(archiveUrl: string, lat: number, lon: number): Promise<DrawnLine[]> {
-  const archive = new PMTiles(new FetchSource(archiveUrl));
+/** Reads parts of an archive with the caller's own reader; anything but the part asked for is an error. */
+const partsOf = (url: string, read: ReadData): Source => ({
+  getKey: () => url,
+  getBytes: async (offset, length, signal) => {
+    const res = await read(url, { headers: { Range: `bytes=${offset}-${offset + length - 1}` }, signal });
+    if (res.status !== 206) throw new Error(`map tiles HTTP ${res.status}`);
+    return { data: await res.arrayBuffer() };
+  },
+});
+
+/** Reads and decodes the frame's tiles from a PMTiles archive. */
+export async function frameLines(archiveUrl: string, lat: number, lon: number, read: ReadData = fetch): Promise<DrawnLine[]> {
+  const archive = new PMTiles(partsOf(archiveUrl, read));
   const tiles = frameTiles(lat, lon);
   const parts = await Promise.all(tiles.map(async tile => {
     const got = await archive.getZxy(tile.z, tile.x, tile.y);

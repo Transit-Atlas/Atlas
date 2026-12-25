@@ -32,6 +32,6 @@ describe('every call\'s arguments are checked against the tool\'s schema', () =>
     const src = readFileSync(new URL('./liveTools.ts', import.meta.url), 'utf8');
     expect(src).toContain('...(band ? { periodNotApplied: MCP_ANSWER_NOTES.rankingWholeDay(bandLabel(band)) } : {})');
     expect(N.rankingWholeDay('AM peak')).toMatch(/^The agency-wide ranking is for the whole day only/);
-    expect(readFileSync(new URL('./serverTools.ts', import.meta.url), 'utf8')).toContain('withArgumentChecks(withScheduleWarning(');
+    expect(readFileSync(new URL('./serverTools.ts', import.meta.url), 'utf8')).toContain('withArgumentChecks(withSharedNamesSettled(withScheduleWarning(');
   });
 });

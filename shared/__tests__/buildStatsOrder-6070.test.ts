@@ -6,8 +6,8 @@ import { compactCountShort } from '../numberText';
 
 describe('Build stats orders its tools by use', () => {
   it('most tokens first, whatever order the list is in', () => {
-    const tokens = { Claude: 63.2e9, Codex: 7.1e6, Gemini: 8.6e6, Muse: 261e6 };
-    expect(toolsByUse(t => tokens[t])).toEqual(['Claude', 'Muse', 'Gemini', 'Codex']);
+    const tokens = { Claude: 63.2e9, Codex: 7.1e6, Gemini: 8.6e6, Muse: 261e6, Copilot: 1.2e6 };
+    expect(toolsByUse(t => tokens[t])).toEqual(['Claude', 'Muse', 'Gemini', 'Codex', 'Copilot']);
     expect(toolsByUse(() => 0)).toEqual([...BUILD_STATS_TOOLS]);
   });
   it('writes the unit beside the number', () => {

@@ -2,7 +2,7 @@
 import { MIN_WEEK_TRIP_SHARE, signatureTrips } from './anchors.js';
 import { WEEKDAYS } from '../../shared/rules/days.js';
 import { DAY_NAMES, dayIndex, dayNumber, ymdOf } from './days.js';
-import { isHolidayWeekday } from './publicHolidays.js';
+import { isHolidayWeekday } from '../../shared/publicHolidays.js';
 import { type ServiceWeek, type SkippedDate } from './serviceWeek.js';
 import { type ServiceDay, type ServiceDayTable } from './types.js';
 

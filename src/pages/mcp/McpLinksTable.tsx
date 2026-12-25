@@ -4,6 +4,7 @@ import { dateTimeText, recentDateTimeText, shortDate } from '../../../shared/dat
 import { listIn, MCP_TESTERS_API_URL, MCP_CALL_TOOLS_SHOWN, type McpTester, groupCallsByQuestion, type McpQuestionCalls, type McpTesterCall } from '../../../shared/mcpTesters';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KINDS, MCP_LINK_KIND_AGENCY, type McpAgencyCall, type McpLinkKind } from '../../../shared/mcpLinks';
+import { mcpAnswerLines } from '../../../shared/mcpAnswerLines';
 import { closeLabel } from '../../../shared/noticeCopy';
 import { truncateAtWord } from '../../../shared/seoText';
 import Tabs from '../../components/ui/Tabs';
@@ -19,6 +20,7 @@ import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { changeLink } from '../mcpLinkChange';
 import { PARAGRAPH, kindOf } from './mcpShared';
 import { LinkPermissions } from './McpLinkDialog';
+import PageLoadState from '../../components/ui/PageLoadState';
 
 /** CIV-5532: the MCP Users page's links table (a tab per kind), each link's dialog, and the Agency links' calls; split out of McpDocsPage. */
 
@@ -55,8 +57,7 @@ export function Testers() {
     setStopping(null);
     if (r.ok) refresh(); else setStopError(true);
   };
-  if (testersLoad.state === 'error') return <p className={PARAGRAPH}>{T.unavailable}</p>;
-  if (testersLoad.state === 'loading') return <p className={PARAGRAPH}>{T.loading}</p>;
+  if (testersLoad.state !== 'ready') return <PageLoadState state={testersLoad.state} what="tester links" loading={T.loading} failed={T.unavailable} onRetry={testersLoad.retry} />;
   const testers = testersLoad.data;
 
   // CIV-4618 (Ryan: "bc we have the card open then we dont need *all* this shown in this table"): the table keeps Name, the
@@ -147,8 +148,7 @@ const answerPreview = (text: string) => (text.length <= ANSWER_PREVIEW_CHARS ? t
 /** CIV-4237: the Agency links' latest calls, each with what was asked, the tool and the answer. */
 function AgencyCalls() {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?agencyCalls=1`, d => listIn<McpAgencyCall>(d, 'calls'));
-  if (load.state === 'error') return <p className={PARAGRAPH}>{T.unavailable}</p>;
-  if (load.state === 'loading') return <p className={PARAGRAPH}>{T.loading}</p>;
+  if (load.state !== 'ready') return <PageLoadState state={load.state} what="agency calls" loading={T.loading} failed={T.unavailable} onRetry={load.retry} />;
   const calls = load.data;
   if (!calls.length) return <p className={PARAGRAPH}>{AG.none}</p>;
   const columns: DataTableColumn<McpAgencyCall>[] = [
@@ -156,7 +156,7 @@ function AgencyCalls() {
     { key: 'link', header: AG.link, rowHeader: true, align: 'left', className: 'font-normal', cell: c => c.tester },
     { key: 'question', header: AG.question, align: 'left', cell: c => c.question ?? T.noQuestion },
     { key: 'tool', header: AG.tool, align: 'left', cell: c => <>{c.tool}{Number(c.ok) ? '' : ` (${T.failed})`}</> },
-    { key: 'answer', header: AG.answer, align: 'left', cell: c => <details><summary className="text-xs">{answerPreview(c.result)}</summary><pre className={`${CODE} mt-2 max-h-80 whitespace-pre-wrap`}>{c.result}</pre></details> },
+    { key: 'answer', header: AG.answer, align: 'left', cell: c => <details><summary className="text-xs">{answerPreview(mcpAnswerLines(c.result))}</summary><pre className={`${CODE} mt-2 max-h-80 whitespace-pre-wrap`}>{mcpAnswerLines(c.result)}</pre></details> },
   ];
   return (
     <>

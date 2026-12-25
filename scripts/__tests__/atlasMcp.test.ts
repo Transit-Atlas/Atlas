@@ -119,7 +119,7 @@ describe('time windows that start after midnight (CIV-1840)', () => {
     const rows = [{ directionId: 0, headsign: 'Downtown', departuresByHour: night, headwayByHour: { '5': 20, '25': 30, '26': 30, '27': 30, '28': 30 } }];
     const red = { key: 'r', name: 'RED LINE', shortName: 'RED LINE', longName: null, mode: 'Bus', rows } as unknown as Parameters<typeof hourlyFrequency>[0];
     expect(hourlyFrequency(red, 120, 360)[0].byHour.map(h => [h.hour, h.every])).toEqual([
-      ['2–3 AM', 'every 30 min'], ['3–4 AM', 'every 30 min'], ['4–5 AM', 'every 30 min'], ['5–6 AM', 'every 20 min'],
+      ['2–3 AM (after midnight)', 'every 30 min'], ['3–4 AM (after midnight)', 'every 30 min'], ['4–5 AM (after midnight)', 'every 30 min'], ['5–6 AM', 'every 20 min'],
     ]);
   });
   it('names the stop each hourly column reads: the end stop its trips reach (#2025, GO Barrie toward Allandale)', () => {
@@ -652,6 +652,9 @@ describe('minutesInShownText (CIV-4266)', () => {
     expect(edgeBehindWait('every 30 min, with one 60 min gap', 45, 'every 30 min until 9 PM')).toBe(true);
     expect(waitAboveShown('every 30 min, with one 60 min gap', 61)).toBe(true);
     expect(waitAboveShown('every 5–60 min', 60)).toBe(false);
-    expect(edgeWait('every 5–10 min until 1:13 AM', 8)).toBe(true);
+    // Atlas-Internal#2077 (CIV-6859): this pinned 8 as an edge wait, because only the range's faster end was read. 8 is inside
+    // 5–10, so it is the range's own spacing; edgeWait means a wait longer than every figure shown, as edgeBehindWait reads it.
+    expect(edgeWait('every 5–10 min until 1:13 AM', 8)).toBe(false);
+    expect(edgeWait('every 5–10 min until 1:13 AM', 11)).toBe(true);
   });
 });

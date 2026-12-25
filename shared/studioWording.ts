@@ -155,7 +155,9 @@ export const routeEndsText = (ends: readonly [string, string]) => `${ends[0]} â€
  * CIV-6082: hovering "Scheduled" says which moment the figure is. The vehicles file holds one count per part of the day, taken at
  * its middle (pipeline/vehiclePatterns.ts, periodPatterns' mid), so at 7:17 PM the figure is 9 PM's, not now's (hourly counts: CIV-6116).
  */
-export const scheduledAtText = (period: PeriodKey): string | undefined => {
+export const scheduledAtText = (period: PeriodKey, hour: number | null = null): string | undefined => {
+  // CIV-6391: at Now the figure is the current clock hour's own count, taken at half past it (shared/studioVehicles.ts).
+  if (hour != null) return `Scheduled at ${clockTime(hour * 60 + 30)}, the middle of this hour.`;
   const p = TIME_PERIODS.find(t => t.key === period);
   return p && `Scheduled at ${clockTime(((p.startHour + p.endHour) / 2) * 60)}, the middle of this part of the day.`;
 };

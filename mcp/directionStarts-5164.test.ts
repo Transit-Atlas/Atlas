@@ -55,7 +55,7 @@ describe('Kingston 2 weekday: no false break (#1605)', () => {
 
   it('puts the 4:42 AM trip in the direction it runs, so "to Bus Terminal" has no 4:42 AM–7:30 PM break', () => {
     const before = directionSpansFor({ rows }, undefined, () => null, byHeadsign).find(s => s.direction === 'to Bus Terminal')!;
-    expect(before.breaks).toEqual(['4:42 AM–7:30 PM', '7:30 PM–10:57 PM']);
+    expect(before.breaks).toEqual(['4:42 AM–7:30 PM']);
     const spans = directionSpansFor({ rows }, undefined, () => null, byHeadsign, byDirection);
     const toTerminal = spans.find(s => s.direction === 'to Bus Terminal')!;
     expect([toTerminal.first, toTerminal.last]).toEqual(['7:30 PM', '10:57 PM']);

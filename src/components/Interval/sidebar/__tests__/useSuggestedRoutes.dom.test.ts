@@ -28,7 +28,7 @@ const layer = (): GeoJSON.FeatureCollection => ({
 });
 
 const props = (drawn: readonly string[], layers: Record<string, GeoJSON.FeatureCollection>) => ({
-  nonCorridorLayers: layers, searchFocused: true, drawnAgencySlugs: drawn, currentDay: 'Weekday' as const, period: 'midday' as const,
+  layers, searchFocused: true, drawnAgencySlugs: drawn, currentDay: 'Weekday' as const, period: 'midday' as const,
   recentlyViewed: [], compareActive: false, compareSideB: null,
 });
 

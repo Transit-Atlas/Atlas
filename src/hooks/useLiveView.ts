@@ -3,6 +3,7 @@ import type { LiveVehicle } from '../context/LiveVehiclesMapOverlay';
 import { syncUrlParams } from '../../shared/syncUrlParams';
 import { LIVE_MAP_URL, currentSearch, linkUpdate, readLink } from '../../shared/urlSchema';
 import { buildRouteKey, splitRouteKey } from '../../shared/routeKey';
+import { liveFollowsHere } from '../lib/liveFollowsHere';
 
 /**
  * Live's view state in the URL so a shared link reopens it: the route, the vehicle whose card is
@@ -54,10 +55,26 @@ export function useLiveRouteRequest({ active, routeRequest, visibleSlugs, pendin
 }) {
   // CIV-4911: each request is handled once; Live opening again later with the same request never flies the map back to it.
   const handledRef = useRef<number | null>(null);
+  // CIV-6448: a Live link's own route (?route=ttc::504, Live's key) opens as soon as its agency is in view. Handed over by
+  // the main map, it waited for the map's copy of the agency's routes, which joins the map in a deferred batch: a linked
+  // TTC 504 opened about 10 s after its vehicles were in (the file had arrived at 3 s), on Studio's Live at about 1 s.
+  const linkedRef = useRef<string | null>(active ? (() => {
+    const key = readLink(currentSearch(), LIVE_MAP_URL).route;
+    if (!key) return null;
+    const { agencySlug, routeId } = splitRouteKey(key);
+    return agencySlug && routeId && liveFollowsHere(agencySlug, routeId) ? key : null;
+  })() : null);
+  // The link's route once opened, so the map's later hand-over of the same route is not a second request.
+  const openedLinkRef = useRef<string | null>(null);
   useEffect(() => {
     if (!active || !routeRequest || handledRef.current === routeRequest.ts) return;
     handledRef.current = routeRequest.ts;
     const key = buildRouteKey(routeRequest.slug, routeRequest.routeShortName);
+    if (key === openedLinkRef.current || key === linkedRef.current) {
+      linkedRef.current = null;
+      if (key === openedLinkRef.current) { openedLinkRef.current = null; return; }
+    }
+    openedLinkRef.current = null;
     if (visibleSlugs.includes(routeRequest.slug)) {
       pendingRouteRef.current = null;
       open(key);
@@ -68,6 +85,13 @@ export function useLiveRouteRequest({ active, routeRequest, visibleSlugs, pendin
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, routeRequest]);
   useEffect(() => {
+    const linked = linkedRef.current;
+    if (active && linked && !pendingRouteRef.current && visibleSlugs.includes(splitRouteKey(linked).agencySlug)) {
+      linkedRef.current = null;
+      openedLinkRef.current = linked;
+      open(linked);
+      return;
+    }
     const pending = pendingRouteRef.current;
     if (pending && visibleSlugs.includes(splitRouteKey(pending).agencySlug)) {
       pendingRouteRef.current = null;

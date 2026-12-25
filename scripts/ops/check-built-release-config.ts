@@ -33,6 +33,17 @@ export function configMismatches(stamps: ReadonlyMap<string, BuiltStamp | null>,
   return out.sort();
 }
 
+/**
+ * CIV-6659: why the fetches can't vouch for the release, or null. A 404 is an agency the release doesn't carry (hidden,
+ * failed), but other failures, or no file read at all (a wrong release id or R2_PUBLIC_URL), mean nothing was checked.
+ */
+export function fetchProblem(read: number, failures: ReadonlyMap<string, string>): string | null {
+  const other = [...failures].filter(([, why]) => why !== '404');
+  if (other.length) return `${other.length} agency files couldn't be read (${other.slice(0, 5).map(([slug, why]) => `${slug}: ${why}`).join(', ')}${other.length > 5 ? ', ...' : ''}).`;
+  if (!read) return `no agency file in the release could be read (${failures.size} not found). Check the release id and R2_PUBLIC_URL.`;
+  return null;
+}
+
 async function main(): Promise<void> {
   const releaseId = process.argv[2];
   if (!releaseId || !/^release-[a-z0-9]+$/.test(releaseId)) throw new Error('Usage: check-built-release-config.ts <release-id>');
@@ -48,12 +59,23 @@ async function main(): Promise<void> {
   // CIV-6370: an agency the release's manifest takes from an earlier release (agencyReuse) is read there.
   const manifest = await fetch(`${base}/${releasePrefixOf({ releaseId })}/manifest.json`).then(r => (r.ok ? r.json() as Promise<Partial<AgencyFilePointer>> : null)).catch(() => null);
   const pointer: AgencyFilePointer = { releaseId, agencyPrefix: releaseAgenciesPrefix(releaseId), agencyReuse: manifest?.agencyReuse };
+  const failures = new Map<string, string>();
   await Promise.all(Array.from({ length: 12 }, async (_, w) => {
     for (let i = w; i < slugs.length; i += 12) {
-      const res = await fetch(`${base}/${agencyFileKey(pointer, slugs[i])}`, { headers: { Range: 'bytes=0-1023' } });
-      if (res.ok || res.status === 206) stamps.set(slugs[i], builtStampOf(await res.text()));
+      try {
+        const res = await fetch(`${base}/${agencyFileKey(pointer, slugs[i])}`, { headers: { Range: 'bytes=0-1023' } });
+        if (res.ok || res.status === 206) stamps.set(slugs[i], builtStampOf(await res.text()));
+        else failures.set(slugs[i], String(res.status));
+      } catch (e) {
+        failures.set(slugs[i], e instanceof Error ? e.message : String(e));
+      }
     }
   }));
+  const problem = fetchProblem(stamps.size, failures);
+  if (problem) {
+    console.error(`::error::can't check ${releaseId}'s config: ${problem}`);
+    process.exit(1);
+  }
   const keyOf = (slug: string) => (typeof configs.get(slug)?.lastFeedContentKey === 'string' ? configs.get(slug)!.lastFeedContentKey as string : null);
   const bad = configMismatches(stamps, keyOf);
   const stamped = [...stamps.values()].filter(s => s?.feed).length;

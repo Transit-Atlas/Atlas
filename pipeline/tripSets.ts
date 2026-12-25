@@ -152,7 +152,7 @@ export interface DirectionStretches {
    * CIV-321 S1: departures at any stop of the direction, every trip that serves it (the same read
    * a stretch's reference stop gets). Not serialized.
    */
-  timesAtStop?: (stop: string, endingOnly?: boolean) => { times: readonly number[]; nightTimes: readonly number[]; tripCount: number; countedTrips?: ReadonlySet<string> };
+  timesAtStop?: (stop: string, endingOnly?: boolean, onlyTrips?: ReadonlySet<string>) => { times: readonly number[]; nightTimes: readonly number[]; tripCount: number; countedTrips?: ReadonlySet<string>; departingTrips?: ReadonlySet<string> };
   /**
    * CIV-321: along a drawn stop order, each stop's times over every trip that runs THROUGH it (Ryan,
    * 2026-10-18: the line is the track, coloured by the trains running along it, including those that

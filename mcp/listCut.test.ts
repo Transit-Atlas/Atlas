@@ -44,7 +44,7 @@ const sourcesIn = (dir: string) => readdirSync(join(import.meta.dirname, dir)).f
 const TOOL_FILES = [...sourcesIn('.').filter(f => f !== 'listCut.ts'), ...sourcesIn('atlasData').map(f => `atlasData/${f}`)];
 /** `.slice(0, …)` lines that cut text, not a list: splitting the words typed, a date's year or day, a short commit hash, all-but-last for a sentence, a file name's extension. */
 const TEXT_SLICES: Record<string, string[]> = {
-  'tools.ts': ['words.slice(0, k)', 'typed.slice(0, k)'],
+  'listAgenciesSteps.ts': ['words.slice(0, k)', 'typed.slice(0, k)'],
   'tripTools.ts': ['named.slice(0, -1)'],
   'scheduleChangesTools.ts': ['afterYmd.slice(0, 4)', 'ymd.slice(0, 4)'],
   'routeSpanTools.ts': ['d.slice(0, 4)'],

@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { CardDirectionRow } from '../../../components/Interval/cardUi';
+import CardDirectionRow from '../../../components/Interval/RouteDirectionRow';
 import type { LiveVehicle } from '../../../context/LiveVehiclesMapOverlay';
 import { formatBranchLabel } from '../../../../shared/format';
 import { directionSummary } from './directionSummary';

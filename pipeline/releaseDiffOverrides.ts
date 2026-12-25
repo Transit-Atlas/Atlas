@@ -1,7 +1,7 @@
 /** Release diff gate: --allow overrides, the gate report and its writers (CIV-4129, split out of releaseDiff.ts). */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { GATE_FLAGS, gateLevelLabel, type GateFlag, type GateLevel, type HoldSort } from './releaseDiffRules.js';
+import { GATE_FLAGS, gateLevelLabel, type GateFlag, type GateFlagName, type GateLevel, type HoldSort } from './releaseDiffRules.js';
 import { agencySort } from './releaseDiffEvaluate.js';
 import { pipelineRunDateYmd } from './pipelineTimeZone.js';
 
@@ -121,6 +121,24 @@ export function applyOverrides(flags: GateFlag[], overrides: GateOverrides): Gat
   }
   const blocked = [...new Set(marked.filter(f => f.level === 'red' && !f.allowed).map(f => f.slug))].sort();
   return { flags: marked, blocked };
+}
+
+/**
+ * CIV-6671: red flags that keep the agency on its live files at publish, instead of refusing the whole release. A future-start
+ * agency's new timetable hasn't begun while its live one still runs (exo, Dec 21: "does not start until 20270104", live to
+ * 20270103), so the accurate reading is the live one (CIV-6050, Ryan Dec 16: "1 and next"), as the refresh's own holds do.
+ */
+export const KEEP_LIVE_FLAGS: readonly GateFlagName[] = ['future-start'];
+
+/** CIV-6671: the start the publish gate reads: the recorded first calendar service date, else feed_info's period start. */
+export function publishServiceStart(serviceStart: string | null, feedStart: string | null): string | null {
+  return serviceStart ?? feedStart;
+}
+
+/** CIV-6671: of the blocked agencies, those whose every unallowed red flag is a KEEP_LIVE_FLAGS one, and the rest. */
+export function keepOnLive(result: GateResult): { keep: string[]; blocked: string[] } {
+  const keep = result.blocked.filter(slug => result.flags.every(f => f.slug !== slug || f.level !== 'red' || f.allowed || KEEP_LIVE_FLAGS.includes(f.flag)));
+  return { keep, blocked: result.blocked.filter(slug => !keep.includes(slug)) };
 }
 
 /** One-line refusal reason for a blocked agency, naming the override that would accept each flag. */

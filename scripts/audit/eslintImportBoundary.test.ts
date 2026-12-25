@@ -23,7 +23,7 @@ tester.run('atlas/import-boundary', atlas.rules['import-boundary'], {
   ],
   invalid: [
     { filename: inSrc, code: "import { x } from '../../pipeline/process-core.js';", errors: [{ messageId: 'ignored' }] },
-    { filename: inSrc, code: "export { x } from '../../scripts/agents/lib/linear.js';", errors: [{ messageId: 'ignored' }] },
+    { filename: inSrc, code: "export { x } from '../../scripts/agents/bug-triage.js';", errors: [{ messageId: 'ignored' }] },
     { filename: inSrc, code: "const m = await import('../../pipeline/r2.js');", errors: [{ messageId: 'ignored' }] },
     { filename: inSrc, code: "import type { X } from '../../pipeline/process-core';", errors: [{ messageId: 'ignored' }] },
   ],

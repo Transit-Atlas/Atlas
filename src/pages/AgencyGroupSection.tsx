@@ -1,6 +1,7 @@
 import { fitAgencyName } from '../../shared/agencyName';
 import AppLink from '../components/ui/AppLink';
 import { MISSING_VALUE } from '../../shared/missingValue';
+import { NO_MIDDAY_AGENCIES_LEAD } from '../../shared/agencyPages';
 import { AREA_TABLE_OTHER, areaAgencyRowHref, areaTableColumnTitle, type AgencyGroupData, type AreaAgencyRow } from '../../shared/areaPages';
 import { AGENCY_INDEX_PATH } from '../../shared/agencyIndex';
 import { agencyPagePath } from '../../shared/pagePaths';
@@ -58,6 +59,9 @@ export default function AgencyGroupSection({ data, barNote, place }: { data: Age
       {/* CIV-1814 item 15 (Ryan's words): agencies that only run at rush hour, each linking to its page. */}
       {data.rushHourOnly && <p className="mt-4 text-sm leading-6 text-[var(--text-muted)]">
         {RUSH_HOUR_ONLY}: {data.rushHourOnly.map((a, i) => <span key={a.slug}>{i > 0 && ', '}<AppLink className={LINK} to={agencyPagePath(a.slug)}>{a.name}</AppLink></span>)}.
+      </p>}
+      {data.noMiddayService && <p className="mt-4 text-sm leading-6 text-[var(--text-muted)]">
+        {NO_MIDDAY_AGENCIES_LEAD}: {data.noMiddayService.map((a, i) => <span key={a.slug}>{i > 0 && ', '}<AppLink className={LINK} to={agencyPagePath(a.slug)}>{a.name}</AppLink></span>)}.
       </p>}
       <ArrowLink href={AGENCY_INDEX_PATH} className="mt-6">{SEE_ALL_AGENCIES}</ArrowLink>
     </PageSection>

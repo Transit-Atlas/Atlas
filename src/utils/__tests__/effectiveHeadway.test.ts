@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { routeFilterHeadway } from '../../../shared/routeHeadwayFilter';
-import { compareSideListText, hasDirectionPeriodService, routeCardDisplayHeadway, routeListDisplayHeadway } from '../../../shared/effectiveHeadway';
+import { compareSideListText, hasDirectionPeriodService, routeCardDisplayHeadway, routeListCellText, routeListDisplayHeadway } from '../../../shared/effectiveHeadway';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 
 describe('route filter headway and card display', () => {
@@ -310,6 +310,17 @@ describe('compareSideListText (CIV-844)', () => {
   it('reads each side in Ryan\'s format, "A every 3 · B every 4"', () => {
     expect(compareSideListText('A', { headway: 3, limited: false })).toBe('A every 3 min');
     expect(compareSideListText('B', { headway: 4, limited: false, sharedHeadway: 2 })).toBe('B every 4 min');
+  });
+  it("shows a route's full range, in the row's own words (CIV-6944, Akron 8 weekday 6–9 AM)", () => {
+    const akron8 = { headway: 30, limited: false, sharedHeadway: 15 };
+    expect(compareSideListText('A', akron8)).toBe(`A ${routeListCellText(akron8)}`);
+    expect(compareSideListText('A', akron8)!.replaceAll('\u2060', '')).toBe('A every 15–30 min');
+    expect(compareSideListText('B', { headway: 30, limited: false })).toBe('B every 30 min');
+  });
+  it('keeps the words that name a late start or early end, as the list row does (Atlas-Internal#2148)', () => {
+    expect(compareSideListText('A', { headway: 15, limited: false, edgeText: 'every 30 min, then every 15 from 7:22 AM' })).toBe('A every 30 min, then every 15 from 7:22 AM');
+    expect(compareSideListText('B', { headway: 30, limited: false, edgeText: 'every 30 min until 12:58 AM' })).toBe('B every 30 min until 12:58 AM');
+    expect(compareSideListText('A', { headway: 15, limited: false, edgeText: 'At 9:02 AM and 9:35 AM, then every 15 min from 10:05 AM' })).toBe('A at 9:02 AM and 9:35 AM, then every 15 min from 10:05 AM');
   });
   it('uses the existing words for a side without a number, and nothing for a side without the route', () => {
     expect(compareSideListText('A', { headway: null, limited: false, noRegular: true })).toBe('A Irregular');

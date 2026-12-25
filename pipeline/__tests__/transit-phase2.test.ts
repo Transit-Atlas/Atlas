@@ -410,6 +410,8 @@ describe('partial-weekday routes (#710)', () => {
     })));
     const weekday = results.find(item => item.route === 'thu-fri' && item.day === 'Weekday');
     expect(weekday).toMatchObject({ tier: 'infrequent', partialWeekday: true, times: [] });
+    // #710: the days themselves publish with it, so the card can name them.
+    expect(weekday?.weekdayDays).toEqual(['Thursday', 'Friday']);
   });
 
   it('keeps a frequency tier for a route on 3 of 5 weekdays (Wed-Fri) and 4 of 5 (no Monday)', () => {
@@ -420,6 +422,8 @@ describe('partial-weekday routes (#710)', () => {
       const weekday = results.find(item => item.route === 'part-week' && item.day === 'Weekday');
       expect(weekday?.tier, days.join()).toBe('15');
       expect(weekday?.partialWeekday, days.join()).toBeUndefined();
+      // #710: a 3-4 day route keeps its tier and still says which days it runs.
+      expect(weekday?.weekdayDays, days.join()).toEqual([...days]);
     }
   });
 });
@@ -434,6 +438,8 @@ describe('partial-weekday decision is per route direction (#710)', () => {
     for (const item of weekday) {
       expect(item.partialWeekday).toBeUndefined();
       expect(item.tier).toBe('30');
+      // #710: five weekdays between the shapes publish no days.
+      expect(item.weekdayDays).toBeUndefined();
     }
   });
 
@@ -442,7 +448,10 @@ describe('partial-weekday decision is per route direction (#710)', () => {
     const partial = applyAnalysisCriteriaToDays(rows).find(item => item.day === 'Weekday');
     const full = applyAnalysisCriteriaToDays(rows, undefined, undefined, new Map([['cd-added::0', 5]])).find(item => item.day === 'Weekday');
     expect(partial?.partialWeekday).toBe(true);
+    expect(partial?.weekdayDays).toEqual(['Tuesday', 'Wednesday']);
     expect(full?.partialWeekday).toBeUndefined();
+    // #710: the supplied count overrules the raw days, so no days publish beside the full-week tier.
+    expect(full?.weekdayDays).toBeUndefined();
     expect(full?.tier).toBe('15');
   });
 });

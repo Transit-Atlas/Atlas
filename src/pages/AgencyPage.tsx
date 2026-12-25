@@ -10,6 +10,7 @@ import {
   agencyTitle,
   agencyMapHref,
   agencyPageH1,
+  agencyPageWords,
   agencyPagePath,
   agencyStats,
   resolveAgencySeo,
@@ -41,7 +42,7 @@ import type { ParentAgencyPageData } from '../../shared/parentAgencies';
 import ArrowLink from '../components/ui/ArrowLink';
 import { SubsectionTitle, PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import { MissingPage, useEmbeddedPageData } from './pageShell';
-import DataTable from '../components/ui/DataTable';
+import DataTable, { mutedCellNote } from '../components/ui/DataTable';
 import ScrollX from '../components/ui/ScrollX';
 import { applySeoToDocument, seoOrigin } from '../lib/seoDom';
 import { readEmbeddedJson } from '../lib/embeddedData';
@@ -82,7 +83,8 @@ function LinkedNames({ items, others, counted }: { items: ReadonlyArray<{ name: 
  * An agency with no regular midday service says so after it (CIV-965).
  */
 function Intro({ data, figuresHidden }: { data: AgencyPageData; figuresHidden: boolean }) {
-  const { intro, introLead, place, places, connections } = data;
+  const { introLead, place, places, connections } = data;
+  const { intro } = agencyPageWords(data);
   const sentence = 'mt-4 max-w-2xl text-base leading-7 text-[var(--text-muted)]';
   const placeAt = introLead.length;
   // CIV-4443: a long-ended schedule states no frequency, so the midday remark goes too.
@@ -125,7 +127,7 @@ function Intro({ data, figuresHidden }: { data: AgencyPageData; figuresHidden: b
  */
 function PeriodCell({ text }: { text: string }) {
   const { main, note } = periodShapeParts(text);
-  return <>{main}{note && <span className="block text-xs text-[var(--text-muted)]">{note}</span>}</>;
+  return <>{main}{note && mutedCellNote(note)}</>;
 }
 
 function cell(col: AgencyPageColumn, r: AgencyPageRoute): string {
@@ -156,18 +158,19 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
   const slug = usePageSlug(AGENCY_PATH_PREFIX);
   const { data, lookedUp } = useEmbeddedPageData(dataProp, slug, readEmbeddedData, loadDevData);
   const agency = data?.agency;
+  const words = data && agencyPageWords(data);
 
   useEffect(() => {
     if (!agency) return;
     applySeoToDocument(document, resolveAgencySeo(agency, {
       mode: ATLAS_MODE,
       origin: seoOrigin(),
-      intro: data?.intro,
-      description: data?.description,
+      intro: words?.intro,
+      description: words?.description,
       path: data?.path,
       pageTitle: data?.pageTitle,
     }));
-  }, [agency, data?.intro, data?.description, data?.path, data?.pageTitle]);
+  }, [agency, words?.intro, words?.description, data?.path, data?.pageTitle]);
 
   if (!agency) return <MissingPage lookedUp={lookedUp} title={AGENCY_PAGE_NOT_FOUND_TITLE} />;
 
@@ -215,7 +218,7 @@ export default function AgencyPage({ data: dataProp }: { data?: AgencyPageData }
                     rows={group.routes}
                     rowKey={r => `${r.name}-${r.longName ?? ''}`}
                     columns={[
-                      { key: 'route', header: ROUTE_COLUMN, rowHeader: true, className: 'font-normal align-top', cell: r => <RouteNameCell shortName={r.name} feedShortName={r.shortName} longName={r.longName} mode={r.mode} agencyName={agency.name} /> },
+                      { key: 'route', header: ROUTE_COLUMN, rowHeader: true, className: 'font-normal align-top', cell: r => <RouteNameCell shortName={r.name} feedShortName={r.shortName} longName={r.longName} mode={r.mode} agencyName={agency.name} runDays={r.runDays} /> },
                       { key: 'am', header: PERIOD_LABELS.amPeak, className: 'align-top', cell: r => <PeriodCell text={cell('am', r)} /> },
                       { key: 'midday', header: PERIOD_LABELS.midday, className: 'align-top', cell: r => <PeriodCell text={cell('midday', r)} /> },
                       { key: 'pm', header: PERIOD_LABELS.pmPeak, className: 'align-top', cell: r => <PeriodCell text={cell('pm', r)} /> },

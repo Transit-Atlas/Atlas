@@ -10,7 +10,7 @@
  * The person is asked only what they use Atlas Studio for (Ryan, 2026-12-06: no "link", "calls" or "in any 24 hours" in
  * what they read, and he dropped a "how many questions a day" field as not user friendly); Ryan sets the new cap.
  */
-import { LinearClient } from '../../../scripts/agents/lib/linear';
+import { LinearClient } from '../../../shared/linearClient';
 import { countText } from '../../../shared/numberText';
 import { CONTEXT_LINE_COLOUR, FALLBACK_GREY, TEXT_ON_DARK, TEXT_ON_LIGHT } from '../../../shared/rules/colours';
 

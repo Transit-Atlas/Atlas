@@ -1,7 +1,8 @@
-import { requestUrl, type ApiRequest } from '../shared/request.js';
+import { requestUrl, type ApiRequest, type ReadData } from '../shared/request.js';
 import type { ApiResponse } from '../shared/http.js';
 import { frameLines, renderLinesPng } from '../shared/shareImage.js';
-import { resolveDataRelease, dataReleasePmtilesUrl } from '../src/lib/dataRelease.js';
+import { isCompatibleDataRelease, dataReleasePmtilesUrl, type DataRelease } from '../src/lib/dataRelease.js';
+import { DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY } from '../shared/rules/paths.js';
 import { DEFAULT_SHARE_IMAGE, shareCityForPoint, shareImageForCity, sharePointFromQuery } from '../shared/sharePreview.js';
 
 /**
@@ -21,23 +22,40 @@ function fallback(res: ApiResponse, lat?: number, lon?: number): void {
   res.end();
 }
 
+/**
+ * The live release, read anew for each picture (a drawn one is kept for a day). The app's own reader keeps its first answer,
+ * a failed one included, for as long as the page is open; here that was every later picture the same server drew.
+ */
+async function liveRelease(read: ReadData): Promise<DataRelease | null> {
+  const ask = async () => {
+    const res = await read(`${DEFAULT_R2_PUBLIC_URL}/${RELEASE_POINTER_KEY}`);
+    if (!res.ok) throw new Error(`release pointer HTTP ${res.status}`);
+    return (await res.json()) as Partial<DataRelease>;
+  };
+  // One more try, as the app's reader makes, so a single blip doesn't cost the picture.
+  const value = await ask().catch(ask);
+  return isCompatibleDataRelease(value) ? value : null;
+}
+
 export default async function handler(req: ApiRequest, res: ApiResponse): Promise<void> {
   const url = requestUrl(req);
   const point = sharePointFromQuery(url.searchParams);
   if (!point) return fallback(res);
   const lat = Number(point.lat), lon = Number(point.lon);
   try {
-    const release = await resolveDataRelease();
+    const read: ReadData = req.readData ?? fetch;
+    const release = await liveRelease(read);
     const archive = dataReleasePmtilesUrl(release, 'detail', true);
     if (!release || !archive) return fallback(res, lat, lon);
-    const lines = await frameLines(archive, lat, lon);
+    const lines = await frameLines(archive, lat, lon, read);
     if (lines.length === 0) return fallback(res, lat, lon);
     const png = renderLinesPng(lines);
     res.statusCode = 200;
     res.setHeader('Content-Type', 'image/png');
     res.setHeader('Cache-Control', SHARE_IMAGE_CACHE);
     res.end(png);
-  } catch {
+  } catch (error) {
+    console.error(`share picture not drawn: ${error instanceof Error ? error.message : String(error)}`);
     fallback(res, lat, lon);
   }
 }

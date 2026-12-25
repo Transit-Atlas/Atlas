@@ -5,6 +5,7 @@ import { joinList } from '../../shared/overflowText';
 import { DAYTIME_PERIOD_KEYS } from '../../shared/rules/periods';
 import { NIGHT_GRADE_WIDEST, OVERNIGHT_NIGHT_GRADE, routeNightGrade, routeRunsThroughNight, rowPassesNightGrade, type NightFlags, type NightServiceFrequency } from '../../shared/nightService';
 import type { RouteRows } from './routes';
+import { MCP_ANSWER_NOTES } from '../answerNotes';
 
 /** A route's summary: what the list tools read, made with the same functions route_frequency uses. */
 /**
@@ -26,7 +27,7 @@ export const runsThroughNight = (night: NightServiceFrequency | null | undefined
  * of the day). The AM peak is left out: a night route's last trips run into it (TTC 320 weekday: 3 trips before 6:18 AM).
  */
 const NIGHT_ONLY_EMPTY_PERIODS = DAYTIME_PERIOD_KEYS.filter(k => k !== 'amPeak');
-const runsOvernightOnly = (s: Pick<RouteSummary, 'figures'>): boolean => NIGHT_ONLY_EMPTY_PERIODS.every(k => s.figures[k]?.shown === 'no service');
+const runsOvernightOnly = (s: Pick<RouteSummary, 'figures'>): boolean => NIGHT_ONLY_EMPTY_PERIODS.every(k => ['no service', MCP_ANSWER_NOTES.stillRunning].includes(s.figures[k]?.shown ?? ''));
 
 /**
  * #1867 (Ryan, option 1: "if you ask 'what time is the first trip on the red line' is that different than 'does the red

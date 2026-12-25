@@ -14,6 +14,7 @@ import { expandTripFrequencyWindows, parseFrequencyWindow, t2m, type FrequencyWi
 import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './representativeWeekday.js';
 import { WEEKDAYS, type DayType } from '../shared/rules/days.js';
 import { median } from '../shared/segmentStats.js';
+import { readStopTimes } from './stopTimesView.js';
 
 export type RunningTimeDayType = DayType;
 
@@ -141,7 +142,7 @@ export function computeRunningTimes(
   const last = new Map<string, { seq: number; stop: string; time: number | null }>();
   const stopCount = new Map<string, number>();
   const signature = new Map<string, number>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     if (!tripById.has(st.trip_id)) continue;
     const seq = parseInt(st.stop_sequence);
     if (Number.isNaN(seq)) continue;
@@ -378,7 +379,7 @@ function fillPatterns(gtfs: GtfsData, pending: readonly PendingPatterns[], place
   }
   // Times at every outer end the chosen trips pass, and each trip's first and last time, from one more pass over stop_times.
   const timesAt = new Map<string, { firstSeq: number; first: number; lastSeq: number; last: number; at: Map<string, number> }>();
-  for (const st of gtfs.stopTimes ?? []) {
+  for (const st of readStopTimes(gtfs)) {
     const jobs = stackTrips.get(st.trip_id);
     if (!jobs) continue;
     const seq = parseInt(st.stop_sequence);

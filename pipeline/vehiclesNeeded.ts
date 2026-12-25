@@ -7,6 +7,7 @@
  * Pure: every input is one calendar day's trips.
  */
 import { expandTripFrequencyWindows, parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /** One run of a vehicle on one calendar day: a trip, or one departure of a frequencies.txt trip. */
 export interface TripRun {
@@ -44,7 +45,7 @@ export function tripRunsForDay(
   type Ends = { firstSeq: number; firstStop: string; start: number | null; lastSeq: number; lastStop: string; end: number | null };
   const ends = new Map<string, Ends>();
   const stopsByTrip = options.withStops ? new Map<string, Array<[number, string]>>() : null;
-  for (const st of feed.stopTimes) {
+  for (const st of readStopTimes(feed)) {
     if (!tripsById.has(st.trip_id)) continue;
     const seq = Number(st.stop_sequence);
     if (!Number.isFinite(seq)) continue;

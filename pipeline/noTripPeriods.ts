@@ -12,6 +12,7 @@ import type { GtfsData } from '../types/gtfs.js';
 import { WEEKDAYS, type DayName } from '../shared/dayTypes.js';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, type PeriodKey } from '../shared/config.js';
 import { t2m } from './transit-utils.js';
+import { readStopTimes } from './stopTimesView.js';
 
 /** route_id -> the periods with no trip on any weekday, in PERIOD_KEYS order. A route the build can't vouch for is left out. */
 export type NoTripPeriodsByRoute = Record<string, PeriodKey[]>;
@@ -40,7 +41,7 @@ export function weekdayNoTripPeriods(
 
   // Each weekday trip's first and last written stop time.
   const span = new Map<string, { first: number; last: number }>();
-  for (const st of gtfs.stopTimes) {
+  for (const st of readStopTimes(gtfs)) {
     if (!routeOfTrip.has(st.trip_id)) continue;
     for (const raw of [st.arrival_time, st.departure_time]) {
       const m = raw ? t2m(raw) : null;

@@ -1,6 +1,7 @@
 // Day names, the window and period constants, and the UTC date math every service-day module shares. Split out of serviceDays.ts (CIV-4132).
 import { pipelineRunDateYmd } from '../pipelineTimeZone.js';
 import { ALL_DAYS, CALENDAR_DAY_FIELDS, type DayName } from '../../shared/rules/days.js';
+import { dayIndex, dayNumber, ymdOf } from '../../shared/dayNumbers.js';
 import { isYmd } from '../../shared/feedAvailability.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../../types/gtfs.js';
 
@@ -49,17 +50,7 @@ export const HOLIDAY_WEEK_WINDOW = 4;
 
 
 // Date math in UTC epoch days, so the result does not depend on the machine's time zone.
-export function dayNumber(ymd: string): number {
-  return Date.UTC(Number(ymd.slice(0, 4)), Number(ymd.slice(4, 6)) - 1, Number(ymd.slice(6, 8))) / 86400000;
-}
-export function ymdOf(day: number): string {
-  const d = new Date(day * 86400000);
-  return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
-}
-/** 0 = Monday ... 6 = Sunday. */
-export function dayIndex(day: number): number {
-  return (new Date(day * 86400000).getUTCDay() + 6) % 7;
-}
+export { dayIndex, dayNumber, ymdOf };
 
 /**
  * The anchor every reading starts from: the day after the run, in the pipeline's time zone

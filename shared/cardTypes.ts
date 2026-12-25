@@ -48,7 +48,7 @@ export interface HoveredBranch {
    */
   mapLine?: { headsign: string; routeVariant: string };
   isCore?: boolean;
-  /** On-shape stops shared by the hovered direction's branches. */
+  /** On-shape stops shared by the hovered direction's branches; absent where the frequency filter hides the stretch (CIV-6800). */
   sharedStopIds?: string[];
   sharedHeadway?: number;
 }

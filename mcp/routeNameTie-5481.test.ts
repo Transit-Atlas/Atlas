@@ -15,7 +15,7 @@ const AGENCY = { slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', ci
 async function setup() {
   const data = await import('./atlasData');
   data.useStore(memoryStore({ catalog: [AGENCY], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: JSON.parse(JSON.stringify([...line('18', 3), ...line('LW', 2)])) } }));
-  return (await import('./tools')).handlers;
+  return (await import('./serverTools')).serverHandlers;
 }
 
 describe('a route name shared by two routes (CIV-5481)', () => {

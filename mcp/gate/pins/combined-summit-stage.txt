@@ -53,13 +53,13 @@ ok: true
    "combined": {
     "trips": 7,
     "departures": 7,
-    "every": "every 35–60 min"
+    "every": "every 30–60 min"
    },
    "eachRoute": {
     "Frisco - Breckenridge": {
      "trips": 7,
      "departures": 7,
-     "every": "every 35–60 min"
+     "every": "every 30–60 min"
     }
    }
   },

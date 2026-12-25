@@ -67,11 +67,13 @@ export function weekEvidence(live: ArtifactSummary, next: ArtifactSummary): Week
   const sameFile = !!live.builtFeed && live.builtFeed === next.builtFeed;
   const carried = live.carriedService;
   const liveLines = [...new Set([...live.routeSignatures.map(routeIdOfSignature), ...Object.keys(carried?.out ?? {}), ...Object.keys(carried?.ordinary ?? {})])];
-  /** What live ran in an ordinary week: its own record of it, else what it carried on from the map before, else (an older artifact) as its output has it. */
+  /** What live ran in an ordinary week: its own record of it, else what it carried on from the map before, else what its file ran that week, else (an older artifact) as its output has it.
+   * The file's trips come before the output's departures (CIV-6744): the next file is counted in trips, and one trip of an "every N minutes" timetable is a day of departures. */
   const before = (line: string): DayTrips | undefined => {
     const ordinary = live.ordinaryService?.[line]?.ordinary;
     if (runs(ordinary)) return ordinary;
-    return carried?.out?.[line]?.trips ?? carried?.ordinary?.[line] ?? live.lineTrips?.[line];
+    const drawn = live.lineTrips?.[line], thatWeek = live.ordinaryService?.[line]?.now;
+    return carried?.out?.[line]?.trips ?? carried?.ordinary?.[line] ?? (runs(drawn) && runs(thatWeek) ? thatWeek : drawn);
   };
   const ordinaryHolds = (line: string): boolean => {
     const was = before(line), will = lines[line]?.ordinary;
@@ -87,6 +89,10 @@ export function weekEvidence(live: ArtifactSummary, next: ArtifactSummary): Week
   const now = total(Object.values(lines).map(s => s.now));
   const ordinary = total(Object.values(lines).map(s => s.ordinary));
   const was = total(liveLines.map(before));
+  // CIV-6744: a line live's own file runs only in the holiday week (none in the ordinary weeks it has) is no ordinary service to lose.
+  const liveHasOrdinary = Object.values(live.ordinaryService ?? {}).some(s => runs(s.ordinary));
+  const holidayOnly = (line: string): boolean => liveHasOrdinary && !!live.ordinaryService?.[line] && !runs(live.ordinaryService[line].ordinary) && !carried?.out?.[line] && !carried?.ordinary?.[line];
+  const wasOrdinary = total(liveLines.filter(line => !holidayOnly(line)).map(before));
   const liveShown = total(Object.values(live.lineTrips ?? {}));
   const shown = total(Object.values(next.lineTrips ?? {}));
   const liveNow = live.ordinaryService ? total(Object.values(live.ordinaryService).map(s => s.now)) : ordinary;
@@ -96,7 +102,8 @@ export function weekEvidence(live: ArtifactSummary, next: ArtifactSummary): Week
   // With no such ratio to go by, the output must have most of the file's own trips.
   const asFiled = (i: 0 | 1 | 2): boolean => shown[i] >= KEPT * now[i] * (liveNow[i] === 0 ? 1 : liveShown[i] / liveNow[i]);
   const explained = endsFirst ? sameFile && DAY_SLOTS.some(i => now[i] < was[i]) : DAY_SLOTS.some(i => now[i] < ordinary[i]) && DAY_SLOTS.every(keeps);
-  const liveHides = (i: 0 | 1 | 2): boolean => !!live.ordinaryService && liveNow[i] < was[i] * KEPT;
+  const liveHides = (i: 0 | 1 | 2): boolean => !!live.ordinaryService && liveNow[i] < wasOrdinary[i] * KEPT;
+  const ordinaryFell = (i: 0 | 1 | 2): boolean => wasOrdinary[i] > 0 && ordinary[i] < wasOrdinary[i] * KEPT;
   return {
     sameFile,
     endsFirst,
@@ -107,7 +114,7 @@ export function weekEvidence(live: ArtifactSummary, next: ArtifactSummary): Week
     backOn: line => (!runs(lines[line]?.now) && ordinaryHolds(line) ? lines[line]?.back ?? null : null),
     movedByWeek: line => (unusual(lines[line]) || unusual(live.ordinaryService?.[line])) && (sameFile || ordinaryHolds(line)),
     dropExplained: explained && DAY_SLOTS.every(asFiled),
-    ordinaryDrop: endsFirst ? [] : DAY_SLOTS.filter(i => liveHides(i) && !keeps(i)).map(i => `${GATE_DAYS[i]} ${was[i]} -> ${ordinary[i]}`),
+    ordinaryDrop: endsFirst ? [] : DAY_SLOTS.filter(i => liveHides(i) && ordinaryFell(i)).map(i => `${GATE_DAYS[i]} ${wasOrdinary[i]} -> ${ordinary[i]}`),
     dayExplained: day => {
       const i = GATE_DAYS.indexOf(day as (typeof GATE_DAYS)[number]) as 0 | 1 | 2 | -1;
       return i !== -1 && now[i] === 0 && ((sameFile && endsFirst) || (ordinary[i] > 0 && keeps(i)));

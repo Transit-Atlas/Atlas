@@ -20,11 +20,11 @@ ok: true
    "longest": 14,
    "byHour": [
     {
-     "leaving": "12–1 AM",
+     "leaving": "12–1 AM (after midnight)",
      "minutes": 14
     },
     {
-     "leaving": "1–2 AM",
+     "leaving": "1–2 AM (after midnight)",
      "minutes": 14
     }
    ]

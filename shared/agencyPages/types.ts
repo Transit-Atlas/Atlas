@@ -1,4 +1,5 @@
 import type { PeriodEdge } from '../periodEdge';
+import type { DayName } from '../rules/days';
 import type { PeriodKey } from '../rules/periods';
 import type { ShowsSetting } from '../agencyShows';
 
@@ -27,6 +28,8 @@ export interface AgencyPageRoute {
   overnight: number | null;
   /** Periods where the route runs but has no trustworthy cadence (the route card says "limited"). */
   limited?: Array<AgencyPageColumn>;
+  /** CIV-6757: the days a part-week route (one to four weekdays) runs, weekend days included, as its route card names them; absent on older summaries and other routes. */
+  runDays?: DayName[];
   /** #1249: periods where the route runs but the filter finds no regular cadence (the map list says "Irregular"). */
   noRegular?: Array<AgencyPageColumn>;
   /** Lower end of a shared-stretch range per period, where alternating branches combine (display only). */
@@ -53,6 +56,8 @@ export interface AgencyPageIdentity {
   center?: [number, number];
   bbox?: [number, number, number, number];
   websiteUrl?: string;
+  /** CIV-6177: the name riders use where it differs ("Galloping Goose" for Town of Telluride), read by the "isn't running until" sentence. */
+  commonName?: string;
   /** A parent agency's own setting (its members' words, when all are preview-only); an agency's own is read by its slug (shared/agencyShows.ts). */
   shows?: ShowsSetting;
   /** CIV-1277: the parent agency it belongs to (config/parent-agencies.json), shown once on the map and the agency list. */
@@ -82,6 +87,8 @@ export interface AgencyPageSummary extends AgencyPageIdentity {
   country?: string;
   /** Distinct weekday routes in the release. */
   routeCount: number;
+  /** CIV-6177: with no routes on any day and no on-demand zone running, the first day a route runs again (yyyymmdd). */
+  resumesOn?: string;
   /** Unique stops and stations (same-name stops within 150 m count once). */
   stops?: number;
   /** Other agencies with a stop within 150 m of one of this agency's stops, most routes first. */
@@ -137,6 +144,8 @@ export interface AgencyPageData {
   intro: string;
   /** The search-result description: the intro, cut as the registry-named intro would be (#1245). */
   description: string;
+  /** CIV-6177: the intro and description for the day a stopped agency is back (agencyPageWords), in case the page isn't rebuilt by then. */
+  onceBack?: { intro: string; description: string };
   /** The place the intro names, and the text before it, so the page can link each area it names to its page (#1283). */
   place: string;
   /** The places named in `place`, each area with its page; `others` more are counted ("and 2 other areas"). */

@@ -1,5 +1,6 @@
 import { GtfsData, CorridorResult, DayName } from '../types/gtfs';
 import { t2m } from './transit-utils';
+import { stopTimesOf, TripStopTimes } from './stopTimesView.js';
 import { getActiveServiceIds } from './activeServiceIds';
 import { readWeekOf } from './readWeek';
 
@@ -17,7 +18,7 @@ export const calculateCorridors = (
     endTimeMins: number,
     referenceDate?: string
 ): CorridorResult[] => {
-    const { trips, stopTimes } = gtfs;
+    const { trips } = gtfs;
     // CIV-1101: with no date passed in, read the one service-day model's week (readWeekOf).
     const { calendar, calendarDates, referenceDate: refDate } = referenceDate
         ? { calendar: gtfs.calendar, calendarDates: gtfs.calendarDates, referenceDate }
@@ -43,15 +44,9 @@ export const calculateCorridors = (
     }
 
     const linkMap = new Map<string, { times: number[]; routes: Set<string>; stopA: string; stopB: string }>();
-    const tripSequences = new Map<string, typeof stopTimes>();
-
-    for (const st of stopTimes) {
-        if (!activeTrips.has(st.trip_id)) continue;
-        if (!tripSequences.has(st.trip_id)) tripSequences.set(st.trip_id, []);
-        tripSequences.get(st.trip_id)!.push(st);
-    }
-
-    for (const [tripId, sequence] of tripSequences.entries()) {
+    // CIV-6515: each active trip's rows from the stop_times view (stopTimesView.ts), in the order trips first appear.
+    for (const [tripId, sequence] of new TripStopTimes(stopTimesOf(gtfs))) {
+        if (!activeTrips.has(tripId)) continue;
         const sortedSeq = sequence.sort((a, b) => parseInt(a.stop_sequence) - parseInt(b.stop_sequence));
         const routeId = tripToRoute.get(tripId)!;
 

@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { branchSplitPieces, computeFrequencySegmentOverlay, failingRouteSharedRanges } from '../../../shared/frequencySegments';
+import { branchSplitPieces } from '../../../shared/branchSplitPieces';
+import { computeFrequencySegmentOverlay, failingRouteSharedRanges } from '../../../shared/frequencySegments';
 import { headwayToTierColor } from '../../../shared/colors';
 import type { AgencyLayers } from '../../hooks/useAgencyData';
 
