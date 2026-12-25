@@ -6,6 +6,7 @@
  */
 import type { DayType } from '../shared/rules/days';
 import { STATION_KIND_WORDS, stopMatchText } from '../shared/stopNameText';
+import { commonStopNames } from './atlasData/commonStopNames';
 import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/limits';
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
@@ -134,7 +135,9 @@ export const named: StopMatch = (stops, query) => {
 // Station", which the phrase match misses (it found only a bus stop "S. of Brentwood Station", with no CTrain trip).
 export const namedByWords: StopMatch = (stops, query) => {
   const words = stopMatchText(query).split(' ').filter(Boolean);
-  return words.length ? stops.filter(s => { const n = placeText(s.name); return words.every(w => n.includes(` ${w} `)); }) : [];
+  const hits = words.length ? stops.filter(s => { const n = placeText(s.name); return words.every(w => n.includes(` ${w} `)); }) : [];
+  // CIV-7436: the names people use that differ by a word, as the other stop tools read them.
+  return hits.length ? hits : commonStopNames(stops, query);
 };
 /** The stops nearer to `own` points than to `other` points (the other end of a trip). */
 export const nearerTo = (stops: McpStop[], own: ReadonlyArray<{ lat: number; lon: number }>, other: ReadonlyArray<{ lat: number; lon: number }>) => {
