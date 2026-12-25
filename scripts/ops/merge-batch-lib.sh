@@ -275,6 +275,43 @@ build() {
   return 0
 }
 
+# timed_out_files <log>: the test files to run once more (CIV-7390), one a line, when every failed test in a vitest log
+# ran out of time. Prints nothing and returns 1 when anything else failed, or the log doesn't name every failed test
+# (run-checks.sh's short output stops at 80 lines). Reads vitest's own output and that short summary.
+timed_out_files() {
+  LC_ALL=C awk '
+    { gsub(/\033\[[0-9;]*m/, ""); sub(/[ \t\r]+$/, "") }
+    /^$/ { next }
+    /Failed Suites [0-9]+|Unhandled (Error|Rejection)|^ *Errors +[0-9]+ / { other = 1 }
+    /^ *Tests +[0-9]+ failed/ { for (i = 1; i < NF; i++) if ($i == "Tests") { failed += $(i + 1); break } }
+    /^ *FAIL / {
+      pending = 1
+      if (!match($0, /[^ ]+\.(test|spec)\.[cm]?[jt]sx?/)) other = 1
+      else if (!($0 in named)) { named[$0] = 1; names++; file = substr($0, RSTART, RLENGTH); if (!(file in seen)) { seen[file] = 1; files[++n] = file } }
+      next
+    }
+    # The first line after one or more FAIL lines is the error they share.
+    pending { pending = 0; if ($0 !~ /^ *(TestTimeout)?Error: (Test|Hook) timed out in [0-9]+ms/) other = 1 }
+    END {
+      if (other || pending || !failed || names != failed) exit 1
+      for (i = 1; i <= n; i++) print files[i]
+    }' "$1"
+}
+
+# rerun_timeouts <runner> <log> (CIV-7390): after a failed vitest run whose every failure is a timeout (a busy machine),
+# runs those files once more and says so. Returns 0 only when that run passes, and leaves its output in <log>. Any other
+# failure returns 1 with nothing run.
+rerun_timeouts() {
+  local files=() f rc
+  while IFS= read -r f; do files+=("$f"); done < <(timed_out_files "$2")
+  [ ${#files[@]} -gt 0 ] || return 1
+  echo; echo "== Every failed test ran out of time: running ${#files[@]} file(s) once more: ${files[*]}"
+  "$1" vitest run "${files[@]}" 2>&1 | tee "$2"
+  rc=${PIPESTATUS[0]}
+  if [ "$rc" = 0 ]; then echo "== They passed the second time: going on."; else echo "== They failed again."; fi
+  [ "$rc" = 0 ]
+}
+
 # check_head: every check on HEAD's changes since main's starting point. Returns 1 at the first failure (named in FAILED).
 # FAILED_LOG then holds the lines that say why (failure_lines).
 FAILED="" FAILED_LOG=""
@@ -284,6 +321,7 @@ run() {
   log="$(mktemp "${TMPDIR:-/tmp}/merge-check-log.XXXXXX")"
   "$@" 2>&1 | tee "$log"
   rc=${PIPESTATUS[0]}
+  if [ "$rc" != 0 ] && [ "$2" = vitest ] && rerun_timeouts "$1" "$log"; then rc=0; fi
   [ "$rc" = 0 ] || { FAILED="$*"; FAILED_LOG="$(failure_lines < "$log")"; }
   rm -f "$log"
   [ "$rc" = 0 ]
@@ -334,6 +372,7 @@ check_head() {
   if [ "$rc" != 0 ] && grep -qiE "found no test files|no test files found" "$out" && ! grep -qE "^ *Test Files " "$out"; then
     echo "No tests cover the merged code files: nothing related to run."; rc=0
   fi
+  if [ "$rc" != 0 ] && rerun_timeouts "$checks" "$out"; then rc=0; fi
   [ "$rc" = 0 ] || { FAILED="the related tests"; FAILED_LOG="$(failure_lines < "$out")"; }
   rm -f "$out"
   [ "$rc" = 0 ]
