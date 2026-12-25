@@ -206,7 +206,7 @@ jobs:
           npx tsx scripts/ops/publisher-email-issues.ts "$report"
 
       # CIV-7321: an agency id the config leaves out gained routes, or the feed has one the config doesn't name (Breckenridge
-      # lost three routes that way). One open issue, with a comment for each run that finds something. Nothing is held or added.
+      # lost three routes that way). One issue per agency and id, updated by later runs and never filed again. Nothing is held or added.
       - name: Report agency ids a config leaves out
         id: agency-ids
         if: ${{ !cancelled() && env.MODE == 'write' }}
@@ -215,13 +215,18 @@ jobs:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
         run: |
-          report=tmp/agency-ids-not-in-config.md
-          if [ ! -s "$report" ]; then echo "No agency id is new or gained routes."; exit 0; fi
-          title="Agency ids a config leaves out"
-          num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
-            --jq ".[] | select(.title == \"$title\") | .number" | head -1)
-          if [ -n "$num" ]; then gh issue comment "$num" --body-file "$report"
-          else gh issue create --title "$title" --body-file "$report" --label data-quality; fi
+          rows=tmp/agency-ids-not-in-config.tsv
+          if [ ! -s "$rows" ]; then echo "No agency id is new or gained routes."; exit 0; fi
+          note="Nothing was held or added. Check whether it is the agency's own service."
+          while IFS=$'\t' read -r title line <&3; do
+            found=$(gh issue list --state all --limit 100 --search "\"$title\" in:title" --json number,title,state | TITLE="$title" jq -r '[.[] | select(.title == env.TITLE)] | sort_by(.number) | first // empty | "\(.number) \(.state)"')
+            read -r num state <<< "$found"
+            if [ -z "$num" ]; then gh issue create --title "$title" --body "$line. $note" --label data-quality
+            else
+              gh issue comment "$num" --body "$line. $note"
+              if [ "$state" = "CLOSED" ]; then gh issue reopen "$num"; fi
+            fi
+          done 3< "$rows"
 
       # CIV-4026: feed watch. For each agency the gate held because routes would drop (and didn't already sort to the
       # publisher above), Claude reads the new feed's routes, trips and calendars and explains the loss: a clear

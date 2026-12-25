@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A refresh says when a feed gains routes under an agency id Atlas leaves out**: Breckenridge's winter feed put three routes and Gold's daytime buses under two such ids, and nothing said so.
 - **A shared map link's preview no longer falls back to the city's ready-made picture because of a robot check**: Cloudflare could take our own picture maker for a robot and refuse it the map data.
 - **A visit during a site update no longer leaves the map blank afterwards**: a browser that asked for the page's code while it was being replaced kept the “not found” for a year.
 - **The MCP compares an agency with others of its real size**: school runs counted as routes, so York Region was matched with networks twice as big. They're also listed apart when you ask which routes end early or start late.

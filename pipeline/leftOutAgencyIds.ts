@@ -31,21 +31,23 @@ export function unnamedAgencyRoutes(feed: FeedAgencyTables, pick: AgencyIdPick |
 /** An exclude list keeps every id it doesn't name, so all are reported there: a new one goes on the map unseen. */
 const reported = (pick: AgencyIdPick, id: string): boolean => (typeof pick === 'object' && !Array.isArray(pick)) || !agencyIdMatches(pick, id);
 
-/** One line per id that is new since the last refresh or has more routes than it had then. `before` is that refresh's counts. */
-export function agencyIdChanges(now: Readonly<Record<string, number>>, before: Readonly<Record<string, number>> | null | undefined): string[] {
+export interface AgencyIdChange { id: string; text: string }
+
+/** One change per id that is new since the last refresh or has more routes than it had then. `before` is that refresh's counts. */
+export function agencyIdChanges(now: Readonly<Record<string, number>>, before: Readonly<Record<string, number>>): AgencyIdChange[] {
   const routes = (n: number) => `${n} route${n === 1 ? '' : 's'}`;
   return Object.entries(now).flatMap(([id, n]) => {
-    const was = before?.[id];
-    if (was === undefined) return [`agency id ${id} is not in the config (${routes(n)})`];
-    return n > was ? [`agency id ${id} went from ${routes(was)} to ${n}`] : [];
+    const was = before[id];
+    if (was === undefined) return [{ id, text: `not in the config, ${routes(n)}` }];
+    return n > was ? [{ id, text: `went from ${routes(was)} to ${n}` }] : [];
   });
 }
 
 /**
  * Compares a downloaded feed with the counts kept from the last refresh, keeps the new counts on the agency and returns
- * the lines to report. An id the feed no longer lists stays at 0, so it is reported again if its routes come back.
+ * what to report. An id the feed no longer lists stays at 0, so it is reported again if its routes come back.
  */
-export async function noteAgencyIds(agency: { agencyId?: unknown; otherAgencyIdRoutes?: Record<string, number> }, buf: Buffer): Promise<string[]> {
+export async function noteAgencyIds(agency: { agencyId?: unknown; otherAgencyIdRoutes?: Record<string, number> }, buf: Buffer): Promise<AgencyIdChange[]> {
   const pick = agencyIdPickFrom(agency.agencyId);
   if (!pick) return [];
   const feed = await peekAgencyRoutes(buf);
@@ -57,7 +59,17 @@ export async function noteAgencyIds(agency: { agencyId?: unknown; otherAgencyIdR
   return agencyIdChanges(now, before);
 }
 
-/** The run report, also the comment on the one open issue (refresh-feeds.yml). */
-export function agencyIdReport(lines: readonly string[]): string {
-  return `### Agency ids the config leaves out or doesn't name (${lines.length})\n\nEach is new in the feed, or has more routes than at the last refresh. Nothing was held or added: check whether they are the agency's own service.\n\n${[...lines].sort().map(l => `- ${l}`).join('\n')}\n`;
+export type AgencyIdNote = AgencyIdChange & { slug: string };
+
+export const agencyIdLine = (n: AgencyIdNote): string => `${n.slug}: agency id ${n.id} ${n.text}`;
+
+/** The run page's section. */
+export function agencyIdReport(notes: readonly AgencyIdNote[]): string {
+  return `\n### Agency ids the config leaves out or doesn't name (${notes.length})\n\nEach is new in the feed, or has more routes than at the last refresh. Nothing was held or added.\n\n${notes.map(n => `- ${agencyIdLine(n)}`).sort().join('\n')}\n`;
+}
+
+/** One issue title and message per agency and id, tab-separated, for refresh-feeds.yml. A feed's id is outside text: tabs and line breaks go. */
+export function agencyIdIssueRows(notes: readonly AgencyIdNote[]): string {
+  const clean = (s: string) => s.replace(/\s+/g, ' ');
+  return notes.map(n => `${clean(`${n.slug}: agency id ${n.id} isn't in its config`)}\t${clean(agencyIdLine(n))}\n`).sort().join('');
 }

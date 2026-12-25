@@ -43,10 +43,10 @@ import { agencyIdNotes, gateOverrides, onlySlugs, forceCountryLaunch, gateChecke
 import type { AgencyEntry } from './refresh/types.js';
 import { keptCopyReport } from './refresh/heldFeedCopy.js';
 import { refreshAgency } from './refresh/refreshAgency.js';
-import { agencyIdReport } from './leftOutAgencyIds.js';
+import { agencyIdIssueRows, agencyIdLine, agencyIdReport } from './leftOutAgencyIds.js';
 import { slugsToHold } from './refreshSafetyStop.js';
 
-const AGENCY_ID_REPORT_PATH = resolve('tmp/agency-ids-not-in-config.md');
+const AGENCY_ID_ISSUES_PATH = resolve('tmp/agency-ids-not-in-config.tsv');
 
 function writeJsonAtomically(filePath: string, value: unknown): void {
   const tempPath = `${filePath}.tmp-${process.pid}`;
@@ -238,13 +238,13 @@ async function main() {
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, keptCopyReport(keptCopies));
   }
 
-  // CIV-7321: said on the run page here; the workflow puts the file on one open issue.
-  rmSync(AGENCY_ID_REPORT_PATH, { force: true });
+  // CIV-7321: said on the run page here; the workflow keeps one issue per agency and id from the file.
+  rmSync(AGENCY_ID_ISSUES_PATH, { force: true });
   if (agencyIdNotes.length > 0) {
-    for (const line of agencyIdNotes) console.warn(`::warning title=Agency id not in the config::${line}`);
-    mkdirSync(dirname(AGENCY_ID_REPORT_PATH), { recursive: true });
-    writeFileSync(AGENCY_ID_REPORT_PATH, agencyIdReport(agencyIdNotes));
-    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${agencyIdReport(agencyIdNotes)}`);
+    for (const note of agencyIdNotes) console.warn(`::warning title=Agency id not in the config::${agencyIdLine(note)}`);
+    mkdirSync(dirname(AGENCY_ID_ISSUES_PATH), { recursive: true });
+    writeFileSync(AGENCY_ID_ISSUES_PATH, agencyIdIssueRows(agencyIdNotes));
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, agencyIdReport(agencyIdNotes));
   }
 
   await writeHiddenRoutes([...refreshedHiddenRoutes.entries()].map(([agencySlug, routes]) => ({ agencySlug, routes })), index.agencies);

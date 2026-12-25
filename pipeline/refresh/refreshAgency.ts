@@ -111,7 +111,7 @@ export async function refreshAgency(
   // CIV-7321: agency ids the config leaves out or doesn't name are reported when they appear or gain routes. Report only.
   // A copy Atlas kept is an older file, so it isn't compared.
   if (selectedCandidate.kind !== 'kept-copy') {
-    for (const line of await noteAgencyIds(agency, buf)) agencyIdNotes.push(`${agency.slug}: ${line}`);
+    for (const change of await noteAgencyIds(agency, buf)) agencyIdNotes.push({ slug: agency.slug, ...change });
   }
 
   // #1144: a timetable that hasn't started waits while the current one still runs. The zip is
