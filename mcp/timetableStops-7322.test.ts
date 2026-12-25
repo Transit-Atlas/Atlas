@@ -28,7 +28,7 @@ const use = (over: Record<string, unknown> = {}) => useStore({
   }),
   timetableShard: async () => places, ...over,
 } as never);
-const rows = [{ directionId: 0, headsign: 'Gasquet', departuresInDay: 3, departuresByHour: { 6: 1, 10: 1, 15: 1 } }, { directionId: 1, headsign: 'Crescent City', departuresInDay: 1, departuresByHour: { 7: 1 } }] as unknown as RouteRows['rows'];
+const rows = [{ routeId: '199', directionId: 0, headsign: 'Gasquet', departuresInDay: 3, departuresByHour: { 6: 1, 10: 1, 15: 1 } }, { routeId: '199', directionId: 1, headsign: 'Crescent City', departuresInDay: 1, departuresByHour: { 7: 1 } }] as unknown as RouteRows['rows'];
 
 describe('a route whose rows carry no stop list gets its stops from the timetable (CIV-7322)', () => {
   it('lists each direction in order, the pattern most trips run first', async () => {

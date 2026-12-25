@@ -49,5 +49,5 @@ export async function timetableStopsFor(slug: string, routeIds: readonly string[
   if (!patterns.size) return null;
   const names = new Map(served.map(s => [s.parent ?? s.id, s.name]));
   for (const s of stops) if (names.has(s.id)) names.set(s.id, s.name);
-  return { patterns: [...patterns.values()].sort((a, b) => b.departuresInDay - a.departuresInDay || b.stopOrder.length - a.stopOrder.length), names };
+  return { patterns: [...patterns.values()].sort((a, b) => b.departuresInDay - a.departuresInDay || b.stopOrder.length - a.stopOrder.length || a.directionId - b.directionId), names };
 }
