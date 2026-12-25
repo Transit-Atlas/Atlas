@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { searchForWorkspaceRoot } from 'vite';
 import { editorialDir, editorialDrafts, editorialStoriesDir } from './scripts/editorialDrafts.js';
 import SlowFirstSequencer from './scripts/ci/testOrder.js';
+import { SLOW_TEST_TIMEOUT_MS } from './scripts/ops/slowTestTimeout.js';
 
 // CIV-5082: the research drafts' own tests, run from the Atlas-Editorial checkout when this Mac has one (never on GitHub).
 const draftStories = process.env.GITHUB_ACTIONS ? null : editorialStoriesDir();
@@ -47,7 +48,7 @@ export default defineConfig({
                     name: 'dom',
                     environment: 'jsdom',
                     include: ['src/**/*.test.tsx', 'src/**/*.dom.test.ts'],
-                    setupFiles: ['./src/test/clearRunClock.ts', './src/test/setup.ts'],
+                    setupFiles: ['./src/test/clearRunClock.ts', './src/test/setup.ts', './scripts/ops/guardTimeout.ts'],
                 },
             },
             {
@@ -65,7 +66,7 @@ export default defineConfig({
                         'workers/**/*.test.ts',
                     ],
                     exclude: [...configDefaults.exclude, '**/*.dom.test.ts', ...internalRepoTests],
-                    setupFiles: ['./src/test/clearRunClock.ts'],
+                    setupFiles: ['./src/test/clearRunClock.ts', './scripts/ops/guardTimeout.ts'],
                 },
             },
             {
@@ -78,7 +79,7 @@ export default defineConfig({
                     environment: 'node',
                     include: ['pipeline/**/*.test.ts'],
                     setupFiles: ['./src/test/clearRunClock.ts'],
-                    testTimeout: 30_000,
+                    testTimeout: SLOW_TEST_TIMEOUT_MS,
                     hookTimeout: 60_000,
                 },
             },

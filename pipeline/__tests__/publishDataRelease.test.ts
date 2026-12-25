@@ -125,6 +125,56 @@ describe('publish-data-release', () => {
     expect(spawnSync).toHaveBeenCalledTimes(1);
   });
 
+  // CIV-7370: codeVersion names the code that put the release together; the count says which code built each agency's file.
+  it('counts the agencies by the code that built each file, and leaves codeVersion alone', async () => {
+    const [older, together] = ['a'.repeat(40), 'b'.repeat(40)];
+    const files: Record<string, string | null> = { alpha: older, beta: null, gamma: together, delta: together };
+    // Service carried over from another week is written ahead of the stamp: 18 KB of it at Calgary, more than one read's worth here at delta.
+    const carried: Record<string, number> = { gamma: 18_000, delta: 100_000 };
+    vi.stubEnv('GITHUB_SHA', together);
+    const summary = path.join(dir, 'summary.md');
+    vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
+    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: Object.keys(files).map(agency) }));
+    fs.writeFileSync(writtenManifest, JSON.stringify({ ...manifest, codeVersion: together }));
+    bucket.set(`${prefix}/manifest.json`, JSON.stringify({ ...manifest, codeVersion: together }));
+    for (const [slug, commit] of Object.entries(files)) {
+      const file = { ...(carried[slug] ? { carriedService: { out: { '697': 'x'.repeat(carried[slug]) } } } : {}), ...(commit ? { builtFrom: { commit, runId: '1' } } : {}), ...JSON.parse(routeFile(RELEASE, `${slug}-1`)) };
+      bucket.set(`${manifest.agencyPrefix}/${slug}.json`, JSON.stringify(file));
+      bucket.set(`${manifest.agencyPrefix}/${slug}-stretches.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
+    }
+    await runScript();
+
+    const pointer = JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
+    expect(pointer.codeVersion).toBe(together);
+    expect(pointer.agenciesByCode).toEqual([
+      { commit: together, date: null, agencies: 2 },
+      { commit: older, date: null, agencies: 1 },
+      { commit: null, date: null, agencies: 1 },
+    ]);
+    expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency built by unknown (the file names no version)');
+  });
+
+  it('says which agency has no file, and asks again after one busy or broken answer', async () => {
+    const summary = path.join(dir, 'summary.md');
+    vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
+    // Every file is checked before this count, so only one that goes missing in between can be absent here.
+    const real = globalThis.fetch;
+    let busy = 0, broken = 0;
+    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: ['alpha', 'beta', 'gamma'].map(agency) }));
+    bucket.set(`${manifest.agencyPrefix}/gamma.json`, routeFile(RELEASE, 'gamma-1'));
+    bucket.set(`${manifest.agencyPrefix}/gamma-stretches.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: { headers?: { Range?: string } }) => {
+      if (init?.headers?.Range && String(input).includes('/alpha.json')) return new Response(null, { status: 404 });
+      if (init?.headers?.Range && String(input).includes('/beta.json') && busy++ === 0) return new Response(null, { status: 503 });
+      if (init?.headers?.Range && String(input).includes('/gamma.json') && broken++ === 0) throw new TypeError('fetch failed');
+      return real(input, init as RequestInit);
+    }));
+    await runScript();
+    const pointer = JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
+    expect(pointer.agenciesByCode).toEqual([{ commit: null, date: null, agencies: 2 }]);
+    expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency has no route file in the release, so not counted: alpha');
+  });
+
   it('refuses without a local manifest', async () => {
     fs.rmSync(writtenManifest);
     await expect(runScript()).rejects.toThrow(/Missing .*atlas-release-manifest\.json/);

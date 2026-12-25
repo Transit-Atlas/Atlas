@@ -2,8 +2,8 @@
 # Merge finished branches into local main, the manager's way, in one command (CIV-3950, CIV-3948 d; batches CIV-4423).
 #
 #   scripts/ops/merge-ready.sh <branch> <CIV-ID> [--summary "what it does"] [--area "path/ other/path"]
-#                            [--validated "TTC, Rennes"] [--yes] [--check-only] [--cloud]
-#   scripts/ops/merge-ready.sh --batch <file> [--yes] [--check-only] [--cloud]
+#                            [--validated "TTC, Rennes"] [--carries CIV-x,CIV-y] [--yes] [--check-only] [--cloud]
+#   scripts/ops/merge-ready.sh --batch <file> [--carries CIV-x,CIV-y] [--yes] [--check-only] [--cloud]
 #
 # A batch file has one branch per line: branch|CIV-ID|summary|area|validated (the last three may be empty; blank lines
 # and lines starting with # are skipped). Run it from the main checkout (on main, nothing uncommitted). In order:
@@ -11,6 +11,8 @@
 #   2. Flags what needs a second look (MANAGER.md §5, CIV-3783): files a branch deletes, files it puts back to an
 #      older version from main's history (a stale-file revert), and, with an area, files outside those paths.
 #      Any flag stops here with the list; rerun with --yes once you've read them.
+#      It also names the base and every other CIV item in the branch's commits (CIV-7099, carried-items.sh): one whose own
+#      commits are on it stops the run until --carries names it, and --yes doesn't skip that; one only mentioned is listed. In a batch too, where the other item's branch can be left out. Exit 11.
 #      Then, for a branch that changes something visible, it wants a complete check record for each of its Linear items
 #      (CIV-6029, scripts/ops/ask-check-gate.ts): every one of Ryan's quotes met, every step done, and every difference
 #      accepted in his own words or on an open Linear item. --yes doesn't skip this. A branch that changes nothing
@@ -60,13 +62,14 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 usage() { sed -n '2,/^set -uo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 
-branch="" civ="" summary="" area="" validated="" yes=0 check_only=0 batch_file="" cloud=0
+branch="" civ="" summary="" area="" validated="" yes=0 check_only=0 batch_file="" cloud=0 carries=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --summary) summary="${2:-}"; shift 2 ;;
     --area) area="${2:-}"; shift 2 ;;
     --validated) validated="${2:-}"; shift 2 ;;
     --batch) batch_file="${2:-}"; shift 2 ;;
+    --carries) carries="${2:-}"; shift 2 ;;
     --yes) yes=1; shift ;;
     --check-only) check_only=1; shift ;;
     --cloud) cloud=1; shift ;;
@@ -188,11 +191,19 @@ short_lived() { local name; name="$(basename "$1")"; [[ "$homes" != *" $name "* 
 
 step "diffstat"
 # ---- Steps 1-2: each branch's diffstat and what needs a second look ---------------------------------
-flags=() left_named=$'\n'
+flags=() left_named=$'\n' unnamed=()
+carries=" $(tr ',[:lower:]' ' [:upper:]' <<<"$carries") "
 for i in "${!B[@]}"; do
   b="${B[$i]}"; base="$(git merge-base main "$b")"
   echo "== $b -> main (${C[$i]})"
   git --no-pager log --oneline "main..$b"
+  echo "Base: $(git rev-parse --short "$base")"
+  carried="$("$here/carried-items.sh" main "$b" "${C[$i]}")" || { echo "Could not read which items $b carries." >&2; exit 2; }
+  [ -z "$carried" ] || { echo "Also carries:"; sed 's/^/  /' <<<"$carried"; }
+  while read -r id rest; do
+    # A stop for every mention would have --carries pasted unread (the manager, December 25).
+    [ -z "$id" ] || [[ "$rest" == "only mentioned,"* ]] || [[ "$carries" == *" $id "* ]] || unnamed+=("$b: $id")
+  done <<<"$carried"
   echo
   git --no-pager diff --stat "main...$b"
   echo
@@ -247,6 +258,13 @@ if [ ${#flags[@]} -gt 0 ]; then
   echo "--yes given: going ahead."
 else
   echo "Nothing deleted, restored or out of area."
+fi
+if [ ${#unnamed[@]} -gt 0 ]; then
+  echo
+  echo "Items these branches carry that --carries doesn't name:"
+  printf '  - %s\n' "${unnamed[@]}"
+  echo "Stopped before merging. If each is meant to go in, rerun with --carries $(printf '%s\n' "${unnamed[@]##* }" | sort -u | paste -sd, -). --yes does not skip it."
+  exit 11
 fi
 # CIV-6058, CIV-7131: what the commit-msg hook would refuse, or a private file on the branch, named here instead of at the merge. Such a branch is left out (step 3b);
 # it never stops the rest of the batch.

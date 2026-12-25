@@ -205,6 +205,8 @@ const pinnedExpiryBySlug = new Map(indexAgencies.map(a => [String(a.slug), pinne
   feedVersion: (a.lastFeedVersion as string | undefined) ?? null,
   feedExpiry: (a.lastFeedExpiry as string | undefined) ?? null,
 })]));
+// CIV-6242: the refresh put an ended timetable's usual week back; its end passes here too, as that refresh recorded it.
+const usualAfterEndBySlug = new Map(indexAgencies.map(a => [String(a.slug), (a.usualWeekAfterEnd as string | undefined) ?? null]));
 // CIV-4307 at publish: the refresh's gate passes a line that ended with the live feed (Sonoma 66X) from this feed's start
 // and the live feed's expiry. Publish reads the same two: the start from the refreshed config, the live expiry from the
 // config at the commit the release was built from (the refresh's checkout, before it rewrote the configs). Either one
@@ -215,7 +217,7 @@ function ensureRev(rev: string): void {
   if (fetchedRevs.has(rev)) return;
   fetchedRevs.add(rev);
   try { execFileSync('git', ['cat-file', '-e', `${rev}^{commit}`], { stdio: 'ignore' }); return; } catch { /* not here yet */ }
-  try { execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', rev], { stdio: 'ignore' }); } catch { /* read falls back */ }
+  try { execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', rev], { stdio: 'ignore', timeout: 30_000 }); } catch { /* read falls back; a stalled fetch never holds the publish */ }
 }
 function configField(slug: string, field: string, rev?: string): string | null {
   if (rev && rev !== 'HEAD') ensureRev(rev);
@@ -244,6 +246,7 @@ const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(s
     liveFeedExpiry: (currentRelease?.codeVersion ? configField(slug, 'lastFeedExpiry', currentRelease.codeVersion) : null)
       ?? configField(slug, 'lastFeedExpiry', manifest.codeVersion ?? 'HEAD'),
     pinnedExpiry: pinnedExpiryBySlug.get(slug) ?? null,
+    usualAfterEnd: usualAfterEndBySlug.get(slug) ?? null,
   },
   // CIV-3282: another agency's stops under this slug are held (wrong-place).
   home: homeOf(indexAgencies.find(a => a.slug === slug)),
@@ -285,6 +288,44 @@ if (kept.length) {
 if (stillBlocked.length) {
   throw new Error(`Refusing to publish data release ${manifest.releaseId}: the release diff gate blocked ${stillBlocked.sort().join(', ')}. `
     + 'Fix the data, or rerun publish-data-release with --allow <slug>:<flag> for each reviewed red flag.');
+}
+
+// CIV-7370: how many agencies' files each version of the code built. codeVersion only names the code that put the release together.
+// Counted once the release's agencies are settled, each from the folder it is served from. Imported here, as pruneRuns below, for an
+// older commit's tree without the module. A failure leaves the count out and never blocks the publish.
+try {
+  const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine, readsPastStamp, STAMP_BYTES } = await import('./releaseCodeVersions.js');
+  const noFile: string[] = [];
+  const commits = (await runWithConcurrency(includedSlugs.map(slug => async () => {
+    const url = `${base}/${agencyFileKey(manifest, slug, '')}?${bust}`;
+    for (const bytes of STAMP_BYTES) {
+      const read = () => fetch(url, { headers: { Range: `bytes=0-${bytes - 1}` }, signal: AbortSignal.timeout(20_000) });
+      // One busy, broken or stalled answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
+      let response = await read().catch(() => null);
+      if (!response || response.status === 429 || response.status >= 500) response = await read();
+      if (response.status === 404) { noFile.push(slug); return []; }
+      if (!response.ok) throw new Error(`${slug}: HTTP ${response.status}`);
+      const head = (await response.text()).slice(0, bytes);
+      if (readsPastStamp(head)) return [builtCommitOf(head)];
+    }
+    throw new Error(`${slug}: no build stamp or routes in the first ${STAMP_BYTES[1]} bytes`);
+  }), 12)).flat();
+  // A minute for the dates in all: the commits after that are listed with no date.
+  const datesBy = Date.now() + 60_000;
+  manifest.agenciesByCode = agenciesByCode(commits, commit => {
+    if (Date.now() < datesBy) ensureRev(commit);
+    try {
+      return execFileSync('git', ['show', '-s', '--format=%cI', commit], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null;
+    } catch {
+      return null;
+    }
+  });
+  const lines = [...codeVersionLines(manifest.agenciesByCode), ...noFileLine(noFile)];
+  const title = `The code that built each agency's file in ${manifest.releaseId} (${commits.length} of ${includedSlugs.length} agencies)`;
+  console.log(`${title}:\n  ${lines.join('\n  ')}`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### ${title}\n\n${lines.map(line => `- ${line}`).join('\n')}\n`);
+} catch (err) {
+  console.warn(`::warning::The release's count of agencies by code version was left out: ${err instanceof Error ? err.message : err}`);
 }
 
 await r2Put(RELEASE_POINTER_KEY, JSON.stringify(manifest, null, 2));
