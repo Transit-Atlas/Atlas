@@ -1,8 +1,9 @@
 /**
  * CIV-7187, EXPECTED SIDE: what the timetable says. The check's own GTFS reading. It shares no code with the pipeline or the route card, on purpose: a
- * check that read the timetable their way would repeat their mistakes. cardTimetableImports-7187.test.ts holds it to that.
+ * check that read the timetable their way would repeat their mistakes. The one app import splits a quoted CSV line. cardTimetableImports-7187.test.ts holds it to that.
  */
 import JSZip from 'jszip';
+import { csvTextRows } from '../../../shared/csvText';
 
 export interface Departure {
   /** Minutes after the service day's midnight. */
@@ -30,24 +31,8 @@ export interface Feed {
   lastDate: string;
 }
 
-/** Splits one CSV line; quoted fields may hold commas and doubled quotes. */
-export function csvFields(line: string): string[] {
-  if (!line.includes('"')) return line.split(',');
-  const out: string[] = [];
-  let field = '', quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (quoted) {
-      if (c !== '"') field += c;
-      else if (line[i + 1] === '"') { field += '"'; i++; }
-      else quoted = false;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { out.push(field); field = ''; }
-    else field += c;
-  }
-  out.push(field);
-  return out;
-}
+/** One line's fields: the shared CSV reader where a field is quoted, a plain split otherwise (millions of stop times). */
+const fieldsOf = (line: string): string[] => (line.includes('"') ? csvTextRows(line)[0] ?? [] : line.split(','));
 
 /** Streams one file of the zip, row by row, as a lookup by column name. A missing file yields no rows. */
 async function eachRow(zip: JSZip, name: string, onRow: (get: (column: string) => string) => void): Promise<void> {
@@ -60,8 +45,8 @@ async function eachRow(zip: JSZip, name: string, onRow: (get: (column: string) =
   const line = (raw: string) => {
     const text = raw.endsWith('\r') ? raw.slice(0, -1) : raw;
     if (!text) return;
-    if (!columns) columns = new Map(csvFields(text.replace(/^\uFEFF/, '')).map((c, i) => [c.trim(), i]));
-    else { fields = csvFields(text); onRow(get); }
+    if (!columns) columns = new Map(fieldsOf(text.replace(/^\uFEFF/, '')).map((c, i) => [c.trim(), i]));
+    else { fields = fieldsOf(text); onRow(get); }
   };
   await new Promise<void>((done, fail) => {
     const stream = file.nodeStream('nodebuffer');
@@ -87,7 +72,7 @@ export const dayOfWeek = (ymd: string) => new Date(Date.UTC(+ymd.slice(0, 4), +y
 interface Trip { routeId: string; dir: string; serviceId: string; headsign: string }
 interface Call { seq: number; stop: string; min: number | null; noPickup: boolean; headsign: string }
 
-export async function readFeed(buffer: Buffer | Uint8Array, askedStops: ReadonlySet<string>): Promise<Feed> {
+export async function readCheckFeed(buffer: Buffer | Uint8Array, askedStops: ReadonlySet<string>): Promise<Feed> {
   const zip = await JSZip.loadAsync(buffer);
   const routes: Feed['routes'] = [];
   await eachRow(zip, 'routes.txt', g => routes.push({ id: g('route_id'), shortName: g('route_short_name'), longName: g('route_long_name') }));

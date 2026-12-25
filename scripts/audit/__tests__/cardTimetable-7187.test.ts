@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { csvFields, readFeed } from '../card-timetable/gtfs';
+import { readCheckFeed } from '../card-timetable/gtfs';
 import { judge, type AgencyTimetable, type CardLine } from '../card-timetable/judge';
 import { readWords } from '../card-timetable/words';
 import { cardLines } from '../card-timetable/lines';
@@ -33,7 +33,7 @@ async function zip(): Promise<Buffer> {
 
 let timetable: AgencyTimetable;
 beforeAll(async () => {
-  timetable = { feed: await readFeed(await zip(), new Set(['B', 'C'])), releaseDate: '20260601', publishedRouteIds: new Set(['r1', 'r2']) };
+  timetable = { feed: await readCheckFeed(await zip(), new Set(['B', 'C'])), releaseDate: '20260601', publishedRouteIds: new Set(['r1', 'r2']) };
 });
 
 const line = (words: string, over: Partial<CardLine> = {}): CardLine => ({
@@ -45,8 +45,8 @@ describe('the check reads the timetable itself', () => {
   it('places a blank stop time between its neighbours, and counts no arrival at a last stop as a bus to board', () => {
     expect(timetable.feed.departures.get('B')![0]).toMatchObject({ min: 360, estimated: true });
     expect(timetable.feed.departures.get('C')).toBeUndefined();
+    expect(timetable.feed.routes[0].longName).toBe('Main, Street');
     expect(timetable.feed.arrivals.get('C')!.length).toBeGreaterThan(0);
-    expect(csvFields('a,"b, ""c""",d')).toEqual(['a', 'b, "c"', 'd']);
   });
 });
 

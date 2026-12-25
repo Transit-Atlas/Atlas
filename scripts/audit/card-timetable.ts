@@ -21,7 +21,7 @@ import { agencyShowsPublicly, type ShowsEntry } from '../../shared/agencyShows.j
 import { r2Get, r2GetArchiveBuffer, r2ListArchiveObjects } from '../../pipeline/r2.js';
 import { zipContentKey } from '../../pipeline/feedPeek.js';
 import { arg } from '../lib/cliArg';
-import { readFeed } from './card-timetable/gtfs';
+import { readCheckFeed } from './card-timetable/gtfs';
 import { judge, type CardLine } from './card-timetable/judge';
 import { cardLines } from './card-timetable/lines';
 import { emptyReport, addLine, mergeReports, summaryText, toCsv, type Report } from './card-timetable/report';
@@ -74,7 +74,7 @@ async function checkAgency(config: Config, pointer: AgencyFilePointer & { genera
   if (!data.builtFrom?.feed) return all('the published file does not name its feed');
   const zip = await builtZip(config, data.builtFrom.feed);
   if (typeof zip === 'string') return all(zip);
-  const feed = await readFeed(zip, new Set(lines.map(l => l.stop).filter((s): s is string => !!s)));
+  const feed = await readCheckFeed(zip, new Set(lines.map(l => l.stop).filter((s): s is string => !!s)));
   const timetable = { feed, releaseDate: pointer.generatedAt.slice(0, 10).replace(/-/g, ''), publishedRouteIds: new Set(lines.map((l: CardLine) => l.routeId)) };
   for (const line of lines) addLine(report, config.slug, line, judge(timetable, line));
   report.agenciesChecked++;

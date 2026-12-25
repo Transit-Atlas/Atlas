@@ -16,6 +16,7 @@
  */
 import { MINUTES_PER_DAY, PERIOD_MINUTES, type PeriodKey } from '../../../shared/rules/periods';
 import { PUBLIC_TIER_MAXES } from '../../../shared/rules/frequency';
+import { publicTierIndex as band } from '../../../shared/publicTierIndex';
 import { dayOfWeek, type Departure, type Feed } from './gtfs';
 import { readWords, type Claim } from './words';
 
@@ -47,9 +48,8 @@ export const DATE_WINDOW_DAYS = 56;
 
 const near = (wait: number, low: number, high: number) =>
   wait >= low - Math.max(WAIT_ALLOWANCE_MIN, low * WAIT_ALLOWANCE_SHARE) && wait <= high + Math.max(WAIT_ALLOWANCE_MIN, high * WAIT_ALLOWANCE_SHARE);
-export const median = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
+export const middleWait = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2; };
 const gapsOf = (times: number[]) => times.slice(1).map((t, i) => t - times[i]);
-const band = (wait: number) => { const i = PUBLIC_TIER_MAXES.findIndex(max => wait <= max); return i < 0 ? PUBLIC_TIER_MAXES.length : i; };
 
 /** `all` and `inPart` are the minutes buses come, each once, for waits; `trips` is one per bus of the part, for counts: two to
  * different destinations in one minute are two trips. */
@@ -85,7 +85,7 @@ export function faultOf(claim: Claim, times: Times, period: PeriodKey): Fault | 
   }
   if (claim.kind === 'irregular') {
     if (at.length < 3) return null;
-    const gaps = gapsOf(at), typical = median(gaps);
+    const gaps = gapsOf(at), typical = middleWait(gaps);
     const even = typical <= PUBLIC_TIER_MAXES[PUBLIC_TIER_MAXES.length - 1] && gaps.every(g => near(g, typical, typical))
       && at[0] - start <= typical + allow && end - at[at.length - 1] <= typical + allow;
     return even ? { cause: 'says irregular where buses come evenly all through', found: `every ${Math.round(typical)} min` } : null;
@@ -113,7 +113,7 @@ export function faultOf(claim: Claim, times: Times, period: PeriodKey): Fault | 
     gaps = gapsOf(times.all.slice(Math.max(0, i - 1), i + 2));
   }
   if (gaps.length === 0) return { cause: 'gives a frequency for a single trip', found: `1 trip at ${clock(at[0])}` };
-  const typical = median(gaps);
+  const typical = middleWait(gaps);
   if (!near(typical, claim.low, claim.high)) {
     const better = typical > claim.high;
     const other = band(typical) !== band(better ? claim.high : claim.low) ? ', another colour band' : '';
@@ -121,7 +121,7 @@ export function faultOf(claim: Claim, times: Times, period: PeriodKey): Fault | 
   }
   for (const [every, part] of [[claim.beforeEvery, at.filter(t => from != null && t < from + allow)], [claim.thenEvery, at.filter(t => until && t >= until.from - allow)]] as const) {
     if (every == null || part.length < 2) continue;
-    const slow = median(gapsOf(part));
+    const slow = middleWait(gapsOf(part));
     if (!near(slow, every, every)) return { cause: 'wrong frequency for the "then" part', found: `every ${Math.round(slow)} min` };
   }
   if (claim.gap != null) {
