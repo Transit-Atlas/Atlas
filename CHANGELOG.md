@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A Live agency with no buses that day is no longer reported as broken**: on December 25 the check that Atlas is up opened an alert because Kingston, which had no service, was sending no buses.
 - **The Time menu's Now row names the part of the day it is now**: it named the one already picked, so with Midday picked late at night it promised Midday and gave Late.
 - **An agency card no longer says “No routes loaded yet” when the picked mode doesn’t run on the new day**: it shows all routes again.
 - **A stop card no longer goes blank when you change the time or day with one agency picked**: it shows every agency again when the picked one has no routes then.

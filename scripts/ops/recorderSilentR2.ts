@@ -1,10 +1,11 @@
 /**
  * CIV-5463 part B: the read-only R2 listings behind recorderSilent.ts. Reads only, with the read-only key the workflow
  * passes as R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY. Cheap in the normal case: one listing page per feed (the last 2 hours of keys, sizes from the listing; no object is read). Only a feed
- * with nothing in the last 2 hours gets its newest snapshot and its recent days listed.
+ * with nothing in the last 2 hours gets its newest snapshot and its recent days listed, and only one that then looks silent
+ * has its timetable read (CIV-7544).
  */
 import { ListObjectsV2Command, type S3Client } from '@aws-sdk/client-s3';
-import { getR2Client } from '../../pipeline/r2.ts';
+import { getR2Client, r2GetArchiveBuffer, r2ListArchiveObjects } from '../../pipeline/r2.ts';
 import { RECORDER_SLUGS } from '../../shared/liveAccess.ts';
 import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay.ts';
 import { liveRecorderFeed } from '../../shared/liveRecorderFeeds.ts';
@@ -12,7 +13,8 @@ import { LIVE_V2_PREFIX, liveSlotKey } from '../../shared/liveSlots.ts';
 import { daysAfter } from '../../shared/routeMetrics.ts';
 import { keySec } from '../../shared/liveArchiveDay.ts';
 import { loadLiveAgencyConfig } from '../live/live-agency-config.ts';
-import { RECORDER_SILENT_SEC, SERVICE_HOURS_DAYS, hasVehicles, type ListedSnapshot, serviceHoursFromKeys, silentFeeds, type RecorderFeedState } from './recorderSilent.ts';
+import { MEASURE_BACK_SEC, RECORDER_SILENT_SEC, SERVICE_HOURS_DAYS, hasVehicles, noServiceLine, type ListedSnapshot, serviceHoursFromKeys, silentFeeds, type RecorderFeedState } from './recorderSilent.ts';
+import { fitsLastVehicle, runsAt, scheduledSpans, type TimetableArchive } from './recorderTimetable.ts';
 
 const utcDay = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
 
@@ -52,6 +54,19 @@ async function recentKeys(s3: S3Client, slug: string, nowSec: number): Promise<L
   return (await Promise.all(days.map(d => listKeys(s3, `${LIVE_V2_PREFIX}/${slug}/${d}/`)))).flat();
 }
 
+const R2_ARCHIVE: TimetableArchive = { list: r2ListArchiveObjects, get: r2GetArchiveBuffer };
+
+/** The feed with its timetable read, or as it was (so the alert stays) when the timetable can't be read or doesn't fit the feed. */
+export async function withTimetable(state: RecorderFeedState, nowSec: number, archive: TimetableArchive = R2_ARCHIVE): Promise<RecorderFeedState> {
+  try {
+    const from = Math.min(state.newestSec ?? nowSec, nowSec - MEASURE_BACK_SEC);
+    const spans = await scheduledSpans(loadLiveAgencyConfig(state.slug), liveRecorderFeed(state.slug)!.routeFilterSource, from, nowSec, archive);
+    return fitsLastVehicle(spans, state.newestSec) ? { ...state, runs: sec => runsAt(spans, sec) } : state;
+  } catch {
+    return state;
+  }
+}
+
 /** The recorder feeds silent for 2 hours in service hours right now, with when each last recorded a vehicle. Throws when the listing fails. */
 export async function silentRecorderFeeds(nowSec = Math.floor(Date.now() / 1000), s3: S3Client = getR2Client()): Promise<Array<{ slug: string; newestSec: number | null }>> {
   const quiet: string[] = [];
@@ -64,6 +79,10 @@ export async function silentRecorderFeeds(nowSec = Math.floor(Date.now() / 1000)
     const timeZone = loadLiveAgencyConfig(slug).timeZone;
     states.push({ slug, timeZone, newestSec: await newestSnapshot(s3, slug, nowSec), serviceHours: serviceHoursFromKeys(await recentKeys(s3, slug, nowSec), timeZone, nowSec) });
   }
-  const silent = new Set(silentFeeds(states, nowSec));
-  return states.filter(f => silent.has(f.slug)).map(f => ({ slug: f.slug, newestSec: f.newestSec }));
+  const looksSilent = new Set(silentFeeds(states, nowSec));
+  const read: RecorderFeedState[] = [];
+  for (const state of states) if (looksSilent.has(state.slug)) read.push(await withTimetable(state, nowSec));
+  const silent = new Set(silentFeeds(read, nowSec));
+  if (silent.size < read.length) console.log(noServiceLine(read.length - silent.size));
+  return read.filter(f => silent.has(f.slug)).map(f => ({ slug: f.slug, newestSec: f.newestSec }));
 }
