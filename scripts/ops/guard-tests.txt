@@ -222,6 +222,7 @@ scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
 scripts/__tests__/mergeLock-6662.test.ts
 scripts/__tests__/mergeReady.test.ts
+scripts/__tests__/mergeRestGroups-7390.test.ts
 scripts/__tests__/mergeReadyCloud.test.ts
 scripts/__tests__/mondayRefreshStart-6237.test.ts
 scripts/__tests__/moveTeamIssue-5399.test.ts
