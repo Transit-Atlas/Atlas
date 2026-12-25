@@ -206,6 +206,7 @@ scripts/__tests__/liveBackfillWindow-5237.test.ts
 scripts/__tests__/liveRawRetention-5823.test.ts
 scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
+scripts/__tests__/liveTripRecordWholeDays-7398.test.ts
 scripts/__tests__/liveTripRecordWorkflow-5823.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts

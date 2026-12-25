@@ -1,9 +1,11 @@
 /**
  * CIV-5823: the lasting trip record (shared/liveTripRecord.ts): one gzipped file per agency per complete service date.
  *
- *   build   npx tsx scripts/live/live-trip-record.ts build --slug <agency> --obs <out dir> --out <dir> [--through <date>] [--fetch <fetch report>]
+ *   build   npx tsx scripts/live/live-trip-record.ts build --slug <agency> --obs <out dir> --out <dir> --failed <analyze-failed.txt> [--through <date>] [--fetch <fetch report>]
  *           Reads <obs dir>/<agency>-<route>-obs.json (live-analyze.sh with LIVE_TRIP_RECORD=1), writes <dir>/trips/<agency>/<date>.json.gz
  *           for each complete date whose key is not in R2 yet (read-only keys; with none, every date), and prints counts and sizes.
+ *           A saved day is never written again, so it builds nothing when any route's analysis failed (--failed, live-analyze.sh's
+ *           list), and never a day whose service hasn't ended in the agency's own time zone (CIV-7398).
  *   upload  npx tsx scripts/live/live-trip-record.ts upload --slug <agency> --from <dir>
  *           Writes those files to atlas-live, never over an existing key. Does nothing but print while LIVE_TRIP_RECORD_WRITES is false.
  *
@@ -17,6 +19,8 @@ import { DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_ARCHIVE_KEPT_DAYS, LIVE_TRIP_RECORD_I
 import { backfillWindows, windowsLeft, buildTripRecords, tripRecordKey, writeTripRecords, type ObsFile, type TripRecordSink } from '../../shared/liveTripRecord';
 import { liveArchiveClient } from '../../shared/liveArchive';
 import { LIVE_ARCHIVE_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
+import { localDate, localHour, serviceDateAtLocal } from '../../shared/liveAgencyConfig';
+import { loadLiveAgencyConfig } from './live-agency-config';
 import { r2ReadClient } from '../../shared/r2ReadClient';
 
 const notFound = (e: unknown) => { const x = e as { name?: string; $metadata?: { httpStatusCode?: number } }; return x.name === 'NotFound' || x.name === 'NoSuchKey' || x.$metadata?.httpStatusCode === 404; };
@@ -36,14 +40,26 @@ export function s3Sink(client: S3Client, bucket: string): TripRecordSink {
 /** The agencies the daily trip-record workflow covers besides the TTC (which live-report-refresh.yml covers): every recorder agency Live analyses. */
 export const tripRecordAgencies = (): string[] => RECORDER_SLUGS.filter(s => !LIVE_TRIP_RECORD_IN_REPORT_REFRESH.includes(s) && !LIVE_TRIP_RECORD_ON_HOLD.includes(s) && LIVE_ARCHIVE_SLUGS.includes(s));
 
+/** CIV-7398: the agency's last service date that is over: its day ends at 6 AM local (or later, where the agency's does), not at midnight UTC. */
+export function lastFinishedDate(slug: string, nowMs: number): string {
+  const { timeZone, serviceDayEndHour } = loadLiveAgencyConfig(slug);
+  const running = serviceDateAtLocal(localDate(nowMs, timeZone), localHour(nowMs, timeZone), serviceDayEndHour);
+  return new Date(Date.parse(`${running}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
+}
+
+/** The routes live-analyze.sh could not analyse. The file is there after every analysis, empty when all worked; a missing one throws. */
+const failedRoutes = (path: string) => [...new Set(readFileSync(path, 'utf8').split('\n').map(r => r.trim()).filter(Boolean))].sort();
+
 const mb = (n: number) => `${(n / 1e6).toFixed(1)} MB`;
 
 export async function build(agency: string, obsDir: string, outDir: string, through: string | undefined, sink: Pick<TripRecordSink, 'exists'> | null, from?: string) {
   const files = readdirSync(obsDir).filter(f => f.startsWith(`${agency}-`) && f.endsWith('-obs.json')).sort();
   const obs = files.map(f => JSON.parse(readFileSync(join(obsDir, f), 'utf8')) as ObsFile).filter(o => o.schema === 2 && o.agency === agency);
   const records = buildTripRecords(obs, through, from);
+  const finished = lastFinishedDate(agency, Date.now());
   let made = 0, bytes = 0, existing = 0;
   for (const [date, day] of records) {
+    if (date > finished) { console.log(`${agency} ${date}: still running, left for a later run`); continue; }
     if (sink && await sink.exists(tripRecordKey(agency, date))) { existing++; continue; }
     const gz = gzipSync(JSON.stringify(day));
     // While writes are off, nothing is saved even locally: the TTC job hands these files on as a run artifact, and the public
@@ -78,12 +94,13 @@ async function main() {
   await import('../../pipeline/loadEnv.js');
   if (mode === 'windows') {
     // One line per backfill window, newest first: "<through date> <days>", or "<through date> saved" where every day of it is saved. A window is at most the report's window tools' longest.
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     // An agency with its own report run (the TTC) goes a week at a time: its 220 routes take about 25 minutes a week, and eight weeks of its positions at once is more than the runner holds.
-    const slug = rest[rest.indexOf('--slug') + 1], chunk = LIVE_TRIP_RECORD_IN_REPORT_REFRESH.includes(slug) ? LIVE_WINDOW_DAYS : LIVE_ARCHIVE_KEPT_DAYS;
+    const at = rest.indexOf('--slug'), slug = at < 0 ? '' : rest[at + 1] ?? '';
+    if (!slug) throw new Error('windows needs --slug <agency slug>');
+    const chunk = LIVE_TRIP_RECORD_IN_REPORT_REFRESH.includes(slug) ? LIVE_WINDOW_DAYS : LIVE_ARCHIVE_KEPT_DAYS;
     const client = liveArchiveClient(), sink = client ? s3Sink(client, DEFAULT_LIVE_ARCHIVE_BUCKET) : null;
-    const windows = backfillWindows(yesterday, LIVE_RAW_KEPT_DAYS + LIVE_ARCHIVE_KEPT_DAYS, chunk);
-    const left = sink && slug ? await windowsLeft(windows, d => sink.exists(tripRecordKey(slug, d))) : windows;
+    const windows = backfillWindows(lastFinishedDate(slug, Date.now()), LIVE_RAW_KEPT_DAYS + LIVE_ARCHIVE_KEPT_DAYS, chunk);
+    const left = sink ? await windowsLeft(windows, d => sink.exists(tripRecordKey(slug, d))) : windows;
     for (const w of windows) console.log(`${w.through} ${left.includes(w) ? w.days : 'saved'}`);
     return;
   }
@@ -92,7 +109,9 @@ async function main() {
   for (let i = 0; i < rest.length; i++) if (rest[i].startsWith('--')) args[rest[i].slice(2)] = rest[++i] ?? '';
   if (mode !== 'windows' && mode !== 'agencies' && (!args.slug || !/^[a-z0-9-]+$/.test(args.slug))) throw new Error('give --slug <agency slug>');
   if (mode === 'build') {
-    if (!args.obs || !args.out) throw new Error('build needs --obs <dir> and --out <dir>');
+    if (!args.obs || !args.out || !args.failed) throw new Error('build needs --obs <dir>, --out <dir> and --failed <analyze-failed.txt>');
+    const failed = failedRoutes(resolve(args.failed));
+    if (failed.length) throw new Error(`trip record ${args.slug}: no day built, because ${failed.length} routes were not analysed (${failed.join(' ')}); the next run that analyses them all builds these days`);
     if (args.through && !/^\d{4}-\d{2}-\d{2}$/.test(args.through)) throw new Error('--through must be YYYY-MM-DD');
     // --fetch <fetch.json>: the days the fetch read, so nothing before the first of them is saved.
     const from = args.fetch ? (JSON.parse(readFileSync(resolve(args.fetch), 'utf8')) as { days: { day: string }[] }).days.map(d => d.day).sort()[0] : undefined;
