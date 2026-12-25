@@ -158,11 +158,12 @@ export async function withFeedCredits(result: unknown): Promise<unknown> {
   // TTC) says whose it is: Haiku gave STM's credit for REM. One agency's answer reads as before.
   const named = await data.catalogNamesIn(names);
   const credited = new Set(credits.flatMap(c => c.agencies));
+  const own = [...new Set(credits.filter(c => c.ownWords).flatMap(c => c.agencies))];
   const others = named.some(n => !credited.has(n));
   return {
     ...(result as object), credit: credits.map(creditMarkdown).join('; '),
     ...(others ? { creditFor: credits.map(c => `${joinList(c.agencies)}: ${creditMarkdown(c)}`) } : {}),
-    creditNote: others ? `${CREDIT_NOTE} ${MCP_ANSWER_NOTES.creditForOnly}` : CREDIT_NOTE,
+    creditNote: [CREDIT_NOTE, ...(own.length ? [MCP_ANSWER_NOTES.creditOwnWords(own)] : []), ...(others ? [MCP_ANSWER_NOTES.creditForOnly] : [])].join(' '),
   };
 }
 
