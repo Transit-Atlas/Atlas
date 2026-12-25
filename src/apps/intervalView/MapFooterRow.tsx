@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { distinctAgencyNames } from '../../../shared/agencyName';
 import { useIntervalStats } from '../../hooks/useIntervalStats';
 import { MapAttribution } from '../../components/Interval/MapAttribution';
@@ -145,6 +145,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
               onToggle={() => setListedMapErrors(listedMapErrors ? null : phoneMapErrors)}
             />
           )}
+          {failedSlugs.size > 0 && <Announcement text={networksFailedText(failedSlugs.size)} />}
           {failedSlugs.size > 0 && (
             // CIV-2947 (Ryan, 2026-11-25: "1"): the short count stays; a tap lists which agencies, one line each in the
             // map errors card the phone "Error" pill opens (MapErrorsPanel), so phones, which show no hover title, get them too.
@@ -245,11 +246,15 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
 /** The map's loading pill, bottom right: the one design every loading map shows, a page's cold open too (CIV-3216).
  *  `down`: Live's "Unable to load" badge in the same spot, without the spinner. */
 function MapLoadingPill({ label, down = false }: { label: string; down?: boolean }) {
+  // CIV-7391: read out once, not again at every step of the count.
+  const [spoken, setSpoken] = useState(label);
+  const words = (text: string) => text.replace(/\d+ \w+/g, '');
+  if (words(label) !== words(spoken)) setSpoken(label);
   return (
     <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}>
       {!down && <Spinner />}
       <span className={MAP_BADGE_LABEL} aria-hidden>{label}</span>
-      <Announcement text={label} />
+      <Announcement text={spoken} />
     </div>
   );
 }
