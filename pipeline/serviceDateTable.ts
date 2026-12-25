@@ -4,6 +4,7 @@
  * A route differs where its number of trips or its first or last trip does. Dates are read from the file's own calendar.
  */
 import JSZip from 'jszip';
+import { Readable } from 'node:stream';
 import { StringDecoder } from 'node:string_decoder';
 import type { GtfsCalendar, GtfsCalendarDate, GtfsData, GtfsFrequency, GtfsRoute, GtfsTrip } from '../types/gtfs.js';
 import type { AgencyServiceDates, DatePattern, RouteDiffers } from '../shared/serviceDates.js';
@@ -52,7 +53,8 @@ export async function tripStarts(zip: JSZip): Promise<Map<string, number>> {
     const id = cells[trip]?.trim(), had = starts.get(id);
     if (had == null || at < had) starts.set(id, at);
   };
-  for await (const chunk of entry.nodeStream() as AsyncIterable<Buffer>) {
+  // JSZip's stream is an old-style one that can't be looped over; wrap() makes it one that can.
+  for await (const chunk of new Readable().wrap(entry.nodeStream()) as AsyncIterable<Buffer>) {
     const lines = (rest + decoder.write(chunk)).split('\n');
     rest = lines.pop()!;
     for (const l of lines) line(l);
