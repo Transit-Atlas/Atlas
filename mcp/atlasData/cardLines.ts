@@ -66,17 +66,22 @@ export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
  * CIV-5967: a direction's first and last departures of the day at its reading stops, or null where its rows hold none. `surelyFirst`
  * is false where a row counts a trip in an hour before `first`, so nothing is called the day's first on it. `firstStop` and `lastStop`
  * are the stops those two times are read at (CIV-6947).
+ * CIV-7530: a stretch with a last and no first is one whose first bus leaves before the day's hours. Its last counts like any other, and the
+ * direction already runs when any part starts (CTA 28 weekday evening read "to 7:02 PM", a branch's last; buses run to 12:42 AM).
+ * `untilMorning`: such a stretch still has buses after 2 AM, so its next ones may follow the same night (CTA 9 runs all night, its day ending at
+ * 4:52 AM): the overnight part then names no last bus.
  */
-function directionDay(rows: RouteRows['rows'], dirId: string | number): { first: number; last: number; surelyFirst: boolean; firstStop?: string; lastStop?: string } | null {
+function directionDay(rows: RouteRows['rows'], dirId: string | number): { first: number; last: number; surelyFirst: boolean; firstStop?: string; lastStop?: string; untilMorning?: boolean } | null {
   const own = cardRows(rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId));
   const stretches = own.flatMap(p => [directionStretch(p), ...tailStretches(p)]).filter(s => s != null);
-  const spans = stretches.flatMap(s => (s.span?.first != null && s.span.last != null ? [{ first: s.span.first, last: s.span.last, stop: s.refStop ?? undefined }] : []));
+  const spans = stretches.flatMap(s => (s.span?.last != null ? [{ first: s.span.first ?? 0, last: s.span.last, stop: s.refStop ?? undefined }] : []));
   if (!spans.length) return null;
   const first = Math.min(...spans.map(s => s.first)), last = Math.max(...spans.map(s => s.last));
   // Hours before the Overnight part starts are the night before's last trips, not this day's first.
   const nightEnds = (PERIOD_MINUTES.overnight.start % MINUTES_PER_DAY) / 60;
   const hours = [...own, ...stretches].flatMap(s => Object.entries(s.departuresByHour ?? {})).filter(([h, n]) => n > 0 && Number(h) >= nightEnds).map(([h]) => Number(h));
-  return { first, last, surelyFirst: hours.every(h => h >= Math.floor(first / 60)), firstStop: spans.find(s => s.first === first)?.stop, lastStop: spans.find(s => s.last === last)?.stop };
+  const untilMorning = spans.some(s => s.first === 0 && s.last > PERIOD_MINUTES.overnight.start);
+  return { first, last, ...(untilMorning ? { untilMorning } : {}), surelyFirst: first > 0 && hours.every(h => h >= Math.floor(first / 60)), firstStop: first > 0 ? spans.find(s => s.first === first)?.stop : undefined, lastStop: spans.find(s => s.last === last)?.stop };
 }
 
 /**
@@ -95,6 +100,7 @@ function stretchDay(rows: RouteRows['rows'], dirId: string | number): ReturnType
   const start = first != null ? { first, firstStop: stop, surelyFirst: !!day?.surelyFirst && first === day.first } : { first: 0, firstStop: undefined, surelyFirst: false };
   // No last beside a first keeps the direction's, or none (the part's own end) where the direction has none either.
   const end = last != null ? { last, lastStop: stop } : { last: day?.last ?? Infinity, lastStop: day?.lastStop };
+  // The stretch's own last stands, all night or not.
   return { ...start, ...end };
 }
 
@@ -124,7 +130,7 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
       // beside a recorded last trip of 11:37 PM) isn't used, so a line never runs backwards.
       const named = timesIn(l.value, part.start);
       const start = within(named.some(t => day != null && t < day.first) ? undefined : day?.first, part.start);
-      const end = within(named.some(t => day != null && t > day.last) ? undefined : day?.last, part.end);
+      const end = within((period === 'overnight' && day?.untilMorning) || named.some(t => day != null && t > day.last) ? undefined : day?.last, part.end);
       const text = headwayScheduleLine(l.value, start, end, bus != null && day != null && day.surelyFirst && clockTime(day.first) === bus);
       const said = (t: string, at: number) => t !== clockTime(at) && text.includes(t);
       const at = [...(said(start, part.start) ? [day?.firstStop] : []), ...(said(end, part.end) ? [day?.lastStop] : [])];

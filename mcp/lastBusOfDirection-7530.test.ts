@@ -1,0 +1,25 @@
+/** CIV-7530: a schedule line ends at its direction's last bus, though that bus's stretch has no first time saved (its first leaves before the day's hours). Rows from release-my307ee9. */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { cardPeriodFor } from './atlasData/cardLines';
+import type { RouteRows } from './atlasData/routes';
+
+const rows = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/last-bus-7530.json'), 'utf8')) as Record<string, RouteRows['rows']>;
+const line = (route: string, period: 'evening' | 'late' | 'overnight') => cardPeriodFor({ rows: rows[route] }, period, undefined, id => id);
+
+describe("a direction's last bus", () => {
+  it('CTA 28 weekday evening: buses run past 11 PM, though the branch from Union Station ends at 7:02', () => {
+    const { schedule } = line('cta28', 'evening');
+    expect(schedule).toContain('to Olive-Harvey College: Every 14 min from 7 PM to 11 PM');
+    expect(schedule).not.toContain('7:02 PM');
+  });
+  it('CTA 6 weekday late: to its 1:30 AM bus, not to 2 AM, and the stop is named', () => {
+    const { schedule, cardLines } = line('cta6', 'late');
+    expect(schedule).toContain('to 79th Street & Lake Shore Drive: Every 16 min from 11 PM to 1:30 AM');
+    expect(cardLines[0].readAt).toBe('1658');
+  });
+  it('CTA 9 overnight: runs all night, so its day ending at 4:52 AM is no last bus', () => {
+    expect(line('cta9', 'overnight').schedule).toBe('Every 31 min from 2 AM to 6 AM');
+  });
+});
