@@ -18,11 +18,12 @@ vi.mock('../apps/Interval', async () => {
     return null;
   };
   // As in the browser, the map opens after App's own effects have run: opened together, App writes History's filters last and hides an overwrite.
-  return { default: (props: Record<string, unknown>) => {
+  const OpensLater = (props: Record<string, unknown>) => {
     const [opened, setOpened] = useState(false);
     useEffect(() => { const t = setTimeout(() => setOpened(true)); return () => clearTimeout(t); }, []);
     return opened ? createElement(MapStandIn, props) : null;
-  } };
+  };
+  return { default: OpensLater };
 });
 vi.mock('../apps/History', () => ({ default: (props: Record<string, unknown>) => { seen.history = props; return null; } }));
 vi.mock('../../shared/config', async original => {
