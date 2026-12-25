@@ -195,21 +195,10 @@ jobs:
           nohup node_modules/.bin/tsx scripts/ops/cloud-job-data.ts 47880 > "$RUNNER_TEMP/data-server.txt" 2>&1 &
           for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:47880/ && exit 0; sleep 1; done
           cat "$RUNNER_TEMP/data-server.txt"; exit 1
-      # CIV-7571: the map's street background, on the port the dev server asks for it (vite.config.ts). Without the key the
-      # pictures have no streets, and the job's output says so.
-      - name: Serve the street background
-        env:
-          CARTO_BASEMAP_API_KEY: ${{ secrets.CARTO_BASEMAP_API_KEY }}
-        run: |
-          grep -q '^serve=' "$RUNNER_TEMP/tag-message.txt" || exit 0
-          nohup node_modules/.bin/tsx scripts/ops/cloud-job-tiles.ts 5001 > "$RUNNER_TEMP/tile-server.txt" 2>&1 &
-          for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:5001/ && exit 0; sleep 1; done
-          cat "$RUNNER_TEMP/tile-server.txt"; exit 1
       - name: Run the job
         env:
           ATLAS_SKIP_INTERNAL_TESTS: '1'
           ATLAS_CLOUD_DATA: http://127.0.0.1:47880
-          ATLAS_CLOUD_TILES: http://127.0.0.1:5001
           # A rebuild reads routes the way the published map does.
           ATLAS_HEADLINE_FROM_TRUNK: ${{ vars.ATLAS_HEADLINE_FROM_TRUNK }}
           ATLAS_PIECE_READING: ${{ vars.ATLAS_PIECE_READING }}
