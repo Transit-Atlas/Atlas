@@ -8,9 +8,10 @@ const ALL: TripList[] = ['Weekday', 'Saturday', 'Sunday', 'Monday'];
 const read = (trips: Partial<Record<TripList, string>>, more: Partial<NightInput> = {}) =>
   serviceDays({ trips: Object.fromEntries(Object.entries(trips).map(([day, clocks]) => [day, list(day, clocks)])), feedDays: new Set(ALL), ...more });
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-const starts = (day: { trips: { start: number }[] }) => day.trips.map(t => clock(t.start)).join(' ');
+const clocksOf = (trips: { start: number }[]) => trips.map(t => clock(t.start)).join(' ');
+const starts = (day: { trips: { start: number }[] }) => clocksOf(day.trips);
 /** The stop is this many minutes along every trip. */
-const stopAt = (min: number) => (id: string) => [at(id.split(' ')[1]) + min];
+const stopAt = (min: number) => ({ id }: { id: string }) => [at(id.split(' ')[1]) + min];
 
 const OWL = '0:30 1:30 2:30 3:30 4:30 5:30';
 
@@ -69,14 +70,24 @@ describe('which night a bus belongs to', () => {
       expect(starts(d.Saturday)).toBe('12:00');
     });
 
-    it('a route that runs at night only on Fridays: they stay on Saturday, so no bus is lost', () => {
+    it('a route that runs at night only on Fridays: they stay on Saturday, kept apart, so no bus is lost', () => {
       const d = read({ Weekday: '6:30 12:00', Saturday: '0:52 2:30 12:00', Sunday: '12:00' });
       expect(starts(d.Weekday)).toBe('6:30 12:00');
-      expect(starts(d.Saturday)).toBe('0:52 2:30 12:00');
+      expect(starts(d.Saturday)).toBe('12:00');
+      expect(clocksOf(d.Saturday.stayed)).toBe('0:52 2:30');
+    });
+
+    it("night buses on Friday and Saturday nights only: Saturday's own night never holds Friday's buses too", () => {
+      const d = read({ Weekday: '6:30 12:00', Saturday: '0:52 2:30 5:50 12:00', Sunday: '0:52 2:30 12:00', Monday: '6:30' });
+      expect(starts(d.Saturday)).toBe('12:00 24:52 26:30');
+      expect(clocksOf(d.Saturday.stayed)).toBe('0:52 2:30 5:50');
+      expect(timesAtStop(d.Saturday, stopAt(15)).map(clock)).toEqual(['6:05', '12:15', '25:07', '26:45']);
+      expect(d.Sunday.stayed).toEqual([]);
     });
 
     it('a weekday with only a late last bus takes the ones before 2:00, not the owls', () => {
-      expect(starts(read({ Weekday: '0:20 12:00', Saturday: '0:20 2:30 4:30 12:00', Sunday: '12:00' }).Saturday)).toBe('2:30 4:30 12:00');
+      expect(starts(read({ Weekday: '0:20 12:00', Saturday: '0:20 2:30 4:30 12:00', Sunday: '12:00' }).Saturday)).toBe('12:00');
+      expect(clocksOf(read({ Weekday: '0:20 12:00', Saturday: '0:20 2:30 4:30 12:00', Sunday: '12:00' }).Saturday.stayed)).toBe('2:30 4:30');
     });
   });
 
@@ -85,7 +96,8 @@ describe('which night a bus belongs to', () => {
     expect(starts(read(trips, { incomplete: new Set(['Sunday']) }).Saturday)).toBe('12:00');
     const alone = read({ Sunday: `${OWL} 12:00` });
     expect(alone.Saturday.trips).toEqual([]);
-    expect(starts(alone.Sunday)).toBe(`${OWL} 12:00`);
+    expect(starts(alone.Sunday)).toBe('12:00');
+    expect(clocksOf(alone.Sunday.stayed)).toBe(OWL);
   });
 
   it("a feed with no service on the next day at all: the day's own morning stands in", () => {
@@ -101,7 +113,9 @@ describe('which night a bus belongs to', () => {
       const some = () => clocks.filter(() => next() < 0.45).join(' ');
       const trips = { Weekday: some(), Saturday: some(), Sunday: some(), Monday: some() };
       const d = read(trips);
-      const counted = Object.values(d).flatMap(x => x.trips.map(t => `${t.from}|${t.id}`));
+      // No day holds two nights: what stayed from the night before is never beside its own night's buses.
+      for (const x of Object.values(d)) expect(x.trips.filter(t => t.start < 210)).toEqual([]);
+      const counted = Object.values(d).flatMap(x => [...x.trips, ...x.stayed].map(t => `${t.from}|${t.id}`));
       expect(new Set(counted).size).toBe(counted.length);
       for (const day of ['Weekday', 'Saturday', 'Sunday'] as const) for (const t of list(day, trips[day])) {
         if (counted.includes(`${day}|${t.id}`)) continue;
@@ -130,8 +144,14 @@ describe("a stop's own buses", () => {
     expect(timesAtStop(both.Sunday, stopAt(20)).map(clock)).toEqual(['6:10', '12:20']);
   });
 
+  it('a repeating timetable gives all its buses one id: each is placed and read once', () => {
+    const trips = [140, 170, 200, 720].map(start => ({ id: 'T', start, path: 'A>B' }));
+    const { Weekday } = serviceDays({ trips: { Weekday: trips }, feedDays: new Set(ALL) });
+    expect(timesAtStop(Weekday, t => [t.start - t.shift + 5]).map(clock)).toEqual(['12:05', '26:25', '26:55', '27:25']);
+  });
+
   it("counts only the trips the stop's row does", () => {
     const d = read({ Weekday: '2:30 3:10 12:00' });
-    expect(timesAtStop(d.Weekday, id => (id.endsWith('3:10') ? [at('3:15')] : []))).toEqual([at('27:15')]);
+    expect(timesAtStop(d.Weekday, ({ id }) => (id.endsWith('3:10') ? [at('3:15')] : []))).toEqual([at('27:15')]);
   });
 });

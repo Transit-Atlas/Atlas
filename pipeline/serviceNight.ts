@@ -8,7 +8,8 @@
  * - 24:52 on one day and 0:52 on the next are the same night, and one bus written both ways counts once.
  * - It is decided once a trip, from when it sets off. Each stop and row then picks its own buses (timesAtStop); from 6:00 at a
  *   stop, the bus is the new day's, even if it set off at 5:50.
- * - No bus leaves a day unless the day it goes to counts it, and nothing moves on a morning whose list isn't complete.
+ * - No bus leaves a day unless the day it goes to counts it, and nothing moves on a morning whose list isn't complete. An early
+ *   bus no other day can take (a route that runs at night only on Fridays) is kept apart as `stayed`, never as this day's own night.
  * Nothing reads this yet: the counts, the waits and the MCP move over one at a time.
  */
 import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, STRETCH_NIGHT_START_MIN } from '../shared/rules/periods.js';
@@ -18,6 +19,7 @@ import { DAY_TYPES, type DayType } from '../shared/rules/days.js';
 export type TripList = DayType | 'Monday';
 
 export interface DayTrip {
+  /** May repeat: a repeating timetable gives each of its buses the same id, told apart by `start`. */
   id: string;
   /** Minutes after midnight the trip sets off, as its own day writes it (1:30 AM the next morning may be 25:30). */
   start: number;
@@ -45,6 +47,9 @@ export interface PlacedTrip {
 
 export interface ServiceDay {
   trips: PlacedTrip[];
+  /** This day's own early trips that belong to the night before, which has no day to count them. A reader counts them or names them
+   *  itself; reading them beside `trips` as one night would put two nights' buses together. */
+  stayed: PlacedTrip[];
   /** This day's own trips that belong to the night before. Their stops from 6:00 on are still this day's. */
   gaveAway: PlacedTrip[];
   /** Trips written past midnight on the night before (24:00 on) whose stops from 6:00 on are this day's. */
@@ -104,10 +109,13 @@ export function serviceDays({ trips, feedDays, incomplete = new Set() }: NightIn
       return !copies;
     });
     const before: DayType | null = day === 'Sunday' ? 'Saturday' : day === 'Weekday' ? 'Weekday' : null;
+    const eve: DayType = day === 'Sunday' ? 'Saturday' : 'Weekday';
+    const stayed = new Set(nightsShare(list(eve), own).filter(t => !given.has(t)));
     const alsoHere = new Set(own.map(t => runKey(t, MINUTES_PER_DAY)));
     return [day, {
-      trips: [...own.filter(t => !given.has(t)).map(t => placed(t, day)), ...fromMorning.map(t => placed(t, morning!, MINUTES_PER_DAY))]
+      trips: [...own.filter(t => !given.has(t) && !stayed.has(t)).map(t => placed(t, day)), ...fromMorning.map(t => placed(t, morning!, MINUTES_PER_DAY))]
         .sort((a, b) => a.start - b.start),
+      stayed: own.filter(t => stayed.has(t)).map(t => placed(t, day)),
       gaveAway: own.filter(t => given.has(t)).map(t => placed(t, day)),
       ranOver: before && morningOf(before) === day
         ? pastMidnight(list(before)).filter(t => !alsoHere.has(runKey(t, 0))).map(t => placed(t, before, -MINUTES_PER_DAY)) : [],
@@ -117,13 +125,14 @@ export function serviceDays({ trips, feedDays, incomplete = new Set() }: NightIn
 
 /**
  * When a day's buses leave one stop, in order, on that day's clock (1:30 AM the next morning is 25:30). `timesOf` gives a trip's
- * departures there as its own list writes them, and nothing for a trip the stop or row doesn't count.
+ * departures there as its own list writes them, and nothing for a trip the stop or row doesn't count. It is given the whole placed
+ * trip, because an id alone can stand for many buses. A bus that `stayed` counts here only from 6:00 at the stop.
  */
-export function timesAtStop({ trips, gaveAway, ranOver }: ServiceDay, timesOf: (id: string, from: TripList) => readonly number[]): number[] {
+export function timesAtStop({ trips, stayed, gaveAway, ranOver }: ServiceDay, timesOf: (trip: PlacedTrip) => readonly number[]): number[] {
   const read = (list: readonly PlacedTrip[], keep: (t: number) => boolean) =>
-    list.flatMap(p => timesOf(p.id, p.from).map(t => t + p.shift)).filter(keep);
+    list.flatMap(p => timesOf(p).map(t => t + p.shift)).filter(keep);
   return [
     ...read(trips, t => t < NIGHT_ENDS),
-    ...read([...gaveAway, ...ranOver], t => t >= DAY_STARTS && t < MINUTES_PER_DAY),
+    ...read([...gaveAway, ...stayed, ...ranOver], t => t >= DAY_STARTS && t < MINUTES_PER_DAY),
   ].sort((a, b) => a - b);
 }
