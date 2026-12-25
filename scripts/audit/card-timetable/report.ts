@@ -14,15 +14,19 @@ export interface Report {
   reasons: Record<string, number>;
   /** Every line that disagrees. */
   rows: Row[];
+  /** Each agency's lines: agreeing, disagreeing, not checked. */
+  byAgency: Record<string, [number, number, number]>;
   errors: { agency: string; message: string }[];
 }
 
 export const emptyReport = (releaseId: string, generatedAt: string): Report =>
-  ({ releaseId, generatedAt, agenciesChecked: 0, agenciesSkipped: {}, agrees: 0, disagrees: 0, notChecked: 0, causes: {}, reasons: {}, rows: [], errors: [] });
+  ({ releaseId, generatedAt, agenciesChecked: 0, agenciesSkipped: {}, agrees: 0, disagrees: 0, notChecked: 0, causes: {}, reasons: {}, rows: [], byAgency: {}, errors: [] });
 
 const count = (into: Record<string, number>, key: string, n = 1) => { into[key] = (into[key] ?? 0) + n; };
 
 export function addLine(report: Report, agency: string, line: CardLine, verdict: Verdict): void {
+  const tally = report.byAgency[agency] ??= [0, 0, 0];
+  tally[verdict.verdict === 'agrees' ? 0 : verdict.verdict === 'disagrees' ? 1 : 2]++;
   if (verdict.verdict === 'agrees') report.agrees++;
   else if (verdict.verdict === 'notChecked') { report.notChecked++; count(report.reasons, verdict.reason); }
   else {
@@ -38,6 +42,7 @@ export function mergeReports(parts: readonly Report[]): Report {
   for (const p of parts) {
     for (const k of ['agenciesChecked', 'agrees', 'disagrees', 'notChecked'] as const) all[k] += p[k];
     for (const k of ['causes', 'reasons', 'agenciesSkipped'] as const) for (const [name, n] of Object.entries(p[k])) count(all[k], name, n);
+    Object.assign(all.byAgency, p.byAgency);
     all.rows.push(...p.rows);
     all.errors.push(...p.errors);
   }

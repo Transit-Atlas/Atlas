@@ -133,14 +133,14 @@ describe('end to end, from a published route feature', () => {
 describe('report', () => {
   it('adds the parts up, keeps counts only in the summary and the full list in the file', () => {
     const a = emptyReport('release-x', '2026-06-01T00:00:00Z'), b = emptyReport('release-x', '2026-06-01T00:00:00Z');
-    addLine(a, 'somewhere', line('every 30 min'), verdict('every 30 min'));
+    addLine(a, 'elsewhere', line('every 30 min'), verdict('every 30 min'));
     addLine(b, 'somewhere', line('every 10 min'), verdict('every 10 min'));
     addLine(b, 'somewhere', line('?'), verdict('?'));
     const all = mergeReports([a, b]);
-    expect(all).toMatchObject({ agrees: 1, disagrees: 1, notChecked: 1 });
+    expect(all).toMatchObject({ agrees: 1, disagrees: 1, notChecked: 1, byAgency: { somewhere: [1, 0, 1], elsewhere: [0, 1, 0] } });
     expect(summaryText(all)).toContain('**1 lines disagree** of 2 judged');
-    expect(summaryText(all)).not.toMatch(/Harbour|somewhere/);
-    expect(toCsv(all)).toContain('somewhere,1,r1,Weekday,amPeak,0,row,to Harbour,every 30 min,B');
+    expect(summaryText(all)).not.toMatch(/Harbour|somewhere|elsewhere/);
+    expect(toCsv(all)).toContain('elsewhere,1,r1,Weekday,amPeak,0,row,to Harbour,every 30 min,B');
     expect(() => mergeReports([a, emptyReport('release-y', '')])).toThrow(/different releases/);
   });
 });
