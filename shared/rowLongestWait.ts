@@ -16,6 +16,11 @@ import type { RouteCardRowValue } from './routeCardRowValue';
  * two, never its stretch's (TTC 25A weekday midday read 10 min, the 25B's buses, and has no trip of its own then). A row that was
  * never read at a stretch (no stretchRowPeriods) already holds its own spread. Many rows publish no spread for two trips; where every
  * bus of the stretch is the row's (ownsWholeStretch), the stretch's gaps are its own.
+ *
+ * CIV-7318: a row's own spread is counted at its last stop, which can miss some of its buses (Waukesha 9 to Downtown, weekday
+ * 3-7 PM: 3 of 7 end there, longest 41, while all 7 leave the stop the line is read at, longest 61). Where every bus of the stretch
+ * is the row's, the stretch's longest wait counts too. Where they aren't all the row's, other branches' buses can only
+ * shorten the pooled wait, so the longer of the two is given.
  */
 export function rowLongestWait(d: ShapeProperties, period: TimePeriod, value: Pick<RouteCardRowValue, 'shownHeadway' | 'ownBuses' | 'rowNoRegular'> & Partial<Pick<RouteCardRowValue, 'edgeText' | 'headwayLabel'>>): number | null {
   if (period === 'all') return null;
@@ -23,10 +28,12 @@ export function rowLongestWait(d: ShapeProperties, period: TimePeriod, value: Pi
   const pooled = Math.round(d.periodGapSpread?.[key]?.high ?? 0);
   const own = Math.round(d.ownPeriodGapSpread?.[key]?.high ?? 0);
   const plainIrregular = value.rowNoRegular && value.edgeText == null && value.headwayLabel == null;
-  if (plainIrregular && d.stretchRowPeriods) return own > 0 ? own : pooled > 0 && ownsWholeStretch(d, key) ? pooled : null;
+  const whole = ownsWholeStretch(d, key);
+  if (plainIrregular && d.stretchRowPeriods) return Math.max(own, whole ? pooled : 0) || null;
   if (pooled <= 0) return null;
   const shown = value.rowNoRegular ? 0 : Math.round(value.shownHeadway ?? 0);
-  return (value.ownBuses ? [own] : [pooled, own]).find(v => v > 0 && v >= shown) ?? null;
+  const longest = value.ownBuses ? own : whole ? pooled : Math.max(pooled, own);
+  return [longest, own].find(v => v > 0 && v >= shown) ?? null;
 }
 
 /** Every departure the stretch's spread counts, two or more, is one of the row's own trips at the stretch's measuring stop. */

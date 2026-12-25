@@ -57,7 +57,25 @@ describe('a line that reads Irregular gives the longest wait between its own tri
     expect(d.stretchRowPeriods).toBeUndefined();
     expect(rowLongestWait(d, 'amPeak', irregular)).toBe(70);
   });
-  it('is unchanged where the line says when its buses run instead', () => {
-    expect(rowLongestWait(row(spread(3, 14, 40, 13)), 'amPeak', { ...irregular, edgeText: 'every 30 min until 8 AM' })).toBe(8);
+  it('its own longer one where the line says when its buses run, never the stretch\'s shorter one (CIV-7318)', () => {
+    expect(rowLongestWait(row(spread(3, 14, 40, 13)), 'amPeak', { ...irregular, edgeText: 'every 30 min until 8 AM' })).toBe(40);
+  });
+});
+
+describe('a longest wait is never shorter than a real one at the stop the line is read at (CIV-7318)', () => {
+  // Waukesha 9 to Downtown Transit Center, weekday 3-7 PM: 3 of its 7 buses end at its last stop, 41 min apart at most; all 7 leave
+  // Woodburn at Grandview, where the line is read, with 61 min between two of them.
+  it('counts all of the line\'s buses where every bus there is its own', () => {
+    const d = { stretchRole: 'main', stretchRowPeriods: [], stopOwnDepartures: { woodburn: { pmPeak: 7 } }, stretchMeta: { main: { refStop: 'woodburn' }, tails: [] },
+      periodGapSpread: { pmPeak: { low: 30, typical: 35, high: 61, buses: 7 } }, ownPeriodGapSpread: { pmPeak: { low: 35, typical: 38, high: 41, buses: 3 } } } as unknown as ShapeProperties;
+    const irregular = { shownHeadway: undefined, rowNoRegular: true };
+    expect(rowLongestWait(d, 'pmPeak', irregular)).toBe(61);
+    // One of the seven is another branch's: only its own buses count.
+    expect(rowLongestWait({ ...d, stopOwnDepartures: { woodburn: { pmPeak: 6 } } } as unknown as ShapeProperties, 'pmPeak', irregular)).toBe(41);
+  });
+  it('gives the line\'s own longer wait beside a stretch other branches share, and the stop\'s where they don\'t', () => {
+    const d = (count: number) => row(spread(11, 14, 27, 13), count);
+    expect(rowLongestWait(d(13), 'amPeak', { shownHeadway: 6, rowNoRegular: false })).toBe(27);
+    expect(rowLongestWait(d(33), 'amPeak', { shownHeadway: 6, rowNoRegular: false })).toBe(8);
   });
 });
