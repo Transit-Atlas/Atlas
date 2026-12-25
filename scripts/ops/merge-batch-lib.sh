@@ -321,7 +321,7 @@ check_head() {
   while IFS= read -r f; do [ -e "$f" ] && guards+=("$f"); done < <([ -f scripts/ops/guard-tests.txt ] && sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' scripts/ops/guard-tests.txt)
   if [ ${#guards[@]} -gt 0 ]; then run "$checks" vitest run "${guards[@]}" || return 1; fi
   for f in ${changed[@]+"${changed[@]}"}; do
-    case "$f" in *.ts|*.tsx|*.js|*.mjs|*.cjs|*.jsx) code+=("$f") ;; esac
+    case "$f" in *.ts|*.tsx|*.js|*.mjs|*.cjs|*.jsx|*.mts) code+=("$f") ;; esac
   done
   data_tests; rc=$?
   [ "$rc" = 3 ] && return 0 # every test ran and passed: the related ones were among them.
@@ -341,7 +341,7 @@ check_head() {
 }
 
 # CIV-7198: a changed file that isn't code (deleted ones included) runs the tests that read it, found by
-# scripts/ops/testsReading.mjs. When no test can be tied to one, every test runs. Returns 0 (passed, or nothing to
+# scripts/ops/testsReading.mjs. When none surely reads one, every test runs. Returns 0 (passed, or nothing to
 # run), 1 (failed) or 3 (every test ran and passed).
 data_tests() {
   local data=() more=() untied=() f found kind path
@@ -359,7 +359,7 @@ data_tests() {
     esac
   done <<< "$found"
   if [ ${#untied[@]} -gt 0 ]; then
-    echo; echo "-- no test could be tied to ${untied[*]}: running the full suite"
+    echo; echo "-- no test surely reads ${untied[*]}: running the full suite"
     run "$checks" vitest run || return 1
     return 3
   fi
