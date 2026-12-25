@@ -64,10 +64,16 @@ describe('runStopTimes', () => {
       near(startOf([...paused.slice(0, 6), [360, 45], [420, 45], [480, 645]], 180), left);
     });
 
-    it('stood, left early, paused: it started when it moved on; early is by its agency’s own window', () => {
-      near(startOf(paused, 330), movedOn);
-      near(startOf(paused, 270), left); // 57 s early: on time by Atlas's 1.5 min
-      near(startOf(paused, 270, onTimeWindow('ttc')), movedOn); // early by the TTC's 30 s
+    it('stood, left early, paused under 2 minutes: it still started when it left the stop, early', () => {
+      near(startOf(paused, 330), left);
+      near(startOf(paused, 270, onTimeWindow('ttc')), left);
+    });
+
+    it('stood, left early, then waited 2 minutes or more: it started when it moved on; early is by its agency’s own window', () => {
+      const waited: Array<[number, number]> = [...paused.slice(0, 6), [360, 45], [420, 645]];
+      near(startOf(waited, 330), movedOn + 60);
+      near(startOf(waited, 270), left); // 57 s early: on time by Atlas's 1.5 min
+      near(startOf(waited, 270, onTimeWindow('ttc')), movedOn + 60); // early by the TTC's 30 s
     });
 
     it('pulled past the stop and waited: it started when it moved off, on time or not', () => {
