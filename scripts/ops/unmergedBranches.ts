@@ -124,6 +124,20 @@ export function idleWorktrees(cwd: string, now: number, isClosed: (ids: string[]
   return out;
 }
 
+/** The most worktrees and branches expected at once (manager, 2026-12-24); past either, the check-in complains. */
+export const MOST_WORKTREES = 60;
+export const MOST_BRANCHES = 120;
+
+/** The check-in's count line, printed every time. The main checkout isn't counted. */
+export function counts(cwd: string): string {
+  const trees = lines(run(cwd, ['worktree', 'list', '--porcelain'])).filter(l => l.startsWith('worktree ')).length - 1;
+  return countLine(trees, lines(run(cwd, ['for-each-ref', '--format=%(refname)', 'refs/heads'])).length);
+}
+export function countLine(trees: number, branches: number): string {
+  const over = [trees > MOST_WORKTREES && `worktrees over ${MOST_WORKTREES}`, branches > MOST_BRANCHES && `branches over ${MOST_BRANCHES}`].filter(Boolean);
+  return `Worktrees: ${trees}. Branches: ${branches}.${over.length ? ` TOO MANY: ${over.join(', ')}; clear merged ones.` : ''}`;
+}
+
 const describe = (ids: readonly string[], states: ReadonlyMap<string, ItemState> | null) =>
   ids.map(id => states ? `${id} ${states.get(id)?.name ?? 'not found'}` : id).join(', ') || 'no item';
 export const closed = (ids: readonly string[], states: ReadonlyMap<string, ItemState> | null) =>

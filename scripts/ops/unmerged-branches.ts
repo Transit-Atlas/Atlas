@@ -7,7 +7,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { keychainKey } from './findRuleLinear';
-import { type ItemState, closed, fullList, idleWorktrees, staleBranches, summary } from './unmergedBranches';
+import { type ItemState, closed, counts, fullList, idleWorktrees, staleBranches, summary } from './unmergedBranches';
 
 async function linearStates(ids: readonly string[]): Promise<Map<string, ItemState>> {
   const key = keychainKey();
@@ -27,6 +27,7 @@ async function linearStates(ids: readonly string[]): Promise<Map<string, ItemSta
 
 const cwd = process.cwd();
 const now = Math.floor(Date.now() / 1000);
+console.log(counts(cwd));
 const branches = staleBranches(cwd, now);
 // Every id a branch or worktree could carry, so Linear is read once.
 const treeIds: string[] = [];

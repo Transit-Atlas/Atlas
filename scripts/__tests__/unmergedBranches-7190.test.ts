@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { closed, idleWorktrees, itemIds, staleBranches, summary } from '../ops/unmergedBranches';
+import { closed, countLine, counts, idleWorktrees, itemIds, staleBranches, summary } from '../ops/unmergedBranches';
 
 const NOW = Math.floor(Date.now() / 1000);
 const DAY = 86400;
@@ -78,5 +78,13 @@ describe('left-behind branches (CIV-7190)', () => {
     expect(out[1]).toContain('fix/civ-1-unmerged: CIV-1 Done');
     expect(out.at(-1)).toContain('/list');
     expect(summary([], [], states, NOW, '/list')).toEqual([]);
+  });
+
+  it('counts worktrees and branches every time, and complains only past 60 and 120', () => {
+    const trees = git('worktree', 'list').trim().split('\n').length - 1;
+    expect(counts(repo)).toBe(`Worktrees: ${trees}. Branches: 6.`);
+    expect(countLine(60, 120)).toBe('Worktrees: 60. Branches: 120.');
+    expect(countLine(61, 120)).toContain('TOO MANY: worktrees over 60;');
+    expect(countLine(61, 121)).toContain('TOO MANY: worktrees over 60, branches over 120;');
   });
 });
