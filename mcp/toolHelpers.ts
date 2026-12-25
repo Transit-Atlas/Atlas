@@ -158,16 +158,19 @@ export async function withFeedCredits(result: unknown): Promise<unknown> {
   // TTC) says whose it is: Haiku gave STM's credit for REM. One agency's answer reads as before.
   const named = await data.catalogNamesIn(names);
   const credited = new Set(credits.flatMap(c => c.agencies));
+  const own = [...new Set(credits.filter(c => c.ownWords).flatMap(c => c.agencies))];
   const others = named.some(n => !credited.has(n));
   return {
     ...(result as object), credit: credits.map(creditMarkdown).join('; '),
     ...(others ? { creditFor: credits.map(c => `${joinList(c.agencies)}: ${creditMarkdown(c)}`) } : {}),
-    creditNote: others ? `${CREDIT_NOTE} ${MCP_ANSWER_NOTES.creditForOnly}` : CREDIT_NOTE,
+    creditNote: [own.length ? CREDIT_NOTE_OWN_WORDS : CREDIT_NOTE, ...(own.length ? [MCP_ANSWER_NOTES.creditOwnWords(own)] : []), ...(others ? [MCP_ANSWER_NOTES.creditForOnly] : [])].join(' '),
   };
 }
 
 /** CIV-3192: how an assistant gives the credit: word for word, its link kept as a link on the licence's name. */
 export const CREDIT_NOTE = 'Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence\'s name; show no bare address): the data\'s licence requires it.';
+/** CIV-5282: the same, where a credit's linked words are ones its licence sets, which can be a site's name ("Visit fairfaxconnector.com"). */
+const CREDIT_NOTE_OWN_WORDS = 'Give this credit word for word at the end of the answer, keeping its markdown link exactly as given, site name included, and add no other address: the data\'s licence requires it.';
 
 /**
  * CIV-3192 (Ryan: "like the text is the link i mean"): a credit as markdown, its words unchanged. The licence's name,

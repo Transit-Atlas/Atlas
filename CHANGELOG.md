@@ -8,6 +8,11 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Agencies go back to their usual week after the holidays even when no new timetable comes**: one whose timetable ended during a holiday or break week kept that thin week on the map, labelled as ordinary service (University of Michigan: 204 weekday trips instead of about 1,676); it now shows its last usual week and says the timetable has ended.
 - **Deleting an Atlas Studio link deletes all of its log**: records of when an app connected, and of calls that were turned away, stayed behind under the link's name.
 - **Asking for more Atlas Studio use no longer uses up the link's daily limit**: each request counted as one of the day's calls.
+- **Atlas Studio counts the buses before 6 AM when asked how often buses run between two stops**: with no hours given it left them out, and said no trip runs where every one leaves that early (Antelope Valley 786).
+- **Atlas Studio says when the bus or train leaves where only a few run**: asked for GO from Union to Niagara Falls, it said "1 trip" and not that it's at 4:57 PM.
+- **Atlas Studio lists the stops of more routes with only a trip or two each way**: many, such as Redwood Coast 199, came back with an empty stop list and no starting stop.
+- **Atlas Studio reads both timetables when you change between two routes**: apps often answered with how often the second route runs, so getting off TTC's 35 Jane for Line 1 at Pioneer Village read about 4 minutes, not 1 to 2.
+- **Atlas Studio gives Fairfax Connector's credit as a credit, linked to the Connector's own site**: "Visit fairfaxconnector.com" read as advice, and its link opened the bus tracker's data page.
 - **A data update now stops when an agency's live file can't be read**: it compared the new timetable with an unpublished copy instead, which could hide a big loss of service.
 - **A full data rebuild no longer publishes a timetable file that has lost its weekday trips**: only the regular update checked for one, after Moose Jaw's put a map with no weekday buses online for about three days.
 - **Live's lasting trip record saves only whole days**: a day could be kept for good with a Toronto route missing, or before its last buses had run.
