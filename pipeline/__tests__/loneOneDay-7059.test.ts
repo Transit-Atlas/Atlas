@@ -37,8 +37,9 @@ describe('a stop card counts one weekday of one-off trips, from the feed to its 
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-21T08:00:00') }); });
   afterEach(() => { vi.useRealTimers(); });
 
-  it('a trip at 9:10 on Mondays and 9:12 on other days, and one at 11:12 every day, are 2 trips', async () => {
-    const said = await tripsAt('A', [...usual(PEAKS), ...usual([1040], 'rest'), ['m', 'mon', 550, ['A', 'B', 'D', 'E']], ['r', 'rest', 552, ['A', 'C', 'D', 'E']], ['d', 'wk', 672, ['A', 'B', 'C', 'E']]]);
+  it('a trip at 9:10 on Mondays, and ones at 9:12 and 11:12 on the other days, are 2 trips', async () => {
+    // Monday alone has 1, so reading the wrong day fails here too.
+    const said = await tripsAt('A', [...usual(PEAKS), ...usual([1040], 'rest'), ['m', 'mon', 550, ['A', 'B', 'D', 'E']], ['r', 'rest', 552, ['A', 'C', 'D', 'E']], ['d', 'rest', 672, ['A', 'B', 'C', 'E']]]);
     expect(said).toEqual([expect.stringMatching(/^2 trips/)]);
   });
   it('two usual trips in one minute keep the stop its line when a Monday trip gives way to them', async () => {
@@ -46,12 +47,12 @@ describe('a stop card counts one weekday of one-off trips, from the feed to its 
     expect(said).toEqual([expect.stringMatching(/^1 trip /)]);
   });
   it("a destination busiest on another weekday than its direction still counts one day's trips", async () => {
-    // Far End has 11 trips on Mondays and 13 on other days, so its day is Tuesday. Near's extra Monday trips make every weekday 15 for the
-    // direction, whose day is then the first: Monday.
+    // Far End has 10 trips on Mondays and 13 on other days, so its day is Tuesday, with 2 one-off trips. Near's extra Monday trips make
+    // every weekday 15 for the direction, whose day is then the first: Monday, with 1.
     const near = ['A', 'X', 'Y'];
     const said = await tripsAt('B', [
-      ...usual(PEAKS), ...usual([1040, 1060], 'rest'), ...usual([400, 410], 'mon', 'Near', near), ...usual([425, 965], 'wk', 'Near', near),
-      ['m', 'mon', 550, ['A', 'B', 'D', 'E']], ['r', 'rest', 552, ['A', 'B', 'C', 'E']], ['d', 'wk', 672, ['A', 'B', 'E']],
+      ...usual(PEAKS), ...usual([1040, 1060], 'rest'), ...usual([400, 410, 415], 'mon', 'Near', near), ...usual([425, 965], 'wk', 'Near', near),
+      ['m', 'mon', 550, ['A', 'B', 'D', 'E']], ['r', 'rest', 552, ['A', 'B', 'C', 'E']], ['d', 'rest', 672, ['A', 'B', 'E']],
     ]);
     expect(said.filter(Boolean)).toEqual([expect.stringMatching(/^2 trips/)]);
   });
