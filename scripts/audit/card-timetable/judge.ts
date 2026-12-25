@@ -248,11 +248,13 @@ export interface AgencyTimetable {
   publishedRouteIds: ReadonlySet<string>;
 }
 
-/** The feed's route ids behind a published route: its own, with any unpublished twin under the same number. */
+/** The feed's route ids behind a published route: its own, with any unpublished twin under the same number, or under it
+ * with a letter set apart ("purple A" beside "purple": YRT's two Viva Purple routes, which one card shows). */
 export function feedRouteIds(t: AgencyTimetable, line: Pick<CardLine, 'routeId' | 'route'>): Set<string> {
   const own = t.feed.routes.filter(r => r.id === line.routeId);
   const number = own[0]?.shortName ?? line.route;
-  return new Set(t.feed.routes.filter(r => r.id === line.routeId || (number && r.shortName === number && !t.publishedRouteIds.has(r.id))).map(r => r.id));
+  const twin = (short: string) => short === number || (short.startsWith(`${number} `) && /^[A-Z]$/.test(short.slice(number.length + 1)));
+  return new Set(t.feed.routes.filter(r => r.id === line.routeId || (number && twin(r.shortName) && !t.publishedRouteIds.has(r.id))).map(r => r.id));
 }
 
 export function judge(t: AgencyTimetable, line: CardLine): Verdict {
@@ -307,6 +309,13 @@ export function judge(t: AgencyTimetable, line: CardLine): Verdict {
   const holds = (list: Departure[], ids: ReadonlySet<string>) => !faultOf(claim, on(list, ids), line.period) && !unjudged(claim, on(list, ids), line.period);
   if (dates.slice(1).some(ids => holds(own, ids))) cause = 'matches the timetable of other dates only';
   else if (own !== boards && holds(boards, dates[0])) cause = "the figure counts other destinations' buses";
-  else if (!times.inPart.length && on(inDirection(here(t.feed.arrivals)), dates[0]).inPart.length) cause = 'the measuring stop only sets down';
+  else if (!times.inPart.length) {
+    // A destination's last stop: nothing boards there, so a figure its arrivals bear out is not shown wrong, or right.
+    const arriving = inDirection(here(t.feed.arrivals)).filter(d => line.line !== 'row' || line.alone || goesTo(d, line.headsign ?? ''));
+    if (on(arriving, dates[0]).inPart.length) {
+      if (holds(arriving, dates[0])) return notChecked('the measuring stop only sets down, and the figure matches the buses arriving');
+      cause = 'the measuring stop only sets down';
+    }
+  }
   return { verdict: 'disagrees', cause, found: fault.found };
 }
