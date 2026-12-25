@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio's note on which routes Live records names the ones out for the holidays too**: MiWay's left out the 126 and 135, which Live does record.
 - **Atlas Studio says when a route is out for the holidays, and the day it's back**: asked about MiWay 126, it answered that no route has that number.
 - **AI answers no longer show Atlas's internal field names in the sentences about how often a route runs**: words like "waitMinutes" sat in the text the apps repeat; those sentences are now plain.
 - **Routes no longer lose their way back, or their early buses, where the agency's file gives a direction for only some trips**: the rest had no direction, so Bismarck 6 had no row for its 8 trips to Front Avenue and Gary R3 left out its 6 AM bus.

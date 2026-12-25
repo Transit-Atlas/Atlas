@@ -24,6 +24,10 @@ async function stoppedNow(agency: CatalogAgency): Promise<Named[]> {
   }));
 }
 
+/** CIV-7235 (Atlas-Internal#2278): an agency's stopped routes by route id, as routeIdNames gives its running ones, so Live's limits name every route it records. */
+export const stoppedRouteIdNames = async (agency: CatalogAgency): Promise<Array<[string, { name: string; longName: string | null }]>> =>
+  (await stoppedNow(agency)).map(({ routeIds: [id], name, longName }) => [id, { name, longName }]);
+
 /**
  * What to say for a route that is out for a break, or null when the name isn't one's. `found` is the running route the name was
  * matched to, if any: a stopped route takes its place only where the name is the stopped route's own and not the running one's.
