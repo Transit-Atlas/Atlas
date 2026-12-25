@@ -77,7 +77,7 @@ describe('a route with no current schedule (CIV-7489)', () => {
   it('points to the agency whose file has it, and only then (King County Metro\'s streetcars)', async () => {
     const kcm = { slug: 'kingcountymetro', name: 'King County Metro', region: 'US-WA', timezone: 'America/Los_Angeles', lastRefreshedAt: '2026-12-21T09:00:00Z' };
     agencies = [kcm, { ...kcm, slug: 'seattle-streetcar', name: 'Seattle Streetcar' }];
-    const own = store.summaries; let theirs = '72';
+    const own = store.summaries!; let theirs = '72';
     useStore({ ...store, summaries: async (slug: string, day: never) => (slug === 'seattle-streetcar' ? file([['s', theirs, '']]) : own(slug, day)) } as never);
     const says = async () => ((await routeHistory(kcm as never, '72', 'Weekday', { from_date: 2016, to_date: 'now' })) as any).comparison.to.says;
     expect(await says()).toBe(`King County Metro's own file has no route "72" on Weekday. Seattle Streetcar has a route "72": if it's the one meant, call again with that agency. The last schedule Atlas has for it is from September 2019.`);
