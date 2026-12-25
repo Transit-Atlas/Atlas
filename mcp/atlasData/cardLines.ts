@@ -78,8 +78,9 @@ function directionDay(rows: RouteRows['rows'], dirId: string | number): { first:
   // Hours before the Overnight part starts are the night before's last trips, not this day's first.
   const nightEnds = (PERIOD_MINUTES.overnight.start % MINUTES_PER_DAY) / 60;
   const dayHours = (rowsOf: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>) => rowsOf.flatMap(s => Object.entries(s.departuresByHour ?? {})).filter(([h, n]) => n > 0 && Number(h) >= nightEnds).map(([h]) => Number(h));
-  // A last with buses of the same stretch in a later hour isn't its last (the Staten Island Ferry's read 11:55 PM in a December release, and it runs all night).
-  const lastOf = (s: (typeof stretches)[number]) => (s.span?.last != null && dayHours([s]).every(h => h <= Math.floor(s.span!.last! / 60)) ? s.span.last : null);
+  // A last between 11 PM and midnight on a stretch with no first saved may only be where the file's day ends (the Staten Island
+  // Ferry's read 11:55 PM and Clemson's football shuttles' 11:49, and both run all night), so it isn't taken as the last bus.
+  const lastOf = (s: (typeof stretches)[number]) => (s.span?.last != null && !(s.span.first == null && s.span.last >= PERIOD_MINUTES.late.start && s.span.last < MINUTES_PER_DAY) ? s.span.last : null);
   const spans = stretches.flatMap(s => { const at = lastOf(s); return at != null ? [{ first: s.span!.first ?? 0, last: at, stop: s.refStop ?? undefined }] : []; });
   if (!spans.length) return null;
   const known = Math.min(...spans.filter(s => s.first > 0).map(s => s.first)), last = Math.max(...spans.map(s => s.last));

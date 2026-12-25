@@ -31,6 +31,12 @@ describe("a direction's last bus", () => {
     expect(JSON.stringify(made)).not.toBe(JSON.stringify(rows.cta21Sunday));
     expect(cardPeriodFor({ rows: made }, 'amPeak', undefined, id => id).schedule).toContain('to 25th Street & Michigan: Every 20 min from 6:12 AM to 9 AM');
   });
+  it('a last just before midnight may be only where the file\'s day ends (Staten Island Ferry, made from CTA 6): no end is given', () => {
+    const at = (last: number) => JSON.parse(JSON.stringify(rows.cta6), (_k, v) => (v && typeof v === 'object' && v.last === 1530 ? { ...v, last } : v)) as RouteRows['rows'];
+    const late = (last: number) => cardPeriodFor({ rows: at(last) }, 'late', undefined, id => id).schedule;
+    expect(late(1435)).toContain('to 79th Street & Lake Shore Drive: Every 16 min from 11 PM to 2 AM');
+    expect(late(1450)).toContain('to 79th Street & Lake Shore Drive: Every 16 min from 11 PM to 12:10 AM');
+  });
   it('SEPTA 52 on Saturday: past a branch\'s last bus at 6:47 PM', () => {
     expect(line('septa52Saturday', 'pmPeak').schedule).toBe('Every 10 min from 3 PM to 7 PM');
   });
