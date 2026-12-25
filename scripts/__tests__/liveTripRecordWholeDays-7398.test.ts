@@ -55,6 +55,12 @@ describe('a day is saved only when every route was analysed', () => {
     expect(built('ttc')).toEqual(['2026-12-23.json.gz', '2026-12-24.json.gz']);
     expect(r.code).toBe(0);
   });
+  it.each(['live-report-refresh.yml', 'live-trip-record.yml'])('%s: a day not recorded opens an issue, then fails the run', f => {
+    const yml = readFileSync(`.github/workflows/${f}`, 'utf8');
+    const order = ['id: record', '${{ steps.record.outcome }} Record the trips', 'tell-quiet-failures.ts "Live trip record', "steps.record.outcome != 'success' }}\n        run: exit 1"].map(s => yml.indexOf(s));
+    expect(order.every(i => i > 0)).toBe(true);
+    expect([...order].sort((x, y) => x - y)).toEqual(order);
+  });
   it('both jobs hand the build the list the analysis writes', () => {
     expect(readFileSync('scripts/live/live-trip-record.sh', 'utf8')).toContain('--failed "$REVIEW/analyze-failed.txt"');
     expect(readFileSync('.github/workflows/live-report-refresh.yml', 'utf8')).toMatch(/live-trip-record\.ts build --slug ttc .*--failed "\$LIVE_DATA\/review\/analyze-failed\.txt"/);
