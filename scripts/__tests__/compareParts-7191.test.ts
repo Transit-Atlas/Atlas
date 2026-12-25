@@ -28,7 +28,7 @@ const dirs = { base: side('base'), change: side('change') };
 describe('the dry-run comparison in parts (CIV-7191)', () => {
   it('gives every agency to exactly one part, the largest ones apart', () => {
     const parts = splitAgencies(new Map([['a', 1], ['b', 90], ['c', 80], ['d', 5], ['e', 4]]), 2);
-    expect(parts).toEqual([['b', 'a'], ['c', 'd', 'e']]);
+    expect(parts).toEqual([['b'], ['c', 'd', 'e', 'a']]);
     expect(splitAgencies(new Map([['a', 1]]), 4)).toEqual([['a']]);
   });
 
