@@ -33,7 +33,7 @@ export default function McpAnalyticsPage() {
       <McpFiguresUpdatedLine line={figures.line} />
       <p className={PARAGRAPH}>{C.pages.analyticsIntro}</p>
       <Section id="mcp-usage"><Overview include={ANALYTICS_INCLUDE} who={who} order={OVERVIEW_ORDER_ANALYTICS} days={days} onDays={setDays} /></Section>
-      <Section id="mcp-calls"><Calls include={ANALYTICS_INCLUDE} hostedOnly days={days} /></Section>
+      <Section id="mcp-calls"><Calls include={ANALYTICS_INCLUDE} hostedOnly days={days} toolsOnPage /></Section>
     </McpPageLayout>
   );
 }
