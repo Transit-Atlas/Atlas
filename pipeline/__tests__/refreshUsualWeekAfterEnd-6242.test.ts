@@ -21,7 +21,8 @@ vi.mock('../refresh/state.js', async () => {
 });
 const { refreshAgency } = await import('../refresh/refreshAgency.js');
 
-const at = (ymd: string) => { vi.setSystemTime(new Date(`${ymd}T17:00:00Z`)); vi.stubEnv('ATLAS_RUN_AT', `${ymd}T17:00:00Z`); };
+const at = (ymd: string, time = '17:00:00') => { vi.setSystemTime(new Date(`${ymd}T${time}Z`)); vi.stubEnv('ATLAS_RUN_AT', `${ymd}T${time}Z`); };
+beforeEach(() => r2.files.clear());
 beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
@@ -78,4 +79,18 @@ it('a break week stays through its week, gives way to the usual week once its fi
   at('2027-01-11');
   expect((await run()).stale).toBe(true);
   expect(r2.files).toEqual(before);
+});
+
+it('an agency where it is still Sunday when the Monday refresh starts (06:00 UTC) gets its usual week back that day too', async () => {
+  const log: string[] = [];
+  const agency = { slug: 'example', name: 'Example Transit', region: 'California', feedUrl: 'https://example.com/gtfs.zip', center: [42.29, -83.73], timezone: 'America/Los_Angeles' } as unknown as Parameters<typeof refreshAgency>[0];
+  const run = () => refreshAgency(agency, undefined as never, { log: (m: string) => { log.push(m); } } as never);
+  r2.feed = await feed();
+  at('2026-12-28');
+  await run();
+  expect(weekdayHeadways()).toEqual([120]);
+  at('2027-01-04', '06:00:00');
+  expect((await run()).processed, log.join('')).toBe(true);
+  expect(map().unusualWeek).toBeUndefined();
+  expect(weekdayHeadways()).toEqual([30]);
 });
