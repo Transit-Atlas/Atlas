@@ -1,0 +1,54 @@
+/**
+ * CIV-7336 (Atlas-Internal#2308): Calgary's weekday list gave 132 routes "some trips" from 2 to 6 AM and said never to say there is no
+ * night service, where nearly all were the morning's first buses. route_frequency already said so; night_service dropped the sentence.
+ */
+import { describe, expect, it, vi } from 'vitest';
+
+const fig = (shown: string, waitMinutes: number | null, meaning?: string) => ({ hours: '', shown, waitMinutes, ...(meaning ? { meaning } : {}) });
+const route = (name: string, night: number | null, overnight: ReturnType<typeof fig>) => ({
+  key: name, name, shortName: name, longName: null, mode: 'Bus', routeIds: [name], night, figures: { late: fig('every 30 min', 30), overnight },
+});
+const { periodFigure } = await import('./atlasData/figures');
+/** route_frequency's own figure for a route with trips in the given hours. */
+const real = (departuresByHour: Record<string, number>) => periodFigure({ rows: [{ departuresByHour, firstDeparture: 300, lastDeparture: 1500 }] } as never, 'overnight');
+const morning = 'None run through the night: the last trip leaves at 12:50 AM (after midnight), and these 3 are morning trips, in the 5 AM hour';
+const mixed = 'Of these 13, 8 are the night\'s last, with the last trip leaving at 3:50 AM (after midnight), and 5 are morning trips, in the 5 AM hour';
+const list = [
+  route('1', null, fig('some trips (3), but no regular frequency', null, morning)),
+  route('7', null, fig('some trips (13), but no regular frequency', null, mixed)),
+  route('9', null, fig('no service', null)),
+];
+vi.mock('./toolHelpers', async orig => ({ ...(await orig<typeof import('./toolHelpers')>()), needAgency: async () => ({ slug: 'calgary', name: 'Calgary Transit' }), validThrough: () => '2027-04-17' }));
+vi.mock('./atlasData', async orig => ({ ...(await orig<typeof import('./atlasData')>()), routeList: async () => list }));
+vi.mock('./tripData', async orig => ({ ...(await orig<typeof import('./tripData')>()), routeTripStarts: async () => null }));
+const { nightHandlers } = await import('./nightTools');
+const { onlyMorningTrips } = await import('./atlasData/figures');
+const ask = (args = {}) => nightHandlers.night_service({ agency: 'Calgary', ...args }) as Promise<Record<string, any>>;
+const names = (rows: Array<{ route: string }> | undefined) => (rows ?? []).map(r => r.route);
+
+describe('night_service and the first buses of the morning (CIV-7336)', () => {
+  it('lists a route with only morning trips apart, in route_frequency\'s words, never as night service', async () => {
+    const r = await ask();
+    expect(names(r.routesWithOnlyMorningTrips)).toEqual(['1']);
+    expect(r.routesWithOnlyMorningTrips[0].meaning).toBe(morning);
+    expect(r.routesWithOnlyMorningTripsNote).toMatch(/between 2 and 6 AM are morning trips\. None run through the night/);
+  });
+  it('keeps a route with trips of the night among those with some trips, with which are which', async () => {
+    const r = await ask();
+    expect(names(r.routesWithSomeTripsNoRegularFrequency)).toEqual(['7']);
+    expect(r.routesWithSomeTripsNoRegularFrequency[0].meaning).toBe(mixed);
+    expect(r.routesNotMeetingGrade).toBe(2);
+  });
+  it('gives the sentence with not_meeting too', async () => {
+    const r = await ask({ not_meeting: true });
+    expect(r.routesNotMeetingGrade.map((x: { meaning?: string }) => x.meaning)).toEqual([morning, mixed]);
+    expect(r).not.toHaveProperty('routesWithOnlyMorningTrips');
+  });
+  it('knows the case from the figure route_frequency makes', () => {
+    expect(onlyMorningTrips(fig('some trips (3), but no regular frequency', null, morning))).toBe(true);
+    expect(onlyMorningTrips(fig('some trips (13), but no regular frequency', null, mixed))).toBe(false);
+    const f = real({ 5: 3, 12: 2, 24: 1 });
+    expect(f.meaning, f.shown).toMatch(/morning trip/);
+    expect(onlyMorningTrips(f)).toBe(true);
+  });
+});

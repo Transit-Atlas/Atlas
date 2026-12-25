@@ -543,6 +543,8 @@ export const MCP_ANSWER_NOTES = {
   nightNotMeeting: (every: number, none: number, listed: boolean) => `routesNotMeetingGrade: ${listed ? 'every route' : 'how many routes'} with service between 2 and 6 AM that ${listed ? "doesn't" : "don't"} run ${headwayOrBetter(every)} from ${NIGHT_HOURS_LABEL}${listed ? ', with its Overnight figure' : '; call again with not_meeting true to name them, never from memory'}. The agency's other ${none === 1 ? 'route has' : `${none} routes have`} no Overnight service.`,
   // CIV-5510 (Atlas-Internal#1712 F6): the YRT, MiWay, Brampton and GO routes with trips after 2 AM and no frequency were called "none".
   nightSomeTripsOnly: (n: number) => `routesWithSomeTripsNoRegularFrequency: ${n === 1 ? 'a route with some' : `${n} routes with some`} trips between 2 and 6 AM but no regular frequency, so ${n === 1 ? 'it does' : 'they do'} not meet the grade. Name ${n === 1 ? 'it' : 'them'}; never say the agency has no night service while they are listed.`,
+  /** CIV-7336: the routes whose only trips from 2 to 6 AM are the morning's first (Calgary: 110 on a weekday). */
+  nightMorningTripsOnly: (n: number) => `${n === 1 ? 'The only trips this route has' : `The only trips these ${n} routes have`} between 2 and 6 AM are morning trips. None run through the night: never call them night service.`,
   // CIV-5353 b3 (Atlas-Internal#1832, N17): "does any route run all night?" said yes for the one route without saying it was the only one.
   /** Atlas-Internal#2122, #2139: `n` routes that miss the grade asked but run at a looser one, up to `widest`. */
   nightLooserGrade: (n: number, widest: number) => n === 0

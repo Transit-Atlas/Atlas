@@ -41,6 +41,11 @@ export function nightAndMorningTrips(rows: ReadonlyArray<{ departuresByHour?: Re
   return { night, morning, firstHour: hours[0], morningHours: `${hours.length > 1 ? 'from' : 'in'} the ${clockTime(hours[0] * 60)} hour` };
 }
 
+/** How a period's meaning starts where its only trips are the next morning's first (Round 4 P5). */
+const MORNING_ONLY = 'None run through the night';
+/** CIV-7336: that case, read back from the figure, so night_service lists such a route by route_frequency's own test. */
+export const onlyMorningTrips = (f: Pick<PeriodFigure, 'waitMinutes' | 'meaning'>): boolean => f.waitMinutes == null && f.meaning?.startsWith(MORNING_ONLY) === true;
+
 /**
  * One period's figure as the map shows it. `waitMinutes` is the number the map colours and filters the route by: the
  * typical wait on the route's least frequent part (its slowest branch or direction). `shown` is the route list's words,
@@ -182,7 +187,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   const morningHours = earlierFirst ? '' : `, ${split?.morningHours ?? ''}`;
   const splitMeaning = !split ? null
     : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last trip leaving at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
-    : `None run through the night: the last trip leaves at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
+    : `${MORNING_ONLY}: the last trip leaves at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
   // CIV-6878: a wait faster than everything shown because the card's lines leave out buses on the shared stretch says so, in place of
   // the warning that no cause is known.
   const everyBus = !edge && (waitBelowShown(shown, waitMinutes) || sameGradeBelowShown(shown, waitMinutes)) && cardLeavesOutStretchBuses(r, period, waitMinutes, context)
