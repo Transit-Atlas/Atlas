@@ -98,9 +98,12 @@ some(long, 5).forEach((r, i) => say(`long pause ${i + 1}: waited ${pause(r)} s a
 // Early by the window, a short pause 25 to 100 m on, and now on time: a red light there would hide an early departure.
 const hid = lights.filter(r => r.due != null && kind(r.o, r.due) === 'early' && kind(r.n, r.due) === 'on_time');
 say(`early to on time after a pause under 2 minutes 25 to 100 m on: ${hid.length}; stood at the stop first ${hid.filter(stoodFirst).length}; a known signal within 60 m ${hid.filter(r => r.signalM != null && r.signalM <= 60).length}; waited a minute or more there ${hid.filter(r => wait(r.pts, r.n).sec >= 55).length}`);
-// The count takes every such start as one of the starts in the table, so the gap is never understated.
-const sh = shareWithout(fixed, hid.filter(stoodFirst).length);
-say(`on-time share with the fix ${sh.asBuilt.toFixed(2)}%; with those that stood at the stop first keeping today's time ${sh.kept.toFixed(2)}%; apart ${(sh.asBuilt - sh.kept).toFixed(2)} of a point (window ${JSON.stringify(window)})`);
+// Only those the table counts: found there by the second they left and how late that was. The rest (other days, dropped trips) aren't in its share.
+const inTable = new Map();
+for (const f of withFix) for (const r of f.runs) for (const x of r.stops) if (x.tripStart) { const k = `${Math.round(x.t)}|${Math.round(x.delaySec)}`; inTable.set(k, (inTable.get(k) ?? 0) + 1); }
+const counted = hid.filter(stoodFirst).filter(r => { const k = `${Math.round(r.n)}|${Math.round(r.n - r.due)}`, n = inTable.get(k) ?? 0; if (n) inTable.set(k, n - 1); return n > 0; }).length;
+const sh = shareWithout(fixed, counted);
+say(`on-time share with the fix ${sh.asBuilt.toFixed(2)}%; with those that stood at the stop first keeping today's time ${sh.kept.toFixed(2)}%; apart ${(sh.asBuilt - sh.kept).toFixed(3)} of a point; of those starts ${counted} are in the table, ${hid.filter(stoodFirst).length - counted} not (window ${JSON.stringify(window)})`);
 some(hid.filter(stoodFirst), label === 'agency 1' ? 10 : 3).forEach((r, i) => say(`early to on time ${i + 1}: waited ${wait(r.pts, r.n).sec} s at ${wait(r.pts, r.n).place} m, nearest signal ${r.signalM ?? '?'} m; ${line(r)}`));
 
 // Trip times, both ways, by route and direction.
