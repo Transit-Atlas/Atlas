@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as data from './atlasData';
 import { memoryStore } from '../shared/mcpMemoryStore';
-import { withFeedCredits } from './toolHelpers';
+import { usingAgencies, withFeedCredits, withScheduleWarning } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
 // CIV-5282 (Atlas-Internal#1641): an answer naming STM and REM carried STM's credit alone, and Haiku gave it for REM.
@@ -21,5 +21,14 @@ describe('a credit says which agencies it is for (CIV-5282)', () => {
     expect(one.creditFor).toBeUndefined();
     expect(one.credit).toBe('Schedules provided by STM under the [CC BY 4.0](https://example.org/licence).');
     expect(await withFeedCredits({ agency: 'REM' })).toEqual({ agency: 'REM' });
+  });
+  // CIV-7346 (Atlas-Internal#2322): trip_time writes "UP Express" for "UP Express (Toronto)", so its credit was never found.
+  it('an answer that shortens an agency\'s name still carries its credit', async () => {
+    data.useStore(memoryStore({ catalog: [{ slug: 'up', name: 'UP Express (Toronto)', region: 'Ontario', dataLicense: licence }] } as never));
+    const tools = withScheduleWarning({ short: () => ({ agency: 'UP Express' }), marked: () => usingAgencies({ agency: 'UP Express' }, ['UP Express (Toronto)']) });
+    expect((await tools.short({}) as { credit?: string }).credit).toBeUndefined();
+    const out = await tools.marked({}) as { credit?: string; creditFor?: unknown };
+    expect(out.credit).toContain('CC BY 4.0');
+    expect(out.creditFor).toBeUndefined();
   });
 });
