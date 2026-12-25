@@ -47,6 +47,15 @@ function misspelled(a: string, b: string): boolean {
   return long.slice(at + 1) === short.slice(at + 1) || (long[at] === short[at + 1] && long[at + 1] === short[at] && long.slice(at + 2) === short.slice(at + 2));
 }
 
+/**
+ * CIV-7295: "every N" is only true where most waits are N: the middle of Vail EV's waits of 10, 20 and 30 min is 15, which nobody waits.
+ * As close as the grader allows (2 min, or 10% where that is more).
+ */
+const mostlyTypical = (w: Wait) => {
+  const times = [...new Set(w.times)], near = Math.max(NEAR_CUTOFF_MIN, 0.1 * w.typical!);
+  return times.slice(1).filter((t, i) => Math.abs(t - times[i] - w.typical!) <= near).length * 2 > times.length - 1;
+};
+
 /** The places a stop name means, or null where stops of that name are too far apart to be one place. */
 function placeNamed(c: Ctx, name: string): Set<string> | null {
   const all = [...c.feed.stops.values()].filter(s => s.name === name);
@@ -141,7 +150,7 @@ const t5: Template = c => tries(c, () => {
   const read = [...g.inside].map(([d, t]) => ({ trips: g.dirs.get(d)!, stop: mostServedStop(t)!, to: destinations(c, t).join(' or ') }));
   const versions = perDate(c.dates[g.day], ymd => {
     const ways = read.map(x => ({ toward: x.to, readAt: stopName(c, x.stop), wait: waitAt(c, x.trips, new Set([x.stop]), ymd, g.p) }));
-    return ways.every(w => w.wait.trips >= ENOUGH_TRIPS && Math.abs(w.wait.typical! - ways[0].wait.typical!) <= 1) && ways.some(w => isLong(w.wait)) && !ways.some(w => isUneven(w.wait)) ? ways : null;
+    return ways.every(w => w.wait.trips >= ENOUGH_TRIPS && mostlyTypical(w.wait) && Math.abs(w.wait.typical! - ways[0].wait.typical!) <= 1) && ways.some(w => isLong(w.wait)) && !ways.some(w => isUneven(w.wait)) ? ways : null;
   });
   const n = versions && Math.round(versions[0].facts.find(w => isLong(w.wait))!.wait.typical!);
   return versions && drawn(g.r, `${of(c, g.r)} runs every ${n} minutes ${when(g.day, g.p)}, right?`,

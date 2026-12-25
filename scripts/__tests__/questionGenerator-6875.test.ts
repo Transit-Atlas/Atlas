@@ -154,6 +154,13 @@ describe('the templates', () => {
       const g = renamed(gtfs([...every('66', '0', ['A', 'B', 'C', 'D', 'E'], [540, 600, 700, 800]), ...every('66', '0', ['A', 'B', 'C'], [570, 650, 750])]), {});
       expect(many('T4', g).filter(d => d.question.includes('at C St toward'))).toEqual([]);
     });
+    it('T5 says "every N" only where most waits are N (Vail EV: 10, then 20, then 30; TCAT 17)', () => {
+      const from = (start: number, waits: number[]) => waits.reduce((t, w) => [...t, t[t.length - 1] + w], [start]);
+      const asked = (waits: number[]) => many('T5', gtfs(every('EV', '0', ['A', 'B', 'C'], from(1141, waits)))).filter(d => d.hours === 'from 7 PM to 11 PM').length;
+      expect(asked([10, 10, 10, 10, 10, 20, 20, 20, 30, 30])).toBe(0);
+      expect(asked([3, 7, 6, 14, 29, 9])).toBe(0);
+      expect(asked([10, 10, 10, 10, 10, 30, 10])).toBeGreaterThan(0);
+    });
     it('T12 calls hourly service that thins to every two hours running, not stopped (Ben Franklin 170)', () => {
       expect(draw('T12', gtfs(every('170', '0', ['A', 'B'], [342, 402, 462, 522, 582, 702, 822, 882, 942, 1002, 1062])))).toBeNull();
     });
