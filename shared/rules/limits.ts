@@ -95,6 +95,8 @@ export const SAME_STOP_MAX_APART_M = 5;
 export const MCP_POINTER_RECHECK_MS = 60_000;
 /** How long the hosted MCP keeps its call log before deleting it (Ryan picked a fixed 12 months, 2026-11-22, #1691). The privacy page states it. */
 export const MCP_CALL_LOG_RETENTION_MONTHS = 12;
+/** A hosted MCP link past this many calls in a day (UTC) gets an alert (CIV-7286). The busiest day to December 24, 2026 was 5,385, a test day; the next was 1,241. */
+export const MCP_BUSY_LINK_CALLS_A_DAY = 10_000;
 
 /** The zoom from which an agency's detailed GeoJSON loads. */
 export const DETAIL_GEOJSON_MIN_ZOOM = 8;

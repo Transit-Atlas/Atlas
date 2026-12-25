@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import archiver, { parseTripUpdates, parseVehiclePositions } from '../gtfs-rt-archiver/src/index';
 import { packRun, snapshotFor, writeSnapshot } from '../gtfs-rt-archiver/src/v2';
@@ -226,7 +227,7 @@ describe('the hosted MCP call log and admin reads', () => {
 
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); });
 
-  function setup(rows: { tester?: unknown; more?: unknown } = {}) {
+  function setup(rows: { tester?: unknown; more?: unknown } = {}, limiters: Record<string, unknown> = {}) {
     const calls: { sql: string; args: unknown[] }[] = [];
     const pending: Promise<unknown>[] = [];
     const DB = {
@@ -241,7 +242,7 @@ describe('the hosted MCP call log and admin reads', () => {
         },
       }),
     };
-    const env = { DB, ADMIN_TOKEN: 's3cret', DAILY_CALL_CAP: '300', BUILD_SHA: 'abc1234', MCP_DATA_BASE: 'https://data.test/base', TESTER_LIMIT: { limit: async () => ({ success: true }) } };
+    const env = { DB, ADMIN_TOKEN: 's3cret', DAILY_CALL_CAP: '300', BUILD_SHA: 'abc1234', MCP_DATA_BASE: 'https://data.test/base', TESTER_LIMIT: { limit: async () => ({ success: true }) }, ...limiters };
     const ctx = { waitUntil: (p: Promise<unknown>) => { pending.push(p); } };
     const send = async (request: Request) => { const res = await mcpWorker.fetch(request, env, ctx); await Promise.all(pending); return res; };
     return { calls, send };
@@ -271,6 +272,25 @@ describe('the hosted MCP call log and admin reads', () => {
     const log = setup();
     await log.send(admin('/admin/testers/bob/log?limit=3'));
     expect(log.calls[0].args).toEqual(['bob', 3]);
+  });
+
+  it('gives an Internal link 120 calls a minute and every other link 30, by kind and never by name (CIV-7286)', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}', { status: 404 }));
+    // The numbers are the deploy config's own, so this fails if either is changed there.
+    const config = readFileSync(new URL('../atlas-mcp/wrangler.jsonc', import.meta.url), 'utf8');
+    const limiter = (name: string) => {
+      const max = Number(new RegExp(`"name": "${name}",[^\\n]*"limit": (\\d+), "period": 60 `).exec(config)![1]);
+      const used = new Map<string, number>();
+      return { limit: async ({ key }: { key: string }) => { used.set(key, (used.get(key) ?? 0) + 1); return { success: used.get(key)! <= max }; } };
+    };
+    const answered = async (kind: string | null) => {
+      const { send } = setup({ tester: { ...row, kind } }, { TESTER_LIMIT: limiter('TESTER_LIMIT'), INTERNAL_LIMIT: limiter('INTERNAL_LIMIT') });
+      let n = 0;
+      for (let i = 0; i < 125; i++) if (!(await (await send(rpc(tool, { agency: 'x' }))).text()).includes('Too many requests')) n++;
+      return n;
+    };
+    expect(await answered('internal')).toBe(120);
+    for (const kind of ['tester', 'agency', null]) expect(await answered(kind)).toBe(30);
   });
 
   it('logs a tool call with the question cut to 2000 characters and the question ID trimmed and cut to 100', async () => {

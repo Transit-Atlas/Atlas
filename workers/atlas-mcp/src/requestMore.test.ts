@@ -97,7 +97,7 @@ describe('asking for more Atlas Studio use (CIV-4354)', () => {
   it('runs the email cleanup from the daily cron, so it never waits on anyone', () => {
     const index = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');
     expect(index.slice(index.indexOf('async scheduled('))).toContain('deleteAnsweredEmails(new LinearClient(key))');
-    expect(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')).toMatch(/"crons": \["17 3 \* \* \*"\]/);
+    expect(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')).toMatch(/"crons": \["17 3 \* \* \*"/);
     expect(REQUEST_MORE_COPY.emailNote).toBe('Your email is only used to reply to this request and will be deleted afterwards.');
   });
 

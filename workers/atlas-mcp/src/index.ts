@@ -16,10 +16,11 @@ import { linkToken, tokenVia, type TokenVia } from './linkToken';
 import { listRow } from './listRow';
 import { deleteOldCalls } from './retention';
 import { countBlockedCall, deleteOldBlocked } from './blockedCalls';
+import { BUSY_LINKS_CRON, reportBusyLinks } from './busyLinks';
 import { readUsage } from './usage';
 import { readOverview } from './overview';
 import { CALL_GROUPS_SINCE_SQL, CALL_GROUPS_SQL, callsSinceOf, LINK_APPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
-import { dailyCapFor, HAS_DAILY_CAP_SQL, overDailyCap } from './dailyCap';
+import { dailyCapFor, HAS_DAILY_CAP_SQL, minuteLimiter, overDailyCap } from './dailyCap';
 import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, logRefused, type RefusalReason } from './connections';
 import { addressBlocked, addressHashOf, noteFailedAttempt } from './addressLimit';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
@@ -81,7 +82,7 @@ async function sameSecret(a: string, b: string): Promise<boolean> {
 let activeRelease: { id: string; checkedAt: number; stamp?: string } | null = null;
 
 /** Test deployments only (wrangler.pilot-test.jsonc): the split files ship inside the Worker as static assets, for a first test with nothing uploaded to R2. */
-type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; /** CIV-5498: the deployed MCP code's hash (mcp/code-hash.ts, set with --var). */ CODE_HASH?: string; /** CIV-5773: the version the daily deploy gave this code (deployVersion.ts); the repo version when not set. */ MCP_VERSION?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher; /** CIV-5878: atlas-live-read's MacLiveRead entrypoint, called only for a link that opens a Mac-only Live agency. */ LIVE_READ_MAC?: Fetcher };
+type TestEnv = Env & { /** CIV-4354: files requests for more use (wrangler secret). */ LINEAR_API_KEY_MCP_REQUESTS?: string; /** CIV-4354: the request tool's and form's own small rate limit (wrangler.jsonc). */ REQUEST_MORE_LIMIT?: RateLimit; /** CIV-7286: Internal links' own limit a minute (wrangler.jsonc). */ INTERNAL_LIMIT?: RateLimit; ASSETS?: Fetcher; DATA_FROM_ASSETS?: string; BUILD_SHA?: string; /** CIV-5498: the deployed MCP code's hash (mcp/code-hash.ts, set with --var). */ CODE_HASH?: string; /** CIV-5773: the version the daily deploy gave this code (deployVersion.ts); the repo version when not set. */ MCP_VERSION?: string; MCP_LIVE?: R2Bucket; MCP_LIVE_ARCHIVE?: R2Bucket; ATLAS_DATA?: R2Bucket; LIVE_READ?: Fetcher; /** CIV-5878: atlas-live-read's MacLiveRead entrypoint, called only for a link that opens a Mac-only Live agency. */ LIVE_READ_MAC?: Fetcher };
 
 /**
  * The Live tools read the private bucket (CIV-1860; mcp/releaseLivePrivate.ts writes it daily), with a short
@@ -264,13 +265,13 @@ async function callTool(id: unknown, params: NonNullable<JsonRpc['params']>, env
   if (name === REQUEST_MORE_TOOL_NAME) return callRequestTool(id, params.arguments ?? {}, env, ctx, tester, info, run);
   const handler = served(name, env) ? handlers[name] : undefined;
   if (!handler) return rpcError(id, -32602, `Unknown tool ${name}`);
-  const { success } = await env.TESTER_LIMIT.limit({ key: tester.name });
+  const { success } = await minuteLimiter(tester.kind, env).limit({ key: tester.name });
   // Said as a tool result, not a bare HTTP error, so the assistant can tell the person plainly.
   const limited = (message: string, retryAfter: string) => json({ jsonrpc: '2.0', id, result: { content: [{ type: 'text', text: message }], isError: true } }, 200, { 'Retry-After': retryAfter });
   // CIV-5453: every lookup turned away counts toward its link's blocked minute (blocked_calls), the limit or the cap.
   const blocked = () => ctx.waitUntil(countBlockedCall(env.DB, tester.name));
   if (!success) { blocked(); return limited('Too many requests in a short time. Wait a minute and try again.', '60'); }
-  // CIV-4347: Internal links skip the daily cap (the 30-a-minute limit above still holds).
+  // CIV-4347: Internal links skip the daily cap (the limit a minute above still holds).
   if (overDailyCap(tester, env)) {
     const cap = dailyCapFor(tester.dailyCap, env);
     // CIV-4354: how long until it can be used again (the counted call whose ageing out brings the count under the cap),
@@ -559,7 +560,13 @@ export default {
     }
   },
   // #1691: once a day, calls older than the retention period (12 months) are deleted; internal links' calls are kept (CIV-4222).
-  async scheduled(_controller, env, ctx): Promise<void> {
+  async scheduled(controller, env, ctx): Promise<void> {
+    if (controller.cron === BUSY_LINKS_CRON) {
+      const alertKey = (env as TestEnv).LINEAR_API_KEY_MCP_REQUESTS;
+      if (alertKey) ctx.waitUntil(reportBusyLinks(env.DB, new LinearClient(alertKey), new Date()).then(n => console.log(JSON.stringify({ busyLinksReported: n })), e => console.error(JSON.stringify({ error: `busy links not checked: ${e instanceof Error ? e.message : String(e)}` }))));
+      else console.error(JSON.stringify({ error: 'LINEAR_API_KEY_MCP_REQUESTS is not set; busy links are not reported' }));
+      return;
+    }
     ctx.waitUntil(deleteOldCalls(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldCalls: n }))));
     // CIV-5453: the blocked-minute counts age out the same way.
     ctx.waitUntil(deleteOldBlocked(env.DB, new Date()).then(n => console.log(JSON.stringify({ deletedOldBlocked: n }))));

@@ -2,7 +2,7 @@ import { callLogCutoff } from './retention';
 import { MCP_LINK_KIND_KEPT } from '../../../shared/mcpLinks';
 
 /**
- * CIV-5453 (Ryan, 2026-12-13, picked 1 on CIV-5365): each lookup the hosted server turns away (the 30-a-minute limit or
+ * CIV-5453 (Ryan, 2026-12-13, picked 1 on CIV-5365): each lookup the hosted server turns away (the limit a minute or
  * the daily cap) adds one to its link's row for that minute in blocked_calls. One row per link per minute with any
  * blocked call; only the link, the minute and the count are stored.
  */
