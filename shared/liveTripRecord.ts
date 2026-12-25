@@ -36,20 +36,21 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  * The service dates the observations cover whose day is over: every date before the newest one seen (the newest may still
  * be filling), or, with `through`, every date up to and including it (a backfill of a window known to be whole).
  */
-export function completeDates(obs: readonly ObsFile[], through?: string): string[] {
+export function completeDates(obs: readonly ObsFile[], through?: string, from?: string): string[] {
   const all = new Set<string>();
   for (const o of obs) { for (const r of o.runs) all.add(r.date); for (const u of o.unmatched) all.add(u.date); }
-  const dates = [...all].sort();
+  // A stray trip dated before the first day read would make a near-empty file for that day, and a saved day is never replaced.
+  const dates = [...all].sort().filter(d => !from || d >= from);
   if (through) return dates.filter(d => d <= through);
   return dates.slice(0, -1);
 }
 
 /** One file's content per complete service date, in a fixed order so a rerun builds the same bytes. */
-export function buildTripRecords(obs: readonly ObsFile[], through?: string): Map<string, TripRecordDay> {
+export function buildTripRecords(obs: readonly ObsFile[], through?: string, from?: string): Map<string, TripRecordDay> {
   const out = new Map<string, TripRecordDay>();
   const agency = obs[0]?.agency;
   if (!agency) return out;
-  for (const date of completeDates(obs, through)) {
+  for (const date of completeDates(obs, through, from)) {
     const trips: TripRecordTrip[] = [], unmatched: TripRecordUnmatched[] = [];
     for (const o of obs) {
       for (const r of o.runs) if (r.date === date) trips.push({ route: o.route, tripId: r.tripId, directionId: r.directionId, vehicleId: r.vehicleId ?? null, stops: r.stops.map(s => [s.stopId, Math.round(s.t), Math.round(s.delaySec)]) });
@@ -92,4 +93,14 @@ export function backfillWindows(yesterday: string, keptDays: number, chunkDays: 
   const day = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
   for (let covered = 0; covered < keptDays; covered += chunkDays) out.push({ through: day(yesterday, -covered), days: chunkDays });
   return out;
+}
+
+/** The windows with a day not saved yet, so a backfill that ran out of time goes on where it stopped. */
+export async function windowsLeft<W extends { through: string; days: number }>(windows: readonly W[], saved: (date: string) => Promise<boolean>): Promise<W[]> {
+  const left: W[] = [];
+  for (const w of windows) {
+    const dates = Array.from({ length: w.days }, (_, i) => new Date(Date.parse(`${w.through}T00:00:00Z`) - i * 86400000).toISOString().slice(0, 10));
+    if (!(await Promise.all(dates.map(saved))).every(Boolean)) left.push(w);
+  }
+  return left;
 }
