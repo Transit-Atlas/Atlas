@@ -116,12 +116,14 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5764: a route asked with no agency.
   routeNumberAgencies: (route: string, n: number, byName = false) => {
     const named = byName ? `with "${route}" in its name` : `named "${route}"`;
-    return n === 0 ? `No agency in Atlas runs a weekday route ${named}.${byName ? ' The timetable may use another name or only a number for it, so ask which agency or city is meant, and never say there\'s no such route.' : ''}` : n === 1 ? `One agency in Atlas runs a weekday route ${named}.` : `${n} agencies in Atlas run a weekday route ${named} (the biggest networks first).`;
+    return n === 0 ? `No agency in Atlas runs a weekday route ${named}.${byName ? ' The timetable may use another name or only a number for it, so ask which agency or city is meant, and never say there\'s no such route.' : ''}` : n === 1 ? `One agency in Atlas runs a weekday route ${named}.` : `${n} agencies in Atlas run a weekday route ${named} (${byName ? 'the closest names first, then the biggest networks' : 'the biggest networks first'}).`;
   },
   routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. In the same reply, say what Atlas can\'t do whichever agency they mean: a late cut-off goes to ' + CUTOFF_LIMITS.lateAfterMin.max + ' minutes at most and in steps of ' + CUTOFF_LIMITS.lateAfterMin.step + ', so a longer or finer one can\'t be used (offer the nearest it takes, never round silently); and Atlas can\'t tell which vehicle is the person\'s own. Say only the one the question touches. If the conversation already named a city or agency, call find_route again with it.',
   // CIV-6292: routes out for a break, listed beside the running ones.
   notRunningNow: 'A route with a status isn\'t running now: say so, with the day it\'s back. Atlas has no figures for it until then.',
   // #1889: one agency runs it, so there is nothing to ask.
+  /** CIV-7392 (Strategy, 2026-12-25): one agency, several routes with the name (TTC 29 Dufferin and 929 Dufferin Express). */
+  routeNameSeveral: 'Only one agency has routes with this name, and it has more than one. Ask which one is meant, or name the agency and answer for each route listed; never answer for one as if it were the only one. If the conversation named a different city or agency, call find_route again with it.',
   routeNumberOne: 'Only this agency runs a route of this name, so answer for it without asking which is meant: call the other tools with the agency and route exactly as listed here, and name the agency in the answer. If the conversation named a different city or agency, call find_route again with it.',
   // CIV-4987 (#1542): a route's name given as the agency ("E Line") matches no agency's name at all.
   findRouteNoAgency: 'No agency has a name like this. If it is a route\'s name, call find_route again with the agency that runs it (its city works too) as agency and this name as route; if the agency isn\'t known, ask which city or agency is meant.',

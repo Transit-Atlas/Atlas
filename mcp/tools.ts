@@ -170,7 +170,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         matches: cut.rows,
         ...(cut.truncated ? { more: cut.leftOut } : {}),
         ...(stopped.length ? { notRunningNow: stopped, notRunningNote: MCP_ANSWER_NOTES.notRunningNow } : {}),
-        note: running.length + stopped.length > 1 ? MCP_ANSWER_NOTES.routeNumberAsk : running.length + stopped.length ? MCP_ANSWER_NOTES.routeNumberOne : MCP_ANSWER_NOTES.findRouteNoAgency,
+        note: running.length + stopped.length > 1 ? MCP_ANSWER_NOTES.routeNumberAsk : running.length + stopped.length ? (running[0]?.routes ? MCP_ANSWER_NOTES.routeNameSeveral : MCP_ANSWER_NOTES.routeNumberOne) : MCP_ANSWER_NOTES.findRouteNoAgency,
       });
     }
     let found: Awaited<ReturnType<typeof data.closestAgencies>>, how: string;

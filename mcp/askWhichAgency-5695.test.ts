@@ -70,16 +70,34 @@ describe('find_route lists the agencies that run a route asked with no agency (C
       rankAgencies: async () => agencies.map((a, i) => ({ slug: a.slug, name: a.name, region: a.region, country: null, partOf: null, railRoutes: 0, weekdayRoutes: 3 - i, kind: 'bus' as const })),
       routeNameText: async () => routes,
     } as never);
-    const ask = async (route: string) => handlers.find_route({ route }) as Promise<{ result: string; matches: unknown[] }>;
+    const ask = async (route: string) => handlers.find_route({ route }) as Promise<{ result: string; note: string; matches: unknown[] }>;
     const both = [{ agency: 'Fixture big', region: 'Ontario', routes: ['29 Dufferin', '929 Dufferin Express'] }, { agency: 'Fixture small', region: 'Ontario', route: 'Dufferin' }];
     for (const asked of ['Dufferin', 'the Dufferin', 'the dufferin bus']) expect((await ask(asked)).matches).toEqual(both);
-    expect((await ask('the Dufferin')).result).toBe('2 agencies in Atlas run a weekday route with "Dufferin" in its name (the biggest networks first).');
+    expect((await ask('the Dufferin')).result).toBe('2 agencies in Atlas run a weekday route with "Dufferin" in its name (the closest names first, then the biggest networks).');
     expect((await ask('King')).matches).toEqual([{ agency: 'Fixture big', region: 'Ontario', routes: ['King Shuttle', '504 King'] }]);
+    expect((await ask('King')).note).toBe(MCP_ANSWER_NOTES.routeNameSeveral);
+    for (const asked of ['King subway', 'the King line', 'Kîng']) expect((await ask(asked)).matches).toHaveLength(1);
     expect((await ask('9')).matches).toEqual([]);
     expect((await ask('Queen')).matches).toEqual([]);
     // A name with a number in it is still matched as a number is.
     expect((await ask('Line 1')).result).toBe('No agency in Atlas runs a weekday route named "Line 1".');
     expect((await ask('Route 66')).matches).toEqual([{ agency: 'Fixture other', region: 'Ontario', route: 'Route 66' }]);
     expect((await ask('Main')).result).toBe('No agency in Atlas runs a weekday route with "Main" in its name. The timetable may use another name or only a number for it, so ask which agency or city is meant, and never say there\'s no such route.');
+  });
+
+  it('lists an agency whose route has just that name before bigger ones that only hold it, and finds a route on a break by name', async () => {
+    const data = await import('./atlasData');
+    const { handlers } = await import('./tools');
+    const agencies = Array.from({ length: 12 }, (_, i) => ({ slug: `fixture-${i}`, name: `Fixture ${i}`, region: 'Ontario', cities: [], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] }));
+    data.useStore({
+      ...memoryStore({ catalog: agencies, meta: {}, files: Object.fromEntries(agencies.map(a => [a.slug, []])) }),
+      rankAgencies: async () => agencies.map((a, i) => ({ slug: a.slug, name: a.name, region: a.region, country: null, partOf: null, railRoutes: 0, weekdayRoutes: 20 - i, kind: 'bus' as const })),
+      routeNameText: async () => Object.fromEntries(agencies.map((a, i) => [a.slug, i === 11 ? '4 King\t4 King' : '321 King George\t321 King George'])),
+      agenciesWithStopped: async () => new Set(['fixture-3']),
+      stoppedRoutes: async (slug: string) => (slug === 'fixture-3' ? [{ routeId: 'x', shortName: '7', longName: 'Dufferin Express', routeType: 3, backOn: '2099-01-04' }] : []),
+    } as never);
+    const ask = async (route: string) => handlers.find_route({ route }) as Promise<{ matches: Array<{ agency: string }>; notRunningNow?: unknown[] }>;
+    expect((await ask('King')).matches[0].agency).toBe('Fixture 11');
+    expect((await ask('the Dufferin bus')).notRunningNow).toHaveLength(1);
   });
 });

@@ -5,7 +5,7 @@ import { readingPassesHeadwayFilter, type RouteFilterReading } from '../../share
 import { modeLabel } from '../../shared/modes';
 import { MODE_DEFINITIONS, PEOPLE_MOVER_MODE, RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE } from '../../shared/rules/modes';
 import { mayRedistribute } from '../../shared/rules/redistribution';
-import { availableAgencies, hasWholeWords } from './catalog';
+import { availableAgencies, hasWholeWords, withoutAccents } from './catalog';
 import { hasPeriodWait } from './routes';
 import { index, setIndex, store } from './state';
 import { routeName as mapRouteName } from '../routeName';
@@ -103,7 +103,8 @@ export async function routeLongNames(slug: string): Promise<Map<string, string |
 export const routeNameLine = (agency: { slug: string; name: string }, [route, name]: RouteLabel): string =>
   `${mapRouteName(agency, route, name)}\t${route}${name && name !== route ? ` ${name}` : ''}`;
 const lineLabel = (line: string) => line.split('\t')[0];
-const lineMatches = (line: string, q: string) => hasWholeWords(line.includes('\t') ? line.split('\t')[1] : line, q);
+const rawOf = (line: string) => (line.includes('\t') ? line.split('\t')[1] : line);
+const lineMatches = (line: string, q: string) => hasWholeWords(withoutAccents(rawOf(line)), withoutAccents(q));
 
 /** CIV-5764: whether a route-name line (routeNameLine) is a route whose short name is exactly this one ("29", not "129" or "29A"). */
 export function lineRunsRoute(line: string, route: string): boolean {
@@ -117,18 +118,29 @@ export function lineRunsRoute(line: string, route: string): boolean {
  * only a route's short name answers.
  */
 export function routeNameAsked(route: string): string | null {
-  const words = route.trim().replace(/^the\s+/i, '').replace(/\s+(bus|streetcar|tram|train|ferry|route)$/i, '').trim();
+  const words = route.trim().replace(/^the\s+/i, '').replace(/\s+(bus|streetcar|tram|train|ferry|route|subway|subway line)$/i, '').trim();
   return /\d/.test(words) || words.length < 3 ? null : words;
 }
+
+/** A route's name on its own, to tell the name asked from a longer one that holds it: without its number, "the" or the word line ("Hudson Line" is Metro-North's Hudson). */
+const bareName = (text: string) => withoutAccents(text).toLowerCase().replace(/^\S*\d\S*\s+/, '').replace(/^the\s+/, '').replace(/\s+line$/, '').trim();
+const isRouteNamed = (line: string, name: string) => bareName(rawOf(line)) === bareName(name);
 
 type RunningRoute = { agency: string; region: string | null; route?: string; routes?: string[]; routesMore?: string };
 /**
  * CIV-5764: every agency this server has schedules for that runs a weekday route with exactly this short name, biggest
  * network first, each with the route as the map names it; for a route number asked with no agency (CIV-5695: ask which).
- * CIV-7392: asked by name, the agencies whose routes hold the name too (TTC 29 Dufferin), with up to six of those routes.
+ * CIV-7392: asked by name, the agencies whose routes hold the name too (TTC 29 Dufferin), with up to six of those routes; the ones with a route of just that
+ * name come first, so ten big networks' King George or King Street never hide a small one's King.
  */
 export async function agenciesRunningRoute(route: string): Promise<RunningRoute[]> {
-  const named = routeNameAsked(route);
+  const named = routeNameAsked(route), found = await runningRoute(route, named);
+  // "The Yonge line" where no name holds the word line.
+  return !found.length && named && /\s+line$/i.test(named) ? runningRoute(route, named.replace(/\s+line$/i, '')) : found;
+}
+async function runningRoute(route: string, named: string | null): Promise<RunningRoute[]> {
+  const exact = new Set<string>();
+  const inOrder = (all: RunningRoute[]) => [...all.filter(x => exact.has(x.agency)), ...all.filter(x => !exact.has(x.agency))];
   const have = new Set((await availableAgencies()).map(a => a.slug));
   const pick = (a: { name: string; region: string | null }, lines: readonly string[]) => {
     if (!named) {
@@ -138,20 +150,21 @@ export async function agenciesRunningRoute(route: string): Promise<RunningRoute[
     // Every match, never only the first that begins with the words: "King Shuttle" would hide 504 King.
     const { routes, routesMore } = routesNamed(lines, named);
     if (!routes.length) return [];
+    if (lines.some(l => l && isRouteNamed(l, named))) exact.add(a.name);
     return [{ agency: a.name, region: a.region, ...(routes.length === 1 ? { route: routes[0] } : { routes }), ...(routesMore ? { routesMore } : {}) }];
   };
   if (store.routeNameText) {
     const [agencies, texts] = await Promise.all([rankAgencies(), store.routeNameText()]);
-    return (agencies ?? []).filter(a => have.has(a.slug)).sort((x, y) => y.weekdayRoutes - x.weekdayRoutes)
-      .flatMap(a => pick(a, (texts?.[a.slug] ?? '').split('\n')));
+    return inOrder((agencies ?? []).filter(a => have.has(a.slug)).sort((x, y) => y.weekdayRoutes - x.weekdayRoutes)
+      .flatMap(a => pick(a, (texts?.[a.slug] ?? '').split('\n'))));
   }
-  return ((await agencyIndex()) ?? []).filter(a => have.has(a.slug)).sort((x, y) => (y.days.Weekday?.length ?? 0) - (x.days.Weekday?.length ?? 0))
-    .flatMap(a => pick({ name: a.name, region: a.region ?? null }, (a.days.Weekday ?? []).map(r => routeNameLine(a, [r.route, r.name ?? null]))));
+  return inOrder(((await agencyIndex()) ?? []).filter(a => have.has(a.slug)).sort((x, y) => (y.days.Weekday?.length ?? 0) - (x.days.Weekday?.length ?? 0))
+    .flatMap(a => pick({ name: a.name, region: a.region ?? null }, (a.days.Weekday ?? []).map(r => routeNameLine(a, [r.route, r.name ?? null])))));
 }
 
 /** Up to six of these route-name lines' routes that hold the text as whole words, with what was left out. */
 function routesNamed(lines: readonly string[], text: string): { routes: string[]; routesMore?: string } {
-  const cut = cutList([...new Set(lines.filter(line => line && lineMatches(line, text)).map(lineLabel))], 6);
+  const cut = cutList([...new Set(lines.filter(line => line && (lineMatches(line, text) || isRouteNamed(line, text))).map(lineLabel))], 6);
   return { routes: cut.rows, ...(cut.truncated ? { routesMore: MCP_ANSWER_NOTES.routeNamesMore(cut.leftOut) } : {}) };
 }
 
