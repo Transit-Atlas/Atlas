@@ -35,7 +35,8 @@
  * - Release gate: each agency's dry-run verdict (processed, refused, failed) and its red and yellow flags.
  *
  * Run:
- *   npx tsx scripts/audit/compare-dry-runs.ts --base=<dir> --change=<dir> [--base-src=<base checkout>] [--target=slug,slug] [--out=<file.md>] [--json=<file.json>]
+ *   npx tsx scripts/audit/compare-dry-runs.ts --base=<dir> --change=<dir> [--base-src=<base checkout>] [--target=slug,slug] [--out=<file.md>] [--json=<file.json>] [--allow-timetable-mismatch]
+ * It stops when the two sides read different timetables for any agency (CIV-7280), unless told to go on.
  * --base-src: the base commit's checkout, whose map colour, overlay and stop-card code reads the base side; without it this
  * checkout's reads both, and the summary says a change to that code itself won't show.
  */
@@ -50,6 +51,7 @@ import { diffOverlays, loadOverlayFn, overlayShapes, type OverlayFn } from './ov
 import { emptyCounts, mergeCounts, routeDayCountLines, sideCounts } from './routeDayCounts.js';
 import { diffStopCards, loadStopCardCode, stopCardRows, type StopCardCode } from './stopCardDiffs.js';
 import { NOT_ON_SITE_REASON } from '../../pipeline/reprocessArgs.js';
+import { ALLOW_TIMETABLE_MISMATCH, timetableCheck, type TimetableReport } from '../../pipeline/timetablesUsed.js';
 import type { AgencyStopEdges } from '../../shared/stopEdges.js';
 
 export const EXAMPLES_PER_KIND = 20;
@@ -556,6 +558,9 @@ async function main(): Promise<void> {
   const baseDir = arg('base');
   const changeDir = arg('change');
   if (!baseDir || !changeDir) throw new Error('Usage: npx tsx scripts/audit/compare-dry-runs.ts --base=<dir> --change=<dir> [--base-src=<base checkout>] [--target=slug,slug] [--out=<file.md>] [--json=<file.json>]');
+  const sides = { base: readSide(resolve(baseDir)), change: readSide(resolve(changeDir)) };
+  const timetables = timetableCheck(sides.base.report as TimetableReport | null, sides.change.report as TimetableReport | null);
+  if (timetables.error && !process.argv.includes(ALLOW_TIMETABLE_MISMATCH)) throw new Error(timetables.error);
   const target = (arg('target') ?? '').split(/[\s,]+/).filter(Boolean);
   const baseSrc = arg('base-src');
   const changeFn = await loadOverlayFn();
@@ -563,7 +568,9 @@ async function main(): Promise<void> {
   const changeCards = await loadStopCardCode();
   const stopCards = { base: baseSrc ? await loadStopCardCode(resolve(baseSrc)) : changeCards, change: changeCards, sameCode: !baseSrc };
   const colours = { base: await loadMapColourCode(baseSrc && resolve(baseSrc)), change: OWN_MAP_COLOURS, sameCode: !baseSrc };
-  const { diffs, compared, leftOut, notes, sizes, counts } = compareSides(readSide(resolve(baseDir)), readSide(resolve(changeDir)), overlays, stopCards, colours);
+  const { diffs, compared, leftOut, notes, sizes, counts } = compareSides(sides.base, sides.change, overlays, stopCards, colours);
+  const timetableNote = timetables.error ?? timetables.warning;
+  if (timetableNote) notes.unshift(timetableNote);
   const summary = renderSummary(diffs, { target, compared, leftOut, notes, sizes, counts });
   const out = arg('out');
   const json = arg('json');
