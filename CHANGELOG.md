@@ -147,7 +147,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Atlas Studio
 
-- **Atlas Studio no longer ends a route's evening hours at a branch's last bus**: Chicago's 28 southbound read "every 14 min from 7 PM to 7:02 PM" on weekdays, though its buses run past midnight.
+- **Atlas Studio ends a route's hours at the last bus people can board there, and says when others leave later from other stops**: some hours stopped at a branch's last bus (Chicago's 28 at 7:02 PM, though it runs past midnight), and others ran on past the last one.
 - **Studio follows the map as you pan, draws its routes as it opens, and opens the agency your link names**: it kept a city's card after you panned away, a first load usually showed nothing and named the agency twice, and a Studio link could open over Toronto or turn into the TTC; Studio Live now picks one agency at a time from an Agencies chip.
 - **Studio's Live colours routes by how far apart vehicles are now, in the map's frequency colours**: the new Frequency view is the default at Now and marks routes with too few vehicles as not measured.
 - **Studio's Live shows, lists and finds the buses and routes in view**: vehicles and routes were missing (TTC, Spokane, TTC 512), the map ignored its filters (Halifax), the list ignored where the map was (MiWay) or split off branch buses, only some cities listed running routes with late counts, and a bus can now be found by its number.

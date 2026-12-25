@@ -71,7 +71,7 @@ export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
  * already runs when any part starts, unless that stretch's day only starts after another's first: its early bus was the night before's (CTA 21's
  * branch on Sunday, 12:20 AM and then 9:02; the route starts at 6:12). CTA 28's weekday evening read "to 7:02 PM", a branch's last; buses run to 12:42 AM.
  * `untilMorning`: such a stretch still has buses after 2 AM, so its next ones may follow the same night (CTA 9 runs all night, its day ending at
- * 4:52 AM): the overnight part then names no last bus.
+ * 4:52 AM): the overnight part then names no last bus. Only with a bus in the hour before 6 AM: TTC 352's last to Sunnybrook leaves about 4:55 AM.
  */
 function directionDay(rows: RouteRows['rows'], dirId: string | number): { first: number; last: number; surelyFirst: boolean; firstStop?: string; lastStop?: string; untilMorning?: boolean } | null {
   const own = cardRows(rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId));
@@ -90,7 +90,8 @@ function directionDay(rows: RouteRows['rows'], dirId: string | number): { first:
   const runsAlready = (s: (typeof stretches)[number]) => { const at = dayHours([s]); return s.span?.last != null && s.span.first == null && !(at.length && Math.min(...at) >= Math.floor(known / 60)); };
   const first = !Number.isFinite(known) || stretches.some(runsAlready) ? 0 : known;
   const hours = dayHours([...own, ...stretches]);
-  const untilMorning = spans.some(s => s.first === 0 && s.last > PERIOD_MINUTES.overnight.start);
+  const beforeMorning = PERIOD_MINUTES.overnight.end / 60 - 1;
+  const untilMorning = spans.some(s => s.first === 0 && s.last > PERIOD_MINUTES.overnight.start) && hours.some(h => h === beforeMorning || h === beforeMorning - MINUTES_PER_DAY / 60);
   return { first, last, ...(untilMorning ? { untilMorning } : {}), surelyFirst: first > 0 && hours.every(h => h >= Math.floor(first / 60)), firstStop: first > 0 ? spans.find(s => s.first === first)?.stop : undefined, lastStop: spans.find(s => s.last === last)?.stop };
 }
 
@@ -119,8 +120,9 @@ export interface LastBuses {
   /**
    * The last departure people can board, given the last time the rows hold at a stop, which can be an arrival (Calgary 9, 1:43 AM): at that stop,
    * or, where every trip ends there (Loudoun County 351), at the direction's first stop. Null where the timetable gives neither.
+   * `night`: a last after 2 AM, followed to the night's end (Infinity where buses go on past 6 AM).
    */
-  boarded: (dirId: string | number, stop: string, last: number) => { last: number; stop: string } | null;
+  boarded: (dirId: string | number, stop: string, last: number) => { last: number; stop: string; night?: true } | null;
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
   later: (dirId: string | number, stop: string | undefined, after: number) => { towards: string[]; last: number } | null;
   /** Those, for every direction whose line ended, as one sentence. */
@@ -152,7 +154,7 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
     const read = shared ? stretchDay(rows, d.dirId) : directionDay(rows, d.dirId);
     // An end is the last bus people can board at its stop, never a last trip's arrival there.
     const boarded = read && buses && read.lastStop != null && Number.isFinite(read.last) ? buses.boarded(d.dirId, read.lastStop, read.last) : undefined;
-    const day = read && boarded !== undefined ? { ...read, last: boarded?.last ?? Infinity, lastStop: boarded?.stop } : read;
+    const day = read && boarded !== undefined ? { ...read, last: boarded?.last ?? Infinity, lastStop: boarded?.stop, untilMorning: read.untilMorning && !boarded?.night } : read;
     // Where the direction's day starts or ends inside this part, the line runs from or to that trip, not the part's own end. A
     // branch's own line keeps the part's ends: the direction's first trip may be another branch's.
     const whole = shared || d.lines.length === 1;

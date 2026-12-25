@@ -27,6 +27,11 @@ describe("a direction's last bus", () => {
   it('CTA 9 overnight: runs all night, so its day ending at 4:52 AM is no last bus', () => {
     expect(line('cta9', 'overnight').schedule).toBe('Every 31 min from 2 AM to 6 AM');
   });
+  it('a night route that stops before 5 AM ends at its last bus (TTC 352 to Sunnybrook; made from CTA 9 without its 5 AM hour)', () => {
+    const made = JSON.parse(JSON.stringify(rows.cta9), (k, v) => (k === 'departuresByHour' && v ? Object.fromEntries(Object.entries(v).filter(([h]) => h !== '5' && h !== '29')) : v)) as RouteRows['rows'];
+    expect(JSON.stringify(made)).not.toBe(JSON.stringify(rows.cta9));
+    expect(cardPeriodFor({ rows: made }, 'overnight', undefined, id => id).schedule).toMatch(/to 4:\d\d AM/);
+  });
   it('CTA 21 on Sunday: from its first bus at 6:12 AM, though a branch has one at 12:20 AM and then none until 9:02', () => {
     expect(line('cta21Sunday', 'amPeak').schedule).toContain('to 25th Street & Michigan: Every 20 min from 6:12 AM to 9 AM');
   });
@@ -68,10 +73,26 @@ describe('the last bus people can board, and the later ones from other stops', (
     const said = await lateLine([['Far End', last - 60, last - 30], ['Far End', last - 30, last], ['Garage', last + 3, null], ['Garage', last + 15, null]]);
     expect(said).toMatch(/to 1:30 AM;.*\. Other buses on this route leave later from other stops, toward Garage; the last leaves at 1:45 AM\.$/);
     expect(await lateLine([['Far End', last - 30, last]])).not.toContain('Other buses');
+    // Named as the card names a destination, not in the file's capitals (Calgary 9).
+    expect(await lateLine([['Far End', last - 30, last], ['DALHOUSIE STATION', last + 15, null]])).toContain('toward Dalhousie Station;');
     // The rows' last isn't this trip's: it calls at the stop itself, so it isn't one that leaves from other stops.
     expect(await lateLine([['Far End', last - 30, last], ['Far End', last + 5, last + 20]])).not.toContain('Other buses');
     // The line's own last bus, further along its route, is not a later one.
     expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 15, null]])).toMatch(/toward Garage; the last leaves at 1:45 AM\.$/);
+  });
+  it('reads a night written as two days through to its last bus: TTC 352 to Sunnybrook, 28:25 and then 4:44 and 4:55', async () => {
+    const at = lastsOfDirections(rows.cta9)[0];
+    const night = async (starts: number[]) => {
+      const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Start', at.stop, 'End'], routes: [['9', '9']], headsigns: ['X'], tripDirections: starts.map(() => at.dirId),
+        trips: starts.map(s => [0, 0, 1, [0, s - 5, s - 5, 1, s, s, 2, s + 9, s + 9]]) as Timetable['trips'] };
+      const { index, shards } = splitTimetable(t);
+      data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
+      return (await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta9 }, 'Weekday', ['9'], 'buses'))!.boarded(at.dirId, at.stop, at.last);
+    };
+    expect(await night([1675, 1705, 284, 295, 700])).toMatchObject({ last: 295 + 1440, night: true });
+    // On past 6 AM: no last bus. A morning that starts more than 90 minutes later is the next day's.
+    expect(await night([1675, 1705, 284, 295, 345, 375])).toMatchObject({ last: Infinity });
+    expect(await night([1600, 320, 375])).toMatchObject({ last: 1600 });
   });
   it('gives each way its own last where both have later buses (AC Transit 86)', () => {
     expect(MCP_ANSWER_NOTES.laterFromOtherStops('buses', [{ towards: ['Mack Street'], last: 1441 }, { towards: ['Hayward BART'], last: 1438 }])).toBe('Other buses on this route leave later from other stops: the last toward Mack Street at 12:01 AM, and the last toward Hayward BART at 11:58 PM.');
