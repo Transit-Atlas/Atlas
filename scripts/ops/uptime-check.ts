@@ -21,6 +21,9 @@
  * answered an error on Vercel for weeks with every check green.
  *
  * CIV-7195: a page is up only when its main script loads too. The page's tag alone stays in a page that shows blank.
+ *
+ * CIV-7195: www's DNS record is checked too, since no bot check stands in front of it (siteDns.ts, which also lists what
+ * it can't see).
  */
 import { pathToFileURL } from 'node:url';
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
@@ -30,6 +33,7 @@ import { BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, MCP_WORKERS_DEV_ORIGIN, RELEASE_P
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest.ts';
 import { PREVIEW_BOT } from './site-compare.ts';
 import { silentIssueReason, silentReason } from './recorderSilent.ts';
+import { SITE_DNS_CHECK_NAME, siteDnsCheck } from './siteDns.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 import { savedWorkerRoutes, type WorkerRoutes } from './workerRoutes.ts';
 
@@ -251,8 +255,9 @@ export async function check(target: UptimeTarget, routes: SavedRoutes = savedWor
 }
 
 /** The log line of one address: every run says which answers were read, so a bot check isn't mistaken for a good page. */
-export function uptimeLine(name: string, { reason, botCheck, shown, ofScript }: UptimeResult): string {
+export function uptimeLine(name: string, { reason, botCheck, shown, ofScript }: UptimeResult, unread?: string): string {
   if (reason) return `DOWN ${name}: ${reason}`;
+  if (unread) return `not read: ${name} (${unread})`;
   if (shown) return `up   ${name} (a bot check answered; its Worker gives the real ${ofScript ? "page, its script not read," : 'answer,'} and the address leads to it)`;
   if (ofScript) return `not read: ${name}'s main script (a bot check answered; the page was read)`;
   return botCheck ? `not read: ${name} (a bot check answered)` : `up   ${name}`;
@@ -274,9 +279,10 @@ async function checkRecorder(): Promise<{ log: string; issue: string } | null> {
 
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
-  const [first, firstRecorder] = await Promise.all([Promise.all(UPTIME_TARGETS.map(t => check(t))), checkRecorder()]);
+  const wwwHost = new URL(SITE_URL).host;
+  const [first, firstRecorder, firstDns] = await Promise.all([Promise.all(UPTIME_TARGETS.map(t => check(t))), checkRecorder(), siteDnsCheck(wwwHost)]);
   const failures: UptimeFailure[] = [];
-  if (first.some(r => r.reason) || firstRecorder) await new Promise(r => setTimeout(r, RETRY_AFTER_MS));
+  if (first.some(r => r.reason) || firstRecorder || firstDns.reason) await new Promise(r => setTimeout(r, RETRY_AFTER_MS));
   for (const [i, target] of UPTIME_TARGETS.entries()) {
     const result = first[i]!.reason ? await check(target) : first[i]!; // Only a check that failed is tried again.
     console.log(uptimeLine(target.name, result));
@@ -286,6 +292,10 @@ async function main(): Promise<void> {
   const recorder = firstRecorder ? await checkRecorder() : null; // The same two-in-a-row rule: only a failed check is tried again.
   console.log(`${recorder ? 'DOWN' : 'up  '} ${RECORDER_CHECK_NAME}${recorder ? `: ${recorder.log}` : ''}`);
   if (recorder) failures.push({ name: RECORDER_CHECK_NAME, reason: recorder.issue });
+
+  const dns = firstDns.reason ? await siteDnsCheck(wwwHost) : firstDns;
+  console.log(uptimeLine(SITE_DNS_CHECK_NAME, dns, dns.unread));
+  if (dns.reason) failures.push({ name: SITE_DNS_CHECK_NAME, reason: dns.reason });
 
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
   const open = dryRun ? null : await findOpenIssueByTitle(UPTIME_ISSUE_TITLE);
