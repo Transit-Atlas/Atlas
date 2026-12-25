@@ -254,7 +254,8 @@ export function withScheduleWarning<T extends Record<string, (args: Args) => unk
     const named = await namedAgency(args);
     const out = await withTemporarySchedule(scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone)), args, name, named);
     // CIV-5279: an agency found by a place it serves is named as such, so its answer never reads as another agency's.
-    const byPlace = named && out && typeof out === 'object' && !Array.isArray(out) && await data.foundByPlaceOnly(named, String(args.agency)) ? { ...out, agencyReadAsPlaceNote: MCP_ANSWER_NOTES.agencyReadAsPlace(String(args.agency), named.name) } : out;
+    const place = named && out && typeof out === 'object' && !Array.isArray(out) ? await data.foundByPlace(named, String(args.agency)) : null;
+    const byPlace = named && place ? { ...(out as object), agencyReadAsPlaceNote: MCP_ANSWER_NOTES.agencyReadAsPlace(String(args.agency), named.name, place) } : out;
     return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? byPlace : withFeedCredits(byPlace);
   }])) as T;
 }

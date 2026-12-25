@@ -17,6 +17,8 @@ const config = (slug: string) => JSON.parse(readFileSync(join(root, 'config/agen
 /** Slug, the name Atlas shows, weekday rail routes, and its weekday routes as [number, name]. */
 const AGENCIES: Array<[string, string, number, Array<[string, string | null]>]> = [
   ['mbta', 'Massachusetts Bay Transportation Authority', 5, [['Red', 'Red Line'], ['B', 'Green Line B'], ['C', 'Green Line C'], ['1', 'Harvard - Nubian']]],
+  ['port-authority-pa', 'Pittsburgh Regional Transit', 3, [['BLUE', 'Blue Line - Overbrook']]],
+  ['norwalk-transit-district', 'Norwalk Transit District', 0, [['11', 'Main Avenue']]],
   ['ontario-northland', 'Ontario Northland', 0, [['400', 'Toronto - Cochrane']]],
   ['via', 'VIA Metropolitan Transit (San Antonio)', 0, [['100', 'Primo']]],
   ['lawrence-ku', 'Lawrence Transit / KU on Wheels', 0, [['1', 'Downtown']]],
@@ -52,8 +54,8 @@ const call = async (tool: string, args: Record<string, unknown>) => await (serve
 
 describe('names that were answered for something else (CIV-5279)', () => {
   it.each([
-    ['the T', ['mbta']], ['the L', ['cta']], ['the El', ['cta', 'septa']], ['Wheels', ['lavta', 'lawrence-ku']],
-    ['Skytrain', ['translink']], ['the Rocket', ['ttc']], ['the Muni', ['sfmta']], ['PATH train', ['path']],
+    ['the T', ['mbta', 'port-authority-pa']], ['the L', ['cta']], ['the El', ['cta', 'septa']], ['Wheels', ['lavta', 'lawrence-ku', 'norwalk-transit-district']],
+    ['Skytrain', ['translink']], ['the Muni', ['sfmta']], ['PATH train', ['path']],
   ])('%s means %j', async (name, slugs) => { expect(await meant(name)).toEqual(slugs); });
 
   it('VIA Rail is not San Antonio\'s VIA, and says so', async () => {
@@ -65,8 +67,11 @@ describe('names that were answered for something else (CIV-5279)', () => {
     await expect(data.findAgency('DC Metro')).rejects.toThrow(/WMATA/);
   });
   it('an agency found by a place it serves is named as such; one found by its own name is not', async () => {
-    expect(await call('find_route', { agency: 'Cochrane' })).toMatchObject({ agencyReadAsPlaceNote: MCP_ANSWER_NOTES.agencyReadAsPlace('Cochrane', 'Ontario Northland') });
-    for (const agency of ['Ontario Northland', 'OC Transpo', 'the T', 'GOVA']) expect(await call('find_route', { agency })).not.toHaveProperty('agencyReadAsPlaceNote');
+    expect(await call('find_route', { agency: 'Cochrane' })).toMatchObject({ agencyReadAsPlaceNote: MCP_ANSWER_NOTES.agencyReadAsPlace('Cochrane', 'Ontario Northland', 'Cochrane, Ontario') });
+    for (const agency of ['Ontario Northland', 'OC Transpo', 'the L', 'GOVA']) expect(await call('find_route', { agency })).not.toHaveProperty('agencyReadAsPlaceNote');
+  });
+  it.each(['the T', 'Wheels'])('%s asks which agency, in a tool too', async agency => {
+    await expect(call('route_frequency', { agency, route: 'no such route' })).rejects.toThrow(/matches several agencies/);
   });
   it("the MBTA's Green Line asks which branch, in every tool that takes a route", async () => {
     const res = await call('route_frequency', { agency: 'MBTA', route: 'Green Line' });

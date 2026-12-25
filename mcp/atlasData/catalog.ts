@@ -346,14 +346,17 @@ export async function noAgencyMatching(query: unknown, list?: CatalogAgency[]): 
 }
 
 /**
- * CIV-5279: true when an agency was found only by a place it serves ("Cochrane" is Ontario Northland): no word typed is in any
- * name of its own, so the answer says which agency it is about.
+ * CIV-5279: the place, with its state or province, that alone found an agency ("Cochrane" is "Cochrane, Ontario", which Ontario
+ * Northland serves), so the answer says which agency it is about; null where a word typed is in a name of its own.
  */
-export async function foundByPlaceOnly(a: CatalogAgency, query: string): Promise<boolean> {
+export async function foundByPlace(a: CatalogAgency, query: string): Promise<string | null> {
   const meta = await store.meta();
   const own = new Set([...matchNamesOf(a, meta, false), ...(meta.get(a.slug)?.searchAliases ?? [])].flatMap(nameWords));
   const typed = nameWords(query);
-  return typed.length > 0 && !typed.some(w => own.has(w)) && (a.cities ?? []).some(c => hasWholeWords(withoutAccents(c), withoutAccents(query)));
+  if (!typed.length || typed.some(w => own.has(w))) return null;
+  // A place in a county or district names it in between ("Cochrane, Unorganized, North Part, Ontario").
+  const parts = (a.cities ?? []).find(c => hasWholeWords(withoutAccents(c), withoutAccents(query)))?.split(',').map(p => p.trim());
+  return parts ? [...new Set([parts[0], parts[parts.length - 1]])].join(', ') : null;
 }
 
 /** The few agencies closest to a name that matched none, best first (CIV-4445): for "no agency matching" and find_route. */

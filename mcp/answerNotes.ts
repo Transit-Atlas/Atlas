@@ -118,8 +118,8 @@ export const MCP_ANSWER_NOTES = {
   routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. In the same reply, say what Atlas can\'t do whichever agency they mean: a late cut-off goes to ' + CUTOFF_LIMITS.lateAfterMin.max + ' minutes at most and in steps of ' + CUTOFF_LIMITS.lateAfterMin.step + ', so a longer or finer one can\'t be used (offer the nearest it takes, never round silently); and Atlas can\'t tell which vehicle is the person\'s own. Say only the one the question touches. If the conversation already named a city or agency, call find_route again with it.',
   // CIV-5279: a route's name (not its number) asked with no agency.
   routeWordAgencies: (route: string, n: number) => n === 1 ? `One agency in Atlas runs a weekday route with "${route}" in its name.` : `${n} agencies in Atlas run a weekday route with "${route}" in its name.`,
-  routeNameIsAgency: (route: string) => `No weekday route in Atlas is named "${route}", but an agency is.`,
-  agencyReadAsPlace: (asked: string, agency: string) => `"${asked}" is a place ${agency} serves, not an agency's name in Atlas. Say this answer is for ${agency}.`,
+  routeNameIsAgency: (route: string, n: number) => `No weekday route in Atlas is named "${route}", but ${n === 1 ? 'an agency is: call again with it as the agency.' : 'these agencies are: ask which is meant.'}`,
+  agencyReadAsPlace: (asked: string, agency: string, place: string) => `Atlas has no agency named "${asked}". This answer is for ${agency}, which serves ${place}: say so.`,
   // CIV-6292: routes out for a break, listed beside the running ones.
   notRunningNow: 'A route with a status isn\'t running now: say so, with the day it\'s back. Atlas has no figures for it until then.',
   // #1889: one agency runs it, so there is nothing to ask.
@@ -146,7 +146,7 @@ export const MCP_ANSWER_NOTES = {
   /** CIV-5279: a name several routes' names begin with, and none is exactly ("Green Line" at the MBTA). */
   routeNameBegins: (asked: unknown) => `The name of each route in matches begins with "${asked}". Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or its askWith where it has one. askWith is only for calling again: never read it out as the route's name.`,
   /** CIV-5279: a line's everyday name that isn't in the agency's schedule (shared/routeNicknames.ts). */
-  routeNickname: (asked: string, agency: string, route: string) => `"${asked}" is ${agency}'s route ${route}; its schedule doesn't use that name.`,
+  routeNickname: (asked: string, agency: string, route: string) => `"${asked}" is route ${route} at ${agency}; its schedule doesn't use that name.`,
   /** CIV-7103: a shared name where only one of its routes runs on the day asked. */
   sharedNameNotToday: (others: readonly string[], day: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name, but Atlas has no ${dayInSentence(day as DayType)} figures for ${others.length === 1 ? 'it' : 'them'}: say so in a few words, never that ${others.length === 1 ? "it doesn't" : "they don't"} run.`,
   /** CIV-7103: a shared name where Atlas has the tool's figures for only one of its routes. */
