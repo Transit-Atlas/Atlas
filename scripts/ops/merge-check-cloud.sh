@@ -6,7 +6,8 @@
 #
 # CIV-4856 speed-up: the workflow first runs each check group (merge-batch-lib.sh: types, static, tests, build) as its
 # own parallel job with CHECK_ONLY=1: the whole batch, no bisect; the result file gets "ok" or "fail <check>". Only when a
-# group fails does a second job bisect, with CHECK_GROUPS set to the failing groups. CHECK_GROUPS=none checks nothing
+# group fails does a second job bisect: each branch alone on the failing groups, then the rest together on all of them
+# (CIV-7390). CHECK_GROUPS=none checks nothing
 # (all passed: it only merges, for the tree line). node_modules restored from the workflow's cache for this lockfile
 # skips the first install (MERGE_CHECK_INSTALLED=1).
 #

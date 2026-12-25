@@ -468,6 +468,8 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5280 (Atlas-Internal#1639): NFTA ended 2026-12-05 and read as current.
   scheduleEndedRecently: (n: number) => `${n === 1 ? 'its schedule has' : 'their schedules have'} ended. Atlas still shows ${n === 1 ? 'its' : 'their'} figures for ${ENDED_SCHEDULE_HIDE_DAYS} days after the end, as the ended schedule's: say ${n === 1 ? 'it has' : 'they have'} ended before giving any figure.`,
   // CIV-5282 (Atlas-Internal#1641): STM's credit was given for REM, whose licence asks for none.
+  /** CIV-5282 (Strategy, 2026-12-25): Fairfax Connector's credit reads as advice to visit a web page. */
+  creditOwnWords: (agencies: readonly string[]) => `${joinList([...agencies])}: this is the credit the data's licence requires, in its own words and with its own link, not advice to the person. The rule against giving agency web pages doesn't apply to it.`,
   creditForOnly: "Each credit is for the agencies creditFor names with it, only: the other agencies here ask for no credit, so give none for them and never one agency's credit for another.",
   lateStopsDays: "Each part of the day's lateStops count every good recorded day in lateStopsDays (both weeks together), while thisWeek and lastWeek count one week each, so a stop's departures can be more than the route's late.departures for one week. Compare a stop's lateShare with the route's, never its departures.",
   // CIV-5494 (Atlas-Internal#1704, planner sim PS16 on SF Muni): stop shares of 70-76% beside route shares of 14-28% with
@@ -608,6 +610,7 @@ export const MCP_ANSWER_NOTES = {
    */
   tripsOutsidePeriods: (times: readonly string[], from: string, to: string) =>
     `Includes ${times.length} ${times.length === 1 ? 'trip' : 'trips'} leaving outside Atlas's periods (${from} to ${to} the next morning), at ${joinList([...times])}; stop and route figures read the periods only, so they count ${times.length} fewer.`,
+  tripLeaves: 'Where only a few trips run, the time each one leaves the stop asked about is listed. Give those times, not only how many there are.',
   tripTime: (TRIP_TIME_ONE_WAY: string) => `Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. ${TRIP_TIME_ONE_WAY}`,
   // CIV-5509 (#1711 E1, E2, E3): an empty trip_time, combined_frequency or service_amounts answer names the filter that emptied it.
   tripTimeNoRoute: (asked: readonly string[], serving: readonly string[], near: readonly string[]) => `No route ${joinList([...asked])} serves both stops; ${serving.length === 1 ? 'this one does' : 'these do'}: ${serving.join('; ')}.${near.length ? ` Atlas has no route named ${joinList([...asked])} here.${MCP_ANSWER_NOTES.closestNames(near)}` : ''}`,

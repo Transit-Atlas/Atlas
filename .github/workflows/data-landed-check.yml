@@ -108,3 +108,15 @@ jobs:
           body=$(printf 'The daily check found data that was built and gated but is not live (CIV-4642):\n\n%s\n\nCheck run: %s\n\nRefreshed feed versions and dates exist only in the open config pull request: never close one because it conflicts.' "$PROBLEMS" "$RUN_URL")
           existing=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
           if [ -n "$existing" ]; then gh issue comment "$existing" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+
+      # CIV-6242: the lines let through the release gate for the holidays, once they should be back (config/lines-expected-back.json).
+      # It keeps its own issue, and runs whatever the checks above found.
+      - name: Check the lines let through for a holiday are back
+        if: ${{ !cancelled() }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+        run: npx tsx scripts/ops/lines-back-check.ts
