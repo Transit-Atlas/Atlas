@@ -16,6 +16,7 @@ import { timetableStopsFor } from './timetableStops';
 import { directionSpansFor, directionTripsIn } from './atlasData/cardLines';
 import { breaksInEveryDirection, timetableBreaks } from './atlasData/serviceBreaks';
 import { routePeriods } from './routePeriods';
+import { lastBusesOf } from './lastBuses';
 import { headwayEvery, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
 import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_SHOWN, FIND_ROUTE_NUMBER_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { findRouteList } from './findRouteList';
@@ -379,7 +380,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const startsByDirection = await trips.routeStartsByDirection(a.slug, found.routeIds, dayType).catch(() => null);
     const fullFirsts = allNight ? null : await trips.routeFullFirsts(a.slug, found.routeIds, dayType, rowFullFirsts(r.rows as never)).then(full => full ?? trips.routeFirstsPastShortTrips(a.slug, found, dayType)).catch(() => null);
     const ownStops = await timetableStopsFor(a.slug, found.routeIds, dayType, r.rows).catch(() => null); // CIV-7322
-    const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), startsByDirection, fullFirsts, ownStops);
+    const lastBuses = await lastBusesOf(a, r, dayType, found.routeIds, vehiclesWordForLabels([found.mode])).catch(() => undefined);
+    const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), startsByDirection, fullFirsts, ownStops, lastBuses);
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await routeServiceSpan(a.slug, found, dayType)), tripStarts = await trips.routeTripStarts(a.slug, found.routeIds, dayType).catch(() => null);
     // CIV-6937: the Overnight words count every bus, so a shorter one before the first full-route bus is still the morning's first (Fresno 26's 5:55 AM).
     const firstOfAny = serviceFirst == null ? null : Math.min(serviceFirst, ...(fullFirsts?.shortBefore ?? []).map(t => t.start));
@@ -388,7 +390,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-7012: the line's breaks from the timetable's starts, as a direction's are; CIV-4985: else from the rows now, not the release's prebuilt summary.
     const service = span && { ...span, breaks: breaksInEveryDirection(timetableBreaks([...(startsByDirection?.values() ?? [])], data.exactFirstMinutes(span)) ?? data.serviceSpan(r)?.breaks ?? [], directionSpans) };
     const firstStops = (fullFirsts?.shortBefore.find(t => t.start === firstOfAny && t.start !== serviceFirst) ?? [fullFirsts?.stuckLine].find(t => t?.start === firstOfAny))?.stops ?? null;
-    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst: firstOfAny, firstStops, tripStarts, cardContext, stopName, branchSource, directionTrips: directionTripsIn(r, cardContext, startsByDirection) });
+    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst: firstOfAny, firstStops, tripStarts, cardContext, stopName, branchSource, directionTrips: directionTripsIn(r, cardContext, startsByDirection), lastBuses });
     return {
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
       agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, scheduleNote: MCP_ANSWER_NOTES.scheduleFirst,

@@ -114,6 +114,23 @@ function stretchDay(rows: RouteRows['rows'], dirId: string | number): ReturnType
   return { ...start, ...end };
 }
 
+/** CIV-7530: what the timetable adds to a schedule line's end: the last bus people can board at the stop it is read at, and the buses that leave later from elsewhere. */
+export interface LastBuses {
+  /**
+   * The last departure people can board, given the last time the rows hold at a stop, which can be an arrival (Calgary 9, 1:43 AM): at that stop,
+   * or, where every trip ends there (Loudoun County 351), at the direction's first stop. Null where the timetable gives neither.
+   */
+  boarded: (dirId: string | number, stop: string, last: number) => { last: number; stop: string } | null;
+  /** Said where trips of the direction start after that time, from other stops; null where none does. */
+  later: (dirId: string | number, after: number) => string | null;
+}
+
+/** Each direction's last bus as the rows give it, with its stop: what LastBuses is asked about. */
+export function lastsOfDirections(rows: RouteRows['rows']): Array<{ dirId: number; stop: string; last: number }> {
+  const dirs = [...new Set(cardRows(rows).map(p => dirIdNum(p.directionId as string | number | null | undefined)))];
+  return dirs.flatMap(dirId => [directionDay(rows, dirId), stretchDay(rows, dirId)].flatMap(d => (d?.lastStop != null && Number.isFinite(d.last) ? [{ dirId: Number(dirId), stop: d.lastStop, last: d.last }] : [])));
+}
+
 /** The clock times in a card line, in order, as minutes of the service day from `from` (a time before it is after midnight). */
 const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?::\d{2})? [AP]M/g) ?? [])
   .flatMap(t => { const m = serviceClockMinutes(t); return m == null ? [] : [m < from ? m + MINUTES_PER_DAY : m]; });
@@ -124,12 +141,16 @@ const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?
  * a stretch gives that stretch's line (its branches stay in cardLines). Null where the card shows no service. `stops`: the stop each
  * direction's own first or last time in the line is read at (CIV-6947); none where its two times are read at different stops.
  */
-function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number }>, rows: RouteRows['rows'], period: PeriodKey): { text: string | null; stops: ReadonlyMap<string | number, string> } {
+function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number }>, rows: RouteRows['rows'], period: PeriodKey, buses?: LastBuses): { text: string | null; stops: ReadonlyMap<string | number, string> } {
+  const later = new Set<string>();
   const stops = new Map<string | number, string>();
   const part = PERIOD_MINUTES[period];
   const parts = dirs.flatMap(d => {
     const shared = d.lines.length > 1 && isSharedStretchLabel(d.lines[0].label);
-    const day = shared ? stretchDay(rows, d.dirId) : directionDay(rows, d.dirId);
+    const read = shared ? stretchDay(rows, d.dirId) : directionDay(rows, d.dirId);
+    // An end is the last bus people can board at its stop, never a last trip's arrival there.
+    const boarded = read && buses && read.lastStop != null && Number.isFinite(read.last) ? buses.boarded(d.dirId, read.lastStop, read.last) : undefined;
+    const day = read && boarded !== undefined ? { ...read, last: boarded?.last ?? Infinity, lastStop: boarded?.stop } : read;
     // Where the direction's day starts or ends inside this part, the line runs from or to that trip, not the part's own end. A
     // branch's own line keeps the part's ends: the direction's first trip may be another branch's.
     const whole = shared || d.lines.length === 1;
@@ -143,6 +164,7 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
       const end = within((period === 'overnight' && day?.untilMorning) || named.some(t => day != null && t > day.last) ? undefined : day?.last, part.end);
       const text = headwayScheduleLine(l.value, start, end, bus != null && day != null && day.surelyFirst && clockTime(day.first) === bus);
       const said = (t: string, at: number) => t !== clockTime(at) && text.includes(t);
+      if (whole && day && day.last > part.start && day.last < part.end && text.includes(clockTime(day.last))) { const more = buses?.later(d.dirId, day.last); if (more) later.add(more); }
       const at = [...(said(start, part.start) ? [day?.firstStop] : []), ...(said(end, part.end) ? [day?.lastStop] : [])];
       if (at[0] && at.every(stop => stop === at[0])) stops.set(d.dirId, at[0]);
       return {
@@ -153,8 +175,9 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
     });
   });
   if (!parts.length) return { text: null, stops };
-  if (parts[0].alone != null && parts.every(p => p.alone === parts[0].alone && p.text === parts[0].text)) return { text: `${parts[0].alone}${parts[0].text}`, stops };
-  return { text: parts.map(p => `${p.where}: ${p.text}`).join('; '), stops };
+  const others = later.size ? `. ${[...later].join(' ')}` : '';
+  if (parts[0].alone != null && parts.every(p => p.alone === parts[0].alone && p.text === parts[0].text)) return { text: `${parts[0].alone}${parts[0].text}${others}`, stops };
+  return { text: `${parts.map(p => `${p.where}: ${p.text}`).join('; ')}${others}`, stops };
 }
 
 /** CIV-6523: the lines as the answer gives them, without the minutes route_frequency's note reads. */
@@ -162,9 +185,9 @@ export const withoutEstimates = (dirs: readonly CardLinesDirection[]): CardLines
   dirs.map(d => ({ ...d, lines: d.lines.map(({ estimated: _estimated, ...line }) => line) }));
 
 /** CIV-5967: route_frequency's part of the day: the card's lines and the one schedule line made from them, from one read of the card. */
-export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null): { cardLines: CardLinesDirection[]; schedule: string | null } {
+export function cardPeriodFor(r: Pick<RouteRows, 'rows'>, period: PeriodKey, context?: CardDirectionContext, nameOf?: (stopId: string) => string | null, buses?: LastBuses): { cardLines: CardLinesDirection[]; schedule: string | null } {
   const dirs = cardDirectionsFor(r, period, context, nameOf);
-  const { text, stops } = scheduleOf(dirs, r.rows, period);
+  const { text, stops } = scheduleOf(dirs, r.rows, period, buses);
   // CIV-6947 (Atlas-Internal#2157): a time only the schedule line gives ("every 61 min from 3 PM to 6:29 PM") names its stop too.
   const cardLines = dirs.map(({ dirId, ...d }) => {
     const stop = d.readAt ? undefined : stops.get(dirId), at = stop && nameOf ? nameOf(stop) : null;
@@ -319,7 +342,7 @@ export function directionTripsIn(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>
   };
 }
 
-export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null, startsByDirection?: ReadonlyMap<number, readonly number[]> | null, fullFirsts?: FullRouteFirsts | null, timetableStops?: TimetableStops | null): DirectionSpan[] {
+export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined, nameOf: (stopId: string) => string | null, startsByHeadsign?: ReadonlyMap<string, readonly number[]> | null, startsByDirection?: ReadonlyMap<number, readonly number[]> | null, fullFirsts?: FullRouteFirsts | null, timetableStops?: TimetableStops | null, buses?: LastBuses): DirectionSpan[] {
   const feats = cardRows(r.rows);
   const dirs = [...new Set(feats.map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
   if (dirs.length < 2) return [];
@@ -376,7 +399,8 @@ export function directionSpansFor(r: Pick<RouteRows, 'rows'> & Partial<RouteRows
       ...shorterTrips(fullFirsts?.shortBefore.filter(t => t.dir === d)),
       ...(stuck && span?.first === serviceClock(stuck.start) ? { firstIsShort: MCP_ANSWER_NOTES.firstIsShort(stuck.stops, serviceClock(stuck.full)) } : {}),
       ...(originNames.length > 1 ? { origins: originNames } : {}),
-      ...(best && atStop ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
+      // CIV-7530: a last trip that ends at the stop has no departure there to give.
+      ...(best && atStop && (!buses || buses.boarded(d, best.stop, best.last)?.last === best.last) ? { lastAtLineStop: { stop: atStop, time: serviceClock(best.last) } } : {}),
     };
   });
 }
