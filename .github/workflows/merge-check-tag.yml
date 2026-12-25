@@ -253,7 +253,9 @@ jobs:
           if [ -n "${rest# }" ]; then
             # CIV-7390: after a failure an empty CHECK_GROUPS runs every group (merge-batch-lib.sh group_on): if A adds
             # something only C uses and C is left out, the group that notices may be one that passed on the whole batch.
-            MERGE_ONLY="${rest# }" CHECK_GROUPS="$([ -n "$FAILED_GROUPS" ] || echo none)" \
+            groups=none
+            if [ -n "$FAILED_GROUPS" ]; then groups=""; fi
+            MERGE_ONLY="${rest# }" CHECK_GROUPS="$groups" \
               bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$out"
           else
             : > "$out"

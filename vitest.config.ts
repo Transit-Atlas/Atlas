@@ -48,7 +48,7 @@ export default defineConfig({
                     name: 'dom',
                     environment: 'jsdom',
                     include: ['src/**/*.test.tsx', 'src/**/*.dom.test.ts'],
-                    setupFiles: ['./src/test/clearRunClock.ts', './src/test/setup.ts', './src/test/guardTimeout.ts'],
+                    setupFiles: ['./src/test/clearRunClock.ts', './src/test/setup.ts', './scripts/ops/guardTimeout.ts'],
                 },
             },
             {
@@ -66,7 +66,7 @@ export default defineConfig({
                         'workers/**/*.test.ts',
                     ],
                     exclude: [...configDefaults.exclude, '**/*.dom.test.ts', ...internalRepoTests],
-                    setupFiles: ['./src/test/clearRunClock.ts', './src/test/guardTimeout.ts'],
+                    setupFiles: ['./src/test/clearRunClock.ts', './scripts/ops/guardTimeout.ts'],
                 },
             },
             {

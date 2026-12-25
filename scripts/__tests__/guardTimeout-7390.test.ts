@@ -11,6 +11,6 @@ describe('guard tests get the slow tests’ time (CIV-7390)', () => {
   it('the source-wide guards are in that set, and both test projects they run in read it', () => {
     const list = readFileSync('scripts/ops/guard-tests.txt', 'utf8').split('\n');
     for (const name of ['curlyApostrophes', 'mcpProductName', 'productNames']) expect(list).toContain(`src/content/__tests__/${name}.test.ts`);
-    expect(readFileSync('vitest.config.ts', 'utf8').match(/src\/test\/guardTimeout\.ts/g)).toHaveLength(2);
+    expect(readFileSync('vitest.config.ts', 'utf8').match(/scripts\/ops\/guardTimeout\.ts/g)).toHaveLength(2);
   });
 });
