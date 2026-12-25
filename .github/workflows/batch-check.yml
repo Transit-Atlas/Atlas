@@ -65,12 +65,18 @@ jobs:
         run: npm run check:unused
       - name: config/agencies generates the index and catalogs
         run: npm run check:agency-index
+      - name: Agency exceptions are current
+        run: npm run check:agency-exceptions
+      - name: Generated files are current
+        run: npm run check:generated
       - name: Source file sizes
         run: npm run check:line-counts
       - name: Copied code
         run: node scripts/audit/check-duplicates.mjs
       - name: React hook lint
         run: npm run check:lint
+      - name: The MCP's pinned answers
+        run: npm run -s check:mcp-gate
 
   vercel-build:
     name: Build as Vercel does (.vercelignore applied, public and beta)
@@ -82,6 +88,8 @@ jobs:
         with:
           node-version: '24'
           cache: 'npm'
+      # The build makes its own install in a copy; the check that opens the built page (CIV-7197) runs from this checkout.
+      - run: npm ci
       - name: Build a copy without the .vercelignore files
         run: npm run check:vercel
 

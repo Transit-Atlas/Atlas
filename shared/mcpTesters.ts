@@ -44,6 +44,10 @@ export const MCP_USAGE_DAY_CHOICES = [7, 14, 28] as const;
  * the value 3.
  */
 export const MCP_TOOL_CHART_MIN_CALLS = 3;
+/** CIV-7285 (Ryan: "what if we only label like 5 of these then the rest show on hover u know"): how many of the tools chart's
+ *  dots are named, and how many of those are the most-called; the rest of the names go to the slowest (toolsToName). */
+export const MCP_TOOL_CHART_NAMES = 5;
+export const MCP_TOOL_CHART_NAMES_MOST_CALLED = 2;
 export type McpUsageDayChoice = typeof MCP_USAGE_DAY_CHOICES[number];
 /** CIV-2944 (Ryan, 2026-11-25: "do 7 days w a toggle for 14 or 28"); superseded by CIV-5526: it opens on 14 days. */
 // CIV-5526 (Ryan: "maybe we make it 14 days by default so they look less empty").

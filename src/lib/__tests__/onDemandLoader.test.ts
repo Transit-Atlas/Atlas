@@ -4,7 +4,7 @@ import { ON_DEMAND_PUBLIC } from '../../../shared/config';
 import { isAgencyVisibleInBrowser } from '../../../shared/agencyVisibility';
 import { buildOnDemandRelease, releaseFiles, releaseWithHeldServices } from '../../../shared/onDemand/onDemandExport';
 import { ATTACHED_ON_DEMAND_SERVICES, STANDALONE_ON_DEMAND_AGENCIES } from '../../../shared/onDemand/onDemandRegistry';
-import { loadOnDemandSources } from '../../../shared/onDemand/onDemandSources';
+import { loadOnDemandSources, type OnDemandSource } from '../../../shared/onDemand/onDemandSources';
 import { applyOnDemand, loadOnDemandGeometry, loadOnDemandIndex } from '../onDemandLoader';
 import type { OnDemandGeometry } from '../../../shared/onDemandData';
 import { BETA_SERVICE_ROLLOUT_NOTICE } from '../../../shared/noticeCopy';
@@ -151,26 +151,33 @@ describe('ended zones on every surface', () => {
 });
 
 describe('zones that start on a later date (CIV-1753)', () => {
-  // Chandler Flex: 'Southwest Chandler' runs until 2027-01-03, the 2027 area from 2027-01-04 (CIV-6317).
-  const NOW = 'Southwest Chandler';
-  const NEXT = 'Southwest Chandler, 2027 area';
+  // A made-up service shaped as Chandler Flex's data was before CIV-7424: one area until 2027-01-03, a larger one from 2027-01-04.
+  const NOW = 'Now';
+  const NEXT = 'Next';
+  const zone = (areaName: string, e: number) => ({ type: 'Feature', properties: { areaName, sourceUrl: 'https://city.test' }, geometry: { type: 'Polygon', coordinates: [[[-112, 33], [e, 33], [e, 33.1], [-112, 33.1], [-112, 33]]] } });
+  const source = {
+    slug: 'test-flex',
+    agency: { slug: 'test-flex', name: 'Test Flex', timezone: 'America/Phoenix' },
+    area: { serviceName: 'Test Flex', sourceUrl: 'https://city.test', sourceLabel: 'City', sourceRetrievedAt: '2026-11-16', zoneMetadata: { [NOW]: { validUntil: '2027-01-03' }, [NEXT]: { validFrom: '2027-01-04' } } },
+    features: [zone(NOW, -111.9), zone(NEXT, -111.8)],
+  } as unknown as OnDemandSource;
   const built = (at: string) => {
-    const release = buildOnDemandRelease('beta', 't', undefined, undefined, new Date(at));
+    const release = buildOnDemandRelease('beta', 't', undefined, [source], new Date(at));
     const files = releaseFiles(release);
     const index = JSON.parse(files.get(`v/${release.manifest.version}/index.json`)!);
-    const geometries = new Map<string, OnDemandGeometry>([['chandler-flex', JSON.parse(files.get(`v/${release.manifest.version}/agencies/chandler-flex.json`)!)]]);
+    const geometries = new Map<string, OnDemandGeometry>([['test-flex', JSON.parse(files.get(`v/${release.manifest.version}/agencies/test-flex.json`)!)]]);
     return { index, geometries };
   };
   const names = (area: { features: readonly { properties?: unknown }[] }) => area.features.map(f => (f.properties as { areaName: string }).areaName);
 
   it('keeps the later zone in a release built before its first day, so no republish is needed', () => {
     const { geometries } = built('2026-11-16T12:00:00Z');
-    expect(names(geometries.get('chandler-flex')!)).toEqual([NOW, NEXT]);
+    expect(names(geometries.get('test-flex')!)).toEqual([NOW, NEXT]);
   });
 
   it('shows exactly one area on every day around the switch, by the agency\'s local date', () => {
     const { index, geometries } = built('2026-11-16T12:00:00Z');
-    const area = (at: string) => applyOnDemand([], index, geometries, new Date(at)).find(a => a.slug === 'chandler-flex')!.onDemandServiceArea!;
+    const area = (at: string) => applyOnDemand([], index, geometries, new Date(at)).find(a => a.slug === 'test-flex')!.onDemandServiceArea!;
     expect(names(area('2026-11-16T19:00:00Z'))).toEqual([NOW]);
     expect(names(area('2027-01-04T06:59:00Z'))).toEqual([NOW]); // 11:59 PM Jan 3 in Phoenix
     expect(names(area('2027-01-04T07:00:00Z'))).toEqual([NEXT]); // midnight Jan 4 in Phoenix
@@ -180,6 +187,6 @@ describe('zones that start on a later date (CIV-1753)', () => {
 
   it('still drops the ended area from a release built after the switch', () => {
     const { geometries } = built('2027-01-05T19:00:00Z');
-    expect(names(geometries.get('chandler-flex')!)).toEqual([NEXT]);
+    expect(names(geometries.get('test-flex')!)).toEqual([NEXT]);
   });
 });

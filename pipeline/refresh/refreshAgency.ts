@@ -1,11 +1,11 @@
 /** Refresh of one agency: fetch, gate, write artifacts and metadata (CIV-4131, split out of refresh.ts). */
 import { pipelineRunDateYmd } from '../pipelineTimeZone.js';
 import '../loadEnv.js';
-import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
+import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, r2GetArchiveBuffer, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
 import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
-import { serviceWeekRead } from '../serviceWeekKey.js';
+import { lastOrdinaryWeek, serviceWeekRead } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
 import { noteAgencyIds } from '../leftOutAgencyIds.js';
@@ -33,6 +33,7 @@ import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
 import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type CalendarSwitchWeeks, type ServiceWindow, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
+import { endedLiveCopy, rehearsesFailedDownload, restoresUsualWeek } from '../usualWeekAfterEnd.js';
 import { agencyIdNotes, forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive, refreshLiveListed } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
 import { newestArchivedRawKey, sameSeasonCheck } from './sameSeason.js';
@@ -67,13 +68,32 @@ export async function refreshAgency(
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   // Whether a feed has ended is read in the agency's local date (agencyTodayYmd); `today` stays the record date.
   const expiryToday = agencyTodayYmd(agency);
+  // CIV-6242: the map's week is the run date's (Toronto). The Monday refresh starts at 06:00 UTC, still Sunday from Denver west,
+  // and by the local date those agencies would keep a holiday week for another week.
+  const mapWeekToday = [expiryToday, pipelineRunDateYmd()].sort().at(-1)!;
   const configuredFeedUrl = resolveFeedUrl(agency.feedUrl, agency.feedApiKeyEnvVar, agency.feedApiKeyParam);
   const feedCandidates = buildFeedCandidates(configuredFeedUrl, agency.mdbFeedUrl, agency.feedFallbackUrls);
-  const picked = await pickFeedOrHeldCopy(agency, feedCandidates, { download: downloadFeed, expiryToday, log: writeLog });
+  const picked = await pickFeedOrHeldCopy(agency, feedCandidates, { download: rehearsesFailedDownload(agency.slug) ? async () => { throw new Error('download failed (rehearsed)'); } : downloadFeed, expiryToday, log: writeLog });
   let buf = picked.buf;
   let peekedExpiry = picked.peekedExpiry;
   let peekedVersion = picked.peekedVersion;
-  const selectedCandidate = picked.selectedCandidate;
+  let selectedCandidate = picked.selectedCandidate;
+  // CIV-6242: a failed download on a holiday or break map whose own file has ended reads that archived file instead.
+  if (!buf || !selectedCandidate) {
+    const copy = await endedLiveCopy({
+      liveUnusual: (await readRefreshLive(agency.slug).catch(() => null))?.unusualWeek,
+      lastRawArchiveKey: agency.lastRawArchiveKey,
+      todayYmd: mapWeekToday,
+      getArchive: r2GetArchiveBuffer,
+      expiryOf: async b => (await peekFeedInfo(b)).feedExpiry ?? null,
+    });
+    if (copy) {
+      writeLog(`\n  [warn] download unavailable (${picked.firstCandidateError?.message ?? 'no usable source'}); its live holiday or break map's own file ended ${copy.expiry}, read from ${copy.key}\n`);
+      buf = copy.buf;
+      peekedExpiry = copy.expiry;
+      selectedCandidate = { kind: 'kept-copy', url: agency.feedUrl ?? copy.key };
+    }
+  }
   const firstCandidateError = picked.firstCandidateError;
 
   if (!buf || !selectedCandidate) {
@@ -151,10 +171,20 @@ export async function refreshAgency(
     }
   }
 
-  if (!forceRefresh && shouldSkipAllExpiredFeeds(
-    [peekedServiceEnd, ...supplementalFeeds.map(feed => feed.feedExpiry)],
-    expiryToday,
-  )) {
+  const ends = [peekedServiceEnd, ...supplementalFeeds.map(feed => feed.feedExpiry)];
+  const allExpired = shouldSkipAllExpiredFeeds(ends, expiryToday);
+  // CIV-6242: a holiday or break map whose file has ended is built once more, from that same file, with its usual week.
+  const ordinaryWeek = shouldSkipAllExpiredFeeds(ends, mapWeekToday) && peekedServiceEnd && restoresUsualWeek({
+    // A live map that can't be read leaves the agency as any other ended one; the run's closing list names it.
+    liveUnusual: (await readRefreshLive(agency.slug).catch(() => null))?.unusualWeek,
+    ends,
+    todayYmd: mapWeekToday,
+    sameFile: rawFeedDigest(buf) === rawArchiveKeyDigest(agency.lastRawArchiveKey) || (!!agency.lastFeedContentKey && zipContentKey(buf) === agency.lastFeedContentKey),
+  }) ? await lastOrdinaryWeek(buf, peekedServiceEnd, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents }).catch(() => null) : null;
+  const usualAfterEnd = ordinaryWeek != null;
+  if (usualAfterEnd) writeLog(`\n  [info] the timetable ended ${peekedServiceEnd} on a holiday or break week: built again from its last ordinary week, ${ordinaryWeek}\n`);
+
+  if (!forceRefresh && !usualAfterEnd && allExpired) {
     const reason = `all available feeds expired (latest ${peekedServiceEnd ?? 'unknown'})`;
     markFeedStale(agency, { reason, todayYmd: today });
     // CIV-3926: an ended feed newer than the timetable on show ends that timetable too.
@@ -196,14 +226,14 @@ export async function refreshAgency(
   // CIV-1011 stage 4: the week the map reads moves with the run date, so an unchanged zip whose
   // picked week moved is reprocessed.
   // #2127: an agency named in a watched-speed entry also reprocesses when its entries changed, so the warning marks reach it.
-  const weekRead = await serviceWeekRead(buf, undefined, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents });
+  const weekRead = await serviceWeekRead(buf, ordinaryWeek ?? undefined, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents });
   const baseWeek = weekRead?.key ?? null;
   const watchKey = watchKeyForSlug(agency.slug);
   const serviceWeek = baseWeek && watchKey ? `${baseWeek}+w${watchKey}` : baseWeek;
   // CIV-5468: a change to the agency's processing settings reprocesses an unchanged feed.
   const configKey = processConfigKey(agency);
   const skipDecision = decideRefreshSkipUnchanged({
-    forceRefresh,
+    forceRefresh: forceRefresh || usualAfterEnd,
     hasSupplementals,
     feedExpired: isFeedExpired(peekedServiceEnd, expiryToday),
     peekedExpiry,
@@ -286,6 +316,7 @@ export async function refreshAgency(
     primary = await processAgencyFeeds(buf, supplementalFeeds, agency, {
       manualBaseFare: manualBaseFareOverride,
       fileDate: feedObtainedAt,
+      ...(ordinaryWeek ? { serviceAnchor: ordinaryWeek } : {}),
       // Soft: skip this agency rather than aborting the whole weekly refresh.
       // process CLI fails hard unless --force.
       force: false,
@@ -332,7 +363,7 @@ export async function refreshAgency(
   const { feedStart, feedExpiry: keptCalendarExpiry, calendarOnlyEnd, blanketYearEnd, feedContact } = await peekFeedDates(buf, agency.excludeRouteShortNames, { withoutRoutes: agency.endDateWithoutRoutes, todayYmd: expiryToday });
   // The end this refresh records (#1304): an expired feed is refused here and keeps its live file.
   const serviceEnd = refreshedFeedExpiry({ feedExpiry, peekedExpiry, todayYmd: todayUtcIsoDate(), calendarExpiry: keptCalendarExpiry, calendarOnlyEnd });
-  const service: ServiceWindow = { start: feedStart, end: serviceEnd, calendarEnd: keptCalendarExpiry, feedInfoEnd: feedExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(buf, expiryToday) };
+  const service: ServiceWindow = { start: feedStart, end: serviceEnd, ...(usualAfterEnd ? { usualAfterEnd: serviceEnd } : {}), calendarEnd: keptCalendarExpiry, feedInfoEnd: feedExpiry, liveFeedExpiry: agencyBeforeRebuild.lastFeedExpiry, contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(buf, expiryToday) };
   let agencyFlags = await evaluateRun({
     candidates: [{
       slug: agency.slug,
@@ -411,6 +442,8 @@ export async function refreshAgency(
   else delete agency.newPeriodMatch;
   if (calendarSwitch) agency.calendarSwitchMatch = { ...calendarSwitch, refreshedAt: todayUtcIsoDate() };
   else delete agency.calendarSwitchMatch;
+  if (usualAfterEnd && serviceEnd) agency.usualWeekAfterEnd = serviceEnd;
+  else delete agency.usualWeekAfterEnd;
   if (sameWeek && !outputDropRefusal(sameWeek.counts, next.counts)) agency.sameWeekDrop = { ...sameWeek, forCounts: next.counts };
   else delete agency.sameWeekDrop;
 
@@ -476,6 +509,8 @@ export async function refreshAgency(
       configKey,
     });
     stampSupplementalFeedMeta(agency, supplementalMeta);
+    // The figures are new, the timetable isn't: it has still ended, and the next check still looks for a newer file.
+    if (usualAfterEnd) markFeedStale(agency, { reason: `all available feeds expired (latest ${peekedServiceEnd ?? 'unknown'})`, todayYmd: today });
   }
 
   // Write a compact headway snapshot for history tracking (all agencies with a feedUrl).

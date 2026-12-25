@@ -189,6 +189,7 @@ scripts/__tests__/findRuleBugs-7185.test.ts
 scripts/__tests__/ghAppRead-6288.test.ts
 scripts/__tests__/ghWait-5567.test.ts
 scripts/__tests__/hangRetry-6344.test.ts
+scripts/__tests__/guardTimeout-7390.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
 scripts/__tests__/hiddenFailures-6103.test.ts
 scripts/__tests__/historyAgencyListBuild-5884.test.ts
@@ -201,6 +202,7 @@ scripts/__tests__/keepGateReport-5461.test.ts
 scripts/__tests__/keepOnlyPaths-5372.test.ts
 scripts/__tests__/lateNotSwap-5435.test.ts
 scripts/__tests__/layerBoundaries.test.ts
+scripts/__tests__/linesBack-6242.test.ts
 scripts/__tests__/liveAgencyConfig.test.ts
 scripts/__tests__/liveAnalysedShare.test.ts
 scripts/__tests__/liveBackfillWindow-5237.test.ts
@@ -210,6 +212,7 @@ scripts/__tests__/liveScriptsTypecheck-5415.test.ts
 scripts/__tests__/liveTripRecordWholeDays-7398.test.ts
 scripts/__tests__/liveTripRecordWorkflow-5823.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
+scripts/__tests__/mapVisible-7197.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts
 scripts/__tests__/mcpBusesNeeded.test.ts
 scripts/__tests__/mcpCreditLinkUtm.test.ts
@@ -225,9 +228,12 @@ scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
 scripts/__tests__/mergeLock-6662.test.ts
 scripts/__tests__/mergeReady.test.ts
+scripts/__tests__/mergeRestGroups-7390.test.ts
+scripts/__tests__/mergeTimeoutRerun-7390.test.ts
 scripts/__tests__/mergeReadyCloud.test.ts
 scripts/__tests__/mondayRefreshStart-6237.test.ts
 scripts/__tests__/moveTeamIssue-5399.test.ts
+scripts/__tests__/onDemandByHand-7509.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
 scripts/__tests__/periodWordCopies.test.ts
@@ -526,6 +532,7 @@ src/pages/__tests__/mcpFiguresUpdated-6102.test.tsx
 src/pages/__tests__/mcpQuestionsPage-5772.test.tsx
 src/pages/__tests__/mcpTestColumns-5499.test.tsx
 src/pages/__tests__/mcpToolChart-5978.test.tsx
+src/pages/__tests__/mcpToolNames-7285.test.tsx
 src/pages/__tests__/mcpTwoPages-5775.test.ts
 src/pages/__tests__/trafficSplit-5774.test.ts
 src/styles/__tests__/cssColourParity.test.ts
@@ -572,6 +579,7 @@ workers/atlas-mcp/src/internalChecks-5974.test.ts
 workers/atlas-mcp/src/limitMessage.test.ts
 workers/atlas-mcp/src/linkAutomated.test.ts
 workers/atlas-mcp/src/linkExpiry.test.ts
+workers/atlas-mcp/src/linkTables.test.ts
 workers/atlas-mcp/src/noHardcodedLinks.test.ts
 workers/atlas-mcp/src/questionId.test.ts
 workers/atlas-mcp/src/readOnlyBuckets.test.ts
@@ -582,6 +590,9 @@ mcp/routeNowSummaryFirst-6645.test.ts
 mcp/shortTripFirst-6937.test.ts
 mcp/unrecordedRoute-7150.test.ts
 scripts/__tests__/liveCurrentSurface-6738.test.ts
+scripts/__tests__/liveReleaseLine-7431.test.ts
 mcp/fieldNamesInText-5525.test.ts
 scripts/__tests__/liveTimetableChange-2275.test.ts
 pipeline/__tests__/rebuildWeekdayCheck-7290.test.ts
+scripts/__tests__/testsReading-7198.test.ts
+scripts/__tests__/dryRunFiles-7328.test.ts

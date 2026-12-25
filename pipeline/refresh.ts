@@ -39,7 +39,8 @@ import { type HiddenRouteRecord } from './hiddenRoutes.js';
 import { writeHiddenRoutes } from './hiddenRoutesWrite.js';
 import { rescoreFeedQuality } from '../shared/feedQuality.js';
 import { applyOverrides, buildGateReport, formatGateSummary, gateRunId, unknownOverrideSlugs, writeGateReport, ALLOW_DROP_FLAG, type RegistryAgency } from './releaseDiff.js';
-import { agencyIdNotes, gateOverrides, onlySlugs, forceCountryLaunch, gateChecked, gateFlags, setGateRegistry } from './refresh/state.js';
+import { agencyIdNotes, gateOverrides, onlySlugs, forceCountryLaunch, gateChecked, gateFlags, readRefreshLive, setGateRegistry } from './refresh/state.js';
+import { keptOnUnusualWeek } from './usualWeekAfterEnd.js';
 import type { AgencyEntry } from './refresh/types.js';
 import { keptCopyReport } from './refresh/heldFeedCopy.js';
 import { refreshAgency } from './refresh/refreshAgency.js';
@@ -111,6 +112,7 @@ async function main() {
   const refused: string[] = [];
   const noUsableSource: string[] = [];
   const keptCopies: string[] = [];
+  const kept: Array<{ slug: string; why: string }> = [];
   const refreshStatuses: Record<string, RefreshAgencyStatus> = {};
   const allNightServiceRoutes: NightServiceRouteEntry[] = [];
   const refreshedNightServiceAgencySlugs = new Set<string>();
@@ -157,7 +159,8 @@ async function main() {
       if (result.refused) refused.push(agency.slug);
       if (result.noUsableSource) noUsableSource.push(`${agency.slug}: ${result.noUsableSource}`);
       // #2414: the source kind is this run's whenever some source was usable.
-      else if (agency.lastFeedSourceKind === 'kept-copy') keptCopies.push(`${agency.slug}: timetable that started ${heldStart} (${summary})`);
+      else if (agency.lastFeedSourceKind === 'kept-copy') keptCopies.push(heldStart ? `${agency.slug}: timetable that started ${heldStart} (${summary})` : `${agency.slug}: its ended file, read again for its usual week after a holiday or break week (CIV-6242; ${summary})`);
+      if (!result.processed && (result.stale || result.refused)) kept.push({ slug: agency.slug, why: summary });
       refreshStatuses[agency.slug] = result.processed ? 'processed' : result.stale ? 'stale' : result.refused ? 'refused' : 'unchanged';
       // CIV-533: a feed this run did not process (unchanged, stale, refused) keeps its measured rating,
       // re-scored for today's date; a processed feed already has this run's rating.
@@ -177,6 +180,7 @@ async function main() {
     } catch (e) {
       failures++;
       refreshStatuses[agency.slug] = 'failed';
+      kept.push({ slug: agency.slug, why: `failed (${e instanceof Error ? e.message : e})` });
       console.log(`  ${agency.slug.padEnd(12)} ... FAILED — ${e instanceof Error ? e.message : e}${logBuffer}`);
     }
   });
@@ -245,6 +249,16 @@ async function main() {
     mkdirSync(dirname(AGENCY_ID_NOTES_PATH), { recursive: true });
     writeFileSync(AGENCY_ID_NOTES_PATH, JSON.stringify(agencyIdNotes));
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, agencyIdReport(agencyIdNotes));
+  }
+
+  // CIV-6242: an agency that kept its map keeps a holiday or break week too, after it is over. Named, so each is looked at the same day.
+  const onBreakMap = await keptOnUnusualWeek(kept, readRefreshLive);
+  if (onBreakMap.length > 0) {
+    console.error(`\nSTILL ON A HOLIDAY OR BREAK WEEK: ${onBreakMap.length} agencies kept that map because nothing newer was built:`);
+    for (const line of onBreakMap) console.error(`::warning title=Still on a holiday or break week::${line}`);
+    if (process.env.GITHUB_STEP_SUMMARY) {
+      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Still on a holiday or break week (${onBreakMap.length})\n\nEach kept its last map because its download failed, its file was held or it has no newer file. Look at each today.\n\n${onBreakMap.map(l => `- ${l}`).join('\n')}\n`);
+    }
   }
 
   await writeHiddenRoutes([...refreshedHiddenRoutes.entries()].map(([agencySlug, routes]) => ({ agencySlug, routes })), index.agencies);

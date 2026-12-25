@@ -10,12 +10,13 @@
  *   - a live data release older than the weekly refresh allows (a publish that never ran);
  *   - on-demand zone config changed on main after the live beta on-demand release was built, a day after the change
  *     (the daily deploy publishes it, CIV-4640; a failed publish there only prints an error).
+ * CIV-7431: first says which release is live, the run that published it and when, on a quiet day too.
  * Prints each problem and exits 1 when there is any, so the scheduled check fails; the workflow then files an issue.
  *
  *   node .github/scripts/check-data-landed.mjs            # GH_TOKEN and GITHUB_REPOSITORY from the environment
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 /** How far back runs and pull requests are read: a day, with slack for a run that started late. */
 export const LOOKBACK_HOURS = 36;
@@ -29,6 +30,10 @@ export const DATA_WORKFLOWS = [
   { file: 'rebuild-release.yml', publish: 'Publish the verified data release', noWrite: null },
   { file: 'publish-pending-release.yml', publish: 'Publish the pending release', noWrite: null, pending: true },
 ];
+/** Every workflow that can make a release live, for naming the one that did: the data workflows, and the by-hand publish of a release already built. */
+export const PUBLISH_WORKFLOWS = [...DATA_WORKFLOWS, { file: 'publish-built-release.yml', publish: 'Publish the built release' }];
+/** A run can start this long before the release it builds is stamped, so publishing runs are read from this far before it. */
+const PUBLISH_LEAD_HOURS = 24;
 /** Branches whose pull requests carry a data run's config (feed versions and dates) or its pages. */
 export const DATA_BRANCHES = ['automation/weekly-gtfs-refresh', 'automation/reprocess-metadata', 'automation/agency-pages'];
 /**
@@ -139,6 +144,31 @@ export function releaseProblem(pointer, now, readError = null) {
   return days > MAX_RELEASE_AGE_DAYS ? `The live data release ${pointer.releaseId} is ${Math.floor(days)} days old: no refresh has gone live in over ${MAX_RELEASE_AGE_DAYS} days.` : null;
 }
 
+export const utc = iso => `${new Date(iso).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+
+/** CIV-7431: a run's publish ({ url, publishedAt }), or null when its publish step didn't run or didn't succeed: a green run can have published nothing. Exported for the test. */
+export function runPublish(workflow, run, steps) {
+  const step = steps.find(s => s.name === workflow.publish && s.conclusion === 'success' && s.completed_at);
+  return step ? { url: run.html_url, publishedAt: step.completed_at } : null;
+}
+
+/**
+ * The publish that made the release `pointer` names live: the first to finish after the release was built (a later one would have
+ * made a newer release live), or null. Exported for the weekly starter and the test.
+ */
+export function publisherOf(pointer, publishes) {
+  const built = Date.parse(pointer?.generatedAt ?? '');
+  return publishes.filter(p => Date.parse(p.publishedAt) >= built).sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt))[0] ?? null;
+}
+
+/** "Live release X, built T, published by <run> at T", from publisherOf's runs; `publishes` is null when they couldn't be read. */
+export function liveLine(pointer, publishes) {
+  if (!pointer?.generatedAt) return "The live release couldn't be read.";
+  const by = publishes && publisherOf(pointer, publishes);
+  const who = by ? `published by ${by.url} at ${utc(by.publishedAt)}` : publishes ? 'and no run that published it was found' : "and the runs that could have published it couldn't be read";
+  return `Live release ${pointer.releaseId}, built ${utc(pointer.generatedAt)}, ${who}.`;
+}
+
 /** The on-demand release's problem, or null: `changedAt` is main's last commit to the zone config. Exported for the test. */
 export function onDemandProblem(manifest, changedAt, now) {
   if (!manifest?.generatedAt) return `The on-demand beta release (${ON_DEMAND_PREFIX}/manifest.json) could not be read.`;
@@ -165,6 +195,18 @@ export async function readPointer(file, publicUrl, fetchImpl = fetch) {
 }
 
 const gh = (...args) => JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+/** CIV-7431: every publish since the live release was built, or null when GitHub couldn't be read: naming the run never fails the check. */
+export function readPublishes(repo, pointer, read = gh) {
+  if (!pointer?.generatedAt) return [];
+  const since = new Date(Date.parse(pointer.generatedAt) - PUBLISH_LEAD_HOURS * 3_600_000).toISOString();
+  try {
+    return PUBLISH_WORKFLOWS.flatMap(wf => read('api', '--paginate', '--slurp', `repos/${repo}/actions/workflows/${wf.file}/runs?branch=main&created=>=${since}&per_page=100`)
+      .flatMap(page => page.workflow_runs ?? [])
+      .filter(run => Date.parse(run.updated_at) >= Date.parse(pointer.generatedAt))
+      .map(run => runPublish(wf, run, (read('api', `repos/${repo}/actions/runs/${run.id}/jobs?per_page=100`).jobs ?? []).flatMap(j => j.steps ?? [])))
+      .filter(Boolean));
+  } catch { return null; }
+}
 /** CIV-5557: a pages pull request's pages header at its head commit (still readable after the branch is gone), or null. */
 function prPagesHeader(repo, sha) {
   if (!sha) return null;
@@ -194,6 +236,9 @@ async function main() {
   const since = new Date(now - LOOKBACK_HOURS * 3_600_000).toISOString();
   const problems = [];
   const { pointer, error: pointerError } = await readPointer(process.env.RELEASE_POINTER_FILE, process.env.R2_PUBLIC_URL);
+  const live = liveLine(pointer, readPublishes(repo, pointer));
+  console.log(live);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${live}\n`);
   // Whether a pending release is still waiting (an unexpired pending-release artifact), for the publish-pending runs
   // below. Null when the list can't be read, so those runs still flag.
   let pendingWaiting = null;

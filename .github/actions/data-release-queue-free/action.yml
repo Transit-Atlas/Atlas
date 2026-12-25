@@ -8,6 +8,12 @@ inputs:
   token:
     description: Token with actions read (the run's GITHUB_TOKEN).
     required: true
+  group:
+    description: The queue (concurrency group) to check.
+    default: atlas-data-release
+  queue-name:
+    description: What the messages call that queue.
+    default: data release queue
 runs:
   using: composite
   steps:
@@ -15,18 +21,21 @@ runs:
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
+        GROUP: ${{ inputs.group }}
+        QUEUE_NAME: ${{ inputs.queue-name }}
       run: |
+        GROUP="${GROUP:-atlas-data-release}" QUEUE_NAME="${QUEUE_NAME:-data release queue}"
         err="$RUNNER_TEMP/queue-err.txt"
-        if ! waiting="$(gh api "repos/$GITHUB_REPOSITORY/actions/concurrency_groups/atlas-data-release" \
+        if ! waiting="$(gh api "repos/$GITHUB_REPOSITORY/actions/concurrency_groups/$GROUP" \
           --jq '.group_members[] | select(.status != "in_progress") | "\(.run_name // "A run") (\(.run_html_url // "no link"))"' 2>"$err")"; then
           # GitHub answers 404 when nothing is running or waiting in the queue.
-          if grep -q "HTTP 404" "$err"; then echo "The data release queue is empty."; exit 0; fi
+          if grep -q "HTTP 404" "$err"; then echo "The $QUEUE_NAME is empty."; exit 0; fi
           cat "$err"
-          echo "::error::Could not read the data release queue, so this write did not start. Nothing was changed. Try again in a few minutes."
+          echo "::error::Could not read the $QUEUE_NAME, so this write did not start. Nothing was changed. Try again in a few minutes."
           exit 1
         fi
         if [ -n "$waiting" ]; then
-          echo "::error::This write did not start, because another run is waiting for the data release queue and would have been cancelled. Nothing was changed. Start this again once that run has begun: ${waiting//$'\n'/, }"
+          echo "::error::This write did not start, because another run is waiting for the $QUEUE_NAME and would have been cancelled. Nothing was changed. Start this again once that run has begun: ${waiting//$'\n'/, }"
           exit 1
         fi
-        echo "No run is waiting for the data release queue."
+        echo "No run is waiting for the $QUEUE_NAME."
