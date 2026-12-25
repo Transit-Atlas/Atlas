@@ -9,11 +9,11 @@ const tooLargeMessage = (maxBytes: number) => `feed download too large: exceeds 
 const isTooLarge = (error: unknown): boolean => error instanceof Error && error.message.startsWith('feed download too large');
 
 /** Read the fetch body chunk by chunk, cancelling it the moment it passes the limit instead of holding the whole feed. */
-async function downloadViaFetch(url: string, maxBytes: number): Promise<Buffer> {
+async function downloadViaFetch(url: string, maxBytes: number, timeoutMs: number): Promise<Buffer> {
   const response = await fetch(url, {
     redirect: 'follow',
     headers: { 'User-Agent': FEED_DOWNLOAD_USER_AGENT },
-    signal: AbortSignal.timeout(FEED_DOWNLOAD_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const declared = Number(response.headers.get('content-length'));
@@ -40,8 +40,8 @@ async function downloadViaFetch(url: string, maxBytes: number): Promise<Buffer> 
 }
 
 /** curl stops itself at the same limit (--max-filesize, exit 63; maxBuffer is the same ceiling again). */
-function downloadViaCurl(url: string, maxBytes: number): Buffer {
-  return execFileSync('curl', ['-fsSL', '--max-filesize', String(maxBytes), url], { maxBuffer: maxBytes, timeout: FEED_DOWNLOAD_TIMEOUT_MS });
+function downloadViaCurl(url: string, maxBytes: number, timeoutMs: number): Buffer {
+  return execFileSync('curl', ['-fsSL', '--max-filesize', String(maxBytes), url], { maxBuffer: maxBytes, timeout: timeoutMs });
 }
 
 const isCurlTooLarge = (error: unknown): boolean => {
@@ -53,15 +53,17 @@ const isCurlTooLarge = (error: unknown): boolean => {
  * Download a GTFS zip, falling back to curl for hosts whose TLS chain Node rejects (e.g. NFTA; curl uses the system
  * trust store). The one copy (CIV-2976 D4): refresh, the agency feed loader and process-gtfs all read it. Both paths
  * stop at the one size limit (feedSizeLimits.ts); an oversized feed is refused at once, with no curl retry of it.
+ * `curl: false` skips the fallback, for a caller with many downloads at once: curl holds up all of them while it runs (CIV-7360).
  */
-export async function downloadFeedBuffer(url: string, options: { maxBytes?: number } = {}): Promise<Buffer> {
+export async function downloadFeedBuffer(url: string, options: { maxBytes?: number; timeoutMs?: number; curl?: boolean } = {}): Promise<Buffer> {
   const maxBytes = options.maxBytes ?? FEED_DOWNLOAD_MAX_BYTES;
+  const timeoutMs = options.timeoutMs ?? FEED_DOWNLOAD_TIMEOUT_MS;
   try {
-    return await downloadViaFetch(url, maxBytes);
+    return await downloadViaFetch(url, maxBytes, timeoutMs);
   } catch (fetchError) {
-    if (isTooLarge(fetchError)) throw fetchError;
+    if (isTooLarge(fetchError) || options.curl === false) throw fetchError;
     try {
-      return downloadViaCurl(url, maxBytes);
+      return downloadViaCurl(url, maxBytes, timeoutMs);
     } catch (curlError) {
       if (isCurlTooLarge(curlError)) throw new Error(tooLargeMessage(maxBytes));
       throw fetchError instanceof Error ? fetchError : new Error(String(fetchError));
