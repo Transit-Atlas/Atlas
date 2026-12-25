@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { carryServiceDates, readDates, sendServiceDates, type Archive, type DatesFrom } from './serviceDatesFile';
+import { carryServiceDates, madeFromOf, readDates, sendServiceDates, tableCode, type Archive, type DatesFrom } from './serviceDatesFile';
 import { splitPaths } from '../shared/mcpSplitStore';
 import { dateServiceOf, type AgencyServiceDates, type ServiceDateTable } from '../shared/serviceDates';
 
@@ -18,7 +18,10 @@ beforeEach(() => {
   put(join(out, splitPaths.timetableIndex('kingston')), { referenceDate: '20261223', days: { Weekday: 'Monday', Saturday: 'Saturday', Sunday: 'Sunday' }, routes: [['r501', '501']] });
   put(join(routes, 'kingston.json'), { builtFrom: { feed: 'abc' } });
 });
-const entry = (dates: number): AgencyServiceDates => ({ madeFrom: 'abc 20261221 20261226 20261227', routes: [], patterns: [null], dates: Array.from({ length: dates }, () => 0) });
+const READ = { Weekday: '20261221', Saturday: '20261226', Sunday: '20261227' };
+const kingston = (JSON.parse(readFileSync('public/data/index.json', 'utf8')) as { agencies: Array<{ slug: string }> }).agencies.find(a => a.slug === 'kingston')!;
+const KEY = madeFromOf(['abc'], READ, kingston, tableCode());
+const entry = (dates: number): AgencyServiceDates => ({ madeFrom: KEY, routes: [], patterns: [null], dates: Array.from({ length: dates }, () => 0) });
 const table = (from: string, a: AgencyServiceDates): ServiceDateTable => ({ from, days: 30, agencies: { kingston: a } });
 const carry = (earlier: () => Promise<ServiceDateTable | null> = async () => null) => carryServiceDates(out, routes, ['kingston'], 'release-x', earlier, { fromFile, today: TODAY, log: l => log.push(l) });
 const send = async (archive: Partial<Archive>, had: ServiceDateTable | null = null, maxMs = 5000) => {
@@ -33,13 +36,23 @@ it('reads each day type\'s date from the week and weekday the index names', () =
 describe('the release files\' half', () => {
   it('writes down what each table entry is made from, and reads no archive', async () => {
     expect(await carry()).toEqual({ kept: 0, of: 1 });
-    expect(JSON.parse(readFileSync(fromFile, 'utf8'))).toEqual({ releaseId: 'release-x', agencies: { kingston: { feeds: ['abc'], read: { Weekday: '20261221', Saturday: '20261226', Sunday: '20261227' }, routes: [['r501', '501']] } } });
+    expect(JSON.parse(readFileSync(fromFile, 'utf8'))).toEqual({ releaseId: 'release-x', agencies: { kingston: { madeFrom: KEY, feeds: ['abc'], read: READ, routes: [['r501', '501']] } } });
     expect(JSON.parse(readFileSync(join(out, splitPaths.serviceDates), 'utf8'))).toEqual({ from: '20261224', days: 30, agencies: {} });
   });
   it('carries over the live table\'s entry, moved on to yesterday, and drops one made from another timetable', async () => {
     await carry(async () => table('20261222', entry(5)));
     expect(JSON.parse(readFileSync(join(out, splitPaths.serviceDates), 'utf8'))).toEqual(table('20261224', entry(3)));
     expect(await carry(async () => table('20261222', { ...entry(5), madeFrom: 'older' }))).toMatchObject({ kept: 0 });
+  });
+  it('makes an entry again after a change to its timetable, dates, settings or the table\'s own code', () => {
+    const others = [
+      madeFromOf(['new'], READ, kingston, tableCode()), madeFromOf(['abc'], { ...READ, Weekday: '20261228' }, kingston, tableCode()),
+      madeFromOf(['abc'], READ, { ...kingston, excludeRouteShortNames: ['501'] }, tableCode()), madeFromOf(['abc'], READ, { ...kingston, supplementalIdPrefixes: { x: 'rail:' } }, tableCode()),
+      madeFromOf(['abc'], READ, kingston, tableCode(file => `${file} fixed`)),
+    ];
+    expect(new Set([KEY, ...others]).size).toBe(others.length + 1);
+    // A setting the table doesn't read changes nothing.
+    expect(madeFromOf(['abc'], READ, { ...kingston, refStopOverrides: {} } as never, tableCode())).toBe(KEY);
   });
   it('the live table failing: said in the log, never thrown', async () => {
     expect(await carry(async () => { throw new Error('no pointer'); })).toBeNull();
@@ -87,7 +100,7 @@ describe('the table\'s own step', () => {
   it('nothing to make it from, or a failure to send: said, never thrown', async () => {
     const say = { log: (l: string) => log.push(l), today: TODAY };
     expect(await sendServiceDates(null, async () => null, async () => {}, 20, say)).toBeNull();
-    expect(await sendServiceDates({ releaseId: 'x', agencies: { kingston: { feeds: ['abc'], read: { Weekday: '20261221', Saturday: '20261226', Sunday: '20261227' }, routes: [] } } }, async () => table('20261224', entry(30)), async () => { throw new Error('refused'); }, 20, say)).toBeNull();
+    expect(await sendServiceDates({ releaseId: 'x', agencies: { kingston: { madeFrom: KEY, feeds: ['abc'], read: READ, routes: [] } } }, async () => table('20261224', entry(30)), async () => { throw new Error('refused'); }, 20, say)).toBeNull();
     expect(log.filter(l => l.startsWith('::warning::') && l.includes('no table this time'))).toHaveLength(2);
   });
 });
