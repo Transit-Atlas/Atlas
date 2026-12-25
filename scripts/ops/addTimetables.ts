@@ -1,8 +1,11 @@
 /**
- * CIV-7521: whether a timetable file built today belongs beside the route file already live. The live file was built from the same feed by
- * older code, so the files can't match byte for byte. What the feed itself says must: the same destinations each day, the same stops in
- * order, and the same departures each hour. The timetable's own times are held to the live rows too: each row's departures by hour have
- * to be the timetable's at one of its stops. Any difference is listed and that agency is refused.
+ * CIV-7521: whether a timetable file built today belongs beside the route file already live, in two steps.
+ * 1. The feed is the one the live file was built from: a rebuild of it has the live file's destinations each day, the same stops in order
+ *    and the same departures each hour. Today's code counts some buses differently (LeeTran: 18 of 113 rows), so that rebuild can be made
+ *    with the code of the day the live file was written.
+ * 2. The timetable has the times its own build's rows were read from: on every route and day, a row's departures by hour are the
+ *    timetable's at one of the row's stops.
+ * Any difference is listed and that agency is refused.
  */
 import type { Timetable } from '../../shared/timetable.js';
 import { DAY_BIT } from '../../shared/timetable.js';
@@ -27,10 +30,12 @@ const byHour = (hours: Record<string, number>): string => Object.entries(hours).
 const minuteAt = (visits: readonly number[], at: number): number | null => visits[at * 3 + 1] ?? visits[at * 3 + 2] ?? null;
 
 /**
- * The live rows whose departures by hour the timetable has at none of the row's stops, counting the row's route, direction and day, for all
- * its trips or for one headsign's. A row with no stop list is read at every stop its trips serve. `unread`: rows with no hours to compare.
+ * The routes and days on which no row's departures by hour are the timetable's at one of the row's stops, counting the row's route,
+ * direction and day, for all its trips or for one headsign's. A row with no stop list is read at every stop its trips serve. One row alone
+ * can miss: a row's count can hold some of a headsign's trips and not others (LeeTran 140 to Edison Mall). Those are `missed`, to be listed.
+ * `unread`: rows with no hours to compare.
  */
-export function timetableTimeProblems(live: RouteFile, timetable: Timetable): { problems: string[]; read: number; unread: number } {
+export function timetableTimeProblems(built: RouteFile, timetable: Timetable): { problems: string[]; missed: string[]; read: number; unread: number } {
   const station = new Map<string, string>();
   for (const [stop, [trip, position]] of Object.entries(timetable.childStops ?? {})) {
     const place = timetable.trips[trip]?.[3][position * 3];
@@ -44,9 +49,9 @@ export function timetableTimeProblems(live: RouteFile, timetable: Timetable): { 
       if (list) list.push(trip); else trips.set(key, [trip]);
     }
   });
-  const problems: string[] = [];
+  const missed: string[] = [], fits = new Map<string, boolean>();
   let read = 0, unread = 0;
-  for (const { properties: p } of live.features) {
+  for (const { properties: p } of built.features) {
     if (p.routeId == null || p.day == null || p.stopId != null) continue;
     const want = byHour((p.departuresByHour ?? {}) as Record<string, number>);
     if (!want) { unread += 1; continue; }
@@ -73,25 +78,29 @@ export function timetableTimeProblems(live: RouteFile, timetable: Timetable): { 
       }
       return [...at.values()].some(hours => byHour(hours) === want);
     });
-    if (!matches) problems.push(`the timetable's times don't give its departures by hour: ${[p.routeId, p.directionId ?? 0, p.day, p.headsign ?? ''].join(' | ')}`);
+    if (!matches) missed.push([p.routeId, p.directionId ?? 0, p.day, p.headsign ?? ''].join(' | '));
+    const routeDay = `${p.routeId} | ${p.day}`;
+    fits.set(routeDay, matches || (fits.get(routeDay) ?? false));
   }
-  return { problems, read, unread };
+  const problems = [...fits].filter(([, fit]) => !fit).map(([key]) => `the timetable's times give no row's departures by hour: ${key}`);
+  if (read === 0) problems.push('no row of its build says how many buses leave each hour, so the timetable\'s times can\'t be checked');
+  return { problems, missed, read, unread };
 }
 
-/** Why the timetable can't go beside the live route file; empty when it matches. `built` is the route file from the timetable's own run. */
-export function timetableProblems(live: RouteFile, built: RouteFile, timetable: Timetable): string[] {
-  const was = rowFacts(live), now = rowFacts(built), problems: string[] = [];
+/** Why the timetable can't go beside the live route file; empty when it matches. `built` is the route file from the timetable's own run, `then` the same feed's from the older code. */
+export function timetableProblems(live: RouteFile, built: RouteFile, timetable: Timetable, then: RouteFile = built): string[] {
+  const was = rowFacts(live), now = rowFacts(then), problems: string[] = [];
   if (was.size === 0) return ['the live route file has no rows to compare'];
   for (const [key, facts] of was) {
     const next = now.get(key);
     if (!next) problems.push(`only in the live file: ${key}`);
     else if (next.join() !== facts.join()) problems.push(`stops or hourly departures differ: ${key}`);
   }
-  for (const key of now.keys()) if (!was.has(key)) problems.push(`only in the new build: ${key}`);
+  for (const key of now.keys()) if (!was.has(key)) problems.push(`only in the rebuild: ${key}`);
   const runs = new Set(timetable.trips.flatMap(([route, , days]) => Object.entries(DAY_BIT).filter(([, bit]) => days & bit).map(([day]) => `${timetable.routes[route][0]} | ${day}`)));
   const shown = new Set(live.features.flatMap(({ properties: p }) => (p.routeId != null && p.day != null && p.stopId == null ? [`${p.routeId} | ${p.day}`] : [])));
   for (const key of shown) if (!runs.has(key)) problems.push(`no trips in the timetable: ${key}`);
-  return [...problems, ...timetableTimeProblems(live, timetable).problems];
+  return [...problems, ...timetableTimeProblems(built, timetable).problems];
 }
 
 /** The one key this writes for an agency. Slugs are checked, so nothing else can be reached. */

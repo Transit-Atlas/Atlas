@@ -8,8 +8,8 @@
  *
  * An agency that already has a live timetable is refused, unless it is named: --replace <slug> (once for each).
  *
- * <folder>/<slug>/ holds a dry rebuild's files (reprocess-derived-artifacts, ATLAS_RUN_AT on the day the live file was built). --write
- * puts files in the live bucket, so it needs Ryan's go-ahead for that run.
+ * <folder>/<slug>/ holds a dry rebuild's <slug>.json and <slug>-timetable.json (process-gtfs --dry-run, ATLAS_RUN_AT the minute the live
+ * file was written). Where today's code counts differently, <slug>-then.json is the same feed's route file from that day's code. --write puts files in the live bucket, so it needs Ryan's go-ahead for that run.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -37,10 +37,11 @@ const live = async (key: string): Promise<string | null> => {
 const ready: Array<{ key: string; body: string }> = [];
 let refused = 0;
 for (const slug of slugs) {
-  const key = timetableKey(slug), folder = resolve(dir, slug), built = join(folder, `${slug}.json`), file = join(folder, `${slug}-timetable.json`);
+  const key = timetableKey(slug), folder = resolve(dir, slug), built = join(folder, `${slug}.json`), file = join(folder, `${slug}-timetable.json`), then = join(folder, `${slug}-then.json`);
   const route = await live(`atlas/${slug}.json`), before = await live(key);
   const problems = !existsSync(built) || !existsSync(file) ? ['the folder has no build of it'] : route == null ? ['no live route file']
-    : timetableProblems(JSON.parse(route) as RouteFile, JSON.parse(readFileSync(built, 'utf8')) as RouteFile, JSON.parse(readFileSync(file, 'utf8')) as Timetable);
+    : timetableProblems(JSON.parse(route) as RouteFile, JSON.parse(readFileSync(built, 'utf8')) as RouteFile, JSON.parse(readFileSync(file, 'utf8')) as Timetable,
+      existsSync(then) ? JSON.parse(readFileSync(then, 'utf8')) as RouteFile : undefined);
   if (before != null && !replace.has(slug)) problems.push(`a live timetable is already there; name it with --replace ${slug} to put this one over it`);
   if (before == null && replace.has(slug)) problems.push('there is no live timetable to replace');
   if (problems.length) {
@@ -49,8 +50,8 @@ for (const slug of slugs) {
     continue;
   }
   const body = readFileSync(file, 'utf8'), readOn = (json: string) => (JSON.parse(json) as Timetable).referenceDate;
-  const { read, unread } = timetableTimeProblems(JSON.parse(route!) as RouteFile, JSON.parse(body) as Timetable);
-  console.log(`MATCHES ${slug}: ${before == null ? 'adds' : `replaces the one read on ${readOn(before)} in`} ${key} (read on ${readOn(body)}, ${Buffer.byteLength(body)} bytes). Rows whose hours match: ${read}; with no hours to compare: ${unread}`);
+  const { missed, read, unread } = timetableTimeProblems(JSON.parse(readFileSync(built, 'utf8')) as RouteFile, JSON.parse(body) as Timetable);
+  console.log(`MATCHES ${slug}: ${before == null ? 'adds' : `replaces the one read on ${readOn(before)} in`} ${key} (read on ${readOn(body)}, ${Buffer.byteLength(body)} bytes). Rows whose hours match: ${read - missed.length} of ${read}; with no hours to compare: ${unread}${missed.map(m => `\n  hours not matched, but the route's other rows are: ${m}`).join('')}`);
   ready.push({ key, body });
 }
 console.log(`${ready.length} of ${slugs.length} match the live route file. Keys: ${ready.map(r => r.key).join(', ') || 'none'}`);

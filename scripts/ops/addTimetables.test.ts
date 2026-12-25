@@ -31,7 +31,21 @@ describe('add-timetables (CIV-7521)', () => {
     const noStops = row({ stopOrder: undefined }), noHours = row({ departuresByHour: {} });
     expect(timetableProblems(file(noStops), file(noStops), timetable())).toEqual([]);
     expect(timetableProblems(file(noStops), file(noStops), timetable(1, 180))).toHaveLength(1);
-    expect(timetableTimeProblems(file(row(), noStops, noHours), timetable())).toEqual({ problems: [], read: 2, unread: 1 });
+    expect(timetableTimeProblems(file(row(), noStops, noHours), timetable())).toEqual({ problems: [], missed: [], read: 2, unread: 1 });
+  });
+  it('refuses when the build has no hours to compare', () => {
+    const bare = file(row({ departuresByHour: undefined }));
+    expect(timetableProblems(bare, bare, timetable())).toHaveLength(1);
+  });
+  it('holds the live file to the older code\'s rebuild, and the timetable to its own', () => {
+    const live = file(row({ departuresByHour: { 7: 1, 8: 3 } }));
+    expect(timetableProblems(live, file(row()), timetable())).toHaveLength(1);
+    expect(timetableProblems(live, file(row()), timetable(), live)).toEqual([]);
+    expect(timetableProblems(live, file(row()), timetable(1, 180), live)).toHaveLength(1);
+  });
+  it('lists a row that misses where another row of its route and day fits', () => {
+    const { problems, missed } = timetableTimeProblems(file(row(), row({ headsign: 'Airport', departuresByHour: { 7: 1 } })), timetable());
+    expect([problems, missed]).toEqual([[], ['10 | 0 | Weekday | Airport']]);
   });
   it('reads a row at a platform by its station', () => {
     const platform = row({ stopOrder: ['a', 'b1'] });
