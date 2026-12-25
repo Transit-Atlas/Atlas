@@ -7,7 +7,7 @@
 import * as data from './atlasData';
 import type { McpStop } from '../shared/mcpStore';
 import type { DayType } from '../shared/rules/days';
-import { MIN_SCHEDULE_DEPARTURES, nearMissGrace } from '../shared/rules/frequency';
+import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { isHourInPeriod } from '../shared/rules/periods';
 import { PERIOD_MINUTES, type PeriodKey } from '../shared/config';
 import { noNumberRowLabel } from '../shared/noticeCopy';
@@ -17,8 +17,6 @@ import { periodEdgeText } from '../shared/periodEdgeWords';
 import { periodEdge } from '../pipeline/periodEdges';
 import { combinedReading, departuresNear, onPeriodClock } from './tripData';
 import type { needAgency } from './toolHelpers';
-
-const longerThan = (wait: number, figure: number) => wait > figure + nearMissGrace(figure);
 
 /** The clock times a schedule's words name after "from" and "until" or "to", on the period clock. */
 function hoursNamed(shown: string): { from?: number; until?: number } {
@@ -42,7 +40,7 @@ export function stopSchedule(starts: readonly number[], part: PeriodKey): { word
   return waits.length ? { words: every, wait: Math.max(...waits), edge: null } : few;
 }
 
-/** The busiest listed stop's own schedule where it waits longer than the route's figure, or its buses start later or stop sooner than the figure says; else null. */
+/** The busiest listed stop's own schedule where it waits longer than the route's figure, or its first or last bus is more than one wait inside the hours the figure gives; else null. */
 export function ownScheduleWhereLonger(sides: ReadonlyArray<{ stops: string[]; starts: number[] }>, shown: string, part: PeriodKey): { words: string; stop: string } | null {
   const figure = data.minutesInShownText(shown, { ranges: true, gaps: true });
   // "5 trips" or "Irregular" gives no wait to hold a stop's to.
@@ -51,11 +49,12 @@ export function ownScheduleWhereLonger(sides: ReadonlyArray<{ stops: string[]; s
   const busiest = [...sides].sort((a, b) => inPart(b) - inPart(a))[0];
   if (!busiest || !inPart(busiest)) return null;
   const own = stopSchedule(busiest.starts, part), answer = { words: own.words, stop: busiest.stops[0] };
-  if (own.wait == null || longerThan(own.wait, slowest)) return answer;
+  // The two numbers as printed, with no allowance (Strategy, 2026-12-25): every 20 at the stop on a route at every 15 says 20.
+  if (own.wait == null || Math.round(own.wait) > slowest) return answer;
   if (!own.edge || own.wait < Math.min(...figure)) return null;
   const said = hoursNamed(shown), { start, end } = PERIOD_MINUTES[part];
-  const later = own.edge.from != null && longerThan(own.edge.from - (said.from ?? start), slowest);
-  const sooner = own.edge.until != null && own.edge.then == null && longerThan((said.until ?? end) - own.edge.until, slowest);
+  const later = own.edge.from != null && own.edge.from - (said.from ?? start) > own.wait;
+  const sooner = own.edge.until != null && own.edge.then == null && (said.until ?? end) - own.edge.until > own.wait;
   return later || sooner ? answer : null;
 }
 

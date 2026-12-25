@@ -22,12 +22,14 @@ describe('a stop\'s own schedule', () => {
   it('is given where it waits longer than the route\'s figure', () => {
     expect(longer(every(360, 540, 60), 'every 15 min')).toMatchObject({ stop: 'DHMC East', words: 'every 60 min' });
     expect(longer([485, 515], 'every 15 min')?.words).toMatch(/^2 trips/);
+    expect(longer(every(360, 540, 20), 'every 15 min')?.words).toBe('every 20 min');
   });
   it('is given where its buses only start late', () => {
     expect(longer(every(480, 540, 15), 'every 15 min')?.words).toMatch(/^every 15 min from 8(:00)? AM$/);
   });
-  it('is not where it is about the same, shorter, or inside the route\'s range', () => {
-    expect(longer(every(360, 540, 18), 'every 15 min')).toBeNull();
+  it('is not where it is the same, shorter, or inside the route\'s range', () => {
+    expect(longer(every(360, 540, 15), 'every 15 min')).toBeNull();
+    expect(longer(every(375, 540, 15), 'every 15 min')).toBeNull();
     expect(longer(every(360, 540, 10), 'every 15 min')).toBeNull();
     expect(longer(every(360, 540, 20), 'every 5–20 min')).toBeNull();
   });
