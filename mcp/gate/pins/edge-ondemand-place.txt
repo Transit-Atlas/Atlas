@@ -21,5 +21,5 @@ ok: true
    "tripRules": "Trips can start and end anywhere in Twin Falls, or at Magic Valley Regional Airport outside it."
   }
  ],
- "note": "Atlas can't place \"Blue Lakes Blvd\" for Ride TFT here (it places a corner or station by the agency's stops), so these are all its zones."
+ "note": "Atlas can't place \"Blue Lakes Blvd\" for Ride TFT here (it places a corner or station by the agency's stops), so these are all its zones. These are all of Ride TFT's zones, not zones at Blue Lakes Blvd. Never say from this list that Blue Lakes Blvd is served."
 }
