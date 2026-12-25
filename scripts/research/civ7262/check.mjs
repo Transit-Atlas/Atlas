@@ -57,9 +57,6 @@ const changed = rows.filter(r => r.o !== r.n);
 const tally = (list, f) => { const m = {}; for (const x of list) { const k = f(x); m[k] = (m[k] ?? 0) + 1; } return JSON.stringify(m); };
 say(`${rows.length} runs with a first-stop time, ${changed.length} changed by the fix`);
 say(`new time against the reports along the line: ${tally(changed, verdict)}`);
-const line = r => `old ${r.due == null ? '?' : min(r.o - r.due)} min, new ${r.due == null ? '?' : min(r.n - r.due)} min against the timetable; metres past the stop by minutes after the new time: ${r.pts.filter(p => p[0] >= r.o - 180 && p[0] <= r.n + 240).slice(0, 30).map(p => `${min(p[0] - r.n)}:${p[1]}`).join(' ')}`;
-const some = (list, k) => Array.from({ length: Math.min(k, list.length) }, (_, i) => list[Math.floor((i + 0.5) * list.length / Math.min(k, list.length))]);
-for (const v of ['too late', 'not clear from the reports']) some(changed.filter(r => verdict(r) === v), 6).forEach((r, i) => say(`${v} ${i + 1}: ${line(r)}`));
 
 // Red lights: the wait was 25 to 100 m past the stop and under 2 minutes.
 const lights = changed.filter(r => { const w = wait(r.pts, r.n); return w && w.place >= 25 && w.place <= 100 && w.sec < 120; });
@@ -67,7 +64,6 @@ const samePlace = r => { const w = wait(r.pts, r.n).place; return changed.filter
 const stoodFirst = r => { const w = wait(r.pts, r.n), b = r.pts.slice(0, w.from).filter(p => Math.abs(p[1]) < 25); return b.length > 1 && b.at(-1)[0] - b[0][0] >= 60; };
 const early = r => r.due != null && r.n - r.due < -30;
 say(`possible red lights (waited 25 to 100 m past the stop, under 2 min): ${lights.length} of ${changed.length}; of them, stood at the stop first ${lights.filter(stoodFirst).length}, a known signal within 60 m ${lights.filter(r => r.signalM != null && r.signalM <= 60).length} (signals known: ${changed.some(r => r.signalM != null) ? 'yes' : 'no'}), left before its time even so ${lights.filter(early).length}, old time was on time or late and the new one is later ${lights.filter(r => r.due != null && r.o >= r.due - 30).length}`);
-some(lights, label === 'agency 1' ? 10 : 2).forEach((r, i) => say(`light ${i + 1}: waited ${wait(r.pts, r.n).sec} s at ${wait(r.pts, r.n).place} m, stood at the stop first: ${stoodFirst(r) ? 'yes' : 'no'}, nearest signal ${r.signalM ?? '?'} m, ${samePlace(r)} other changed starts waited there; ${line(r)}`));
 
 // A real pause: at least a minute at one place 25 to 100 m on (the fix itself counts no shorter wait). It may be a light where the bus stood at the stop first
 // and wasn't early when it pulled out: then today's time is the better one. An early bus that pulls up and waits for its time is what the fix is for.
@@ -93,7 +89,6 @@ export const shareWithout = ({ all, onTime }, k) => ({ asBuilt: 100 * onTime / a
 // Starts the fix now leaves alone: the bus stood at the stop, left on time and stood again further on.
 const kept = rows.filter(r => r.o === r.n && r.w != null && r.w !== r.o), pause = r => wait(r.pts, r.w)?.sec ?? 0, long = kept.filter(r => pause(r) >= 120);
 say(`left alone, on time and then a pause: ${kept.length}; the pause 2 minutes or more ${long.length}; by the pause's length in minutes ${tally(kept, r => Math.min(10, Math.floor(pause(r) / 60)))}`);
-some(long, 5).forEach((r, i) => say(`long pause ${i + 1}: waited ${pause(r)} s at ${wait(r.pts, r.w).place} m, the wider fix ${min(r.w - r.due)} min; ${line({ ...r, n: r.w })}`));
 
 // Early by the window, a short pause 25 to 100 m on, and now on time: a red light there would hide an early departure.
 const hid = lights.filter(r => r.due != null && kind(r.o, r.due) === 'early' && kind(r.n, r.due) === 'on_time');
@@ -115,11 +110,17 @@ for (const [name, list] of [['a second wait 25 to 100 m on and under 2 minutes',
   const { n, k } = goBack(fixed, list, reader()), all = n.early + n.on_time + n.late;
   say(`narrower fix, ${name}: ${list.length} starts go back to today's time, ${k} of them in the table; early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(2)}%), late ${n.late}; against ${sh.asBuilt.toFixed(2)}% as built`);
 }
-// Over 0.1 of a point apart, every such start is printed to be read by hand, or a random 40 (the same ones each run).
-const dice = r => { let h = 2166136261; for (const c of `${r.o}|${r.n}|${r.p}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; };
-const toRead = sh.asBuilt - sh.kept > 0.1 ? [...stood].sort((a, b) => dice(a) - dice(b)).slice(0, 40) : some(stood, 3);
-const full = r => r.pts.filter(p => p[0] >= r.o - 420 && p[0] <= r.n + 240).map(p => `${min(p[0] - r.n)}:${p[1]}`).join(' ');
-toRead.forEach((r, i) => say(`to read ${i + 1} of ${toRead.length}: waited ${wait(r.pts, r.n).sec} s at ${wait(r.pts, r.n).place} m, nearest signal ${r.signalM ?? '?'} m, ${samePlace(r)} other changed starts waited there; old ${min(r.o - r.due)} min, new ${min(r.n - r.due)} min against the timetable; old time ${min(r.o - r.n)} min before the new one; metres past the stop by minutes after the new time: ${full(r)}`));
+// Over 0.1 of a point apart, the starts are to be read by hand. Counts only here: the log is public.
+if (sh.asBuilt - sh.kept > 0.1) {
+  const w = r => wait(r.pts, r.n), band = (v, ...edges) => { const k = edges.findIndex(e => v < e); return k < 0 ? `${edges.at(-1)} or more` : k ? `${edges[k - 1]} to ${edges[k] - 1}` : `under ${edges[0]}`; };
+  if (band(9, 10, 20) !== 'under 10' || band(10, 10, 20) !== '10 to 19' || band(20, 10, 20) !== '20 or more') { say('stopped: the groups read wrong'); process.exit(1); }
+  say(`starts to read: ${stood.length}`);
+  say(`to read, seconds waited there: ${tally(stood, r => band(w(r).sec, 15, 30, 60, 90))}`);
+  say(`to read, metres past the stop: ${tally(stood, r => band(w(r).place, 40, 55, 70, 85))}`);
+  say(`to read, other changed starts that waited at the same place: ${tally(stood, r => band(samePlace(r), 1, 5, 20))}`);
+  say(`to read, minutes early by today's time: ${tally(stood, r => band((r.due - r.o) / 60, 1, 2, 3, 5))}`);
+  say(`to read, all three together (seconds, metres, others): ${tally(stood, r => `${band(w(r).sec, 30, 60)} s, ${band(w(r).place, 55)} m, ${band(samePlace(r), 5)} others`)}`);
+}
 
 // Trip times, both ways, by route and direction.
 const by = new Map();
@@ -129,12 +130,10 @@ const over = s => med.filter(x => Math.abs(x.d) >= s).length;
 const both = rows.filter(r => r.tripO != null && r.tripN != null);
 say(`trip times: ${both.length} trips timed both ways, ${both.filter(r => r.tripO !== r.tripN).length} change; ${rows.filter(r => r.tripO != null && r.tripN == null).length} lose their time, ${rows.filter(r => r.tripO == null && r.tripN != null).length} gain one; all trips together ${min(both.reduce((s, r) => s + r.tripO, 0) / both.length)} to ${min(both.reduce((s, r) => s + r.tripN, 0) / both.length)} min`);
 say(`middle trip time by route and direction (10 or more trips): ${med.length} read, changed by 15 s or more ${over(15)}, 30 s ${over(30)}, 1 min ${over(60)}, 2 min ${over(120)}; largest: ${[...med].sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5).map(x => `${min(x.was)} to ${min(x.was + x.d)} min`).join(', ')}`);
-[...both].filter(r => r.pts).sort((a, b) => Math.abs(b.tripN - b.tripO) - Math.abs(a.tripN - a.tripO)).slice(0, 6).forEach((r, i) => say(`largest trip-time change ${i + 1}: ${min(r.tripO)} to ${min(r.tripN)} min, ${verdict(r)}; ${line(r)}`));
 
 // Starts that lose their time.
 const lost = changed.filter(r => r.due != null && Math.abs(r.o - r.due) <= 3600 && Math.abs(r.n - r.due) > 3600);
 say(`starts moved past the 60-minute limit, so not counted: ${lost.length}`);
-lost.slice(0, 3).forEach((r, i) => say(`lost ${i + 1}: ${verdict(r)}; ${line(r)}`));
 
 // The files themselves: Speed, and which figures in the analysis change.
 const strip = (k, v) => (/^(generated|built|analy[sz]ed)(At)?$/.test(k) ? undefined : v);
