@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { MCP_TESTERS_API_URL, MCP_TOOL_CHART_MIN_CALLS, usageWindowStartIso } from '../../../shared/mcpTesters';
 import { countText, percentText } from '../../../shared/numberText';
 import { MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientKey } from '../../../shared/mcpTestTally';
-import { callTotals, hostedVersionRows, MCP_OTHER_APPS_KEY, withOtherApps, type McpCallTotal, type McpCallsResponse, type McpVersionRow } from '../../../shared/mcpCallLog';
+import { callTotals, hostedVersionRows, MCP_OTHER_APPS_KEY, toolsToName, withOtherApps, type McpCallTotal, type McpCallsResponse, type McpVersionRow } from '../../../shared/mcpCallLog';
 import { MCP_VERSIONS_SHOWN } from '../../../shared/rules/limits';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { included, MCP_INCLUDES, type McpInclude } from '../../../shared/mcpInclude';
@@ -68,6 +68,7 @@ function ToolScatter({ tools, columns, days }: { tools: McpCallTotal[]; columns:
           formatXEnd={v => CL.callsTick(countText(v))}
           yMin={0}
           labelDots
+          labelOnly={toolsToName(shown)}
           xLog
           height={phone ? undefined : TOOL_CHART_HEIGHT}
           points={shown.map(t => ({ key: t.key ?? '', label: t.key ?? '', x: t.calls, y: t.averageMs, sentence: CL.toolDot(t.calls, CL.ms(t.averageMs), rate(t)), note: TOOL_SUMMARIES[t.key ?? ''] }))}
