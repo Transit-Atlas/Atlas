@@ -320,16 +320,23 @@ export async function departuresNear(slug: string, stops: readonly McpStop[], ro
   const read = await stopVisits(slug, stops, (await store.stops(slug)) ?? [], index);
   // A file that didn't load would read as stops no bus leaves.
   if (!read?.everyFileRead) return null;
-  const known = new Set(index.routes.map(([id]) => id));
+  // Only routes with a trip on the day read: a Friday-and-Saturday route has none on the Wednesday read for weekdays, which says nothing of its stops.
+  const known = new Set(index.trips.flatMap(t => (t[2] & DAY_BIT[day] ? [index.routes[t[0]][0]] : [])));
   const out = new Map<string, Array<{ stops: string[]; starts: number[] }>>();
   for (const [name, ids] of routes) {
     if (![...ids].some(id => known.has(id))) continue;
-    const sides = read.keys.flatMap(k => {
-      const here = read.stopsAt(k).filter(s => s.routeIds.some(id => ids.has(id)));
-      if (!here.length) return [];
+    // Bays or platforms of one name are one stop, as stop_frequency reads them: every 20 min at each of two is every 10 there.
+    const byName = new Map<string, { keys: string[]; stops: Set<string> }>();
+    for (const k of read.keys) {
+      const names = read.stopsAt(k).filter(s => s.routeIds.some(id => ids.has(id))).map(s => s.name);
+      if (!names.length) continue;
+      const at = byName.get(names[0]) ?? byName.set(names[0], { keys: [], stops: new Set() }).get(names[0])!;
+      at.keys.push(k); names.forEach(n => at.stops.add(n));
+    }
+    const sides = [...byName.values()].flatMap(({ keys, stops: here }) => {
       const ways = new Map<number | undefined, number[]>();
-      for (const d of departuresFrom(index, read.visitsAt, [k], day, ids)) (ways.get(d.direction) ?? ways.set(d.direction, []).get(d.direction)!).push(d.start);
-      return [...ways.values()].map(starts => ({ stops: [...new Set(here.map(s => s.name))], starts }));
+      for (const d of departuresFrom(index, read.visitsAt, keys, day, ids)) (ways.get(d.direction) ?? ways.set(d.direction, []).get(d.direction)!).push(d.start);
+      return [...ways.values()].map(starts => ({ stops: [...here], starts }));
     });
     out.set(name, sides);
   }

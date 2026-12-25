@@ -77,8 +77,10 @@ export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, da
       return new Map([...sides].filter(([name]) => runs(name)).map(([name, s]) => [name, new Set(s.filter(x => x.starts.some(inPart)).flatMap(x => x.stops))]));
     },
     /** The route's words for the part of the day, or its busiest listed stop's own where those buses come less often. */
-    schedule(route: string, shown: string, withHours: (words: string) => string = w => w): string {
-      const own = part && sides?.get(route) ? ownScheduleWhereLonger(sides.get(route)!, shown, part) : null;
+    schedule(route: string, listed: readonly string[], shown: string, withHours: (words: string) => string = w => w): string {
+      // Only the stops the answer lists for the route (its closest few), so the one named is always among them.
+      const at = (sides?.get(route) ?? []).flatMap(s => { const stops = s.stops.filter(n => listed.includes(n)); return stops.length ? [{ ...s, stops }] : []; });
+      const own = part && at.length ? ownScheduleWhereLonger(at, shown, part) : null;
       return own ? `${withHours(own.words)}${AT_STOP}${own.stop}` : withHours(shown);
     },
   };

@@ -50,9 +50,9 @@ describe('routes_near', () => {
     ...every(1140, 1200, 15).map(t => [1, -1, 1, [1, t, t, 2, t + 20, t + 20], 5]),
   ];
   const timetable = { v: 1, referenceDate: '20261202', days: { Weekday: 'Wednesday', Saturday: null, Sunday: null }, places: ['E', 'W', 'F', 'X'], routes: [['P', 'P'], ['Q', 'Q']], headsigns: [], trips, tripDirections: trips.map(() => 0) } as unknown as Timetable;
-  const use = (shardsLoad = true) => {
-    const base = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: files as never, index: [] });
-    const { index, shards } = splitTimetable(timetable);
+  const use = (shardsLoad = true, rides: unknown[] = trips, west = 'DHMC West') => {
+    const base = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: files.fixture.map(f => ('stopName' in f.properties && f.properties.stopName === 'DHMC West' ? { ...f, properties: { ...f.properties, stopName: west } } : f)) } as never, index: [] });
+    const { index, shards } = splitTimetable({ ...timetable, trips: rides, tripDirections: rides.map(() => 0) } as never);
     data.useStore({ ...base, timetableIndex: async () => index, timetableShard: async (_s, n) => (shardsLoad ? shards[n]?.places ?? null : null) });
   };
   type Out = { routes: Array<{ route: string; stops: string[]; closestStop: string; schedule?: string }>; notLeaving?: string; atStopNote?: string; routesTotal: number };
@@ -66,6 +66,17 @@ describe('routes_near', () => {
     expect(a.atStopNote).toBeDefined();
     expect(a.notLeaving).toMatch(/^The Q doesn't leave from these stops on weekdays from 6–9 AM\./);
     expect(a.routesTotal).toBe(1);
+  });
+  it('says nothing of a route with no trip on the weekday read (one that runs Fridays and Saturdays only)', async () => {
+    use(true, trips.map(t => (t[0] === 1 ? [t[0], t[1], 2, ...t.slice(3)] : t)));
+    const a = await ask({ period: 'AM peak' });
+    expect(a.routes.map(r => r.route)).toEqual(['P', 'Q']);
+    expect(a.notLeaving).toBeUndefined();
+  });
+  it('reads two bays of one name as one stop: hourly at each, half an hour apart, is every 30 there', async () => {
+    const bays = [...every(360, 540, 60).map(t => [0, -1, 1, [0, t, t, 2, t + 20, t + 20], 5]), ...every(390, 510, 60).map(t => [0, -1, 1, [1, t, t, 2, t + 20, t + 20], 5])];
+    use(true, bays, 'DHMC East');
+    expect((await ask({ period: 'AM peak' })).routes.find(r => r.route === 'P')?.schedule).toMatch(/every 30 min.*, at DHMC East$/i);
   });
   it('with no hours asked, reads the whole day', async () => {
     use();
