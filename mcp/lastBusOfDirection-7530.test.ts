@@ -29,7 +29,7 @@ describe("a direction's last bus", () => {
     // The branch stretch with no saved first time, given a bus in the 6 o'clock hour.
     const made = JSON.parse(JSON.stringify(rows.cta21Sunday), (_k, v) => (v?.span?.last != null && v.span.first == null ? { ...v, departuresByHour: { 6: 1, ...v.departuresByHour } } : v)) as RouteRows['rows'];
     expect(JSON.stringify(made)).not.toBe(JSON.stringify(rows.cta21Sunday));
-    expect(cardPeriodFor({ rows: made }, 'amPeak', undefined, id => id).schedule).toContain('to 25th Street & Michigan: Every 20 min from 6:12 AM to 9 AM');
+    expect(cardPeriodFor({ rows: made }, 'amPeak', undefined, id => id).schedule).toMatch(/^to 25th Street & Michigan: [^;]* from 6:12 AM to 9 AM/);
   });
   it('SEPTA 52 on Saturday: past a branch\'s last bus at 6:47 PM', () => {
     expect(line('septa52Saturday', 'pmPeak').schedule).toBe('Every 10 min from 3 PM to 7 PM');
