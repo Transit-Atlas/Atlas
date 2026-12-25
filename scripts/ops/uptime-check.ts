@@ -213,8 +213,9 @@ async function behindBotCheck(target: UptimeTarget, workerOrigin: string, routes
   if ('reason' in routes) return { reason: `a bot check answered, and ${routes.reason}` };
   const wanted = new URL(workerOrigin).host.split('.')[0]!;
   const found = routes.byHost[host];
-  return found === wanted ? { reason: null, botCheck: 'cloudflare', shown: true }
-    : { reason: `a bot check answered, and ${host} leads to ${found ? `the Worker ${found}` : 'no Worker'}, not ${wanted} (read ${routes.readAt})` };
+  if (found === wanted) return { reason: null, botCheck: 'cloudflare', shown: true };
+  if (!found && !routes.routesSeen) return { reason: `a bot check answered, and Cloudflare's list showed no routes, so where ${host} leads couldn't be read (${routes.readAt})` };
+  return { reason: `a bot check answered, and ${host} leads to ${found ? `the Worker ${found}` : 'no Worker'}, not ${wanted} (read ${routes.readAt})` };
 }
 
 export async function check(target: UptimeTarget, routes: SavedRoutes = savedWorkerRoutes(process.env.WORKER_ROUTES_FILE, Date.now())): Promise<UptimeResult> {

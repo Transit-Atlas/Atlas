@@ -10,24 +10,24 @@ describe('where each address leads', () => {
   afterEach(() => vi.unstubAllGlobals());
   const api = (domains: unknown, workers: unknown, status = 200) => vi.stubGlobal('fetch', async (url: string) => Response.json({ success: status === 200, result: url.includes('/domains') ? domains : workers }, { status }));
   const worker = (id: string, ...patterns: string[]) => ({ id, routes: patterns.map(pattern => ({ pattern })) });
-  const rehearsal = worker('atlas-site-test', 'switchtest.transitatlas.fyi/*');
   const saved = (body: string) => { const file = join(mkdtempSync(join(tmpdir(), 'routes-')), 'worker-routes.json'); writeFileSync(file, body); return file; };
   const [www, apex, beta, mcp] = [SITE_URL, APEX_SITE_URL, BETA_SITE_URL, MCP_ORIGIN].map(url => new URL(url).host) as [string, string, string, string];
   const now = Date.parse('2026-12-27T12:00:00Z');
 
   it('takes a route on the whole host over a custom domain, and leaves out one on part of it', async () => {
-    api([{ hostname: beta, service: 'one' }, { hostname: www, service: 'two' }], [rehearsal, worker('three', `${www}/*`, `${mcp}/*`), worker('four', `${beta}/api/*`), { id: 'five', routes: null }, { id: 'six' }]);
+    api([{ hostname: beta, service: 'one' }, { hostname: www, service: 'two' }], [worker('three', `${www}/*`, `${mcp}/*`), worker('four', `${beta}/api/*`), { id: 'five', routes: null }, { id: 'six' }]);
     expect((await readWorkerRoutes()).byHost).toEqual({ [beta]: 'one', [www]: 'three', [mcp]: 'three' });
   });
-  it('saves nothing when the routes are left out, or the route we know leads to another Worker', async () => {
-    const switchtest = 'switchtest.transitatlas.fyi/*';
-    for (const workers of [[], [{ id: 'atlas-site-test' }], [{ id: 'atlas-site-test', routes: null }], [worker('atlas-site-test')], [worker('atlas-site-live', switchtest)], [worker('atlas-site-live', `${www}/*`)]]) {
+  it('says so when the answer held no route', async () => {
+    for (const workers of [[], [{ id: 'atlas-site-live' }], [{ id: 'atlas-site-live', routes: null }], [worker('atlas-site-live')]]) {
       api([{ hostname: beta, service: 'one' }], workers);
-      await expect(readWorkerRoutes()).rejects.toThrow('nothing saved');
+      expect(await readWorkerRoutes()).toMatchObject({ byHost: { [beta]: 'one' }, routesSeen: false });
     }
+    api([], [worker('atlas-site-live', `${www}/*`)]);
+    expect(await readWorkerRoutes()).toMatchObject({ byHost: { [www]: 'atlas-site-live' }, routesSeen: true });
   });
   it('keeps only our own addresses: the account holds others, and the log and the saved file are public', async () => {
-    api([{ hostname: www, service: 'one' }, { hostname: 'someone-else.test', service: 'secret' }, { hostname: `new.${apex}`, service: 'secret' }], [rehearsal, worker('two', `${apex}/*`), worker('secret', `unannounced.${apex}/*`)]);
+    api([{ hostname: www, service: 'one' }, { hostname: 'someone-else.test', service: 'secret' }, { hostname: `new.${apex}`, service: 'secret' }], [worker('two', `${apex}/*`), worker('secret', `unannounced.${apex}/*`)]);
     expect((await readWorkerRoutes()).byHost).toEqual({ [www]: 'one', [apex]: 'two' });
   });
   it('never repeats what Cloudflare sent in an error', async () => {

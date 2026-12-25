@@ -132,7 +132,7 @@ describe("behind Cloudflare's bot check", () => {
   const worker = new URL(site.workerOrigin!).host.split('.')[0]!;
   const botCheck = () => new Response('Just a moment', { status: 403, headers: { 'cf-mitigated': 'challenge', server: 'cloudflare' } });
   const world = (www: () => Response, own: () => Response) => vi.stubGlobal('fetch', async (url: string) => (new URL(url).host === wwwHost ? www() : own()));
-  const leadsTo = (to: string | null | undefined): WorkerRoutes => ({ readAt: '2026-12-26T10:10:00.000Z', byHost: to === undefined ? {} : { [wwwHost]: to } });
+  const leadsTo = (to: string | undefined, routesSeen = true): WorkerRoutes => ({ readAt: '2026-12-26T10:10:00.000Z', byHost: to === undefined ? {} : { [wwwHost]: to }, routesSeen });
 
   it('is up when all three hold: the challenge, the Worker\'s real page, and the route to that Worker', async () => {
     world(botCheck, () => new Response(shell));
@@ -152,15 +152,22 @@ describe("behind Cloudflare's bot check", () => {
       expect((await check(site, leadsTo(worker))).reason).toContain(says);
     }
   });
-  it('3. is down when the address leads to another Worker, has none, or its route is switched off', async () => {
+  it('3. is down when the address leads to another Worker, has none, or the list came without routes', async () => {
     world(botCheck, () => new Response(shell));
     expect((await check(site, leadsTo('atlas-site-test'))).reason).toContain('leads to the Worker atlas-site-test');
     expect((await check(site, leadsTo(undefined))).reason).toContain('leads to no Worker');
-    expect((await check(site, leadsTo(null))).reason).toContain('leads to no Worker');
+    expect((await check(site, leadsTo(undefined, false))).reason).toContain("couldn't be read");
+  });
+  it('beta, on a custom domain, stays up when the list came without routes', async () => {
+    const beta = UPTIME_TARGETS.find(t => t.name === 'Beta site')!;
+    const host = new URL(beta.url).host;
+    vi.stubGlobal('fetch', async (url: string) => (new URL(url).host === host ? botCheck() : new Response(shell)));
+    const list: WorkerRoutes = { readAt: '2026-12-26T10:10:00.000Z', byHost: { [host]: new URL(beta.workerOrigin!).host.split('.')[0]! }, routesSeen: false };
+    expect(await check(beta, list)).toEqual({ reason: null, botCheck: 'cloudflare', shown: true });
   });
   it("on Vercel, its own bot check raises no alarm, whatever the list says", async () => {
     world(() => new Response('', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } }), () => new Response('', { status: 500 }));
-    expect(await check(site, { reason: 'missing' })).toEqual({ reason: null, botCheck: 'vercel' });
+    for (const list of [{ reason: 'missing' }, leadsTo(undefined, false), leadsTo(undefined)]) expect(await check(site, list)).toEqual({ reason: null, botCheck: 'vercel' });
   });
   it('reads the page itself when nothing hides it', async () => {
     world(() => new Response(shell), () => new Response('', { status: 500 }));
