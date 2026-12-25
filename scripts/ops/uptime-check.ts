@@ -11,6 +11,9 @@
  *
  * CIV-7204: an answer that isn't a challenge is read, not only its status code, so a blank page, a pointer naming a release
  * without its files, or a /health that says it isn't ok counts as down.
+ *
+ * CIV-7228: a shared map link is read as a preview bot reads it: the title, the text, then the picture it names. Both had
+ * answered an error on Vercel for weeks with every check green.
  */
 import { pathToFileURL } from 'node:url';
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
@@ -18,11 +21,12 @@ import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.ts';
 import { BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, RELEASE_POINTER_KEY, SITE_BETA_WORKER_ORIGIN, SITE_LIVE_WORKER_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest.ts';
+import { PREVIEW_BOT } from './site-compare.ts';
 import { silentIssueReason, silentReason } from './recorderSilent.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
-/** What a good answer holds: the app's page, the release pointer, or a /health reply. */
-export type UptimeKind = 'page' | 'pointer' | 'health';
+/** What a good answer holds: the app's page, the release pointer, a /health reply, or a shared map link's preview. */
+export type UptimeKind = 'page' | 'pointer' | 'health' | 'share';
 export interface UptimeTarget { name: string; url: string; kind: UptimeKind; }
 
 /**
@@ -40,11 +44,14 @@ export function withInternalFlag(url: string): string {
  * proves the name and the edge answer, but a bot challenge there counts as up without reaching the Worker; the zone's bot
  * protection doesn't cover workers.dev, so the second address shows the Worker itself runs and can read its files.
  */
+const SHARED_SPOT = '/?lat=43.65&lon=-79.38';
 export const UPTIME_TARGETS: readonly UptimeTarget[] = [
   { name: 'Site', url: `${SITE_URL}/`, kind: 'page' },
   { name: 'Site (Cloudflare Worker)', url: `${SITE_LIVE_WORKER_ORIGIN}/`, kind: 'page' },
   { name: 'Beta site', url: `${BETA_SITE_URL}/`, kind: 'page' },
   { name: 'Beta site (Cloudflare Worker)', url: `${SITE_BETA_WORKER_ORIGIN}/`, kind: 'page' },
+  { name: 'Shared link preview', url: `${SITE_URL}${SHARED_SPOT}`, kind: 'share' },
+  { name: 'Shared link preview (Cloudflare Worker)', url: `${SITE_LIVE_WORKER_ORIGIN}${SHARED_SPOT}`, kind: 'share' },
   { name: 'Data (release pointer)', url: `${DEFAULT_R2_PUBLIC_URL}/${RELEASE_POINTER_KEY}`, kind: 'pointer' },
   { name: 'Hosted MCP', url: `${MCP_PILOT_ORIGIN}/health`, kind: 'health' },
   { name: 'Live read server (atlas-live-read)', url: `${LIVE_CLOUD_ORIGIN}/health`, kind: 'health' },
@@ -83,6 +90,17 @@ export function healthReason(body: string): string | null {
   } catch {
     return '/health is not JSON';
   }
+}
+
+/** What a preview bot was given: the picture's path, or why the preview is no good. */
+export function sharePicture(html: string): { path: string } | { reason: string } {
+  const meta = (name: string) => new RegExp(`<meta property="${name}" content="([^"]+)"`).exec(html)?.[1].replaceAll('&amp;', '&');
+  for (const [name, what] of [['og:title', 'title'], ['og:description', 'text'], ['og:image', 'picture']]) {
+    if (!meta(name!)) return { reason: `the preview has no ${what}` };
+  }
+  const { pathname, search } = new URL(meta('og:image')!, SITE_URL);
+  // Without the function the same address gives the app's page, whose picture is the ready-made one.
+  return pathname === '/api/share-image' ? { path: pathname + search } : { reason: "the preview doesn't name the shared spot's own picture" };
 }
 
 /** One agency every release serves, to show the release's agency files are there beside its two tile files. */
@@ -126,22 +144,36 @@ export function issueBody(failures: readonly UptimeFailure[], runUrl?: string): 
 }
 
 /** One request. `body` is null when the answer is down or is a bot challenge, which there is nothing to read in. */
-async function ask(url: string, method: 'GET' | 'HEAD'): Promise<{ reason: string | null; body: string | null; length: string | null }> {
-  const res = await fetch(url, { method, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { 'User-Agent': 'Atlas uptime check' } });
+async function ask(url: string, method: 'GET' | 'HEAD', userAgent = 'Atlas uptime check'): Promise<{ reason: string | null; body: string | null; length: string | null; type: string | null }> {
+  const res = await fetch(url, { method, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS), headers: { 'User-Agent': userAgent } });
   const reason = downReason(res.status, res.headers.get('x-vercel-mitigated') ?? res.headers.get('cf-mitigated'));
   if (reason || !res.ok) {
     await res.body?.cancel();
-    return { reason, body: null, length: null };
+    return { reason, body: null, length: null, type: null };
   }
-  return { reason: null, body: await res.text(), length: res.headers.get('content-length') };
+  return { reason: null, body: await res.text(), length: res.headers.get('content-length'), type: res.headers.get('content-type') };
 }
 
 /** `reason` is why it is down, or null. `challenged`: up only because a bot challenge answered, so nothing was read. */
 export interface UptimeResult { reason: string | null; challenged: boolean; }
 const down = (reason: string | null): UptimeResult => ({ reason, challenged: false });
 
+/** The picture is asked at the address under check, not the public one the preview names. */
+async function checkShare(url: string): Promise<UptimeResult> {
+  const page = await ask(url, 'GET', PREVIEW_BOT);
+  if (page.body === null) return { reason: page.reason && `the preview: ${page.reason}`, challenged: page.reason === null };
+  const picture = sharePicture(page.body);
+  if ('reason' in picture) return down(picture.reason);
+  const image = await ask(withInternalFlag(new URL(picture.path, url).toString()), 'GET', PREVIEW_BOT);
+  if (image.body === null) return { reason: image.reason && `the picture: ${image.reason}`, challenged: image.reason === null };
+  // When it can't draw the spot, the function sends the city's ready-made JPEG instead.
+  if (!image.type?.startsWith('image/png')) return down(`the picture isn't the drawn map (${image.type ?? 'no type'})`);
+  return down(image.body ? null : 'the picture is empty');
+}
+
 export async function check(target: UptimeTarget): Promise<UptimeResult> {
   try {
+    if (target.kind === 'share') return await checkShare(target.url);
     const { reason, body } = await ask(target.url, 'GET');
     if (body === null) return { reason, challenged: reason === null };
     if (target.kind === 'page') return down(pageReason(body));
@@ -161,9 +193,10 @@ export async function check(target: UptimeTarget): Promise<UptimeResult> {
   }
 }
 
-/** The log line of one address: every run says which answers were read, so a challenge isn't mistaken for a good page. */
+/** The log line of one address: every run says which answers were read, so a challenge isn't mistaken for a good page: it never says up. */
 export function uptimeLine(name: string, { reason, challenged }: UptimeResult): string {
-  return reason ? `DOWN ${name}: ${reason}` : `up   ${name} (${challenged ? 'challenged, not read' : 'read'})`;
+  if (reason) return `DOWN ${name}: ${reason}`;
+  return challenged ? `not read: ${name} (a bot check answered)` : `up   ${name}`;
 }
 
 /**

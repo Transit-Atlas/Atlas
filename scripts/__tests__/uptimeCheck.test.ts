@@ -1,13 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest';
-import { check, downMarker, downReason, healthReason, issueBody, markerNames, pageReason, uptimePointerFiles, uptimeLine, UPTIME_TARGETS } from '../ops/uptime-check';
+import { check, downMarker, downReason, healthReason, issueBody, markerNames, pageReason, sharePicture, uptimePointerFiles, uptimeLine, UPTIME_TARGETS } from '../ops/uptime-check';
 import { oneIssueAction } from '../ops/oneIssue';
+import { sharePreviewHtml } from '../../shared/sharePreview';
 
 // CIV-3834: the 15-minute uptime check and its one GitHub issue.
 describe('the uptime check', () => {
   it('checks the site and beta (each at its address and its Worker), the data bucket, the hosted MCP and atlas-live-read, one GET each', () => {
-    expect(UPTIME_TARGETS.map(t => t.name)).toEqual(['Site', 'Site (Cloudflare Worker)', 'Beta site', 'Beta site (Cloudflare Worker)', 'Data (release pointer)', 'Hosted MCP', 'Live read server (atlas-live-read)']);
+    expect(UPTIME_TARGETS.map(t => t.name)).toEqual(['Site', 'Site (Cloudflare Worker)', 'Beta site', 'Beta site (Cloudflare Worker)', 'Shared link preview', 'Shared link preview (Cloudflare Worker)', 'Data (release pointer)', 'Hosted MCP', 'Live read server (atlas-live-read)']);
   });
   it('both site Workers keep the workers.dev address the check asks (CIV-6012)', () => {
     for (const site of ['live', 'beta']) {
@@ -72,12 +73,46 @@ describe('what a good answer holds', () => {
     answer(method => (method === 'HEAD' ? new Response(null) : new Response(pointer)));
     expect(await check(target('pointer'))).toEqual({ reason: null, challenged: false });
     answer(() => new Response('<title>Security Checkpoint</title>', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } }));
-    expect(uptimeLine('Site', await check(target('page')))).toBe('up   Site (challenged, not read)');
+    expect(uptimeLine('Site', await check(target('page')))).toBe('not read: Site (a bot check answered)');
     answer(() => new Response('challenge', { status: 403, headers: { 'cf-mitigated': 'challenge' } }));
     expect(await check(target('pointer'))).toEqual({ reason: null, challenged: true });
   });
   it('reads a 200 blank page as down', async () => {
     answer(() => new Response(''));
     expect(uptimeLine('Site', await check(target('page')))).toBe('DOWN Site: blank page');
+  });
+
+  // CIV-7228: both functions behind a shared link's preview answered 500 on Vercel for weeks.
+  describe('a shared map link, read as a preview bot does', () => {
+    const preview = (html: string, picture: () => Response) => vi.stubGlobal('fetch', async (url: string) => (new URL(url).pathname === '/api/share-image' ? picture() : new Response(html)));
+    const html = sharePreviewHtml({ search: '?lat=43.65&lon=-79.38', mode: 'public' });
+    const png = () => new Response('png', { headers: { 'Content-Type': 'image/png' } });
+    const reason = async () => (await check(target('share'))).reason;
+
+    it('is up when the preview names its title, text and picture and the picture is drawn', async () => {
+      expect(sharePicture(html)).toEqual({ path: '/api/share-image?lat=43.650&lon=-79.380' });
+      preview(html, png);
+      expect(await check(target('share'))).toEqual({ reason: null, challenged: false });
+    });
+    it('is down when either function fails, as on Vercel', async () => {
+      preview(html, () => new Response('FUNCTION_INVOCATION_FAILED', { status: 500 }));
+      expect(await reason()).toBe('the picture: HTTP 500');
+      answer(() => new Response('FUNCTION_INVOCATION_FAILED', { status: 500 }));
+      expect(await reason()).toBe('the preview: HTTP 500');
+    });
+    it("is down on the city's ready-made picture, an empty one, or the app's own page", async () => {
+      preview(html, () => new Response('jpg', { headers: { 'Content-Type': 'image/jpeg' } }));
+      expect(await reason()).toContain("isn't the drawn map");
+      preview(html, () => new Response('', { headers: { 'Content-Type': 'image/png' } }));
+      expect(await reason()).toBe('the picture is empty');
+      preview(html.replaceAll(/api.share-image[^"]*/g, 'assets/share/toronto.jpg'), png);
+      expect(await reason()).toContain("the shared spot's own picture");
+      preview('<title>Atlas</title>', png);
+      expect(await reason()).toBe('the preview has no title');
+    });
+    it('says not read when a bot check answers', async () => {
+      answer(() => new Response('', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } }));
+      expect(uptimeLine('Shared link preview', await check(target('share')))).toBe('not read: Shared link preview (a bot check answered)');
+    });
   });
 });
