@@ -163,7 +163,7 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
 }
 
 /** The complete record's differences that are still open, as "what (CIV-1)". */
-export const stillOpen = (record: AskRecord): string[] =>
+export const stillOpen = (record: Pick<AskRecord, 'differences'>): string[] =>
   record.differences.flatMap(d => d.outcome && 'open' in d.outcome ? [`${d.what} (${d.outcome.open})`] : []);
 
 /** The check as a comment for the Linear item, so a difference never disappears with the chat that found it. */

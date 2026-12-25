@@ -29,7 +29,7 @@ export async function readItem(id: string): Promise<AskItem> {
 }
 
 /** For the items the records' differences point to: open, closed, or null when it can't be read. Tests name a file instead. */
-export async function openStates(records: readonly AskRecord[]): Promise<(id: string) => boolean | null> {
+export async function openStates(records: ReadonlyArray<Pick<AskRecord, 'differences'>>): Promise<(id: string) => boolean | null> {
   const ids = [...new Set(records.flatMap(r => r.differences.flatMap(d => d.outcome && 'open' in d.outcome ? [d.outcome.open] : [])))];
   const file = process.env.ASK_CHECK_STATES_FILE;
   if (file) { const known = JSON.parse(readFileSync(file, 'utf8')) as Record<string, boolean>; return id => known[id] ?? null; }

@@ -8,9 +8,10 @@
  * warning on stderr and in its report line, and still merges: this check looks at the screen, not at the data.
  */
 import { pathToFileURL } from 'node:url';
-import { FIGURES_WARNING, recordComment, recordProblems, branchNotVisible, shownChanges, stillOpen } from './askCheck';
-import { branchChange, patchThatCounts, readRecord } from './askCheckGit';
+import { FIGURES_WARNING, recordComment, branchNotVisible, shownChanges, stillOpen } from './askCheck';
+import { branchChange, readRecord } from './askCheckGit';
 import { openStates } from './askCheckLinear';
+import { checkProblems, readShort, shortComment } from './askCheckShort';
 
 export async function gate(branch: string, given: string): Promise<{ ok: boolean; lines: string[]; comments: string[]; figures: string[] }> {
   const change = branchChange(branch, given);
@@ -21,9 +22,10 @@ export async function gate(branch: string, given: string): Promise<{ ok: boolean
   // CIV-6388: a branch that names only umbrella items (Part of:) has no item of its own to check against.
   if (!change.items.length) return { ok: false, lines: [`${given}: every item this branch names is marked "Part of:". Name the part's own item in a commit subject (e.g. "CIV-1234: ...") and check that one.`], comments: [], figures: change.figures };
   const records = change.items.map(item => ({ item, record: readRecord(item) }));
-  const isOpen = await openStates(records.flatMap(r => r.record ? [r.record] : []));
-  const missing = records.flatMap(({ item, record }) => record
-    ? recordProblems(record, patchThatCounts(branch, item, given, record, change), isOpen).map(p => `${item}: ${p}`)
+  const isOpen = await openStates(records.flatMap(r => [r.record, r.record && readShort(r.item)].filter(x => !!x)));
+  const checks = records.map(({ item, record }) => ({ item, record, ...(record ? checkProblems(branch, item, given, record, change, isOpen) : { problems: [], short: null }) }));
+  const missing = checks.flatMap(({ item, record, problems }) => record
+    ? problems.map(p => `${item}: ${p}`)
     : [`${item}: no check record. Run: npm run ask-check -- ${item} ${branch}`]);
   if (missing.length) {
     const hint = why
@@ -34,8 +36,8 @@ export async function gate(branch: string, given: string): Promise<{ ok: boolean
   }
   return {
     ok: true,
-    lines: records.map(({ item, record }) => { const open = stillOpen(record!); return open.length ? `${item}|open|${open.join('; ')}` : `${item}|ship|check passed`; }),
-    comments: records.map(({ item, record }) => `${item}\n${recordComment(record!)}`),
+    lines: checks.map(({ item, record, short }) => { const open = [...stillOpen(record!), ...(short ? stillOpen(short) : [])]; return open.length ? `${item}|open|${open.join('; ')}` : `${item}|ship|check passed`; }),
+    comments: checks.map(({ item, record, short }) => `${item}\n${recordComment(record!)}${short ? `\n${shortComment(short)}` : ''}`),
     figures: change.figures,
   };
 }
