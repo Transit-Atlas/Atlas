@@ -37,7 +37,8 @@ import { bucketBytes, bucketGet, bucketText } from '../../bucketReaders';
 
 // Agency names for the handlers' sentences ("TTC 7 is held back"), from the current release's catalog, the one the MCP
 // reads: the Worker has no config/agencies folder. Read once per isolate; a failed read is tried again next time. From the
-// bucket itself (CIV-7529): at its public address the bot check could refuse this Worker, and a sentence then said "ttc".
+// bucket itself (CIV-7529): at its public address the bot check could refuse this Worker, and a
+// sentence then gave the short id, not the name.
 let catalogNames: Promise<Map<string, string>> | null = null;
 setAgencyNameLookup(async slug => {
   catalogNames ??= (async () => {
