@@ -129,6 +129,8 @@ describe('publish-data-release', () => {
   it('counts the agencies by the code that built each file, and leaves codeVersion alone', async () => {
     const [older, together] = ['a'.repeat(40), 'b'.repeat(40)];
     const files: Record<string, string | null> = { alpha: older, beta: null, gamma: together, delta: together };
+    // Service carried over from another week is written ahead of the stamp: 18 KB of it at Calgary, more than one read's worth here at delta.
+    const carried: Record<string, number> = { gamma: 18_000, delta: 100_000 };
     vi.stubEnv('GITHUB_SHA', together);
     const summary = path.join(dir, 'summary.md');
     vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
@@ -136,7 +138,7 @@ describe('publish-data-release', () => {
     fs.writeFileSync(writtenManifest, JSON.stringify({ ...manifest, codeVersion: together }));
     bucket.set(`${prefix}/manifest.json`, JSON.stringify({ ...manifest, codeVersion: together }));
     for (const [slug, commit] of Object.entries(files)) {
-      const file = { ...(commit ? { builtFrom: { commit, runId: '1' } } : {}), ...JSON.parse(routeFile(RELEASE, `${slug}-1`)) };
+      const file = { ...(carried[slug] ? { carriedService: { out: { '697': 'x'.repeat(carried[slug]) } } } : {}), ...(commit ? { builtFrom: { commit, runId: '1' } } : {}), ...JSON.parse(routeFile(RELEASE, `${slug}-1`)) };
       bucket.set(`${manifest.agencyPrefix}/${slug}.json`, JSON.stringify(file));
       bucket.set(`${manifest.agencyPrefix}/${slug}-stretches.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
     }

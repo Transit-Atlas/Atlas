@@ -24,6 +24,12 @@ export function builtCommitOf(head: string): string | null {
   }
 }
 
+/** How much of an agency file to read for its stamp. Service carried over from another week is written before it: up to 18 KB on December 25 (Calgary). */
+export const STAMP_BYTES = [64 * 1024, 4 * 1024 * 1024] as const;
+
+/** Whether the part read reaches the file's stamp or, past where one would be, its routes: a file cut off before both can't be called unstamped. */
+export const readsPastStamp = (head: string) => /"builtFrom":\{[^{}]*\}|"features":\[/.test(head);
+
 /** The agencies counted by commit: newest first, then commits with no readable date, then the files that name none. */
 export function agenciesByCode(commits: ReadonlyArray<string | null>, dateOf: (commit: string) => string | null): AgenciesByCode[] {
   const counts = new Map<string | null, number>();

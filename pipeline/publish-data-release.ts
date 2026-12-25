@@ -291,17 +291,21 @@ if (stillBlocked.length) {
 // Counted once the release's agencies are settled, each from the folder it is served from. Imported here, as pruneRuns below, for an
 // older commit's tree without the module. A failure leaves the count out and never blocks the publish.
 try {
-  const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine } = await import('./releaseCodeVersions.js');
+  const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine, readsPastStamp, STAMP_BYTES } = await import('./releaseCodeVersions.js');
   const noFile: string[] = [];
   const commits = (await runWithConcurrency(includedSlugs.map(slug => async () => {
     const url = `${base}/${agencyFileKey(manifest, slug, '')}?${bust}`;
-    const read = () => fetch(url, { headers: { Range: 'bytes=0-1023' }, signal: AbortSignal.timeout(20_000) });
-    // One busy, broken or stalled answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
-    let response = await read().catch(() => null);
-    if (!response || response.status === 429 || response.status >= 500) response = await read();
-    if (response.status === 404) { noFile.push(slug); return []; }
-    if (!response.ok) throw new Error(`${slug}: HTTP ${response.status}`);
-    return [builtCommitOf((await response.text()).slice(0, 1024))];
+    for (const bytes of STAMP_BYTES) {
+      const read = () => fetch(url, { headers: { Range: `bytes=0-${bytes - 1}` }, signal: AbortSignal.timeout(20_000) });
+      // One busy, broken or stalled answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
+      let response = await read().catch(() => null);
+      if (!response || response.status === 429 || response.status >= 500) response = await read();
+      if (response.status === 404) { noFile.push(slug); return []; }
+      if (!response.ok) throw new Error(`${slug}: HTTP ${response.status}`);
+      const head = (await response.text()).slice(0, bytes);
+      if (readsPastStamp(head)) return [builtCommitOf(head)];
+    }
+    throw new Error(`${slug}: no build stamp or routes in the first ${STAMP_BYTES[1]} bytes`);
   }), 12)).flat();
   // A minute for the dates in all: the commits after that are listed with no date.
   const datesBy = Date.now() + 60_000;
