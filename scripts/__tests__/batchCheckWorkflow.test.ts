@@ -24,7 +24,8 @@ describe('batch check workflow (CIV-4414)', () => {
     const lib = readFileSync('scripts/ops/merge-batch-lib.sh', 'utf8');
     const checks = [...lib.matchAll(/^\s*(?:if .*then )?run "\$heavy" (.*?) \|\|/gm)].map(m => m[1]);
     expect(checks.length).toBeGreaterThan(8);
-    const runs = code.replaceAll(' -s ', ' ');
+    // Whole commands: "npm run typecheck" is also the start of "npm run typecheck:workers", so a missing one would still be found.
+    const runs = code.split('\n').map(line => line.trim().replace(/^(- )?run: /, '').replaceAll(' -s ', ' '));
     for (const check of checks) expect(runs).toContain(check.replace(' -s ', ' '));
   });
 
