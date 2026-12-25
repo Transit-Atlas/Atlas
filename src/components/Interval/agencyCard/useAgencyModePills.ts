@@ -3,6 +3,7 @@ import type { AgencyLayers } from '../../../hooks/useAgencyData';
 import type { DayType, TimePeriod } from '../../../hooks/useIntervalStats';
 import { DAY_TYPES } from '../../../../shared/rules/days';
 import { LIVE_MODE_NO_LIVE_DATA, LIVE_MODE_NO_VEHICLES_IN_VIEW } from '../../../../shared/noticeCopy';
+import { pickInForce } from '../../../utils/pickInForce';
 import { buildAgencyRouteFilters, getRoutes, routeMatchesAgencyFilter, type AgencyListFilters, type AgencyRouteFilterKey } from './agencyRoutes';
 
 /**
@@ -56,12 +57,14 @@ export function useAgencyModePills({ layers, slug, day, period, filters, live, o
   }, [routes, listed, sent, slug, layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService]);
 
   const [pickedFilter, setActiveFilter] = useState<AgencyRouteFilterKey | null>(null);
-  // Live's counts move with the vehicles out: a picked pill that reaches none in the list filters nothing.
-  const activeFilter = listed && !routeFilters.some(f => f.key === pickedFilter && f.count > 0) ? null : pickedFilter;
-  // Clear the pick itself at that point, so a vehicle coming back does not silently pick the mode again (CIV-6094).
+  // A picked pill that reaches no route here filters nothing: a day or time its mode doesn't run (CIV-7384), or, on Live,
+  // none of its vehicles in the list.
+  const activeFilter = pickInForce(pickedFilter, key => routeFilters.some(f => f.key === key && f.count > 0));
+  // Live's counts move with the vehicles out: clear the pick itself there, so one coming back does not silently pick the
+  // mode again (CIV-6094).
   useEffect(() => {
-    if (listed && pickedFilter && !routeFilters.some(f => f.key === pickedFilter && f.count > 0)) setActiveFilter(null);
-  }, [listed, pickedFilter, routeFilters]);
+    if (listed && pickedFilter && !activeFilter) setActiveFilter(null);
+  }, [listed, pickedFilter, activeFilter]);
   useEffect(() => { setActiveFilter(null); }, [slug]);
 
   const filteredRoutes = useMemo(() => {

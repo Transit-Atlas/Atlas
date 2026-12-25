@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { routeHistory } from './atlasData/history';
 import { useStore } from './atlasData/state';
 import type { AtlasStore } from '../shared/mcpStore';
@@ -6,6 +6,7 @@ import type { AtlasStore } from '../shared/mcpStore';
 // CIV-7489: Winnipeg 72 is on no day of today's schedule; History last holds it for Sep 2019. "Now" was answered with that schedule.
 const snap = (label: string, year: number, by: Record<string, number>) => ({ label, year, weekdayHeadwayMin: null, headwayByPeriod: by, v2: { refDate: `${year}0911`, key: '72', rep: { p: by } } });
 const history: Record<string, unknown> = { routeShortName: '72', routeName: 'Pembina - Richmond', snapshots: [snap('Sep 2016', 2016, { amPeak: 30 }), snap('Sep 2019', 2019, { amPeak: 15 })] };
+const held = history.snapshots;
 const file = (names: Array<[string, string, string]>) => names.map(([key, shortName, longName]) => ({ key, shortName, longName, name: shortName, mode: 'bus', routeIds: [key], figures: {} }));
 const agency = { slug: 'winnipeg', name: 'Winnipeg Transit', region: 'CA-MB', timezone: 'America/Winnipeg', lastRefreshedAt: '2026-12-21T09:00:00Z' } as never;
 
@@ -18,7 +19,8 @@ beforeEach(() => { days = { Weekday: [['1', '60', 'Pembina']], Saturday: [], Sun
 const store = {
   historyIndex: async () => [['72', 'Pembina - Richmond']], historyRoute: async () => history,
   summaries: async (_: string, day: string) => { if (broken) throw new Error('no file'); return file(days[day] ?? []); },
-  timetableIndex: async () => ({ referenceDate }), stoppedRoutes: async () => stopped, catalog: async () => agencies,
+  timetableIndex: async () => ({ referenceDate }), stoppedRoutes: async () => stopped, catalog: async () => agencies, meta: async () => new Map(),
+  available: async () => new Set((agencies as Array<{ slug: string }>).map(a => a.slug)),
 } as unknown as AtlasStore;
 const ask = async (dates = { from_date: 2016, to_date: 'now' } as object) => await routeHistory(agency, '72', 'Weekday', dates) as any;
 const SAYS = 'Atlas has no current schedule for this route. The last one it has is from September 2019.';
@@ -43,11 +45,51 @@ describe('a route with no current schedule (CIV-7489)', () => {
     expect(h.comparison.to.says).toMatch(/^Atlas has no weekday figures.*it has Sunday figures.*The last schedule Atlas has for it is from September 2019\.$/);
     expect(((await routeHistory(agency, '72', 'Saturday', { from_date: 2016 })) as any).noCurrentSchedule).toBeUndefined();
   });
-  it('never says it of a route in another agency\'s file (Sound Transit\'s ST Express)', async () => {
+  describe('one held in the last 12 months, in a week with a public holiday (TTC 944)', () => {
+    const lately = (label: string, year: number) => { history.snapshots = [snap('Sep 2016', 2016, { amPeak: 30 }), snap(label, year, { amPeak: 15 })]; };
+    const holiday = (last: string) => `This route isn't in the week Atlas reads (Dec 21–27), which has a public holiday, so it may still run in an ordinary week. The last schedule Atlas has for it is from ${last}.`;
+    beforeEach(() => { referenceDate = '20261223'; });
+    afterEach(() => { history.snapshots = held; });
+    it('may still run, and is never said to have no current schedule', async () => {
+      lately('Nov 2026', 2026);
+      const h = await ask();
+      expect(h.comparison.to.says).toBe(holiday('November 2026'));
+      expect(h.noCurrentSchedule).toBe(`${holiday('November 2026')} Say this first. Give any change up to that date, never to now, and don't say the route has ended.`);
+    });
+    it('has no current schedule in an ordinary week', async () => {
+      lately('Nov 2026', 2026); referenceDate = '20261118';
+      expect((await ask()).comparison.to.says).toBe('Atlas has no current schedule for this route. The last one it has is from November 2026.');
+    });
+    it('counts 12 months back, across a new year', async () => {
+      lately('Dec 2025', 2025); expect((await ask()).comparison.to.says).toBe(holiday('December 2025'));
+      lately('Nov 2025', 2025); expect((await ask()).comparison.to.says).toContain('no current schedule');
+    });
+    it('gives only the year of a schedule that names no month', async () => {
+      lately('2025', 2025); expect((await ask()).comparison.to.says).toBe(holiday('2025'));
+      lately('2024', 2024); expect((await ask()).comparison.to.says).toContain('no current schedule');
+    });
+    it('leaves Winnipeg 72, last held in 2019, as it was', async () => { expect((await ask()).comparison.to.says).toBe(SAYS); });
+    it('still names a route that has its name now (SEPTA 106)', async () => {
+      lately('Aug 2026', 2026); days.Weekday = [['9', '105', 'Pembina - Richmond']];
+      expect((await ask()).comparison.to.says).toContain('Route 105 has the same name today');
+    });
+  });
+  it('points to the agency whose file has it, and only then (King County Metro\'s streetcars)', async () => {
+    const kcm = { slug: 'kingcountymetro', name: 'King County Metro', region: 'US-WA', timezone: 'America/Los_Angeles', lastRefreshedAt: '2026-12-21T09:00:00Z' };
+    agencies = [kcm, { ...kcm, slug: 'seattle-streetcar', name: 'Seattle Streetcar' }];
+    const own = store.summaries; let theirs = '72';
+    useStore({ ...store, summaries: async (slug: string, day: never) => (slug === 'seattle-streetcar' ? file([['s', theirs, '']]) : own(slug, day)) } as never);
+    const says = async () => ((await routeHistory(kcm as never, '72', 'Weekday', { from_date: 2016, to_date: 'now' })) as any).comparison.to.says;
+    expect(await says()).toBe(`King County Metro's own file has no route "72" on Weekday. Seattle Streetcar has a route "72": if it's the one meant, call again with that agency. The last schedule Atlas has for it is from September 2019.`);
+    theirs = '73'; useStore({ ...store, summaries: async (slug: string, day: never) => (slug === 'seattle-streetcar' ? file([['s', theirs, '']]) : own(slug, day)) } as never);
+    expect(await says()).toBe(SAYS);
+  });
+  it('says where an agency\'s other routes are, never this sentence (Sound Transit\'s ST Express)', async () => {
     const st = { slug: 'soundtransit', name: 'Sound Transit', region: 'US-WA', timezone: 'America/Los_Angeles', lastRefreshedAt: '2026-12-21T09:00:00Z' };
     agencies = [st, { ...st, slug: 'kingcountymetro', name: 'King County Metro' }]; days.Weekday = [['1', '1', 'Line']];
     const h = await routeHistory(st as never, '72', 'Weekday', { from_date: 2016 }) as any;
-    expect(h.noCurrentSchedule).toBeUndefined();
+    expect(h.noCurrentSchedule).toContain("Sound Transit's ST Express buses are in other agencies' schedule files here");
+    expect(h.noCurrentSchedule).not.toContain('no current schedule');
   });
   it('never says it of a route today writes another way', async () => {
     for (const written of ['072', 'Route 72', '7-2']) { days.Weekday = [['9', written, 'Pembina']]; useStore(store); await never(); }

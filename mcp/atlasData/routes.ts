@@ -35,8 +35,11 @@ type CatalogAgency = McpAgency;
  * #1911: an agency some of whose routes are in other agencies' schedule files here, not its own. Sound Transit's own file
  * holds Link and Sounder; its ST Express buses are in King County Metro's, Pierce Transit's and Community Transit's.
  */
-export const ROUTES_IN_OTHER_FILES: ReadonlyArray<{ slug: string; routes: string; hosts: readonly string[] }> = [
+export const ROUTES_IN_OTHER_FILES: ReadonlyArray<{ slug: string; routes: string | null; hosts: readonly string[] }> = [
   { slug: 'soundtransit', routes: 'ST Express buses', hosts: ['kingcountymetro', 'piercetransit', 'communitytransit'] },
+  // CIV-7489: only a few routes, so said only of one a host has (routes: null): the First Hill and South Lake Union streetcars, and the Q58.
+  { slug: 'kingcountymetro', routes: null, hosts: ['seattle-streetcar'] },
+  { slug: 'nyct-bus-brooklyn', routes: null, hosts: ['nyct-bus-queens'] },
 ];
 
 /**
@@ -53,9 +56,10 @@ export async function routeInOtherFileNote(agency: CatalogAgency, route: string,
   if (!hosts.length) return null;
   const having: CatalogAgency[] = [];
   for (const h of hosts) if ((await routeList(h, day)).some(r => [r.shortName, r.name].some(n => n.toLowerCase() === q))) having.push(h);
-  const where = `${agency.name}'s ${entry.routes} are in other agencies' schedule files here: ${joinList(hosts.map(h => h.name))}.`;
-  if (!having.length) return `${agency.name} has no route matching "${route}" on ${day} in its own file. ${where} None of them has a route "${route}" on ${day} either.`;
-  return `${agency.name}'s own file has no route "${route}" on ${day}. ${where} ${joinList(having.map(h => h.name))} ${having.length > 1 ? 'have' : 'has'} a route "${route}": if it's the one meant, call again with that agency.`;
+  if (!having.length && !entry.routes) return null;
+  const where = !entry.routes ? '' : ` ${agency.name}'s ${entry.routes} are in other agencies' schedule files here: ${joinList(hosts.map(h => h.name))}.`;
+  if (!having.length) return `${agency.name} has no route matching "${route}" on ${day} in its own file.${where} None of them has a route "${route}" on ${day} either.`;
+  return `${agency.name}'s own file has no route "${route}" on ${day}.${where} ${joinList(having.map(h => h.name))} ${having.length > 1 ? 'have' : 'has'} a route "${route}": if it's the one meant, call again with that agency.`;
 }
 
 /**

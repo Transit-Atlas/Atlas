@@ -7,7 +7,7 @@ import { DAY_TYPES, type DayType } from '../../shared/rules/days';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { monthYearText } from '../../shared/dateText';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
-import { holidayWeekRead } from './holidayWeek';
+import { holidayWeekOf, weekReadOn } from './holidayWeek';
 import { otherDaysNote } from './closestNames';
 import { SAME_NAME_MAX_ROUTES, findRoute, routeInOtherFileNote, routeList } from './routes';
 import { stoppedRouteNote } from './stoppedRoutes';
@@ -16,9 +16,16 @@ const plain = (s: string | null | undefined) => (s ?? '').trim().toLowerCase();
 /** A route number without its writing: "033A", "33a" and "Route 33A" are one number. */
 const number = (s: string) => plain(s).replace(/^(route|line|rt)\s+/, '').replace(/[^a-z0-9]/g, '').replace(/^0+(?=\d)/, '');
 
+/** Strategy, Dec 25: a last schedule from the 12 months before the week read ("2026-08"), or, with only a year, that year or the one before. */
+function heldLately(newest: { label: string; month: string | null }, readOn: string): boolean {
+  const year = Number(readOn.slice(0, 4));
+  if (newest.month) return newest.month >= `${year - 1}-${readOn.slice(4, 6)}`;
+  return /^\d{4}$/.test(newest.label.trim()) && Number(newest.label) >= year - 1;
+}
+
 /**
  * What to say for a route with no schedule for the day asked, and the sentence that stands for "now"; null where it has one or that
- * isn't certain: it is in another agency's file, or a route of today has its number written another way, or no number and
+ * isn't certain: a route of today has its number written another way, or no number and
  * its very name (LA Metro's J Line, 910/950: the same route, still to be matched). A route that only shares its name with others is
  * named beside them, unless the name is most of the network's ("Metro Local Line"). `newest` is History's last schedule for it.
  */
@@ -36,10 +43,17 @@ export async function noCurrentScheduleFor(agency: CatalogAgency, route: { name:
   const long = plain(route.longName);
   const alike = long ? today.filter(r => [r.name, r.longName].some(n => plain(n) === long)) : [];
   if (today.some(r => number(r.shortName) === number(route.name)) || alike.some(r => !r.shortName.trim())) return null;
-  if (await routeInOtherFileNote(agency, route.name, 'Weekday')) return null;
-  const holidayWeek = await holidayWeekRead(agency);
+  const elsewhere = await routeInOtherFileNote(agency, route.name, day);
+  if (elsewhere) return held(elsewhere);
+  const readOn = await weekReadOn(agency);
+  const holidayWeek = readOn && holidayWeekOf(readOn, agency.region);
   const sameName = [...new Set(alike.map(r => r.shortName))].sort(compareRouteNumber);
   const shared = sameName.length > 0 && sameName.length <= SAME_NAME_MAX_ROUTES;
+  // One held lately may only be out for the holidays (TTC 944), unless another route has its name now.
+  if (!shared && readOn && holidayWeek && heldLately(newest, readOn)) {
+    const says = MCP_ANSWER_NOTES.notInHolidayWeek(holidayWeek, last);
+    return { says, tell: says + MCP_ANSWER_NOTES.noCurrentScheduleSay };
+  }
   const says = shared ? MCP_ANSWER_NOTES.noCurrentScheduleNumber(last, sameName) : MCP_ANSWER_NOTES.noCurrentSchedule(last);
   return { says, tell: says + (shared ? MCP_ANSWER_NOTES.noCurrentScheduleApart : '') + (holidayWeek ? MCP_ANSWER_NOTES.routeMayBeMissing(holidayWeek) : '') + MCP_ANSWER_NOTES.noCurrentScheduleSay };
 }

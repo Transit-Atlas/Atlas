@@ -359,6 +359,7 @@ export const MCP_ANSWER_NOTES = {
   // CIV-7489 (Strategy's words): a route on no day of the current schedule; a change is given up to its last schedule, never to now.
   noCurrentSchedule: (last: string) => `Atlas has no current schedule for this route. The last one it has is from ${last}.`,
   noCurrentScheduleNumber: (last: string, sameName: readonly string[]) => `Atlas has no current schedule under this number. The last one it has is from ${last}. ${sameName.length === 1 ? `Route ${sameName[0]} has` : `Routes ${joinList([...sameName])} have`} the same name today, but Atlas can't tell whether ${sameName.length === 1 ? "it's" : 'any of them is'} the same route.`,
+  notInHolidayWeek: (holidayWeek: string, last: string) => `This route isn't in the week Atlas reads (${holidayWeek}), which has a public holiday, so it may still run in an ordinary week.${MCP_ANSWER_NOTES.lastScheduleHeld(last)}`,
   noCurrentScheduleApart: ' Never join the two into one history or give a change between them.',
   lastScheduleHeld: (last: string) => ` The last schedule Atlas has for it is from ${last}.`,
   noCurrentScheduleSay: ' Say this first. Give any change up to that date, never to now, and don\'t say the route has ended.',
