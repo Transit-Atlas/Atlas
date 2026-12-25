@@ -26,8 +26,15 @@ export function wait(pts, n) {
   while (j > 0 && Math.abs(pts[j - 1][1] - pts[i][1]) <= 15) j--;
   return { place: pts[i][1], sec: pts[i][0] - pts[j][0], from: j };
 }
+/** Where the bus drove off and came back to the stop before the new time, it is read from its last report back at the stop: that departure is the one that counts. */
+export function cameBack(r) {
+  const away = r.pts.findIndex(p => p[0] > r.o && p[1] > 200);
+  if (away < 0) return null;
+  const back = r.pts.findLastIndex((p, i) => i > away && p[0] <= r.n && Math.abs(p[1]) < 25);
+  return back < 0 ? null : r.pts[back][0];
+}
 export const verdict = r => {
-  const d = drove(r.pts, r.o);
+  const d = drove(r.pts, cameBack(r) ?? r.o);
   if (!d) return 'not clear from the reports';
   if (r.n > d.moving + 30) return 'too late';
   if (r.n >= d.still - 5) return 'right';
@@ -38,6 +45,9 @@ const bus = (...p) => p.map(([t, a]) => [t, a, 0]);
 const parked = bus([0, 0], [60, 40], [120, 40], [180, 40], [240, 40], [300, 300], [360, 700]);
 const shuffle = bus([0, 0], [60, 40], [120, 40], [180, 40], [240, 80], [300, 80], [360, 80], [420, 80], [480, 500]);
 const tests = [[{ o: 40, n: 246, pts: parked }, 'right'], [{ o: 40, n: 340, pts: parked }, 'too late'], [{ o: 40, n: 195, pts: shuffle }, 'still too early, closer than before'], [{ o: 40, n: 50, pts: bus([0, 0], [60, 40]) }, 'not clear from the reports']];
+// Drove off, came back, stood, then left when the new time says; and the same bus with a new time long after it left.
+const round = bus([0, 0], [60, 240], [120, 0], [180, 0], [240, 0], [300, 0], [360, 300], [420, 700]);
+tests.push([{ o: 20, n: 305, pts: round }, 'right'], [{ o: 20, n: 415, pts: round }, 'too late']);
 if (tests.some(([r, v]) => verdict(r) !== v) || wait(parked, 246).sec !== 180) { say('stopped: a made-up bus reads wrong'); process.exit(1); }
 
 say(`starts the fix gives no time, the bus never seen moving off: ${gone.length}; of them, timed at the last stop too ${gone.filter(r => r.arrived).length}`);
@@ -56,6 +66,14 @@ const stoodFirst = r => { const w = wait(r.pts, r.n), b = r.pts.slice(0, w.from)
 const early = r => r.due != null && r.n - r.due < -30;
 say(`possible red lights (waited 25 to 100 m past the stop, under 2 min): ${lights.length} of ${changed.length}; of them, stood at the stop first ${lights.filter(stoodFirst).length}, a known signal within 60 m ${lights.filter(r => r.signalM != null && r.signalM <= 60).length} (signals known: ${changed.some(r => r.signalM != null) ? 'yes' : 'no'}), left before its time even so ${lights.filter(early).length}, old time was on time or late and the new one is later ${lights.filter(r => r.due != null && r.o >= r.due - 30).length}`);
 some(lights, label === 'agency 1' ? 10 : 2).forEach((r, i) => say(`light ${i + 1}: waited ${wait(r.pts, r.n).sec} s at ${wait(r.pts, r.n).place} m, stood at the stop first: ${stoodFirst(r) ? 'yes' : 'no'}, nearest signal ${r.signalM ?? '?'} m, ${samePlace(r)} other changed starts waited there; ${line(r)}`));
+
+// A real pause: at least a minute at one place 25 to 100 m on (the fix itself counts no shorter wait). It may be a light where the bus stood at the stop first
+// and wasn't early when it pulled out: then today's time is the better one. An early bus that pulls up and waits for its time is what the fix is for.
+const paused = lights.filter(r => wait(r.pts, r.n).sec >= 55), left = r => r.due != null && r.o - r.due >= -60;
+const maybeLight = paused.filter(r => stoodFirst(r) && left(r));
+say(`paused a minute or more there: ${paused.length}; stood at the stop first and pulled out no more than a minute early: ${maybeLight.length}; those with a signal within 60 m ${maybeLight.filter(r => r.signalM != null && r.signalM <= 60).length}; middle move ${maybeLight.length ? min(mid(maybeLight.map(r => r.n - r.o))) : '?'} min; at a place where 5 or more others paused too ${maybeLight.filter(r => samePlace(r) >= 5).length}`);
+say(`would cross from on time to late with the new time: ${maybeLight.filter(r => (r.o - r.due) / 60 <= 5.5 && (r.n - r.due) / 60 > 5.5).length}`);
+say(`too late, by how much after it was seen moving: ${tally(changed.filter(r => verdict(r) === 'too late'), r => { const x = (r.n - drove(r.pts, cameBack(r) ?? r.o).moving) / 60; return x < 1 ? 'under 1 min' : x < 2 ? '1 to 2 min' : '2 min or more'; })}`);
 
 // Trip times, both ways, by route and direction.
 const by = new Map();
