@@ -28,7 +28,7 @@ beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
 /** Route 1 every 30 minutes in term and every 2 hours in the break; the file ends with the break, on January 2. */
-async function feed(): Promise<Buffer> {
+async function feed(timezone = 'America/Detroit'): Promise<Buffer> {
   const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
   const trips: string[] = [], times: string[] = [];
   for (const [service, every] of [['term', 30], ['break', 120]] as const) for (const dir of [0, 1]) for (let m = 360; m < 1320; m += every) {
@@ -38,7 +38,7 @@ async function feed(): Promise<Buffer> {
   }
   const zip = new JSZip();
   const file = (name: string, head: string, rows: string[]) => zip.file(`${name}.txt`, [head, ...rows].join('\n'), { date: new Date('2026-09-01T00:00:00Z') });
-  file('agency', 'agency_id,agency_name,agency_url,agency_timezone', ['x,Example Transit,https://example.com,America/Detroit']);
+  file('agency', 'agency_id,agency_name,agency_url,agency_timezone', [`x,Example Transit,https://example.com,${timezone}`]);
   file('feed_info', 'feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version', ['Example,https://example.com,en,20260901,20270102,fall']);
   file('routes', 'route_id,agency_id,route_short_name,route_long_name,route_type', ['r1,x,1,Main,3']);
   file('stops', 'stop_id,stop_name,stop_lat,stop_lon', ['a,A,42.28,-83.74', 'b,B,42.29,-83.73', 'c,C,42.30,-83.72']);
@@ -86,11 +86,13 @@ it('an agency where it is still Sunday when the Monday refresh starts (06:00 UTC
   const log: string[] = [];
   const agency = { slug: 'example', name: 'Example Transit', region: 'California', feedUrl: 'https://example.com/gtfs.zip', center: [42.29, -83.73], timezone: 'America/Los_Angeles' } as unknown as Parameters<typeof refreshAgency>[0];
   const run = () => refreshAgency(agency, undefined as never, { log: (m: string) => { log.push(m); } } as never);
-  r2.feed = await feed();
+  // The file's own zone, which a refresh keeps on the agency: with Detroit's, it would already be Monday there.
+  r2.feed = await feed('America/Los_Angeles');
   at('2026-12-28');
   await run();
   expect(weekdayHeadways()).toEqual([120]);
   at('2027-01-04', '06:00:00');
+  expect(agency.timezone).toBe('America/Los_Angeles');
   expect((await run()).processed, log.join('')).toBe(true);
   expect(map().unusualWeek).toBeUndefined();
   expect(weekdayHeadways()).toEqual([30]);
