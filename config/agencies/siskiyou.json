@@ -1,7 +1,6 @@
 {
   "slug": "siskiyou",
   "officialName": "Siskiyou County",
-  "shows": "mac",
   "websiteUrl": "https://siskiyoustage.com",
   "center": [
     41.5121,
@@ -15,7 +14,6 @@
     41.91,
     -122.13
   ],
-  "pmtilesPending": true,
   "poolSingleTripShapes": true,
   "preprocess": "siskiyou-route5-pm-trip",
   "feedUrl": "http://data.trilliumtransit.com/gtfs/siskiyou-ca-us/siskiyou-ca-us.zip",
