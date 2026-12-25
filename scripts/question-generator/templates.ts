@@ -295,6 +295,14 @@ function routeWaits(c: Ctx, r: Route, ymd: string, p: Period, stops?: ReadonlySe
 }
 const verdictWords = (v: { meets: string[]; either: string[] }) => `${v.meets.length ? listWords(v.meets) : 'none clearly'}${v.either.length ? `; too close to call, either is right: ${listWords(v.either)}` : ''}`;
 
+/**
+ * CIV-7082: each route's last departure in the hours, each way, latest first: Atlas counts only routes that run the whole period, so the
+ * grader has to see one that stops partway (AC Transit NL, whose last Sunday bus leaves well before 2 AM).
+ */
+const lastWords = (calls: ReadonlyArray<{ route: string; waits: ReadonlyArray<{ last: number }> }>) =>
+  (calls.length ? ` Last departure in those hours, each way: ${calls.map(x => `${x.route} ${[...new Set(x.waits.map(w => w.last))].sort((a, b) => b - a).map(at).join(' and ')}`).join('; ')}.` : '');
+const withLast = (w: Wait) => ({ ...w, last: w.times[w.times.length - 1] });
+
 const t14: Template = c => {
   const servedBy = new Map<string, Set<string>>();
   for (const r of c.routes) for (const t of r.trips) for (const v of t.visits) {
@@ -309,12 +317,12 @@ const t14: Template = c => {
     const versions = perDate(c.dates[day], ymd => {
       const here = c.routes.map(r => ({ r, waits: routeWaits(c, r, ymd, p, stops) }));
       if (here.some(h => h.waits == null)) return null;
-      const calls = here.filter(h => h.waits!.length).map(h => ({ route: h.r.name, verdict: meets(h.waits!, n, startOf(p)), waits: h.waits! }));
+      const calls = here.filter(h => h.waits!.length).map(h => ({ route: h.r.name, verdict: meets(h.waits!, n, startOf(p)), waits: h.waits!.map(withLast) }));
       const all = c.routes.filter(r => { const on = c.feed.servicesOn(ymd); return r.trips.some(t => on.has(t.service) && t.visits.some(v => stops.has(v.stop))); }).map(r => r.name);
       return all.length >= 4 && all.length <= 20 ? { stopHere: all, meets: calls.filter(x => x.verdict === 'yes').map(x => x.route), either: calls.filter(x => x.verdict === 'either').map(x => x.route), waits: calls } : null;
     });
     return versions && drawn(null, `Which ${c.agency} routes stop at ${name}, and which of them run every ${n} minutes or better ${when(day, p)}?`,
-      sentence(c, versions, v => `Stop there that day: ${listWords(v.stopHere)}. Every ${n} or better: ${verdictWords(v)}`), versions, dayWords(day), hoursWords(p));
+      sentence(c, versions, v => `Stop there that day: ${listWords(v.stopHere)}. Every ${n} or better: ${verdictWords(v)}.${lastWords(v.waits)}`), versions, dayWords(day), hoursWords(p));
   });
 };
 
@@ -400,11 +408,15 @@ const t18: Template = c => {
 
 /** One weekday's trips as a string: when each leaves and how many stops it makes. */
 const daySignature = (c: Ctx, r: Route, ymd: string) => { const on = c.feed.servicesOn(ymd); return r.trips.filter(t => on.has(t.service)).flatMap(t => t.shifts.map(s => `${t.direction}:${t.visits[0].depart + s}:${t.visits.length}`)).sort().join(' '); };
-/** T19's facts for a route: this week's weekdays that differ from the usual one for that weekday over the next six weeks. */
+/**
+ * T19's facts for a route: this week's weekdays that differ from the usual one for that weekday over the next six weeks. CIV-7082: only
+ * weeks the route runs in on some weekday count, or a route whose timetable ends soon (Advance Transit, January 1) reads "usually 0".
+ */
 function weekDifference(c: Ctx, r: Route) {
+  const runsThatWeek = (d: string) => weekOf(c, mondayOf(c, d)).some(x => { const on = c.feed.servicesOn(x); return r.trips.some(t => on.has(t.service)); });
   const monday = mondayOf(c, c.today), days: Array<{ day: string; trips: number; usually: number }> = [];
   for (const [i, ymd] of weekOf(c, monday).entries()) {
-    const later = Array.from({ length: 6 }, (_, w) => c.feed.addDays(ymd, 7 * (w + 1))).filter(d => anyService(c, d));
+    const later = Array.from({ length: 6 }, (_, w) => c.feed.addDays(ymd, 7 * (w + 1))).filter(d => anyService(c, d) && runsThatWeek(d));
     const n = new Map<string, number>();
     for (const d of later) { const s = daySignature(c, r, d); n.set(s, (n.get(s) ?? 0) + 1); }
     const [usual, times] = [...n].sort((x, y) => y[1] - x[1])[0] ?? [];
@@ -427,11 +439,11 @@ const t20: Template = c => {
     const versions = perDate(c.dates[day], ymd => {
       const all = c.routes.map(r => ({ route: r.name, waits: routeWaits(c, r, ymd, p) }));
       if (all.some(x => x.waits == null)) return null;
-      const calls = all.filter(x => x.waits!.length).map(x => ({ route: x.route, verdict: meets(x.waits!, n, startOf(p)), waits: x.waits!.map(w => ({ trips: w.trips, typical: w.typical, average: w.average, longest: w.longest })) }));
+      const calls = all.filter(x => x.waits!.length).map(x => ({ route: x.route, verdict: meets(x.waits!, n, startOf(p)), waits: x.waits!.map(w => ({ trips: w.trips, typical: w.typical, average: w.average, longest: w.longest, last: withLast(w).last })) }));
       const yes = calls.filter(x => x.verdict === 'yes').map(x => x.route);
       return yes.length >= 3 && yes.length <= 25 ? { meets: yes, either: calls.filter(x => x.verdict === 'either').map(x => x.route), waits: calls.filter(x => x.verdict !== 'no') } : null;
     });
-    if (versions) return drawn(null, `Which ${c.agency} routes run every ${n} minutes or better ${when(day, p)}?`, sentence(c, versions, verdictWords), versions, dayWords(day), hoursWords(p));
+    if (versions) return drawn(null, `Which ${c.agency} routes run every ${n} minutes or better ${when(day, p)}?`, sentence(c, versions, v => `${verdictWords(v)}.${lastWords(v.waits)}`), versions, dayWords(day), hoursWords(p));
   }
   return null;
 };
