@@ -16,12 +16,12 @@ type Layers = Record<string, { features: readonly { properties?: { routeId?: unk
  * The agency opens at once (its map routes may not be loaded: the map can be elsewhere, and opening
  * the agency brings it there); the route follows once they load.
  */
-export function useHistoryRouteLink({ inHistory, layers, openRoute, keptMapLink = null }: {
+export function useHistoryRouteLink({ inHistory, layers, openRoute, keptMapLink }: {
   inHistory: boolean;
   layers: Layers;
   openRoute: (target: { slug: string; routeShortName: string }) => void;
   /** The map's link kept over a reload (mapLinkAfterReload). */
-  keptMapLink?: string | null;
+  keptMapLink: string | null;
 }) {
   const pendingKeyRef = useRef<string | null>(null);
   const routeAtSwitchRef = useRef<string | null>(keptMapLink === null ? null : readUrlParam(keptMapLink, MAP_URL.route) ?? null);

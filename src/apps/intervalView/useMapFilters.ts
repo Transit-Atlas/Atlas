@@ -13,10 +13,10 @@ import { getSavedView, urlView } from '../../utils/regionView';
 import { DEFAULT_MAX_HEADWAY } from '../../../shared/rules/limits';
 import { HEADWAY_PREF_KEY, AGENCY_PREF_STORAGE_KEY, readSavedAgenciesOff } from './intervalParts';
 
-export function useMapFilters({ searchParams, keptMapLink = null, agencies, onDemandAllowed, nowTimezone }: {
+export function useMapFilters({ searchParams, keptMapLink, agencies, onDemandAllowed, nowTimezone }: {
   searchParams: URLSearchParams;
   /** The map's link kept over a reload in History (CIV-7210). */
-  keptMapLink?: string | null;
+  keptMapLink: string | null;
   /** The shared Now clock's zone (nowTimezone): the open agency's, else the centre's, else the nearest in view; null with no agency there, so Now never reads the viewer's clock. */
   nowTimezone?: string | null;
   agencies: Agency[];
@@ -123,8 +123,8 @@ export function useMapFilters({ searchParams, keptMapLink = null, agencies, onDe
   };
 }
 
-export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hideLimitedService, selectedAgencies, agencies, selectedModes, agencyUrlRuleRef, agencySelectionUserChangedRef, keptMapLink = null }: {
-  keptMapLink?: string | null;
+export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hideLimitedService, selectedAgencies, agencies, selectedModes, agencyUrlRuleRef, agencySelectionUserChangedRef, keptMapLink }: {
+  keptMapLink: string | null;
   maxHeadway: number;
   day: DayType;
   /** The day is claimed (link, saved, or picked this visit): only then is it saved as the preference; a clock-followed day never is. */
