@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { MapAttribution } from '../MapAttribution';
 
@@ -50,12 +50,12 @@ describe('MapAttribution', () => {
     expect(credit).not.toHaveAttribute('title');
     rerender(<MapAttribution contextLayerOn contextYear={2023} />);
     expect(screen.getByRole('link', { name: 'U.S. Census Bureau' })).toHaveAttribute('title', 'Source: U.S. Census Bureau, American Community Survey 5-year estimates (2019–2023) and TIGER/Line boundaries');
-    expect(container.querySelector('[data-map-attribution]')!.className).toContain('max-sm:max-w-[calc(100vw-3.5rem-32px)]');
+    expect(container.querySelector('[data-map-attribution]')!.className).toContain('max-sm:max-w-[calc(100vw-5.75rem)]');
     rerender(<MapAttribution />);
     expect(screen.queryByRole('link', { name: 'U.S. Census Bureau' })).toBeNull();
     expect(container.querySelector('p.truncate')).toBeNull();
     // CIV-5010: the row clears the map controls on phones with the shading off too.
-    expect(container.querySelector('[data-map-attribution]')!.className).toContain('max-sm:max-w-[calc(100vw-3.5rem-32px)]');
+    expect(container.querySelector('[data-map-attribution]')!.className).toContain('max-sm:max-w-[calc(100vw-5.75rem)]');
   });
 
   it('shows "Data provided by 511.org", linked to 511.org, while a 511-fed agency is in view (#1692)', () => {
@@ -120,12 +120,6 @@ describe('MapAttribution', () => {
       // The feed's required credit stays a link on the pill.
       expect(screen.getByRole('link', { name: 'Data provided by 511.org' })).toBeInTheDocument();
       expect(document.querySelector('[data-map-attribution] p')!.className).not.toMatch(/truncate/);
-      // CIV-7391: at large text even "+3" can be wider than a phone's row; the credit then wraps above About, and the rows over it step up.
-      expect(document.querySelector('[data-map-attribution]')!.className).toContain('max-sm:!flex-wrap-reverse');
-      expect(document.querySelector('[data-map-attribution] p')!.className).toContain('max-sm:!whitespace-normal');
-      expect(document.documentElement.style.getPropertyValue('--map-credit-extra')).not.toBe('');
-      cleanup();
-      expect(document.documentElement.style.getPropertyValue('--map-credit-extra')).toBe('');
     } finally {
       if (sw) Object.defineProperty(HTMLElement.prototype, 'scrollWidth', sw);
       else delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth;

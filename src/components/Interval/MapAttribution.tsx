@@ -5,7 +5,6 @@ import { MAP_FOOTER_PILLS_PHONE_SLOT, FLOATING_CARD, MAP_BADGE, MAP_PILL_HEIGHT,
 import { FEATURES } from '../../../shared/config';
 import { version as appVersion } from '../../../package.json';
 import { shortVersion } from '../../../shared/whatsNew';
-import { MAP_CREDIT_PHONE_STACKED, MAP_CREDIT_TEXT_PHONE_STACKED, MAP_FOOTER_PILLS_PHONE_STACKED, MAP_OVERLAY_VARS, MAP_PHONE_PILL_PX, publishMapOverlayVar } from '../../mapOverlayLayout';
 import { WhatsNewPanel } from '../WhatsNewPanel';
 import { trackEvent } from '../../lib/analytics';
 import { withoutMapPosition } from '../../lib/mapPosition';
@@ -45,27 +44,15 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
   const [boxWidth, setBoxWidth] = useState(0);
   // CIV-5010: below no names, the count itself shortens to "+N" (Ryan, CIV-461: "then + more"), so it is never cut off.
   const [compactCount, setCompactCount] = useState(false);
-  // CIV-7391: at large text even "+N" can be wider than a phone's row; the credit then wraps above About.
-  const [stacked, setStacked] = useState(false);
-  useLayoutEffect(() => { setShownCredits(Math.min(pillCredits.length, PILL_CREDITS_MAX)); setCompactCount(false); setStacked(false); }, [creditsKey, boxWidth, pillCredits.length]);
+  useLayoutEffect(() => { setShownCredits(Math.min(pillCredits.length, PILL_CREDITS_MAX)); setCompactCount(false); }, [creditsKey, boxWidth, pillCredits.length]);
   useLayoutEffect(() => {
     const el = creditBoxRef.current;
     // CIV-5010: down to no names at all (a phone's row stops short of the map controls), where the agencies become one
     // count that still opens their credits, so a required credit is never cut off (CIV-461: agency credits never ellipse).
     if (!el || el.scrollWidth <= el.clientWidth) return;
     if (shownCredits > 0) setShownCredits(n => n - 1);
-    else if (!compactCount) setCompactCount(true);
-    else setStacked(true);
+    else setCompactCount(true);
   }, [shownCredits, compactCount, creditsKey, boxWidth]);
-  useLayoutEffect(() => {
-    const row = creditBoxRef.current?.parentElement;
-    if (!row || !stacked) return;
-    const publish = () => publishMapOverlayVar(MAP_OVERLAY_VARS.creditExtra, `${Math.max(0, Math.round(row.offsetHeight - MAP_PHONE_PILL_PX))}px`);
-    publish();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
-    ro?.observe(row);
-    return () => { ro?.disconnect(); publishMapOverlayVar(MAP_OVERLAY_VARS.creditExtra, null); };
-  }, [stacked]);
   useEffect(() => {
     const el = creditBoxRef.current?.parentElement;
     if (!el || typeof ResizeObserver === 'undefined') return;
@@ -108,12 +95,12 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
   return (
     <>
     <div
-      className={`${MAP_FOOTER_PILLS_PHONE_SLOT} ${Z_PANEL} sm:min-w-0 pointer-events-none [&>*]:pointer-events-auto flex flex-wrap-reverse items-center gap-1.5 ${stacked ? MAP_FOOTER_PILLS_PHONE_STACKED : ''}`}
+      className={`${MAP_FOOTER_PILLS_PHONE_SLOT} ${Z_PANEL} sm:min-w-0 pointer-events-none [&>*]:pointer-events-auto flex flex-wrap-reverse items-center gap-1.5`}
       data-map-attribution=""
       data-map-overlay="footer-pills"
       title={BASEMAP_ATTRIBUTION}
     >
-      <div ref={aboutRef} className={`relative sm:hidden ${aboutOpen ? 'z-10' : ''}`}>
+      <div ref={aboutRef} className="relative sm:hidden">
         <button
           type="button"
           onClick={() => setAboutOpen(open => !open)}
@@ -169,9 +156,9 @@ export function MapAttribution({ contextLayerOn = false, contextYear = null, mas
         {FEEDBACK_LABEL}
       </a>
       {/* On phones the row always stops short of the map controls; the credit names fewer agencies, down to a count that opens them all, so it stays left of them (CIV-5010). */}
-      <div ref={creditBoxRef} className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} max-sm:min-w-0 ${contextLayerOn || hasCredits ? 'max-w-full min-w-0' : ''} ${hasCredits ? 'overflow-hidden' : ''} ${stacked ? MAP_CREDIT_PHONE_STACKED : ''}`}>
+      <div ref={creditBoxRef} className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} max-sm:min-w-0 ${contextLayerOn || hasCredits ? 'max-w-full min-w-0' : ''} ${hasCredits ? 'overflow-hidden' : ''}`}>
         <BasemapCredit
-          className={stacked ? MAP_CREDIT_TEXT_PHONE_STACKED : contextLayerOn && !hasCredits ? 'min-w-0 truncate' : ''}
+          className={contextLayerOn && !hasCredits ? 'min-w-0 truncate' : ''}
           extra={contextLayerOn || massDotOn || agencyCredits.length > 0 || feedCredits.length > 0 ? (
             <>
               {[

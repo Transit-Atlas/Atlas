@@ -21,8 +21,8 @@ describe('map notice slots', () => {
   });
 
   it('sit above the pills (bottom-6) and counts (bottom-16) rows on phones, and above the key', () => {
-    expect(MAP_NOTICE_SLOT).toMatch(/(^| )bottom-\[calc\(6\.5rem\+var\(--map-credit-extra,0px\)\+var\(--map-key-h,0px\)\)\]/);
-    expect(MAP_NOTICE_SLOT_RAISED).toMatch(/(^| )bottom-\[calc\(9rem\+var\(--map-credit-extra,0px\)\+var\(--map-key-h,0px\)\)\]/);
+    expect(MAP_NOTICE_SLOT).toMatch(/(^| )bottom-\[calc\(6\.5rem\+var\(--map-key-h,0px\)\)\]/);
+    expect(MAP_NOTICE_SLOT_RAISED).toMatch(/(^| )bottom-\[calc\(9rem\+var\(--map-key-h,0px\)\)\]/);
     expect(MAP_NOTICE_SLOT).not.toMatch(/(^| )bottom-6( |$)/);
   });
 });
