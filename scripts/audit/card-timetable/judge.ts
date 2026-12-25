@@ -264,7 +264,7 @@ export function feedRouteIds(t: AgencyTimetable, line: Pick<CardLine, 'routeId' 
 }
 
 /** The buses a line with a stop is read by, on the timetable most dates run; or why there are none to read. */
-export function stopReading(t: AgencyTimetable, line: CardLine) {
+export function cardLineBuses(t: AgencyTimetable, line: CardLine) {
   const routeIds = feedRouteIds(t, line);
   const serviceIds = new Set([...routeIds].flatMap(id => (t.feed.starts.get(id) ?? []).map(s => s.serviceId)));
   const dates = timetables(t.feed, serviceIds, line.day, t.releaseDate, t.window);
@@ -313,7 +313,7 @@ export function judge(t: AgencyTimetable, line: CardLine): Verdict {
     const n = trips.filter(s => shifts.some(m => s.min + m >= start && s.min + m < end)).length;
     return n ? { verdict: 'disagrees', cause: 'says no trips where trips start', found: `${n} trips` } : { verdict: 'agrees' };
   }
-  const read = stopReading(t, line);
+  const read = cardLineBuses(t, line);
   if (typeof read === 'string') return notChecked(read);
   const { here, inDirection, boards, own, on, times } = read;
   const fault = faultOf(claim, times, line.period);

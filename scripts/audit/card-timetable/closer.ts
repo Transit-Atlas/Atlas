@@ -20,7 +20,7 @@
  */
 import { MINUTES_PER_DAY, PERIOD_MINUTES } from '../../../shared/rules/periods';
 import type { Departure } from './gtfs';
-import { clockFor, feedRouteIds, goesTo, judge, middleWait, partTimes, stopReading, timetables, UNSAID_EDGE_WAITS, type AgencyTimetable, type CardLine } from './judge';
+import { clockFor, feedRouteIds, goesTo, judge, middleWait, partTimes, cardLineBuses, timetables, UNSAID_EDGE_WAITS, type AgencyTimetable, type CardLine } from './judge';
 import { readWords, type Claim } from './words';
 
 export type Change = 'closer' | 'same' | 'further' | 'notChecked';
@@ -42,7 +42,7 @@ const nearest = (times: number[], t: number) => Math.min(...times.map(a => Math.
 
 function errorsOf(t: AgencyTimetable, line: CardLine, claim: Claim): Errors | null {
   if (line.line === 'card' || (claim.kind !== 'every' && claim.kind !== 'trips')) return null;
-  const read = stopReading(t, line);
+  const read = cardLineBuses(t, line);
   if (typeof read === 'string' || !read.times.inPart.length) return null;
   const at = read.times.inPart, first = at[0], last = at[at.length - 1];
   const { start, end, allow, onPartClock } = clockFor(read.times, line.period);
