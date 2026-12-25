@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Screen readers can now read the route card’s hour chart**: the figures were only in the bars.
 - **The map no longer flies for people who asked for less motion**: it jumps to the picked agency, route or stop.
 - **Screen readers now hear when search results arrive or nothing matches**: the list used to change silently.
 - **Route and stop sheets open from the keyboard**: the handle only answered a finger or mouse.
