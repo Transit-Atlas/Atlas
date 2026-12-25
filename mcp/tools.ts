@@ -21,7 +21,7 @@ import { findRouteList } from './findRouteList';
 import { LIVE_TOOLS, liveHandlers } from './liveTools';
 import { routeIsRecorded } from '../shared/liveCoverage';
 import { liveArchiveSlugsNow } from '../shared/liveAccess';
-import { historyAgencyList, liveAgencyList } from './agencyLists';
+import { productLists } from './agencyLists';
 import { docsHandlers } from './docsTools';
 import { speedHandlers } from './speedTools';
 import { scheduleChangesHandlers } from './scheduleChangesTools';
@@ -35,7 +35,7 @@ import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../
 import { withShorterTripsNote, busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, nearSchedule, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
 import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
-import { endedNotes, heldNote, listNotes, noHitAnswer } from './listAgenciesSteps';
+import { agenciesNearOrThrow, endedNotes, heldNote, listNotes, noHitAnswer, productListsNear } from './listAgenciesSteps';
 import { totalDepartures } from '../shared/combinedService';
 import { STUDIO_TARGETS, agencyFleet, fleetPartsByMode, groupVehiclesAt, groupsVehiclesAt, parseStudioTarget, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles';
 import { routeName } from './routeName';
@@ -76,8 +76,7 @@ export { COMPARISON_STALE_DAYS, mapGradeOf, scheduleSideText, staleComparisonNot
 
 /** CIV-5616: list_agencies near a place: the agencies by distance, with the ones this server can't answer for and the ones held. */
 async function agenciesNearAnswer(near: string, km: number) {
-  const res = await data.agenciesNear(near, km);
-  if (!res) throw inputError(`No agency or city matching "${near}".${MCP_ANSWER_NOTES.closestNames((await data.closestAgencies(String(near))).map(x => x.name))}`);
+  const res = await agenciesNearOrThrow(near, km);
   const { serverHas, atlasHas, held, ...rest } = res;
   // #1687: a server with only some of Atlas's agencies (the hosted pilot) marks the ones it can't answer for.
   const partial = serverHas < atlasHas; const nearCut = cutList(res.agencies, 40, a => a.km);
@@ -213,7 +212,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     return guessed ? withoutCredit(answer) : answer;
   },
   list_agencies: async ({ query, region, country, near, km, include_parts, history, live }) => {
-    if (near != null) return agenciesNearAnswer(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
+    const products = { live: live === true, history: history === true };
+    if (near != null) return products.live || products.history ? productListsNear(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM, products) : agenciesNearAnswer(String(near), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
     const q = String(query ?? '').trim().toLowerCase(), reg = String(region ?? '').trim().toLowerCase(), ctry = String(country ?? '').trim();
     const all = await data.availableAgencies();
     // CIV-5612: a group is in the region asked for when any of its feeds is, and in the country of its home feed.
@@ -223,8 +223,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const narrowed = (g: AgencyGroup<(typeof all)[number]>) =>
       (!q || g.members.some(a => [a.slug, a.name, ...(a.cities ?? [])].some(x => data.hasWordsAt(x, q))) || (!!g.parent && data.hasWordsAt(g.parent.name, q)))
       && groupInPlace(g);
-    if (live === true) return liveAgencyList(all.filter(a => liveArchiveSlugsNow().includes(a.slug)), narrowed);
-    if (history === true) return historyAgencyList(all, narrowed);
+    if (products.live || products.history) return productLists(all, narrowed, products);
     // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row under its name.
     const entries = groupAgencies(all);
     if (!q && !reg && !ctry) return allAgenciesAnswer(entries);
@@ -677,10 +676,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const now = isNow(when) ? await nowAt(a) : null;
     // CIV-6644 (#1757, #1826): a part of the day asked gives each route's schedule here, so no second list is joined.
     const asked = !now && p != null ? { key: needPeriod(p), day: data.parseDay(d) } : null;
-    const res = now
-      ? await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS, w => routeServiceSpan(a.slug, w, now.day), now.day)
-      : asked ? await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS, w => routeServiceSpan(a.slug, w, asked.day), asked.day)
-      : await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS, w => routeServiceSpan(a.slug, w, 'Weekday'));
+    // CIV-5488: a day asked without a part of the day still gives that day's first and last trips.
+    const spanDay = now ? now.day : data.parseDay(d), askedDay = !now && d != null ? { day: spanDay } : {};
+    const res = await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS, w => routeServiceSpan(a.slug, w, spanDay), spanDay);
     // Atlas-Internal#1849 (CIV-5954): the closest stop names sit at separate sites; each is offered, none is answered for.
     if ('sites' in res && res.sites) return { agency: a.name, place, routes: [], places: res.sites.map(names => cutList(names, 3).rows), note: MCP_ANSWER_NOTES.severalPlaces(res.sites.length), scheduleValidThrough: validThrough(a) };
     if (!res.matchedStops.length) {
@@ -693,7 +691,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const everyRowNote = res.routes.length > 1 ? { everyRowNote: MCP_ANSWER_NOTES.giveEveryRow(res.routes.length, 'routes') } : {};
     const inPeriod = asked && new Map((await data.routeList(a, asked.day)).map(r => [r.name, r.figures[asked.key]?.shown]));
     if (asked && inPeriod) return { agency: a.name, place, day: asked.day, period: periodWithHours(asked.key), ...res, routes: res.routes.map(r => ({ ...r, schedule: nearSchedule(r, asked.day, inPeriod.get(r.route) && data.scheduleInPeriod(inPeriod.get(r.route)!, asked.key)) })), scheduleNote: MCP_ANSWER_NOTES.nearScheduleWholeRoute, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
-    if (!now) return { agency: a.name, place, ...res, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
+    if (!now) return { agency: a.name, place, ...askedDay, ...res, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
     // when "now" (#1627): each route's service in the current part of the day, on that same service day.
     const today = new Map((await data.routeList(a, now.day)).map(r => [r.name, r.figures[now.period]?.shown]));
     const noFigures = MCP_ANSWER_NOTES.nearNoFigures(now.day), routes = res.routes.map(r => ({ ...r, now: nearSchedule(r, now.day, today.get(r.route)) }));

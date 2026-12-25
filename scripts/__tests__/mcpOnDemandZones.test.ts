@@ -421,3 +421,44 @@ describe('on_demand_zones for a service with no zone outline (#2240)', () => {
     expect(r.note).toBe(ON_DEMAND_NOT_MAPPED_NOTE);
   });
 });
+
+// CIV-5488: a place outside a stops-only service listed every area, as if they served it.
+describe('on_demand_zones for a place and a service drawn only as stops (CIV-5488)', () => {
+  const at = (id: string, areaName: string, lon: number) => ({ type: 'Feature', properties: { stopId: id, stopName: id, areaName }, geometry: { type: 'Point', coordinates: [lon, 0.5] } });
+  async function ask(place: string) {
+    const geo = files['v/v1/agencies/hamilton.json'];
+    files['v/v1/agencies/hamilton.json'] = { slug: 'hamilton', features: [], stopFeatures: [at('a', 'East', 0.5), at('b', 'West', 3)] };
+    vi.stubGlobal('fetch', async (url: string) => {
+      const key = url.replace('https://od.test/', '');
+      return key in files ? new Response(JSON.stringify(files[key])) : new Response('', { status: 404 });
+    });
+    try {
+      const { onDemandHandlers, useOnDemandBase } = await import('../../mcp/onDemandTools');
+      useOnDemandBase('https://od.test', true);
+      return await onDemandHandlers.on_demand_zones({ agency: 'Hamilton', place }) as Record<string, any>;
+    } finally {
+      vi.unstubAllGlobals();
+      files['v/v1/agencies/hamilton.json'] = geo;
+    }
+  }
+
+  it('lists only the areas with a stop near the place, and names the rest', async () => {
+    const r = await ask('Inside');
+    expect(r.zones.map((z: { zone?: string }) => z.zone)).toEqual(['East']);
+    expect(r.otherZones).toEqual(['West']);
+  });
+
+  it('lists no area for a place none of its stops is near', async () => {
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
+    const r = await ask('Far');
+    expect(r.zones).toEqual([]);
+    expect(r.note).toBe(MCP_ANSWER_NOTES.noZoneNear('Hamilton Street Railway', 500));
+  });
+
+  it('says a place it cannot find was not used to narrow the list', async () => {
+    const { MCP_ANSWER_NOTES } = await import('../../mcp/answerNotes');
+    const r = await ask('Nowhere');
+    expect(r.zones).toHaveLength(2);
+    expect(r.note).toContain(MCP_ANSWER_NOTES.noPlaceZones);
+  });
+});

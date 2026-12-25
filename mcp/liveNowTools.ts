@@ -231,6 +231,15 @@ function arrivalSides(
   });
 }
 
+/** The routes Live has files for and the ones it has nothing for, each in route-number order. */
+async function splitByLiveFiles(slug: string, routes: readonly string[], names: Awaited<ReturnType<typeof data.routeIdNames>>) {
+  const sorted = [...routes].sort((x, y) => x.localeCompare(y, 'en', { numeric: true }));
+  const has = await Promise.all(sorted.map(name => routeInLiveFiles(slug, { shortName: name, routeIds: [...names].filter(([, e]) => e.name === name).map(([id]) => id) })));
+  return { inLive: sorted.filter((_, i) => has[i]), notInLive: sorted.filter((_, i) => !has[i]) };
+}
+/** "29, route 63 and route 505", for a sentence that already says "route". */
+const routeListText = (routes: readonly string[]) => joinList(routes.map((name, i) => (i ? `route ${name}` : name)));
+
 /**
  * route_now: each direction's Scheduled lines as the Live route card shows them, for a route's rows.
  */
@@ -373,14 +382,19 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const sidesOut = arrivalSides(read, { at, names, wanted, n, now, clockAt, cutoffs });
     if (!sidesOut.length) {
       // CIV-7150: "no arrivals" at a subway stop isn't "no trains" where Live has nothing for the line (TTC Lines 1 and 2 at Bloor-Yonge).
-      const inFiles = await Promise.all(routeNamesHere.map(name => routeInLiveFiles(a.slug, { shortName: name, routeIds: [...names].filter(([, e]) => e.name === name).map(([id]) => id) })));
-      const without = routeNamesHere.filter((_, i) => !inFiles[i]).sort((x, y) => x.localeCompare(y, 'en', { numeric: true })).map((name, i) => (i ? `route ${name}` : name));
-      return { agency: a.name, stop: m.matched, ...others, asOf: clockAt(now), live: null, note: [MCP_ANSWER_NOTES.noArrivals(wanted), ...(without.length ? [MCP_ANSWER_NOTES.noLiveRoute(joinList(without))] : [])].join(' ') };
+      const { notInLive } = await splitByLiveFiles(a.slug, routeNamesHere, names);
+      return { agency: a.name, stop: m.matched, ...others, asOf: clockAt(now), live: null, note: [MCP_ANSWER_NOTES.noArrivals(wanted), ...(notInLive.length ? [MCP_ANSWER_NOTES.noLiveRoute(routeListText(notInLive))] : [])].join(' ') };
     }
+    // CIV-5488: a line with no predictions is named when others at the stop have some (TTC Line 2 at Bathurst Station).
+    const listed = new Set(sidesOut.flatMap(x => x.routes.map(r => r.route)));
+    const readNames = new Set(read.filter(r => r.live).flatMap(r => r.s.routeIds).map(id => names.get(id)?.name));
+    const { notInLive, inLive } = await splitByLiveFiles(a.slug, routeNamesHere.filter(r => readNames.has(r) && !listed.has(r)), names);
+    const missingNotes = [...(inLive.length ? [MCP_ANSWER_NOTES.noArrivals({ name: routeListText(inLive) })] : []), ...(notInLive.length ? [MCP_ANSWER_NOTES.noLiveRoute(routeListText(notInLive))] : [])];
     return {
       agency: a.name, stop: m.matched, ...others, asOf: localStamp(now, timeZone), timeZone,
       scheduleUsed: period ? `${day}, ${periodWithHours(period)}` : `${day}, overnight: no scheduled gaps, so nothing is called gapped`,
       sides: sidesOut,
+      ...(missingNotes.length ? { routesWithoutArrivals: missingNotes.join(' ') } : {}),
       // #1710 (D7, D8): stops of this name read but not listed (no arrivals or no reading), and ones past the cap, are counted.
       ...(read.length > sidesOut.length ? { stopsWithoutArrivals: MCP_ANSWER_NOTES.stopsNoArrivals(read.length - sidesOut.length) } : {}),
       ...(m.at.length > sides.length ? { stopsNotRead: MCP_ANSWER_NOTES.stopsNotRead(m.at.length - sides.length, STOP_NOW_MAX_SIDES) } : {}),

@@ -74,6 +74,6 @@ describe('a route the live feed never sends', () => {
   it('route_now asks only where trips run now and the half hour has no vehicle of the route; stop_now where no arrival is left', () => {
     const src = readFileSync(join(import.meta.dirname, 'liveNowTools.ts'), 'utf8');
     expect(src).toContain('if (!seen && !noTrips && !await routeInLiveFiles(');
-    expect(src.indexOf('if (!sidesOut.length) {')).toBeLessThan(src.indexOf('routeInLiveFiles(a.slug, { shortName: name'));
+    expect(src.indexOf('if (!sidesOut.length) {')).toBeLessThan(src.indexOf('splitByLiveFiles(a.slug, routeNamesHere'));
   });
 });

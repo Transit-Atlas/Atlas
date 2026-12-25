@@ -5,12 +5,20 @@
  */
 import * as data from './atlasData';
 import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
-import { recordingSlugsNow } from '../shared/liveAccess';
+import { liveArchiveSlugsNow, recordingSlugsNow } from '../shared/liveAccess';
 import { liveReader } from './liveData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
 type Agency = Awaited<ReturnType<typeof data.availableAgencies>>[number];
 type Narrow = (g: AgencyGroup<Agency>) => boolean;
+export type Products = { live: boolean; history: boolean };
+
+/** CIV-5488: the list asked for; both asked, both given, neither dropped. */
+export async function productLists(all: readonly Agency[], narrowed: Narrow, { live, history }: Products) {
+  const liveList = live ? await liveAgencyList(all.filter(a => liveArchiveSlugsNow().includes(a.slug)), narrowed) : null;
+  const historyList = history ? await historyAgencyList(all, narrowed) : null;
+  return liveList && historyList ? { live: liveList, history: historyList } : (liveList ?? historyList!);
+}
 
 /** CIV-5382 (stress3 W43): every History agency with its first and last year, from History's own years (network_history's). */
 export async function historyAgencyList(all: readonly Agency[], narrowed: Narrow) {

@@ -9,6 +9,7 @@ import { DEFAULT_BETA_R2_PUBLIC_URL } from '../shared/rules/paths';
 import { ON_DEMAND_PREFIX, ON_DEMAND_SCHEMA_VERSION, type OnDemandGeometry, type OnDemandIndex, type OnDemandIndexEntry, type OnDemandManifest } from '../shared/onDemandData';
 import { formatOnDemandHoursLines, localDateIn, onDemandStopZoneNames, onDemandZonesInEffect, resolveOnDemandZone, type OnDemandServiceDetails } from '../shared/onDemandAvailability';
 import { metresFrom, polygonsOf } from '../shared/zoneGeometry';
+import { metresBetween } from '../shared/geoDistance';
 import { MCP_POINTER_RECHECK_MS, NEARBY_SEARCH_METERS, ON_DEMAND_ZONES_MAX } from '../shared/rules/limits';
 import { BETA_SERVICE_ROLLOUT_NOTICE, ON_DEMAND_NOT_MAPPED_NOTE, onDemandPickupSentence } from '../shared/noticeCopy';
 import { ON_DEMAND_NOT_MAPPED } from '../shared/onDemandCoverage';
@@ -214,6 +215,9 @@ const otherZones = (names: Array<string | undefined>) => {
   return named.length ? { otherZones: cutList(named, ON_DEMAND_ZONES_MAX).rows, otherZonesNote: MCP_ANSWER_NOTES.otherZonesNotListed(named.length) } : {};
 };
 
+/** A stop feature's point, as the stop lookups hold one. */
+const pointOf = (f: GeoJSON.Feature) => { const [lon, lat] = (f.geometry as GeoJSON.Point).coordinates; return { lat, lon }; };
+
 export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   on_demand_zones: async ({ agency: q, place, metres }) => {
     const query = String(q ?? '').trim();
@@ -262,11 +266,26 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
       // A place that names one of the areas (Ride CK, "Wallaceburg") gets that area alone.
       const asked = place != null ? String(place).trim().toLowerCase() : '';
       const named = asked ? withStops.filter(n => n.toLowerCase() === asked) : [];
-      const areas = named.length ? named : withStops;
-      const loose = !named.length && service.stopFeatures.some(f => onDemandStopZoneNames(service, f.properties).length === 0);
+      // CIV-5488: any other place is placed like a zone answer's (the agency's stops, else the service's own by name), and
+      // only the areas with a stop near it are listed: "Yonge and Bloor, Toronto" isn't covered by Ride CK.
+      let areas = named.length ? named : withStops, nearStops = service.stopFeatures, unplaced: string | undefined, seeds: Parameters<typeof matchedStopsOf>[0] = [];
+      if (asked && !named.length) {
+        const placeable = !!catalogAgency && (await data.availableAgencies()).some(a => a.slug === catalogAgency.slug);
+        if (placeable) ({ seeds } = await data.placeStops(catalogAgency!, String(place)));
+        const own = () => service.stopFeatures!.filter(f => data.hasWordsAt(String((f.properties as { stopName?: unknown } | null)?.stopName ?? ''), String(place))).map(pointOf);
+        const spots = seeds.length ? seeds : own();
+        const within = metres != null ? Number(metres) : NEARBY_SEARCH_METERS;
+        if (spots.length) {
+          nearStops = nearStops.filter(f => spots.some(p => metresBetween(p, pointOf(f)) <= within));
+          if (!nearStops.length) return { ...base, place, ...(seeds.length ? matchedStopsOf(seeds) : {}), zones: [], note: MCP_ANSWER_NOTES.noZoneNear(name, within), ...otherZones(withStops) };
+          const reached = new Set(nearStops.flatMap(f => onDemandStopZoneNames(service, f.properties)));
+          areas = withStops.filter(n => reached.has(n));
+        } else unplaced = placeable ? MCP_ANSWER_NOTES.noPlaceZones : MCP_ANSWER_NOTES.cantPlace(place, name);
+      }
+      const loose = !named.length && nearStops.some(f => onDemandStopZoneNames(service, f.properties).length === 0);
       const list = [...areas.map(n => zoneText(service, n)), ...(loose || !areas.length ? [zoneText(service, undefined)] : [])];
-      const others = named.length ? withStops.filter(n => !named.includes(n)) : [];
-      return { ...base, ...(place != null && String(place).trim() !== '' ? { place } : {}), ...groupedZones(list), note: MCP_ANSWER_NOTES.noZoneOutline, ...otherZones(others) };
+      const others = withStops.filter(n => !areas.includes(n));
+      return { ...base, ...(asked ? { place } : {}), ...(seeds.length ? matchedStopsOf(seeds) : {}), ...groupedZones(list), note: [MCP_ANSWER_NOTES.noZoneOutline, ...(unplaced ? [unplaced] : [])].join(' '), ...otherZones(others) };
     }
     const areaName = (f: GeoJSON.Feature) => (f.properties as { areaName?: string } | null)?.areaName;
     // A zone drawn in several pieces is listed once.

@@ -12,9 +12,28 @@ import { inRegionAndCountry } from './places';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { leftOutIn, unknownCountry, unknownRegion, networkTotals } from './regionTotals';
 import { redistributionExclusion } from '../shared/rules/redistribution';
+import { inputError } from '../shared/mcpInputError';
+import { productLists, type Products } from './agencyLists';
 
 /** #2135, CIV-5440: agencies a list found but leaves out by their data terms, each with its reason; one wording for the name and the near search. */
 export const heldNote = (held: ReadonlyArray<{ slug: string; name: string }>, lead: string): { leftOutAgencies?: string } => { const cut = cutList(held, 8); return cut.shown ? { leftOutAgencies: `${lead}, but left out by their data terms, though the Atlas map shows them: ${cut.rows.map(a => `${a.name} (${redistributionExclusion(a.slug)?.reason ?? ''})`).join('; ')}.` } : {}; };
+
+/** CIV-5488: History's or Live's list near a place, so neither filter is dropped for the other. */
+export async function productListsNear(near: string, km: number, products: Products) {
+  const res = await agenciesNearOrThrow(near, km);
+  const nearby = new Set(res.agencies.flatMap(x => x.members.map(m => m.slug)));
+  return {
+    near: res.centredOn, within: `${res.km} km`, ...(res.note ? { nearNote: res.note } : {}),
+    ...(await productLists(await data.availableAgencies(), g => g.members.some(m => nearby.has(m.slug)), products)),
+    ...heldNote(res.held, 'Also nearby'),
+  };
+}
+
+export async function agenciesNearOrThrow(near: string, km: number) {
+  const res = await data.agenciesNear(near, km);
+  if (!res) throw inputError(`No agency or city matching "${near}".${MCP_ANSWER_NOTES.closestNames((await data.closestAgencies(String(near))).map(x => x.name))}`);
+  return res;
+}
 
 type ListedAgency = Awaited<ReturnType<typeof data.availableAgencies>>[number];
 type ListedGroup = AgencyGroup<ListedAgency>;
