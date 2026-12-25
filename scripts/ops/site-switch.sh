@@ -126,6 +126,7 @@ address_now() { # the address a new visitor gets for the name: asked of the doma
   local ns got
   for ns in $(name_servers); do
     got=$(dig +short +time=3 +tries=2 A "$1" "@$ns" 2>/dev/null) || continue
+    got=$(printf '%s\n' "$got" | sed '/^;/d') # newer versions of dig can print a warning beside the answer
     case "$got" in
       "") ;;
       *[a-z]*) vercel_address "$1"; return ;;
@@ -154,16 +155,20 @@ wait_for() { # wait_for NAME Worker|Vercel SECONDS: ten right answers with no wr
   # Up to five late ones are skipped, and time runs out only on an answer that isn't right, so a slow Mac alone can't fail it.
   local run=0 late=0 got end=$((SECONDS + $(patience "$3")))
   while [ "$run" -lt 10 ]; do
-    got=$(who "$1")
+    got=$(who "$1"); asked=$((asked + 1))
     if [ "$got" = "$2" ] || { [ "$2" = Vercel ] && on_vercel "$got"; }; then run=$((run + 1))
     else
       echo "  $(date -u +%T) UTC: $got"
-      case "$got" in "$LATE"*) late=$((late + 1)) ;; *) late=6 ;; esac
+      case "$got" in "$LATE"*) late=$((late + 1)); too_late=$((too_late + 1)) ;; *) late=6 ;; esac
       [ "$late" -le 5 ] || { run=0; late=0; }
       [ "$SECONDS" -lt "$end" ] || return 1
     fi
     sleep 1
   done
+}
+asked=0 too_late=0 # by wait_for, over the whole run
+late_note() { # a site that hangs now and then looks like a slow Mac from here, so the last line never hides it
+  [ "$too_late" = 0 ] || echo " But $too_late of $asked answers came too late: go by the cloud check, not by this line."
 }
 vercel_address() { # an address Vercel answers on for the name: its own record's, or what that record's name leads to
   local to; to=$(own_target "$1")
@@ -293,7 +298,7 @@ case "${1:-}" in
       echo "NOT SURE: this Mac didn't get ten right answers from the Worker. Nothing was undone. Go by the cloud check, not by this line." >&2
       echo "If the cloud check is good: run this again. If it meets the rule for going back: $0 back $2 --anyway (with --live on a live name)." >&2
       echo "--anyway doesn't wait for Vercel's bot check to be on Log, so some visitors may meet it: put it on Log straight after (bot-check log)." >&2; exit 1; }
-    echo "$(date -u +%T) UTC: $host is on $worker."
+    echo "$(date -u +%T) UTC: $host is on $worker.$(late_note)"
     ;;
   back)
     pick "${2:-}"
@@ -344,7 +349,7 @@ case "${1:-}" in
       wait_for "$host" Vercel 120 || { echo "NOT FINISHED: after the wait, Vercel isn't answering $host steadily. Run status $2, and check it in Chrome." >&2; exit 1; }
       rm -f "$waiting"
     fi
-    echo "$(date -u +%T) UTC: $host is on Vercel, as before the move."
+    echo "$(date -u +%T) UTC: $host is on Vercel, as before the move.$(late_note)"
     ;;
   bot-check)
     [ "$VERCEL_PROJECT" = atlas-beta ] || live_only "the $LIVE_PROJECT project's bot check"
