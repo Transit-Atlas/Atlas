@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { splitTimetable, type Timetable } from '../shared/timetable';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import * as data from './atlasData';
+import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cardPeriodFor, lastsOfDirections } from './atlasData/cardLines';
 import { lastBusesOf } from './lastBuses';
 import type { RouteRows } from './atlasData/routes';
@@ -67,6 +68,13 @@ describe('the last bus people can board, and the later ones from other stops', (
     const said = await lateLine([['Far End', last - 60, last - 30], ['Far End', last - 30, last], ['Garage', last + 3, null], ['Garage', last + 15, null]]);
     expect(said).toMatch(/to 1:30 AM;.*\. Other buses on this route leave later from other stops, toward Garage; the last leaves at 1:45 AM\.$/);
     expect(await lateLine([['Far End', last - 30, last]])).not.toContain('Other buses');
+    // The rows' last isn't this trip's: it calls at the stop itself, so it isn't one that leaves from other stops.
+    expect(await lateLine([['Far End', last - 30, last], ['Far End', last + 5, last + 20]])).not.toContain('Other buses');
+    // The line's own last bus, further along its route, is not a later one.
+    expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 15, null]])).toMatch(/toward Garage; the last leaves at 1:45 AM\.$/);
+  });
+  it('gives each way its own last where both have later buses (AC Transit 86)', () => {
+    expect(MCP_ANSWER_NOTES.laterFromOtherStops('buses', [{ towards: ['Mack Street'], last: 1441 }, { towards: ['Hayward BART'], last: 1438 }])).toBe('Other buses on this route leave later from other stops: the last toward Mack Street at 12:01 AM, and the last toward Hayward BART at 11:58 PM.');
   });
   it('ends at the last bus people can board there, not where the last trip arrives (Calgary 9, 1:43 AM)', async () => {
     expect(await lateLine([['Far End', last - 60, last - 30], ['Short', last - 40, last, true]])).toContain('to 1 AM');

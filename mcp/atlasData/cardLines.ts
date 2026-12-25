@@ -121,8 +121,10 @@ export interface LastBuses {
    * or, where every trip ends there (Loudoun County 351), at the direction's first stop. Null where the timetable gives neither.
    */
   boarded: (dirId: string | number, stop: string, last: number) => { last: number; stop: string } | null;
-  /** Said where trips of the direction start after that time, from other stops; null where none does. */
-  later: (dirId: string | number, after: number) => string | null;
+  /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
+  later: (dirId: string | number, stop: string | undefined, after: number) => { towards: string[]; last: number } | null;
+  /** Those, for every direction whose line ended, as one sentence. */
+  say: (ways: ReadonlyArray<{ towards: string[]; last: number }>) => string;
 }
 
 /** Each direction's last bus as the rows give it, with its stop: what LastBuses is asked about. */
@@ -142,7 +144,7 @@ const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?
  * direction's own first or last time in the line is read at (CIV-6947); none where its two times are read at different stops.
  */
 function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number }>, rows: RouteRows['rows'], period: PeriodKey, buses?: LastBuses): { text: string | null; stops: ReadonlyMap<string | number, string> } {
-  const later = new Set<string>();
+  const later = new Map<string | number, { towards: string[]; last: number }>();
   const stops = new Map<string | number, string>();
   const part = PERIOD_MINUTES[period];
   const parts = dirs.flatMap(d => {
@@ -164,7 +166,7 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
       const end = within((period === 'overnight' && day?.untilMorning) || named.some(t => day != null && t > day.last) ? undefined : day?.last, part.end);
       const text = headwayScheduleLine(l.value, start, end, bus != null && day != null && day.surelyFirst && clockTime(day.first) === bus);
       const said = (t: string, at: number) => t !== clockTime(at) && text.includes(t);
-      if (whole && day && day.last > part.start && day.last < part.end && text.includes(clockTime(day.last))) { const more = buses?.later(d.dirId, day.last); if (more) later.add(more); }
+      if (whole && day && day.last > part.start && day.last < part.end && text.includes(clockTime(day.last))) { const more = buses?.later(d.dirId, day.lastStop, day.last); if (more) later.set(d.dirId, more); }
       const at = [...(said(start, part.start) ? [day?.firstStop] : []), ...(said(end, part.end) ? [day?.lastStop] : [])];
       if (at[0] && at.every(stop => stop === at[0])) stops.set(d.dirId, at[0]);
       return {
@@ -175,7 +177,7 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
     });
   });
   if (!parts.length) return { text: null, stops };
-  const others = later.size ? `. ${[...later].join(' ')}` : '';
+  const others = later.size ? `. ${buses!.say([...later.values()])}` : '';
   if (parts[0].alone != null && parts.every(p => p.alone === parts[0].alone && p.text === parts[0].text)) return { text: `${parts[0].alone}${parts[0].text}${others}`, stops };
   return { text: `${parts.map(p => `${p.where}: ${p.text}`).join('; ')}${others}`, stops };
 }
