@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SLOW_TEST_TIMEOUT_MS } from '../../src/test/slowTestTimeout';
+import { SLOW_TEST_TIMEOUT_MS } from '../ops/slowTestTimeout';
 
 // CIV-7390: curlyApostrophes, mcpProductName and productNames timed out at vitest's 5 s default on a busy Mac.
 describe('guard tests get the slow tests’ time (CIV-7390)', () => {

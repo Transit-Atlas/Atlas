@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
 import { searchForWorkspaceRoot } from 'vite';
 import { editorialDir, editorialDrafts, editorialStoriesDir } from './scripts/editorialDrafts.js';
 import SlowFirstSequencer from './scripts/ci/testOrder.js';
-import { SLOW_TEST_TIMEOUT_MS } from './src/test/slowTestTimeout.js';
+import { SLOW_TEST_TIMEOUT_MS } from './scripts/ops/slowTestTimeout.js';
 
 // CIV-5082: the research drafts' own tests, run from the Atlas-Editorial checkout when this Mac has one (never on GitHub).
 const draftStories = process.env.GITHUB_ACTIONS ? null : editorialStoriesDir();
