@@ -24,6 +24,12 @@ export interface Timetable {
   referenceDate: string;
   /** The calendar day each day type was read on (Weekday: the representative weekday), or null when it has no service. */
   days: Record<DayType, string | null>;
+  /**
+   * CIV-7293: the real date (YYYYMMDD) each day type was read on, one entry per feed in routeFeeds' order. A day can be read from another
+   * week than the reference date's, and null means no date of it was read, so an empty day there isn't "no service". Missing on timetables
+   * built before it, or read without a service week.
+   */
+  datesRead?: Array<Record<DayType, string | null>>;
   places: string[];
   routes: Array<[routeId: string, name: string]>;
   /** Which feed each route came from (0 the main feed, 1… its supplemental feeds), when the agency has more than one. */
@@ -74,6 +80,8 @@ export interface TimetableIndex {
   v: number;
   referenceDate: string;
   days: Record<DayType, string | null>;
+  /** CIV-7293: the dates the timetable was read on (Timetable.datesRead). */
+  datesRead?: Array<Record<DayType, string | null>>;
   shards: number;
   routes: Array<[routeId: string, name: string]>;
   routeFeeds?: number[];
@@ -179,7 +187,7 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
     }
   }
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections) } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections) } : {}) },
     shards: out,
   };
 }
@@ -644,6 +652,9 @@ export function mergeTimetables(main: Timetable, extra: Timetable): Timetable {
     out.childStops = childStops;
   }
   for (const d of Object.keys(out.days) as DayType[]) out.days[d] ??= extra.days[d];
+  // CIV-7293: the supplemental feed's own dates, under its feed number; without them in both, none are known.
+  if (main.datesRead && extra.datesRead) { out.datesRead = [...main.datesRead]; out.datesRead[feed] = extra.datesRead[0]; }
+  else delete out.datesRead;
   return out;
 }
 
