@@ -2,6 +2,9 @@ import type { AtlasStore, McpAgency, McpAgencyMeta, McpFeature, McpStop, Indexed
 import { stopPeriodBitsOf } from './mcpStore';
 import type { StudioBeforeAfterFile } from './studioBeforeAfter';
 import type { ServiceDateTable } from './serviceDates';
+import { DAY_TYPES, dayTypeOfDate } from './rules/days';
+import { dayNumber, ymdOf } from './dayNumbers';
+import { isoDate } from './dateText';
 import type { StudioVehiclesFile } from './studioVehicles';
 import { agencyShows } from './agencyShows';
 import { isRouteFeature, isStopFeature } from './routeGeometry';
@@ -18,6 +21,12 @@ export interface MemoryData {
   vehicles?: Record<string, StudioVehiclesFile>;
   stopped?: Record<string, McpStoppedRoute[]>;
   serviceDates?: ServiceDateTable;
+}
+
+/** A date table where every date from `from` (YYYYMMDD) runs its ordinary day (CIV-7507), for a test that asks about "now". */
+export function ordinaryDates(slug: string, from: string, days = 7): ServiceDateTable {
+  const dates = Array.from({ length: days }, (_, i) => DAY_TYPES.indexOf(dayTypeOfDate(isoDate(ymdOf(dayNumber(from) + i))!)));
+  return { from, days, agencies: { [slug]: { routes: [], patterns: DAY_TYPES.map((_, day) => ({ day })), dates } } };
 }
 
 export function memoryStore(d: MemoryData): AtlasStore {

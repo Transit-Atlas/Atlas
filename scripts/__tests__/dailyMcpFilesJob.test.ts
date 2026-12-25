@@ -28,6 +28,9 @@ describe('daily MCP files rebuild (CIV-4852) runs in its own job', () => {
     expect(Number(step.match(/timeout-minutes: (\d+)/)?.[1])).toBeLessThan(minutes(job));
     expect(job).toContain('Report a failed MCP files rebuild');
     expect(job).toContain('OUTCOME: ${{ steps.mcpfiles.outcome }}');
+    // CIV-7507: a failed date table opens the same issue.
+    expect(job).toContain('TABLE: ${{ steps.datetable.outcome }}');
+    expect(job).toMatch(/id: datetable/);
   });
 });
 

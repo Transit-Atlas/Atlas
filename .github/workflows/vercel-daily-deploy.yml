@@ -420,6 +420,7 @@ jobs:
       # timetables (the archive is only read). Its own step and limit, after the files are up.
       # Running out of time or failing means no new table this time, said in the log; answers about "now" then say Atlas can't tell.
       - name: Make the table of what each date runs
+        id: datetable
         if: ${{ !cancelled() && steps.mcpfiles.outcome == 'success' }}
         continue-on-error: true
         timeout-minutes: 25
@@ -439,13 +440,18 @@ jobs:
           GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
           GH_REPO: Transit-Atlas/Atlas-Internal
           OUTCOME: ${{ steps.mcpfiles.outcome }}
+          TABLE: ${{ steps.datetable.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="Daily MCP files rebuild failed"
           num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
-          if [ "$OUTCOME" = "success" ]; then
+          if [ "$OUTCOME" = "success" ] && [ "$TABLE" = "success" ]; then
             [ -z "$num" ] || gh issue close "$num" --comment "The daily rebuild of the live release's MCP files passed: $RUN_URL"
           else
-            body=$(printf "The daily deploy could not rebuild and upload the live release's Atlas Studio MCP files (CIV-4852). The hosted MCP keeps the files it has.\n\nRun: %s" "$RUN_URL")
+            if [ "$OUTCOME" = "success" ]; then
+              body=$(printf "The MCP files were rebuilt, but the table of what each date runs could not be made (CIV-7507). The hosted MCP keeps the table it has, and once its dates run out, answers about now say Atlas can't tell.\n\nRun: %s" "$RUN_URL")
+            else
+              body=$(printf "The daily deploy could not rebuild and upload the live release's Atlas Studio MCP files (CIV-4852). The hosted MCP keeps the files it has.\n\nRun: %s" "$RUN_URL")
+            fi
             if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
           fi

@@ -99,6 +99,7 @@
     "Auto-merge agency pages pull request once checks pass": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." }
   },
   "rebuild-release.yml": {
+    "Make the table of what each date runs": { "hides": 1, "why": "The release is already out. The next morning's daily job makes the table again and opens an issue when it fails." },
     "Download the new feed of each agency whose feedUrl changed": { "hides": 2, "why": "Dry run only: the report names each feed that could not be downloaded." },
     "Reprocess each feed switch on its new feed (dry run)": { "hides": 1, "why": "Dry run only: the step writes an error naming each switch it could not build, and the full reprocess still runs." },
     "Summarize the period figures": { "hides": 1, "why": "Dry run only: a missing summary must not lose the hours-long rebuild's report." },
@@ -122,6 +123,7 @@
     "Commit the spend lines to Atlas-Internal": { "hides": 1, "why": "After three pushes that lose a race with another run it warns instead of failing the calling job; the spend file is kept until a push succeeds." }
   },
   "refresh-feeds.yml": {
+    "Make the table of what each date runs": { "hides": 1, "why": "The release is already out. The next morning's daily job makes the table again and opens an issue when it fails." },
     "Refresh agency feeds": { "hides": 1, "why": "`read` returns an error at the end of its input even when it worked." },
     "File publisher emails for feeds the gate held": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
     "Feed watch (explain dropped routes)": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
@@ -158,6 +160,7 @@
     "Report stale builds and thin recorder days": { "hides": 1, "why": "The Live files are already out. \"Say when the stale build report failed\" opens an issue." }
   },
   "vercel-daily-deploy.yml": {
+    "Make the table of what each date runs": { "hides": 1, "why": "The next step opens an issue when it fails." },
     "Call the atlas-beta Deploy Hook (production, main; never fails the run)": { "hides": 1, "why": "The beta site must not stop the main deploy. The failed-deploy issue names it." },
     "Report the MCP answer gate": { "hides": 1, "why": "Only files the issue: the gate itself fails the run." },
     "Smoke check the live MCP": { "hides": 1, "why": "Tries again for two minutes, then fails the step." },
