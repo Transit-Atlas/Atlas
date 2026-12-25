@@ -23,7 +23,7 @@ const service = (next: object, nextShape: object, other: object = {}) => onDeman
 const lastDay = (s: OnDemandServiceDetails) => resolveOnDemandZone(s, 'Now').lastDay;
 
 describe('a zone’s last day when a later zone takes over', () => {
-  // CIV-7424: the City hasn't confirmed the larger 2027 area's first day, so it isn't in the data and today's area has no last day.
+  // CIV-7424: the City hasn't confirmed the larger 2027 area's first day, so the data keeps it hidden and today's area has no last day.
   it('Chandler Flex: today’s area alone, with no last day, before and after January 4', () => {
     for (const day of [TODAY, '2027-01-03', '2027-01-04', '2027-02-01']) {
       const s = onDemandZonesInEffect(raw('chandler-flex'), day);
