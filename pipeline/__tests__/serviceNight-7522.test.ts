@@ -4,7 +4,7 @@ import { serviceDays, timesAtStop, type DayTrip, type NightInput, type TripList 
 
 const at = (clock: string) => { const [h, m] = clock.split(':').map(Number); return h * 60 + m; };
 const list = (day: string, clocks: string, path = 'A>B'): DayTrip[] => clocks.split(' ').filter(Boolean).map(c => ({ id: `${day} ${c}`, start: at(c), path }));
-const ALL: TripList[] = ['Weekday', 'Saturday', 'Sunday', 'Monday'];
+const ALL: TripList[] = ['Weekday', 'Saturday', 'Sunday', 'Monday', 'Friday'];
 const read = (trips: Partial<Record<TripList, string>>, more: Partial<NightInput> = {}) =>
   serviceDays({ trips: Object.fromEntries(Object.entries(trips).map(([day, clocks]) => [day, list(day, clocks)])), feedDays: new Set(ALL), ...more });
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
@@ -157,6 +157,24 @@ describe("a stop's own buses", () => {
     expect(timesAtStop(d.Sunday, stopAt(20)).map(clock)).toEqual(['6:10', '12:20']);
     const both = read({ Saturday: '12:00 26:30 29:50', Sunday: '5:50 12:00' });
     expect(timesAtStop(both.Sunday, stopAt(20)).map(clock)).toEqual(['6:10', '12:20']);
+  });
+
+  it("a Friday bus written 29:50 is on Saturday's list at a stop it reaches after 6:00, once, and on none before it; a Sunday one is on none", () => {
+    const d = read({ Weekday: '12:00', Friday: '12:00 26:30 29:50', Saturday: '12:00', Sunday: '12:00 29:50', Monday: '12:00' });
+    expect(timesAtStop(d.Saturday, stopAt(20)).map(clock)).toEqual(['6:10', '12:20']);
+    expect(timesAtStop(d.Saturday, stopAt(5)).map(clock)).toEqual(['12:05']);
+    expect(timesAtStop(d.Weekday, stopAt(20)).map(clock)).toEqual(['12:20']);
+    expect(starts(d.Saturday)).toBe('12:00'); // the day's own total goes by when a bus sets off
+    const both = read({ Weekday: '12:00', Friday: '29:50', Saturday: '5:50 12:00' });
+    expect(timesAtStop(both.Saturday, stopAt(20)).map(clock)).toEqual(['6:10', '12:20']);
+    expect(timesAtStop(read({ Friday: '29:50', Saturday: '12:00' }, { incomplete: new Set<TripList>(['Friday']) }).Saturday, stopAt(20)).map(clock)).toEqual(['12:20']);
+  });
+
+  it('a night written wholly past 24:00 ends with its real last bus (TTC 305 to Broadview Station, weekday: 15 trips, last 5:06 AM)', () => {
+    const d = read({ Weekday: '25:01 25:30 26:00 26:15 26:30 26:45 27:00 27:15 27:30 27:45 28:00 28:15 28:30 28:45 29:06' });
+    expect(d.Weekday.trips).toHaveLength(15);
+    expect(d.Weekday.trips.at(-1)!.start).toBe(at('29:06'));
+    expect(timesAtStop(d.Weekday, stopAt(0)).at(-1)).toBe(at('29:06'));
   });
 
   it('a repeating timetable gives all its buses one id: each is placed and read once', () => {

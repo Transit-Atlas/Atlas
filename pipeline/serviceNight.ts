@@ -8,6 +8,8 @@
  * - 24:52 on one day and 0:52 on the next are the same night, and one bus written both ways counts once.
  * - It is decided once a trip, from when it sets off. Each stop and row then picks its own buses (timesAtStop); from 6:00 at a
  *   stop, the bus is the new day's, even if it set off at 5:50.
+ * - A bus Friday writes past midnight that reaches a stop from 6:00 on Saturday is on Saturday's list there, as a Saturday row is a real
+ *   Saturday (Strategy, 900183ef). A Sunday one that reaches a stop on Monday morning is on no day: a Weekday row isn't that Monday.
  * - No bus leaves a day unless the day it goes to counts it, and none goes to another day from a list that isn't complete. An early
  *   bus no other day can take is kept apart as `stayed`, never as this day's own night: a route that runs at night only on Fridays,
  *   or on Sundays with no Saturday service, and every night bus of a day whose list isn't complete.
@@ -17,8 +19,8 @@
 import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, STRETCH_NIGHT_START_MIN } from '../shared/rules/periods.js';
 import { DAY_TYPES, type DayType } from '../shared/rules/days.js';
 
-/** The lists trips are read from: each day type's, and the services that really run on the Monday after Sunday. */
-export type TripList = DayType | 'Monday';
+/** The lists trips are read from: each day type's, the services that really run on the Monday after Sunday, and on the Friday before Saturday. */
+export type TripList = DayType | 'Monday' | 'Friday';
 
 export interface DayTrip {
   /** May repeat: a repeating timetable gives each of its buses the same id, told apart by `start`. */
@@ -111,7 +113,8 @@ export function serviceDays({ trips, feedDays, incomplete = new Set() }: NightIn
       if (copies) written.set(key, copies - 1);
       return !copies;
     });
-    const before: DayType | null = day === 'Sunday' ? 'Saturday' : day === 'Weekday' ? 'Weekday' : null;
+    const before: TripList = day === 'Sunday' ? 'Saturday' : day === 'Weekday' ? 'Weekday' : 'Friday';
+    const runsInto = before === 'Friday' ? !incomplete.has(before) && !incomplete.has(day) && feedDays.has(day) : morningOf(before as DayType) === day;
     const eve: DayType = day === 'Sunday' ? 'Saturday' : 'Weekday';
     const stayed = new Set(nightsShare(list(eve), own).filter(t => !given.has(t)));
     const alsoHere = new Set(own.map(t => runKey(t, MINUTES_PER_DAY)));
@@ -120,7 +123,7 @@ export function serviceDays({ trips, feedDays, incomplete = new Set() }: NightIn
         .sort((a, b) => a.start - b.start),
       stayed: own.filter(t => stayed.has(t)).map(t => placed(t, day)),
       gaveAway: own.filter(t => given.has(t)).map(t => placed(t, day)),
-      ranOver: before && morningOf(before) === day
+      ranOver: runsInto
         ? pastMidnight(list(before)).filter(t => !alsoHere.has(runKey(t, 0))).map(t => placed(t, before, -MINUTES_PER_DAY)) : [],
     }];
   })) as unknown as Record<DayType, ServiceDay>;
