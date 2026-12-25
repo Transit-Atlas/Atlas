@@ -5,6 +5,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { Calls } from '../mcp/McpCalls';
+import { TOOLS } from '../../../mcp/toolDefs';
 import { MCP_DOCS } from '../../../shared/mcpDocsCopy';
 import { MCP_TOOL_CHART_MIN_CALLS } from '../../../shared/mcpTesters';
 import { SHOW_MORE_RESULTS_LABEL } from '../../../shared/noticeCopy';
@@ -29,8 +30,8 @@ const draw = () => render(<MemoryRouter><Calls hostedOnly days={14} /></MemoryRo
 describe('the tools table on Analytics and Testing (CIV-7289)', () => {
   it('links "All N tools" to the Tools page and shows every tool of the page\'s days, most-called first', () => {
     draw();
-    expect(screen.getByRole('link', { name: CL.allTools(inDays.length) })).toHaveAttribute('href', MCP_TOOLS_PATH);
-    expect(screen.queryByRole('button', { name: CL.allTools(inDays.length) })).toBeNull();
+    expect(screen.getByRole('link', { name: CL.allTools(TOOLS.length) })).toHaveAttribute('href', MCP_TOOLS_PATH);
+    expect(screen.queryByRole('button', { name: CL.allTools(TOOLS.length) })).toBeNull();
     const table = screen.getByRole('table', { name: CL.tool });
     expect(within(table).getAllByRole('rowheader').map(c => c.textContent)).toEqual(['busy_fast', 'middle', 'quiet_slow']);
   });
@@ -43,5 +44,12 @@ describe('the tools table on Analytics and Testing (CIV-7289)', () => {
     fireEvent.click(screen.getByRole('button', { name: SHOW_MORE_RESULTS_LABEL }));
     expect(rows()).toBe(inDays.length);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('has no empty table where no tool was called in the days', () => {
+    inDays.length = 0;
+    draw();
+    expect(screen.queryByRole('table', { name: CL.tool })).toBeNull();
+    expect(screen.getByRole('link', { name: CL.allTools(TOOLS.length) })).toBeInTheDocument();
   });
 });

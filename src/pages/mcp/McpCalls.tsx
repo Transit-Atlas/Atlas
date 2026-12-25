@@ -10,7 +10,7 @@ import { SHOW_MORE_RESULTS_LABEL } from '../../../shared/noticeCopy';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { shortDate } from '../../../shared/dateText';
 import { MCP_TOOLS_PATH } from '../../../shared/rules/paths';
-import { TOOL_SUMMARIES } from '../../../mcp/toolDefs';
+import { TOOLS, TOOL_SUMMARIES } from '../../../mcp/toolDefs';
 import ScatterPlot from '../../components/charts/ScatterPlot';
 import Tabs from '../../components/ui/Tabs';
 import DataTable, { figureColumn, nameColumn, type DataTableColumn } from '../../components/ui/DataTable';
@@ -55,8 +55,8 @@ function ToolScatter({ tools, days }: { tools: McpCallTotal[]; days: number | nu
           left and its link right on one baseline, at the heading's size, as the agency page's "See all" header sits. */}
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <p className={CARD_NOTE}>{title}</p>
-        {/* CIV-7289 (Ryan: "thi sleads to a popup panel instead of the tools page"). */}
-        <ArrowLink href={MCP_TOOLS_PATH} tone="inline" size="xs">{CL.allTools(tools.length)}</ArrowLink>
+        {/* CIV-7289 (Ryan: "thi sleads to a popup panel instead of the tools page"): the count is that page's, not the days' called tools. */}
+        <ArrowLink href={MCP_TOOLS_PATH} tone="inline" size="xs">{CL.allTools(TOOLS.length)}</ArrowLink>
       </div>
       {shown.length ? (
         <ScatterPlot
@@ -170,7 +170,7 @@ export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days }: { in
       <div className="mt-6"><ToolScatter tools={chartTools} days={win ? days ?? null : null} /></div>
       {/* CIV-7289 (Ryan: "should tool analytics be on the analytic page then"): every tool's figures are on the page, under
           the chart, for the same days and most-called first; the popup that held them is gone. */}
-      <div className="mt-6"><ScrollX><DataTable layout="page" columns={toolColumns} rows={allTools ? toolRows : toolRows.slice(0, MCP_TOOLS_SHOWN)} rowKey={t => t.key ?? ''} caption={CL.tool} /></ScrollX></div>
+      {toolRows.length > 0 && <div className="mt-6"><ScrollX><DataTable layout="page" columns={toolColumns} rows={allTools ? toolRows : toolRows.slice(0, MCP_TOOLS_SHOWN)} rowKey={t => t.key ?? ''} caption={CL.tool} /></ScrollX></div>}
       {!allTools && toolRows.length > MCP_TOOLS_SHOWN && <p className="mt-3"><Pill {...ACTION_PILL} onClick={() => setAllTools(true)}>{SHOW_MORE_RESULTS_LABEL}</Pill></p>}
     </>
   );
