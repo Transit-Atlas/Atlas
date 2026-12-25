@@ -64,6 +64,7 @@ describe('find_route lists the agencies that run a route asked with no agency (C
     const data = await import('./atlasData');
     const { handlers } = await import('./tools');
     const agencies = ['big', 'small', 'other'].map(slug => ({ slug: `fixture-${slug}`, name: `Fixture ${slug}`, region: 'Ontario', cities: [], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] }));
+    const { MCP_ANSWER_NOTES } = await import('./answerNotes');
     const routes: Record<string, string> = { 'fixture-big': '29 Dufferin\t29 Dufferin\n929 Dufferin Express\t929 Dufferin Express\nKing Shuttle\tKing Shuttle\n504 King\t504 King', 'fixture-small': 'Dufferin\tDufferin', 'fixture-other': '7 Dufferington\t7 Dufferington\n80 Queensway\t80 Queensway\nRoute 66\tRoute 66' };
     data.useStore({
       ...memoryStore({ catalog: agencies, meta: {}, files: Object.fromEntries(agencies.map(a => [a.slug, []])) }),
