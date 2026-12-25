@@ -13,6 +13,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio lists the stops of more routes with only a trip or two each way**: many, such as Redwood Coast 199, came back with an empty stop list and no starting stop.
 - **Atlas Studio reads both timetables when you change between two routes**: apps often answered with how often the second route runs, so getting off TTC's 35 Jane for Line 1 at Pioneer Village read about 4 minutes, not 1 to 2.
 - **Atlas Studio gives Fairfax Connector's credit as a credit, linked to the Connector's own site**: "Visit fairfaxconnector.com" read as advice, and its link opened the bus tracker's data page.
+- **The Time menu's Now row names the part of the day it is now**: it named the one already picked, so with Midday picked late at night it promised Midday and gave Late.
 - **A data update now stops when an agency's live file can't be read**: it compared the new timetable with an unpublished copy instead, which could hide a big loss of service.
 - **A full data rebuild no longer publishes a timetable file that has lost its weekday trips**: only the regular update checked for one, after Moose Jaw's put a map with no weekday buses online for about three days.
 - **Live's lasting trip record saves only whole days**: a day could be kept for good with a Toronto route missing, or before its last buses had run.

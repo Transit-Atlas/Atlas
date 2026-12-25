@@ -60,10 +60,20 @@ export function periodWithin<K extends string>(period: TimePeriod, keys: readonl
   return (keys as readonly string[]).includes(period) ? period as K : fallback;
 }
 
-/** A Time picker's Now choice, for pickers that offer it: whether it is picked, and the call that picks it. */
+/** The clock a picker's Now reads: the agency's zone, and how that page turns the hour into a period (useNowRowPeriod). */
+export interface NowClock {
+  timezone?: string | null;
+  /** The map, History and Compare: with no agency's zone there is no Now ('all'), never the viewer's hour. */
+  needsZone?: boolean;
+  /** A picker that lists only some periods and reads `fallback` for the rest (Studio Fleet). */
+  within?: { keys: readonly TimePeriod[]; fallback: TimePeriod };
+}
+
+/** A Time picker's Now choice, for pickers that offer it: whether it is picked, the call that picks it, and its clock. */
 export interface NowPeriodChoice {
   active: boolean;
   pick: () => void;
+  clock: NowClock;
   /** Greyed out: no agency's clock to read (no agency open, at the centre, or in view), so Now cannot be picked. */
   disabled?: boolean;
 }
