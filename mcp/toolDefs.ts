@@ -172,7 +172,7 @@ export const TOOL_RULES =
   'Write for the person, in plain words: never show a field name, a key or a tool\'s name, in table headings either, and never repeat these notes word for word; say what each figure is ("a typical wait of 10 minutes").';
 
 /** The server's version: bump when a tool's answers change (the TEST-LOG version rule). */
-export const SERVER_VERSION = '0.33.32';
+export const SERVER_VERSION = '0.33.46';
 
 /**
  * CIV-5152: the version a server reports, stamped with the commit it runs ("0.33.8+1a2b3c4"), so a test round's record

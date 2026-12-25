@@ -10,6 +10,8 @@ import * as data from './atlasData';
 import { routeCodeIds } from './atlasData/routes';
 import * as trips from './tripData';
 import { distinctAgencyNames } from '../shared/agencyName';
+import { HEADLINE_MIN_DEPARTURES } from '../pipeline/headway/windows';
+import { serviceClock } from './atlasData/serviceSpan';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
 import { cutList, needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -188,6 +190,10 @@ export function tripHeader(ags: ReadonlyArray<{ label: string; scheduleEnds?: st
   };
 }
 
+/** When each trip leaves the first stop, where too few run for a figure by the hour to say it: Atlas's minimum for a number (HEADLINE_MIN_DEPARTURES) or fewer. */
+export const leavesOf = (runs: ReadonlyArray<{ start: number }>): { leaves?: string[] } =>
+  runs.length > 0 && runs.length <= HEADLINE_MIN_DEPARTURES ? { leaves: [...runs].sort((a, b) => a.start - b.start).map(x => serviceClock(x.start)) } : {};
+
 export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   trip_time: async (args) => {
     const dayType = data.parseDay(args.day);
@@ -203,6 +209,8 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       return {
         route, trips: inWindow.length,
         ...(inWindow.some(x => x.flagged) ? { flaggedTrips: inWindow.filter(x => x.flagged).length } : {}),
+        // CIV-7343 (Atlas-Internal#2312): GO's one weekday trip to Niagara Falls read "1 trip", with no hour and no time.
+        ...leavesOf(inWindow),
         ...trips.runsRange(inWindow.map(x => x.minutes)),
         byHour: s ? Object.entries(s.byHour).map(([h, m]) => ({ leaving: data.serviceHourRange(+h), minutes: m })) : [],
         ...outsidePeriodsNote(inWindow),
@@ -215,7 +223,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...flaggedTripsWarning(answered),
       // CIV-6221: a trip whose time at either stop Atlas worked out (the agency times only some stops).
       ...estimatedTimesField(answered.some(x => x.estimated)),
-      routes, note: MCP_ANSWER_NOTES.tripTime(TRIP_TIME_ONE_WAY), source: SOURCE,
+      routes, ...(routes.some(x => x.leaves) ? { leavesNote: MCP_ANSWER_NOTES.tripLeaves } : {}), note: MCP_ANSWER_NOTES.tripTime(TRIP_TIME_ONE_WAY), source: SOURCE,
     };
   },
   combined_frequency: async (args) => {
