@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { mdbUrl, passVehiclesFile, sideArg } from '../studio/studio-builds';
+import { buildLanes, mdbUrl, passVehiclesFile, sideArg } from '../studio/studio-builds';
 
 const config = JSON.parse(readFileSync('config/studio-builds.json', 'utf8')) as { agencies: Record<string, Record<string, { feed: Record<string, string>; date?: string; anchor?: string }> & { dryRunOnly?: boolean }> };
 
@@ -56,5 +56,18 @@ describe("Buses needed from the reprocess's own pass (CIV-3176)", () => {
 
   it('keeps a pinned build on its pinned feed', () => {
     expect(passVehiclesFile('guelph', { vehicles: { feed, anchor: '20261121', pinned: true } }, dir)).toBeNull();
+  });
+});
+
+describe('Studio builds two at a time (CIV-7191)', () => {
+  const slugs = ['guelph', 'mbta', 'ttc', 'yrt'];
+
+  it('keeps the config order in one lane by default', () => {
+    expect(buildLanes(slugs, 1)).toEqual([slugs]);
+  });
+
+  it('gives the heavy agencies their own lane, so two of them never build at once', () => {
+    expect(buildLanes([...slugs, 'cta'], 2)).toEqual([['ttc', 'cta'], ['guelph', 'mbta', 'yrt']]);
+    expect(buildLanes(['guelph'], 2)).toEqual([['guelph']]);
   });
 });
