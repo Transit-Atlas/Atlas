@@ -45,8 +45,16 @@ export const typicalWords = (w: Wait) => (isUneven(w) ? `uneven, ${every(usualWa
 /** Both answers where a departure falls at exactly the end of the hours. */
 export const endWords = (w: Wait) => (w.atEnd ? `; counting the one at exactly the end of those hours, longest ${w.atEnd.longest} min${w.atEnd.longestFrom == null ? '' : ` (from ${at(w.atEnd.longestFrom)})`}, ${w.atEnd.trips} trips (either is right)` : '');
 
-/** Where a trip goes, as its last stop is named. */
-export const lastStop = (c: Ctx, t: Trip) => c.feed.stops.get(t.visits[t.visits.length - 1].stop)?.name ?? '';
+/** CIV-7295: a stop named only by its bay (Centro's "B13") is no place a person would know. */
+export const isBayCode = (name: string) => /^[A-Z]{0,2}\d{1,3}[A-Z]?$/i.test(name);
+/** Where a trip goes, as its last stop is named; a bare bay code is said with its station's name, else the trip's own sign. */
+export const lastStop = (c: Ctx, t: Trip) => {
+  const stop = c.feed.stops.get(t.visits[t.visits.length - 1].stop);
+  if (!stop || !isBayCode(stop.name)) return stop?.name ?? '';
+  const place = c.feed.stops.get(stop.station)?.name;
+  const known = place && !isBayCode(place) ? place : t.headsign;
+  return known ? `${known} (bay ${stop.name})` : stop.name;
+};
 export const stopName = (c: Ctx, id: string) => c.feed.stops.get(id)?.name ?? '';
 export const destinations = (c: Ctx, trips: readonly Trip[]) => {
   const n = new Map<string, number>();
