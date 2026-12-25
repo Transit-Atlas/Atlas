@@ -47,6 +47,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read # dry-run-line.sh reads which build lines are busy
     outputs:
       change: ${{ steps.refs.outputs.change }}
       base: ${{ steps.refs.outputs.base }}
@@ -145,7 +146,7 @@ jobs:
             echo "feed_base=$feed_base"
             echo "tag_base=$named"
           } >> "$GITHUB_OUTPUT"
-          echo "slot=$(( GITHUB_RUN_NUMBER % 3 + 1 ))" >> "$GITHUB_OUTPUT"
+          bash scripts/ops/dry-run-line.sh >> "$GITHUB_OUTPUT"
           {
             echo "## Dry run for \`$GITHUB_REF_NAME\`"
             echo ""
@@ -186,6 +187,8 @@ jobs:
 
   # No timeout-minutes on this job: it calls rebuild-release.yml, whose dry-run job sets its own (345).
   build:
+    # dry-run-line.sh finds a run's line in this name (CIV-7191).
+    name: build line ${{ needs.plan.outputs.slot }} (${{ matrix.side }})
     needs: plan
     strategy:
       fail-fast: false
@@ -193,7 +196,7 @@ jobs:
         side: ${{ fromJSON(needs.plan.outputs.sides) }}
     # CIV-7067: GitHub runs 20 of our jobs at once, and a dry run holds two of them for over an hour (five held up main's own
     # checks on Dec 23, 2026, and the 6 PM deploy was skipped). So three dry runs build at a time; the next one waits its
-    # turn, first come first served, without holding a runner.
+    # turn, first come first served, without holding a runner. The plan picks the shortest of the three lines (CIV-7191).
     concurrency:
       group: dryrun-build-${{ needs.plan.outputs.slot }}-${{ matrix.side }}
       queue: max
@@ -285,7 +288,7 @@ jobs:
           # CIV-4901: a side whose build failed has no report; comparing against nothing went green (run 48355393024).
           for side in base change; do
             [ -n "$(ls -A "tmp/compare/$side/report" 2>/dev/null)" ] && [ -n "$(ls -A "tmp/compare/$side/agencies" 2>/dev/null)" ] \
-              || { echo "::error::The $side side has no build output: its dry run failed (see build ($side)), so there is nothing to compare."; exit 1; }
+              || { echo "::error::The $side side has no build output: its dry run failed (see its build job), so there is nothing to compare."; exit 1; }
           done
           target=""
           if git diff --name-only "$BASE" "$CHANGE" -- dryrun-target.txt | grep -q . && [ -f dryrun-target.txt ]; then
@@ -295,7 +298,8 @@ jobs:
           # CIV-4519: the base commit's own overlay code draws the base side's map overlays.
           git worktree add --detach tmp/base-src "$BASE"
           [ "$(git -C tmp/base-src rev-parse HEAD)" = "$BASE" ] || { echo "::error::tmp/base-src is not at $BASE"; exit 1; }
-          npx tsx scripts/audit/compare-dry-runs.ts --base=tmp/compare/base --change=tmp/compare/change --base-src=tmp/base-src \
+          # CIV-7191: in parts, one process each, since reading every agency in one took about 29 minutes.
+          npx tsx scripts/audit/compare-dry-runs.ts --base=tmp/compare/base --change=tmp/compare/change --base-src=tmp/base-src --parts=4 \
             ${target:+--target="$target"} --header="$CARRIES" --out=tmp/compare/summary.md --json=tmp/compare/diffs.json
           cat tmp/compare/summary.md >> "$GITHUB_STEP_SUMMARY"
 

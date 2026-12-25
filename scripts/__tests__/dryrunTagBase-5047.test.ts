@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
@@ -63,10 +65,28 @@ describe('dry-run tag run date (CIV-6050)', () => {
 // CIV-7067: GitHub gives us 20 runners; five dry runs (10 of them, for over an hour) held up main's own checks on Dec 23, 2026.
 describe('dry runs leave runners for main (CIV-7067)', () => {
   const build = wf.jobs.build as unknown as { concurrency?: { group: string; queue?: string; 'cancel-in-progress'?: boolean } };
-  const slotLine = plan.split('\n').find(l => l.includes('slot='))!;
-  const slot = (run: number) => execFileSync('bash', ['-c', slotLine.replace('>> "$GITHUB_OUTPUT"', '')], { env: { ...process.env, GITHUB_RUN_NUMBER: String(run) }, encoding: 'utf8' }).trim();
+  // A stand-in gh: the runs list, then each run's unfinished job names. GH_FAIL makes every call fail.
+  const pick = (run: number, busy: Record<string, string[]>, env: Record<string, string> = {}) => {
+    const bin = mkdtempSync(join(tmpdir(), 'dry-line-'));
+    const cases = Object.entries(busy).map(([id, names]) => `*/runs/${id.split(' ')[0]}/jobs*) printf '%s\\n' ${names.map(n => `'${n}'`).join(' ')} ;;`);
+    writeFileSync(join(bin, 'gh'), ['#!/usr/bin/env bash', '[ -z "${GH_FAIL:-}" ] || exit 1', 'case "$2" in', ...cases, `*/dryrun-tag.yml/runs*) printf '%s\\n' ${Object.keys(busy).map(k => `'${k}'`).join(' ')} ;;`, 'esac', ''].join('\n'), { mode: 0o755 });
+    return execFileSync('bash', ['scripts/ops/dry-run-line.sh'], { env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_RUN_NUMBER: String(run), GITHUB_RUN_ID: '99', ...env }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  };
+  const both = (line: number) => [`build line ${line} (change) / dry-run`, `build line ${line} (base) / dry-run`];
+  it('takes the shortest line, and with none shorter the one its number gives (CIV-7191)', () => {
+    expect([1, 2, 3].map(n => pick(n, {}))).toEqual(['slot=2', 'slot=3', 'slot=1']);
+    expect(pick(1, { '11 7': both(2), '12 8': both(3) })).toBe('slot=1');
+    expect(pick(1, { '11 7': both(2), '12 8': both(3), '13 9': both(1), '14 10': both(2) })).toBe('slot=3');
+    expect(pick(1, { '11 7': [both(2)[0]], '12 8': both(3), '13 9': both(1) })).toBe('slot=2');
+    expect(pick(1, { '99 1': both(2) })).toBe('slot=2');
+  });
+  it('reads an older run, whose jobs name no line, by its number, and goes by number alone when GitHub cannot be asked', () => {
+    expect(pick(1, { '11 7': ['build (change) / dry-run', 'build (base) / dry-run'] })).toBe('slot=3');
+    expect(pick(1, { '11 7': both(2) }, { GH_FAIL: '1' })).toBe('slot=2');
+  });
   it('builds three at a time, each side in its own place, and none replaces one that is waiting', () => {
-    expect([1, 2, 3, 4, 5, 6].map(slot)).toEqual(['slot=2', 'slot=3', 'slot=1', 'slot=2', 'slot=3', 'slot=1']);
+    expect(plan).toContain('bash scripts/ops/dry-run-line.sh >> "$GITHUB_OUTPUT"');
+    expect((wf.jobs.build as unknown as { name: string }).name).toBe('build line ${{ needs.plan.outputs.slot }} (${{ matrix.side }})');
     expect(wf.jobs.plan.outputs?.slot).toBe('${{ steps.refs.outputs.slot }}');
     expect(build.concurrency).toEqual({ group: 'dryrun-build-${{ needs.plan.outputs.slot }}-${{ matrix.side }}', queue: 'max' });
   });
