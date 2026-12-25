@@ -6,6 +6,8 @@
  *   npx tsx scripts/ops/add-timetables.ts --dir <folder> <slug> [<slug>...]           lists what it would write; writes nothing
  *   npx tsx scripts/ops/add-timetables.ts --dir <folder> <slug> [<slug>...] --write   uploads, only when every agency matches
  *
+ * An agency that already has a live timetable is refused, unless it is named: --replace <slug> (once for each).
+ *
  * <folder>/<slug>/ holds a dry rebuild's files (reprocess-derived-artifacts, ATLAS_RUN_AT on the day the live file was built). --write
  * puts files in the live bucket, so it needs Ryan's go-ahead for that run.
  */
@@ -15,13 +17,15 @@ import '../../pipeline/loadEnv.js';
 import { r2Put } from '../../pipeline/r2.js';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.js';
 import type { Timetable } from '../../shared/timetable.js';
-import { timetableKey, timetableProblems, type RouteFile } from './addTimetables.js';
+import { timetableKey, timetableProblems, timetableTimeProblems, type RouteFile } from './addTimetables.js';
 
 const args = process.argv.slice(2), at = args.indexOf('--dir'), write = args.includes('--write');
 const dir = at >= 0 ? args[at + 1] : undefined;
-const slugs = args.filter((arg, i) => !arg.startsWith('--') && i !== at + 1);
-const unknown = args.filter(arg => arg.startsWith('--') && arg !== '--dir' && arg !== '--write');
-if (at < 0 || !dir || dir.startsWith('--') || !slugs.length || unknown.length) { console.error('Usage: add-timetables.ts --dir <folder> <slug> [<slug>...] [--write]'); process.exit(2); }
+const replace = new Set(args.filter((_, i) => args[i - 1] === '--replace'));
+const slugs = args.filter((arg, i) => !arg.startsWith('--') && i !== at + 1 && args[i - 1] !== '--replace');
+const unknown = args.filter(arg => arg.startsWith('--') && !['--dir', '--write', '--replace'].includes(arg));
+const strays = [...replace].filter(slug => !slugs.includes(slug));
+if (at < 0 || !dir || dir.startsWith('--') || !slugs.length || unknown.length || strays.length || args.at(-1) === '--replace') { console.error('Usage: add-timetables.ts --dir <folder> <slug> [<slug>...] [--replace <one of the slugs>] [--write]'); process.exit(2); }
 
 const live = async (key: string): Promise<string | null> => {
   const res = await fetch(`${DEFAULT_R2_PUBLIC_URL}/${key}`, { cache: 'no-store' });
@@ -34,16 +38,19 @@ const ready: Array<{ key: string; body: string }> = [];
 let refused = 0;
 for (const slug of slugs) {
   const key = timetableKey(slug), folder = resolve(dir, slug), built = join(folder, `${slug}.json`), file = join(folder, `${slug}-timetable.json`);
-  const route = await live(`atlas/${slug}.json`);
+  const route = await live(`atlas/${slug}.json`), before = await live(key);
   const problems = !existsSync(built) || !existsSync(file) ? ['the folder has no build of it'] : route == null ? ['no live route file']
     : timetableProblems(JSON.parse(route) as RouteFile, JSON.parse(readFileSync(built, 'utf8')) as RouteFile, JSON.parse(readFileSync(file, 'utf8')) as Timetable);
+  if (before != null && !replace.has(slug)) problems.push(`a live timetable is already there; name it with --replace ${slug} to put this one over it`);
+  if (before == null && replace.has(slug)) problems.push('there is no live timetable to replace');
   if (problems.length) {
     refused += 1;
     console.log(`REFUSED ${slug}: ${problems.length} differences\n${problems.slice(0, 10).map(p => `  ${p}`).join('\n')}`);
     continue;
   }
-  const body = readFileSync(file, 'utf8'), before = await live(key);
-  console.log(`MATCHES ${slug}: ${before == null ? 'adds' : 'replaces'} ${key} (${Buffer.byteLength(body)} bytes)`);
+  const body = readFileSync(file, 'utf8'), readOn = (json: string) => (JSON.parse(json) as Timetable).referenceDate;
+  const { read, unread } = timetableTimeProblems(JSON.parse(route!) as RouteFile, JSON.parse(body) as Timetable);
+  console.log(`MATCHES ${slug}: ${before == null ? 'adds' : `replaces the one read on ${readOn(before)} in`} ${key} (read on ${readOn(body)}, ${Buffer.byteLength(body)} bytes). Rows whose hours match: ${read}; with no hours to compare: ${unread}`);
   ready.push({ key, body });
 }
 console.log(`${ready.length} of ${slugs.length} match the live route file. Keys: ${ready.map(r => r.key).join(', ') || 'none'}`);
