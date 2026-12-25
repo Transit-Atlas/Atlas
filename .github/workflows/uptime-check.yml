@@ -6,6 +6,7 @@ name: "Monitor: uptime check"
 # Secrets: ATLAS_INTERNAL_ISSUES_TOKEN, for the one uptime issue in the private issues repo (CIV-4572). GitHub can run schedules late (CIV-3277),
 # so this catches outages that last, not blips.
 # CIV-5463: it also lists each Live recorder feed's newest snapshot (read-only R2 keys) and flags one silent for 2 hours in service hours.
+# CIV-7195: it also reads www's DNS record, which no bot check stands in front of (scripts/ops/siteDns.ts).
 # CIV-4015: no `schedule:` here. GitHub fired 2 of ~190 scheduled runs in two days, so the Cloudflare Worker
 # workers/daily-deploy-cron starts this every 15 minutes through workflow_dispatch with dry_run false.
 
