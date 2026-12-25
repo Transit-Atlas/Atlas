@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateRun, liveReleaseAgencies, summarizeArtifact } from '../releaseDiff.js';
+import { evaluateRun, liveReleaseAgencies, releaseBaselineReader, summarizeArtifact } from '../releaseDiff.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths.js';
 
 const next = summarizeArtifact('{"features":[]}', null);
@@ -27,5 +27,34 @@ describe('a live file that cannot be read (CIV-7203)', () => {
     const get = bucket({ [RELEASE_POINTER_KEY]: pointer, [`${releaseMcpPrefix('release-a')}/manifest.json`]: '{"agencies":["metroville"]}' });
     expect([...await liveReleaseAgencies(get)]).toEqual(['metroville']);
     expect((await liveReleaseAgencies(bucket({}))).size).toBe(0);
+  });
+});
+
+// CIV-7311: a refresh and a rebuild compared a listed agency with the unpublished atlas/<slug>.json instead, and never held.
+describe('a refresh or rebuild whose live file cannot be read (CIV-7311)', () => {
+  const lines = (n: number) => JSON.stringify({
+    type: 'FeatureCollection',
+    features: Array.from({ length: n }, (_, i) => ({
+      type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, i], [1, i]] },
+      properties: { routeId: `r${i}`, routeShortName: `${i}`, directionId: 0, day: 'Weekday', headway: 10 },
+    })),
+  });
+  const refresh = async (files: Record<string, string>) => {
+    const get = bucket({ [RELEASE_POINTER_KEY]: pointer, [`${releaseMcpPrefix('release-a')}/manifest.json`]: '{"agencies":["metroville"]}', ...files });
+    const slug = Object.keys(files)[0].match(/([a-z]+)\.json$/)![1];
+    const flags = await evaluateRun({
+      candidates: [{ slug, next: summarizeArtifact(lines(1), null) }], getLive: releaseBaselineReader(get), registry: [],
+      todayYmd: '20261224', allowMissingLive: true, liveListed: await liveReleaseAgencies(get),
+    });
+    return flags.map(f => `${f.flag}:${f.level}`);
+  };
+
+  it('holds an agency the live release lists, whatever its unpublished copy says', async () => {
+    expect(await refresh({ 'atlas/metroville.json': lines(1) })).toContain('live-missing:red');
+  });
+
+  it('still compares an agency the release does not have with its unpublished copy', async () => {
+    const flags = await refresh({ 'atlas/newtown.json': lines(1) });
+    expect(flags.filter(f => /live-missing|added|:red/.test(f))).toEqual([]);
   });
 });
