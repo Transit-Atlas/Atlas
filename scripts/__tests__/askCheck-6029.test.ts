@@ -244,7 +244,7 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
   it('wants a record for every item the branch\'s commits name', () => {
     branch('<p>4 buses</p>\n', 'CIV-5253: grey line');
     record(CIV_5469, []);
-    expect(merge('b', 'CIV-5469').stdout).toContain('CIV-5253: no check record');
+    expect(merge('b', 'CIV-5469', '--carries', 'CIV-5253').stdout).toContain('CIV-5253: no check record');
   });
   // CIV-6388: a parity branch replayed on main builds one part of an umbrella item (fix/civ-6368-cursor-rules: "CIV-6368:
   // cursors set once in the shared styles (Muse's ux/cursor-rules, CIV-6090), replayed on main"). The umbrella's quotes cover
@@ -276,10 +276,10 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     record(CIV_5297, []);
     git('switch', '-q', 'b'); write('src/card.tsx', '<p>5 buses</p>\n'); git('commit', '-qam', 'CIV-5469: on top'); git('switch', '-q', 'main');
     record(CIV_5469, []);
-    expect(merge('b', 'CIV-5469', '--check-only').status).toBe(0);
+    expect(merge('b', 'CIV-5469', '--carries', 'CIV-5297', '--check-only').status).toBe(0);
     git('switch', '-q', 'b'); write('src/card.tsx', '<p>6 buses</p>\n'); git('commit', '-qam', 'CIV-5297: base again'); git('switch', '-q', 'main');
     record(CIV_5469, []);
-    expect(merge('b', 'CIV-5469', '--check-only').stdout).toMatch(/CIV-5297: .*older version/);
+    expect(merge('b', 'CIV-5469', '--carries', 'CIV-5297', '--check-only').stdout).toMatch(/CIV-5297: .*older version/);
   });
   // CIV-6949: the merge took a record that --status called an older version.
   const ask = (...args: string[]) => spawnSync(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops/ask-check.ts'), ...args], { cwd: repo, encoding: 'utf8', env: { ...ENV, ASK_CHECK_STATES_FILE: join(dir, 'states.json') } });
@@ -291,7 +291,7 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     commitOn('b', 'src/card.tsx', '<p>5 buses</p>\n', 'CIV-5469: on top');
     record(CIV_5469, []);
     git('branch', '-m', 'b', 'ux/civ-5469-top');
-    const both = () => [merge('ux/civ-5469-top', 'CIV-5469', '--check-only').status === 0, ask('CIV-5297', 'ux/civ-5469-top', '--status').status === 0];
+    const both = () => [merge('ux/civ-5469-top', 'CIV-5469', '--carries', 'CIV-5297', '--check-only').status === 0, ask('CIV-5297', 'ux/civ-5469-top', '--status').status === 0];
     expect(both()).toEqual([true, true]);
     commitOn('ux/civ-5469-top', 'src/card.tsx', '<p>6 buses</p>\n', 'CIV-5297: base again');
     expect(both()).toEqual([false, false]);

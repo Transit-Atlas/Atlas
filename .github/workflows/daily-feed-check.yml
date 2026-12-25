@@ -56,6 +56,7 @@ jobs:
               || true
           fi
 
+      # CIV-7359: nothing starts on December 25, 26 and 27, 2026 (pipeline/feedCheckHoliday.ts).
       - name: Peek feeds that end within 7 days
         id: peek
         run: npx tsx scripts/audit/check-expiring-feeds.ts --days 7 --pending-index "$RUNNER_TEMP/pending-index.json" --github-output "$GITHUB_OUTPUT"
@@ -107,7 +108,7 @@ jobs:
         run: npx tsx scripts/audit/check-resuming-agencies.ts --pending-index "$RUNNER_TEMP/pending-index.json" --github-output "$GITHUB_OUTPUT"
 
       - name: Refresh only the newer agencies
-        if: (steps.peek.outputs.slugs != '' || steps.resume.outputs.slugs != '') && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
+        if: steps.peek.outputs.paused != 'true' && (steps.peek.outputs.slugs != '' || steps.resume.outputs.slugs != '') && !(github.event_name == 'workflow_dispatch' && inputs.dry_run)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PEEK: ${{ steps.peek.outputs.slugs }}

@@ -8,6 +8,14 @@
       "linear": "CIV-5198",
       "approved": "2026-12-12",
       "expires": "2027-01-11"
+    },
+    {
+      "slug": "ncsu-wolfline",
+      "flag": "headway-shift",
+      "quote": "1 and next",
+      "linear": "CIV-5457",
+      "approved": "2026-12-13",
+      "expires": "2027-01-18"
     }
   ]
 }

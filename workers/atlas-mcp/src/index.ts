@@ -20,11 +20,12 @@ import { readUsage } from './usage';
 import { readOverview } from './overview';
 import { CALL_GROUPS_SINCE_SQL, CALL_GROUPS_SQL, callsSinceOf, LINK_APPS_SQL, b64url, clientInfoFrom, clientInfoOfSession, sessionClientSuffix, type McpClientInfo } from '../../../shared/mcpCallLog';
 import { dailyCapFor, HAS_DAILY_CAP_SQL, overDailyCap } from './dailyCap';
+import { deleteLink, deleteLinkLog, renameLink } from './linkTables';
 import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, logRefused, type RefusalReason } from './connections';
 import { addressBlocked, addressHashOf, noteFailedAttempt } from './addressLimit';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
 import { LinearClient } from '../../../shared/linearClient';
-import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
+import { deleteAnsweredEmails, NOT_A_REQUEST_SQL, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
 import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
 import { bucketText } from '../../bucketReaders';
@@ -62,7 +63,7 @@ const questionIdOf = (questionId: unknown) => (typeof questionId === 'string' &&
 /** The start of a link's 24-hour window: the daily cap counts the calls since. */
 const dayAgo = () => new Date(Date.now() - DAY_MS).toISOString();
 /** A link's calls in the last 24 hours, as a column of a testers (t) query; one `?` for dayAgo(). */
-const CALLS_USED = `(SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND ${countedCall()}) AS used`;
+const CALLS_USED = `(SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND ${countedCall()} AND c.${NOT_A_REQUEST_SQL}) AS used`;
 /** The same, read only where the link has a daily limit; 0 on an unlimited link (CIV-7286). */
 const CALLS_USED_IF_CAPPED = CALLS_USED.replace(/^(.*) AS used$/, `CASE WHEN ${HAS_DAILY_CAP_SQL} THEN $1 ELSE 0 END AS used`);
 /** A ?limit= on an admin log read: the number asked for (else `fallback`), held to 1 to MCP_USAGE_LOG_LIMIT. */
@@ -314,7 +315,7 @@ async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: T
 /** When the counted call `offset` places after the oldest stops counting, or null when it can't be read. */
 async function freeingCallTime(db: D1Database, name: string, offset: number): Promise<Date | null> {
   const since = dayAgo();
-  const row = await db.prepare(`SELECT at FROM calls WHERE tester = ? AND at >= ? AND ${countedCall('')} ORDER BY at LIMIT 1 OFFSET ?`).bind(name, since, offset).first<{ at: string }>();
+  const row = await db.prepare(`SELECT at FROM calls WHERE tester = ? AND at >= ? AND ${countedCall('')} AND ${NOT_A_REQUEST_SQL} ORDER BY at LIMIT 1 OFFSET ?`).bind(name, since, offset).first<{ at: string }>();
   return row ? freesUpAt(row.at) : null;
 }
 
@@ -466,12 +467,8 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
     if (!MCP_LINK_NAME.test(to)) return json({ error: MCP_LINK_NAME_ERROR }, 400);
     if (to === name) return json({ renamed: false });
     if (await env.DB.prepare('SELECT 1 FROM testers WHERE name = ?').bind(to).first()) return json({ error: `A link named "${to}" already exists.` }, 409);
-    const [tester, calls] = await env.DB.batch([
-      env.DB.prepare('UPDATE testers SET name = ? WHERE name = ?').bind(to, name),
-      env.DB.prepare('UPDATE calls SET tester = ? WHERE tester = ?').bind(to, name),
-      env.DB.prepare('UPDATE link_rows SET tester = ? WHERE tester = ?').bind(to, name),
-    ]);
-    return json({ renamed: tester.meta.changes > 0, movedCalls: calls.meta.changes });
+    const { renamed, calls } = await renameLink(env.DB, name, to);
+    return json({ renamed, movedCalls: calls });
   }
   // CIV-4237: a link's rows, one city each with the data kinds it opens there.
   if (name && what === 'rows' && !rawId && request.method === 'POST') {
@@ -503,12 +500,11 @@ async function handleAdmin(request: Request, env: Env, url: URL): Promise<Respon
     return json({ tester: name, calls: rows.results });
   }
   if (name && what === 'log' && request.method === 'DELETE') {
-    const r = await env.DB.prepare('DELETE FROM calls WHERE tester = ?').bind(name).run();
-    return json({ tester: name, deletedCalls: r.meta.changes });
+    return json({ tester: name, deletedCalls: await deleteLinkLog(env.DB, name) });
   }
   if (name && !what && request.method === 'DELETE') {
-    const [calls, tester] = await env.DB.batch([env.DB.prepare('DELETE FROM calls WHERE tester = ?').bind(name), env.DB.prepare('DELETE FROM testers WHERE name = ?').bind(name), env.DB.prepare('DELETE FROM link_rows WHERE tester = ?').bind(name)]);
-    return json({ tester: name, deletedCalls: calls.meta.changes, deletedTester: tester.meta.changes > 0 });
+    const { calls, deleted } = await deleteLink(env.DB, name);
+    return json({ tester: name, deletedCalls: calls, deletedTester: deleted });
   }
   return json({ error: 'Not found' }, 404);
 }

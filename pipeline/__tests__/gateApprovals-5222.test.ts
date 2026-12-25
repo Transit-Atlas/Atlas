@@ -30,6 +30,14 @@ describe('config/gate-approvals.json (CIV-5222)', () => {
     expect(expired).toEqual([]);
   });
 
+  // CIV-5457: an approval given ahead of a change was deleted a month early, when an earlier change of the same agency went live. Each one
+  // here stays in the file to the end of its `until` day, whatever else goes live before. Drop the line with the approval, after that day.
+  const KEEP_UNTIL = [{ slug: 'ncsu-wolfline', flag: 'headway-shift', until: '20270118' }]; // the term schedule is back on January 11
+  it('keeps an approval given for a later change until that change has had its days to go live', () => {
+    const missing = KEEP_UNTIL.filter(k => pipelineRunDateYmd() <= k.until && !approvals.some(a => a.slug === k.slug && a.flag === k.flag && a.expires.replaceAll('-', '') >= k.until));
+    expect(missing).toEqual([]);
+  });
+
   it('lists each agency and flag once', () => {
     const pairs = approvals.map(a => `${a.slug}:${a.flag}`);
     expect(new Set(pairs).size).toBe(pairs.length);

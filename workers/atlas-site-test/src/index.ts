@@ -98,8 +98,10 @@ export default {
     if (apex) return apex;
     const { pathname } = url;
     const prefix = `${SITE_TEST_DATA_PATH}/`;
-    if (pathname.startsWith(prefix)) return dataFile(request, env.ATLAS_DATA, decodeURIComponent(pathname.slice(prefix.length)));
-    return withHeaders(await site(request, env), request, isLiveAddress(env, url));
+    const live = isLiveAddress(env, url);
+    // CIV-6012: www reads the data from data.transitatlas.fyi, so it doesn't answer the test copies' path to the bucket.
+    if (!live && pathname.startsWith(prefix)) return dataFile(request, env.ATLAS_DATA, decodeURIComponent(pathname.slice(prefix.length)));
+    return withHeaders(await site(request, env), request, live);
   },
 };
 
