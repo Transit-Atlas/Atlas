@@ -4,7 +4,7 @@
  */
 export interface TimeSpan { from: number; to: number }
 export type Claim =
-  | { kind: 'every'; low: number; high: number; from?: number; until?: TimeSpan; thenEvery?: number; beforeEvery?: number; gap?: number; early?: number[] }
+  | { kind: 'every'; low: number; high: number; from?: number; until?: TimeSpan; thenEvery?: number; beforeEvery?: number; gap?: number; early?: number[]; first?: { count: number | null; spans: TimeSpan[] } }
   | { kind: 'trips'; count: number | null; spans: TimeSpan[] }
   | { kind: 'irregular' }
   | { kind: 'noTrips' }
@@ -33,6 +33,7 @@ export function readWords(words: string): Claim | null {
   if (/^no data for this period$/i.test(text)) return { kind: 'noFigure' };
   if (/^no trips$/i.test(text)) return { kind: 'noTrips' };
   const trips = /^(?:(\d+) trips? from|Runs only from) (.+?)(?:, then (every .+))?$/.exec(text);
+  let first: { count: number | null; spans: TimeSpan[] } | undefined;
   if (trips && !trips[3]) {
     const spans = list(trips[2]).map(clockSpan);
     return spans.every(s => s) ? { kind: 'trips', count: trips[1] ? +trips[1] : null, spans: spans as TimeSpan[] } : null;
@@ -45,10 +46,13 @@ export function readWords(words: string): Claim | null {
     early = times.map(t => t!.from);
     text = lead[2];
   } else if (trips?.[3]) {
-    // "5 trips from 9:04 AM–12:24 PM, then every 20 min from 12:57 PM": the steady part is what is checked.
+    // "5 trips from 9:04 AM–12:24 PM, then every 20 min from 12:57 PM": the counted trips and the steady part are both claims.
+    const spans = list(trips[2]).map(clockSpan);
+    if (!spans.every(s => s)) return null;
+    first = { count: trips[1] ? +trips[1] : null, spans: spans as TimeSpan[] };
     text = trips[3];
   }
-  const claim: Extract<Claim, { kind: 'every' }> = { kind: 'every', low: 0, high: 0, ...(early ? { early } : {}) };
+  const claim: Extract<Claim, { kind: 'every' }> = { kind: 'every', low: 0, high: 0, ...(early ? { early } : {}), ...(first ? { first } : {}) };
   const gap = new RegExp(`, with (?:one (${NUMBER}) min gap|two (${NUMBER}) min gaps|gaps of ${NUMBER} and (${NUMBER}) min)`).exec(text);
   if (gap) {
     claim.gap = +(gap[1] ?? gap[2] ?? gap[3]);

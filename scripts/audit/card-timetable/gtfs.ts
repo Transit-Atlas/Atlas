@@ -24,7 +24,7 @@ export interface Feed {
   /** Trips that only arrive or set down at an asked stop. */
   arrivals: Map<string, Departure[]>;
   /** Each route's trips, first stop to last, for the lines of a card with no rows. */
-  starts: Map<string, { min: number; end: number; serviceId: string }[]>;
+  starts: Map<string, { min: number; end: number; serviceId: string; dir: string }[]>;
   /** The service ids running on a date (YYYYMMDD). */
   servicesOn: (ymd: string) => Set<string>;
   firstDate: string;
@@ -146,14 +146,14 @@ export async function readCheckFeed(buffer: Buffer | Uint8Array, askedStops: Rea
       }
     }
   }
-  const starts = new Map<string, { min: number; end: number; serviceId: string }[]>();
+  const starts = new Map<string, { min: number; end: number; serviceId: string; dir: string }[]>();
   for (const [id, trip] of trips) {
     const first = ends.get(id)?.start;
     if (first == null) continue;
     let list = starts.get(trip.routeId);
     if (!list) starts.set(trip.routeId, list = []);
     const last = ends.get(id)!.end ?? first;
-    for (const offset of offsets(id)) list.push({ min: first + offset, end: last + offset, serviceId: trip.serviceId });
+    for (const offset of offsets(id)) list.push({ min: first + offset, end: last + offset, serviceId: trip.serviceId, dir: trip.dir });
   }
 
   const calendar: { serviceId: string; days: boolean[]; from: string; to: string }[] = [];

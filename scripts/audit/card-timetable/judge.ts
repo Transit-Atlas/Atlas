@@ -7,7 +7,9 @@
  * - "every N min": the typical (median) wait between buses that can be boarded at the row's measuring stop, over the part of
  *   the day, or over the hours its "from" / "until" names. With no such words, service covers the whole part of the day.
  * - "from T" / "until T" / "At T, then": a bus boards at that time there, the first or the last of the part of the day.
- * - "N trips from A–B": that many buses board there, inside those hours.
+ * - "N trips from A–B": that many buses board there, inside those hours. On a card with no rows, that many trips run
+ *   each way (read first stop to last).
+ * - A wait with no gap named: no wait is more than twice it.
  * - "with one G min gap": the longest wait there is G.
  * - "Irregular": the buses there do not come evenly through the whole part of the day.
  * - "no trips" (the whole card): no trip of the route starts in the part of the day.
@@ -72,13 +74,62 @@ export function partTimes(departures: readonly Departure[], period: PeriodKey): 
 
 export interface Fault { cause: string; found: string }
 
-/** Judges one claim against one set of departures: null where they agree. */
-export function faultOf(claim: Claim, times: Times, period: PeriodKey): Fault | null {
+/** The buses before the "from" time, or from the "until" time on: the parts a "then" claim is about. */
+function thenParts(claim: Claim, times: Times, period: PeriodKey): { every: number; part: number[] }[] {
+  if (claim.kind !== 'every') return [];
+  const { allow, onPartClock } = clockFor(times, period);
+  const out: { every: number; part: number[] }[] = [];
+  const { from, until } = claim;
+  if (claim.beforeEvery != null && from != null) out.push({ every: claim.beforeEvery, part: times.inPart.filter(t => t < onPartClock(from) + allow) });
+  if (claim.thenEvery != null && until) out.push({ every: claim.thenEvery, part: times.inPart.filter(t => t >= onPartClock(until.from) - allow) });
+  return out;
+}
+
+/** Why a claim no fault was found in still hasn't been shown right: too few buses to judge it by. */
+export function unjudged(claim: Claim, times: Times, period: PeriodKey): string | null {
+  if (claim.kind === 'irregular' && times.inPart.length < 3) return 'too few buses to judge "Irregular"';
+  return thenParts(claim, times, period).some(p => p.part.length < 2) ? 'too few buses to judge the "then" part' : null;
+}
+
+function clockFor(times: Times, period: PeriodKey) {
   const { start, end } = PERIOD_MINUTES[period];
   const allow = times.estimated ? ESTIMATED_TIME_ALLOWANCE_MIN : TIME_ALLOWANCE_MIN;
-  const onPartClock = (t: number) => (t < start && t + MINUTES_PER_DAY < end + allow ? t + MINUTES_PER_DAY : t);
+  return { start, end, allow, onPartClock: (t: number) => (t < start && t + MINUTES_PER_DAY < end + allow ? t + MINUTES_PER_DAY : t) };
+}
+
+/** A card with no rows that says it runs: trips each way, read first stop to last since it names no stop. */
+function cardTripsFault(claim: Extract<Claim, { kind: 'trips' }>, trips: readonly { min: number; end: number; dir: string }[], period: PeriodKey): Fault | null {
+  const { start, end } = PERIOD_MINUTES[period];
+  const shifted = (end > MINUTES_PER_DAY ? [0, MINUTES_PER_DAY] : [0]).flatMap(m => trips.map(s => ({ dir: s.dir, min: s.min + m, end: s.end + m })));
+  const running = shifted.filter(s => s.min < end && s.end >= start);
+  if (!running.length) return { cause: 'says the route runs where no trip does', found: 'no trips' };
+  // A span's hours on the part of the day's clock: "11 PM–1 AM" ends past midnight, "1–2 AM" starts past it.
+  const spans = claim.spans.map(s => {
+    const from = s.from < start && s.from + MINUTES_PER_DAY < end ? s.from + MINUTES_PER_DAY : s.from;
+    const to = from + ((s.to - s.from + MINUTES_PER_DAY) % MINUTES_PER_DAY);
+    return { from: from - TIME_ALLOWANCE_MIN, to: to + TIME_ALLOWANCE_MIN };
+  });
+  const meets = (s: { min: number; end: number }, span: { from: number; to: number }) => s.min <= span.to && s.end >= span.from;
+  let fault: Fault | null = null;
+  // The words hold if either direction bears them out: a bus boards inside the part only while its trip runs in it.
+  for (const dir of new Set(running.map(s => s.dir))) {
+    const mine = running.filter(s => s.dir === dir);
+    const whole = mine.filter(s => s.min >= start && s.end < end);
+    if (claim.count != null && (claim.count < whole.length || claim.count > mine.length)) {
+      fault = { cause: claim.count > mine.length ? 'the line counts more trips than run' : 'the line counts fewer trips than run', found: `${mine.length} trips` };
+    } else if (!whole.every(s => spans.some(span => meets(s, span))) || !spans.every(span => mine.some(s => meets(s, span)))) {
+      fault = { cause: 'trips run outside the hours the line gives', found: mine.map(s => clock(s.min)).join(' ') };
+    } else return null;
+  }
+  return fault;
+}
+
+/** Judges one claim against one set of departures: null where they agree. */
+export function faultOf(claim: Claim, times: Times, period: PeriodKey): Fault | null {
+  const { start, end, allow, onPartClock } = clockFor(times, period);
   const at = times.inPart;
   if (claim.kind === 'trips') {
+    if (at.length === 0) return { cause: 'gives hours where no bus boards', found: 'no trips' };
     if (claim.count != null && claim.count !== times.trips.length) return { cause: times.trips.length < claim.count ? 'the line counts more trips than board' : 'the line counts fewer trips than board', found: `${times.trips.length} trips` };
     const inside = (t: number) => claim.spans.some(s => t >= onPartClock(s.from) - allow && t <= Math.max(onPartClock(s.to), onPartClock(s.from)) + allow);
     return at.every(inside) ? null : { cause: 'trips board outside the hours the line gives', found: at.map(clock).join(' ') };
@@ -98,7 +149,12 @@ export function faultOf(claim: Claim, times: Times, period: PeriodKey): Fault | 
   if (claim.early?.some(t => !at.some(a => Math.abs(a - onPartClock(t)) <= allow))) return { cause: 'wrong time named for an early bus', found: at.slice(0, 3).map(clock).join(' ') };
   if (from != null) {
     if (!at.some(a => Math.abs(a - from) <= allow)) return { cause: 'wrong "from" time', found: `first ${clock(at[0])}` };
-    if (claim.beforeEvery == null && !claim.early && at[0] < from - allow) return { cause: 'wrong "from" time', found: `first ${clock(at[0])}` };
+    if (claim.beforeEvery == null && !claim.early && !claim.first && at[0] < from - allow) return { cause: 'wrong "from" time', found: `first ${clock(at[0])}` };
+  }
+  // "5 trips from A–B, then every N min from T": the counted buses are the ones before T.
+  if (claim.first && from != null) {
+    const counted = faultOf({ kind: 'trips', ...claim.first }, { ...times, inPart: at.filter(t => t < from - allow), trips: times.trips.filter(t => t < from - allow) }, period);
+    if (counted) return counted;
   }
   const last = at[at.length - 1];
   if (until) {
@@ -119,8 +175,9 @@ export function faultOf(claim: Claim, times: Times, period: PeriodKey): Fault | 
     const other = band(typical) !== band(better ? claim.high : claim.low) ? ', another colour band' : '';
     return { cause: `${better ? 'shows buses more often than they come' : 'shows buses less often than they come'}${other}`, found: `every ${Math.round(typical)} min (${steady.length} trips)` };
   }
-  for (const [every, part] of [[claim.beforeEvery, at.filter(t => from != null && t < from + allow)], [claim.thenEvery, at.filter(t => until && t >= until.from - allow)]] as const) {
-    if (every == null || part.length < 2) continue;
+  const parts = thenParts(claim, times, period);
+  for (const { every, part } of parts) {
+    if (part.length < 2) continue;
     const slow = middleWait(gapsOf(part));
     if (!near(slow, every, every)) return { cause: 'wrong frequency for the "then" part', found: `every ${Math.round(slow)} min` };
   }
@@ -132,6 +189,13 @@ export function faultOf(claim: Claim, times: Times, period: PeriodKey): Fault | 
     if (!near(longest, claim.gap, claim.gap) && !across.some(g => near(g, claim.gap!, claim.gap!))) return { cause: 'wrong longest gap', found: `longest ${Math.round(longest)} min` };
   }
   const hole = UNSAID_EDGE_WAITS * claim.high;
+  // A hole in the middle moves no median, so it is read on its own wherever the words name no gap.
+  if (claim.gap == null) {
+    for (const { every, buses } of [{ every: claim.high, buses: steady }, ...parts.map(p => ({ every: p.every, buses: p.part }))]) {
+      const longest = Math.max(...gapsOf(buses), 0);
+      if (longest > UNSAID_EDGE_WAITS * every) return { cause: 'a long gap the line does not say', found: `longest ${Math.round(longest)} min` };
+    }
+  }
   if (from == null && !claim.early && at[0] - start > hole) return { cause: 'service starts later and the line does not say', found: `first ${clock(at[0])}` };
   if (!until && end - last > hole) return { cause: 'service stops earlier and the line does not say', found: `last ${clock(last)}` };
   return null;
@@ -194,6 +258,7 @@ export function feedRouteIds(t: AgencyTimetable, line: Pick<CardLine, 'routeId' 
 export function judge(t: AgencyTimetable, line: CardLine): Verdict {
   const notChecked = (reason: string): Verdict => ({ verdict: 'notChecked', reason });
   const claim = readWords(line.words);
+  if (!line.words) return notChecked('the card says nothing for this part of the day');
   if (!claim) return notChecked('words the check cannot read');
   if (claim.kind === 'noFigure') return notChecked('the line gives no figure');
   const routeIds = feedRouteIds(t, line);
@@ -205,15 +270,15 @@ export function judge(t: AgencyTimetable, line: CardLine): Verdict {
   if (claim.kind === 'noTrips' || line.line === 'card') {
     if (claim.kind !== 'noTrips' && claim.kind !== 'trips') return notChecked('words the check cannot read');
     if (!dates.length) return notChecked('no date of this day type in the timetable');
-    const { start, end } = PERIOD_MINUTES[line.period];
     const trips = [...routeIds].flatMap(id => t.feed.starts.get(id) ?? []).filter(s => dates[0].has(s.serviceId));
-    const shifts = end > MINUTES_PER_DAY ? [0, MINUTES_PER_DAY] : [0];
-    if (claim.kind === 'noTrips') {
-      const n = trips.filter(s => shifts.some(m => s.min + m >= start && s.min + m < end)).length;
-      return n ? { verdict: 'disagrees', cause: 'says no trips where trips start', found: `${n} trips` } : { verdict: 'agrees' };
+    if (claim.kind === 'trips') {
+      const fault = cardTripsFault(claim, trips, line.period);
+      return fault ? { verdict: 'disagrees', ...fault } : { verdict: 'agrees' };
     }
-    return trips.some(s => shifts.some(m => s.min + m < end && s.end + m >= start))
-      ? { verdict: 'agrees' } : { verdict: 'disagrees', cause: 'says the route runs where no trip does', found: 'no trips' };
+    const { start, end } = PERIOD_MINUTES[line.period];
+    const shifts = end > MINUTES_PER_DAY ? [0, MINUTES_PER_DAY] : [0];
+    const n = trips.filter(s => shifts.some(m => s.min + m >= start && s.min + m < end)).length;
+    return n ? { verdict: 'disagrees', cause: 'says no trips where trips start', found: `${n} trips` } : { verdict: 'agrees' };
   }
   if (!line.stop) return notChecked('no measuring stop in the published data');
   if (!t.feed.stopIds.has(line.stop)) return notChecked('measuring stop not found in the timetable');
@@ -233,11 +298,15 @@ export function judge(t: AgencyTimetable, line: CardLine): Verdict {
   const times = on(own, dates[0]);
   if (!times.inPart.length && !line.ownStop) return notChecked("the row's buses do not board at the measuring stop");
   const fault = faultOf(claim, times, line.period);
-  if (!fault) return { verdict: 'agrees' };
+  if (!fault) {
+    const reason = unjudged(claim, times, line.period);
+    return reason ? notChecked(reason) : { verdict: 'agrees' };
+  }
   // The likely cause, most telling first. It stays a disagreement either way.
   let cause = fault.cause;
-  if (dates.slice(1).some(ids => !faultOf(claim, on(own, ids), line.period))) cause = 'matches the timetable of other dates only';
-  else if (own !== boards && !faultOf(claim, on(boards, dates[0]), line.period)) cause = "the figure counts other destinations' buses";
+  const holds = (list: Departure[], ids: ReadonlySet<string>) => !faultOf(claim, on(list, ids), line.period) && !unjudged(claim, on(list, ids), line.period);
+  if (dates.slice(1).some(ids => holds(own, ids))) cause = 'matches the timetable of other dates only';
+  else if (own !== boards && holds(boards, dates[0])) cause = "the figure counts other destinations' buses";
   else if (!times.inPart.length && on(inDirection(here(t.feed.arrivals)), dates[0]).inPart.length) cause = 'the measuring stop only sets down';
   return { verdict: 'disagrees', cause, found: fault.found };
 }

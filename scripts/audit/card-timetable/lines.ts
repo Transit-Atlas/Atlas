@@ -35,11 +35,11 @@ export function cardLines(features: GeoJSON.Feature[]): CardLine[] {
         // No rows: the card says what it says in its period line, or its filter line.
         const notices = routeCardNotices({ directions, model, period, maxHeadway: Infinity, selectedRouteOutOfFilter: true, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '', listingEndedDate: '', listingEnded: false, forStopCard: false });
         const said = notices.period ?? notices.filter;
-        if (said) {
-          const words = said.code === 'N9' && 'activeRange' in said && said.activeRange ? stopRunsOnlyText(said.activeRange, 'trips' in said ? said.trips as number | null : null)
-            : said.code === 'N8' || said.code === 'N11' ? 'no trips' : said.text;
-          out.push({ ...base, directionId: null, line: 'card', label: '', headsign: null, words, stop: null, ownStop: false, alone: true });
-        }
+        // A card that says nothing still has its line, so it is counted: not checked, never left out.
+        const words = !said ? ''
+          : said.code === 'N9' && 'activeRange' in said && said.activeRange ? stopRunsOnlyText(said.activeRange, 'trips' in said ? said.trips as number | null : null)
+          : said.code === 'N8' || said.code === 'N11' ? 'no trips' : said.text;
+        out.push({ ...base, directionId: null, line: 'card', label: '', headsign: null, words, stop: null, ownStop: false, alone: true });
         continue;
       }
       model.groups.forEach((group, gi) => {

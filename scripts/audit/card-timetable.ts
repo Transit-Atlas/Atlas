@@ -24,7 +24,7 @@ import { arg } from '../lib/cliArg';
 import { readCheckFeed } from './card-timetable/gtfs';
 import { judge, type CardLine } from './card-timetable/judge';
 import { cardLines } from './card-timetable/lines';
-import { emptyReport, addLine, mergeReports, summaryText, toCsv, type Report } from './card-timetable/report';
+import { emptyReport, addLine, mergeReports, summaryText, toCsv, brokenRun, type Report } from './card-timetable/report';
 
 type Config = ShowsEntry & { slug: string; lastRawArchiveKey?: string } & Record<string, unknown>;
 /** Settings under which the build reads more, or other, than the one archived zip: not checked rather than guessed. */
@@ -69,13 +69,13 @@ interface Published { features: GeoJSON.Feature[]; builtFrom?: { feed?: string }
 
 async function checkAgency(config: Config, pointer: AgencyFilePointer & { generatedAt: string }, report: Report): Promise<void> {
   const data = await getJson<Published>(agencyFileKey(pointer, config.slug));
-  if (!data?.features) { report.agenciesSkipped['no published file'] = (report.agenciesSkipped['no published file'] ?? 0) + 1; return; }
+  if (!data?.features) { report.agenciesSkipped['no published file'] = (report.agenciesSkipped['no published file'] ?? 0) + 1; report.unread++; return; }
   const lines = cardLines(data.features);
   const all = (reason: string) => { for (const line of lines) addLine(report, config.slug, line, { verdict: 'notChecked', reason }); };
   if (ADJUSTED.some(k => config[k] != null)) return all('the build adjusts this feed (agency settings)');
-  if (!data.builtFrom?.feed) return all('the published file does not name its feed');
+  if (!data.builtFrom?.feed) { report.unread++; return all('the published file does not name its feed'); }
   const zip = await builtZip(config, data.builtFrom.feed);
-  if (typeof zip === 'string') return all(zip);
+  if (typeof zip === 'string') { report.unread++; return all(zip); }
   const feed = await readCheckFeed(zip, new Set(lines.map(l => l.stop).filter((s): s is string => !!s)));
   const timetable = { feed, releaseDate: pointer.generatedAt.slice(0, 10).replace(/-/g, ''), publishedRouteIds: new Set(lines.map((l: CardLine) => l.routeId)) };
   const rewritten = adjustedRoutes(config);
@@ -93,6 +93,13 @@ function write(report: Report) {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
 }
 
+/** Writes the whole run's report, and fails after it where the run read too little: no report is then kept for the release. */
+function finish(report: Report) {
+  write(report);
+  const broken = brokenRun(report);
+  if (broken) throw new Error(broken);
+}
+
 async function main() {
   const merge = arg('--merge');
   if (merge) {
@@ -100,7 +107,7 @@ async function main() {
       .map(f => JSON.parse(readFileSync(join(merge, f), 'utf8')) as Report);
     const expected = Number(arg('--parts') ?? parts.length);
     if (!parts.length || parts.length !== expected) throw new Error(`${parts.length} of ${expected} parts to merge; a partial count would read as fewer disagreements.`);
-    write(mergeReports(parts));
+    finish(mergeReports(parts));
     return;
   }
   const releaseKey = await getJson<AgencyFilePointer & { generatedAt: string }>('atlas/release.json');
@@ -114,15 +121,16 @@ async function main() {
   const mine = configs.filter(a => !only.size || only.has(a.slug)).filter((_, i) => i % of === part);
   if (!mine.length) throw new Error('No agency to check.');
   const report = emptyReport(pointer.releaseId, pointer.generatedAt);
+  report.agencies = mine.length;
   for (const [i, config] of mine.entries()) {
     // Errors can name an agency's files, so only their number is logged; the list carries what they said.
     try { await checkAgency(config, pointer, report); }
     catch (error) { report.errors.push({ agency: config.slug, message: error instanceof Error ? error.message : String(error) }); }
     if ((i + 1) % 25 === 0) console.log(`${i + 1} of ${mine.length} agencies read`);
   }
-  write(report);
-  // A run that could read almost nothing is a broken check, not a clean report.
-  if (report.errors.length * 2 > mine.length) throw new Error(`${report.errors.length} of ${mine.length} agencies failed to read.`);
+  // One part of a split run is judged with the rest, at the merge.
+  if (of > 1) write(report);
+  else finish(report);
 }
 
 main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exit(1); });
