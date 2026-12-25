@@ -56,7 +56,7 @@ jobs:
               || true
           fi
 
-      # CIV-7359: 3 days from December 25 to 27, 2026, and nothing starts on December 26 (pipeline/feedCheckHoliday.ts).
+      # CIV-7359: nothing starts on December 25, 26 and 27, 2026 (pipeline/feedCheckHoliday.ts).
       - name: Peek feeds that end within 7 days
         id: peek
         run: npx tsx scripts/audit/check-expiring-feeds.ts --days 7 --pending-index "$RUNNER_TEMP/pending-index.json" --github-output "$GITHUB_OUTPUT"
