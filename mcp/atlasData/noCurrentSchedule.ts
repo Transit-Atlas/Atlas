@@ -5,7 +5,7 @@
 import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
 import { DAY_TYPES, type DayType } from '../../shared/rules/days';
 import { compareRouteNumber } from '../../shared/sortCompare';
-import { monthYearText } from '../../shared/dateText';
+import { isoDate, monthYearText } from '../../shared/dateText';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { holidayWeekOf, weekReadOn } from './holidayWeek';
 import { otherDaysNote } from './closestNames';
@@ -18,9 +18,9 @@ const number = (s: string) => plain(s).replace(/^(route|line|rt)\s+/, '').replac
 
 /** Strategy, Dec 25: a last schedule from the 12 months before the week read ("2026-08"), or, with only a year, that year or the one before. */
 function heldLately(newest: { label: string; month: string | null }, readOn: string): boolean {
-  const year = Number(readOn.slice(0, 4));
-  if (newest.month) return newest.month >= `${year - 1}-${readOn.slice(4, 6)}`;
-  return /^\d{4}$/.test(newest.label.trim()) && Number(newest.label) >= year - 1;
+  const [year, month] = isoDate(readOn)!.split('-');
+  if (newest.month) return newest.month >= `${Number(year) - 1}-${month}`;
+  return /^\d{4}$/.test(newest.label.trim()) && Number(newest.label) >= Number(year) - 1;
 }
 
 /**
