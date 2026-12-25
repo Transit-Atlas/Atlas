@@ -25,7 +25,7 @@ describe('a credit says which agencies it is for (CIV-5282)', () => {
   // CIV-7346 (Atlas-Internal#2322): trip_time writes "UP Express" for "UP Express (Toronto)", so its credit was never found.
   it('an answer that shortens an agency\'s name still carries its credit', async () => {
     data.useStore(memoryStore({ catalog: [{ slug: 'up', name: 'UP Express (Toronto)', region: 'Ontario', dataLicense: licence }] } as never));
-    const tools = withScheduleWarning({ short: () => ({ agency: 'UP Express' }), marked: () => usingAgencies({ agency: 'UP Express' }, ['UP Express (Toronto)']) });
+    const tools = withScheduleWarning({ short: (args: object) => ({ agency: 'UP Express', ...args }), marked: (args: object) => usingAgencies({ agency: 'UP Express', ...args }, ['UP Express (Toronto)']) });
     expect((await tools.short({}) as { credit?: string }).credit).toBeUndefined();
     const out = await tools.marked({}) as { credit?: string; creditFor?: unknown };
     expect(out.credit).toContain('CC BY 4.0');
