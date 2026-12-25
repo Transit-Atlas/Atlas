@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A visit during a site update no longer leaves the map blank afterwards**: a browser that asked for the page's code while it was being replaced kept the “not found” for a year.
 - **Atlas Studio's note on which routes Live records names the ones out for the holidays too**: MiWay's left out the 126 and 135, which Live does record.
 - **Atlas Studio says when a route is out for the holidays, and the day it's back**: asked about MiWay 126, it answered that no route has that number.
 - **AI answers no longer show Atlas's internal field names in the sentences about how often a route runs**: words like "waitMinutes" sat in the text the apps repeat; those sentences are now plain.

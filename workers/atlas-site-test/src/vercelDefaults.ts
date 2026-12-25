@@ -19,3 +19,11 @@ export function httpsAddress(url: URL): string | null {
 
 /** A file's content type with the charset Vercel adds to text and JSON. */
 export const withCharset = (type: string): string => /^(text\/|application\/json)/.test(type) && !/charset=/i.test(type) ? `${type}; charset=utf-8` : type;
+
+/**
+ * CIV-6012: a build file with its content's fingerprint in its name never changes, so a browser keeps it for a year. The rule was in
+ * vercel.json until December 2026: Vercel gave it to a missing file too, and a browser that asked for the page's main script
+ * during an update kept the "not found" and stayed blank. The Worker gives it to real files only.
+ */
+export const HASHED_FILE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/;
+export const HASHED_FILE_CACHE = 'public, max-age=31536000, immutable';

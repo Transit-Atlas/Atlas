@@ -1,7 +1,7 @@
 import { API_PATH, APEX_SITE_URL, SITE_TEST_DATA_PATH, SITE_URL, apiPath } from '../../../shared/rules/paths';
 import vercelJson from '../../../vercel.json';
 import { runApi } from './api';
-import { HSTS, REDIRECT_CACHE, httpsAddress, withCharset } from './vercelDefaults';
+import { HASHED_FILE, HASHED_FILE_CACHE, HSTS, REDIRECT_CACHE, httpsAddress, withCharset } from './vercelDefaults';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
 
 /**
@@ -95,13 +95,14 @@ export default {
 
 /**
  * vercel.json's headers for this address, added to (and replacing) the answer's own, and noindex except on the live address.
- * An error is never kept: vercel.json gives everything under /assets/ a year, and with that on a 404 a browser that asked for a
+ * An error is never kept, and only a real file under /assets/ gets a year: with that on a 404, a browser that asked for a
  * code file at a moment it was missing would hold the "not found" for a year (CIV-7179).
  */
 function withHeaders(response: Response, request: Request, live = false): Response {
   const out = new Response(response.body, response);
   for (const [k, v] of headersFor(config, request, new URL(request.url))) out.headers.set(k, v);
   if (response.status >= 400) out.headers.set('Cache-Control', 'no-store');
+  else if (HASHED_FILE.test(new URL(request.url).pathname)) out.headers.set('Cache-Control', HASHED_FILE_CACHE);
   out.headers.set('Strict-Transport-Security', HSTS);
   if (!live) for (const [k, v] of Object.entries(NOINDEX)) out.headers.set(k, v);
   return out;
