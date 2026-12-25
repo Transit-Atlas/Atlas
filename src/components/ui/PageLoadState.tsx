@@ -24,14 +24,14 @@ export default function PageLoadState({ state, what, loading, failed = AGENCY_DA
   const at = PLACE[place];
   return state === 'loading'
     ? (
-      <div className={`${at} flex items-center gap-2 text-sm text-[var(--text-dim)]`} aria-busy="true" role={place === 'panel' ? 'status' : undefined}>
+      <div className={`${at} flex items-center gap-2 text-sm text-[var(--text-dim)]`} aria-busy="true" role="status">
         {place === 'panel' && <Spinner />}
         <span>{loading ?? loadingText(what)}</span>
       </div>
     )
     : (
       <div className={`${at} flex flex-col items-start gap-3 text-sm text-[var(--text-dim)]`}>
-        <p>{failed}</p>
+        <p role="alert">{failed}</p>
         <Pill tone="outline" size="segment" onClick={onRetry}>Retry</Pill>
       </div>
     );
