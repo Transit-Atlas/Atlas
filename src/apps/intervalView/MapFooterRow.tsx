@@ -244,7 +244,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
  *  `down`: Live's "Unable to load" badge in the same spot, without the spinner. */
 function MapLoadingPill({ label, down = false }: { label: string; down?: boolean }) {
   return (
-    <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} {...(down ? { role: 'status' } : {})}>
+    <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} role="status">
       {!down && <Spinner />}
       <span className={MAP_BADGE_LABEL}>{label}</span>
     </div>

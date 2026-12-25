@@ -2,6 +2,7 @@ import React from 'react';
 import { History as HistoryIcon } from 'lucide-react';
 import { AGENCY_LIST_FILTERS, PILL_SCROLL_ROW } from '../../styles';
 import RegionFilterPills from '../../components/RegionFilterPills';
+import { SEARCH_RESULTS_PROPS } from '../../utils/searchRegion';
 import Panel, { PanelTitleBar } from '../../components/ui/Panel';
 import { AgencyList, AgencyListRow, AgencyRegionSection } from '../../components/ui/AgencyList';
 import PanelEmpty from '../../components/ui/PanelEmpty';
@@ -25,6 +26,7 @@ export function HistoryChooserPanel({ chooserFrameClassName, frameStyle, history
 }) {
   return (
         <Panel
+          {...SEARCH_RESULTS_PROPS}
           sidebar
           className={`overflow-y-auto custom-scrollbar ${chooserFrameClassName}`}
           style={frameStyle}

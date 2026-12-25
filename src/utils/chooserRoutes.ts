@@ -9,6 +9,10 @@ import { agencyNames, placeAlreadyInName } from '../../shared/agencyName';
 import { buildRouteFacts } from '../../shared/routeFacts';
 import { agencyEntryName } from '../../shared/agencyGroups';
 import { buildRouteKey, splitRouteKey } from '../../shared/routeKey';
+import { routeReading } from '../../shared/routeReading';
+import { listEdgeText } from '../../shared/effectiveHeadway';
+import { LIMITED_SERVICE_LABEL } from '../../shared/noticeCopy';
+import type { ShapeProperties } from '../hooks/useIntervalStats';
 
 /**
  * One row of the route chooser (the list shown when a map click hits several routes): the route's label, agency and
@@ -44,9 +48,12 @@ export function chooserRouteRow(key: string, layers: AgencyLayers, agencies: Age
       const runs = onDayProps.length > 0 && routePassesHeadwayFilter(onDayProps, period, undefined, Infinity);
       const values = onDayProps.map(props => filterHeadway(props, period)).filter((value): value is number => value != null);
       const color = runs ? headwayToTierColor(values.length > 0 ? Math.min(...values) : null, colorMode) : undefined;
-      return { key, shortName: facts.shortName, label: facts.label, longName: facts.longName ?? '', agencyName, agencyPlace, agencySlug: slug, routeType: facts.routeType, color };
+      // CIV-7391: the dot's frequency for a screen reader, in the words the route lists use.
+      const reading = runs ? routeReading(onDayProps as ShapeProperties[], period) : undefined;
+      const frequency = reading && (listEdgeText(reading.list.edgeText, reading.list.estimated) ?? reading.text() ?? (reading.list.limited ? LIMITED_SERVICE_LABEL : undefined));
+      return { key, shortName: facts.shortName, label: facts.label, longName: facts.longName ?? '', agencyName, agencyPlace, agencySlug: slug, routeType: facts.routeType, color, frequency };
     }
   }
   // No loaded feature at all: the route ID is the last resort, never the whole key.
-  return { key, shortName: key, label: routeLabels({ shortName: keyRouteId || key, longName: '' }), longName: '', agencyName: '', agencySlug: keySlug || undefined, routeType: undefined as number | undefined, color: undefined as string | undefined };
+  return { key, shortName: key, label: routeLabels({ shortName: keyRouteId || key, longName: '' }), longName: '', agencyName: '', agencySlug: keySlug || undefined, routeType: undefined as number | undefined, color: undefined as string | undefined, frequency: undefined as string | undefined };
 }

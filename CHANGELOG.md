@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The browser’s text size setting now changes Atlas’s text**: it used to do nothing.
+- **Search’s X, the Settings switches and the chart’s expand button are easier to press**: each took presses on less than 24 pixels.
+- **Keyboard users keep their place when a card opens or closes**: focus used to drop to the top of the page.
+- **Screen readers now hear each route’s frequency in the “which route?” list**: it showed only as a dot colour.
+- **Screen readers now hear when something is loading or fails to load**: both showed only on screen.
+- **Screen readers can now read the route card’s hour chart**: the figures were only in the bars.
+- **The map no longer flies for people who asked for less motion**: it jumps to the picked agency, route or stop.
+- **Screen readers now hear when search results arrive or nothing matches**: the list used to change silently.
+- **Route and stop sheets open from the keyboard**: the handle only answered a finger or mouse.
+- **Escape in search closes the results**: it used to close the route card behind them.
+- **Search results can be reached from the keyboard**: Tab or the down arrow moves into them, where they used to close first.
 - **The MCP no longer says a route had "no service" in a past year when Atlas only has no figure for it**: its year-by-year network answer also counted such routes as running, though History mostly can't tell.
 - **Analytics’ filter choices line up under their bars**: they sat on the left under each filter’s name.
 - **A data update now stops when an agency's live file can't be read**: it compared the new timetable with an unpublished copy instead, which could hide a big loss of service.
