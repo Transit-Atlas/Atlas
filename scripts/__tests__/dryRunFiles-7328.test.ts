@@ -1,9 +1,10 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { clearUnread, fetchGroups, filesOf, keepRun, markUsed, saveFiles, sharedRuns, zipListing, type ReadRange } from '../ops/dryRunFiles';
+import { clearUnread, fetchGroups, filesOf, keepRun, markUsed, notFound, saveFiles, sharedRuns, zipListing, type ReadRange } from '../ops/dryRunFiles';
 
 const NAMES = ['ttc.json', 'ttc-north.json', 'cta.json', 'stops-meta/ttc-stops-meta.json', 'build/ttc-day-sunday.json', 'build/ttc-north-day-sunday.json'];
 async function zipped(streamFiles: boolean) {
@@ -98,5 +99,39 @@ describe('one shared copy of a test rebuild (CIV-7328)', () => {
     const { cleared, left } = await clearUnread(root, never, NOW);
     expect([cleared.map(r => r.run), left]).toEqual([['1'], ['1/agencies-base/count.py']]);
     expect(['1/agencies-base/count.py', '77/a.json', 'notes/n.md'].map(f => existsSync(join(root, f)))).toEqual([true, true, true]);
+  });
+
+  it('keeps the saved copy of a run asked for again when GitHub no longer has its files', async () => {
+    const root = folder();
+    const [asked, other] = [await sharedRun(root, '1', 3), await sharedRun(root, '2', 1)];
+    for (const f of [asked, join(root, '1/.used')]) utimesSync(f, new Date(0), new Date(0)); // unread for years, by today's clock
+    const bin = folder();
+    writeFileSync(join(bin, 'gh'), "#!/bin/sh\nprintf '9\\trebuild-all-agency-json-1-base\\t100\\ttrue\\n'\n", { mode: 0o755 });
+    const r = spawnSync(resolve('node_modules/.bin/tsx'), ['scripts/ops/dry-run-files.ts', '1', '--only=cta'], {
+      encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, ATLAS_DRY_RUN_FILES: root },
+    });
+    expect(r.stderr).toContain("GitHub has dropped run 1's agencies-base files");
+    expect(r.status).not.toBe(0);
+    expect([existsSync(asked), existsSync(other)]).toEqual([true, true]);
+  }, 30_000);
+
+  it('says so when one build of the two is missing, or an agency is nowhere', async () => {
+    const { read, bytes } = await zipped(true);
+    const files = await zipListing(read, bytes.length);
+    const [base, change] = [{ part: 'agencies-base', files }, { part: 'agencies-change', files }];
+    expect(notFound(['ttc'], undefined, [base, change])).toEqual([]);
+    expect(notFound(['ttc'], undefined, [change])).toEqual([expect.stringMatching(/^Only the change side of the agencies files is there/)]);
+    expect(notFound(['ttc'], 'change', [change])).toEqual([]);
+    expect(notFound(['tcc'], undefined, [base, change])).toEqual([expect.stringMatching(/^No file for tcc/)]);
+    // A new agency has files on the change side only.
+    expect(notFound(['cta'], undefined, [{ part: 'agencies-base', files: filesOf(files, ['ttc']) }, change])).toEqual([]);
+  });
+
+  it('clears what a stopped download left behind', async () => {
+    const root = folder();
+    await sharedRun(root, '1', 9);
+    writeFileSync(join(root, '1/agencies-base/ttc.json.4242.part'), 'half');
+    expect((await clearUnread(root, never, NOW)).left).toEqual([]);
+    expect(existsSync(join(root, '1'))).toBe(false);
   });
 });

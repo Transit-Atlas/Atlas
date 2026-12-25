@@ -8,14 +8,14 @@
  *   npm run -s dry-run-files -- --clear               clears what nobody has read for 2 days
  *
  * Without --what it brings the agencies' files; without --side, both sides. The report and compare files come whole.
- * Every download first clears runs nobody has read for 2 days, so nobody has to remember to. --keep=<item> holds a run
+ * After every download it clears runs nobody has read for 2 days, so nobody has to remember to. --keep=<item> holds a run
  * for as long as that Linear item is open. Never put your own work in there: use your item's own folder.
  * GitHub keeps the agencies' and day files for 2 days after the run.
  */
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { keychainKey, LINEAR_API } from './findRuleLinear';
-import { clearUnread, filesOf, keepRun, markUsed, runFolder, saveFiles, sharedRuns, zipListing, type OpenItems, type ReadRange } from './dryRunFiles';
+import { clearUnread, fetchThenClear, filesOf, keepRun, markUsed, notFound, runFolder, saveFiles, sharedRuns, zipListing, type OpenItems, type ReadRange, type ZipFile } from './dryRunFiles';
 
 const REPO = 'Transit-Atlas/Atlas';
 const PARTS: Record<string, string> = { agencies: 'rebuild-all-agency-json-', days: 'rebuild-day-files-', report: 'rebuild-report-dry-run-', compare: 'dryrun-compare-' };
@@ -81,6 +81,7 @@ async function get(run: string): Promise<void> {
   const raw = execFileSync('gh', ['api', '--paginate', `repos/${REPO}/actions/runs/${run}/artifacts?per_page=100`, '-q', '.artifacts[] | [.id, .name, .size_in_bytes, .expired] | @tsv'], { encoding: 'utf8' });
   const saved = raw.split('\n').filter(Boolean).map(l => l.split('\t')).map(([id, name, size, expired]) => ({ id: Number(id), name, size: Number(size), expired: expired === 'true' }));
   markUsed(root, run);
+  const seen: { part: string; files: ZipFile[] }[] = [];
   for (const w of what) {
     const found = saved.filter(a => a.name.startsWith(`${PARTS[w]}${run}`) && (w === 'compare' || !side || a.name.endsWith(`-${side}`)));
     if (!found.length) throw new Error(`Run ${run} has no ${w} files: it is still running, made none, or GitHub has dropped them.`);
@@ -90,14 +91,20 @@ async function get(run: string): Promise<void> {
       const read = artifactReader(a.id);
       const all = await zipListing(read, a.size);
       const wanted = only.length && (w === 'agencies' || w === 'days') ? filesOf(all, only) : all;
-      const none = only.filter(s => (w === 'agencies' || w === 'days') && !filesOf(all, [s]).length);
+      if (w !== 'compare') seen.push({ part, files: all });
+      const none = w === 'agencies' || w === 'days' ? only.filter(s => !filesOf(all, [s]).length) : [];
       if (none.length) console.error(`${part}: no file for ${none.join(', ')}`);
+      if (!wanted.length) continue;
       const got = await saveFiles(root, run, part, wanted, read);
       console.error(`${part}: ${wanted.length} files, ${got} fetched now, ${wanted.length - got} already here.`);
       console.log(join(runFolder(root, run), part));
     }
   }
   for (const item of list('keep')) keepRun(root, run, item);
+  for (const line of notFound(what.some(w => w === 'agencies' || w === 'days') ? only : [], side, seen)) {
+    console.error(line);
+    process.exitCode = 1;
+  }
 }
 
 const run = args.find(a => /^\d+$/.test(a));
@@ -106,8 +113,7 @@ if (args.includes('--list')) {
 } else if (args.includes('--clear')) {
   await clear();
 } else if (run) {
-  await clear();
-  await get(run);
+  await fetchThenClear(() => get(run), clear);
 } else {
   console.log('Usage: npm run -s dry-run-files -- <run id> --only=ttc,njt [--what=agencies,days,report,compare] [--side=base|change] [--keep=CIV-1234] | <run id> --all | --list | --clear');
   process.exitCode = 1;

@@ -40,6 +40,20 @@ export async function zipListing(read: ReadRange, total: number): Promise<ZipFil
   return out.filter(f => !f.name.endsWith('/'));
 }
 
+/**
+ * What was asked for and isn't there, in words; empty when all of it is. An agency with files on one side only is new or
+ * gone, so that alone is no fault. One with no file anywhere is most likely mistyped.
+ */
+export function notFound(only: readonly string[], side: string | undefined, found: readonly { part: string; files: readonly ZipFile[] }[]): string[] {
+  const out = only.filter(s => !found.some(f => /^(?:agencies|days)-/.test(f.part) && filesOf(f.files, [s]).length)).map(s => `No file for ${s} in any of these: check the name.`);
+  if (side) return out;
+  for (const what of new Set(found.map(f => f.part.replace(/-(?:base|change)$/, '')))) {
+    const [base, change] = ['base', 'change'].map(s => found.some(f => f.part === `${what}-${s}`));
+    if (base !== change) out.push(`Only the ${base ? 'base' : 'change'} side of the ${what} files is there: the other build failed or is still running. To read this side alone, ask for --side=${base ? 'base' : 'change'}.`);
+  }
+  return out;
+}
+
 /** One file's own bytes, from the piece of the zip that holds it. Throws when they don't match the zip's checksum. */
 export function unpackFile(f: ZipFile, piece: Buffer): Buffer {
   if (piece.readUInt32LE(0) !== 0x04034b50) throw new Error(`${f.name}: the download is damaged.`);
@@ -158,6 +172,7 @@ export function clearRun(root: string, run: string): string[] {
   const empty = (dir: string): void => {
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       if (e.isDirectory()) empty(join(dir, e.name));
+      else if (/\.\d+\.part$/.test(e.name)) rmSync(join(dir, e.name), { force: true }); // a download that was stopped halfway
       else left.push(join(dir, e.name).slice(folder.length + 1));
     }
     if (readdirSync(dir).length === 0) rmdirSync(dir);
@@ -168,6 +183,12 @@ export function clearRun(root: string, run: string): string[] {
 
 /** Whether each item is still open; null when Linear couldn't be asked. */
 export type OpenItems = (items: string[]) => Promise<ReadonlyMap<string, boolean> | null>;
+
+/** Fetches first and clears afterwards: a run asked for again after two days counts as used, and GitHub may no longer have its files. */
+export async function fetchThenClear(fetchRun: () => Promise<void>, clear: () => Promise<void>): Promise<void> {
+  await fetchRun();
+  await clear();
+}
 
 /** Clears each run nobody has read for two days, unless its keep note names an item that is open, or can't be checked. */
 export async function clearUnread(root: string, isOpen: OpenItems, now = new Date()): Promise<{ cleared: SharedRun[]; kept: SharedRun[]; left: string[] }> {
