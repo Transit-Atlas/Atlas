@@ -23,8 +23,15 @@ const service = (next: object, nextShape: object, other: object = {}) => onDeman
 const lastDay = (s: OnDemandServiceDetails) => resolveOnDemandZone(s, 'Now').lastDay;
 
 describe('a zone’s last day when a later zone takes over', () => {
-  it('Chandler Flex: the January 4 area covers today’s, so no last day is said', () => {
-    expect(resolveOnDemandZone(inEffect('chandler-flex'), 'Southwest Chandler')).toMatchObject({ validUntil: '2027-01-03', lastDay: undefined });
+  // CIV-7424: the City hasn't confirmed the larger 2027 area's first day, so it isn't in the data and today's area has no last day.
+  it('Chandler Flex: today’s area alone, with no last day, before and after January 4', () => {
+    for (const day of [TODAY, '2027-01-03', '2027-01-04', '2027-02-01']) {
+      const s = onDemandZonesInEffect(raw('chandler-flex'), day);
+      expect(s.features.map(f => (f.properties as { areaName: string }).areaName), day).toEqual(['Southwest Chandler']);
+      expect(Object.keys(s.zoneMetadata ?? {}), day).toEqual(['Southwest Chandler']);
+      const zone = resolveOnDemandZone(s, 'Southwest Chandler');
+      expect([zone.validUntil, zone.lastDay], day).toEqual([undefined, undefined]);
+    }
   });
   it('Rochester’s zones really end, so each keeps its last day', () => {
     const s = inEffect('rgrta');
@@ -32,9 +39,9 @@ describe('a zone’s last day when a later zone takes over', () => {
     expect(ends).toHaveLength(7);
     for (const [name, z] of ends) expect(resolveOnDemandZone(s, name).lastDay, name).toBe(z.validUntil);
   });
-  it('changes no zone but Chandler’s', () => {
+  it('no published zone is taken over by a later one today', () => {
     const changed = release.geometries.flatMap(({ slug }) => Object.entries(inEffect(slug).zoneMetadata ?? {}).filter(([, z]) => z.takenOver).map(([name]) => `${slug}: ${name}`));
-    expect(changed).toEqual(['chandler-flex: Southwest Chandler']);
+    expect(changed).toEqual([]);
   });
   const bigger = box(-80.01, 42.99, -79.94, 43.06);
   it('needs the whole zone covered, with no day between, by the same service', () => {
