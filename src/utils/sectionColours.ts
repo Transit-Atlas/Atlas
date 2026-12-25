@@ -7,6 +7,7 @@ import { decodeStopRuns } from '../../shared/stopRuns';
 import type { PeriodKey } from '../../shared/config';
 import { routeCardDisplayHeadway } from '../../shared/effectiveHeadway';
 import { routeFilterColourHeadway } from '../../shared/routeHeadwayFilter';
+import { partFigures } from '../../shared/partFigure';
 import { routePieceProperties, type RoutePieceProperties } from '../../shared/frequencySegments';
 
 /**
@@ -73,45 +74,21 @@ export function periodSectionProps<P extends ShapeProperties>(p: P, period: Peri
   const first = values.findIndex(v => v != null);
   const last = values.findLastIndex(v => v != null);
   const dropOffOnly = new Set(p.dropOffOnlyStops ?? []);
-  // CIV-2994: a direction that is one piece (the pipeline's pieceReadings: a trunk and no branch) colours every stop as the piece's reading.
-  // Read per period: a direction whose other pieces run no trip in this period is one piece in it (OC Transpo 60 midday: its branch runs
-  // only at other times, so the whole-day piece count of 2 left 2 stops infrequent beside 29 at the piece's every 30).
-  const active = (p.pieceReadings?.pieces ?? []).filter(pc => pc.periods?.[period] != null);
-  const piece = active.length === 1 ? active[0].periods?.[period] : undefined;
+  // Each part's one figure (shared/partFigure.ts, which the filtered map reads too).
   // CIV-2994 B (Ryan, 2026-11-27, "1": "Yes, one colour, the card's figure; if the card has no figure, each stop keeps its own"): a
   // one-piece direction whose piece has no reading in the period ("limited") is coloured with the card's figure for the row
   // (routeCardDisplayHeadway, the number the route card shows); with none, each stop keeps its own value. BC Transit Nanaimo 40
   // toward Downtown, weekday PM peak: the card says every 15, and the first 17 stops no longer read 30 over a one-minute gap.
-  // CIV-6022 (#1861): a one-piece direction whose steady service starts or stops partway through the period (a `tail` reading) is
-  // never drawn slower than the line under it, whose figure is the filter's (baseLine): Spokane 1 eastbound, weekday AM peak, was
-  // amber at its full-window 18 over a green line and card. A wait the filter counts is in that figure, so it still shows (Spokane
-  // 28, no bus before 6:42 AM, stays at 60); a direction faster than its line keeps its own colour.
   const baseLine = routeFilterColourHeadway(p, period) ?? lineValue;
-  const pieceValue = !piece ? null : piece.t === 'tail' ? Math.min(piece.v, baseLine) : piece.t !== 'limited' ? piece.v : routeCardDisplayHeadway(p, period);
-  // CIV-3255 (#1847, Ryan, 2026-11-28, "1": "Yes, each part is one colour, from its own figure"): a direction with more than one piece
-  // running in the period (a trunk and branches) colours each part as one: a trunk stop (trunkStopMask) as the trunk's reading, a stop
-  // of the row's own branch (the piece whose stops this row carries) as that branch's. A part with no reading in the period, or a stop
-  // in neither, keeps its own value. Spokane 20 weekday midday toward SFCC: Government Way read 15 and 16 stop by stop; it reads the
-  // trunk's 16. The mask follows the row's own stops (`ownStopOrder`), so a row drawn along its full line (fullLineProps) matches
-  // trunk stops by id, not by place in the line.
-  const multi = active.length > 1;
-  const trunkMask = multi ? decodeStopRuns(p.trunkStopMask) : [];
-  const trunkStops = new Set(multi ? (ownStopOrder ?? []).filter((_, i) => trunkMask[i] === 1) : []);
-  const trunk = multi ? active.find(pc => pc.kind === 'trunk') : undefined;
-  const ownBranch = multi ? active.find(pc => pc.kind === 'branch' && pc.stops?.length) : undefined;
-  const partValue = (stopId: string): number | null => {
-    if (!multi) return null;
-    const part = trunkStops.has(stopId) ? trunk : ownBranch?.stops?.includes(stopId) ? ownBranch : undefined;
-    const reading = part?.periods?.[period];
-    return reading && reading.t !== 'limited' ? reading.v : null;
-  };
+  const parts = partFigures(p, period, ownStopOrder);
+  const cardFigure = parts.onePiece?.t === 'limited' ? routeCardDisplayHeadway(p, period) : null;
   stops.forEach((stopId, i) => {
     const v = values[i];
     if (v == null) {
       if (period === 'overnight' && i > first && i < last && !dropOffOnly.has(stopId)) stopTiers[stopId] = 'infrequent';
       return;
     }
-    const shown = pieceValue ?? partValue(stopId) ?? v;
+    const shown = cardFigure ?? parts.figureAt(stopId) ?? v;
     stopHeadways[stopId] = shown;
     stopTiers[stopId] = tierOfHeadway(shown)!;
   });

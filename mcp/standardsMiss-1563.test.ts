@@ -12,6 +12,13 @@ describe('route_standards says when a period fails by the map\'s rule, not its t
     expect(why).toContain('the filter keeps it only at every 60 min or better');
     expect(why).toContain("fails by the map's rule, not by its typical wait");
   });
+  it('gives each direction\'s schedule, so the long wait or early end is named (#2158: Hamilton 51, weekday evening)', () => {
+    const schedule = 'Westbound: Every 15 min from 7 PM to 11 PM, with one 27 min gap; Eastbound: Every 15 min from 7 PM to 10:33 PM';
+    const why = N.routeStandardsMiss('Evening', 15, 'every 15 min', 'every 15 min', true, 30, schedule);
+    expect(why).toContain(schedule);
+    expect(why).toContain('keeps the route only at every 30 min or better');
+    expect(why).not.toContain('run longer (every 15 min)');
+  });
   it('the period note says a passing typical wait can still fail when service thins partway', () => {
     expect(N.routeStandardsPeriods(30, 'PM peak (3–7 PM)', 'the clock span 6 AM–12 AM')).toContain('can still fail when its service runs less often for part of it');
   });

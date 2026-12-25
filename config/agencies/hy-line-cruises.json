@@ -1,6 +1,7 @@
 {
   "slug": "hy-line-cruises",
   "officialName": "Hy-Line Cruises",
+  "displayArea": "Cape Cod",
   "region": "Massachusetts",
   "ntdId": "11239",
   "center": [
@@ -14,7 +15,7 @@
   "internalNote": "CIV-3723 (2026-12-01): added hidden; written data terms being checked in CIV-3744 (NTD 11239). Dry run: 1 routes, schedule to 20270401.",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "http://data.trilliumtransit.com/gtfs/hylinecruises-ma-us/hylinecruises-ma-us.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270401",
@@ -36,7 +37,7 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-08",
-    "scoredAt": "2026-12-15"
+    "scoredAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20270401-bee46c258a361188",
   "lastFeedContentKey": "f09a842d1da8e3c5",
@@ -52,5 +53,9 @@
   "lastServiceWeek": "98e6f1e86179f652",
   "feedObtainedAt": "20261208",
   "lastTimetableKey": "902009f4302ad002",
-  "timetableChangedAt": "20261208"
+  "timetableChangedAt": "20261208",
+  "cities": [
+    "Barnstable Town, Massachusetts",
+    "Nantucket, Massachusetts"
+  ]
 }

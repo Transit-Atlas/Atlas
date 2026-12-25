@@ -44,11 +44,11 @@ ok: true
      "minutes": 1
     },
     {
-     "leaving": "12–1 AM",
+     "leaving": "12–1 AM (after midnight)",
      "minutes": 1
     },
     {
-     "leaving": "1–2 AM",
+     "leaving": "1–2 AM (after midnight)",
      "minutes": 1
     }
    ]

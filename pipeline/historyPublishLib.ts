@@ -226,6 +226,31 @@ export function isEntryPoint(metaUrl: string): boolean {
   return !!entry && metaUrl === new URL(`file://${resolve(entry)}`).href;
 }
 
+/**
+ * The write step of history-config-backup and -restore: a thrown error is logged as "<label> FAILED: <message>"
+ * and the run exits 1, never a stack trace.
+ */
+export async function exitOneOnFailure(label: string, log: (line: string) => void, step: () => Promise<number>): Promise<number> {
+  try {
+    return await step();
+  } catch (err) {
+    log(`${label} FAILED: ${err instanceof Error ? err.message : String(err)}`);
+    return 1;
+  }
+}
+
+/**
+ * Runs a history-config CLI when its module is the process entry point: .env.local first, same as the other
+ * pipeline CLIs (key-free in a worktree), then the run with this process's arguments; its return is the exit code.
+ */
+export function runAsHistoryCli(metaUrl: string, run: (opts: { argv: string[]; env: Env }) => Promise<number>): void {
+  if (!isEntryPoint(metaUrl)) return;
+  (async () => {
+    await import('./loadEnv.js');
+    process.exitCode = await run({ argv: process.argv.slice(2), env: process.env });
+  })().catch(err => { console.error(err instanceof Error ? err.message : err); process.exit(1); });
+}
+
 /** CIV-5044: the options history-config-backup and history-config-restore both take. */
 export interface HistoryRunOptions {
   argv: string[];

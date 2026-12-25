@@ -51,9 +51,9 @@ describe('the stand-in until / from at a stop that counts the row\'s own buses',
     for (const f of own.features) f.properties.stopPeriodEdges = { '00312': { late: [1383, 1500, 3], ownEdge: { late: { until: 1500, every: 59 } } } };
     expect(plain(at('00312', 'late', own)?.periodText)).toBe('every 59 min until 1 AM');
   });
-  it('legitimate: a stop with no counts of its own (older data) keeps the stand-in', () => {
+  it('legitimate: a row with no counts of its own (older data) keeps the stand-in', () => {
     const older = structuredClone(go41) as unknown as { features: { properties: Record<string, unknown> }[] };
-    for (const f of older.features) delete (f.properties.stopOwnDepartures as Record<string, unknown>)['00312'];
+    for (const f of older.features) delete f.properties.stopOwnDepartures;
     expect(plain(at('00312', 'late', older)?.periodText)).toMatch(/^every 59 min until 12:59/);
   });
   it('a stop with counts but none in the period never reads the trips the row makes elsewhere', () => {

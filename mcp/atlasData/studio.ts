@@ -17,8 +17,14 @@ export const scheduleComparison = (slug: string): Promise<StudioBeforeAfterFile 
  * (shared/scheduleChangePairing.ts, which Studio's page switches to under CIV-1868).
  */
 export function pairedChanges(file: StudioBeforeAfterFile): StudioBeforeAfterFile['changes'] {
-  return pairChanges(file.changes);
+  return pairChanges(file.changes).filter(c => !isUncounted(c));
 }
+
+/**
+ * Atlas-Internal#2074: a route on one side only, with no trip counted there (YRT 360: 0 trips on the older date and none on the
+ * newer), ran on neither date compared, so it was not added or removed.
+ */
+const isUncounted = (c: StudioBeforeAfterFile['changes'][number]) => (!c.before || !c.after) && (c.before ?? c.after)?.trips === 0 && Object.values((c.before ?? c.after)!.headway).every(h => h == null);
 
 /**
  * #1674: whether a side's trips run during a period (its first trip before the period ends, its last after it starts). A
@@ -38,6 +44,8 @@ export function frequencyChanges(file: StudioBeforeAfterFile) {
     const change = frequencyChange(before, after);
     // CIV-4800 (#1508): where a side runs only part of the period, both sides in the route card's words, as Studio shows them.
     const cardWords = c.before?.edge?.[period] || c.after?.edge?.[period] ? pairFigures(c.before ?? null, c.after ?? null, period) : null;
+    // Atlas-Internal#1712: TTC 54's Late reads "every 10 min until 1:30 AM" on both sides: no change to tell.
+    if (cardWords && cardWords.before === cardWords.after) continue;
     const beforeRuns = runsInPeriod(c.before, period), afterRuns = runsInPeriod(c.after, period);
     // CIV-5869: both sides reading Irregular (still running, no map grade on either side: a wait past the slowest
     // grade against no figure) is no frequency change, however the waits differ; a part-period row keeps its card words.
@@ -52,7 +60,7 @@ export function frequencyChanges(file: StudioBeforeAfterFile) {
  * and 929 didn't change took paging through 92 rows"). Matched by findRoute and otherExactMatches, as route_frequency
  * matches, over every route the comparison names (changed, added, removed and unchanged); each exact match is its own entry.
  */
-export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Array<{ route: string; name: string | null; kind: 'added' | 'removed' | 'changed' | 'unchanged' }> {
+export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Array<{ route: string; name: string | null; kind: 'added' | 'removed' | 'changed' | 'unchanged' | 'uncounted' }> {
   const paired = pairedChanges(file);
   // CIV-6054: a route drawn on both sides ran in both compared schedules, whatever today's feed now lists. The lines
   // keys are that evidence in the file itself, so they stand in where an older file has no unchanged list (and agree
@@ -61,8 +69,9 @@ export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Ar
   const bothSides = sideLines && sideLines.before && sideLines.after ? Object.keys(sideLines.before).filter(r => Object.prototype.hasOwnProperty.call(sideLines.after, r)) : [];
   const unchangedRoutes = [...new Set([...(Array.isArray(file.unchanged) ? file.unchanged : []), ...bothSides])];
   const entries = [
+    ...pairChanges(file.changes).filter(isUncounted).map(c => ({ shortName: c.route, name: c.route, longName: c.name, mode: '', route: c.route, kind: 'uncounted' as const })),
     ...paired.map(c => ({ shortName: c.route, name: c.route, longName: c.name, mode: '', route: c.route, kind: (!c.before ? 'added' : !c.after ? 'removed' : 'changed') as 'added' | 'removed' | 'changed' })),
-    ...unchangedRoutes.filter(r => !paired.some(c => c.route === r)).map(r => ({ shortName: r, name: r, longName: null, mode: '', route: r, kind: 'unchanged' as const })),
+    ...unchangedRoutes.filter(r => !pairChanges(file.changes).some(c => c.route === r)).map(r => ({ shortName: r, name: r, longName: null, mode: '', route: r, kind: 'unchanged' as const })),
   ];
   const picked = findRoute(entries, query);
   if (!picked) return [];
@@ -73,7 +82,7 @@ export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Ar
 
 export type BusesNeeded =
   | { cached: false }
-  | { cached: true; feed: string; olderSchedule: boolean; referenceDate: string; groups: StudioVehicleGroup[]; noDayFigure?: true };
+  | { cached: true; feed: string; olderSchedule: boolean; referenceDate: string; groups: StudioVehicleGroup[]; noDayFigure?: true; /** The file has no group for the route in any part of any day. */ notInFile?: true };
 
 /** A route number without leading zeros: Studio's file names Hamilton's routes "01", "02" (#1617). */
 const noLeadingZeros = (r: string) => r.trim().replace(/^0+(?=\d)/, '');
@@ -92,9 +101,12 @@ export async function busesNeeded(slug: string, route: string, period: PeriodKey
   if (day !== 'Weekday' && !v.days?.[day]) return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups: [], noDayFigure: true };
   const dayRows = day === 'Weekday' ? v.periods : v.days![day]!;
   const names = [...new Set(Object.values(dayRows).flatMap(gs => (gs ?? []).flatMap(g => g.routes)))];
-  const picked = findRoute(names.map(n => ({ shortName: noLeadingZeros(n), name: n, longName: null, mode: '' })), noLeadingZeros(route));
+  const find = (of: readonly string[]) => findRoute(of.map(n => ({ shortName: noLeadingZeros(n), name: n, longName: null, mode: '' })), noLeadingZeros(route));
+  const picked = find(names);
+  // CIV-7155: a route the file has on another day only isn't one Atlas lacks.
+  const anyDay = picked ?? find([...new Set([v.periods, ...Object.values(v.days ?? {})].flatMap(d => Object.values(d ?? {}).flatMap(gs => (gs ?? []).flatMap(g => g.routes))))]);
   const groups = picked ? (dayRows[period] ?? []).filter(g => g.routes.includes(picked.name)) : [];
-  return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups };
+  return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups, ...(anyDay ? {} : { notInFile: true as const }) };
 }
 
 /** CIV-4790: every group in Studio's file for a period, for the agency total (the groups share no routes: shared/studioVehicles.ts agencyFleet adds them up). */

@@ -4,10 +4,11 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis: give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
+ "answerMustCover": "Your answer must name every route in these groups, each with its count: 33 meeting every 15 min or better; 20 with some trips but no regular frequency. Check your answer against these counts before you give it.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. The wait on it is the typical wait, and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are listed as left out by the rule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 182,
  "routesRunningInPeriod": 154,
- "routesWithSomeTripsOnly": 19,
+ "routesWithSomeTripsOnly": 20,
  "someTripsOnly": [
   {
    "route": "354",
@@ -58,9 +59,59 @@ ok: true
    "route": "131",
    "name": "131 — Melrose Highlands - Malden Center Station",
    "schedule": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "439",
+   "name": "439 — Nahant - Wonderland Station",
+   "schedule": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "Lynn Ferry",
+   "name": "Lynn Ferry",
+   "schedule": "some trips (1), but no regular frequency"
+  },
+  {
+   "route": "456",
+   "name": "456 — Salem Depot - Central Square, Lynn",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "501",
+   "name": "501 — Brighton Center - Federal Street & Franklin Street",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Franklin Line Shuttle",
+   "name": "Franklin Line Shuttle — Forge Park/495 - Walpole",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Harbor Loop Ferry",
+   "name": "Harbor Loop Ferry",
+   "schedule": "Every 25 min from 9 AM to 11:30 AM"
+  },
+  {
+   "route": "Hingham Ferry",
+   "name": "Hingham Ferry",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Quincy Ferry",
+   "name": "Quincy Ferry",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Winthrop Ferry",
+   "name": "Winthrop Ferry",
+   "schedule": "Irregular"
+  },
+  {
+   "route": "Worcester Line Shuttle",
+   "name": "Worcester Line Shuttle — Framingham - Back Bay (Express)",
+   "schedule": "Irregular"
   }
  ],
- "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency (someTripsOnly names the first of them): give them, and never say these routes have no service.",
+ "someTripsNote": "routesRunningInPeriod counts only routes with a regular frequency in this part of the day. routesWithSomeTripsOnly more run some trips here but no regular frequency, each named in someTripsOnly with its schedule: give them all, and never say these routes have no service. One whose schedule there gives an \"every\" figure runs that often for only part of these hours: say so, not that it has no regular frequency.",
  "meetingCount": 33,
  "meeting": [
   {
@@ -396,6 +447,7 @@ ok: true
    }
   }
  ],
+ "runningLessOften": "121 other routes with service in this period run less often than every 15 min. route_frequency gives how often.",
  "mapLink": "https://www.transitatlas.fyi/?agencies=mbta&h=15&p=midday&day=Weekday",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's published schedule data for this agency.",

@@ -23,17 +23,35 @@
 # shellcheck source=gh-wait.sh
 . "$(dirname "${BASH_SOURCE[0]}")/gh-wait.sh"
 
+# CIV-6419: every merge made through here (merge-ready, the as-merge check, the cloud merge runner) merges CHANGELOG.md's
+# [Unreleased] with the list driver, never git's union driver.
+bash "$(dirname "${BASH_SOURCE[0]}")/changelog-merge-setup.sh" 2>/dev/null || echo "changelog-merge-setup.sh failed: CHANGELOG.md merges as plain text" >&2
+
+# private_refusal <commit>: CIV-7131. This repo is public, so nothing from Atlas-Editorial or Atlas-Internal may go up, copies
+# included. Names such files in what a push of <commit> would send and returns 1; a check that can't run refuses too. The one
+# checker, shared with the cloud jobs and critics (CIV-7128), lives beside the worktrees; PRIVATE_FILES_CHECK names another.
+private_refusal() {
+  local check="${PRIVATE_FILES_CHECK:-}" found
+  if [ -z "$check" ]; then
+    case "$(git remote get-url origin 2>/dev/null)" in *Transit-Atlas/Atlas|*Transit-Atlas/Atlas.git) ;; *) return 0 ;; esac
+    check="$(cd "$(git rev-parse --git-common-dir)/../.." && pwd)/Atlas-worktrees/_tools/private-files.py"
+  fi
+  found="$(python3 -I "$check" commit "$1" 2>&1)" && return 0
+  echo "Private files can't go into the public Atlas repo: $(tr '\n' ' ' <<<"${found:-the check itself failed}")"
+  return 1
+}
+
 # cloud_run_tag <tag> <message> <commit>: pushes an annotated check/ tag at <commit>, waits silently for
 # merge-check-tag.yml (the one cloud run of the list below, CIV-4856) and downloads its result file. Shared by
 # merge-ready.sh --cloud and worker-merge-check.sh (CIV-5075), so a worker's check is the merge's check. Sets CLOUD_URL
-# and CLOUD_RESULT (a file the caller removes). Returns 0, 2 (tag not made or pushed) or 5 (no result in time).
+# and CLOUD_RESULT (a file the caller removes), and CLOUD_JOB_FAILED=1 when there is no result because a job failed. Returns 0, 2 (tag not made or pushed) or 5 (no result in time).
 # MERGE_CLOUD_WAIT_MIN caps the wait (120); MERGE_CLOUD_POLL_SEC fixes the poll (else gh_poll_delay: 30 s, then 120 s). The tag deletes itself on GitHub.
 # CIV-6282: a run for the same main and the same branch commits is picked up again instead of checked twice: after a lost
 # result or a stopped script, or when a merge follows the branch's own check (earlier_run). A run that failed a branch is
 # never picked up, so asking again checks again.
 cloud_run_tag() {
   local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause record said made="" earlier=""
-  CLOUD_URL="" CLOUD_RESULT=""
+  CLOUD_URL="" CLOUD_RESULT="" CLOUD_JOB_FAILED=0
   record="$(run_record "$msg")" said="$(git hash-object --stdin <<<"$msg")"
   if line="$(earlier_run "$record")"; then
     read -r earlier run_id status CLOUD_URL <<<"$line"
@@ -41,6 +59,8 @@ cloud_run_tag() {
     name="$earlier" made="$(cut -d' ' -f2 "$record")"
   fi
   if [ -z "$earlier" ]; then
+    # Not "no answer from the cloud": merge-ready must not go on to the Mac's checks and merge it (CIV-6928's fallback).
+    private_refusal "$tip" >&2 || { echo "Nothing pushed." >&2; CLOUD_JOB_FAILED=1; return 2; }
     git tag -a "$name" -m "$msg" "$tip" || { echo "Could not make the tag $name." >&2; return 2; }
     if ! git push --quiet origin "refs/tags/$name"; then echo "Could not push the tag $name." >&2; return 2; fi
     mkdir -p "$(dirname "$record")" && echo "$name $said $(gh_now)" > "$record"
@@ -51,13 +71,14 @@ cloud_run_tag() {
   # CIV-5567: paced polls (gh_poll_delay), and a spent API limit waits for its reset instead of reading as "no run yet".
   while [ "$status" != completed ] && [ "$waited" -lt "$limit" ]; do
     pause=${MERGE_CLOUD_POLL_SEC:-$(gh_poll_delay "$waited")}
-    sleep "$pause"; waited=$((waited + pause + 1))
+    gh_pause "$pause"; waited=$((waited + pause + 1))
     line="$(gh_poll run list --branch "$name" --event push --limit 5 --json databaseId,status,url,workflowName \
       -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' | head -1)"
     [ -n "$line" ] || continue
     read -r run_id status CLOUD_URL <<<"$line"
     [ "$status" = completed ] && break
   done
+  gh_asleep_note >&2
   if [ "$status" != completed ]; then
     echo "The cloud run did not finish within ${MERGE_CLOUD_WAIT_MIN:-120} minutes${CLOUD_URL:+ ($CLOUD_URL)}." >&2
     git push --quiet origin --delete "refs/tags/$name" 2>/dev/null
@@ -105,6 +126,7 @@ cloud_run_failure() {
   while read -r id how name; do
     [ -n "$id" ] || continue
     found=1
+    [ "$how" != failure ] || CLOUD_JOB_FAILED=1
     echo "The cloud run's job \"$name\" ended as ${how/_/ } ($CLOUD_URL):"
     log="$(mktemp "${TMPDIR:-/tmp}/merge-job.XXXXXX")"
     gh_poll_again api "repos/{owner}/{repo}/actions/jobs/$id/logs" > "$log"
@@ -300,6 +322,9 @@ check_head() {
   for f in ${changed[@]+"${changed[@]}"}; do
     case "$f" in *.ts|*.tsx|*.js|*.mjs|*.cjs|*.jsx) code+=("$f") ;; esac
   done
+  data_tests; rc=$?
+  [ "$rc" = 3 ] && return 0 # every test ran and passed: the related ones were among them.
+  [ "$rc" = 0 ] || return 1
   if [ ${#code[@]} -eq 0 ]; then echo; echo "-- no code files changed: no related tests to run"; return 0; fi
   echo; echo "-- vitest related (${#code[@]} files)"
   out="$(mktemp "${TMPDIR:-/tmp}/merge-ready.XXXXXX")"
@@ -312,6 +337,34 @@ check_head() {
   [ "$rc" = 0 ] || { FAILED="the related tests"; FAILED_LOG="$(failure_lines < "$out")"; }
   rm -f "$out"
   [ "$rc" = 0 ]
+}
+
+# CIV-7198: a changed file that isn't code (deleted ones included) runs the tests that read it, found by
+# scripts/ops/testsReading.mjs. When no test can be tied to one, every test runs. Returns 0 (passed, or nothing to
+# run), 1 (failed) or 3 (every test ran and passed).
+data_tests() {
+  local data=() more=() untied=() f found kind path
+  while IFS= read -r f; do
+    case "$f" in ''|*.ts|*.tsx|*.js|*.mjs|*.cjs|*.jsx|*.mts) ;; *) data+=("$f") ;; esac
+  done < <(git diff --name-only --no-renames "$before" HEAD)
+  [ ${#data[@]} -gt 0 ] && [ -f scripts/ops/testsReading.mjs ] || return 0
+  if ! found="$(node scripts/ops/testsReading.mjs "${data[@]}")"; then
+    FAILED="node scripts/ops/testsReading.mjs" FAILED_LOG=""; return 1
+  fi
+  while read -r kind path; do
+    case "$kind" in
+      test) grep -qxF "$path" scripts/ops/guard-tests.txt 2>/dev/null || more+=("$path") ;; # the guard set already ran
+      untied) untied+=("$path") ;;
+    esac
+  done <<< "$found"
+  if [ ${#untied[@]} -gt 0 ]; then
+    echo; echo "-- no test could be tied to ${untied[*]}: running the full suite"
+    run "$checks" vitest run || return 1
+    return 3
+  fi
+  [ ${#more[@]} -gt 0 ] || return 0
+  echo; echo "-- tests that read the changed non-code files (${#data[@]} files, ${#more[@]} tests)"
+  run "$checks" vitest run "${more[@]}" || return 1
 }
 
 # build_and_check <index>...: returns 0 (all pass, HEAD holds the merges), 1 (a check failed) or 4 (conflict, on main).

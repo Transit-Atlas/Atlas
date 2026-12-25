@@ -1,11 +1,14 @@
+import { featureFilter } from '@maplibre/maplibre-gl-style-spec';
 import { describe, it, expect } from 'vitest';
 import {
   findQualifyingStopRanges,
   computeFrequencySegmentOverlay,
+} from '../../../shared/frequencySegments';
+import {
   buildPartialMatchFilterExpression,
   broadenFilterForPartialMatches,
-  selectedSharedStretchRoutes,
-} from '../../../shared/frequencySegments';
+  selectedStretchFilter,
+} from '../../../shared/frequencySegmentFilters';
 import { routePartMeetsFilter } from '../../../shared/routeCardTrunk';
 import { selectedRoutePartMeetsFilterNotice } from '../../../shared/noticeCopy';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
@@ -365,22 +368,6 @@ describe('computeFrequencySegmentOverlay', () => {
     expect(overlay.segments).toEqual([]);
     expect(overlay.partialMatches).toEqual([]);
   });
-
-  it('ignores corridor layers (keyed with a "-corridors" suffix)', () => {
-    const layers: AgencyLayers = {
-      'agency-corridors': {
-        type: 'FeatureCollection',
-        features: [makeRouteFeature({
-          routeId: 'D',
-          stopIds: ['s1', 's2', 's3'],
-          stopPeriodHeadways: { s1: { midday: 24 }, s2: { midday: 12 }, s3: { midday: 24 } },
-        })],
-      },
-    };
-    const overlay = computeFrequencySegmentOverlay(layers, 'midday', 15);
-    expect(overlay.segments).toEqual([]);
-    expect(overlay.partialMatches).toEqual([]);
-  });
 });
 
 describe('buildPartialMatchFilterExpression', () => {
@@ -460,11 +447,19 @@ describe('shared-stretch-only routes (#850)', () => {
     expect(overlay.sharedStretchRoutes.map(k => k.headsign).sort()).toEqual(['Lawrence', 'Lawrence West Station', 'Pearson Airport', 'Royal York']);
   });
 
-  it('adds the shared-stretch features back only for the selected route', () => {
-    const { sharedStretchRoutes } = computeFrequencySegmentOverlay(layers, 'midday', 10);
-    expect(selectedSharedStretchRoutes(sharedStretchRoutes, 'ttc::52')).toHaveLength(4);
-    expect(selectedSharedStretchRoutes(sharedStretchRoutes, 'ttc::29')).toEqual([]);
-    expect(selectedSharedStretchRoutes(sharedStretchRoutes, null)).toEqual([]);
+  // CIV-6767: selected, the route drew its whole line, slower branches included (Metro Transit 54 at 15), beside the note "only
+  // the shared stretch runs". It draws its stretch pieces alone.
+  it("draws only the selected route's own stretch pieces", () => {
+    const { segments, sharedStretchRoutes } = computeFrequencySegmentOverlay(layers, 'midday', 10);
+    const drawn = (selected: string | null) => {
+      const keep = featureFilter(selectedStretchFilter(sharedStretchRoutes, selected), {} as never);
+      return segments.filter(s => keep.filter({ zoom: 12 } as never, { properties: s.properties } as never)).length;
+    };
+    expect(drawn('ttc::52')).toBe(segments.length);
+    expect(drawn('ttc::29')).toBe(0);
+    expect(drawn(null)).toBe(0);
+    // A route that passes on its own line keeps that line, so its pieces are not drawn again as the selection.
+    expect(selectedStretchFilter([], 'ttc::52')).toEqual(['==', ['get', 'routeId'], '']);
   });
 
   // CIV-514: the card says part of the route qualifies exactly when the map draws a shared stretch for it.

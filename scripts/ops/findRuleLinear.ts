@@ -14,7 +14,7 @@ import { FIND_RULE_CACHE, issuesStale } from './findRule';
 
 export const LINEAR_FILE = join(FIND_RULE_CACHE, 'linear-answers.md');
 export const KEYCHAIN_SERVICE = 'atlas-find-rule-linear';
-const API = 'https://api.linear.app/graphql';
+export const LINEAR_API = 'https://api.linear.app/graphql';
 const PAGES = 40;
 
 /** A comment that records Ryan's answer or words. */
@@ -24,6 +24,8 @@ export interface LinearComment { body: string; createdAt: string; issue: { ident
 
 /** The key from the keychain, or null where there is none (another Mac, a test). Its value is never printed. */
 export function keychainKey(): string | null {
+  // CIV-5841: the hourly cloud check passes its own key (GitHub secret LINEAR_API_KEY_DECISION_CHECK) in the environment.
+  if (process.env.DECISION_CHECK_LINEAR_KEY) return process.env.DECISION_CHECK_LINEAR_KEY;
   try { return execFileSync('security', ['find-generic-password', '-s', KEYCHAIN_SERVICE, '-w'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null; } catch { return null; }
 }
 
@@ -35,7 +37,7 @@ export async function fetchComments(key: string, fetchImpl: typeof fetch = fetch
   const out: LinearComment[] = [];
   let after: string | null = null;
   for (let page = 0; page < PAGES; page++) {
-    const res = await fetchImpl(API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: key }, body: JSON.stringify({ query: QUERY, variables: { after } }) });
+    const res = await fetchImpl(LINEAR_API, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: key }, body: JSON.stringify({ query: QUERY, variables: { after } }) });
     if (!res.ok) throw new Error(`Linear answered ${res.status}`);
     const json = await res.json() as { data?: { comments: { nodes: LinearComment[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } };
     const c = json.data?.comments;

@@ -19,7 +19,7 @@
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-820/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -40,7 +40,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastRawArchiveKey": "20271231-f1e15c047ee2bb46",
   "lastFeedContentKey": "2aaf7d58410adced",
@@ -48,14 +48,20 @@
   "lastPeekedExpiry": "20271231",
   "lastFeedStart": "20260511",
   "lastFeedVersion": "20261117",
-  "lastRefreshedAt": "2026-11-27",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "ef2c9e4ce3166d0c",
+  "lastServiceWeek": "04694ed89adf1639",
   "feedObtainedAt": "20261127",
   "lastTimetableKey": "64d96f717eb9188c",
   "timetableChangedAt": "20261127",
-  "lastProcessConfigKey": "d2bb364b8808c06f"
+  "lastProcessConfigKey": "d2bb364b8808c06f",
+  "cities": [
+    "Walla Walla, Washington",
+    "College Place, Washington",
+    "Walla Walla East, Washington"
+  ],
+  "historyWaiting": "holiday"
 }

@@ -2,7 +2,7 @@
 /**
  * CIV-6008: compares the Cloudflare copy of the site with the live Vercel site, address by address: the status, where a
  * redirect goes, the content type and vercel.json's headers. The addresses are every fixed redirect and rewrite source in
- * vercel.json, each pattern with a sample, the functions, a hashed asset, a missing page, and a shared map link as a
+ * vercel.json, each pattern with a sample, the functions, a hashed asset (--expect), a missing one, a missing page, and a shared map link as a
  * link-preview bot sees it. Read only: GET and HEAD requests, no redirects followed.
  *
  *   npx tsx scripts/ops/site-compare.ts [--live <origin>] [--test <origin>]   (defaults: SITE_URL and SITE_TEST_ORIGIN)
@@ -10,14 +10,16 @@
  *
  * Vercel's bot checkpoint answers every script with a 429 challenge, GitHub runners included, so the live side can't be
  * read by a script. --expect checks the deployed copy against what vercel.json says each address answers instead, with the
- * build folder for which files exist: the status, the redirect target and vercel.json's headers. That catches a deploy or
+ * build folder for which files exist: the status, the redirect target, vercel.json's headers and the ones Vercel adds by itself
+ * (vercelDefaults.ts), and that http goes to https. That catches a deploy or
  * setting mistake; it can't catch Vercel reading a rule differently, which a side-by-side browser look covers.
  *
  * Exits 1 when any address differs. What a test copy answers differently by design is not compared: the X-Robots-Tag
  * it adds everywhere, and Vercel's own headers (x-vercel-*, server, age).
  */
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { HASHED_FILE, HASHED_FILE_CACHE, HSTS, REDIRECT_CACHE } from '../../workers/atlas-site-test/src/vercelDefaults.ts';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from '../../workers/atlas-site-test/src/vercelRules.ts';
 import { SITE_TEST_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
 
@@ -32,6 +34,15 @@ export const PREVIEW_BOT = 'Mozilla/5.0 (compatible; Twitterbot/1.0)';
 
 export interface Probe { path: string; userAgent?: string }
 
+/** A code file no build has (CIV-7179): its 404 must not be kept, though vercel.json gives real files at that address a year. */
+export const MISSING_ASSET = '/assets/index-ZZZZ0000.js';
+
+/** A real code file of the build, so the year-long cache is checked on one that exists. */
+export function realAsset(files: readonly string[]): Probe[] {
+  const file = files.find(f => /^[^/]+-[A-Za-z0-9_-]{8}\.js$/.test(f));
+  return file ? [{ path: `/assets/${file}` }] : [];
+}
+
 /** The addresses to compare, from vercel.json and a fixed few. */
 export function probes(): Probe[] {
   const paths = new Set<string>();
@@ -41,13 +52,31 @@ export function probes(): Probe[] {
     const path = rule.source.replace(/:([A-Za-z_]\w*)\*?/g, (_, name: string) => SAMPLES[name] ?? 'sample');
     paths.add(path);
   }
-  for (const extra of ['/api/version', '/api/geo', '/api/privacy-region', '/api/share-image?lat=43.65&lng=-79.38&z=11', '/robots.txt', '/sitemap.xml', '/no/such/page', '/app.html']) paths.add(extra);
+  for (const extra of ['/api/version', '/api/geo', '/api/privacy-region', '/api/share-image?lat=43.65&lng=-79.38&z=11', '/robots.txt', '/sitemap.xml', '/no/such/page', MISSING_ASSET, '/app.html']) paths.add(extra);
   return [...[...paths].map(path => ({ path })), { path: '/?lat=43.65&lng=-79.38&z=11', userAgent: PREVIEW_BOT }, { path: '/?lat=43.65&lng=-79.38&z=11' }];
 }
 
 /** The headers that must match: vercel.json's own and the ones a page's behaviour depends on. */
-export const COMPARED_HEADERS = ['location', 'content-type', ...new Set(vercel.headers.flatMap(h => (h as unknown as { headers: { key: string }[] }).headers.map(x => x.key.toLowerCase())))]
+export const COMPARED_HEADERS = ['location', 'content-type', 'strict-transport-security', 'cache-control', ...new Set(vercel.headers.flatMap(h => (h as unknown as { headers: { key: string }[] }).headers.map(x => x.key.toLowerCase())))]
   .filter(h => h !== 'x-robots-tag');
+
+/** What every error answer says, so no browser keeps it (CIV-7179). */
+const NOT_KEPT = 'no-store';
+
+/** Asked over http as well (CIV-7223): it must go to the same address on https, with everything after the "?" kept. */
+export const HTTP_PATH = '/about?atlas_internal=1&day=Sunday';
+
+/** Why an http address doesn't go to its own https address, or null when it does. */
+export function httpMiss(origin: string, got: { status: number; location: string | null }): string | null {
+  const want = `${origin}${HTTP_PATH}`;
+  return got.status === 308 && got.location === want ? null : `http doesn't go to https: ${got.status}${got.location ? ` to ${got.location}` : ', no redirect'}, expected 308 to ${want}`;
+}
+
+async function askHttp(origin: string): Promise<string | null> {
+  const res = await fetch(`${origin.replace(/^https:/, 'http:')}${HTTP_PATH}`, { redirect: 'manual', signal: AbortSignal.timeout(30_000) });
+  await res.arrayBuffer();
+  return httpMiss(origin, { status: res.status, location: res.headers.get('location') });
+}
 
 export interface Answer { status: number; headers: Record<string, string> }
 
@@ -83,24 +112,25 @@ export function expected(probe: Probe, hasFile: (path: string) => boolean, origi
   const url = new URL(probe.path, origin);
   const request = new Request(url, { headers: probe.userAgent ? { 'User-Agent': probe.userAgent } : {} });
   const config = vercel as unknown as VercelConfig;
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = { 'strict-transport-security': HSTS };
   for (const [k, v] of headersFor(config, request, url)) if (COMPARED_HEADERS.includes(k.toLowerCase())) headers[k.toLowerCase()] = v;
   const redirect = redirectFor(config, request, url);
-  if (redirect) return { status: redirect.status, headers: { ...headers, location: redirect.location } };
+  if (redirect) return { status: redirect.status, headers: { ...headers, location: redirect.location, 'cache-control': REDIRECT_CACHE } };
   const isFile = (p: string) => !p.endsWith('/') && p !== '/' && hasFile(p.split('?')[0]);
-  if (isFile(url.pathname)) return { status: 200, headers };
+  if (isFile(url.pathname)) return { status: 200, headers: HASHED_FILE.test(url.pathname) ? { ...headers, 'cache-control': HASHED_FILE_CACHE } : headers };
   // A function, or a rewrite to one or to another address: its own answer, so only "not broken" is expected.
   if (url.pathname.startsWith('/api/')) return { status: 0, anyStatusBelow: 500, headers };
   const target = rewriteFor(config, request, url);
   if (target && (/^https?:/.test(target) || target.startsWith('/api/'))) return { status: 0, anyStatusBelow: 500, headers };
   if (target && isFile(target)) return { status: 200, headers };
-  return { status: 404, headers };
+  return { status: 404, headers: { ...headers, 'cache-control': NOT_KEPT } };
 }
 
 /** The differences between what vercel.json expects and what the copy answered (content type is the file's own). */
 export function expectationMisses(want: Answer & { anyStatusBelow?: number }, got: Answer): string[] {
   const out: string[] = [];
   if (want.anyStatusBelow ? got.status >= want.anyStatusBelow : got.status !== want.status) out.push(`status ${got.status}, expected ${want.anyStatusBelow ? `under ${want.anyStatusBelow}` : want.status}`);
+  if (got.status >= 400 && want.status !== 404 && got.headers['cache-control'] !== NOT_KEPT) out.push(`cache-control: ${got.headers['cache-control'] ?? '(none)'} on an error, expected ${NOT_KEPT}`);
   for (const name of COMPARED_HEADERS.filter(n => n !== 'content-type')) {
     if (name in want.headers && want.headers[name] !== got.headers[name]) out.push(`${name}: ${got.headers[name] ?? '(none)'}, expected ${want.headers[name]}`);
   }
@@ -114,23 +144,30 @@ async function main(): Promise<void> {
   const dist = arg('--expect');
   if (dist) {
     const hasFile = (p: string) => { const f = join(dist, decodeURIComponent(p)); return existsSync(f) && statSync(f).isFile(); };
+    const asset = realAsset(readdirSync(join(dist, 'assets')));
+    if (!asset.length) throw new Error(`No code file under ${join(dist, 'assets')}, so the year-long cache can't be checked.`);
+    list.push(...asset);
     let missed = 0;
     for (const probe of list) {
       const misses = expectationMisses(expected(probe, hasFile, test), await ask(test, probe));
       if (misses.length) { missed++; console.log(`MISS ${probe.path}${probe.userAgent ? ' (preview bot)' : ''}: ${misses.join('; ')}`); }
     }
     console.log(`${list.length - missed} of ${list.length} addresses on ${test} answer as vercel.json says.`);
-    if (missed) process.exit(1);
+    const http = await askHttp(test);
+    console.log(http ? `MISS ${http}` : `http goes to https on ${test}.`);
+    if (missed || http) process.exit(1);
     return;
   }
   let bad = 0;
+  const http = await askHttp(test);
+  if (http) { bad++; console.log(`DIFF ${http}`); }
   for (const probe of list) {
     const [a, b] = await Promise.all([ask(live, probe), ask(test, probe)]);
     await new Promise(resolve => setTimeout(resolve, PACE_MS));
     const diff = differences(a, b);
     if (diff.length) { bad++; console.log(`DIFF ${probe.path}${probe.userAgent ? ' (preview bot)' : ''}: ${diff.join('; ')}`); }
   }
-  console.log(`${list.length - bad} of ${list.length} addresses answer the same on ${test} as on ${live}.`);
+  console.log(`${list.length - bad + (http ? 1 : 0)} of ${list.length} addresses answer the same on ${test} as on ${live}.`);
   if (bad) process.exit(1);
 }
 

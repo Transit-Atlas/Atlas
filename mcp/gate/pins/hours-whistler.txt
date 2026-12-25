@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "endsBefore": "10 PM",
  "routesOnDay": 13,
- "count": 6,
+ "count": 5,
  "routes": [
   {
    "route": "4",
@@ -17,12 +17,6 @@ ok: true
    "name": "20X — Cheakamus Express",
    "first": "7:32 AM",
    "last": "6:04 PM"
-  },
-  {
-   "route": "25",
-   "name": "25 — Whistler Creek",
-   "first": "6:31 AM",
-   "last": "7:13 AM"
   },
   {
    "route": "31",
@@ -43,6 +37,15 @@ ok: true
    "last": "7:46 PM"
   }
  ],
+ "occasionalRoutes": [
+  {
+   "route": "25",
+   "name": "25 — Whistler Creek",
+   "first": "6:31 AM",
+   "last": "7:13 AM"
+  }
+ ],
+ "occasionalNote": "The occasional routes listed apart from the rest also fit: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "2027-04-17",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 17, 2027.",

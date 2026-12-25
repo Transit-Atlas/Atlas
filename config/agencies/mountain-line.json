@@ -17,7 +17,7 @@
   "lastRefreshedAt": "2026-11-02",
   "timezone": "US/Eastern",
   "lastRawArchiveKey": "20301231-2151a3c4f07e3841",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20301231",
@@ -41,7 +41,8 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-21"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -52,5 +53,19 @@
   "lastFeedStart": "20210101",
   "lastTimetableKey": "809ea2441b8bf5b4",
   "timetableChangedAt": "20231228",
-  "lastProcessConfigKey": "59680a2ebcd54544"
+  "lastProcessConfigKey": "59680a2ebcd54544",
+  "cities": [
+    "Morgantown, West Virginia",
+    "Westover, West Virginia",
+    "Granville, West Virginia",
+    "Brookhaven, West Virginia",
+    "Cheat Lake, West Virginia",
+    "Star City, West Virginia",
+    "Cassville, West Virginia",
+    "Blacksville, West Virginia",
+    "Booth, West Virginia",
+    "Bridgeport, West Virginia",
+    "Fairmont, West Virginia",
+    "Pentress, West Virginia"
+  ]
 }

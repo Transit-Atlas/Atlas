@@ -71,6 +71,8 @@ export const ENDED_SCHEDULE_HIDE_DAYS = 90;
 export const PLACEHOLDER_EXPIRY_YEARS = 2;
 /** The most agencies one rank_agencies answer lists: each reads a file, and the hosted MCP's plan allows 50 reads a call, shared with the parent agencies' route-name files (30 went over on the live pilot, 2026-11-22; 20 fits). */
 export const RANK_AGENCIES_MAX = 20;
+/** The most places one rank_agencies answer gives when asked for more than RANK_AGENCIES_MAX: the ones past it carry their place and counts alone, which read no file (Atlas-Internal#1776: a top 30 was pieced together from country rankings and lost a tied agency). */
+export const RANK_PLACES_MAX = 100;
 /** The most routes meeting the bar each rank_agencies row names (Atlas-Internal#1555: full lists ran a PM-peak every-30 ranking to 102,000 characters, which Claude Code refused); the counts stay whole and routes_at_frequency gives one agency's full list. */
 export const RANK_ROUTES_SHOWN = 10;
 /** The most agencies, and routes for each, that find_route lists for a name that didn't settle (CIV-4445: "the 2-3 closest"). */
@@ -85,6 +87,10 @@ export const MCP_VERSIONS_SHOWN = 5;
 export const FIND_ROUTE_FAMILY_MAX = 12;
 /** CIV-4982 (#1537): the farthest apart a station's platforms and bays may be and still be read as one station when a name matches them all (MiWay's Kipling Terminal platforms 3-14). */
 export const STATION_STOPS_MAX_APART_M = 400;
+/** CIV-6368: the farthest apart two stops whose names differ only by letter case may be and still be read as one stop written two ways ("McCaul St", "Mccaul St"); 47 such pairs are farther apart, on other corners or other streets. */
+export const CASE_TWIN_MAX_APART_M = 150;
+/** CIV-6763: how far apart two stop records of one name can be and still be the same stop under two ids (STL's running and next timetables). */
+export const SAME_STOP_MAX_APART_M = 5;
 /** How often the MCP servers re-read a published release's pointer (the data release, the on-demand zones). */
 export const MCP_POINTER_RECHECK_MS = 60_000;
 /** How long the hosted MCP keeps its call log before deleting it (Ryan picked a fixed 12 months, 2026-11-22, #1691). The privacy page states it. */
@@ -117,6 +123,12 @@ export const ON_DEMAND_ZONES_MAX = 20;
  * it only if at least half go that way"): the share of a stop's departures that must head the tagged way for the tag to stay.
  */
 export const STOP_DIRECTION_BEARING_SHARE = 0.5;
+
+/**
+ * CIV-6970 (Atlas-Internal#2169): on a day with this many trips one way or more, one longer trip is not the route's whole line because it runs
+ * once on other day types too: MBTA B has one 32-stop trip a day beside 135 of 23. Smaller days have 2 to 4 (Ontario Northland).
+ */
+export const LONE_LONG_TRIP_DAY_TRIPS = 10;
 
 /**
  * Within one route direction, a shape shorter than this share of the longest is a short turn: the map's analysis shapes

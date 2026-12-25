@@ -8,7 +8,7 @@ import { snapshotsNewestFirst, usableSnapshots } from '../../shared/snapshotOrde
 import { historyDayPeriodValue, historyDayTrunk } from '../../shared/historyYearMap';
 import { buildHistoryNetwork, passesHistoryLimit, valueOf as networkValue } from '../historyNetwork';
 import type { HistoryNetwork } from '../../shared/historyNetwork';
-import { snapshotReadOlderWay } from '../../shared/historyV2Reader';
+import { snapshotReadOlderWay, snapshotReadingWay } from '../../shared/historyV2Reader';
 import { withScheduleChanges } from '../../shared/historyScheduleChanges';
 import { headwayEvery } from '../../shared/headwayText';
 import { LIMITED_SERVICE_LABEL } from '../../shared/noticeCopy';
@@ -77,15 +77,15 @@ export function networkYears(net: HistoryNetwork, day: DayType, key: PeriodKey, 
   for (const year of [...net.years].reverse()) for (const [i, , days] of net.byYear[year] ?? []) if (!newest.has(i)) { const c = days[day]?.[k]; newest.set(i, typeof c === 'number' ? c : null); }
   const years = net.years.map(year => {
     const rows = (net.byYear[year] ?? []).filter(r => r[2][day]);
-    // A year whose schedules store no figure by part of the day on this day (only "no trips" rows): History shows none.
-    if (!rows.some(r => r[2][day]!.some(c => c != null && c !== 'none'))) return { year, figures: `none for ${day}` };
+    // A year whose schedules store no figure by part of the day on this day (only "no trips" or limited rows): History shows none.
+    if (!rows.some(r => r[2][day]!.some(c => typeof c === 'number'))) return { year, figures: `none for ${day}` };
     const cell = (r: typeof rows[number]) => r[2][day]![k];
     const passing = rows.filter(r => passesHistoryLimit(networkValue(cell(r)), minutes, key));
     const doubtful = passing.filter(r => { const c = cell(r); return isDoubtfulHistoryFigure(typeof c === 'number' ? c : null, newest.get(r[0]) ?? null); });
     const meeting = passing.filter(r => !doubtful.includes(r));
     const carried = meeting.filter(r => r[1] != null);
     return {
-      year, routesMeeting: meeting.length, routesRunning: rows.filter(r => { const c = cell(r); return c != null && c !== 'none'; }).length,
+      year, routesMeeting: meeting.length, routesWithFrequency: rows.filter(r => typeof cell(r) === 'number').length,
       routes: meeting.map(r => name(r[0])).sort(compareRouteNumber),
       ...(carried.length ? { carriedFromOlderSchedule: carried.map(r => `${name(r[0])} (${r[1]})`) } : {}),
       ...(doubtful.length ? { notCountedDoubtful: doubtful.map(r => `${name(r[0])}: ${headwayEvery(cell(r) as number)}`) } : {}),
@@ -93,21 +93,32 @@ export function networkYears(net: HistoryNetwork, day: DayType, key: PeriodKey, 
   });
   // Round 4 H9: an assistant diffed two years' route lists by hand and listed a route already meeting the bar as new.
   // Each year with figures names the routes that meet the bar now but didn't in the year before it, and the reverse,
-  // apart from routes with no service in this part of the day in one of the two years (History may hold no schedule
-  // for them that year, #2235), which are named on their own.
-  const runningIn = (year: number) => new Set((net.byYear[year] ?? []).filter(r => { const c = r[2][day]?.[k]; return c != null && c !== 'none'; }).map(r => name(r[0])));
-  let before: { routes: string[]; running: Set<string> } | null = null;
+  // apart from routes with no figure in this part of the day in one of the two years. CIV-7215 (#2264): "no service" is
+  // said only where History recorded no trips ('none'); a blank or limited cell, or no schedule that year, is no figure.
+  const readingIn = (year: number) => {
+    const out = new Map<string, 'figure' | 'none' | 'unknown'>();
+    for (const r of net.byYear[year] ?? []) {
+      const c = r[2][day]?.[k], n = name(r[0]), read = typeof c === 'number' ? 'figure' : c === 'none' ? 'none' : 'unknown', had = out.get(n);
+      // Two routes with one name: a figure on either counts, and "no service" needs both.
+      out.set(n, !had || had === read ? read : had === 'figure' || read === 'figure' ? 'figure' : 'unknown');
+    }
+    return (route: string) => out.get(route) ?? 'unknown';
+  };
+  let before: { routes: string[]; reading: ReturnType<typeof readingIn> } | null = null;
   return years.map(y => {
     if (!('routes' in y)) return y;
-    const prev = before, running = runningIn(y.year);
-    before = { routes: y.routes, running };
+    const prev = before, reading = readingIn(y.year);
+    before = { routes: y.routes, reading };
     if (!prev) return y;
     const gained = y.routes.filter(r => !prev.routes.includes(r)), lost = prev.routes.filter(r => !y.routes.includes(r));
-    const notRunningBefore = gained.filter(r => !prev.running.has(r)), notRunningNow = lost.filter(r => !running.has(r));
+    const gainedFrom = (was: string) => gained.filter(r => prev.reading(r) === was), lostTo = (now: string) => lost.filter(r => reading(r) === now);
+    const list = (field: string, routes: string[]) => (routes.length ? { [field]: routes } : {});
     return { ...y, sincePreviousYear: {
-      nowMeeting: gained.filter(r => !notRunningBefore.includes(r)), noLongerMeeting: lost.filter(r => !notRunningNow.includes(r)),
-      ...(notRunningBefore.length ? { meetingButNoServiceYearBefore: notRunningBefore } : {}),
-      ...(notRunningNow.length ? { metYearBeforeButNoServiceThisYear: notRunningNow } : {}),
+      nowMeeting: gainedFrom('figure'), noLongerMeeting: lostTo('figure'),
+      ...list('meetingButNoServiceYearBefore', gainedFrom('none')),
+      ...list('meetingButNoFigureYearBefore', gainedFrom('unknown')),
+      ...list('metYearBeforeButNoServiceThisYear', lostTo('none')),
+      ...list('metYearBeforeButNoFigureThisYear', lostTo('unknown')),
     } };
   });
 }
@@ -252,10 +263,10 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
       if (v.kind === 'value') { const bad = suspect(sn, k); cells[k] = { text: bad ? `${historyText(sn, k, v.min)} (doubtful: likely a data error, being checked)` : historyText(sn, k, v.min), minutes: v.min, trunk: shownMainStretch(trunkOf(sn, k), v.min), none: false, doubtful: bad }; }
       else if (v.kind === 'none') cells[k] = { text: 'no service', minutes: null, none: true, doubtful: false };
     }
-    return { label: sn.label, date: ref && /^\d{8}$/.test(ref) ? isoDate(ref) : null, year: sn.year, month: m ? Number(m.slice(5, 7)) : null, today: false, v1: !(sn as unknown as { v2?: unknown }).v2, cells };
+    return { label: sn.label, date: ref && /^\d{8}$/.test(ref) ? isoDate(ref) : null, year: sn.year, month: m ? Number(m.slice(5, 7)) : null, today: false, v1: !(sn as unknown as { v2?: unknown }).v2, readingWay: snapshotReadingWay(sn as unknown as { v2?: unknown; olderReading?: unknown }), cells };
   });
   const todayIso = agencyToday;
-  if (current) dated.push({ label: "Today's schedule", date: todayIso, year: Number(todayIso.slice(0, 4)), month: Number(todayIso.slice(5, 7)), today: true, v1: false, cells: todayFigures });
+  if (current) dated.push({ label: "Today's schedule", date: todayIso, year: Number(todayIso.slice(0, 4)), month: Number(todayIso.slice(5, 7)), today: true, v1: false, readingWay: 'current', cells: todayFigures });
   // The parts of the day History holds for this route in any schedule: a schedule lacking one of them is partial.
   const held = PERIOD_KEYS.filter(k => dated.some(d => d.cells[k] && !d.cells[k]!.none));
   const from = pickSchedule(asks[0], dated, todayIso, held), to = pickSchedule(asks[1], dated, todayIso, held);

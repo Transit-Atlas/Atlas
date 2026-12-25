@@ -17,8 +17,7 @@ type CardGroup = RouteCardModel['groups'][number];
 const destinationKey = (dirId: number | string, d: ShapeProperties) => `${dirIdNum(dirId)}|${(d.headsign ?? '').trim().toLowerCase()}`;
 
 /** A card row reading its trips and the hours they run in, in place of a figure. */
-export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string): CardRow & { kept: true } {
-  const words = keptRowWords(row.feature, period, noNumberWord);
+export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string, words = keptRowWords(row.feature, period, noNumberWord)): CardRow & { kept: true } {
   return {
     ...row,
     id: `${row.id}|kept`,
@@ -27,7 +26,7 @@ export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string):
       const shown = row.display(hoveredHour);
       return {
         ...shown,
-        value: { ...shown.value, isLimited: true, rowNoRegular: false, edgeText: undefined, headway: undefined, headwayLabel: undefined, shownHeadway: undefined, shownThen: undefined, trunkHeadway: undefined, colorHeadway: null },
+        value: { ...shown.value, isLimited: true, rowNoRegular: false, edgeText: undefined, estimated: undefined, headway: undefined, headwayLabel: undefined, shownHeadway: undefined, shownThen: undefined, trunkHeadway: undefined, colorHeadway: null },
         limitedLabel: words,
         pieceNumber: undefined,
       };
@@ -51,6 +50,8 @@ export function keepRowsThatWouldGo(atMapStop: RouteCardModel, atLastStop: Route
   // CIV-6218: a filled-in direction gives way to the other reading's own rows, so a row kept before reads as it did.
   const model = withoutFilledInBeside(atMapStop, atLastStop), today = withoutFilledInBeside(atLastStop, atMapStop);
   const shown = new Set(model.groups.flatMap(g => [
+    // CIV-6940: a row that came off, or took another name, because none of its buses run then is never put back.
+    ...(g.borrowed ?? []).map(d => destinationKey(g.dirId, d)),
     ...g.rows.map(r => destinationKey(g.dirId, r.feature)),
     ...g.spanRows.flatMap(s => (s.feature ? [destinationKey(g.dirId, s.feature)] : [])),
   ]));

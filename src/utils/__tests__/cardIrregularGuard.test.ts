@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { cardIrregularFeatures, cardIrregularRouteKeys } from '../../../shared/frequencySegments';
+import { cardIrregularFeatures, cardIrregularRouteKeys } from '../../../shared/frequencySegmentFilters';
 
 /**
  * CIV-2925 (Ryan, 2026-11-24, "1"): with "hide irregular routes" on, a line whose card reads "Irregular" leaves the map,

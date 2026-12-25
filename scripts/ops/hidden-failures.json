@@ -73,7 +73,9 @@
   },
   "live-report-refresh.yml": {
     "Skip when today's refresh already succeeded": { "hides": 1, "why": "If GitHub can't say when it last ran, it runs again." },
-    "Download the published files": { "hides": 2, "why": "A file not published yet is normal. The log names each one." }
+    "Download the published files": { "hides": 2, "why": "A file not published yet is normal. The log names each one." },
+    "Build the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. The step's own log shows the error." },
+    "Encrypt the trip record": { "hides": 1, "why": "The trip record is extra to the report: a failure there must not stop the report from publishing. Nothing is handed on, so the trip-record job fails and shows it." }
   },
   "mcp-bank-weekly.yml": {
     "Check the key": { "hides": 1, "why": "A condition, not a failure: there is nothing to mask when the link is not set." },
@@ -118,6 +120,7 @@
     "Refresh agency feeds": { "hides": 1, "why": "`read` returns an error at the end of its input even when it worked." },
     "File publisher emails for feeds the gate held": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
     "Feed watch (explain dropped routes)": { "hides": 1, "why": "It must not stop the data release. \"Say which side reports of this refresh failed\" opens an issue." },
+    "Fill missing agency city lists": { "hides": 1, "why": "It must not stop the data release. An agency it misses keeps no city list until the next refresh, and the run page shows a warning." },
     "Regenerate the agency index and catalogs": { "hides": 1, "why": "The run page shows a warning, and the pull request's own checks fail on an old index." },
     "Regenerate the agency exceptions doc": { "hides": 1, "why": "The run page shows a warning, and the pull request's own checks fail on an old doc." },
     "Move the refreshed files onto current main": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },
@@ -136,6 +139,9 @@
     "Summarize the no-write run": { "hides": 5, "why": "A no-write run may have no such files, and a count of none is normal." },
     "Record feed watch API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." },
     "Record link finder API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
+  },
+  "refresh-monday.yml": {
+    "Read the live data pointer through the R2 API": { "hides": 1, "why": "Without the pointer the starter still decides; its message says the live release couldn't be read." }
   },
   "site-page-checks.yml": {
     "Lighthouse and axe": { "hides": 1, "why": "Report only: the scores never block a merge (CIV-4473)." }
@@ -158,5 +164,8 @@
   },
   "worker-check-tag.yml": {
     "Run the check": { "hides": 2, "why": "Keeps the check's exit code for run-checks.sh, then ends with that code." }
+  },
+  "worker-routes.yml": {
+    "job read": { "hides": 1, "why": "Soft only in the daily deploy (report_only). The uptime check alerts when the saved list is missing or over 26 hours old. A hand run fails." }
   }
 }

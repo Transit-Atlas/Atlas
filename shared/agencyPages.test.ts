@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   agencyIntroSentence, agencyMention, agencyTitle, sharedOfficialNames, agencySpansArea, namesList, agencyBreadcrumbs, agencyDatesText, agencyLeadSentence, agencyMapHref, agencyPageDescription, agencyPageH1, agencyPageJsonLd, hasMiddayService,
-  agencyPageData, agencyPagePath, agencyPageTitle, agencyStats, bandCounts, nearbyAgencies, resolveAgencySeo, trimRedundantCity,
-  type AgencyPageRoute, type AgencyPageSummary, bestRoute, modesText, listingEndedNotice, listingEndHasPassed, rushHourOnlyAgency,
+  agencyPageData, agencyPageWords, agencyPagePath, agencyPageTitle, agencyStats, bandCounts, nearbyAgencies, resolveAgencySeo, trimRedundantCity,
+  type AgencyPageRoute, type AgencyPageSummary, bestRoute, modesText, listingEndedNotice, listingEndHasPassed, rushHourOnlyAgency, noMiddayServiceAgency,
 } from './agencyPages';
 import { agencyTodayYmd } from './feedAvailability';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -229,6 +229,35 @@ describe('agencyIntroSentence', () => {
     expect(agencyIntroSentence({ ...base, routes: [] }, 'Hamilton')).toBe('The Hamilton Street Railway has no weekday routes in the data.');
   });
 
+  // CIV-6177: nothing runs until a later day (Telluride's Galloping Goose): the page says when it's back, until that day comes.
+  it('an agency that has stopped for a while says when it is back', () => {
+    const on = (today: string, resumesOn?: string) => agencyIntroSentence({ ...base, routes: [], resumesOn }, 'Hamilton', [], [], undefined, undefined, today);
+    const plain = 'The Hamilton Street Railway has no weekday routes in the data.';
+    expect(on('20261224', '20270110')).toBe('The Hamilton Street Railway isn’t running until January 10.');
+    expect(on('20270109', '20270110')).toContain('until January 10.');
+    expect(on('20270110', '20270110')).toBe(plain);
+    expect(on('20270201', '20270110')).toBe(plain);
+    expect(on('20261224')).toBe(plain);
+  });
+
+  it('by its common name where it has one: the town has not stopped, its bus has', () => {
+    const a = { name: 'Town of Telluride (Galloping Goose)', commonName: 'Galloping Goose', city: 'Telluride', routes: [], resumesOn: '20270110' };
+    expect(agencyIntroSentence(a, 'Telluride', [], [], undefined, undefined, '20261224')).toBe('Galloping Goose isn’t running until January 10.');
+    expect(agencyIntroSentence(a, 'Telluride', [], [], undefined, undefined, '20270110')).toBe('Town of Telluride has no weekday routes in the data.');
+  });
+
+  it('a page not rebuilt since drops that sentence, in its description too, on the day service is back', () => {
+    const plain = 'The Hamilton Street Railway has no weekday routes in the data.';
+    const stopped = { ...TTC, ...base, routes: [], routeCount: 0, connections: [], resumesOn: '29990110' };
+    const data = agencyPageData(stopped, [stopped]);
+    const sentence = 'The Hamilton Street Railway isn’t running until January 10.';
+    expect(agencyPageWords(data, '29990109')).toEqual({ intro: sentence, description: sentence });
+    expect(agencyPageWords(data, '29990110')).toEqual({ intro: plain, description: plain });
+    const open = agencyPageData({ ...stopped, resumesOn: undefined }, [stopped]);
+    expect(open.onceBack).toBeUndefined();
+    expect(agencyPageWords(open, '29990110').intro).toBe(plain);
+  });
+
   it('lists names', () => {
     expect(namesList(['A'])).toBe('A');
     expect(namesList(['A', 'B', 'C'])).toBe('A, B and C');
@@ -360,5 +389,20 @@ describe('rushHourOnlyAgency', () => {
     const dataset = (a: typeof TTC, text?: string) => (agencyPageJsonLd(a, 'https://x/agencies/ttc', 'https://x', undefined, text) as { '@graph': Array<Record<string, unknown>> })['@graph'].find(n => n['@type'] === 'Dataset')!.description;
     expect(dataset(none, intro)).toBe(intro);
     expect(dataset(TTC)).toContain('Route-by-route frequency');
+  });
+});
+
+// Agencies with a page but no regular midday service (and not rush-hour-only) are named in their own line on
+// area and state pages, as rush-hour-only agencies are.
+describe('noMiddayServiceAgency', () => {
+  const route = (r: Partial<AgencyPageRoute>): AgencyPageRoute => ({ name: 'x', longName: null, mode: 3, midday: null, am: null, pm: null, evening: null, overnight: null, ...r });
+  it('is an agency with routes but no midday cadence outside rush hour', () => {
+    expect(noMiddayServiceAgency({ routes: [route({ evening: 60 })] })).toBe(true);
+    expect(noMiddayServiceAgency({ routes: [route({ am: 45, evening: 60 }), route({ overnight: 90 })] })).toBe(true);
+  });
+  it('is not an agency with midday service, a rush-hour-only agency, or an agency with no routes', () => {
+    expect(noMiddayServiceAgency({ routes: [route({ midday: 60 })] })).toBe(false);
+    expect(noMiddayServiceAgency({ routes: [route({ am: 20, pm: 30 })] })).toBe(false);
+    expect(noMiddayServiceAgency({ routes: [] })).toBe(false);
   });
 });

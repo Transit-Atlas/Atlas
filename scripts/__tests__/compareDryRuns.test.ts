@@ -15,10 +15,10 @@ describe('compare-dry-runs (CIV-3951)', () => {
   it('reads each kind off a route row', () => {
     const diffs = diffAgencyRows('ripta', [row()], [row({ tier: '30', departuresInDay: 24, nightService30: true, stopHeadways: { a: 15, b: 30 } })]);
     expect(diffs.map(d => [d.kind, d.what, d.base, d.change])).toEqual([
-      ['map colours', 'tier', '15', '30'],
       ['trip counts', 'departures in the day', '57', '24'],
       ['night values', 'nightService30', 'false', 'true'],
       ['stop figures', 'stop figure', '15', '30'],
+      ['card rows', 'tier', 'tier 15', 'tier 30'],
     ]);
   });
 
@@ -46,7 +46,17 @@ describe('compare-dry-runs (CIV-3951)', () => {
     const diffs = diffAgencyRows('go', [base], [change]);
     expect(diffs.map(d => [d.kind, d.what])).toEqual([['card rows', 'pieceReadings, stretchNamedRow, stretchRole']]);
     // Fields another kind already reports are not repeated here.
-    expect(diffAgencyRows('go', [row()], [row({ tier: '30' })]).map(d => d.kind)).toEqual(['map colours']);
+    expect(diffAgencyRows('go', [row()], [row({ departuresInDay: 24 })]).map(d => d.kind)).toEqual(['trip counts']);
+  });
+
+  it("CIV-6782: a stop's figure is named by the row it was read from, not a few-trip row that repeats it (Kingston 2)", () => {
+    const few = (stops: unknown) => row({ headsign: 'Bus Terminal', headway: null, tier: 'span', stopHeadways: stops });
+    const main = row({ headsign: 'Train Station', headway: 30, tier: '30', stopHeadways: { a: 30, b: 30 } });
+    const stops = (b: ReturnType<typeof row>[], c: ReturnType<typeof row>[]) => diffAgencyRows('kingston', b, c).filter(d => d.kind === 'stop figures').map(d => d.where.split(' to ')[1]);
+    expect(stops([few({})], [few({ a: 30 }), main])).toEqual(['Train Station, stop a']);
+    // A stop where the two rows' figures differ, or no other row: its own name stays.
+    expect(stops([few({})], [few({ a: 60 }), main])).toEqual(['Bus Terminal, stop a']);
+    expect(stops([few({})], [few({ a: 30 })])).toEqual(['Bus Terminal, stop a']);
   });
 
   it('CIV-3943: counts each changed card-row field across rows, most first, and prints the tally', () => {
@@ -54,6 +64,13 @@ describe('compare-dry-runs (CIV-3951)', () => {
     const diffs = [row('stopPeriodCoverageHeadways'), row('stretchRole, stopPeriodCoverageHeadways'), row('stretchRole'), row('stopPeriodCoverageHeadways')];
     expect(cardRowFieldCounts(diffs)).toEqual([['stopPeriodCoverageHeadways', 3], ['stretchRole', 2]]);
     expect(renderSummary(diffs, { compared: 1 })).toContain('Fields: stopPeriodCoverageHeadways 3, stretchRole 2');
+  });
+
+  it('CIV-7034: a changed Shared stretch line is its own kind, once per direction and period, with both readings', () => {
+    const side = (line: unknown) => ['Downtown', 'Airport'].map(headsign => row({ headsign, directionReading: { pmPeak: line, evening: null } }));
+    const diffs = diffAgencyRows('octranspo', side({ headway: 15 }), side({ headway: 30 }));
+    expect(diffs).toEqual([{ kind: 'shared stretch lines', slug: 'octranspo', where: '20 Weekday dir 0 to Downtown', what: 'pmPeak', base: '{"headway":15}', change: '{"headway":30}' }]);
+    expect(renderSummary(diffs, { compared: 1 })).toContain('| shared stretch lines | 1 | 1 |');
   });
 
   it('reads gate verdicts and flag levels', () => {
@@ -94,7 +111,7 @@ describe('compare-dry-runs (CIV-3951)', () => {
     };
     const { diffs, compared, notes } = compareSides(readSide(side('base', '15')), readSide(side('change', '30')));
     expect(compared).toBe(1);
-    expect(diffs.map(d => d.kind)).toEqual(['map colours']);
+    expect(diffs.map(d => d.kind)).toEqual(['card rows']);
     expect(notes[0]).toMatch(/no period-figures\.json/);
   });
 

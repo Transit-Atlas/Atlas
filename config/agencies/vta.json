@@ -30,18 +30,31 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-57/latest.zip",
   "lastFeedExpiry": "20270110",
   "lastFeedVersion": "2026-12-08_14:59",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "cities": [
     "San Jose, California",
-    "Santa Clara, California",
-    "Cupertino, California",
-    "Milpitas, California",
     "Sunnyvale, California",
+    "Santa Clara, California",
     "Mountain View, California",
+    "Milpitas, California",
+    "Palo Alto, California",
     "Gilroy, California",
-    "Palo Alto, California"
+    "Campbell, California",
+    "Cupertino, California",
+    "Saratoga, California",
+    "Los Gatos, California",
+    "Morgan Hill, California",
+    "Los Altos, California",
+    "San Martin, California",
+    "Los Altos Hills, California",
+    "Fruitdale, California",
+    "Stanford, California",
+    "Burbank, California",
+    "Alum Rock, California",
+    "Monte Sereno, California",
+    "Cambrian Park, California"
   ],
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270110",
@@ -55,15 +68,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 309,
+      "featureCount": 296,
       "feedExpiry": "20270110",
-      "routeCount": 67,
+      "routeCount": 61,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.vta.org/gtfs_vta.zip",
@@ -92,7 +105,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "84c5bef246df8731",
+  "lastServiceWeek": "b4cf7650ab821db7",
   "feedObtainedAt": "20261214",
   "lastFeedStart": "20261026",
   "lastRawArchiveKey": "20270110-3ad1056ce7f8d191",
@@ -107,5 +120,6 @@
     }
   },
   "lastProcessConfigKey": "cf41cc6febe74274",
-  "nextResumeDate": "20270103"
+  "nextResumeDate": "20270103",
+  "historyWaiting": "holiday"
 }

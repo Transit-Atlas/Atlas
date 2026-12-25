@@ -35,7 +35,7 @@ describe('meetingFromRoutes', () => {
     for (let s = 1; s <= 40; s++) {
       const all = routes(s, 30);
       for (const period of PERIOD_KEYS) for (const every of [10, 15, 20, 30, 60]) {
-        const { best: _best, someTripsOnly: _some, partOfPeriod: _part, ...rest } = meetingFromRoutes(all, period, every);
+        const { best: _best, someTripsOnly: _some, partOfPeriod: _part, slower: _slower, ...rest } = meetingFromRoutes(all, period, every);
         expect(rest).toEqual(oldBlock(all, period, every));
       }
     }

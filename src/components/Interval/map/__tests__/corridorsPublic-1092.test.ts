@@ -24,7 +24,7 @@ describe('the corridors layer reads the published file', () => {
 
   it('the published reader asks for the new stretches key, not the corridors one', () => {
     const src = read('src/lib/agencyGeo.ts');
-    expect(src).toContain('${agency.slug}${STRETCHES_SUFFIX}');
+    expect(src).toContain('dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly, STRETCHES_SUFFIX)');
     expect(read('shared/config.ts')).toContain('stretchesUrl: `${base}/${agencyStretchesKey(slug)}`');
   });
 });

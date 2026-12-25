@@ -39,6 +39,7 @@ export function useHistoryMapOverlaySync({ pickedRef, active, openAgencyHistory,
       selectedYear: selectedYear > 0 ? selectedYear : undefined,
       yearRoutes,
       day: view.day,
+      pastYear: selectedYear > 0 && latestYear != null && selectedYear < latestYear,
       opening: !pickedRef.current,
     });
   }, [active, openAgencyHistory, openAgencyShapes, selectedRouteShortName, setOverlay, selectedYear, historyColorMode, view, membersOf, pickedRef, darkMap]);

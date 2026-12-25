@@ -2,8 +2,9 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { mcpPackOf, mcpReuseGroup, packAware, packFiles, packIndexPath, splitPaths, splitStore, urlReader, type SplitManifest } from '../mcpSplitStore';
+import { isPackFile, mcpPackOf, mcpReuseGroup, packAware, packFiles, packIndexPath, splitPaths, splitStore, urlReader, type SplitManifest } from '../mcpSplitStore';
 import { folderReader } from '../../mcp/folderReader';
+import { packHash } from '../../mcp/packFolder';
 
 // CIV-6370 fix 3: a release's per-route files sit in one pack per agency, and every reader gives each file back as built.
 const rows = (n: number) => ({ rows: [{ routeId: `r${n}`, headwayByPeriod: { midday: 10 + n }, label: 'Montréal → Côte-des-Neiges' }], names: { s1: 'Gare Saint-Lambert' } });
@@ -22,7 +23,7 @@ const logical: Array<[string, unknown]> = [
   [splitPaths.historyNetwork('stm'), { years: [2024] }],
 ];
 const texts = logical.map(([p, v]) => [p, JSON.stringify(v)] as const);
-const packedRelease = () => new Map(packFiles(texts).map(([p, t]) => [p, p === splitPaths.manifest ? JSON.stringify({ ...JSON.parse(t), packs: true }) : t]));
+const packedRelease = (files: ReadonlyArray<readonly [string, string]> = texts) => new Map(packFiles(files, packHash).map(([p, t]) => [p, p === splitPaths.manifest ? JSON.stringify({ ...JSON.parse(t), packs: true }) : t]));
 
 describe('pack layout', () => {
   it('packs every per-route file inside its agency\'s own folder, so reuse groups are unchanged', () => {
@@ -34,7 +35,7 @@ describe('pack layout', () => {
   });
 
   it('turns 7 per-route files into 4 packs (rows for two agencies, one timetable, one History) and their 4 indexes, leaving every other file as it was', () => {
-    const packed = packFiles(texts);
+    const packed = packFiles(texts, packHash);
     expect(packed).toHaveLength(logical.length - 7 + 8);
     expect(packed.map(([p]) => p).filter(p => !p.includes('.pack')).sort()).toEqual(texts.map(([p]) => p).filter(p => !mcpPackOf(p)).sort());
   });
@@ -55,6 +56,24 @@ describe('readers give each packed file back as built', () => {
   it('reads a release without packs as before', async () => {
     const read = memory(new Map(texts));
     for (const [p, v] of logical) expect(await read(p)).toEqual(v);
+  });
+
+  // CIV-6257: the morning rebuild rewrites a live release's folder while the hosted MCP reads it, with its indexes already loaded.
+  it('while a live release is rewritten: an index already read, a new index and a store opened midway all read whole files', async () => {
+    const changed = texts.map(([p, t]) => [p, p === splitPaths.rows('stm', 'Saturday', '51') ? JSON.stringify({ ...rows(2), more: 'a longer row, so every later file in the pack moves' }) : t] as const);
+    const next = packedRelease(changed), live = packedRelease();
+    const early = memory(live);
+    expect(await early(splitPaths.rows('stm', 'Weekday', '51'))).toEqual(rows(1));
+    const steps = [...next].filter(([p]) => p !== splitPaths.manifest).sort(([a], [b]) => Number(isPackFile(b)) - Number(isPackFile(a)));
+    for (const [p, t] of steps) {
+      live.set(p, t);
+      expect(await early(splitPaths.rows('stm', 'Weekday', '51'))).toEqual(rows(1));
+      expect(await early(splitPaths.rows('stm', 'Saturday', '51'))).toEqual(rows(2));
+      const midway = memory(live);
+      expect(await midway(splitPaths.rows('stm', 'Weekday', '51'))).toEqual(rows(1));
+      expect(await midway(splitPaths.rows('stm', 'Saturday', '51'))).toMatchObject(rows(2));
+    }
+    expect(await memory(live)(splitPaths.rows('stm', 'Saturday', '51'))).toHaveProperty('more');
   });
 
   let dir = '';
@@ -95,7 +114,7 @@ describe('readers give each packed file back as built', () => {
     const seen: string[] = [];
     const store = splitStore(urlReader('https://data.invalid/atlas/releases/release-a/mcp', undefined, server(files, true, seen)));
     expect(await store.routeRows!('stm', 'Weekday', '51')).toEqual(rows(1).rows);
-    expect(seen).toContain('atlas/releases/release-old/mcp/agencies/stm/rows.pack');
+    expect(seen.some(k => /^atlas\/releases\/release-old\/mcp\/agencies\/stm\/rows-[0-9a-f]{32}\.pack$/.test(k))).toBe(true);
     expect(seen).toContain('atlas/releases/release-old/mcp/agencies/stm/rows.pack.json');
   });
 });

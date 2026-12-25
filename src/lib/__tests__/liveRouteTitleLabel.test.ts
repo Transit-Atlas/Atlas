@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { liveRouteTitleLabel } from '../liveReportData';
+import { routeLabels } from '../../../shared/format';
 
 // The Live report title is parsed into short and long parts once and labelled by routeLabels (shared/format.ts),
 // so it reads as the map card does: the number or code bold, the name lighter, leading zeros dropped.
@@ -23,4 +24,12 @@ describe('liveRouteTitleLabel', () => {
   it('leaves a name-first title whole under a feed id address', () => {
     expect(liveRouteTitleLabel('Viva Blue', '60102')).toEqual({ primary: 'Viva Blue', text: 'Viva Blue' });
   });
+  // CIV-6166: with the route's own names (the file's routeName), the title is the map card's, nothing parsed. Seven live titles
+  // read otherwise when parsed: Burlington files its routes by route id (372 is its 2), and YRT's Viva titles repeat the line.
+  it('labels the route by its own names when the file has them, as the map card does', () => {
+    expect(liveRouteTitleLabel('2 Brant', '372', { shortName: '2', longName: 'Brant' })).toEqual(routeLabels({ shortName: '2', longName: 'Brant' }));
+    expect(liveRouteTitleLabel('2 Brant', '372', { shortName: '2', longName: 'Brant' }).text).toBe('2 — Brant');
+    expect(liveRouteTitleLabel('purple A VIVA PURPLE A', '60301', { shortName: 'purple A', longName: 'VIVA PURPLE A' })).toEqual(routeLabels({ shortName: 'purple A', longName: 'VIVA PURPLE A' }));
+  });
 });
+

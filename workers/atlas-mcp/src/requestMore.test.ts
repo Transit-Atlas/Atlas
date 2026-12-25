@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { LinearClient } from '../../../scripts/agents/lib/linear';
+import { LinearClient } from '../../../shared/linearClient';
 import { deleteAnsweredEmails, EMAIL_COMMENT_PREFIX, fileRequest, parseRequest, REQUEST_ISSUE, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, requestDescription, requestIssueTitle, requestPage, requestToolText, submitRequest } from './requestMore';
 
 const fields = (f: Record<string, unknown>) => (k: string) => f[k];

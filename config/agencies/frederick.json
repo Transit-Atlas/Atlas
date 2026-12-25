@@ -20,7 +20,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2432/latest.zip",
-  "lastFeedCheckAt": "20261215",
+  "lastFeedCheckAt": "20261221",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -43,31 +43,69 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-15"
+    "checkedAt": "2026-12-21"
   },
-  "lastRawArchiveKey": "20270113-913a70d68afc37fa",
-  "lastFeedContentKey": "a6857e3739d439da",
+  "lastRawArchiveKey": "20270119-516bec9d8d941464",
+  "lastFeedContentKey": "7b7f9d5c205e5cde",
   "lastFeedExpiry": "20271231",
   "lastPeekedExpiry": "20271231",
-  "lastFeedStart": "20261213",
+  "lastFeedStart": "20261219",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-15",
+  "lastRefreshedAt": "2026-12-21",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "7fe9309e5f6a0348",
-  "feedObtainedAt": "20261214",
+  "feedObtainedAt": "20261221",
   "lastTimetableKey": "b734d1bd8ba5647d",
   "timetableChangedAt": "20261127",
   "noFeedEndRolling": true,
   "noFeedEnd": true,
+  "preprocess": "fill-partly-timed-stops",
+  "keepBlankDirections": [
+    "6155",
+    "6164"
+  ],
+  "refStopOverrides": [
+    {
+      "routeShortName": "50",
+      "directionId": 0,
+      "stopId": "162844",
+      "issue": "https://github.com/Transit-Atlas/Atlas-Internal/issues/2255",
+      "date": "2026-12-24",
+      "reason": "Toward Waverley, the middle stop is one the feed times on only some buses, and the filled-in times made a bus every 30 minutes read as every 33; read at 162844, which the feed times on every 50, the stop it was read at before."
+    }
+  ],
   "exceptionNotes": {
+    "keepBlankDirections": {
+      "reason": "Routes 20 and BJS stay as the feed has them. It leaves some of their stop times blank too, and nobody has checked that those buses stop there, so only route 50 is filled in.",
+      "issue": "CIV-7161",
+      "date": "2026-12-24"
+    },
+    "preprocess": {
+      "reason": "The feed times some stops of route 50 on only some of its buses, so a bus about every 30 minutes read as one every 60. The buses without a time take the same minutes over the same streets, so they do stop there. Only those stops are filled in.",
+      "issue": "CIV-7161",
+      "date": "2026-12-24"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",
       "date": "2026-12-15"
     }
   },
-  "lastProcessConfigKey": "b14454b9dea80eb5"
+  "lastProcessConfigKey": "b14454b9dea80eb5",
+  "cities": [
+    "Frederick, Maryland",
+    "Ballenger Creek, Maryland",
+    "Brunswick, Maryland",
+    "Emmitsburg, Maryland",
+    "Spring Ridge, Maryland",
+    "Thurmont, Maryland",
+    "Walkersville, Maryland",
+    "Jefferson, Maryland",
+    "Point of Rocks, Maryland",
+    "Leesburg, Virginia"
+  ],
+  "historyWaiting": "holiday"
 }

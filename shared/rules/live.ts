@@ -312,8 +312,47 @@ export const LIVE_UNAVAILABLE_PACES = 4;
 
 // ---- Archive ----
 
-/** The R2 bucket every archived agency is recorded to (CIV-1906: one Live bucket, kept 60 days). */
+/** The R2 bucket every archived agency is recorded to (CIV-1906: one Live bucket, kept LIVE_RAW_KEPT_DAYS). */
 export const DEFAULT_LIVE_ARCHIVE_BUCKET = 'atlas-live';
+/**
+ * CIV-5823: the days atlas-live's lifecycle rule keeps every raw snapshot (60 since CIV-1906), the one value the rule is
+ * set and checked from (scripts/ops/live-lifecycle.ts; the weekly live-weekly-summary.yml job fails when the bucket's
+ * rule says otherwise). How long to keep them is with Ryan (CIV-5823); a change here goes with --apply.
+ */
+export const LIVE_RAW_KEPT_DAYS = 60;
+/**
+ * CIV-5823 (Ryan, 2026-12-16, "1 I think"): the raw recordings are kept LIVE_RAW_KEPT_DAYS, plus a small record of every
+ * trip forever: per agency per service date, every trip's date, trip id, vehicle id and actual time and lateness at each
+ * stop, plus the runs that matched no timetable trip (scripts/live/live-trip-record.ts). One gzipped file per agency per
+ * date at `trips/<agency>/<YYYY-MM-DD>.json.gz` in atlas-live, written once and never overwritten or deleted.
+ */
+export const LIVE_TRIP_RECORD_PREFIX = 'trips/';
+/** The agencies whose trip record is built inside live-report-refresh.yml (from the analysis it has already done), not by live-trip-record.yml. */
+export const LIVE_TRIP_RECORD_IN_REPORT_REFRESH: readonly string[] = ['ttc'];
+/**
+ * Agencies whose daily trip record waits (CIV-5823, 2026-12-24): Live's analysis drops whole trips on routes that end where they start
+ * (Transit-Atlas/Atlas-Internal#2269), and a saved day is never replaced. Kingston loses about 46 trips a day; Edmonton has 35 such
+ * routes and isn't measured yet. Their recordings are kept, so their days are filled in once the fix is live: empty this list then.
+ */
+export const LIVE_TRIP_RECORD_ON_HOLD: readonly string[] = ['kingston', 'edmonton'];
+/**
+ * The switch for the trip record's R2 writes, on since Ryan's go-ahead (CIV-5823, 2026-12-21). OFF: the job counts and sizes
+ * the files it would make, and saves nothing. The write step uses the write-capable R2 keys (secrets R2_ACCESS_KEY_ID and
+ * R2_SECRET_ACCESS_KEY, bucket atlas-live) only when this is true.
+ */
+export const LIVE_TRIP_RECORD_WRITES = true;
+/**
+ * The raw recorder prefixes in atlas-live, the only ones the delete rule may name: the v2 snapshots, the hour packs, the
+ * counted hours, the v1 positions, and (scripts/ops/live-lifecycle.ts adds them) each trip-update feed's own `<slug>/`.
+ * LIVE_TRIP_RECORD_PREFIX is never among them.
+ */
+export const LIVE_RAW_PREFIXES: readonly string[] = ['live/', 'packs/', 'hour-trips/', 'positions/'];
+/**
+ * The raw-recordings delete rule is paused (Ryan, 2026-12-16): it goes back on (true) only after the trip record has read
+ * every kept day. While false, scripts/ops/live-lifecycle.ts's check fails if any rule would delete a raw prefix, so nothing
+ * expires unread; with either value it fails if any rule could delete LIVE_TRIP_RECORD_PREFIX.
+ */
+export const LIVE_RAW_DELETE_RULE_ON = false;
 /**
  * Agencies archived to a bucket of their own (each archiver's wrangler file binds the same one: liveRules.test.ts). None
  * since CIV-1906 moved Kingston into atlas-live; kept so a future agency that needs its own bucket says so in one place.
@@ -454,8 +493,9 @@ export const LIVE_CARD_CHANGE_MS = 300;
 export const LIVE_CARD_FOLDED_STOPS = 3;
 
 /**
- * CIV-5237: the most service dates one Live report run reads, what the recorder keeps of archived positions: the trend
- * backfill's longest window (live-report-refresh.yml's days input and live-gtfs-for-window's --days both stop here).
+ * CIV-5237: the most service dates one Live report run reads: the trend backfill's longest window (live-report-refresh.yml's
+ * days input and live-gtfs-for-window's --days both stop here). A report window, not the bucket's retention: it must stay
+ * within LIVE_RAW_KEPT_DAYS (CIV-5823 guard).
  */
 export const LIVE_ARCHIVE_KEPT_DAYS = 56;
 

@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync, existsSync, renameSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { R2_PUBLIC_URL } from '../../shared/config';
+import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
 
 export type Feature = { geometry: { type: string }; properties: Record<string, unknown> };
 
@@ -18,7 +19,8 @@ export function pruneReleaseCache(releaseId: string, cacheRoot: string | null = 
   for (const dir of readdirSync(cacheRoot)) if (dir !== releaseId) rmSync(join(cacheRoot, dir), { recursive: true, force: true });
 }
 
-type RouteFile = { features: Feature[] };
+/** CIV-6177: resumingRoutes is each route between seasons and the first day it runs again (yyyymmdd, pipeline/seasonalPause.ts). */
+type RouteFile = { features: Feature[]; resumingRoutes?: Record<string, string> };
 const isRouteFile = (data: unknown): data is RouteFile => Array.isArray((data as RouteFile | null)?.features);
 
 /**
@@ -27,11 +29,11 @@ const isRouteFile = (data: unknown): data is RouteFile => Array.isArray((data as
  * from a stopped run is never read.
  */
 export async function getReleaseAgency(
-  release: { releaseId: string; agencyPrefix: string },
+  release: AgencyFilePointer,
   slug: string,
   cacheRoot: string | null = useCache ? CACHE_ROOT : null,
 ): Promise<RouteFile> {
-  const url = `${R2_PUBLIC_URL}/${release.agencyPrefix}/${slug}.json`;
+  const url = `${R2_PUBLIC_URL}/${agencyFileKey(release, slug)}`;
   if (!cacheRoot) return (await fetchJson(url, isRouteFile)).data;
   const dir = join(cacheRoot, release.releaseId);
   const file = join(dir, `${slug}.json`);

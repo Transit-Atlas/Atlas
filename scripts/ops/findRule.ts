@@ -2,24 +2,24 @@
  * CIV-4412 (Ryan, 2026-12-07, "You decide then"; option 1, step 1): look a rule, a shared value or one of Ryan's past
  * answers up before asking him or building a copy. A plain word search over the places those live: the decision log and
  * topic rules, the rules repo (~/Developer/Agents), every chat's memory folder, shared values (each exported constant with
- * the note above it), the GitHub issue titles, the nightly copy of Linear answers and the local Atlas-Internal clone's
+ * the note above it), the GitHub issue titles, the Linear bug titles (CIV-7185), the copy of Linear answers and the local Atlas-Internal clone's
  * studies (CIV-4855) when present. Each hit gives the
  * source file:line (or issue / item ID) and the line itself, so a chat quotes his words rather than paraphrasing them.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { ISSUES_REPO } from '../agents/lib/github';
 import { ATLAS_INTERNAL_HOME_PATH, atlasInternalDir } from '../lib/atlasInternal';
 
-export type SourceKind = 'rules' | 'decisions' | 'docs' | 'agents' | 'memory' | 'shared' | 'issues' | 'linear';
+export type SourceKind = 'rules' | 'decisions' | 'docs' | 'agents' | 'memory' | 'shared' | 'issues' | 'bugs' | 'linear';
 
 export interface Chunk { kind: SourceKind; file: string; line: number; text: string }
 export interface Hit extends Chunk { score: number }
 
 /** Source weights: a settled rule outranks the log that records it, which outranks notes and titles. */
-const KIND_WEIGHT: Record<SourceKind, number> = { rules: 0.3, decisions: 0.2, agents: 0.2, memory: 0.15, linear: 0.15, shared: 0.1, docs: 0.05, issues: 0.05 };
+const KIND_WEIGHT: Record<SourceKind, number> = { rules: 0.3, decisions: 0.2, agents: 0.2, memory: 0.15, linear: 0.15, shared: 0.1, docs: 0.05, issues: 0.05, bugs: 0.05 };
 
 const STOP = new Set('a an and are as at be by for from has have i in is it its of on or so that the this to was we were what when where which who why will with how does do did should would can could not no our your you my me us they them their there then than too very just also into out up about if but all any each one only own same some such'.split(' '));
 
@@ -30,7 +30,8 @@ export function stem(word: string): string {
   return w;
 }
 
-export const termsOf = (q: string): string[] => [...new Set(q.split(/\s+/).map(stem).filter(w => w.length > 1 && !STOP.has(w)))];
+/** The query's words. A hyphen splits one, as it does in a line's words, so "Bee-Line" finds "Bee-Line" (CIV-7185). */
+export const termsOf = (q: string): string[] => [...new Set(q.split(/[\s-]+/).map(stem).filter(w => w.length > 1 && !STOP.has(w)))];
 
 const lineStems = (text: string): string[] => text.split(/[^A-Za-z0-9]+/).filter(Boolean).map(stem);
 
@@ -96,14 +97,15 @@ export const issuesStale = (mtimeMs: number | null, now: number): boolean => mti
 
 /**
  * When the titles' copy is missing or over a day old, starts a refresh in the background (gh, read-only) and returns at
- * once: this run reads the copy it has, the next one the fresh copy. The copy is written whole, then moved into place.
+ * once: this run reads the copy it has, the next one the fresh copy. The copy is written whole, then moved into place, each
+ * refresh through its own file, so two at once can't write over each other (CIV-6663).
  */
 export function refreshIssuesIfStale(now = Date.now()): boolean {
   const mtime = existsSync(ISSUES_FILE) ? statSync(ISSUES_FILE).mtimeMs : null;
   if (!issuesStale(mtime, now)) return false;
   mkdirSync(FIND_RULE_CACHE, { recursive: true });
-  const tmp = `${ISSUES_FILE}.tmp`;
-  const cmd = `gh issue list --repo ${ISSUES_REPO} --state all --limit 3000 --json number,title,state > "${tmp}" && mv "${tmp}" "${ISSUES_FILE}"`;
+  const tmp = `${ISSUES_FILE}.${process.pid}.tmp`;
+  const cmd = `gh issue list --repo ${ISSUES_REPO} --state all --limit 3000 --json number,title,state > "${tmp}" && mv "${tmp}" "${ISSUES_FILE}" || rm -f "${tmp}"`;
   spawn('/bin/sh', ['-c', cmd], { detached: true, stdio: 'ignore' }).unref();
   return true;
 }
@@ -114,6 +116,36 @@ export function refreshIssuesIfStale(now = Date.now()): boolean {
  */
 export const ATLAS_INTERNAL_DIR = ATLAS_INTERNAL_HOME_PATH;
 export const ATLAS_INTERNAL_STUDIES = ['studies'];
+
+/** The issue titles as chunks; none when the copy is missing. A copy that doesn't read is deleted, so the next run fetches it again (CIV-6663). */
+export function issueChunks(file = ISSUES_FILE): Chunk[] {
+  if (!existsSync(file)) return [];
+  let issues: Array<{ number: number; title: string; state: string }>;
+  try { issues = JSON.parse(readFileSync(file, 'utf8')); } catch {
+    rmSync(file, { force: true });
+    console.error('find-rule: the copy of the GitHub issue titles was damaged, so it was deleted and no issues were searched. The next run fetches it again.');
+    return [];
+  }
+  return issues.map(i => ({ kind: 'issues', file: `#${i.number}`, line: 0, text: `${i.title} (${i.state.toLowerCase()})` }));
+}
+
+/** One Linear bug in the copy refreshLinearBugs keeps (findRuleBugs.ts, CIV-7185). */
+export interface LinearBug { identifier: string; title: string; state: string }
+
+export const linearBugsFile = (home = homedir()): string => join(home, '.cache', 'atlas-find-rule', 'linear-bugs.json');
+
+/** The bug titles as chunks; none when the copy is missing. A damaged copy is deleted, so the next run fetches it again. */
+export function linearBugChunks(home = homedir()): Chunk[] {
+  const file = linearBugsFile(home);
+  if (!existsSync(file)) return [];
+  let bugs: LinearBug[];
+  try { bugs = JSON.parse(readFileSync(file, 'utf8')); } catch {
+    rmSync(file, { force: true });
+    console.error('find-rule: the copy of the Linear bug titles was damaged, so it was deleted and no Linear bugs were searched. The next run fetches it again.');
+    return [];
+  }
+  return bugs.map(b => ({ kind: 'bugs', file: b.identifier, line: 0, text: `${b.title} (${b.state})` }));
+}
 
 /** Every source on this Mac, read fresh each run (a few MB of text; well under a second). */
 export function loadChunks(repo: string, home = homedir()): Chunk[] {
@@ -132,9 +164,8 @@ export function loadChunks(repo: string, home = homedir()): Chunk[] {
     for (const f of walk(join(projects, p, 'memory'), md)) chunks.push(...markdownChunks('memory', show(f), readFileSync(f, 'utf8')));
   }
   for (const f of walk(join(repo, 'shared'), p => p.endsWith('.ts') && !p.includes('__tests__') && !p.endsWith('.test.ts'))) chunks.push(...sharedChunks(show(f), readFileSync(f, 'utf8')));
-  if (existsSync(ISSUES_FILE)) for (const i of JSON.parse(readFileSync(ISSUES_FILE, 'utf8')) as Array<{ number: number; title: string; state: string }>) {
-    chunks.push({ kind: 'issues', file: `#${i.number}`, line: 0, text: `${i.title} (${i.state.toLowerCase()})` });
-  }
+  chunks.push(...issueChunks());
+  chunks.push(...linearBugChunks(home));
   const linear = join(FIND_RULE_CACHE, 'linear-answers.md');
   if (existsSync(linear)) chunks.push(...markdownChunks('linear', show(linear), readFileSync(linear, 'utf8')));
   return chunks;
@@ -146,4 +177,24 @@ export function hitLine(h: Hit, width = 240): string {
   let t = h.text;
   if (t.length > width) { const q = Math.max(0, t.search(/["“]/) - 40); t = (q ? '…' : '') + t.slice(q, q + width) + '…'; }
   return `${where}  [${h.kind}]  ${t}`;
+}
+
+/** The most Linear bugs a run lists. */
+const BUGS_SHOWN = 8;
+
+/**
+ * What a run prints: the hits, then the Linear bugs whose titles match, in a list of their own (CIV-7185): in one list,
+ * eight rules that share the words hid the bug being looked for. A failed refresh of the bugs is said first.
+ */
+export function runLines(chunks: readonly Chunk[], query: string, limit: number, bugsWarning: string | null): string[] {
+  const hits = search(chunks.filter(c => c.kind !== 'bugs'), query, limit);
+  const bugs = search(chunks.filter(c => c.kind === 'bugs'), query, Infinity);
+  const shown = bugs.slice(0, BUGS_SHOWN);
+  const count = bugs.length > shown.length ? `${bugs.length} match, the closest ${shown.length}` : `${bugs.length}`;
+  return [
+    ...(bugsWarning ? [bugsWarning] : []),
+    ...(hits.length ? hits.map(h => hitLine(h)) : [`No rule, value or past answer found for "${query}". Try fewer or other words; if it isn't written down, ask (and log the answer).`]),
+    ...(bugsWarning && !bugs.length ? [] : [bugs.length ? `Linear bugs, open and closed (${count}):` : 'Linear bugs, open and closed: none match.']),
+    ...shown.map(h => hitLine(h)),
+  ];
 }

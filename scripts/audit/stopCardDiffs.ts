@@ -18,6 +18,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { TimePeriod } from '../../shared/cardTypes.js';
+import { stopRowWords } from '../../shared/stopRowText.js';
 import { DAY_TYPES } from '../../shared/rules/days.js';
 import { PERIOD_KEYS } from '../../shared/rules/periods.js';
 import type { AgencyStopEdges, attachStopEdges } from '../../shared/stopEdges.js';
@@ -58,8 +59,22 @@ export const ROUTE_LIST_ROW = '(route list)';
 /** A row as the card shows it: its figure and its words. */
 export interface StopCardRow { figure: number | null; words: string }
 
-const wordsOf = (b: { tripsText?: string; periodText?: string; rangeLow?: number; sharedEdge?: { text: string } }) =>
-  [b.tripsText, b.periodText, b.rangeLow != null ? `from ${b.rangeLow}` : undefined, b.sharedEdge?.text].filter(Boolean).join(' · ');
+type CompareBranch = { tripsText?: string; periodText?: string; rangeLow?: number; overnightCard?: true; directionId?: number; sharedEdge?: { text: string; every?: number | null } };
+
+/**
+ * CIV-6452: a row as the card shows it (stopRowWords, shared with StopRouteGroup): the period reading, the trips or
+ * "Irregular" in place of a number, or the number alone with its "from" low. A shared stretch's words are the card's own
+ * line (rowsOfSharedStretch), never added to a row: the compare printed "every 20, Irregular" and repeated phrases no
+ * card shows.
+ */
+export function cardRow(b: CompareBranch, figure: number | null, period: TimePeriod): StopCardRow {
+  const shown = stopRowWords({ hw: figure, periodText: b.periodText, tripsText: b.tripsText, overnightCard: b.overnightCard }, period);
+  if (shown.limited) return { figure: null, words: shown.label ?? '' };
+  return { figure, words: b.rangeLow != null ? `from ${b.rangeLow}` : '' };
+}
+
+/** The card's "Shared stretch" line for one direction, where its destinations share the stop and an edge gives words. */
+export const SHARED_STRETCH_ROW = '(shared stretch)';
 
 /**
  * One agency's stop-card rows: "<route>|<day>|<period>|<destination>" to each stop's row ("<stop>" to the row). Each side's
@@ -107,8 +122,12 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
               const nth = (seen.get(head) ?? 0) + 1;
               seen.set(head, nth);
               const key = `${r.shortName || routeId}|${day}|${period}|${head}${nth > 1 ? ` (${nth})` : ''}`;
-              const row = { figure: code.rowHeadway(b, period) ?? null, words: wordsOf(b) };
-              (out.get(key) ?? out.set(key, new Map()).get(key)!).set(stop, row);
+              const cb = b as CompareBranch;
+              (out.get(key) ?? out.set(key, new Map()).get(key)!).set(stop, cardRow(cb, code.rowHeadway(b, period) ?? null, period));
+              if (cb.sharedEdge) {
+                const sharedKey = `${r.shortName || routeId}|${day}|${period}|${SHARED_STRETCH_ROW}${cb.directionId != null ? ` ${cb.directionId}` : ''}`;
+                (out.get(sharedKey) ?? out.set(sharedKey, new Map()).get(sharedKey)!).set(stop, { figure: cb.sharedEdge.every ?? null, words: cb.sharedEdge.text });
+              }
             }
           }
         }
@@ -118,7 +137,11 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
   return out;
 }
 
-const showRow = (r: StopCardRow | undefined) => (!r ? 'no row' : `${r.figure != null ? `every ${r.figure}` : 'no figure'}${r.words ? `, ${r.words}` : ''}`);
+/**
+ * A row as the card prints it. CIV-6792: a row the card shows in words is those words alone ("every 10 min until 7:50 AM"); with
+ * "no figure" in front, a figure that only gained its hours read as a lost one. "blank" is a row with neither.
+ */
+const showRow = (r: StopCardRow | undefined) => (!r ? 'no row' : r.figure == null ? r.words || 'blank' : `every ${r.figure}${r.words ? `, ${r.words}` : ''}`);
 
 /** One agency's stop-card rows, base against change: per route, day, period and destination, the stops whose row changed. */
 export function diffStopCards(slug: string, base: ReadonlyMap<string, ReadonlyMap<string, StopCardRow>>, change: ReadonlyMap<string, ReadonlyMap<string, StopCardRow>>): { diffs: StopCardDiff[]; rows: number } {

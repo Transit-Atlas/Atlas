@@ -83,6 +83,21 @@ function runServiceDate(t: number, tripId: string): string {
   return off(today) <= off(prevDate(today)) ? today : prevDate(today);
 }
 
+/**
+ * Transit-Atlas/Atlas-Internal#2275: the timetable a run's trip number is looked up in is the one of the day its trip starts, as
+ * runServiceDate says, not of the clock's day: a bus out before the service day's end on the first morning of a new timetable
+ * (Halifax, 2026-11-30: 120 runs) is on a trip only the new one has. With the number in both, the start nearest its first report wins.
+ */
+function tripIdFor(t: number, raw: string): string {
+  const clock = serviceDateOf(t), today = local(t).date;
+  const own = prefixedId(FEEDS, feedForDate(FEEDS, clock), raw), next = prefixedId(FEEDS, feedForDate(FEEDS, today), raw);
+  if (next === own) return own;
+  const known = (id: string) => tripById.has(id) || excludedTripIds.has(id);
+  if (!known(own) || !known(next)) return known(next) ? next : own;
+  const off = (id: string, d: string) => { const start = timesByTrip.get(id)?.[0]?.dep; return start == null ? Infinity : Math.abs(serviceDayStart(d) + start - t); };
+  return off(next, today) < off(own, clock) ? next : own;
+}
+
 export let runsTotal = 0, runsMatched = 0, runsUnmatched = 0, runsExcluded = 0;
 export const observations: SegmentObservation[] = [];
 // Passages by stop+direction, for headways.
@@ -111,7 +126,9 @@ export const speedRuns: SpeedTraversal[] = [];
 const SIGNALS = loadTrafficSignals(AGENCY);
 export const vehicleRuns = new Map<string, { tripId: string; first: PositionSample; last: PositionSample; samples: PositionSample[] }[]>();
 export const tripPings = new Map<string, TripPing[]>(); // per trip number: reports, with position along its route
-export const unlistedRuns: [number, number][] = []; // when cars on trip numbers missing from the timetable were running
+export const unlistedRuns: [number, number][] = [];
+/** CIV-5823: the same runs by service date, with their vehicle and the feed's own trip number, for the lasting trip record (output only). */
+export const unmatchedRuns: { date: string; tripId: string; vehicleId: string; firstT: number; lastT: number }[] = []; // when cars on trip numbers missing from the timetable were running
 export const tripOffRoute = new Map<string, [number, number, number][]>(); // [start, end, pings]
 // Carhouses (the TTC's streetcar carhouses; none for other agencies): cars entering or leaving service stand still nearby.
 const CARHOUSES = LIVE.carhouses;
@@ -131,8 +148,7 @@ for (const [key, samples] of runs) {
   const [vehicle, raw] = key.split('|');
   if (!samples.length) continue;
   const first = samples.reduce((a, b) => (b.t < a.t ? b : a));
-  const clock = serviceDateOf(first.t);
-  const id = prefixedId(FEEDS, feedForDate(FEEDS, clock), raw);
+  const id = tripIdFor(first.t, raw);
   const k = `${runServiceDate(first.t, id)}|${id}`;
   (vehiclesOnTrip.get(k) ?? vehiclesOnTrip.set(k, new Set()).get(k)!).add(vehicle);
 }
@@ -147,9 +163,8 @@ for (const [key, samples] of runs) {
     const run = dedup.slice(start, i);
     start = i;
     runsTotal++;
-    const clockDate = serviceDateOf(run[0].t);
     // The position feed's trip number belongs to the timetable in force on the run's service date.
-    const tripId = prefixedId(FEEDS, feedForDate(FEEDS, clockDate), rawTripId);
+    const tripId = tripIdFor(run[0].t, rawTripId);
     const runDate = runServiceDate(run[0].t, tripId);
     allRunDates.add(runDate);
     if (excludedTripIds.has(tripId)) leftOutRuns.push({ date: runDate, reason: 'excluded' });
@@ -162,7 +177,7 @@ for (const [key, samples] of runs) {
     vehicleRuns.set(vehicleId, vr);
     const trip = tripById.get(tripId);
     // #1859: runs of trips left out on purpose (e.g. --exclude-headsign replacement buses) are counted apart from runs with no timetable trip.
-    if (!trip) { if (excludedTripIds.has(tripId)) runsExcluded++; else runsUnmatched++; unlistedRuns.push([run[0].t, run[run.length - 1].t]); continue; }
+    if (!trip) { if (excludedTripIds.has(tripId)) runsExcluded++; else runsUnmatched++; unlistedRuns.push([run[0].t, run[run.length - 1].t]); if (!excludedTripIds.has(tripId)) unmatchedRuns.push({ date: runDate, tripId: rawTripId, vehicleId, firstT: run[0].t, lastT: run[run.length - 1].t }); continue; }
     const pattern = patternFor(trip.shape_id);
     const projected = pattern ? projectRun(run, pattern) : [];
     const tp = tripPings.get(tripId) ?? [];
@@ -307,7 +322,7 @@ for (const [key, samples] of runs) {
         stopsOut.push(row);
       }
       if (stopsOut.length) {
-        const rd = { date: svcDate, directionId: pattern.directionId, tripId: assigned, stops: stopsOut };
+        const rd: RunDelays = { date: svcDate, directionId: pattern.directionId, tripId: assigned, vehicleId, stops: stopsOut };
         runDelays.push(rd);
         otherDayRun?.added.add(rd);
         otherDayRun?.undo.push(() => { for (const x of stopsOut) partwayStarts.delete(x); });
