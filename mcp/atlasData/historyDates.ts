@@ -1,6 +1,6 @@
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey } from '../../shared/config';
 import { headwayEvery } from '../../shared/headwayText';
-import type { HistoryReadingWay } from '../../shared/historyV2Reader';
+import { waysCompare, type HistoryReadingWay } from '../../shared/historyV2Reader';
 
 /** CIV-4791: route_history's two-date comparison: which schedule Atlas has for each date asked, and the change per part of the day. */
 
@@ -38,7 +38,7 @@ export interface DatedSchedule {
   today: boolean;
   /** v1: an older schedule saved only when the route's frequency changed (no v2 sidecar), so years between two of them carry the earlier figure. */
   v1: boolean;
-  /** How the figure was read (CIV-6036): a carried year only stands between two schedules read the same way. */
+  /** How the figure was read (CIV-6036): two schedules compare, and a carried year stands between them, only when read the same way. */
   readingWay: HistoryReadingWay;
   /** minutes: the slowest regular wait (the figure the map's grade reads); trunk: the shared main stretch, only where stored and better. carriedFrom: the schedule a carried figure comes from. */
   cells: Partial<Record<PeriodKey, { text: string; minutes: number | null; trunk?: number | null; carriedFrom?: string; none: boolean; doubtful: boolean }>>;
@@ -161,12 +161,26 @@ export function comparableChange(a: DatedSchedule['cells'][PeriodKey], b: DatedS
   return { changeMinutes: null, direction: 'not comparable' as const, change: `Not comparable: ${mainChange}. ${slowest} The slowest waits above are not comparable (only one schedule reads a main stretch apart from its branches).`, ...stretch };
 }
 
+/** The change given for two waits read in different ways: none, as History shows none (STM 64 AM peak: 30, then one direction's own 8). */
+const READ_DIFFERENTLY = { changeMinutes: null, direction: 'not comparable' as const, change: 'Not comparable: Atlas read these two schedules in different ways, or in a way that can follow a different direction in each, so the difference may not be a change in service.' };
+
+/**
+ * CIV-6126: whether two sides' waits in a part of the day may be compared: by History's own rule (waysCompare, CIV-6036), or
+ * because both are the one schedule's figure (the same schedule asked twice, or a carried year beside the schedule it carries).
+ */
+function sidesCompare(a: DatedSchedule, b: DatedSchedule, k: PeriodKey): boolean {
+  const source = (s: DatedSchedule) => s.cells[k]?.carriedFrom ?? s.label;
+  return a === b || waysCompare(a.readingWay, b.readingWay) || (!a.today && !b.today && a.readingWay === b.readingWay && source(a) === source(b));
+}
+
 /** CIV-5269 (Atlas-Internal#1628): `vehicles` is the route's own word from the shared mode list (vehiclesWordForLabels): a streetcar's change is "between streetcars". */
 export function compareHistorySides(from: PickedSide, to: PickedSide, vehicles = 'vehicles') {
+  // Two waits only: "no service" on a side, a missing figure and a doubtful one keep their own words.
+  const hasWait = (s: DatedSchedule, k: PeriodKey) => s.cells[k]?.minutes != null && !s.cells[k]!.doubtful;
   const rows = PERIOD_KEYS.filter(k => from.s.cells[k] || to.s.cells[k]).map(k => ({
     partOfDay: PERIOD_LABELS[k],
     from: from.s.cells[k]?.text ?? null, to: to.s.cells[k]?.text ?? null,
-    ...comparableChange(from.s.cells[k], to.s.cells[k], vehicles),
+    ...(hasWait(from.s, k) && hasWait(to.s, k) && !sidesCompare(from.s, to.s, k) ? READ_DIFFERENTLY : comparableChange(from.s.cells[k], to.s.cells[k], vehicles)),
     ...(from.s.cells[k]?.carriedFrom ? { fromCarriedFrom: from.s.cells[k]!.carriedFrom } : {}),
     ...(to.s.cells[k]?.carriedFrom ? { toCarriedFrom: to.s.cells[k]!.carriedFrom } : {}),
   }));
