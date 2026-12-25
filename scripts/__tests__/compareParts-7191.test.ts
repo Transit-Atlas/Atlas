@@ -55,4 +55,26 @@ describe('the dry-run comparison in parts (CIV-7191)', () => {
     writeFileSync(join(dirs.change, 'agencies', 'cta.json'), '{ cut off');
     expect(() => run(3)).toThrow();
   }, 120_000);
+
+  it('lets a feed named as changing on purpose differ in every part, and lists it once (CIV-7462)', () => {
+    const feeds: Record<string, string> = { base: '1'.repeat(64), change: '2'.repeat(64) };
+    const [base, change] = (['base', 'change'] as const).map(name => {
+      const dir = join(root, `feed-${name}`);
+      for (const d of ['agencies', 'report/derived-reprocess', 'report/release-diff']) mkdirSync(join(dir, d), { recursive: true });
+      for (const slug of slugs) writeFileSync(join(dir, 'agencies', `${slug}.json`), JSON.stringify({ features: [row()] }));
+      writeFileSync(join(dir, 'report/derived-reprocess/report.json'), JSON.stringify({ agencies: slugs.map(slug => ({ slug, status: 'processed', timetables: [{ feed: slug, version: null, sha256: slug === 'ttc' ? feeds[name] : '0'.repeat(64) }] })) }));
+      return dir;
+    });
+    const run = (...named: string[]) => {
+      const out = join(root, 'out-feed.md');
+      execFileSync('npx', ['tsx', 'scripts/audit/compare-dry-runs.ts', `--base=${base}`, `--change=${change}`, `--out=${out}`, '--parts=4', ...named], { stdio: 'ignore' });
+      return readFileSync(out, 'utf8');
+    };
+    expect(() => run()).toThrow();
+    expect(() => run('--feed-change=cta')).toThrow();
+    const summary = run('--feed-change=ttc');
+    expect(summary.match(/Feeds named as changing on purpose/g)).toHaveLength(1);
+    expect(summary).toMatch(/Feeds named as changing on purpose: [^.]*ttc/);
+    expect(summary).toContain('5 agencies compared');
+  }, 120_000);
 });

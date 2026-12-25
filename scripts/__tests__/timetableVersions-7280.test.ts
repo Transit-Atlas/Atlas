@@ -1,6 +1,7 @@
 /** CIV-7280: a rebuild saves which timetables it read, and a comparison with others stops. */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { timetableCheck, timetableUsed, type TimetableReport, type TimetableUsed } from '../../pipeline/timetablesUsed.js';
+import { intendedFeeds, timetableCheck, timetableUsed, type TimetableReport, type TimetableUsed } from '../../pipeline/timetablesUsed.js';
 import { dryRunReports, feedRequests, feedsToRead } from '../ops/cloudJobFeeds.js';
 
 const main: TimetableUsed = { feed: 'wmata', version: '20270630-aa', sha256: 'h1' };
@@ -28,6 +29,25 @@ describe('comparing two rebuilds', () => {
     expect(timetableCheck(run(undefined, 'gtfs/archive/wmata/old.zip'), run([main, rail])).error).toMatch(/1 of 1/);
     expect(timetableCheck(run(), run([main, rail]))).toEqual({ warning: expect.stringMatching(/not fully recorded for 1 of 1/) });
     expect(timetableCheck(null, run([main])).warning).toMatch(/not fully recorded/);
+  });
+  it('lets a feed named as changing on purpose differ, and says what happened to it (CIV-7462)', () => {
+    const check = (a: TimetableUsed[], b: TimetableUsed[], ...named: string[]) => timetableCheck(run(a), run(b), false, named);
+    expect(check([main], [main, rail], rail.feed)).toEqual({ intended: ['wmata--supplemental-1: read by the change only'] });
+    expect(check([main, rail], [main], rail.feed)).toEqual({ intended: ['wmata--supplemental-1: read by the base only'] });
+    expect(check([main, rail], [{ ...main, sha256: 'h9' }, rail], 'wmata')).toEqual({ intended: ['wmata: a different timetable on each side'] });
+    expect(check([main, rail], [main, rail], rail.feed).intended).toEqual([expect.stringMatching(/the same on both sides/)]);
+    expect(check([main], [main], 'barrie')).toEqual({ intended: ['barrie: not read by any agency both sides built'] });
+  });
+  it('is read from --feed-change by both compare scripts, whose error names it (CIV-7462)', () => {
+    expect(intendedFeeds(['--base=x', '--feed-change=wmata--supplemental-1,la-metro'])).toEqual(['wmata--supplemental-1', 'la-metro']);
+    expect(intendedFeeds(['--base=x', '--allow-timetable-mismatch'])).toEqual([]);
+    for (const script of ['compare-dry-runs', 'diff-period-figures']) expect(readFileSync(`scripts/audit/${script}.ts`, 'utf8'), script).toMatch(/timetableCheck\(.*intendedFeeds\(process\.argv\)\)/);
+  });
+  it('still stops on a feed that is not named, at the same agency too (CIV-7462)', () => {
+    const newMain = { ...main, sha256: 'h9' };
+    expect(timetableCheck(run([main]), run([newMain, rail]), false, [rail.feed]).error).toMatch(/1 of 1/);
+    expect(timetableCheck(run([main]), run([main, rail]), false, ['wmata']).error).toMatch(/1 of 1/);
+    expect(timetableCheck(run([main]), run([main, rail]), false, ['wmata--supplemental-2']).error).toMatch(/feed_change=/);
   });
   it('names the agencies only outside the public logs', () => {
     const different = [run([main]), run([{ ...main, sha256: 'h9' }])] as const;
