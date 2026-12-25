@@ -77,7 +77,7 @@ function nightsShare(evening: readonly DayTrip[], morning: readonly DayTrip[]): 
 }
 
 /** One route and direction's trips, each on the day whose night or day it belongs to. */
-export function serviceDays({ trips, feedDays, incomplete = new Set() }: NightInput): Record<DayType, ServiceDay> {
+export function nightsJoined({ trips, feedDays, incomplete = new Set() }: NightInput): Record<DayType, ServiceDay> {
   const list = (day: TripList) => trips[day] ?? [];
   const placed = (t: DayTrip, from: TripList, shift = 0): PlacedTrip => ({ id: t.id, from, shift, start: t.start + shift });
   /** The list a day's night runs into; null: not known, so nothing moves. */

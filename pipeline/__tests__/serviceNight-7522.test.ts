@@ -1,12 +1,12 @@
 /** CIV-7522: which night an early bus belongs to. Shapes named after real routes hold made-up trips. */
 import { describe, expect, it } from 'vitest';
-import { serviceDays, timesAtStop, type DayTrip, type NightInput, type TripList } from '../serviceNight';
+import { nightsJoined, timesAtStop, type DayTrip, type NightInput, type TripList } from '../serviceNight';
 
 const at = (clock: string) => { const [h, m] = clock.split(':').map(Number); return h * 60 + m; };
 const list = (day: string, clocks: string, path = 'A>B'): DayTrip[] => clocks.split(' ').filter(Boolean).map(c => ({ id: `${day} ${c}`, start: at(c), path }));
 const ALL: TripList[] = ['Weekday', 'Saturday', 'Sunday', 'Monday', 'Friday'];
 const read = (trips: Partial<Record<TripList, string>>, more: Partial<NightInput> = {}) =>
-  serviceDays({ trips: Object.fromEntries(Object.entries(trips).map(([day, clocks]) => [day, list(day, clocks)])), feedDays: new Set(ALL), ...more });
+  nightsJoined({ trips: Object.fromEntries(Object.entries(trips).map(([day, clocks]) => [day, list(day, clocks)])), feedDays: new Set(ALL), ...more });
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
 const clocksOf = (trips: { start: number }[]) => trips.map(t => clock(t.start)).join(' ');
 const starts = (day: { trips: { start: number }[] }) => clocksOf(day.trips);
@@ -59,7 +59,7 @@ describe('which night a bus belongs to', () => {
     expect(both.Saturday.trips.map(t => t.id)).toEqual(['Saturday 12:00', 'Saturday 24:52']);
     expect(starts(both.Sunday)).toBe('12:00');
     expect(starts(read({ Weekday: '0:52 0:52 12:00 24:52' }).Weekday)).toBe('12:00 24:52 24:52');
-    const paths = serviceDays({ trips: { Saturday: list('Saturday', '12:00 24:52'), Sunday: list('Sunday', '0:52', 'A>C') }, feedDays: new Set(ALL) });
+    const paths = nightsJoined({ trips: { Saturday: list('Saturday', '12:00 24:52'), Sunday: list('Sunday', '0:52', 'A>C') }, feedDays: new Set(ALL) });
     expect(starts(paths.Saturday)).toBe('12:00 24:52 24:52');
   });
 
@@ -179,7 +179,7 @@ describe("a stop's own buses", () => {
 
   it('a repeating timetable gives all its buses one id: each is placed and read once', () => {
     const trips = [140, 170, 200, 720].map(start => ({ id: 'T', start, path: 'A>B' }));
-    const { Weekday } = serviceDays({ trips: { Weekday: trips }, feedDays: new Set(ALL) });
+    const { Weekday } = nightsJoined({ trips: { Weekday: trips }, feedDays: new Set(ALL) });
     expect(timesAtStop(Weekday, t => [t.start - t.shift + 5]).map(clock)).toEqual(['12:05', '26:25', '26:55', '27:25']);
   });
 
