@@ -199,8 +199,10 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   const uncounted = shown == null && trips === 0 && !timetableOnly && boardedOnly == null && !flagOnly;
   const stillLeaving = uncounted ? mostLeavingAStop(r.rows, period) : 0;
   // CIV-7221 (Atlas-Internal#2267): a trip the timetable starts then counts whether or not the rows hold a departure for it (AC Transit 701:
-  // 3:55 AM, before the 5 AM their hours start at); then no reason is given.
-  const morningStarts = uncounted ? nextMorningStarts(tripStarts, period) : null;
+  // 3:55 AM, before the 5 AM their hours start at); then no reason is given. One written past 6 AM of the next day (30:00) belongs to that
+  // next morning, so it counts only where the rows show buses still leaving stops then, as timetableOnlyRoutes lists it.
+  const starts = stillLeaving ? tripStarts : tripStarts?.filter(t => t < PERIOD_MINUTES.overnight.end) ?? null;
+  const morningStarts = uncounted ? nextMorningStarts(starts, period) : null;
   const running = !stillLeaving && !morningStarts?.length ? null : morningStarts?.length
     ? { shown: MCP_ANSWER_NOTES.timetableOnlyTrips, meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(Math.min(...morningStarts)), morningStarts.length, stillLeaving > 0) }
     : { shown: MCP_ANSWER_NOTES.stillRunning, meaning: MCP_ANSWER_NOTES.stillRunningAtStops(stillLeaving, morningStarts != null) };
