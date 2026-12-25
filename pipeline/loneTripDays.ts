@@ -25,8 +25,14 @@ const KEEPS_EVERY_WEEKDAY: readonly KeptLine[] = [
   { agency: 'lavta', route: '15', dirId: '0', stops: ['882206', '882207'], period: 'midday' },
   { agency: 'westcat', route: 'J', dirId: '0', stops: ['791469'], period: 'amPeak' },
   { agency: 'go', route: 'LW', dirId: '0', stops: ['WR'], period: 'pmPeak' },
-  { agency: 'wmata', route: 'S', dirId: '0', stops: ['PF_C01_C'], period: 'overnight' },
-  { agency: 'septa', route: '63', dirId: '1', period: 'pmPeak' },
+  {
+    agency: 'septa', route: '63', dirId: '1', period: 'pmPeak',
+    stops: [
+      '24526', '24527', '24528', '24529', '24530', '24531', '24532', '24533', '24535', '24536', '24537', '199', '20749',
+      '20750', '24538', '24539', '24540', '24541', '24542', '24543', '28300', '201', '24544', '28303', '24545', '24546',
+      '24547', '24548', '28304', '24549', '24550', '95', '96', '11422', '24551', '24552', '24553', '24554',
+    ],
+  },
   { agency: 'victoria', route: '22A', dirId: '1', stops: ['101119'], period: 'midday' },
   {
     agency: 'beach-cities-transit', route: '102', dirId: '0', period: 'pmPeak',

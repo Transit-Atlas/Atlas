@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1270 config exceptions across 412 agencies (266 with reason, link and date); 59 in code.
+1270 config exceptions across 412 agencies (266 with reason, link and date); 58 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -87,8 +87,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | lavta | `pipeline/loneTripDays.ts` | keeps every weekday's one-off trips on route 15 at stops 882206 and 882207 from 9 AM to 3 PM | the stop's own wait says 60 min where buses average 40 | Transit-Atlas/Atlas-Internal#2284 | 2026-12-24 |
 | westcat | `pipeline/loneTripDays.ts` | keeps every weekday's one-off trips on route J at stop 791469 from 6 to 9 AM | two one-off buses that go elsewhere join the wait: 32 min would read 28, against 32 in the timetable | Transit-Atlas/Atlas-Internal#2284 | 2026-12-24 |
 | go | `pipeline/loneTripDays.ts` | keeps every weekday's one-off trips on Lakeshore West at West Harbour GO from 3 to 7 PM | the stop's own count is 3 trains where 2 leave: 62 min would read 49, against 60 in the timetable | Transit-Atlas/Atlas-Internal#2284 | 2026-12-24 |
-| wmata | `pipeline/loneTripDays.ts` | keeps every weekday's one-off trips on the Silver Line to Largo at Metro Center (PF_C01_C) from 2 to 6 AM | the row's day alone leaves the stop with no row, though trains leave at 5:33, 5:49 and 5:58 AM | Transit-Atlas/Atlas-Internal#2284 | 2026-12-24 |
-| septa | `pipeline/loneTripDays.ts` | keeps every weekday's one-off trips on route 63 toward Food Center from 3 to 7 PM | two buses leave to Broad-Oregon each weekday but the first one is on no row on Monday, Tuesday, Thursday and Friday: Wednesday's keeps the count at 2 | Transit-Atlas/Atlas-Internal#2284 | 2026-12-24 |
+| septa | `pipeline/loneTripDays.ts` | keeps every weekday's one-off trips on route 63 toward Food Center at 38 stops from 3 to 7 PM | two buses leave to Broad-Oregon each weekday but the first one is on no row on Monday, Tuesday, Thursday and Friday: Wednesday's keeps the count at 2 | Transit-Atlas/Atlas-Internal#2294 | 2026-12-24 |
 | victoria | `pipeline/loneTripDays.ts` | keeps every weekday's one-off trips on route 22A at stop 101119 from 9 AM to 3 PM | 120 min would read 103, against a middle gap of 117 in the timetable | Transit-Atlas/Atlas-Internal#2284 | 2026-12-24 |
 | beach-cities-transit | `pipeline/loneTripDays.ts` | keeps every weekday's one-off trips on route 102 northbound at 13 stops from 3 to 7 PM | 40 min would read 29 to 33, against a middle gap of 37 to 40 in the timetable | Transit-Atlas/Atlas-Internal#2284 | 2026-12-24 |
 | eugene-ltd | `pipeline/transforms/eugene-emx-patterns.ts` | splits EmX eastbound trips into two headsigns by their last stop | feed gives both patterns one headsign, so 43 of 87 trips sat on no row and the card read one pattern only | CIV-2012 | — |
