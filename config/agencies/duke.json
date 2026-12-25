@@ -69,7 +69,8 @@
       "route": "TL-3",
       "service": "TL-31",
       "besideService": "TL-32",
-      "startsFrom": "06:00:00"
+      "startsFrom": "06:00:00",
+      "besideFrom": "07:00:00"
     }
   ],
   "exceptionNotes": {

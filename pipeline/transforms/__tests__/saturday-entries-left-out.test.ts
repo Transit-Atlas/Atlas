@@ -46,6 +46,47 @@ describe('leaveOutSaturdayEntries (CIV-5430)', () => {
     expect(r.gtfs).toBe(later);
     expect(r.stale).toHaveLength(1);
   });
+  const changed = (g: GtfsData, from: RegExp, over: Record<string, string>) => ({ ...g, frequencies: g.frequencies!.map(f => (from.test(f.trip_id) ? { ...f, ...over } : f)) }) as GtfsData;
+  const untouched = (g: GtfsData) => { const r = leaveOutSaturdayEntries(g, entries); expect(r.gtfs).toBe(g); expect(r.stale).toHaveLength(1); };
+  it('does nothing where Saturday\'s own service no longer runs through the hours it would take out', () => {
+    untouched(changed(feed(), /TL-82[89]/, { start_time: '22:00:00' })); // its day moved to TL-31
+    untouched(changed(feed(), /TL-82[89]/, { end_time: '21:00:00' }));
+    untouched(changed(changed(feed(), /TL-828/, { end_time: '10:00:00' }), /TL-829/, { start_time: '15:00:00' }));
+    // Two entries that meet do cover it.
+    expect(leaveOutSaturdayEntries(changed(changed(feed(), /TL-828/, { end_time: '12:00:00' }), /TL-829/, { start_time: '12:00:00' }), entries).trips).toHaveLength(3);
+  });
+  /** The trips running on one date: its weekday's services, with calendar_dates' changes. */
+  const onDate = (g: GtfsData, date: string) => {
+    const day = days[(new Date(`${date.replace(/(....)(..)(..)/, '$1-$2-$3')}T00:00:00Z`).getUTCDay() + 6) % 7];
+    const on = new Set(g.calendar.filter(c => (c as unknown as Record<string, string>)[day] === '1' && c.start_date <= date && date <= c.end_date).map(c => c.service_id));
+    for (const d of g.calendarDates ?? []) if (d.date === date) { if (d.exception_type === '1') on.add(d.service_id); else on.delete(d.service_id); }
+    return g.trips.filter(t => on.has(t.service_id)).map(t => t.trip_id);
+  };
+  it('a Saturday without Saturday\'s own service keeps every bus, and other Saturdays don\'t change', () => {
+    const later = feed({}, [{ service_id: 'TL-32', date: '20270109', exception_type: '2' }]);
+    const r = leaveOutSaturdayEntries(later, entries);
+    expect(onDate(r.gtfs, '20270109')).toEqual(onDate(later, '20270109'));
+    expect(onDate(r.gtfs, '20270109')).toContain('TL-877');
+    expect(onDate(r.gtfs, '20270116')).toEqual(['TL-819', 'TL-820', 'TL-828', 'TL-829', 'other']);
+    expect(onDate(r.gtfs, '20270115')).toEqual(onDate(later, '20270115'));
+  });
+  it('once Saturday\'s own service ends, the buses come back', () => {
+    const later = feed();
+    later.calendar = later.calendar.map(c => (c.service_id === 'TL-32' ? { ...c, end_date: '20270131' } : c));
+    const r = leaveOutSaturdayEntries(later, entries);
+    expect(onDate(r.gtfs, '20270130')).not.toContain('TL-877');
+    expect(onDate(r.gtfs, '20270206')).toEqual(onDate(later, '20270206'));
+    expect(onDate(r.gtfs, '20270206')).toContain('TL-877');
+  });
+  it('keeps the after-midnight buses if they are written as 24:00', () => {
+    const r = leaveOutSaturdayEntries(changed(feed(), /TL-819|TL-820/, { start_time: '24:00:00', end_time: '24:27:00' }), entries);
+    expect(r.trips).toEqual(['TL-877', 'TL-878', 'TL-879']);
+  });
+  it('a Saturday added by date is treated the same', () => {
+    const later = feed({ tl31: '0111100' }, [{ service_id: 'TL-31', date: '20270109', exception_type: '1' }]);
+    const r = leaveOutSaturdayEntries(later, entries);
+    expect(onDate(r.gtfs, '20270109')).toEqual(['TL-819', 'TL-820', 'TL-828', 'TL-829', 'other']);
+  });
   it('keeps the service\'s own holiday dates on the entries it moves', () => {
     const r = leaveOutSaturdayEntries(feed({}, [{ service_id: 'TL-31', date: '20261225', exception_type: '2' }]), entries);
     expect(r.gtfs.calendarDates!.map(d => d.service_id)).toEqual(['TL-31', 'TL-31-not-saturday']);
