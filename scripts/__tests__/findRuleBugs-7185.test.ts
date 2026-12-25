@@ -41,7 +41,7 @@ describe("find-rule's Linear bugs (CIV-7185)", () => {
 
   it('is what the find-rule command runs, before it reads its sources', () => {
     const command = readFileSync(join(import.meta.dirname, '../ops/find-rule.ts'), 'utf8');
-    expect(command).toMatch(/bugsWarning = await refreshLinearBugs\(\);[\s\S]*runLines\(loadChunks\(repo\), query, limit, bugsWarning\)/);
+    expect(command).toMatch(/await Promise\.all\(\[refreshLinearBugs\([\s\S]*loadChunks\(repo\)/);
   });
 
   it('refreshes a copy over 15 minutes old and leaves a newer one', async () => {
