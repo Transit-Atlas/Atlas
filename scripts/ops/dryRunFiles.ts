@@ -45,7 +45,7 @@ export async function zipListing(read: ReadRange, total: number): Promise<ZipFil
  * gone, so that alone is no fault. One with no file anywhere is most likely mistyped.
  */
 export function notFound(only: readonly string[], side: string | undefined, found: readonly { part: string; files: readonly ZipFile[] }[]): string[] {
-  const out = only.filter(s => !found.some(f => /^(?:agencies|days)-/.test(f.part) && filesOf(f.files, [s]).length)).map(s => `No file for ${s} in any of these: check the name.`);
+  const out = only.filter(s => !found.some(f => /^(?:agencies|days)(?:-|$)/.test(f.part) && filesOf(f.files, [s]).length)).map(s => `No file for ${s} in any of these: check the name.`);
   if (side) return out;
   for (const what of new Set(found.map(f => f.part.replace(/-(?:base|change)$/, '')))) {
     const [base, change] = ['base', 'change'].map(s => found.some(f => f.part === `${what}-${s}`));
@@ -184,10 +184,12 @@ export function clearRun(root: string, run: string): string[] {
 /** Whether each item is still open; null when Linear couldn't be asked. */
 export type OpenItems = (items: string[]) => Promise<ReadonlyMap<string, boolean> | null>;
 
-/** Fetches first and clears afterwards: a run asked for again after two days counts as used, and GitHub may no longer have its files. */
+/**
+ * Fetches first and clears afterwards: a run asked for again after two days counts as used, and GitHub may no longer have
+ * its files. A failed fetch clears too, or a full disk would fail every fetch and never be cleared.
+ */
 export async function fetchThenClear(fetchRun: () => Promise<void>, clear: () => Promise<void>): Promise<void> {
-  await fetchRun();
-  await clear();
+  try { await fetchRun(); } finally { await clear(); }
 }
 
 /** Clears each run nobody has read for two days, unless its keep note names an item that is open, or can't be checked. */

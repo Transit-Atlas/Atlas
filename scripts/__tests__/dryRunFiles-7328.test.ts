@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { clearUnread, fetchGroups, filesOf, keepRun, markUsed, notFound, saveFiles, sharedRuns, zipListing, type ReadRange } from '../ops/dryRunFiles';
+import { clearUnread, fetchGroups, fetchThenClear, filesOf, keepRun, markUsed, notFound, saveFiles, sharedRuns, zipListing, type ReadRange } from '../ops/dryRunFiles';
 
 const NAMES = ['ttc.json', 'ttc-north.json', 'cta.json', 'stops-meta/ttc-stops-meta.json', 'build/ttc-day-sunday.json', 'build/ttc-north-day-sunday.json'];
 async function zipped(streamFiles: boolean) {
@@ -125,6 +125,20 @@ describe('one shared copy of a test rebuild (CIV-7328)', () => {
     expect(notFound(['tcc'], undefined, [base, change])).toEqual([expect.stringMatching(/^No file for tcc/)]);
     // A new agency has files on the change side only.
     expect(notFound(['cta'], undefined, [{ part: 'agencies-base', files: filesOf(files, ['ttc']) }, change])).toEqual([]);
+  });
+
+  it('finds an agency in a run that has no base and change sides', async () => {
+    const { read, bytes } = await zipped(true);
+    const one = [{ part: 'agencies', files: await zipListing(read, bytes.length) }];
+    expect(notFound(['ttc'], 'change', one)).toEqual([]);
+    expect(notFound(['tcc'], 'change', one)).toEqual([expect.stringMatching(/^No file for tcc/)]);
+  });
+
+  it('clears old runs after a failed fetch too, so a full disk can empty itself, and still fails', async () => {
+    const root = folder();
+    const old = await sharedRun(root, '1', 9);
+    await expect(fetchThenClear(async () => { throw new Error('ENOSPC'); }, async () => { await clearUnread(root, never, NOW); })).rejects.toThrow('ENOSPC');
+    expect(existsSync(old)).toBe(false);
   });
 
   it('clears what a stopped download left behind', async () => {
