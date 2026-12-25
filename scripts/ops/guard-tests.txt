@@ -580,3 +580,4 @@ mcp/unrecordedRoute-7150.test.ts
 scripts/__tests__/liveCurrentSurface-6738.test.ts
 mcp/fieldNamesInText-5525.test.ts
 scripts/__tests__/liveTimetableChange-2275.test.ts
+pipeline/__tests__/rebuildWeekdayCheck-7290.test.ts
