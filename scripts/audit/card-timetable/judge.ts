@@ -1,5 +1,6 @@
 /**
- * CIV-7187: does a route card line agree with the timetable? Reads only the card's words (words.ts), this check's own GTFS
+ * CIV-7187, EXPECTED SIDE: every expected count, hour and wait comes only from the timetable, never from app code.
+ * Does a route card line agree with the timetable? Reads only the card's words (words.ts), this check's own GTFS
  * reading (gtfs.ts) and the shared period and tier constants.
  *
  * What a line claims, and the stop it is read at:

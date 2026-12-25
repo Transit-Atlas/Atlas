@@ -1,5 +1,5 @@
 /**
- * CIV-7187: the lines each route card shows, as words. This is the one file of the check that uses the app's card code, and
+ * CIV-7187, THE SIDE BEING CHECKED: the lines each route card shows, as words. The one file that uses the app's card code, and
  * only to learn what the card says and which stop it names: no count or time of the card's is taken as true. The judging
  * side (gtfs.ts, words.ts, judge.ts) never imports it.
  */

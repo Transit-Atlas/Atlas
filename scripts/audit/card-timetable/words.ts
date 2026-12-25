@@ -1,5 +1,5 @@
 /**
- * CIV-7187: what a route card line's words claim, read back from the words themselves. A line whose words this can't read
+ * CIV-7187, EXPECTED SIDE (no app code here): what a route card line's words claim, read back from the words themselves. A line whose words this can't read
  * is counted "not checked", never right. No card code is imported: the words are all it gets.
  */
 export interface TimeSpan { from: number; to: number }

@@ -1,5 +1,5 @@
 /**
- * CIV-7187: the timetable check's own GTFS reading. It shares no code with the pipeline or the route card, on purpose: a
+ * CIV-7187, EXPECTED SIDE: what the timetable says. The check's own GTFS reading. It shares no code with the pipeline or the route card, on purpose: a
  * check that read the timetable their way would repeat their mistakes. cardTimetableImports-7187.test.ts holds it to that.
  */
 import JSZip from 'jszip';

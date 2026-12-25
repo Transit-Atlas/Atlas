@@ -7,7 +7,10 @@
  *   npx tsx scripts/audit/card-timetable.ts --merge <dir of shard outputs> [--out <dir>]
  *
  * With R2 keys (the workflow) files and the archived zips are read through the R2 API; without them the public address is
- * read and --zips is needed. Logs are public, so they carry counts only; the full list goes to <out>/lines.csv.
+ * read and --zips is needed.
+ * The only pipeline imports here fetch files and name the archived zip (its content key); neither reads a timetable. The
+ * card being checked comes from card-timetable/lines.ts and every expected figure from card-timetable/judge.ts.
+ * Logs are public, so they carry counts only; the full list goes to <out>/lines.csv.
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

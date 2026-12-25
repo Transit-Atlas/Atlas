@@ -73,12 +73,12 @@ describe('a right line agrees and a planted wrong one is caught', () => {
     expect(verdict('every 30 min')).toMatchObject({ cause: 'shows buses less often than they come, another colour band', found: 'every 10 min (18 trips)' });
     expect(verdict('every 20 min', evening)).toMatchObject({ cause: 'service stops earlier and the line does not say' });
     expect(verdict('every 10 min', { stop: 'C' })).toMatchObject({ cause: 'the measuring stop only sets down' });
-    expect(verdict('every 10 min', { day: 'Saturday', routeId: 'r2', route: '2' })).toMatchObject({ cause: 'gives a frequency for a single trip' });
+    expect(verdict('every 10 min', { day: 'Saturday', period: 'midday', routeId: 'r2', route: '2' })).toMatchObject({ cause: 'gives a frequency for a single trip' });
   });
 
   it('checks a "no trips" card against the trips that start', () => {
     const card = { line: 'card' as const, directionId: null, stop: null };
-    expect(verdict('no trips', { ...card, period: 'overnight' })).toEqual({ verdict: 'agrees' });
+    expect(verdict('no trips', { ...card, day: 'Saturday', routeId: 'r2', route: '2' })).toEqual({ verdict: 'agrees' });
     expect(verdict('no trips', card)).toMatchObject({ verdict: 'disagrees', cause: 'says no trips where trips start' });
   });
 
