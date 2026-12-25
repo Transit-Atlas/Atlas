@@ -94,7 +94,7 @@
         "serviceType": "on-demand",
         "sourceUrl": "https://data.trilliumtransit.com/gtfs/ruralcommunity-vt-us/ruralcommunity-vt-us--flex-v2.zip",
         "sourceLabel": "Rural Community Transportation GTFS-Flex feed (published by Trillium for the agency)",
-        "sourceRetrievedAt": "2026-11-14",
+        "sourceRetrievedAt": "2026-12-25",
         "areaName": "Lamoille"
       },
       "geometry": {
@@ -196,7 +196,7 @@
         "serviceType": "on-demand",
         "sourceUrl": "https://data.trilliumtransit.com/gtfs/ruralcommunity-vt-us/ruralcommunity-vt-us--flex-v2.zip",
         "sourceLabel": "Rural Community Transportation GTFS-Flex feed (published by Trillium for the agency)",
-        "sourceRetrievedAt": "2026-11-14",
+        "sourceRetrievedAt": "2026-12-25",
         "areaName": "Newport-Derby"
       },
       "geometry": {
@@ -300,5 +300,5 @@
       }
     }
   ],
-  "notes": "Zones from the agency's GTFS-Flex feed (https://data.trilliumtransit.com/gtfs/ruralcommunity-vt-us/ruralcommunity-vt-us--flex-v2.zip), used exactly as published: 'RCT Rides-Lamoille' (area_1396) and 'RCT Rides-Newport Derby' (area_1397), the two areas on the RCT Rides page (Lamoille: Hyde Park, Morrisville, Johnson, Elmore; Orleans County: Derby Line, Derby, Newport). The feed's booking rules call it 'a free demand responsive transportation service to the general public'; the page calls it fare-free taxi-style service. Hours from the page. The feed has no Saturday window for Newport-Derby, but the page says Monday to Saturday, so the page's hours are used. Re-check: the feed's calendar ends 2026-12-30. Rural Community Transportation's fixed routes are not an Atlas agency, so this is an on-demand-only agency."
+  "notes": "Zones from the agency's GTFS-Flex feed (https://data.trilliumtransit.com/gtfs/ruralcommunity-vt-us/ruralcommunity-vt-us--flex-v2.zip), used exactly as published: 'RCT Rides-Lamoille' (area_1396) and 'RCT Rides-Newport Derby' (area_1397), the two areas on the RCT Rides page (Lamoille: Hyde Park, Morrisville, Johnson, Elmore; Orleans County: Derby Line, Derby, Newport). The feed's booking rules call it 'a free demand responsive transportation service to the general public'; the page calls it fare-free taxi-style service. Hours from the page. The feed has no Saturday window for Newport-Derby, but the page says Monday to Saturday, so the page's hours are used. Checked again 2026-12-25 against the feed of 2026-12-14: same two areas, days and hours, and its calendar now ends 2027-06-01. Re-check before then. Rural Community Transportation's fixed routes are not an Atlas agency, so this is an on-demand-only agency."
 }

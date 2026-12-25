@@ -14,8 +14,8 @@ name: "Merge checks (cloud)"
 # Speed (CIV-4856; the first real run took 70 min, 7 rounds of ~10 min, half of each in related tests): the four check
 # groups (types, static, tests, build) run side by side on the whole batch, from a node_modules cache for the batch's
 # lockfile. If one fails, every branch is checked alone on the failing groups, side by side; the ones that pass alone
-# are then checked together (bisecting only if they still fail together). When all pass, the result job only merges for
-# the tree line.
+# are then checked together on all four groups (CIV-7390: a branch left out can be what another needed, in a group that
+# had passed), bisecting only if they still fail. When all pass, the result job only merges for the tree line.
 #
 # Nothing here pushes a branch, deploys or reads a secret: a tag is not a branch, so Vercel builds nothing
 # (scripts/vercel-ignore-build.sh also skips every ref but main), and ci.yml / batch-check.yml run on branches only.
@@ -187,7 +187,7 @@ jobs:
           path: ${{ runner.temp }}/out/alone-${{ matrix.index }}.txt
           retention-days: 1
 
-  # The branches that passed alone, merged together and checked on the failing groups (bisecting only if they still fail
+  # The branches that passed alone, merged together and checked on every group (CIV-7390; bisecting only if they still fail
   # together); with nothing failed, it only merges for the tree line.
   result:
     name: Check the rest together, or merge for the tree
@@ -251,7 +251,11 @@ jobs:
             fi
           done
           if [ -n "${rest# }" ]; then
-            MERGE_ONLY="${rest# }" CHECK_GROUPS="${FAILED_GROUPS:-none}" \
+            # CIV-7390: after a failure an empty CHECK_GROUPS runs every group (merge-batch-lib.sh group_on): if A adds
+            # something only C uses and C is left out, the group that notices may be one that passed on the whole batch.
+            groups=none
+            if [ -n "$FAILED_GROUPS" ]; then groups=""; fi
+            MERGE_ONLY="${rest# }" CHECK_GROUPS="$groups" \
               bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$out"
           else
             : > "$out"

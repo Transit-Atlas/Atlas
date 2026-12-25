@@ -235,11 +235,14 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   if (end && /^\d{8}$/.test(end) && end < todayYmd) {
     const unchanged = !!live && live.contentHash === next.contentHash;
     const pinned = !!live && input.service?.pinnedExpiry === end;
+    const usual = !!live && input.service?.usualAfterEnd === end;
     flags.push(unchanged
       ? flag(slug, 'expired', 'yellow', `service ended ${end}; output unchanged from live`)
       : pinned
         ? flag(slug, 'expired', 'yellow', `service ended ${end}; this exact feed is pinned (expiredFeedPin)`)
-        : flag(slug, 'expired', 'red', `service ended ${end}, before today (${todayYmd})`));
+        : usual
+          ? flag(slug, 'expired', 'yellow', `service ended ${end}; its usual week replaces the holiday or break week on show (CIV-6242)`)
+          : flag(slug, 'expired', 'red', `service ended ${end}, before today (${todayYmd})`));
   }
   const start = input.service?.start ?? null;
   if (start && /^\d{8}$/.test(start) && start > todayYmd) {

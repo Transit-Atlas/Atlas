@@ -8,9 +8,14 @@ describe('apps can tell when to call Atlas (CIV-5541)', () => {
   it('route_frequency comes first and carries the instructions; each lead opens its tool', () => {
     expect(TOOLS[0].name).toBe('route_frequency');
     expect(TOOLS[0].description).toContain(INSTRUCTIONS_REST);
-    // CIV-5541 led 6 tools; round b3 (#1839 and others) added route_speed, routes_near, route_standards, on_demand_zones and network_now; #1807 buses_needed; CIV-6250 night_service; CIV-6859 (#2067) explain_method.
-    expect(Object.keys(USE_WHEN)).toHaveLength(14);
+    // CIV-5541 led 6 tools; round b3 (#1839 and others) added route_speed, routes_near, route_standards, on_demand_zones and network_now; #1807 buses_needed; CIV-6250 night_service; CIV-6859 (#2067) explain_method; CIV-7463 transfer_waits.
+    expect(Object.keys(USE_WHEN)).toHaveLength(15);
     for (const [name, lead] of Object.entries(USE_WHEN)) expect(TOOLS.find(t => t.name === name)!.description.startsWith(`${lead} `), name).toBe(true);
+  });
+  it('CIV-7463: a wait after getting off another route goes to transfer_waits, never the second route\'s frequency', () => {
+    expect(USE_WHEN.transfer_waits).toMatch(/How often the second route runs is not that wait/);
+    for (const tool of ['stop_frequency', 'route_frequency']) expect(USE_WHEN[tool], tool).toMatch(/arrive on|changing from another route/);
+    for (const tool of ['stop_frequency', 'route_frequency']) expect(USE_WHEN[tool], tool).toContain('use transfer_waits');
   });
   it('the instructions open, self-contained, within the first 512 characters', () => {
     expect(INSTRUCTIONS.startsWith(INSTRUCTIONS_OPENING)).toBe(true);

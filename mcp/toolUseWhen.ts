@@ -9,8 +9,10 @@ import { PUBLIC_TIER_MAXES } from '../shared/config';
 import { headwayEveryList } from '../shared/headwayText';
 
 export const USE_WHEN: Readonly<Record<string, string>> = {
-  route_frequency: 'Use this when someone asks how often a transit route runs or when its first and last trips are ("how often does TTC 504 run", "how frequent is the 36 bus on Sundays"). "How late does it run" can mean its last trip or how often it runs behind schedule: give the last trip from here and also call route_reliability.',
-  stop_frequency: 'Use this when someone asks how often buses or trains come at a stop or station.',
+  route_frequency: 'Use this when someone asks how often a transit route runs or when its first and last trips are ("how often does TTC 504 run", "how frequent is the 36 bus on Sundays"). "How late does it run" can mean its last trip or how often it runs behind schedule: give the last trip from here and also call route_reliability. For the wait when changing from another route they name, use transfer_waits.',
+  // CIV-7463: 5 of 24 transfer questions got the second route's frequency as the wait, the arriving route's times never read.
+  stop_frequency: 'Use this when someone asks how often buses or trains come at a stop or station. When they name the route they arrive on there and ask how long they wait for the next one, use transfer_waits.',
+  transfer_waits: 'Use this when someone changes from one route to another and asks how long the wait is, however they put it ("I get off the 35 at Pioneer Village and take Line 1, how long will I wait", "is the connection from the 1 to the 55 good"). How often the second route runs is not that wait: the two timetables can meet well or badly, so never answer with it, or with half of it.',
   routes_at_frequency: "Use this when someone asks which of an agency's routes run every N minutes or better.",
   list_agencies: 'Use this when someone asks which transit agencies Atlas covers in a place, or to check an agency\'s name.',
   route_reliability: 'Use this when someone asks how late or reliable a route is, or how late it runs: call it even when the person may mean the last trip, and give both.',

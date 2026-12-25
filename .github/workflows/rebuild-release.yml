@@ -520,8 +520,18 @@ jobs:
       - name: Build Atlas Studio's buses-needed and schedule-change files (dry run)
         if: always() && steps.summary.outputs.report == 'true'
         continue-on-error: true
-        run: nice -n 10 npx tsx scripts/studio/studio-builds.ts --dry-run || { echo "::warning::Some Studio files failed to build; see the log."; exit 1; }
+        # CIV-7191: two agencies at a time (TTC beside the rest). The free memory lines show how close that comes, and the
+        # hashes let a run whose base builds one at a time prove the files are the same. Inline: the base side runs older code.
+        run: |
+          (while sleep 30; do echo "memory: $(awk '/^MemAvailable/ {print int($2/1024)}' /proc/meminfo) MB free"; done) &
+          watcher=$!
+          rc=0
+          nice -n 10 npx tsx scripts/studio/studio-builds.ts --dry-run || rc=1
+          kill "$watcher"
+          if compgen -G 'tmp/studio/*.json' > /dev/null; then sha256sum tmp/studio/*.json; fi
+          [ "$rc" -eq 0 ] || { echo "::warning::Some Studio files failed to build; see the log."; exit 1; }
         env:
+          STUDIO_BUILDS_CONCURRENCY: 2
           # #1874: the schedule comparison reads the pipeline switches; here they are the dry run's own, already in the
           # job env from its flags step, so it must not read the repo variables with gh (it has no token and failed).
           ATLAS_PUBLISH_FLAGS: none

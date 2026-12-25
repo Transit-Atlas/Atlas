@@ -35,6 +35,15 @@ on:
         type: choice
         options: [as-set, hold, dry-run]
         default: as-set
+      # CIV-6242: rehearse a coming refresh, such as January 4's.
+      run_at:
+        description: 'Run as of another day, an ISO UTC time (e.g. 2027-01-04T06:00:00Z). no-write runs only.'
+        required: false
+        type: string
+      fail_downloads:
+        description: 'Space-separated agency slugs whose download fails, to rehearse it. no-write runs only.'
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -135,8 +144,15 @@ jobs:
       # CIV-6050 (as rebuild-release.yml, #1380): the date is read once, after the tests (which fake their own), so a late run that
       # crosses midnight Toronto reads one day, and one week, for every agency (shared/runClock.ts).
       - name: Fix the run date
+        env:
+          RUN_AT_INPUT: ${{ inputs.run_at }}
         run: |
           run_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          if [ -n "$RUN_AT_INPUT" ]; then
+            [ "$MODE" = "no-write" ] || { echo "run_at is for no-write runs only"; exit 1; }
+            [[ "$RUN_AT_INPUT" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]] || { echo "run_at must look like 2027-01-04T06:00:00Z"; exit 1; }
+            run_at="$RUN_AT_INPUT"
+          fi
           echo "ATLAS_RUN_AT=$run_at" >> "$GITHUB_ENV"
           echo "Run date fixed at $run_at"
 
@@ -179,6 +195,7 @@ jobs:
           # CIV-4139: no-write skips every R2 upload and delete (pipeline/r2.ts) and lists them for the artifact.
           SAFETY_STOP_REHEARSE: ${{ inputs.safety_stop != 'as-set' && inputs.safety_stop || '' }}
           ATLAS_NO_WRITE: ${{ env.MODE == 'no-write' && '1' || '' }}
+          ATLAS_REHEARSE_FAILED_DOWNLOADS: ${{ env.MODE == 'no-write' && inputs.fail_downloads || '' }}
           ATLAS_NO_WRITE_LOG: ${{ env.MODE == 'no-write' && format('{0}/no-write-skipped.tsv', runner.temp) || '' }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
