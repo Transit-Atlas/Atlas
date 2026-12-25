@@ -1,0 +1,50 @@
+# CIV-7262, read-only: every recorded agency's trip starts, timed as today and when the bus moves off, December 17 to 23.
+# Counts only: this log is public, so agencies are numbered and nothing is uploaded. Runs only on a pushed study/civ-7262* tag, never on main.
+name: study-civ7262
+on:
+  push:
+    tags: ['study/civ-7262*']
+permissions:
+  contents: read
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+    env:
+      ATLAS_NO_WRITE: '1'
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Count one agency
+        run: |
+          set -u
+          n=${{ matrix.n }}
+          a="$(npx tsx scripts/research/civ7262/agency.ts "$n")"
+          [ -n "$a" ] || { echo "no agency $n"; exit 0; }
+          L="$RUNNER_TEMP/l"; AR="$L/archive-$a"; FE="$L/gtfs/candidates/$a-feeds"; G=(--agency "$a")
+          [ "$a" = ttc ] && { AR="$L/archive"; FE="$L/gtfs/candidates/surface-feeds"; G=(--surface "$L/gtfs/candidates/surface"); }
+          mkdir -p "$FE"
+          npx tsx scripts/live/live-fetch-archive.ts --from 2026-12-17 --to 2026-12-24 --out "$AR" --agency "$a" --routes all > "$RUNNER_TEMP/f.log" 2>&1 || { echo "agency $n: recordings not read"; exit 1; }
+          npx tsx scripts/live/live-gtfs-for-window.ts "${G[@]}" --days 7 --through 2026-12-23 --feeds-dir "$FE" --archive "$AR" --report "$L/match.json" > "$RUNNER_TEMP/g.log" 2>&1 || echo "agency $n: timetable step reported a problem"
+          for x in 0 1 2; do
+            rm -rf "$L/out"; START_FIX=$x LIVE_DATA="$L" LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS=3 bash scripts/live/live-analyze.sh all --agency "$a" --days 8 > "$RUNNER_TEMP/an.log" 2>&1 || echo "agency $n: a route or the summary failed (fix $x)"
+            mv "$L/out" "$L/out$x"
+          done
+          NODE_OPTIONS=--max-old-space-size=12000 node scripts/research/civ7262/count.mjs "agency $n" "$L/out0" "$L/out1" "$L/out2" "$AR" "$FE"

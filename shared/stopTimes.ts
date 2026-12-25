@@ -82,7 +82,17 @@ export function runStopTimes(
 ): RunStopTimes {
   const opts = { ...SEGMENT_DEFAULTS, maxPerpM };
   const arrivals = once(() => stopPassages(projected, pattern, opts, 0));
-  const departures = once(() => leftFirstStop(stopPassages(projected, pattern, opts, offsetM), projected, pattern, offsetM, maxPerpM));
+  const departures = once(() => {
+    // Study only: START_FIX=0 none, 1 the first stop, 2 every stop.
+    const legs = stopPassages(projected, pattern, opts, offsetM), fix = process.env.START_FIX ?? '1';
+    if (fix === '0') return legs;
+    if (fix === '1') return leftFirstStop(legs, projected, pattern, offsetM, maxPerpM);
+    return legs.map(leg => leg.map((p, i) => {
+      const at = pattern.stops.filter(s => s.stopId === p.stopId);
+      if (at.length !== 1) return p;
+      return leftFirstStop([leg.slice(i, i + 2)], projected, { ...pattern, stops: at }, offsetM, maxPerpM)[0][0];
+    }));
+  });
   const stands = once(() => detectHolds(projected, pattern));
   const maps = new Map<string, Map<string, number>>();
   const timeAt = (kind: 'arrive' | 'leave', stopId: string, { leg, keep = 'first' }: StopPick): number | null => {
