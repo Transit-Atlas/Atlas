@@ -141,6 +141,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
           {phoneErrorsInRow && (
             <MapErrorsPill
               open={!!listedMapErrors}
+              messages={phoneMapErrors}
               onToggle={() => setListedMapErrors(listedMapErrors ? null : phoneMapErrors)}
             />
           )}

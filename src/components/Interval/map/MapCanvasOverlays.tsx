@@ -43,7 +43,7 @@ export function MapNotices({ isPhone, mapHint, onDemandNoticeInFooter, onDemandF
       )}
       {mapHint && (
         <MapNoticePill raised={!onDemandNoticeInFooter && onDemandFailed} className="px-3 py-1.5 text-xs text-[var(--text-muted)]">
-          {mapHint.text}
+          <span role={mapHint.error ? 'alert' : undefined}>{mapHint.text}</span>
         </MapNoticePill>
       )}
     </>
