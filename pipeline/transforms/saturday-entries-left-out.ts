@@ -5,7 +5,7 @@ import type { GtfsData } from '../../types/gtfs.js';
  * and its daytime entries look like weekday buses filed under the wrong days, so Atlas counted 292 trips where Duke lists 102. These
  * entries stop running on Saturday; the service's other days, and its entries just after midnight, stay as published.
  * An entry applies only while the feed still shows exactly this: `service` runs on Saturday with timed-by-interval trips on `route`
- * that start at `startsFrom` or later, and `besideService` runs that route on Saturday too. Otherwise the feed is left as
+ * that start at `startsFrom` or later, and `besideService` has such trips there on Saturday too, so its day is never left empty. Otherwise the feed is left as
  * published and the entry shows up as stale. No general rule: every entry is listed and checked by hand.
  */
 export interface SaturdayEntriesLeftOut {
@@ -35,8 +35,9 @@ export function leaveOutSaturdayEntries(gtfs: GtfsData, entries: readonly Saturd
   for (const entry of entries) {
     const runsSaturday = (id: string) => (out.calendar ?? []).some(c => c.service_id === id && c.saturday === '1');
     const onRoute = (id: string) => (out.trips ?? []).filter(t => t.route_id === entry.route && t.service_id === id);
-    const daytime = new Set(onRoute(entry.service).filter(t => starts.get(t.trip_id)?.every(s => s >= entry.startsFrom)).map(t => t.trip_id));
-    if (!runsSaturday(entry.service) || !runsSaturday(entry.besideService) || !onRoute(entry.besideService).length || !daytime.size) { stale.push(entry); continue; }
+    const daytimeOf = (id: string) => onRoute(id).filter(t => starts.get(t.trip_id)?.every(s => s >= entry.startsFrom)).map(t => t.trip_id);
+    const daytime = new Set(daytimeOf(entry.service));
+    if (!runsSaturday(entry.service) || !runsSaturday(entry.besideService) || !daytimeOf(entry.besideService).length || !daytime.size) { stale.push(entry); continue; }
     // The same service without its Saturday, for these trips only.
     const other = `${entry.service}-not-saturday`;
     const dates = (out.calendarDates ?? []).filter(d => d.service_id === entry.service);

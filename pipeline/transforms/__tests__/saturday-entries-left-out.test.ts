@@ -39,6 +39,13 @@ describe('leaveOutSaturdayEntries (CIV-5430)', () => {
       expect(r.stale).toHaveLength(1);
     }
   });
+  it('does nothing where Saturday\'s own service keeps only buses after midnight, so Saturday never loses its day', () => {
+    const later = feed();
+    later.frequencies = later.frequencies!.map(f => (/TL-82[89]/.test(f.trip_id) ? { ...f, start_time: '00:00:00', end_time: '00:30:00' } : f));
+    const r = leaveOutSaturdayEntries(later, entries);
+    expect(r.gtfs).toBe(later);
+    expect(r.stale).toHaveLength(1);
+  });
   it('keeps the service\'s own holiday dates on the entries it moves', () => {
     const r = leaveOutSaturdayEntries(feed({}, [{ service_id: 'TL-31', date: '20261225', exception_type: '2' }]), entries);
     expect(r.gtfs.calendarDates!.map(d => d.service_id)).toEqual(['TL-31', 'TL-31-not-saturday']);
