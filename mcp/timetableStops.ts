@@ -5,16 +5,17 @@
  */
 import type { DayType } from '../shared/rules/days';
 import { DAY_BIT, shardFor } from '../shared/timetable';
-import { currentStore } from './atlasData';
+import type { ShapeProperties } from '../shared/cardTypes';
+import { currentStore, rowDayTrips } from './atlasData';
 import type { TimetablePattern, TimetableStops } from './atlasData/timetablePatterns';
 import { MAX_SHARD_READS } from './tripData';
 
 type WithStops = { directionId?: unknown; stopOrder?: unknown };
 const hasList = (row: WithStops) => Array.isArray(row.stopOrder) && row.stopOrder.length > 1;
 
-/** The directions none of whose rows carry a stop list. */
+/** The directions none of whose rows with trips that day carry a stop list (a row with none is never listed, stopsInOrderOf). */
 export function directionsWithoutStops(rows: readonly WithStops[]): Set<number> {
-  const listed = new Set(rows.filter(hasList).map(r => Number(r.directionId ?? 0)));
+  const listed = new Set(rows.filter(r => hasList(r) && rowDayTrips(r as ShapeProperties) > 0).map(r => Number(r.directionId ?? 0)));
   return new Set(rows.map(r => Number(r.directionId ?? 0)).filter(d => !listed.has(d)));
 }
 
@@ -38,15 +39,18 @@ export async function timetableStopsFor(slug: string, routeIds: readonly string[
       (visits.get(at[i]) ?? visits.set(at[i], []).get(at[i])!).push([at[i + 1], place]);
     }
   }
-  const patterns = new Map<string, TimetablePattern>();
+  const patterns = new Map<string, TimetablePattern>(), signs = new Map<string, Map<string | null, number>>();
   for (const [trip, list] of visits) {
     // A trip some of whose stops aren't among those read would give a list with a gap in it.
     if (list.length !== index.trips[trip][3] || list.length < 2) continue;
     const stopOrder = list.sort((a, b) => a[0] - b[0]).map(([, place]) => place), directionId = index.tripDirections[trip], key = `${directionId}|${stopOrder.join('|')}`;
     const same = patterns.get(key);
-    if (same) same.departuresInDay++; else patterns.set(key, { directionId, stopOrder, departuresInDay: 1 });
+    if (same) same.departuresInDay++; else patterns.set(key, { directionId, stopOrder, departuresInDay: 1, headsign: null });
+    const sign = index.headsigns[index.trips[trip][1]] || null, count = signs.get(key) ?? signs.set(key, new Map()).get(key)!;
+    count.set(sign, (count.get(sign) ?? 0) + 1);
   }
   if (!patterns.size) return null;
+  for (const [key, count] of signs) patterns.get(key)!.headsign = [...count].sort((a, b) => b[1] - a[1])[0][0];
   const names = new Map(served.map(s => [s.parent ?? s.id, s.name]));
   for (const s of stops) if (names.has(s.id)) names.set(s.id, s.name);
   return { patterns: [...patterns.values()].sort((a, b) => b.departuresInDay - a.departuresInDay || b.stopOrder.length - a.stopOrder.length || a.directionId - b.directionId), names };

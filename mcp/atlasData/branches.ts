@@ -26,7 +26,7 @@ import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRows';
 import { stackBranches } from '../../shared/hourChartModel';
 import { SPARKLINE_HOURS } from '../../shared/rules/periods';
-import type { TimetableStops } from './timetablePatterns';
+import type { TimetablePattern, TimetableStops } from './timetablePatterns';
 import { firstRiderStop, lastRiderStop } from '../../shared/layoverStop';
 import { serviceHourRange } from './serviceSpan';
 
@@ -408,8 +408,13 @@ export async function stopsInOrderOf(agency: CatalogAgency, day: DayType, r: Rou
   const parentOf = await stopParentsFor(agency, day, r);
   const placed = new Map([...name].map(([id, n]) => [id, { name: n, lat: 0, lon: 0 }]));
   const rows = r.rows.filter(row => rowDayTrips(row) > 0);
-  // CIV-7322: a direction whose rows carry no stop list is listed from the timetable, named by its rows.
-  const listed = [...rows, ...(fromTimetable?.patterns ?? []).map(p => ({ ...p, headsign: rows.find(row => Number(row.directionId ?? '0') === p.directionId)?.headsign }))];
+  // CIV-7322: a direction whose rows carry no stop list is listed from the timetable. Each pattern is named by its own trips' sign, in the row's
+  // spelling where a row has it; with no sign, by the direction's rows where they agree, so one branch's name never heads another's stops.
+  const signFor = (p: TimetablePattern) => {
+    const signs = [...new Set(rows.filter(row => Number(row.directionId ?? '0') === p.directionId).map(row => row.headsign as string | undefined))];
+    return p.headsign ? signs.find(h => h?.toLowerCase() === p.headsign!.toLowerCase()) ?? p.headsign : signs.length === 1 ? signs[0] : undefined;
+  };
+  const listed = [...rows, ...(fromTimetable?.patterns ?? []).map(p => ({ ...p, headsign: signFor(p) }))];
   return nowDirections(listed as unknown as NowRouteRow[], placed, null).map(d => {
     const counted = { ...d, patterns: d.patterns.map(p => { const keep = new Set(withoutListedParents(p.map(s => s.stopId), parentOf)); return p.filter(s => keep.has(s.stopId)); }) };
     const main = directionStopsInOrder(counted).stopsInOrder;

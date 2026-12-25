@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { currentStore, useStore, stopsInOrderOf } from './atlasData';
 import { directionSpansFor } from './atlasData/cardLines';
 import type { RouteRows } from './atlasData/routes';
+import { memoryStore } from '../shared/mcpMemoryStore';
+import { handlers } from './tools';
 import { directionsWithoutStops, timetableStopsFor } from './timetableStops';
 
 const before = currentStore();
@@ -35,9 +37,9 @@ describe('a route whose rows carry no stop list gets its stops from the timetabl
     use();
     const read = await timetableStopsFor('redwood', ['199'], 'Weekday', rows);
     expect(read?.patterns).toEqual([
-      { directionId: 0, stopOrder: ['A', 'B', 'C'], departuresInDay: 2 },
-      { directionId: 0, stopOrder: ['B', 'C'], departuresInDay: 1 },
-      { directionId: 1, stopOrder: ['C', 'A'], departuresInDay: 1 },
+      { directionId: 0, stopOrder: ['A', 'B', 'C'], departuresInDay: 2, headsign: null },
+      { directionId: 0, stopOrder: ['B', 'C'], departuresInDay: 1, headsign: null },
+      { directionId: 1, stopOrder: ['C', 'A'], departuresInDay: 1, headsign: null },
     ]);
     const lists = await stopsInOrderOf({ slug: 'redwood' } as never, 'Weekday', { rows } as RouteRows, read);
     expect(lists.map(d => d.stopsInOrder)).toEqual([['Grocery Outlet', 'Walmart', 'Visitor Center'], ['Visitor Center', 'Grocery Outlet']]);
@@ -58,10 +60,35 @@ describe('a route whose rows carry no stop list gets its stops from the timetabl
   });
   it('gives no list with a gap in it: a trip whose stops aren\'t all found is left out', async () => {
     use({ stops: async () => [stop('A', 'Grocery Outlet'), stop('C', 'Visitor Center')] });
-    expect((await timetableStopsFor('redwood', ['199'], 'Weekday', rows))?.patterns).toEqual([{ directionId: 1, stopOrder: ['C', 'A'], departuresInDay: 1 }]);
+    expect((await timetableStopsFor('redwood', ['199'], 'Weekday', rows))?.patterns).toEqual([{ directionId: 1, stopOrder: ['C', 'A'], departuresInDay: 1, headsign: null }]);
   });
   it('gives none without a timetable that knows each trip\'s direction', async () => {
     use({ timetableIndex: async () => null });
     expect(await timetableStopsFor('redwood', ['199'], 'Weekday', rows)).toBeNull();
+  });
+  it('names the direction by the trips that run its stops, never by another branch\'s row', async () => {
+    const branch = [{ ...rows[0]!, headsign: 'Short Town' }, { ...rows[0]!, headsign: 'Far City' }, rows[1]!];
+    const trips = [[0, 1, 1, 3, 398], [0, 1, 1, 3, 930], [0, 0, 1, 2, 600], [0, -1, 1, 2, 433], [0, -1, 2, 2, 500], [1, -1, 1, 2, 700]];
+    const indexOf = (headsigns: string[], signed = trips) => async () => ({ v: 1, shards: 1, routes: [['199', '199'], ['20', '20']], headsigns, tripDirections: [0, 0, 0, 1, 0, 0], trips: signed });
+    const labels = async () => (await stopsInOrderOf({ slug: 'redwood' } as never, 'Weekday', { rows: branch } as RouteRows, await timetableStopsFor('redwood', ['199'], 'Weekday', branch))).map(d => d.direction);
+    use({ timetableIndex: indexOf(['SHORT TOWN', 'FAR CITY']) });
+    expect((await labels())[0]).toContain('Far City');
+    // No signs in the timetable, and rows that disagree: neither name is claimed.
+    use({ timetableIndex: indexOf([], trips.map(t => [t[0], -1, ...t.slice(2)])) });
+    const [first] = await labels();
+    expect(first).not.toContain('Short Town');
+    expect(first).not.toContain('Far City');
+  });
+  it('reads a direction whose only listed row has no trips that day', () => {
+    expect([...directionsWithoutStops([{ ...rows[0]!, stopOrder: ['A', 'C'], departuresInDay: 0 }, rows[0]!])]).toEqual([0]);
+  });
+  it('route_frequency gives those stops', async () => {
+    const feature = (r: object) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] }, properties: { routeShortName: '199', routeLongName: 'Gasquet', day: 'Weekday', ...r } });
+    const base = memoryStore({ catalog: [{ slug: 'redwood', name: 'Redwood Coast', region: 'California', lastFeedExpiry: '20271231' }] as never, meta: { redwood: { shortName: null, parentAgency: null } } as never, files: { redwood: rows.map(feature) as never } });
+    use();
+    const { stops, timetableIndex, timetableShard } = currentStore();
+    useStore({ ...base, stops, timetableIndex, timetableShard });
+    const res = await handlers.route_frequency({ agency: 'Redwood Coast', route: '199', day: 'Weekday', stops: true }) as { stops: Array<{ stopsInOrder: string[] }> };
+    expect(res.stops.map(d => d.stopsInOrder)).toEqual([['Grocery Outlet', 'Walmart', 'Visitor Center'], ['Visitor Center', 'Grocery Outlet']]);
   });
 });
