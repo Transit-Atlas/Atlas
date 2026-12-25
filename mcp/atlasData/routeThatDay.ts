@@ -4,10 +4,10 @@
  * Sunday the 178, whose route id is 65. A name that is some other route's own on another day is that route, so nothing is found that day.
  */
 import { nameWords } from '../../shared/agencyNameMatch';
-import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
+import type { McpAgency as CatalogAgency, RouteSummary } from '../../shared/mcpStore';
 import { DAY_TYPES, type DayType } from '../../shared/rules/days';
 import { routeName } from '../routeName';
-import { findRoute, numberWord, ROUTE_FILLER, routeList, type RouteRows, type RouteSummary } from './routes';
+import { findRoute, numberWord, ROUTE_FILLER, routeList, type RouteRows } from './routes';
 
 type Named = Pick<RouteRows, 'shortName' | 'name' | 'longName'>;
 
