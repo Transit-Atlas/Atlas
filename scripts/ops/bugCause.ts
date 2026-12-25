@@ -92,10 +92,10 @@ const EARLIER_BUGS = 2;
 const thirdBugLine = (n: number): string => `This is bug ${n} with this cause. Don't build a fix for it alone. Send Strategy the list.`;
 export const THIRD_BUG_EXCEPTION = 'The one exception: a small fix for a card that overstates service can go ahead. Still send Strategy the list.';
 
-/** Bugs sorted by cause from their titles only (CIV-7183): background, with no function, never counted. */
+/** Bugs sorted by cause from their titles only (CIV-7183): background, with no function, never counted. A line starts with #N or CIV-N. */
 export interface SortedBug { id: string; group: string }
 export function parseSorted(text: string): SortedBug[] {
-  return text.split('\n').filter(l => l.trim() && !l.startsWith('#')).map(l => l.split('\t')).map(([id, group]) => ({ id: id.trim(), group: (group ?? '').trim() }));
+  return text.split('\n').filter(l => /^(?:#\d|[A-Z])/.test(l)).map(l => l.split('\t')).map(([id, group]) => ({ id: id.trim(), group: (group ?? '').trim() }));
 }
 
 interface CauseAnswer { lines: string[]; found: number }
