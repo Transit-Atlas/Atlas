@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Deleting an Atlas Studio link deletes all of its log**: records of when an app connected, and of calls that were turned away, stayed behind under the link's name.
+- **Asking for more Atlas Studio use no longer uses up the link's daily limit**: each request counted as one of the day's calls.
 - **The MCP no longer says a route had "no service" in a past year when Atlas only has no figure for it**: its year-by-year network answer also counted such routes as running, though History mostly can't tell.
 - **Analytics’ filter choices line up under their bars**: they sat on the left under each filter’s name.
 - **A data update now stops when an agency's live file can't be read**: it compared the new timetable with an unpublished copy instead, which could hide a big loss of service.

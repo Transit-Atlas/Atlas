@@ -16,6 +16,8 @@ import { CONTEXT_LINE_COLOUR, FALLBACK_GREY, TEXT_ON_DARK, TEXT_ON_LIGHT } from 
 
 import { MCP_SERVER_TITLE } from '../../../shared/pageNames';
 export const REQUEST_MORE_TOOL_NAME = 'request_more_use';
+/** CIV-7394: a request for more use never counts toward the daily limit it asks about. On the calls table's tool column. */
+export const NOT_A_REQUEST_SQL = `tool <> '${REQUEST_MORE_TOOL_NAME}'`;
 
 export const REQUEST_MORE_COPY = {
   title: `Ask for more ${MCP_SERVER_TITLE} use`,
