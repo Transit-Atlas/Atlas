@@ -10,7 +10,7 @@ import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { routeCardDirectionOrder } from '../../../shared/routeCardRoute';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { buildRouteCardModel, cardGroupLines } from '../../../shared/routeCardRows';
-import { noNumberRowLabel, stopRunsOnlyText } from '../../../shared/noticeCopy';
+import { noNumberRowLabel } from '../../../shared/noticeCopy';
 import { routeCardNotices } from '../../../shared/routeCardNotices';
 import type { CardLine } from './judge';
 
@@ -36,8 +36,8 @@ export function cardLines(features: GeoJSON.Feature[]): CardLine[] {
         const notices = routeCardNotices({ directions, model, period, maxHeadway: Infinity, selectedRouteOutOfFilter: true, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '', listingEndedDate: '', listingEnded: false, forStopCard: false });
         const said = notices.period ?? notices.filter;
         // A card that says nothing still has its line, so it is counted: not checked, never left out.
+        // The period line's own sentence, as the card shows it: the trip count it carries is for the stop card only.
         const words = !said ? ''
-          : said.code === 'N9' && 'activeRange' in said && said.activeRange ? stopRunsOnlyText(said.activeRange, 'trips' in said ? said.trips as number | null : null)
           : said.code === 'N8' || said.code === 'N11' ? 'no trips' : said.text;
         out.push({ ...base, directionId: null, line: 'card', label: '', headsign: null, words, stop: null, ownStop: false, alone: true });
         continue;

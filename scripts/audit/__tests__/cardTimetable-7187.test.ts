@@ -100,6 +100,14 @@ describe('a right line agrees and a planted wrong one is caught', () => {
     expect(verdict('every 20 min until 8:40 PM, with one 145 min gap', { period: 'evening' })).toEqual({ verdict: 'agrees' });
   });
 
+  it("reads a route card's own sentence where it has no rows, which gives hours and no count", () => {
+    const card = { line: 'card' as const, directionId: null, stop: null, period: 'late' as const };
+    expect(verdict('This route runs only from 11 PM–1 AM.', card)).toEqual({ verdict: 'agrees' });
+    expect(verdict('This route runs only from 11–11:10 PM.', card)).toMatchObject({ cause: 'trips run outside the hours the line gives' });
+    expect(verdict('Irregular', card)).toEqual({ verdict: 'agrees' });
+    expect(verdict('Irregular', { ...card, day: 'Saturday', routeId: 'r2', route: '2', period: 'amPeak' })).toMatchObject({ cause: 'says the route runs where no trip does' });
+  });
+
   it('counts a line it cannot judge as not checked, never as right', () => {
     for (const v of [
       verdict('every so often'), verdict('no data for this period'), verdict('every 10 min', { stop: null }),
