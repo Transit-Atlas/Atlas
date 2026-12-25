@@ -12,14 +12,14 @@ const PINNED = {
     MAP_FOOTER_RIGHT_SLOT: "max-sm:contents ml-auto shrink-0 flex items-end gap-2",
     MAP_FOOTER_NOTICE_SLOT: "flex shrink-0 pointer-events-none",
     // CIV-5010: always clear of the map controls on phones, and one row (the credit shrinks instead of wrapping).
-    MAP_FOOTER_PILLS_PHONE_SLOT: "max-sm:absolute max-sm:bottom-6 max-sm:left-6 max-sm:max-w-[calc(100vw-5.75rem)] max-sm:flex-nowrap",
-    MAP_COUNTS_PHONE_SLOT: "max-sm:absolute max-sm:bottom-16 max-sm:left-6",
+    MAP_FOOTER_PILLS_PHONE_SLOT: "max-sm:absolute max-sm:bottom-6 max-sm:left-6 max-sm:max-w-[calc(100vw-3.5rem-32px)] max-sm:flex-nowrap",
+    MAP_COUNTS_PHONE_SLOT: "max-sm:absolute max-sm:bottom-[calc(4rem+var(--map-credit-extra,0px))] max-sm:left-6",
     MAP_COUNTS_COMPARE_SLOT: "sm:fixed sm:bottom-6 sm:right-14",
     // CIV-4685: the key shares the footer chip row's left edge (CIV-1922's sidebar edge left it lined up with nothing).
-    MAP_LEGEND_SLOT: "absolute max-sm:bottom-[6.5rem] sm:bottom-[calc(2rem+var(--map-footer-h,2rem))] left-6",
+    MAP_LEGEND_SLOT: "absolute max-sm:bottom-[calc(6.5rem+var(--map-credit-extra,0px))] sm:bottom-[calc(2rem+var(--map-footer-h,2rem))] left-6",
     MAP_CONTROLS_SLOT: "absolute bottom-6 right-3 max-sm:right-6",
-    MAP_NOTICE_SLOT: "absolute bottom-[calc(6.5rem+var(--map-key-h,0px))] sm:bottom-[calc(2rem+var(--map-footer-h,2rem)+var(--map-key-h,0px))] sm:[html[data-consent-prompt]_&]:bottom-[calc(4.5rem+var(--map-footer-h,2rem)+var(--map-key-h,0px))] left-6 right-24 sm:right-56 flex justify-center",
-    MAP_NOTICE_SLOT_RAISED: "absolute bottom-[calc(9rem+var(--map-key-h,0px))] sm:bottom-[calc(4.5rem+var(--map-footer-h,2rem)+var(--map-key-h,0px))] sm:[html[data-consent-prompt]_&]:bottom-[calc(7rem+var(--map-footer-h,2rem)+var(--map-key-h,0px))] left-6 right-24 sm:right-56 flex justify-center",
+    MAP_NOTICE_SLOT: "absolute bottom-[calc(6.5rem+var(--map-credit-extra,0px)+var(--map-key-h,0px))] sm:bottom-[calc(2rem+var(--map-footer-h,2rem)+var(--map-key-h,0px))] sm:[html[data-consent-prompt]_&]:bottom-[calc(4.5rem+var(--map-footer-h,2rem)+var(--map-key-h,0px))] left-6 right-24 sm:right-56 flex justify-center",
+    MAP_NOTICE_SLOT_RAISED: "absolute bottom-[calc(9rem+var(--map-credit-extra,0px)+var(--map-key-h,0px))] sm:bottom-[calc(4.5rem+var(--map-footer-h,2rem)+var(--map-key-h,0px))] sm:[html[data-consent-prompt]_&]:bottom-[calc(7rem+var(--map-footer-h,2rem)+var(--map-key-h,0px))] left-6 right-24 sm:right-56 flex justify-center",
     MAP_FOOTER_HEIGHT_FALLBACK: "2rem",
     // CIV-2004: the analytics prompt, Data saver and the update notice, centred in one place.
     MAP_PROMPT_SLOT: "fixed inset-x-0 mx-auto w-fit max-w-[calc(100vw-2rem)] top-[4.25rem] sm:top-auto sm:bottom-[calc(2rem+var(--map-footer-h,2rem)+var(--map-key-h,0px))]",
@@ -69,11 +69,11 @@ describe('phone footer pills stay clear of the map controls (CIV-5010)', () => {
   it('the row stops short of the controls column with a gap, on one row', () => {
     const slot = layout.MAP_FOOTER_PILLS_PHONE_SLOT.split(' ');
     const maxW = slot.find(c => c.startsWith('max-sm:max-w-['))!;
-    const reserved = Number(maxW.match(/100vw-(\d+(?:\.\d+)?)rem/)![1]);
+    const reserved = Number(maxW.match(/100vw-(\d+(?:\.\d+)?)rem-32px/)![1]);
     const leftInset = rem(slot.find(c => c.startsWith('max-sm:left-'))!) / 4;
     const controlsRight = rem(layout.MAP_CONTROLS_SLOT.split(' ').find(c => c.startsWith('max-sm:right-'))!) / 4;
-    // The controls are 32px round buttons on phones (MapCanvasOverlays' max-sm:w-[32px]), 2.29rem at the 14px root; keep a gap before them.
-    expect(reserved - leftInset - controlsRight).toBeGreaterThanOrEqual(2.6);
+    // The controls are 32px round buttons on phones (MapCanvasOverlays' max-sm:w-[32px]) at any text size, reserved in px; keep a gap before them.
+    expect(reserved - leftInset - controlsRight).toBeGreaterThanOrEqual(0.5);
     expect(slot).toContain('max-sm:flex-nowrap');
   });
   it('MapAttribution uses that one slot, never a wider one', () => {
