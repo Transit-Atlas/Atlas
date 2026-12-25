@@ -9,7 +9,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Search’s X, the Settings switches and the chart’s expand button are easier to press**: each took presses on less than 24 pixels.
 - **Keyboard users keep their place when a card opens or closes**: focus used to drop to the top of the page.
 - **Screen readers now hear each route’s frequency in the “which route?” list**: it showed only as a dot colour.
-- **The map’s credit stays on screen on a phone with large text**: its end ran under the location button.
 - **Screen readers now hear when something is loading or fails to load**: both showed only on screen.
 - **Screen readers can now read the route card’s hour chart**: the figures were only in the bars.
 - **The map no longer flies for people who asked for less motion**: it jumps to the picked agency, route or stop.
