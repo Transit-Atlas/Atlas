@@ -136,6 +136,9 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
   // A record made before CIV-7004 can list a line we wrote for him. It isn't an ask, but the record still needs a real one.
   const { ours } = quotesNearHim(record.source);
   const asks = record.quotes.filter(q => !ours.includes(q.words));
+  // CIV-7314: a failed quote taken off the list, and written up as a difference with an open item, must not pass.
+  if (!record.quotes.length) out.push('it lists none of his words, and no ask in their place: run ask-check again');
+  for (const words of ryanQuotes(record.source)) if (!record.quotes.some(q => plain(q.words) === plain(words))) out.push(`his words are missing from the check: "${words}"`);
   if (record.quotes.length && !asks.length) out.push('its only quote is a line we wrote for Ryan, not his words: run ask-check again');
   for (const q of asks) {
     const his = `"${q.words}"`;

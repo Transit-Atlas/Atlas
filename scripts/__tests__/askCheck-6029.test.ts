@@ -115,7 +115,7 @@ describe('lines we write for Ryan (CIV-7004)', () => {
     const r = passed(item(`For Ryan, one line: "${DRAFT}"`, 'Ryan: "fold them"'), []);
     const failed = { words: DRAFT, from: 'comment of 2026-12-20', result: 'FAIL' as const, saw: 'one row left' };
     expect(recordProblems({ ...r, quotes: [failed, ...r.quotes] }, 'p1', open)).toEqual([]);
-    expect(recordProblems({ ...r, quotes: [failed] }, 'p1', open)).toEqual([expect.stringContaining('not his words')]);
+    expect(recordProblems({ ...r, quotes: [failed] }, 'p1', open)).toEqual([expect.stringContaining('missing from the check: "fold them"'), expect.stringContaining('not his words')]);
   });
 });
 
@@ -252,9 +252,14 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
   it('checks the part, not the umbrella its "Part of:" line names', () => {
     branch('<p>4 buses</p>\n', 'CIV-6368: cursors set once in the shared styles (CIV-5469), replayed on main\n\nPart of: CIV-6368');
     record(CIV_5469, []);
-    const r = merge('b', 'CIV-6368', '--check-only');
+    const r = merge('b', 'CIV-5469', '--carries', 'CIV-6368', '--check-only');
     expect(r.status, r.stdout + r.stderr).toBe(0);
     expect(r.stdout).not.toContain('CIV-6368: no check record');
+    // CIV-7314: merged as the umbrella, or named after it, only the item it mentions would be asked for.
+    const own = 'CIV-6368 is this branch\'s own item, but a commit marks it "Part of:"';
+    expect(merge('b', 'CIV-6368', '--check-only')).toMatchObject({ status: 10, stdout: expect.stringContaining(own) });
+    git('branch', '-m', 'b', 'fix/civ-6368-cursors');
+    expect(merge('fix/civ-6368-cursors', 'CIV-5469', '--carries', 'CIV-6368', '--check-only')).toMatchObject({ status: 10, stdout: expect.stringContaining(own) });
   });
   it('still wants the umbrella\'s own check when no "Part of:" line names it', () => {
     branch('<p>4 buses</p>\n', 'CIV-6368: cursors set once in the shared styles (CIV-5469), replayed on main');

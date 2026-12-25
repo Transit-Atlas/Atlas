@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -54,6 +54,21 @@ describe('what a change is made of', () => {
     full('const a = <div><p>Bus</p></div>;', 'const a = <div><p>Bus</p><p><ServiceStats /></p></div>;');
     full('const a = <div><p>Bus</p><p>Trips are counted once</p></div>;', 'const a = <div><p>Bus</p></div>;');
     full("import { a } from './a';", "import { a } from './a';\nimport { b } from './b';");
+  });
+  // Admin2's four, each called wording before.
+  it('sends swapped answers, text code may read, and an amount in words to a full review', () => {
+    const full = (before: string, after: string) => expect(kinds(before, after), after).toBe('full review');
+    full("const a = <p>{n ? 'Runs on Sunday' : 'No trips on Sunday'}</p>;", "const a = <p>{n ? 'No trips on Sunday' : 'Runs on Sunday'}</p>;");
+    full('const a = <Period>Midday</Period>;', 'const a = <Period>Evening</Period>;');
+    full("const a = <Period>{'Midday'}</Period>;", "const a = <Period>{'Evening'}</Period>;");
+    full('const a = <Period><>Midday</></Period>;', 'const a = <Period><>Evening</></Period>;');
+    full('const a = <option>Weekday</option>;', 'const a = <option>Saturday</option>;');
+    full('const a = <style>{`.bad { margin: auto }`}</style>;', 'const a = <style>{`.bad { display: none }`}</style>;');
+    full('const a = <p>Every ten minutes</p>;', 'const a = <p>Every five minutes</p>;');
+    full('const a = <p>{n} min</p>;', 'const a = <p>{n} hours</p>;');
+    full('const a = <div><p>Bus</p></div>;', 'const a = <div><p>Bus</p><p>Every ten minutes</p></div>;');
+    expect(kinds('const a = <p>{n} min</p>;', 'const a = <p>{n} minutes</p>;')).toBe('wording');
+    expect(kinds('const a = <Note>Only the buses that run</Note>;', 'const a = <Note>Just the buses that run</Note>;')).toBe('wording');
   });
   it('sends anything that can hide or remove something on screen to a full review', () => {
     const full = (before: string, after: string) => expect(kinds(before, after), after).toBe('full review');
@@ -162,6 +177,17 @@ describe('the two records', { timeout: 120_000 }, () => {
     fillSecond();
     git('switch', '-q', 'b'); write('pipeline/a.ts', 'export const a = 1;\n'); git('add', 'pipeline'); git('commit', '-qm', 'CIV-1: rule'); git('switch', '-q', 'main');
     expect(gate()).toMatchObject({ status: 1, stdout: expect.stringContaining('pipeline/a.ts can change how a figure') });
+  });
+  it('refuses a record of another item, one with his words taken off, and answers through a linked folder', () => {
+    const first = read<AskRecord>(FIRST);
+    expect(gate().status).toBe(0);
+    write(FIRST, JSON.stringify({ ...first, item: 'CIV-2' }));
+    expect(gate()).toMatchObject({ status: 1, stdout: expect.stringContaining('is of CIV-2') });
+    write(FIRST, JSON.stringify({ ...first, quotes: [] }));
+    expect(gate()).toMatchObject({ status: 1, stdout: expect.stringContaining('his words are missing from the check: "say how many buses run"') });
+    symlinkSync(resolve('scripts'), join(dir, 'linked'));
+    const linked = spawnSync(resolve('node_modules/.bin/tsx'), [join(dir, 'linked/ops/ask-check-gate.ts'), 'b', 'CIV-1'], { cwd: repo, encoding: 'utf8', env: ENV });
+    expect(linked).toMatchObject({ status: 1, stdout: expect.stringContaining('his words are missing') });
   });
   it('refuses a line changed after the second review', () => {
     commit(card('Some buses run'));

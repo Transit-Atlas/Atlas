@@ -54,7 +54,10 @@ const NOT_WORDS = /colou?r|fill|stroke|filter|class|style|key|slug|value|query|e
 const PLAIN_TAGS = new Set(['a', 'b', 'br', 'div', 'em', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'i', 'li', 'ol', 'p', 'section', 'small', 'span', 'strong', 'ul']);
 /** The only classes text put in may carry: a little room around it, or its size. Anything more could cover or push out what is there. */
 const SPACING = /^(?:[mp][trblxy]?-[1-6]|text-(?:xs|sm|base))$/;
-const digits = (s: string) => (s.match(/\d+/g) ?? []).join();
+const NUMBER = /\d|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety|hundred|thousand|dozen|half|quarter|double|twice)\b/i;
+/** The amounts a text gives: its numbers, written either way, and their units ("min" and "minutes" are one unit). */
+const digits = (s: string) => (s.match(/\d+|\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|ninety|hundred|thousand|dozen|half|quarter|double|once|twice|sec|min|minute|hr|hour|hourly|day|daily|week|weekly|month|monthly|year|yearly|km|mi|mile|kilomet(?:er|re)|metre|meter)s?\b|%/gi) ?? [])
+  .map(w => w.toLowerCase().replace(/s$/, '').replace(/^minute$/, 'min').replace(/^hour$/, 'hr')).join();
 const isText = (n: ts.Node): n is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral | ts.TemplateHead | ts.TemplateMiddle | ts.TemplateTail | ts.JsxText =>
   ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateHead(n) || ts.isTemplateMiddleOrTemplateTail(n) || ts.isJsxText(n);
 const partsOf = (n: ts.Node, sf: ts.SourceFile) => n.getChildren(sf).filter(c => !ts.isJSDoc(c) && !(ts.isJsxText(c) && !c.text.trim()));
@@ -70,14 +73,24 @@ const sentence = (n: ts.Node & { text: string }): string => {
   return ts.isTemplateExpression(t) ? [t.head, ...t.templateSpans.map(x => x.literal)].map(x => x.text).join(' … ') : n.text;
 };
 
+/** Tags whose text a browser or code reads: an option's text is its value, and a style block's can hide something. */
+const READ_TAGS = /^(?:option|style|script|title|textarea)$/;
+/** Text between tags. Put into a component, it can be a value that component compares, so it must read as a sentence. */
+function childText(node: ts.Node): 'shown' | 'phrase' | null {
+  let p = node.parent;
+  while (p && (ts.isJsxFragment(p) || ts.isJsxExpression(p))) p = p.parent;
+  const tag = p && ts.isJsxElement(p) ? p.openingElement.tagName.getText() : '';
+  return READ_TAGS.test(tag) ? null : /^[a-z]/.test(tag) ? 'shown' : 'phrase';
+}
+
 /** Where a string sits: words people read, a class list, or something code reads (null). */
 function placeOf(node: ts.Node): 'shown' | 'phrase' | 'class' | null {
-  if (ts.isJsxText(node)) return 'shown';
+  if (ts.isJsxText(node)) return childText(node);
   for (let child = node, p = node.parent; p; child = p, p = p.parent) {
     if (ts.isParenthesizedExpression(p) || ts.isAsExpression(p) || ts.isSatisfiesExpression(p) || ts.isTemplateSpan(p) || ts.isTemplateExpression(p) || ts.isArrayLiteralExpression(p)) continue;
     if (ts.isConditionalExpression(p) && p.condition !== child) continue;
     if (ts.isBinaryExpression(p) && [ts.SyntaxKind.PlusToken, ts.SyntaxKind.QuestionQuestionToken].includes(p.operatorToken.kind)) continue;
-    if (ts.isJsxExpression(p)) { if (ts.isJsxAttribute(p.parent)) continue; return 'shown'; }
+    if (ts.isJsxExpression(p)) { if (ts.isJsxAttribute(p.parent)) continue; return childText(p); }
     if (ts.isJsxAttribute(p)) {
       const name = p.name.getText();
       if (name === 'className') return 'class';
@@ -156,15 +169,15 @@ export function listOnlyShown(name: string, files: ReadonlyArray<{ path: string;
 
 /** An element that only shows text: nothing in it is worked out, and no component is in it. */
 function plainMarkup(node: ts.Node): boolean {
-  if (ts.isJsxText(node)) return !/\d/.test(node.text);
-  if (ts.isJsxExpression(node)) return !!node.expression && ts.isStringLiteralLike(node.expression) && !/\d/.test(node.expression.text);
+  if (ts.isJsxText(node)) return !NUMBER.test(node.text);
+  if (ts.isJsxExpression(node)) return !!node.expression && ts.isStringLiteralLike(node.expression) && !NUMBER.test(node.expression.text);
   if (ts.isJsxFragment(node)) return node.children.every(plainMarkup);
   const open = openingOf(node);
   if (!open || !isPlainTag(node)) return false;
   const plainAttribute = (a: ts.JsxAttributeLike) => {
     if (!ts.isJsxAttribute(a) || !a.initializer || !ts.isStringLiteral(a.initializer)) return false;
     const name = a.name.getText(), { text } = a.initializer;
-    return name === 'className' ? text.split(/\s+/).filter(Boolean).every(c => SPACING.test(c)) : (TEXT_ATTRIBUTES.has(name) || ['href', 'to', 'role'].includes(name)) && !/\d/.test(text);
+    return name === 'className' ? text.split(/\s+/).filter(Boolean).every(c => SPACING.test(c)) : (TEXT_ATTRIBUTES.has(name) || ['href', 'to', 'role'].includes(name)) && !NUMBER.test(text);
   };
   return open.attributes.properties.every(plainAttribute) && (!ts.isJsxElement(node) || node.children.every(plainMarkup));
 }
@@ -187,6 +200,10 @@ export function shapesOf(path: string, before: string, after: string, elsewhere:
     const shown = isText(n) || n.getChildCount() ? n : n.parent;
     refused.push(`${path}${n.getSourceFile() === b ? `:${line + 1}` : ''} ${why}: ${shown.getText().replace(/\s+/g, ' ').slice(0, 80)}`);
   };
+  const said = new Set<string>();
+  const letters = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const collect = (n: ts.Node): void => { if (isText(n)) said.add(letters(n.text)); ts.forEachChild(n, collect); };
+  collect(a);
   const words = (x: ts.Node & { text: string }, y: ts.Node & { text: string }) => {
     if (x.text === y.text) return;
     const place = placeOf(y);
@@ -196,6 +213,8 @@ export function shapesOf(path: string, before: string, after: string, elsewhere:
     else if (!place || COLOUR.test(x.text + y.text) || (place === 'phrase' && ![sentence(x), sentence(y)].every(isSentence))) refuse(y, 'is text that code may read');
     else if (place === 'phrase' && ts.isStringLiteralLike(y) && elsewhere.textUsed(x.getText(a).slice(1, -1), y.getText(b).slice(1, -1))) refuse(y, 'is text that is also written elsewhere, so code may match it');
     else if (digits(x.text) !== digits(y.text)) refuse(y, 'changes a number');
+    // Two answers swapped on a condition are both only words, but each then says the other's.
+    else if (letters(x.text) !== letters(y.text) && said.has(letters(y.text))) refuse(y, 'is text that stood elsewhere in this file, so two may have been swapped');
     else shapes.add('wording');
   };
   const compare = (x: ts.Node, y: ts.Node): void => {
@@ -341,10 +360,12 @@ export function pairProblems(first: AskRecord, short: ShortRecord, since: Since,
  * `ask-check --status` both ask here. `given` is the branch's own item (see patchThatCounts).
  */
 export function checkProblems(branch: string, item: string, given: string | null, first: AskRecord, change: { patch: string }, isOpen: (id: string) => boolean | null): { problems: string[]; short: ShortRecord | null } {
+  if (first.item !== item) return { problems: [`the record saved for it is of ${first.item}: run ask-check again`], short: null };
   const patch = patchThatCounts(branch, item, given, first, change);
   const short = first.patch === patch || first.patch === MERGED ? null : readShort(item);
   // A second record left from before the first was replaced says nothing about this one.
   if (!short || short.first.commit !== first.commit || short.first.at !== first.at) return { problems: recordProblems(first, patch, isOpen), short: null };
+  if (short.item !== item) return { problems: [`the second record saved for it is of ${short.item}`], short };
   const at = given && item !== given && builtOnChecked(branch, item, short.commit) ? short.commit : branch;
   try { return { problems: pairProblems(first, short, changeSince(first.commit, at), isOpen), short }; } catch (error) {
     return { problems: [error instanceof Error ? error.message.split('\n')[0] : String(error)], short };
