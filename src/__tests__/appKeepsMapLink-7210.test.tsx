@@ -8,13 +8,20 @@ import { HISTORY_PATH } from '../../shared/rules/paths';
 const seen = vi.hoisted(() => ({ map: null as Record<string, unknown> | null, history: null as Record<string, unknown> | null }));
 // The map's stand-in reads and writes its filters with the real hooks, so the address is the real one.
 vi.mock('../apps/Interval', async () => {
+  const { createElement, useEffect, useState } = await import('react');
   const { useMapFilters, useFilterUrlSync } = await import('../apps/intervalView/useMapFilters');
-  return { default: (props: Record<string, unknown>) => {
+  const MapStandIn = (props: Record<string, unknown>) => {
     const keptMapLink = props.keptMapLink as string | null;
     const { maxHeadway, periodSetting } = useMapFilters({ searchParams: new URLSearchParams(keptMapLink ?? window.location.search), keptMapLink, agencies: [], onDemandAllowed: true });
     useFilterUrlSync({ maxHeadway, periodSetting, keptMapLink });
     seen.map = { ...props, maxHeadway, periodSetting };
     return null;
+  };
+  // As in the browser, the map opens after App's own effects have run: opened together, App writes History's filters last and hides an overwrite.
+  return { default: (props: Record<string, unknown>) => {
+    const [opened, setOpened] = useState(false);
+    useEffect(() => { const t = setTimeout(() => setOpened(true)); return () => clearTimeout(t); }, []);
+    return opened ? createElement(MapStandIn, props) : null;
   } };
 });
 vi.mock('../apps/History', () => ({ default: (props: Record<string, unknown>) => { seen.history = props; return null; } }));
@@ -34,6 +41,7 @@ beforeEach(() => {
   seen.map = seen.history = null;
   sessionStorage.clear();
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query, onchange: null, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {}, dispatchEvent: () => false }));
+  vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
   vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('offline'))));
   vi.spyOn(console, 'error').mockImplementation(() => {});
   window.history.replaceState(null, '', `${HISTORY_PATH}?lat=43.70&lon=-79.40&z=13.00`);
@@ -47,12 +55,14 @@ describe('the app opened on History (CIV-7210)', () => {
     const link = new URLSearchParams(seen.map!.keptMapLink as string);
     expect([link.get('day'), link.get('route'), link.get('agencies')]).toEqual(['Saturday', 'ttc::510', 'ttc']);
     await waitFor(() => expect(seen.history!.initialAgencySlug).toBe('ttc'));
-    expect(sessionStorage.getItem('atlas-map-link')).toBeNull();
+    await waitFor(() => expect(sessionStorage.getItem('atlas-map-link')).toBeNull());
   });
   it("after loading itself again: the address keeps History's own Frequency and Time, not the map's", async () => {
     sessionStorage.setItem('atlas-map-link', `${KEPT}&h=60&p=midday`);
     window.history.replaceState(null, '', `${HISTORY_PATH}?lat=43.70&lon=-79.40&z=13.00&h=all&p=amPeak`);
     await open();
+    // The link goes once the page has finished opening.
+    await waitFor(() => expect(sessionStorage.getItem('atlas-map-link')).toBeNull());
     expect([seen.map!.maxHeadway, seen.map!.periodSetting]).toEqual([60, 'midday']);
     const address = new URLSearchParams(window.location.search);
     expect([address.get('h'), address.get('p')]).toEqual(['all', 'amPeak']);
