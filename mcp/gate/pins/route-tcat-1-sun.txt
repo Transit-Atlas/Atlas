@@ -1,2 +1,2 @@
 ok: false
-Atlas has no Sunday figures for a route matching "10" at Tompkins Consolidated Area Transit; it has weekday figures: call again with one of those days. Never say it doesn't run on Sundays.
+Route "10" has no Sunday service at Tompkins Consolidated Area Transit: Atlas has the agency's Sunday timetable, and no trip in it is this route's. Say so plainly. Atlas has its weekday figures: call again with one of those days for them.

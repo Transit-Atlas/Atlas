@@ -13,6 +13,7 @@ import { DAY_TYPES } from '../../shared/rules/days';
 import { agencyTodayIso } from '../nowClock';
 import { routeName } from '../routeName';
 import { holidayWeekRead } from './holidayWeek';
+import { noServiceThatDay } from './noServiceDay';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 
 /** How many closest names a not-found answer lists. */
@@ -65,6 +66,7 @@ export async function otherDaysNote(agency: CatalogAgency, route: string, day: D
  * and never that those are the only days it runs (#2216: in a week with a public holiday, a route that runs on one weekday can be missing); one on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
  * or an ended one isn't in it, rather than reading as a route that doesn't exist.
  * CIV-6292: a route out for a break says so first, with the day it's back.
+ * CIV-7293: a route whose own timetable has no trip that day has no service then, and the answer says so.
  * CIV-5614: kept here, beside closestRouteNames, so routes.ts and closestNames.ts don't import each other.
  */
 export async function routeNotFoundNote(agency: CatalogAgency, route: string, day: DayType, validThrough: string | null): Promise<string> {
@@ -76,6 +78,9 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   if (ownAgency) return MCP_ANSWER_NOTES.routeIsAgency(route, agency.name, ownAgency.name);
   const ownName = await agencyOwnNameNote(agency, route);
   if (ownName) return ownName;
+  const ids: string[] = [], days: DayType[] = [];
+  for (const d of DAY_TYPES) { const r = d === day ? null : findRoute(await routeList(agency, d), route); if (r) { ids.push(...r.routeIds); days.push(d); } }
+  if (ids.length && await noServiceThatDay(agency, ids, day)) return MCP_ANSWER_NOTES.routeNoServiceThatDay(route, agency.name, day, days);
   const otherDays = await otherDaysNote(agency, route, day, async d => findRoute(await routeList(agency, d), route) != null);
   if (otherDays) return otherDays;
   const holidayWeek = await holidayWeekRead(agency);
