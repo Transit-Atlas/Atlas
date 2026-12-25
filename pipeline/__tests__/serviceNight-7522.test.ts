@@ -126,6 +126,10 @@ describe('which night a bus belongs to', () => {
       if (!hasMonday) expect(d.Sunday.trips.filter(t => t.from !== 'Sunday' || t.shift)).toEqual([]);
       // No day holds two nights: what stayed from the night before is never beside its own night's buses.
       for (const x of Object.values(d)) expect(x.trips.filter(t => t.start < 210)).toEqual([]);
+      for (const [day, eve] of [['Weekday', 'Weekday'], ['Saturday', 'Weekday'], ['Sunday', 'Saturday']] as const) {
+        const allNight = [...list(eve, trips[eve]!).map(t => t.start - 1440), ...list(day, trips[day]!).map(t => t.start)].some(t => t >= 120 && t < 210);
+        if (allNight) expect(d[day].trips.filter(t => t.start < 360), `${day} in ${JSON.stringify(trips)}`).toEqual([]);
+      }
       const counted = Object.values(d).flatMap(x => [...x.trips, ...x.stayed].map(t => `${t.from}|${t.id}`));
       expect(new Set(counted).size).toBe(counted.length);
       for (const day of ['Weekday', 'Saturday', 'Sunday'] as const) for (const t of list(day, trips[day]!)) {

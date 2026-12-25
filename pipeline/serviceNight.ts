@@ -8,8 +8,10 @@
  * - 24:52 on one day and 0:52 on the next are the same night, and one bus written both ways counts once.
  * - It is decided once a trip, from when it sets off. Each stop and row then picks its own buses (timesAtStop); from 6:00 at a
  *   stop, the bus is the new day's, even if it set off at 5:50.
- * - No bus leaves a day unless the day it goes to counts it, and nothing moves on a morning whose list isn't complete. An early
- *   bus no other day can take (a route that runs at night only on Fridays) is kept apart as `stayed`, never as this day's own night.
+ * - No bus leaves a day unless the day it goes to counts it, and none goes to another day from a list that isn't complete. An early
+ *   bus no other day can take is kept apart as `stayed`, never as this day's own night: a route that runs at night only on Fridays,
+ *   or on Sundays with no Saturday service, and every night bus of a day whose list isn't complete.
+ * - So a reader that counts only `trips` loses buses: it has to count or name `stayed` too.
  * Nothing reads this yet: the counts, the waits and the MCP move over one at a time.
  */
 import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, STRETCH_NIGHT_START_MIN } from '../shared/rules/periods.js';
