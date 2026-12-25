@@ -33,23 +33,25 @@ import { latestSnapshot } from '../../../shared/liveSource';
 import { liveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { WORKER_HEALTH_PATH, liveReadPath, LIVE_READ_PATH, apiPath } from '../../../shared/rules/paths';
 import { LIVE_READ_ANALYSIS_ONLY, LIVE_READ_NOT_RECORDED } from '../../../shared/liveWording';
-import { bucketBytes, bucketText } from '../../bucketReaders';
+import { bucketBytes, bucketGet, bucketText } from '../../bucketReaders';
 
 // Agency names for the handlers' sentences ("TTC 7 is held back"), from the current release's catalog, the one the MCP
-// reads: the Worker has no config/agencies folder. Read once per isolate; a failed read is tried again next time.
+// reads: the Worker has no config/agencies folder. Read once per isolate; a failed read is tried again next time. From the
+// bucket itself (CIV-7529): at its public address the bot check could refuse this Worker, and a sentence then said "ttc".
 let catalogNames: Promise<Map<string, string>> | null = null;
 setAgencyNameLookup(async slug => {
   catalogNames ??= (async () => {
-    const check = await checkMcpRelease(R2_PUBLIC_URL);
+    const get = boundData ? bucketGet(boundData) : fetch;
+    const check = await checkMcpRelease(R2_PUBLIC_URL, undefined, get);
     if (check.kind !== 'ready') throw new Error('no release');
-    return new Map((await splitStore(urlReader(check.base)).catalog()).map(a => [a.slug, a.name]));
+    return new Map((await splitStore(urlReader(check.base, undefined, get)).catalog()).map(a => [a.slug, a.name]));
   })().catch(e => { catalogNames = null; throw e; });
   return (await catalogNames).get(slug) ?? null;
 });
 
 /** LIVE_ARCHIVE: the recorder (atlas-live). MCP_LIVE: the daily Live analysis files (atlas-mcp-live, studio-live/). Both read only. */
 /** BUILD_SHA: the commit the daily deploy shipped (wrangler --var), read back by its parity check (CIV-3658). */
-/** ATLAS_DATA (CIV-4013): the public data bucket, read only, for the published route, stops and trips files. */
+/** ATLAS_DATA (CIV-4013): the public data bucket, read only, for the published route, stops and trips files and the agency names. */
 interface Env { LIVE_ARCHIVE: R2Bucket; MCP_LIVE: R2Bucket; ATLAS_DATA?: R2Bucket; BUILD_SHA?: string }
 
 /** CIV-2914: the Live card's own reads, served by local-api's handlers so the answers are the same; agency-gated here too. */
