@@ -9,10 +9,11 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
 import { feedRequests } from '../ops/cloudJobFeeds';
+import { missingStreets } from '../ops/cloudJobTiles';
 
 const SCRIPT = resolve('scripts/ops/cloud-job.sh');
 
-function runJob(message: string, files: Record<string, string>) {
+function runJob(message: string, files: Record<string, string>, env: Record<string, string> = {}) {
   const base = mkdtempSync(join(tmpdir(), 'cloud-job-'));
   const repo = join(base, 'repo');
   const scratch = join(base, 'scratch');
@@ -31,7 +32,7 @@ function runJob(message: string, files: Record<string, string>) {
   writeFileSync(join(base, 'message.txt'), message.replaceAll('HEAD_SHA', head));
   let code = 0;
   try {
-    execFileSync('bash', [SCRIPT, join(base, 'message.txt'), out], { cwd: repo, stdio: 'pipe', env: { ...process.env, CLOUD_JOB_TMP: scratch } });
+    execFileSync('bash', [SCRIPT, join(base, 'message.txt'), out], { cwd: repo, stdio: 'pipe', env: { ...process.env, CLOUD_JOB_TMP: scratch, ...env } });
   } catch (err) { code = (err as { status: number }).status; }
   const read = (path: string) => existsSync(join(out, path)) ? readFileSync(join(out, path), 'utf8') : null;
   return { code, read };
@@ -89,6 +90,18 @@ describe('cloud-job.sh', { timeout: 30_000 }, () => {
     const down = runJob(`tool=bash\nserve=${port}\narg=job.sh\n`, { ...job, 'bin/vite': '#!/bin/sh\necho no port; exit 1\n' });
     expect(down.code).toBe(2);
     expect(down.read('output.txt')).toMatch(/did not start: .*no port/);
+  });
+
+  it('says when its map pictures have no streets behind the routes, and only then (CIV-7571)', () => {
+    const port = 40000 + (process.pid % 10000);
+    // One stand-in for both servers: the page, and the street server's "ok" or its reason.
+    const vite = "#!/usr/bin/env node\nrequire('node:http').createServer((q, r) => r.end(q.url === '/' ? process.env.SAYS : '')).listen(+process.argv[process.argv.indexOf('--port') + 1], '127.0.0.1');\n";
+    const run = (says: string, serve = true) => runJob(`tool=bash\n${serve ? `serve=${port}\n` : ''}arg=job.sh\n`, { 'job.sh': 'echo ran\n', 'bin/vite': vite }, { SAYS: says, ATLAS_CLOUD_TILES: `http://127.0.0.1:${port}` });
+    expect(run('ok').read('output.txt')).toBe('ran\n');
+    const without = run('503 Basemap is not configured');
+    expect(without.read('output.txt')).toBe('ran\ncloud job: map pictures from this job have no street background (503 Basemap is not configured)\n');
+    expect(without.code).toBe(0);
+    expect(run('503', false).read('output.txt')).toBe('ran\n');
   });
 
   it("keeps a failing job's exit code and still hands back its files", () => {
@@ -160,6 +173,16 @@ describe('the public data a cloud job reads', () => {
   });
 });
 
+describe("the street background for a cloud job's map pages (CIV-7571)", () => {
+  it('is there only for a real tile, not for a missing key, a refused key or no answer', async () => {
+    const answer = (status: number, cache: string, body = '') => missingStreets(async () => new Response(body, { status, headers: { 'cache-control': cache } }));
+    expect(await answer(200, 'public, max-age=604800')).toBeNull();
+    expect(await answer(200, 'no-store, max-age=0')).toBe('CARTO refused the key');
+    expect(await answer(503, 'no-store', 'Basemap is not configured')).toBe('503 Basemap is not configured');
+    expect(await missingStreets(async () => { throw new Error('https://x/?key=secret'); })).toBe('CARTO did not answer');
+  });
+});
+
 describe('worker-check-tag.yml', () => {
   type Step = { name?: string; run?: string; env?: Record<string, string> };
   const wf = load(readFileSync('.github/workflows/worker-check-tag.yml', 'utf8')) as { jobs: Record<string, { if?: string; needs?: string[]; permissions?: Record<string, string>; steps: Step[] }> };
@@ -175,6 +198,7 @@ describe('worker-check-tag.yml', () => {
   it('gives the job itself no keys, and the two reading steps only the read-only ones', () => {
     const keyed = wf.jobs.job.steps.filter(s => JSON.stringify(s.env ?? {}).includes('secrets.R2_'));
     expect(keyed.map(s => s.name)).toEqual(['Read the feeds it asked for (read-only)', 'Serve the public data (read-only)']);
+    expect(wf.jobs.job.steps.filter(s => JSON.stringify(s).includes('secrets.CARTO_')).map(s => s.name)).toEqual(['Serve the street background']);
     for (const step of keyed) {
       expect(step.env?.R2_ACCESS_KEY_ID).toBe('${{ secrets.R2_RO_ACCESS_KEY_ID }}');
       expect(step.env?.R2_SECRET_ACCESS_KEY).toBe('${{ secrets.R2_RO_SECRET_ACCESS_KEY }}');

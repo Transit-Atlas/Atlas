@@ -129,6 +129,12 @@ code=$?
 [ "$code" = 124 ] && echo "cloud job: stopped after ${CLOUD_JOB_MINUTES:-45} minutes" >> "$out/output.txt"
 echo "$(( $(date +%s) - began ))" > "$out/seconds.txt"
 
+# CIV-7571: a map picture with no streets behind the routes says so, so nobody reads it as a fault in the map.
+if [ ${#ports[@]} -gt 0 ] && [ -n "${ATLAS_CLOUD_TILES:-}" ]; then
+  streets="$(curl -s -m 20 "$ATLAS_CLOUD_TILES/")" || streets="its server did not answer"
+  [ "$streets" = ok ] || echo "cloud job: map pictures from this job have no street background ($streets)" >> "$out/output.txt"
+fi
+
 # What the job changed. A job that can't hand its files back failed, whatever its own exit code says.
 { git add -A . && git diff --cached --binary HEAD -- . ':(exclude)_cloud-job' > "$out/changes.patch"; } \
   || { echo "cloud job: could not collect the changed files" >> "$out/output.txt"; [ "$code" = 0 ] && code=2; }
