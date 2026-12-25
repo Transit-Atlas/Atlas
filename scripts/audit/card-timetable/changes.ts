@@ -29,7 +29,7 @@ export function changedLines(before: readonly CardLine[], after: readonly CardLi
     .filter(c => c.before?.words !== c.after?.words);
 }
 
-export function kindOfWords(words: string): string {
+function kindOfWords(words: string): string {
   const claim = readWords(words);
   if (!words) return 'nothing said';
   if (!claim) return 'words the check cannot read';

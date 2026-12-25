@@ -15,7 +15,7 @@
  * Where the timetable can be read more than one way (a bus passing a stop twice, the two builds measuring at different
  * stops), every reading is tried: one answer for all of them stands, otherwise the line is not checked.
  */
-import { PERIOD_MINUTES } from '../../../shared/rules/periods';
+import { MINUTES_PER_DAY, PERIOD_MINUTES } from '../../../shared/rules/periods';
 import type { Departure } from './gtfs';
 import { clockFor, feedRouteIds, goesTo, judge, middleWait, stopReading, UNSAID_EDGE_WAITS, type AgencyTimetable, type CardLine } from './judge';
 import { readWords, type Claim } from './words';
@@ -135,7 +135,7 @@ function withSecondPasses(t: AgencyTimetable, lines: readonly CardLine[]): Agenc
     const ids = feedRouteIds(t, line), stop = line.stop ?? '';
     const again = (t.feed.again.get(stop) ?? []).filter(d => ids.has(d.routeId));
     const { start, end } = PERIOD_MINUTES[line.period];
-    if (again.some(d => [d.min - 1440, d.min, d.min + 1440].some(m => m >= start && m < end))) departures.set(stop, [...(t.feed.departures.get(stop) ?? []), ...again]);
+    if (again.some(d => [d.min - MINUTES_PER_DAY, d.min, d.min + MINUTES_PER_DAY].some(m => m >= start && m < end))) departures.set(stop, [...(t.feed.departures.get(stop) ?? []), ...again]);
   }
   return departures.size ? { ...t, feed: { ...t.feed, departures: new Map([...t.feed.departures, ...departures]) } } : null;
 }
