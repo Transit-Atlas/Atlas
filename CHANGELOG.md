@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Screen readers now hear when search results arrive or nothing matches**: the list used to change silently.
 - **Route and stop sheets open from the keyboard**: the handle only answered a finger or mouse.
 - **Escape in search closes the results**: it used to close the route card behind them.
 - **Search results can be reached from the keyboard**: Tab or the down arrow moves into them, where they used to close first.
