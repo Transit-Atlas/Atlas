@@ -283,7 +283,7 @@ export function dayStartsByDirectionOf(t: Pick<TimetableIndex, 'routes' | 'trips
 }
 
 /** CIV-7530: each trip of the routes that day with a direction: where it starts and ends in time, and its sign. A trip nobody can board at its first stop is left out. */
-export function directionTripsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections' | 'headsigns' | 'noPickup'>, routeIds: Iterable<string>, day: DayType): Array<{ direction: number; start: number; end: number | null; toward: string | null }> | null {
+export function boardableTripsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections' | 'headsigns' | 'noPickup'>, routeIds: Iterable<string>, day: DayType): Array<{ direction: number; start: number; end: number | null; toward: string | null }> | null {
   const dirs = t.tripDirections;
   if (!dirs || dirs.length !== t.trips.length) return null;
   const closed = noPickupOf(t);

@@ -3,7 +3,7 @@
  * a last trip's arrival (Calgary 9, 1:43 AM), and other buses can leave later from stops further along (AC Transit 86: 10:44 PM, then three from 10:57 PM).
  */
 import { MINUTES_PER_DAY } from '../shared/rules/periods';
-import { departuresFrom, directionTripsOf, shardFor } from '../shared/timetable';
+import { departuresFrom, boardableTripsOf, shardFor } from '../shared/timetable';
 import type { DayType } from '../shared/dayTypes';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -15,7 +15,7 @@ const onClockOf = (last: number, t: number) => (last >= MINUTES_PER_DAY && t + M
 export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick<data.RouteRows, 'rows'>, day: DayType, routeIds: Iterable<string>, vehicles: string): Promise<LastBuses | undefined> {
   const store = data.currentStore(), ids = new Set(routeIds);
   const index = (await store.timetableIndex?.(a.slug)) ?? null;
-  const trips = index && directionTripsOf(index, ids, day);
+  const trips = index && boardableTripsOf(index, ids, day);
   if (!index || !trips) return undefined;
   const boarded = new Map<string, { last: number; stop: string } | null>();
   const key = (dirId: string | number, stop: string, last: number) => `${dirId}|${stop}|${last}`;
