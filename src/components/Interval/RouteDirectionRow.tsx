@@ -6,6 +6,7 @@ import { frequencyShown, frequencyText } from '../../../shared/frequencyDisplay'
 import { FLAG_LABEL_PART, HeadwayBadge, LimitedBadge, twoPart } from './cardUi';
 // CIV-5626: keyboardFocusHover lives in cardUi (cardUi imported it back from this file, a cycle).
 import { keyboardFocusHover } from './cardUi/focusHover';
+import { CARD_ROW_WRAPS, CARD_WRAPPED_WORDS } from './cardUi/cardStyles';
 import RouteRowName from '../RouteRowName';
 import { keepLastWord } from '../../utils/keepLastWord';
 import { LIMITED_SERVICE_LABEL } from '../../../shared/noticeCopy';
@@ -149,7 +150,7 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
       onMouseLeave={onHoverEnd}
       {...keyboardFocusHover(onHoverStart, onHoverEnd)}
     >
-      <div className={`flex ${singleLine || listRow || wrapName ? '' : 'flex-wrap'} items-start justify-between gap-2 ${fitOrBelow ? 'gap-y-0.5' : ''}`}>
+      <div className={`flex ${singleLine || listRow || wrapName ? '' : fitOrBelow ? CARD_ROW_WRAPS : 'flex-wrap'} items-start justify-between gap-2`}>
         <span
           className={`${labelWeight === 'regular' ? 'font-normal' : 'font-bold'} ${labelEnd && fitOrBelow ? 'flex-1 basis-0' : fitOrBelow ? 'flex-auto' : 'flex-1'} ${labelMinWidth} ${longValue ? 'basis-full' : ''} ${singleLine ? 'truncate' : 'break-words'} leading-snug ${clickable ? '' : 'text-[var(--text-primary)]'}`}
           title={singleLine ? label : undefined}
@@ -161,7 +162,7 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
         {/* A row whose value sits on lines of its own keeps its chevron on the first line, after the vehicles ("3 vehicles ›"),
             never alone under the value (CIV-3158 follow-up). */}
         {chevron && valueBelow && <ChevronRight aria-hidden="true" data-testid="row-chevron" className="w-3 h-3 self-center text-[var(--text-dim)] shrink-0" />}
-        {hasValueCell && <span ref={valueRef} style={held.value} className={`inline-flex items-center justify-end gap-2 min-w-0 ${valueEnd || wrappedRight ? 'ml-auto' : ''} ${valueBelow ? 'basis-full' : ''}`}>
+        {hasValueCell && <span ref={valueRef} style={held.value} className={`inline-flex items-center justify-end gap-2 min-w-0 ${valueEnd || wrappedRight ? CARD_WRAPPED_WORDS : ''} ${valueBelow ? 'basis-full' : ''}`}>
           {limited && <LimitedBadge label={limitedLabel} estimatedTimes={estimatedTimes} />}
           {!limited && headway != null && !showRange && (
             <HeadwayBadge headway={headway} colorHeadway={colorHeadway} dotColor={dotColor} live={live} suffix={headwaySuffix} suffixTone={headwaySuffixTone} label={headwayLabel} stacked={listRow || twoLineValue} estimatedTimes={estimatedTimes} />
