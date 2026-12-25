@@ -71,3 +71,20 @@ it('a mouse press away from the box still closes them', () => {
   wait();
   expect(screen.queryByRole('button', { name: /Toronto/ })).toBeNull();
 });
+
+it('Escape closes the results and leaves the card behind them', () => {
+  const card = vi.fn();
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') card(); };
+  window.addEventListener('keydown', onKey);
+  open();
+  fireEvent.keyDown(box(), { key: 'ArrowDown' });
+  fireEvent.keyDown(first(), { key: 'Escape' });
+  wait();
+  expect(screen.queryByRole('button', { name: /Toronto/ })).toBeNull();
+  expect(document.activeElement).toBe(box());
+  expect(card).not.toHaveBeenCalled();
+  // With the results closed, the next press is the card's.
+  fireEvent.keyDown(box(), { key: 'Escape' });
+  expect(card).toHaveBeenCalledTimes(1);
+  window.removeEventListener('keydown', onKey);
+});

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { SEARCH_RESULTS_ATTR } from '../utils/searchRegion';
 
 const IN_RESULTS = `[${SEARCH_RESULTS_ATTR}]`;
@@ -34,6 +35,13 @@ export function useSearchKeyboard({ boxRef, inputRef, query, searchFocused, setS
       setSearchFocused(false);
     }, 150);
   }, [blurTimer, inputRef, setSearchFocused]);
+
+  // Escape closes the results first, not the card behind them. The box keeps focus, and typing opens them again.
+  useEscapeKey(() => {
+    inputRef.current?.focus();
+    clearTimeout(blurTimer.current);
+    setSearchFocused(false);
+  }, searchFocused);
 
   useEffect(() => {
     const pressed = () => { byPointer.current = true; };
