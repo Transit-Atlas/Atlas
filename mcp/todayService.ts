@@ -13,12 +13,13 @@ import { dayNumber, ymdOf } from '../shared/dayNumbers';
 import { vehiclesWordForLabels } from '../shared/modeVehicles';
 import { joinList } from '../shared/overflowText';
 import { dayInSentence, type DayType } from '../shared/rules/days';
-import { dateServiceOf, type DateService } from '../shared/serviceDates';
+import { isPublicHoliday } from '../shared/publicHolidays';
+import { dateServiceOf, heldOnHoliday, type DateService } from '../shared/serviceDates';
 
 /** The agency's now, with what its date runs. `day` is the day type whose figures stand for today, or the ordinary one where none do. */
 export interface NowService extends NowInfo { service: DateService; who: string; vehicles: string }
 
-type Agency = { slug: string; name: string };
+type Agency = { slug: string; name: string; region?: string | null };
 /** The most routes named: with no trips that date, and with other trips (Strategy: names where there are ten or fewer). */
 const OUT_NAMED = 40, DIFFER_NAMED = 10;
 
@@ -28,7 +29,7 @@ export const figuresAreTodays = (s: DateService): boolean => s.kind === 'runs' &
 export async function nowOf(a: Agency, ms = nowMs()): Promise<NowService> {
   const n = agencyNow(a, await data.timeZoneOf(a.slug), ms);
   const table = (await data.currentStore().serviceDates?.()) ?? null;
-  const on = (date: string) => dateServiceOf(table, a.slug, date);
+  const on = (date: string) => heldOnHoliday(dateServiceOf(table, a.slug, date), ymd => isPublicHoliday(ymd, a.region));
   const dayOf = (s: DateService): DayType => (s.kind === 'runs' ? s.day : s.own);
   const service = on(n.date), day = dayOf(service);
   const tomorrow = ymdOf(dayNumber(n.date) + 1);
@@ -63,6 +64,7 @@ function routeLine(s: Extract<DateService, { kind: 'runs' }>, about: About): { s
   if (out && every) return { say: MCP_ANSWER_NOTES.dateNoService('This route', 'trips', s.date), out: true };
   const [d] = mine, counted = mine.length === 1 && every && !d.countsUnsure;
   if (counted && d.trips !== d.ordinary.trips && d.ordinary.trips) return { say: MCP_ANSWER_NOTES.dateRouteTrips(s.date, s.day, d.trips, d.ordinary.trips), out: false };
+  if (counted && d.trips && d.trips === d.ordinary.trips) return { say: MCP_ANSWER_NOTES.dateRouteOtherTimes(s.date), out: false };
   const firsts = mine.flatMap(x => x.first ?? []), lasts = mine.flatMap(x => x.last ?? []);
   return every && firsts.length ? { say: MCP_ANSWER_NOTES.dateRouteTimes(s.date, s.day, { first: clockTime(Math.min(...firsts)), last: clockTime(Math.max(...lasts)) }), out: false }
     : { say: MCP_ANSWER_NOTES.dateDiffers('This route', s.date, s.day), out: false };
@@ -77,7 +79,7 @@ export const outToday = (s: DateService, routeIds: readonly string[]): boolean =
  */
 export function todaySay(n: Pick<NowService, 'service' | 'who' | 'vehicles'>, shown: DayType, about: About = {}): string | null {
   const s = n.service, own = MCP_ANSWER_NOTES.dateFiguresAre(shown);
-  if (s.kind === 'unknown') return `${MCP_ANSWER_NOTES.dateUnknown(n.who, s.date, s)} ${own}`;
+  if (s.kind === 'unknown') return `${MCP_ANSWER_NOTES.dateUnknown(n.who, s)} ${own}`;
   if (s.kind === 'none') return `${MCP_ANSWER_NOTES.dateNoService(`${n.who}'s timetable`, n.vehicles, s.date)} ${own}`;
   const said: string[] = [];
   if (about.routeIds) {
@@ -106,7 +108,7 @@ export function todaySay(n: Pick<NowService, 'service' | 'who' | 'vehicles'>, sh
 export async function todayLine(a: Agency, dayType: DayType, about: About = {}): Promise<{ today?: string }> {
   const n = await nowOf(a).catch(() => null);
   if (!n || n.service.own !== dayType) return {};
-  if (n.service.kind === 'unknown') return { today: `${MCP_ANSWER_NOTES.dateUnknown(n.who, n.service.date, n.service)} ${MCP_ANSWER_NOTES.dateTheseAre(dayType)}` };
+  if (n.service.kind === 'unknown') return { today: `${MCP_ANSWER_NOTES.dateUnknown(n.who, n.service)} ${MCP_ANSWER_NOTES.dateTheseAre(dayType)}` };
   const say = todaySay(n, dayType, about);
   return say ? { today: say } : {};
 }

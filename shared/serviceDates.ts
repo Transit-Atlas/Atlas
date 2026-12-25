@@ -26,9 +26,9 @@ export interface AgencyServiceDates {
 }
 export interface ServiceDateTable { from: string; days: number; agencies: Record<string, AgencyServiceDates> }
 
-/** What an agency runs on a date. `unknown`: Atlas can't tell, with the date its timetable ended or starts where that is why. */
+/** What an agency runs on a date. `unknown`: Atlas can't tell, with the date its timetable ended or starts, or `holiday`, where that is why. */
 export type DateService =
-  | { kind: 'unknown'; date: string; own: DayType; ended?: string; starts?: string }
+  | { kind: 'unknown'; date: string; own: DayType; ended?: string; starts?: string; holiday?: true }
   | { kind: 'none'; date: string; own: DayType }
   | { kind: 'runs'; date: string; own: DayType; day: DayType; other: boolean; unmatched?: readonly string[]; differs: Array<{ name: string; ids: readonly string[] } & Trips & { ordinary: Trips; countsUnsure?: true }> };
 interface Trips { trips: number; first: number | null; last: number | null }
@@ -47,6 +47,13 @@ export function dateServiceOf(table: ServiceDateTable | null, slug: string, ymd:
     differs: (p.differs ?? []).map(([r, trips, first, last, dayTrips, dayFirst, dayLast, halves]) => ({ name: a.routes[r][0], ids: a.routes[r][1], trips, first, last, ordinary: { trips: dayTrips, first: dayFirst, last: dayLast }, ...(halves ? { countsUnsure: true as const } : {}) })),
   };
 }
+
+/**
+ * A public holiday the file lists as just its ordinary day may only be missing from the file: Votran, Winston-Salem and Davenport
+ * run nothing on December 25, 2026, and their files don't say so. Atlas can't tell then (Strategy, 2026-12-25). Anything else the file lists for the date is the answer.
+ */
+export const heldOnHoliday = (s: DateService, isHoliday: (ymd: string) => boolean): DateService =>
+  s.kind === 'runs' && s.day === s.own && !s.other && !s.differs.length && isHoliday(s.date) ? { kind: 'unknown', date: s.date, own: s.own, holiday: true } : s;
 
 /** An agency's entry in a table that starts `by` days later: the days gone by dropped, nothing made up at the end (a date past it can't be told). */
 export const datesFrom = (a: AgencyServiceDates, by: number): AgencyServiceDates => ({ ...a, dates: by >= 0 ? a.dates.slice(by) : [...Array.from({ length: -by }, () => -1), ...a.dates] });

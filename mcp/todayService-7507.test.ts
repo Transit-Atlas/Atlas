@@ -49,6 +49,21 @@ describe('"now" on a date with its own service', () => {
     expect(other.now!.date).toContain('runs the ordinary weekday timetable');
     expect((await ask('routes_at_frequency', { period: 'now', every: 15 })).today).toContain('that date: 501.');
   });
+  it('a public holiday the file lists as its ordinary day: Atlas can\'t tell (Votran, December 25, 2026)', async () => {
+    use(dates({ day: 0 }));
+    const said = "Friday, December 25 is a public holiday, but Kingston Transit's timetable lists its ordinary weekday service, so Atlas can't tell what runs today.";
+    const a = await route();
+    expect(a.today).toContain(said);
+    expect(a.now!.used).toMatch(/^The ordinary weekday/);
+    expect((await todayLine(catalog[0], 'Weekday')).today).toBe(`${said} These are its ordinary weekday's figures.`);
+    // Another date it keeps ordinary says nothing.
+    process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-24T15:00:00Z') / 1000);
+    expect((await route()).today).toBeUndefined();
+  });
+  it('as many trips as usual at other times: said, with no count', async () => {
+    use(dates({ day: 0, differs: [[0, 80, 380, 1400, 80, 360, 1380]] }));
+    expect((await route()).today).toMatch(/^On Friday, December 25 this route has its usual number of trips, but at different times\. Say that first\. The figures here are its ordinary weekday's/);
+  });
   it('one route out: no trips that date', async () => {
     use(dates({ day: 0, differs: [[0, 0, null, null, 80, 360, 1380]] }));
     expect((await route()).today).toMatch(/^This route has no trips on Friday, December 25\./);
@@ -63,12 +78,14 @@ describe('"now" on a date with its own service', () => {
     expect((await told('Weekday')).today).toMatch(/^The timetable Atlas has for Kingston Transit starts on January 4, so/);
     use();
     expect((await told('Weekday')).today).toMatch(/^Atlas has not read which service Kingston Transit runs on Friday, December 25, so/);
+    process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-24T15:00:00Z') / 1000);
     use(dates({ day: 0 }));
     expect(await told('Weekday')).toEqual({});
   });
   it('a route the file has no id for: Atlas can\'t tell on a date that differs, and says nothing on one that doesn\'t', async () => {
     use(dates({ day: 0, differs: [[1, 0, null, null, 80, 360, 1380]] }, { unmatched: ['501'] }));
     expect((await route()).today).toBe("Atlas can't tell which trips this route has on Friday, December 25, because the agency's timetable for that date differs from its ordinary weekday. These are the ordinary weekday's figures.");
+    process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-24T15:00:00Z') / 1000);
     use(dates({ day: 0 }, { unmatched: ['501'] }));
     expect((await route()).today).toBeUndefined();
   });
@@ -79,6 +96,7 @@ describe('"now" on a date with its own service', () => {
     expect((await route()).today).toContain("so Atlas can't tell what runs today");
   });
   it('an ordinary day has no such line', async () => {
+    process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-24T15:00:00Z') / 1000);
     use(dates({ day: 0 }));
     expect((await route()).today).toBeUndefined();
   });
