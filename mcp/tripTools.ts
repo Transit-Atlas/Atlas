@@ -114,7 +114,10 @@ async function routesNotBetween(args: Args, ags: Awaited<ReturnType<typeof agenc
   const asked = Array.isArray(args.routes) ? args.routes.map(String).filter(x => x.trim()) : [];
   if (asked.length < 2 || !read.byRoute.size || read.noTimetable.length) return null;
   const missing: string[] = [];
+  // A route the answer already has isn't read again (the hosted server limits a call's reads).
+  const listed = await data.routeList(await needAgency(args.agency), dayType), have = new Set([...read.routeIdsOf.values()].flatMap(v => (v.slug === ags[0].slug ? [...v.ids] : [])));
   for (const r of asked) {
+    if (data.findRoute(listed, r)?.routeIds.some(id => have.has(id))) continue;
     const own = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, await routesAskedByCode({ ...args, routes: [r] }));
     if (!own.byRoute.size) missing.push(r);
   }
@@ -192,10 +195,11 @@ async function routeCardDiffers(
  * No older-file warning beside them: the zip reads that warning served retired in CIV-3633, and trip times now read the
  * published timetable; the end date shown is the catalog's (scheduleValidThrough), per agency when more than one is asked.
  */
-export function tripHeader(ags: ReadonlyArray<{ slug: string; label: string; scheduleEnds?: string | null }>, read: Parameters<typeof trips.stopsCut>[0] & { from: unknown; to: unknown; readOn: unknown; scheduleEnds?: string | null; routeIdsOf: ReadonlyMap<string, { slug: string }>; noTimetable: readonly string[] }, dayType: string) {
+export function tripHeader(ags: ReadonlyArray<{ slug?: string; label: string; scheduleEnds?: string | null }>, read: Parameters<typeof trips.stopsCut>[0] & { from: unknown; to: unknown; readOn: unknown; scheduleEnds?: string | null; routeIdsOf?: ReadonlyMap<string, { slug: string }>; noTimetable?: readonly string[] }, dayType: string, everyRoute = true) {
   // CIV-5488: an agency asked for that has no trip here is named; one with no trip times at all already is (noTimetable).
-  const found = new Set([...read.routeIdsOf.values()].map(r => r.slug));
-  const none = found.size ? ags.filter(x => !found.has(x.slug) && !read.noTimetable.includes(x.label)).map(x => x.label) : [];
+  // Not under a `routes` filter, which may be what left its trips out.
+  const found = new Set([...(read.routeIdsOf?.values() ?? [])].map(r => r.slug));
+  const none = everyRoute && found.size ? ags.filter(x => !found.has(x.slug ?? '') && !read.noTimetable?.includes(x.label)).map(x => x.label) : [];
   return {
     ...(none.length ? { agenciesWithNoTrip: MCP_ANSWER_NOTES.alsoAgencyNoTrip(none) } : {}),
     agency: ags.map(x => x.label).join(', '), from: read.from, to: read.to, ...trips.stopsCut(read), day: dayType, scheduleRead: read.readOn,
@@ -227,7 +231,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       };
     }).sort((x, y) => (x.typicalMinutes ?? 1e9) - (y.typicalMinutes ?? 1e9));
     return {
-      ...tripHeader(ags, t, dayType),
+      ...tripHeader(ags, t, dayType, !(Array.isArray(args.routes) && args.routes.length)),
       ...(w ? { window: w.label, windowNote: windowNote(w) } : {}), ...noTimetable(t.noTimetable),
       ...(t.noDirectTrip && !t.noTimetable.length ? { answer: emptiedByRoutes ?? NO_DIRECT } : {}),
       ...(someMissing ? { routesNotServing: someMissing } : {}),

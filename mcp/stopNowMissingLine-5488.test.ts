@@ -18,6 +18,7 @@ vi.mock('./atlasData', async orig => ({
   routeWithRows: async () => ({ rows: [] }),
   stopsOf: async () => [],
   stopCardGaps: async () => ({ gaps: new Map(), towards: new Map() }),
+  currentStore: () => ({ routeFeatures: async () => null }),
 }));
 vi.mock('./liveStopData', () => ({
   readLiveStop: async () => ({ arrivals: [{ route: '511', epoch: Math.floor(Date.now() / 1000) + 300 }] }),

@@ -268,7 +268,7 @@ export const onDemandHandlers: Record<string, (args: Args) => unknown | Promise<
       const named = asked ? withStops.filter(n => n.toLowerCase() === asked) : [];
       // CIV-5488: any other place is placed like a zone answer's (the agency's stops, else the service's own by name), and
       // only the areas with a stop near it are listed: "Yonge and Bloor, Toronto" isn't covered by Ride CK.
-      let areas = named.length ? named : withStops, nearStops = service.stopFeatures, unplaced: string | undefined, seeds: Parameters<typeof matchedStopsOf>[0] = [];
+      let areas = named.length ? named : withStops, nearStops = service.stopFeatures, unplaced: string | undefined, seeds: Array<{ name: string; lat: number; lon: number }> = [];
       if (asked && !named.length) {
         const placeable = !!catalogAgency && (await data.availableAgencies()).some(a => a.slug === catalogAgency.slug);
         if (placeable) ({ seeds } = await data.placeStops(catalogAgency!, String(place)));

@@ -72,8 +72,17 @@ describe('trip answers name what they leave out', () => {
     // Two weekday trips, leaving at 5:00 and 5:30 AM.
     const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['A', 'B'], routes: [['29', '29']], headsigns: [], trips: [[0, -1, 1, [0, 300, 300, 1, 320, 320]], [0, -1, 1, [0, 330, 330, 1, 350, 350]]] };
     const { index, shards } = splitTimetable(t);
-    data.useStore({ ...base, timetableIndex: async slug => (slug === 'ttc' ? index : null), timetableShard: async (_slug, n) => shards[n]?.places ?? null });
+    // Both agencies have trip times; only the TTC has stops at these places.
+    data.useStore({ ...base, timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n]?.places ?? null });
   };
+
+  it('names an added agency with no trip, but not under a routes filter', async () => {
+    use();
+    const out = await tripHandlers.combined_frequency({ ...trip, also_agencies: ['Other Bus'] }) as Out;
+    expect(out.agenciesWithNoTrip).toContain('Other Bus');
+    const filtered = await tripHandlers.trip_time({ ...trip, also_agencies: ['Other Bus'], routes: ['29'] }) as Out;
+    expect(filtered.agenciesWithNoTrip).toBeUndefined();
+  });
 
   it('counts 5 AM trips in the all-day combined answer', async () => {
     use();
