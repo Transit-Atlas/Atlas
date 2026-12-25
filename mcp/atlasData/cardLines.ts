@@ -13,7 +13,7 @@ import { isSharedStretchLabel } from '../../shared/noticeCopy';
 import { directionStretch, rowReadStop, tailStretches } from '../../shared/measuringStop';
 import { firstBusNamed, headwayScheduleLine } from '../../shared/headwayText';
 import { clockTime } from '../../shared/timeText';
-import type { TimetableStops } from '../timetableStops';
+import type { TimetableStops } from './timetablePatterns';
 import { directionOrigins } from '../../shared/rowOriginLabel';
 import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, isHourInPeriod } from '../../shared/config';

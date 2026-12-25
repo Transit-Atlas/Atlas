@@ -6,11 +6,8 @@
 import type { DayType } from '../shared/rules/days';
 import { DAY_BIT, shardFor } from '../shared/timetable';
 import { currentStore } from './atlasData';
+import type { TimetablePattern, TimetableStops } from './atlasData/timetablePatterns';
 import { MAX_SHARD_READS } from './tripData';
-
-/** One stop pattern of a direction as a row holds it: its stops in order, and how many trips run it that day. */
-export interface TimetablePattern { directionId: number; stopOrder: string[]; departuresInDay: number }
-export interface TimetableStops { patterns: TimetablePattern[]; names: ReadonlyMap<string, string> }
 
 type WithStops = { directionId?: unknown; stopOrder?: unknown };
 const hasList = (row: WithStops) => Array.isArray(row.stopOrder) && row.stopOrder.length > 1;

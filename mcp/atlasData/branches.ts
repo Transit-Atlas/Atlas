@@ -26,7 +26,7 @@ import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRows';
 import { stackBranches } from '../../shared/hourChartModel';
 import { SPARKLINE_HOURS } from '../../shared/rules/periods';
-import type { TimetableStops } from '../timetableStops';
+import type { TimetableStops } from './timetablePatterns';
 import { firstRiderStop, lastRiderStop } from '../../shared/layoverStop';
 import { serviceHourRange } from './serviceSpan';
 
