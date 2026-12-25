@@ -320,6 +320,41 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     expect(ask('--carry', 'CIV-5469', 'b')).toMatchObject({ status: 1, stdout: expect.stringContaining('own lines changed') });
     expect(saved('CIV-5469')).toEqual(kept);
   });
+  // CIV-7310: starting a check again wiped a finished one, and one was started on a branch with nothing on it.
+  const start = (...args: string[]) => {
+    write('.git/item.json', JSON.stringify(CIV_5469));
+    return spawnSync(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops/ask-check.ts'), ...args], { cwd: repo, encoding: 'utf8', env: { ...ENV, ASK_CHECK_ITEM_FILE: join(repo, '.git/item.json') } });
+  };
+  it('never starts over a record with answers in it, unless told to replace it', () => {
+    branch('<p>4 buses</p>\n', 'CIV-5469: card');
+    expect(start('CIV-5469', 'b').status).toBe(0);
+    const blank = saved('CIV-5469');
+    expect(start('CIV-5469', 'b').status, 'a blank record can be started again').toBe(0);
+    const { quotes, steps } = blank;
+    const answers: Array<Partial<AskRecord>> = [
+      { quotes: quotes.map((q, i) => i ? q : { ...q, result: 'FAIL' as const }) },
+      { steps: steps.map((s, i) => i ? s : { ...s, saw: 'side by side' }) },
+      { differences: [noOutcome('no bus list')] },
+      { noDifferences: true },
+    ];
+    for (const a of answers) {
+      const filled = { ...blank, ...a };
+      write('.git/ask-checks/CIV-5469.json', JSON.stringify(filled));
+      expect(start('CIV-5469', 'b')).toMatchObject({ status: 1, stderr: expect.stringContaining('already has answers in it') });
+      expect(saved('CIV-5469')).toEqual(filled);
+    }
+    expect(ask('CIV-5469', 'b', '--status').stdout).not.toContain('already has answers');
+    expect(start('CIV-5469', 'b', '--replace').status).toBe(0);
+    expect(saved('CIV-5469')).toMatchObject({ quotes, steps, differences: [], noDifferences: false });
+  });
+  it('never starts a check of a branch with nothing on it that main lacks, even to replace one', () => {
+    git('branch', 'b', 'main');
+    for (const more of [[], ['--replace']]) expect(start('CIV-5469', 'b', ...more)).toMatchObject({ status: 1, stderr: expect.stringContaining('no commits that main lacks') });
+    expect(() => saved('CIV-5469')).toThrow();
+    write('src/card.tsx', '<p>4 buses</p>\n'); git('commit', '-qam', 'CIV-5469: card');
+    expect(start('CIV-5469', '--merged').status, 'an item already on main is still checked there').toBe(0);
+    expect(saved('CIV-5469').patch).toBe(MERGED);
+  });
   it('warns about a branch that can change figures, and still merges it', () => {
     git('switch', '-q', '-c', 'b', 'main'); write('pipeline/a.ts', 'one\n'); git('add', 'pipeline/a.ts'); git('commit', '-qm', 'CIV-1: rule'); git('switch', '-q', 'main');
     const r = merge('b', 'CIV-1');

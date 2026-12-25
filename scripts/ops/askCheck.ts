@@ -125,6 +125,10 @@ export function newRecord(item: AskItem, branch: { name: string; commit: string;
   return { item: item.id, title: item.title, branch: branch.name, commit: branch.commit, patch: branch.patch, at, source, quotes, steps: STEPS.map(step => ({ step, saw: '' })), differences: [], noDifferences: false };
 }
 
+/** CIV-7310: a reviewer has written in it, so starting the check again would wipe what they saw. */
+export const hasAnswers = (r: AskRecord): boolean =>
+  r.noDifferences || r.differences.length > 0 || r.quotes.some(q => q.result || q.saw.trim() || q.replacedBy) || r.steps.some(s => s.saw.trim());
+
 /** Everything the record still lacks, in words; empty when it is complete. `patch` is the branch's visible change now. */
 export function recordProblems(record: AskRecord, patch: string, isOpen: (id: string) => boolean | null): string[] {
   const out: string[] = [];

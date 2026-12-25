@@ -4,6 +4,7 @@
  *
  *   npm run ask-check -- CIV-123 [branch]            (branch: the one checked out here)
  *   npm run ask-check -- CIV-123 --merged            an item that is already on main
+ *   npm run ask-check -- CIV-123 [branch] --replace  starts over, wiping a record that is already filled in
  *   npm run ask-check -- CIV-123 [branch] --status   what the record still lacks
  *   npm run ask-check -- --carry CIV-123 <branch>    moves the record to the branch's new commit, when its own lines didn't change
  *
@@ -11,13 +12,13 @@
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { briefOf, MERGED, newRecord, recordComment, recordProblems, stillOpen } from './askCheck';
+import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, stillOpen } from './askCheck';
 import { branchChange, carriedRecord, itemOfBranch, mergedChange, patchThatCounts, readRecord, recordFile, recordsDir } from './askCheckGit';
 import { readItem, openStates } from './askCheckLinear';
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const [item, given] = args;
-if (!/^CIV-\d+$/.test(item ?? '')) { console.error('Usage: npm run ask-check -- CIV-123 [branch | --merged] [--status | --carry]'); process.exit(2); }
+if (!/^CIV-\d+$/.test(item ?? '')) { console.error('Usage: npm run ask-check -- CIV-123 [branch | --merged] [--status | --carry | --replace]'); process.exit(2); }
 const status = process.argv.includes('--status');
 const carry = process.argv.includes('--carry');
 const saved = status || carry ? readRecord(item) : null;
@@ -32,7 +33,7 @@ if (carry) {
   process.exit(0);
 }
 
-const change = merged ? mergedChange(item) : branchChange(branch, item);
+const change = merged ? { ...mergedChange(item), commits: [] } : branchChange(branch, item);
 
 if (status) {
   const record = saved;
@@ -42,6 +43,17 @@ if (status) {
   const verdict = open.length ? `the check is complete, still open: ${open.join('; ')}. Keep it In Progress.` : 'the check is complete.';
   console.log(problems.length ? `${item} isn't ready:\n${problems.map(p => `- ${p}`).join('\n')}` : `${item}: ${verdict}\n\n${recordComment(record)}`);
   process.exit(problems.length ? 1 : 0);
+}
+
+// CIV-7310: a second start wiped a finished check, and a start on a branch with nothing on it gave the reviewer nothing to look at.
+const before = readRecord(item);
+if (before && hasAnswers(before) && !process.argv.includes('--replace')) {
+  console.error(`${item} not started: its check record already has answers in it (${before.branch} at ${before.commit.slice(0, 7)}), and starting again would wipe them. To read it, add --status. If only main was merged in, use --carry. To wipe it and start over, add --replace.`);
+  process.exit(1);
+}
+if (!merged && !change.commits.length) {
+  console.error(`${item} not started: ${branch} has no commits that main lacks, so there is nothing to check. Name the branch with the work, or add --merged if it is already on main.`);
+  process.exit(1);
 }
 
 const source = await readItem(item);

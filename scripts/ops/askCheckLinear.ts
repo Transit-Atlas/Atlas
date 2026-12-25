@@ -14,8 +14,10 @@ async function query<T>(text: string, variables: Record<string, unknown>): Promi
   return json.data;
 }
 
-/** The item with every comment. */
+/** The item with every comment. Tests name a file instead. */
 export async function readItem(id: string): Promise<AskItem> {
+  const file = process.env.ASK_CHECK_ITEM_FILE;
+  if (file) return JSON.parse(readFileSync(file, 'utf8')) as AskItem;
   const comments: AskItem['comments'] = [];
   for (let after: string | null = null; ;) {
     const { issue } = await query<{ issue: { title: string; description: string | null; comments: { nodes: AskItem['comments']; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } }>(
