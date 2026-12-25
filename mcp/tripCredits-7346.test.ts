@@ -20,7 +20,7 @@ const files = { one: timetable(false), two: timetable(false), three: timetable(t
 describe('credits for the agencies a trip answer uses (CIV-7346)', () => {
   data.useStore({
     ...memoryStore({ catalog, meta: Object.fromEntries(catalog.map(a => [a.slug, { shortName: a.slug, parentAgency: null }])), files: {} } as never),
-    stops: async () => stops, timetableIndex: async (s: string) => files[s].index, timetableShard: async (s: string, n: number) => files[s].shards[n].places,
+    available: async () => new Set(catalog.map(c => c.slug)), summaries: async () => [], routeFeatures: async () => [], stops: async () => stops, timetableIndex: async (s: string) => files[s].index, timetableShard: async (s: string, n: number) => files[s].shards[n].places,
   } as unknown as AtlasStore);
   const tools = withScheduleWarning(tripHandlers as never) as Record<string, (args: object) => Promise<{ credit?: string }>>;
   for (const tool of ['trip_time', 'combined_frequency']) it(`${tool}: both agencies that run, not the one asked also that runs no trip that way`, async () => {
