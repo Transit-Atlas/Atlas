@@ -24,13 +24,16 @@ describe('route_history names schedules read the older way (#1515)', () => {
     const h = await routeHistory({ slug: 'older', name: 'Brampton Transit' } as never, '1', 'Weekday') as { olderReading?: string };
     expect(h.olderReading).toBe(MCP_ANSWER_NOTES.historyOlderReading('Dec 2026', 'Dec 2026'));
     expect(h.olderReading).toContain('not the map\'s grade');
+    // CIV-6126: read after the figures, or after the one-direction line, it didn't stop an assistant setting 2019 against today.
+    expect(Object.keys(h).indexOf('olderReading')).toBeLessThan(Object.keys(h).indexOf('schedules'));
+    expect(h.olderReading!.indexOf("Atlas can't compare")).toBeLessThan(h.olderReading!.indexOf("one direction's own wait"));
   });
 
   it("calls only a save never read again one direction's own wait (CIV-6126)", async () => {
     const h = await routeHistory({ slug: 'reread', name: 'Brampton Transit' } as never, '1', 'Weekday') as { olderReading?: string };
     expect(h.olderReading).toBe(MCP_ANSWER_NOTES.historyOlderReading('Dec 2025', ''));
     expect(h.olderReading).not.toContain("one direction's own wait");
-    expect(h.olderReading).toContain("Don't compare these with the other schedules");
+    expect(h.olderReading).toContain("Atlas can't compare any of them with today's schedule");
   });
 
   it('says nothing extra when every schedule is read the map\'s way', async () => {

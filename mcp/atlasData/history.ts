@@ -242,13 +242,14 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
   let flagged = 0;
   const out = {
     route: route.routeShortName, name: route.routeName ?? null,
+    // CIV-6126: ahead of the figures: after them, an assistant had already set 2019 against today (TTC 504).
+    ...(snaps.some(olderWay) ? { olderReading: MCP_ANSWER_NOTES.historyOlderReading(snaps.filter(olderWay).map(s => s.label).join(', '), snaps.filter(s => olderWay(s) && snapshotReadingWay(s as never) === 'single').map(s => s.label).join(', ')) } : {}),
     schedules: [...snaps.map(s => ({ schedule: current && s === newest && olderWay(s) ? MCP_ANSWER_NOTES.historyOlderRow(s.label) : s.label, ...Object.fromEntries(PERIOD_KEYS.map(k => {
       const v = historyDayPeriodValue(s as never, day, k);
       if (v.kind === 'value' && suspect(s, k)) { flagged++; return [PERIOD_LABELS[k], `${historyText(s, k, v.min)} (doubtful: likely a data error, being checked)`]; }
       // CIV-5952: a limited reading says so with no figure, never left out as if unknown.
       return [PERIOD_LABELS[k], v.kind === 'value' ? historyText(s, k, v.min) : v.kind === 'none' ? 'no service' : v.kind === 'limited' ? LIMITED_SERVICE_LABEL : null];
     }).filter(([, v]) => v != null)) })), ...(current ? [current] : [])],
-    ...(snaps.some(olderWay) ? { olderReading: MCP_ANSWER_NOTES.historyOlderReading(snaps.filter(olderWay).map(s => s.label).join(', '), snaps.filter(s => olderWay(s) && snapshotReadingWay(s as never) === 'single').map(s => s.label).join(', ')) } : {}),
     ...(flagged ? { warning: `${flagged} figure(s) marked doubtful: every 3 minutes or less in an old schedule, on a route that now runs every 30 minutes or more. These are most likely data errors, not real service; don't report them as fact.` } : {}),
   };
   if (!compare) return out;
