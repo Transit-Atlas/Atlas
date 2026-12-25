@@ -16,7 +16,7 @@ import { useConnectionsBar } from './useRouteHandoffs';
 import type { HistoryCompareSides } from '../../context/HistoryMapOverlay';
 import { HistoryCompareSide } from '../history/HistoryCompareSide';
 
-export function CompareMapPanes({ compareView, compareActive, compareA, compareB, compareSide, compareLinked, setCompareLinked, setCompareSide, sharedMapProps, compareStats, setDay, setPeriod, setPeriodNow, setMaxHeadway, filteredLayers, mapFilteredLayers, mapMaxHeadway, period, q, day, hideSpan, bustangView, matchesQuery, routesForStop, tileFilter, liveMapRoute, focusRoutes, onBoundsChange, onBoundsChangeB, onUserMoveMap, showMapContext, exportEnabled, pageView, initialMapCenter, onDemandAllowed, searchParams, setContextYear, setMapContextOpen, setMapContextAgencyCount, setMapContextRouteCount, setDrawnSlugKey, setIsTilesLoading, setIsBasemapLoading, setPhoneMapErrors, setMapA, setMapB, historyCompare = null, now = false }: {
+export function CompareMapPanes({ compareView, compareActive, compareA, compareB, compareSide, compareLinked, setCompareLinked, setCompareSide, sharedMapProps, compareStats, setDay, setPeriod, setPeriodNow, setMaxHeadway, filteredLayers, mapFilteredLayers, mapMaxHeadway, period, q, day, hideSpan, bustangView, matchesQuery, routesForStop, tileFilter, liveMapRoute, focusRoutes, onBoundsChange, onBoundsChangeB, onUserMoveMap, showMapContext, exportEnabled, pageView, initialMapCenter, onDemandAllowed, searchParams, setContextYear, setMapContextOpen, setMapContextAgencyCount, setMapContextRouteCount, setDrawnSlugKey, setIsTilesLoading, setIsBasemapLoading, setPhoneMapErrors, setMapA, setMapB, historyCompare = null, now }: {
   compareView: ReturnType<typeof useCompareView>;
   compareActive: boolean;
   compareA: CompareSide;
