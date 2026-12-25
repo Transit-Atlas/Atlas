@@ -369,7 +369,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         const clean = (set: ReadonlySet<string>) => new Set([...set].map(h => trips.towardsOfDeparture(h, r.shortName, r.longName)));
         const own = clean(headsigns.own), other = clean(headsigns.other);
         const deps = ((await trips.rawDeparturesAtStop(a.slug, name, dayType, stopId, found.routeIds)) ?? []).flat();
-        return deps.filter(d => { const h = trips.towardsOfDeparture(d.headsign, d.route ?? r.shortName, r.longName); return own.has(h) || !other.has(h); }).map(d => d.start);
+        return deps.filter(d => { const h = trips.towardsOfDeparture(d.headsign, d.route ?? r.shortName, r.longName); return own.has(h) || !other.has(h); }).map(d => trips.onPeriodClock(d.start));
       },
       visitsAt: trips.routeVisitsReader(a.slug, dayType, found.routeIds),
       combinedReading: trips.combinedReading,
