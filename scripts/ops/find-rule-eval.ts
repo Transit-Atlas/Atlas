@@ -36,7 +36,8 @@ export function evaluate(find: (q: string) => Hit[]): Array<{ c: EvalCase; hit: 
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const chunks = loadChunks(resolve(import.meta.dirname, '../..'));
+  // Linear bugs have a list of their own in a run (CIV-7185), so they take none of the five places here.
+  const chunks = loadChunks(resolve(import.meta.dirname, '../..')).filter(c => c.kind !== 'bugs');
   const res = evaluate(q => search(chunks, q, 5));
   for (const { c, hit } of res) console.log(`${hit ? 'found ' : 'MISSED'} ${c.id}: "${c.query}"${hit ? ` -> ${hit.line ? `${hit.file}:${hit.line}` : hit.file}` : ''}`);
   console.log(`${res.filter(r => r.hit).length} of ${res.length} found`);

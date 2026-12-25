@@ -33,7 +33,7 @@ const historyNetwork: HistoryNetwork = {
   },
 };
 
-type HistOut = { figureNote: string; years: Array<{ year: number; routesMeeting: number; routesRunning: number }>; note: string };
+type HistOut = { figureNote: string; years: Array<{ year: number; routesMeeting: number; routesWithFrequency: number }>; note: string };
 type TodayOut = { figureNote: string; meeting: unknown[]; routesRunningInPeriod: number };
 
 describe('each headline names its wait basis (CIV-5869)', () => {
@@ -43,15 +43,15 @@ describe('each headline names its wait basis (CIV-5869)', () => {
     historyIndex: async () => [['29', null], ['929', null], ['60', null]],
   });
 
-  it('network_history: figureNote before the years ties routesMeeting/routesRunning to the slowest-wait grade and History coverage', async () => {
+  it('network_history: figureNote before the years ties routesMeeting/routesWithFrequency to the slowest-wait grade and History coverage', async () => {
     const out = await handlers.network_history({ agency: 'FX', period: 'AM peak', every: 15, day: 'Weekday' }) as HistOut;
     expect(out.figureNote).toBe(MCP_ANSWER_NOTES.networkHistoryFigure(gradeFigure("Each route's figure is", 'routes_at_frequency')));
     expect(out.figureNote).toMatch(/slowest regular wait.*not the typical wait routes_at_frequency gives/);
-    expect(out.figureNote).toMatch(/routes meeting the bar and routes running are counted on that slowest-wait basis, from the routes History holds that year only/);
+    expect(out.figureNote).toMatch(/routes meeting the bar and routes with a frequency are counted on that slowest-wait basis, from the routes History holds that year only/);
     expect(out.figureNote).toMatch(/never as today's totals or as the same measure as routes_at_frequency's typical-wait count/);
     expect(Object.keys(out).indexOf('figureNote')).toBeLessThan(Object.keys(out).indexOf('years'));
     // The counts themselves are unchanged: computed, not reworded into a different figure.
-    expect(out.years).toMatchObject([{ year: 2025, routesMeeting: 2, routesRunning: 3 }, { year: 2026, routesMeeting: 1, routesRunning: 2 }]);
+    expect(out.years).toMatchObject([{ year: 2025, routesMeeting: 2, routesWithFrequency: 3 }, { year: 2026, routesMeeting: 1, routesWithFrequency: 2 }]);
   });
 
   it('routes_at_frequency: figureNote names the typical-wait basis of the meeting count, mirroring network_history', async () => {
