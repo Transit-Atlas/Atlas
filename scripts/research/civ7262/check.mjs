@@ -84,8 +84,11 @@ const today = obs(o0), withFix = obs(o1);
 if (!today.length || !withFix.length) throw new Error('no saved starts to read: run live-analyze.sh with LIVE_TRIP_RECORD=1');
 const window = onTimeWindow(today[0]?.agency);
 const kind = (t, due) => delayStatus((t - due) / 60, window);
-const table = (name, files) => { const n = { early: 0, on_time: 0, late: 0 }; for (const j of files) for (const r of j.runs) for (const s of r.stops) if (s.tripStart) n[delayStatus(s.delaySec / 60, window)]++; const all = n.early + n.on_time + n.late; say(`starts ${name}: ${all} counted, early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(1)}%), late ${n.late}`); };
-table('today', today); table('with the fix', withFix);
+const table = (name, files) => { const n = { early: 0, on_time: 0, late: 0 }; for (const j of files) for (const r of j.runs) for (const s of r.stops) if (s.tripStart) n[delayStatus(s.delaySec / 60, window)]++; const all = n.early + n.on_time + n.late; say(`starts ${name}: ${all} counted, early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(1)}%), late ${n.late}`); return { all, onTime: n.on_time }; };
+table('today', today); const fixed = table('with the fix', withFix);
+// The same share where some starts keep today's early time instead (Strategy, 2026-12-25): each stops being on time.
+export const shareWithout = ({ all, onTime }, k) => ({ asBuilt: 100 * onTime / all, kept: 100 * (onTime - k) / all });
+{ const t = shareWithout({ all: 1000, onTime: 800 }, 5); if (t.asBuilt !== 80 || t.kept !== 79.5) { say('stopped: the made-up share reads wrong'); process.exit(1); } }
 
 // Starts the fix now leaves alone: the bus stood at the stop, left on time and stood again further on.
 const kept = rows.filter(r => r.o === r.n && r.w != null && r.w !== r.o), pause = r => wait(r.pts, r.w)?.sec ?? 0, long = kept.filter(r => pause(r) >= 120);
@@ -95,6 +98,9 @@ some(long, 5).forEach((r, i) => say(`long pause ${i + 1}: waited ${pause(r)} s a
 // Early by the window, a short pause 25 to 100 m on, and now on time: a red light there would hide an early departure.
 const hid = lights.filter(r => r.due != null && kind(r.o, r.due) === 'early' && kind(r.n, r.due) === 'on_time');
 say(`early to on time after a pause under 2 minutes 25 to 100 m on: ${hid.length}; stood at the stop first ${hid.filter(stoodFirst).length}; a known signal within 60 m ${hid.filter(r => r.signalM != null && r.signalM <= 60).length}; waited a minute or more there ${hid.filter(r => wait(r.pts, r.n).sec >= 55).length}`);
+// The count takes every such start as one of the starts in the table, so the gap is never understated.
+const sh = shareWithout(fixed, hid.filter(stoodFirst).length);
+say(`on-time share with the fix ${sh.asBuilt.toFixed(2)}%; with those that stood at the stop first keeping today's time ${sh.kept.toFixed(2)}%; apart ${(sh.asBuilt - sh.kept).toFixed(2)} of a point (window ${JSON.stringify(window)})`);
 some(hid.filter(stoodFirst), label === 'agency 1' ? 10 : 3).forEach((r, i) => say(`early to on time ${i + 1}: waited ${wait(r.pts, r.n).sec} s at ${wait(r.pts, r.n).place} m, nearest signal ${r.signalM ?? '?'} m; ${line(r)}`));
 
 // Trip times, both ways, by route and direction.
