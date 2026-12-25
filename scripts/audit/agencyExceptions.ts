@@ -100,7 +100,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
   'expiredFeedCheckCount', 'expiredFeedCheckExpiry', 'expiredFeedCheckSince', 'lastFeedCheckAt', 'lastFeedContentKey',
   'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastServiceStart', 'lastFeedVersion', 'lastPeekedExpiry',
-  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'historyWaiting', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'nextResumeDate', 'temporaryService', 'temporaryUntil',
+  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'historyWaiting', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'otherAgencyIdRoutes', 'nextResumeDate', 'temporaryService', 'temporaryUntil',
 ]);
 
 export interface ExceptionNote { reason?: string; issue?: string; date?: string }
