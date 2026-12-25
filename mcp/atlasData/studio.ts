@@ -2,7 +2,7 @@ import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES, formatPeriodRange, type Per
 import { frequencyChange } from '../../shared/frequencyChange';
 import { pairFigures } from '../../shared/studioFigureText';
 import type { StudioBeforeAfterFile, StudioRouteChange } from '../../shared/studioBeforeAfter';
-import { weekdaysNotCompared } from '../../shared/comparedWeekday';
+import { weekdaysNotCompared, type CountedOn } from '../../shared/comparedWeekday';
 import { pairChanges } from '../../shared/scheduleChangePairing';
 import { publicTierOf } from '../../shared/rules/frequency';
 import { studioGroups, type StudioDay, type StudioVehicleGroup } from '../../shared/studioVehicles';
@@ -43,7 +43,7 @@ function runsInPeriod(day: { first: number | null; last: number | null } | null,
 
 /** Frequency changes in a comparison, by the shared rule (a grade move on the one scale), biggest first. */
 export function frequencyChanges(file: StudioBeforeAfterFile) {
-  const out: Array<{ cardWords: { before: string; after: string } | null; route: string; name: string | null; period: string; hours: string; before: number | null; after: number | null; beforeRuns: boolean; afterRuns: boolean; steps: number; better: boolean; publicChange: boolean; tripsBefore: number | null; tripsAfter: number | null }> = [];
+  const out: Array<{ cardWords: { before: string; after: string } | null; route: string; name: string | null; period: string; hours: string; before: number | null; after: number | null; beforeRuns: boolean; afterRuns: boolean; steps: number; better: boolean; publicChange: boolean; tripsBefore: number | null; tripsAfter: number | null; countedOn?: CountedOn['countedOn'] }> = [];
   for (const c of pairedChanges(file)) for (const period of weekdaysNotCompared(c) ? [] : PERIOD_KEYS) {
     const before = c.before?.headway[period] ?? null, after = c.after?.headway[period] ?? null;
     const change = frequencyChange(before, after);
