@@ -167,7 +167,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const { byName, running } = await data.routeAskedAlone(r), stopped = await data.agenciesWithStoppedRoute(r); const cut = cutList(running, FIND_ROUTE_NUMBER_SHOWN);
       // CIV-5279: an agency's own name asked as a route ("UP Express") finds the agency.
       const agencies = running.length || stopped.length ? [] : (await data.agenciesMatching(r)).agencies;
-      if (agencies.length) return withoutCredit({ asked: { route: r }, result: MCP_ANSWER_NOTES.routeNameIsAgency(r, agencies.length), matches: cutList(agencies, FIND_ROUTE_SHOWN).rows.map(a => ({ agency: a.name, region: a.region ?? null })), ...(agencies.length > FIND_ROUTE_SHOWN ? { more: agencies.length - FIND_ROUTE_SHOWN } : {}), note: MCP_ANSWER_NOTES.findRoute });
+      const agencyCut = cutList(agencies, FIND_ROUTE_SHOWN);
+      if (agencies.length) return withoutCredit({ asked: { route: r }, result: MCP_ANSWER_NOTES.routeNameIsAgency(r, agencies.length), matches: agencyCut.rows.map(a => ({ agency: a.name, region: a.region ?? null })), ...(agencyCut.truncated ? { more: agencyCut.leftOut } : {}), note: MCP_ANSWER_NOTES.findRoute });
       return withoutCredit({
         asked: { route: r }, result: byName && running.length ? MCP_ANSWER_NOTES.routeWordAgencies(r, running.length) : MCP_ANSWER_NOTES.routeNumberAgencies(r, running.length),
         matches: cut.rows,

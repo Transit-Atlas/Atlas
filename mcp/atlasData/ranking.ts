@@ -119,7 +119,7 @@ export async function routeAskedAlone(route: string): Promise<{ byName: boolean;
   if (exact.length || !telling.length) return { byName: false, running: exact };
   const short = telling.length === 1 && (telling[0].length <= 2 || /^\d+$/.test(telling[0])) ? byNumber(telling[0]) : [];
   if (short.length) return { byName: false, running: short };
-  if (!telling.some(w => w.length > 2)) return { byName: false, running: [] };
+  if (!telling.some(w => w.length > 2 || /^\d+$/.test(w))) return { byName: false, running: [] };
   const phrase = ` ${typed.join(' ')} `;
   const holding = rows(l => ` ${lineWords(l).join(' ')} `.includes(phrase) || isWholeName(l, typed));
   const found = holding.length ? holding : rows(l => { const have = new Set(lineWords(l)); return telling.every(w => have.has(w)); });

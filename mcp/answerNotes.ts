@@ -144,7 +144,7 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
   routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or its askWith where it has one. askWith is only for calling again: never read it out as the route's name.`,
   /** CIV-5279: a name several routes' names begin with, and none is exactly ("Green Line" at the MBTA). */
-  routeNameBegins: (asked: unknown) => `The name of each route in matches begins with "${asked}". Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or its askWith where it has one. askWith is only for calling again: never read it out as the route's name.`,
+  routeNameBegins: (asked: unknown) => `The name of each route in matches begins with "${asked}". Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or with the name to ask with where one is given. That name is only for calling again: never read it out as the route's name.`,
   /** CIV-5279: a line's everyday name that isn't in the agency's schedule (shared/routeNicknames.ts). */
   routeNickname: (asked: string, agency: string, route: string) => `"${asked}" is route ${route} at ${agency}; its schedule doesn't use that name.`,
   /** CIV-7103: a shared name where only one of its routes runs on the day asked. */
