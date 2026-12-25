@@ -10,10 +10,12 @@ import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs
 import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { ATLAS_INTERNAL_HOME_PATH, atlasInternalDir } from '../lib/atlasInternal';
+import { scopeByLine } from './ruleScope';
 
 export type SourceKind = 'rules' | 'decisions' | 'docs' | 'agents' | 'memory' | 'shared' | 'issues' | 'bugs' | 'linear';
 
-export interface Chunk { kind: SourceKind; file: string; line: number; text: string }
+/** `scope`: for a line of a settled rule, what its rule covers; null when the rule doesn't state it (CIV-7185). */
+export interface Chunk { kind: SourceKind; file: string; line: number; text: string; scope?: string | null }
 export interface Hit extends Chunk { score: number }
 
 /** Source weights: a settled rule outranks the log that records it, which outranks notes and titles. */
@@ -56,6 +58,12 @@ export function search(chunks: readonly Chunk[], query: string, limit = 8): Hit[
 /** A markdown file's lines as chunks (blank lines and fences skipped). */
 export function markdownChunks(kind: SourceKind, file: string, text: string): Chunk[] {
   return text.split('\n').map((t, i) => ({ kind, file, line: i + 1, text: t.trim() })).filter(c => c.text.length > 3 && !c.text.startsWith('```'));
+}
+
+/** A topic file's lines, each with its rule's scope. */
+export function ruleChunks(file: string, text: string): Chunk[] {
+  const scopes = scopeByLine(text);
+  return markdownChunks('rules', file, text).map(c => scopes.has(c.line) ? { ...c, scope: scopes.get(c.line) } : c);
 }
 
 /** Each exported constant or function of a shared/ file with the note above it, as one chunk at the export's line. */
@@ -149,7 +157,10 @@ export function loadChunks(repo: string, home = homedir()): Chunk[] {
   const md = (p: string) => p.endsWith('.md');
   // CIV-4572: DECISIONS and the docs live in Atlas-Internal; the few docs that stay here (legal, generated) are read too.
   const internal = atlasInternalDir(home === homedir() ? undefined : home);
-  for (const f of walk(join(internal, 'docs/product/decisions'), md)) chunks.push(...markdownChunks(/\/rules-[^/]+\.md$/.test(f) || f.endsWith('DECISIONS.md') ? 'rules' : 'decisions', show(f), readFileSync(f, 'utf8')));
+  for (const f of walk(join(internal, 'docs/product/decisions'), md)) {
+    const text = readFileSync(f, 'utf8');
+    chunks.push(.../\/rules-[^/]+\.md$/.test(f) ? ruleChunks(show(f), text) : markdownChunks(f.endsWith('DECISIONS.md') ? 'rules' : 'decisions', show(f), text));
+  }
   for (const root of [join(internal, 'docs'), join(repo, 'docs')]) for (const f of walk(root, p => md(p) && !p.includes('/docs/product/decisions/'))) chunks.push(...markdownChunks('docs', show(f), readFileSync(f, 'utf8')));
   for (const dir of ATLAS_INTERNAL_STUDIES) for (const f of walk(join(internal, dir), md)) chunks.push(...markdownChunks('docs', show(f), readFileSync(f, 'utf8')));
   for (const f of walk(join(home, 'Developer/Agents'), md)) chunks.push(...markdownChunks(f.includes('/memory/') ? 'memory' : 'agents', show(f), readFileSync(f, 'utf8')));
@@ -173,6 +184,9 @@ export function hitLine(h: Hit, width = 240): string {
   return `${where}  [${h.kind}]  ${t}`;
 }
 
+/** A hit's lines: a settled rule's scope goes under it, so nobody applies the rule wider or narrower than it was set. */
+const hitLines = (h: Hit): string[] => h.scope === undefined ? [hitLine(h)] : [hitLine(h), `   Scope: ${h.scope ?? 'not stated'}`];
+
 /** The most Linear bugs a run lists. */
 const BUGS_SHOWN = 8;
 
@@ -180,15 +194,38 @@ const BUGS_SHOWN = 8;
  * What a run prints: the hits, then the Linear bugs whose titles match, in a list of their own (CIV-7185): in one list,
  * eight rules that share the words hid the bug being looked for. A failed refresh of the bugs is said first.
  */
-export function runLines(chunks: readonly Chunk[], query: string, limit: number, bugsWarning: string | null): string[] {
+export function runLines(chunks: readonly Chunk[], query: string, limit: number, bugsWarning: string | null): { lines: string[]; results: number } {
   const hits = search(chunks.filter(c => c.kind !== 'bugs'), query, limit);
   const bugs = search(chunks.filter(c => c.kind === 'bugs'), query, Infinity);
   const shown = bugs.slice(0, BUGS_SHOWN);
   const count = bugs.length > shown.length ? `${bugs.length} match, the closest ${shown.length}` : `${bugs.length}`;
-  return [
+  const lines = [
     ...(bugsWarning ? [bugsWarning] : []),
-    ...(hits.length ? hits.map(h => hitLine(h)) : [`No rule, value or past answer found for "${query}". Try fewer or other words; if it isn't written down, ask (and log the answer).`]),
+    ...(hits.length ? hits.flatMap(hitLines) : [`No rule, value or past answer found for "${query}". Try fewer or other words; if it isn't written down, ask (and log the answer).`]),
     ...(bugsWarning && !bugs.length ? [] : [bugs.length ? `Linear bugs, open and closed (${count}):` : 'Linear bugs, open and closed: none match.']),
     ...shown.map(h => hitLine(h)),
   ];
+  return { lines, results: hits.length + shown.length };
+}
+
+/**
+ * The bugs closest to a new one's title, GitHub's and Linear's together (CIV-7185 part 4). A whole title shares only some of
+ * its words with an earlier one, so this ranks by the words they share, a rare word ("Cresskill") counting for more than a
+ * common one ("card"), instead of asking for most of them. At least two words, or the only one given, must match.
+ */
+function closestBugs(chunks: readonly Chunk[], title: string, limit = BUGS_SHOWN): Hit[] {
+  const terms = termsOf(title);
+  const bugs = chunks.filter(c => c.kind === 'bugs' || c.kind === 'issues').map(c => ({ c, words: new Set(lineStems(c.text)) }));
+  const weight = new Map(terms.map(t => [t, Math.log((bugs.length + 1) / (bugs.filter(b => b.words.has(t)).length + 1))]));
+  return bugs.map(({ c, words }) => {
+    const shared = terms.filter(t => words.has(t));
+    return { ...c, score: shared.length < Math.min(2, terms.length) ? 0 : shared.reduce((sum, t) => sum + weight.get(t)!, 0) };
+  }).filter(h => h.score > 0).sort((a, b) => b.score - a.score || a.file.localeCompare(b.file)).slice(0, limit);
+}
+
+/** What a search before filing prints. A tracker that couldn't be read is said first, and then "none" is never claimed. */
+export function filingLines(chunks: readonly Chunk[], title: string, warnings: readonly string[]): { lines: string[]; results: number } {
+  const hits = closestBugs(chunks, title);
+  const none = warnings.length ? "Couldn't check every tracker, so an earlier bug like this may exist. Try again before you file." : 'No earlier bug shares its words.';
+  return { lines: [...warnings, ...(hits.length ? ['The closest earlier bugs, open and closed. If one is the same, add to it instead of filing:', ...hits.map(h => hitLine(h))] : [none])], results: hits.length };
 }

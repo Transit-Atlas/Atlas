@@ -31,7 +31,7 @@ describe("find-rule's Linear bugs (CIV-7185)", () => {
     const home = temp('home');
     expect(await refreshLinearBugs({ home, key, fetchImpl: fakeLinear })).toBeNull();
     expect(readFileSync(linearBugsFile(home), 'utf8')).not.toContain(FAKE_KEY);
-    expect(runLines(loadChunks(temp('repo'), home), 'zebra line', 8, null)).toEqual([
+    expect(runLines(loadChunks(temp('repo'), home), 'zebra line', 8, null).lines).toEqual([
       none('zebra line'),
       'Linear bugs, open and closed (2):',
       'CIV-1  [bugs]  Zebra Line stop card reads every 5 min (Backlog)',
@@ -60,7 +60,7 @@ describe("find-rule's Linear bugs (CIV-7185)", () => {
     for (const [fetchImpl, k, why] of [[down, key, 'Linear answered 503'], [fakeLinear, () => null, 'no Linear key']] as const) {
       const warning = await refreshLinearBugs({ home, key: k, fetchImpl });
       expect(warning).toContain(`WARNING: the refresh of Linear bugs failed (${why}`);
-      expect(runLines(loadChunks(temp('repo'), home), 'zebra colour', 8, warning)).toEqual([warning, none('zebra colour'), 'Linear bugs, open and closed (1):', 'CIV-2  [bugs]  Zebra Line map colour (Done)']);
+      expect(runLines(loadChunks(temp('repo'), home), 'zebra colour', 8, warning).lines).toEqual([warning, none('zebra colour'), 'Linear bugs, open and closed (1):', 'CIV-2  [bugs]  Zebra Line map colour (Done)']);
     }
   });
 
@@ -71,17 +71,17 @@ describe("find-rule's Linear bugs (CIV-7185)", () => {
     expect(warning).toContain('Linear bugs were NOT searched');
     expect(existsSync(linearBugsFile(home))).toBe(false);
     // Never "none match" when it couldn't look.
-    expect(runLines([], 'zebra', 8, warning)).toEqual([warning, none('zebra')]);
+    expect(runLines([], 'zebra', 8, warning).lines).toEqual([warning, none('zebra')]);
   });
 
   it('finds a name written with a hyphen', () => {
     const bug = { kind: 'bugs', file: 'CIV-3', line: 0, text: 'Bee-Line 1 stop card (Backlog)' } as const;
-    expect(runLines([bug], 'Bee-Line', 8, null)).toEqual([none('Bee-Line'), 'Linear bugs, open and closed (1):', 'CIV-3  [bugs]  Bee-Line 1 stop card (Backlog)']);
+    expect(runLines([bug], 'Bee-Line', 8, null).lines).toEqual([none('Bee-Line'), 'Linear bugs, open and closed (1):', 'CIV-3  [bugs]  Bee-Line 1 stop card (Backlog)']);
   });
 
   it('lists a bug even when more rules match the same words than a run shows', () => {
     const rules = Array.from({ length: 12 }, (_, i) => ({ kind: 'rules', file: 'rules.md', line: i + 1, text: 'Zebra Line rule' }) as const);
-    const lines = runLines([...rules, { kind: 'bugs', file: 'CIV-1', line: 0, text: 'Zebra Line stop card (Done)' }], 'zebra line', 8, null);
+    const lines = runLines([...rules, { kind: 'bugs', file: 'CIV-1', line: 0, text: 'Zebra Line stop card (Done)' }], 'zebra line', 8, null).lines;
     expect(lines).toHaveLength(10);
     expect(lines.at(-1)).toBe('CIV-1  [bugs]  Zebra Line stop card (Done)');
   });
