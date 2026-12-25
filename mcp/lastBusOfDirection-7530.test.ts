@@ -25,6 +25,12 @@ describe("a direction's last bus", () => {
   it('CTA 21 on Sunday: from its first bus at 6:12 AM, though a branch has one at 12:20 AM and then none until 9:02', () => {
     expect(line('cta21Sunday', 'amPeak').schedule).toContain('to 25th Street & Michigan: Every 20 min from 6:12 AM to 9 AM');
   });
+  it('the same where the branch\'s own day starts later in the route\'s first hour (made up from CTA 21: 6:12 and 6:40)', () => {
+    // The branch stretch with no saved first time, given a bus in the 6 o'clock hour.
+    const made = JSON.parse(JSON.stringify(rows.cta21Sunday), (_k, v) => (v?.span?.last != null && v.span.first == null ? { ...v, departuresByHour: { 6: 1, ...v.departuresByHour } } : v)) as RouteRows['rows'];
+    expect(JSON.stringify(made)).not.toBe(JSON.stringify(rows.cta21Sunday));
+    expect(cardPeriodFor({ rows: made }, 'amPeak', undefined, id => id).schedule).toContain('to 25th Street & Michigan: Every 20 min from 6:12 AM to 9 AM');
+  });
   it('SEPTA 52 on Saturday: past a branch\'s last bus at 6:47 PM', () => {
     expect(line('septa52Saturday', 'pmPeak').schedule).toBe('Every 10 min from 3 PM to 7 PM');
   });

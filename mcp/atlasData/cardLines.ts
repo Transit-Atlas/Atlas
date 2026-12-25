@@ -83,7 +83,7 @@ function directionDay(rows: RouteRows['rows'], dirId: string | number): { first:
   const spans = stretches.flatMap(s => { const at = lastOf(s); return at != null ? [{ first: s.span!.first ?? 0, last: at, stop: s.refStop ?? undefined }] : []; });
   if (!spans.length) return null;
   const known = Math.min(...spans.filter(s => s.first > 0).map(s => s.first)), last = Math.max(...spans.map(s => s.last));
-  const runsAlready = (s: (typeof stretches)[number]) => { const at = dayHours([s]); return s.span?.last != null && s.span.first == null && !(at.length && Math.min(...at) * 60 >= known); };
+  const runsAlready = (s: (typeof stretches)[number]) => { const at = dayHours([s]); return s.span?.last != null && s.span.first == null && !(at.length && Math.min(...at) >= Math.floor(known / 60)); };
   const first = !Number.isFinite(known) || stretches.some(runsAlready) ? 0 : known;
   const hours = dayHours([...own, ...stretches]);
   const untilMorning = spans.some(s => s.first === 0 && s.last > PERIOD_MINUTES.overnight.start);
