@@ -23,13 +23,27 @@ describe('runStopTimes', () => {
     expect(b.stand).toBeNull();
   });
 
-  it('a bus parked past its first stop leaves, today, as it pulls in', () => {
+  it('a bus parked past its first stop leaves when it moves off, not as it pulls in (#2291)', () => {
     const rows: Array<[number, number]> = [[0, 0], [60, 40], [120, 40], [180, 40], [240, 40], [300, 40], [360, 40], [420, 640]];
     const a = times(rows).at('A');
-    near(a.leave, 37.5);
+    near(a.leave, 362.5);
     expect(a.stand).toEqual({ stopId: 'A', start: 60, end: 360 });
     const [first] = tripStopDelays(reports(rows), line, [{ stopId: 'A', dep: 360 }], 0);
-    near(first.t, 37.5);
+    near(first.t, 362.5);
+    expect(Math.round(first.delaySec / 60)).toBe(0);
+  });
+
+  it('a bus that shuffles forward at its first stop leaves from the last place it stood', () => {
+    near(times([[0, 0], [60, 30], [120, 30], [180, 30], [240, 58], [300, 58], [360, 58], [420, 658]]).at('A').leave, 362.5);
+  });
+
+  it('a bus that keeps moving, or stands past reach of the first stop, leaves at the 25 m point as before', () => {
+    near(times([[0, 0], [60, 600], [120, 1200]]).at('A').leave, 2.5);
+    near(times([[0, 0], [60, 100], [120, 100], [180, 100], [240, 700]]).at('A').leave, 15);
+  });
+
+  it('standing past any other stop does not change when it left that stop', () => {
+    near(times([[0, 0], [60, 600], [120, 1040], [180, 1040], [240, 1040], [300, 1640]]).at('B').leave, 60 + 425 / 440 * 60);
   });
 
   it('a bus standing at a stop mid-route: the crossing comes when it moves off; arrivedAt reads the stand', () => {

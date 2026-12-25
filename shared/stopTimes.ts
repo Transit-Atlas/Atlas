@@ -3,7 +3,7 @@
  * route_now, Speed, trip time and headways all take their stop times from here; only which of the three each reads differs.
  */
 import { SEGMENT_DEFAULTS, stopPassages, type Pattern, type Projected, type StopPassage } from './segmentProjection.js';
-import { detectHolds, type HoldEvent } from './segmentHolds.js';
+import { HOLD_DEFAULTS, detectHolds, detectStandStills, type HoldEvent } from './segmentHolds.js';
 
 /** The departure moment: the vehicle is this far past the stop. */
 export const DEPARTURE_OFFSET_M = 25;
@@ -13,7 +13,7 @@ export interface StopTimes {
   arrive: number | null;
   /** The first spell it stood at the stop (detectHolds), from `after` on when given. */
   stand: HoldEvent | null;
-  /** When it was first DEPARTURE_OFFSET_M past the stop. */
+  /** When it was first DEPARTURE_OFFSET_M past the stop; at the line's first stop, past where it last stood there (leftFirstStop). */
   leave: number | null;
 }
 
@@ -40,6 +40,41 @@ function once<T>(make: () => T): () => T {
   return () => value ??= make();
 }
 
+/** Shortest wait counted at a line's first stop (seconds): two reports a minute apart in the same place. */
+const FIRST_STOP_WAIT_SEC = 60;
+
+/**
+ * CIV-7262 (#2291): a bus that pulls in and parks a little past its line's first stop crosses the departure point before it waits,
+ * so its wait counted as part of the trip and an on-time start read early. Where it stood within reach of that stop after
+ * crossing, it left when it moved DEPARTURE_OFFSET_M on from the last place it stood. First stop only: past any other
+ * stop, a bus standing still can be at a red light.
+ */
+function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: Pattern, offsetM: number, maxPerpM: number): StopPassage[][] {
+  const first = pattern.stops[0];
+  if (!first || !legs.some(l => l[0]?.stopId === first.stopId)) return legs;
+  const near = (along: number) => Math.abs(along - first.along) <= HOLD_DEFAULTS.nearM;
+  const waits = detectStandStills(projected, pattern, { ...HOLD_DEFAULTS, minSec: FIRST_STOP_WAIT_SEC, maxPerpM })
+    .filter(w => w.stopId === first.stopId && near(w.along));
+  if (!waits.length) return legs;
+  const pts = projected.filter(p => p.perpM <= maxPerpM);
+  return legs.map(leg => {
+    const [start, next] = leg;
+    if (start?.stopId !== first.stopId) return leg;
+    // Until it is out of the stop's reach: a later pass of the same place (a loop) is not this wait.
+    const gone = pts.find(p => p.t > start.t && !near(p.along))?.t ?? Infinity;
+    const wait = waits.filter(w => w.end > start.t && w.start < gone).at(-1);
+    if (!wait) return leg;
+    const from = pts.findLast(p => p.t <= wait.end)!;
+    const on = pts.findIndex(p => p.t > wait.end && p.along >= from.along + offsetM);
+    let t = wait.end;
+    if (on > 0) {
+      const a = pts[on - 1], b = pts[on];
+      if (b.t - a.t <= SEGMENT_DEFAULTS.maxBracketGapSec) t = a.t + Math.max(0, (from.along + offsetM - a.along) / (b.along - a.along)) * (b.t - a.t);
+    }
+    return t > start.t && (!next || t < next.t) ? [{ ...start, t }, ...leg.slice(1)] : leg;
+  });
+}
+
 /** One run's stop times on a pattern, from its projected positions. */
 export function runStopTimes(
   projected: Projected[], pattern: Pattern,
@@ -47,7 +82,7 @@ export function runStopTimes(
 ): RunStopTimes {
   const opts = { ...SEGMENT_DEFAULTS, maxPerpM };
   const arrivals = once(() => stopPassages(projected, pattern, opts, 0));
-  const departures = once(() => stopPassages(projected, pattern, opts, offsetM));
+  const departures = once(() => leftFirstStop(stopPassages(projected, pattern, opts, offsetM), projected, pattern, offsetM, maxPerpM));
   const stands = once(() => detectHolds(projected, pattern));
   const maps = new Map<string, Map<string, number>>();
   const timeAt = (kind: 'arrive' | 'leave', stopId: string, { leg, keep = 'first' }: StopPick): number | null => {
