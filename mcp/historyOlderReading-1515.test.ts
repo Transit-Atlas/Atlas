@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { routeHistory } from './atlasData/history';
 import { useStore } from './atlasData/state';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { comparableWithToday, compareHistorySides, parseAskedDate, pickSchedule, type DatedSchedule } from './atlasData/historyDates';
 import type { AtlasStore } from '../shared/mcpStore';
 
 // GitHub #1515 (CIV-4851): History schedules saved before History v2 (no v2 block) hold one direction's own wait, not the
@@ -40,6 +41,31 @@ describe('route_history names schedules read the older way (#1515)', () => {
     // CDTA 10 with six years read again: without this, an assistant refused 2020 against today because the newest save was listed.
     expect(MCP_ANSWER_NOTES.historyOlderReading('Sep 2018, Nov 2026', '', 'Oct 2020, Oct 2025')).toContain("The schedules not listed here (Oct 2020, Oct 2025) can be compared with today's");
     expect(MCP_ANSWER_NOTES.historyOlderReading('Sep 2018, Nov 2026', '', '')).not.toContain('not listed here (');
+  });
+
+  it('offers a year only where the comparison itself then gives a change (CIV-6126)', () => {
+    const wait = (minutes: number, doubtful = false) => ({ text: `every ${minutes} min`, minutes, trunk: null, none: false, doubtful });
+    const saved = (year: number, readingWay: DatedSchedule['readingWay'], cells: DatedSchedule['cells']) =>
+      ({ label: `Oct ${year}`, date: `${year}-10-07`, year, month: 10, today: false, v1: false, readingWay, cells }) as DatedSchedule;
+    const today = { ...saved(2026, 'current', { amPeak: wait(30) }), label: "Today's schedule", date: '2026-12-25', month: 12, today: true } as DatedSchedule;
+    const all = [
+      saved(2016, 'older', { amPeak: wait(15) }), saved(2017, 'single', { amPeak: wait(15) }),
+      saved(2020, 'current', { amPeak: wait(15) }),
+      saved(2021, 'current', { evening: wait(20) }), // no part of the day in common with today
+      saved(2022, 'current', { amPeak: wait(2, true) }), // doubtful
+      saved(2023, 'reread', { amPeak: wait(17) }),
+      today,
+    ];
+    const held = ['amPeak', 'evening'] as never;
+    const offered = comparableWithToday(all, '2026-12-25', held);
+    expect(offered).toContain('Oct 2020');
+    // The next call, exactly as the note words it: from that year to "now".
+    const gives = (year: number) => compareHistorySides(
+      pickSchedule(parseAskedDate(year)!, all, '2026-12-25', held)!, pickSchedule(parseAskedDate('now')!, all, '2026-12-25', held)!,
+    ).byPartOfDay.some(r => r.changeMinutes != null);
+    for (const s of all.filter(x => !x.today)) expect(offered.includes(s.label), s.label).toBe(gives(s.year));
+    for (const label of ['Oct 2016', 'Oct 2017', 'Oct 2021', 'Oct 2022']) expect(offered).not.toContain(label);
+    expect(comparableWithToday(all.filter(s => !s.today), '2026-12-25', held)).toEqual([]);
   });
 
   it('says nothing extra when every schedule is read the map\'s way', async () => {

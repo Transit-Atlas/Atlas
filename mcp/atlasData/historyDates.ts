@@ -187,3 +187,17 @@ export function compareHistorySides(from: PickedSide, to: PickedSide, vehicles =
   const side = (p: PickedSide) => ({ asked: p.asked, schedule: p.schedule, scheduleDate: p.scheduleDate, match: p.match, says: p.says, ...(p.partial ? { partial: p.partial } : {}) });
   return { from: side(from), to: side(to), byPartOfDay: rows };
 }
+
+/**
+ * CIV-6126: the saved schedules route_history may offer to set against today: each one that asking for its year picks, and
+ * whose comparison with today gives a change in at least one part of the day. It asks the comparison itself, so the answer
+ * never offers a year the next call would refuse. None where the answer has no row for today.
+ */
+export function comparableWithToday(all: DatedSchedule[], todayIso: string, keysHeld: PeriodKey[]): string[] {
+  if (!all.some(s => s.today)) return [];
+  const now = pickSchedule({ kind: 'now' }, all, todayIso, keysHeld)!;
+  return all.filter(s => !s.today).filter(s => {
+    const from = pickSchedule({ kind: 'year', year: s.year }, all, todayIso, keysHeld);
+    return from?.s === s && compareHistorySides(from, now).byPartOfDay.some(r => r.changeMinutes != null);
+  }).map(s => s.label);
+}
