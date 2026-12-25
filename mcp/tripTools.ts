@@ -140,6 +140,9 @@ export function cardPartOfWindow(start: number, end: number): Array<(typeof PERI
   return parts.length === 1 ? parts : [];
 }
 
+/** CIV-7437: hours that run past midnight (10 PM to 6 AM) take a trip written 4:00 AM as 28:00, the clock their own end is on. */
+const clockFor = (w: { end: number }) => (w.end > MINUTES_PER_DAY ? trips.onPeriodClock : (t: number) => t);
+
 async function routeCardDiffers(
   a: Awaited<ReturnType<typeof needAgency>>, dayType: ReturnType<typeof data.parseDay>, c: Awaited<ReturnType<typeof trips.tripTimes>>,
   windows: Array<{ name: string; start: number; end: number; key: (typeof PERIOD_KEYS)[number] }>,
@@ -198,7 +201,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const emptiedByRoutes = await noRouteBetween(args, ags, dayType, t);
     const answered: Array<{ estimated?: true; flaggedLegs?: ReadonlyArray<{ minutes: number; km: number }> }> = [];
     const routes = [...t.byRoute.entries()].map(([route, runs]) => {
-      const inWindow = w ? runs.filter(x => windowHas(x.start, w)) : runs;
+      const inWindow = w ? runs.filter(x => windowHas(clockFor(w)(x.start), w)) : runs;
       answered.push(...inWindow);
       const s = trips.runningTimeSummary(inWindow);
       return {
@@ -239,7 +242,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     // A window that starts after midnight (12 AM–3 AM) is also read as the late night of the service day (24:00–27:00).
     // CIV-7437: with no hours asked, each part of the day is read on the period clock, as a stop's are: AVTA 786's trips at 4:00 to 5:20 AM, written as
     // 4:00 and not 28:00, were in no part, and the answer was that no trip runs between its stops.
-    const inWin = (starts: number[], win: { start: number; end: number }) => (w ? startsInWindow(starts, win) : starts.map(trips.onPeriodClock));
+    const inWin = (starts: number[], win: { start: number; end: number }) => (w ? startsInWindow(starts.map(clockFor(win)), win) : starts.map(trips.onPeriodClock));
     // #2010: a route with no trip in a window isn't listed for it ("York Region Transit 098|099", late night only, read "no trips" at 7–9 AM).
     const reading = (runs: Array<{ start: number }>, win: { start: number; end: number }) => trips.combinedReading(inWin(runs.map(x => x.start), win), win.start, win.end);
     const shown = windows.filter(win => inWin(all, win).length);
