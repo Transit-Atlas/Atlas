@@ -131,9 +131,12 @@ export async function agenciesRunningRoute(route: string): Promise<RunningRoute[
   const named = routeNameAsked(route);
   const have = new Set((await availableAgencies()).map(a => a.slug));
   const pick = (a: { name: string; region: string | null }, lines: readonly string[]) => {
-    const line = lines.find(l => l && lineRunsRoute(l, route));
-    if (line) return [{ agency: a.name, region: a.region, route: lineLabel(line) }];
-    const { routes, routesMore } = named ? routesNamed(lines, named) : { routes: [], routesMore: undefined };
+    if (!named) {
+      const line = lines.find(l => l && lineRunsRoute(l, route));
+      return line ? [{ agency: a.name, region: a.region, route: lineLabel(line) }] : [];
+    }
+    // Every match, never only the first that begins with the words: "King Shuttle" would hide 504 King.
+    const { routes, routesMore } = routesNamed(lines, named);
     if (!routes.length) return [];
     return [{ agency: a.name, region: a.region, ...(routes.length === 1 ? { route: routes[0] } : { routes }), ...(routesMore ? { routesMore } : {}) }];
   };
