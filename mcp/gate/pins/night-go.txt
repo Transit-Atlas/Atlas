@@ -16,7 +16,7 @@ ok: true
    "route": "18",
    "name": "18 — Lakeshore West",
    "overnight": "some trips (5), but no regular frequency",
-   "meaning": "Of these 5, 4 are the night's last, with the last trip leaving at 2:30 AM (after midnight), and 1 are morning trips, in the 5 AM hour"
+   "meaning": "Of these 5, 3 are the night's last, with the last trip leaving at 2:30 AM (after midnight), and 2 are morning trips, from the 4 AM hour"
   },
   {
    "route": "21",
@@ -33,7 +33,7 @@ ok: true
    "route": "65",
    "name": "65 — Newmarket / Toronto",
    "overnight": "some trips (4), but no regular frequency",
-   "meaning": "Of these 4, 1 are the night's last, with the last trip leaving at 2:12 AM (after midnight), and 3 are morning trips, in the 5 AM hour"
+   "meaning": "Of these 4, 1 is the night's last, with the last trip leaving at 2:12 AM (after midnight), and 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "71",
@@ -44,13 +44,13 @@ ok: true
    "route": "90",
    "name": "90 — Lakeshore East",
    "overnight": "some trips (2), but no regular frequency",
-   "meaning": "Of these 2, 1 are the night's last, with the last trip leaving at 2:20 AM (after midnight), and 1 are morning trips, in the 5 AM hour"
+   "meaning": "Of these 2, 1 is the night's last, with the last trip leaving at 2:20 AM (after midnight), and 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "94",
    "name": "94 — Pickering / Square One",
    "overnight": "some trips (3), but no regular frequency",
-   "meaning": "Of these 3, 2 are the night's last, with the last trip leaving at 2:30 AM (after midnight), and 1 are morning trips, in the 5 AM hour"
+   "meaning": "Of these 3, 2 are the night's last, with the last trip leaving at 2:30 AM (after midnight), and 1 is a morning trip, in the 5 AM hour"
   }
  ],
  "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 7 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",

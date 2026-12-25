@@ -22,7 +22,7 @@ ok: true
    "route": "28",
    "name": "28 — Mattapan Station - Ruggles Station",
    "overnight": "some trips (11), but no regular frequency",
-   "meaning": "Of these 11, 7 are the night's last, with the last trip leaving at 2:09 AM (after midnight), and 4 are morning trips, in the 5 AM hour"
+   "meaning": "Of these 11, 5 are the night's last, with the last trip leaving at 2:09 AM (after midnight), and 6 are morning trips, from the 4 AM hour"
   },
   {
    "route": "57",
