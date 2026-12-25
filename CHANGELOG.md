@@ -18,6 +18,8 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Live's lasting trip record saves only whole days**: a day could be kept for good with a Toronto route missing, or before its last buses had run.
 - **Analytics’ filter choices line up under their bars**: they sat on the left under each filter’s name.
 - **The MCP no longer says a route had "no service" in a past year when Atlas only has no figure for it**: its year-by-year network answer also counted such routes as running, though History mostly can't tell.
+- **“All tools” on MCP Analytics and Testing opens the Tools page, and each tool’s figures are on the page itself**: the link opened a pop-up instead.
+- **The MCP tools chart names only a few tools, with no long lines**: names and lines crowded the chart; the others show when you point at or tap their dot.
 - **A shared map link's preview no longer falls back to the city's ready-made picture because of a robot check**: Cloudflare could take our own picture maker for a robot and refuse it the map data.
 - **A visit during a site update no longer leaves the map blank afterwards**: a browser that asked for the page's code while it was being replaced kept the “not found” for a year.
 - **The MCP compares an agency with others of its real size**: school runs counted as routes, so York Region was matched with networks twice as big. They're also listed apart when you ask which routes end early or start late.

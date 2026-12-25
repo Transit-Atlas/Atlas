@@ -87,6 +87,20 @@ type Spot = { x: number; y: number };
 /** `leader`: where the line from the dot ends, at the name; `bend`: where it turns on the way. */
 type DotLabel = PlacedName & { leader?: Spot; bend?: Spot };
 
+/**
+ * CIV-7285 (Ryan: "what if we only label like 5 of these then the rest show on hover u know"): names for the dots in `only`
+ * alone, first come first placed, each beside its dot with no line. One with no clear side stays unnamed (its pop-up names it).
+ */
+function placeBeside(dots: readonly LabelDot[], only: readonly Key[], box: LabelBox): Map<Key, DotLabel> {
+  const placed: NameSpot[] = [];
+  for (const key of only) {
+    const d = dots.find(o => o.key === key);
+    const s = d && spotsFor(d, dots, box, false).find(spot => !spot.at.leader && !placed.some(o => clash(spot, o)));
+    if (s) placed.push(s);
+  }
+  return new Map(placed.map(s => [s.dot.key, s.at]));
+}
+
 /** Whether the straight line from `a` to `b` passes through `r`. */
 function lineHits(a: Spot, b: Spot, r: Rect) {
   let from = 0, to = 1;
@@ -234,7 +248,7 @@ function logTicks(min: number, max: number): number[] {
  * for the chart and its tests, so the names are tested where they are drawn. `xLog`: the x axis on a log scale (CIV-4928:
  * the tools' calls run from a few hundred to a few thousand, which bunched the quiet tools on a linear axis).
  */
-export function scatterLayout(points: readonly ScatterPoint[], { width, height, xMin, yMin, xLog = false, labelDots = false }: { width: number; height: number; xMin?: number; yMin?: number; xLog?: boolean; labelDots?: boolean }) {
+export function scatterLayout(points: readonly ScatterPoint[], { width, height, xMin, yMin, xLog = false, labelDots = false, labelOnly }: { width: number; height: number; xMin?: number; yMin?: number; xLog?: boolean; labelDots?: boolean; labelOnly?: readonly Key[] }) {
   const xs = points.map(p => p.x), ys = points.map(p => p.y);
   const xTicks = xLog ? logTicks(Math.min(...xs), Math.max(...xs)) : null;
   const xa = xTicks ? { min: xTicks[0], max: xTicks[xTicks.length - 1], ticks: xTicks } : niceAxis(xMin ?? Math.min(...xs), Math.max(...xs));
@@ -244,9 +258,9 @@ export function scatterLayout(points: readonly ScatterPoint[], { width, height, 
   const tx = (v: number) => (xLog ? Math.log10(Math.max(v, 1)) : v);
   const px = (v: number) => PAD.left + ((tx(v) - tx(xa.min)) / (tx(xa.max) - tx(xa.min) || 1)) * plotW;
   const py = (v: number) => PAD.top + (1 - (v - ya.min) / (ya.max - ya.min || 1)) * plotH;
-  const labels = labelDots && width > 0
-    ? placeDotLabels(points.map(p => ({ key: p.key, label: p.label, x: px(p.x), y: py(p.y) })), { left: PAD.left, right: PAD.left + plotW, top: PAD.top - 12, bottom: PAD.top + plotH })
-    : null;
+  const dots = () => points.map(p => ({ key: p.key, label: p.label, x: px(p.x), y: py(p.y) }));
+  const box = { left: PAD.left, right: PAD.left + plotW, top: PAD.top - 12, bottom: PAD.top + plotH };
+  const labels = !labelDots || width <= 0 ? null : labelOnly ? placeBeside(dots(), labelOnly, box) : placeDotLabels(dots(), box);
   return { xa, ya, plotW, plotH, px, py, labels };
 }
 
@@ -317,7 +331,7 @@ export function popupPlace({ x, y, names, texts, width, height, view = WHOLE_PAG
   return { box, maxWidth: box.x2 - box.x1, ...across, ...down };
 }
 
-export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, formatY, formatXEnd, height = 280, xMin, yMin, labelDots = false, xLog = false }: {
+export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, formatY, formatXEnd, height = 280, xMin, yMin, labelDots = false, labelOnly, xLog = false }: {
   points: readonly ScatterPoint[];
   /** What the chart shows, as its accessible name and the table's caption. */
   label: string;
@@ -336,6 +350,8 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
   yMin?: number;
   /** CIV-4928: name each dot beside it where there's room (a few dots; the hover line still names every one). */
   labelDots?: boolean;
+  /** CIV-7285: with labelDots, name only these dots, the first placed first, each beside its dot with no line. */
+  labelOnly?: readonly Key[];
   /** The x axis on a log scale. */
   xLog?: boolean;
 }) {
@@ -344,7 +360,7 @@ export default function ScatterPlot({ points, label, xTitle, yTitle, formatX, fo
   const [ref, width] = useElementWidth();
   const [view, setView] = useState(WHOLE_PAGE);
   const look = (e: { currentTarget: HTMLElement }) => setView(viewOf(e.currentTarget));
-  const { xa, ya, plotW, px, py, labels: placed } = useMemo(() => scatterLayout(points, { width, height, xMin, yMin, xLog, labelDots }), [points, width, height, xMin, yMin, xLog, labelDots]);
+  const { xa, ya, plotW, px, py, labels: placed } = useMemo(() => scatterLayout(points, { width, height, xMin, yMin, xLog, labelDots, labelOnly }), [points, width, height, xMin, yMin, xLog, labelDots, labelOnly]);
   const shown = points.find(p => p.key === part.active);
   const labels = placed;
   return (
