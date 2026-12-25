@@ -31,8 +31,12 @@ async function zip(): Promise<Buffer> {
   return z.generateAsync({ type: 'nodebuffer' });
 }
 
-// The card code's notices as they are, but for the one test of a card that says nothing.
+// The card code as it is, but for the one test of a card with no rows that says nothing.
 const cardSays = vi.hoisted(() => ({ nothing: false }));
+vi.mock('../../../shared/routeCardRows', async load => {
+  const real = await load<typeof import('../../../shared/routeCardRows')>();
+  return { ...real, buildRouteCardModel: (input: Parameters<typeof real.buildRouteCardModel>[0]) => ({ ...real.buildRouteCardModel(input), ...(cardSays.nothing ? { doesNotRun: true } : {}) }) };
+});
 vi.mock('../../../shared/routeCardNotices', async load => {
   const real = await load<typeof import('../../../shared/routeCardNotices')>();
   return { ...real, routeCardNotices: (input: Parameters<typeof real.routeCardNotices>[0]) => (cardSays.nothing ? {} : real.routeCardNotices(input)) };
