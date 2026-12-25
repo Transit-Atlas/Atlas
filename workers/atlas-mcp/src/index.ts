@@ -25,7 +25,7 @@ import { deleteOldConnections, initializeInfo, instructionsHash, logConnection, 
 import { addressBlocked, addressHashOf, noteFailedAttempt } from './addressLimit';
 import { DAY_MS, freeingCallOffset, freesUpAt, isRef, limitText, refOf, requestMoreUrl, retryAfterSeconds } from './limitMessage';
 import { LinearClient } from '../../../shared/linearClient';
-import { deleteAnsweredEmails, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
+import { deleteAnsweredEmails, NOT_A_REQUEST_SQL, parseRequest, REQUEST_MORE_COPY, REQUEST_MORE_TOOL, REQUEST_MORE_TOOL_NAME, requestPage, requestToolText, submitRequest, type RequestLink } from './requestMore';
 import { MCP_PILOT_ORIGIN, MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../../shared/mcpTesters';
 import { linkTokenOf, rowsOf } from './linkRecords';
 import { bucketText } from '../../bucketReaders';
@@ -63,7 +63,7 @@ const questionIdOf = (questionId: unknown) => (typeof questionId === 'string' &&
 /** The start of a link's 24-hour window: the daily cap counts the calls since. */
 const dayAgo = () => new Date(Date.now() - DAY_MS).toISOString();
 /** A link's calls in the last 24 hours, as a column of a testers (t) query; one `?` for dayAgo(). */
-const CALLS_USED = `(SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND ${countedCall()}) AS used`;
+const CALLS_USED = `(SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND ${countedCall()} AND c.${NOT_A_REQUEST_SQL}) AS used`;
 /** The same, read only where the link has a daily limit; 0 on an unlimited link (CIV-7286). */
 const CALLS_USED_IF_CAPPED = CALLS_USED.replace(/^(.*) AS used$/, `CASE WHEN ${HAS_DAILY_CAP_SQL} THEN $1 ELSE 0 END AS used`);
 /** A ?limit= on an admin log read: the number asked for (else `fallback`), held to 1 to MCP_USAGE_LOG_LIMIT. */
@@ -315,7 +315,7 @@ async function callRequestTool(id: unknown, raw: Record<string, unknown>, env: T
 /** When the counted call `offset` places after the oldest stops counting, or null when it can't be read. */
 async function freeingCallTime(db: D1Database, name: string, offset: number): Promise<Date | null> {
   const since = dayAgo();
-  const row = await db.prepare(`SELECT at FROM calls WHERE tester = ? AND at >= ? AND ${countedCall('')} ORDER BY at LIMIT 1 OFFSET ?`).bind(name, since, offset).first<{ at: string }>();
+  const row = await db.prepare(`SELECT at FROM calls WHERE tester = ? AND at >= ? AND ${countedCall('')} AND ${NOT_A_REQUEST_SQL} ORDER BY at LIMIT 1 OFFSET ?`).bind(name, since, offset).first<{ at: string }>();
   return row ? freesUpAt(row.at) : null;
 }
 
