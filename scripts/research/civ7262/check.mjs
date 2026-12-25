@@ -1,0 +1,86 @@
+// CIV-7262 study only: is a changed start's new time right? Read from the bus's own reports along its line. Counts only, by agency number (public log).
+//   check.mjs <label> <study dir> <out dir without the fix> <out dir with it>
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+const [label, study, o0, o1] = process.argv.slice(2);
+const say = s => console.log(`${label}: ${s}`);
+process.on('uncaughtException', e => { say(`stopped: ${e.name} at ${(e.stack ?? '').match(/check\.mjs:\d+/)?.[0] ?? '?'}`); process.exit(1); });
+const rows = readdirSync(study).filter(f => f.endsWith('.json')).flatMap((f, i) => JSON.parse(readFileSync(`${study}/${f}`, 'utf8')).map(r => ({ ...r, r: i })));
+if (!rows.length) { say('stopped: no runs read'); process.exit(1); }
+const mid = v => { const s = [...v].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : NaN; };
+const min = s => (s / 60).toFixed(1);
+
+/** From the reports alone: the last one before the bus drives off for good, and the next. "For good": the first time it is 200 m along. */
+export function drove(pts, o) {
+  const out = pts.findIndex(p => p[0] > o && p[1] > 200);
+  if (out < 1) return null;
+  let i = out;
+  while (i > 0 && pts[i][1] - pts[i - 1][1] >= 15) i--; // back over the reports it was moving in
+  return i === out ? null : { still: pts[i][0], moving: pts[i + 1][0], place: pts[i][1] };
+}
+/** The wait the new time rests on: where the bus was at its last report before it, and how long it had been there. */
+export function wait(pts, n) {
+  const i = pts.findLastIndex(p => p[0] < n);
+  if (i < 0) return null;
+  let j = i;
+  while (j > 0 && Math.abs(pts[j - 1][1] - pts[i][1]) <= 15) j--;
+  return { place: pts[i][1], sec: pts[i][0] - pts[j][0], from: j };
+}
+export const verdict = r => {
+  const d = drove(r.pts, r.o);
+  if (!d) return 'not clear from the reports';
+  if (r.n > d.moving + 30) return 'too late';
+  if (r.n >= d.still - 5) return 'right';
+  return 'still too early, closer than before';
+};
+// Made-up buses with known answers. If one reads wrong, nothing below can be trusted.
+const bus = (...p) => p.map(([t, a]) => [t, a, 0]);
+const parked = bus([0, 0], [60, 40], [120, 40], [180, 40], [240, 40], [300, 300], [360, 700]);
+const shuffle = bus([0, 0], [60, 40], [120, 40], [180, 40], [240, 80], [300, 80], [360, 80], [420, 80], [480, 500]);
+const tests = [[{ o: 40, n: 246, pts: parked }, 'right'], [{ o: 40, n: 340, pts: parked }, 'too late'], [{ o: 40, n: 195, pts: shuffle }, 'still too early, closer than before'], [{ o: 40, n: 50, pts: bus([0, 0], [60, 40]) }, 'not clear from the reports']];
+if (tests.some(([r, v]) => verdict(r) !== v) || wait(parked, 246).sec !== 180) { say('stopped: a made-up bus reads wrong'); process.exit(1); }
+
+const changed = rows.filter(r => r.o !== r.n);
+const tally = (list, f) => { const m = {}; for (const x of list) { const k = f(x); m[k] = (m[k] ?? 0) + 1; } return JSON.stringify(m); };
+say(`${rows.length} runs with a first-stop time, ${changed.length} changed by the fix`);
+say(`new time against the reports along the line: ${tally(changed, verdict)}`);
+const line = r => `old ${r.due == null ? '?' : min(r.o - r.due)} min, new ${r.due == null ? '?' : min(r.n - r.due)} min against the timetable; metres past the stop by minutes after the new time: ${r.pts.filter(p => p[0] >= r.o - 180 && p[0] <= r.n + 240).slice(0, 30).map(p => `${min(p[0] - r.n)}:${p[1]}`).join(' ')}`;
+const some = (list, k) => Array.from({ length: Math.min(k, list.length) }, (_, i) => list[Math.floor((i + 0.5) * list.length / Math.min(k, list.length))]);
+for (const v of ['too late', 'not clear from the reports']) some(changed.filter(r => verdict(r) === v), 6).forEach((r, i) => say(`${v} ${i + 1}: ${line(r)}`));
+
+// Red lights: the wait was 25 to 100 m past the stop and under 2 minutes.
+const lights = changed.filter(r => { const w = wait(r.pts, r.n); return w && w.place >= 25 && w.place <= 100 && w.sec < 120; });
+const samePlace = r => { const w = wait(r.pts, r.n).place; return changed.filter(x => x !== r && x.r === r.r && x.p === r.p && Math.abs((wait(x.pts, x.n)?.place ?? -999) - w) <= 15).length; };
+const stoodFirst = r => { const w = wait(r.pts, r.n), b = r.pts.slice(0, w.from).filter(p => Math.abs(p[1]) < 25); return b.length > 1 && b.at(-1)[0] - b[0][0] >= 60; };
+const early = r => r.due != null && r.n - r.due < -30;
+say(`possible red lights (waited 25 to 100 m past the stop, under 2 min): ${lights.length} of ${changed.length}; of them, stood at the stop first ${lights.filter(stoodFirst).length}, a known signal within 60 m ${lights.filter(r => r.signalM != null && r.signalM <= 60).length} (signals known: ${changed.some(r => r.signalM != null) ? 'yes' : 'no'}), left before its time even so ${lights.filter(early).length}, old time was on time or late and the new one is later ${lights.filter(r => r.due != null && r.o >= r.due - 30).length}`);
+some(lights, label === 'agency 1' ? 10 : 2).forEach((r, i) => say(`light ${i + 1}: waited ${wait(r.pts, r.n).sec} s at ${wait(r.pts, r.n).place} m, stood at the stop first: ${stoodFirst(r) ? 'yes' : 'no'}, nearest signal ${r.signalM ?? '?'} m, ${samePlace(r)} other changed starts waited there; ${line(r)}`));
+
+// Trip times, both ways, by route and direction.
+const by = new Map();
+for (const r of rows) { const k = `${r.r}|${r.dir}`; (by.get(k) ?? by.set(k, []).get(k)).push(r); }
+const med = [...by.values()].map(v => { const a = v.map(r => r.tripO).filter(x => x != null), b = v.map(r => r.tripN).filter(x => x != null); return { n: a.length, d: a.length && b.length ? mid(b) - mid(a) : 0, was: mid(a) }; }).filter(x => x.n >= 10);
+const over = s => med.filter(x => Math.abs(x.d) >= s).length;
+const both = rows.filter(r => r.tripO != null && r.tripN != null);
+say(`trip times: ${both.length} trips timed both ways, ${both.filter(r => r.tripO !== r.tripN).length} change; ${rows.filter(r => r.tripO != null && r.tripN == null).length} lose their time, ${rows.filter(r => r.tripO == null && r.tripN != null).length} gain one; all trips together ${min(both.reduce((s, r) => s + r.tripO, 0) / both.length)} to ${min(both.reduce((s, r) => s + r.tripN, 0) / both.length)} min`);
+say(`middle trip time by route and direction (10 or more trips): ${med.length} read, changed by 15 s or more ${over(15)}, 30 s ${over(30)}, 1 min ${over(60)}, 2 min ${over(120)}; largest: ${[...med].sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 5).map(x => `${min(x.was)} to ${min(x.was + x.d)} min`).join(', ')}`);
+[...both].filter(r => r.pts).sort((a, b) => Math.abs(b.tripN - b.tripO) - Math.abs(a.tripN - a.tripO)).slice(0, 6).forEach((r, i) => say(`largest trip-time change ${i + 1}: ${min(r.tripO)} to ${min(r.tripN)} min, ${verdict(r)}; ${line(r)}`));
+
+// Starts that lose their time.
+const lost = changed.filter(r => r.due != null && Math.abs(r.o - r.due) <= 3600 && Math.abs(r.n - r.due) > 3600);
+say(`starts moved past the 60-minute limit, so not counted: ${lost.length}`);
+lost.slice(0, 3).forEach((r, i) => say(`lost ${i + 1}: ${verdict(r)}; ${line(r)}`));
+
+// The files themselves: Speed, and which figures in the analysis change.
+const strip = (k, v) => (/^(generated|built|analy[sz]ed)(At)?$/.test(k) ? undefined : v);
+const read = p => JSON.parse(readFileSync(p, 'utf8'), strip);
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const speed = readdirSync(o0).filter(f => f.endsWith('-speed.json'));
+const nums = (x, path = '', out = new Map()) => { if (typeof x === 'number') out.set(path, x); else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) nums(v, `${path}/${k}`, out); return out; };
+const size = {};
+let speedDiff = 0;
+for (const f of speed) { if (!existsSync(`${o1}/${f}`)) { speedDiff++; continue; } const a = read(`${o0}/${f}`), b = read(`${o1}/${f}`); if (same(a, b)) continue; speedDiff++; const A = nums(a), B = nums(b); for (const [k, v] of A) { const w = B.get(k); if (w == null || w === v) continue; const name = k.split('/').filter(x => x && !/^\d+$/.test(x)).at(-1).replace(/[^A-Za-z]/g, ''); const s = size[name] ??= { changed: 0, biggest: 0 }; s.changed++; s.biggest = Math.max(s.biggest, Math.round(100 * Math.abs(w - v) / (Math.abs(v) || 1)) / 100); } }
+say(`Speed files: ${speed.length} read, ${speedDiff} differ; figures that change and the largest share: ${JSON.stringify(size)}`);
+const keys = {};
+const seg = readdirSync(o0).filter(f => f.endsWith('-segments.json'));
+for (const f of seg) { if (!existsSync(`${o1}/${f}`)) continue; const a = read(`${o0}/${f}`), b = read(`${o1}/${f}`); for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (!same(a[k], b[k])) keys[k] = (keys[k] ?? 0) + 1; }
+say(`analysis files: ${seg.length} read; parts that differ, by number of routes: ${JSON.stringify(keys)}`);

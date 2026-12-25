@@ -1,7 +1,7 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): runs. Runs when the entry imports it; code moved verbatim.
 import type { SwapOutcome } from '../../../shared/routeMetrics.js';
 import { speedStretches, speedTraversals, type SpeedStretch, type SpeedTraversal } from '../../../shared/liveSpeed.js';
-import { readFileSync, readdirSync } from 'fs';
+import { readFileSync, readdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { haversineM } from '../../../shared/shapeProjection.js';
 import { SEGMENT_DEFAULTS, standingStillExcess, median, projectRun, segmentObservations, type HoldEvent, type TripPing, type PositionSample, type SegmentObservation } from '../../../shared/segmentDelay.js';
@@ -154,6 +154,26 @@ for (const [key, samples] of runs) {
   (vehiclesOnTrip.get(k) ?? vehiclesOnTrip.set(k, new Set()).get(k)!).add(vehicle);
 }
 const ranByAnother = (date: string, tripId: string, vehicle: string) => [...(vehiclesOnTrip.get(`${date}|${tripId}`) ?? [])].some(v => v !== vehicle);
+// CIV-7262 study only: each run's first-stop departure and trip time without and with the fix, and the bus's reports around a changed one.
+const studyRows: object[] = [];
+function studyRun({ projected, run, pattern, times, base }: { projected: ReturnType<typeof projectRun>; run: PositionSample[]; pattern: NonNullable<ReturnType<typeof patternFor>>; times: readonly { stopId: string; dep: number; arr: number }[]; base: number }) {
+  const first = pattern.stops[0], last = pattern.stops[pattern.stops.length - 1], was = process.env.START_FIX;
+  const [o, n] = ['0', '1'].map(fix => {
+    process.env.START_FIX = fix;
+    const st = runStopTimes(projected, pattern), leave = st.at(first.stopId).leave, arrive = st.at(last.stopId).arrive;
+    const sched = times.length > 1 && times[0].stopId === first.stopId && times[times.length - 1].stopId === last.stopId ? times[times.length - 1].arr - times[0].dep : null;
+    const trip = leave != null && arrive != null && sched != null ? arrivedAt(st.stands, last.stopId, leave, arrive) - leave : null;
+    return { leave, trip: trip != null && trip > 0 && sched! > 0 && Math.abs(trip - sched!) <= 3600 ? trip : null };
+  });
+  if (was == null) delete process.env.START_FIX; else process.env.START_FIX = was;
+  if (o.leave == null || n.leave == null) return;
+  const row = { p: pattern.id, dir: pattern.directionId, o: o.leave, n: n.leave, tripO: o.trip, tripN: n.trip, due: times[0]?.stopId === first.stopId ? base + times[0].dep : null };
+  if (o.leave === n.leave) { studyRows.push(row); return; }
+  const near = (s: PositionSample) => (SIGNALS?.length ? Math.round(Math.min(...SIGNALS.map(g => haversineM(s.lat, s.lon, g.lat, g.lon)))) : null);
+  const pts = projected.map((q, i) => ({ q, s: run[i] })).filter(({ q }) => q.t >= o.leave! - 900 && q.t <= n.leave! + 900).map(({ q, s }) => [Math.round(q.t), Math.round(q.along - first.along), Math.round(q.perpM)]);
+  const at = projected.findLastIndex(q => q.t < n.leave!);
+  studyRows.push({ ...row, pts, signalM: at >= 0 ? near(run[at]) : null });
+}
 for (const [key, samples] of runs) {
   const rawTripId = key.split('|')[1];
   samples.sort((a, b) => a.t - b.t);
@@ -316,6 +336,7 @@ for (const [key, samples] of runs) {
         stretchRuns.push(sr);
         otherDayRun?.added.add(sr);
       }
+      if (process.env.STUDY_OUT && rows.length) studyRun({ projected, run, pattern, times: timesByTrip.get(assigned) ?? [], base });
       const stopsOut: RunStopDelay[] = [];
       for (const r of rows) {
         if (Math.abs(r.delaySec) > MAX_DELAY_SEC) { delaysExcluded++; continue; }
@@ -370,3 +391,4 @@ for (const [key, samples] of runs) {
     for (const x of starts) if (partwayStarts.has(x) && x !== keep) { x.tripStart = false; partwayDuplicates++; }
   }
 }
+if (process.env.STUDY_OUT) writeFileSync(join(process.env.STUDY_OUT, `${ROUTE}.json`), JSON.stringify(studyRows)); // CIV-7262 study only
