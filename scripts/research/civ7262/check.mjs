@@ -112,8 +112,8 @@ for (const [name, list] of [['a second wait 25 to 100 m on and under 2 minutes',
 }
 // Over 0.1 of a point apart, the starts are to be read by hand. Counts only here: the log is public.
 if (sh.asBuilt - sh.kept > 0.1) {
-  const w = r => wait(r.pts, r.n), band = (v, ...edges) => { const k = edges.findIndex(e => v < e); return k < 0 ? `${edges.at(-1)} or more` : k ? `${edges[k - 1]} to ${edges[k] - 1}` : `under ${edges[0]}`; };
-  if (band(9, 10, 20) !== 'under 10' || band(10, 10, 20) !== '10 to 19' || band(20, 10, 20) !== '20 or more') { say('stopped: the groups read wrong'); process.exit(1); }
+  const w = r => wait(r.pts, r.n), band = (v, ...edges) => { const k = edges.findIndex(e => v < e); return k < 0 ? `${edges.at(-1)} or more` : k ? `${edges[k - 1]} to under ${edges[k]}` : `under ${edges[0]}`; };
+  if (band(9, 10, 20) !== 'under 10' || band(10, 10, 20) !== '10 to under 20' || band(20, 10, 20) !== '20 or more') { say('stopped: the groups read wrong'); process.exit(1); }
   say(`starts to read: ${stood.length}`);
   say(`to read, seconds waited there: ${tally(stood, r => band(w(r).sec, 15, 30, 60, 90))}`);
   say(`to read, metres past the stop: ${tally(stood, r => band(w(r).place, 40, 55, 70, 85))}`);
