@@ -72,7 +72,7 @@ import { runWithConcurrency } from './utils.js';
 import { uploadedArtifactSuffixes, parseRunPrefixArg } from './runArtifacts.js';
 import { parseMergeShardsArg, parseShardArg, readShardResults, shardResultPath, shardTargets, type ShardResult } from './reprocessShards.js';
 import { feedDateRefusal, matchesExpiredFeedPin, type ExpiredFeedPin, liveExpiryToCompare } from './archiveSelection.js';
-import { peekFeedDates, zipFileDate } from './feedDates.js';
+import { peekFeedDates, zipFileDate, feedWeekdayServicesWithoutTrips } from './feedDates.js';
 import { outputDropRefusal, type ArtifactCounts } from './dropGuard.js';
 import { includeHiddenArgError, includeUnrefreshedArgError, reprocessAllowsMissingLive, isReprocessTarget, parseSkipSlugs, partitionSkippedSlugs, skipSlugArgErrors, reprocessCountryLaunchSkip } from './reprocessArgs.js';
 import {
@@ -316,7 +316,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const sameWeek = live && dropIsDayCountsOnly(live.counts, next.counts)
       ? await sameWeekLiveCounts(agency as AgencyEntry, agency.lastRawArchiveKey, result.serviceWeekStart, message => process.stdout.write(`  ${message}`))
       : null;
-    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
+    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(body, agencyTodayYmd(agency)) }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
       ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256
