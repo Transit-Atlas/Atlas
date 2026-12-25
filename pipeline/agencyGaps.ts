@@ -11,7 +11,7 @@ import { normalizeFeedUrl } from './agencyIdentity.js';
 import { readFeedTables } from './feedDates.js';
 import { calendarWithTrips, latestAdvertisedServiceDate } from './feedFreshness.js';
 import { feedZipProblem, hasDataRow } from './feedZipCheck.js';
-import type { GtfsCalendar, GtfsCalendarDate } from './processTypes.js';
+import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 import { servicesRunningOn } from './serviceDates.js';
 import { zipEntry } from './zipRows.js';
 
