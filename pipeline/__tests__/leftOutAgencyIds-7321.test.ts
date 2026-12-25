@@ -24,17 +24,27 @@ import { agencyIdIssueTitle, noteAgencyIds, unnamedAgencyRoutes } from '../leftO
 import { refreshAgency } from '../refresh/refreshAgency.js';
 
 /** Breckenridge's ids (Atlas-Internal#2302), with the routes filed under each. The timetable starts in the future, so the refresh holds it. */
-async function feed(routes: Record<string, number>, ids = ['103', '111', '124']): Promise<Buffer> {
+const feed = (routes: Record<string, number>, ids = ['103', '111', '124']): Promise<Buffer> => feedOf(
+  `agency_id,agency_name,agency_url,agency_timezone\n${ids.map(id => `${id},Agency ${id},https://example.com,America/Denver`).join('\n')}\n`,
+  `route_id,agency_id,route_short_name,route_type\n${Object.entries(routes).flatMap(([id, n]) => Array.from({ length: n }, (_, i) => `${id}-${i},${id},${id}-${i},3`)).join('\n')}\n`, '103-0');
+
+/** The agency and route tables Breckenridge published in summer 2026 (saved October 12) and for winter 26/27 (its file on December 25), as they are but for the agencies' contact columns. */
+const real = (season: 'fall' | 'winter'): Promise<Buffer> => {
+  const table = (name: string) => readFileSync(new URL(`fixtures/breck-free-ride-7321/${season}-${name}.txt`, import.meta.url), 'utf8');
+  return feedOf(table('agency'), table('routes'), '2561');
+};
+
+async function feedOf(agencies: string, routes: string, tripRoute: string): Promise<Buffer> {
   const zip = new JSZip();
-  zip.file('agency.txt', `agency_id,agency_name,agency_url,agency_timezone\n${ids.map(id => `${id},Agency ${id},https://example.com,America/Denver`).join('\n')}\n`);
-  zip.file('routes.txt', `route_id,agency_id,route_short_name,route_type\n${Object.entries(routes).flatMap(([id, n]) => Array.from({ length: n }, (_, i) => `${id}-${i},${id},${id}-${i},3`)).join('\n')}\n`);
+  zip.file('agency.txt', agencies);
+  zip.file('routes.txt', routes);
   zip.file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nA,1,1,1,1,1,1,1,20261220,20270404\n');
-  zip.file('trips.txt', 'route_id,service_id,trip_id\n103-0,A,t\n');
+  zip.file('trips.txt', `route_id,service_id,trip_id\n${tripRoute},A,t\n`);
   zip.file('stops.txt', 'stop_id,stop_name,stop_lat,stop_lon\na,First,39.48,-106.04\nb,Second,39.49,-106.04\n');
   zip.file('stop_times.txt', 'trip_id,arrival_time,departure_time,stop_id,stop_sequence\nt,08:00:00,08:00:00,a,1\nt,08:10:00,08:10:00,b,2\n');
   return zip.generateAsync({ type: 'nodebuffer' });
 }
-const FALL = { 103: 6 }, WINTER = { 103: 6, 111: 3, 124: 1 };
+const WINTER = { 103: 6, 111: 3, 124: 1 };
 
 describe('the refresh reports agency ids a config leaves out (CIV-7321)', () => {
   beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-14T15:00:00Z')); });
@@ -43,19 +53,19 @@ describe('the refresh reports agency ids a config leaves out (CIV-7321)', () => 
 
   /** What agency-id-issues.ts keeps on the config once each issue exists. */
   const reported = (agency: AgencyEntry, notes: AgencyIdNote[]) => { for (const n of notes) agency.otherAgencyIdRoutes = { ...agency.otherAgencyIdRoutes, [n.id]: n.routes }; };
-  const refresh = async (agency: AgencyEntry, routes: Record<string, number>) => {
-    h.feed = await feed(routes); h.notes.length = 0;
+  const refresh = async (agency: AgencyEntry, season: 'fall' | 'winter') => {
+    h.feed = await real(season); h.notes.length = 0;
     const { summary } = await refreshAgency(agency, undefined, { log: () => {} });
     return { summary, notes: [...h.notes] };
   };
 
   it("flags Breckenridge's winter feed after its fall one, once, and holds or adds nothing", async () => {
     const agency = { slug: 'breck-free-ride', name: 'Breckenridge Free Ride', region: 'Colorado', center: [39.48, -106.04], timezone: 'America/Denver', url: '', stopsUrl: '', feedUrl: 'https://example.test/a.zip', agencyId: '103', lastFeedExpiry: '20270101' } as unknown as AgencyEntry;
-    const fall = await refresh(agency, FALL);
+    const fall = await refresh(agency, 'fall');
     expect(fall.notes.map(n => n.text)).toEqual(['not in the config, 0 routes', 'not in the config, 0 routes']);
-    expect((await refresh(agency, FALL)).notes).toEqual(fall.notes); // not reported yet, so said again
+    expect((await refresh(agency, 'fall')).notes).toEqual(fall.notes); // not reported yet, so said again
     reported(agency, fall.notes);
-    const winter = await refresh(agency, WINTER);
+    const winter = await refresh(agency, 'winter');
     expect(winter.notes).toEqual([
       { slug: 'breck-free-ride', id: '111', text: 'went from 0 routes to 3', routes: 3 },
       { slug: 'breck-free-ride', id: '124', text: 'went from 0 routes to 1', routes: 1 },
@@ -63,7 +73,7 @@ describe('the refresh reports agency ids a config leaves out (CIV-7321)', () => 
     expect(winter.summary).toBe(fall.summary);
     expect(agency.agencyId).toBe('103');
     reported(agency, winter.notes);
-    expect((await refresh(agency, WINTER)).notes).toEqual([]);
+    expect((await refresh(agency, 'winter')).notes).toEqual([]);
   });
 });
 
