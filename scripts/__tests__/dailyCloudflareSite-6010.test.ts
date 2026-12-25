@@ -3,7 +3,7 @@ import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
 // CIV-6010: the daily deploy also builds the Cloudflare copy of the site at the site's commit, beside Vercel.
-type Step = { name?: string; id?: string; if?: string; run?: string; with?: Record<string, string>; 'continue-on-error'?: string };
+type Step = { name?: string; id?: string; if?: string; run?: string; env?: Record<string, string>; with?: Record<string, string>; 'continue-on-error'?: string };
 type Wf = { on: Record<string, { inputs?: Record<string, unknown> } | null>; jobs: Record<string, { needs?: string; if?: string; uses?: string; with?: Record<string, unknown>; secrets?: string; steps?: Step[] }> };
 const wf = (f: string) => load(readFileSync(`.github/workflows/${f}`, 'utf8')) as Wf;
 
@@ -27,6 +27,13 @@ describe('the daily deploy keeps the Cloudflare copy on main (CIV-6010)', () => 
     expect(text.match(/\$SITE_SHA/g)?.length).toBeGreaterThanOrEqual(2);
     for (const id of ['deploy', 'check', 'compare']) expect(steps.find(s => s.id === id)?.['continue-on-error']).toBe('${{ inputs.report_only == true }}');
     expect(steps.find(s => s.id === 'compare')?.run).toContain('scripts/ops/site-compare.ts');
+  });
+
+  it("never puts the noindex file in the live copy's build (CIV-7304)", () => {
+    const build = wf('cloudflare-site-test.yml').jobs.deploy.steps!.find(s => s.name === 'Build the site')!;
+    const copies = build.run!.split('\n').filter(l => l.includes('_headers'));
+    expect(copies).toEqual(['if [ "$SITE" != live ]; then cp workers/atlas-site-test/_headers dist/_headers; fi']);
+    expect(build.env?.SITE).toBe("${{ inputs.site || 'test' }}");
   });
 
   it('also deploys the beta Worker in beta mode at the same commit (CIV-6011)', () => {

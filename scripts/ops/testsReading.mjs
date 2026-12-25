@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, normalize } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { escapeRegExp } from '../../shared/escapeRegExp.ts';
 import { importGraph } from './guardReach.mjs';
 
 const READS = /\breadFileSync\b|\breadFile\b|\breaddirSync\b|\bglobSync\b|\?raw['"]|ls-files|git grep|\bcreateReadStream\b/;
@@ -54,7 +55,8 @@ export function names(path, target, lists) {
   if (path.includes('/') && (target.endsWith(`/${path}`) || target.startsWith(`${path}/`) || dirname(target).endsWith(`/${path}`))) return true;
   // A glob counts only with a folder in it: a bare "*" or "*.json" says nothing about which files are read.
   if (path.includes('*') && !/[\w-]\/.*\*|\*.*\/[\w-]/.test(path)) return false;
-  if (path.includes('*')) return new RegExp(`(^|/)${path.replace(/[.]/g, '\\.').replace(/\*\*\/?/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '(?:.*/)?')}$`).test(target);
+  // Every other character is itself (CIV-7260): the shared escape covers them all, then its escaped stars become the glob's.
+  if (path.includes('*')) return new RegExp(`(^|/)${escapeRegExp(path).replace(/\\\*\\\*\/?/g, '\u0000').replace(/\\\*/g, '[^/]*').replace(/\u0000/g, '(?:.*/)?')}$`).test(target);
   // One folder name ties only for a file that lists folders: the folder right around the file, or one at the repo root.
   return lists && (path === basename(dirname(target)) || target.startsWith(`${path}/`));
 }

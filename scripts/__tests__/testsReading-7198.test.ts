@@ -41,4 +41,13 @@ describe('the tests that read a changed non-code file', () => {
     expect(pins('config', 'config/x.json', true, () => true)).toBe(false);
     expect(pins('fixtures/a', 'x/fixtures/a/b.json', false, () => true)).toBe(false);
   });
+  it('reads every character of a glob path as itself, except its stars (CIV-7260)', () => {
+    expect(names('a\\d/*.json', 'a\\d/x.json', false)).toBe(true);
+    expect(names('a\\d/*.json', 'a5/x.json', false)).toBe(false);
+    expect(names('pages/[slug]/*.json', 'pages/[slug]/x.json', false)).toBe(true);
+    expect(names('pages/[slug]/*.json', 'pages/s/x.json', false)).toBe(false);
+    expect(names('a+b/(c)/**/*.json', 'a+b/(c)/d/e/x.json', false)).toBe(true);
+    expect(names('a/**/*.json', 'a/x.json', false)).toBe(true);
+    expect(names('a/*.json', 'a/b/x.json', false)).toBe(false);
+  });
 });

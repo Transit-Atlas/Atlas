@@ -134,7 +134,7 @@ function Bars({ heading, rows, nameHeader, valueHeader, nameOf = n => n }: { hea
 /** A filter's choices with their share of its changes; each stays whole when the line wraps (a choice can hold commas: "Bus, Ferry"). */
 function Choices({ of, choices }: { of: number; choices: readonly AnalyticsFilterChoice[] }) {
   return (
-    <span className="flex flex-wrap gap-x-4 text-[var(--text-muted)]">
+    <span className="flex flex-wrap justify-end gap-x-4 text-[var(--text-muted)]">
       {choices.map(c => <span key={c.name} title={countText(c.value)}>{c.name} <span className="text-[var(--text-primary)]">{percentText(c.value / of)}</span></span>)}
     </span>
   );
@@ -159,7 +159,7 @@ function Filters({ w }: { w: AnalyticsWindow }) {
                 <Choices of={f.count} choices={f.top} />
                 {f.rest.length > 0 && (
                   <details>
-                    <summary className="w-fit text-[var(--text-muted)]">{C.moreChoices(f.rest.length)}</summary>
+                    <summary className="ml-auto w-fit text-[var(--text-muted)]">{C.moreChoices(f.rest.length)}</summary>
                     <Choices of={f.count} choices={f.rest} />
                   </details>
                 )}
