@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { APEX_SITE_URL, BETA_SITE_URL, MCP_ORIGIN, SITE_URL } from '../../shared/rules/paths';
 import { readWorkerRoutes, savedWorkerRoutes } from '../ops/workerRoutes';
 
 // CIV-7252: which Worker each address leads to, saved by the daily deploy for the uptime check.
@@ -9,11 +10,24 @@ describe('where each address leads', () => {
   afterEach(() => vi.unstubAllGlobals());
   const api = (domains: unknown, routes: unknown, status = 200) => vi.stubGlobal('fetch', async (url: string) => Response.json({ success: status === 200, result: url.includes('/domains') ? domains : routes }, { status }));
   const saved = (body: string) => { const file = join(mkdtempSync(join(tmpdir(), 'routes-')), 'worker-routes.json'); writeFileSync(file, body); return file; };
+  const [www, apex, beta, mcp] = [SITE_URL, APEX_SITE_URL, BETA_SITE_URL, MCP_ORIGIN].map(url => new URL(url).host) as [string, string, string, string];
   const now = Date.parse('2026-12-27T12:00:00Z');
 
   it('takes a route on the whole host over a custom domain, and leaves out one on part of it', async () => {
-    api([{ hostname: 'a.test', service: 'one' }, { hostname: 'b.test', service: 'two' }], [{ pattern: 'b.test/*', script: 'three' }, { pattern: 'a.test/api/*', script: 'four' }, { pattern: 'c.test/*' }]);
-    expect((await readWorkerRoutes()).byHost).toEqual({ 'a.test': 'one', 'b.test': 'three', 'c.test': null });
+    api([{ hostname: beta, service: 'one' }, { hostname: www, service: 'two' }], [{ pattern: `${www}/*`, script: 'three' }, { pattern: `${beta}/api/*`, script: 'four' }, { pattern: `${mcp}/*` }]);
+    expect((await readWorkerRoutes()).byHost).toEqual({ [beta]: 'one', [www]: 'three', [mcp]: null });
+  });
+  it('keeps only our own addresses: the account holds others, and the log and the saved file are public', async () => {
+    api([{ hostname: www, service: 'one' }, { hostname: 'someone-else.test', service: 'secret' }, { hostname: `new.${apex}`, service: 'secret' }], [{ pattern: `${apex}/*`, script: 'two' }, { pattern: `unannounced.${apex}/*`, script: 'secret' }]);
+    expect((await readWorkerRoutes()).byHost).toEqual({ [www]: 'one', [apex]: 'two' });
+  });
+  it('never repeats what Cloudflare sent in an error', async () => {
+    for (const body of ['someone-else.test is not JSON', '{"success":false,"errors":["someone-else.test"]}']) {
+      vi.stubGlobal('fetch', async () => new Response(body));
+      const error = await readWorkerRoutes().then(() => 'no error', e => String(e));
+      expect(error).toContain('gave no list');
+      expect(error).not.toContain('someone-else');
+    }
   });
   it('saves nothing when Cloudflare refuses', async () => {
     api([], [], 403);
