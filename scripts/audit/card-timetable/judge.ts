@@ -290,7 +290,10 @@ export function cardLineBuses(t: AgencyTimetable, line: CardLine) {
 
 export function judge(t: AgencyTimetable, line: CardLine): Verdict {
   const notChecked = (reason: string): Verdict => ({ verdict: 'notChecked', reason });
-  const claim = readWords(line.words);
+  const said = readWords(line.words);
+  // A card with no rows that says only "Irregular" claims that trips run in this part of the day, not when or how many.
+  const claim: Claim | null = line.line === 'card' && said?.kind === 'irregular'
+    ? { kind: 'trips', count: null, spans: [{ from: PERIOD_MINUTES[line.period].start % MINUTES_PER_DAY, to: PERIOD_MINUTES[line.period].end % MINUTES_PER_DAY }] } : said;
   if (!line.words) return notChecked('the card says nothing for this part of the day');
   if (!claim) return notChecked('words the check cannot read');
   if (claim.kind === 'noFigure') return notChecked('the line gives no figure');

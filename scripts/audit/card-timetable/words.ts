@@ -32,7 +32,8 @@ export function readWords(words: string): Claim | null {
   if (/^(irregular|limited|runs irregularly( overnight)?)$/i.test(text)) return { kind: 'irregular' };
   if (/^no data for this period$/i.test(text)) return { kind: 'noFigure' };
   if (/^no trips$/i.test(text)) return { kind: 'noTrips' };
-  const trips = /^(?:(\d+) trips? from|Runs only from) (.+?)(?:, then (every .+))?$/.exec(text);
+  // "This route runs only from 7–9 AM." is a route card's line where it has no rows.
+  const trips = /^(?:(\d+) trips? from|Runs only from|This route runs only from) (.+?)(?:, then (every .+))?$/.exec(text.replace(/\.$/, ''));
   let first: { count: number | null; spans: TimeSpan[] } | undefined;
   if (trips && !trips[3]) {
     const spans = list(trips[2]).map(clockSpan);
