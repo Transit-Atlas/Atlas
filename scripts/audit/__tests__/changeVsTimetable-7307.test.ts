@@ -72,12 +72,11 @@ describe('closer, the same or further', () => {
     expect(compare('every 20 min', 'every 20 min until 8:40 PM', { period: 'evening' }).change).toBe('closer');
     const card = line('no trips', { line: 'card', directionId: null, headsign: null, stop: null, label: '' });
     expect(compareLines(timetable, null, card)).toEqual({ change: 'further', note: 'a new line that disagrees' });
-    expect(compareLines(timetable, line('every 10 min'), null)).toEqual({ change: 'further', note: 'a line that agreed is gone' });
-    expect(compareLines(timetable, line('every 30 min'), null).change).toBe('closer');
+    expect(compareLines(timetable, line('every 10 min'), null)).toMatchObject({ change: 'further', note: 'a line was removed where buses run' });
   });
 
   it('never counts a line it cannot judge as fine', () => {
-    expect(compare('every 10 min', 'every so often')).toEqual({ change: 'notChecked', note: 'new words: words the check cannot read' });
+    expect(compare('every 30 min', 'every so often')).toEqual({ change: 'notChecked', note: 'new words: words the check cannot read', lost: true });
     expect(compare('every 10 min', 'every 12 min', { stop: null }).change).toBe('notChecked');
     expect(compareLines(timetable, line('every 10 min'), line('every 10 min', { stop: 'C' }))).toMatchObject({ change: 'notChecked' });
   });
@@ -121,14 +120,14 @@ describe('the changed lines of two builds', () => {
   it('fails a run that judged nothing', () => {
     const report = emptyChanges();
     expect(judgedNothing(report)).toBe('Nothing was judged: no changed line was found.');
-    judgeChanges(report, 'somewhere', timetable, changedLines([line('every 10 min')], [line('every so often')]));
+    judgeChanges(report, 'somewhere', timetable, changedLines([line('every 30 min')], [line('every so often')]));
     expect(report.total.notChecked).toBe(1);
     expect(judgedNothing(report)).toBe('Nothing was judged: all 1 changed lines went unchecked.');
   });
 
   it("reads a stop card row in the card's words", () => {
     expect(stopLine('1|Weekday|amPeak|Harbour', 'B', { figure: 10, words: '' }, ['r1'])).toMatchObject({ words: 'every 10 min', headsign: 'Harbour', stop: 'B', directionId: null, alone: false });
-    expect(stopLine('1|Weekday|amPeak|Harbour (2)', 'B', { figure: 12, words: 'from 8' }, ['r1'])).toMatchObject({ words: 'every 8–12 min', headsign: 'Harbour' });
+    expect(stopLine('1|Weekday|amPeak|Harbour (2)', 'B', { figure: 12, words: 'from 5' }, ['r1'])).toMatchObject({ words: 'every 5–12 min', headsign: 'Harbour' });
     expect(stopLine('1|Weekday|amPeak|(route list)', 'B', { figure: null, words: 'Irregular' }, ['r1'])).toMatchObject({ words: 'Irregular', headsign: null, alone: true });
   });
 });

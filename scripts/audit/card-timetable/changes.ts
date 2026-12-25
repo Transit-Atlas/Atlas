@@ -40,25 +40,29 @@ function kindOfWords(words: string): string {
 
 type Counts = Record<Change, number>;
 const none = (): Counts => ({ closer: 0, same: 0, further: 0, notChecked: 0 });
-interface FurtherLine { agency: string; where: string; before: string; after: string; note: string }
+interface NamedLine { agency: string; where: string; before: string; after: string; note: string }
 export interface Changes {
   total: Counts;
   byAgency: Record<string, Counts>;
   /** By the kind of the new words, or of the old ones for a line now gone. */
   byKind: Record<string, Counts>;
   reasons: Record<string, number>;
-  further: FurtherLine[];
+  further: NamedLine[];
+  /** Every line not checked, and every line judged before that isn't now (whatever it was counted as). */
+  unchecked: NamedLine[];
+  lost: NamedLine[];
 }
-export const emptyChanges = (): Changes => ({ total: none(), byAgency: {}, byKind: {}, reasons: {}, further: [] });
+export const emptyChanges = (): Changes => ({ total: none(), byAgency: {}, byKind: {}, reasons: {}, further: [], unchecked: [], lost: [] });
 
 function addChange(report: Changes, agency: string, c: Changed, result: Outcome): void {
   const line = (c.after ?? c.before)!;
   for (const counts of [report.total, report.byAgency[agency] ??= none(), report.byKind[kindOfWords(line.words)] ??= none()]) counts[result.change]++;
   if (result.change === 'notChecked') report.reasons[result.note] = (report.reasons[result.note] ?? 0) + 1;
-  if (result.change === 'further') {
-    const where = [line.stopCard ? `stop ${line.stop} card` : 'route card', `route ${line.route}`, line.day, line.period, line.label].filter(Boolean).join(', ');
-    report.further.push({ agency, where, before: c.before?.words ?? '(no line)', after: c.after?.words ?? '(no line)', note: result.note });
-  }
+  const where = [line.stopCard ? `stop ${line.stop} card` : 'route card', `route ${line.route}`, line.day, line.period, line.label].filter(Boolean).join(', ');
+  const named = { agency, where, before: c.before?.words ?? '(no line)', after: c.after?.words ?? '(no line)', note: result.note };
+  if (result.change === 'further') report.further.push(named);
+  if (result.change === 'notChecked') report.unchecked.push(named);
+  if (result.lost) report.lost.push(named);
 }
 
 export function judgeChanges(report: Changes, agency: string, t: AgencyTimetable, changed: readonly Changed[]): void {
@@ -85,13 +89,17 @@ const table = (title: string, rows: Record<string, Counts>) => `\n| ${title} | C
 export function changesSummary(r: Changes): string {
   const { closer, same, further, notChecked: skipped } = r.total;
   const nothing = judgedNothing(r);
-  return `## Changed card lines against the timetable\n\n${closer} closer, ${same} the same, ${further} further, ${skipped} not checked.${nothing ? `\n\n**${nothing}**` : ''}\n`;
+  return `## Changed card lines against the timetable\n\n${closer} closer, ${same} the same, ${further} further, ${skipped} not checked. ${r.lost.length} judged before and not now.${nothing ? `\n\n**${nothing}**` : ''}\n`;
 }
+
+const list = (title: string, lines: readonly NamedLine[]) => lines.length
+  ? `\n## ${title}\n\n| Agency | Line | Old words | New words | Why |\n| -- | -- | -- | -- | -- |\n${lines.map(f => `| ${[f.agency, f.where, f.before || '(nothing)', f.after || '(nothing)', f.note].map(cell).join(' | ')} |`).join('\n')}\n`
+  : '';
 
 /** The whole report: names agencies and routes, so it stays in the run's files. */
 export function changesText(r: Changes): string {
   const reasons = Object.entries(r.reasons).sort((a, b) => b[1] - a[1]).map(([reason, n]) => `| ${cell(reason)} | ${n} |`);
   return changesSummary(r) + table('Agency', r.byAgency) + table('Kind of words', r.byKind)
     + (reasons.length ? `\n| Not checked: why | Lines |\n| -- | -- |\n${reasons.join('\n')}\n` : '')
-    + (r.further.length ? `\n## Further from the timetable\n\n| Agency | Line | Old words | New words | Why |\n| -- | -- | -- | -- | -- |\n${r.further.map(f => `| ${[f.agency, f.where, f.before, f.after, f.note].map(cell).join(' | ')} |`).join('\n')}\n` : '');
+    + list('Further from the timetable', r.further) + list('Judged before, not now', r.lost) + list('Not checked', r.unchecked);
 }

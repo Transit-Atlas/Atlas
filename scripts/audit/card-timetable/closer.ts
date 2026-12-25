@@ -3,13 +3,15 @@
  * ones, the same, or further away? Reads only words and this check's own GTFS reading.
  *
  * In order:
- * 1. A side that agrees with the timetable (judge.ts) beats one that disagrees.
+ * 1. A line now gone is closer only where it disagreed and the timetable shows no trip there; where buses run it is further.
+ *    A line that agreed and now says nothing, or words the check can't read, is further.
+ *    A side that agrees with the timetable (judge.ts) beats one that disagrees: a line that now agrees is always closer.
  * 2. Otherwise, lines of one kind are compared figure by figure, in minutes or trips off the timetable: the wait (from the
- *    typical wait), the first and last bus (from the "from" / "until" time, or, where none is said, how far past one wait
- *    the part of the day runs on without a bus), the "then" wait, the trip count, the hours given, the longest gap. No
+ *    typical wait), the first and last bus (from the "from" / "until" time, or, where none is said, how far past one of
+ *    the timetable's typical waits the part of the day runs on without a bus, so the wait the line claims plays no part), the "then" wait, the trip count, the hours given, the longest gap. No
  *    figure worse and one better is closer; none better and one worse is further; one of each is further, to be read.
  * 3. Lines of different kinds that both agree are the same. Both disagreeing, with nothing to measure both by: not checked.
- * A line only one build shows: showing a right one or dropping a wrong one is closer, the reverse further.
+ * A line only the new build shows: closer where it agrees, further where it doesn't.
  * "No trips" is judged by rule 1 alone: it agrees only where no trip starts in the part of the day.
  *
  * Where the timetable can be read more than one way (a bus passing a stop twice, the two builds measuring at different
@@ -17,13 +19,14 @@
  */
 import { MINUTES_PER_DAY, PERIOD_MINUTES } from '../../../shared/rules/periods';
 import type { Departure } from './gtfs';
-import { clockFor, feedRouteIds, goesTo, judge, middleWait, stopReading, UNSAID_EDGE_WAITS, type AgencyTimetable, type CardLine } from './judge';
+import { clockFor, feedRouteIds, goesTo, judge, middleWait, partTimes, stopReading, timetables, UNSAID_EDGE_WAITS, type AgencyTimetable, type CardLine } from './judge';
 import { readWords, type Claim } from './words';
 
 export type Change = 'closer' | 'same' | 'further' | 'notChecked';
-export interface Outcome { change: Change; note: string }
+/** `lost`: the old words were judged and there are no new ones that can be; the report names every such line. */
+export interface Outcome { change: Change; note: string; lost?: boolean }
 
-const out = (change: Change, note = ''): Outcome => ({ change, note });
+const out = (change: Change, note = '', lost = false): Outcome => ({ change, note, ...(lost ? { lost } : {}) });
 /** Figures this close (minutes or trips) read the same. */
 const SAME_WITHIN = 0.5;
 
@@ -41,6 +44,8 @@ function errorsOf(t: AgencyTimetable, line: CardLine, claim: Claim): Errors | nu
   const at = read.times.inPart, first = at[0], last = at[at.length - 1];
   const { start, end, allow, onPartClock } = clockFor(read.times, line.period);
   const e: Errors = {};
+  // The timetable's own typical wait, never the claimed one: a truer wait must not make the line's edges read further off.
+  const usual = at.length > 1 ? middleWait(gapsOf(at)) : 0;
   if (claim.kind === 'trips') {
     const spans = claim.spans.map(s => ({ from: onPartClock(s.from), to: Math.max(onPartClock(s.to), onPartClock(s.from)) }));
     if (claim.count != null) e['trip count'] = Math.abs(claim.count - read.times.trips.length);
@@ -55,8 +60,8 @@ function errorsOf(t: AgencyTimetable, line: CardLine, claim: Claim): Errors | nu
   if (gaps.length) { const typical = middleWait(gaps); e.wait = (Math.abs(claim.low - typical) + Math.abs(claim.high - typical)) / 2; }
   const early = claim.early?.map(onPartClock);
   e['first bus'] = from != null ? (claim.beforeEvery != null || early || claim.first ? nearest(at, from) : Math.abs(first - from))
-    : early ? Math.max(...early.map(a => nearest(at, a))) : Math.max(0, first - start - claim.high);
-  e['last bus'] = !until ? Math.max(0, end - last - claim.high)
+    : early ? Math.max(...early.map(a => nearest(at, a))) : Math.max(0, first - start - usual);
+  e['last bus'] = !until ? Math.max(0, end - last - usual)
     : claim.thenEvery == null ? off(last, until.from, until.to) : Math.min(...at.map(a => off(a, until.from, until.to)));
   const then = [
     claim.beforeEvery != null && from != null ? { every: claim.beforeEvery, part: at.filter(a => a < from + allow) } : null,
@@ -65,7 +70,7 @@ function errorsOf(t: AgencyTimetable, line: CardLine, claim: Claim): Errors | nu
   if (then.length) e['then wait'] = Math.max(...then.map(p => Math.abs(p.every - middleWait(gapsOf(p.part)))));
   if (claim.first?.count != null && from != null) e['trip count'] = Math.abs(claim.first.count - at.filter(a => a < from - allow).length);
   const longest = Math.max(0, ...gapsOf(steady));
-  if (claim.gap == null) e['longest gap'] = Math.max(0, longest - UNSAID_EDGE_WAITS * claim.high);
+  if (claim.gap == null) e['longest gap'] = Math.max(0, longest - UNSAID_EDGE_WAITS * usual);
   else {
     // The named gap may be the one that runs past either end of the part of the day.
     const i = read.times.all.indexOf(first), k = read.times.all.indexOf(last);
@@ -109,17 +114,56 @@ function side(t: AgencyTimetable, line: CardLine): Side | string {
   return { agrees: verdict.verdict === 'agrees', claim, errors: errorsOf(t, at, claim) };
 }
 
+/** Whether the timetable has a bus where a line stood, in its part of the day, on any timetable of its day type. */
+function busesRun(t: AgencyTimetable, line: CardLine): 'yes' | 'no' | 'unknown' {
+  const ids = feedRouteIds(t, line);
+  if (!ids.size) return 'unknown';
+  const starts = [...ids].flatMap(id => t.feed.starts.get(id) ?? []);
+  const dates = timetables(t.feed, new Set(starts.map(s => s.serviceId)), line.day, t.releaseDate);
+  const runs = (serviceId: string) => dates.some(d => d.has(serviceId));
+  const { start, end } = PERIOD_MINUTES[line.period];
+  const shifts = end > MINUTES_PER_DAY ? [0, MINUTES_PER_DAY] : [0];
+  const dir = line.directionId == null ? null : String(line.directionId);
+  const sameWay = (d: { dir: string }) => dir == null || d.dir === '' || d.dir === dir;
+  const tripStarts = () => starts.some(s => runs(s.serviceId) && sameWay(s) && shifts.some(m => s.min + m >= start && s.min + m < end));
+  if (line.line === 'card' || !line.stop || !t.feed.stopIds.has(line.stop)) return !tripStarts() ? 'no' : line.line === 'card' ? 'yes' : 'unknown';
+  // A stop card leaves out buses that end at its stop; a route card's row is about buses anywhere on its way.
+  const lists = line.stopCard ? [t.feed.departures, t.feed.again] : [t.feed.departures, t.feed.again, t.feed.arrivals];
+  const here = lists.flatMap(m => m.get(line.stop!) ?? []).filter(d => ids.has(d.routeId) && runs(d.serviceId) && sameWay(d));
+  const inPart = (list: Departure[]) => partTimes(list, line.period).inPart.length > 0;
+  const ownOnly = line.line === 'row' && !!line.headsign && (!line.alone || [...ids].some(id => t.feed.twoWay.has(`${id}|${dir ?? '0'}`)));
+  if (inPart(ownOnly ? here.filter(d => goesTo(d, line.headsign!)) : here)) return 'yes';
+  // Other buses are here and none ever goes where the row says: the destination can't be matched, so nothing is proven.
+  if (ownOnly && inPart(here) && !here.some(d => goesTo(d, line.headsign!))) return 'unknown';
+  return !line.stopCard && !inPart(here) && tripStarts() ? 'unknown' : 'no';
+}
+
+/** Words that say nothing the timetable can be held against. */
+const saysNothing = (words: string) => {
+  const kind = words ? readWords(words)?.kind : undefined;
+  return kind == null || kind === 'noFigure';
+};
+
 function compareOnce(t: AgencyTimetable, before: CardLine | null, after: CardLine | null): Outcome {
   const a = before && side(t, before), b = after && side(t, after);
+  const judged = !!a && typeof a !== 'string';
+  const agreed = !!a && typeof a !== 'string' && a.agrees;
+  if (!after) {
+    const buses = busesRun(t, before!);
+    if (buses === 'yes') return out('further', 'a line was removed where buses run', judged);
+    if (agreed) return out('further', 'a line that agreed is gone', true);
+    if (!judged) return out('notChecked', `old words: ${a}`);
+    return buses === 'no' ? out('closer', 'a line was removed where no bus runs', true) : out('notChecked', "a line was removed, and whether buses run there can't be told", true);
+  }
+  if (agreed && saysNothing(after.words)) return out('further', 'agreed before, and now says nothing or cannot be read', true);
   if (typeof a === 'string') return out('notChecked', `old words: ${a}`);
-  if (typeof b === 'string') return out('notChecked', `new words: ${b}`);
+  if (typeof b === 'string') return out('notChecked', `new words: ${b}`, judged);
   if (!a) return b!.agrees ? out('closer', 'a new line that agrees') : out('further', 'a new line that disagrees');
-  if (!b) return a.agrees ? out('further', 'a line that agreed is gone') : out('closer', 'a line that disagreed is gone');
-  if (a.agrees !== b.agrees) return b.agrees ? out('closer', 'now agrees') : out('further', 'no longer agrees');
-  if (a.claim.kind !== b.claim.kind || !a.errors || !b.errors) return a.agrees ? out('same', 'both agree') : out('notChecked', 'both disagree, with nothing to measure both by');
+  if (a.agrees !== b!.agrees) return b!.agrees ? out('closer', 'now agrees') : out('further', 'no longer agrees');
+  if (a.claim.kind !== b!.claim.kind || !a.errors || !b!.errors) return a.agrees ? out('same', 'both agree') : out('notChecked', 'both disagree, with nothing to measure both by');
   const better: string[] = [], worse: string[] = [];
   for (const [figure, was] of Object.entries(a.errors) as [keyof Errors, number][]) {
-    const is = b.errors[figure];
+    const is = b!.errors[figure];
     if (is == null) continue;
     if (is < was - SAME_WITHIN) better.push(figure);
     else if (is > was + SAME_WITHIN) worse.push(figure);
@@ -142,12 +186,12 @@ function withSecondPasses(t: AgencyTimetable, lines: readonly CardLine[]): Agenc
 
 /** Old words against new ones; null for a build that doesn't show the line. */
 export function compareLines(t: AgencyTimetable, before: CardLine | null, after: CardLine | null): Outcome {
-  const stops = [...new Set([before?.stop, after?.stop].filter((s): s is string => !!s))];
+  const stops = [...new Set([before?.stop, after && !saysNothing(after.words) ? after.stop : null].filter((s): s is string => !!s))];
   const at = (line: CardLine | null, stop: string | null) => line && (stop ? { ...line, stop } : line);
   const read = (tt: AgencyTimetable) => (stops.length > 1 ? stops : [null]).map(stop => compareOnce(tt, at(before, stop), at(after, stop)));
   const results = read(t);
-  if (results.some(r => r.change !== results[0].change)) return out('notChecked', 'the two builds measure at different stops, which answer differently');
+  if (results.some(r => r.change !== results[0].change)) return out('notChecked', 'the two builds measure at different stops, which answer differently', results.some(r => r.lost));
   const twice = withSecondPasses(t, [before, after].filter((l): l is CardLine => !!l));
-  if (twice && read(twice).some(r => r.change !== results[0].change)) return out('notChecked', 'a bus passes this stop twice, and the answer depends on counting it once or twice');
+  if (twice && read(twice).some(r => r.change !== results[0].change)) return out('notChecked', 'a bus passes this stop twice, and the answer depends on counting it once or twice', results.some(r => r.lost));
   return results[0];
 }

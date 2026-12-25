@@ -149,6 +149,8 @@ function changedData(dir: string, batch: string[]): string[] {
     if (!existsSync(join(from, `${slug}.json`))) { skipped.push(`${slug} (not in --change-data)`); return false; }
     cpSync(join(from, `${slug}.json`), join(dir, `${slug}.json`));
     const edges = [join(from, `${slug}-stop-edges.json`), join(from, 'stop-edges', `${slug}-stop-edges.json`)].find(f => existsSync(f));
+    // A side read without the stop edges the other has would differ for that alone.
+    if (!edges && existsSync(join(dataDir, `${slug}-stop-edges.json`))) { skipped.push(`${slug} (no stop edges in --change-data)`); return false; }
     if (edges) cpSync(edges, join(dir, `${slug}-stop-edges.json`));
     if (existsSync(join(dataDir, `${slug}-timetable.json`))) cpSync(join(dataDir, `${slug}-timetable.json`), join(dir, `${slug}-timetable.json`));
     return true;
