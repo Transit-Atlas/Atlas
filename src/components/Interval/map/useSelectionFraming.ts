@@ -68,10 +68,15 @@ export function useSelectionFraming(
 
   // Fly to selected agency when chosen from lists/panels (e.g. Data list in InfoPanel). CIV-4911: once per pick; a later
   // change of the agency list or the map (a mode opening, a pan loading more agencies) never flies there again.
+  // CIV-7554: the agency a link opened keeps the link's own position, as its route does (CIV-6108); closing it ends that.
+  const linkAgencyRef = useRef<string | null | undefined>(undefined);
   const flownAgencyRef = useRef<string | null>(null);
   useEffect(() => {
+    if (linkAgencyRef.current === undefined) linkAgencyRef.current = initialMapCenter ? selectedAgencySlug ?? null : null;
+    if (linkAgencyRef.current !== (selectedAgencySlug ?? null)) linkAgencyRef.current = null;
     const map = mapRef.current;
     if (!selectedAgencySlug) { flownAgencyRef.current = null; return; }
+    if (linkAgencyRef.current === selectedAgencySlug) return;
     if (!map || flownAgencyRef.current === selectedAgencySlug) return;
     const agency = agencies.find(a => a.slug === selectedAgencySlug);
     if (agency?.center) {
@@ -84,7 +89,7 @@ export function useSelectionFraming(
         essential: true,
       } });
     }
-  }, [selectedAgencySlug, agencies, mapLoaded, mapRef]);
+  }, [selectedAgencySlug, agencies, mapLoaded, mapRef, initialMapCenter]);
 
   // A shared `?ondemand=<slug>` link without lat/lon opens on that service's zones and stops,
   // not wherever the viewer's saved view last was.
