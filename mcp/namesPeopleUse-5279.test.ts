@@ -54,7 +54,7 @@ const call = async (tool: string, args: Record<string, unknown>) => await (serve
 
 describe('names that were answered for something else (CIV-5279)', () => {
   it.each([
-    ['the T', ['mbta', 'port-authority-pa']], ['the L', ['cta']], ['the El', ['cta', 'septa']], ['Wheels', ['lavta', 'lawrence-ku', 'norwalk-transit-district']],
+    ['the T', ['mbta', 'port-authority-pa']], ['the L', ['cta']], ['the El', ['cta', 'septa']], ['Wheels', ['lavta', 'lawrence-ku']], // Norwalk's is Wheels too, but its data terms keep it out of these answers
     ['Skytrain', ['translink']], ['the Muni', ['sfmta']], ['PATH train', ['path']],
   ])('%s means %j', async (name, slugs) => { expect(await meant(name)).toEqual(slugs); });
 
