@@ -84,7 +84,9 @@ function directionDay(rows: RouteRows['rows'], dirId: string | number): { first:
   const lastOf = (s: (typeof stretches)[number]) => (s.span?.last != null && !(s.span.first == null && s.span.last >= PERIOD_MINUTES.late.start && s.span.last < MINUTES_PER_DAY) ? s.span.last : null);
   const spans = stretches.flatMap(s => { const at = lastOf(s); return at != null ? [{ first: s.span!.first ?? 0, last: at, stop: s.refStop ?? undefined }] : []; });
   if (!spans.length) return null;
-  const known = Math.min(...spans.filter(s => s.first > 0).map(s => s.first)), last = Math.max(...spans.map(s => s.last));
+  const known = Math.min(...spans.filter(s => s.first > 0).map(s => s.first)), latest = Math.max(...spans.map(s => s.last));
+  // Nor is a branch's earlier last, then: MiWay 14 runs to 11:25 PM, and its branch's 6:23 PM is no end of service.
+  const last = stretches.some(s => lastOf(s) == null && (s.span?.last ?? 0) > latest) ? Infinity : latest;
   const runsAlready = (s: (typeof stretches)[number]) => { const at = dayHours([s]); return s.span?.last != null && s.span.first == null && !(at.length && Math.min(...at) >= Math.floor(known / 60)); };
   const first = !Number.isFinite(known) || stretches.some(runsAlready) ? 0 : known;
   const hours = dayHours([...own, ...stretches]);

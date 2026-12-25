@@ -37,6 +37,11 @@ describe("a direction's last bus", () => {
     expect(late(1435)).toContain('to 79th Street & Lake Shore Drive: Every 16 min from 11 PM to 2 AM');
     expect(late(1450)).toContain('to 79th Street & Lake Shore Drive: Every 16 min from 11 PM to 12:10 AM');
   });
+  it('nor is a branch\'s earlier last the end then (MiWay 14, last at 11:25 PM, read "to 6:23 PM"; made from CTA 28)', () => {
+    const made = JSON.parse(JSON.stringify(rows.cta28), (_k, v) => (v && typeof v === 'object' && v.last > 1440 && v.first == null ? { ...v, last: 1405 } : v)) as RouteRows['rows'];
+    expect(JSON.stringify(made)).not.toBe(JSON.stringify(rows.cta28));
+    expect(cardPeriodFor({ rows: made }, 'evening', undefined, id => id).schedule).toContain('to Olive-Harvey College: Every 14 min from 7 PM to 11 PM');
+  });
   it('SEPTA 52 on Saturday: past a branch\'s last bus at 6:47 PM', () => {
     expect(line('septa52Saturday', 'pmPeak').schedule).toBe('Every 10 min from 3 PM to 7 PM');
   });
