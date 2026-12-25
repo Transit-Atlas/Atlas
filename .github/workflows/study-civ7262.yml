@@ -46,7 +46,7 @@ jobs:
           mkdir -p "$L/study"
           for x in 0 1; do
             rm -rf "$L/out"; [ $x = 1 ] && export STUDY_OUT="$L/study"
-            START_FIX=$x LIVE_DATA="$L" LIVE_SPEED=1 LIVE_ANALYZE_JOBS=3 bash scripts/live/live-analyze.sh all --agency "$a" --days 8 > "$RUNNER_TEMP/an.log" 2>&1 || echo "agency $n: a route or the summary failed (fix $x)"
+            START_FIX=$x LIVE_DATA="$L" LIVE_TRIP_RECORD=1 LIVE_SPEED=1 LIVE_ANALYZE_JOBS=3 bash scripts/live/live-analyze.sh all --agency "$a" --days 8 > "$RUNNER_TEMP/an.log" 2>&1 || echo "agency $n: a route or the summary failed (fix $x)"
             mv "$L/out" "$L/out$x"
           done
           NODE_OPTIONS=--max-old-space-size=12000 npx tsx scripts/research/civ7262/check.mjs "agency $n" "$L/study" "$L/out0" "$L/out1"

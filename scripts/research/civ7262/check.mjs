@@ -79,7 +79,10 @@ say(`too late, by how much after it was seen moving: ${tally(changed.filter(r =>
 
 // Live's own early, on time and late, by the agency's window.
 const obs = dir => readdirSync(dir).filter(f => f.endsWith('-obs.json')).map(f => JSON.parse(readFileSync(`${dir}/${f}`, 'utf8')));
-const today = obs(o0), withFix = obs(o1), window = onTimeWindow(today[0]?.agency);
+const today = obs(o0), withFix = obs(o1);
+// With none saved (LIVE_TRIP_RECORD off) the table read 0 starts and the TTC's window fell back to the default (third count, 2026-12-25).
+if (!today.length || !withFix.length) throw new Error('no saved starts to read: run live-analyze.sh with LIVE_TRIP_RECORD=1');
+const window = onTimeWindow(today[0]?.agency);
 const kind = (t, due) => delayStatus((t - due) / 60, window);
 const table = (name, files) => { const n = { early: 0, on_time: 0, late: 0 }; for (const j of files) for (const r of j.runs) for (const s of r.stops) if (s.tripStart) n[delayStatus(s.delaySec / 60, window)]++; const all = n.early + n.on_time + n.late; say(`starts ${name}: ${all} counted, early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(1)}%), late ${n.late}`); };
 table('today', today); table('with the fix', withFix);
