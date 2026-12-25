@@ -61,6 +61,12 @@ export async function agencyNoServiceNote(agency: CatalogAgency, day: DayType): 
   return none && MCP_ANSWER_NOTES.agencyNoServiceThatDay(agency.name, day, none.never ? null : none.date);
 }
 
+/** CIV-7293: what an answer says of a route with no service at all that day, by its ids and the days Atlas has it on; null where Atlas can't tell. */
+export async function routeNoServiceNote(agency: CatalogAgency, route: string, routeIds: readonly string[], day: DayType, days: readonly DayType[]): Promise<string | null> {
+  const none = routeIds.length ? await noServiceThatDay(agency, routeIds, day) : null;
+  return none && MCP_ANSWER_NOTES.routeNoServiceThatDay(route, agency.name, day, days, none.never ? null : none.date);
+}
+
 /** The words for a route Atlas has no figures for on the day asked but has on others (`has`), or null where it has none on those either. */
 export async function otherDaysNote(agency: CatalogAgency, route: string, day: DayType, has: (day: DayType) => boolean | Promise<boolean>): Promise<string | null> {
   const days: DayType[] = [];
@@ -89,8 +95,8 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   for (const d of DAY_TYPES) { const r = d === day ? null : await findRouteOn(agency, route, d); if (r) { ids.push(...r.routeIds); days.push(d); } }
   // CIV-7331: another route its name also fits that day is named as its own, never as the one asked for.
   const similar = MCP_ANSWER_NOTES.similarRoute(route, day, await similarRouteOn(agency, route, day));
-  const none = ids.length ? await noServiceThatDay(agency, ids, day) : null;
-  if (none) return MCP_ANSWER_NOTES.routeNoServiceThatDay(route, agency.name, day, days, none.never ? null : none.date) + similar;
+  const none = await routeNoServiceNote(agency, route, ids, day, days);
+  if (none) return none + similar;
   const otherDays = await otherDaysNote(agency, route, day, async d => await findRouteOn(agency, route, d) != null);
   if (otherDays) return otherDays + similar;
   const holidayWeek = await holidayWeekRead(agency);

@@ -11,6 +11,7 @@ import { nearSchedule } from './toolHelpers';
 import { handlers } from './tools';
 import { ordinaryDaysOf, packOrdinaryDays, unpackOrdinaryDays } from '../shared/ordinaryDays';
 import type { AtlasStore } from '../shared/mcpStore';
+import { memoryStore } from '../shared/mcpMemoryStore';
 
 const [WEEKDAY, SATURDAY, SUNDAY] = [1, 2, 4];
 type Route = [id: string, name: string, days: number];
@@ -123,6 +124,22 @@ describe('a route with no service on the day asked (#2299)', () => {
   });
 });
 
+describe('asked at a stop (stop_frequency)', () => {
+  const askAt = async (ordinary: Record<string, Counts> | null) => {
+    use({ ...VALLEY, ordinary });
+    const { timetableIndex, ordinaryDays } = data.currentStore(), properties = { routeId: '11', routeShortName: '11', routeLongName: 'Oneida', day: 'Weekday', directionId: 0, headsign: 'Downtown', stopOrder: ['s1', 's2'], departuresInDay: 2, departuresByHour: { 7: 1, 8: 1 } };
+    const at = (id: string, name: string) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [-88.41, 44.26] }, properties: { stopId: id, stopName: name, routeIds: ['11'] } });
+    data.useStore({ ...memoryStore({ catalog: [{ slug: 'fixture', name: 'Valley Transit', region: 'Wisconsin', lastFeedExpiry: '20271231' }], meta: { fixture: { shortName: null, parentAgency: null } }, files: { fixture: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [0, 1]] }, properties }, at('s1', 'Transit Center'), at('s2', 'Library')] } } as never), timetableIndex, ordinaryDays });
+    return await handlers.stop_frequency({ agency: 'fixture', stop: 'Transit Center', route: '11', day: 'Saturday' }) as { noFiguresNote?: string };
+  };
+  it('says the route doesn\'t run that day, as route_frequency does (Valley Transit 11)', async () => {
+    expect((await askAt(VALLEY.ordinary)).noFiguresNote).toBe(N.routeNoServiceThatDay('11', 'Valley Transit', 'Saturday', ['Weekday'], null));
+  });
+  it('keeps the careful words where Atlas can\'t tell', async () => {
+    expect((await askAt(null)).noFiguresNote).not.toMatch(/doesn't run on Saturdays at/);
+  });
+});
+
 describe('an agency with no route at all that day (Belleville, Saturday, December 26)', () => {
   let ask: (tool: 'service_amounts' | 'routes_at_frequency') => Promise<Record<string, unknown>>;
   beforeEach(() => { ask = tool => handlers[tool]({ agency: 'fixture', day: 'Saturday', period: 'midday', every: 15 }) as Promise<Record<string, unknown>>; });
@@ -140,7 +157,8 @@ describe('an agency with no route at all that day (Belleville, Saturday, Decembe
 
   it('adds nothing where Atlas can\'t tell why', async () => {
     use({ ...BELLEVILLE, ordinary: null });
-    expect(await ask('service_amounts')).not.toHaveProperty('answer');
+    for (const tool of ['service_amounts', 'routes_at_frequency'] as const) expect(await ask(tool), tool).not.toHaveProperty('answer');
+    expect(await ask('routes_at_frequency')).toHaveProperty('answerMustCover');
     // An index with no dates, and a day with none: nothing shows the day was read.
     for (const dates of [null, [{ ...READ, Saturday: null }]]) {
       for (const city of [BELLEVILLE, DAWSON]) { use(city, { dates }); expect(await ask('service_amounts')).not.toHaveProperty('answer'); }
