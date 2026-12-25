@@ -108,7 +108,9 @@ export function shapesOf(path: string, before: string, after: string, testsMembe
   const a = parse(before), b = parse(after);
   const refuse = (n: ts.Node, why: string) => {
     const { line } = b.getLineAndCharacterOfPosition(n.getSourceFile() === b ? n.getStart(b) : 0);
-    refused.push(`${path}${n.getSourceFile() === b ? `:${line + 1}` : ''} ${why}: ${n.getText().replace(/\s+/g, ' ').slice(0, 80)}`);
+    // A lone sign or number says nothing by itself, so the message shows what it is part of: "trips * hours", not "*".
+    const shown = isText(n) || n.getChildCount() ? n : n.parent;
+    refused.push(`${path}${n.getSourceFile() === b ? `:${line + 1}` : ''} ${why}: ${shown.getText().replace(/\s+/g, ' ').slice(0, 80)}`);
   };
   const words = (x: ts.Node & { text: string }, y: ts.Node & { text: string }) => {
     if (x.text === y.text) return;

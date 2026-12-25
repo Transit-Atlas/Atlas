@@ -136,14 +136,17 @@ describe('the two records', { timeout: 120_000 }, () => {
   it('wants the reviewer to answer for the kind, the workings, what is reached and what differs', () => {
     commit(card('Some buses run'));
     expect(ask('--diff').status).toBe(0);
-    const lacks = (more: Partial<ShortRecord>, why: string) => { fillSecond(more); expect(gate(), why).toMatchObject({ status: 1, stdout: expect.stringContaining(why) }); };
+    // Each case starts from the record as ask-check wrote it, so nothing one case leaves out is missing in the next.
+    const blank = readFileSync(join(repo, SECOND), 'utf8');
+    const fill = (more: Partial<ShortRecord>) => { write(SECOND, blank); fillSecond(more); };
+    const lacks = (more: Partial<ShortRecord>, why: string) => { fill(more); expect(gate(), why).toMatchObject({ status: 1, stdout: expect.stringContaining(why) }); };
     lacks({ kind: null }, "doesn't say what kind");
     lacks({ kind: 'fix', fixes: 'something else' }, "isn't a difference the first review found");
     lacks({ sameWorkings: false }, 'a full review is needed');
     lacks({ reaches: [{ file: 'src/card.tsx', saw: 'words' }] }, 'src/page.tsx');
     lacks({ result: 'FAIL' }, 'the second review failed');
     lacks({ noDifferences: false, differences: [{ what: 'cut off', outcome: null }] }, 'no outcome for: cut off');
-    fillSecond({ kind: 'fix', fixes: 'says bus, not buses' });
+    fill({ kind: 'fix', fixes: 'says bus, not buses' });
     expect(gate().status).toBe(0);
   });
   it('never counts once the reviewer asks for a full review, and a full one then settles it', () => {
