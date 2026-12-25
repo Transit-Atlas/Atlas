@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { FLOATING_CARD, Z_PANEL, TRANSITION_BASE } from '../../styles';
 
 /**
@@ -35,6 +35,7 @@ export function cardSheetSubject(routeKey: string | null, stopKey: string | null
 export function useBottomSheet(subject: unknown) {
   const [expanded, setExpanded] = useState(false);
   const dragStart = useRef<number | null>(null);
+  const pointedAt = useRef(-Infinity);
   useEffect(() => {
     setExpanded(false);
   }, [subject]);
@@ -47,12 +48,18 @@ export function useBottomSheet(subject: unknown) {
     const start = dragStart.current;
     dragStart.current = null;
     if (start == null) return;
+    pointedAt.current = performance.now();
     const moved = event.clientY - start;
     if (Math.abs(moved) < 8) setExpanded(value => !value);
     else setExpanded(moved < 0);
   };
   const onPointerCancel = () => { dragStart.current = null; };
-  return { expanded, handle: { onPointerDown, onPointerUp, onPointerCancel } };
+  // CIV-7391: Enter and Space arrive as a click with no pointer (detail 0). A click that follows a press or drag was
+  // handled on release; acting on it too would undo that.
+  const onClick = (event: MouseEvent) => {
+    if (event.detail === 0 && performance.now() - pointedAt.current > 500) setExpanded(value => !value);
+  };
+  return { expanded, handle: { onPointerDown, onPointerUp, onPointerCancel, onClick } };
 }
 
 /** The grab handle at the top of the sheet. */
@@ -65,6 +72,7 @@ export function BottomSheetHandle({ expanded, handle }: { expanded: boolean; han
       onPointerDown={handle.onPointerDown}
       onPointerUp={handle.onPointerUp}
       onPointerCancel={handle.onPointerCancel}
+      onClick={handle.onClick}
       className="sticky top-0 z-10 -mx-4 mb-1 flex w-[calc(100%+2rem)] touch-none justify-center bg-[var(--bg-panel)] pt-2.5 pb-2"
     >
       <BottomSheetGrip />

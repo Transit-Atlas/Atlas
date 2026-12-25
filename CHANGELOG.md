@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Route and stop sheets open from the keyboard**: the handle only answered a finger or mouse.
 - **Escape in search closes the results**: it used to close the route card behind them.
 - **Search results can be reached from the keyboard**: Tab or the down arrow moves into them, where they used to close first.
 - **The MCP no longer says a route had "no service" in a past year when Atlas only has no figure for it**: its year-by-year network answer also counted such routes as running, though History mostly can't tell.
