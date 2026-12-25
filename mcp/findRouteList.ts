@@ -11,9 +11,22 @@ import { routesHoldingWords } from './atlasData/routes';
 import { routeName } from './routeName';
 import { cutList } from './toolHelpers.js';
 
-type FoundRoute = { route: string; name: string; mode: string };
+type FoundRoute = { route: string; name: string; mode: string; status?: string };
 
-export function findRouteList(a: { slug: string; name: string }, all: data.RouteSummary[], r: string): { routes: FoundRoute[]; routesNote?: string; routesMore?: string } {
+/**
+ * The routes for the name asked, with the stopped ones that match it (CIV-6292): after a running route of exactly that name and
+ * before the rest, as the website's search lists them.
+ */
+export function findRouteList(a: { slug: string; name: string }, all: data.RouteSummary[], r: string, stopped: readonly data.StoppedMatch[] = []): ReturnType<typeof runningRouteList> {
+  if (!stopped.length) return runningRouteList(a, all, r);
+  const best = data.findRoute(all, r), own = best && data.routeAskedByOwnName(best, r) ? best.shortName || best.name : null;
+  const { routes, routesNote, routesMore } = runningRouteList(a, all, r);
+  // With a stopped route found, "no route has that name" beside a list of every route would be wrong.
+  const close = best || routesHoldingWords(all, r).length || closestByName(all, x => [x.shortName, x.longName ?? ''], x => x.shortName, r, 1).length;
+  return { routes: [...routes.filter(x => x.route === own), ...stopped, ...(close ? routes.filter(x => x.route !== own) : [])], routesNote: [MCP_ANSWER_NOTES.notRunningNow, ...(close && routesNote ? [routesNote] : [])].join(' '), ...(routesMore ? { routesMore } : {}) };
+}
+
+function runningRouteList(a: { slug: string; name: string }, all: data.RouteSummary[], r: string): { routes: FoundRoute[]; routesNote?: string; routesMore?: string } {
   const shown = (x: data.RouteSummary): FoundRoute => ({ route: x.shortName || x.name, name: routeName(a, x.shortName || x.name, x.longName), mode: x.mode });
   const best = data.findRoute(all, r);
   const near = closestByName(all, x => [x.shortName, x.longName ?? ''], x => x.shortName, r, FIND_ROUTE_SHOWN);

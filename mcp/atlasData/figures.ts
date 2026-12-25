@@ -220,7 +220,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     // "every 9 min", both ≤10) gets no warning, so the meaning says where the faster figure runs, from the card's own lines.
     ...(!edge && !meaning && sameGradeBelowShown(shown, waitMinutes) ? sameGradeMeaning(shown!, waitMinutes!, cardLinesFor(r, period, context)) : {}),
     ...(edge ? { meaning: `Atlas grades this part of the day as ${headwayEvery(waitMinutes)}, not by the trips that run: ${startsOrStopsIn(r, period) ? PARTWAY_WORDS : 'its first trip in it comes well after it starts, or its last well before it ends'}${cardEdge ? ` (the card: ${cardEdge})` : !edgeWait(shown, waitMinutes) && filter.edgeText ? ` (${filter.edgeText})` : ''}, and Atlas counts the wait to the edge of the period (${formatPeriodRange(period)}). This is Atlas's rule, not a data error.` } : {}),
-    ...(!everyBus && waitBelowShown(shown, waitMinutes) ? { warning: `waitMinutes (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
+    ...(!everyBus && waitBelowShown(shown, waitMinutes) ? { warning: `The wait Atlas grades this part of the day by (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
     filter: reading.filter,
   };
 }
@@ -254,7 +254,7 @@ function sameGradeBelowShown(shown: string | null, waitMinutes: number | null): 
  */
 export function sameGradeMeaning(shown: string, wait: number, dirs: Parameters<typeof rangeWhereIn>[0]): { meaning?: string } {
   if (!dirs.some(d => d.lines.some(l => [...l.value.matchAll(/every (\d+)/g)].some(m => Number(m[1]) === wait)))) return {};
-  return { meaning: `waitMinutes (${headwayEvery(wait)}) is faster than the "${shown}" shown, in the same grade: ${rangeWhereIn(dirs, wait, Math.min(...minutesInShownText(shown)))}.` };
+  return { meaning: `The wait Atlas grades this part of the day by (${headwayEvery(wait)}) is faster than the "${shown}" shown, in the same grade: ${rangeWhereIn(dirs, wait, Math.min(...minutesInShownText(shown)))}.` };
 }
 
 /**
@@ -312,7 +312,7 @@ export function periodForAnswer(f: PeriodFigure): Omit<PeriodFigure, 'filter'> &
   // CIV-3847 (#2120): the map's filter can keep a route at a tier where the route has no wait of its own (Wichita 13
   // Saturday AM peak: kept at 60, shown "Irregular"); the answer says the two disagree, as the waitMinutes warning does.
   const keptWarning = keptAt != null && f.waitMinutes == null && !rest.warning
-    ? `The map's frequency filter keeps this route at ≤${keptAt} min in this part of the day, but waitMinutes has no figure and "shown" gives ${rest.shown}. Give both and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.`
+    ? `The map's frequency filter keeps this route at ≤${keptAt} min in this part of the day, but Atlas has no regular wait for it and the route's list shows ${rest.shown}. Give both and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.`
     : null;
   return { ...rest, ...(keptWarning ? { warning: keptWarning } : {}), ...(filter ? { filter: { wait: filter.wait, keptAt } } : {}) };
 }

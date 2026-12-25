@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import worker, { readRange } from './index';
-import { SITE_TEST_DATA_PATH, SITE_TEST_ORIGIN } from '../../../shared/rules/paths';
+import { BETA_SITE_URL, SITE_TEST_DATA_PATH, SITE_TEST_ORIGIN, SITE_URL } from '../../../shared/rules/paths';
 
 // CIV-6007: the test copy of the site passes the map data through, read only.
 const FILE = '0123456789';
@@ -101,5 +101,20 @@ describe('every other address is answered as Vercel answers it, from vercel.json
     const missing = await ask('/no/such/page');
     expect([missing.status, await missing.text()]).toEqual([404, 'missing']);
     expect(missing.headers.get('X-Robots-Tag')).toBe('noindex, nofollow');
+  });
+
+  it('never lets an error be kept, on the test copy, beta or the live copy: a missing code file, a page, a function or a bad method (CIV-7179)', async () => {
+    const live = { ...env, SITE_ROLE: 'live' };
+    for (const [origin, on] of [[SITE_TEST_ORIGIN, env], [BETA_SITE_URL, env], [SITE_URL, live], [SITE_TEST_ORIGIN, live]] as const) {
+      for (const [path, status] of [['/assets/index-ZZZZ0000.js', 404], ['/assets/index-ZZZZ0000.css', 404], ['/assets/index-AbCdEf12.js.map', 404], ['/no/such/page', 404], ['/api/none', 404]] as const) {
+        const res = await worker.fetch(new Request(`${origin}${path}`), on);
+        expect([origin, path, res.status, res.headers.get('Cache-Control')]).toEqual([origin, path, status, 'no-store']);
+      }
+      const real = await worker.fetch(new Request(`${origin}/assets/index-AbCdEf12.js`), on);
+      expect([real.status, real.headers.get('Cache-Control')]).toEqual([200, 'public, max-age=31536000, immutable']);
+    }
+    const broken = { ...env, ASSETS: { fetch: async () => new Response('down', { status: 503, headers: { 'Cache-Control': 'public, max-age=60' } }) } } as unknown as typeof env;
+    const down = await worker.fetch(new Request(`${SITE_TEST_ORIGIN}/assets/index-AbCdEf12.js`), broken);
+    expect([down.status, down.headers.get('Cache-Control')]).toEqual([503, 'no-store']);
   });
 });

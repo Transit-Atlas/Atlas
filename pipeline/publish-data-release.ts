@@ -50,6 +50,7 @@ import {
   formatGateSummary,
   gateOverridesForRun,
   publicBucketGetter,
+  liveReleaseAgencies,
   readLiveSummary,
   summarizeArtifact,
   unknownOverrideSlugs,
@@ -256,6 +257,7 @@ const gateFlags = acceptRecordedSameWeek(acceptRecordedCalendarSwitch(acceptReco
   getHiddenLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, ['atlas'])),
   todayYmd: slug => agencyTodayYmd(indexAgencies.find(a => a.slug === slug) as { timezone?: string } ?? {}),
   allowMissingLive: true,
+  liveListed: await liveReleaseAgencies(getPublic),
 }), indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; sameSeasonMatch?: unknown }>),
   // CIV-5219: a headway-shift the refresh let through as the agency's new schedule.
   indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; newPeriodMatch?: unknown }>),
