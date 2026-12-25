@@ -1,54 +1,79 @@
-/** CIV-7507: the daily deploy goes on, and says so in its log, when the archive can't be read or the table can't be made; the answers then say Atlas can't tell. */
+/**
+ * CIV-7507: the table of what each date runs is an extra. When its archive can't be read, or never answers, the release files still go
+ * up, the log says so, an agency keeps the dates it had, and with none the answers say Atlas can't tell.
+ */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { makeServiceDates, readDates, writeServiceDates, type Archive } from './serviceDatesFile';
+import { carryServiceDates, readDates, sendServiceDates, type Archive, type DatesFrom } from './serviceDatesFile';
 import { splitPaths } from '../shared/mcpSplitStore';
-import { dateServiceOf, type ServiceDateTable } from '../shared/serviceDates';
+import { dateServiceOf, type AgencyServiceDates, type ServiceDateTable } from '../shared/serviceDates';
 
-let out = '', routes = '', log: string[] = [];
+const TODAY = '20261225';
+let out = '', routes = '', fromFile = '', log: string[] = [], sent: ServiceDateTable[] = [];
 const put = (file: string, value: unknown) => { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, JSON.stringify(value)); };
 beforeEach(() => {
-  const dir = mkdtempSync(join(tmpdir(), 'dates-')); out = join(dir, 'out'); routes = join(dir, 'routes'); log = [];
-  put(join(out, splitPaths.timetableIndex('kingston')), { referenceDate: '20261223', days: { Weekday: 'Monday', Saturday: 'Saturday', Sunday: 'Sunday' } });
+  const dir = mkdtempSync(join(tmpdir(), 'dates-')); out = join(dir, 'out'); routes = join(dir, 'routes'); fromFile = join(dir, 'from.json'); log = []; sent = [];
+  put(join(out, splitPaths.timetableIndex('kingston')), { referenceDate: '20261223', days: { Weekday: 'Monday', Saturday: 'Saturday', Sunday: 'Sunday' }, routes: [['r501', '501']] });
   put(join(routes, 'kingston.json'), { builtFrom: { feed: 'abc' } });
 });
-const archive = (more: Partial<Archive>): Archive => ({ read: async () => null, list: async () => [], ...more });
-const make = (a: Archive, earlier: () => Promise<ServiceDateTable | null> = async () => null) => makeServiceDates(out, routes, ['kingston'], earlier, { archive: a, log: l => log.push(l) });
-const table = () => JSON.parse(readFileSync(join(out, splitPaths.serviceDates), 'utf8')) as ServiceDateTable;
+const entry = (dates: number): AgencyServiceDates => ({ madeFrom: 'abc 20261221 20261226 20261227', routes: [], patterns: [null], dates: Array.from({ length: dates }, () => 0) });
+const table = (from: string, a: AgencyServiceDates): ServiceDateTable => ({ from, days: 30, agencies: { kingston: a } });
+const carry = (earlier: () => Promise<ServiceDateTable | null> = async () => null) => carryServiceDates(out, routes, ['kingston'], 'release-x', earlier, { fromFile, today: TODAY, log: l => log.push(l) });
+const send = async (archive: Partial<Archive>, had: ServiceDateTable | null = null, maxMs = 5000) => {
+  await carry();
+  return sendServiceDates(JSON.parse(readFileSync(fromFile, 'utf8')) as DatesFrom, async () => had, async text => { sent.push(JSON.parse(text) as ServiceDateTable); }, maxMs, { archive: { read: async () => null, list: async () => [], ...archive }, today: TODAY, log: l => log.push(l) });
+};
+const never = () => new Promise<never>(() => {});
 
-describe('the table of what each date runs', () => {
-  it('reads each day type\'s date from the week and weekday the index names', () =>
-    expect(readDates({ referenceDate: '20261223', days: { Weekday: 'Monday', Saturday: 'Saturday', Sunday: null } })).toEqual({ Weekday: '20261221', Saturday: '20261226' }));
+it('reads each day type\'s date from the week and weekday the index names', () =>
+  expect(readDates({ referenceDate: '20261223', days: { Weekday: 'Monday', Saturday: 'Saturday', Sunday: null } })).toEqual({ Weekday: '20261221', Saturday: '20261226' }));
 
-  it('an archive that can\'t be read: logged, not thrown, and the agency can\'t be told', async () => {
-    const said = await make(archive({ read: async () => { throw new Error('no answer'); }, list: async () => { throw new Error('no answer'); } }));
-    expect(said).toMatchObject({ agencies: 0, without: { kingston: 'failed: no answer' } });
-    expect(log.join('\n')).toContain('::warning::Service dates: 1 agencies have none, failed: no answer: kingston');
-    expect(dateServiceOf(table(), 'kingston', '20261225').kind).toBe('unknown');
-  });
-
-  it('a timetable the archive no longer has: the same', async () => {
-    expect((await make(archive({})))?.without).toEqual({ kingston: 'the timetable it was built from is not in the archive' });
-  });
-
-  it('the whole table failing: logged, no file, and nothing thrown', async () => {
-    expect(await make(archive({}), async () => { throw new Error('no pointer'); })).toBeNull();
-    expect(log).toEqual(['::warning::Service dates: not made (no pointer).']);
+describe('the release files\' half', () => {
+  it('writes down what each table entry is made from, and reads no archive', async () => {
+    expect(await carry()).toEqual({ kept: 0, of: 1 });
+    expect(JSON.parse(readFileSync(fromFile, 'utf8'))).toEqual({ releaseId: 'release-x', agencies: { kingston: { feeds: ['abc'], read: { Weekday: '20261221', Saturday: '20261226', Sunday: '20261227' }, routes: [['r501', '501']] } } });
     expect(existsSync(join(out, splitPaths.serviceDates))).toBe(false);
-    expect(dateServiceOf(null, 'kingston', '20261225').kind).toBe('unknown');
   });
-
-  it('an archive that never answers is given up on, so the upload still runs', async () => {
-    const said = await writeServiceDates(out, routes, ['kingston'], null, archive({ list: () => new Promise(() => {}) }), '20261225', 20);
-    expect(said.without).toEqual({ kingston: 'the time allowed ran out' });
+  it('carries over the live table\'s entry, moved on to yesterday, and drops one made from another timetable', async () => {
+    await carry(async () => table('20261222', entry(5)));
+    expect(JSON.parse(readFileSync(join(out, splitPaths.serviceDates), 'utf8'))).toEqual(table('20261224', entry(3)));
+    expect(await carry(async () => table('20261222', { ...entry(5), madeFrom: 'older' }))).toMatchObject({ kept: 0 });
   });
+  it('the live table failing: said in the log, never thrown', async () => {
+    expect(await carry(async () => { throw new Error('no pointer'); })).toBeNull();
+    expect(log).toEqual(['::warning::Service dates: none carried over (no pointer).']);
+  });
+});
 
-  it('a new release keeps an unchanged agency\'s dates without reading the archive', async () => {
-    const entry = { madeFrom: 'abc 20261221 20261226 20261227', routes: [], patterns: [null], dates: [0] };
-    const said = await make(archive({ list: async () => { throw new Error('read'); } }), async () => ({ from: '20261225', days: 1, agencies: { kingston: entry } }));
-    expect(said).toMatchObject({ agencies: 1, kept: 1, archiveReads: 0, without: {} });
-    expect(table().agencies.kingston).toEqual(entry);
+describe('the table\'s own step', () => {
+  it('an archive that never answers: stopped at its time limit, said, and nothing sent', async () => {
+    expect(await send({ list: never, read: never }, null, 20)).toMatchObject({ agencies: 0, without: 1, late: true });
+    expect(log.join('\n')).toContain('::warning::Service dates: 1 agencies not made, the time allowed ran out: kingston');
+    expect(log.at(-1)).toContain('no table this time');
+    expect(sent).toEqual([]);
+  });
+  it('an archive that can\'t be read keeps the dates an agency had', async () => {
+    expect(await send({ list: async () => { throw new Error('no answer'); } }, table('20261222', entry(5)))).toMatchObject({ agencies: 1, keptOld: 1, without: 0 });
+    expect(log.join('\n')).toContain('not made, failed: no answer: kingston');
+    expect(sent).toEqual([table('20261224', entry(3))]);
+    expect(dateServiceOf(sent[0], 'kingston', TODAY).kind).toBe('none');
+    // Past the dates it had, it can't tell.
+    expect(dateServiceOf(sent[0], 'kingston', '20261227').kind).toBe('unknown');
+  });
+  it('a timetable the archive no longer has: said, and the answer can\'t tell', async () => {
+    expect(await send({})).toMatchObject({ agencies: 0, without: 1 });
+    expect(log.join('\n')).toContain('the timetable it was built from is not in the archive: kingston');
+    expect(dateServiceOf(null, 'kingston', TODAY).kind).toBe('unknown');
+  });
+  it('an entry with enough dates left isn\'t made again', async () => {
+    expect(await send({ list: async () => { throw new Error('read'); } }, table('20261224', entry(30)))).toMatchObject({ agencies: 1, made: 0, archiveReads: 0, keptOld: 0 });
+  });
+  it('nothing to make it from, or a failure to send: said, never thrown', async () => {
+    const say = { log: (l: string) => log.push(l), today: TODAY };
+    expect(await sendServiceDates(null, async () => null, async () => {}, 20, say)).toBeNull();
+    expect(await sendServiceDates({ releaseId: 'x', agencies: { kingston: { feeds: ['abc'], read: { Weekday: '20261221', Saturday: '20261226', Sunday: '20261227' }, routes: [] } } }, async () => table('20261224', entry(30)), async () => { throw new Error('refused'); }, 20, say)).toBeNull();
+    expect(log.filter(l => l.startsWith('::warning::') && l.includes('no table this time'))).toHaveLength(2);
   });
 });

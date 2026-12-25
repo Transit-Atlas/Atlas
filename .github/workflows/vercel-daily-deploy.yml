@@ -385,7 +385,7 @@ jobs:
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.
     if: ${{ !cancelled() && !inputs.check_only && !inputs.between && needs.deploy.outputs.mcpgate == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 125
     steps:
       - name: Checkout the site's commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -410,14 +410,27 @@ jobs:
         timeout-minutes: 80
         run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --live-release
         env:
-          # CIV-7507: read only, for each agency's saved timetable: what each of the next weeks' dates runs.
-          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           MCP_LIVE_BUCKET: atlas-mcp-live
+      # CIV-7507: what each agency runs on each of the next weeks' dates, one file in the live release's mcp/ folder, made from the saved
+      # timetables (the archive is only read). Its own step and limit, after the files are up.
+      # Running out of time or failing means no new table this time, said in the log; answers about "now" then say Atlas can't tell.
+      - name: Make the table of what each date runs
+        if: ${{ !cancelled() && steps.mcpfiles.outcome == 'success' }}
+        continue-on-error: true
+        timeout-minutes: 25
+        run: nice -n 10 npx tsx mcp/releaseServiceDates.ts --minutes 20
+        env:
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       # One open issue in Atlas-Internal while the rebuild fails (a comment for each further failed day), closed when it passes.
       - name: Report a failed MCP files rebuild
         if: ${{ !cancelled() && steps.mcpfiles.outcome != 'skipped' }}

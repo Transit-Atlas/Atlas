@@ -2,6 +2,7 @@
 // cancelled three nights running (2026-12-10). It runs in its own job, after the deploy, with its own limits, and its
 // failure still files the "Daily MCP files rebuild failed" issue without failing the run.
 import { readFileSync } from 'node:fs';
+import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
 const workflow = readFileSync('.github/workflows/vercel-daily-deploy.yml', 'utf8');
@@ -25,9 +26,24 @@ describe('daily MCP files rebuild (CIV-4852) runs in its own job', () => {
     const step = job.slice(job.indexOf('id: mcpfiles'));
     expect(step).toMatch(/continue-on-error: true/);
     expect(Number(step.match(/timeout-minutes: (\d+)/)?.[1])).toBeLessThan(minutes(job));
-    // CIV-7507: without the archive's name the job makes no table of what each date runs, and every "now" answer says Atlas can't tell.
-    expect(step).toContain('R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}');
     expect(job).toContain('Report a failed MCP files rebuild');
     expect(job).toContain('OUTCOME: ${{ steps.mcpfiles.outcome }}');
+  });
+});
+
+describe('CIV-7507: the table of what each date runs never holds a release', () => {
+  type Step = { name?: string; run?: string; 'continue-on-error'?: boolean; 'timeout-minutes'?: number; env?: Record<string, string> };
+  it.each([['vercel-daily-deploy.yml', null], ['refresh-feeds.yml', 'publish-data-release'], ['rebuild-release.yml', 'publish-data-release']])('in %s it is a step of its own, after what it could hold, stopped at its own limit', (file, publish) => {
+    const jobs = Object.values((load(readFileSync(`.github/workflows/${file}`, 'utf8')) as { jobs: Record<string, { steps?: Step[] }> }).jobs);
+    const steps = jobs.map(j => j.steps ?? []).find(all => all.some(s => s.run?.includes('releaseServiceDates.ts')))!;
+    const at = steps.findIndex(s => s.run?.includes('releaseServiceDates.ts')), table = steps[at];
+    expect(table['continue-on-error']).toBe(true);
+    // Its own time runs out first, so what it has made is sent; the step's limit is for a run that hangs.
+    expect(table['timeout-minutes']).toBeGreaterThan(Number(table.run!.match(/--minutes (\d+)/)![1]));
+    expect(steps.findIndex(s => s.run?.includes('releaseMcpFiles.ts') && !s.run.includes('--dry-run'))).toBeLessThan(at);
+    if (publish) expect(steps.findIndex(s => s.run?.includes(publish))).toBeLessThan(at);
+    expect(table.env!.R2_ARCHIVE_BUCKET_NAME).toBeTruthy();
+    // The step a release does wait for can't read the archive at all.
+    for (const s of steps.filter(x => x.run?.includes('releaseMcpFiles.ts'))) expect(s.env?.R2_ARCHIVE_BUCKET_NAME).toBeUndefined();
   });
 });

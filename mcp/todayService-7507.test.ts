@@ -53,6 +53,12 @@ describe('"now" on a date with its own service', () => {
     expect((await route()).today).toMatch(/^This route has no trips on Friday, December 25\./);
     expect((await ask('routes_at_frequency', { period: 'now', every: 15 })).today).toContain('No trips that date: 501.');
   });
+  it('a route the file has no id for: Atlas can\'t tell on a date that differs, and says nothing on one that doesn\'t', async () => {
+    use(dates({ day: 0, differs: [[1, 0, null, null, 80, 360, 1380]] }, { unmatched: ['501'] }));
+    expect((await route()).today).toMatch(/^Atlas can't tell which trips this route has on Friday, December 25\. .*ordinary weekday's/);
+    use(dates({ day: 0 }, { unmatched: ['501'] }));
+    expect((await route()).today).toBeUndefined();
+  });
   it('can\'t tell: says so and why, then the ordinary weekday, never as now\'s', async () => {
     use(dates(null, { dates: [-1, -1, -1], end: '20261220' }));
     expect((await route()).today).toMatch(/^The timetable Atlas has for Kingston Transit ended on December 20, so Atlas can't tell what runs today\. .*ordinary weekday's/);

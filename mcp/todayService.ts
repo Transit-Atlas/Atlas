@@ -53,6 +53,8 @@ const hit = (d: Differs, about: About) => (about.routeIds ? d.ids.some(id => abo
 
 /** One route's own line for the date, or null where it runs exactly the day its figures are read from. */
 function routeLine(s: Extract<DateService, { kind: 'runs' }>, about: About): { say: string; out: boolean } | null {
+  // The date differs somewhere and the file has no such route id, so nothing says whether this one is among them.
+  if ((s.differs.length || s.other) && about.routeIds!.some(id => s.unmatched?.includes(id))) return { say: MCP_ANSWER_NOTES.dateRouteUnknown(s.date), out: false };
   const mine = s.differs.filter(d => hit(d, about));
   if (!mine.length) return null;
   // A route the agency doesn't list has no ids and gets no line.

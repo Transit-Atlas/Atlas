@@ -18,6 +18,8 @@ export interface AgencyServiceDates {
   start?: string; end?: string;
   /** The routes any pattern names: [name, route ids]. */
   routes: Array<[name: string, ids: string[]]>;
+  /** Route ids Atlas gives that the file doesn't have, so whether one differs on a date isn't known. */
+  unmatched?: string[];
   patterns: DatePattern[];
   /** Each date's place in `patterns`, from the table's first date; -1 where the file has no service on dates both before and after it. */
   dates: number[];
@@ -28,7 +30,7 @@ export interface ServiceDateTable { from: string; days: number; agencies: Record
 export type DateService =
   | { kind: 'unknown'; date: string; own: DayType; ended?: string; starts?: string }
   | { kind: 'none'; date: string; own: DayType }
-  | { kind: 'runs'; date: string; own: DayType; day: DayType; other: boolean; differs: Array<{ name: string; ids: readonly string[] } & Trips & { ordinary: Trips; countsUnsure?: true }> };
+  | { kind: 'runs'; date: string; own: DayType; day: DayType; other: boolean; unmatched?: readonly string[]; differs: Array<{ name: string; ids: readonly string[] } & Trips & { ordinary: Trips; countsUnsure?: true }> };
 interface Trips { trips: number; first: number | null; last: number | null }
 
 /** What the agency runs on `ymd` (YYYYMMDD), from the table; a missing table, agency or date is `unknown`, never the ordinary day. */
@@ -41,7 +43,10 @@ export function dateServiceOf(table: ServiceDateTable | null, slug: string, ymd:
   const p = a.patterns[at];
   if (!p) return { kind: 'none', date: ymd, own };
   return {
-    kind: 'runs', date: ymd, own, day: DAY_TYPES[p.day], other: !!p.other,
+    kind: 'runs', date: ymd, own, day: DAY_TYPES[p.day], other: !!p.other, ...(a.unmatched ? { unmatched: a.unmatched } : {}),
     differs: (p.differs ?? []).map(([r, trips, first, last, dayTrips, dayFirst, dayLast, halves]) => ({ name: a.routes[r][0], ids: a.routes[r][1], trips, first, last, ordinary: { trips: dayTrips, first: dayFirst, last: dayLast }, ...(halves ? { countsUnsure: true as const } : {}) })),
   };
 }
+
+/** An agency's entry in a table that starts `by` days later: the days gone by dropped, nothing made up at the end (a date past it can't be told). */
+export const datesFrom = (a: AgencyServiceDates, by: number): AgencyServiceDates => ({ ...a, dates: by >= 0 ? a.dates.slice(by) : [...Array.from({ length: -by }, () => -1), ...a.dates] });

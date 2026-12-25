@@ -1,7 +1,8 @@
 /** CIV-7507: which ordinary day each date runs, read from the timetable's own calendar: nothing, its Sunday, or its weekday with one route changed. */
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { agencyServiceDates } from '../serviceDateTable.js';
+import { agencyProcessOptions } from '../agencyFeeds.js';
+import { SETTINGS_READ, agencyServiceDates } from '../serviceDateTable.js';
 import { dateServiceOf, type AgencyServiceDates } from '../../shared/serviceDates.js';
 
 const csv = (rows: string[]) => rows.join('\r\n');
@@ -64,5 +65,32 @@ describe('what a date runs', () => {
   it('counts only the agency\'s own routes, and reads quoted ids', async () => {
     const a = await made({ ...RUNS, quoted: true, trips: [...RUNS.trips, ['9', 'fri', ['22:00']]], dates: ['fri,20261225,1'] }, { excludeRouteShortNames: ['9'] });
     expect(on(a, '20261225')).toMatchObject({ day: 'Weekday', differs: [] });
+  });
+  it('keeps a train line and a bus route apart where both files number them the same (NJ Transit)', async () => {
+    const url = 'https://example.org/rail.zip';
+    const bus = await feed(RUNS), rail = await feed({ ...RUNS, trips: [['1', 'wk', ['05:00', '05:30']], ['1', 'hol', ['12:00']]], dates: ['wk,20261225,2', 'hol,20261225,1'] });
+    const a = await agencyServiceDates([bus, rail], { supplementalFeedUrls: [url], supplementalIdPrefixes: { [url]: 'rail:' } }, READ, '20261221', 14);
+    expect(on(a, '20261225')).toMatchObject({ kind: 'runs', day: 'Weekday', other: false, differs: [{ ids: ['rail:id1'], trips: 1, ordinary: { trips: 2 } }] });
+  });
+  it('lists a route Atlas gives that the file has no id for, and uses the names Atlas gives', async () => {
+    const a = await agencyServiceDates([await feed({ ...RUNS, trips: [...RUNS.trips, ['1', 'fri', ['22:00']]], dates: ['fri,20261225,1'] })], {}, READ, '20261221', 14, [['id1', 'Red'], ['id2~GREEN', 'Green']]);
+    expect(on(a, '20261225')).toMatchObject({ unmatched: ['id2~GREEN'], differs: [{ name: 'Red', ids: ['id1'] }] });
+  });
+  it('every setting the pipeline reads a feed with is either applied here or known not to matter', () => {
+    const HARMLESS = new Set([
+      // Names, destinations, stops and shapes.
+      'slug', 'preprocess', 'routeNumberFromLongName', 'headsignFromLastStop', 'headsignFromLongName', 'headsignFromSameStops', 'keepBlankDirections', 'lastOpenStopNames', 'stopIdsFromCodes', 'stopRenames', 'stopCoordinateFixes', 'headsignRenames', 'branchEnds',
+      'mergeEquivalentShapeVariants', 'mergeEquivalentShapeVariantsAllModes', 'mergeEquivalentShapeVariantsRouteTypes', 'fullRouteShapes', 'keepLongShapeJumps', 'borrowedShapesArchive', 'skipClusteredJumpRepair', 'poolSingleTripShapes', 'mergeIdenticalShapeIds',
+      // The same on every date the trip runs, or a route whose new ids are listed as unmatched (routeSplits).
+      'stopTimeFixes', 'tripSplits', 'routeSplits',
+      // How the figures are read, and what the card says.
+      'bookingRequiredRoutes', 'secondsRoutes', 'correctionNotices', 'refStopOverrides', 'branchReadCorrections', 'endTailRows', 'quietTails', 'firstStopPeriods', 'branchLinesUnderNoNumberTrunk', 'sharedLineNamesBranches', 'stopValuesOwnDestination', 'unratedTieMoreTrips',
+      'unratedPatternStopRoutes', 'convergingOriginRows', 'originOwnTripRows', 'mainStretchByVisits', 'endSectionRows', 'sameNameRoutes', 'skipBlockTripHeadways', 'manualBaseFare', 'force',
+      // Which week the figures come from: the table reads each date for itself.
+      'referenceDateFromRunDate', 'anchorWeekWhenRoutesDrop', 'riderWeek', 'runningWeek', 'region',
+    ]);
+    const settings = Object.keys(agencyProcessOptions({ slug: 'x', onlyRouteShortNames: ['1'] } as never));
+    expect(settings.length).toBeGreaterThan(40);
+    expect(settings.filter(k => !HARMLESS.has(k) && !(SETTINGS_READ as readonly string[]).includes(k))).toEqual([]);
   });
 });
