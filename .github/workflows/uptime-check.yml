@@ -21,6 +21,7 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: read # CIV-7252: the list the daily deploy saved
 
 concurrency:
   group: uptime-check
@@ -37,6 +38,21 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # CIV-7252: which Worker each address leads to, saved by worker-routes.yml from main. Without it, or with an old one, the
+      # check alerts wherever Cloudflare's bot check hides the page, so a failure here isn't hidden.
+      - name: Fetch the saved list of where each address leads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for try in 1 2 3; do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=worker-routes&per_page=50" \
+              --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main")] | sort_by(.created_at) | last | .id // empty') || id=""
+            if [ -n "$id" ] && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/routes.zip" \
+              && unzip -p "$RUNNER_TEMP/routes.zip" worker-routes.json > "$RUNNER_TEMP/worker-routes.json"; then exit 0; fi
+            rm -f "$RUNNER_TEMP/worker-routes.json"
+            sleep 10
+          done
+          echo "::warning::No saved list of where each address leads."
       - name: Check each part answers
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -45,6 +61,7 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          WORKER_ROUTES_FILE: ${{ runner.temp }}/worker-routes.json
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then npx tsx scripts/ops/uptime-check.ts --dry-run; else npx tsx scripts/ops/uptime-check.ts; fi

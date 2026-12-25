@@ -18,11 +18,11 @@ const TIMEOUT_MS = 20_000;
 /** The only addresses that may be printed or saved. */
 const OUR_HOSTS: ReadonlySet<string> = new Set([SITE_URL, APEX_SITE_URL, BETA_SITE_URL, MCP_ORIGIN].map(url => new URL(url).host));
 
-/** The route scripts/ops/site-switch.sh rehearses on. It stays on Cloudflare: seeing it proves the routes were in the answer. */
-const KNOWN_ROUTE = { pattern: 'switchtest.transitatlas.fyi/*', script: 'atlas-site-test' };
-
-/** The saved list: when it was read, and the Worker behind each host. A host that isn't in it leads to no Worker. */
-export interface WorkerRoutes { readAt: string; byHost: Readonly<Record<string, string>>; }
+/**
+ * The saved list: when it was read, the Worker behind each host, and whether Cloudflare's answer held any route at all. Without
+ * one, a host that isn't listed may still have a route we weren't shown, so the list never says that it has none.
+ */
+export interface WorkerRoutes { readAt: string; byHost: Readonly<Record<string, string>>; routesSeen: boolean; }
 
 async function list<T>(path: string): Promise<T[]> {
   const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` }, signal: AbortSignal.timeout(TIMEOUT_MS) });
@@ -35,15 +35,14 @@ async function list<T>(path: string): Promise<T[]> {
 
 export async function readWorkerRoutes(now = new Date()): Promise<WorkerRoutes> {
   const domains = await list<{ hostname: string; service: string }>(`/accounts/${ACCOUNT_ID}/workers/domains`);
-  // The deploy's token may not read the zone's own list of routes (HTTP 403), but it may read each Worker's.
+  // The deploy's token may not read the zone's own list of routes (HTTP 403), but it may read each Worker's. That list is
+  // deprecated and may come without its routes; the uptime check then says that www's can't be shown.
   const workers = await list<{ id: string; routes?: { pattern: string }[] | null }>(`/accounts/${ACCOUNT_ID}/workers/scripts`);
   const routes = workers.flatMap(worker => (worker.routes ?? []).map(route => ({ pattern: route.pattern, script: worker.id })));
-  // That list is deprecated and may come without its routes. Saving it then would say www leads nowhere, so nothing is saved.
-  if (!routes.some(r => r.pattern === KNOWN_ROUTE.pattern && r.script === KNOWN_ROUTE.script)) throw new Error(`Cloudflare's list of Workers doesn't show ${KNOWN_ROUTE.pattern} leading to ${KNOWN_ROUTE.script}: nothing saved`);
   const byHost: Record<string, string> = Object.fromEntries(domains.map(d => [d.hostname, d.service]));
   // A route on the whole host wins over a custom domain; one on part of a host says nothing about the page.
   for (const r of routes) if (/^[^/*]+\/\*$/.test(r.pattern)) byHost[r.pattern.slice(0, -2)] = r.script;
-  return { readAt: now.toISOString(), byHost: Object.fromEntries(Object.entries(byHost).filter(([host]) => OUR_HOSTS.has(host))) };
+  return { readAt: now.toISOString(), byHost: Object.fromEntries(Object.entries(byHost).filter(([host]) => OUR_HOSTS.has(host))), routesSeen: routes.length > 0 };
 }
 
 /** The daily deploy saves a list every morning; one older than this means it stopped. */
@@ -66,6 +65,7 @@ export function savedWorkerRoutes(file: string | undefined, now: number): Worker
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   readWorkerRoutes().then(read => {
     for (const [host, worker] of Object.entries(read.byHost)) console.log(`${host}: ${worker}`);
+    if (!read.routesSeen) console.log('No route in the answer: right while www is not on Cloudflare, and not shown once it is.');
     writeFileSync(process.argv[2]!, JSON.stringify(read));
   }).catch(error => { console.error(error instanceof Error ? error.message : error); process.exit(1); });
 }
