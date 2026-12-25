@@ -140,8 +140,11 @@ export function cardPartOfWindow(start: number, end: number): Array<(typeof PERI
   return parts.length === 1 ? parts : [];
 }
 
-/** CIV-7437: hours that run past midnight (10 PM to 6 AM) take a trip written 4:00 AM as 28:00, the clock their own end is on. */
-const clockFor = (w: { end: number }) => (w.end > MINUTES_PER_DAY ? trips.onPeriodClock : (t: number) => t);
+/**
+ * CIV-7437: hours that run past midnight take each trip on their own clock, however the timetable writes it: from 10 PM to 6 AM a bus written 4:00 AM is
+ * 28:00, and from 4 AM to 1 AM one written 0:30 is 24:30, while the 4:00 AM one stays as it is.
+ */
+const clockFor = (w: { start: number; end: number }) => (t: number) => (w.end <= MINUTES_PER_DAY ? t : t < w.start ? t + MINUTES_PER_DAY : t >= w.end && t - MINUTES_PER_DAY >= w.start ? t - MINUTES_PER_DAY : t);
 
 async function routeCardDiffers(
   a: Awaited<ReturnType<typeof needAgency>>, dayType: ReturnType<typeof data.parseDay>, c: Awaited<ReturnType<typeof trips.tripTimes>>,

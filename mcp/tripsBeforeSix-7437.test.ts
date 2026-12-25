@@ -50,6 +50,12 @@ describe('trips before 6 AM with no hours asked (CIV-7437)', () => {
     const times = await handlers.trip_time({ agency: 'FX', from_stop: 'Alpha St', to_stop: 'Beta St', ...hours }) as Record<string, any>;
     expect(times.routes[0].trips).toBe(4);
   });
+  it('keeps the early trips asked from 4 AM to 1 AM, with a bus after midnight written either way', async () => {
+    const hours = { from_time: '4 AM', to_time: '1 AM' };
+    expect((await ask({ 786: AVTA_786 }, hours)).byWindow[0].combined.departures).toBe(4);
+    expect((await ask({ 786: [...AVTA_786, 30] }, hours)).byWindow[0].combined.departures).toBe(5);
+    expect((await ask({ 786: [...AVTA_786, 1470] }, hours)).byWindow[0].combined.departures).toBe(5);
+  });
   it('a bus after midnight counts once and in the same part, written 1:10 or 25:10', async () => {
     const late = periodWithHours('late');
     expect(count(await ask({ N1: [1400, 1510] }), late)).toBe(2);
