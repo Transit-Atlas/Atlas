@@ -2,6 +2,8 @@
  * CIV-7336 (Atlas-Internal#2308): Calgary's weekday list gave 132 routes "some trips" from 2 to 6 AM and said never to say there is no
  * night service, where nearly all were the morning's first buses. route_frequency already said so; night_service dropped the sentence.
  */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 const fig = (shown: string, waitMinutes: number | null, meaning?: string) => ({ hours: '', shown, waitMinutes, ...(meaning ? { meaning } : {}) });
@@ -9,8 +11,10 @@ const route = (name: string, night: number | null, overnight: ReturnType<typeof 
   key: name, name, shortName: name, longName: null, mode: 'Bus', routeIds: [name], night, figures: { late: fig('every 30 min', 30), overnight },
 });
 const { periodFigure } = await import('./atlasData/figures');
+/** A published row with no Overnight figure (GO LW weekday), as overnightFirst-1581 uses. */
+const base = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/go-lw-weekday-1513.json'), 'utf8')) as object[];
 /** route_frequency's own figure for a route with trips in the given hours. */
-const real = (departuresByHour: Record<string, number>, lastDeparture = 1500) => periodFigure({ rows: [{ departuresByHour, departureSpan: { first: 300, last: lastDeparture } }] } as never, 'overnight');
+const real = (departuresByHour: Record<string, number>, last = 1500) => periodFigure({ rows: [{ ...base[0], departuresByHour, departureSpan: { first: 300, last }, tripStartLast: last, fullTripLast: last }] } as never, 'overnight');
 const morning = 'None run through the night: the last trip leaves at 12:50 AM (after midnight), and these 3 are morning trips, in the 5 AM hour';
 const mixed = 'Of these 13, 8 are the night\'s last, with the last trip leaving at 3:50 AM (after midnight), and 5 are morning trips, in the 5 AM hour';
 const list = [
