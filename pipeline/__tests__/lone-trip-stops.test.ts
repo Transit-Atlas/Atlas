@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyLoneTripStops as applyWith, rowDayReader, type RowDay } from '../loneTripStops';
+import { addOffListDepartures, applyLoneTripStops as applyWith, rowDayReader, type RowDay } from '../loneTripStops';
 import { withKeptWeekdays } from '../loneTripDays';
 import { buildStopsIndex } from '../stopFeatures';
 import type { GtfsData } from '../../types/gtfs';
@@ -107,6 +107,26 @@ describe('applyLoneTripStops', () => {
       const at = read(row('Bus Terminal'), slot);
       expect([at.weekday, at.calls?.get('S1'), at.arrivesOnly('S1', 552), at.arrivesOnly('END', 1380)]).toEqual(['Wednesday', [552], false, true]);
       expect(read(row(null as unknown as string), slot)).toMatchObject({ weekday: 'Monday' });
+    });
+    it("counts one day's trips at a stop no row lists where the destination's weekday isn't the direction's (Marin 625 at 40472)", () => {
+      // The one-off trips: 9:10 on Mondays, the direction's day, and 9:12 on Fridays, the destination's. The off-list step adds the direction's.
+      const trip = (inGroup: boolean, inHeadsign: boolean) => [{ shortName: '2', dirId: '0', dayType: 'Weekday', headsign: 'Bus Terminal', inGroup, inHeadsign }];
+      const tripGroupByTripId = new Map([['mon', trip(true, false)], ['rest', trip(false, true)]]);
+      const rowDayOf = rowDayReader({
+        headsignOf: f => f.properties.headsign as string | null, representativeWeekday: { group: new Map([['2::0', 'Monday']]), headsign: new Map([['2::0::Bus Terminal', 'Friday']]) },
+        stopDepsByGroup: new Map(), stopDepsByHeadsignGroup: new Map([['2::0::Weekday::Bus Terminal', new Map([['S1', [552]]])]]), tripGroupByTripId, stopTimesByTripId: trips,
+      });
+      const at = (stopOrder: string[]) => {
+        const feature = row('Bus Terminal');
+        feature.properties.stopOrder = stopOrder;
+        const slots: Rows[0] = [[feature, slot]];
+        applyWith(slots, [...on('mon', ['Monday']), ...on('rest', ['Friday'])], trips, new Set(), rowDayOf as Rows[4], undefined);
+        addOffListDepartures(slots, tripGroupByTripId, trips);
+        return feature.properties.stopLoneDepartures;
+      };
+      expect(at(['S2', 'S3'])).toEqual({ S1: [550] });
+      // Where the row lists the stop, its own count is the destination's day, and so is the one-off trip.
+      expect(at(['S1', 'S2'])).toEqual({ S1: [552] });
     });
     it('keeps every weekday at the one named stop (Broome 28 at 2826, #2256)', () => {
       const at2826 = new Map([...trips].map(([id, stops]) => [id, stops.map(st => (st.stop_id === 'S1' ? { ...st, stop_id: '2826' } : st))]));
