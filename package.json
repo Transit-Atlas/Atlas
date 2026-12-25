@@ -85,6 +85,7 @@
     "flags": "npx tsx scripts/ops/print-flags.ts",
     "find-rule": "npx tsx scripts/ops/find-rule.ts",
     "decision-check": "npx tsx scripts/ops/decision-check.ts",
+    "dry-run-files": "npx tsx scripts/ops/dry-run-files.ts",
     "ready-to-merge": "npx tsx scripts/ops/ready-to-merge.ts",
     "r2-inventory": "npx tsx scripts/ops/r2-inventory.ts",
     "deploy:recorder": "bash scripts/live/deploy-recorder.sh",

@@ -31,7 +31,7 @@ const props = {
   setDay: () => {},
   period: 'evening' as const,
   setPeriod: () => {},
-  periodNow: { active: true, pick: () => {}, disabled: false },
+  periodNow: { active: true, pick: () => {}, disabled: false, clock: {} },
   agencies,
   selectedAgencies: new Set(['ttc']),
   setSelectedAgencies: () => {},
@@ -59,7 +59,7 @@ describe('filter pills show the picked value', () => {
   });
 
   it('Time shows the part of the day someone picked themselves', () => {
-    render(<FilterChips {...props} periodNow={{ active: false, pick: () => {}, disabled: false }} variant="full" />);
+    render(<FilterChips {...props} periodNow={{ active: false, pick: () => {}, disabled: false, clock: {} }} variant="full" />);
     const time = screen.getByRole('button', { name: `${TIME_LABEL}: ${PERIOD_LABELS.evening}` });
     expect(time.textContent).toContain(`${TIME_LABEL} ${PILL_VALUE_SEPARATOR} ${PERIOD_LABELS.evening}`);
     expect(dotOf(time)?.className).toContain('opacity-0');
@@ -260,7 +260,7 @@ describe('a Compare side (CIV-6136)', () => {
   });
 
   it('its pills show their picks, as the rest of the map does', () => {
-    render(<FilterChips {...props} periodNow={{ active: false, pick: () => {}, disabled: false }} variant="side" />);
+    render(<FilterChips {...props} periodNow={{ active: false, pick: () => {}, disabled: false, clock: {} }} variant="side" />);
     expect(screen.getByRole('button', { name: `${TIME_LABEL}: ${PERIOD_LABELS.evening}` }).textContent).toContain(`${TIME_LABEL} ${PILL_VALUE_SEPARATOR} ${PERIOD_LABELS.evening}`);
   });
 });

@@ -14,7 +14,8 @@ import { createHash } from 'node:crypto';
 import JSZip from 'jszip';
 import { parseCsv } from './parseGtfs.js';
 import { DAY_NAMES, MAP_WEEK, mapAnchor, pickRiderWeek, type RiderWeek, type ServiceWeek } from './serviceDays.js';
-import { withoutWeekendEvents } from './serviceDates.js';
+import { addDaysYmd, withoutWeekendEvents } from './serviceDates.js';
+import { mondayOf } from './ordinaryService.js';
 import { WEEKDAYS } from '../shared/rules/days.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 
@@ -33,25 +34,33 @@ export function weekServicesText(week: Pick<ServiceWeek, 'dates' | 'services'>):
   return DAY_NAMES.map(day => `${day}:${week.dates[day] == null && alike != null && WEEKDAYS.includes(day) ? alike : week.services[day].join(',')}`).join('|');
 }
 
+interface WeekReadOptions { region?: string | null; skipWeekendEvents?: boolean }
+
+/** A zip's calendar and trips, read once, and the map's week at any anchor. */
+async function weekReader(buf: Buffer, opts: WeekReadOptions) {
+  const zip = await JSZip.loadAsync(buf);
+  const file = (name: string) => zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`)) ?? '');
+  const rows = async <T>(name: string): Promise<T[]> => {
+    const entry = file(name);
+    return entry ? parseCsv<T>(await entry.async('text')) : [];
+  };
+  const trips = await rows<{ service_id: string; route_id: string }>('trips.txt');
+  const feedDates = { calendar: await rows<GtfsCalendar>('calendar.txt'), calendarDates: await rows<GtfsCalendarDate>('calendar_dates.txt') };
+  const read = {
+    ...(MAP_WEEK === 'running' && opts.skipWeekendEvents ? withoutWeekendEvents(feedDates.calendar, feedDates.calendarDates, trips) : feedDates),
+    trips,
+    routes: await rows<{ route_id: string; route_short_name?: string; route_long_name?: string }>('routes.txt'),
+    runningWeek: MAP_WEEK === 'running',
+    region: opts.region,
+  };
+  return { file, weekAt: (anchor: string) => pickRiderWeek({ ...read, anchor }) };
+}
+
 /** The week key (above), with why the week is no ordinary one (RiderWeek.unusual), read in the same pass. Null when the zip can't be read. */
-export async function serviceWeekRead(buf: Buffer, anchor: string = mapAnchor(), opts: { region?: string | null; skipWeekendEvents?: boolean } = {}): Promise<{ key: string; unusual: RiderWeek['unusual'] } | null> {
+export async function serviceWeekRead(buf: Buffer, anchor: string = mapAnchor(), opts: WeekReadOptions = {}): Promise<{ key: string; unusual: RiderWeek['unusual'] } | null> {
   try {
-    const zip = await JSZip.loadAsync(buf);
-    const file = (name: string) => zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`)) ?? '');
-    const rows = async <T>(name: string): Promise<T[]> => {
-      const entry = file(name);
-      return entry ? parseCsv<T>(await entry.async('text')) : [];
-    };
-    const trips = await rows<{ service_id: string; route_id: string }>('trips.txt');
-    const feedDates = { calendar: await rows<GtfsCalendar>('calendar.txt'), calendarDates: await rows<GtfsCalendarDate>('calendar_dates.txt') };
-    const week = pickRiderWeek({
-      ...(MAP_WEEK === 'running' && opts.skipWeekendEvents ? withoutWeekendEvents(feedDates.calendar, feedDates.calendarDates, trips) : feedDates),
-      trips,
-      routes: await rows<{ route_id: string; route_short_name?: string; route_long_name?: string }>('routes.txt'),
-      anchor,
-      runningWeek: MAP_WEEK === 'running',
-      region: opts.region,
-    });
+    const { file, weekAt } = await weekReader(buf, opts);
+    const week = weekAt(anchor);
     const text = `${weekServicesText(week.week)}|end:${week.listingEnd?.date ?? ''}`;
     const hash = createHash('sha1').update(text);
     for (const name of ['trips.txt', 'stop_times.txt']) {
@@ -72,4 +81,21 @@ function withoutCarriageReturns(buf: Buffer): Buffer {
   let n = 0;
   for (const b of buf) if (b !== 13) out[n++] = b;
   return out.subarray(0, n);
+}
+
+/** How far back from a file's end its last ordinary week is looked for. */
+const ORDINARY_WEEKS_BACK = 8;
+
+/**
+ * CIV-6242: the Monday of an ended file's last ordinary week: no public holiday, no break, trips on a weekday. The usual week's
+ * vote can't find it: it looks one week back, so a break that fills the file's last two weeks reads as the usual service there
+ * (StarMetro: 366 weekday trips, usually 644). Null when the file has none.
+ */
+export async function lastOrdinaryWeek(buf: Buffer, end: string, opts: WeekReadOptions = {}): Promise<string | null> {
+  const { weekAt } = await weekReader(buf, opts);
+  for (let i = 0, monday = mondayOf(end); i <= ORDINARY_WEEKS_BACK; i++, monday = addDaysYmd(monday, -7)) {
+    const { week, unusual } = weekAt(monday);
+    if (week.weekStart === monday && !unusual && WEEKDAYS.some(day => week.services[day].length > 0)) return monday;
+  }
+  return null;
 }

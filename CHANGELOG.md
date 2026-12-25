@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 
 ### Map and route behavior
+- **The Time menu's Now row names the part of the day it is now**: it named the one already picked, so with Midday picked late at night it promised Midday and gave Late.
 - **The homepage leads with "Every agency’s schedule, on one map" and three big cards: routes across agency borders, Compare, and how often routes run at any time**: Compare was only in a menu, and nothing said one map shows every agency's routes together.
 - **Routes that run for only part of the chosen time now show on the map, as a plain grey line with its own step in the key, "Part of the time"**: a route like Chicago's 35, which runs until 12:10 AM on weekday Late, had no line at all.
 - **The map no longer draws a route's line in a part of the day when none of its trips run then**: Spokane 6's early-morning trips drew a grey line over the every-30 route at midday.
@@ -69,6 +70,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Hovering a route card shows the right line and figure**: rows lit the wrong line or none (Oakville 1), and hovering a chart hour mixed up destination and Shared stretch figures (SEPTA 57, TransLink 2).
 
 ### Stop cards
+- **A stop card no longer goes blank when you change the time or day with one agency picked**: it shows every agency again when the picked one has no routes then.
 - **A stop card counts every bus to a destination**: where versions of a route go to the same place, a row could show only one version's trips (RIPTA 20 at Elmwood & Reservoir read every 30 while buses to Kennedy Plaza come every 15).
 - **Stop cards no longer borrow a route's end time or frequency from another stop**: some still did (TriMet 31, GO 41), and YRT 85 toward Leslie St now gives the evening end time it was missing.
 - **Stop cards leave out a destination with no buses of its own at the stop at that time of day**: such rows, even "Irregular" ones, stayed on the card, some with a time taken from another stop.
@@ -86,6 +88,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **On a phone, a stop at another agency opens its card short**: after an expanded stop card, a stop with the same number at another agency opened full height, as if it were the same stop.
 
 ### Agency and area pages
+- **An agency card no longer says “No routes loaded yet” when the picked mode doesn’t run on the new day**: it shows all routes again.
 - **Agency pages and the agencies list link where you click**: clicking from one agency's page to another, or to its area or region, opens the page you clicked instead of the first agency or a "doesn't exist" message.
 - **The agency card says when an agency's schedule has ended**: it showed nothing, though its route cards already gave the notice, on the map and in Studio's Live page alike.
 - **Agency pages with no weekday routes no longer show an empty weekday section, and a paused agency's page says when it's back**: the page said only that there were no weekday routes in the data, and Moose Jaw's search description promised weekday frequency.
@@ -154,6 +157,14 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Moving in and out of Studio, History and Live is smoother, with no flickering controls**: screens drew their own top bar and Settings button, so buttons swapped at once and filters popped in and out.
 
 ### MCP
+- **Deleting an Atlas Studio link deletes all of its log**: records of when an app connected, and of calls that were turned away, stayed behind under the link's name.
+- **Asking for more Atlas Studio use no longer uses up the link's daily limit**: each request counted as one of the day's calls.
+- **Atlas Studio credits the data's publisher with trip times and combined frequency too**: for agencies like the TTC and UP Express those two answers left out the credit their data licence requires.
+- **Atlas Studio counts the buses before 6 AM when asked how often buses run between two stops**: with no hours given it left them out, and said no trip runs where every one leaves that early (Antelope Valley 786).
+- **Atlas Studio says when the bus or train leaves where only a few run**: asked for GO from Union to Niagara Falls, it said "1 trip" and not that it's at 4:57 PM.
+- **Atlas Studio lists the stops of more routes with only a trip or two each way**: many, such as Redwood Coast 199, came back with an empty stop list and no starting stop.
+- **Atlas Studio reads both timetables when you change between two routes**: apps often answered with how often the second route runs, so getting off TTC's 35 Jane for Line 1 at Pioneer Village read about 4 minutes, not 1 to 2.
+- **Atlas Studio gives Fairfax Connector's credit as a credit, linked to the Connector's own site**: "Visit fairfaxconnector.com" read as advice, and its link opened the bus tracker's data page.
 - **Atlas Studio's AI tools no longer read a route as having no service when it runs**: New York's FX read none in the PM peak beside its own 4:58 PM train because trips were counted partway along the route, and GO Transit read no routes overnight while route 21 has 12 trips.
 - **The MCP no longer says "no service" when a bus or sailing does run**: early or still-running trips were missed, as with AC Transit 701 before 6 AM, PART 17 after 7 PM and BC Ferries' 5:15 AM sailing to Duke Point.
 - **The MCP no longer says a route runs only on the days Atlas has for it**: Galveston's Downtown route read "It runs on Saturday and Sunday" though it also runs on Fridays, and Christmas Day was the Friday of the week Atlas read.
@@ -219,6 +230,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio limits repeated tries with a bad link**: working links are answered as before.
 
 ### Data pipeline
+- **Agencies go back to their usual week after the holidays even when no new timetable comes**: one whose timetable ended during a holiday or break week kept that thin week on the map, labelled as ordinary service (University of Michigan: 204 weekday trips instead of about 1,676); it now shows its last usual week and says the timetable has ended.
 - **Ferry routes that run this week no longer vanish when a feed lists them only two weeks ahead**: Washington State Ferries' central Sound routes dropped off the map because the week read was in January.
 - **Routes no longer lose their way back, or their early buses, where the agency's file gives a direction for only some trips**: the rest had no direction, so Bismarck 6 had no row for its 8 trips to Front Avenue and Gary R3 left out its 6 AM bus.
 - **Kingston 2 shows its buses to the VIA station again**: its schedule heads them "Not In Service", so Atlas dropped that whole direction as garage runs, though their stops are signed "Train Station".

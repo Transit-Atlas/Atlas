@@ -15,7 +15,7 @@ describe('Now\'s hint in the pill picker', () => {
   const hint = () => screen.getByText(NOW_PERIOD_HINT).closest('[data-open]')!;
   it('is shut until Now is hovered, and open while Now is picked', () => {
     vi.useFakeTimers();
-    const { rerender } = render(<PeriodPicker value="midday" onChange={() => {}} now={{ active: false, pick: () => {} }} />);
+    const { rerender } = render(<PeriodPicker value="midday" onChange={() => {}} now={{ active: false, clock: {}, pick: () => {} }} />);
     expect(hint().getAttribute('data-open')).toBe('false');
     expect(nowButton().nextElementSibling?.textContent).toBe(NOW_PERIOD_HINT);
     fireEvent.mouseEnter(nowButton());
@@ -23,12 +23,12 @@ describe('Now\'s hint in the pill picker', () => {
     fireEvent.mouseLeave(nowButton());
     act(() => { vi.advanceTimersByTime(NOW_HINT_SHUT_DELAY_MS + 1); });
     expect(hint().getAttribute('data-open')).toBe('false');
-    rerender(<PeriodPicker value="midday" onChange={() => {}} now={{ active: true, pick: () => {} }} />);
+    rerender(<PeriodPicker value="midday" onChange={() => {}} now={{ active: true, clock: {}, pick: () => {} }} />);
     expect(hint().getAttribute('data-open')).toBe('true');
   });
   it('stays open while the pointer crosses from Now onto the hint (CIV-4920)', () => {
     vi.useFakeTimers();
-    render(<PeriodPicker value="midday" onChange={() => {}} now={{ active: false, pick: () => {} }} />);
+    render(<PeriodPicker value="midday" onChange={() => {}} now={{ active: false, clock: {}, pick: () => {} }} />);
     fireEvent.mouseEnter(nowButton());
     fireEvent.mouseLeave(nowButton());
     act(() => { vi.advanceTimersByTime(NOW_HINT_SHUT_DELAY_MS / 2); });
@@ -40,7 +40,7 @@ describe('Now\'s hint in the pill picker', () => {
 
 describe('Now greyed out with no agency clock to read', () => {
   it('the pill picker disables Now', () => {
-    render(<PeriodPicker value="midday" onChange={() => {}} now={{ active: false, pick: () => {}, disabled: true }} />);
+    render(<PeriodPicker value="midday" onChange={() => {}} now={{ active: false, clock: {}, pick: () => {}, disabled: true }} />);
     const button = nowButton() as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(button.className).toMatch(/opacity-40/);
@@ -48,14 +48,14 @@ describe('Now greyed out with no agency clock to read', () => {
   it('the chip menu disables its Now row', () => {
     render(
       <ChipOptions value="midday" onPick={() => {}}
-        options={periodChoices(PERIOD_KEYS, 'midday').map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { disabled: true } : {}) }))} />
+        options={periodChoices(PERIOD_KEYS, {}).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { disabled: true } : {}) }))} />
     );
     const button = nowButton() as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     expect(button.className).toMatch(/opacity-40/);
   });
   it('Now stays enabled where a clock can be read', () => {
-    render(<PeriodPicker value="midday" onChange={() => {}} now={{ active: false, pick: () => {} }} />);
+    render(<PeriodPicker value="midday" onChange={() => {}} now={{ active: false, clock: {}, pick: () => {} }} />);
     expect((nowButton() as HTMLButtonElement).disabled).toBe(false);
   });
 });
@@ -63,7 +63,7 @@ describe('Now greyed out with no agency clock to read', () => {
 describe('Now\'s hint in the chip menu', () => {
   const menu = (value: string) => (
     <ChipOptions value={value} onPick={() => {}}
-      options={periodChoices(PERIOD_KEYS, 'midday').map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint /> } : {}) }))} />
+      options={periodChoices(PERIOD_KEYS, {}).map(([key, label]) => ({ key, label, ...(key === NOW_PERIOD ? { below: <NowPeriodHint /> } : {}) }))} />
   );
 
   // CIV-4920: the line stays in place and eases open and shut (data-open), so the rows below glide rather than jump.
