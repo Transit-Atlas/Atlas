@@ -310,13 +310,9 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
           agency.slug,
           (data) => {
             if (!normalizedByWorker.has(data)) normalizeAgencyFeatures(data);
-            lruSet(cache, agency.slug, data);
             resolve(data);
           },
-          (err) => {
-            inflight.delete(agency.slug);
-            reject(err);
-          },
+          reject,
         );
         w.postMessage({
           type: 'geo',
@@ -325,15 +321,12 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
           name: agency.name,
           weekVer: dataVer,
         });
-      }).finally(() => {
-        inflight.delete(agency.slug);
       });
     } else {
       const idbKey = `${agency.slug}-${dataVer}`;
       pending = idbGet<GeoJSON.FeatureCollection>(idbKey).then(async cached => {
         if (cached) {
           normalizeAgencyFeatures(cached);
-          lruSet(cache, agency.slug, cached);
           return cached;
         }
         const r = await fetch(withVersionParam(fetchUrl, dataVer), { cache: 'default', signal: agencyFetchSignal() });
@@ -344,16 +337,12 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
           if (p) p.agencyName = agency.name;
         }
         normalizeAgencyFeatures(data);
-        lruSet(cache, agency.slug, data);
         idbSet(idbKey, data);
         return data;
       }).catch(err => {
-        inflight.delete(agency.slug);
         // CIV-5466: an agency's route file the visitor asked for didn't load; an aborted request (a new view) isn't a failure.
         if ((err as Error)?.name !== 'AbortError') reportLoadFailure('data');
         throw err;
-      }).finally(() => {
-        inflight.delete(agency.slug);
       });
     }
 
@@ -363,6 +352,12 @@ export async function fetchAgencyGeo(agency: AgencyGeoSource): Promise<GeoJSON.F
         : arts.sectionsUrl;
       pending = pending.then(data => attachAgencySections(data, sectionsUrl, dataVer));
     }
+    // CIV-7546: kept only once its sections are on it. A reader that came between the two got the routes without them, and
+    // the map kept each route's one colour where its parts differ, since the sections were added to data it had already read.
+    pending = pending.then(data => {
+      lruSet(cache, agency.slug, data);
+      return data;
+    }).finally(() => inflight.delete(agency.slug));
     inflight.set(agency.slug, pending);
   }
 
