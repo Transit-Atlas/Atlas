@@ -94,7 +94,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'cities', 'center', 'bbox', 'timezone', 'websiteUrl', 'fareUrl', 'dataLicense', 'gtfsFares', 'listingEndedOn',
   'feedUrl', 'mdbFeedUrl', 'ntdId', 'ntdIdMissing', 'historyMdbFeedIds', 'historyZipUrls', 'feedApiKeyEnvVar', 'feedApiKeyParam', 'supplementalFeedUrls', 'supplementalIdPrefixes',
   // Written by the feed refresh itself (pipeline/refresh/refreshAgency.ts), so they are feed state, not fixes.
-  'heldFeedStart', 'refusedFeedSha256', 'refusedConfigKey', 'sameWeekDrop', 'refusedSince', 'replacedTimetableEnd', 'sameSeasonMatch', 'newPeriodMatch', 'calendarSwitchMatch',
+  'heldFeedStart', 'refusedFeedSha256', 'refusedConfigKey', 'sameWeekDrop', 'refusedSince', 'replacedTimetableEnd', 'sameSeasonMatch', 'newPeriodMatch', 'calendarSwitchMatch', 'usualWeekAfterEnd',
   'nextServiceDatesFeedUrls', 'feedQuality', 'feedReviewStatus', 'reviewFeedVersion', 'pmtilesPending',
   'issueUrl', 'issueUrls', 'rolloutIssueUrl', 'internalNote', 'hiddenReason', 'overrideNote', 'overrideNoteRoutes', 'exceptionNotes',
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',

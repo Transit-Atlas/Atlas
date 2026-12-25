@@ -11,13 +11,16 @@
  *
  * Each feed is fetched once: an archived zip from the archive bucket (gtfs/archive/<slug>/<name>.zip, read only) or a
  * MobilityDatabase dataset (public). The builds themselves are scripts/studio/vehicles-needed.ts and scripts/audit/compare-feed-dates.ts,
- * run one at a time. Writes only to --out; nothing goes to R2. Exits 1 when any agency failed (the others are still written).
+ * run one at a time, or with STUDIO_BUILDS_CONCURRENCY=2 (the dry run, CIV-7191) two agencies at a time: the heavy ones in one
+ * lane, the rest in the other (buildLanes), and an agency that failed is tried again alone. Writes only to --out; nothing goes
+ * to R2. Exits 1 when any agency failed (the others are still written).
  */
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { studioVehiclesFileName } from '../../shared/studioVehicles';
 import { STUDIO_VEHICLES_PASS_DIR } from '../../pipeline/studioVehiclesFile';
+import { HEAVY_SHARD_SLUGS } from '../../pipeline/reprocessShards';
 import { arg } from '../lib/cliArg';
 
 type FeedSource = { archive: string } | { mdb: string };
@@ -81,38 +84,68 @@ async function fetchFeed(slug: string, feed: FeedSource): Promise<string> {
   return file;
 }
 
-function run(script: string, scriptArgs: string[]): void {
-  const r = spawnSync('npx', ['tsx', script, ...scriptArgs], { stdio: ['ignore', 'ignore', 'inherit'] });
-  if (r.status !== 0) throw new Error(`${script} exited ${r.status}`);
+function run(script: string, scriptArgs: string[]): Promise<void> {
+  return new Promise((done, fail) => {
+    const child = spawn('npx', ['tsx', script, ...scriptArgs], { stdio: ['ignore', 'ignore', 'inherit'] });
+    child.on('error', fail);
+    child.on('close', status => (status === 0 ? done() : fail(new Error(`${script} exited ${status}`))));
+  });
+}
+
+/**
+ * CIV-7191: the agencies each lane builds, one after another. With two lanes the heavy agencies (the reprocess's own list)
+ * have a lane to themselves, so two of them are never in memory at once (CIV-7106: each build may take up to 8 GB of 16).
+ */
+export function buildLanes(slugs: readonly string[], concurrency: number): string[][] {
+  if (concurrency < 2) return [[...slugs]];
+  return [slugs.filter(s => HEAVY_SHARD_SLUGS.includes(s)), slugs.filter(s => !HEAVY_SHARD_SLUGS.includes(s))].filter(l => l.length);
+}
+
+async function build(slug: string, b: AgencyBuild): Promise<boolean> {
+  try {
+    const fromPass = passVehiclesFile(slug, b);
+    if (fromPass) {
+      copyFileSync(fromPass, join(out, studioVehiclesFileName(slug)));
+      console.log(`studio-builds: ${slug} buses needed from the reprocess's own pass (the map's feed and week)`);
+    } else {
+      const source = vehiclesSource(slug, b, agencyConfigOf(slug));
+      const vehicles = await fetchFeed(slug, source.feed);
+      // Without --anchor, vehicles-needed reads today's rider week, the one the current feed covers.
+      await run('scripts/studio/vehicles-needed.ts', [vehicles, '--slug', slug, ...(source.anchor ? ['--anchor', source.anchor] : []), '--json', join(out, studioVehiclesFileName(slug))]);
+      console.log(`studio-builds: ${slug} buses needed from ${feedName(source.feed)}${source.current ? ' (the map\'s current feed)' : ' (pinned)'}`);
+    }
+    const before = await fetchFeed(slug, b.before.feed);
+    const after = await fetchFeed(slug, b.after.feed);
+    await run('scripts/audit/compare-feed-dates.ts', ['--slug', slug, '--before', sideArg(before, b.before), '--after', sideArg(after, b.after), '--json', join(out, `${slug}-before-after.json`)]);
+    console.log(`studio-builds: ${slug} done`);
+    return true;
+  } catch (e) {
+    console.error(`studio-builds: ${slug} failed: ${e instanceof Error ? e.message : e}`);
+    return false;
+  }
 }
 
 async function main(): Promise<void> {
   mkdirSync(out, { recursive: true });
-  const failed: string[] = [];
+  const builds = new Map<string, AgencyBuild>();
   for (const [slug, b] of Object.entries(config.agencies)) {
     if (slug.startsWith('_') || (only && !only.includes(slug))) continue;
     if (b.dryRunOnly && !dryRun) { console.log(`studio-builds: ${slug} skipped (dry run only)`); continue; }
-    try {
-      const fromPass = passVehiclesFile(slug, b);
-      if (fromPass) {
-        copyFileSync(fromPass, join(out, studioVehiclesFileName(slug)));
-        console.log(`studio-builds: ${slug} buses needed from the reprocess's own pass (the map's feed and week)`);
-      } else {
-        const source = vehiclesSource(slug, b, agencyConfigOf(slug));
-        const vehicles = await fetchFeed(slug, source.feed);
-        // Without --anchor, vehicles-needed reads today's rider week, the one the current feed covers.
-        run('scripts/studio/vehicles-needed.ts', [vehicles, '--slug', slug, ...(source.anchor ? ['--anchor', source.anchor] : []), '--json', join(out, studioVehiclesFileName(slug))]);
-        console.log(`studio-builds: ${slug} buses needed from ${feedName(source.feed)}${source.current ? ' (the map\'s current feed)' : ' (pinned)'}`);
-      }
-      const before = await fetchFeed(slug, b.before.feed);
-      const after = await fetchFeed(slug, b.after.feed);
-      run('scripts/audit/compare-feed-dates.ts', ['--slug', slug, '--before', sideArg(before, b.before), '--after', sideArg(after, b.after), '--json', join(out, `${slug}-before-after.json`)]);
-      console.log(`studio-builds: ${slug} done`);
-    } catch (e) {
-      failed.push(slug);
-      console.error(`studio-builds: ${slug} failed: ${e instanceof Error ? e.message : e}`);
+    builds.set(slug, b);
+  }
+  const lanes = buildLanes([...builds.keys()], Number(process.env.STUDIO_BUILDS_CONCURRENCY ?? 1));
+  const bad = new Set<string>();
+  await Promise.all(lanes.map(async lane => {
+    for (const slug of lane) if (!(await build(slug, builds.get(slug)!))) bad.add(slug);
+  }));
+  // Two at a time can run short of memory where one at a time doesn't: each failure gets one try alone before it counts.
+  if (lanes.length > 1) {
+    for (const slug of [...bad]) {
+      console.log(`studio-builds: ${slug} trying again alone`);
+      if (await build(slug, builds.get(slug)!)) bad.delete(slug);
     }
   }
+  const failed = [...builds.keys()].filter(slug => bad.has(slug));
   if (failed.length) {
     console.error(`studio-builds: failed: ${failed.join(', ')}`);
     reportFailures(failed, dryRun);

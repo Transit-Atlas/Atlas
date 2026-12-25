@@ -27,7 +27,10 @@ export interface ReleaseManifest {
   generatedAt: string;
   routeArtifactSchemaVersion: number;
   tileRulesVersion: number;
+  /** The code that put the release together. Not how old each agency's file is: an agency not rebuilt keeps its older file (CIV-7370). */
   codeVersion?: string;
+  /** CIV-7370: how many agencies' files each version of the code built, as published (pipeline/releaseCodeVersions.ts); absent before it. */
+  agenciesByCode?: Array<{ commit: string | null; date: string | null; agencies: number }>;
   pmtilesKey: string;
   overviewPmtilesKey: string;
   agencyPrefix: string;
