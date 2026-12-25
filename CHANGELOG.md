@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **An agency card no longer says “No routes loaded yet” when the picked mode doesn’t run on the new day**: it shows all routes again.
 - **A stop card no longer goes blank when you change the time or day with one agency picked**: it shows every agency again when the picked one has no routes then.
 - **The MCP no longer says a route had "no service" in a past year when Atlas only has no figure for it**: its year-by-year network answer also counted such routes as running, though History mostly can't tell.
 - **Analytics’ filter choices line up under their bars**: they sat on the left under each filter’s name.

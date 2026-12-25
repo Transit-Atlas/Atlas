@@ -1,4 +1,5 @@
 import { resolveBranchLabel } from '../../../../shared/format';
+import { pickInForce } from '../../../utils/pickInForce';
 import type { StopBranch, StopRoute } from '../../../../shared/stopRoutes';
 
 /**
@@ -32,5 +33,5 @@ export function stopAgencyInForce(
   routes: ReadonlyArray<Parameters<typeof stopRouteListed>[0] & Pick<StopRoute, 'agencyName'>>,
   stopName?: string,
 ): string | null {
-  return routes.some(r => r.agencyName === picked && stopRouteListed(r, stopName)) ? picked : null;
+  return pickInForce(picked, name => routes.some(r => r.agencyName === name && stopRouteListed(r, stopName)));
 }
