@@ -21,6 +21,11 @@ import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
 import { ESTIMATED_TIME_HINT } from '../shared/noticeCopy/cards';
 import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
+/** CIV-7155: what Atlas has no figures for now may be added when its files are next worked out, so no sentence says it never has them. */
+export const noneYet = (what: string, routes: string) => `Atlas has no ${what} yet for ${routes}`;
+/** The same after a list of routes, none of which has any: "neither has service amounts in Atlas yet". */
+export const hasYet = (what: string) => `has ${what} in Atlas yet`;
+
 /** CIV-4728 (W4): Live's one name in every note, from the shared page names, never typed. */
 const LIVE = PAGE_NAMES.liveProduct;
 /**
@@ -135,14 +140,17 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
   routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or its askWith where it has one. askWith is only for calling again: never read it out as the route's name.`,
   /** CIV-7103: a shared name where only one of its routes runs on the day asked. */
-  sharedNameNotToday: (others: readonly string[], day: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name but no service on ${day === 'Weekday' ? 'weekdays' : `${day}s`}: say so in a few words.`,
+  sharedNameNotToday: (others: readonly string[], day: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name, but Atlas has no ${dayInSentence(day as DayType)} figures for ${others.length === 1 ? 'it' : 'them'}: say so in a few words, never that ${others.length === 1 ? "it doesn't" : "they don't"} run.`,
   /** CIV-7103: a shared name where Atlas has the tool's figures for only one of its routes. */
   busesSameNameInFile: (name: string, figures: string) => `Two of this agency's routes are called ${name}, and the ${figures} go by name, so Atlas has no figure for either one alone. Say so, and don't estimate a number yourself.`,
+  /** CIV-7155: the Fleet page's file has nothing for the route at any time, so its hours are no reason. A new route can be missing only until the file is next worked out. */
+  busesRouteNotThen: (route: string, figures: string, period: string, day: DayType) => `Atlas has no ${figures} for route ${route} in the ${period} on a ${dayInSentence(day)} (never say it doesn't run then). It has them for another day or part of the day: say so, and don't estimate a number yourself.`,
+  busesRouteNotInFile: (route: string, figures: string) => `${noneYet(figures, `route ${route}`)}; they are worked out ahead of time, and this route isn't among them. Say so, and don't estimate a number yourself.`,
   changesSameNameLeftOut: (names: readonly string[]) => `${joinList(names)} ${names.length === 1 ? 'has' : 'have'} the same name, and this comparison doesn't say whether ${names.length === 1 ? 'it' : 'they'} changed: say so.`,
   changesSameNameTogether: (name: string) => `Two or more routes are called ${name}, and this comparison lists them as one: say its result can't be put on either one alone.`,
-  sharedNameNoneFit: (typed: string, routes: readonly string[], lack: string) => `Open the answer with this: ${joinList(routes)} all go by "${typed}", and none of them ${lack}. Say so for each. A route named below that isn't one of these isn't the one asked for: never give its figures as theirs.`,
-  sharedNameOffToday: (typed: string, here: readonly string[], elsewhere: readonly string[], day: string) => `Open the answer with this: ${joinList(here)} ${here.length === 1 ? 'goes' : 'go'} by "${typed}" and ${here.length === 1 ? 'stops' : 'stop'} here, but ${here.length === 1 ? 'has' : 'have'} no service on ${day === 'Weekday' ? 'weekdays' : `${day}s`}. ${joinList(elsewhere)} ${elsewhere.length === 1 ? 'has' : 'have'} the same name and ${elsewhere.length === 1 ? 'runs' : 'run'} that day, but from other stops than the one asked about.`,
-  sharedNameNoFigures: (typed: string, others: readonly string[], what: string, only: string) => `Open the answer with this, before any figure: Atlas has no ${what} for ${joinList(others)}, which ${others.length === 1 ? 'shares' : 'share'} the name "${typed}". Every figure here is for ${only} only: name it with each figure, and never give one as the answer for "${typed}" or for ${joinList(others)}.`,
+  sharedNameNoneFit: (typed: string, routes: readonly string[], lack: string) => `Open the answer with this: ${joinList(routes)} ${routes.length === 2 ? 'both' : 'all'} go by "${typed}", and ${routes.length === 2 ? 'neither' : 'none of them'} ${lack}. Say so for each. A route named below that isn't one of these isn't the one asked for: never give its figures as theirs.`,
+  sharedNameOffToday: (typed: string, here: readonly string[], elsewhere: readonly string[], day: string) => `Open the answer with this: ${joinList(here)} ${here.length === 1 ? 'goes' : 'go'} by "${typed}" and ${here.length === 1 ? 'stops' : 'stop'} here, but Atlas has no ${dayInSentence(day as DayType)} figures for ${here.length === 1 ? 'it' : 'them'}: never say ${here.length === 1 ? "it doesn't" : "they don't"} run that day. ${joinList(elsewhere)} ${elsewhere.length === 1 ? 'has' : 'have'} the same name and ${dayInSentence(day as DayType)} figures in Atlas, but from other stops than the one asked about.`,
+  sharedNameNoFigures: (typed: string, others: readonly string[], what: string, only: string) => `Open the answer with this, before any figure: ${noneYet(what, joinList(others))}, which ${others.length === 1 ? 'shares' : 'share'} the name "${typed}". Every figure here is for ${only} only: name it with each figure, and never give one as the answer for "${typed}" or for ${joinList(others)}.`,
   // Atlas-Internal#1783 (CIV-5353 b3): a mistyped name loosely matched a route and the answer never said no route matches it.
   routeAskedNoExactMatch: (asked: unknown, found: string) => `No route is named "${asked}"; these figures are for ${found}, the closest match. Say both when you give them.`,
   // #1517 (round 5 AG11): asked about Guelph's 99, an answer never said 99Lite is a separate route.
@@ -274,6 +282,11 @@ export const MCP_ANSWER_NOTES = {
   findRouteNoneClose: (route: string, agency: string, count: number) => `None of ${agency}'s ${count} routes matches "${route}" or comes close: ask for a route by its number or name.`,
   routeIsAgency: (route: string, asked: string, other: string) => `"${route}" isn't a route of ${asked}: it is its own agency in Atlas, ${other}. Call again with agency "${other}".`,
   routeOnOtherDays: (route: string, agency: string, day: DayType, days: readonly DayType[], holidayWeek: string | null) => `Atlas has no ${dayInSentence(day)} figures for a route matching "${route}" at ${agency}; it has ${joinList(days.map(dayInSentence))} figures: call again with one of those days.${holidayWeek ? ` The week it reads (${holidayWeek}) has a public holiday, so a route that runs on only one weekday can be missing.` : ''} Never say it doesn't run on ${dayPlural(day)}.`,
+  /** CIV-7155: a route near a place that Atlas has no figures for on the day asked: its hours, and its schedule in the part of the day, say the same. */
+  nearNoHours: (day: DayType) => `none: Atlas has no ${dayInSentence(day)} hours for this route (never say it doesn't run then)`,
+  nearNoFigures: (day: DayType) => `Atlas has no ${dayInSentence(day)} figures for this route (never say it doesn't run then)`,
+  /** CIV-7155: a route asked for at a stop where Atlas has no departure of it that day, and can't tell why. */
+  stopNoDepartures: (route: string, day: DayType, here: readonly DayType[]) => `Atlas has no ${dayInSentence(day)} departures of route "${route}" from this stop${here.length ? `; it has ${joinList(here.map(dayInSentence))} ones here: call again with one of those days` : ''}. Say only that: never say why, or that the route doesn't run on ${dayPlural(day)}. route_frequency gives what Atlas has for the whole route.`,
   // CIV-6292: a route out for a break; `status` is the website search's own words (stoppedRouteText).
   routeStopped: (agency: string, route: string, status: string) => `${agency}'s ${route}: ${status}. The agency's own schedule file shows it running again from that day, and Atlas has no figures for it until then: say it isn't running now and the day it's back, and give no figure. The file doesn't say why it stopped, so give no reason, and never say the route has ended or doesn't exist.`,
   routeMayBeMissing: (holidayWeek: string) => ` The week Atlas reads (${holidayWeek}) has a public holiday, so a route that runs on only one weekday may be missing.`,
@@ -493,7 +506,7 @@ export const MCP_ANSWER_NOTES = {
   /** Atlas-Internal#2087. */
   stopNightBefore: (n: number, first: string, last: string) => `${n === 1 ? `1 more departure on this day's date, at ${first}, is` : `${n} more departures on this day's date, ${first} to ${last}, are`} the end of the night before's service, before firstDeparture.`,
   stopSideSpan: `its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)`,
-  servedWithoutDepartures: (withoutDepartures: readonly string[]) => `${withoutDepartures.length === 1 ? 'Route' : 'Routes'} ${withoutDepartures.join(', ')} ${withoutDepartures.length === 1 ? 'stops' : 'stop'} here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for ${withoutDepartures.length === 1 ? 'it' : 'them'} at this stop.`,
+  servedWithoutDepartures: (withoutDepartures: readonly string[]) => `${withoutDepartures.length === 1 ? 'Route' : 'Routes'} ${withoutDepartures.join(', ')} ${withoutDepartures.length === 1 ? 'stops' : 'stop'} here, but Atlas has no departures of ${withoutDepartures.length === 1 ? 'it' : 'them'} from this stop on this day, so it gives no figure for ${withoutDepartures.length === 1 ? 'it' : 'them'} here. Say only that: never say why, or that ${withoutDepartures.length === 1 ? "it doesn't" : "they don't"} run that day.`,
   // #1405 (CIV-4512): TTC 63 at stop 5916 was listed as "no trip leaves from this stop" beside 48 timetable departures in the
   // same answer; the route has departures here but no row on the map's stop card (the feed splits its trips at Ossington).
   // CIV-4719: with no route asked, TTC 63 at stop 5916 read "no trip leaves from this stop" while allRoutes counted its departures.
@@ -584,6 +597,8 @@ export const MCP_ANSWER_NOTES = {
   newDay: (day: string, key: string) => `Before 6 AM "now" is still the previous day's service, but ${day}'s own first trips already run: ${key} gives this hour from ${day}'s schedule. Give both, each with its day.`,
   // Atlas-Internal#1825: two cities' "right now", one with no part of the day.
   nowSay: 'Give the local time, the day and the part of the day with its hours, for each agency asked about.',
+  /** CIV-7155: routes_near, where no route listed shows service now and Atlas lacks the day's figures for some. */
+  nowNoneShown: (n: { next: { label: string } }) => `Atlas shows no service at these stops in this part of the day now, and has no figures today for some of these routes: say which, and never say those don't run. The next part of the day is ${n.next.label}; ask about it for the next service.`,
   nowNoService: (n: { next: { label: string } }) => `No scheduled service in this part of the day now. The next part of the day is ${n.next.label}; ask about it for the next service.`,
 
   // tripTools.ts
@@ -620,7 +635,7 @@ export const MCP_ANSWER_NOTES = {
   transferOwnStops: "Each route is read at the stops it serves here (fromStops, toStops): one station's street stops and platforms, or the other agency's stops at the place. Atlas counts no walking time between them, so say the wait is from the schedule only.",
   transferOtherTimeZone: (a: string, b: string) => `The two agencies keep different time zones (${a}, ${b}), so Atlas gives no wait between their schedules.`,
   transferNoTimetable: 'Atlas has no trip times for this stop yet; say so rather than estimating.',
-  transferNoWaits: 'Atlas gives no wait when one of the routes has no trip here on this day. Say so; don\'t estimate one.',
+  transferNoWaits: 'Atlas gives no wait when it has no trip here for one of the routes on this day. Say so, never that the route doesn\'t run; don\'t estimate one.',
   transferByDirection: (more: boolean) => `One row per transfer: the first route arriving in one direction, the second leaving in one direction${more ? ' (the pairs with the most arrivals; others are left out)' : ''}. Give the row for the directions asked about, or each row; never merge the rows into one wait.`,
   transferStopsTogether: (n: number) => `${n} stops share this name (often each side of the street or each platform); arrivals and departures at all of them are read together. Call again with stop_id for one of them alone.`,
 
