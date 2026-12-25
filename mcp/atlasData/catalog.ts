@@ -361,8 +361,8 @@ export async function creditsFor(names: readonly string[]): Promise<McpCredit[]>
     if (!names.some(n => n === a.name || n.startsWith(`${a.name} |`))) continue;
     const c = agencyCredit(a);
     if (!c) continue;
-    // CIV-3192: the licence's name is the link's text (the feed publisher's line links whole).
-    for (const x of [c.wordsLink ? { label: c.text, href: c.wordsLink.href, linkText: c.wordsLink.text, ownWords: true } : { label: c.text, href: c.url, linkText: c.licenceName }, ...(c.feedLink ? [{ label: c.feedLink.text, href: c.feedLink.href }] : [])]) {
+    // CIV-3192: the licence's name is the link's text (the feed publisher's line links whole). CIV-5282: a credit that doesn't name its licence links the words its licence says to.
+    for (const x of [c.wordsLink && !(c.licenceName && c.text.includes(c.licenceName)) ? { label: c.text, href: c.wordsLink.href, linkText: c.wordsLink.text, ownWords: true } : { label: c.text, href: c.url, linkText: c.licenceName }, ...(c.feedLink ? [{ label: c.feedLink.text, href: c.feedLink.href }] : [])]) {
       // CIV-5282: which agencies each credit is for, so it isn't given for another one the answer names.
       const key = `${x.label}|${x.href}`;
       const had = out.get(key);
