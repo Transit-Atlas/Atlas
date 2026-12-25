@@ -37,6 +37,16 @@ describe('runStopTimes', () => {
     near(times([[0, 0], [60, 30], [120, 30], [180, 30], [240, 58], [300, 58], [360, 58], [420, 658]]).at('A').leave, 362.5);
   });
 
+  it('a bus still parked past its first stop has not left it (CIV-7262)', () => {
+    const parked: Array<[number, number]> = [[0, 0], [60, 40], [120, 40], [180, 40], [240, 40]];
+    expect(times(parked).at('A').leave).toBeNull();
+    near(times([...parked, [300, 640]]).at('A').leave, 242.5);
+  });
+
+  it('one bad position during the wait does not end it (CIV-7262)', () => {
+    near(times([[0, 0], [60, 40], [120, 40], [180, 40], [240, 800], [300, 40], [360, 40], [420, 40], [480, 640]]).at('A').leave, 422.5);
+  });
+
   it('a bus that keeps moving, or stands past reach of the first stop, leaves at the 25 m point as before', () => {
     near(times([[0, 0], [60, 600], [120, 1200]]).at('A').leave, 2.5);
     near(times([[0, 0], [60, 100], [120, 100], [180, 100], [240, 700]]).at('A').leave, 15);
