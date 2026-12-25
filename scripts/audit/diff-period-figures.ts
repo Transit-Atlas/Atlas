@@ -33,6 +33,7 @@ import { branchStretches, mainStretch, type WithStretches } from '../../shared/r
 import { rowTrips } from '../../shared/rowTrips.js';
 import type { ShapeProperties } from '../../shared/cardTypes.js';
 import { pipelineRunDateYmd } from '../../pipeline/pipelineTimeZone.js';
+import { ALLOW_TIMETABLE_MISMATCH, timetableCheck, type TimetableReport } from '../../pipeline/timetablesUsed.js';
 
 type Figures = Record<string, number | null | undefined>;
 type Flags = Record<string, boolean | null | undefined>;
@@ -265,6 +266,12 @@ export function sideRunDate(path: string): string | null {
   return Number.isNaN(at.getTime()) ? null : pipelineRunDateYmd(at);
 }
 
+/** CIV-7280: the run's report.json beside those figures, which names the timetables it read. */
+export function sideReport(path: string): TimetableReport | null {
+  const report = join(existsSync(path) && statSync(path).isDirectory() ? path : dirname(path), 'report.json');
+  return existsSync(report) ? JSON.parse(readFileSync(report, 'utf8')) as TimetableReport : null;
+}
+
 /**
  * #1523: two runs read at different dates do not compare (the pipeline reads "today" for the service
  * week and feed selection): an error message when both record a run date and they differ, a warning
@@ -292,9 +299,12 @@ function main(): void {
   if (!beforeArg || !afterArg) throw new Error('Usage: npx tsx scripts/audit/diff-period-figures.ts --before=<dir or file.json> --after=<dir or file.json> [--out=<file.md>]');
   const check = runDateCheck(sideRunDate(resolve(beforeArg)), sideRunDate(resolve(afterArg)));
   if (check.error && !process.argv.includes('--allow-run-date-mismatch')) throw new Error(check.error);
+  const timetables = timetableCheck(sideReport(resolve(beforeArg)), sideReport(resolve(afterArg)));
+  if (timetables.error && !process.argv.includes(ALLOW_TIMETABLE_MISMATCH)) throw new Error(timetables.error);
   const { report: body } = diffSummaries(load(resolve(beforeArg)), load(resolve(afterArg)));
   const note = check.error ? `**Warning (#1523):** ${check.error}` : check.warning ? `Note (#1523): ${check.warning}` : '';
-  const report = note ? `${note}\n\n${body}` : body;
+  const timetableNote = timetables.error ?? timetables.warning;
+  const report = [note, timetableNote && `Note: ${timetableNote}`, body].filter(Boolean).join('\n\n');
   if (outPath) writeFileSync(resolve(outPath), `${report}\n`);
   console.log(report);
 }

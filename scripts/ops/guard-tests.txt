@@ -93,6 +93,7 @@ pipeline/__tests__/csvParseGuard-5850.test.ts
 pipeline/__tests__/expiryCapRunDate-1537.test.ts
 pipeline/__tests__/fareOverrides.test.ts
 pipeline/__tests__/feedAccuracy.test.ts
+pipeline/__tests__/feedCheckHoliday-7359.test.ts
 pipeline/__tests__/feedServiceEnd-5982.test.ts
 pipeline/__tests__/gateReportWords.test.ts
 pipeline/__tests__/heldAgencyAlerts-5460.test.ts
@@ -183,6 +184,7 @@ scripts/__tests__/dryrunTagBase-5047.test.ts
 scripts/__tests__/endedScheduleHiddenGuard.test.ts
 scripts/__tests__/feedSwitchZips.test.ts
 scripts/__tests__/feedUrlCheckWorkflow.test.ts
+scripts/__tests__/findRuleBugs-7185.test.ts
 scripts/__tests__/ghAppRead-6288.test.ts
 scripts/__tests__/ghWait-5567.test.ts
 scripts/__tests__/hangRetry-6344.test.ts
@@ -204,6 +206,7 @@ scripts/__tests__/liveBackfillWindow-5237.test.ts
 scripts/__tests__/liveRawRetention-5823.test.ts
 scripts/__tests__/liveRunGroups.test.ts
 scripts/__tests__/liveScriptsTypecheck-5415.test.ts
+scripts/__tests__/liveTripRecordWholeDays-7398.test.ts
 scripts/__tests__/liveTripRecordWorkflow-5823.test.ts
 scripts/__tests__/mapLegendLayout-4908.test.ts
 scripts/__tests__/mcpAllNightSpan.test.ts
@@ -246,6 +249,7 @@ scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/reviewPictureScale-6367.test.ts
 scripts/__tests__/routeDayCounts-6432.test.ts
 scripts/__tests__/routeNameGuard.test.ts
+scripts/__tests__/ruleScope-7185.test.ts
 scripts/__tests__/scheduleWatch-6347.test.ts
 scripts/__tests__/scheduledJobs-6370.test.ts
 scripts/__tests__/scriptCopiesParity.test.ts
@@ -579,3 +583,4 @@ mcp/unrecordedRoute-7150.test.ts
 scripts/__tests__/liveCurrentSurface-6738.test.ts
 mcp/fieldNamesInText-5525.test.ts
 scripts/__tests__/liveTimetableChange-2275.test.ts
+pipeline/__tests__/rebuildWeekdayCheck-7290.test.ts

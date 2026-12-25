@@ -14,12 +14,12 @@
  * (vercelDefaults.ts), and that http goes to https. That catches a deploy or
  * setting mistake; it can't catch Vercel reading a rule differently, which a side-by-side browser look covers.
  *
- * Exits 1 when any address differs. What a test copy answers differently by design is not compared: the X-Robots-Tag
- * it adds everywhere, and Vercel's own headers (x-vercel-*, server, age).
+ * Exits 1 when any address differs. Vercel's own headers (x-vercel-*, server, age) are not compared. The
+ * X-Robots-Tag is judged by what each address should say (CIV-7304): none on the public address, noindex on every other.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { HASHED_FILE, HASHED_FILE_CACHE, HSTS, REDIRECT_CACHE } from '../../workers/atlas-site-test/src/vercelDefaults.ts';
+import { HASHED_FILE, HASHED_FILE_CACHE, HSTS, NOINDEX_HEADER, NOINDEX_VALUE, REDIRECT_CACHE } from '../../workers/atlas-site-test/src/vercelDefaults.ts';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from '../../workers/atlas-site-test/src/vercelRules.ts';
 import { SITE_TEST_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
 
@@ -60,6 +60,12 @@ export function probes(): Probe[] {
 export const COMPARED_HEADERS = ['location', 'content-type', 'strict-transport-security', 'cache-control', ...new Set(vercel.headers.flatMap(h => (h as unknown as { headers: { key: string }[] }).headers.map(x => x.key.toLowerCase())))]
   .filter(h => h !== 'x-robots-tag');
 
+/** Why an address's X-Robots-Tag is wrong for it (CIV-7304), or null: the public address must have none, any other copy noindex. */
+export function noindexMiss(origin: string, got: string | null | undefined): string | null {
+  const want = new URL(origin).host === new URL(SITE_URL).host ? null : NOINDEX_VALUE;
+  return (got ?? null) === want ? null : `${NOINDEX_HEADER.toLowerCase()} on ${origin}: ${got ?? '(none)'}, expected ${want ?? '(none)'}`;
+}
+
 /** What every error answer says, so no browser keeps it (CIV-7179). */
 const NOT_KEPT = 'no-store';
 
@@ -78,7 +84,7 @@ async function askHttp(origin: string): Promise<string | null> {
   return httpMiss(origin, { status: res.status, location: res.headers.get('location') });
 }
 
-export interface Answer { status: number; headers: Record<string, string> }
+export interface Answer { status: number; headers: Record<string, string>; noindex?: string | null }
 
 /** One request every this many ms per host: Vercel's firewall challenges a fast burst from one address (HTTP 429). */
 export const PACE_MS = 1500;
@@ -94,7 +100,7 @@ async function ask(origin: string, probe: Probe): Promise<Answer> {
     const v = res.headers.get(name);
     if (v != null) headers[name] = name === 'location' ? v.replace(origin, '') : name === 'content-type' ? v.toLowerCase().replace(/\s+/g, '') : v;
   }
-  return { status: res.status, headers };
+  return { status: res.status, headers, noindex: res.headers.get(NOINDEX_HEADER) };
 }
 
 /** The differences between the live answer and the test copy's, as short lines. */
@@ -149,7 +155,8 @@ async function main(): Promise<void> {
     list.push(...asset);
     let missed = 0;
     for (const probe of list) {
-      const misses = expectationMisses(expected(probe, hasFile, test), await ask(test, probe));
+      const got = await ask(test, probe);
+      const misses = [...expectationMisses(expected(probe, hasFile, test), got), noindexMiss(test, got.noindex) ?? []].flat();
       if (misses.length) { missed++; console.log(`MISS ${probe.path}${probe.userAgent ? ' (preview bot)' : ''}: ${misses.join('; ')}`); }
     }
     console.log(`${list.length - missed} of ${list.length} addresses on ${test} answer as vercel.json says.`);
@@ -164,7 +171,7 @@ async function main(): Promise<void> {
   for (const probe of list) {
     const [a, b] = await Promise.all([ask(live, probe), ask(test, probe)]);
     await new Promise(resolve => setTimeout(resolve, PACE_MS));
-    const diff = differences(a, b);
+    const diff = [...differences(a, b), noindexMiss(live, a.noindex) ?? [], noindexMiss(test, b.noindex) ?? []].flat();
     if (diff.length) { bad++; console.log(`DIFF ${probe.path}${probe.userAgent ? ' (preview bot)' : ''}: ${diff.join('; ')}`); }
   }
   console.log(`${list.length - bad + (http ? 1 : 0)} of ${list.length} addresses answer the same on ${test} as on ${live}.`);

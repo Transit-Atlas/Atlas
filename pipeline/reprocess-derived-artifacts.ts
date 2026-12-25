@@ -56,6 +56,7 @@
 import { configNames } from './agencyIdentity.js';
 import { logGateRun } from './gateHoldLog.js';
 import { reprocessArchivePick } from './archivePick.js';
+import { timetableUsed, type TimetableUsed } from './timetablesUsed.js';
 import { invalidNewerArchiveReason } from './invalidArchiveRefusal.js';
 import { archiveLister } from './archiveListingPin.js';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -72,7 +73,7 @@ import { runWithConcurrency } from './utils.js';
 import { uploadedArtifactSuffixes, parseRunPrefixArg } from './runArtifacts.js';
 import { parseMergeShardsArg, parseShardArg, readShardResults, shardResultPath, shardTargets, type ShardResult } from './reprocessShards.js';
 import { feedDateRefusal, matchesExpiredFeedPin, type ExpiredFeedPin, liveExpiryToCompare } from './archiveSelection.js';
-import { peekFeedDates, zipFileDate } from './feedDates.js';
+import { peekFeedDates, zipFileDate, feedWeekdayServicesWithoutTrips } from './feedDates.js';
 import { outputDropRefusal, type ArtifactCounts } from './dropGuard.js';
 import { includeHiddenArgError, includeUnrefreshedArgError, reprocessAllowsMissingLive, isReprocessTarget, parseSkipSlugs, partitionSkippedSlugs, skipSlugArgErrors, reprocessCountryLaunchSkip } from './reprocessArgs.js';
 import {
@@ -173,6 +174,8 @@ interface ReportRow {
    * only a warning: it never changes `status`, so the agency's map files go ahead and Studio keeps its last file.
    */
   studioVehicles?: { status: 'built' | 'failed'; ms: number; reason?: string };
+  /** CIV-7280: the exact version of every timetable this agency was built from, its extra feeds included. */
+  timetables?: TimetableUsed[];
 }
 
 class Refusal extends Error {}
@@ -240,14 +243,16 @@ function localArchivePath(fileStem: string): string | null {
   return existsSync(path) ? path : null;
 }
 
-async function readSupplementalFeed(agency: Agency, url: string): Promise<Buffer> {
+async function readSupplementalFeed(agency: Agency, url: string, used: TimetableUsed[]): Promise<Buffer> {
   const index = (agency.supplementalFeedUrls ?? []).indexOf(url);
   const stem = supplementalArchiveStem(agency.slug, index);
   const localPath = localArchivePath(stem);
-  if (localPath) return readFileSync(localPath);
   const archiveKey = agency.lastSupplementalFeeds?.[index]?.rawArchiveKey;
-  const archived = archiveKey ? await r2GetArchiveBuffer(`gtfs/archive/${stem}/${archiveKey}.zip`) : null;
-  return archived ?? downloadFeedBuffer(url);
+  const key = !localPath && archiveKey ? `gtfs/archive/${stem}/${archiveKey}.zip` : null;
+  const archived = key ? await r2GetArchiveBuffer(key) : null;
+  const buf = localPath ? readFileSync(localPath) : archived ?? await downloadFeedBuffer(url);
+  used.push(timetableUsed(stem, archived ? key : null, buf));
+  return buf;
 }
 
 /**
@@ -280,6 +285,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
       ? readFileSync(localPath)
       : pinned ?? await r2GetArchiveBuffer(sourceKey!);
     if (!body) throw new Error(`could not read ${sourceKey ?? localPath}`);
+    const timetables = row.timetables = [timetableUsed(agency.slug, sourceKey, body)];
 
     console.log(`\n${agency.slug}: ${row.sourceKey} (${row.selection})`);
     // The same expiry the publish step reads from index.json (#875): a placeholder calendar
@@ -291,7 +297,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const dateRefusal = feedDateRefusal(feedExpiry, pastWeek ? null : liveExpiryToCompare(sourceKey, agency), agencyTodayYmd(agency), pinned ? agency.expiredFeedPin!.feedExpiry : null, todayYmd);
     if (dateRefusal) throw new Refusal(dateRefusal);
 
-    const supplementalFeeds = await loadSupplementalFeeds(agency, url => readSupplementalFeed(agency, url));
+    const supplementalFeeds = await loadSupplementalFeeds(agency, url => readSupplementalFeed(agency, url, timetables));
     // The safeguard's file date: the archive upload, or for a pinned or local file the agency's record,
     // else the zip's own date (#1253), never the last refresh.
     const fileDate = selected?.uploaded ?? agency.feedObtainedAt ?? await zipFileDate(body, todayYmd) ?? null;
@@ -316,7 +322,7 @@ async function processAgency(agency: Agency, fareOverrides: FareOverrides): Prom
     const sameWeek = live && dropIsDayCountsOnly(live.counts, next.counts)
       ? await sameWeekLiveCounts(agency as AgencyEntry, agency.lastRawArchiveKey, result.serviceWeekStart, message => process.stdout.write(`  ${message}`))
       : null;
-    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
+    gateInputs.set(agency.slug, { sameWeek, calendarSwitch: await calendarSwitchOf(agency, body), candidate: { slug: agency.slug, next, service: { start: feedStart, end: feedExpiry, calendarEnd, feedInfoEnd, liveFeedExpiry: agency.lastFeedExpiry, pinnedExpiry: pinned ? agency.expiredFeedPin!.feedExpiry : null, contact: feedContact, weekdayWithoutTrips: await feedWeekdayServicesWithoutTrips(body, agencyTodayYmd(agency)) }, home: { center: agency.center, names: configNames(agency as unknown as Record<string, unknown>) } }, live });
     // CIV-3115: the timetable key travels with the dates, for timetableChangedAt.
     processedExpiries.set(agency.slug, { feedExpiry: result.feedExpiry, ...(agency.endDateWithoutRoutes?.length
       ? { calendarExpiry: calendarEnd, calendarOnlyEnd: calendarOnlyEnd ?? null, blanketYearEnd: processedDates.blanketYearEnd } // CIV-6256

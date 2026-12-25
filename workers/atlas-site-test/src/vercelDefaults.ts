@@ -6,6 +6,10 @@
 /** On every https answer: the browser uses https by itself for two years. */
 export const HSTS = 'max-age=63072000';
 
+/** On every address but the public one (CIV-7304): search engines leave the page out. */
+export const NOINDEX_HEADER = 'X-Robots-Tag';
+export const NOINDEX_VALUE = 'noindex, nofollow';
+
 /** On every redirect: ask again each time. Without it a browser keeps a 301 or 308 for as long as it likes. */
 export const REDIRECT_CACHE = 'public, max-age=0, must-revalidate';
 
