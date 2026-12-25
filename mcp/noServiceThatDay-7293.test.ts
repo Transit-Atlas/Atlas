@@ -167,4 +167,16 @@ describe('an agency with no route at all that day (Belleville, Saturday, Decembe
     use({ ...DAWSON, feeds: [0, 1] }, { dates: [READ, { ...READ, Saturday: null }] });
     expect(await ask('service_amounts')).not.toHaveProperty('answer');
   });
+
+  it('buses_needed says it too, and keeps its own words for a route that runs that day in another part of it', async () => {
+    const groups = [{ routes: ['11'], scheduled: 1, implied: 1 }], other = [{ routes: ['1'], scheduled: 1, implied: 1 }];
+    const vehicles = async () => ({ feed: 'f', referenceDate: '20261223', periods: { amPeak: [...groups, ...other] }, days: { Saturday: { midday: other }, Sunday: {} } });
+    const ask = async (city: City, route: string) => {
+      use(city);
+      data.useStore({ ...data.currentStore(), vehicles } as unknown as AtlasStore);
+      return (await handlers.buses_needed({ agency: city.name, route, period: 'am peak', day: 'Saturday' }) as { answer: string }).answer;
+    };
+    expect(await ask(VALLEY, '11')).toBe(N.routeNoServiceThatDay('11', 'Valley Transit', 'Saturday', ['Weekday'], null));
+    expect(await ask(VALLEY, '1')).toMatch(/never say it doesn't run then/);
+  });
 });
