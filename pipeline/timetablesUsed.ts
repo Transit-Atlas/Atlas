@@ -42,32 +42,43 @@ export function sameTimetable(a: TimetableUsed, b: TimetableUsed): boolean | nul
 }
 
 export const ALLOW_TIMETABLE_MISMATCH = '--allow-timetable-mismatch';
+/** CIV-7462: --feed-change=<feed>[,<feed>]: the feeds (TimetableUsed.feed) a branch adds, removes or switches on purpose. */
+export const FEED_CHANGE = '--feed-change';
 
 /**
  * An error when any agency both sides processed was read from a different timetable; a warning when a side doesn't say.
  * In GitHub Actions, whose logs are public, the message gives counts only.
+ *
+ * CIV-7462: a feed named in `intended` may differ, and `intended` in the answer says what happened to each one (its name is
+ * already public, in the tag). Only that feed: any other difference is still an error, at the same agency too.
  */
-export function timetableCheck(before: TimetableReport | null, after: TimetableReport | null, namesToo = !process.env.GITHUB_ACTIONS): { error?: string; warning?: string } {
+export function timetableCheck(before: TimetableReport | null, after: TimetableReport | null, namesToo = !process.env.GITHUB_ACTIONS, intended: readonly string[] = []): { error?: string; warning?: string; intended?: string[] } {
   const a = timetablesByAgency(before);
   const b = timetablesByAgency(after);
   const both = [...a.keys()].filter(slug => b.has(slug)).sort();
   const different: string[] = [];
   let unknown = 0;
+  const said = new Map<string, string>();
   for (const slug of both) {
     const x = a.get(slug)!, y = b.get(slug)!;
     const complete = x.complete && y.complete;
     const feeds = new Set([...x.used, ...y.used].map(t => t.feed));
     const same = [...feeds].map(feed => {
       const p = x.used.find(t => t.feed === feed), q = y.used.find(t => t.feed === feed);
-      return p && q ? sameTimetable(p, q) : complete ? false : null;
+      const answer = p && q ? sameTimetable(p, q) : complete ? false : null;
+      if (!intended.includes(feed)) return answer;
+      said.set(feed, answer === null ? 'not fully recorded, so it may or may not differ' : answer ? 'the same on both sides, though the tag says it changes'
+        : !p ? 'read by the change only' : !q ? 'read by the base only' : 'a different timetable on each side');
+      return answer === false ? true : answer;
     });
     if (same.includes(false)) different.push(slug);
     else if (same.includes(null) || !complete) unknown += 1;
   }
+  const listed = intended.length ? { intended: [...new Set(intended)].map(feed => `${feed}: ${said.get(feed) ?? 'not read by any agency both sides built'}`) } : {};
   if (different.length) {
     const names = namesToo ? `: ${different.join(', ')}` : '';
-    return { error: `The two sides read different timetables for ${different.length} of ${both.length} agencies${names}. Their differences may be the timetable, not the code (CIV-7280). To compare them anyway, add ${ALLOW_TIMETABLE_MISMATCH}.` };
+    return { ...listed, error: `The two sides read different timetables for ${different.length} of ${both.length} agencies${names}. Their differences may be the timetable, not the code (CIV-7280). If a feed changes on purpose, name it: ${FEED_CHANGE}=<feed>, or a feed_change=<feed> line in the dryrun/ tag (CIV-7462). To compare them anyway, add ${ALLOW_TIMETABLE_MISMATCH}.` };
   }
-  if (!both.length || unknown) return { warning: `Timetable versions not fully recorded for ${both.length ? `${unknown} of ${both.length}` : 'any'} agencies: a difference there may be the timetable, not the code (CIV-7280).` };
-  return {};
+  if (!both.length || unknown) return { ...listed, warning: `Timetable versions not fully recorded for ${both.length ? `${unknown} of ${both.length}` : 'any'} agencies: a difference there may be the timetable, not the code (CIV-7280).` };
+  return listed;
 }

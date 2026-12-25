@@ -20,6 +20,11 @@ name: "Data: test rebuild (dry run)"
 #   run_at=2026-12-21T06:00:00Z
 # Without one, both sides build as of now.
 #
+# An optional feed_change=<feed> line (CIV-7462), one per feed, names a feed the branch adds, removes or switches on purpose:
+#   feed_change=wmata--supplemental-1
+# (<slug> for the main feed, <slug>--supplemental-<n> for an extra one). The comparison lists it and goes on; a difference in
+# any feed not named still stops it (CIV-7280).
+#
 # Artifacts (kept as rebuild-release.yml keeps them; the route JSON for 2 days):
 #   rebuild-report-dry-run-<run id>-change / -base, rebuild-all-agency-json-<run id>-change / -base
 # A tag on main itself (no change against main) builds one side only, named -change.
@@ -54,6 +59,7 @@ jobs:
       sides: ${{ steps.refs.outputs.sides }}
       feed_base: ${{ steps.refs.outputs.feed_base }}
       tag_base: ${{ steps.refs.outputs.tag_base }}
+      feed_change: ${{ steps.refs.outputs.feed_change }}
       archive_listing: ${{ steps.listing.outputs.artifact }}
       slot: ${{ steps.refs.outputs.slot }}
     steps:
@@ -74,6 +80,7 @@ jobs:
           named=""
           feed_named=""
           run_at_named=""
+          feed_change=""
           # CIV-5047: a lookup that fails, or a base= line that doesn't resolve to a commit, stops the run. Both used to fall
           # back silently to the merge-base with GitHub's main (run 48670028766: base=8c36b75de in the tag, built from
           # 60c5d43a7, so another change's stop-card effect read as this one's). A short sha now resolves.
@@ -105,6 +112,17 @@ jobs:
               echo "$raw"
             }
             run_at_named="$(run_at_of)" || exit 1
+            # CIV-7462: feed_change=<feed> lines, joined by commas; one that isn't a feed's name stops the run before it builds.
+            feed_changes_of() {
+              local feed all=""
+              while IFS= read -r feed; do
+                [[ "$feed" =~ ^[a-z0-9]+(-[a-z0-9]+)*(--supplemental-[1-9][0-9]*)?$ ]] \
+                  || { echo "::error::A feed_change= line in the tag message is not a feed's name (<slug> or <slug>--supplemental-<n>), one per line." >&2; return 1; }
+                all="${all:+$all,}$feed"
+              done < <(printf '%s\n' "$message" | sed -n 's/^feed_change=[[:space:]]*\(.*\)$/\1/p' | sed 's/[[:space:]]*$//')
+              echo "$all"
+            }
+            feed_change="$(feed_changes_of)" || exit 1
           fi
           if [ -n "$named" ]; then
             git merge-base --is-ancestor "$named" "$change" || { echo "::error::base=$named in the tag message is not an ancestor of the tagged commit"; exit 1; }
@@ -138,6 +156,7 @@ jobs:
             echo "sides=$sides"
             echo "feed_base=$feed_base"
             echo "tag_base=$named"
+            echo "feed_change=$feed_change"
           } >> "$GITHUB_OUTPUT"
           echo "slot=$(( GITHUB_RUN_NUMBER % 3 + 1 ))" >> "$GITHUB_OUTPUT"
           {
@@ -147,6 +166,7 @@ jobs:
             echo "- Base on main: \`$base\` ($base_from)"
             echo "- Run date for both: \`$run_at\`"
             [ "$feed_base" = "$base" ] || echo "- Feed switches compared with: \`$feed_base\` (feed_base in the tag)"
+            [ -z "$feed_change" ] || echo "- Feeds that change on purpose: \`$feed_change\` (feed_change in the tag)"
             echo "- $note"
             echo ""
             echo "Artifacts: \`rebuild-report-dry-run-$GITHUB_RUN_ID-<side>\` and \`rebuild-all-agency-json-$GITHUB_RUN_ID-<side>\`, side = change or base."
@@ -266,6 +286,7 @@ jobs:
         env:
           BASE: ${{ needs.plan.outputs.base }}
           TAG_BASE: ${{ needs.plan.outputs.tag_base }}
+          FEED_CHANGE: ${{ needs.plan.outputs.feed_change }}
           CHANGE: ${{ needs.plan.outputs.change }}
         run: |
           set -euo pipefail
@@ -287,7 +308,7 @@ jobs:
           git worktree add --detach tmp/base-src "$BASE"
           [ "$(git -C tmp/base-src rev-parse HEAD)" = "$BASE" ] || { echo "::error::tmp/base-src is not at $BASE"; exit 1; }
           npx tsx scripts/audit/compare-dry-runs.ts --base=tmp/compare/base --change=tmp/compare/change --base-src=tmp/base-src \
-            ${target:+--target="$target"} --out=tmp/compare/summary.md --json=tmp/compare/diffs.json
+            ${target:+--target="$target"} ${FEED_CHANGE:+--feed-change="$FEED_CHANGE"} --out=tmp/compare/summary.md --json=tmp/compare/diffs.json
           cat tmp/compare/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the comparison

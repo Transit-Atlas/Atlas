@@ -54,6 +54,28 @@ describe('dry-run tag run date (CIV-6050)', () => {
   });
 });
 
+describe('a feed that changes on purpose (CIV-7462)', () => {
+  const fn = plan.slice(plan.indexOf('feed_changes_of() {'), plan.indexOf('\n  }', plan.indexOf('feed_changes_of() {')) + 4);
+  const feeds = (message: string) => {
+    try { return { ok: true, out: execFileSync('bash', ['-c', `${fn}\nfeed_changes_of`], { env: { ...process.env, message }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim() }; }
+    catch { return { ok: false, out: '' }; }
+  };
+  it('is read from the tag, one per line, and none are named without one', () => {
+    expect(feeds('base=abc1234\nfeed_change=wmata--supplemental-1\nfeed_change= la-metro ')).toEqual({ ok: true, out: 'wmata--supplemental-1,la-metro' });
+    expect(feeds('base=abc1234\nfeed_base=abc1234')).toEqual({ ok: true, out: '' });
+  });
+  it('stops the run when a line is not a feed\'s name', () => {
+    for (const bad of ['', 'wmata, septa', 'wmata--supplemental-0', 'WMATA', 'wmata; echo x', '--allow-timetable-mismatch', '$(id)']) expect(feeds(`feed_change=${bad}`).ok, bad).toBe(false);
+  });
+  it('reaches the comparison, which never allows every mismatch', () => {
+    expect(wf.jobs.plan.outputs?.feed_change).toBe('${{ steps.refs.outputs.feed_change }}');
+    expect(plan).toContain('echo "feed_change=$feed_change"');
+    expect(compare.env?.FEED_CHANGE).toBe('${{ needs.plan.outputs.feed_change }}');
+    expect(compare.run).toContain('${FEED_CHANGE:+--feed-change="$FEED_CHANGE"}');
+    expect(compare.run).not.toContain('--allow-timetable-mismatch');
+  });
+});
+
 // CIV-7067: GitHub gives us 20 runners; five dry runs (10 of them, for over an hour) held up main's own checks on Dec 23, 2026.
 describe('dry runs leave runners for main (CIV-7067)', () => {
   const build = wf.jobs.build as unknown as { concurrency?: { group: string; queue?: string; 'cancel-in-progress'?: boolean } };
