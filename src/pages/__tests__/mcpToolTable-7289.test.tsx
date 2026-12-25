@@ -1,12 +1,14 @@
 // CIV-7289 (Ryan: "thi sleads to a popup panel instead of the tools page"; "should tool analytics be on the analytic page
-// then"): on Analytics "All N tools" goes to the Tools page, and every tool's figures are a table under the chart for the
-// page's days, most-called first. Testing keeps the popup.
+// then"): on Analytics and Testing "All N tools" goes to the Tools page, and every tool's figures are a table under the chart for the
+// page's days, most-called first.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { Calls } from '../mcp/McpCalls';
 import { MCP_DOCS } from '../../../shared/mcpDocsCopy';
 import { MCP_TOOL_CHART_MIN_CALLS } from '../../../shared/mcpTesters';
+import { SHOW_MORE_RESULTS_LABEL } from '../../../shared/noticeCopy';
+import { MCP_TOOLS_SHOWN } from '../../../shared/rules/limits';
 import { MCP_TOOLS_PATH } from '../../../shared/rules/paths';
 
 const group = (tool: string, calls: number, ms: number) => ({ client: 'claude-ai', tool, version: null, calls, errors: 0, badInput: 0, totalMs: calls * ms, maxMs: ms });
@@ -22,21 +24,24 @@ vi.mock('../../hooks/useFetchJson', () => ({
 }));
 
 const CL = MCP_DOCS.calls;
-const draw = (toolsOnPage: boolean) => render(<MemoryRouter><Calls hostedOnly days={14} toolsOnPage={toolsOnPage} /></MemoryRouter>);
+const draw = () => render(<MemoryRouter><Calls hostedOnly days={14} /></MemoryRouter>);
 
-describe('the tools table on Analytics (CIV-7289)', () => {
+describe('the tools table on Analytics and Testing (CIV-7289)', () => {
   it('links "All N tools" to the Tools page and shows every tool of the page\'s days, most-called first', () => {
-    draw(true);
+    draw();
     expect(screen.getByRole('link', { name: CL.allTools(inDays.length) })).toHaveAttribute('href', MCP_TOOLS_PATH);
     expect(screen.queryByRole('button', { name: CL.allTools(inDays.length) })).toBeNull();
     const table = screen.getByRole('table', { name: CL.tool });
     expect(within(table).getAllByRole('rowheader').map(c => c.textContent)).toEqual(['busy_fast', 'middle', 'quiet_slow']);
   });
 
-  it('leaves Testing with its popup and no table on the page', () => {
-    draw(false);
-    expect(screen.queryByRole('table', { name: CL.tool })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: CL.allTools(inDays.length) }));
-    expect(within(screen.getByRole('dialog')).getByRole('table', { name: CL.tool })).toBeInTheDocument();
+  it('shows the most-called few, then the rest on "Show more results"', () => {
+    inDays.push(...Array.from({ length: MCP_TOOLS_SHOWN }, (_, i) => group(`extra_${i}`, 1, 5)));
+    draw();
+    const rows = () => within(screen.getByRole('table', { name: CL.tool })).getAllByRole('rowheader').length;
+    expect(rows()).toBe(MCP_TOOLS_SHOWN);
+    fireEvent.click(screen.getByRole('button', { name: SHOW_MORE_RESULTS_LABEL }));
+    expect(rows()).toBe(inDays.length);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

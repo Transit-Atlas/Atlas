@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MCP_TESTERS_API_URL, MCP_TOOL_CHART_MIN_CALLS, usageWindowStartIso } from '../../../shared/mcpTesters';
 import { countText, percentText } from '../../../shared/numberText';
 import { MCP_CHECKS_KEY, MCP_UNKNOWN_APP_KEY, mcpClientKey } from '../../../shared/mcpTestTally';
 import { callTotals, hostedVersionRows, MCP_OTHER_APPS_KEY, toolsToName, withOtherApps, type McpCallTotal, type McpCallsResponse, type McpVersionRow } from '../../../shared/mcpCallLog';
-import { MCP_VERSIONS_SHOWN } from '../../../shared/rules/limits';
+import { MCP_TOOLS_SHOWN, MCP_VERSIONS_SHOWN } from '../../../shared/rules/limits';
 import { MCP_DOCS as C } from '../../../shared/mcpDocsCopy';
 import { included, MCP_INCLUDES, type McpInclude } from '../../../shared/mcpInclude';
-import { closeLabel } from '../../../shared/noticeCopy';
+import { SHOW_MORE_RESULTS_LABEL } from '../../../shared/noticeCopy';
 import { MISSING_VALUE } from '../../../shared/missingValue';
 import { shortDate } from '../../../shared/dateText';
 import { MCP_TOOLS_PATH } from '../../../shared/rules/paths';
@@ -15,14 +15,14 @@ import ScatterPlot from '../../components/charts/ScatterPlot';
 import Tabs from '../../components/ui/Tabs';
 import DataTable, { figureColumn, nameColumn, type DataTableColumn } from '../../components/ui/DataTable';
 import ScrollX from '../../components/ui/ScrollX';
-import ExpandDialog from '../../components/ui/ExpandDialog';
+import Pill from '../../components/ui/Pill';
 import ArrowLink from '../../components/ui/ArrowLink';
-import { CARD_NOTE, EXPAND_DIALOG_WIDTH } from '../../styles';
+import { CARD_NOTE } from '../../styles';
 import { useFetchJson } from '../../hooks/useFetchJson';
 import { PHONE_MEDIA_QUERY, useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMcpFiguresReadReport } from '../McpPageLayout';
 import { CHART_PANEL_PADDED } from '../pageStyles';
-import { PARAGRAPH, TT, clientName } from './mcpShared';
+import { ACTION_PILL, PARAGRAPH, TT, clientName } from './mcpShared';
 import PageLoadState from '../../components/ui/PageLoadState';
 
 /** CIV-5532: the MCP Analytics page's Calls section (per app, per version, and the tools scatter), split out of McpDocsPage. */
@@ -41,10 +41,7 @@ function clientCell(t: McpCallTotal) {
  */
 const TOOL_CHART_HEIGHT = 190;
 
-/** CIV-7289: `onPage` (Analytics), the link goes to the Tools page and the full table is on the page, so there is no popup. */
-function ToolScatter({ tools, columns, days, onPage }: { tools: McpCallTotal[]; columns: DataTableColumn<McpCallTotal>[]; days: number | null; onPage: boolean }) {
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+function ToolScatter({ tools, days }: { tools: McpCallTotal[]; days: number | null }) {
   // CIV-6955: on a phone a dot's popup doesn't fit in the short chart, so there it keeps the chart's own height.
   const phone = useMediaQuery(PHONE_MEDIA_QUERY);
   const min = MCP_TOOL_CHART_MIN_CALLS;
@@ -59,9 +56,7 @@ function ToolScatter({ tools, columns, days, onPage }: { tools: McpCallTotal[]; 
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <p className={CARD_NOTE}>{title}</p>
         {/* CIV-7289 (Ryan: "thi sleads to a popup panel instead of the tools page"). */}
-        {onPage
-          ? <ArrowLink href={MCP_TOOLS_PATH} tone="inline" size="xs">{CL.allTools(tools.length)}</ArrowLink>
-          : <ArrowLink as="button" tone="inline" size="xs" onClick={() => setOpen(true)}>{CL.allTools(tools.length)}</ArrowLink>}
+        <ArrowLink href={MCP_TOOLS_PATH} tone="inline" size="xs">{CL.allTools(tools.length)}</ArrowLink>
       </div>
       {shown.length ? (
         <ScatterPlot
@@ -79,19 +74,13 @@ function ToolScatter({ tools, columns, days, onPage }: { tools: McpCallTotal[]; 
           points={shown.map(t => ({ key: t.key ?? '', label: t.key ?? '', x: t.calls, y: t.averageMs, sentence: CL.toolDot(t.calls, CL.ms(t.averageMs), rate(t)), note: TOOL_SUMMARIES[t.key ?? ''] }))}
         />
       ) : <p className={CARD_NOTE}>{days == null ? CL.noToolsWithCallsAllTime(min) : CL.noToolsWithCalls(min, days)}</p>}
-      {open && (
-        <ExpandDialog title={CL.allTools(tools.length)} ariaLabel={CL.allTools(tools.length)} closeLabel={closeLabel(CL.allTools(tools.length))} onClose={close} width={EXPAND_DIALOG_WIDTH}>
-          <div className="mt-4"><ScrollX><DataTable layout="page" columns={columns} rows={tools} rowKey={t => t.key ?? ''} caption={CL.tool} /></ScrollX></div>
-        </ExpandDialog>
-      )}
     </div>
   );
 }
 
 /** CIV-5775: `hostedOnly` leaves this Mac's local log out of every table (Analytics: people on External links only). */
 /** CIV-5978: `days`, the page's day choice: the tools chart counts those days only. */
-/** CIV-7289: `toolsOnPage` (Analytics), every tool's figures are a table on the page, under the chart. */
-export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days, toolsOnPage = false }: { include?: readonly McpInclude[]; hostedOnly?: boolean; days?: number; toolsOnPage?: boolean }) {
+export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days }: { include?: readonly McpInclude[]; hostedOnly?: boolean; days?: number }) {
   const load = useFetchJson(`${MCP_TESTERS_API_URL}?calls=1`, d => d as McpCallsResponse);
   const windowed = useFetchJson(days ? `${MCP_TESTERS_API_URL}?calls=1&since=${encodeURIComponent(usageWindowStartIso(days))}` : null, d => d as McpCallsResponse);
   // CIV-6102: tell the page when these figures were read, once they are usable (the windowed chart read counts too).
@@ -103,6 +92,7 @@ export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days, toolsO
   useEffect(() => { readAts.forEach(r => { if (r) reportReadAt(r); }); }, [readAts.join(','), reportReadAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const [view, setView] = useState<'app' | 'version'>('app');
   const [allVersions, setAllVersions] = useState(false);
+  const [allTools, setAllTools] = useState(false);
   const [openVersion, setOpenVersion] = useState<string | null>(null);
   if (load.state === 'loading') return <PageLoadState state="loading" what="calls" loading={C.testers.loading} onRetry={load.retry} />;
   const res = load.data;
@@ -157,6 +147,7 @@ export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days, toolsO
   // CIV-5978: the chart's tools over the page's days, once the windowed totals are in and cover them; until then all time.
   const win = windowed.state !== 'loading' && windowed.data?.since ? windowed.data : null;
   const chartTools = win ? callTotals([...(win.hosted ?? []), ...(hostedOnly ? [] : win.local ?? [])].filter(g => included(include, g.tags)), 'tool') : byTool;
+  const toolRows = [...chartTools].sort((a, b) => b.calls - a.calls);
   return (
     <>
       <p className={PARAGRAPH}>{hostedOnly ? CL.introHosted : CL.intro}</p>
@@ -175,12 +166,12 @@ export function Calls({ include = MCP_INCLUDES, hostedOnly = false, days, toolsO
         </>
       )}
       {/* CIV-4928 (Ryan: "a graph w the top 10 or smth in a scatter plot format then u can click to see the full list in a popup"):
-          the tools as dots, calls across and average time up; the full table opens in the shared dialog. */}
-      <div className="mt-6"><ToolScatter tools={chartTools} columns={toolColumns} days={win ? days ?? null : null} onPage={toolsOnPage} /></div>
-      {/* CIV-7289 (Ryan: "should tool analytics be on the analytic page then"): the popup's table, most-called first. */}
-      {toolsOnPage && (
-        <div className="mt-6"><ScrollX><DataTable layout="page" columns={toolColumns} rows={[...chartTools].sort((a, b) => b.calls - a.calls)} rowKey={t => t.key ?? ''} caption={CL.tool} /></ScrollX></div>
-      )}
+          the tools as dots, calls across and average time up. */}
+      <div className="mt-6"><ToolScatter tools={chartTools} days={win ? days ?? null : null} /></div>
+      {/* CIV-7289 (Ryan: "should tool analytics be on the analytic page then"): every tool's figures are on the page, under
+          the chart, for the same days and most-called first; the popup that held them is gone. */}
+      <div className="mt-6"><ScrollX><DataTable layout="page" columns={toolColumns} rows={allTools ? toolRows : toolRows.slice(0, MCP_TOOLS_SHOWN)} rowKey={t => t.key ?? ''} caption={CL.tool} /></ScrollX></div>
+      {!allTools && toolRows.length > MCP_TOOLS_SHOWN && <p className="mt-3"><Pill {...ACTION_PILL} onClick={() => setAllTools(true)}>{SHOW_MORE_RESULTS_LABEL}</Pill></p>}
     </>
   );
 }

@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **“All tools” on MCP Analytics opens the Tools page, and each tool’s figures are on the page itself**: the link opened a pop-up instead.
+- **“All tools” on MCP Analytics and Testing opens the Tools page, and each tool’s figures are on the page itself**: the link opened a pop-up instead.
 - **The MCP tools chart names only a few tools, with no long lines**: names and lines crowded the chart; the others show when you point at or tap their dot.
 - **A shared map link's preview no longer falls back to the city's ready-made picture because of a robot check**: Cloudflare could take our own picture maker for a robot and refuse it the map data.
 - **A visit during a site update no longer leaves the map blank afterwards**: a browser that asked for the page's code while it was being replaced kept the “not found” for a year.

@@ -28,7 +28,7 @@ describe('MCP Analytics and Testing (CIV-5775)', () => {
 
   it('Analytics reads the hosted server only: no local log, no test rounds, no Include menu', () => {
     const page = src('../McpAnalyticsPage.tsx');
-    expect(page).toMatch(/<Calls include=\{ANALYTICS_INCLUDE\} hostedOnly( days=\{days\})? toolsOnPage \/>/);
+    expect(page).toMatch(/<Calls include=\{ANALYTICS_INCLUDE\} hostedOnly( days=\{days\})? \/>/);
     expect(page).not.toMatch(/useLiveMcpTestTally|McpTestTallyTabs|useInclude|MenuButton/);
     expect(EXTERNAL_QUESTIONS_SQL).toMatch(/COALESCE\(t\.kind, ''\) != 'internal' AND/);
   });
