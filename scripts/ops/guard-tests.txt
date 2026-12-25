@@ -188,6 +188,7 @@ scripts/__tests__/findRuleBugs-7185.test.ts
 scripts/__tests__/ghAppRead-6288.test.ts
 scripts/__tests__/ghWait-5567.test.ts
 scripts/__tests__/hangRetry-6344.test.ts
+scripts/__tests__/guardTimeout-7390.test.ts
 scripts/__tests__/healthCheck-4710.test.ts
 scripts/__tests__/hiddenFailures-6103.test.ts
 scripts/__tests__/historyAgencyListBuild-5884.test.ts
@@ -226,6 +227,8 @@ scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
 scripts/__tests__/mergeLock-6662.test.ts
 scripts/__tests__/mergeReady.test.ts
+scripts/__tests__/mergeRestGroups-7390.test.ts
+scripts/__tests__/mergeTimeoutRerun-7390.test.ts
 scripts/__tests__/mergeReadyCloud.test.ts
 scripts/__tests__/mondayRefreshStart-6237.test.ts
 scripts/__tests__/moveTeamIssue-5399.test.ts

@@ -19,16 +19,14 @@ describe('batch check workflow (CIV-4414)', () => {
     expect(code).toContain(`npx vitest run --shard=\${{ matrix.shard }}/${shards.length}`);
   });
 
-  it('runs every pre-push check and the .vercelignore build', () => {
-    for (const step of [
-      'npm run -s typecheck',
-      'npm run typecheck:workers',
-      'npm run check:unused',
-      'npm run check:agency-index',
-      'npm run check:line-counts',
-      'node scripts/audit/check-duplicates.mjs',
-      'npm run check:vercel',
-    ]) expect(code).toContain(step);
+  // CIV-7390: the list was retyped here, so three checks the merge ran were missing from the pre-push one and nothing said so.
+  it('runs every check the merge check runs, and the .vercelignore build (CIV-7390)', () => {
+    const lib = readFileSync('scripts/ops/merge-batch-lib.sh', 'utf8');
+    const checks = [...lib.matchAll(/^\s*(?:if .*then )?run "\$heavy" (.*?) \|\|/gm)].map(m => m[1]);
+    expect(checks.length).toBeGreaterThan(8);
+    // Whole commands: "npm run typecheck" is also the start of "npm run typecheck:workers", so a missing one would still be found.
+    const runs = code.split('\n').map(line => line.trim().replace(/^(- )?run: /, '').replaceAll(' -s ', ' '));
+    for (const check of checks) expect(runs).toContain(check.replace(' -s ', ' '));
   });
 
   it('installs before the build check, whose map check needs the packages in the checkout (CIV-7197)', () => {
