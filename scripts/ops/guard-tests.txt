@@ -35,6 +35,7 @@ mcp/directionLast-1595.test.ts
 mcp/docsMethods.test.ts
 mcp/emptyReasons-5509.test.ts
 mcp/endsAfter-5536.test.ts
+mcp/everyOptionRead-5488.test.ts
 mcp/historyTwoDates-4791.test.ts
 mcp/inputErrors-1523.test.ts
 mcp/lateStopsVsRoute-5494.test.ts
