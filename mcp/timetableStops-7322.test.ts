@@ -79,6 +79,13 @@ describe('a route whose rows carry no stop list gets its stops from the timetabl
     expect(first).not.toContain('Short Town');
     expect(first).not.toContain('Far City');
   });
+  it('keeps the rows\' own sign where the timetable writes the route number into it (River Valley 421)', async () => {
+    const own = [{ ...rows[0]!, headsign: 'FF RD Express' }, rows[1]!];
+    use({ timetableIndex: async () => ({ v: 1, shards: 1, routes: [['199', '199'], ['20', '20']], headsigns: ['199-FF RD Express'], tripDirections: [0, 0, 0, 1, 0, 0], trips: [[0, 0, 1, 3, 398], [0, 0, 1, 3, 930], [0, 0, 1, 2, 600], [0, -1, 1, 2, 433], [0, -1, 2, 2, 500], [1, -1, 1, 2, 700]] }) });
+    const [first] = await stopsInOrderOf({ slug: 'redwood' } as never, 'Weekday', { rows: own, shortName: '199', longName: 'Fort Smith' } as unknown as RouteRows, await timetableStopsFor('redwood', ['199'], 'Weekday', own));
+    expect(first!.direction).toContain('FF RD Express');
+    expect(first!.direction).not.toContain('199');
+  });
   it('reads a direction whose only listed row has no trips that day', () => {
     expect([...directionsWithoutStops([{ ...rows[0]!, stopOrder: ['A', 'C'], departuresInDay: 0 }, rows[0]!])]).toEqual([0]);
   });

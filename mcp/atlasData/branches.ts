@@ -412,7 +412,10 @@ export async function stopsInOrderOf(agency: CatalogAgency, day: DayType, r: Rou
   // spelling where a row has it; with no sign, by the direction's rows where they agree, so one branch's name never heads another's stops.
   const signFor = (p: TimetablePattern) => {
     const signs = [...new Set(rows.filter(row => Number(row.directionId ?? '0') === p.directionId).map(row => row.headsign as string | undefined))];
-    return p.headsign ? signs.find(h => h?.toLowerCase() === p.headsign!.toLowerCase()) ?? p.headsign : signs.length === 1 ? signs[0] : undefined;
+    if (!p.headsign) return signs.length === 1 ? signs[0] : undefined;
+    // The timetable may write the route's number into the sign (River Valley's "421-FF RD Express"), which its rows leave off.
+    const place = (h: string | undefined) => branchPlaceName(h, r.shortName ?? '', r.longName ?? null).toLowerCase();
+    return signs.find(h => h?.toLowerCase() === p.headsign!.toLowerCase()) ?? signs.find(h => !!place(h) && place(h) === place(p.headsign!)) ?? p.headsign;
   };
   const listed = [...rows, ...(fromTimetable?.patterns ?? []).map(p => ({ ...p, headsign: signFor(p) }))];
   return nowDirections(listed as unknown as NowRouteRow[], placed, null).map(d => {
