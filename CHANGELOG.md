@@ -17,6 +17,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The map's Day and Time's "Now" follow the clock where the map is looking**: Day could read your own day, keep yesterday's past 6 AM or stick on Saturday after a first Saturday visit; with no agency in view, Now is greyed out.
 - **"Combine shared stretches" is a Settings switch on the map, off to start**: it colours a shared street by its routes' combined service where an agency in view has the data, so a planner sees the real wait there.
 - **A frequency filter no longer hides, breaks or cuts short parts of some lines**: one long wait or a lone stop could decide it (TransLink 640, Metro Transit 54, TTC 123).
+- **Opening a route keeps its most frequent line on top**: a grey line for a few short trips could cover it (TTC 320 overnight, every 15 minutes, drew grey for three early buses).
 - **A frequency filter dims and draws the right versions of a route**: a line that met it could fade with one that only partly did (Pace 331), and picking a route could draw its slower branches too (Metro Transit 54).
 - **The map says when your filters hide every route in view**: it sat blank, which read as broken; it now says so, with a button to show all routes.
 - **The "% match" figure leaves out routes the map has hidden as irregular**: a few hidden routes were still counted (Space Coast 25 in the weekday AM peak: 60% where half the routes were drawn).
