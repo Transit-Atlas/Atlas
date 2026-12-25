@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compareOutputs, emptyTally, excerpt, failures, mergeTallies, stable, type Line } from '../card-compare/diffOutputs';
-import { sampleStops } from '../card-compare/mcpOutputs';
+import { refusedQuestion, samplePlaces, sampleStops } from '../card-compare/mcpOutputs';
+import { MCP_ANSWER_NOTES } from '../../../mcp/answerNotes';
 
 const run = (base: Line[], change: Line[]) => { const t = emptyTally(); compareOutputs(t, 'agency', base, change); return t; };
 const row: Line = ['card rows', 'route 1|Weekday|midday', 'every 10 min'];
@@ -43,5 +44,15 @@ describe('CIV-6984: card-compare', () => {
   it('asks stop_frequency at the first, middle and last stop of each longest pattern', () => {
     const f = (stopOrder: string[]) => ({ properties: { routeId: '1', routeShortName: '1', day: 'Weekday', stopOrder } });
     expect(sampleStops([f(['a', 'b']), f(['a', 'b', 'c', 'd'])]).get('1|Weekday')).toEqual({ route: '1', stops: ['a', 'c', 'd'] });
+  });
+  it('a question a tool turns down for its words is not an answer', () => {
+    expect(refusedQuestion(MCP_ANSWER_NOTES.badArgument('period', 'amPeak', 'one of AM peak, Midday'))).toBe(true);
+    expect(refusedQuestion('Give ends_before, ends_after or starts_after as a clock time, such as "22:00".')).toBe(true);
+    expect(refusedQuestion('{"agency": "TTC", "routes": []}')).toBe(false);
+  });
+  it('asks routes_near at stop names spread over the list', () => {
+    const stop = (n: number) => ({ properties: { stopId: String(n), stopName: `Stop ${String(n).padStart(2, '0')}` } });
+    expect(samplePlaces(Array.from({ length: 10 }, (_, n) => stop(n)))).toEqual(['Stop 00', 'Stop 02', 'Stop 04', 'Stop 06', 'Stop 08']);
+    expect(samplePlaces([stop(1), stop(1)])).toEqual(['Stop 01']);
   });
 });
