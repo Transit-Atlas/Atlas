@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio gives the real wait when you change between two routes**: apps often answered with how often the second route runs, so getting off TTC's 35 Jane for Line 1 at Pioneer Village read about 4 minutes, not 1.
 - **The MCP no longer says a route had "no service" in a past year when Atlas only has no figure for it**: its year-by-year network answer also counted such routes as running, though History mostly can't tell.
 - **Analytics’ filter choices line up under their bars**: they sat on the left under each filter’s name.
 - **A data update now stops when an agency's live file can't be read**: it compared the new timetable with an unpublished copy instead, which could hide a big loss of service.
