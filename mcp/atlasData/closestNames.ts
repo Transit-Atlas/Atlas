@@ -91,11 +91,19 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   if (ownAgency) return MCP_ANSWER_NOTES.routeIsAgency(route, agency.name, ownAgency.name);
   const ownName = await agencyOwnNameNote(agency, route);
   if (ownName) return ownName;
-  const ids: string[] = [], days: DayType[] = [];
-  for (const d of DAY_TYPES) { const r = d === day ? null : await findRouteOn(agency, route, d); if (r) { ids.push(...r.routeIds); days.push(d); } }
+  const ids: string[] = [], days: DayType[] = [], matched = new Map<string, boolean>(), q = route.trim().toLowerCase();
+  for (const d of DAY_TYPES) {
+    const r = d === day ? null : await findRouteOn(agency, route, d);
+    if (!r) continue;
+    ids.push(...r.routeIds); days.push(d);
+    matched.set(routeName(agency, r.shortName, r.longName), [r.shortName, r.name, r.longName ?? '', ...r.routeIds].some(n => n.toLowerCase() === q));
+  }
+  // "Doesn't run on Saturdays" is said of the route it was read from: the words typed where they are its own name, number or id, else the name of
+  // the one route they matched. Words that match different routes on different days get the careful answer below.
+  const exact = [...matched.values()].every(Boolean);
   // CIV-7331: another route its name also fits that day is named as its own, never as the one asked for.
   const similar = MCP_ANSWER_NOTES.similarRoute(route, day, await similarRouteOn(agency, route, day));
-  const none = await routeNoServiceNote(agency, route, ids, day, days);
+  const none = !exact && matched.size > 1 ? null : await routeNoServiceNote(agency, exact ? route : [...matched.keys()][0], ids, day, days);
   if (none) return none + similar;
   const otherDays = await otherDaysNote(agency, route, day, async d => await findRouteOn(agency, route, d) != null);
   if (otherDays) return otherDays + similar;

@@ -54,6 +54,12 @@ describe('a route with no service on the day asked (#2299)', () => {
     expect(text).not.toMatch(/[Nn]ever say/);
   });
 
+  it('names the route it matched when the words typed aren\'t its own name, so no other route is said not to run', async () => {
+    const asked = async (typed: string) => note(use({ ...VALLEY, routes: [['11', '11', WEEKDAY], ['1', '1', WEEKDAY | SATURDAY]] }), typed, 'Saturday');
+    expect(await asked('Line 11')).toMatch(/^Route "11[^"]*" doesn't run on Saturdays at Valley Transit/);
+    expect(await asked('11')).toMatch(/^Route "11" doesn't run on Saturdays at Valley Transit/);
+  });
+
   it('names the date where only the week read has none (Belleville 1, Saturday, December 26)', async () => {
     const text = await note(use(BELLEVILLE), '1', 'Saturday');
     expect(text).toBe(N.routeNoServiceThatDay('1', 'Belleville Transit', 'Saturday', ['Weekday', 'Sunday'], 'Sat, Dec 26'));
