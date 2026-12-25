@@ -84,7 +84,7 @@ const today = obs(o0), withFix = obs(o1);
 if (!today.length || !withFix.length) throw new Error('no saved starts to read: run live-analyze.sh with LIVE_TRIP_RECORD=1');
 const window = onTimeWindow(today[0]?.agency);
 const kind = (t, due) => delayStatus((t - due) / 60, window);
-const table = (name, files) => { const n = { early: 0, on_time: 0, late: 0 }; for (const j of files) for (const r of j.runs) for (const s of r.stops) if (s.tripStart) n[delayStatus(s.delaySec / 60, window)]++; const all = n.early + n.on_time + n.late; say(`starts ${name}: ${all} counted, early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(1)}%), late ${n.late}`); return { all, onTime: n.on_time }; };
+const table = (name, files) => { const n = { early: 0, on_time: 0, late: 0 }; for (const j of files) for (const r of j.runs) for (const s of r.stops) if (s.tripStart) n[delayStatus(s.delaySec / 60, window)]++; const all = n.early + n.on_time + n.late; say(`starts ${name}: ${all} counted, early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(1)}%), late ${n.late}`); return { all, onTime: n.on_time, n }; };
 table('today', today); const fixed = table('with the fix', withFix);
 // The same share where some starts keep today's early time instead (Strategy, 2026-12-25): each stops being on time.
 export const shareWithout = ({ all, onTime }, k) => ({ asBuilt: 100 * onTime / all, kept: 100 * (onTime - k) / all });
@@ -101,10 +101,25 @@ say(`early to on time after a pause under 2 minutes 25 to 100 m on: ${hid.length
 // Only those the table counts: found there by the second they left and how late that was. The rest (other days, dropped trips) aren't in its share.
 const inTable = new Map();
 for (const f of withFix) for (const r of f.runs) for (const x of r.stops) if (x.tripStart) { const k = `${Math.round(x.t)}|${Math.round(x.delaySec)}`; inTable.set(k, (inTable.get(k) ?? 0) + 1); }
-const counted = hid.filter(stoodFirst).filter(r => { const k = `${Math.round(r.n)}|${Math.round(r.n - r.due)}`, n = inTable.get(k) ?? 0; if (n) inTable.set(k, n - 1); return n > 0; }).length;
+// A fresh reader per question, since two runs can share a second and a delay.
+const reader = () => { const left = new Map(inTable); return r => { const k = `${Math.round(r.n)}|${Math.round(r.n - r.due)}`, n = left.get(k) ?? 0; if (n) left.set(k, n - 1); return n > 0; }; };
+const stood = hid.filter(stoodFirst), counted = stood.filter(reader()).length;
 const sh = shareWithout(fixed, counted);
-say(`on-time share with the fix ${sh.asBuilt.toFixed(2)}%; with those that stood at the stop first keeping today's time ${sh.kept.toFixed(2)}%; apart ${(sh.asBuilt - sh.kept).toFixed(3)} of a point; of those starts ${counted} are in the table, ${hid.filter(stoodFirst).length - counted} not (window ${JSON.stringify(window)})`);
-some(hid.filter(stoodFirst), label === 'agency 1' ? 10 : 3).forEach((r, i) => say(`early to on time ${i + 1}: waited ${wait(r.pts, r.n).sec} s at ${wait(r.pts, r.n).place} m, nearest signal ${r.signalM ?? '?'} m; ${line(r)}`));
+say(`on-time share with the fix ${sh.asBuilt.toFixed(2)}%; with those that stood at the stop first keeping today's time ${sh.kept.toFixed(2)}%; apart ${(sh.asBuilt - sh.kept).toFixed(3)} of a point; of those starts ${counted} are in the table, ${stood.length - counted} not (window ${JSON.stringify(window)})`);
+// The narrower fix (Strategy, 2026-12-25): a bus that stood at its first stop and left keeps that time, early or not. Every changed start of that kind goes
+// back to today's time, whichever way it moved. Two readings: only where the second wait was 25 to 100 m on and under 2 minutes, or any second wait 25 m or more on.
+const goBack = (t, list, isIn) => { const n = { ...t.n }; let k = 0; for (const r of list) if (r.due != null && Math.abs(r.o - r.due) <= 3600 && isIn(r)) { n[kind(r.n, r.due)]--; n[kind(r.o, r.due)]++; k++; } return { n, k }; };
+{ const t = goBack({ n: { early: 1, on_time: 2, late: 1 } }, [{ due: 1000, o: 700, n: 1000 }, { due: 1000, o: 1000, n: 2000 }, { due: 1000, o: 700, n: 1000, out: true }], r => !r.out); if (JSON.stringify(t) !== '{"n":{"early":2,"on_time":2,"late":0},"k":2}') { say('stopped: the made-up narrower fix reads wrong'); process.exit(1); } }
+const further = changed.filter(r => { const w = wait(r.pts, r.n); return w && w.place >= 25 && stoodFirst(r); });
+for (const [name, list] of [['a second wait 25 to 100 m on and under 2 minutes', lights.filter(stoodFirst)], ['any second wait 25 m or more on', further]]) {
+  const { n, k } = goBack(fixed, list, reader()), all = n.early + n.on_time + n.late;
+  say(`narrower fix, ${name}: ${list.length} starts go back to today's time, ${k} of them in the table; early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(2)}%), late ${n.late}; against ${sh.asBuilt.toFixed(2)}% as built`);
+}
+// Over 0.1 of a point apart, every such start is printed to be read by hand, or a random 40 (the same ones each run).
+const dice = r => { let h = 2166136261; for (const c of `${r.o}|${r.n}|${r.p}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822519); return (h ^ (h >>> 13)) >>> 0; };
+const toRead = sh.asBuilt - sh.kept > 0.1 ? [...stood].sort((a, b) => dice(a) - dice(b)).slice(0, 40) : some(stood, 3);
+const full = r => r.pts.filter(p => p[0] >= r.o - 420 && p[0] <= r.n + 240).map(p => `${min(p[0] - r.n)}:${p[1]}`).join(' ');
+toRead.forEach((r, i) => say(`to read ${i + 1} of ${toRead.length}: waited ${wait(r.pts, r.n).sec} s at ${wait(r.pts, r.n).place} m, nearest signal ${r.signalM ?? '?'} m, ${samePlace(r)} other changed starts waited there; old ${min(r.o - r.due)} min, new ${min(r.n - r.due)} min against the timetable; old time ${min(r.o - r.n)} min before the new one; metres past the stop by minutes after the new time: ${full(r)}`));
 
 // Trip times, both ways, by route and direction.
 const by = new Map();
