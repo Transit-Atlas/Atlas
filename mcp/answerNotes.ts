@@ -608,7 +608,7 @@ export const MCP_ANSWER_NOTES = {
    */
   tripsOutsidePeriods: (times: readonly string[], from: string, to: string) =>
     `Includes ${times.length} ${times.length === 1 ? 'trip' : 'trips'} leaving outside Atlas's periods (${from} to ${to} the next morning), at ${joinList([...times])}; stop and route figures read the periods only, so they count ${times.length} fewer.`,
-  tripLeaves: 'Where only a few trips run, the time each one leaves the first stop is listed. Give those times, not only how many there are.',
+  tripLeaves: 'Where only a few trips run, the time each one leaves the stop asked about is listed. Give those times, not only how many there are.',
   tripTime: (TRIP_TIME_ONE_WAY: string) => `Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. ${TRIP_TIME_ONE_WAY}`,
   // CIV-5509 (#1711 E1, E2, E3): an empty trip_time, combined_frequency or service_amounts answer names the filter that emptied it.
   tripTimeNoRoute: (asked: readonly string[], serving: readonly string[], near: readonly string[]) => `No route ${joinList([...asked])} serves both stops; ${serving.length === 1 ? 'this one does' : 'these do'}: ${serving.join('; ')}.${near.length ? ` Atlas has no route named ${joinList([...asked])} here.${MCP_ANSWER_NOTES.closestNames(near)}` : ''}`,

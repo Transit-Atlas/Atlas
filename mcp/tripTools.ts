@@ -190,9 +190,9 @@ export function tripHeader(ags: ReadonlyArray<{ label: string; scheduleEnds?: st
   };
 }
 
-/** When each trip leaves the first stop, where too few run for a figure by the hour to say it: Atlas's minimum for a number (HEADLINE_MIN_DEPARTURES) or fewer. */
-export const leavesOf = (runs: ReadonlyArray<{ start: number }>): { leaves?: string[] } =>
-  runs.length > 0 && runs.length <= HEADLINE_MIN_DEPARTURES ? { leaves: [...runs].sort((a, b) => a.start - b.start).map(x => serviceClock(x.start)) } : {};
+/** When each trip leaves the stop asked about, where the hours don't say it: Atlas's minimum for a number (HEADLINE_MIN_DEPARTURES) or fewer run, or no hour has a figure (one bus an hour). */
+export const leavesOf = (runs: ReadonlyArray<{ start: number }>, hourHasFigure: boolean): { leaves?: string[] } =>
+  runs.length > 0 && (runs.length <= HEADLINE_MIN_DEPARTURES || !hourHasFigure) ? { leaves: [...runs].sort((a, b) => a.start - b.start).map(x => serviceClock(x.start)) } : {};
 
 export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   trip_time: async (args) => {
@@ -210,7 +210,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
         route, trips: inWindow.length,
         ...(inWindow.some(x => x.flagged) ? { flaggedTrips: inWindow.filter(x => x.flagged).length } : {}),
         // CIV-7343 (Atlas-Internal#2312): GO's one weekday trip to Niagara Falls read "1 trip", with no hour and no time.
-        ...leavesOf(inWindow),
+        ...leavesOf(inWindow, !!s && Object.keys(s.byHour).length > 0),
         ...trips.runsRange(inWindow.map(x => x.minutes)),
         byHour: s ? Object.entries(s.byHour).map(([h, m]) => ({ leaving: data.serviceHourRange(+h), minutes: m })) : [],
         ...outsidePeriodsNote(inWindow),
