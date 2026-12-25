@@ -247,6 +247,8 @@ describe('the two records', { timeout: 120_000 }, () => {
     expect(ask('--diff', '--replace')).toMatchObject({ status: 1, stderr: expect.stringContaining('too small') });
     // A new full review that passed settles it, and a later short one can start.
     passFirst('--replace');
+    // The full review's brief names what the short one found.
+    expect(readFileSync(join(repo, FIRST.replace(/\.json$/, '.md')), 'utf8')).toContain('- too small');
     commit(card('Many buses run'));
     expect(ask('--diff').status).toBe(0);
   });

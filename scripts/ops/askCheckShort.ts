@@ -40,6 +40,9 @@ export function readShort(item: string): ShortRecord | null {
 }
 export const shortHasAnswers = (s: ShortRecord): boolean => Boolean(s.kind || s.fixes.trim() || s.sameWorkings !== null || s.result || s.saw.trim()
   || s.reaches.some(r => r.saw.trim()) || s.differences.length || s.noDifferences || s.fullReview.trim());
+/** What a short review found wrong, or why its reviewer wanted a full one. */
+export const shortFindings = (s: ShortRecord | null): string[] =>
+  s ? [s.result === 'FAIL' ? s.saw : '', ...s.differences.map(d => d.what), s.fullReview].map(w => w.trim()).filter(Boolean) : [];
 
 // ---------- What kind of change it is ----------
 

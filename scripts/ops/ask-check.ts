@@ -16,7 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, sourceText, stillOpen } from './askCheck';
 import { branchChange, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir } from './askCheckGit';
 import { readItem, openStates } from './askCheckLinear';
-import { changeSince, checkProblems, firstProblems, newShort, readShort, shortBrief, shortComment, shortFile, shortHasAnswers } from './askCheckShort';
+import { changeSince, checkProblems, firstProblems, newShort, readShort, shortBrief, shortComment, shortFile, shortFindings, shortHasAnswers } from './askCheckShort';
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const [item, given] = args;
@@ -57,7 +57,7 @@ if (process.argv.includes('--diff')) {
   // `at` is when that full review started, so filling in an outcome on its record since doesn't make this second review an old one.
   const goesWithFirst = old && old.first.at === first!.at;
   if (goesWithFirst && old.fullReview.trim()) stop(`The reviewer asked for a full review: ${old.fullReview.trim()}. Start one with --replace, without --diff.`);
-  if (goesWithFirst && (old.result === 'FAIL' || old.differences.length)) stop(`Its second review ${old.result === 'FAIL' ? 'failed' : 'found differences'}, and starting another would wipe what it found${[old.result === 'FAIL' ? old.saw : '', ...old.differences.map(d => d.what)].filter(Boolean).map(w => `\n- ${w}`).join('')}\nStart a full review with --replace, without --diff.`);
+  if (goesWithFirst && (old.result === 'FAIL' || old.differences.length)) stop(`Its second review ${old.result === 'FAIL' ? 'failed' : 'found differences'}, and starting another would wipe what it found${shortFindings(old).map(w => `\n- ${w}`).join('')}\nStart a full review with --replace, without --diff.`);
   if (goesWithFirst && shortHasAnswers(old) && !process.argv.includes('--replace')) stop('Its second record already has answers in it, and starting again would wipe them. To do that, add --replace.');
   const problems = firstProblems(first!, await openStates([first!]));
   const since = problems.length ? null : changeSince(first!.commit, branch);
@@ -91,5 +91,8 @@ const record = newRecord(source, { name: branch, commit: change.commit, patch: c
 mkdirSync(recordsDir(), { recursive: true });
 const file = recordFile(item), brief = file.replace(/\.json$/, '.md');
 writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
-writeFileSync(brief, briefOf(record, file, (record.source.match(/!\[|<linear-image/g) ?? []).length));
+// CIV-7314: what a second review found is told to the next full one, or a pass here would let it be wiped unseen.
+const found = shortFindings(readShort(item));
+writeFileSync(brief, briefOf(record, file, (record.source.match(/!\[|<linear-image/g) ?? []).length)
+  + (found.length ? `\n## Look at these again\n\nAn earlier short review found them. Write each one that is still there under "differences".\n\n${found.map(f => `- ${f}`).join('\n')}\n` : ''));
 console.log(`${item}: ${record.quotes.length} quote${record.quotes.length === 1 ? '' : 's'} to check.\nBrief for the reviewer: ${brief}\nRecord it fills in: ${file}`);
