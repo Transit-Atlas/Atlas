@@ -3,6 +3,7 @@
  * names; split from tools.ts (CIV-5283, line-count limit).
  */
 import { closestByName } from '../shared/agencyNameMatch';
+import { routeByNickname } from '../shared/routeNicknames';
 import { FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN } from '../shared/rules/limits';
 import { compareRouteNumber } from '../shared/sortCompare';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -18,6 +19,9 @@ type FoundRoute = { route: string; name: string; mode: string; status?: string }
  * before the rest, as the website's search lists them.
  */
 export function findRouteList(a: { slug: string; name: string }, all: data.RouteSummary[], r: string, stopped: readonly data.StoppedMatch[] = []): ReturnType<typeof runningRouteList> {
+  // CIV-5279: a line's everyday name ("Confederation Line") lists the route it means.
+  const number = routeByNickname(a.slug, r);
+  if (number) return { routes: runningRouteList(a, all, number).routes.slice(0, 1), routesNote: MCP_ANSWER_NOTES.routeNickname(r, a.name, number) };
   if (!stopped.length) return runningRouteList(a, all, r);
   const best = data.findRoute(all, r), own = best && data.routeAskedByOwnName(best, r) ? best.shortName || best.name : null;
   const { routes, routesNote, routesMore } = runningRouteList(a, all, r);
