@@ -84,6 +84,14 @@ describe('a route with no current schedule (CIV-7489)', () => {
     theirs = '73'; useStore({ ...store, summaries: async (slug: string, day: never) => (slug === 'seattle-streetcar' ? file([['s', theirs, '']]) : own(slug, day)) } as never);
     expect(await says()).toBe(SAYS);
   });
+  it('points Brooklyn\'s Q58 to the Queens file, which has it', async () => {
+    const brooklyn = { slug: 'nyct-bus-brooklyn', name: 'NYCT Bus Brooklyn', region: 'US-NY', timezone: 'America/New_York', lastRefreshedAt: '2026-12-21T09:00:00Z' };
+    agencies = [brooklyn, { ...brooklyn, slug: 'nyct-bus-queens', name: 'NYCT Bus Queens' }];
+    const own = store.summaries!;
+    useStore({ ...store, summaries: async (slug: string, day: never) => (slug === 'nyct-bus-queens' ? file([['q', '72', '']]) : own(slug, day)) } as never);
+    const h = await routeHistory(brooklyn as never, '72', 'Weekday', { from_date: 2016, to_date: 'now' }) as any;
+    expect(h.comparison.to.says).toContain('NYCT Bus Queens has a route "72"');
+  });
   it('says where an agency\'s other routes are, never this sentence (Sound Transit\'s ST Express)', async () => {
     const st = { slug: 'soundtransit', name: 'Sound Transit', region: 'US-WA', timezone: 'America/Los_Angeles', lastRefreshedAt: '2026-12-21T09:00:00Z' };
     agencies = [st, { ...st, slug: 'kingcountymetro', name: 'King County Metro' }]; days.Weekday = [['1', '1', 'Line']];
