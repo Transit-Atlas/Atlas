@@ -57,7 +57,7 @@ describe('guard: every tool that lists matched stops leaves the records out', ()
   const src = (f: string) => readFileSync(join(import.meta.dirname, f), 'utf8');
   it('matchStopPlace, matchForRoute and transfer_waits go through onePerStop', () => {
     expect(src('atlasData/stopsNear.ts').match(/(?<!const )onePerStop\(/g)).toHaveLength(2);
-    expect(src('transferTools.ts').match(/onePerStop\(/g)).toHaveLength(2);
+    expect(src('transferTools.ts').match(/onePerStop\(/g)).toHaveLength(3); // CIV-7344's corner under its other name too
   });
   it('onePerStop is the only place either rule is applied', () => {
     const files = readdirSync(import.meta.dirname, { recursive: true }).map(String).filter(f => f.endsWith('.ts') && !f.includes('.test.'));
