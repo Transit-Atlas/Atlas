@@ -28,13 +28,15 @@ export function useSearchKeyboard({ boxRef, inputRef, query, searchFocused, setS
     clearTimeout(blurTimer.current);
     blurTimer.current = setTimeout(() => {
       if (!byPointer.current) {
-        if (document.activeElement?.closest(IN_RESULTS)) return;
+        // Still in the results, or on the box's own X on the way to them: Tab goes there first, however long the next key takes.
+        const at = document.activeElement;
+        if (at?.closest(IN_RESULTS) || (at && boxRef.current?.contains(at))) return;
         // The focused result left the page ("Show more results", a recent search): back to the box, not closed.
         if (left && !left.isConnected && open.current) { inputRef.current?.focus(); return; }
       }
       setSearchFocused(false);
     }, 150);
-  }, [blurTimer, inputRef, setSearchFocused]);
+  }, [blurTimer, boxRef, inputRef, setSearchFocused]);
 
   // Escape closes the results first, not the card behind them. The box keeps focus, and typing opens them again.
   useEscapeKey(() => {
@@ -72,7 +74,7 @@ export function useSearchKeyboard({ boxRef, inputRef, query, searchFocused, setS
       to.focus();
     };
     const onFocusIn = (e: FocusEvent) => { if ((e.target as Element).closest(IN_RESULTS)) clearTimeout(blurTimer.current); };
-    const onFocusOut = (e: FocusEvent) => { const left = e.target as Element; if (left.closest(IN_RESULTS)) closeLater(left); };
+    const onFocusOut = (e: FocusEvent) => { const left = e.target as Element; if (left.closest(IN_RESULTS) || boxRef.current?.contains(left)) closeLater(left); };
     document.addEventListener('keydown', onKey);
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);

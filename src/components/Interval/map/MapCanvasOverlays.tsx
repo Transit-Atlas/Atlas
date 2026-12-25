@@ -38,7 +38,7 @@ export function MapNotices({ isPhone, mapHint, onDemandNoticeInFooter, onDemandF
     <>
       {!onDemandNoticeInFooter && onDemandFailed && (
         <MapNoticePill className="px-3 py-1.5 text-xs text-[var(--text-muted)]">
-          {ON_DEMAND_AREAS_FAILED}
+          <span role="alert">{ON_DEMAND_AREAS_FAILED}</span>
         </MapNoticePill>
       )}
       {mapHint && (

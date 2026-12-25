@@ -123,7 +123,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
       )}
       {onDemandFailedInFooter && (
         <div data-map-overlay="notice" className={`${MAP_FOOTER_NOTICE_SLOT} ${Z_PANEL}`}>
-          <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} px-3 py-1.5 text-xs text-[var(--text-muted)]`}>{ON_DEMAND_AREAS_FAILED}</div>
+          <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} px-3 py-1.5 text-xs text-[var(--text-muted)]`} role="alert">{ON_DEMAND_AREAS_FAILED}</div>
         </div>
       )}
       {((stats && (stats.total > 0 || !isLoading)) || researchCounts || researchEmptyNotice || isLoading || isTilesLoading || isBasemapLoading || failedSlugs.size > 0 || phoneErrorsInRow || liveRowOn) && (

@@ -22,6 +22,7 @@ function Rig() {
     <>
       <div ref={boxRef}>
         <input ref={inputRef} aria-label="box" value={query} onChange={e => setQuery(e.target.value)} onFocus={() => { clearTimeout(blurTimer.current); setFocused(true); }} onBlur={onBlur} />
+        {query && <button type="button">clear</button>}
       </div>
       <button type="button">outside</button>
       {focused && <SearchResultsList
@@ -41,7 +42,11 @@ const open = () => { render(<Rig />); act(() => box().focus()); };
 
 it('Tab moves into the results and on to "Show more results", which stay open', () => {
   open();
-  fireEvent.keyDown(box(), { key: 'Tab' });
+  // The box's X comes first, and a slow reader may stay on it: the results wait.
+  const clear = screen.getByRole('button', { name: 'clear' });
+  act(() => clear.focus());
+  act(() => { vi.advanceTimersByTime(5000); });
+  fireEvent.keyDown(clear, { key: 'Tab' });
   expect(document.activeElement).toBe(first());
   wait();
   const more = screen.getByRole('button', { name: SHOW_MORE_RESULTS_LABEL });
@@ -55,9 +60,16 @@ it('the down arrow moves in, Shift+Tab comes back, and focus leaving the results
   fireEvent.keyDown(box(), { key: 'ArrowDown' });
   expect(document.activeElement).toBe(first());
   fireEvent.keyDown(first(), { key: 'Tab', shiftKey: true });
-  expect(document.activeElement).toBe(box());
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'clear' }));
   fireEvent.keyDown(box(), { key: 'ArrowDown' });
   fireEvent.keyDown(first(), { key: 'Tab' });
+  act(() => screen.getByRole('button', { name: 'outside' }).focus());
+  wait();
+  expect(screen.queryByRole('button', { name: /Toronto/ })).toBeNull();
+});
+
+it('Tab backwards out of the box closes them', () => {
+  open();
   act(() => screen.getByRole('button', { name: 'outside' }).focus());
   wait();
   expect(screen.queryByRole('button', { name: /Toronto/ })).toBeNull();
