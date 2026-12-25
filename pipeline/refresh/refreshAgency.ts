@@ -83,7 +83,7 @@ export async function refreshAgency(
       liveUnusual: (await readRefreshLive(agency.slug).catch(() => null))?.unusualWeek,
       lastRawArchiveKey: agency.lastRawArchiveKey,
       todayYmd: mapWeekToday,
-      getArchive: r2GetArchiveBuffer,
+      getArchive: key => r2GetArchiveBuffer(`gtfs/archive/${agency.slug}/${key}.zip`),
       expiryOf: async b => (await peekFeedInfo(b)).feedExpiry ?? null,
     });
     if (copy) {
