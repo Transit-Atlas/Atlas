@@ -11,8 +11,10 @@ import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { isHourInPeriod } from '../shared/rules/periods';
 import { PERIOD_MINUTES, type PeriodKey } from '../shared/config';
 import { noNumberRowLabel } from '../shared/noticeCopy';
+import { clockTime } from '../shared/timeText';
+import { headwayScheduleLine } from '../shared/headwayText';
 import { loneTripWords } from '../shared/keptRowWords';
-import { edgeHasTimes, type PeriodEdge } from '../shared/periodEdge';
+import { edgeHasTimes } from '../shared/periodEdge';
 import { periodEdgeText } from '../shared/periodEdgeWords';
 import { periodEdge } from '../pipeline/periodEdges';
 import { combinedReading, departuresNear, onPeriodClock } from './tripData';
@@ -25,36 +27,54 @@ function hoursNamed(shown: string): { from?: number; until?: number } {
 }
 
 /** One stop's own schedule in a part of the day, with its longest usual wait (null where its buses are too few for one). */
-export function stopSchedule(starts: readonly number[], part: PeriodKey): { words: string; wait: number | null; edge: PeriodEdge | null } {
+export function stopSchedule(starts: readonly number[], part: PeriodKey): { words: string; wait: number | null; ends: { from?: number; until?: number } } {
   const { start, end } = PERIOD_MINUTES[part];
   const here = starts.filter(t => isHourInPeriod(Math.floor(t / 60), part)).sort((a, b) => a - b);
-  const few = { words: loneTripWords(here, part, noNumberRowLabel({ nightView: false })), wait: null, edge: null };
+  const few = { words: loneTripWords(here, part, noNumberRowLabel({ nightView: false })), wait: null, ends: {} };
   if (here.length < MIN_SCHEDULE_DEPARTURES) return few;
   // A late start or an early end is said with its time, as the card says it: the wait to the first bus counts too.
   const whole = Math.ceil(Math.max(here[0] - start, end - here[here.length - 1], ...here.slice(1).map((t, i) => t - here[i])));
-  const edge = periodEdge(starts, start, end, whole);
-  if (edgeHasTimes(edge)) return { words: periodEdgeText(edge), wait: Math.max(edge.every, edge.then ?? 0), edge };
-  const { every } = combinedReading([...starts], start, end);
-  const waits = data.minutesInShownText(every, { ranges: true, gaps: true }), most = /waits up to (\d+) min/.exec(every);
+  const edge = periodEdge(starts, start, end, whole), timed = edgeHasTimes(edge);
+  const words = timed ? periodEdgeText(edge) : combinedReading([...starts], start, end).every;
+  // Every wait the words print counts, a slower start's too: "every 10 min, then every 6 from 7:10 AM" waits 10.
+  const waits = [...data.minutesInShownText(words, { ranges: true, gaps: true }), ...(timed ? [edge.every, edge.then ?? 0, edge.before ?? 0] : [])], most = /waits up to (\d+) min/.exec(words);
   if (most) waits.push(Number(most[1]));
-  return waits.length ? { words: every, wait: Math.max(...waits), edge: null } : few;
+  return waits.length ? { words, wait: Math.max(...waits), ends: ownEnds(words, here, part, Math.max(...waits)) } : few;
+}
+
+/**
+ * The stop's first and last bus where each is more than one wait inside the hours and the words name no time for it: CTA 120 at McClurg &
+ * Ontario read "every 13–29 min from 3 PM to 7 PM", its last bus at 6:13.
+ */
+function ownEnds(words: string, here: readonly number[], part: PeriodKey, wait: number): { from?: number; until?: number } {
+  const { start, end } = PERIOD_MINUTES[part], first = here[0], last = here[here.length - 1], said = hoursNamed(words);
+  const from = said.from == null && !/^at /i.test(words) && first - start > wait, until = (said.until == null || /, then every/.test(words)) && end - last > wait;
+  return { ...(from ? { from: first } : {}), ...(until ? { until: last } : {}) };
+}
+
+/** A stop's words as a schedule line with the hours it keeps, or as they stand (with a part of the day's hours where asked) where they already say them. */
+function lineOf(own: { words: string; ends: { from?: number; until?: number } }, part: PeriodKey, withHours: (words: string) => string): string {
+  const { from, until } = own.ends;
+  if (from == null && until == null) return withHours(own.words);
+  const { start, end } = PERIOD_MINUTES[part], hours = [clockTime(from ?? start), clockTime(until ?? end)] as const, line = headwayScheduleLine(own.words, ...hours);
+  return line === own.words ? `${line}, from ${hours[0]} to ${hours[1]}` : line;
 }
 
 /** The busiest listed stop's own schedule where it waits longer than the route's figure, or its first or last bus is more than one wait inside the hours the figure gives; else null. */
-export function ownScheduleWhereLonger(sides: ReadonlyArray<{ stops: string[]; starts: number[] }>, shown: string, part: PeriodKey): { words: string; stop: string } | null {
+export function ownScheduleWhereLonger(sides: ReadonlyArray<{ stops: string[]; starts: number[] }>, shown: string, part: PeriodKey): { words: string; ends: { from?: number; until?: number }; stop: string } | null {
   const figure = data.minutesInShownText(shown, { ranges: true, gaps: true });
   // "5 trips" or "Irregular" gives no wait to hold a stop's to.
   if (!figure.length) return null;
   const slowest = Math.max(...figure), inPart = (s: { starts: number[] }) => s.starts.filter(t => isHourInPeriod(Math.floor(t / 60), part)).length;
   const busiest = [...sides].sort((a, b) => inPart(b) - inPart(a))[0];
   if (!busiest || !inPart(busiest)) return null;
-  const own = stopSchedule(busiest.starts, part), answer = { words: own.words, stop: busiest.stops[0] };
+  const own = stopSchedule(busiest.starts, part), answer = { words: own.words, ends: own.ends, stop: busiest.stops[0] };
   // The two numbers as printed, with no allowance (Strategy, 2026-12-25): every 20 at the stop on a route at every 15 says 20.
   if (own.wait == null || Math.round(own.wait) > slowest) return answer;
-  if (!own.edge || own.wait < Math.min(...figure)) return null;
-  const said = hoursNamed(shown), { start, end } = PERIOD_MINUTES[part];
-  const later = own.edge.from != null && own.edge.from - (said.from ?? start) > own.wait;
-  const sooner = own.edge.until != null && own.edge.then == null && (said.until ?? end) - own.edge.until > own.wait;
+  if (own.wait < Math.min(...figure)) return null;
+  const said = hoursNamed(shown), at = hoursNamed(own.words), slows = /, then every/.test(own.words), { start, end } = PERIOD_MINUTES[part];
+  const from = own.ends.from ?? (slows ? undefined : at.from), until = own.ends.until ?? (slows ? undefined : at.until);
+  const later = from != null && from - (said.from ?? start) > own.wait, sooner = until != null && (said.until ?? end) - until > own.wait;
   return later || sooner ? answer : null;
 }
 
@@ -65,23 +85,32 @@ const AT_STOP = ', at ';
 /** The reading routes_near takes from the listed stops' own departures; nothing changes where the timetable can't be read. */
 export async function nearOwnStops(a: Awaited<ReturnType<typeof needAgency>>, day: DayType, part: PeriodKey | null) {
   const list = new Map((await data.routeList(a, day)).map(r => [r.name, r]));
-  let sides: Awaited<ReturnType<typeof departuresNear>> = null;
+  let sides: Awaited<ReturnType<typeof departuresNear>> = null, estimated = false, readOn: string | null = null;
   const inPart = (t: number) => part == null || isHourInPeriod(Math.floor(t / 60), part);
   return {
     async leavingFrom(near: McpStop[], routes: ReadonlyMap<string, ReadonlySet<string>>) {
+      readOn = (await data.currentStore().timetableIndex?.(a.slug).catch(() => null))?.days[day] ?? null;
       const read = await departuresNear(a.slug, near, routes, day).catch(() => null);
-      sides = read && new Map([...read].map(([name, s]) => [name, s.map(x => ({ stops: x.stops, starts: x.starts.map(onPeriodClock) }))]));
+      sides = read && new Map([...read].map(([name, s]) => [name, s.map(x => ({ stops: x.stops, starts: x.starts.map(onPeriodClock), estimated: x.estimated.map(onPeriodClock) }))]));
       if (!sides) return null;
       // A route with no service anywhere in those hours keeps its own words ("no service"); only one that runs elsewhere is named apart.
       const runs = (name: string) => { const r = list.get(name), shown = part ? r?.figures[part]?.shown : r && 'runs'; return shown != null && shown !== 'no service'; };
       return new Map([...sides].filter(([name]) => runs(name)).map(([name, s]) => [name, new Set(s.filter(x => x.starts.some(inPart)).flatMap(x => x.stops))]));
     },
+    /** Whether a stop's own schedule given so far names a time Atlas worked out. */
+    get namesEstimatedTime() { return estimated; },
+    /** The weekday the timetable was read on ("Wednesday"). */
+    get readOn() { return readOn; },
     /** The route's words for the part of the day, or its busiest listed stop's own where those buses come less often. */
     schedule(route: string, listed: readonly string[], shown: string, withHours: (words: string) => string = w => w): string {
       // Only the stops the answer lists for the route (its closest few), so the one named is always among them.
       const at = (sides?.get(route) ?? []).flatMap(s => { const stops = s.stops.filter(n => listed.includes(n)); return stops.length ? [{ ...s, stops }] : []; });
       const own = part && at.length ? ownScheduleWhereLonger(at, shown, part) : null;
-      return own ? `${withHours(own.words)}${AT_STOP}${own.stop}` : withHours(shown);
+      // CIV-6221: a time the words name that Atlas worked out between timed stops is flagged on the answer.
+      if (!own) return withHours(shown);
+      const line = lineOf(own, part!, withHours);
+      if (at.some(s => s.stops[0] === own.stop && s.estimated.some(t => line.includes(clockTime(t))))) estimated = true;
+      return `${line}${AT_STOP}${own.stop}`;
     },
   };
 }

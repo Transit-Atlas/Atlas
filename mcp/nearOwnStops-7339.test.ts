@@ -27,6 +27,15 @@ describe('a stop\'s own schedule', () => {
   it('is given where its buses only start late', () => {
     expect(longer(every(480, 540, 15), 'every 15 min')?.words).toMatch(/^every 15 min from 8(:00)? AM$/);
   });
+  it('counts a slow start\'s wait: 32 min and then every 15 isn\'t every 20', () => {
+    const own = longer([360, 392, 424, ...every(439, 540, 15)], 'every 20 min');
+    expect(own?.words).toMatch(/^every 32 min, then every 1\d (min )?from 7:04 AM/);
+  });
+  it('names its own first and last bus where its words don\'t', () => {
+    expect(longer([420, 435, 450, 465, 480], 'every 10 min')).toMatchObject({ words: 'every 15 min', ends: { from: 420, until: 480 } });
+    expect(longer([420, 435, 450, 465, 480], 'every 15 min')).toMatchObject({ ends: { from: 420, until: 480 } });
+    expect(longer(every(360, 540, 20), 'every 15 min')?.ends).toEqual({});
+  });
   it('is not where it is the same, shorter, or inside the route\'s range', () => {
     expect(longer(every(360, 540, 15), 'every 15 min')).toBeNull();
     expect(longer(every(375, 540, 15), 'every 15 min')).toBeNull();
@@ -64,7 +73,7 @@ describe('routes_near', () => {
     expect(a.routes.map(r => [r.route, r.stops])).toEqual([['P', ['DHMC East']]]);
     expect(a.routes[0].schedule).toMatch(/every 60 min.*, at DHMC East$/i);
     expect(a.atStopNote).toBeDefined();
-    expect(a.notLeaving).toMatch(/^The Q doesn't leave from these stops on weekdays from 6–9 AM\./);
+    expect(a.notLeaving).toMatch(/^The Q doesn't leave from these stops on weekdays from 6–9 AM, by Wednesday's timetable\./);
     expect(a.routesTotal).toBe(1);
   });
   it('says nothing of a route with no trip on the weekday read (one that runs Fridays and Saturdays only)', async () => {
@@ -77,6 +86,10 @@ describe('routes_near', () => {
     const bays = [...every(360, 540, 60).map(t => [0, -1, 1, [0, t, t, 2, t + 20, t + 20], 5]), ...every(390, 510, 60).map(t => [0, -1, 1, [1, t, t, 2, t + 20, t + 20], 5])];
     use(true, bays, 'DHMC East');
     expect((await ask({ period: 'AM peak' })).routes.find(r => r.route === 'P')?.schedule).toMatch(/every 30 min.*, at DHMC East$/i);
+  });
+  it('says the stop\'s own hours in the line: five buses from 7 to 8 AM aren\'t every 15 to 9', async () => {
+    use(true, [...trips, ...every(360, 540, 5).map(t => [0, -1, 1, [3, t, t, 2, t + 20, t + 20], 5])].filter(t => t[0] !== 0 || (t[3] as number[])[0] === 3).concat([420, 435, 450, 465, 480].map(t => [0, -1, 1, [0, t, t, 2, t + 20, t + 20], 5])));
+    expect((await ask({ period: 'AM peak' })).routes.find(r => r.route === 'P')?.schedule).toMatch(/every 15 min from 7 AM to 8 AM, at DHMC East$/i);
   });
   it('with no hours asked, reads the whole day', async () => {
     use();

@@ -669,7 +669,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-7339: each route's own departures from the listed stops, so none is given a wait its buses don't keep there.
     const own = await nearOwnStops(a, day, part);
     const { notLeaving, ...res } = await data.routesNear(a, String(place ?? ''), metres != null ? Number(metres) : NEARBY_SEARCH_METERS, w => routeServiceSpan(a.slug, w, day), day, own.leavingFrom) as Awaited<ReturnType<typeof data.routesNear>> & { notLeaving?: string[] };
-    const notLeavingFields = notLeaving ? { notLeaving: MCP_ANSWER_NOTES.nearNotLeaving(notLeaving, day, part && formatPeriodRange(part)) } : {};
+    const notLeavingFields = notLeaving ? { notLeaving: MCP_ANSWER_NOTES.nearNotLeaving(notLeaving, day, part && formatPeriodRange(part), own.readOn) } : {};
     // Atlas-Internal#1849 (CIV-5954): the closest stop names sit at separate sites; each is offered, none is answered for.
     if ('sites' in res && res.sites) return { agency: a.name, place, routes: [], places: res.sites.map(names => cutList(names, 3).rows), note: MCP_ANSWER_NOTES.severalPlaces(res.sites.length), scheduleValidThrough: validThrough(a) };
     if (!res.matchedStops.length) {
@@ -681,7 +681,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // Atlas-Internal#1823, #1826 (round b3): answers named one or a few of the routes listed here, as if they were all.
     const everyRowNote = res.routes.length > 1 ? { everyRowNote: MCP_ANSWER_NOTES.giveEveryRow(res.routes.length, 'routes') } : {};
     const inPeriod = asked && new Map((await data.routeList(a, asked.day)).map(r => [r.name, r.figures[asked.key]?.shown]));
-    const atStopNote = (schedules: string[]) => (schedules.some(atOneStop) ? { atStopNote: MCP_ANSWER_NOTES.nearAtStop } : {});
+    const atStopNote = (schedules: string[]) => (schedules.some(atOneStop) ? { atStopNote: MCP_ANSWER_NOTES.nearAtStop, ...estimatedTimesField(own.namesEstimatedTime) } : {});
     if (asked && inPeriod) {
       const routes = res.routes.map(r => ({ ...r, schedule: nearSchedule(r, asked.day, inPeriod.get(r.route) && own.schedule(r.route, r.stops, inPeriod.get(r.route)!, w => data.scheduleInPeriod(w, asked.key))) }));
       return { agency: a.name, place, day: asked.day, period: periodWithHours(asked.key), ...notLeavingFields, ...atStopNote(routes.map(r => r.schedule)), ...res, routes, scheduleNote: MCP_ANSWER_NOTES.nearScheduleWholeRoute, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
@@ -690,7 +690,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // when "now" (#1627): each route's service in the current part of the day, on that same service day.
     const today = new Map((await data.routeList(a, now.day)).map(r => [r.name, r.figures[now.period]?.shown]));
     const noFigures = MCP_ANSWER_NOTES.nearNoFigures(now.day), routes = res.routes.map(r => ({ ...r, now: nearSchedule(r, now.day, today.get(r.route) && own.schedule(r.route, r.stops, today.get(r.route)!)) }));
-    return { agency: a.name, place, ...nowBlock(now, !(notLeaving && !routes.length) && routes.every(r => r.now === 'no service')), ...(routes.some(r => r.now === noFigures) && routes.every(r => r.now === 'no service' || r.now === noFigures) ? { nowNote: MCP_ANSWER_NOTES.nowNoneShown(now) } : {}), day: now.day, ...notLeavingFields, ...atStopNote(routes.map(r => r.now)), ...res, routes, scheduleNote: MCP_ANSWER_NOTES.nearScheduleWholeRoute, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
+    return { agency: a.name, place, ...nowBlock(now, !notLeaving && routes.every(r => r.now === 'no service')), ...(routes.some(r => r.now === noFigures) && routes.every(r => r.now === 'no service' || r.now === noFigures) ? { nowNote: MCP_ANSWER_NOTES.nowNoneShown(now) } : {}), day: now.day, ...notLeavingFields, ...atStopNote(routes.map(r => r.now)), ...res, routes, scheduleNote: MCP_ANSWER_NOTES.nearScheduleWholeRoute, ownFiguresNote, ...everyRowNote, scheduleValidThrough: validThrough(a), source: SOURCE };
   },
   stop_frequency: async ({ agency: q, stop, stop_id, route, day: d }) => {
     const a = await needAgency(q, route);

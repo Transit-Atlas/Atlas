@@ -314,7 +314,7 @@ export async function rawDeparturesAtStop(slug: string, stopName: string, day: D
  * CIV-7339: each route's departures at the stops near a place, one list per stop and direction, so routes_near can tell which of them its
  * buses leave from. A route the timetable doesn't hold is left out; null with no timetable, or too many stops to read in one call.
  */
-export async function departuresNear(slug: string, stops: readonly McpStop[], routes: ReadonlyMap<string, ReadonlySet<string>>, day: DayType): Promise<Map<string, Array<{ stops: string[]; starts: number[] }>> | null> {
+export async function departuresNear(slug: string, stops: readonly McpStop[], routes: ReadonlyMap<string, ReadonlySet<string>>, day: DayType): Promise<Map<string, Array<{ stops: string[]; starts: number[]; estimated: number[] }>> | null> {
   const store = currentStore(), index = (await store.timetableIndex?.(slug)) ?? null;
   if (!index || !store.timetableShard || !index.days[day]) return null;
   const read = await stopVisits(slug, stops, (await store.stops(slug)) ?? [], index);
@@ -322,7 +322,7 @@ export async function departuresNear(slug: string, stops: readonly McpStop[], ro
   if (!read?.everyFileRead) return null;
   // Only routes with a trip on the day read: a Friday-and-Saturday route has none on the Wednesday read for weekdays, which says nothing of its stops.
   const known = new Set(index.trips.flatMap(t => (t[2] & DAY_BIT[day] ? [index.routes[t[0]][0]] : [])));
-  const out = new Map<string, Array<{ stops: string[]; starts: number[] }>>();
+  const out = new Map<string, Array<{ stops: string[]; starts: number[]; estimated: number[] }>>();
   for (const [name, ids] of routes) {
     if (![...ids].some(id => known.has(id))) continue;
     // Bays or platforms of one name are one stop, as stop_frequency reads them: every 20 min at each of two is every 10 there.
@@ -334,9 +334,9 @@ export async function departuresNear(slug: string, stops: readonly McpStop[], ro
       at.keys.push(k); names.forEach(n => at.stops.add(n));
     }
     const sides = [...byName.values()].flatMap(({ keys, stops: here }) => {
-      const ways = new Map<number | undefined, number[]>();
-      for (const d of departuresFrom(index, read.visitsAt, keys, day, ids)) (ways.get(d.direction) ?? ways.set(d.direction, []).get(d.direction)!).push(d.start);
-      return [...ways.values()].map(starts => ({ stops: [...here], starts }));
+      const ways = new Map<number | undefined, ReturnType<typeof departuresFrom>>();
+      for (const d of departuresFrom(index, read.visitsAt, keys, day, ids)) (ways.get(d.direction) ?? ways.set(d.direction, []).get(d.direction)!).push(d);
+      return [...ways.values()].map(deps => ({ stops: [...here], starts: deps.map(d => d.start), estimated: deps.flatMap(d => (d.estimated ? [d.start] : [])) }));
     });
     out.set(name, sides);
   }
