@@ -239,7 +239,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
     } catch { /* no route data here: History alone */ }
   }
   // CIV-7489: a route on no day of today's schedule says so, instead of its last schedule standing for now.
-  const noCurrent = current || !newest ? null : await noCurrentScheduleFor(agency, { name: route.routeShortName, longName: route.routeName ?? null }, { label: newest.label, month: newestMonth }).catch(() => null);
+  const noCurrent = current || !newest ? null : await noCurrentScheduleFor(agency, { name: route.routeShortName, longName: route.routeName ?? null }, day, { label: newest.label, month: newestMonth }).catch(() => null);
   const nowOf = historyNow(todayWait, k => valueOf(newest, k));
   const suspect = (s: typeof snaps[number], k: PeriodKey) => (todayWait != null || s !== newest) && isDoubtfulHistoryFigure(valueOf(s, k), nowOf(k));
   let flagged = 0;
