@@ -187,7 +187,8 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   const morningHours = earlierFirst ? '' : `, ${split?.morningHours ?? ''}`;
   const splitMeaning = !split ? null
     : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last trip leaving at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
-    : `${MORNING_ONLY}: the last trip leaves at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
+    // A last trip at 2 AM or later is a bus of the night, so the morning's aren't the only ones (TCAT 17: 2:30 AM, which no hour counts).
+    : `${lastBoarding! < PERIOD_MINUTES.overnight.start ? `${MORNING_ONLY}: the` : 'The'} last trip leaves at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
   // CIV-6878: a wait faster than everything shown because the card's lines leave out buses on the shared stretch says so, in place of
   // the warning that no cause is known.
   const everyBus = !edge && (waitBelowShown(shown, waitMinutes) || sameGradeBelowShown(shown, waitMinutes)) && cardLeavesOutStretchBuses(r, period, waitMinutes, context)

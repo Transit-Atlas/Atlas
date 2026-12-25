@@ -18,16 +18,6 @@ ok: true
    "overnight": "some trips (1), but no regular frequency"
   },
   {
-   "route": "17",
-   "name": "17",
-   "overnight": "some trips (1), but no regular frequency"
-  },
-  {
-   "route": "81",
-   "name": "81",
-   "overnight": "some trips (4), but no regular frequency"
-  },
-  {
    "route": "90",
    "name": "90",
    "overnight": "some trips (1), but no regular frequency"
@@ -38,7 +28,22 @@ ok: true
    "overnight": "some trips (3), but no regular frequency"
   }
  ],
- "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 5 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 3 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesWithOnlyMorningTrips": [
+  {
+   "route": "17",
+   "name": "17",
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 2:30 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
+  },
+  {
+   "route": "81",
+   "name": "81",
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 7:24 PM, and these 4 are morning trips, in the 5 AM hour"
+  }
+ ],
+ "routesWithOnlyMorningTripsNote": "Between 2 and 6 AM, these 2 routes run only the first trips of the morning. None of them runs through the night: never list them as night service, or count them among the routes that run at night.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 19 routes have no Overnight service.",
  "note": "No Tompkins Consolidated Area Transit route runs every 60 min or better from 2–5 AM on a weekday, and none runs every 90 min or better then either, the loosest grade Atlas's night rule has: give that one. Say this is Atlas's night rule, not a claim that nothing runs late in the evening or early in the morning: routes_by_hours gives each route's first and last trips.",
  "scheduleValidThrough": "2026-12-19",

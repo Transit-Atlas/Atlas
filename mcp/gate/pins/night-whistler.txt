@@ -20,7 +20,8 @@ ok: true
   {
    "route": "7",
    "name": "7 — Staff Housing",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "Of these 2, 1 are the night's last, with the last trip leaving at 2:18 AM (after midnight), and 1 are morning trips, in the 5 AM hour"
   },
   {
    "route": "10",
@@ -30,7 +31,8 @@ ok: true
   {
    "route": "20",
    "name": "20 — Cheakamus",
-   "overnight": "some trips (10), but no regular frequency"
+   "overnight": "some trips (10), but no regular frequency",
+   "meaning": "Of these 10, 7 are the night's last, with the last trip leaving at 3:15 AM (after midnight), and 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "30",

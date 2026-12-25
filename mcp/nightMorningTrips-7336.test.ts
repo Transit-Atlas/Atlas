@@ -10,7 +10,7 @@ const route = (name: string, night: number | null, overnight: ReturnType<typeof 
 });
 const { periodFigure } = await import('./atlasData/figures');
 /** route_frequency's own figure for a route with trips in the given hours. */
-const real = (departuresByHour: Record<string, number>) => periodFigure({ rows: [{ departuresByHour, firstDeparture: 300, lastDeparture: 1500 }] } as never, 'overnight');
+const real = (departuresByHour: Record<string, number>, lastDeparture = 1500) => periodFigure({ rows: [{ departuresByHour, departureSpan: { first: 300, last: lastDeparture } }] } as never, 'overnight');
 const morning = 'None run through the night: the last trip leaves at 12:50 AM (after midnight), and these 3 are morning trips, in the 5 AM hour';
 const mixed = 'Of these 13, 8 are the night\'s last, with the last trip leaving at 3:50 AM (after midnight), and 5 are morning trips, in the 5 AM hour';
 const list = [
@@ -55,5 +55,10 @@ describe('night_service and the first buses of the morning (CIV-7336)', () => {
     const f = real({ 5: 3, 12: 2, 24: 1 });
     expect(f.meaning, f.shown).toMatch(/morning trip/);
     expect(onlyMorningTrips(f)).toBe(true);
+  });
+  it('does not call a route morning-only when its last bus leaves after 2 AM (TCAT 17: 2:30 AM)', () => {
+    const f = real({ 5: 1, 12: 2 }, 26 * 60 + 30);
+    expect(f.meaning).toBe('The last trip leaves at 2:30 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour');
+    expect(onlyMorningTrips(f)).toBe(false);
   });
 });
