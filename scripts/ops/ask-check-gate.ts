@@ -7,8 +7,7 @@
  * (merged with a difference still open). Exit 1 prints what is missing. Reads only. A branch that can change a figure gets a
  * warning on stderr and in its report line, and still merges: this check looks at the screen, not at the data.
  */
-import { realpathSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { ranDirectly } from '../lib/ranDirectly';
 import { FIGURES_WARNING, recordComment, branchNotVisible, shownChanges, stillOpen } from './askCheck';
 import { branchChange, ownIsUmbrella, readRecord } from './askCheckGit';
 import { openStates } from './askCheckLinear';
@@ -46,7 +45,7 @@ export async function gate(branch: string, given: string): Promise<{ ok: boolean
 }
 
 // CIV-7314: real paths, because through a linked folder the two differ, and saying nothing with exit 0 reads as a pass.
-if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
+if (ranDirectly(import.meta.url)) {
   const [branch, item] = process.argv.slice(2);
   try {
     const r = await gate(branch, item);
