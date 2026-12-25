@@ -215,7 +215,7 @@ function ensureRev(rev: string): void {
   if (fetchedRevs.has(rev)) return;
   fetchedRevs.add(rev);
   try { execFileSync('git', ['cat-file', '-e', `${rev}^{commit}`], { stdio: 'ignore' }); return; } catch { /* not here yet */ }
-  try { execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', rev], { stdio: 'ignore' }); } catch { /* read falls back */ }
+  try { execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', rev], { stdio: 'ignore', timeout: 30_000 }); } catch { /* read falls back; a stalled fetch never holds the publish */ }
 }
 function configField(slug: string, field: string, rev?: string): string | null {
   if (rev && rev !== 'HEAD') ensureRev(rev);
@@ -295,15 +295,18 @@ try {
   const noFile: string[] = [];
   const commits = (await runWithConcurrency(includedSlugs.map(slug => async () => {
     const url = `${base}/${agencyFileKey(manifest, slug, '')}?${bust}`;
-    let response = await fetch(url, { headers: { Range: 'bytes=0-1023' } });
-    // One busy answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
-    if (response.status === 429 || response.status >= 500) response = await fetch(url, { headers: { Range: 'bytes=0-1023' } });
+    const read = () => fetch(url, { headers: { Range: 'bytes=0-1023' }, signal: AbortSignal.timeout(20_000) });
+    // One busy, broken or stalled answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
+    let response = await read().catch(() => null);
+    if (!response || response.status === 429 || response.status >= 500) response = await read();
     if (response.status === 404) { noFile.push(slug); return []; }
     if (!response.ok) throw new Error(`${slug}: HTTP ${response.status}`);
     return [builtCommitOf((await response.text()).slice(0, 1024))];
   }), 12)).flat();
+  // A minute for the dates in all: the commits after that are listed with no date.
+  const datesBy = Date.now() + 60_000;
   manifest.agenciesByCode = agenciesByCode(commits, commit => {
-    ensureRev(commit);
+    if (Date.now() < datesBy) ensureRev(commit);
     try {
       return execFileSync('git', ['show', '-s', '--format=%cI', commit], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null;
     } catch {

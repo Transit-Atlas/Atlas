@@ -152,20 +152,24 @@ describe('publish-data-release', () => {
     expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency built by unknown (the file names no version)');
   });
 
-  it('says which agency has no file, and asks again after one busy answer', async () => {
+  it('says which agency has no file, and asks again after one busy or broken answer', async () => {
     const summary = path.join(dir, 'summary.md');
     vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
     // Every file is checked before this count, so only one that goes missing in between can be absent here.
     const real = globalThis.fetch;
-    let busy = 0;
+    let busy = 0, broken = 0;
+    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: ['alpha', 'beta', 'gamma'].map(agency) }));
+    bucket.set(`${manifest.agencyPrefix}/gamma.json`, routeFile(RELEASE, 'gamma-1'));
+    bucket.set(`${manifest.agencyPrefix}/gamma-stretches.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
     vi.stubGlobal('fetch', vi.fn(async (input: string, init?: { headers?: { Range?: string } }) => {
       if (init?.headers?.Range && String(input).includes('/alpha.json')) return new Response(null, { status: 404 });
       if (init?.headers?.Range && String(input).includes('/beta.json') && busy++ === 0) return new Response(null, { status: 503 });
+      if (init?.headers?.Range && String(input).includes('/gamma.json') && broken++ === 0) throw new TypeError('fetch failed');
       return real(input, init as RequestInit);
     }));
     await runScript();
     const pointer = JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
-    expect(pointer.agenciesByCode).toEqual([{ commit: null, date: null, agencies: 1 }]);
+    expect(pointer.agenciesByCode).toEqual([{ commit: null, date: null, agencies: 2 }]);
     expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency has no route file in the release, so not counted: alpha');
   });
 

@@ -1,7 +1,8 @@
 /**
  * CIV-7370: how old each agency's file in a release really is. The release's `codeVersion` names the code that put the release
  * together, while each agency's route file names the commit it was built from (builtFrom.commit, agencyFeeds.ts buildStamp).
- * publish-data-release counts the files by that commit, writes the count into the release pointer and prints it.
+ * publish-data-release counts the files by that commit, writes the count into the release pointer and prints it. It says which code
+ * wrote the file being served: a file newer code would rebuild exactly the same is kept, and still counts under the older commit.
  */
 export interface AgenciesByCode {
   /** The commit the files were built from; null for files that don't name one, which are never taken for the newest. */
