@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { historyRouteFromRouteKey } from '../utils/historyOpen';
+import { noteMapLink } from '../utils/mapLinkAfterReload';
 import { splitRouteKey } from '../../shared/routeKey';
 import { parseHistoryUrlState } from '../../shared/shareUrlState';
 import { MAP_URL, currentSearch, readUrlParam } from '../../shared/urlSchema';
@@ -15,16 +16,19 @@ type Layers = Record<string, { features: readonly { properties?: { routeId?: unk
  * The agency opens at once (its map routes may not be loaded: the map can be elsewhere, and opening
  * the agency brings it there); the route follows once they load.
  */
-export function useHistoryRouteLink({ inHistory, layers, openRoute }: {
+export function useHistoryRouteLink({ inHistory, layers, openRoute, keptMapLink = null }: {
   inHistory: boolean;
   layers: Layers;
   openRoute: (target: { slug: string; routeShortName: string }) => void;
+  /** The map's link kept over a reload (mapLinkAfterReload). */
+  keptMapLink?: string | null;
 }) {
   const pendingKeyRef = useRef<string | null>(null);
-  const routeAtSwitchRef = useRef<string | null>(null);
+  const routeAtSwitchRef = useRef<string | null>(keptMapLink === null ? null : readUrlParam(keptMapLink, MAP_URL.route) ?? null);
   const wasInHistoryRef = useRef(false);
 
   const noteHistorySwitch = useCallback(() => {
+    noteMapLink(currentSearch());
     routeAtSwitchRef.current = readUrlParam(currentSearch(), MAP_URL.route) ?? null;
   }, []);
 

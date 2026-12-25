@@ -72,6 +72,8 @@ export interface IntervalProps {
   studioFilters?: boolean;
   /** A page draws on the map (Studio, CIV-1828, through PageMapOverlay): the map's own routes, clicks, key and route link are off. */
   pageView?: boolean;
+  /** The map's own link, kept over a reload in History (CIV-7210): the map opens from it, not from History's address. */
+  keptMapLink?: string | null;
   filterToAgencies?: boolean;
   /** With filterToAgencies: the agencies to draw (History), so the agencies prop can stay the same list. */
   agencyFilterSlugs?: string[] | null;

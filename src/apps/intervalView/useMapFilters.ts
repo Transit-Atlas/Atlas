@@ -13,8 +13,10 @@ import { getSavedView, urlView } from '../../utils/regionView';
 import { DEFAULT_MAX_HEADWAY } from '../../../shared/rules/limits';
 import { HEADWAY_PREF_KEY, AGENCY_PREF_STORAGE_KEY, readSavedAgenciesOff } from './intervalParts';
 
-export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTimezone }: {
+export function useMapFilters({ searchParams, keptMapLink = null, agencies, onDemandAllowed, nowTimezone }: {
   searchParams: URLSearchParams;
+  /** The map's link kept over a reload in History (CIV-7210). */
+  keptMapLink?: string | null;
   /** The shared Now clock's zone (nowTimezone): the open agency's, else the centre's, else the nearest in view; null with no agency there, so Now never reads the viewer's clock. */
   nowTimezone?: string | null;
   agencies: Agency[];
@@ -88,7 +90,7 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
   const setPeriodNow = useCallback(() => setPeriodSetting(NOW_PERIOD), []);
   const [hideSpan, setHideSpan] = useState(() => {
     try {
-      const fromLink = readUrlParam(currentSearch(), MAP_URL.hideSpan);
+      const fromLink = readUrlParam(keptMapLink ?? currentSearch(), MAP_URL.hideSpan);
       if (fromLink != null) return fromLink;
       const saved = localStorage.getItem('atlas_pref_hide_span');
       return saved == null ? true : saved === 'true';
@@ -100,7 +102,7 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
   // saved preference keeps its meaning; only a visitor with neither gets the new default.
   const [hideLimitedService, setHideLimitedService] = useState(() => {
     try {
-      const fromLink = readUrlParam(currentSearch(), MAP_URL.hideLimited);
+      const fromLink = readUrlParam(keptMapLink ?? currentSearch(), MAP_URL.hideLimited);
       if (fromLink != null) return fromLink;
       const saved = localStorage.getItem('atlas_pref_hide_limited');
       return saved == null ? true : saved === 'true';
@@ -121,7 +123,8 @@ export function useMapFilters({ searchParams, agencies, onDemandAllowed, nowTime
   };
 }
 
-export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hideLimitedService, selectedAgencies, agencies, selectedModes, agencyUrlRuleRef, agencySelectionUserChangedRef }: {
+export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hideLimitedService, selectedAgencies, agencies, selectedModes, agencyUrlRuleRef, agencySelectionUserChangedRef, keptMapLink = null }: {
+  keptMapLink?: string | null;
   maxHeadway: number;
   day: DayType;
   /** The day is claimed (link, saved, or picked this visit): only then is it saved as the preference; a clock-followed day never is. */
@@ -137,7 +140,7 @@ export function useMapFilterPersistence({ maxHeadway, day, dayHeld, hideSpan, hi
   // Filters a shared link set when the page opened apply to this visit only; they become the
   // saved preference once the viewer changes them (#891). Mirrors each initializer's URL read.
   const [filtersFromUrl] = useState(() => {
-    const sp = new URLSearchParams(currentSearch());
+    const sp = new URLSearchParams(keptMapLink ?? currentSearch());
     return {
       headway: urlParamPresent(sp, MAP_URL.headway),
       day: urlParamPresent(sp, MAP_URL.day),
