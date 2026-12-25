@@ -30,6 +30,12 @@ describe('dry-run tag base (CIV-5047)', () => {
     expect(plan).not.toMatch(/gh api[^\n]*2>\/dev\/null/);
     expect(plan).toContain('exit 1');
   });
+  it("the run's summary and the compare report name the other items the change carries (CIV-7099)", () => {
+    expect(plan).toContain('scripts/ops/carried-items.sh "$base" "$change"');
+    expect(wf.jobs.plan.outputs?.carries).toContain('steps.refs.outputs.carries');
+    expect(compare.env?.CARRIES).toContain('needs.plan.outputs.carries');
+    expect(compare.run).toContain('--header="$CARRIES"');
+  });
   it('the compare stops when the plan built a base other than the tag\'s', () => {
     expect(wf.jobs.plan.outputs?.tag_base).toBeTruthy();
     expect(compare.env?.TAG_BASE).toContain('tag_base');

@@ -54,6 +54,7 @@ jobs:
       sides: ${{ steps.refs.outputs.sides }}
       feed_base: ${{ steps.refs.outputs.feed_base }}
       tag_base: ${{ steps.refs.outputs.tag_base }}
+      carries: ${{ steps.refs.outputs.carries }}
       archive_listing: ${{ steps.listing.outputs.artifact }}
       slot: ${{ steps.refs.outputs.slot }}
     steps:
@@ -131,7 +132,12 @@ jobs:
             sides='["change","base"]'
             note="Change and base build side by side."
           fi
+          # CIV-7099: a stacked branch's report names whose other work is in it, first.
+          own=""; if [[ "$GITHUB_REF_NAME" =~ [cC][iI][vV]-[0-9]+ ]]; then own="${BASH_REMATCH[0]}"; fi
+          items="$(scripts/ops/carried-items.sh "$base" "$change" $own | sed -E 's/^(CIV-[0-9]+) only mentioned.*/\1 (only mentioned)/; t; s/ .*//' | paste -sd, - | sed 's/,/, /g')"
+          carries="Base \`${base:0:10}\`. Other items in this change's commits: ${items:-none}."
           {
+            echo "carries=$carries"
             echo "change=$change"
             echo "base=$base"
             echo "run_at=$run_at"
@@ -142,6 +148,8 @@ jobs:
           echo "slot=$(( GITHUB_RUN_NUMBER % 3 + 1 ))" >> "$GITHUB_OUTPUT"
           {
             echo "## Dry run for \`$GITHUB_REF_NAME\`"
+            echo ""
+            echo "**$carries**"
             echo ""
             echo "- Change: \`$change\`"
             echo "- Base on main: \`$base\` ($base_from)"
@@ -267,6 +275,7 @@ jobs:
           BASE: ${{ needs.plan.outputs.base }}
           TAG_BASE: ${{ needs.plan.outputs.tag_base }}
           CHANGE: ${{ needs.plan.outputs.change }}
+          CARRIES: ${{ needs.plan.outputs.carries }}
         run: |
           set -euo pipefail
           # CIV-5047: the base side must be the base the tag names; a mismatch makes every stop-card diff untrustworthy.
@@ -287,7 +296,7 @@ jobs:
           git worktree add --detach tmp/base-src "$BASE"
           [ "$(git -C tmp/base-src rev-parse HEAD)" = "$BASE" ] || { echo "::error::tmp/base-src is not at $BASE"; exit 1; }
           npx tsx scripts/audit/compare-dry-runs.ts --base=tmp/compare/base --change=tmp/compare/change --base-src=tmp/base-src \
-            ${target:+--target="$target"} --out=tmp/compare/summary.md --json=tmp/compare/diffs.json
+            ${target:+--target="$target"} --header="$CARRIES" --out=tmp/compare/summary.md --json=tmp/compare/diffs.json
           cat tmp/compare/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the comparison

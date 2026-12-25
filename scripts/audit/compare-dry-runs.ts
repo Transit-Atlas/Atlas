@@ -340,12 +340,14 @@ export function leftOutLine(leftOut: readonly LeftOut[], compared: number): stri
 }
 
 /** The summary: agencies changed outside the target first, then counts by kind, then up to 20 examples of each. */
-export function renderSummary(diffs: readonly Diff[], opts: { target?: readonly string[]; compared: number; leftOut?: readonly LeftOut[]; notes?: readonly string[]; sizes?: readonly string[]; counts?: readonly string[] }): string {
+export function renderSummary(diffs: readonly Diff[], opts: { header?: string; target?: readonly string[]; compared: number; leftOut?: readonly LeftOut[]; notes?: readonly string[]; sizes?: readonly string[]; counts?: readonly string[] }): string {
   const target = new Set(opts.target ?? []);
   const agencies = [...new Set(diffs.map(d => d.slug))].sort();
   const outside = agencies.filter(s => !target.has(s));
   const inside = agencies.filter(s => target.has(s));
   const lines: string[] = ['## Change against its base on main', ''];
+  // CIV-7099: the base, and any other item's work the change carries.
+  if (opts.header) lines.push(`**${opts.header}**`, '');
   if (opts.leftOut?.length) lines.push(leftOutLine(opts.leftOut, opts.compared), '');
   if (opts.compared === 0) lines.push(`> **${EMPTY_WARNING}**`, '');
   lines.push(target.size
@@ -571,7 +573,7 @@ async function main(): Promise<void> {
   const { diffs, compared, leftOut, notes, sizes, counts } = compareSides(sides.base, sides.change, overlays, stopCards, colours);
   const timetableNote = timetables.error ?? timetables.warning;
   if (timetableNote) notes.unshift(timetableNote);
-  const summary = renderSummary(diffs, { target, compared, leftOut, notes, sizes, counts });
+  const summary = renderSummary(diffs, { header: arg('header'), target, compared, leftOut, notes, sizes, counts });
   const out = arg('out');
   const json = arg('json');
   if (out) writeFileSync(resolve(out), summary);
