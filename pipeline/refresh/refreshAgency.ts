@@ -67,6 +67,9 @@ export async function refreshAgency(
   const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
   // Whether a feed has ended is read in the agency's local date (agencyTodayYmd); `today` stays the record date.
   const expiryToday = agencyTodayYmd(agency);
+  // CIV-6242: the map's week is the run date's (Toronto). The Monday refresh starts at 06:00 UTC, still Sunday from Denver west,
+  // and by the local date those agencies would keep a holiday week for another week.
+  const mapWeekToday = [expiryToday, pipelineRunDateYmd()].sort().at(-1)!;
   const configuredFeedUrl = resolveFeedUrl(agency.feedUrl, agency.feedApiKeyEnvVar, agency.feedApiKeyParam);
   const feedCandidates = buildFeedCandidates(configuredFeedUrl, agency.mdbFeedUrl, agency.feedFallbackUrls);
   const picked = await pickFeedOrHeldCopy(agency, feedCandidates, { download: rehearsesFailedDownload(agency.slug) ? async () => { throw new Error('download failed (rehearsed)'); } : downloadFeed, expiryToday, log: writeLog });
@@ -79,7 +82,7 @@ export async function refreshAgency(
     const copy = await endedLiveCopy({
       liveUnusual: (await readRefreshLive(agency.slug).catch(() => null))?.unusualWeek,
       lastRawArchiveKey: agency.lastRawArchiveKey,
-      todayYmd: expiryToday,
+      todayYmd: mapWeekToday,
       getArchive: r2GetArchiveBuffer,
       expiryOf: async b => (await peekFeedInfo(b)).feedExpiry ?? null,
     });
@@ -161,13 +164,14 @@ export async function refreshAgency(
     }
   }
 
-  const allExpired = shouldSkipAllExpiredFeeds([peekedServiceEnd, ...supplementalFeeds.map(feed => feed.feedExpiry)], expiryToday);
+  const ends = [peekedServiceEnd, ...supplementalFeeds.map(feed => feed.feedExpiry)];
+  const allExpired = shouldSkipAllExpiredFeeds(ends, expiryToday);
   // CIV-6242: a holiday or break map whose file has ended is built once more, from that same file, with its usual week.
-  const ordinaryWeek = allExpired && peekedServiceEnd && restoresUsualWeek({
+  const ordinaryWeek = shouldSkipAllExpiredFeeds(ends, mapWeekToday) && peekedServiceEnd && restoresUsualWeek({
     // A live map that can't be read leaves the agency as any other ended one; the run's closing list names it.
     liveUnusual: (await readRefreshLive(agency.slug).catch(() => null))?.unusualWeek,
-    ends: [peekedServiceEnd, ...supplementalFeeds.map(feed => feed.feedExpiry)],
-    todayYmd: expiryToday,
+    ends,
+    todayYmd: mapWeekToday,
     sameFile: rawFeedDigest(buf) === rawArchiveKeyDigest(agency.lastRawArchiveKey) || (!!agency.lastFeedContentKey && zipContentKey(buf) === agency.lastFeedContentKey),
   }) ? await lastOrdinaryWeek(buf, peekedServiceEnd, { region: agency.region, skipWeekendEvents: agency.nextServiceDatesSkipWeekendEvents }).catch(() => null) : null;
   const usualAfterEnd = ordinaryWeek != null;
