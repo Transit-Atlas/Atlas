@@ -8,7 +8,7 @@ import { PERIOD_MINUTES, PUBLIC_TIER_MAXES, type PeriodKey } from './config';
 import { directionStretch } from './measuringStop';
 import { edgeHasTimes } from './periodEdge';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
-import { departuresInPeriodClockHours } from './routeRuns';
+import { departuresInPeriodClockHours, ownTripsInPeriod } from './routeRuns';
 import { isHourInPeriod } from './rules/periods';
 import { readCardAtMapStop } from './routeCardMapStop';
 import { rowHasNoOwnTrips } from './ownDepartures';
@@ -34,10 +34,9 @@ const isNamed = (cards: NamedCards, rows: readonly ShapeProperties[], period: Ti
 export const readsOwnTripsOnly = (rows: readonly ShapeProperties[], period: TimePeriod): boolean => isNamed(OWN_TRIPS_CARDS, rows, period);
 
 const signOf = (d: ShapeProperties) => (d.headsign ?? '').trim();
-const ownTripsIn = (d: ShapeProperties, period: PeriodKey) => departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour }], period);
 /** The direction's lines with a destination and a bus of their own in the period, at any of their stops. */
 const runningLines = (direction: readonly ShapeProperties[], period: PeriodKey) => direction.filter(d => signOf(d) && !rowHasNoOwnTrips(d, period)
-  && (ownTripsIn(d, period) > 0 || Object.values(d.stopOwnDepartures ?? {}).some(at => (at[period] ?? 0) > 0)));
+  && (ownTripsInPeriod(d, period) > 0 || Object.values(d.stopOwnDepartures ?? {}).some(at => (at[period] ?? 0) > 0)));
 
 /** The hour a line's own buses start, not the shared stretch's (Westmoreland 2F: Latrobe's leave from 5 PM, though its stretch has a 7:11 AM bus). */
 const firstOwnHour = (d: ShapeProperties) => Math.min(...Object.entries(d.ownDeparturesByHour ?? d.departuresByHour ?? {}).filter(([, n]) => n > 0).map(([h]) => Number(h)));

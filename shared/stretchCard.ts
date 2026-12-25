@@ -8,7 +8,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { hourlyHeadways } from './routeReadingFields';
 import { hasDirectionPeriodService } from './rowHeadwayRules';
 import { rowReadsPeriodEdge } from './periodEdgeWords';
-import { departuresInPeriodClockHours } from './routeRuns';
+import { departuresInPeriodClockHours, ownTripsInPeriod } from './routeRuns';
 import { MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { directionStretch, rowStretch, tailStretches } from './measuringStop';
 
@@ -83,7 +83,7 @@ export function stretchRowFeatures(features: readonly ShapeProperties[], period:
   // The card reads every row at its map stop first (readCardAtMapStop), which puts the stretch's figures on headwayByPeriod and
   // departuresByHour; a pattern's own trips are on ownHeadwayByPeriod / ownDeparturesByHour (as rowOwnPeriodNumber reads them).
   const ownHeadway = (p: ShapeProperties) => (period !== 'all' ? (p.ownHeadwayByPeriod ?? p.headwayByPeriod)?.[period] : null);
-  const ownTrips = (p: ShapeProperties) => (period !== 'all' ? departuresInPeriodClockHours([{ departuresByHour: p.ownDeparturesByHour ?? p.departuresByHour }], period) : 0);
+  const ownTrips = (p: ShapeProperties) => ownTripsInPeriod(p, period);
   const mostAtOneStop = (p: ShapeProperties) => (period !== 'all' ? Object.values(p.stopOwnDepartures ?? {}).reduce((most, own) => Math.max(most, own?.[period] ?? 0), 0) : 0);
   const passesAnyStop = (p: ShapeProperties) => mostAtOneStop(p) >= MIN_SCHEDULE_DEPARTURES;
   // CIV-6844 (accuracy first, #2056): where both run, the one with a number of its own and more of its own trips beats one whose number is

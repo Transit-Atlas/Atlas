@@ -7,7 +7,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
-import { departuresInPeriodClockHours } from './routeRuns';
+import { ownTripsInPeriod } from './routeRuns';
 import { directionStretch, rowOwnStop } from './measuringStop';
 import { agencyNamedRow } from './stretchCard';
 import { isStartingLegRow } from './routeCardRowValue';
@@ -23,8 +23,6 @@ export type BorrowedRowFix =
 export interface BorrowedRowInput { feature: ShapeProperties; shown: number | undefined; worded: boolean; timed: boolean }
 
 const signOf = (d: ShapeProperties) => (d.headsign ?? '').trim().toLowerCase();
-// A row read at the map's stop carries its stretch's hours; its own are kept beside them (readCardAtMapStop).
-const startsIn = (d: ShapeProperties, period: PeriodKey) => departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour }], period);
 
 /** The buses under one sign in the period: how many leave its first stop, and the most that leave any one stop. */
 interface SignBuses { feature: ShapeProperties; starts: number; most: number; stop: string | null; at: Map<string, number> }
@@ -34,10 +32,10 @@ function busesBySign(direction: readonly ShapeProperties[], period: PeriodKey): 
   for (const d of direction) {
     const sign = signOf(d);
     if (!sign) continue;
-    const starts = startsIn(d, period);
+    const starts = ownTripsInPeriod(d, period);
     const seen = out.get(sign);
     const buses: SignBuses = seen ?? { feature: d, starts: 0, most: 0, stop: null, at: new Map() };
-    if (seen && starts > startsIn(seen.feature, period)) buses.feature = d;
+    if (seen && starts > ownTripsInPeriod(seen.feature, period)) buses.feature = d;
     buses.starts += starts;
     for (const stop of d.stopOrder ?? []) {
       // A stop the data counts has no entry for a part of the day none of these buses leave it in: that is 0, not unknown.
@@ -70,7 +68,7 @@ export function borrowedRowFixes(rows: readonly BorrowedRowInput[], others: read
   const fixes = new Map<ShapeProperties, BorrowedRowFix>();
   // 2 to 6 AM is the direction's night verdict, not a row's number (CIV-1764).
   if (period === 'all' || period === 'overnight') return fixes;
-  if (rows.every(row => direction.some(d => signOf(d) === signOf(row.feature) && startsIn(d, period) > 0))) return fixes;
+  if (rows.every(row => direction.some(d => signOf(d) === signOf(row.feature) && ownTripsInPeriod(d, period) > 0))) return fixes;
   const signs = busesBySign(direction, period);
   const named = new Set<string>();
   for (const { feature, shown, worded, timed } of rows) {
