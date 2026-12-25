@@ -359,7 +359,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const { w, now } = await windowOrNow(a, args);
     const dayType = now && args.day == null ? now.day : data.parseDay(args.day);
     const list = await data.routeList(a, dayType);
-    const found = data.findRoute(list, String(args.route ?? ''));
+    const found = await data.findRouteOn(a, String(args.route ?? ''), dayType);
     if (!found) throw inputError(await data.routeNotFoundNote(a, String(args.route ?? ''), dayType, validThrough(a)));
     // CIV-6292: a name that is a stopped route's own is never answered with another route it only resembles (126 and 126A).
     const stopped = await data.stoppedRouteNote(a, String(args.route ?? ''), found);
@@ -539,7 +539,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const amounts = await trips.serviceAmounts(a.slug, dayType);
     if (!amounts) return { agency: a.name, day: dayType, serviceAmounts: null, note: MCP_ANSWER_NOTES.serviceAmountsNotBuilt(a.name), source: SOURCE };
     const all = await data.routeList(a, dayType);
-    const asked = args.route != null ? data.findRoute(all, String(args.route)) : null;
+    const asked = args.route != null ? await data.findRouteOn(a, String(args.route), dayType) : null;
     if (args.route != null && !asked) throw inputError(await data.routeNotFoundNote(a, String(args.route), dayType, validThrough(a)));
     const hours = sixtiethsToTenth;
     const addUp = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
@@ -630,7 +630,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       return { agency: a.name, ...nowInfo, day: dayType, ...mapTier, scheduleValidThrough: validThrough(a), agencyTotal: total, source: `${MCP_SERVER_TITLE}'s ${figuresName}, worked out from the agency's own schedule.` };
     }
     // The file names routes by short name ("blue" for Viva Blue, #1632): resolve the name as the other tools do, then fall back to it as typed.
-    const named = data.findRoute(list, route);
+    const named = await data.findRouteOn(a, route, dayType);
     const nameInFile = named ? named.shortName || named.name : '';
     // CIV-7103: the file names routes only, so two routes it would call the same (Eau Claire's two "DRC Express") have no figure of their own.
     if (named && list.some(r => r.key !== named.key && (r.shortName || r.name) === nameInFile)) return { agency: a.name, route: nameInFile, period: periodWithHours(key), day: dayType, ...nowInfo, scheduleValidThrough: validThrough(a), answer: MCP_ANSWER_NOTES.busesSameNameInFile(nameInFile, figuresName) };

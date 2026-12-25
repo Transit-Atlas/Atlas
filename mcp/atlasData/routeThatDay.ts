@@ -1,0 +1,43 @@
+/**
+ * CIV-7331 (Transit-Atlas/Atlas-Internal#2306): the route a name asks for on one day. findRoute reads one day's routes, so a route that doesn't
+ * run that day could be answered with another one the name also fits: Galveston's 1 on a Saturday got "1-3-4-2", and NJ Transit's 65 on a
+ * Sunday the 178, whose route id is 65. A name that is some other route's own on another day is that route, so nothing is found that day.
+ */
+import { nameWords } from '../../shared/agencyNameMatch';
+import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
+import { DAY_TYPES, type DayType } from '../../shared/rules/days';
+import { routeName } from '../routeName';
+import { findRoute, numberWord, ROUTE_FILLER, routeList, type RouteRows, type RouteSummary } from './routes';
+
+type Named = Pick<RouteRows, 'shortName' | 'name' | 'longName'>;
+
+/** A name's words, without the ones people put around it ("Route 1", "the 1 bus"), unless it has no others. */
+function ownWords(name: string): string {
+  const words = nameWords(name).map(numberWord), own = words.filter(w => !ROUTE_FILLER.has(w));
+  return (own.length ? own : words).join(' ');
+}
+
+/** Whether the words asked for are the whole of a route's number, name or both ("1", "via Ball", "1 via Ball"), never a part of one. */
+export function isNamed(r: Named, query: string): boolean {
+  const q = ownWords(query);
+  return !!q && [r.shortName, r.name, r.longName ?? '', `${r.shortName} ${r.longName ?? ''}`].some(n => ownWords(n) === q);
+}
+
+/** The route a name asks for on a day, or null where it is another route's own name and that one isn't in the day's routes. */
+export async function findRouteOn(agency: CatalogAgency, query: string, day: DayType): Promise<RouteSummary | null> {
+  const found = findRoute(await routeList(agency, day), query);
+  if (!found || isNamed(found, query)) return found;
+  for (const d of DAY_TYPES) {
+    const own = d === day ? undefined : (await routeList(agency, d)).find(r => isNamed(r, query));
+    if (own) return own.routeIds.some(id => found.routeIds.includes(id)) ? found : null;
+  }
+  return found;
+}
+
+/** The route findRouteOn passed over, where its number starts with the one asked for ("1-3-4-2" for "1", "4D" for "4"), as answers name it. */
+export async function similarRouteOn(agency: CatalogAgency, query: string, day: DayType): Promise<string | null> {
+  const found = findRoute(await routeList(agency, day), query), q = ownWords(query);
+  if (!found || !q || await findRouteOn(agency, query, day)) return null;
+  const words = ownWords(found.shortName);
+  return words.startsWith(q) || words.split(' ').includes(q) ? routeName(agency, found.shortName, found.longName) : null;
+}

@@ -235,7 +235,7 @@ export async function withTemporarySchedule(result: unknown, args: Args, tool: s
   if (!a || !READS_MAP_WEEK.has(tool) || !result || typeof result !== 'object' || Array.isArray(result) || 'scheduleEnded' in result || 'figuresHidden' in result) return result;
   const day = data.parseDay((result as { day?: unknown }).day ?? args.day);
   const route = typeof args.route === 'string' && args.route.trim() ? args.route : null;
-  const found = route && data.findRoute(await data.routeList(a, day), route);
+  const found = route && await data.findRouteOn(a, route, day);
   const until = found ? (await data.routeWithRows(a, day, found)).rows.map(row => temporaryScheduleUntil(row, a)).find(d => d != null)
     : !route && day === 'Weekday' ? temporaryScheduleUntil(a, a) : null;
   return until ? { ...result, temporarySchedule: temporaryScheduleNotice(found ? 'route' : 'agency', until), temporaryScheduleNote: MCP_ANSWER_NOTES.temporarySchedule } : result;

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio no longer answers for another route when the one asked about has no figures that day**: Galveston's 1 on a Saturday got the figures of the 1-3-4-2, a separate route.
 - **Atlas Studio says when a route has no service on a day**: asked whether Valley Transit's 11 runs on Saturdays, it said it couldn't tell, though the timetable has no Saturday trip. Where only the date Atlas reads has none, it says other Saturdays do.
 - **A shared map link's preview no longer falls back to the city's ready-made picture because of a robot check**: Cloudflare could take our own picture maker for a robot and refuse it the map data.
 - **A visit during a site update no longer leaves the map blank afterwards**: a browser that asked for the page's code while it was being replaced kept the “not found” for a year.

@@ -77,7 +77,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
       return { agency: a.name, history: null, note: MCP_ANSWER_NOTES.noHistoryRoute(h.routes, route) + (file && inComparison ? MCP_ANSWER_NOTES.historyRouteInComparison(inComparison.route, inComparison.kind, ymd(file.before.date), ymd(file.after.date)) : '') };
     }
     // CIV-4539 (HD2): today's first and last trips, read as route_frequency reads them, so the answer can end on them.
-    const found = data.findRoute(await data.routeList(a, dayType), String(route ?? ''));
+    const found = await data.findRouteOn(a, String(route ?? ''), dayType);
     const today = found && !data.runsThroughNight(found.night) ? await routeServiceSpan(a.slug, found, dayType) : null;
     return { agency: a.name, day: dayType, figureNote: MCP_ANSWER_NOTES.historyFigure(gradeFigure('Each figure is', 'route_frequency'), 'olderReading' in h && !!h.olderReading), ...h, ...('comparison' in h ? { comparisonNote: MCP_ANSWER_NOTES.historyTwoDates, historyRange: MCP_ANSWER_NOTES.historyRange } : historyShowsRange(h) ? { historyRange: MCP_ANSWER_NOTES.historyRange } : {}), ...noClaimOf(h), ...(today ? { todaysService: today, todaysServiceNote: MCP_ANSWER_NOTES.historyToday } : {}), partsOfDay: PERIOD_KEYS.map(periodWithHours).join(', '), scheduleValidThrough: validThrough(a), note: MCP_ANSWER_NOTES.routeHistory, source: "Atlas's History data." };
   },

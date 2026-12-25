@@ -450,7 +450,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // #1690: the same service day as the schedule tools' "now": after midnight, the previous day's late period.
     const { day } = serviceDayOf(clock.dow, clock.hour);
     const period = periodKeyForHour(clock.hour);
-    const s = data.findRoute(await data.routeList(a, day), String(route ?? ''));
+    const s = await data.findRouteOn(a, String(route ?? ''), day);
     if (!s) throw inputError(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route ?? ''), day))}`);
     // Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered for named.
     const noExactName = noExactRouteNameNote(s, route, routeName(a, s.name, s.longName));

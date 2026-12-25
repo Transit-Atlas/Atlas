@@ -325,10 +325,10 @@ function afterLinePrefix<R extends Pick<RouteRows, 'shortName' | 'name' | 'longN
 }
 
 /** #1816: a word that is all digits, without its leading zeros ("02" is "2"); any other word as it is. */
-const numberWord = (w: string) => (/^\d+$/.test(w) ? stripLeadingZeros(w) : w);
+export const numberWord = (w: string) => (/^\d+$/.test(w) ? stripLeadingZeros(w) : w);
 
 /** Words people put around a route's number or name ("the 504 streetcar", "Route 29"), which name no other route. */
-const ROUTE_FILLER = new Set(['the', 'route', 'line', 'bus', 'streetcar', 'tram', 'train', 'subway', 'ferry']);
+export const ROUTE_FILLER = new Set(['the', 'route', 'line', 'bus', 'streetcar', 'tram', 'train', 'subway', 'ferry']);
 
 /** #1580: the system names typed in front of a line that afterLinePrefix drops ("SkyTrain Expo Line", "O-Train Line 1"), as words. */
 const SYSTEM_PREFIXES: ReadonlyArray<readonly string[]> = [['skytrain'], ['ctrain'], ['o', 'train'], ['metro', 'rail'], ['link']];
