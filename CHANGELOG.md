@@ -104,7 +104,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **History links open where they point**: a shared link keeps its year, even the newest, instead of moving to another, and “Back to agencies” from an agency link now shows the list.
 - **History's "Biggest changes first" goes by the year you picked**: later changes were setting the order for earlier years, and changes up to today show again.
 - **History says “limited” for a limited year, and no longer carries a figure across, or shows a change from, a difference only in how a schedule was read**: Spokane 124's 2025 read blank on its card while its chart drew January's every 24, and STM 64's AM peak read “30 → 8 min” without improving.
-- **More of History's recent weeks are read the way the map reads routes**: Brampton 1's December evening reads every 20, not 37.
 - **An agency with several feeds never opens with one missing in History**: a feed that couldn't be read was dropped without a word, and today's schedule was taken for an older reading.
 - **History no longer lists an agency Atlas has removed**: South Portland, folded into Portland's METRO as a duplicate, stayed because its old readings were still saved.
 
@@ -216,7 +215,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio steers assistants to the right tool and a plain-words answer**: internal field names like "waitMinutes" showed in answers, and Claude, Gemini and ChatGPT now reach for Atlas on plain transit questions.
 - **Atlas Studio's AI tools read lateness for "how late does it run", and no longer promise rules on who may ride on-demand**: answers missed lateness, a standards list looked paged, and a tool still promised age rules after they were taken out, so answers looked for one or gave one from memory.
 - **MCP answers use about 13% less text**: every answer was sent with layout spaces an assistant had to read; the figures and words are the same.
-- **Atlas Studio users over the limit can ask for more, and the request works again**: requests had failed with "couldn't be sent".
 - **An MCP link's key goes in its private link or a header, never in the address's query**: a key left in a query string ends up in browser history and server logs, and no app was sending one.
 - **Atlas Studio limits repeated tries with a bad link**: working links are answered as before.
 
