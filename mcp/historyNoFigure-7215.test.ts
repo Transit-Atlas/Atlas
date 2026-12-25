@@ -42,6 +42,7 @@ describe('network_history: no service or no figure', () => {
   it("the note never calls the count routes running, and says a higher count isn't more service", () => {
     expect(MCP_ANSWER_NOTES.networkHistory).not.toMatch(/routesRunning/);
     expect(MCP_ANSWER_NOTES.networkHistory).toMatch(/never call it the number of routes running/);
+    expect(MCP_ANSWER_NOTES.networkHistory).toMatch(/they may still have run, so it is neither a cut nor an addition/);
     expect(MCP_ANSWER_NOTES.networkHistory).toMatch(/doesn't by itself mean more or less service/);
   });
 });
