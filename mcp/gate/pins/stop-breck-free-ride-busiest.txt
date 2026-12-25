@@ -2,6 +2,7 @@ ok: true
 {
  "agency": "Breckenridge Free Ride",
  "day": "Weekday",
+ "today": "Atlas has not read which service Breckenridge Free Ride runs on Wednesday, December 9, so Atlas can't tell what runs today. These are its ordinary weekday's figures.",
  "matched": "Breckenridge Station",
  "stopsRead": 2,
  "otherStopsNamedAlike": [

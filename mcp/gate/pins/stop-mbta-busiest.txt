@@ -2,6 +2,7 @@ ok: true
 {
  "agency": "Massachusetts Bay Transportation Authority",
  "day": "Weekday",
+ "today": "Atlas has not read which service Massachusetts Bay Transportation Authority runs on Wednesday, December 9, so Atlas can't tell what runs today. These are its ordinary weekday's figures.",
  "matched": "Forest Hills",
  "stopsRead": 6,
  "otherStopsNamedAlike": [
