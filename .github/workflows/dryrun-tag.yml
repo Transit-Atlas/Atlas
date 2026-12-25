@@ -133,7 +133,7 @@ jobs:
             note="Change and base build side by side."
           fi
           # CIV-7099: a stacked branch's report names whose other work is in it, first.
-          own="$(grep -oiE 'civ-[0-9]+' <<<"$GITHUB_REF_NAME" | head -1 || true)"
+          own=""; if [[ "$GITHUB_REF_NAME" =~ [cC][iI][vV]-[0-9]+ ]]; then own="${BASH_REMATCH[0]}"; fi
           items="$(scripts/ops/carried-items.sh "$base" "$change" $own | sed -E 's/^(CIV-[0-9]+) only mentioned.*/\1 (only mentioned)/; t; s/ .*//' | paste -sd, - | sed 's/,/, /g')"
           carries="Base \`${base:0:10}\`. Other items in this change's commits: ${items:-none}."
           {
