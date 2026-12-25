@@ -11,8 +11,8 @@
 #   2. Flags what needs a second look (MANAGER.md §5, CIV-3783): files a branch deletes, files it puts back to an
 #      older version from main's history (a stale-file revert), and, with an area, files outside those paths.
 #      Any flag stops here with the list; rerun with --yes once you've read them.
-#      It also names the base and every other CIV item in the branch's commits (CIV-7099, carried-items.sh): one that --carries
-#      doesn't name stops the run, and --yes doesn't skip it. In a batch too, where the other item's branch can be left out. Exit 11.
+#      It also names the base and every other CIV item in the branch's commits (CIV-7099, carried-items.sh): one whose own
+#      commits are on it stops the run until --carries names it, and --yes doesn't skip that; one only mentioned is listed. In a batch too, where the other item's branch can be left out. Exit 11.
 #      Then, for a branch that changes something visible, it wants a complete check record for each of its Linear items
 #      (CIV-6029, scripts/ops/ask-check-gate.ts): every one of Ryan's quotes met, every step done, and every difference
 #      accepted in his own words or on an open Linear item. --yes doesn't skip this. A branch that changes nothing
@@ -200,8 +200,9 @@ for i in "${!B[@]}"; do
   echo "Base: $(git rev-parse --short "$base")"
   carried="$("$here/carried-items.sh" main "$b" "${C[$i]}")" || { echo "Could not read which items $b carries." >&2; exit 2; }
   [ -z "$carried" ] || { echo "Also carries:"; sed 's/^/  /' <<<"$carried"; }
-  while read -r id _; do
-    [ -z "$id" ] || [[ "$carries" == *" $id "* ]] || unnamed+=("$b: $id")
+  while read -r id rest; do
+    # A stop for every mention would have --carries pasted unread (the manager, December 25).
+    [ -z "$id" ] || [[ "$rest" == "only mentioned,"* ]] || [[ "$carries" == *" $id "* ]] || unnamed+=("$b: $id")
   done <<<"$carried"
   echo
   git --no-pager diff --stat "main...$b"
@@ -262,7 +263,7 @@ if [ ${#unnamed[@]} -gt 0 ]; then
   echo
   echo "Items these branches carry that --carries doesn't name:"
   printf '  - %s\n' "${unnamed[@]}"
-  echo "Stopped before merging. If each is meant to go in, or is only mentioned, rerun with --carries $(printf '%s\n' "${unnamed[@]##* }" | sort -u | paste -sd, -). --yes does not skip it."
+  echo "Stopped before merging. If each is meant to go in, rerun with --carries $(printf '%s\n' "${unnamed[@]##* }" | sort -u | paste -sd, -). --yes does not skip it."
   exit 11
 fi
 # CIV-6058, CIV-7131: what the commit-msg hook would refuse, or a private file on the branch, named here instead of at the merge. Such a branch is left out (step 3b);
