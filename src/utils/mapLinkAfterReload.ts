@@ -1,5 +1,5 @@
 import { HISTORY_PATH } from '../../shared/rules/paths';
-import { MAP_URL, linkUpdate } from '../../shared/urlSchema';
+import { MAP_URL, currentSearch, linkUpdate } from '../../shared/urlSchema';
 import { mergeUrlSearchParams } from '../../shared/syncUrlParams';
 import { parseUrlView } from './regionView';
 
@@ -25,7 +25,7 @@ export function readKeptMapLink(): string | null {
   try {
     const kept = window.location.pathname === HISTORY_PATH ? sessionStorage.getItem(KEY) : null;
     if (kept === null) return null;
-    const place = parseUrlView(new URLSearchParams(window.location.search));
+    const place = parseUrlView(currentSearch());
     return `?${mergeUrlSearchParams(kept, place ? linkUpdate(MAP_URL, place) : {})}`;
   } catch { return null; }
 }
