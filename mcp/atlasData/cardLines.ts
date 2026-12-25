@@ -75,11 +75,13 @@ export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
 function directionDay(rows: RouteRows['rows'], dirId: string | number): { first: number; last: number; surelyFirst: boolean; firstStop?: string; lastStop?: string; untilMorning?: boolean } | null {
   const own = cardRows(rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId));
   const stretches = own.flatMap(p => [directionStretch(p), ...tailStretches(p)]).filter(s => s != null);
-  const spans = stretches.flatMap(s => (s.span?.last != null ? [{ first: s.span.first ?? 0, last: s.span.last, stop: s.refStop ?? undefined }] : []));
-  if (!spans.length) return null;
   // Hours before the Overnight part starts are the night before's last trips, not this day's first.
   const nightEnds = (PERIOD_MINUTES.overnight.start % MINUTES_PER_DAY) / 60;
   const dayHours = (rowsOf: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>) => rowsOf.flatMap(s => Object.entries(s.departuresByHour ?? {})).filter(([h, n]) => n > 0 && Number(h) >= nightEnds).map(([h]) => Number(h));
+  // A last with buses of the same stretch in a later hour isn't its last (the Staten Island Ferry's read 11:55 PM in a December release, and it runs all night).
+  const lastOf = (s: (typeof stretches)[number]) => (s.span?.last != null && dayHours([s]).every(h => h <= Math.floor(s.span!.last! / 60)) ? s.span.last : null);
+  const spans = stretches.flatMap(s => { const at = lastOf(s); return at != null ? [{ first: s.span!.first ?? 0, last: at, stop: s.refStop ?? undefined }] : []; });
+  if (!spans.length) return null;
   const known = Math.min(...spans.filter(s => s.first > 0).map(s => s.first)), last = Math.max(...spans.map(s => s.last));
   const runsAlready = (s: (typeof stretches)[number]) => { const at = dayHours([s]); return s.span?.last != null && s.span.first == null && !(at.length && Math.min(...at) * 60 >= known); };
   const first = !Number.isFinite(known) || stretches.some(runsAlready) ? 0 : known;
