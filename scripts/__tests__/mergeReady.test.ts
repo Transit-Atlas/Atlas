@@ -89,6 +89,29 @@ describe('merge-ready.sh (CIV-3950)', { timeout: 60_000 }, () => {
     expect(merge('admin/deletes', 'CIV-2', '--yes').status).toBe(0);
   });
 
+  it("stops when a branch carries another item's commits, until --carries names each (CIV-7099)", () => {
+    git('switch', '-q', '-c', 'admin/stacked');
+    write('src/x.ts', 'export const x = 2;\n');
+    commit('CIV-2: other work');
+    write('src/y.ts', 'export const y = 1;\n');
+    git('add', '-A'); git('commit', '-q', '-m', 'CIV-1: mine', '-m', 'Builds on civ-3.', '-m', 'Visible: no - a test change');
+    git('switch', '-q', 'main');
+    const at = git('rev-parse', 'main');
+    for (const named of [[], ['--carries', 'CIV-2'], ['--check-only']]) {
+      const r = merge('admin/stacked', 'CIV-1', '--yes', ...named);
+      expect(r.status, r.stdout + r.stderr).toBe(11);
+      expect(r.stdout).toContain(`Base: ${git('rev-parse', '--short', at)}`);
+      expect(r.stdout).toMatch(/CIV-2 [0-9a-f]{7,} CIV-2: other work/);
+      expect(r.stdout).toMatch(/CIV-3 only mentioned, [0-9a-f]{7,} CIV-1: mine/);
+      expect(r.stdout).toContain('  - admin/stacked: CIV-3');
+      expect(r.stdout.includes('  - admin/stacked: CIV-2')).toBe(named[0] !== '--carries');
+      expect(git('rev-parse', 'main')).toBe(at);
+    }
+    const r = merge('admin/stacked', 'CIV-1', '--carries', 'CIV-2,CIV-3');
+    expect(r.status, r.stdout + r.stderr).toBe(0);
+    expect(git('log', '-1', '--format=%s')).toContain('Merge admin/stacked (CIV-1');
+  });
+
   it('flags a stale-file revert: a file put back to an older version from main (CIV-3783)', () => {
     git('switch', '-q', '-c', 'admin/stale', 'HEAD');
     write('docs/a.md', 'v1\n');
