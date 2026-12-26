@@ -12,6 +12,7 @@ import ttc320json from './fixtures/ttc-320-11902-weekday.json';
 import cornwall61json from './fixtures/cornwall-61-weekday.json';
 import kingston4json from './fixtures/kingston-4-saturday.json';
 import sault3json from './fixtures/sault-3-sunday.json';
+import oneWayJson from './fixtures/one-direction-rows-7057.json';
 
 // Release-my07zmos. Each card had no row in the part of the day while its list gave a figure (Atlas-Internal#2060, CIV-6855).
 const plain = (s: string | undefined | null) => (s ?? '').replace(/[\u2060\u200b]/g, '').replace(/[\u00a0\u202f]/g, ' ');
@@ -49,10 +50,12 @@ describe('a card with no row where the list gives a figure keeps the row the fig
     expect(plain(routeCardNoNumberWords(rows, 'amPeak'))).toBe('Runs only from 6–7 AM');
   });
   it('keeps the line saying when the route runs until every direction with buses has a row and the rows give its hours', () => {
-    // TTC 320 weekday late: three northbound buses from 1:49 AM, and no figure to give them a row.
+    // TTC 320 weekday late: three northbound buses from 1:49 AM, none at the card's stop, have a row of their own (CIV-7057). This file has no
+    // start hours, so the row names the whole part of the day (setOffRows-7057 reads the published ones).
     const late = read(ttc320json, 'ttc', '320', 'Weekday', 'late');
-    expect(late.rows).toEqual(['to Queens Quay: every 5 min from 1:26 AM']);
-    expect(late.notes).toContain('This route runs only from 1–2 AM.');
+    expect(late.rows).toEqual(['to Queens Quay: every 5 min from 1:26 AM', '320A · to Steeles: 3 trips from 11 PM–2 AM']);
+    // Every direction with buses has a row that gives its hours now, so the line goes.
+    expect(late.notes).not.toContain('This route runs only');
     expect(read(ttc354json, 'ttc', '354', 'Weekday', 'amPeak').notes).not.toContain('This route runs only');
     // A bus that leaves outside its hours makes it untrue, so it goes.
     const early = structuredClone(ttc320json);
@@ -79,5 +82,32 @@ describe('a card with no row where the list gives a figure keeps the row the fig
   });
   it('adds no row where the figure is known to be untrue (UNTRUE_FIGURE_CARDS)', () => {
     expect(read(ttc354json, 'smat', '354', 'Weekday', 'amPeak', '30').rows).toEqual([]);
+  });
+});
+
+// CIV-7057, release-my0wteco: #1857's 60 minutes are read from the spacing between buses, never the wait to the end of the part of the day (CIV-4372).
+describe('a direction with no row beside one that has a row gives its own frequency', () => {
+  const rowsOf = (slug: string, short: string, day: DayType, period: PeriodKey, edit?: (p: Record<string, unknown>) => void) => {
+    const features = structuredClone(oneWayJson.features).filter(f => f.properties.agencySlug === slug);
+    for (const f of features) edit?.(f.properties as Record<string, unknown>);
+    return read({ type: 'FeatureCollection', features }, slug, String(features[0].properties.routeId), day, period, short).rows;
+  };
+  it.each([
+    ['cttransit', '906', 'Weekday', 'pmPeak', 'to Cromwell Express: every 60 min until 5:43 PM'],
+    ['riverside', '15', 'Sunday', 'amPeak', 'to Riverside Vine St Hub: every 44 min from 7:08 AM'],
+    ['tahoe-transportation', '51', 'Saturday', 'late', 'to Kingsbury: every 30 min until 12:02 AM'],
+  ] as const)('%s %s %s %s', (slug, short, day, period, row) => {
+    expect(rowsOf(slug, short, day, period)).toContain(row);
+  });
+  // Strategy, December 25: named until CIV-7477, as two branches share the row and the first bus leaves before 4:26 PM.
+  it('NJ Transit 133 southbound, weekday 3-7 PM, keeps "Irregular"', () => {
+    expect(rowsOf('njt', '133', 'Weekday', 'pmPeak').join()).not.toContain('from 4:26 PM');
+  });
+  it('gives no row where the buses come less often than every 60 min', () => {
+    const slower = (p: Record<string, unknown>) => {
+      const edges = [p.stretchPeriodEdge, (p.stretchMeta as { main?: { edge?: unknown } } | undefined)?.main?.edge] as Array<Record<string, { every: number }> | undefined>;
+      for (const e of edges) if (e?.pmPeak) e.pmPeak.every = 61;
+    };
+    expect(rowsOf('cttransit', '906', 'Weekday', 'pmPeak', slower).join()).not.toContain('Cromwell');
   });
 });

@@ -69,7 +69,7 @@ export function keepRowsThatWouldGo(atMapStop: RouteCardModel, atLastStop: Route
       if (shown.has(key)) continue;
       shown.add(key);
       const list = keptByDir.get(dirIdNum(g.dirId)) ?? [];
-      list.push(keptRow(r, period, model.noRegularLabel));
+      list.push(r.setOff ? r : keptRow(r, period, model.noRegularLabel));
       keptByDir.set(dirIdNum(g.dirId), list);
     }
   }

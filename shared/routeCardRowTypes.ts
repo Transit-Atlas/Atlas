@@ -35,6 +35,8 @@ export interface CardRow {
   night?: { grade: NightServiceFrequency | null; partOfRoute: boolean };
   /** A branch piece with no line of its own in the feed's data for the period: `feature` is the direction's main line under the piece's name, so its trips aren't this row's. */
   borrowedFeature?: true;
+  /** CIV-7057: the row counts the buses that set off, none of which passes the card's stop, so its words aren't read again from that stop. */
+  setOff?: true | 'uncounted';
   /** The daytime row's number, words, colour and layout, for the chart hour under the pointer (null: none). */
   display: (hoveredHour: number | null) => CardRowDisplay;
 }

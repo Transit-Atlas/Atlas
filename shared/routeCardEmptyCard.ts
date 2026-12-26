@@ -1,5 +1,5 @@
 /**
- * CIV-6855 (Strategy, on #1857's rule): the rows of a card that would have none in a part of the day while the route's list gives a
+ * CIV-6855 (Strategy, on #1857's rule): the rows of a card, or of one direction of it (CIV-7057), that would have none in a part of the day while the route's list gives a
  * figure (TTC 354 weekday 6-9 AM: its list read "every 10 min until 6:26 AM" and its card had no row). The list's figure is the
  * direction's main-stretch start or end (stretchPeriodEdge), which no row carried, so each direction with one keeps one row read from it.
  */
@@ -43,7 +43,7 @@ const isNamed = (cards: NamedCards, rows: readonly ShapeProperties[], period: Ti
 export const readsOwnTripsOnly = (rows: readonly ShapeProperties[], period: TimePeriod): boolean => isNamed(OWN_TRIPS_CARDS, rows, period);
 
 const signOf = (d: ShapeProperties) => (d.headsign ?? '').trim();
-const ownTripsIn = (d: ShapeProperties, period: PeriodKey) => departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour }], period);
+export const ownTripsIn = (d: ShapeProperties, period: PeriodKey) => departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour }], period);
 /** The direction's lines with a destination and a bus of their own in the period, at any of their stops. */
 const runningLines = (direction: readonly ShapeProperties[], period: PeriodKey) => direction.filter(d => signOf(d) && !rowHasNoOwnTrips(d, period)
   && (ownTripsIn(d, period) > 0 || Object.values(d.stopOwnDepartures ?? {}).some(at => (at[period] ?? 0) > 0)));
@@ -81,7 +81,9 @@ export function emptyCardRows(direction: readonly ShapeProperties[], period: Tim
   if (departuresInPeriodClockHours([{ departuresByHour: main.departuresByHour as Record<string, number> | undefined }], period) < MIN_SCHEDULE_DEPARTURES) return [];
   // With no line counted in the period (its buses pass this stop later than their own), any whose buses have started by its end.
   const lines = running.length > 0 ? running : direction.filter(d => signOf(d) && firstOwnHour(d) * 60 < PERIOD_MINUTES[period].end);
-  const places = [...new Set(lines.map(signOf))];
+  // One place signed with and without its way there is one place (Riverside 15: "Riverside Vine St Hub" and "... via La Sierra Metrol").
+  const signs = [...new Set(lines.map(signOf))];
+  const places = signs.filter(sign => !signs.some(other => sign.toLowerCase().startsWith(`${other.toLowerCase()} via `)));
   if (places.length === 0 || places.length > 2) return [];
   const named = places.length === 1 ? lines.find(d => read.includes(d)) ?? from : from;
   const feature = readCardAtMapStop({

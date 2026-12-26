@@ -28,12 +28,14 @@ import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keptRow } from './routeCardKeptRows';
+import { edgeCardGroup, setOffCardGroup } from './routeCardAddedGroups';
+import { setOffRowsOf, startsLate, type SetOffRow } from './routeCardSetOffRows';
 import { saysFewTrips } from './routeCardTripRows';
 import { totalDepartures } from './combinedService';
 import { rowsRunWholeStretch } from './tripsLeftOut';
 import { fewOwnTripsWords, keptRowTrips, ownTripsOfFilledRow, tripsByHourWords, tripsInHours, type TripWords } from './keptRowWords';
 import { routePartwayEdge } from './partwayEdge';
-import { directionRunsIn, directionsWithOwnLine, emptyCardRows } from './routeCardEmptyCard';
+import { directionRunsIn, directionsWithOwnLine, ownTripsIn } from './routeCardEmptyCard';
 import { borrowedRowFixes, type BorrowedRowFix } from './borrowedRowNumbers';
 import { type SharedStretchReading } from './hourChartModel';
 import { rowNightGrade } from './nightService';
@@ -97,9 +99,15 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
   const wordedGroups = noFilterValue && period !== 'all' && wordedBefore.length === 0 ? groupsWithWords(false) : wordedBefore;
   // CIV-6218 (#1883): beside a direction that reads its words, the other direction keeps its place where it runs too (CTA X9 weekday
   // midday: 11 trips to Irving Park with a long break between them, so no figure and no start or end words). It reads its trips and their hours.
+  // CIV-7057: where no bus of the direction passes the card's stop, the ones that set off in the period (YRT 5 westbound, weekday 6-9 AM: 8).
+  // `opened`: the directions of a card with no line before, which count every bus that sets off (GO 30 Saturday 6-9 AM: 3, one of them passes the stop).
+  const opened = new Set<number>();
+  // The map's hide setting and the lists read the card as it was before the trip counts (withoutTripWords), so they take none of these rows; its own look back at itself (earlierRows) does.
+  const cardItself = input.earlierRows || !directions.every(d => d.withoutTripWords);
+  const settingOff = (group: RouteCardDirectionGroup): SetOffRow[] => (nightView || !cardItself || (runningRowsOf(group, directions, period).length > 0 && !opened.has(group.dirId)) ? [] : setOffRowsOf(group.dirId, directions, agencyFeatures, period, input.routeShortName));
   const tripsOnly = new Map<number, RouteCardDirectionGroup>(wordedGroups.length > 0 && !nightView ? directionGroups
     .filter(group => !wordedGroups.some(w => w.dirId === group.dirId))
-    .map((group): RouteCardDirectionGroup => ({ ...group, realTier: runningRowsOf(group, directions, period), span: [] }))
+    .map((group): RouteCardDirectionGroup => ({ ...group, realTier: [...runningRowsOf(group, directions, period), ...settingOff(group).map(row => row.feature)], span: [] }))
     .filter(group => group.realTier.length > 0)
     .map(group => [group.dirId, group] as const) : []);
   const partPeriodGroups = directionGroups.flatMap(group => tripsOnly.get(group.dirId) ?? wordedGroups.filter(w => w.dirId === group.dirId));
@@ -614,10 +622,16 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
   };
   // CIV-6218 (#1883): a direction with a trip in the period never reads "No trips". Where it has nothing to show, it reads its stretch's
   // figure, else its trips and the hours they run in ("11 trips from 9–10 AM and 1–3 PM"), the words a kept row has (CIV-3676).
-  const filledGroups = nightView ? visibleGroups : visibleGroups.map((g, gi) => {
+  // CIV-7057: the directions whose only rows are buses that set off; a figure read from a start or end comes first (below).
+  const setOffDirs = new Set<number>();
+  const bare = (gi: number) => (group: RouteCardDirectionGroup) => buildGroup(group, gi, false, false);
+  const setOffGroup = (source: RouteCardDirectionGroup, gi: number, on?: CardGroup): CardGroup | null =>
+    setOffCardGroup(source, settingOff(source), bare(gi), period, noRegularLabel, on, setOffDirs);
+  const filledFirst = nightView ? visibleGroups : visibleGroups.map((g, gi) => {
     const tripsRow = tripsOnly.get(g.dirId);
     // CIV-7056: the one direction kept on such a card has no heading to say which way it goes, so its line names its destination (CATS 3).
-    const lone = oneKept && g.shared && g.rows.length === 0 && g.spanRows.length === 0 ? runningRowsOf(g.source, directions, period) : [];
+    // The same beside a direction added for the buses that set off, so it still says where it goes (CATS 3, Sunday 6-9 AM: "to Inbound").
+    const lone = (oneKept || directionGroups.some(o => o.dirId !== g.dirId && settingOff(o).length > 0)) && g.shared && g.rows.length === 0 && g.spanRows.length === 0 ? runningRowsOf(g.source, directions, period) : [];
     if (lone.length === 1 && lone[0].headsign) return { ...g, shared: { ...g.shared!, label: destinationLabel(g.source, lone[0], gi) } };
     if (!tripsRow && g.hasVisibleRows) return g;
     const fillIn = (realTier: ShapeProperties[], mendBorrowed = true) => buildGroup({ ...g.source, realTier, span: [] }, gi, false, mendBorrowed).rows;
@@ -625,6 +639,8 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     const main = tripsRow ? null : stretchReadRowOf(g.source, directions, period);
     const read = main ? fillIn([main]).filter(row => !rowShowsNothing(row.display(null).value)) : [];
     if (read.length > 0) return filled(read);
+    const setOff = setOffGroup(g.source, gi, g);
+    if (setOff) return setOff;
     const kept = fillIn(tripsRow?.realTier ?? runningRowsOf(g.source, directions, period), false).map(row => (rowHasNoOwnTrips(row.feature, period)
       // Its trips run under another sign, so the direction's own hours count and no destination is named.
       ? { ...keptRow(row, period, noRegularLabel), label: '', originOnly: undefined, unnamed: true as const }
@@ -634,32 +650,34 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     return kept.length === 0 ? g : withOwnTrips(filled(counted.length > 0 ? counted : kept.slice(0, 1)));
   }).map((g, _i, all): CardGroup => (sameHeadway && partPeriodGroups.length === 0 && g.dirId !== directionGroups[0].dirId
     ? { ...g, broughtBack: true, ...(allLackHeadsigns || all.some(x => !x.hasVisibleRows) ? { added: true as const } : {}) } : g));
+  const noLineBefore = setOffDirs.size > 0 && tripsOnly.size === 0 && !visibleGroups.some(g => g.hasVisibleRows);
+  const filledGroups = !noLineBefore ? filledFirst : filledFirst.map((g, gi): CardGroup => {
+    if (setOffDirs.has(g.dirId)) return g;
+    const passing = runningRowsOf(g.source, directions, period).reduce((sum, d) => sum + ownTripsIn(d, period as PeriodKey), 0);
+    opened.add(g.dirId);
+    if (settingOff(g.source).reduce((sum, row) => sum + row.trips, 0) > passing) return setOffGroup(g.source, gi, g) ?? g;
+    opened.delete(g.dirId);
+    return g;
+  });
   // CIV-6855: a card with no figure and no row but "Irregular" names, where the list gives a figure, keeps a row for each direction it is read from.
   // The map's marks read the card without them (CIV-7064 draws those lines), and so does the stop card's
   // line for a route with no number at the stop (stretchValues: TTC 320 late, "4 trips from 1-2 AM").
-  const emptyCard = !nightView && !input.forMap && stretchValues && !filledGroups.some(g => g.shared != null || g.rows.length > 0) && routePartwayEdge(directions, period) != null;
+  const emptyCard = !nightView && !input.forMap && stretchValues && !filledGroups.some(g => !setOffDirs.has(g.dirId) && (g.shared != null || g.rows.length > 0)) && routePartwayEdge(directions, period) != null;
+  const edgeRowsOf = (g: RouteCardDirectionGroup, gi: number) => edgeCardGroup(g, directions.filter(d => dirIdNum(d.directionId) === dirIdNum(g.dirId)), bare(gi), period, noRegularLabel);
   const edgeGroups = !emptyCard ? [] : directionGroups.flatMap((g, gi): CardGroup[] => {
-    const inDirection = directions.filter(d => dirIdNum(d.directionId) === dirIdNum(g.dirId));
-    const read = emptyCardRows(inDirection, period);
-    const built = buildGroup({ ...g, realTier: read.map(r => r.feature), span: [] }, gi, false, false);
-    const rows = built.rows.flatMap((row): CardRow[] => {
-      const from = read.find(r => r.feature === row.feature);
-      if (!from) return [];
-      const { places, ownTrips } = from;
-      if (ownTrips !== undefined) return [keptRow(row, period, noRegularLabel, keptRowTrips(row.feature, period, noRegularLabel, ownTrips ?? undefined))];
-      if (row.display(null).value.edgeText == null) return [];
-      // The drawn row needs a number behind its words (RouteDirectionRow): the one the words give.
-      const display: CardRow['display'] = (...at) => {
-        const shown = row.display(...at);
-        const { shownHeadway } = shown.value;
-        return shown.value.headway != null || shown.value.isLimited || shownHeadway == null ? shown : { ...shown, value: { ...shown.value, displayH: shownHeadway, headway: shownHeadway } };
-      };
-      return [places.length === 1 ? { ...row, display } : { ...row, display, hover: { directionId: g.dirId, headsigns: [row.feature.headsign!, ...places] } }];
-    });
-    if (rows.length === 0) return directionRunsIn(inDirection, period) ? filledGroups.filter(f => f.dirId === g.dirId && f.hasVisibleRows) : [];
-    return [{ ...built, source: g, shared: null, onlySharedPasses: false, spanRows: [], hasVisibleRows: true, filledIn: true, readsEdge: true,
-      // Every place is on a row, so none is put back as a row of its own (keepRowsThatWouldGo).
-      borrowed: read.flatMap(r => r.places.map(headsign => ({ ...r.feature, headsign }))), rows }];
+    const read = edgeRowsOf(g, gi);
+    if (read) return [read];
+    const filled = filledGroups.filter(f => f.dirId === g.dirId && f.hasVisibleRows);
+    if (filled.length > 0 && (setOffDirs.has(g.dirId) || directionRunsIn(directions.filter(d => dirIdNum(d.directionId) === dirIdNum(g.dirId)), period))) return filled;
+    // On a card with no lines before, the other direction has none to keep (TTC 320 northbound, weekday late: 3 buses from 1:49 AM).
+    const setOff = setOffGroup(g, gi);
+    return setOff ? [setOff] : [];
+  });
+  // CIV-7057: the same row for one direction left with "Irregular" beside a direction that has a row of its own (NJ Transit 133 weekday PM southbound).
+  const oneDirection = cardItself && !nightView && !input.forMap && stretchValues && !emptyCard;
+  const withEdgeRows = !oneDirection ? filledGroups : filledGroups.map(f => {
+    const gi = !setOffDirs.has(f.dirId) && (f.shared != null || f.rows.length > 0) ? -1 : directionGroups.findIndex(g => g.dirId === f.dirId);
+    return (gi >= 0 && !startsLate(directions.filter(d => dirIdNum(d.directionId) === dirIdNum(f.dirId)), period) && edgeRowsOf(directionGroups[gi], gi)) || f;
   });
   const readsEdge = edgeGroups.some(g => g.readsEdge);
   // The words for a stretch's 1 to 3 trips, counted at the stop all its buses leave from (stretchTripCount); "Irregular" where that stop has 4 or more.
@@ -735,8 +753,8 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     return earlier.find(group => group.dirId === g.dirId) ?? g;
   };
   // CIV-6855's rows are left alone: each gives its own trips already, or a start or end time with a wait of an hour or less.
-  const groups = readsEdge ? edgeGroups : nightView ? filledGroups : filledGroups.map(g => hasNoStretchLine(input.routeShortName, g.rows[0]?.feature, period) ? { ...asBefore(g), shared: null } : withStretchTrips(withIrregularStretch(
-    { ...g, rows: g.rows.map(row => saysFewTrips(row, g.source.pooledMain?.feature, period, stableColors ? keepLastWordsTogether(noRegularLabel) : noRegularLabel)) }, g), g)).map(g => g.shared && (hasUnevenLine(g.rows.map(row => row.feature), period) || countsOtherRoutesBuses(input.routeShortName, g.rows.map(row => row.feature), period, directions)) ? { ...g, shared: null } : g)
+  const groups = readsEdge ? edgeGroups : nightView ? withEdgeRows : withEdgeRows.map(g => hasNoStretchLine(input.routeShortName, g.rows[0]?.feature, period) ? { ...asBefore(g), shared: null } : withStretchTrips(withIrregularStretch(
+    { ...g, rows: g.rows.map(row => row.setOff ? row : saysFewTrips(row, g.source.pooledMain?.feature, period, stableColors ? keepLastWordsTogether(noRegularLabel) : noRegularLabel)) }, g), g)).map(g => g.shared && (hasUnevenLine(g.rows.map(row => row.feature), period) || countsOtherRoutesBuses(input.routeShortName, g.rows.map(row => row.feature), period, directions)) ? { ...g, shared: null } : g)
     .map(g => g.shared && hidesQuietEdge(g.shared, g.rows[0]?.feature, period) && (stampedHeadline(g.source, period, input) === null || !asBefore(g).shared) ? { ...asBefore(g), shared: null } : g).map(g => readsEdge || nightView ? g : keepNamedRows(g, period, asBefore));
   // CIV-7056: two unnamed directions with the same frequency each get their own line, unless the second would only repeat the first or
   // has no buses of its own in the period (#2060: none reads "No trips" where its buses may run). A card that already showed both keeps both.
@@ -769,10 +787,12 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     .map(value => (value && !value.isLimited ? value.shownHeadway ?? value.headway : null))
     .filter((h): h is number => typeof h === 'number');
 
+  // CIV-7057: a direction added beside one that names no destination leaves no heading empty (Brampton 502, Sunday 6-9 AM: "every 20 min from 8:05 AM").
+  const addedUnnamed = setOffDirs.size > 0 && groups.every(g => g.rows.every(row => !row.label));
   return {
     stretchMode, contract, allDay, noRegularService, noRegularLabel, limitedWord, hasPeriodService: hasPeriodService || readsEdge, hasPartialPeriodService: hasPartialPeriodService && !readsEdge,
     unevenGap: () => unevenPeriodMaxGap(directionGroups, period),
-    primaryMultiBranch, activeRangeDirections, doesNotRun: doesNotRun && !readsEdge, ...(readsEdge && (!hasPeriodService || doesNotRun) ? { hadHoursLine: true as const } : {}), unnamedRows: sameHeadway || oneKept, displayGroups: readsEdge ? edgeGroups.map(g => g.source) : displayGroups,
+    primaryMultiBranch, activeRangeDirections, doesNotRun: doesNotRun && !readsEdge, ...(readsEdge && (!hasPeriodService || doesNotRun) ? { hadHoursLine: true as const } : {}), unnamedRows: sameHeadway || oneKept || addedUnnamed, displayGroups: readsEdge ? edgeGroups.map(g => g.source) : displayGroups,
     showDirectionSections: readsEdge ? shouldShowDirectionSections(edgeGroups.map(g => g.source)) : showDirectionSections, groups, rowHeadways, reportServiceLines,
   };
 }

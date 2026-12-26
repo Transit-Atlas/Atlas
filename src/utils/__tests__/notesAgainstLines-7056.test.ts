@@ -44,10 +44,10 @@ describe('a note never contradicts the lines above it (CIV-7056)', () => {
     expect(card('sbmtd|25|Weekday' as keyof typeof data, 'evening')).toEqual({ lines: ['to Ellwood / Camino Real Mkt 4 trips from 7–11 PM'], notes: [] });
   });
 
-  it('GO 30 Saturday 6-9 AM keeps its hours: a line would give 1 trip of its 3', () => {
+  it('GO 30 Saturday 6-9 AM lists all 4 trips that set off (CIV-7057), and no hours note that contradicts them', () => {
     const { lines, notes } = card('go|11260127-30|Saturday' as keyof typeof data, 'amPeak');
-    expect(lines).toEqual([]);
-    expect(notes).toEqual(['This route runs only from 6–7 AM and 8–9 AM.']);
+    expect(lines).toEqual(['30 · to Hwy. 407 Bus Term 2 trips from 6–9 AM', '30A · to Bramalea GO 1 trip from 6–9 AM', 'to U of Waterloo 1 trip from 6–9 AM']);
+    expect(notes.join()).not.toContain('no trips');
   });
 
   it('VIA 515 weekday midday showed both directions before, so its notes stay as they were', () => {
