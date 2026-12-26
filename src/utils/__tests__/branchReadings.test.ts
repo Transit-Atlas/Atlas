@@ -223,7 +223,7 @@ describe('stop card branch words (CIV-1959 B3)', () => {
     const f = readingsWithStops({ t: 'tail', v: 33, ...slowdown });
     const card = (offPace: object | undefined, offPaceWaits?: [number, number]) => {
       const dirs = f.map(d => (d.headsign === 'Pearson Airport'
-        ? { ...d, stopHeadways: { x3: { midday: 30 } }, stopPeriodEdges: { x3: { midday: [560, 860, 8], ...(offPace ? { offPace: { midday: [offPace] } } : {}), ...(offPaceWaits ? { offPaceWaits: { midday: offPaceWaits } } : {}) } }, stopOwnDepartures: { x3: { midday: 8 } } } : d)) as unknown as ShapeProperties[];
+        ? { ...d, stopHeadways: { x3: { midday: 30 } }, ...(offPaceWaits ? { stopOwnPeriodHeadways: { x3: { midday: 30 } } } : {}), stopPeriodEdges: { x3: { midday: [560, 860, 8], ...(offPace ? { offPace: { midday: [offPace] } } : {}), ...(offPaceWaits ? { offPaceWaits: { midday: offPaceWaits } } : {}) } }, stopOwnDepartures: { x3: { midday: 8 } } } : d)) as unknown as ShapeProperties[];
       const layers = { ttc: { type: 'FeatureCollection', features: dirs.map(d => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: d })) } };
       const b = buildStopRoutes({ siblingIdsByAgency: { ttc: new Set(['x3']) }, routesByAgency: { ttc: new Set(['52']) }, layers, day: 'Weekday', period: 'midday', branchReadings: true } as unknown as Parameters<typeof buildStopRoutes>[0])
         .flatMap(r => r.branches).find(x => x.headsign === 'Pearson Airport');
