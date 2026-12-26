@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { planAgencyReuse, stampFree } from '../agencyReusePlan';
 import { agencyKeysStillServed, pointerReferencedIds } from '../releasePrune';
@@ -70,12 +71,33 @@ describe('CIV-6370 phase 2: agency reuse plan', () => {
 });
 
 describe('CIV-6370 phase 2: the switch reaches every job that uploads a release', () => {
+  type Step = { run?: string; env?: Record<string, string> };
+  const SWITCH = '${{ vars.AGENCY_REUSE }}';
+  /** The workflows that build a release to upload, once per step, and those whose step doesn't take the switch. `run` may be one line or a block. */
+  const uploads = (workflows: Record<string, string>) => {
+    const found = Object.entries(workflows).flatMap(([file, text]) =>
+      Object.values((load(text) as { jobs?: Record<string, { steps?: Step[] }> }).jobs ?? {}).flatMap(job => job.steps ?? [])
+        .filter(step => (step.run ?? '').replace(/\\\n\s*/g, ' ').split('\n')
+          .some(line => !/^\s*#/.test(line) && /npm run build-pmtiles\b|pipeline\/build-pmtiles\.ts\b/.test(line) && !line.includes('--dry-run')))
+        .map(step => ({ file, takesIt: step.env?.ATLAS_AGENCY_REUSE === SWITCH })));
+    return { files: found.map(f => f.file).sort(), without: found.filter(f => !f.takesIt).map(f => f.file).sort() };
+  };
+  const dir = join(import.meta.dirname, '../../.github/workflows');
+  const real = Object.fromEntries(readdirSync(dir).filter(f => /\.ya?ml$/.test(f)).map(f => [f, readFileSync(join(dir, f), 'utf8')]));
+
   it('each step that runs build-pmtiles without --dry-run takes the AGENCY_REUSE variable', () => {
-    const dir = join(import.meta.dirname, '../../.github/workflows');
-    const steps = readdirSync(dir).filter(f => f.endsWith('.yml')).flatMap(f =>
-      readFileSync(join(dir, f), 'utf8').split(/\n(?= {6}- )/).filter(step => /^ {8}run: (?!.*--dry-run).*npm run build-pmtiles\b/m.test(step)).map(step => ({ f, step })));
-    expect(steps.map(s => s.f).sort()).toEqual(['rebuild-release.yml', 'refresh-feeds.yml']);
-    for (const { f, step } of steps) expect(step, f).toContain('ATLAS_AGENCY_REUSE: ${{ vars.AGENCY_REUSE }}');
+    expect(uploads(real)).toEqual({ files: ['rebuild-release.yml', 'refresh-feeds.yml'], without: [] });
+  });
+
+  it('fails when either step loses it, or a new workflow uploads without it', () => {
+    for (const file of ['rebuild-release.yml', 'refresh-feeds.yml']) {
+      const lost = real[file].replace(`          ATLAS_AGENCY_REUSE: ${SWITCH}\n`, '');
+      expect(lost).not.toBe(real[file]);
+      expect(uploads({ ...real, [file]: lost }).without, file).toEqual([file]);
+    }
+    for (const run of ['run: npm run build-pmtiles', 'run: |\n          args=()\n          npm run build-pmtiles -- "${args[@]}"', 'run: |\n          npx tsx pipeline/build-pmtiles.ts \\\n            --allow-stale-data']) {
+      expect(uploads({ ...real, 'new.yml': `jobs:\n  build:\n    steps:\n      - name: Build\n        ${run}\n` }).without, run).toEqual(['new.yml']);
+    }
   });
 });
 
