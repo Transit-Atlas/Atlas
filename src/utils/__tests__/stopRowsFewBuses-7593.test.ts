@@ -99,7 +99,7 @@ describe('counting the row\'s buses (rowBusesHere)', () => {
   });
   it('data with no counts here says nothing', () => {
     expect(count([p({}, {})])).toBeNull();
-    expect(tooFewForWait(null, undefined)).toBe(false);
+    expect(tooFewForWait(null, null, undefined)).toBe(false);
   });
   it('a station\'s card counts all its platforms, each train once', () => {
     const point = (stopId: string, parentStation?: string) => ({ type: 'Feature', geometry: null, properties: { stopId, parentStation } }) as unknown as GeoJSON.Feature;

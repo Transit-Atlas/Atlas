@@ -66,6 +66,13 @@ describe('the stop-edges file', () => {
     expect((back[0].properties as Record<string, unknown>).stopFewBuses).toEqual({ a: before.a });
     expect(attachStopEdges(rows, file, ['z'])[0]).toBe(rows[0]);
   });
+  it('gives back every stop of a line\'s trips, in time order, whichever trip was listed first', () => {
+    const trip = (id: string, a: string, b: string): Trip => ({ id, to: 'PENN', stops: [['a', a], ['b', b], ['end', '18:55:00']] });
+    const rows = build([trip('late', '17:10:00', '17:02:00'), trip('early', '15:10:00', '15:25:00')]), before = structuredClone(rows[0].properties.stopFewBuses);
+    expect(before.b.pmPeak.map((b: { minute: number }) => b.minute)).toEqual([925, 1022]);
+    const back = attachStopEdges(rows, JSON.parse(JSON.stringify(extractStopEdges(rows))), ['a', 'b']);
+    expect((back[0].properties as Record<string, unknown>).stopFewBuses).toEqual(before);
+  });
   it('a file built before it reads as none saved', () => {
     const rows = build([]);
     expect(extractStopEdges(rows)).toEqual({ version: 1, edges: {} });

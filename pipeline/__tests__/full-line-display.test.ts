@@ -70,6 +70,7 @@ describe('the section fields move to the agency sections file', () => {
   it('a supplemental feed repeating the main feed\'s routes gets its own entries', async () => {
     const buf = await goKiZip();
     const full = JSON.parse((await processGtfsBuffer(buf, undefined, { slug: 'go' })).geojson).features;
+    for (const f of full) delete f.properties.stopFewBuses; // moved to the stop-times file (CIV-7593)
     // The same zip twice: its ids take a prefix, as a real supplemental's would (supplementalIds.ts).
     const result = await processAgencyFeeds(buf, [{ url: 'supp', buf }], { slug: 'go', supplementalFeedUrls: ['supp'], supplementalIdPrefixes: { supp: 's:' } } as any);
     const file = JSON.parse(result.sectionsJson) as AgencySections;

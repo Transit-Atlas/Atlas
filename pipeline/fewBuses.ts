@@ -5,7 +5,7 @@
 import { PERIOD_MINUTES, type PeriodKey } from '../shared/config.js';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 import type { FewBuses, LeavingBus } from '../shared/stopEdges.js';
-import type { GeoJsonFeature } from '../types/gtfs.js';
+import type { GeoJsonFeature } from './geojson-types.js';
 import { forCrossMidnightWindow } from './headway/windows.js';
 import type { StopTripGroup } from './stopDepartureIndex.js';
 import { boardsAt } from './stopEligibility.js';
