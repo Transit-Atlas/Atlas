@@ -280,7 +280,8 @@ if (dryRun) {
   const problems = servedProblems(releaseId, built, p.reuse, id => listings.get(id) ?? new Map());
   if (problems.length) throw new Error(`${problems.length} MCP files are not in R2 as built; no manifest written:\n${cutList(problems, 50).rows.join('\n')}`);
   console.log(`Checked: all ${body.length} MCP files are served as built.`);
-  const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as SplitManifest;
+  // An earlier try of --upload-built may have left its own list here, which this one didn't check.
+  const { reuse: _earlier, ...manifest } = JSON.parse(readFileSync(manifestFile, 'utf8')) as SplitManifest;
   writeFileSync(manifestFile, JSON.stringify({ ...manifest, cacheSeconds: MCP_FILE_CACHE_SECONDS, ...(Object.keys(p.reuse).length ? { reuse: p.reuse } : {}) } satisfies SplitManifest));
   await r2PutFile(`${prefix}/${splitPaths.manifest}`, manifestFile, 'application/json', { cacheControl });
   console.log(`${prefix}/ serves this build's ${files.length} MCP files (${report.megabytes} MB).`);

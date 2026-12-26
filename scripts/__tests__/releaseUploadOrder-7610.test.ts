@@ -63,11 +63,12 @@ describe("publish-built-release copies a rebuild's agency files to top-level its
   const copy = (sourcePrefix: string | undefined, staged = true, fails = '') => {
     const dir = mkdtempSync(join(tmpdir(), 'promote-'));
     try {
-      mkdirSync(join(dir, 'tmp'));
-      writeFileSync(join(dir, 'tmp/atlas-release-manifest.json'), JSON.stringify({ releaseId: 'release-abc', sourcePrefix }));
+      // The publish before it has deleted tmp/atlas-release-manifest.json, so only the copy beside the built files is there.
+      mkdirSync(join(dir, 'built'));
+      writeFileSync(join(dir, 'built/manifest.json'), JSON.stringify({ releaseId: 'release-abc', sourcePrefix }));
       writeFileSync(join(dir, 'npx'), `#!/bin/bash\n[ "$2" = -e ] && exit ${staged ? 0 : 1}\necho "RAN \${*:2}"\n[ "$2" != "${fails}" ]\n`);
       chmodSync(join(dir, 'npx'), 0o755);
-      const r = spawnSync('bash', ['-e', '-c', promote.run!], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+      const r = spawnSync('bash', ['-e', '-c', promote.run!], { cwd: dir, encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir, PATH: `${dir}:${process.env.PATH}` } });
       return { code: r.status, ran: r.stdout.split('\n').filter(l => l.startsWith('RAN ')) };
     } finally { rmSync(dir, { recursive: true, force: true }); }
   };
@@ -75,6 +76,23 @@ describe("publish-built-release copies a rebuild's agency files to top-level its
   it("copies a rebuild's files, then the night service summary, and does nothing for a refresh", () => {
     expect(copy('atlas/runs/123')).toEqual({ code: 0, ran: ['RAN pipeline/promote-run-artifacts.ts --run-prefix atlas/runs/123', 'RAN pipeline/build-night-service.ts'] });
     expect(copy(undefined)).toEqual({ code: 0, ran: [] });
+  });
+
+  it('sends nothing for a release older than the live one, and goes on for a newer one or the live one itself', () => {
+    const live = steps.find(s => s.id === 'live')!;
+    const see = (mine: string, now: string) => {
+      const dir = mkdtempSync(join(tmpdir(), 'live-'));
+      try {
+        // Only reading the live pointer is stood in for; the comparison is the real one.
+        writeFileSync(join(dir, 'npx'), `#!/bin/bash\ncase "$3" in *r2Get*) echo ${now} ;; *) exec "${join(root, 'node_modules/.bin/tsx')}" "\${@:2}" ;; esac\n`);
+        chmodSync(join(dir, 'npx'), 0o755);
+        const r = spawnSync('bash', ['-e', '-c', live.run!], { cwd: root, encoding: 'utf8', env: { ...process.env, RELEASE_ID: mine, GITHUB_OUTPUT: join(dir, 'out'), PATH: `${dir}:${process.env.PATH}` } });
+        return { code: r.status, said: r.stdout.trim() };
+      } finally { rmSync(dir, { recursive: true, force: true }); }
+    };
+    expect(see('release-my4kxt54', 'release-my4molp7')).toMatchObject({ code: 1, said: expect.stringContaining('Nothing was sent') });
+    expect(see('release-my4molp7', 'release-my4kxt54')).toEqual({ code: 0, said: '' });
+    expect(see('release-my4molp7', 'release-my4molp7')).toEqual({ code: 0, said: 'release-my4molp7 is already live.' });
   });
 
   it('fails when nothing is staged or the copy breaks off', () => {

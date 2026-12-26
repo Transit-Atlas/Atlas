@@ -1,7 +1,7 @@
 name: Keep a built release whose upload broke off
 description: >-
   CIV-7610: saves the checked release still on this machine (tiles, agency files, search files, MCP files), so publish-built-release.yml
-  can send only the files that never went up. Every file in it is one the release makes public. Kept 3 days.
+  can send only the files that never went up. Every file in it is one the release makes public. Kept 3 days, but of no use once a newer release is live.
 inputs:
   config-ref:
     description: The head commit of the config pull request this run opened, or empty when it opened none.
@@ -20,7 +20,7 @@ runs:
           tmp/geojson-build/built-release.json tmp/geojson-build/atlas.pmtiles tmp/geojson-build/overview-routes.pmtiles \
           tmp/geojson-build/release-agencies tmp/mcp-release/built.json tmp/mcp-release/out
         id="$(node -p "require('./tmp/geojson-build/built-release.json').manifest.releaseId")"
-        echo "::error::$id is not published: its upload or the check after it didn't finish. Until it is, the live site shows newer History beside the older map. Finish it with publish-built-release.yml: release_id=$id, upload_run_id=$GITHUB_RUN_ID and config_ref=${CONFIG_REF:-the commit holding the agency configs it wrote ($(git rev-parse HEAD) if it changed none)}. It sends only the files that are missing."
+        echo "::error::$id is not published: its upload or the check after it didn't finish. Until it is, the live site shows newer History beside the older map. Finish it with publish-built-release.yml: release_id=$id, upload_run_id=$GITHUB_RUN_ID and config_ref=${CONFIG_REF:-the commit holding the agency configs it wrote ($(git rev-parse HEAD) if it changed none)}. It sends only the files that are missing. Do it before the next release goes live: after that it is refused."
     - name: Save it
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:

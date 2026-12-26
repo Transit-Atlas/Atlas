@@ -21,7 +21,7 @@ on:
         default: ''
 
       upload_run_id:
-        description: "Only when the release's upload broke off: the id of the run that built it. Its files are sent first, leaving out those already up (kept 3 days)."
+        description: "Only when the release's upload broke off: the id of the run that built it. Its files are sent first, leaving out those already up. Finish it before the next release goes live, and within 3 days."
         required: false
         default: ''
 
@@ -70,7 +70,9 @@ jobs:
         run: |
           live="$(npx tsx -e "import('./pipeline/r2.ts').then(async m => console.log(JSON.parse((await m.r2Get('atlas/release.json')) ?? '{}').releaseId ?? ''))" | tail -1)"
           [ -n "$live" ] || { echo "::error::Could not read which release is live."; exit 1; }
-          if [ "$live" = "$RELEASE_ID" ]; then echo "$RELEASE_ID is already live."; echo "already=true" >> "$GITHUB_OUTPUT"; fi
+          if [ "$live" = "$RELEASE_ID" ]; then echo "$RELEASE_ID is already live."; echo "already=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          # The publish refuses a release older than the live one, so none of its files are sent either.
+          npx tsx -e "import('./pipeline/releaseDayLimit.ts').then(m => { const [mine, live] = process.argv.slice(-2).map(id => m.releaseBuiltAt(id)); process.exit(mine && live && live > mine ? 1 : 0); })" "$RELEASE_ID" "$live" || { echo "::error::$live went live after $RELEASE_ID was built, so $RELEASE_ID can't be published any more. Nothing was sent."; exit 1; }
 
       # CIV-7610: only a data run of ours on main may hand over files to upload.
       - name: Check the run whose upload broke off
@@ -186,7 +188,8 @@ jobs:
         id: promote
         continue-on-error: true
         run: |
-          prefix="$(node -p "require('./tmp/atlas-release-manifest.json').sourcePrefix ?? ''")"
+          # The publish deletes tmp/atlas-release-manifest.json, so this reads the copy kept beside the built files.
+          prefix="$(node -p "require('$RUNNER_TEMP/built/manifest.json').sourcePrefix ?? ''")"
           if [ -z "$prefix" ]; then echo "Not a rebuild: its agency files are at top-level already."; exit 0; fi
           # Nothing staged would leave the older files in place without a word, so that is a failure here.
           npx tsx -e "import('./pipeline/r2.ts').then(async m => process.exit((await m.r2List('$prefix/')).length ? 0 : 1))" || { echo "::error::No files found under $prefix/."; exit 1; }
