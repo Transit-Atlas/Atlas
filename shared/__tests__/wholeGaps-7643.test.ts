@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { headwayPeriodShape, longGapAmount, periodShapeGap, withLongGaps, withOneGap } from '../headwayText';
+import type { ShapeProperties } from '../cardTypes';
+import { rowLongestWait } from '../rowLongestWait';
 import { unevenServiceNotice } from '../noticeCopy/routeCardNotices';
 
 // CIV-7643: Duke C1's weekday evening read "every 6 min, with one 17.2 min gap": its timetable has seconds, and the saved gap is 17.15.
@@ -21,5 +23,9 @@ describe('a long gap prints whole minutes, rounded up as every saved wait is', (
     expect(withOneGap('every 30 min', 59)).toBe('every 30 min, with one 59 min gap');
     expect(periodShapeGap(withOneGap('every 6 min', 17.15))).toBe(18);
     expect(longGapAmount(40)).toBe('40 min');
+  });
+  it('gives the MCP\'s longest wait the same number as the words beside it', () => {
+    const row = { periodGapSpread: { evening: { low: 5.72, typical: 5.72, high: 17.15, buses: 40 } } } as unknown as ShapeProperties;
+    expect(rowLongestWait(row, 'evening', { shownHeadway: 6, rowNoRegular: false })).toBe(18);
   });
 });

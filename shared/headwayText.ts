@@ -199,7 +199,7 @@ export function delayAmount(minutes: number | null | undefined): string {
  * CIV-7643: a long wait named beside a frequency ("with one 18 min gap"), in whole minutes rounded up, as the pipeline rounds every wait it
  * saves. The gap itself is saved unrounded, so an agency whose timetable has seconds read "one 17.2 min gap" (Duke C1, weekday evening).
  */
-const wholeGap = (minutes: number): number => Math.ceil(minutes);
+export const wholeGap = (minutes: number): number => Math.ceil(minutes);
 
 /** "18 min": the length of a long wait in the timetable, in whole minutes rounded up. */
 export function longGapAmount(minutes: number): string {
