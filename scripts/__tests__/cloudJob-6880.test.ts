@@ -83,9 +83,9 @@ describe('cloud-job.sh', { timeout: 30_000 }, () => {
   it('starts the dev server before the job, and refuses when it does not start', () => {
     const vite = "#!/usr/bin/env node\nif (process.env.ATLAS_SKIP_ENV_CHECK !== '1') process.exit(1);\nrequire('node:http').createServer((q, r) => r.end('page')).listen(+process.argv[process.argv.indexOf('--port') + 1], '127.0.0.1');\n";
     const port = 20000 + (process.pid % 20000);
-    const job = { 'job.sh': `curl -s http://127.0.0.1:${port}/x\n` };
+    const job = { 'job.sh': `curl -s http://127.0.0.1:${port}/x; echo\n` };
     const up = runJob(`tool=bash\nserve=${port}\nbrowser=1\narg=job.sh\n`, { ...job, 'bin/vite': vite });
-    expect(up.read('output.txt')).toBe('page');
+    expect(up.read('output.txt')).toBe('page\ncloud job: map pictures from this job have no street background (CIV-7571)\n');
     const down = runJob(`tool=bash\nserve=${port}\narg=job.sh\n`, { ...job, 'bin/vite': '#!/bin/sh\necho no port; exit 1\n' });
     expect(down.code).toBe(2);
     expect(down.read('output.txt')).toMatch(/did not start: .*no port/);

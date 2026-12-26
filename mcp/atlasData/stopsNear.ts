@@ -27,7 +27,7 @@ import { store } from './state';
 import { cardRows } from './cardRows';
 import { hasEstimatedClockTime } from '../../shared/timeText';
 import type { ShapeProperties } from '../../shared/cardTypes';
-import { rowReadStop } from '../../shared/measuringStop';
+import { directionReadStop } from '../../shared/measuringStop';
 import { routeSpanEstimatedMinutes, type RouteEstimates } from '../../shared/routeEstimatedMinutes';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { cutList } from '../listCut.js';
@@ -522,7 +522,7 @@ export async function stopById(agency: CatalogAgency, stopId: string): Promise<M
  */
 export async function routeEstimatedTimes(agency: CatalogAgency, rows: readonly ShapeProperties[]): Promise<RouteEstimates> {
   const cards = cardRows(rows);
-  const stops = new Set(cards.map(p => rowReadStop(p as never)).filter((s): s is string => !!s));
+  const stops = new Set(cards.map(p => directionReadStop(p as never)).filter((s): s is string => !!s));
   const edgesFile = stops.size ? await store.stopEdges?.(agency.slug).catch(() => null) : null;
   return {
     all: [...stops].some(id => stopTimesEstimated(edgesFile, id)),

@@ -7,6 +7,7 @@ import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'nod
 import { join, resolve } from 'node:path';
 import { inProcessTools } from '../../../mcp/inProcessTools';
 import { mcpAnswerLines } from '../../../shared/mcpAnswerLines';
+import { splitPaths, type SplitStop } from '../../../shared/mcpSplitStore';
 import { mayRedistribute } from '../../../shared/rules/redistribution';
 import { DAY_TYPES } from '../../../shared/rules/days';
 import { PUBLIC_TIER_MAXES } from '../../../shared/rules/frequency';
@@ -47,6 +48,8 @@ export function samplePlaces(features: readonly Feature[]): string[] {
   const names = [...new Set(features.flatMap(f => (f.properties?.stopId != null && f.properties.stopName ? [f.properties.stopName] : [])))].sort();
   return names.length <= PLACES_ASKED ? names : Array.from({ length: PLACES_ASKED }, (_, i) => names[Math.floor((i * names.length) / PLACES_ASKED)]);
 }
+/** The hours route_standards is asked for: they cut the first and last part of the day, which it reads at each direction's stop. */
+const STANDARDS_SPAN = { every: 30, from_time: '07:00', to_time: '22:30' };
 
 /** `dataDir` holds <slug>.json and <slug>-timetable.json; `work` is scratch, emptied first. */
 export async function mcpOutputs(slugs: readonly string[], dataDir: string, work: string): Promise<Map<string, Line[]>> {
@@ -82,6 +85,7 @@ export async function mcpOutputs(slugs: readonly string[], dataDir: string, work
       } catch (e) { text = `ERROR ${String((e as Error).message).slice(0, 200)}`; }
       lines.push(['mcp', `${tool}|${JSON.stringify(args)}`, text]);
     };
+    const stopNames = new Map((JSON.parse(readFileSync(join(split, splitPaths.stops(slug)), 'utf8')) as SplitStop[]).map(([id, name]) => [id, name]));
     const features = (JSON.parse(readFileSync(join(dataDir, `${slug}.json`), 'utf8')) as { features: Feature[] }).features;
     // Route names come from the file, not from either side's route list, so both sides are asked the same questions.
     const routes = new Set(features.flatMap(f => (f.properties?.routeId && f.properties.stopId == null ? [`${f.properties.routeShortName || f.properties.routeId}|${f.properties.day ?? 'Weekday'}`] : [])));
@@ -92,6 +96,9 @@ export async function mcpOutputs(slugs: readonly string[], dataDir: string, work
     for (const [key, { route, stops }] of sampleStops(features)) {
       const day = key.split('|')[1];
       for (const stop_id of stops) await call('stop_frequency', { agency: slug, stop_id, route, day });
+      // CIV-6986: combined_frequency takes stops by name, and reads each route's card there.
+      const [from_stop, to_stop] = stops.slice(0, 2).map(id => stopNames.get(id));
+      if (from_stop && to_stop && from_stop !== to_stop) await call('combined_frequency', { agency: slug, from_stop, to_stop, day });
     }
     for (const day of DAY_TYPES) {
       for (const period of PARTS) for (const every of PUBLIC_TIER_MAXES) await call('routes_at_frequency', { agency: slug, period, every, day });
@@ -101,6 +108,8 @@ export async function mcpOutputs(slugs: readonly string[], dataDir: string, work
       const listed = [...routes].filter(key => key.endsWith(`|${day}`)).length;
       for (let offset = 0; offset < Math.max(1, listed); offset += LIST_PAGE_MAX) {
         for (const list of ['failing', 'passing']) await call('route_standards', { agency: slug, day, every: 30, periods: DAYTIME, list, limit: LIST_PAGE_MAX, offset });
+        // CIV-6986: hours that cut the first and last part of the day.
+        for (const list of ['failing', 'passing']) await call('route_standards', { agency: slug, day, ...STANDARDS_SPAN, list, limit: LIST_PAGE_MAX, offset });
         await call('service_amounts', { agency: slug, day, limit: LIST_PAGE_MAX, offset });
       }
       for (const period of PARTS) {
