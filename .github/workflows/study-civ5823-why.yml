@@ -1,0 +1,40 @@
+# CIV-5823, read-only: why the daily trip record failed for two agencies on December 26. Counts and masked messages only: this log is public.
+# Runs only on a pushed study/civ-5823-why* tag, never on main.
+name: study-civ5823-why
+on:
+  push:
+    tags: ['study/civ-5823-why*']
+permissions:
+  contents: read
+jobs:
+  why:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [3, 9]
+    env:
+      TZ: America/Toronto
+      ATLAS_NO_WRITE: '1'
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Say why
+        run: |
+          a="$(npx tsx scripts/live/live-trip-record.ts agencies | cut -d, -f${{ matrix.n }})"
+          D="$RUNNER_TEMP/live-data"; mkdir -p "$D"
+          LABEL="agency ${{ matrix.n }}" DAYS=7 THROUGH=2026-12-25 LIVE_DATA="$D" bash scripts/live/live-trip-record.sh "$a" || true
+          node scripts/research/civ5823/why.mjs "agency ${{ matrix.n }}" "$D/review" "$a"
