@@ -505,6 +505,8 @@ jobs:
           df -h . # the build's tiles and agency files are still on the disk
           nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only
         env:
+          # CIV-6257: a second safety; the files are packed one agency at a time, which needs far less.
+          NODE_OPTIONS: --max-old-space-size=8192
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
