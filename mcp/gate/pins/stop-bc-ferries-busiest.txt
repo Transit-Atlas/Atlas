@@ -2,6 +2,7 @@ ok: true
 {
  "agency": "BC Ferries",
  "day": "Weekday",
+ "today": "Atlas has not read which service BC Ferries runs on Wednesday, December 9, so Atlas can't tell what runs today. These are its ordinary weekday's figures.",
  "matched": "Horseshoe Bay (Vancouver)",
  "stopsRead": 1,
  "otherStopsNamedAlike": [

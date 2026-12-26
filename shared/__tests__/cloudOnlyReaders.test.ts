@@ -21,6 +21,7 @@ const MAC_PATH_ALLOWED: Record<string, string> = {
   'local-api/live-dashboard.ts': 'a developer hint naming the analysis command, not a read',
   'mcp/diskStore.ts': 'used only behind ATLAS_MCP_DATA_DIR (an opt-in test folder) and by the cloud rebuild\'s split builder',
   'mcp/releaseMcpFiles.ts': 'runs in the cloud rebuild (its work folder)',
+  'mcp/serviceDatesFile.ts': 'runs in the cloud rebuild and the daily job (its work folder)',
   'mcp/macAgencies.ts': 'CIV-5875: split files built on the Mac from the current release\'s own route files (tmp/mac-mcp), only for agencies the hosted split lacks',
   'mcp/weeklyReview.ts': 'a developer report, not a reader',
 };
@@ -45,6 +46,8 @@ const FS_ALLOWED: Record<string, string> = {
   'mcp/macAgencies.ts': 'CIV-5875: split files built on the Mac from the current release\'s own route files (tmp/mac-mcp), only for agencies the hosted split lacks',
   'mcp/releaseLivePrivate.ts': 'runs in the cloud job (studio-live-refresh / mcp-live)',
   'mcp/releaseMcpFiles.ts': 'runs in the cloud rebuild',
+  'mcp/serviceDatesFile.ts': 'runs in the cloud rebuild and the daily job',
+  'mcp/releaseServiceDates.ts': 'runs in the cloud rebuild and the daily job',
   'mcp/splitRelease.ts': 'runs in the cloud rebuild',
   'mcp/weeklyReview.ts': 'a developer report, not a reader',
   // CIV-4221 / CIV-4222: Mac tooling around the MCP, never a reader of Live or MCP data.

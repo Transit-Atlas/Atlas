@@ -14,6 +14,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Moving over a route card's chart no longer says "No trips" for hours when buses run**: the Shared stretch line is read at one stop, so it missed buses still on their way there (NJ Transit 551 before 6 AM); it's now left out for those hours.
 - **A route card's Shared stretch line no longer names a gap over an hour**: it now reads "Irregular", as a destination does (CTtransit 278 on weekday middays said "every 35 min, with one 257 min gap").
 - **A map link with an agency open now opens where it was shared**: it jumped to the agency's centre at another zoom instead.
+- **Asked about buses "right now" on a holiday, Atlas Studio says what the agency's timetable runs that day**: it gave the ordinary weekday, so Kingston and Ann Arbor, with no buses on December 25, read as running as usual.
 - **The Time menu's Now row names the part of the day it is now**: it named the one already picked, so with Midday picked late at night it promised Midday and gave Late.
 - **Routes paused for a break or holiday week come back to the map, search and links when their service does**: lines returning midweek stayed off for up to six days, and a link said a route may have been removed.
 - **The map's Day and Time's "Now" follow the clock where the map is looking**: Day could read your own day, keep yesterday's past 6 AM or stick on Saturday after a first Saturday visit; with no agency in view, Now is greyed out.

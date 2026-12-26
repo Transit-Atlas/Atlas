@@ -2,6 +2,7 @@ ok: true
 {
  "agency": "Nantucket Regional Transit Authority (The WAVE)",
  "day": "Weekday",
+ "today": "Atlas has not read which service Nantucket Regional Transit Authority (The WAVE) runs on Wednesday, December 9, so Atlas can't tell what runs today. These are its ordinary weekday's figures.",
  "matched": "Francis Street/Union Street (Outbound)",
  "stopsRead": 1,
  "reads": "Departures at Francis Street/Union Street (Outbound), toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",

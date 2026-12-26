@@ -5,6 +5,11 @@ ok: true
  "name": "2 — Division St - Train Station",
  "mode": "Bus",
  "day": "Weekday",
+ "today": "Atlas has not read which service Kingston Transit runs on Wednesday, December 9, so Atlas can't tell what runs today. Say that first. The figures here are its ordinary weekday's: give them only as that, never as now's or today's.",
+ "now": {
+  "used": "The ordinary weekday, Midday (9 AM–3 PM): it's 12:30 PM Wed in America/Toronto",
+  "say": "Give the local time, the day and the part of the day with its hours, for each agency asked about."
+ },
  "scheduleNote": "Answer how often it runs with each part of the day's schedule, in its own words and times: \"At\" names the earlier bus or buses in that part of the day, and only \"Starts at\" means the direction's first of the day. \"Shared stretch\" is where its branches run together; each branch's own line is in cardLines. A direction's times are read at its readAt stop, so they can differ from its first stop's (directionSpans). map is how Atlas's map colours and filters the route: give anything in it, its meaning and warning included, only when asked how the map shows the route or what it filters at, and never volunteer that a part of the day is graded or counted as some other figure. In map, waitMinutes is the typical wait the map uses.",
  "periodsRead": "The whole route, not one stop: its slower direction's main stretch plus its consistent branches, read at that direction's measuring stop. Where no trip is counted there in a part of the day, the figure falls back to the slower direction's wait across the part's edge, so it can be slower than departures at a terminal. stop_frequency gives the typical wait inside the part of the day at one stop, so the two can differ (#2025, CIV-5849).",
  "periods": [
@@ -232,11 +237,6 @@ ok: true
  ],
  "branchesNote": "Branches that end at the same stop and run the same each hour are one row, with their trips counted once; a \"via\" pattern that runs differently is its own row, as in hourly. startsAt names where its trips begin. The trips in a row also count trips that end short of its end stop, so one trip can count in several rows: the rows do not add up to the route's trips. For how many trips run between two stops, use trip_time.",
  "ownFiguresNote": "Atlas gives each route's own minutes between trips, not how many times as often one route comes as another. Any sum, ratio, share or time you work out from these is yours: say so in the same sentence (\"by my count\", \"my estimate\"), never as Atlas's figure.",
- "now": {
-  "used": "Weekday, Midday (9 AM–3 PM): it's 12:30 PM Wed in America/Toronto",
-  "say": "Give the local time, the day and the part of the day with its hours, for each agency asked about.",
-  "holidays": "Atlas reads the day of the week only, not holidays: on a public holiday the agency may run a Sunday or holiday schedule instead."
- },
  "window": "12:30–1:30 PM",
  "hourly": [
   {

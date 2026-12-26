@@ -14,12 +14,12 @@ import { NIGHT_HOURS_LABEL } from '../shared/nightService';
 import { periodWithHours } from '../shared/config';
 import { ALONG_ROUTE_METRES, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
-import { longDate } from '../shared/dateText';
+import { longDate, longMonthDay } from '../shared/dateText';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
 import { LIVE_FEW_MEASUREMENTS } from '../shared/noticeCopy/live';
 import { ESTIMATED_TIME_HINT } from '../shared/noticeCopy/cards';
-import { dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
+import { DAYS_SUNDAY_FIRST, dayInSentence, dayPlural, type DayType } from '../shared/rules/days';
 
 /** CIV-7155: what Atlas has no figures for now may be added when its files are next worked out, so no sentence says it never has them. */
 export const noneYet = (what: string, routes: string) => `Atlas has no ${what} yet for ${routes}`;
@@ -50,6 +50,12 @@ function partwayMiss(shown: string, every: number): string | null {
   const rest = m[2] && m[3] ? ', with no regular service before or after' : m[3] ? ', then no regular service' : ', with no regular service before that';
   return `${shown}${rest}, ${Number(m[1]) <= every ? `so it does not meet ${headwayEvery(every)} for the whole part of the day` : `not ${headwayOrBetter(every)}`}`;
 }
+
+/** "Friday, December 25" from a YYYYMMDD service date. */
+const dayOfDate = (ymd: string) => `${DAYS_SUNDAY_FIRST[new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8))).getUTCDay()]}, ${longMonthDay(ymd)}`;
+
+/** The next part of the day, left out where Atlas can't name whose timetable it runs (CIV-7507). */
+const nextPart = (label: string) => (label ? ` The next part of the day is ${label}; ask about it for the next service.` : '');
 
 export const MCP_ANSWER_NOTES = {
   // CIV-5508 (#1710): the one place a cut list says what it left out, "N of M shown; <how to get the rest>", as route_speed's
@@ -607,10 +613,29 @@ export const MCP_ANSWER_NOTES = {
   // CIV-5925 (#1789): before 6 AM the previous day's late trips and the new day's first trips both run.
   newDay: (day: string, key: string) => `Before 6 AM "now" is still the previous day's service, but ${day}'s own first trips already run: ${key} gives this hour from ${day}'s schedule. Give both, each with its day.`,
   // Atlas-Internal#1825: two cities' "right now", one with no part of the day.
+  /** CIV-7507 (Strategy, 2026-12-25): what today's date runs, said before any figure. `figures` is the day the figures given are for. */
+  dateNoService: (who: string, vehicles: string, date: string) => `${who} has no ${vehicles} on ${dayOfDate(date)}.`,
+  dateOtherDay: (who: string, date: string, day: DayType, own: DayType) => `On ${dayOfDate(date)}, ${who} runs its ${dayInSentence(day)} timetable, not its ordinary ${dayInSentence(own)} one.`,
+  leftOutUnknown: (who: string, vehicles: string) => `Atlas can't tell what ${who} runs today, so its ${vehicles} aren't in this number.`,
+  leftOutOtherDay: (who: string, vehicles: string, date: string, day: DayType, read: DayType) => `On ${dayOfDate(date)}, ${who} runs its ${dayInSentence(day)} timetable and this number is for a ${dayInSentence(read)}, so its ${vehicles} aren't in it.`,
+  leftOutToo: (vehicles: string) => `Its ${vehicles} aren't in this number.`,
+  onlyOneAgency: (who: string) => `These figures are ${who}'s alone, not the agencies' together. Name the agency left out, and why.`,
+  dateDiffers: (who: string, date: string, own: DayType) => `${who}'s timetable for ${dayOfDate(date)} isn't its ordinary ${dayInSentence(own)} one.`,
+  dateOrdinary: (date: string, own: DayType) => `${dayOfDate(date)} runs the ordinary ${dayInSentence(own)} timetable, by the dates in the agency's own file.`,
+  dateUnknown: (who: string, s: { date: string; own: DayType; ended?: string; starts?: string; holiday?: true }) => `${s.holiday ? `${dayOfDate(s.date)} is a public holiday, but ${who}'s timetable lists its ordinary ${dayInSentence(s.own)} service` : s.ended ? `The timetable Atlas has for ${who} ended on ${longMonthDay(s.ended)}` : s.starts ? `The timetable Atlas has for ${who} starts on ${longMonthDay(s.starts)}` : `Atlas has not read which service ${who} runs on ${dayOfDate(s.date)}`}, so Atlas can't tell what runs today.`,
+  dateRouteTrips: (date: string, day: DayType, trips: number, dayTrips: number) => `On ${dayOfDate(date)} this route's timetable has ${countOf(trips, 'trip')}, not the ${dayTrips} of its ordinary ${dayInSentence(day)}.`,
+  dateRouteOtherTimes: (date: string) => `On ${dayOfDate(date)} this route has its usual number of trips, but at different times.`,
+  dateRouteTimes: (date: string, day: DayType, at: { first: string; last: string }) => `On ${dayOfDate(date)} this route's timetable differs from its ordinary ${dayInSentence(day)}: its first trip that date leaves at ${at.first} and its last at ${at.last}.`,
+  dateRouteUnknown: (date: string, day: DayType) => `Atlas can't tell which trips this route has on ${dayOfDate(date)}, because the agency's timetable for that date differs from its ordinary ${dayInSentence(day)}. These are the ordinary ${dayInSentence(day)}'s figures.`,
+  dateTheseAre: (day: DayType) => `These are its ordinary ${dayInSentence(day)}'s figures.`,
+  dateRoutesOut: (names: string, more: number) => `No trips that date: ${names}${more ? ` and ${more} more` : ''}.`,
+  dateRoutesDiffer: (n: number, names: string | null) => `${countOf(n, 'other route')} ${n === 1 ? 'has' : 'have'} a different number of trips, or a different first or last trip, that date${names ? `: ${names}` : ''}.`,
+  dateFiguresAre: (day: DayType) => `Say that first. The figures here are its ordinary ${dayInSentence(day)}'s: give them only as that, never as now's or today's.`,
+  dateFiguresOther: (day: DayType) => `The figures here are the ${dayInSentence(day)} timetable's.`,
   nowSay: 'Give the local time, the day and the part of the day with its hours, for each agency asked about.',
   /** CIV-7155: routes_near, where no route listed shows service now and Atlas lacks the day's figures for some. */
-  nowNoneShown: (n: { next: { label: string } }) => `Atlas shows no service at these stops in this part of the day now, and has no figures today for some of these routes: say which, and never say those don't run. The next part of the day is ${n.next.label}; ask about it for the next service.`,
-  nowNoService: (n: { next: { label: string } }) => `No scheduled service in this part of the day now. The next part of the day is ${n.next.label}; ask about it for the next service.`,
+  nowNoneShown: (n: { next: { label: string } }) => `Atlas shows no service at these stops in this part of the day now, and has no figures today for some of these routes: say which, and never say those don't run.${nextPart(n.next.label)}`,
+  nowNoService: (n: { next: { label: string } }) => `No scheduled service in this part of the day now.${nextPart(n.next.label)}`,
 
   // tripTools.ts
   /**
