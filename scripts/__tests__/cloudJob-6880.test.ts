@@ -12,7 +12,7 @@ import { feedRequests } from '../ops/cloudJobFeeds';
 
 const SCRIPT = resolve('scripts/ops/cloud-job.sh');
 
-function runJob(message: string, files: Record<string, string>) {
+function runJob(message: string, files: Record<string, string>, vars: Record<string, string> = {}) {
   const base = mkdtempSync(join(tmpdir(), 'cloud-job-'));
   const repo = join(base, 'repo');
   const scratch = join(base, 'scratch');
@@ -31,7 +31,7 @@ function runJob(message: string, files: Record<string, string>) {
   writeFileSync(join(base, 'message.txt'), message.replaceAll('HEAD_SHA', head));
   let code = 0;
   try {
-    execFileSync('bash', [SCRIPT, join(base, 'message.txt'), out], { cwd: repo, stdio: 'pipe', env: { ...process.env, CLOUD_JOB_TMP: scratch } });
+    execFileSync('bash', [SCRIPT, join(base, 'message.txt'), out], { cwd: repo, stdio: 'pipe', env: { ...process.env, CLOUD_JOB_TMP: scratch, ...vars } });
   } catch (err) { code = (err as { status: number }).status; }
   const read = (path: string) => existsSync(join(out, path)) ? readFileSync(join(out, path), 'utf8') : null;
   return { code, read };
@@ -150,12 +150,22 @@ describe('the public data a cloud job reads', () => {
   });
 
   it('says how many reads a job made as a count only, printed even when the job fails (CIV-6370)', () => {
-    expect(jobReadsText(1204, 13000, 15)).toBe("R2 reads by this job: 1204, and 15 listings. From earlier jobs' copy instead: 13000 files\n");
+expect(jobReadsText(1204, 15, { answered: 13000, stopped: null, problems: [] })).toBe("R2 reads by this job: 1204, and 15 listings. From earlier jobs' copy instead: 13000 files.\n");
     const wf = load(readFileSync('.github/workflows/worker-check-tag.yml', 'utf8')) as { jobs: { job: { steps: Array<{ name?: string; if?: string; run?: string }> } } };
     const names = wf.jobs.job.steps.map(s => s.name);
     const say = wf.jobs.job.steps.find(s => s.run?.includes('R2 reads by this job'));
     expect(say?.if).toBe('always()');
     expect(names.indexOf(say?.name)).toBeGreaterThan(names.indexOf('Run the job'));
+  });
+  it('ends its output with the reads, and fails a job whose release was rewritten under it (CIV-7613)', () => {
+    const bin = mkdtempSync(join(tmpdir(), 'cloud-job-curl-'));
+    const run = (says: string) => {
+      writeFileSync(join(bin, 'curl'), `#!/bin/sh\necho "${says}"\n`, { mode: 0o755 });
+      return runJob('tool=bash\narg=job.sh\n', { 'job.sh': 'echo counted\n' }, { ATLAS_CLOUD_DATA: 'http://127.0.0.1:1', PATH: `${bin}:${process.env.PATH}` });
+    };
+    const good = run('R2 reads by this job: 3'), stopped = run('R2 reads by this job: 3. STOPPED: rewritten');
+    expect([good.code, good.read('output.txt')]).toEqual([0, 'counted\ncloud job: R2 reads by this job: 3\n']);
+    expect([stopped.code, stopped.read('exit-code.txt')]).toEqual([3, '3\n']);
   });
   it('answers part of a file as a part, which map tiles need', () => {
     expect(publicDataAnswer({ ContentLength: 5, ContentRange: 'bytes 0-4/9' })).toMatchObject({ status: 206, headers: { 'content-length': '5', 'content-range': 'bytes 0-4/9' } });
@@ -216,11 +226,20 @@ describe('a cloud job keeps each pack file it reads parts of (CIV-7608)', () => 
       import { Readable } from 'node:stream';
       const { S3Client } = createRequire(${JSON.stringify(resolve('package.json'))})('@aws-sdk/client-s3');
       const bytes = Buffer.from('héllo wörld, a pack of routes');
-      let cut = true;
-      S3Client.prototype.send = async ({ input: { Key, Range } }) => {
+      const { createHash } = createRequire(import.meta.url)('node:crypto');
+      let cut = true, version = '';
+      const row = n => 'row ' + n + version, tag = text => '"' + createHash('md5').update(text).digest('hex') + '"', folder = 'atlas/releases/r1/mcp/';
+      S3Client.prototype.send = async command => {
+        const { Key, Range, Prefix } = command.input;
+        if (Prefix) return { Contents: [{ Key: folder + 'manifest.json', ETag: tag('m'), LastModified: new Date(5) }, ...Array.from({ length: 60 }, (_, n) => ({ Key: folder + 'agencies/a/rows/' + n + '.json', ETag: tag(row(n)), LastModified: new Date(1) }))] };
+        if (command.constructor.name === 'HeadObjectCommand') return { LastModified: new Date(5) };
+        if (Key === 'atlas/release.json') return { Body: Object.assign(Readable.from(['{}']), { transformToString: async () => '{"releaseId":"r1"}' }) };
+        if (Key === 'rewrite') version = ' rebuilt';
+        const n = /rows\\/(\\d+)\\.json$/.exec(Key ?? '')?.[1];
+        if (n) return { Body: Readable.from([row(n)]), ContentLength: row(n).length, ETag: tag(row(n)) };
         if (Key.startsWith('missing')) throw Object.assign(new Error('NoSuchKey'), { $metadata: { httpStatusCode: 404 } });
         const m = /^bytes=(\\d+)-(\\d+)$/.exec(Range ?? ''), body = m ? bytes.subarray(+m[1], +m[2] + 1) : bytes;
-        const short = Key.startsWith('cut') && cut; if (short) cut = false;
+        const short = Key.startsWith('always-cut') || (Key.startsWith('cut') && cut); if (short && Key.startsWith('cut')) cut = false;
         return { Body: Readable.from([short ? body.subarray(0, 5) : body]), ContentLength: body.length, ContentRange: m ? 'bytes ' + m[1] + '-' + m[2] + '/' + bytes.length : undefined };
       };`);
     const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: base, NODE_ENV: 'test', ATLAS_ENV_FILE: join(base, 'env'), R2_ACCOUNT_ID: 'test', R2_ACCESS_KEY_ID: 'test', R2_SECRET_ACCESS_KEY: 'test', R2_BUCKET_NAME: 'test' };
@@ -247,9 +266,16 @@ describe('a cloud job keeps each pack file it reads parts of (CIV-7608)', () => 
       expect(await part('a/map.pmtiles', 3, 9)).toEqual(right(3, 9));
       expect(await reads()).toBe(3);
       expect((await part('missing/rows-1.pack', 0, 1)).status).toBe(404);
-      // A download that stops short is never served, and the next read fetches the pack again.
-      expect((await part('cut/rows-1.pack', 0, 9)).status).toBe(502);
+      // A download that stops short is asked for again, and never served.
       expect(await part('cut/rows-1.pack', 0, 9)).toEqual(right(0, 9));
+      expect((await part('always-cut/rows-1.pack', 0, 9)).status).toBe(502);
+      // CIV-7613: a release's files, past the first listing (R2's real list and head answers), then rewritten under the job.
+      const file = async (n: number) => { const r = await fetch(`${at}atlas/releases/r1/mcp/agencies/a/rows/${n}.json`); return [r.status, await r.text()]; };
+      for (let n = 0; n < 40; n++) expect(await file(n)).toEqual([200, `row ${n}`]);
+      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. From earlier jobs' copy instead: 0 files\.\n$/);
+      await fetch(`${at}rewrite`);
+      expect((await file(41))[0]).toBe(409);
+      expect(await (await fetch(at)).text()).toContain('STOPPED: ');
     } finally { server.kill(); }
   });
 });

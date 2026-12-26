@@ -1,5 +1,5 @@
 // CIV-7613: cloud jobs share one copy of a release's files. What must hold: a second job reads almost nothing from R2, and the
-// copy never answers for another release, a file rewritten since, or with bytes R2 never served.
+// copy never answers for another release, a file rewritten since, or with bytes R2 never served, and no job mixes old and new.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck';
 import { splitPaths } from '../../shared/mcpSplitStore';
 import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/paths';
-import { LIST_AFTER, type Part, releaseCopy, releaseFolderOf } from '../ops/releaseCopy';
+import { jobReadsText } from '../ops/cloudJobData';
+import { KEEP_FREE, LIST_AFTER, type Part, releaseCopy, releaseFolderOf } from '../ops/releaseCopy';
 
 const MCP = releaseMcpPrefix('r1'), MANIFEST = `${MCP}/${splitPaths.manifest}`;
 const md5 = (text: string) => createHash('md5').update(text).digest('hex');
@@ -25,14 +26,14 @@ function bucket() {
   return { files, put, reads: 0, lists: 0 };
 }
 type Bucket = ReturnType<typeof bucket>;
+type Source = Parameters<typeof releaseCopy>[0];
 
-function job(b: Bucket, parts: Part[] = [], over: Partial<Parameters<typeof releaseCopy>[0]> = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'release-copy-')), warned: string[] = [];
+function job(b: Bucket, parts: Part[] = [], over: Partial<Source> = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'release-copy-'));
   const copy = releaseCopy({
     dir,
     parts: async () => [...parts],
-    warn: text => { warned.push(text); },
-    async list(folder) { b.lists++; return new Map([...b.files].filter(([k]) => k.startsWith(`${folder}/`)).map(([k, f]) => [k, f.etag ?? md5(f.text)])); },
+    async list(folder) { b.lists++; return new Map([...b.files].filter(([k]) => k.startsWith(`${folder}/`)).map(([k, f]) => [k, { etag: f.etag ?? md5(f.text), written: f.written }])); },
     async written(key) { b.reads++; return String(b.files.get(key)?.written ?? null); },
     async download(key, to) {
       b.reads++;
@@ -41,19 +42,25 @@ function job(b: Bucket, parts: Part[] = [], over: Partial<Parameters<typeof rele
       writeFileSync(to, f.text);
       return { ContentLength: Buffer.byteLength(f.text), ETag: `"${f.etag ?? md5(f.text)}"`, ContentType: 'application/json' };
     },
+    live: async () => MCP,
+    room: () => 1e12,
     ...over,
   });
-  const read = async (key: string) => readFileSync((await copy.file(key)).file, 'utf8');
-  return { dir, copy, read, warned, all: async () => { const out: string[] = []; for (const key of names) out.push(await read(key)); return out; } };
+  const read = async (key: string) => readFileSync((await copy.file(key))!.file, 'utf8');
+  return { dir, copy, read, all: async (of = names) => { const out: string[] = []; for (const key of of) out.push(await read(key)); return out; } };
 }
 /** What a job leaves for later ones, as cloud-job-share.sh packs it. */
-const left = (dir: string, id = '1'): Part => ({
+const left = (dir: string, over: Partial<Part> = {}): Part => ({
+  size: 1,
   async load(into) {
-    for (const name of readdirSync(join(dir, 'new'))) cpSync(join(dir, 'new', name), join(into, name === 'index.jsonl' ? `index-${id}.jsonl` : name));
+    for (const name of readdirSync(join(dir, 'new'))) cpSync(join(dir, 'new', name), join(into, name === 'index.jsonl' ? 'index-1.jsonl' : name));
   },
+  ...over,
 });
 const right = (b: Bucket) => names.map(key => b.files.get(key)!.text);
 const spent = async (b: Bucket, run: () => Promise<unknown>) => { const before = b.reads; await run(); return b.reads - before; };
+/** The morning rebuild: the changed files, then the manifest. */
+const rebuild = (b: Bucket, changes: Record<string, string>) => { for (const [key, text] of Object.entries(changes)) b.put(key, text); b.put(MANIFEST, 'manifest 1'); };
 
 describe('cloud jobs share one copy of a release (CIV-7613)', () => {
   it('lets a second job read almost nothing from R2', async () => {
@@ -64,34 +71,61 @@ describe('cloud jobs share one copy of a release (CIV-7613)', () => {
     let got: string[] = [];
     expect(await spent(b, async () => { got = await second.all(); })).toBe(LIST_AFTER + 1);
     expect(got).toEqual(right(b));
-    expect(second.copy.answered()).toBe(names.length - LIST_AFTER);
+    expect(second.copy.counts().answered).toBe(names.length - LIST_AFTER);
   });
 
   it('reads a file rewritten since the copy was made from R2, and only that one', async () => {
     const b = bucket(), first = job(b);
     await first.all();
-    b.put(names[200], 'rebuilt this morning');
+    rebuild(b, { [names[200]]: 'rebuilt this morning' });
     const second = job(b, [left(first.dir)]);
     let got: string[] = [];
     expect(await spent(b, async () => { got = await second.all(); })).toBe(LIST_AFTER + 2);
     expect(got[200]).toBe('rebuilt this morning');
     expect(got).toEqual(right(b));
+    expect(second.copy.counts().stopped).toBeNull();
   });
 
-  it('sees a rebuild that finishes while a job runs, as soon as the public address would', async () => {
-    const b = bucket(), first = job(b);
-    await first.all();
-    let time = 0;
-    const second = job(b, [left(first.dir)], { now: () => time });
-    await second.all();
-    b.put(names[200], 'rebuilt while the job ran');
-    b.put(MANIFEST, 'manifest 1'); // the same text sent again: when it was written is what counts
-    time = MCP_FILE_CACHE_SECONDS * 1000;
-    expect(await second.read(names[200])).toBe('rebuilt while the job ran');
-    const lists = b.lists;
-    time *= 2;
-    await second.read(names[201]);
-    expect(b.lists).toBe(lists); // no rebuild since: the manifest is asked for, the folder isn't listed again
+  describe('never mixes old and new files in one job', () => {
+    const later = MCP_FILE_CACHE_SECONDS * 1000;
+    it('stops when a file it was given is rewritten while it runs, even with every file in the copy', async () => {
+      const b = bucket(), first = job(b);
+      await first.all();
+      let time = 1;
+      const second = job(b, [left(first.dir)], { now: () => time });
+      await second.all(names.slice(0, 100));
+      rebuild(b, { [names[50]]: 'new' });
+      time += later;
+      await expect(second.read(names[150])).rejects.toThrow('rewritten while this job ran');
+      await expect(second.read(names[151])).rejects.toThrow('rewritten');
+      expect(jobReadsText(1, 1, second.copy.counts())).toContain('STOPPED: ');
+    });
+    it('stops at the first new file it meets, before it is given one', async () => {
+      const b = bucket(), one = job(b);
+      await one.all(names.slice(0, 100));
+      rebuild(b, { [names[50]]: 'new', [names[100]]: 'new' });
+      await expect(one.read(names[100])).rejects.toThrow('rewritten while this job ran');
+    });
+    it('stops when a file it read before the first listing was rewritten since', async () => {
+      const b = bucket(), one = job(b);
+      await one.all(names.slice(0, LIST_AFTER));
+      rebuild(b, { [names[3]]: 'new' });
+      await expect(one.read(names[100])).rejects.toThrow('rewritten while this job ran');
+    });
+    it('stops while a rebuild is under way, and when one stopped before its end', async () => {
+      const b = bucket();
+      b.put(names[200], 'sent, but the manifest is not');
+      await expect(job(b).all()).rejects.toThrow('under way, or stopped before its end');
+      // An older release is not rebuilt: what a rebuild left there on its last day must not stop every job that reads it.
+      expect(await job(b, [], { live: async () => releaseMcpPrefix('r2') }).all()).toEqual(right(b));
+    });
+    it('goes on after a rebuild that changed nothing it was given', async () => {
+      const b = bucket(), one = job(b);
+      await one.all(names.slice(0, 100));
+      rebuild(b, { [names[200]]: 'new' });
+      expect(await one.all()).toEqual(right(b));
+      expect(one.copy.counts().stopped).toBeNull();
+    });
   });
 
   it("never answers for another release's file, nor with bytes that aren't the ones R2 lists", async () => {
@@ -102,25 +136,65 @@ describe('cloud jobs share one copy of a release (CIV-7613)', () => {
     writeFileSync(join(first.dir, 'new', md5(b.files.get(names[250])!.text)), 'not what R2 served');
     const second = job(b, [left(first.dir)]);
     for (const key of other) expect(await second.read(key)).toBe(`r2's ${key}`);
-    expect(second.copy.answered()).toBe(0);
+    expect(second.copy.counts().answered).toBe(0);
     expect(await second.all()).toEqual(right(b));
   });
 
-  it('still answers from R2 when the listing or the copy fails', async () => {
+  it('never serves a download whose bytes are wrong or cut short: it is asked for once more, then refused', async () => {
     const b = bucket();
-    const unlisted = job(b, [], { list: async () => { throw new Error('no list'); } });
+    let bad = 1;
+    const wrong = { download: async (key: string, to: string) => { b.reads++; const { text } = b.files.get(key)!; writeFileSync(to, bad-- > 0 ? text.slice(0, 4) : text); return { ETag: `"${md5(text)}"` }; } };
+    const one = job(b, [], wrong);
+    expect(await one.read(names[0])).toBe(b.files.get(names[0])!.text);
+    expect(b.reads).toBe(2);
+    bad = 2;
+    await expect(one.read(names[1])).rejects.toThrow('other bytes than its ETag');
+    expect(readdirSync(join(one.dir, 'new')).filter(n => n.endsWith('.part'))).toEqual([]);
+  });
+
+  it("answers from R2 when earlier jobs' files take too long, and uses them once they are there", async () => {
+    const b = bucket(), first = job(b);
+    await first.all();
+    let arrive = () => {};
+    const slow = left(first.dir, { load: into => new Promise(done => { arrive = () => { void left(first.dir).load(into).then(done); }; }) });
+    const second = job(b, [slow], { waitMs: 5 });
+    expect(await second.all(names.slice(0, 40))).toEqual(right(b).slice(0, 40));
+    expect(second.copy.counts().answered).toBe(0);
+    arrive();
+    await new Promise(done => { setTimeout(done, 200); });
+    expect(await spent(b, () => second.all(names.slice(40)))).toBe(0);
+    // One that never comes leaves every read to R2.
+    const hung = job(b, [left(first.dir, { load: () => new Promise(() => {}) })], { waitMs: 1 });
+    expect(await hung.all()).toEqual(right(b));
+  });
+
+  it('leaves room on the disk: a copy that may not fit is not fetched, and with little left nothing is kept', async () => {
+    const b = bucket(), first = job(b);
+    await first.all();
+    const big = job(b, [left(first.dir, { size: 1e9 })], { room: () => KEEP_FREE + 5e9 });
+    expect(await big.all()).toEqual(right(b));
+    expect(big.copy.counts()).toMatchObject({ answered: 0, problems: ["no room for an earlier job's files"] });
+    const full = job(b, [], { room: () => KEEP_FREE - 1 });
+    expect(await full.copy.file(names[0])).toBeNull(); // the server streams it from R2
+    expect(readdirSync(join(full.dir, 'new'))).toEqual([]);
+  });
+
+  it('still answers from R2 when the listing or the copy fails, and says so', async () => {
+    const b = bucket();
+    const unlisted = job(b, [], { list: async () => { throw Object.assign(new Error('https://secret.example/'), { code: 'ECONNRESET' }); } });
     expect(await unlisted.all()).toEqual(right(b));
-    expect(unlisted.warned).toHaveLength(1);
-    const broken = job(b, [{ load: async () => { throw new Error('gone'); } }]);
+    expect(unlisted.copy.counts().problems).toEqual(['a folder not listed (ECONNRESET)']);
+    const broken = job(b, [{ size: 1, load: async () => { throw new Error('gone'); } }]);
     expect(await broken.all()).toEqual(right(b));
+    expect(broken.copy.counts().problems).toEqual(["an earlier job's files not read (Error)"]);
     const none = job(b, [], { parts: async () => { throw new Error('no token'); } });
     expect(await none.all()).toEqual(right(b));
   });
 
   it('lists nothing and fetches no copy for a job after a few files', async () => {
-    const b = bucket(), small = job(b, [{ load: async () => { throw new Error('not wanted'); } }]);
+    const b = bucket(), small = job(b, [{ size: 1, load: async () => { throw new Error('not wanted'); } }]);
     for (const key of names.slice(0, LIST_AFTER)) await small.read(key);
-    expect([b.reads, b.lists, small.warned.length]).toEqual([LIST_AFTER, 0, 0]);
+    expect([b.reads, b.lists, small.copy.counts().problems.length]).toEqual([LIST_AFTER, 0, 0]);
   });
 
   it('downloads a pack once for reads made together and later, and tries again after a failure (CIV-7608)', async () => {
@@ -156,10 +230,10 @@ describe('cloud jobs share one copy of a release (CIV-7613)', () => {
     const share = (dir: string, archive: string) => execFileSync('bash', [resolve('scripts/ops/cloud-job-share.sh'), join(dir, 'new'), join(work, archive)], { env: { ...process.env, GITHUB_OUTPUT: join(work, `${archive}.out`), GITHUB_RUN_ID: '77' }, encoding: 'utf8' });
     share(first.dir, 'a.tar.zst');
     expect(readFileSync(join(work, 'a.tar.zst.out'), 'utf8')).toBe('share=1\n');
-    const part: Part = { async load(into) { execFileSync('tar', ['-xf', join(work, 'a.tar.zst'), '-C', into]); } };
+    const part: Part = { size: 1, async load(into) { execFileSync('tar', ['-xf', join(work, 'a.tar.zst'), '-C', into]); } };
     const second = job(b, [part]);
     expect(await spent(b, async () => { expect(await second.all()).toEqual(right(b)); })).toBe(LIST_AFTER + 1);
-    expect(readdirSync(join(second.dir, 'shared')).filter(n => n.endsWith('.part') || n === 'files')).toEqual([]);
+    expect(readdirSync(join(second.dir, 'shared/0')).filter(n => n.endsWith('.part') || n === 'files')).toEqual([]);
     const small = job(b);
     await small.read(names[0]);
     share(small.dir, 'b.tar.zst');

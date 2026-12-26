@@ -10,7 +10,7 @@
  *   npx tsx scripts/ops/cloud-job-data.ts <port> [folder]
  */
 import { execFile } from 'node:child_process';
-import { createReadStream, createWriteStream, mkdtempSync, rmSync } from 'node:fs';
+import { createReadStream, createWriteStream, mkdirSync, mkdtempSync, rmSync, statfsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,43 +20,51 @@ import { promisify } from 'node:util';
 import { GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import '../../pipeline/loadEnv.js';
 import { getR2Client, publicBucketName, r2ListObjects, withR2Retries } from '../../pipeline/r2.js';
+import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths.js';
 import { jobReadsText, keptPart, packPart, publicDataAnswer, publicDataKey } from './cloudJobData.js';
-import { type Part, releaseCopy, releaseFolderOf, SHARED_FILES } from './releaseCopy.js';
+import { type Part, ReleaseChanged, releaseCopy, releaseFolderOf, SHARED_FILES } from './releaseCopy.js';
 
 const port = Number(process.argv[2]);
 if (!Number.isInteger(port) || port < 1024) { console.error('Usage: cloud-job-data.ts <port> [folder]'); process.exit(2); }
 const client = getR2Client(), bucket = publicBucketName(), run = promisify(execFile);
-let problems = 0, reads = 0, lists = 0; // each one R2 bills, a retry or a missing file included
+let reads = 0, lists = 0; // each one R2 bills, a retry or a missing file included
 const get = (key: string, range?: string) => withR2Retries(() => { reads++; return client.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: range })); });
+
+/** The longest one step of fetching an earlier job's files may take; reads don't wait for it (releaseCopy's WAIT_MS). */
+const LOAD_MS = 5 * 60_000;
 
 /** Earlier jobs' files: this repo's own job runs only, never a fork's. */
 async function parts(): Promise<Part[]> {
   const repo = process.env.GITHUB_REPOSITORY;
   if (!repo || !process.env.GH_TOKEN) return [];
-  interface Artifact { name: string; expired: boolean; created_at: string; workflow_run: { id: number; head_branch: string; repository_id: number; head_repository_id: number } }
-  const { stdout } = await run('gh', ['api', `repos/${repo}/actions/artifacts?name=${SHARED_FILES}&per_page=100`], { maxBuffer: 1e8 });
+  interface Artifact { name: string; size_in_bytes: number; expired: boolean; created_at: string; workflow_run: { id: number; head_branch: string; repository_id: number; head_repository_id: number } }
+  const { stdout } = await run('gh', ['api', `repos/${repo}/actions/artifacts?name=${SHARED_FILES}&per_page=100`], { maxBuffer: 1e8, timeout: 60_000 });
   return (JSON.parse(stdout) as { artifacts: Artifact[] }).artifacts
     .filter(a => a.name === SHARED_FILES && !a.expired && a.workflow_run.head_repository_id === a.workflow_run.repository_id && a.workflow_run.head_branch?.startsWith('wcheck/job-'))
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .map(a => ({
+      size: a.size_in_bytes,
       async load(into) {
         const got = mkdtempSync(join(tmpdir(), 'release-part-'));
         try {
-          await run('gh', ['run', 'download', String(a.workflow_run.id), '-R', repo, '-n', SHARED_FILES, '-D', got]);
-          await run('tar', ['-xf', join(got, 'release-files.tar.zst'), '-C', into]);
+          await run('gh', ['run', 'download', String(a.workflow_run.id), '-R', repo, '-n', SHARED_FILES, '-D', got], { timeout: LOAD_MS });
+          await run('tar', ['-xf', join(got, 'release-files.tar.zst'), '-C', into], { timeout: LOAD_MS });
         } finally { rmSync(got, { recursive: true, force: true }); }
       },
     }));
 }
 
+const dir = process.argv[3] ?? mkdtempSync(join(tmpdir(), 'cloud-job-files-'));
+mkdirSync(dir, { recursive: true });
 const copy = releaseCopy({
-  dir: process.argv[3] ?? mkdtempSync(join(tmpdir(), 'cloud-job-files-')),
+  dir,
   parts,
-  warn(text) { problems++; console.error(text); },
+  async live() { return releaseMcpPrefix((JSON.parse(await ((await get(RELEASE_POINTER_KEY)).Body as { transformToString(): Promise<string> }).transformToString()) as { releaseId: string }).releaseId); },
+  room() { const { bavail, bsize } = statfsSync(dir); return bavail * bsize; },
   async list(folder) {
     const found = await r2ListObjects(`${folder}/`);
     lists += Math.max(1, Math.ceil(found.length / 1000)); // R2 lists 1,000 at a time
-    return new Map(found.flatMap(f => (f.etag ? [[f.key, f.etag] as const] : [])));
+    return new Map(found.flatMap(f => (f.etag ? [[f.key, { etag: f.etag, written: f.lastModified?.getTime() ?? 0 }] as const] : [])));
   },
   async written(key) {
     try { return String((await withR2Retries(() => { reads++; return client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); })).LastModified?.getTime()); }
@@ -69,13 +77,17 @@ const copy = releaseCopy({
   },
 });
 
+const unlessDisk = (error: unknown): null => { if (['ENOSPC', 'EDQUOT', 'EIO', 'EMFILE'].includes(String((error as { code?: unknown }).code))) return null; throw error; };
+
 createServer(async (req, res) => {
   const key = publicDataKey(req.method, req.url);
-  if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, copy.answered(), lists, problems) : undefined); return; }
+  if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, lists, copy.counts()) : undefined); return; }
   try {
     const part = packPart(key, req.headers.range);
-    if (part || (req.method === 'GET' && !req.headers.range && releaseFolderOf(key))) {
-      const whole = await copy.file(key), kept = part && keptPart(whole, part);
+    // Null when the disk can't take it: the answer is then streamed from R2, as for any other file.
+    const whole = part || (req.method === 'GET' && !req.headers.range && releaseFolderOf(key)) ? await copy.file(key).catch(unlessDisk) : null;
+    if (whole) {
+      const kept = part && keptPart(whole, part);
       if (part && !kept) { res.writeHead(416, { 'access-control-allow-origin': '*' }).end(); return; }
       const { status, headers } = kept ? kept.answer : publicDataAnswer({ ...whole, ContentLength: whole.size });
       res.writeHead(status, headers);
@@ -84,13 +96,14 @@ createServer(async (req, res) => {
       return;
     }
     const object = await get(key, req.headers.range);
+    if (req.method === 'GET') await copy.saw(key, object.ETag).catch(error => { (object.Body as Readable).destroy(); throw error; });
     const { status, headers } = publicDataAnswer(object);
     res.writeHead(status, headers);
     const body = object.Body as Readable;
     if (req.method === 'HEAD') { body.destroy(); res.end(); return; }
     body.on('error', error => res.destroy(error)).pipe(res);
   } catch (error) {
-    const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode ?? 502;
+    const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode ?? (error instanceof ReleaseChanged ? 409 : 502);
     if (status !== 404) console.error(`${key}: ${String(error)}`);
     res.writeHead(status, { 'access-control-allow-origin': '*' }).end();
   }

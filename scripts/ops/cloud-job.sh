@@ -128,6 +128,11 @@ env ${envs[@]+"${envs[@]}"} ${limit[@]+"${limit[@]}"} "${cmd[@]}" "${args[@]}" >
 code=$?
 [ "$code" = 124 ] && echo "cloud job: stopped after ${CLOUD_JOB_MINUTES:-45} minutes" >> "$out/output.txt"
 echo "$(( $(date +%s) - began ))" > "$out/seconds.txt"
+# CIV-7613: how much the job read from R2. A job whose release was rewritten under it has failed, whatever it made of that.
+if [ -n "${ATLAS_CLOUD_DATA:-}" ] && line=$(curl -sf --max-time 10 "$ATLAS_CLOUD_DATA/"); then
+  echo "cloud job: $line" >> "$out/output.txt"
+  case "$line" in *STOPPED:*) code=3 ;; esac
+fi
 
 # What the job changed. A job that can't hand its files back failed, whatever its own exit code says.
 { git add -A . && git diff --cached --binary HEAD -- . ':(exclude)_cloud-job' > "$out/changes.patch"; } \

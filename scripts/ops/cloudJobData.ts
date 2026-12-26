@@ -23,8 +23,11 @@ export function publicDataAnswer(object: StoredObject): { status: number; header
 }
 
 /** CIV-6370: the line a cloud job's log ends with, so a day of heavy R2 reads can be traced to its jobs. */
-export const jobReadsText = (reads: number, copied = 0, lists = 0, problems = 0) =>
-  `R2 reads by this job: ${reads}, and ${lists} listings. From earlier jobs' copy instead: ${copied} files${problems ? `. The copy failed ${problems} times, so those reads went to R2` : ''}\n`;
+export function jobReadsText(reads: number, lists = 0, copy: { answered: number; stopped: string | null; problems: readonly string[] } = { answered: 0, stopped: null, problems: [] }): string {
+  return `R2 reads by this job: ${reads}, and ${lists} listings. From earlier jobs' copy instead: ${copy.answered} files.${
+    copy.problems.length ? ` The copy was not used for everything: ${copy.problems.join('; ')}.` : ''}${
+    copy.stopped ? ` STOPPED: ${copy.stopped}, so its figures would mix old and new files. Run it again.` : ''}\n`;
+}
 
 /** The part of a pack file a request asks for (`bytes=10-21`, as shared/mcpSplitStore.ts asks); null for any other read, which goes to R2 as asked. */
 export function packPart(key: string, range: string | undefined): { from: number; to: number } | null {
