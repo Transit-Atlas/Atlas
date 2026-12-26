@@ -33,7 +33,7 @@ import { branchStretches, mainStretch, type WithStretches } from '../../shared/r
 import { rowTrips } from '../../shared/rowTrips.js';
 import type { ShapeProperties } from '../../shared/cardTypes.js';
 import { pipelineRunDateYmd } from '../../pipeline/pipelineTimeZone.js';
-import { ALLOW_TIMETABLE_MISMATCH, timetableCheck, type TimetableReport } from '../../pipeline/timetablesUsed.js';
+import { ALLOW_TIMETABLE_MISMATCH, intendedFeeds, intendedNote, timetableCheck, type TimetableReport } from '../../pipeline/timetablesUsed.js';
 
 type Figures = Record<string, number | null | undefined>;
 type Flags = Record<string, boolean | null | undefined>;
@@ -296,15 +296,15 @@ function main(): void {
   }
   const beforeArg = arg('before');
   const afterArg = arg('after');
-  if (!beforeArg || !afterArg) throw new Error('Usage: npx tsx scripts/audit/diff-period-figures.ts --before=<dir or file.json> --after=<dir or file.json> [--out=<file.md>]');
+  if (!beforeArg || !afterArg) throw new Error('Usage: npx tsx scripts/audit/diff-period-figures.ts --before=<dir or file.json> --after=<dir or file.json> [--out=<file.md>] [--feed-change=<feed>,<feed>]');
   const check = runDateCheck(sideRunDate(resolve(beforeArg)), sideRunDate(resolve(afterArg)));
   if (check.error && !process.argv.includes('--allow-run-date-mismatch')) throw new Error(check.error);
-  const timetables = timetableCheck(sideReport(resolve(beforeArg)), sideReport(resolve(afterArg)));
+  const timetables = timetableCheck(sideReport(resolve(beforeArg)), sideReport(resolve(afterArg)), undefined, intendedFeeds(process.argv));
   if (timetables.error && !process.argv.includes(ALLOW_TIMETABLE_MISMATCH)) throw new Error(timetables.error);
   const { report: body } = diffSummaries(load(resolve(beforeArg)), load(resolve(afterArg)));
   const note = check.error ? `**Warning (#1523):** ${check.error}` : check.warning ? `Note (#1523): ${check.warning}` : '';
   const timetableNote = timetables.error ?? timetables.warning;
-  const report = [note, timetableNote && `Note: ${timetableNote}`, body].filter(Boolean).join('\n\n');
+  const report = [note, timetableNote && `Note: ${timetableNote}`, intendedNote(timetables.intended), body].filter(Boolean).join('\n\n');
   if (outPath) writeFileSync(resolve(outPath), `${report}\n`);
   console.log(report);
 }

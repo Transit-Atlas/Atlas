@@ -10,12 +10,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../shared/liveArchive', () => ({ liveArchiveClient: () => null }));
 vi.mock('../../pipeline/loadEnv.js', () => ({}));
+// Which days get built is tested with saving on, whatever the switch says today (paused by CIV-7262).
+const saving = vi.hoisted(() => ({ on: true }));
+vi.mock('../../shared/rules/live', async original => ({ ...await original<object>(), get LIVE_TRIP_RECORD_WRITES() { return saving.on; } }));
 
 const SCRIPT = resolve('scripts/live/live-trip-record.ts');
 const argv = process.argv;
 let dir: string;
 beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'whole-days-')); });
-afterEach(() => { process.argv = argv; vi.useRealTimers(); vi.restoreAllMocks(); rmSync(dir, { recursive: true, force: true }); });
+afterEach(() => { saving.on = true; process.argv = argv; vi.useRealTimers(); vi.restoreAllMocks(); rmSync(dir, { recursive: true, force: true }); });
 
 /** Runs `live-trip-record.ts <args>` as the shell does, at the UTC time given; resolves with what it printed and its exit code. */
 async function cli(at: string, args: string[]) {
@@ -29,7 +32,7 @@ async function cli(at: string, args: string[]) {
   vi.resetModules();
   await import(/* @vite-ignore */ pathToFileURL(SCRIPT).href);
   // main() isn't awaited by the import: it always ends by printing.
-  await vi.waitFor(() => { if (!printed.some(l => /routes read|^\d{4}-\d{2}-\d{2} (?:\d+|saved)$|no day built|needs --/.test(l)) && !code) throw new Error('still running'); }, { timeout: 10_000 });
+  await vi.waitFor(() => { if (!printed.some(l => /routes read|^\d{4}-\d{2}-\d{2} (?:\d+|saved)$|no day built|needs --|writes are OFF/.test(l)) && !code) throw new Error('still running'); }, { timeout: 10_000 });
   for (const s of [log, err, exit]) s.mockRestore();
   return { printed, code };
 }
@@ -88,5 +91,17 @@ describe("a day is saved only once it is over where the agency runs", () => {
   it('a through date that is not over yet is not built either', async () => {
     await cli('2026-12-26T02:00:00Z', [...analysed('ttc', ['2026-12-24', '2026-12-25']), '--through', '2026-12-25']);
     expect(built('ttc')).toEqual(['2026-12-24.json.gz']);
+  });
+});
+
+describe('while saving is paused (CIV-7262)', () => {
+  it('the build and the upload both succeed and save nothing, so the pause opens no issue', async () => {
+    saving.on = false;
+    const b = await cli('2026-12-25T13:00:00Z', analysed('ttc', ['2026-12-23', '2026-12-24']));
+    expect([b.code, built('ttc')]).toEqual([0, []]);
+    // The 12-agency job uploads in the same run; no write key is set here, so reaching for R2 would throw.
+    const u = await cli('2026-12-25T13:00:00Z', ['upload', '--slug', 'ttc', '--from', join(dir, 'trips-out')]);
+    expect(u.code).toBe(0);
+    expect(u.printed.join('\n')).toContain('nothing written to R2');
   });
 });

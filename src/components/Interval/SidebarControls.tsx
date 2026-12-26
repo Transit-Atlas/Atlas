@@ -513,7 +513,6 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             setHoveredBranch={setHoveredBranch}
             setSelectedStop={setSelectedStop}
             setSelectedRoute={setSelectedRoute}
-            stopAgencyFilter={stopAgencyFilter}
             setStopAgencyFilter={setStopAgencyFilter}
             period={period}
             day={currentDay}

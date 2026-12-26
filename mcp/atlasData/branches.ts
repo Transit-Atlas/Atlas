@@ -26,6 +26,7 @@ import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRows';
 import { stackBranches } from '../../shared/hourChartModel';
 import { SPARKLINE_HOURS } from '../../shared/rules/periods';
+import type { TimetablePattern, TimetableStops } from './timetablePatterns';
 import { firstRiderStop, lastRiderStop } from '../../shared/layoverStop';
 import { serviceHourRange } from './serviceSpan';
 
@@ -401,13 +402,23 @@ export function continuesToForPattern(rows: readonly ShapeProperties[], patternS
  * route_now, directionStopsInOrder), then each other pattern that serves a different list (a branch, a short turn, a pattern
  * that skips stops) with its own stops. A stop counts once where its parent station is listed too, as branchesOf's count does.
  */
-export async function stopsInOrderOf(agency: CatalogAgency, day: DayType, r: RouteRows) {
-  const name = await stopNamesFor(agency, day, r);
+export async function stopsInOrderOf(agency: CatalogAgency, day: DayType, r: RouteRows, fromTimetable?: TimetableStops | null) {
+  const name = new Map([...(fromTimetable?.names ?? []), ...await stopNamesFor(agency, day, r)]);
   const skipLayovers = (await store.meta()).get(agency.slug)?.lastOpenStopNames === true; // CIV-4954
   const parentOf = await stopParentsFor(agency, day, r);
   const placed = new Map([...name].map(([id, n]) => [id, { name: n, lat: 0, lon: 0 }]));
   const rows = r.rows.filter(row => rowDayTrips(row) > 0);
-  return nowDirections(rows as unknown as NowRouteRow[], placed, null).map(d => {
+  // CIV-7322: a direction whose rows carry no stop list is listed from the timetable. Each pattern is named by its own trips' sign, in the row's
+  // spelling where a row has it; with no sign, by the direction's rows where they agree, so one branch's name never heads another's stops.
+  const signFor = (p: TimetablePattern) => {
+    const signs = [...new Set(rows.filter(row => Number(row.directionId ?? '0') === p.directionId).map(row => row.headsign as string | undefined))];
+    if (!p.headsign) return signs.length === 1 ? signs[0] : undefined;
+    // The timetable may write the route's number into the sign (River Valley's "421-FF RD Express"), which its rows leave off.
+    const place = (h: string | undefined) => branchPlaceName(h, r.shortName ?? '', r.longName ?? null).toLowerCase();
+    return signs.find(h => h?.toLowerCase() === p.headsign!.toLowerCase()) ?? signs.find(h => !!place(h) && place(h) === place(p.headsign!)) ?? p.headsign;
+  };
+  const listed = [...rows, ...(fromTimetable?.patterns ?? []).map(p => ({ ...p, headsign: signFor(p) }))];
+  return nowDirections(listed as unknown as NowRouteRow[], placed, null).map(d => {
     const counted = { ...d, patterns: d.patterns.map(p => { const keep = new Set(withoutListedParents(p.map(s => s.stopId), parentOf)); return p.filter(s => keep.has(s.stopId)); }) };
     const main = directionStopsInOrder(counted).stopsInOrder;
     // CIV-6046: name where the pattern continues to where its listed stops stop short of its real end.

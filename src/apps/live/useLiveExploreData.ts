@@ -25,7 +25,8 @@ export function useLiveExploreData() {
   const { agencies } = useAgencies();
   // CIV-4422: Time opens on Now (band=now, or no band), which follows the clock as the map's Now does; picking a band holds it.
   const [bandSetting, setBand] = useState<LiveBandSetting>(() => link.band ?? NOW_PERIOD);
-  const band = useLiveBand(bandSetting, agencies.find(a => a.slug === agency)?.timezone);
+  const timezone = agencies.find(a => a.slug === agency)?.timezone;
+  const band = useLiveBand(bandSetting, timezone);
   const [picked, setPicked] = useState<Selection | null>(null);
   // CIV-2156: the topic tab showing, and a part to scroll to once its tab has drawn.
   const [openTopic, setOpenTopic] = useState<TopicKey>(() => ANCHOR_TOPIC[window.location.hash.slice(1)] ?? 'route');
@@ -53,5 +54,5 @@ export function useLiveExploreData() {
     jumpTo(window.location.hash.slice(1), false);
   }, [state.kind]);
   const routeTitle = useLiveRouteSeo(agency, route, agencyName, state);
-  return { agency, route, agencyName, state, gaps, dir, setDir, day, setDay, bandSetting, setBand, band, picked, setPicked, openTopic, setOpenTopic, jumpTo, routeTitle };
+  return { agency, route, agencyName, state, gaps, dir, setDir, day, setDay, bandSetting, setBand, band, timezone, picked, setPicked, openTopic, setOpenTopic, jumpTo, routeTitle };
 }

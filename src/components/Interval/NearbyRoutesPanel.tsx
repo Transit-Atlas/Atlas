@@ -3,7 +3,7 @@ import { nameCase } from '../../../shared/format';
 import { CardReportButton, HeadwayBadge, LimitedBadge, REPORT_REASON } from './cardUi';
 import { reportDetails } from '../../utils/reportIssue';
 import { headwayEvery } from '../../utils/headwayText';
-import { IRREGULAR_PERIOD_SHORT_LABEL, routeListBadgeLabel } from '../../../shared/effectiveHeadway';
+import { routeListBadgeLabel, routeListNoNumberText } from '../../../shared/effectiveHeadway';
 import type { NearbyRoute } from '../../hooks/useNearbyRoutes';
 import { HOVER_TRANSITION } from '../../styles';
 import { SidebarReportPanel, PanelBody, PanelTitleBar } from '../ui/Panel';
@@ -34,7 +34,7 @@ export function nearYouReportDetails(routes: readonly NearbyRoute[], point: { la
     ['Period', period ?? 'unknown'],
     '**Listed:**',
     ...(routes.length > 0
-      ? routes.map(r => `- ${r.agencyName} ${r.displayShortName ?? r.routeShortName}${r.routeLongName ? ` ${r.routeLongName}` : ''} (${r.rKey}): ${r.limited || r.noRegular ? IRREGULAR_PERIOD_SHORT_LABEL : r.headway != null ? headwayEvery(r.headway) : 'no value'}, nearest stop ${r.nearestStopName}, ${metresText(r.distanceMeters)}`)
+      ? routes.map(r => `- ${r.agencyName} ${r.displayShortName ?? r.routeShortName}${r.routeLongName ? ` ${r.routeLongName}` : ''} (${r.rKey}): ${r.limited || r.noRegular ? routeListNoNumberText(r) : r.headway != null ? headwayEvery(r.headway) : 'no value'}, nearest stop ${r.nearestStopName}, ${metresText(r.distanceMeters)}`)
       : ['- Nothing listed']),
   ]);
 }
@@ -100,7 +100,7 @@ export const NearbyRoutesPanel = forwardRef<HTMLDivElement, NearbyRoutesPanelPro
                       className="ml-auto"
                     />
                   ) : (r.limited || r.noRegular) ? (
-                    <LimitedBadge label={IRREGULAR_PERIOD_SHORT_LABEL} className="ml-auto" />
+                    <LimitedBadge label={routeListNoNumberText(r)} className="ml-auto" />
                   ) : (
                     // No frequency and no words: the grey dot alone, as the row showed before the shared badge.
                     <LimitedBadge className="ml-auto" />

@@ -57,7 +57,7 @@ export function cardGroupLines(group: CardGroup, gi: number, limitedWord: string
     .map(({ value }) => (value && !value.isLimited ? value.headway : undefined))
     .filter((h): h is number => h != null))].sort((a, b) => a - b);
   const sharedLines = group.shared
-    ? [{ label: group.shared.label, value: `${group.shared.edgeText ?? sharedUnevenText(group.shared) ?? frequencyText(group.shared.headway, group.shared.unevenTop, 'about')}${!branchSpread || branchHeadways.length === 0 ? ''
+    ? [{ label: group.shared.label, value: group.shared.irregular?.word ?? `${group.shared.edgeText ?? sharedUnevenText(group.shared) ?? frequencyText(group.shared.headway, group.shared.unevenTop, 'about')}${!branchSpread || branchHeadways.length === 0 ? ''
       // CIV-3750: the spread under the one range rule (CIV-1143 B): ends under 5 min apart read as the slowest branch. No
       // ratio cap: every branch's own row follows with its number, as a list's slow line does (CIV-2909).
       : `; each branch ${frequencyWithLowText(branchHeadways[branchHeadways.length - 1], branchHeadways[0], 'about', { maxRatio: Infinity })}`}`, shared: true as const, ...(group.shared.edgeText != null && group.shared.estimated ? { estimated: group.shared.estimated } : {}) }]
@@ -77,22 +77,26 @@ export function cardGroupLines(group: CardGroup, gi: number, limitedWord: string
  * stops (the number, then the slowest stop, which sharedStretchStopsTop already checked), else the number with its own words.
  * The Live map card had dropped the range and read one number beside the same row's range off Live.
  */
-export function sharedRowFigure(shared: Pick<CardSharedRow, 'headway' | 'edgeText' | 'unevenTop' | 'unevenLow'>): { headway: number; trunkHeadway?: number; headwayLabel?: string } {
+export function sharedRowFigure(shared: Pick<CardSharedRow, 'headway' | 'edgeText' | 'unevenTop' | 'unevenLow' | 'irregular'>): { headway?: number; trunkHeadway?: number; headwayLabel?: string; limited?: true; limitedLabel?: string } {
+  if (shared.irregular) return { limited: true, limitedLabel: shared.irregular.word };
   return shared.unevenTop != null
     ? { headway: shared.unevenTop, trunkHeadway: shared.headway }
     : { headway: shared.headway, headwayLabel: shared.edgeText ?? sharedUnevenText(shared) };
 }
 
-/** The Shared stretch line as shown: CIV-3491, a range like its stops ("every 15–28 min") keeps the dot of the row's number. */
-export function sharedShownFigure(shared: CardSharedRow, hour: number | null = null): CardSharedFigure {
-  if (hour != null && shared.atHour) return shared.atHour(hour);
+/** CIV-6968: the number the Shared stretch row shows: none where it reads "Irregular". */
+export const sharedRowNumber = (shared: Pick<CardSharedRow, 'headway' | 'irregular'> | null | undefined): number | null => (shared && !shared.irregular ? shared.headway : null);
+
+/** The Shared stretch line as shown: CIV-3491, a range like its stops ("every 15–28 min") keeps the dot of the row's number. Null while an hour is hovered that it can't be read for (CIV-7212). */
+export function sharedShownFigure<H extends number | null = null>(shared: CardSharedRow, hour?: H): CardSharedFigure | (H extends number ? null : never) {
+  if (hour != null && shared.atHour) return shared.atHour(hour) as CardSharedFigure | (H extends number ? null : never);
   const estimated = sharedRowEstimated(shared);
   return { ...sharedRowFigure(shared), ...(shared.unevenTop != null ? { colorHeadway: shared.headway } : {}), ...(estimated ? { estimated } : {}) };
 }
 
 /** CIV-6523: the clock minutes in the words sharedRowFigure gives that Atlas worked out: the line's own `estimated`, only where those words are its edge words. */
-function sharedRowEstimated(shared: Pick<CardSharedRow, 'edgeText' | 'estimated' | 'unevenTop'>): readonly number[] | undefined {
-  return shared.unevenTop == null && shared.edgeText != null ? shared.estimated : undefined;
+function sharedRowEstimated(shared: Pick<CardSharedRow, 'edgeText' | 'estimated' | 'unevenTop' | 'irregular'>): readonly number[] | undefined {
+  return shared.unevenTop == null && shared.edgeText != null && !shared.irregular ? shared.estimated : undefined;
 }
 
 export function reportRowValueText(row: CardRow): string {
