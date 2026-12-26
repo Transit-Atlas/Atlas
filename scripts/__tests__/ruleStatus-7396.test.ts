@@ -126,4 +126,25 @@ describe('against a real main', { timeout: 60_000 }, () => {
     expect(readFileSync(join(dir, 'internal', LOG), 'utf8')).toBe("another chat's unsaved work");
     expect(git('internal', 'worktree', 'list').split('\n')).toHaveLength(1);
   });
+
+  // CIV-7034's merge, December 26, 2026: the merge step held it open, the writer said no line waited, and the check named both.
+  it('names the lines of an item that merged but is held open, in the log and under a rule, and writes them once it is let go', async () => {
+    put('internal', LOG, '### 2026-12-24 — A list (CIV-7034)\n- Status: CIV-7034 not on main yet.\n', 'log');
+    put('internal', RULES, '- **A list**\n  - Status: CIV-7034 not on main yet.\n  - What: x\n', 'rule');
+    git('internal', 'push', '-q', 'origin', 'main');
+    const before = git('atlas', 'rev-parse', 'HEAD');
+    const sha = mergeItem('CIV-7034', 'shared/list.ts');
+    const held = run('merged', before, sha, '--open', 'CIV-7034').out;
+    expect(held).toContain('merged but still open, so not changed: CIV-7034 at 2026-12.md:2, CIV-7034 at rules-map.md:2.');
+    expect(held).not.toContain('no Status line waits');
+    const wrong = async (open: string[]) => (await import('../ops/rule-status')).wrongStatusLines(join(dir, 'atlas'), join(dir, 'internal'), 'main', open);
+    expect(await wrong(['CIV-7034'])).toEqual([]);
+    expect(await wrong([])).toHaveLength(2);
+
+    expect(run('merged', before, sha).out).toContain('2 Status lines now say "on main"');
+    git('internal', 'pull', '-q', 'origin', 'main');
+    expect(readFileSync(join(dir, 'internal', LOG), 'utf8')).toContain(`\n- Status: CIV-7034 on main since 2026-12-20 (${sha}).\n`);
+    expect(readFileSync(join(dir, 'internal', RULES), 'utf8')).toContain(`\n  - Status: CIV-7034 on main since 2026-12-20 (${sha}).\n`);
+    expect(await wrong([])).toEqual([]);
+  });
 });
