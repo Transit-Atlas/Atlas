@@ -11,6 +11,7 @@ import { directionStretch } from '../shared/measuringStop.js';
 import { pieceAtStop, type PieceReadings, type PieceTreatment } from '../shared/pieceReadings.js';
 import { sameSlowdown, waitFitsEvery, type StopEdgesByPeriod, type StopOffPace } from '../shared/stopEdges.js';
 import { GRACE_MINUTES } from '../shared/rules/frequency.js';
+import { MIN_OWN_DEPARTURES } from '../shared/ownDepartures.js';
 import { departuresInWindow } from './headway/windows.js';
 import type { TripVisit } from './tripSets.js';
 
@@ -39,7 +40,7 @@ export function slowdownHoldsAt(buses: readonly number[], edge: Slowdown): boole
 
 /** Whether a piece's reading with the slowdown left out is one this line's own buses at the stop run: 3 or more, every wait within the number, to the end it gives. */
 function runsReading(buses: readonly number[], t: PieceTreatment | null, periodEnd: number): t is Exclude<PieceTreatment, { t: 'limited' }> {
-  if (!t || t.t === 'limited' || buses.length < 3) return false;
+  if (!t || t.t === 'limited' || buses.length < MIN_OWN_DEPARTURES) return false;
   const every = t.t === 'tail' ? t.every : t.v;
   if (every == null || (t.t === 'tail' && t.then != null)) return false;
   const last = buses[buses.length - 1], until = t.t === 'tail' ? t.until : undefined;

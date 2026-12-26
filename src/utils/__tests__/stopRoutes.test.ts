@@ -88,8 +88,8 @@ describe('stopRouteLineHeadway', () => {
   });
   it('gives no number the direction\'s longest wait breaks, once its slowdown is left off (CIV-7588: NJ Transit 1 at 2178, a 34-minute wait)', () => {
     const rows = (sharedOffPace: number) => [branch(21, 48, { sharedOffPace }), branch(21, 60, { headsign: 'Exchange Place', sharedOffPace })];
-    expect(stopRouteLineHeadway(rows(34), 'evening')).toBeNull();
-    expect(stopRouteLineHeadway(rows(25), 'evening')).toBe(21);
+    expect(stopRouteLineHeadway(rows(34), 'midday')).toBeNull();
+    expect(stopRouteLineHeadway(rows(25), 'midday')).toBe(21);
   });
 });
 
