@@ -31,6 +31,13 @@ describe('stop-card changes in the dry-run compare (CIV-4743)', () => {
     expect(asked).toHaveLength(2 * STOP_CARD_PERIODS.length);
   });
 
+  it('CIV-7634: reads a stop only a joined branch serves, which is on no stop list (Pace 808 at Church/Madison)', () => {
+    const joined = [{ ...collection.features[0], properties: { ...ROW, stopHeadways: { s1: 30, b1: 58 }, stopPeriodCoverageHeadways: { b2: { midday: 58 } } } }];
+    const at = (code: StopCardCode) => stopCardRows(code, 'pace-bus', joined as never, null);
+    const { diffs } = diffStopCards('pace-bus', at(same), at(card(stop => ({ every: stop.startsWith('b') ? null : 30, trips: '6 trips from 7–10 PM' }))));
+    expect(diffs.map(d => d.what)).toEqual(['2 stops figure (e.g. stop b1)']);
+  });
+
   it('reports nothing when the rows are the same', () => {
     expect(diffStopCards('rtcsnv', rows(same), rows(same))).toEqual({ diffs: [], rows: 0 });
   });
