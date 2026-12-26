@@ -27,6 +27,7 @@ const AGENCIES: Array<{ slug: string; name: string; region: string; cities: stri
     ['Pike St & 4th Ave', 47.6103, -122.3367], ['Pike St & 7th Ave', 47.6118, -122.3331], ['3rd Ave & Pine St', 47.6109, -122.3384]] },
   { slug: 'stm', name: 'Société de transport de Montréal', region: 'Quebec', cities: ['Montréal, Quebec'], center: [45.5, -73.57], stops: [
     ['Station Berri-UQAM', 45.5153, -73.5613], ['Station Lionel-Groulx', 45.4826, -73.5797], ['Station Crémazie Sud (St-Denis / Crémazie)', 45.5463, -73.6386]] },
+  { slug: 'omnitrans', name: 'Omnitrans', region: 'California', cities: ['Ontario, California'], center: [34.06, -117.65], stops: [['Main St & Euclid Ave', 34.06, -117.65]] },
   { slug: 'septa', name: 'SEPTA', region: 'Pennsylvania', cities: ['Philadelphia, Pennsylvania'], center: [39.95, -75.16], stops: [['30th Street Station', 39.9549, -75.1832], ['City Hall', 39.9524, -75.1636], ['Market St & 8th St', 39.9512, -75.1536]] },
 ];
 const slugOf = (a: string) => AGENCIES.find(x => x.slug === a)!;
@@ -80,7 +81,10 @@ describe('a stop typed with its city, in list_agencies near', () => {
     expect(res.note).toContain('Atlas found no stop named "Pike Place" in Seattle, Washington, so these distances are from the city: say so.');
   });
   it('a town Atlas doesn\'t know, typed with its province, is not read as a city of that name elsewhere', async () => {
-    for (const place of ['Zzztown, Ontario', 'Zzztown Ontario', 'Zzztown, Washington']) expect(JSON.stringify(await near(place).catch((e: Error) => e.message)), place).not.toMatch(/the city of|California|District of Columbia/);
+    for (const place of ['Zzztown, Ontario', 'Zzztown Ontario', 'Zzztown, Washington', 'Main, Ontario', 'Main, Ontario, CA']) expect(JSON.stringify(await near(place).catch((e: Error) => e.message)), place).not.toMatch(/the city of|California|District of Columbia/);
+  });
+  it('with no comma, a city is read only where the stop is found in it', async () => {
+    for (const place of ['Times Square New York', 'Bay and Wellesley', 'Bank of Montreal', 'Pike Place Seattle']) expect(JSON.stringify(await near(place).catch((e: Error) => e.message)), place).not.toContain('the city of');
   });
   it('a city alone reads as before', async () => expect((await near('Toronto')).centredOn).toBe('the city of Toronto, Ontario'));
 });

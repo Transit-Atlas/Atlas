@@ -53,17 +53,19 @@ export function commonStopNames<S extends Placed>(stops: readonly S[], place: st
   return initials.length >= 3 ? oneSite(stops.filter(s => s.name.trim() === initials.toUpperCase())) : [];
 }
 
-/** A stop typed with its city, after a comma or as the last words ("Union Station, Toronto", "Union Station Toronto"), or null. `orRegion`: those words are a province's or state's name too. */
-export function cityAndStop(query: string): { stop: string; city: Place; orRegion: boolean } | null {
+/** A stop typed with its city, after a comma or as the last words ("Union Station, Toronto", "Union Station Toronto"), or null.
+ * `split`: no comma says where the stop's name ends. `orRegion`: the city's words are a province's or state's name too, with or without "CA" (Canada or California). */
+export function cityAndStop(query: string): { stop: string; city: Place; split: boolean; orRegion: boolean } | null {
+  const orRegion = (words: string) => isRegionName(words.replace(/,?\s+ca$/i, ''));
   const comma = query.indexOf(',');
   if (comma > 0) {
     const words = query.slice(comma + 1).trim(), [city] = placesNamed(words);
-    return city ? { stop: query.slice(0, comma).trim(), city, orRegion: isRegionName(words) } : null;
+    return city ? { stop: query.slice(0, comma).trim(), city, split: false, orRegion: orRegion(words) } : null;
   }
   const words = query.trim().split(/\s+/);
   for (let n = Math.min(4, words.length - 1); n >= 1; n--) {
     const last = words.slice(-n).join(' '), [city] = placesNamed(last);
-    if (city) return { stop: words.slice(0, -n).join(' '), city, orRegion: isRegionName(last) };
+    if (city) return { stop: words.slice(0, -n).join(' '), city, split: true, orRegion: orRegion(last) };
   }
   return null;
 }
