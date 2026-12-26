@@ -53,7 +53,7 @@ import {
 } from './releaseGuard.js';
 import { assertKnownFlags } from './cliFlags.js';
 import { RELEASE_POINTER_KEY, STRETCHES_SUFFIX } from '../shared/rules/paths.js';
-import { agencyFileKey, agencyHolder, agencyPrefixFor } from '../shared/agencyReuse.js';
+import { agencyFileKey, agencyHolder } from '../shared/agencyReuse.js';
 
 assertKnownFlags(process.argv.slice(2), { '--allow-drop': 'flag', '--prune-dry-run': 'flag', '--prune-search': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 // CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
