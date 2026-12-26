@@ -11,6 +11,7 @@ import type { SharedStop, SharedStretch } from './sharedStops.js';
 import type { PieceReadings } from './pieceReadings.js';
 import type { PeriodEdge } from './periodEdge.js';
 import type { StopEdgesByPeriod } from './stopEdges.js';
+import type { CardRowDisplay, CardSharedRow } from './routeCardRowTypes.js';
 import type { DayName } from './rules/days.js';
 
 export type HeadwayByHour = Partial<Record<number, number | null>>;
@@ -269,6 +270,12 @@ export interface RouteProperties {
   stretchRole?: 'main' | 'tail' | 'variant';
   /** CIV-995 (b): the periods in which every one of the row's own trips is counted at its stretch's reference stop (trip ids); only there does the card read the stretch's values. */
   stretchRowPeriods?: PeriodKey[];
+  /** CIV-6520: the stop this row's path shares with another path to the same last stop, where the two don't take turns and the row reads its own (splitPaths.ts). */
+  splitPathStop?: string;
+  /** CIV-6520: the direction's Shared stretch line in these parts of the day, as read at that stop, where the row's own path would make it look more frequent (pipeline/splitPathWords.ts). */
+  sharedStopLine?: Partial<Record<PeriodKey, Pick<CardSharedRow, 'headway' | 'edgeText' | 'edgeEvery' | 'estimated' | 'unevenTop' | 'unevenLow'>>>;
+  /** CIV-6520: the row's line as read at the stop its two paths share, in the parts of the day it keeps it (pipeline/splitPathWords). */
+  sharedStopRow?: Partial<Record<PeriodKey, CardRowDisplay>>;
   /** CIV-4411: the row's own period waits and trips by hour, kept by readCardAtMapStop when it swaps in its stretch's, so CIV-4280's own-wait rule still reads the row's own trips. Card-side only, never published. */
   ownHeadwayByPeriod?: HeadwayByPeriod;
   ownDeparturesByHour?: Record<number, number>;

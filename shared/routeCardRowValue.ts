@@ -6,6 +6,7 @@ import { frequencyText } from './frequencyDisplay';
 import { irregularRange, IRREGULAR_RANGE_RULE } from './irregularRange';
 import { branchDisplayHourHeadway } from './routeFacts';
 import { rowOwnPeriodNumber, rowStretchHourValue, rowStartsOrEndsIn, rowTrips, tooFewForDirectionNumber, unsteadyDirectionFallback } from './rowTrips';
+import { splitPathsHaveMore } from './splitPaths';
 import { hasRegularServiceInPeriod, isOneGapRow, rowStretchTripShare, variantRowHeadway, type RouteContract } from './stretchCard';
 import { rowRunsThroughNight } from './nightService';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
@@ -266,7 +267,11 @@ function ownTrips(d: ShapeProperties, period: TimePeriod): TripWords {
 }
 
 /** ownTrips' words alone, for a reader with no use for the count. */
-export const ownTripsWords = (d: ShapeProperties, period: TimePeriod): string => ownTrips(d, period).words;
+export const ownTripsWords = (d: ShapeProperties, period: TimePeriod): string => {
+  const { words, trips } = ownTrips(d, period);
+  // CIV-6520: never a count that leaves out its buses on another path, as the card's rows (withoutSplitPathCounts).
+  return trips != null && splitPathsHaveMore(d, period, trips) ? noNumberRowLabel({ nightView: false }) : words;
+};
 
 /**
  * CIV-4425: what a destination row reads in place of its stretch's figure `shown`, from its own buses at the stretch's measuring
