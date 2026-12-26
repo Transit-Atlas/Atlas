@@ -204,7 +204,7 @@ const stopRouteHead = (slug: string, facts: ReturnType<typeof buildRouteFacts>) 
 const loneKey = (slug: string, p: ShapeProperties) => `${slug}::${p.routeId}::${(p as any).directionId ?? 0}::${p.headsign ?? ''}`;
 
 /** A stop-card row as buildStopRoutes builds it (CIV-5640: top level so each stage can be its own function). */
-type Branch = { stopId?: string; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string };
+type Branch = { stopId?: string; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; /** CIV-7588: its words here were a slowdown that was left out. */ slowdownWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; /** CIV-7588: the slowdowns its buses here don't run, and whether the direction's is one for all its buses here. */ offPace?: readonly StopOffPace[]; offPaceWaits?: readonly [own: number, all: number]; paceLeftOut?: readonly [own: number, all: number]; numberLeftOut?: number; sharedOffPace?: number; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string };
 /** buildStopRoutes' routes by name, each with its rows by destination. */
 type RouteMap = Map<string, { shortName: string; label: RouteLabel; longName: string; agencyName: string; agencySlug: string; routeType?: number; branches: Map<string, Branch> }>;
 
@@ -255,7 +255,7 @@ function dropNumbersThatDontFit(routeMap: RouteMap, period: TimePeriod): void {
     for (const b of entry.branches.values()) {
       const every = b.paceLeftOut && !b.overnightCard ? stopRowHeadway(b, period) : null;
       if (every == null || waitFitsEvery(b.paceLeftOut![0], every) || b.tripsText == null || b.tripsText === noNumberRowLabel({ nightView: false })) continue;
-      b.numberLeftOut = every;
+      if (!b.slowdownWords) b.numberLeftOut = every;
       b.rowHeadway = null;
       b.ownTripsAtStop = true;
     }
@@ -269,7 +269,7 @@ function applyBranchReadings(routeMap: RouteMap, directionFeaturesByKey: Map<str
     for (const b of entry.branches.values()) {
       const reading = b.stopId ? stopBranchReading(directionFeaturesByKey.get(b.dirKey), b.stopId, period, b.offPace) : null;
       if (!reading) continue;
-      if (reading.leftOut) b.paceLeftOut = b.offPaceWaits;
+      if (reading.leftOut) { b.paceLeftOut = b.offPaceWaits; b.slowdownWords = true; }
       // CIV-6520: a row read on its own path keeps its count of the few buses that leave this stop (The Bus P76 at 3000851, weekday evening: "1 trip from 7–8 PM").
       if (b.fewOnOwnPath && reading.periodText === noNumberWord && b.tripsText != null && b.tripsText !== noNumberWord) { b.rowHeadway = null; continue; }
       if (reading.ownTrips && b.tripsText != null && b.tripsText !== noNumberWord) { b.rowHeadway = null; delete b.periodText; delete b.poolsWithWords; continue; }
@@ -524,7 +524,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const measuringStopTime = periodText != null && edgeHasTimes(msEdge);
       // CIV-7588: a slowdown this row's own buses don't run at this stop is left out of its words.
       const stopEntry = p.stopPeriodEdges?.[matchingStopId], offPace = period === 'all' ? undefined : stopEntry?.offPace?.[period as PeriodKey], offPaceWaits = offPace && stopEntry?.offPaceWaits?.[period as PeriodKey];
-      const words = periodText && !isOffPace(offPace, periodText) && !(measuringStopTime && refStop != null && !siblingIds.has(refStop) && newHeadway != null) ? periodText : undefined;
+      const wordsHere = periodText && !(measuringStopTime && refStop != null && !siblingIds.has(refStop) && newHeadway != null) ? periodText : undefined;
+      const words = isOffPace(offPace, wordsHere) ? undefined : wordsHere;
       // CIV-4832 B: the row reads its own buses at this stop, where the data counts them (Overnight keeps the night verdict, CIV-1764).
       const ownTrips = overnight ? undefined : stopOwnTripsFigure(p, matchingStopId, period);
       // CIV-5390: where the row has no words of its own and its measuring stop has no trips in the period, its words at this stop.
@@ -543,6 +544,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const rowEdge = !atStopEdge && !words && !ownEdgeWords && rowRuleWords(trips) != null && branchReadings && !overnight && newHeadway != null
         ? rowOwnWordsAtStop(p, period, matchingStopId, refStop != null && siblingIds.has(refStop), lone.get(loneKey(slug, p))?.minutes) : undefined;
       const ownEdge = rowEdge && isOffPace(offPace, periodEdgeText(rowEdge)) ? undefined : rowEdge;
+      // CIV-7588: the slowdown left out was this row's words here, so the row had no number for the route's own line to be compared with.
+      const slowdownWords = isOffPace(offPace, stopEdge ? periodEdgeText(stopEdge) : wordsHere ?? readOwnEdge);
       const shown = atStopEdge ? periodEdgeText(atStopEdge) : words ?? ownEdgeWords;
       const shownEst = shown != null && !overnight ? estimatedMinutesOfWords(stopRow, period, matchingStopId, shown, atStopEdge) : undefined, shownWords = shown != null ? { periodText: shown, ...(shownEst ? { estimatedMinutes: shownEst } : {}) } : {};
       const existing = entry.branches.get(branchKey);
@@ -582,6 +585,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           ...(ownEdge ? { ownEdge } : {}),
           ...(offPace ? { offPace, offPaceWaits } : {}),
           ...(offPaceWaits && [periodText, readOwnEdge, stopEdge && periodEdgeText(stopEdge), rowEdge && periodEdgeText(rowEdge)].some(w => isOffPace(offPace, w)) ? { paceLeftOut: offPaceWaits } : {}),
+          ...(slowdownWords ? { slowdownWords: true as const } : {}),
           ...(period !== 'all' && stopEntry?.sharedOffPace?.[period as PeriodKey] != null ? { sharedOffPace: stopEntry.sharedOffPace[period as PeriodKey] } : {}),
           stopId: matchingStopId,
           // #2109 (CIV-3852): the pooled value of the departures going to this destination at the stop (newer data only).
