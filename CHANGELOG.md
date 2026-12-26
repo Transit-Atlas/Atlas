@@ -12,17 +12,45 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A route card with only 1 to 3 buses in a part of the day says so**: it reads “3 trips from 3–7 PM” (TARTA 10 on Saturday), where it said “Irregular” or gave a wait of more than an hour.
 - **Moving over a route card's chart no longer says "No trips" for hours when buses run**: the Shared stretch line is read at one stop, so it missed buses still on their way there (NJ Transit 551 before 6 AM); it's now left out for those hours.
 - **A route card's Shared stretch line no longer names a gap over an hour**: it now reads "Irregular", as a destination does (CTtransit 278 on weekday middays said "every 35 min, with one 257 min gap").
+
+### Map and route behavior
+
 - **The Time menu's Now row names the part of the day it is now**: it named the one already picked, so with Midday picked late at night it promised Midday and gave Late.
+- **The homepage leads with "Every agency’s schedule, on one map" and three big cards: routes across agency borders, Compare, and how often routes run at any time**: Compare was only in a menu, and nothing said one map shows every agency's routes together.
+- **Routes that run for only part of the chosen time now show on the map, as a plain grey line with its own step in the key, "Part of the time"**: a route like Chicago's 35, which runs until 12:10 AM on weekday Late, had no line at all.
+- **The map no longer draws a route's line in a part of the day when none of its trips run then**: Spokane 6's early-morning trips drew a grey line over the every-30 route at midday.
+- **The map shows the service running this week, holidays and breaks included**: it read an agency's usual week, showed Winter Park's holiday service four days early, and took Christmas Day as a usual Friday on PVTA and Washington State Ferries.
 - **Routes paused for a break or holiday week come back to the map, search and links when their service does**: lines returning midweek stayed off for up to six days, and a link said a route may have been removed.
 - **The map's Day and Time's "Now" follow the clock where the map is looking**: Day could read your own day, keep yesterday's past 6 AM or stick on Saturday after a first Saturday visit; with no agency in view, Now is greyed out.
 - **"Combine shared stretches" is a Settings switch on the map, off to start**: it colours a shared street by its routes' combined service where an agency in view has the data, so a planner sees the real wait there.
 - **A frequency filter no longer hides, breaks or cuts short parts of some lines**: one long wait or a lone stop could decide it (TransLink 640, Metro Transit 54, TTC 123).
 - **A frequency filter dims and draws the right versions of a route**: a line that met it could fade with one that only partly did (Pace 331), and picking a route could draw its slower branches too (Metro Transit 54).
+- **The map says when your filters hide every route in view**: it sat blank, which read as broken; it now says so, with a button to show all routes.
+- **The "% match" figure leaves out routes the map has hidden as irregular**: a few hidden routes were still counted (Space Coast 25 in the weekday AM peak: 60% where half the routes were drawn).
+- **The dot beside a route in the lists is grey wherever the map's line is**: with "from" or "until" words it took their number's colour even where the map has no number (TransLink 394 on weekday mornings).
 - **Route lines stay drawn and clickable when zoomed out, and colour-vision-friendly widths stay put**: routes could vanish or change colour zoomed out, and those widths were lost when the map restyled or a route was closed.
 - **Routes stand out more on the dark map**: its streets are dimmer with place names as bright as before, and Infrequent routes are a lighter grey so they no longer look like streets.
 - **The map key fits every screen and export**: Frequent Service shows one key instead of two, exported images lose the white rim, Live's "Not measured" sits inside the key, and "Infrequent" is no longer cut off on the smallest phones.
+- **The filter pills show the picked value when there is room, in the top bar and on each side of Compare**: Frequency, Day, Mode and Agencies now read like Time, Day always says which day Atlas shows, and when the row is too tight they go back to short names together.
+- **The Time chip shows its period in light text**: "Now · Evening" was all bold, so the period read as part of the chip's name.
+- **In a narrow window, the top buttons no longer overlap Compare's controls or headings**: Compare's Mode and Agencies buttons stay on screen, and the buttons no longer cover the second map's heading or the title of Studio's Schedules page.
 - **Hovering a Shared stretch row lights the right streets on the map**: many routes lit nothing (TTC 17, TransLink 320), others lit streets only some branches use (TTC 123), and dimmed rows drew a filtered-out stretch.
+- **Beta: hovering a row on a card fades the section colours with their lines**: the other direction's and other branches' coloured sections stayed bright on the map.
+- **Hovering a route on a stop card no longer breaks the map's line styling**: after opening a route from a stop card with the mouse still on its row, the map rejected the route lines' styling.
 - **Clicking a stop on Ride On's Flash Orange line highlights it, and hovering a stop card row shows that direction's line**: the line faded, and at an Orange-only stop Flash Blue lit up instead.
+- **The stop you picked stands out on the map**: its dot takes the accent colour instead of staying grey like its neighbours.
+- **Map labels show the normal arrow on hover**: route counts, the map credit and other labels that aren't buttons no longer show a text cursor, so they don't look like something to type in.
+- **Escape now closes a name's explanation, not the card under it**: one opened by pointing ignored the key and the card closed instead.
+- **Search finds a stop whether Saint is spelled out or abbreviated**: typing Saint-Denis missed the stops a feed writes as St-Denis, on the map's search and in the MCP.
+- **The map's Agencies menu leaves out agencies whose schedule ended over 90 days ago**: Taft and GATRA could be switched on there, and nothing loaded.
+- **An agency link opens that agency on every page**: a map link written as ?agency= (History's and Studio's spelling) opened no agency card, and History dropped a map route linked beside an agency.
+- **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
+- **A route card opens sooner on big networks**: it copied every route of the agency before picking the one opened, and now picks first, with the same card.
+- **An on-demand zone no longer says service ends when a larger one takes its place**: Chandler Flex's card and the MCP said it "ends in this zone" on the day before its bigger 2027 area starts.
+- **A Live route card left open moves on with the clock**: its headways stayed on the period it was opened in, so at 6 AM it could pair morning rush rows with a late-night headway.
+
+### Route cards and frequency
+
 - **Route cards name the destinations buses are going to at that time**: some rows kept one with no buses or gave it other buses' figure (TTC 87, LA Metro 720), and OC Transpo 566 left out its busier destination; such rows now come off or name where the buses really go.
 - **Buses that run are no longer missing from route cards**: rows now show for a running direction (King County 62), a time of day when buses do run (TTC 354), a route that takes a different path at midday (OC Transpo 62) and buses bound elsewhere (SEPTA 57).
 - **Route cards no longer deny or narrow service that runs**: "no trips" showed beside trips (King County Metro 56, Comox Valley 14), and New York's M read as night only.
@@ -34,56 +62,117 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Route cards and the route list name long waits more fully**: Akron 16 on weekday mornings read "every 30 min" though most buses come every 15, and waits running past the end of a part of the day now count (Metro Transit 54).
 - **A break in a route's day starts and ends when a bus actually leaves, in the MCP too**: some were read where a bus passed a later stop or arrived (SunLine 5, Roam 8X toward Lake Louise), and the 8X was said to stop from 10:40 to 10:47 PM, after its last trip had left, while its real 8:51 to 9:40 PM break was missing.
 - **Cards say when a route is on a temporary schedule, and until when**: holiday or school-break service read as normal, including where a schedule file starts partway through the week before the break (Kingston).
+- **Part-week routes say which days they run**: a route running only on Tuesday and Thursday shows "Tue, Thu only" on its route card and under its name on its agency page, instead of "Some days only" or nothing; one that also runs Saturdays says so, and the MCP lists its weekdays.
 - **A route's figures now count trips they used to leave out**: buses skipping the measured stop (158 figures at 47 agencies) and other paths of part-day routes (SEPTA 115) are included.
 - **Route cards drop "every N" where the map shows no figure**: a branch with no map line (RTD 15) or a one-off rush-hour pattern (Caltrain Express, CARTA XP1) still read a number.
 - **The Shared stretch line agrees better with its routes**: it gives a range where trips come unevenly and never reads worse than its best route (504 King, RTD 15).
 - **Route cards say which lettered buses and branches their lines cover**: Metro Transit's 54M had no name on the 54's card and now leads its line, and "Shared stretch of 21, 21A and 21C" names its buses at every agency, except where each letter is its own route.
+- **A route card's Shared stretch row dims when it misses the frequency filter**: it stayed at full strength while the destinations under it dimmed.
+- **A route that starts or stops partway through a part of the day is drawn in its line's own colour**: Spokane 1 read every 8 to 9 min on its card but was drawn amber, from a wait the frequency filter doesn't count.
 - **Route directions are named and split correctly**: rare branches or several starting points flipped, misnamed or hid them (GO Lakeshore West, SEPTA 68, TTC 29), Washington State Ferries read one-way, and Kingston 2's late trip to the Bus Terminal counted the wrong way.
 - **Route cards show more accurately where routes start**: GO Barrie reads from where its trips start, and TransLink's Expo Line shows each starting branch on weekdays.
+- **A route's full line is drawn over its short turn to the same place, with the short turn's wait**: TTC 305 toward Broadview left Broadview Station off the line; the full version is drawn when it runs at least 8 regular trips that day, and a few trips past the short turn don't set the route's wait.
 - **Route search rows read in full, including with Compare on**: ranges, late starts and long gaps were dropped (Akron 8, UGA C), and a number or time could split across two lines.
 - **Route lists put service changes in clearer order**: an earlier bus no longer follows the regular service (OC Transpo 10), and lists say when a faster branch stops or starts (YRT 85).
 - **Hour charts show each hour more truthfully**: one long gap no longer distorts a bar (TTC 505), and trips skipping the last stop are counted (RTL 98).
 - **Hour-by-hour figures on shared stretches are right**: they now match the card (DRT 900, RIPTA 20) and count each hour's own buses (Durham 900).
 - **Hovering a route card shows the right line and figure**: rows lit the wrong line or none (Oakville 1), and hovering a chart hour mixed up destination and Shared stretch figures (SEPTA 57, TransLink 2).
+
+### Stop cards
+
 - **A stop card no longer goes blank when you change the time or day with one agency picked**: it shows every agency again when the picked one has no routes then.
+- **A stop card counts every bus to a destination**: where versions of a route go to the same place, a row could show only one version's trips (RIPTA 20 at Elmwood & Reservoir read every 30 while buses to Kennedy Plaza come every 15).
 - **Stop cards no longer borrow a route's end time or frequency from another stop**: some still did (TriMet 31, GO 41), and YRT 85 toward Leslie St now gives the evening end time it was missing.
 - **Stop cards leave out a destination with no buses of its own at the stop at that time of day**: such rows, even "Irregular" ones, stayed on the card, some with a time taken from another stop.
 - **Stop cards list only where you can ride to from the stop**: drop-off-only routes (Kennedy Station) and the other direction of a loop (Texarkana 1) are gone.
 - **Stop cards list directions and routes that were missing at some stops**: side-pattern buses were left off (SEPTA 98), as were MiWay's express routes, which have no destination in their schedule.
 - **Stop cards keep a destination's occasional and one-off trips, under the right destination**: some were listed nowhere or under another (RIPTA 54, Centro Sy 86, Kingston 2, TTC 320, overnight trips).
 - **Stop card trip counts match the buses that pass the stop**: some trips were counted twice (Vine 11), and a trip passing the stop within the period could be missed (RIPTA 54).
+- **Stop cards say when a destination's buses start or stop partway through the period**: on many routes they gave only the frequency (Metra's Heritage Corridor at Lemont read every 50 min for 3–7 PM, though the first train to Joliet is at 4:31).
 - **A stop keeps a route's evening slowdown, on stop cards and in Atlas Studio**: OC Transpo 19 at Hurdman read a plain "every 31 min" where it slows to every 60 after 8:54 PM.
+- **A stop card row names no narrower hours than it can place**: where a stop has more trips than the hours on hand cover, the row gives the whole part of the day instead of hours that leave some trips out.
+- **Stop times Atlas worked out read "about" on the stop card**: where an agency's schedule times only some stops, a stop's filled-in times show as "about 7:42 AM" with the reason on hover, and Atlas Studio gives the same note.
+- **Nearby routes on a stop card says "Irregular" for a route with no regular wait**: those rows showed only a name and a distance (RTC 82 at rush hour).
+- **Stop cards name University of Toronto Mississauga in full and count only the routes they list**: MiWay 126 read "to At Mississauga Campus", and Kipling's route count included an express with no row there.
+- **Clicking a stop shared by several agencies no longer shows an unrelated stop**: when zoomed out, another agency's stop with the same ID as one of the clicked stops appeared too.
+- **On a phone, a stop at another agency opens its card short**: after an expanded stop card, a stop with the same number at another agency opened full height, as if it were the same stop.
+
+### Agency and area pages
+
 - **An agency card no longer says “No routes loaded yet” when the picked mode doesn’t run on the new day**: it shows all routes again.
+- **Agency pages and the agencies list link where you click**: clicking from one agency's page to another, or to its area or region, opens the page you clicked instead of the first agency or a "doesn't exist" message.
+- **The agency card says when an agency's schedule has ended**: it showed nothing, though its route cards already gave the notice, on the map and in Studio's Live page alike.
 - **Agency pages with no weekday routes no longer show an empty weekday section, and a paused agency's page says when it's back**: the page said only that there were no weekday routes in the data, and Moose Jaw's search description promised weekday frequency.
 - **Part-week routes with no frequency figure for a part of the day read "Irregular" there on agency pages and in route lists, not a blank**: the lists read them as not running at all (Comox Valley 14).
 - **NCSU Wolfline and similar campus systems, problem reports and the US summary no longer show placeholder end dates**: dates such as 2027 or 2099 showed as real.
+- **Area and state pages name every agency in Atlas with no regular midday service**: rural and intercity agencies now appear under the table with a link to their page, instead of vanishing from pages browsed by place.
+- **Area pages say when an agency runs more routes than stop there**: their table by mode counted only routes in the area, fewer than the agency page's total, without saying why.
+- **Every page gives the same agency count**: the Agencies page left out agencies whose schedules ended over 90 days ago while the coverage pages still counted them, so the pages disagreed by five agencies.
+- **The agencies list has fewer links**: its province and state headings are plain text, so the page reads as a list of agencies; each province and state page stays, linked from its agencies' pages.
+
+### History (beta)
+
 - **A past year in History shows only that year's lines, for every agency**: today's network or other agencies' current lines, such as LA Metro's over Big Blue Bus in 2013, were drawn across an older year's map, though nothing shows what they ran then.
+- **History dashes the lines of years drawn straight from stop to stop**: those years' feeds had no route shapes, so the line shows only the order of the stops, not the street path (Big Blue Bus 2012–2014, Votran 2015–2020 and a few routes elsewhere).
 - **Lines on History's year map can all be clicked, and picking a route fades the others instead of hiding them**: some lines ignored clicks, and in the latest year some disappeared on a pick.
+- **History's map follows History's own Frequency, Day and Time buttons**: opened from a filtered map, it kept that map's filters with nothing on screen to show it, so it could sit blank; when its own frequency hides every route, it now says so.
 - **History links open where they point**: a shared link keeps its year, even the newest, instead of moving to another, and “Back to agencies” from an agency link now shows the list.
+- **History's "Biggest changes first" goes by the year you picked**: later changes were setting the order for earlier years, and changes up to today show again.
 - **History says “limited” for a limited year, and no longer carries a figure across, or shows a change from, a difference only in how a schedule was read**: Spokane 124's 2025 read blank on its card while its chart drew January's every 24, and STM 64's AM peak read “30 → 8 min” without improving.
+- **An agency with several feeds never opens with one missing in History**: a feed that couldn't be read was dropped without a word, and today's schedule was taken for an older reading.
+- **History no longer lists an agency Atlas has removed**: South Portland, folded into Portland's METRO as a duplicate, stayed because its old readings were still saved.
+
+### Research (beta)
+
+- **Research stories space their paragraphs evenly**: a story's opening paragraphs sat closer together than the rest of the story.
+
+### Live
+
+- **Live's map lines and route rows show how far apart vehicles really are**: line colours follow live gaps (grey, not dotted, with no reading; scheduled colours return on leaving Live), rows replace vehicle counts with "5–8 min apart", and "27 min apart now" over "scheduled 21 min apart" in Live, Atlas Studio and its AI tools says what was measured.
 - **Live says when a route truly isn't running or has no trips in this part of the day, and never while its vehicles are out**: route 86 read “Not running right now.” above its own buses, and MiWay 108 kept an earlier “every 29 min” at noon and said nothing late at night; Studio's Live and its AI tools match.
 - **Live shows more of what it records**: every Toronto route's vehicles appear in Live and Studio's Live (only 33 did), and MiWay reads as still collecting its first days, not as uncovered.
 - **MiWay and TTC buses sit under the right direction in Live**: some MiWay buses were listed separately as “to Direction 1” or left out, its Express routes (101, 103, 107–110, 126, 135) were missing from the map, and TTC 47, 63 and 900 buses lost direction and destination partway through a run.
 - **Live's route card lists every vehicle by destination, and counts each bus once**: busy routes named only one or two vehicles, some were hidden (6 streetcars on the 501) and a Halifax bus counted twice; each destination's row now shows buses, the gap now and the timetable's gap, as Studio does.
 - **Live no longer loses trips**: most trips on routes ending where they start were dropped (three Kingston routes: 284 more in a week), as were early buses on a new timetable's first day (Halifax: 120).
 - **Live's lateness, bunching, gap and trip-time figures are more accurate**: late trips count when due, trip time stops at the last stop (504 to Dundas West read about 7 minutes too long), yard reports, long scheduled gaps and TTC 47's split runs no longer mislead, very late buses don't get routes held, and clock-change days, medians and AI tools' dates read right.
+- **Toronto's Live report keeps updating when the TTC starts a new timetable**: it stopped after December 20, because the new timetable had to be added by hand.
+- **Live measures late night and overnight too**: Late (11 PM–2 AM) and Overnight (2–6 AM) now have their own figures, Now shows the real period instead of Evening, and a period shows only where it has at least 3 trips.
+- **Live splits its days like the map: Weekday, Saturday and Sunday**: Live's late figures and the MCP read Saturdays and Sundays apart instead of as one weekend, so Live and the map use the same days.
+- **Live's route card charts the trips made today, hour by hour**: its chart showed the schedule, which read as if it were live.
 - **Live is quicker to show a shared route and TTC vehicle spacing**: a shared link waited for the map to draw every route (TTC 504: about 15 s, now 6 s), and a fresh reading of TTC gaps took about 15 seconds.
 - **Opening a route or following a bus in Live leaves the map where you left it**: it moves only when the route is off screen, in Live and Studio's Live, closing a route never moves it, and dragging while following a bus no longer closes its card.
+- **A map or shared link opens Live on its day, time of day and map position**: Live ignored the map's day or missed the link's day or period, the Full report and Summary lost the link's time or day, and it jumped to a fitted view where a route's number and code differ (Burlington route 1).
+- **Live's bus card shows the stops a bus has left from the right timetable, at full size**: the list was a small scrolling box, and a TTC 72 Pape bus named stops from across the city.
+- **Live names the bus when you search its number**: it listed only the bus's route, and could say an open route had no vehicles running while you typed; Live and Studio's Live now share one bus search.
+- **Live's hover box names the full route and where the vehicle is going**: it read “Route 506” over a bare “Spadina”, which looked like a place, and a replacement bus now says so with its branch.
 - **Live reads stop and trip names correctly**: names containing commas garbled Burlington stops and MBTA 354 trips, and Live now uses the map's corrected TTC stop names; Atlas Studio's speed answer also says its 30-trip minimum is for the whole day.
 - **Live's explanations open at once and stay on screen**: figure and footnote counts were slow to show and never showed on touch, and some Late column explanations were cut off on phones.
 - **Live report titles name a route as the map's route cards do**: Burlington's routes, YRT's Viva lines, some numbered routes and letter routes were titled differently, and the number or code now shows bold with the name lighter.
+- **Table text stays inside its own column on Live's routes table**: “same as the schedule” ran into the Bunching figure beside it; long text now wraps, and the trip-time and “Asked” columns fit their usual values.
+- **Live's vehicle list opens at the same height as every other left panel**: it started lower under the search bar than the route, stop and agency cards.
+- **The pointer shows over routes on every map**: the hand pointer now shows over everything clickable, including Studio's Live lines and the Live map's routes, where the vehicle hover reset it a moment later.
+
+### Atlas Studio
+
 - **Studio follows the map as you pan, draws its routes as it opens, and opens the agency your link names**: it kept a city's card after you panned away, a first load usually showed nothing and named the agency twice, and a Studio link could open over Toronto or turn into the TTC; Studio Live now picks one agency at a time from an Agencies chip.
 - **Studio's Live colours routes by how far apart vehicles are now, in the map's frequency colours**: the new Frequency view is the default at Now and marks routes with too few vehicles as not measured.
 - **Studio's Live shows, lists and finds the buses and routes in view**: vehicles and routes were missing (TTC, Spokane, TTC 512), the map ignored its filters (Halifax), the list ignored where the map was (MiWay) or split off branch buses, only some cities listed running routes with late counts, and a bus can now be found by its number.
 - **Studio's Live opens buses and stops as Live and the map do**: you can follow a bus, open each one from its destination row, reopen it from a link, and see a stop's routes, lateness and wait in the panel.
 - **Every Toronto route now has its live gaps in Studio, and "min apart now" answers sooner**: only 33 routes were analysed (a route with too few vehicles out still shows no gap); Studio's Live also no longer compares buses with schedules over 90 days past their end.
 - **Studio's Live route card is shorter, explains its figures and fits its width**: it has one table of recorded figures with its notes, Learn more for every measure, no cut-off columns, and "Back to Live" at the top as in Live.
+- **Studio's Live says when a feed is late or a route or mode has no vehicles**: the same Live button as the main map shows when the agency's buses last reported (old positions looked current), a route with no vehicles no longer reads as a failed feed, and a mode's pill reads greyed with why instead of vanishing.
 - **Studio's Live map shows its colour key, and keeps other routes in faint colour when one is open**: the key was missing, and the open route was hard to pick out or the others turned grey.
 - **Studio's Schedules page says when a route didn't change, and Fleet's top search works**: an unchanged route opened a blank card, and typing in Fleet's search now lists the agency's routes.
 - **Studio's Fleet counts match the current day and hour**: weekends now show their own scheduled counts, never weekday ones; Now compares with this hour's schedule (at 7 PM it used 9 PM), for single-mode agencies too, and hovering names the hour; open pages stay current; and SF Muni's in-service count no longer drops out.
 - **Studio's Live, Fleet and Schedules use the agency card from the main map**: the same name, route count and filters, including mode pills (Subway, Streetcar, Express), with each page's own figures below, no clipped columns or repeated headings, and no live vehicles shown beside a picked time of day.
 - **Studio leaves the map where it is when you open or pick a route or stop**: a stop opened from a bus card moves the map only when off screen, and unpicking a route no longer zooms out to the whole agency.
+- **Studio's maps draw routes at one thin width until one is picked**: two directions side by side made shared streets look twice as thick, and Studio Live drew every route wide.
+- **Studio's agency panels hide when you click the map**: they stayed up until their tab was closed; a button with the panel's name brings one back.
+- **Studio Live's view chip reads "View", with the shown view's name beside it in light text**: the chip showed only the view's name ("Frequency"), so it didn't read as the place to change views.
 - **Moving in and out of Studio, History and Live is smoother, with no flickering controls**: screens drew their own top bar and Settings button, so buttons swapped at once and filters popped in and out.
+
+### MCP
+
 - **Deleting an Atlas Studio link deletes all of its log**: records of when an app connected, and of calls that were turned away, stayed behind under the link's name.
 - **Asking for more Atlas Studio use no longer uses up the link's daily limit**: each request counted as one of the day's calls.
 - **Atlas Studio credits the data's publisher with trip times and combined frequency too**: for agencies like the TTC and UP Express those two answers left out the credit their data licence requires.
@@ -94,24 +183,31 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio gives Fairfax Connector's credit as a credit, linked to the Connector's own site**: "Visit fairfaxconnector.com" read as advice, and its link opened the bus tracker's data page.
 - **Atlas Studio's AI tools no longer read a route as having no service when it runs**: New York's FX read none in the PM peak beside its own 4:58 PM train because trips were counted partway along the route, and GO Transit read no routes overnight while route 21 has 12 trips.
 - **The MCP no longer says "no service" when a bus or sailing does run**: early or still-running trips were missed, as with AC Transit 701 before 6 AM, PART 17 after 7 PM and BC Ferries' 5:15 AM sailing to Duke Point.
+- **The MCP no longer says a route runs only on the days Atlas has for it**: Galveston's Downtown route read "It runs on Saturday and Sunday" though it also runs on Fridays, and Christmas Day was the Friday of the week Atlas read.
 - **Atlas Studio says when a route or agency is on a holiday or temporary schedule**: MiWay 126 was said not to exist and now comes with the day it's back, the note on recorded routes names those out for the holidays, and break trips no longer read as usual service.
+- **The MCP no longer says a route's service starts late or ends early when its waits only vary**: TTC 17's evening runs every 16 to 22 minutes throughout.
 - **Atlas Studio gives a route's schedule in plain words, with both times named**: asked how often Spokane's 25 runs, it led with the map's figure, now given only when asked, and TTC 510's faster figure comes with why.
 - **Atlas Studio's combined waits and frequencies at a stop reflect what actually comes**: one long gap or a few brief trips skewed them, and they could read worse than a single route or drop one when agencies were mixed; uneven waits now give the usual and longest.
 - **The MCP's shared stretches say where they are and cover only where the branches really run together**: some had no ends, listed branches that never run there, or took first and last times from one branch (Expo Line, Kingston 702, Bee-Line 2).
 - **Atlas Studio names short turns and Live directions for where they really go**: TTC 510 trips ending at College St no longer read as going to King, a Live direction with no label on the map is numbered rather than guessed, and answers no longer say a route skips a corner it serves.
 - **Atlas Studio's AI tools give no frequency for an hour with one trip**: TTC 304's 1–2 AM column read "every 9 min" from a single trip.
 - **The MCP's longest wait for a route card line is that line's own, and never shorter than its usual wait**: it counted other branches' buses (TTC 25A, TTC 123 to Kipling).
+- **The MCP says more of what it knows and why its counts differ**: map and card figures, or route and stop figures, could disagree with no word why; it also covers all-night routes, history hours, what "similar" means and which on-demand zones are counted.
 - **Atlas Studio's AI tools say which direction fails when the map's filter leaves a route out**: Hamilton 51 gave only its usual wait, which met the frequency asked, though one direction ends at 10:33 PM.
+- **Atlas Studio's AI tools give each direction's real first and last trip, and the earliest first trip**: some were another direction's or a passing time at a later stop (Line 1, YRT 85, GO Barrie), and Saturday's late-night list left out the 501.
 - **The MCP's first bus is the first full-route one, with any earlier shorter bus named beside it**: one short trip could set the start of the day (Hamilton 26, London 1, Decatur 52).
 - **Atlas Studio starts the day with the new morning's first trips, at the time they leave**: it could use the night before's last trips or the time a bus passed a later stop (TTC 504, Durham's N1, Union City 8).
 - **Atlas Studio says which morning an early-hours figure is, and where a route's stop list continues**: early hours were ambiguous (TTC 320), and partial stop lists showed no sign of it (RTL 98).
+- **Atlas Studio's answers give each agency's schedule end date and each stop's first and last departure**: some dates were dropped, and MiWay 70 at Kipling read as running only in the morning.
 - **Atlas Studio's AI tools list routes by their hours correctly**: "which routes run past 1:30 AM" matched every route, a route ending at 10:15 PM was listed as ending before 10 PM, and a frequency search with no frequency now asks for one.
 - **Atlas Studio's standards check counts all the hours asked, gives every route, and no longer calls a route with trips "not running"**: a 7 AM–7 PM check skipped the AM peak, and TTC 505's 4:14 AM first trip was listed as not running.
 - **Atlas Studio's night, few-trip and nearby answers name every route and fill in what was left out**: some night and part-time routes went unnamed (TransLink N9, the TTC's evenings), and on-demand zone hours now come with their last day.
 - **MCP answers about lists of routes no longer drop routes, and say when a list is cut short**: routes listed apart or found by a second tool were left out, so each list now opens with its counts and says how to get the rest.
+- **Atlas Studio gives every route and slow stretch it lists, says it can't be edited, and labels shuttle bus counts as estimates**: answers named a few rows as if they were all, agreed to "fix" a published figure, and sized a bus shuttle on the train's trip time.
 - **The MCP says which directions a trip count covers when it matters**: the 3 at 96 St read as 20 trips without saying 11 run one way and 9 the other, and YRT 360's few trips from 6 to 9 AM didn't say they run westbound only.
 - **Atlas Studio's AI tools count trips and departures once, and only those that leave**: station platforms, old stop IDs, drop-off-only buses and arriving ferries inflated counts (Seattle's Westlake, TTC 320, Bainbridge Island).
 - **The MCP counts and lists one stop once**: stops repeated by a future timetable, listed as their own station or spelled two ways showed as several (Laval, Lowell's Middlesex Plaza, TTC's McCaul).
+- **The MCP asks which route you mean when two share a name, in every tool that takes one**: most answered for the first match alone, so the TTC's "King" at a stop gave only the 304 night streetcar and not the 504.
 - **Atlas Studio's AI tools name the agencies that run a route number, and tell same-named routes and places apart**: a guessed agency's figures could be another city's, GO's "Lakeshore West" answered for a bus instead of the train, and "Spokane Transit Center" pooled three sites kilometres apart.
 - **Atlas Studio's AI tools list REM Montréal's lines, and match "2 Barton" and a misspelled "Dufferin Statoin"**: REM read as an agency with no routes, and a missing leading zero or a typo missed the match.
 - **Atlas Studio's AI tools find more agencies and services by the names people type**: "St Johns", "WA Ferries", GOVA, "RFTA BRT" and searches for Express routes now find matches, and "Park City" inside Moorpark no longer picks an agency.
@@ -121,181 +217,82 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio's AI tools read more stations' bays and platforms as one station**: Spokane's Plaza and TTC's Kipling and Vaughan Metropolitan Centre came back as lists of stops or without departure times, and Lawrence West missed the bay with the 74.
 - **Atlas Studio's live arrivals name the closest stops a route does use, and a stop named two ways reads as one**: TTC's Dundas St West at McCaul St couldn't be read because a copy spelled "Mccaul" made every request ask which was meant.
 - **Atlas Studio names MiWay 108's last stop as its destination at Kipling Terminal**: its schedule gives no destination there.
+- **Atlas Studio's transfer waits work between agencies and across a station, one direction at a time**: TTC 7 to Line 2 at Bathurst gave a typical wait of 0 minutes by reading every platform together.
 - **Atlas Studio's AI tools say plainly what Live records and doesn't include**: Spokane's answers wrongly said it wasn't recorded, TTC Line 2 read as empty, and each agency now shows as recording or paused with the days kept.
 - **Atlas Studio's right-now answers come faster, and count a quiet stretch from the last half hour**: a TTC route took 6 to 40 seconds, and quiet stretches were counted from last week.
 - **Atlas Studio's live vehicle answers put counts and stretches first, and name TTC stops as the schedule tools do**: answers on the 504 kept missing where vehicles stood, buried under each direction's stop list.
 - **Atlas Studio calls a live gap too long against the usual wait, not the longest one**: King at John on the 504 was judged against 10 minutes, where a streetcar comes about every 4.
 - **Atlas Studio's lateness and reliability answers say what each figure covers and leaves out**: they now name excluded days and each route's own days, after Spokane's 1 and San Francisco's J read as terrible service on their late share alone.
+- **The MCP says which part of the day changed most when asked if a route is getting later**: it gave both weeks' figures but not the biggest change (TTC 505, PM peak).
 - **Atlas Studio's AI tools define bunched and gapped like Live, say why a part of the day has no figure, and read MiWay 307 at Kipling as Irregular like its card**: bunching answers came back empty or listed stops with no departures as worst.
 - **Atlas Studio's schedule changes say what really changed and agree with the route card and map**: unchanged or running routes read as changed or removed, added and removed routes lacked trip counts, and some changes were called worse when service improved.
 - **Atlas Studio can be asked which agencies History has, with each one's first and last year**: its schedule comparisons now also say "between streetcars" or "between trains" for streetcar and train changes.
 - **Atlas Studio says when Atlas has no past figure, instead of implying no service**: past years read "no service" for routes Atlas only had no figure for or counted them as running, and Spokane's answer now points to History's 14 years.
+- **MCP history answers flag a figure that jumps between its neighbours**: a part of the day far slower or faster than the schedules on both sides (TTC 501, Oct 2017: every 24 between every 9 and 10) is still given, with a note that Atlas can't vouch for it.
+- **The MCP compares an agency with others of its real size**: school runs counted as routes, so York Region was matched with networks twice as big. They're also listed apart when you ask which routes end early or start late.
 - **Atlas Studio's agency rankings go up to 100 and are easier to read**: they stopped at 20, so longer lists were pieced together and lost tied agencies, and one could list up to 601 agencies tied with no route where it now gives their count.
+- **Atlas Studio's vehicles-needed answers say what they count, by mode, and explain shared-stretch targets**: they're Atlas's schedule count without spares, and TTC 504's late evening priced every 10 at 12 vehicles beside 22 running without saying the target applies to the shared stretch.
 - **Atlas Studio's slowest-stretches lists keep a slow stretch beside an unmeasured end**: TTC 510's 4.8 km/h Queens Quay West to Front St was left out.
 - **Atlas Studio matches on-demand service names with a hyphen or a space**: "ETS On Demand" and "StAT On-Demand" are now found by service name.
 - **The MCP names every on-demand zone, and an ending one always comes with its hours**: Edmonton's last 5 were only counted, and Glenora West's hours were cut from the long list.
+- **Atlas Studio's on-demand answers give what every zone shares once**: notes, service names and pickup or trip rules were repeated on each zone.
+- **Atlas Studio's AI tools pass on unsaid caveats, and say when a request conflicts or can't be used**: where a holiday rule comes from, that a standing vehicle may be at a terminal or that no route is called "Queen 504" went unsaid, conflicting times, unsupported days and changed limits were handled silently, and Guelph's "50U" is no longer wrongly called not a route name.
 - **Atlas Studio's AI tools say which filter emptied an answer**: a route filter, a time window, a route with no trips, two clashing times or an unknown country read as "nothing exists", so assistants blamed the stops or the question.
 - **The MCP accepts or refuses values clearly, and explains a combined stretch asked for in a time window**: "22:00" to "22:00" read as a whole day, a gapped factor of 1 was not accepted everywhere, and TTC's 504 to Sumach from 9 AM to 3 PM read every 3 minutes beside the card's range with no word why.
+- **Atlas Studio steers assistants to the right tool and a plain-words answer**: internal field names like "waitMinutes" showed in answers, and Claude, Gemini and ChatGPT now reach for Atlas on plain transit questions.
 - **Atlas Studio's AI tools read lateness for "how late does it run", and no longer promise rules on who may ride on-demand**: answers missed lateness, a standards list looked paged, and a tool still promised age rules after they were taken out, so answers looked for one or gave one from memory.
+- **MCP answers use about 13% less text**: every answer was sent with layout spaces an assistant had to read; the figures and words are the same.
+- **An MCP link's key goes in its private link or a header, never in the address's query**: a key left in a query string ends up in browser history and server logs, and no app was sending one.
 - **Atlas Studio limits repeated tries with a bad link**: working links are answered as before.
+
+### Data pipeline
+
 - **Agencies go back to their usual week after the holidays even when no new timetable comes**: one whose timetable ended during a holiday or break week kept that thin week on the map, labelled as ordinary service (University of Michigan: 204 weekday trips instead of about 1,676); it now shows its last usual week and says the timetable has ended.
+- **Ferry routes that run this week no longer vanish when a feed lists them only two weeks ahead**: Washington State Ferries' central Sound routes dropped off the map because the week read was in January.
+- **Routes no longer lose their way back, or their early buses, where the agency's file gives a direction for only some trips**: the rest had no direction, so Bismarck 6 had no row for its 8 trips to Front Avenue and Gary R3 left out its 6 AM bus.
+- **Kingston 2 shows its buses to the VIA station again**: its schedule heads them "Not In Service", so Atlas dropped that whole direction as garage runs, though their stops are signed "Train Station".
 - **A new or rebuilt timetable that has lost its weekday trips no longer goes live**: full rebuilds didn't check (Moose Jaw had no weekday buses online for about three days), and the check was skipped once the old timetable had long ended.
+- **A new timetable starts on its day even when the agency refuses the download or still serves the old file**: Atlas keeps the copy from when it first saw it, where Springfield, Missouri's was lost and the old timetable stayed up.
 - **One agency's file no longer stops or stalls updates for the rest**: a not-yet-started timetable, a broken new one (TTC, December 18-20) or an oversized one now leaves that agency on its current data.
 - **Timetable updates are no longer held back for some drops in service that weren't real**: renumbered stops (Santa Cruz METRO) and holiday-week routes in an unchanged timetable looked like losses.
 - **A new timetable is no longer held for a renamed line whose route id carries over**: ESTA's "Purple", now "Purple Line", looked lost, and the rename is now reported instead.
 - **Fixes to an agency's settings no longer sit waiting**: a fix for a held feed now applies the next day, and other changes reach the map at the next refresh, so a case like TTC 63's missing join at Ossington Station no longer lingers.
+- **A schedule whose stated end date has passed but whose timetable keeps running no longer reads as ended**: Atlas reads it as having no end date, so the daily feed check and the rebuild agree (Carson Circuit).
 - **Schedule dates are counted correctly across clock changes**: a four-week timetable over the March change could be passed over for an older one, and a date exactly 90 days away over the November change was left out.
+- **A stuck upload no longer holds up timetable refreshes and site updates for hours**: one the storage service never answered was waited on forever; it's now dropped and sent again.
+
+### Platform and other
+
 - **A site update no longer leaves a visitor with a blank map or page**: tabs open or visiting during an update could ask for a file that was gone, and a page that still can’t load now says so.
 - **The home page's map does less work after it first opens**: route lines were restyled for nothing each time an agency's data arrived.
 - **Pages and the map download less**: the agency list is about half the size and fetched once, pages load only the light or dark version of each picture (with a smaller one for phones atop About), and map pages stop asking for missing files.
+- **Search results come up sooner on a slow connection**: a search downloads only the routes it could match, not every route in Canada and the United States.
 - **Search finds names however they're typed, including agencies' full names**: “societe”, “50-U”, “Southeastern Pennsylvania” (SEPTA, also in the MCP) and North Station from another city now work.
+- **A shared map link's preview no longer falls back to the city's ready-made picture because of a robot check**: Cloudflare could take our own picture maker for a robot and refuse it the map data.
+- **Exported map pictures now carry the credit each agency in them requires**: agencies whose licence asks for credit are named in the picture itself, not just on the map.
+- **Every page that isn't a map loads and fails the same way, with a Retry button**: build stats, analytics, the MCP pages, History's agency list and Live's reports each had their own loading line, and most failures had nothing to click.
 - **Keyboard navigation works better through pages, dialogs and charts**: there's a skip link and managed focus, Escape closes one layer at a time or clears a chart highlight, and focused search boxes and chart dots are marked.
+- **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
+- **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
+- **Closing the About panel keeps it closed**: a click on its × that landed on the About button just above closed the panel and opened it again.
+- **The "Report a problem" panel is easier to scan**: only its title and button are bold, a subject with one choice goes straight to the details box, and that box says "Required" or "Optional" instead of a long note.
+- **Problem reports name the data release they were about**: each report can be checked against the exact data that was on screen.
 - **Map, Live, Studio and MCP each keep their own pale colour on every page**: neighbouring cards never share one, Map and Live no longer look alike, and the home page cards drop "Atlas" from their names to match the footer.
+- **The About page shows Map, Live, Studio and the MCP as full-size cards with a picture of each**: the small cards had no room to show what each product looks like.
+- **The About page headline says "There's the schedule. Then there's what happens on the street."**: the old line said only "scheduled", which left out what Live records.
+- **Where Live is on, the About and Planners intros cover Live too**: they say Atlas Live shows where vehicles ran late or close together, for the agencies it records, instead of naming schedules alone.
 - **The MCP page is clearer about its example and what Atlas keeps**: the example reads as a chat and says which hours its map shows, and the page says plainly that questions asked through it are kept.
+- **The AI tool page no longer talks about agencies left out by their data terms**: its What You Can Ask card says the answers cover most of the agencies on the map.
 - **Site and AI-assistant wording is plainer and matches Atlas's own terms**: "vehicles" not "cars", AM peak instead of "rush hour", no claims beyond schedules, and product links say they lead to a page about each.
 - **Small text details read right: arrows and notes**: the arrow in "Go to Atlas →" is as bold as it was, and notes written as sentences (Fleet's spare-bus note, the Live weeks note) are no longer bold.
 - **Charts are easier to read**: line charts show the highest point's number without hovering, and axis numbers, titles and point labels match the app's small text.
 - **The "On this page" menu's title takes you back to the top, and internal pages' "Updated ..." line sits under its sections**: clicking the page name now scrolls up to the heading, and the "Updated ..." line had sat at the top of the page.
-- **The privacy policy says what really gets counted**: it drops Vercel Speed Insights, which was off, says Google Analytics runs on the beta site as well as the public one, and covers "Go to my location" presses (allowed, refused or failed, never a position).
-- **A shared map link's preview no longer falls back to the city's ready-made picture because of a robot check**: Cloudflare could take our own picture maker for a robot and refuse it the map data.
-- **The MCP compares an agency with others of its real size**: school runs counted as routes, so York Region was matched with networks twice as big. They're also listed apart when you ask which routes end early or start late.
-- **Routes no longer lose their way back, or their early buses, where the agency's file gives a direction for only some trips**: the rest had no direction, so Bismarck 6 had no row for its 8 trips to Front Avenue and Gary R3 left out its 6 AM bus.
-- **A stuck upload no longer holds up timetable refreshes and site updates for hours**: one the storage service never answered was waited on forever; it's now dropped and sent again.
-- **The MCP asks which route you mean when two share a name, in every tool that takes one**: most answered for the first match alone, so the TTC's "King" at a stop gave only the 304 night streetcar and not the 504.
-- **Area and state pages name every agency in Atlas with no regular midday service**: rural and intercity agencies now appear under the table with a link to their page, instead of vanishing from pages browsed by place.
-- **The MCP no longer says a route runs only on the days Atlas has for it**: Galveston's Downtown route read "It runs on Saturday and Sunday" though it also runs on Fridays, and Christmas Day was the Friday of the week Atlas read.
-- **The dot beside a route in the lists is grey wherever the map's line is**: with "from" or "until" words it took their number's colour even where the map has no number (TransLink 394 on weekday mornings).
-- **Nearby routes on a stop card says "Irregular" for a route with no regular wait**: those rows showed only a name and a distance (RTC 82 at rush hour).
-- **Escape now closes a name's explanation, not the card under it**: one opened by pointing ignored the key and the card closed instead.
-- **The MCP no longer says a route's service starts late or ends early when its waits only vary**: TTC 17's evening runs every 16 to 22 minutes throughout.
-- **The MCP says which part of the day changed most when asked if a route is getting later**: it gave both weeks' figures but not the biggest change (TTC 505, PM peak).
-- **A name's explanation stays open while you move the pointer onto it**: a small gap between the two closed it on the way.
-- **Beta: hovering a row on a card fades the section colours with their lines**: the other direction's and other branches' coloured sections stayed bright on the map.
-- **Stop cards say when a destination's buses start or stop partway through the period**: on many routes they gave only the frequency (Metra's Heritage Corridor at Lemont read every 50 min for 3–7 PM, though the first train to Joliet is at 4:31).
-- **Atlas Studio's on-demand answers give what every zone shares once**: notes, service names and pickup or trip rules were repeated on each zone.
-- **The map's Agencies menu leaves out agencies whose schedule ended over 90 days ago**: Taft and GATRA could be switched on there, and nothing loaded.
-- **Part-week routes say which days they run**: a route running only on Tuesday and Thursday shows "Tue, Thu only" on its route card and under its name on its agency page, instead of "Some days only" or nothing; one that also runs Saturdays says so, and the MCP lists its weekdays.
-- **The "% match" figure leaves out routes the map has hidden as irregular**: a few hidden routes were still counted (Space Coast 25 in the weekday AM peak: 60% where half the routes were drawn).
-- **Stop times Atlas worked out read "about" on the stop card**: where an agency's schedule times only some stops, a stop's filled-in times show as "about 7:42 AM" with the reason on hover, and Atlas Studio gives the same note.
-- **A route card's Shared stretch row dims when it misses the frequency filter**: it stayed at full strength while the destinations under it dimmed.
-- **Kingston 2 shows its buses to the VIA station again**: its schedule heads them "Not In Service", so Atlas dropped that whole direction as garage runs, though their stops are signed "Train Station".
-- **Toronto's Live report keeps updating when the TTC starts a new timetable**: it stopped after December 20, because the new timetable had to be added by hand.
-- **Clicking a stop shared by several agencies no longer shows an unrelated stop**: when zoomed out, another agency's stop with the same ID as one of the clicked stops appeared too.
-- **MCP answers use about 13% less text**: every answer was sent with layout spaces an assistant had to read; the figures and words are the same.
-- **Hovering a route on a stop card no longer breaks the map's line styling**: after opening a route from a stop card with the mouse still on its row, the map rejected the route lines' styling.
-- **MCP history answers flag a figure that jumps between its neighbours**: a part of the day far slower or faster than the schedules on both sides (TTC 501, Oct 2017: every 24 between every 9 and 10) is still given, with a note that Atlas can't vouch for it.
-- **Every page that isn't a map loads and fails the same way, with a Retry button**: build stats, analytics, the MCP pages, History's agency list and Live's reports each had their own loading line, and most failures had nothing to click.
-- **A stop card row names no narrower hours than it can place**: where a stop has more trips than the hours on hand cover, the row gives the whole part of the day instead of hours that leave some trips out.
-- **A stop card counts every bus to a destination**: where versions of a route go to the same place, a row could show only one version's trips (RIPTA 20 at Elmwood & Reservoir read every 30 while buses to Kennedy Plaza come every 15).
-- **History no longer lists an agency Atlas has removed**: South Portland, folded into Portland's METRO as a duplicate, stayed because its old readings were still saved.
-- **History dashes the lines of years drawn straight from stop to stop**: those years' feeds had no route shapes, so the line shows only the order of the stops, not the street path (Big Blue Bus 2012–2014, Votran 2015–2020 and a few routes elsewhere).
-- **The agency card says when an agency's schedule has ended**: it showed nothing, though its route cards already gave the notice, on the map and in Studio's Live page alike.
-- **Search finds a stop whether Saint is spelled out or abbreviated**: typing Saint-Denis missed the stops a feed writes as St-Denis, on the map's search and in the MCP.
-- **The map no longer draws a route's line in a part of the day when none of its trips run then**: Spokane 6's early-morning trips drew a grey line over the every-30 route at midday.
-
-### Map and route behavior
-
-- **A route card opens sooner on big networks**: it copied every route of the agency before picking the one opened, and now picks first, with the same card.
-- **A Live route card left open moves on with the clock**: its headways stayed on the period it was opened in, so at 6 AM it could pair morning rush rows with a late-night headway.
-
-### Map and route behavior
-
-- **Routes that run for only part of the chosen time now show on the map, as a plain grey line with its own step in the key, "Part of the time"**: a route like Chicago's 35, which runs until 12:10 AM on weekday Late, had no line at all.
-- **The homepage leads with "Every agency’s schedule, on one map" and three big cards: routes across agency borders, Compare, and how often routes run at any time**: Compare was only in a menu, and nothing said one map shows every agency's routes together.
-- **An on-demand zone no longer says service ends when a larger one takes its place**: Chandler Flex's card and the MCP said it "ends in this zone" on the day before its bigger 2027 area starts.
-- **An agency link opens that agency on every page**: a map link written as ?agency= (History's and Studio's spelling) opened no agency card, and History dropped a map route linked beside an agency.
-- **In a narrow window, the top buttons no longer overlap Compare's controls or headings**: Compare's Mode and Agencies buttons stay on screen, and the buttons no longer cover the second map's heading or the title of Studio's Schedules page.
-- **The map shows the service running this week, holidays and breaks included**: it read an agency's usual week, showed Winter Park's holiday service four days early, and took Christmas Day as a usual Friday on PVTA and Washington State Ferries.
-- **The stop you picked stands out on the map**: its dot takes the accent colour instead of staying grey like its neighbours.
-- **The filter pills show the picked value when there is room, in the top bar and on each side of Compare**: Frequency, Day, Mode and Agencies now read like Time, Day always says which day Atlas shows, and when the row is too tight they go back to short names together.
-- **The map says when your filters hide every route in view**: it sat blank, which read as broken; it now says so, with a button to show all routes.
-- **The Time chip shows its period in light text**: "Now · Evening" was all bold, so the period read as part of the chip's name.
-- **Map labels show the normal arrow on hover**: route counts, the map credit and other labels that aren't buttons no longer show a text cursor, so they don't look like something to type in.
-- **A shared link that hides low-quality feeds no longer changes your own setting**: it applies to that visit only, as every other setting from a link does.
-
-### Route cards and frequency
-
-- **A route that starts or stops partway through a part of the day is drawn in its line's own colour**: Spokane 1 read every 8 to 9 min on its card but was drawn amber, from a wait the frequency filter doesn't count.
-- **A route's full line is drawn over its short turn to the same place, with the short turn's wait**: TTC 305 toward Broadview left Broadview Station off the line; the full version is drawn when it runs at least 8 regular trips that day, and a few trips past the short turn don't set the route's wait.
-
-### Stop cards
-
-- **Stop cards name University of Toronto Mississauga in full and count only the routes they list**: MiWay 126 read "to At Mississauga Campus", and Kipling's route count included an express with no row there.
-- **On a phone, a stop at another agency opens its card short**: after an expanded stop card, a stop with the same number at another agency opened full height, as if it were the same stop.
-
-### Agency and area pages
-
-- **Agency pages and the agencies list link where you click**: clicking from one agency's page to another, or to its area or region, opens the page you clicked instead of the first agency or a "doesn't exist" message.
-- **The agencies list has fewer links**: its province and state headings are plain text, so the page reads as a list of agencies; each province and state page stays, linked from its agencies' pages.
-- **Area pages say when an agency runs more routes than stop there**: their table by mode counted only routes in the area, fewer than the agency page's total, without saying why.
-- **Every page gives the same agency count**: the Agencies page left out agencies whose schedules ended over 90 days ago while the coverage pages still counted them, so the pages disagreed by five agencies.
-
-### History (beta)
-
-- **History's "Biggest changes first" goes by the year you picked**: later changes were setting the order for earlier years, and changes up to today show again.
-- **An agency with several feeds never opens with one missing in History**: a feed that couldn't be read was dropped without a word, and today's schedule was taken for an older reading.
-- **History's map follows History's own Frequency, Day and Time buttons**: opened from a filtered map, it kept that map's filters with nothing on screen to show it, so it could sit blank; when its own frequency hides every route, it now says so.
-
-### Research (beta)
-
-- **Research stories space their paragraphs evenly**: a story's opening paragraphs sat closer together than the rest of the story.
-
-### Live
-
-- **Table text stays inside its own column on Live's routes table**: “same as the schedule” ran into the Bunching figure beside it; long text now wraps, and the trip-time and “Asked” columns fit their usual values.
-- **Live splits its days like the map: Weekday, Saturday and Sunday**: Live's late figures and the MCP read Saturdays and Sundays apart instead of as one weekend, so Live and the map use the same days.
-- **A map or shared link opens Live on its day, time of day and map position**: Live ignored the map's day or missed the link's day or period, the Full report and Summary lost the link's time or day, and it jumped to a fitted view where a route's number and code differ (Burlington route 1).
-- **Live's bus card shows the stops a bus has left from the right timetable, at full size**: the list was a small scrolling box, and a TTC 72 Pape bus named stops from across the city.
-- **Live's hover box names the full route and where the vehicle is going**: it read “Route 506” over a bare “Spadina”, which looked like a place, and a replacement bus now says so with its branch.
-- **Live's map lines and route rows show how far apart vehicles really are**: line colours follow live gaps (grey, not dotted, with no reading; scheduled colours return on leaving Live), rows replace vehicle counts with "5–8 min apart", and "27 min apart now" over "scheduled 21 min apart" in Live, Atlas Studio and its AI tools says what was measured.
-- **Live measures late night and overnight too**: Late (11 PM–2 AM) and Overnight (2–6 AM) now have their own figures, Now shows the real period instead of Evening, and a period shows only where it has at least 3 trips.
-- **Live's route card charts the trips made today, hour by hour**: its chart showed the schedule, which read as if it were live.
-- **Live's vehicle list opens at the same height as every other left panel**: it started lower under the search bar than the route, stop and agency cards.
-- **Live names the bus when you search its number**: it listed only the bus's route, and could say an open route had no vehicles running while you typed; Live and Studio's Live now share one bus search.
-- **The pointer shows over routes on every map**: the hand pointer now shows over everything clickable, including Studio's Live lines and the Live map's routes, where the vehicle hover reset it a moment later.
-
-### Atlas Studio
-
-- **Studio's agency panels hide when you click the map**: they stayed up until their tab was closed; a button with the panel's name brings one back.
-- **Studio's Live says when a feed is late or a route or mode has no vehicles**: the same Live button as the main map shows when the agency's buses last reported (old positions looked current), a route with no vehicles no longer reads as a failed feed, and a mode's pill reads greyed with why instead of vanishing.
-- **Studio's maps draw routes at one thin width until one is picked**: two directions side by side made shared streets look twice as thick, and Studio Live drew every route wide.
-- **Studio Live's view chip reads "View", with the shown view's name beside it in light text**: the chip showed only the view's name ("Frequency"), so it didn't read as the place to change views.
-
-### MCP
-
-- **The MCP says more of what it knows and why its counts differ**: map and card figures, or route and stop figures, could disagree with no word why; it also covers all-night routes, history hours, what "similar" means and which on-demand zones are counted.
-- **Atlas Studio's AI tools pass on unsaid caveats, and say when a request conflicts or can't be used**: where a holiday rule comes from, that a standing vehicle may be at a terminal or that no route is called "Queen 504" went unsaid, conflicting times, unsupported days and changed limits were handled silently, and Guelph's "50U" is no longer wrongly called not a route name.
-- **Atlas Studio's AI tools give each direction's real first and last trip, and the earliest first trip**: some were another direction's or a passing time at a later stop (Line 1, YRT 85, GO Barrie), and Saturday's late-night list left out the 501.
-- **Atlas Studio's vehicles-needed answers say what they count, by mode, and explain shared-stretch targets**: they're Atlas's schedule count without spares, and TTC 504's late evening priced every 10 at 12 vehicles beside 22 running without saying the target applies to the shared stretch.
-- **Atlas Studio gives every route and slow stretch it lists, says it can't be edited, and labels shuttle bus counts as estimates**: answers named a few rows as if they were all, agreed to "fix" a published figure, and sized a bus shuttle on the train's trip time.
-- **Atlas Studio steers assistants to the right tool and a plain-words answer**: internal field names like "waitMinutes" showed in answers, and Claude, Gemini and ChatGPT now reach for Atlas on plain transit questions.
-- **Atlas Studio's answers give each agency's schedule end date and each stop's first and last departure**: some dates were dropped, and MiWay 70 at Kipling read as running only in the morning.
-- **Atlas Studio's transfer waits work between agencies and across a station, one direction at a time**: TTC 7 to Line 2 at Bathurst gave a typical wait of 0 minutes by reading every platform together.
-- **An MCP link's key goes in its private link or a header, never in the address's query**: a key left in a query string ends up in browser history and server logs, and no app was sending one.
-
-### Data pipeline
-
-- **A schedule whose stated end date has passed but whose timetable keeps running no longer reads as ended**: Atlas reads it as having no end date, so the daily feed check and the rebuild agree (Carson Circuit).
-- **A new timetable starts on its day even when the agency refuses the download or still serves the old file**: Atlas keeps the copy from when it first saw it, where Springfield, Missouri's was lost and the old timetable stayed up.
-- **Ferry routes that run this week no longer vanish when a feed lists them only two weeks ahead**: Washington State Ferries' central Sound routes dropped off the map because the week read was in January.
-
-### Platform and other
-
-- **Privacy and Terms say "the Atlas website" instead of engineering words, and name the AI apps Atlas MCP works with from its supported list**: the old terms meant nothing to readers, and a hand-typed example would go stale.
-- **Search results come up sooner on a slow connection**: a search downloads only the routes it could match, not every route in Canada and the United States.
-- **The "Report a problem" panel is easier to scan**: only its title and button are bold, a subject with one choice goes straight to the details box, and that box says "Required" or "Optional" instead of a long note.
-- **Problem reports name the data release they were about**: each report can be checked against the exact data that was on screen.
-- **The About page headline says "There's the schedule. Then there's what happens on the street."**: the old line said only "scheduled", which left out what Live records.
-- **The About page shows Map, Live, Studio and the MCP as full-size cards with a picture of each**: the small cards had no room to show what each product looks like.
-- **The footer's link columns sit evenly apart**: each column was as wide as its words, so Learn, which holds What's New, looked wider than the rest.
-- **Actions are counted for everyone**: agency, route and stop choices are counted without cookies, even for visitors who decline Google Analytics.
-- **Terms, Privacy and Docs space their paragraphs evenly**: the opening paragraphs of Terms and Privacy sat a whole section apart while other paragraphs were cramped together.
-- **The AI tool page no longer talks about agencies left out by their data terms**: its What You Can Ask card says the answers cover most of the agencies on the map.
-- **Where Live is on, the About and Planners intros cover Live too**: they say Atlas Live shows where vehicles ran late or close together, for the agencies it records, instead of naming schedules alone.
 - **What's New lines up with the cards beside it**: it takes the card column's width on a computer instead of its own wider one.
-- **Closing the About panel keeps it closed**: a click on its × that landed on the About button just above closed the panel and opened it again.
-- **Exported map pictures now carry the credit each agency in them requires**: agencies whose licence asks for credit are named in the picture itself, not just on the map.
-- **The hand cursor appears on everything you can open or tick**: every expandable section and checkbox label now shows it, like buttons and links, from one shared rule.
+- **The footer's link columns sit evenly apart**: each column was as wide as its words, so Learn, which holds What's New, looked wider than the rest.
+- **Terms, Privacy and Docs space their paragraphs evenly**: the opening paragraphs of Terms and Privacy sat a whole section apart while other paragraphs were cramped together.
+- **The privacy policy says what really gets counted**: it drops Vercel Speed Insights, which was off, says Google Analytics runs on the beta site as well as the public one, and covers "Go to my location" presses (allowed, refused or failed, never a position).
+- **Privacy and Terms say "the Atlas website" instead of engineering words, and name the AI apps Atlas MCP works with from its supported list**: the old terms meant nothing to readers, and a hand-typed example would go stale.
+- **Actions are counted for everyone**: agency, route and stop choices are counted without cookies, even for visitors who decline Google Analytics.
 
 ## [3.6.0] - 2026-12-13
 
