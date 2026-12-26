@@ -28,7 +28,7 @@ const PLANTS: Record<Kind, { file: string; find: string; put: string }> = {
 /** Faults in functions many outputs read: caught where any kind of output differs. Named with --kinds like the others. */
 const SHARED_PLANTS: Record<string, { file: string; find: string; put: string }> = {
   // CIV-6986: each row's own stop is given as the direction's.
-  'row stop': { file: 'shared/measuringStop.ts', find: 'return rowStretch<{ refStop?: string | null }, { refStop?: string | null }>(p)?.refStop ?? null;', put: 'return directionStretch(p)?.refStop ?? null;' },
+  'row stop': { file: 'shared/measuringStop.ts', find: 'export function rowOwnStop(p: ', put: 'export const rowOwnStop = (p: Parameters<typeof directionReadStop>[0]) => directionStretch(p)?.refStop ?? null;\nexport function replaced(p: ' },
   // CIV-6987: a row's own trips are counted from its stretch's hours.
   'own trips': { file: 'shared/routeRuns.ts', find: 'row.ownDeparturesByHour ?? row.departuresByHour }]', put: 'row.departuresByHour }]' },
 };
