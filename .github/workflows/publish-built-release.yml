@@ -127,6 +127,10 @@ jobs:
           npm run build-pmtiles -- --upload-built
           npx tsx mcp/releaseMcpFiles.ts --upload-built
 
+      # CIV-7610: a refresh whose check of the uploaded tiles failed ends up here too, so the check is made again before publishing.
+      - name: Verify PMTiles coverage
+        run: npm run verify-pmtiles-coverage
+
       # CIV-5946 (Atlas-Internal#1848): config_ref must be the config the release was built from. Run 49496216334 was
       # given the commit the refresh started from, so the publish read CATA's old end date and held a false "expired".
       - name: Check config_ref is the config the release was built from

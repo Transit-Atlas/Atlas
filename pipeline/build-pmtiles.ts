@@ -388,6 +388,9 @@ async function buildTileArchives(tmpDir: string, allRoutes: Feature[], allStops:
   console.log("Merging into atlas.pmtiles via tile-join ...");
   execSync(`tile-join -o "${pmtilesPath}" --force --no-tile-size-limit --name="${releaseId}" "${routesPm}" "${stopsPm}"`, { stdio: 'inherit' });
 
+  // CIV-7610: the build stays on disk until its upload, through History and the MCP files, so what only made the tiles goes now.
+  for (const f of [routesPath, stopsPath, overviewRoutesPath, routesPm, stopsPm]) fs.rmSync(f, { force: true });
+
   const size = fs.statSync(pmtilesPath).size;
   console.log(`atlas.pmtiles size: ${(size/1024/1024).toFixed(1)} MB`);
   const overviewSize = fs.statSync(overviewRoutesPm).size;

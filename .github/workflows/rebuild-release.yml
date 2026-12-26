@@ -1153,7 +1153,9 @@ jobs:
         if: inputs.start_at != 'promote'
         timeout-minutes: 40
         # CIV-3205: --timetable-prefix reads the timetables this run staged, not yet promoted to top-level.
-        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only --timetable-prefix "$RUN_PREFIX"
+        run: |
+          df -h . # the build's tiles and agency files are still on the disk
+          nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only --timetable-prefix "$RUN_PREFIX"
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -1167,7 +1169,9 @@ jobs:
       - name: Upload the PMTiles release (not public yet)
         id: upload
         if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
-        run: npm run build-pmtiles -- --upload-built || { echo "::warning::The upload broke off; finishing it."; sleep 60; npm run build-pmtiles -- --upload-built; }
+        # Each try has its own limit, so one that hangs still leaves time for the second.
+        timeout-minutes: 40
+        run: timeout -k 30s 18m npm run build-pmtiles -- --upload-built || { echo "::warning::The upload broke off; finishing it."; sleep 60; timeout -k 30s 18m npm run build-pmtiles -- --upload-built; }
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -1210,7 +1214,7 @@ jobs:
         id: upload-mcp
         if: inputs.start_at != 'promote'
         timeout-minutes: 40
-        run: npx tsx mcp/releaseMcpFiles.ts --upload-built || { echo "::warning::The MCP upload broke off; finishing it."; sleep 60; npx tsx mcp/releaseMcpFiles.ts --upload-built; }
+        run: timeout -k 30s 18m npx tsx mcp/releaseMcpFiles.ts --upload-built || { echo "::warning::The MCP upload broke off; finishing it."; sleep 60; timeout -k 30s 18m npx tsx mcp/releaseMcpFiles.ts --upload-built; }
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -1222,7 +1226,8 @@ jobs:
       # CIV-7610: an upload that broke off twice is finished by publish-built-release.yml from these files, not by another full run.
       # A resumed run has no tiles here: resume it again.
       - name: Keep the built release when its upload didn't finish
-        if: ${{ always() && (steps.upload.outcome == 'failure' || steps.upload.outcome == 'cancelled' || (steps.upload.outcome == 'success' && (steps.upload-mcp.outcome == 'failure' || steps.upload-mcp.outcome == 'cancelled'))) }}
+        # Also when the check of the uploaded tiles failed, which skips the MCP upload: the release is then finished or refused there.
+        if: ${{ always() && steps.upload.outcome != '' && steps.upload.outcome != 'skipped' && steps.upload-mcp.outcome != 'success' }}
         uses: ./.github/actions/keep-built-release
 
       # Repeat every --allow accepted during the reprocess: publish compares the whole release

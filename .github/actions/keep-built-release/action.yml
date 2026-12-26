@@ -13,7 +13,7 @@ runs:
           tmp/geojson-build/built-release.json tmp/geojson-build/atlas.pmtiles tmp/geojson-build/overview-routes.pmtiles \
           tmp/geojson-build/release-agencies tmp/mcp-release/built.json tmp/mcp-release/out
         id="$(node -p "require('./tmp/geojson-build/built-release.json').manifest.releaseId")"
-        echo "::error::The upload of $id didn't finish. Finish it with publish-built-release.yml: release_id=$id and upload_run_id=$GITHUB_RUN_ID. It sends only the files that are missing."
+        echo "::error::$id is not published: its upload or the check after it didn't finish. Until it is, the live site shows newer History beside the older map. Finish it with publish-built-release.yml: release_id=$id and upload_run_id=$GITHUB_RUN_ID. It sends only the files that are missing."
     - name: Save it
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:

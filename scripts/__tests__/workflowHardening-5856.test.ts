@@ -116,7 +116,7 @@ describe('write permission is given to a job, never to a whole data workflow', (
   });
 });
 
-it.each([['refresh-feeds.yml', 20], ['rebuild-release.yml', 40]])('CIV-7162: a stuck MCP files build or upload in %s ends after %i minutes each, so the site deploys behind it go ahead', (file, minutes) => {
+it.each([['refresh-feeds.yml', [20, 40]], ['rebuild-release.yml', [40, 40]]])('CIV-7162: a stuck MCP files build or upload in %s ends after %j minutes, so the site deploys behind it go ahead', (file, minutes) => {
   const uploads = Object.values(workflow(file).jobs!).flatMap(j => j.steps ?? []).filter(s => s.run?.includes('mcp/releaseMcpFiles.ts') && !s.run.includes('--dry-run'));
-  expect(uploads.map(s => (s as Step & { 'timeout-minutes'?: number })['timeout-minutes'])).toEqual([minutes, minutes]);
+  expect(uploads.map(s => (s as Step & { 'timeout-minutes'?: number })['timeout-minutes'])).toEqual(minutes);
 });

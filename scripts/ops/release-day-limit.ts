@@ -16,7 +16,10 @@ const args = process.argv.slice(2);
 assertKnownFlags(args, { '--wrong-service': 'value', '--weekly-refresh': 'flag', '--report': 'flag' });
 const at = args.indexOf('--wrong-service');
 const wrongService = at >= 0 ? args[at + 1] : undefined;
-const reason = dayLimitReason({ releaseIds: await r2ListFolders('atlas/releases/'), now: new Date(), weeklyRefresh: args.includes('--weekly-refresh'), wrongService });
+const weeklyRefresh = args.includes('--weekly-refresh');
+// The weekly refresh goes either way, so a listing that fails must not stop it.
+const releaseIds = weeklyRefresh ? [] : await r2ListFolders('atlas/releases/');
+const reason = dayLimitReason({ releaseIds, now: new Date(), weeklyRefresh, wrongService });
 if (args.includes('--report')) {
   console.log(reason ?? 'A release may start today.');
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `held=${reason != null}\n`);

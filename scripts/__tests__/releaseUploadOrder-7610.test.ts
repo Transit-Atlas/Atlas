@@ -32,7 +32,12 @@ describe.each(RUNS)('$file', ({ file, upload, publish, build }) => {
 
   it('finishes a broken upload once by itself, then keeps the files for publish-built-release', () => {
     for (const name of [upload, 'Upload the Atlas Studio MCP files']) expect(steps[named(name)].match(/--upload-built/g), name).toHaveLength(2);
-    expect(steps[named("Keep the built release when its upload didn't finish")]).toContain('always()');
+    expect(steps[named("Keep the built release when its upload didn't finish")]).toContain("if: ${{ always() && steps.upload.outcome != '' && steps.upload.outcome != 'skipped' && steps.upload-mcp.outcome != 'success' }}");
+    // Two tries and the wait between them fit in the step's own limit, so a hang in the first leaves time for the second.
+    for (const name of [upload, 'Upload the Atlas Studio MCP files']) {
+      expect(steps[named(name)].match(/timeout -k 30s 18m np/g), name).toHaveLength(2);
+      expect(steps[named(name)], name).toContain('timeout-minutes: 40\n');
+    }
   });
 
   it('refuses a rerun that would send every file again, and asks the daily limit before anything is written', () => {
@@ -40,6 +45,19 @@ describe.each(RUNS)('$file', ({ file, upload, publish, build }) => {
     expect(named('Check no release went out today')).toBeLessThan(named(build[0]));
     expect(read('.github/scripts/refuse-uploaded-rerun.sh')).toContain(`"${upload}"`);
   });
+});
+
+it('publish-built-release checks the uploaded tiles before it publishes, since a refresh that failed that check is finished there', () => {
+  const yml = read('.github/workflows/publish-built-release.yml');
+  const at = ['name: Finish the upload', 'run: npm run verify-pmtiles-coverage', 'name: Publish the built release'].map(s => yml.indexOf(s));
+  expect(at.every(i => i > 0)).toBe(true);
+  expect([...at].sort((a, b) => a - b)).toEqual(at);
+});
+
+it("Monday's refresh goes even when the bucket can't be listed", () => {
+  const env = { ...process.env, R2_ACCOUNT_ID: '', R2_ACCESS_KEY_ID: '', R2_SECRET_ACCESS_KEY: '', R2_BUCKET_NAME: '', GITHUB_ACTIONS: 'true' };
+  const r = spawnSync('npx', ['tsx', 'scripts/ops/release-day-limit.ts', '--weekly-refresh'], { cwd: root, encoding: 'utf8', env });
+  expect(r.status, r.stderr).toBe(0);
 });
 
 describe("the daily limit in refresh-feeds.yml", () => {
