@@ -121,8 +121,9 @@ const sameEdgeWords = (here: PeriodEdge | undefined, ref: PeriodEdge): boolean =
  * [0, 0, 0], so the stop card never borrows the measuring stop's count (CyRide 2 toward Ontario / California, Late: no bus at
  * 5102268, one at 23:01 at the measuring stop, and the card read "1 trip"). A stop with no departures of its own at all (a
  * parent station whose platforms hold them) gets none. CIV-5413: a period whose measuring-stop edge is a slowdown or slow
- * start gets the stop's own such edge (ownEdge), read from its own trips. CIV-7590: a period whose measuring stop has from /
- * until words is never left out unsaid: `same` where this stop's own words are exactly those, else the stop's own departures.
+ * start gets the stop's own such edge (ownEdge), read from its own trips. CIV-7590: `same` marks a period
+ * where the stop's own times give exactly the measuring stop's from / until words. Same hours and count but another wait: nothing
+ * is written, so the card keeps its number and never pairs this stop's time with the measuring stop's wait.
  */
 export function stopPeriodEdges(
   depsAtStop: ReadonlyMap<string, readonly number[]>,
@@ -141,10 +142,8 @@ export function stopPeriodEdges(
     for (const [pk, span] of Object.entries(spans) as [PeriodKey, StopPeriodEdge][]) {
       const refEdge = measuringEdges[pk];
       if (wordsDiffer(span, atMeasuring[pk], refEdge)) (out[stopId] ??= {})[pk] = span;
-      else if (refEdge && edgeHasTimes(refEdge) && refEdge.then == null && refEdge.before == null) {
-        if (sameEdgeWords((own ??= ownEdgesAtStop(deps))[pk], refEdge)) ((out[stopId] ??= {}).same ??= []).push(pk);
-        else (out[stopId] ??= {})[pk] = span;
-      }
+      else if (refEdge && edgeHasTimes(refEdge) && refEdge.then == null && refEdge.before == null
+        && sameEdgeWords((own ??= ownEdgesAtStop(deps))[pk], refEdge)) ((out[stopId] ??= {}).same ??= []).push(pk);
       // CIV-5390: no trips at the measuring stop in this period, so no edge was read for it there; read it here, by the same rule.
       // CIV-5413 (#1647): the measuring stop's edge is a slowdown or a slow start ("every 31 min until 8:54 PM, then every 60
       // min"), whose time is that stop's clock, not this one's; read this stop's own by the same rule, so the stop card and the

@@ -8,7 +8,7 @@ import { ownEdgesAtStop } from '../stretchPeriods';
 import { rowOwnEdgeTextAtStop } from '../../shared/stopEdgeWords';
 import { periodEdgeText } from '../../shared/effectiveHeadway';
 import { attachStopEdges } from '../../shared/stopEdges';
-import { buildStopRoutes } from '../../shared/stopRoutes';
+import { buildStopRoutes, stopRowHeadway } from '../../shared/stopRoutes';
 import type { ShapeProperties } from '../../shared/cardTypes';
 
 // CIV-7590: a stop whose from / until words match its measuring stop's is marked, so the card can tell "the same" from "not known"
@@ -46,10 +46,10 @@ describe('a stop with the measuring stop\'s own times (CIV-7590)', () => {
     expect(text('here')).not.toContain('9:58');
   });
 
-  it('is not marked where only the wait differs: it saves its own times', () => {
-    const { saved } = read([at(19, 3), at(20, 3), at(21, 23)]);
-    expect(saved?.here.same).toBeUndefined();
-    expect(saved?.here.evening).toEqual([at(19, 3), at(21, 23), 3]);
+  it('is not marked where only the wait differs: nothing is saved, and the card keeps its number', () => {
+    const { saved, text } = read([at(19, 3), at(20, 3), at(21, 23)]);
+    expect(saved).toBeNull();
+    expect(text('here')).toBeUndefined();
   });
 
   it('a stop the row has no buses at is never marked, and keeps only the number', () => {
@@ -71,7 +71,17 @@ describe('Oakville 11 to Clarkson GO at stop 342, weekday Evening (CIV-7590)', (
     const built = await processAgencyFeeds(await zip.generateAsync({ type: 'nodebuffer' }), [], { slug: 'oakville' } as never);
     const features = attachStopEdges((JSON.parse(built.geojson) as GeoJSON.FeatureCollection).features, JSON.parse(built.stopEdgesJson), ['342']);
     const routeId = features.map(f => f.properties as unknown as ShapeProperties).find(p => p.stopHeadways?.['342'] != null)!.routeId!;
-    const rows = buildStopRoutes({ siblingIdsByAgency: { oakville: new Set(['342']) }, routesByAgency: { oakville: new Set([routeId]) }, layers: { oakville: { type: 'FeatureCollection', features } as never }, day: 'Weekday', period: 'evening' });
-    expect(rows.flatMap(r => r.branches).map(b => [b.headsign, b.periodText])).toEqual([['Clarkson GO', periodEdgeText({ until: at(21, 23), every: 60 })]]);
+    const card = (list: GeoJSON.Feature[]) => buildStopRoutes({ siblingIdsByAgency: { oakville: new Set(['342']) }, routesByAgency: { oakville: new Set([routeId]) }, layers: { oakville: { type: 'FeatureCollection', features: list } as never }, day: 'Weekday', period: 'evening' })
+      .flatMap(r => r.branches).map(b => [b.headsign, b.periodText, stopRowHeadway(b, 'evening')]);
+    expect(card(features as GeoJSON.Feature[])).toEqual([['Clarkson GO', periodEdgeText({ until: at(21, 23), every: 60 }), null]]);
+
+    // The words only add a time: a stop whose own number is another one keeps it (MBTA SLW at Courthouse, every 12, not "every 27 min from 9:07 PM").
+    const other = structuredClone(features) as GeoJSON.Feature[];
+    for (const f of other) { const own = (f.properties as unknown as ShapeProperties).stopOwnPeriodHeadways?.['342']; if (own) own.evening = 45; }
+    expect(card(other)).toEqual([['Clarkson GO', undefined, 45]]);
+
+    // Two lines to one destination: the time is one line's, and the other's buses may run after it.
+    const twice = [...features, ...structuredClone(features)] as GeoJSON.Feature[];
+    expect(card(twice).map(([, words]) => words)).toEqual([undefined]);
   }, 120_000);
 });
