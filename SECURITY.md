@@ -13,4 +13,4 @@ You can expect a response within **7 days**. If confirmed, a fix will be priorit
 
 ## Scope
 
-Atlas is a client-side web application consuming public transit data. All API routes function as proxies or read static data. Out-of-scope issues include standard public transit feed availability, standard CORS behaviors on public data endpoints, and DDoS/abuse vectors managed directly by Vercel/Cloudflare.
+Atlas is a client-side web application consuming public transit data. All API routes function as proxies or read static data. Out-of-scope issues include standard public transit feed availability, standard CORS behaviors on public data endpoints, and DDoS/abuse vectors managed directly by Cloudflare.

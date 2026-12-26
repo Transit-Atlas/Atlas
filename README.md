@@ -41,7 +41,7 @@ Not on either site yet.
 - **Frontend**: React 19, Vite, TypeScript, Tailwind CSS, React Router, IndexedDB caching
 - **Mapping**: MapLibre GL JS, deck.gl, PMTiles, CARTO base map
 - **Pipeline**: Node.js / tsx, JSZip, PapaParse, GTFS-Realtime protobuf bindings, Tippecanoe
-- **Infrastructure**: Vercel (hosting; the site updates once a day from `main`), Cloudflare R2 (public map artifacts, private GTFS and history archives, retained GTFS-RT snapshots), Cloudflare Workers (Atlas Studio MCP server, daily deploy trigger, GTFS-RT recorder), Cloudflare D1 (MCP tester links and usage), GitHub Actions (weekly feed refresh on Mondays, daily feed checks and Live report refreshes)
+- **Infrastructure**: Cloudflare Workers (hosting; the site updates from `main` every morning, and again later in the day when there's something new), Cloudflare R2 (public map artifacts, private GTFS and history archives, retained GTFS-RT snapshots), more Cloudflare Workers (Atlas Studio MCP server, daily deploy trigger, GTFS-RT recorder), Cloudflare D1 (MCP tester links and usage), GitHub Actions (weekly feed refresh on Mondays, daily feed checks and Live report refreshes)
 - **Analytics**: Umami and Google Analytics 4 for privacy-conscious feature usage measurement
 - **Error reporting**: Sentry
 - **Automation**: Anthropic API (bug triage and feed checks)

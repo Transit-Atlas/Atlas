@@ -47,7 +47,7 @@ Atlas gates immature features (thin agency coverage, no scaling plan, or genuine
 
 The table above is the intended state. To see what each site actually has switched on, run `npm run flags` before stating it anywhere (CIV-1402). It prints one row per `FEATURES` entry for the public site, beta, and the local `dev:public` / `dev:beta` scripts.
 
-- Every build writes `/flags.json` (the `atlas-flags-json` plugin in `vite.config.ts`): the mode, every `FEATURES` value computed by `shared/config.ts` from that build's env, the switch values it was given (never URLs or keys), and the deployed commit. The command reads it from each site, so it reports what Vercel really built, not what the docs say.
+- Every build writes `/flags.json` (the `atlas-flags-json` plugin in `vite.config.ts`): the mode, every `FEATURES` value computed by `shared/config.ts` from that build's env, the switch values it was given (never URLs or keys), and the deployed commit. The command reads it from each site, so it reports what was really built, not what the docs say.
 - The local columns run `shared/config.ts` with the env the `package.json` script sets.
 - A site deployed before this existed shows `?` with "no flags.json yet".
 
@@ -62,7 +62,7 @@ function envFlag(name: ...): boolean {
 export const LIVE_ENABLED = envFlag('VITE_LIVE_ENABLED');
 ```
 
-**Why env vars, not a `const true`/`false`:** Public and Beta use the same repository, while their Vercel project environments decide which features are exposed. Configure deployment-specific values in Vercel, not in source control.
+**Why env vars, not a `const true`/`false`:** Public and Beta use the same repository, while each site's build settings decide which features are exposed. Those settings are in the "Pick the copy" step of `.github/workflows/cloudflare-site-test.yml`; the site's functions read theirs from `vars` in `workers/atlas-site-test/wrangler.live.jsonc` and `wrangler.beta.jsonc`. Until Vercel is switched off (CIV-6015), make the same change in its project settings, so the way back matches.
 
 `SHARE_UTM_ENABLED` is not an env flag: it follows the Atlas mode and is on in `beta` and `dev` only. `COLLAPSE_MODE_TABS_ENABLED` is on in every build (CIV-2214). The research apps (Night Service at `/research/night`, Frequent Service, the `/research` page and its stories) are not env flags either: they are local only (`FEATURES.researchApps`, `FEATURES.frequentService`), on the Vite dev server only. All of them read through the `FEATURES` registry in `shared/rules/flags.ts`. The `FEATURES.*` rows in the table above are named stand-ins for what used to be bare `FEATURES.beta` checks: each equals the beta build today (pinned by `src/__tests__/betaStandInFlags.test.tsx`) and can now graduate on its own with a one-line change. `FEATURES.beta` is still read directly for beta data hosts and agency visibility, the Night Service mount in `App.tsx`, and the About docs text.
 
@@ -108,17 +108,16 @@ All product work lands on `main`. The beta deployment follows the same commit as
 
 ## Verified deployment topology
 
-Verified 2026-09-28:
+Verified 2026-12-26, the day the public site moved to Cloudflare (CIV-6012):
 
-1. Public (`www.transitatlas.fyi`) is attached to the `atlas` Vercel project.
-2. Beta (`beta.transitatlas.fyi`) is attached to the `atlas-beta` Vercel project.
-3. Preview (`preview.transitatlas.fyi`) is also attached to `atlas-beta`; it is not a separate Preview project or independently configured deployment.
+1. Public (`www.transitatlas.fyi`, and `transitatlas.fyi`, which redirects to it) is served by the `atlas-site-live` Cloudflare Worker.
+2. Beta (`beta.transitatlas.fyi`) is served by the `atlas-site-beta` Worker.
+3. The test copy, `atlas-site-test`, answers only at its own workers.dev address. It is a public-mode build with no Google Analytics.
+4. Preview (`preview.transitatlas.fyi`) and `www.beta.transitatlas.fyi` still point at Vercel. Preview is attached to the `atlas-beta` Vercel project; it has no project or `preview` mode of its own (topology read 2026-09-28).
 
-The Public project has no explicit `VITE_ATLAS_MODE` production variable, so it relies on the public legacy fallback. The Beta project has an explicit production `VITE_ATLAS_MODE` and the Beta feature flags. Preview therefore uses the Beta project's production configuration unless this topology changes.
+The Vercel projects `atlas` and `atlas-beta` are still built by the same daily deploy, as the way back until CIV-6015.
 
-The Public project has the Google Analytics measurement ID in Production. The Beta project also has a measurement ID in Production. Do not document Preview as sharing a separate mode until it has its own project or independently verified environment.
-
-Both projects use the Vite framework preset. The documented Vercel output setting is not a separate `build` directory; keep it aligned with the repository's `dist` build output if the project settings are changed.
+Public sets no `VITE_ATLAS_MODE`, so it relies on the public fallback. Beta sets `VITE_ATLAS_MODE=beta` and the Beta feature flags. Public and Beta both build with the Google Analytics measurement ID. All three Workers serve the repository's `dist` build output.
 
 ## Legacy mode flags
 
