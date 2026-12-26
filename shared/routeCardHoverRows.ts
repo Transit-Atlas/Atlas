@@ -13,7 +13,7 @@ import { buildRouteCardModel } from './routeCardModel';
 import { directionReadings } from './routeCardDirectionReadings';
 import { routeCardDirectionOrder } from './routeCardRoute';
 import { sharedShownFigure } from './routeCardRowHelpers';
-import type { CardGroup, CardRow, CardRowDisplay, CardSharedFigure, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
+import type { CardGroup, CardRow, CardRowDisplay, CardSharedFigure, CardSharedRow, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
 import { ownTripsWords } from './routeCardRowValue';
 import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
@@ -96,6 +96,26 @@ function namedLine(card: RouteCardModel, row: CardRow): CardRowDisplay | undefin
   const { limited, limitedLabel, headway, ...figure } = sharedShownFigure(group.shared);
   const { singleLine, valueEnd } = row.display(null);
   return { singleLine, valueEnd, ...(limitedLabel ? { limitedLabel } : {}), value: { ...figure, headway, displayH: headway ?? null, isLimited: limited === true, dimmed: false } as CardRowDisplay['value'] };
+}
+
+/**
+ * CIV-7056 (Strategy, 2026-12-26): a line that names a destination reads a hovered hour as that destination's row does, so the hour says the
+ * same whichever part's card is open. Undefined for a "Shared stretch" line.
+ */
+function lineAtHour(card: RouteCardModel, shared: CardSharedRow, hovered: (row: CardRow) => CardRow): ((hour: number) => CardSharedFigure) | undefined {
+  if (!shared.standsFor) return undefined;
+  const row = { ...shared.standsFor, label: shared.label }, atRest = namedLine(card, row);
+  if (!atRest) return undefined;
+  const read = hovered({ ...row, display: hour => (hour == null ? atRest : row.display(hour)) });
+  return hour => {
+    const { value, limitedLabel } = read.display(hour);
+    const words = value.headwayLabel ?? value.edgeText;
+    return {
+      ...(value.headway != null ? { headway: value.headway } : {}), ...(value.colorHeadway != null ? { colorHeadway: value.colorHeadway } : {}),
+      ...(words ? { headwayLabel: words } : {}), ...(value.isLimited ? { limited: true as const } : {}), ...(limitedLabel ? { limitedLabel } : {}),
+      ...(value.estimated ? { estimated: value.estimated } : {}),
+    };
+  };
 }
 
 /** The card's one row to the same place where its name leads with another branch ID (NJ Transit "167Q · to New Milford", "167 · to New Milford"). */
@@ -238,6 +258,13 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     if (!cards.has(part)) cards.set(part, shownRouteCardIn(route, input, part));
     return cards.get(part)!;
   };
+  // Whether a row gives an hour a figure of its own. Some hold their part's words or number at every hour: one the card keeps (keptRow), one read
+  // from its own piece. A borrowed feature's hours are the main line's, never this row's.
+  const readsHour = (row: CardRow, hour: number) => {
+    const { value } = row.display(hour), figure = hourFigure(row.feature, hour);
+    return !row.borrowedFeature && !runsPartOfItsStretch(row.feature, periodKeyForHour(hour) as PeriodKey) && figure != null
+      && !value.isLimited && value.headwayLabel == null && value.headway === figure;
+  };
   const hovered = (row: CardRow): CardRow => {
     if (row.night) return row;
     // A borrowed feature's hours are the main line's, never this row's.
@@ -247,14 +274,20 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       const { value } = row.display(hour), figure = hourFigure(row.feature, hour);
       return figure != null && (value.isLimited || value.headwayLabel != null || value.headway !== figure);
     });
-    if (!held.length && CHART_PERIODS.every(own)) return row;
+    // CIV-7056: a direction with no destination reads each hour as the card of that hour's part of the day does, so opening another part never
+    // changes an hour's words (Strategy, 2026-12-26; MiWay 103 eastbound, Saturday 1 PM: "every 24" from midday, "every 25" from late).
+    const unnamed = !row.label;
+    if (!unnamed && !held.length && CHART_PERIODS.every(own)) return row;
     const atRest = row.display(null);
     const reads = (hour: number) => own(periodKeyForHour(hour) as PeriodKey) && hourFigure(row.feature, hour) != null && !held.includes(hour);
-    const samePlace = rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature));
-    const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && !reads(hour)));
+    const onCard = rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature));
+    const samePlace = onCard.length ? onCard : [row]; // a line that stands for its row
+    const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && (unnamed || !reads(hour))));
+    const sames = new Map<PeriodKey, CardRow>();
     const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
       if (part === period) return [part, atRest];
       const same = sameRow(cardIn(part), row, samePlace.length === 1);
+      if (same && unnamed) sames.set(part, same);
       const there = same?.display(null) ?? namedLine(cardIn(part), row)
         ?? keptRow(row, part, card.noRegularLabel, { words: tripsWords(route, row, part, card.noRegularLabel, samePlace) }).display(null);
       // A row with no name leaves the card where it has no figure (displayH), which would move the rows under it.
@@ -262,7 +295,13 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     }));
     return {
       ...row,
-      display: hour => (hour == null ? atRest : reads(hour) ? row.display(hour) : readings.get(periodKeyForHour(hour) as PeriodKey) ?? atRest),
+      display: hour => {
+        if (hour == null) return atRest;
+        // An hour before 6 AM is in no card's part of the day: the first card that gives it a figure says it (MiWay 109 eastbound, weekday 5 AM).
+        const part = periodKeyForHour(hour) as PeriodKey, there = sames.get(part) ?? [...sames.values()].find(same => readsHour(same, hour));
+        if (there ? readsHour(there, hour) : reads(hour)) return (there ?? row).display(hour);
+        return readings.get(part) ?? atRest;
+      },
     };
   };
   const readings = cardChartReadings(route, input);
@@ -270,7 +309,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     ...card,
     groups: card.groups.map(g => ({
       ...g, rows: g.rows.map(hovered),
-      ...(g.shared ? { shared: { ...g.shared, atHour: sharedAtHour(route, g, readings, period, cardIn, card.noRegularLabel) } } : {}),
+      ...(g.shared ? { shared: { ...g.shared, atHour: lineAtHour(card, g.shared, hovered) ?? sharedAtHour(route, g, readings, period, cardIn, card.noRegularLabel) } } : {}),
     })),
   };
 }

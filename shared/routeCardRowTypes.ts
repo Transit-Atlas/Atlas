@@ -92,6 +92,8 @@ export interface CardSharedRow {
   hover: HoveredBranch;
   /** CIV-6967: what the line shows while a chart hour is hovered (withHoveredParts), null where it is left out; at rest it reads the fields above. */
   atHour?: (hour: number) => CardSharedFigure | null;
+  /** CIV-7056: the destination row this line stands for, where the card keeps one direction and names it on its line (CATS 3, Sunday 6-9 AM). */
+  standsFor?: CardRow;
 }
 
 export interface CardGroup {
