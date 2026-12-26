@@ -1,10 +1,15 @@
 /**
- * CIV-7596: Cloudflare's bill for the month at the current pace, against a budget. The daily R2 check (r2-ops-check.ts) only
+ * CIV-7596: Cloudflare's bill for the month at the current pace, against fixed limits. The daily R2 check (r2-ops-check.ts) only
  * compared a day with the 14 before it, so a month that was costly throughout looked normal ($40.82, Nov 18 to Dec 17 2026).
  */
 
-/** Dollars a month before tax (Ryan, 2026-12-18, CIV-6370). The one place it is set. */
-export const CLOUDFLARE_BUDGET = 10;
+/** The operations a month may reach, from the billing month starting `from` (the plan on CIV-6370, 2026-12-26). The one place they are set. */
+export const MONTH_LIMITS = [
+  { from: '2026-12-18', A: 3_000_000, B: 16_000_000 },
+  // The free operations: past either, the month costs more than the plan, storage and CPU.
+  { from: '2027-01-18', A: 1_000_000, B: 10_000_000 },
+] as const;
+export const limitsFor = (monthFrom: string): { A: number; B: number } => MONTH_LIMITS.findLast(l => l.from <= monthFrom) ?? MONTH_LIMITS.at(-1)!;
 /** The invoice runs from this day of the month (invoice IN-95287951: Nov 18 to Dec 17). */
 export const BILLING_DAY = 18;
 /** What the bill holds besides R2 operations, from that invoice: Workers Paid $5.00, CPU $0.64, storage $1.14. */
@@ -37,7 +42,10 @@ export function monthBill(ops: { A: number; B: number }): number {
 export interface BudgetPace {
   from: string; day: number; days: number;
   soFar: { A: number; B: number }; pace: { A: number; B: number };
-  billSoFar: number; bill: number; over: boolean;
+  billSoFar: number; bill: number;
+  limits: { A: number; B: number };
+  /** The classes whose pace passes the month's limit. */
+  overIn: Array<'A' | 'B'>; over: boolean;
   /** The two bucket-and-class pairs that cost most this month, before the free operations. */
   causes: Array<{ bucket: string; cls: 'A' | 'B'; count: number }>;
 }
@@ -62,15 +70,19 @@ export function budgetPace(rows: readonly DayCount[], day: string, classOf: (act
   const pace = { A: end('A'), B: end('B') }, bill = monthBill(pace);
   const price = (c: { cls: 'A' | 'B'; count: number }) => c.count * R2_PRICE[c.cls].perMillion;
   const causes = [...by.values()].sort((a, b) => price(b) - price(a)).slice(0, 2);
-  return { from, day: done, days, soFar, pace, billSoFar: monthBill(soFar), bill, over: bill > CLOUDFLARE_BUDGET, causes };
+  const limits = limitsFor(from), overIn = (['A', 'B'] as const).filter(cls => pace[cls] > limits[cls]);
+  return { from, day: done, days, soFar, pace, billSoFar: monthBill(soFar), bill, limits, overIn, over: overIn.length > 0, causes };
 }
 
 const n = (x: number) => x.toLocaleString('en-US');
 const usd = (x: number) => `$${x.toFixed(2)}`;
 
+const opsText = (p: BudgetPace, cls: 'A' | 'B') =>
+  `${cls === 'A' ? 'Writes and lists (Class A)' : 'Reads (Class B)'} ${n(p.soFar[cls])} so far, on pace for ${n(p.pace[cls])}, ${p.overIn.includes(cls) ? 'OVER' : 'within'} the month's limit of ${n(p.limits[cls])}`;
+
 /** The one line the log prints every day. */
 export const budgetLine = (p: BudgetPace) =>
-  `Cloudflare bill, month from ${p.from}, day ${p.day} of ${p.days}: ${usd(p.billSoFar)} so far, on pace for ${usd(p.bill)} before tax, ${p.over ? 'OVER' : 'within'} the ${usd(CLOUDFLARE_BUDGET)} budget. Class A ${n(p.soFar.A)} so far, ${n(p.pace.A)} by month end; Class B ${n(p.soFar.B)}, ${n(p.pace.B)}.`;
+  `Cloudflare bill, month from ${p.from}, day ${p.day} of ${p.days}: ${usd(p.billSoFar)} so far, on pace for ${usd(p.bill)} before tax. ${opsText(p, 'A')}; ${opsText(p, 'B')}.`;
 
-/** What the issue's marker says of the budget: it changes with the month and each further $10, not every day. */
-export const budgetMarks = (p: BudgetPace): string[] => (p.over ? [`budget ${p.from} over ${usd(Math.floor(p.bill / 10) * 10)}`] : []);
+/** What the issue's marker says of the budget: it changes with the month, the class over its limit and each further $10, not every day. */
+export const budgetMarks = (p: BudgetPace): string[] => (p.over ? [`budget ${p.from} ${p.overIn.join('+')} over ${usd(Math.floor(p.bill / 10) * 10)}`] : []);

@@ -8,7 +8,7 @@
  * a day and the month's bill reached $40.82 (Nov 18 to Dec 17 2026) with nothing saying so.
  *
  * CIV-7596: it also prints the month's bill at the current pace every day (cloudflareBudget.ts), and the same issue opens,
- * naming the two biggest causes, while that is over the budget.
+ * naming the two biggest causes, while its writes or reads are on pace to pass the month's limit.
  *
  *   npx tsx scripts/ops/r2-ops-check.ts [--dry-run] [--day YYYY-MM-DD]   (--dry-run: print the report and what it would
  *   post; post nothing. --day: check that day instead of yesterday)
@@ -125,7 +125,7 @@ export function r2OpsIssueBody(day: string, items: ReadonlyArray<Spike & Jobs>, 
   return lines.join('\n');
 }
 
-/** Everything the issue is open for: the spikes, and the month's pace while it is over the budget. */
+/** Everything the issue is open for: the spikes, and the month's pace while it is over a limit. */
 export const issueMarks = (day: string, items: ReadonlyArray<Pick<Spike, 'bucket' | 'cls'>>, pace?: BudgetPace): string[] => [...spikeMarks(day, items), ...(pace ? budgetMarks(pace) : [])].sort();
 
 /** What the issue's marker records: each spike with its day, so a new day above normal updates the issue. */
@@ -215,7 +215,7 @@ async function main(): Promise<void> {
   const open = dryRun ? null : await findOpenIssueByTitle(R2_OPS_ISSUE_TITLE);
   const action = oneIssueAction(issueMarks(day, items, pace), open ? markedSpikes(open.body) ?? [] : null);
   if (dryRun) { console.log(`Dry run: would ${action}.\n${body}`); return; }
-  await applyIssueAction(action, { title: R2_OPS_ISSUE_TITLE, body, open, updateNote: `Updated for ${day}.`, closeNote: `R2 operations were back within range on ${day}, and the month is on pace to stay within the budget.` });
+  await applyIssueAction(action, { title: R2_OPS_ISSUE_TITLE, body, open, updateNote: `Updated for ${day}.`, closeNote: `R2 operations were back within range on ${day}, and the month is on pace to stay within its limits.` });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

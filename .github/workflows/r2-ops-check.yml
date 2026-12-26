@@ -3,8 +3,8 @@ name: "Monitor: daily R2 operations check"
 # CIV-6370: once a day, read-only. Reads yesterday's R2 operations by bucket and billing class from Cloudflare's analytics
 # and compares each with the 14 days before. A day well past its normal range opens or updates one issue in
 # Transit-Atlas/Atlas-Internal ("R2 operations above normal") naming the bucket, the counts, the busiest hours and the jobs
-# that ran in them; it closes itself on a normal day. CIV-7596: the same issue also opens while the month's bill is on pace
-# to pass the budget (scripts/ops/cloudflareBudget.ts); the log prints that pace every day. The hourly check-in
+# that ran in them; it closes itself on a normal day. CIV-7596: the same issue also opens while the month's writes or reads
+# are on pace to pass its limits (scripts/ops/cloudflareBudget.ts); the log prints that pace and the bill every day. The hourly check-in
 # reads that issue. Writes nothing to R2 or
 # Cloudflare, and prints no token. A hand run is a dry run unless dry_run is unticked; `day` checks an earlier day.
 
