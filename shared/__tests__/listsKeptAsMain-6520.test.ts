@@ -46,12 +46,17 @@ describe('the route list lines that keep main\'s words, by name (CIV-6520)', () 
     const { main, unnamed } = fixtures[key as keyof typeof fixtures];
     expect(list(FILES[key.split('::')[0]])).toBe(main);
     expect(list('0123456789abcdef')).toBe(unnamed);
-    expect(list('')).toBe(unnamed);
+    // A file the build can't identify is a new one; rows from before CIV-7592 name none.
+    expect(list('unknown')).toBe(unnamed);
+    const before = rows(key).map(d => ({ ...d, timetableFile: undefined }));
+    expect(routeListCellText(routeReading(before, key.split('|')[2] as PeriodKey).list)?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ')).toBe(main);
   });
   it('the build writes the file only on the routes whose words are written out', () => {
     const made = [{ routeId: '6' }, { routeId: '8' }, { routeId: '6', stopId: '1' }].map(properties => ({ properties: properties as Record<string, unknown> }));
     stampTimetableFile(made, 'trimet', 'abc');
     expect(made.map(f => f.properties.timetableFile)).toEqual(['abc', undefined, undefined]);
+    stampTimetableFile(made, 'trimet', undefined);
+    expect(made[0].properties.timetableFile).toBe('unknown');
   });
   it('leaves another day of the same route alone (COLTS 41, Saturday)', () => {
     const key = 'colts::41|Weekday|midday';

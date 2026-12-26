@@ -12,7 +12,8 @@ import { routeListCellText, type RouteListDisplay } from './effectiveHeadway';
  * `ownWait`: a range from the card's lowest number to the longest wait of a row's own buses. `irregular`: no number.
  * `says`: words with a change of pace or a gap, which the new file no longer holds, written out as main gave them. They stand only on the timetable file
  * they were read from (`readFrom`, its content key: CIV-7592), and while the line would otherwise say `insteadOf`. A new file drops them by itself, even
- * where its line comes out the same: TriMet 6's "every 33" may not hide a bus every 16 until 9 PM then.
+ * where its line comes out the same: TriMet 6's "every 33" may not hide a bus every 16 until 9 PM then. Rows that name no file were built before CIV-7592,
+ * from the file the words were read from (these agencies are held until it is on main), so they keep them.
  */
 export type KeptList = 'ownWait' | 'irregular' | { says: RouteListDisplay & { edgeText: string }; insteadOf: string; readFrom: string };
 export const LISTS_KEPT_AS_MAIN: ReadonlyMap<string, KeptList> = new Map<string, KeptList>([
@@ -33,7 +34,7 @@ export function keepNamedList(features: readonly ShapeProperties[], period: Time
   const kept = features.map(d => LISTS_KEPT_AS_MAIN.get(`${d.agencySlug}::${d.routeId}|${d.day}|${period}`)).find(k => k != null);
   if (!kept) return display;
   if (kept === 'irregular') return { headway: null, limited: false, noRegular: true };
-  if (typeof kept === 'object') return features.every(d => d.timetableFile === kept.readFrom) && plainWords(routeListCellText(display)) === kept.insteadOf ? { ...kept.says } : display;
+  if (typeof kept === 'object') return features.every(d => d.timetableFile == null || d.timetableFile === kept.readFrom) && plainWords(routeListCellText(display)) === kept.insteadOf ? { ...kept.says } : display;
   const longest = Math.max(...features.map(d => d.headwayByPeriod?.[period as PeriodKey] ?? 0)), low = cardLow();
   return low == null || longest <= low ? display : { headway: longest, limited: display.limited, sharedHeadway: low };
 }
@@ -46,6 +47,5 @@ export const withListAgency = (row: ShapeProperties, agencySlug: string): ShapeP
 const WORDED_ROUTES: ReadonlySet<string> = new Set([...LISTS_KEPT_AS_MAIN].filter(([, kept]) => typeof kept === 'object').map(([k]) => k.split('|')[0]));
 /** The build writes the timetable file's content key on the rows of the routes whose words are written out, so keepNamedList can tell a new file. */
 export function stampTimetableFile(features: ReadonlyArray<{ properties?: Record<string, unknown> | null }>, agencySlug: string, file: string | undefined): void {
-  if (!file) return;
-  for (const { properties } of features) if (properties && properties.stopId == null && WORDED_ROUTES.has(`${agencySlug}::${properties.routeId}`)) properties.timetableFile = file;
+  for (const { properties } of features) if (properties && properties.stopId == null && WORDED_ROUTES.has(`${agencySlug}::${properties.routeId}`)) properties.timetableFile = file ?? 'unknown';
 }
