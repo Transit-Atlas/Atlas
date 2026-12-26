@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A route list gives the wait where buses come just over an hour apart**: it read "Irregular" though every line on the card had a number (NJ Transit 501 at midday: every 62 min).
 - **A route list no longer names a time that comes only from short trips**: it could read as when the whole route starts or stops (TTC 133 on weekday middays, every 12 min throughout).
 - **The MCP's live answers name a direction after the stops they list**: TTC 29's stops end at Dufferin Gate but were headed “to Exhibition (Princes’ Gates)”, the longer branch.
+- **The browser’s text size setting now changes Atlas’s text**: it used to do nothing.
 - **Search’s X, the Settings switches and the chart’s expand button are easier to press**: each took presses on less than 24 pixels.
 - **Keyboard users keep their place when a card opens or closes**: focus used to drop to the top of the page.
 - **Screen readers now hear each route’s frequency in the “which route?” list**: it showed only as a dot colour.
