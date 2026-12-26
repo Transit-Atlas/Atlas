@@ -384,6 +384,15 @@
     "354",
     "133"
   ],
+  "convergingOriginRows": [
+    {
+      "routeShortName": "133",
+      "directionId": 1,
+      "issue": "CIV-7642",
+      "reason": "Seven Sunday buses (6:33 to 8:03 AM) and four early Saturday ones start at Finch and Morningside, a short part of the line. Once the other morning buses are joined there (joinSplitTripWaits), that short line was dropped as a short turn on weekends, so no card showed those buses. TTC feed of 2026-12-20, read 2026-12-26.",
+      "date": "2026-12-26"
+    }
+  ],
   "joinSplitTripWaits": [
     {
       "routes": ["52", "352"],
