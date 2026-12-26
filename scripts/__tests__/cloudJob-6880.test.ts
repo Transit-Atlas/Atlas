@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
-import { publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
+import { jobReadsText, publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
 import { feedRequests } from '../ops/cloudJobFeeds';
 
 const SCRIPT = resolve('scripts/ops/cloud-job.sh');
@@ -147,6 +147,15 @@ describe('the public data a cloud job reads', () => {
     expect(publicDataKey('HEAD', '/atlas/a%20b.json')).toBe('atlas/a b.json');
     expect(publicDataKey('PUT', '/atlas/release.json')).toBeNull();
     expect(publicDataKey('GET', '/')).toBeNull();
+  });
+
+  it('says how many reads a job made as a count only, printed even when the job fails (CIV-6370)', () => {
+    expect(jobReadsText(1204)).toBe('R2 reads by this job: 1204\n');
+    const wf = load(readFileSync('.github/workflows/worker-check-tag.yml', 'utf8')) as { jobs: { job: { steps: Array<{ name?: string; if?: string; run?: string }> } } };
+    const names = wf.jobs.job.steps.map(s => s.name);
+    const say = wf.jobs.job.steps.find(s => s.run?.includes('R2 reads by this job'));
+    expect(say?.if).toBe('always()');
+    expect(names.indexOf(say?.name)).toBeGreaterThan(names.indexOf('Run the job'));
   });
   it('answers part of a file as a part, which map tiles need', () => {
     expect(publicDataAnswer({ ContentLength: 5, ContentRange: 'bytes 0-4/9' })).toMatchObject({ status: 206, headers: { 'content-length': '5', 'content-range': 'bytes 0-4/9' } });

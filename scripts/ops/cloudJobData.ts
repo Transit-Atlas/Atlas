@@ -20,3 +20,6 @@ export function publicDataAnswer(object: StoredObject): { status: number; header
   set('etag', object.ETag);
   return { status: object.ContentRange ? 206 : 200, headers };
 }
+
+/** CIV-6370: the line a cloud job's log ends with, so a day of heavy R2 reads can be traced to its jobs. */
+export const jobReadsText = (reads: number) => `R2 reads by this job: ${reads}\n`;
