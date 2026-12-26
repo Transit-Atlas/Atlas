@@ -1,18 +1,18 @@
 // CIV-6880: scripts/ops/cloud-job.sh runs a heavy job named by a tag's message in GitHub Actions and hands back what it made.
 // These run the real script in a small git repo, so what comes back (and what never does) is checked, not described.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
-import { publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
+import { jobReadsText, keptPart, packPart, publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
 import { feedRequests } from '../ops/cloudJobFeeds';
 
 const SCRIPT = resolve('scripts/ops/cloud-job.sh');
 
-function runJob(message: string, files: Record<string, string>) {
+function runJob(message: string, files: Record<string, string>, vars: Record<string, string> = {}) {
   const base = mkdtempSync(join(tmpdir(), 'cloud-job-'));
   const repo = join(base, 'repo');
   const scratch = join(base, 'scratch');
@@ -31,7 +31,7 @@ function runJob(message: string, files: Record<string, string>) {
   writeFileSync(join(base, 'message.txt'), message.replaceAll('HEAD_SHA', head));
   let code = 0;
   try {
-    execFileSync('bash', [SCRIPT, join(base, 'message.txt'), out], { cwd: repo, stdio: 'pipe', env: { ...process.env, CLOUD_JOB_TMP: scratch } });
+    execFileSync('bash', [SCRIPT, join(base, 'message.txt'), out], { cwd: repo, stdio: 'pipe', env: { ...process.env, CLOUD_JOB_TMP: scratch, ...vars } });
   } catch (err) { code = (err as { status: number }).status; }
   const read = (path: string) => existsSync(join(out, path)) ? readFileSync(join(out, path), 'utf8') : null;
   return { code, read };
@@ -148,6 +148,25 @@ describe('the public data a cloud job reads', () => {
     expect(publicDataKey('PUT', '/atlas/release.json')).toBeNull();
     expect(publicDataKey('GET', '/')).toBeNull();
   });
+
+  it('says how many reads a job made as a count only, printed even when the job fails (CIV-6370)', () => {
+expect(jobReadsText(1204, 15, { answered: 13000, stopped: null, problems: [] })).toBe("R2 reads by this job: 1204, and 15 listings. From earlier jobs' copy instead: 13000 files.\n");
+    const wf = load(readFileSync('.github/workflows/worker-check-tag.yml', 'utf8')) as { jobs: { job: { steps: Array<{ name?: string; if?: string; run?: string }> } } };
+    const names = wf.jobs.job.steps.map(s => s.name);
+    const say = wf.jobs.job.steps.find(s => s.run?.includes('R2 reads by this job'));
+    expect(say?.if).toBe('always()');
+    expect(names.indexOf(say?.name)).toBeGreaterThan(names.indexOf('Run the job'));
+  });
+  it('ends its output with the reads, and fails a job whose release was rewritten under it (CIV-7613)', () => {
+    const bin = mkdtempSync(join(tmpdir(), 'cloud-job-curl-'));
+    const run = (says: string) => {
+      writeFileSync(join(bin, 'curl'), `#!/bin/sh\necho "${says}"\n`, { mode: 0o755 });
+      return runJob('tool=bash\narg=job.sh\n', { 'job.sh': 'echo counted\n' }, { ATLAS_CLOUD_DATA: 'http://127.0.0.1:1', PATH: `${bin}:${process.env.PATH}` });
+    };
+    const good = run('R2 reads by this job: 3'), stopped = run('R2 reads by this job: 3. STOPPED: rewritten');
+    expect([good.code, good.read('output.txt')]).toEqual([0, 'counted\ncloud job: R2 reads by this job: 3\n']);
+    expect([stopped.code, stopped.read('exit-code.txt')]).toEqual([3, '3\n']);
+  });
   it('answers part of a file as a part, which map tiles need', () => {
     expect(publicDataAnswer({ ContentLength: 5, ContentRange: 'bytes 0-4/9' })).toMatchObject({ status: 206, headers: { 'content-length': '5', 'content-range': 'bytes 0-4/9' } });
     expect(publicDataAnswer({ ContentLength: 9, ContentType: 'application/json' }).status).toBe(200);
@@ -168,9 +187,9 @@ describe('worker-check-tag.yml', () => {
     expect(wf.jobs.check.if).toBe("${{ !startsWith(github.ref_name, 'wcheck/job-') }}");
     expect(wf.jobs['delete-tag'].needs).toEqual(['check', 'job']);
   });
-  it("gives this repo's token only to the steps that read the tag and a dry run, and lets it write nothing (CIV-7067)", () => {
+  it("gives this repo's token only to the steps that read the tag, a dry run and earlier jobs' files, and lets it write nothing (CIV-7067)", () => {
     expect(wf.jobs.job.permissions).toEqual({ contents: 'read', actions: 'read' });
-    expect(wf.jobs.job.steps.filter(s => JSON.stringify(s).includes('secrets.GITHUB_TOKEN')).map(s => s.name)).toEqual(["Read the tag's message", 'Read the dry runs it asked for (read-only)']);
+    expect(wf.jobs.job.steps.filter(s => JSON.stringify(s).includes('secrets.GITHUB_TOKEN')).map(s => s.name)).toEqual(["Read the tag's message", 'Read the dry runs it asked for (read-only)', 'Serve the public data (read-only)']);
   });
   it('gives the job itself no keys, and the two reading steps only the read-only ones', () => {
     const keyed = wf.jobs.job.steps.filter(s => JSON.stringify(s.env ?? {}).includes('secrets.R2_'));
@@ -179,5 +198,84 @@ describe('worker-check-tag.yml', () => {
       expect(step.env?.R2_ACCESS_KEY_ID).toBe('${{ secrets.R2_RO_ACCESS_KEY_ID }}');
       expect(step.env?.R2_SECRET_ACCESS_KEY).toBe('${{ secrets.R2_RO_SECRET_ACCESS_KEY }}');
     }
+  });
+});
+
+describe('a cloud job keeps each pack file it reads parts of (CIV-7608)', () => {
+  it('answers only a part of a pack from the copy: every other read goes to R2 as before', () => {
+    expect(packPart('atlas/releases/r1/mcp/agencies/stm/rows-1a.pack', 'bytes=10-21')).toEqual({ from: 10, to: 21 });
+    expect(packPart('atlas/releases/r1/mcp/agencies/stm/rows-1a.pack', undefined)).toBeNull();
+    expect(packPart('atlas/releases/r1/mcp/agencies/stm/rows-1a.pack', 'bytes=-20')).toBeNull();
+    expect(packPart('atlas/releases/r1/atlas.pmtiles', 'bytes=10-21')).toBeNull();
+  });
+
+  it('gives a part the same answer R2 does, cut at the end of the file', () => {
+    const whole = { size: 100, ContentType: 'application/octet-stream', ETag: '"e"' };
+    const r2 = publicDataAnswer({ ContentLength: 12, ContentRange: 'bytes 10-21/100', ContentType: 'application/octet-stream', ETag: '"e"' });
+    expect(keptPart(whole, { from: 10, to: 21 })).toEqual({ to: 21, answer: r2 });
+    expect(keptPart(whole, { from: 90, to: 200 })?.answer.headers['content-range']).toBe('bytes 90-99/100');
+    expect(keptPart(whole, { from: 100, to: 120 })).toBeNull();
+  });
+
+  // The real server, with a stand-in for the bucket: how many reads reach it, and the bytes each asker gets.
+  it('serves many parts of a pack from one read, and a part of any other file from its own', { timeout: 60_000 }, async () => {
+    const base = mkdtempSync(join(tmpdir(), 'cloud-job-data-')), port = 20_000 + (process.pid % 20_000);
+    writeFileSync(join(base, 'env'), 'R2_ACCOUNT_ID=test\nR2_ACCESS_KEY_ID=test\nR2_SECRET_ACCESS_KEY=test\nR2_BUCKET_NAME=test\n');
+    writeFileSync(join(base, 'bucket.mjs'), `
+      import { createRequire } from 'node:module';
+      import { Readable } from 'node:stream';
+      const { S3Client } = createRequire(${JSON.stringify(resolve('package.json'))})('@aws-sdk/client-s3');
+      const bytes = Buffer.from('héllo wörld, a pack of routes');
+      const { createHash } = createRequire(import.meta.url)('node:crypto');
+      let cut = true, version = '';
+      const row = n => 'row ' + n + version, tag = text => '"' + createHash('md5').update(text).digest('hex') + '"', folder = 'atlas/releases/r1/mcp/';
+      S3Client.prototype.send = async command => {
+        const { Key, Range, Prefix } = command.input;
+        if (Prefix) return { Contents: [{ Key: folder + 'manifest.json', ETag: tag('m'), LastModified: new Date(5) }, ...Array.from({ length: 60 }, (_, n) => ({ Key: folder + 'agencies/a/rows/' + n + '.json', ETag: tag(row(n)), LastModified: new Date(1) }))] };
+        if (command.constructor.name === 'HeadObjectCommand') return { LastModified: new Date(5) };
+        if (Key === 'atlas/release.json') return { Body: Object.assign(Readable.from(['{}']), { transformToString: async () => '{"releaseId":"r1"}' }) };
+        if (Key === 'rewrite') version = ' rebuilt';
+        const n = /rows\\/(\\d+)\\.json$/.exec(Key ?? '')?.[1];
+        if (n) return { Body: Readable.from([row(n)]), ContentLength: row(n).length, ETag: tag(row(n)) };
+        if (Key.startsWith('missing')) throw Object.assign(new Error('NoSuchKey'), { $metadata: { httpStatusCode: 404 } });
+        const m = /^bytes=(\\d+)-(\\d+)$/.exec(Range ?? ''), body = m ? bytes.subarray(+m[1], +m[2] + 1) : bytes;
+        const short = Key.startsWith('always-cut') || (Key.startsWith('cut') && cut); if (short && Key.startsWith('cut')) cut = false;
+        return { Body: Readable.from([short ? body.subarray(0, 5) : body]), ContentLength: body.length, ContentRange: m ? 'bytes ' + m[1] + '-' + m[2] + '/' + bytes.length : undefined };
+      };`);
+    const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: base, NODE_ENV: 'test', ATLAS_ENV_FILE: join(base, 'env'), R2_ACCOUNT_ID: 'test', R2_ACCESS_KEY_ID: 'test', R2_SECRET_ACCESS_KEY: 'test', R2_BUCKET_NAME: 'test' };
+    const server = spawn(process.execPath, ['--import', 'tsx', '--import', join(base, 'bucket.mjs'), 'scripts/ops/cloud-job-data.ts', String(port)], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    try {
+      let said = '';
+      await new Promise<void>((ready, failed) => {
+        server.stdout.on('data', d => { said += d; if (said.includes('public data on')) ready(); });
+        server.stderr.on('data', d => { said += d; });
+        server.on('exit', () => failed(new Error(said)));
+      });
+      const at = `http://127.0.0.1:${port}/`, bytes = Buffer.from('héllo wörld, a pack of routes');
+      const part = async (key: string, from: number, to: number) => {
+        const r = await fetch(at + key, { headers: { Range: `bytes=${from}-${to}` } });
+        return { status: r.status, range: r.headers.get('content-range'), body: Buffer.from(await r.arrayBuffer()).toString('hex') };
+      };
+      const right = (from: number, to: number) => ({ status: 206, range: `bytes ${from}-${to}/${bytes.length}`, body: bytes.subarray(from, to + 1).toString('hex') });
+      const reads = async () => Number(/\d+/.exec((await (await fetch(at)).text()).replace('R2', ''))![0]);
+      const spans = [[0, 4], [1, 2], [7, 12], [20, bytes.length - 1]];
+      expect(await Promise.all(spans.map(([a, b]) => part('a/rows-1.pack', a, b)))).toEqual(spans.map(([a, b]) => right(a, b)));
+      expect(await part('a/rows-1.pack', 3, 9)).toEqual(right(3, 9));
+      expect(await reads()).toBe(1);
+      expect(await part('a/map.pmtiles', 3, 9)).toEqual(right(3, 9));
+      expect(await part('a/map.pmtiles', 3, 9)).toEqual(right(3, 9));
+      expect(await reads()).toBe(3);
+      expect((await part('missing/rows-1.pack', 0, 1)).status).toBe(404);
+      // A download that stops short is asked for again, and never served.
+      expect(await part('cut/rows-1.pack', 0, 9)).toEqual(right(0, 9));
+      expect((await part('always-cut/rows-1.pack', 0, 9)).status).toBe(502);
+      // CIV-7613: a release's files, past the first listing (R2's real list and head answers), then rewritten under the job.
+      const file = async (n: number) => { const r = await fetch(`${at}atlas/releases/r1/mcp/agencies/a/rows/${n}.json`); return [r.status, await r.text()]; };
+      for (let n = 0; n < 40; n++) expect(await file(n)).toEqual([200, `row ${n}`]);
+      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. From earlier jobs' copy instead: 0 files\.\n$/);
+      await fetch(`${at}rewrite`);
+      expect((await file(41))[0]).toBe(409);
+      expect(await (await fetch(at)).text()).toContain('STOPPED: ');
+    } finally { server.kill(); }
   });
 });

@@ -1,4 +1,5 @@
 /** CIV-6880: what cloud-job-data.ts answers, apart from the R2 call itself. */
+import { isPackFile } from '../../shared/mcpSplitStore.js';
 
 /** The bucket key a request asks for; null for anything but a plain read of one file. */
 export function publicDataKey(method: string | undefined, url: string | undefined): string | null {
@@ -7,7 +8,7 @@ export function publicDataKey(method: string | undefined, url: string | undefine
   return key === '' ? null : key;
 }
 
-interface StoredObject { ContentLength?: number; ContentRange?: string; ContentType?: string; ContentEncoding?: string; ETag?: string }
+export interface StoredObject { ContentLength?: number; ContentRange?: string; ContentType?: string; ContentEncoding?: string; ETag?: string }
 
 /** The answer's status and headers: a part of a file (map tiles are read in ranges) is a 206, as the public address gives it. */
 export function publicDataAnswer(object: StoredObject): { status: number; headers: Record<string, string> } {
@@ -19,4 +20,24 @@ export function publicDataAnswer(object: StoredObject): { status: number; header
   set('content-encoding', object.ContentEncoding);
   set('etag', object.ETag);
   return { status: object.ContentRange ? 206 : 200, headers };
+}
+
+/** CIV-6370: the line a cloud job's log ends with, so a day of heavy R2 reads can be traced to its jobs. */
+export function jobReadsText(reads: number, lists = 0, copy: { answered: number; stopped: string | null; problems: readonly string[] } = { answered: 0, stopped: null, problems: [] }): string {
+  return `R2 reads by this job: ${reads}, and ${lists} listings. From earlier jobs' copy instead: ${copy.answered} files.${
+    copy.problems.length ? ` The copy was not used for everything: ${copy.problems.join('; ')}.` : ''}${
+    copy.stopped ? ` STOPPED: ${copy.stopped}.` : ''}\n`;
+}
+
+/** The part of a pack file a request asks for (`bytes=10-21`, as shared/mcpSplitStore.ts asks); null for any other read, which goes to R2 as asked. */
+export function packPart(key: string, range: string | undefined): { from: number; to: number } | null {
+  const m = isPackFile(key) ? /^bytes=(\d+)-(\d+)$/.exec(range ?? '') : null;
+  return m && Number(m[1]) <= Number(m[2]) ? { from: Number(m[1]), to: Number(m[2]) } : null;
+}
+
+/** The answer's headers for a part of a kept pack, as R2 gives them; null when the pack ends before the part starts. */
+export function keptPart(object: StoredObject & { size: number }, part: { from: number; to: number }): { to: number; answer: ReturnType<typeof publicDataAnswer> } | null {
+  if (part.from >= object.size) return null;
+  const to = Math.min(part.to, object.size - 1);
+  return { to, answer: publicDataAnswer({ ...object, ContentLength: to - part.from + 1, ContentRange: `bytes ${part.from}-${to}/${object.size}` }) };
 }
