@@ -151,6 +151,7 @@ describe('the public data a cloud job reads', () => {
 
   it('says how many reads a job made as a count only, printed even when the job fails (CIV-6370)', () => {
 expect(jobReadsText(1204, 15, { answered: 13000, stopped: null, problems: [] })).toBe("R2 reads by this job: 1204, and 15 listings. From earlier jobs' copy instead: 13000 files.\n");
+expect(jobReadsText(1, 0, undefined, [['a/rows/8.json', 'ECONNRESET']])).toContain('Reads that failed: 1 (a/rows/8.json, ECONNRESET).');
     const wf = load(readFileSync('.github/workflows/worker-check-tag.yml', 'utf8')) as { jobs: { job: { steps: Array<{ name?: string; if?: string; run?: string }> } } };
     const names = wf.jobs.job.steps.map(s => s.name);
     const say = wf.jobs.job.steps.find(s => s.run?.includes('R2 reads by this job'));
@@ -272,7 +273,7 @@ describe('a cloud job keeps each pack file it reads parts of (CIV-7608)', () => 
       // CIV-7613: a release's files, past the first listing (R2's real list and head answers), then rewritten under the job.
       const file = async (n: number) => { const r = await fetch(`${at}atlas/releases/r1/mcp/agencies/a/rows/${n}.json`); return [r.status, await r.text()]; };
       for (let n = 0; n < 40; n++) expect(await file(n)).toEqual([200, `row ${n}`]);
-      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. From earlier jobs' copy instead: 0 files\.\n$/);
+      expect(await (await fetch(at)).text()).toMatch(/and 1 listings\. From earlier jobs' copy instead: 0 files\. Reads that failed: 1 \(always-cut\/rows-1\.pack, WrongBytes\)\.\n$/);
       await fetch(`${at}rewrite`);
       expect((await file(41))[0]).toBe(409);
       expect(await (await fetch(at)).text()).toContain('STOPPED: ');
