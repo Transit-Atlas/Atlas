@@ -19,7 +19,7 @@ const AT = new Map<string, [number, number]>([
 
 /** Minutes a bus takes to m5, so the last early bus leaves it at 12:12 PM. */
 const TO_1630 = 11;
-async function feed(): Promise<Buffer> {
+async function feed(lastLate = 1260): Promise<Buffer> {
   const zip = new JSZip(), paths = { early: [...start, ...first, ...end], late: [...start, ...second, ...end] };
   zip.file('agency.txt', 'agency_id,agency_name,agency_url,agency_timezone\na,Test,https://example.test,America/New_York\n');
   zip.file('routes.txt', 'route_id,route_short_name,route_long_name,route_type\nR,1,Route,3\n');
@@ -28,7 +28,7 @@ async function feed(): Promise<Buffer> {
   zip.file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nwk,1,1,1,1,1,0,0,20260101,20301231\n');
   const trips = ['route_id,service_id,trip_id,trip_headsign,direction_id,shape_id'], times = ['trip_id,arrival_time,departure_time,stop_id,stop_sequence'];
   // The early path's last bus leaves m5 at 12:12 PM (732); the late path carries on every 35 to 9 PM.
-  for (let m = 732 - TO_1630 - 35 * 10; m <= 1260; m += 35) {
+  for (let m = 732 - TO_1630 - 35 * 10; m <= lastLate; m += 35) {
     const name = m <= 732 - TO_1630 ? 'early' : 'late';
     trips.push(`R,wk,T${m},Transit Center,0,${name}`);
     paths[name].forEach((s, k) => times.push(`T${m},${clock(m + k)},${clock(m + k)},${s},${k + 1}`));
@@ -43,12 +43,23 @@ describe('a stop only one of a row\'s paths serves (CIV-7587)', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: RUN }); process.env.ATLAS_BRANCH_READINGS = '1'; });
   afterEach(() => { vi.useRealTimers(); if (saved === undefined) delete process.env.ATLAS_BRANCH_READINGS; else process.env.ATLAS_BRANCH_READINGS = saved; });
 
-  it('names its own last bus where the other path runs on, and the stops both paths serve read as before', async () => {
-    const collection = JSON.parse((await processGtfsBuffer(await feed(), undefined, {} as never)).geojson);
+  const cards = async (lastLate?: number) => {
+    const collection = JSON.parse((await processGtfsBuffer(await feed(lastLate), undefined, {} as never)).geojson);
     const rows = collection.features.filter((f: any) => f.properties.stopId == null && f.properties.day === 'Weekday');
-    const card = (stop: string, period: string) => buildStopRoutes({ siblingIdsByAgency: { t: new Set([stop]) }, routesByAgency: { t: new Set(['R']) },
+    return (stop: string, period: string) => buildStopRoutes({ siblingIdsByAgency: { t: new Set([stop]) }, routesByAgency: { t: new Set(['R']) },
       layers: { t: { type: 'FeatureCollection', features: rows.filter((f: any) => f.properties.stopHeadways?.[stop] != null) } }, day: 'Weekday', period, branchReadings: true } as never)
       .flatMap(r => r.branches).map(b => b.periodText?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ') ?? `every ${b.rowHeadway}`);
+  };
+
+  // Oakville 10 toward Oakville GO at stop 1222, weekday PM peak: "until 5:58 PM", the other stops' last bus, where its own leaves at 5:48.
+  it('names its own last bus where the row has an earlier end of its own too', async () => {
+    const card = await cards(732 - TO_1630 + 35 * 3);
+    expect(card('m5', 'midday')).toEqual(['every 35 min until 12:12 PM']);
+    expect(card('b2', 'midday')).toEqual(['every 35 min until 2 PM']);
+  });
+
+  it('names its own last bus where the other path runs on, and the stops both paths serve read as before', async () => {
+    const card = await cards();
     expect(card('m5', 'midday')).toEqual(['every 35 min until 12:12 PM']);
     for (const shared of ['a3', 'b2']) expect(card(shared, 'midday')).toEqual(['every 35']);
   });

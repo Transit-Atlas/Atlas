@@ -121,8 +121,8 @@ function wordsDiffer(span: StopPeriodEdge, ref: StopPeriodEdge | undefined, edge
  * may be taken from there. Each stop gets its own departures, and its own edge where the measuring stop has none (Citilink 41 at stop 90, weekday
  * PM peak: "every 30 min until 4:38 PM, then every 60 min", not a bare "every 30"). The measuring stop gets its departures too: the row's hours are
  * its buses' first stop's (COLTS 52 at 2496, weekday AM peak, 6:03 and 7:03, read "2 trips from 7–9 AM").
- * CIV-7587: a stop on only some of the paths a row reads together (`onlySomePaths`) gets its own edge too, where the measuring stop, which every
- * path passes, has none.
+ * CIV-7587: a stop on only some of the paths a row reads together (`onlySomePaths`) gets its own edge too: the measuring stop,
+ * which every path passes, can start later or end earlier than it.
  */
 export function stopPeriodEdges(
   depsAtStop: ReadonlyMap<string, readonly number[]>,
@@ -149,7 +149,7 @@ export function stopPeriodEdges(
       const slowEdge = measuringEdges[pk]?.then != null || measuringEdges[pk]?.before != null;
       // CIV-7587: the route changes path partway through the day, so this stop's first or last bus isn't the measuring stop's:
       // Lexington 1 at stop 1630, weekday Midday, every 35 min until 12:12 PM, where its other path runs on.
-      const noneRead = everyStop || !atMeasuring[pk] || (!measuringEdges[pk] && onlySomePaths(stopId));
+      const noneRead = everyStop || !atMeasuring[pk] || onlySomePaths(stopId);
       if (noneRead || slowEdge) {
         const edge = (own ??= ownEdgesAtStop(deps))[pk];
         if (edge && (noneRead || edge.then != null || edge.before != null)) ((out[stopId] ??= {}).ownEdge ??= {})[pk] = edge;

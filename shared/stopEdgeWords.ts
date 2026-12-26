@@ -38,6 +38,18 @@ export function stopOwnEdgeText(p: Pick<ShapeProperties, 'stopPeriodEdges'>, sto
 }
 
 /**
+ * CIV-7587: this stop's own late start or early end where only some of the paths the row reads together serve it, and the row has another
+ * time at its measuring stop, which every path passes: Oakville 10 toward Oakville GO at stop 1222, weekday PM peak, last leaves at 5:48 PM,
+ * not 5:58. The pipeline writes an own edge beside a measuring stop's edge for such a stop alone, or where both are a change of pace (CIV-5413).
+ */
+export function stopOnOnePathEdge(p: ShapeProperties, stopId: string, period: TimePeriod): PeriodEdge | undefined {
+  if (period === 'all') return undefined;
+  const changesPace = (e: PeriodEdge) => e.then != null || e.before != null;
+  const here = p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey], measured = measuringStopEdges(p)?.[period];
+  return edgeHasTimes(here) && edgeHasTimes(measured) && !(changesPace(here) && changesPace(measured)) ? here : undefined;
+}
+
+/**
  * CIV-5405 (Ryan, 2026-12-13, picked 1: "Read the end time at a stop those trips do pass"): a row whose measuring stop has no
  * trips in the period reads its from / until where most of its trips pass (rowSubstituteEdge): YRT 85 toward Leslie St via
  * Rutherford GO, weekday evening, "until 7:48 PM" read at stop 3068 (was "every 30 min" with no until). Words only, used last.
