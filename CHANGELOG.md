@@ -6,6 +6,17 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Route cards show both directions where some showed only one**: MiWay 109 read every 10 min on weekday afternoons though eastbound buses come every 15, and some cards said “no trips” for a direction with buses.
+- **Search’s X, the Settings switches and the chart’s expand button are easier to press**: each took presses on less than 24 pixels.
+- **Keyboard users keep their place when a card opens or closes**: focus used to drop to the top of the page.
+- **Screen readers now hear each route’s frequency in the “which route?” list**: it showed only as a dot colour.
+- **Screen readers now hear when something is loading or fails to load**: both showed only on screen.
+- **Screen readers can now read the route card’s hour chart**: the figures were only in the bars.
+- **The map no longer flies for people who asked for less motion**: it jumps to the picked agency, route or stop.
+- **Screen readers now hear when search results arrive or nothing matches**: the list used to change silently.
+- **Route and stop sheets open from the keyboard**: the handle only answered a finger or mouse.
+- **Escape in search closes the results**: it used to close the route card behind them.
+- **Search results can be reached from the keyboard**: Tab or the down arrow moves into them, where they used to close first.
+- **A stop card's words no longer print over a route's name**: long ones, such as “8 trips from 2–4 AM and 5–6 AM” beside 501 Queen at Humber Loop, now go on the line below.
 - **A route list gives the wait where buses come just over an hour apart**: it read "Irregular" though every line on the card had a number (NJ Transit 501 at midday: every 62 min).
 - **A route list no longer names a time that comes only from short trips**: it could read as when the whole route starts or stops (TTC 133 on weekday middays, every 12 min throughout).
 - **The MCP's live answers name a direction after the stops they list**: TTC 29's stops end at Dufferin Gate but were headed “to Exhibition (Princes’ Gates)”, the longer branch.

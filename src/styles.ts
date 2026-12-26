@@ -133,6 +133,10 @@ export const MAP_PILL_HEIGHT = 'h-8 max-sm:h-[32px]';
 // the global rule (styles/index.css); anything else clickable takes CURSOR_POINTER, and a label or a disabled control that must show
 // the arrow takes CURSOR_ARROW. Guard: pillCursor.test fails on a cursor class anywhere else.
 export const CURSOR_POINTER = 'cursor-pointer';
+
+// CIV-7391: a small control's press area, at least 24px each way (in px: the root size shrinks rem). Invisible; the control
+// keeps its drawn size. The control must be positioned (relative or absolute).
+export const HIT_AREA_24 = 'before:absolute before:left-1/2 before:top-1/2 before:h-[24px] before:w-full before:min-w-[24px] before:-translate-x-1/2 before:-translate-y-1/2';
 export const CURSOR_ARROW = 'cursor-default';
 export const CURSOR_ARROW_WHEN_DISABLED = 'disabled:cursor-default';
 /** The arrow over a pill's own pointer (a disabled mode pill). */

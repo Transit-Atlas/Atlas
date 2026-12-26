@@ -168,6 +168,7 @@ scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/ciSupersededRuns-6187.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/cliArg-5655.test.ts
+scripts/__tests__/cloudCount-7308.test.ts
 scripts/__tests__/cloudJob-6880.test.ts
 scripts/__tests__/configKeysClassified-5468.test.ts
 scripts/__tests__/csvQuotedComma-5673.test.ts
@@ -454,6 +455,7 @@ src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
 src/components/Interval/map/__tests__/mapPointerGuard-5734.test.ts
 src/components/Interval/map/__tests__/mapViewOwner.test.ts
+src/components/Interval/map/__tests__/reducedMotionFly-7391.test.ts
 src/components/Interval/map/__tests__/routeFraming.test.ts
 src/components/Interval/map/__tests__/routeLineFadeGuard.test.ts
 src/components/Interval/map/__tests__/routeLineWidth-4919.test.ts
@@ -484,6 +486,7 @@ src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx
 src/components/ui/__tests__/leftPanelTop-5996.test.ts
+src/components/ui/__tests__/loadAnnouncement-7391.test.tsx
 src/components/ui/__tests__/pageLoadLook-6163.test.ts
 src/components/ui/__tests__/pageShellHeader.test.tsx
 src/components/ui/__tests__/pillLabelValue-5798.test.tsx
