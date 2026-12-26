@@ -40,13 +40,13 @@ export function stopOwnEdgeText(p: Pick<ShapeProperties, 'stopPeriodEdges'>, sto
 /**
  * CIV-7587: this stop's own late start or early end where only some of the paths the row reads together serve it, and the row has another
  * time at its measuring stop, which every path passes: Oakville 10 toward Oakville GO at stop 1222, weekday PM peak, last leaves at 5:48 PM,
- * not 5:58. The pipeline writes an own edge beside a measuring stop's edge for such a stop alone, or where both are a change of pace (CIV-5413).
+ * not 5:58. Only at the pace the row shows, so the words change a time and never a number. The pipeline writes an own edge beside a measuring stop's edge for such a stop alone, or where both are a change of pace (CIV-5413).
  */
 export function stopOnOnePathEdge(p: ShapeProperties, stopId: string, period: TimePeriod): PeriodEdge | undefined {
   if (period === 'all') return undefined;
   const changesPace = (e: PeriodEdge) => e.then != null || e.before != null;
   const here = p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey], measured = measuringStopEdges(p)?.[period];
-  return edgeHasTimes(here) && edgeHasTimes(measured) && !(changesPace(here) && changesPace(measured)) ? here : undefined;
+  return edgeHasTimes(here) && edgeHasTimes(measured) && here.every === measured.every && !(changesPace(here) && changesPace(measured)) ? here : undefined;
 }
 
 /**
