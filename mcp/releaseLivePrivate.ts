@@ -27,6 +27,7 @@ import { liveCoverage, liveFiguresReady } from '../shared/liveCoverage';
 import { LIVE_ARCHIVE_BUCKET_BY_SLUG, DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_MIN_DAYS_TO_SHOW } from '../shared/rules/live';
 import { analyseArchivedAgency, LiveBuildFailed } from '../scripts/live/liveArchiveAnalysis';
 import { LIVE_V2_BUCKET, onRecorder, snapshotsPerDay } from '../shared/liveArchiveDay';
+import { recordedSlots, slotFileDays } from '../shared/liveSlotFiles';
 import { LIVE_V2_PREFIX } from '../shared/liveSlots';
 import { liveReliabilityFile } from '../shared/liveReliability';
 import { liveRouteKey, type LiveV3 } from '../shared/liveDashboard';
@@ -80,10 +81,18 @@ const { run, lastError } = liveStepRunner({ work, log });
  * vehicles. An agency on the cloud recorder counts its v2 snapshots and, on each day, the v1 ones before them (CIV-2217,
  * shared/liveArchiveDay.ts), as the analysis reads them.
  */
+const dayLists: Parameters<typeof recordedSlots>[4] = new Map();
+/** The agency's v2 snapshot keys: its own files' and, on days kept in slot files (CIV-7607), those the recorder's lists name. */
+async function recordedKeys(slug: string): Promise<string[]> {
+  const keys = new Set((await listKeys(LIVE_V2_BUCKET, `${LIVE_V2_PREFIX}/${slug}/`)).keys);
+  for (const day of slotFileDays(Date.now() / 1000)) for (const o of await recordedSlots(slug, day, async () => [], key => getText(LIVE_V2_BUCKET, key), dayLists)) keys.add(o.key);
+  return [...keys];
+}
+
 async function archiveDates(slug: string): Promise<Map<string, number> | null> {
   try {
     const bucket = LIVE_ARCHIVE_BUCKET_BY_SLUG[slug] ?? DEFAULT_LIVE_ARCHIVE_BUCKET;
-    const v2 = onRecorder(slug) ? (await listKeys(LIVE_V2_BUCKET, `${LIVE_V2_PREFIX}/${slug}/`)).keys : [];
+    const v2 = onRecorder(slug) ? await recordedKeys(slug) : [];
     const { keys } = await listKeys(bucket, `positions/${slug}/`);
     return snapshotsPerDay(v2, keys);
   } catch { return null; }

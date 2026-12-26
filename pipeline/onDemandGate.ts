@@ -233,3 +233,24 @@ export function evaluateOnDemandRelease(
 export function heldBack(findings: readonly OnDemandFinding[], allow: ReadonlySet<string> = new Set()): Set<string> {
   return new Set(findings.filter(f => f.severity === 'red' && !allow.has(`${f.slug}:${f.flag}`)).map(f => f.slug));
 }
+
+/** CIV-7509: the zones live now and in the next release, with the names that go or arrive at each service whose zones change. */
+export function zoneChangeLines(next: OnDemandSnapshot, live: OnDemandSnapshot | null): string[] {
+  const names = (snapshot: OnDemandSnapshot | null, slug: string) => (snapshot?.geometries.get(slug)?.features ?? [])
+    .map(f => String((f.properties as { areaName?: string } | null)?.areaName ?? f.id ?? 'unnamed'));
+  /** The names in `a` that `b` lacks, counting a repeated name as often as it is there. */
+  const without = (a: string[], b: string[]) => {
+    const left = [...b];
+    return a.filter(name => { const i = left.indexOf(name); if (i >= 0) left.splice(i, 1); return i < 0; });
+  };
+  const slugs = [...new Set([...(live?.index.services ?? []), ...next.index.services].map(s => s.slug))].sort();
+  const total = (snapshot: OnDemandSnapshot | null) => slugs.reduce((sum, slug) => sum + names(snapshot, slug).length, 0);
+  const lines = [`Zones: ${total(live)} live now, ${total(next)} in this release.`];
+  for (const slug of slugs) {
+    const before = names(live, slug), after = names(next, slug);
+    const gone = without(before, after), added = without(after, before);
+    if (gone.length === 0 && added.length === 0) continue;
+    lines.push(`  ${slug}: zones ${before.length} → ${after.length}${gone.length ? `; gone: ${gone.join(', ')}` : ''}${added.length ? `; new: ${added.join(', ')}` : ''}`);
+  }
+  return lines;
+}

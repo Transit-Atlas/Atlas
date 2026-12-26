@@ -97,6 +97,11 @@ export function hourlyCombinedWait(waits: readonly number[]): number | null {
  */
 export const POOLED_MAX_GAP_TYPICAL_RATIO = 1.6;
 
+/** A wait that stands out from the ones before it: over `floorMin` minutes, and over POOLED_MAX_GAP_RATIO times the longest of them.
+ *  It ends a night's service (CIV-7522, pipeline/serviceNight.ts). */
+export const waitStandsOut = (wait: number, longestBefore: number, floorMin: number): boolean =>
+  wait > Math.max(floorMin, POOLED_MAX_GAP_RATIO * longestBefore);
+
 /** The pooled evenness test's first clause (CIV-2976 F2): the longest gap is within POOLED_MAX_GAP_RATIO times the mean, or the grace over it. */
 export const gapFitsMean = (longest: number, mean: number): boolean =>
   !(longest > Math.max(POOLED_MAX_GAP_RATIO * mean, mean + POOLED_MAX_GAP_GRACE_MINUTES));

@@ -10,6 +10,7 @@
  */
 import { TAGS_SQL, type McpTagsKey } from './mcpInclude';
 import { countedCall } from './mcpLinks';
+import { MCP_TOOL_CHART_NAMES, MCP_TOOL_CHART_NAMES_MOST_CALLED } from './mcpTesters';
 
 /** The app named in initialize, as far as the log keeps it. */
 export interface McpClientInfo { name: string | null; version: string | null }
@@ -90,6 +91,17 @@ export function callTotals(groups: readonly McpCallGroup[], by: 'client' | 'tool
   }
   return [...out].map(([key, t]) => ({ key, calls: t.calls, errors: t.errors, badInput: t.badInput, averageMs: t.calls ? t.totalMs / t.calls : 0, maxMs: t.maxMs }))
     .sort((a, b) => b.calls - a.calls);
+}
+
+/**
+ * CIV-7285 (Ryan: "what if we only label like 5 of these then the rest show on hover u know"): which tools the chart names,
+ * in the order their names are placed: the MCP_TOOL_CHART_NAMES_MOST_CALLED most-called, then the slowest on average until
+ * MCP_TOOL_CHART_NAMES are picked.
+ */
+export function toolsToName(tools: readonly McpCallTotal[]): string[] {
+  const busiest = [...tools].sort((a, b) => b.calls - a.calls).slice(0, MCP_TOOL_CHART_NAMES_MOST_CALLED);
+  const slowest = tools.filter(t => !busiest.includes(t)).sort((a, b) => b.averageMs - a.averageMs);
+  return [...busiest, ...slowest].slice(0, MCP_TOOL_CHART_NAMES).map(t => t.key ?? '');
 }
 
 /**

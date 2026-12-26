@@ -64,6 +64,7 @@ while read -r kind a rest; do
     fail) verdict="FAIL: $branch fails $rest when merged into main $(git rev-parse --short "$before")" ;;
     stop) verdict="STOPPED: $a $rest" ;;
     log) why="$why  $rest"$'\n' ;;
+    internal) echo "FIX IN ATLAS-INTERNAL (no branch caused it, none was turned back for it): $a $rest" >&2 ;; # CIV-7623
   esac
 done < "$CLOUD_RESULT"
 rm -rf "$(dirname "$CLOUD_RESULT")"

@@ -21,8 +21,8 @@
  *
  * The index.json stores feed sources + metadata. Artifact URLs are derived from slug.
  */
-import { appendFileSync, readFileSync, writeFileSync, renameSync } from 'fs';
-import { resolve } from 'path';
+import { appendFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs';
+import { dirname, resolve } from 'path';
 import { canRebuildPmtilesAfterRefresh, clearDataRefreshHandoff, writeDataRefreshMarker, writeRefreshRunResult, type RefreshAgencyStatus } from './dataRefreshMarker.js';
 // loadEnv first so shared/config sees staging R2_PUBLIC_URL
 import './loadEnv.js';
@@ -39,12 +39,15 @@ import { type HiddenRouteRecord } from './hiddenRoutes.js';
 import { writeHiddenRoutes } from './hiddenRoutesWrite.js';
 import { rescoreFeedQuality } from '../shared/feedQuality.js';
 import { applyOverrides, buildGateReport, formatGateSummary, gateRunId, unknownOverrideSlugs, writeGateReport, ALLOW_DROP_FLAG, type RegistryAgency } from './releaseDiff.js';
-import { gateOverrides, onlySlugs, forceCountryLaunch, gateChecked, gateFlags, readRefreshLive, setGateRegistry } from './refresh/state.js';
+import { agencyIdNotes, gateOverrides, onlySlugs, forceCountryLaunch, gateChecked, gateFlags, readRefreshLive, setGateRegistry } from './refresh/state.js';
 import { keptOnUnusualWeek } from './usualWeekAfterEnd.js';
 import type { AgencyEntry } from './refresh/types.js';
 import { keptCopyReport } from './refresh/heldFeedCopy.js';
 import { refreshAgency } from './refresh/refreshAgency.js';
+import { AGENCY_ID_NOTES_FILE, agencyIdLine, agencyIdReport } from './leftOutAgencyIds.js';
 import { slugsToHold } from './refreshSafetyStop.js';
+
+const AGENCY_ID_NOTES_PATH = resolve(AGENCY_ID_NOTES_FILE);
 
 function writeJsonAtomically(filePath: string, value: unknown): void {
   const tempPath = `${filePath}.tmp-${process.pid}`;
@@ -237,6 +240,15 @@ async function main() {
   if (keptCopies.length > 0) {
     for (const line of keptCopies) console.warn(`::warning title=Used the copy Atlas kept::${line}`);
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, keptCopyReport(keptCopies));
+  }
+
+  // CIV-7321: said on the run page here; scripts/ops/agency-id-issues.ts keeps one issue per agency and id from the file.
+  rmSync(AGENCY_ID_NOTES_PATH, { force: true });
+  if (agencyIdNotes.length > 0) {
+    for (const note of agencyIdNotes) console.warn(`::warning title=Agency id not in the config::${agencyIdLine(note)}`);
+    mkdirSync(dirname(AGENCY_ID_NOTES_PATH), { recursive: true });
+    writeFileSync(AGENCY_ID_NOTES_PATH, JSON.stringify(agencyIdNotes));
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, agencyIdReport(agencyIdNotes));
   }
 
   // CIV-6242: an agency that kept its map keeps a holiday or break week too, after it is over. Named, so each is looked at the same day.
