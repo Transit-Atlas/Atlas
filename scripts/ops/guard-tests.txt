@@ -592,6 +592,7 @@ mcp/unrecordedRoute-7150.test.ts
 scripts/__tests__/liveCurrentSurface-6738.test.ts
 scripts/__tests__/liveReleaseLine-7431.test.ts
 mcp/fieldNamesInText-5525.test.ts
+mcp/packFolder-6257.test.ts
 scripts/__tests__/liveTimetableChange-2275.test.ts
 pipeline/__tests__/rebuildWeekdayCheck-7290.test.ts
 scripts/__tests__/testsReading-7198.test.ts
