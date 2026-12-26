@@ -25,6 +25,14 @@ const PLANTS: Record<Kind, { file: string; find: string; put: string }> = {
   mcp: { file: 'mcp/tools.ts', find: 'runsAllNight: allNight,', put: 'runsAllNight: !allNight,' },
 };
 
+/** Faults in functions many outputs read: caught where any kind of output differs. Named with --kinds like the others. */
+const SHARED_PLANTS: Record<string, { file: string; find: string; put: string }> = {
+  // CIV-6986: each row's own stop is given as the direction's.
+  'row stop': { file: 'shared/measuringStop.ts', find: 'return rowStretch<{ refStop?: string | null }, { refStop?: string | null }>(p)?.refStop ?? null;', put: 'return directionStretch(p)?.refStop ?? null;' },
+  // CIV-6987: a row's own trips are counted from its stretch's hours.
+  'own trips': { file: 'shared/routeRuns.ts', find: 'row.ownDeparturesByHour ?? row.departuresByHour }]', put: 'row.departuresByHour }]' },
+};
+
 const args = process.argv.slice(2);
 const opt = (name: string) => args.find(a => a.startsWith(`${name}=`))?.slice(name.length + 1);
 const base = opt('--base-src'), plant = opt('--plant-src'), agencies = opt('--agencies');
@@ -33,18 +41,19 @@ if (resolve(plant) === ROOT) throw new Error('--plant-src must be a disposable c
 const only = opt('--kinds')?.split(',');
 
 const missed: string[] = [];
-for (const kind of KINDS.filter(k => !only || only.includes(k))) {
-  const { file, find, put } = PLANTS[kind];
+for (const kind of [...KINDS, ...Object.keys(SHARED_PLANTS)].filter(k => !only || only.includes(k))) {
+  const shared = SHARED_PLANTS[kind], { file, find, put } = shared ?? PLANTS[kind as Kind];
   const path = join(resolve(plant), file);
   const before = readFileSync(path, 'utf8');
   if (before.split(find).length !== 2) { missed.push(`${kind}: the line to plant in ${file} is not there once`); continue; }
   const out = join(ROOT, 'tmp/card-compare/plant', kind.replace(/ /g, '-'));
   try {
     writeFileSync(path, before.replace(find, () => put));
-    spawnSync(process.execPath, [join(ROOT, 'node_modules/tsx/dist/cli.mjs'), join(ROOT, 'scripts/audit/card-compare.ts'), `--base-src=${resolve(base)}`, `--change-src=${resolve(plant)}`, `--agencies=${agencies}`, `--kinds=${kind}`, `--out=${out}`], { cwd: ROOT, stdio: 'ignore' });
+    spawnSync(process.execPath, [join(ROOT, 'node_modules/tsx/dist/cli.mjs'), join(ROOT, 'scripts/audit/card-compare.ts'), `--base-src=${resolve(base)}`, `--change-src=${resolve(plant)}`, `--agencies=${agencies}`, `--kinds=${shared ? KINDS.join(',') : kind}`, `--out=${out}`], { cwd: ROOT, stdio: 'ignore' });
     const tally = JSON.parse(readFileSync(join(out, 'tally.json'), 'utf8')) as { compared: Record<string, number>; changed: Record<string, number>; errors: number };
-    const caught = tally.changed[kind] ?? 0;
-    console.log(`${kind}: ${caught} of ${tally.compared[kind] ?? 0} differ${tally.errors ? `, ${tally.errors} errors` : ''} ${caught ? 'CAUGHT' : 'MISSED'}`);
+    const sum = (counts: Record<string, number>) => (shared ? Object.values(counts).reduce((a, b) => a + b, 0) : counts[kind] ?? 0);
+    const caught = sum(tally.changed);
+    console.log(`${kind}: ${caught} of ${sum(tally.compared)} differ${tally.errors ? `, ${tally.errors} errors` : ''} ${caught ? 'CAUGHT' : 'MISSED'}`);
     if (!caught || tally.errors) missed.push(`${kind}: ${caught ? 'errors on a side' : 'not caught'}`);
   } finally { writeFileSync(path, before); }
 }
