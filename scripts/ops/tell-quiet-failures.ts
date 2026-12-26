@@ -10,7 +10,7 @@
  *
  * Env: STEPS (one "<outcome> <step name>" a line, from steps.<id>.outcome), ISSUES_TOKEN, RUN_URL.
  */
-import { pathToFileURL } from 'node:url';
+import { ranDirectly } from '../lib/ranDirectly.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export interface StepOutcome { name: string; outcome: string }
@@ -75,4 +75,4 @@ async function main(): Promise<void> {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main();
+if (ranDirectly(import.meta.url)) await main();

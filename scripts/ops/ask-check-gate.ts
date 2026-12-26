@@ -7,10 +7,11 @@
  * (merged with a difference still open). Exit 1 prints what is missing. Reads only. A branch that can change a figure gets a
  * warning on stderr and in its report line, and still merges: this check looks at the screen, not at the data.
  */
-import { pathToFileURL } from 'node:url';
-import { FIGURES_WARNING, recordComment, recordProblems, branchNotVisible, shownChanges, stillOpen } from './askCheck';
-import { branchChange, patchThatCounts, readRecord } from './askCheckGit';
+import { ranDirectly } from '../lib/ranDirectly';
+import { FIGURES_WARNING, recordComment, branchNotVisible, shownChanges, stillOpen } from './askCheck';
+import { branchChange, ownIsUmbrella, readRecord } from './askCheckGit';
 import { openStates } from './askCheckLinear';
+import { checkProblems, readShort, shortComment } from './askCheckShort';
 
 export async function gate(branch: string, given: string): Promise<{ ok: boolean; lines: string[]; comments: string[]; figures: string[] }> {
   const change = branchChange(branch, given);
@@ -20,10 +21,13 @@ export async function gate(branch: string, given: string): Promise<{ ok: boolean
   if (why && !shown.length) return { ok: true, lines: (change.items.length ? change.items : [given]).map(i => `${i}|ship|nothing visible changed: ${why}`), comments: [], figures: change.figures };
   // CIV-6388: a branch that names only umbrella items (Part of:) has no item of its own to check against.
   if (!change.items.length) return { ok: false, lines: [`${given}: every item this branch names is marked "Part of:". Name the part's own item in a commit subject (e.g. "CIV-1234: ...") and check that one.`], comments: [], figures: change.figures };
+  const umbrella = ownIsUmbrella(branch, given, change);
+  if (umbrella) return { ok: false, lines: [`${given}: ${umbrella}.`], comments: [], figures: change.figures };
   const records = change.items.map(item => ({ item, record: readRecord(item) }));
-  const isOpen = await openStates(records.flatMap(r => r.record ? [r.record] : []));
-  const missing = records.flatMap(({ item, record }) => record
-    ? recordProblems(record, patchThatCounts(branch, item, given, record, change), isOpen).map(p => `${item}: ${p}`)
+  const isOpen = await openStates(records.flatMap(r => [r.record, r.record && readShort(r.item)].filter(x => !!x)));
+  const checks = records.map(({ item, record }) => ({ item, record, ...(record ? checkProblems(branch, item, given, record, change, isOpen) : { problems: [], short: null }) }));
+  const missing = checks.flatMap(({ item, record, problems }) => record
+    ? problems.map(p => `${item}: ${p}`)
     : [`${item}: no check record. Run: npm run ask-check -- ${item} ${branch}`]);
   if (missing.length) {
     const hint = why
@@ -34,13 +38,14 @@ export async function gate(branch: string, given: string): Promise<{ ok: boolean
   }
   return {
     ok: true,
-    lines: records.map(({ item, record }) => { const open = stillOpen(record!); return open.length ? `${item}|open|${open.join('; ')}` : `${item}|ship|check passed`; }),
-    comments: records.map(({ item, record }) => `${item}\n${recordComment(record!)}`),
+    lines: checks.map(({ item, record, short }) => { const open = [...stillOpen(record!), ...(short ? stillOpen(short) : [])]; return open.length ? `${item}|open|${open.join('; ')}` : `${item}|ship|check passed`; }),
+    comments: checks.map(({ item, record, short }) => `${item}\n${recordComment(record!)}${short ? `\n${shortComment(short)}` : ''}`),
     figures: change.figures,
   };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+// CIV-7314: real paths, because through a linked folder the two differ, and saying nothing with exit 0 reads as a pass.
+if (ranDirectly(import.meta.url)) {
   const [branch, item] = process.argv.slice(2);
   try {
     const r = await gate(branch, item);

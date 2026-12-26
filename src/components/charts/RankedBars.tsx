@@ -13,7 +13,8 @@ export interface RankedBar {
   fill: string;
   /** What the bar is, as one sentence (its accessible name). */
   sentence: string;
-  /** Text under the row. Outside the row's button, so it can hold something to open. */
+  /** Text under the row, in the bar's column and ending at its right edge (under the name too on a phone, where that column is
+   *  too narrow for it). Outside the row's button, so it can hold something to open. */
   under?: ReactNode;
 }
 
@@ -39,6 +40,7 @@ export default function RankedBars({ bars: allBars, max, label, details, default
 }) {
   const bars = withCount(allBars, keepEmpty);
   const { active, clear, faded, partEvents } = useActivePart(defaultKey);
+  const gridTemplateColumns = `${labelWidth} 1fr 3rem`;
   return (
     <div role="group" aria-label={label} aria-details={details} className="space-y-3 select-none" onMouseLeave={clear}>
       {bars.map(bar => (
@@ -47,7 +49,7 @@ export default function RankedBars({ bars: allBars, max, label, details, default
             type="button"
             aria-label={bar.sentence}
             {...partEvents(bar.key)}
-            style={{ gridTemplateColumns: `${labelWidth} 1fr 3rem` }}
+            style={{ gridTemplateColumns }}
             className={`grid w-full items-center gap-3 rounded-sm border-0 bg-transparent p-0 text-left outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)] ${CHART_TEXT}`}
           >
             <span>
@@ -60,7 +62,12 @@ export default function RankedBars({ bars: allBars, max, label, details, default
             </span>
             <span className={`text-right ${CHART_COUNT}`}>{countText(bar.value)}</span>
           </button>
-          {bar.under && <div className={`mt-1 ${CHART_TEXT}`}>{bar.under}</div>}
+          {/* CIV-7303 (Ryan: "the choices could be right aligned under the bar nstead of left aligned like they are here"). */}
+          {bar.under && (
+            <div style={{ gridTemplateColumns }} className={`mt-1 grid gap-x-3 ${CHART_TEXT}`}>
+              <div className="col-span-2 min-w-0 text-right sm:col-span-1 sm:col-start-2">{bar.under}</div>
+            </div>
+          )}
         </div>
       ))}
     </div>

@@ -49,7 +49,7 @@ describe('which errors load the page again (CIV-7179)', () => {
     sessionStorage.clear();
     vi.stubGlobal('__ATLAS_BUILD_ID__', 'old-sha');
     reload.mockClear();
-    const latest = () => Promise.resolve('new-sha');
+    const latest = () => Promise.resolve('old-sha');
     watchForMissingCode();
     const missing = new Error('Failed to fetch dynamically imported module');
     window.dispatchEvent(Object.assign(new Event('vite:preloadError'), { payload: missing }));

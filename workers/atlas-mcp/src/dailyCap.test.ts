@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MCP_LINK_KINDS, MCP_LINK_KIND_KEPT } from '../../../shared/mcpLinks';
 import { MCP_DAILY_CALL_CAP_DEFAULT } from '../../../shared/mcpTesters';
-import { dailyCapFor, overDailyCap } from './dailyCap';
+import { dailyCapFor, HAS_DAILY_CAP_SQL, overDailyCap } from './dailyCap';
 
 describe('daily call cap per link', () => {
   const env = { DAILY_CALL_CAP: '300' };
@@ -35,6 +35,13 @@ describe('daily call cap per link', () => {
       expect(overDailyCap({ kind, dailyCap: 2000, used: 2000 }, env)).toBe(true);
     }
     expect(overDailyCap({ kind: null, dailyCap: null, used: 300 }, env)).toBe(true);
+  });
+  it('reads the day\'s count for exactly the links overDailyCap can stop (CIV-7286)', () => {
+    // The SQL condition's two halves, as overDailyCap's own: any other kind, or an Internal link with its own cap.
+    expect(HAS_DAILY_CAP_SQL).toBe(`(t.kind IS NOT '${MCP_LINK_KIND_KEPT}' OR t.daily_cap > 0)`);
+    const counted = (kind: string | null, cap: number | null) => kind !== MCP_LINK_KIND_KEPT || (cap ?? 0) > 0;
+    for (const kind of [...MCP_LINK_KINDS, null]) for (const cap of [null, 0, 50])
+      expect(overDailyCap({ kind, dailyCap: cap, used: 1e9 }, env), `${kind} ${cap}`).toBe(counted(kind, cap));
   });
   it('checks the 30-a-minute limit before the daily cap, so Internal links keep it (CIV-4347)', () => {
     const src = readFileSync(new URL('./index.ts', import.meta.url), 'utf8');

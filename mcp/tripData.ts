@@ -490,6 +490,12 @@ export function missingAgencies(read: Awaited<ReturnType<typeof tripTimesBy>>, a
   return agencies.length > 1 ? agencies.map(a => a.slug).filter(slug => !found.has(slug)) : [];
 }
 
+/** CIV-7346: the names of the agencies whose trips a read gives, for their credits: one asked also that runs no trip here isn't among them. */
+export function agenciesGiven(read: Awaited<ReturnType<typeof tripTimesBy>>, agencies: readonly TripAgency[]): string[] {
+  const missing = new Set(read.byRoute.size ? missingAgencies(read, agencies) : []);
+  return agencies.filter(a => !missing.has(a.slug)).map(a => a.name);
+}
+
 /** A trip read with the routes of `slugs` added from another read (their stops and route ids too). */
 export function withAgencyRoutes(base: Awaited<ReturnType<typeof tripTimesBy>>, more: Awaited<ReturnType<typeof tripTimesBy>>, slugs: ReadonlySet<string>): Awaited<ReturnType<typeof tripTimesBy>> {
   const added = [...more.routeIdsOf].filter(([, r]) => slugs.has(r.slug));

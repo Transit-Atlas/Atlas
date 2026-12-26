@@ -67,8 +67,9 @@ beforeEach(() => {
   writeFileSync(gh, `#!/bin/bash
 set -e
 case "$1 $2" in
-  "run list") echo "1 completed https://example.test/run/1" ;;
-  "api repos/{owner}/{repo}/actions/runs/1/jobs?per_page=100") [ "$NO_RESULT" = none ] || echo "77 failure Check the rest together" ;;
+  "run list") echo "1 \${RUN_STATUS:-completed} https://example.test/run/1" ;;
+  # JOBS: the run's own job list, read with the question the script asks (CIV-7357).
+  "api repos/{owner}/{repo}/actions/runs/1/jobs?per_page=100") [ -z "$JOBS" ] || { jq -r "$4" <<< "$JOBS"; exit 0; }; [ "$NO_RESULT" = none ] || echo "77 failure Check the rest together" ;;
   "api repos/{owner}/{repo}/actions/jobs/77/logs") echo "2026-12-16T19:00:00.1Z src/big.ts is 602 lines, limit 600"; echo "2026-12-16T19:00:00.2Z ##[error]Process completed with exit code 1." ;;
   "run download")
     [ -z "$NO_RESULT" ] || exit 1
@@ -105,6 +106,35 @@ esac
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
+  describe('a run is finished once its checks are, whatever its clean-up job is doing (CIV-7357)', () => {
+    const waitOn = (...jobs: [name: string, status: string][]) => {
+      branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
+      return merge({
+        RUN_STATUS: 'queued', JOBS: JSON.stringify({ jobs: jobs.map(([name, status]) => ({ name, status })) }),
+        MERGE_CLOUD_WAIT_MIN: '1', MERGE_CLOUD_FALLBACK: '0', GH_WAIT_SLEEP: 'true',
+      }, 'admin/good', 'CIV-1', '--cloud');
+    };
+    const checks: [string, string][] = [['Check types', 'completed'], ['Check tests', 'completed'], ['plan', 'completed']];
+
+    it('delete-tag still waiting for a runner: finished, and main moves', () => {
+      const r = waitOn(...checks, ['Merge for the tree', 'completed'], ['delete-tag', 'queued']);
+      expect(r.status, r.stdout + r.stderr).toBe(0);
+      expect(git('show', 'main:src/x.ts')).toContain('x = 2');
+    });
+
+    it('a check still queued: not finished', () => {
+      const r = waitOn(...checks, ['Merge for the tree', 'queued'], ['delete-tag', 'queued']);
+      expect(r.status, r.stdout + r.stderr).toBe(5);
+      expect(r.stderr).toContain('did not finish within 1 minutes');
+    });
+
+    it('every job listed has ended but later ones are not listed yet: not finished', () => {
+      const r = waitOn(...checks);
+      expect(r.status, r.stdout + r.stderr).toBe(5);
+      expect(r.stderr).toContain('did not finish within 1 minutes');
+    });
+  });
+
   it('a Mac asleep during the wait is said once, and the same cloud run is picked up (CIV-6704)', () => {
     branch('admin/good', 'src/x.ts', 'export const x = 2;\n');
     writeFileSync(join(dir, 'batch.txt'), 'admin/good|CIV-1|x is 2\n');
