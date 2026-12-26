@@ -5,7 +5,7 @@
  *   - Status: CIV-1 not on main yet.                    (or "...yet; built as part of CIV-2.")
  *   - Status: CIV-1 on main since 2026-12-26 (<sha>).   (or "...; shows in agency data built after that.")
  *   - Status: CIV-1 dropped 2026-12-26: <why>.
- *   - Status: nothing to build.                         (the decision changes nothing in Atlas)
+ *   - Status: CIV-1 nothing to build.                   (the decision leaves Atlas as it is; work still to come is "not on main yet")
  *
  * What a line covers can follow in brackets: "not on main yet (the all-day figure)". Pure, and read by plain node.
  */
@@ -13,20 +13,21 @@ import { rulesIn } from './ruleScope.ts';
 
 /** Decisions from this day on need the line; older ones keep what they have. */
 export const STATUS_FROM = '2026-12-27';
-export const STATUS_HELP = 'add "- Status: CIV-<id> not on main yet." (or "nothing to build.") after Scope:';
+export const STATUS_HELP = 'add "- Status: CIV-<id> not on main yet." (or "CIV-<id> nothing to build.") after Scope:';
 
-export type StatusState = 'open' | 'on main' | 'dropped';
+export type StatusState = 'open' | 'on main' | 'dropped' | 'nothing';
+const SAID: Record<StatusState, string> = { open: 'not on main', 'on main': 'on main', dropped: 'dropped', nothing: 'nothing to build' };
 export interface StatusLine { line: number; /** "CIV-1", "CIV-1 item 2". */ item: string; state: StatusState; date?: string; sha?: string; /** The item this one is built as part of. */ within?: string }
 
 const LINE = /^\s*- Status: (CIV-\d+(?: (?:item|step) \d+)?) (.+)$/;
 const OPEN = /^not on main yet(?: \([^)]+\))?(?:; built as part of (CIV-\d+))?\.$/;
 const ON_MAIN = /^on main since (\d{4}-\d\d-\d\d) \(([0-9a-f]{7,40})\)(?:; .+)?\.$/;
 const DROPPED = /^dropped (\d{4}-\d\d-\d\d): \S.*$/;
-const NOTHING = /^\s*- Status: nothing to build\.$/;
 
 export function readStatus(text: string, line = 0): StatusLine | null {
   const m = LINE.exec(text);
   if (!m) return null;
+  if (m[2] === 'nothing to build.') return { line, item: m[1], state: 'nothing' };
   const open = OPEN.exec(m[2]), on = ON_MAIN.exec(m[2]), dropped = DROPPED.exec(m[2]);
   if (open) return { line, item: m[1], state: 'open', ...(open[1] ? { within: open[1] } : {}) };
   if (on) return { line, item: m[1], state: 'on main', date: on[1], sha: on[2] };
@@ -54,8 +55,8 @@ function newBlocks(file: string, text: string): Array<{ line: number; lines: str
 
 /** "<file>:<line> <what is wrong>" for each line written wrongly and each new decision or rule without one. Names no title: they are private. */
 export function statusProblems(file: string, text: string): string[] {
-  const wrong = text.split('\n').flatMap((l, i) => /^\s*- Status: CIV-/.test(l) && !readStatus(l) ? [`${file}:${i + 1} has a Status: line that isn't in one of the settled forms (scripts/ops/ruleStatus.ts)`] : []);
-  const missing = newBlocks(file, text).filter(b => !b.lines.some(l => /^\s*- Status: CIV-/.test(l) || NOTHING.test(l)))
+  const wrong = text.split('\n').flatMap((l, i) => /^\s*- Status: (?:CIV-|nothing\b)/.test(l) && !readStatus(l) ? [`${file}:${i + 1} has a Status: line that isn't in one of the settled forms (scripts/ops/ruleStatus.ts)`] : []);
+  const missing = newBlocks(file, text).filter(b => !b.lines.some(l => /^\s*- Status: (?:CIV-|nothing\b)/.test(l)))
     .map(b => `${file}:${b.line} has no Status: line: ${STATUS_HELP}`);
   return [...wrong, ...missing];
 }
@@ -84,7 +85,7 @@ export function disagreements(files: ReadonlyArray<{ file: string; lines: readon
   const byItem = new Map<string, Array<{ at: string; state: StatusState }>>();
   for (const { file, lines } of files) for (const s of lines) byItem.set(s.item, [...(byItem.get(s.item) ?? []), { at: `${file}:${s.line}`, state: s.state }]);
   return [...byItem].filter(([, all]) => new Set(all.map(a => a.state)).size > 1)
-    .map(([item, all]) => `${item}: ${all.map(a => `${a.state === 'open' ? 'not on main' : a.state} at ${a.at}`).join(', ')}`);
+    .map(([item, all]) => `${item}: ${all.map(a => `${SAID[a.state]} at ${a.at}`).join(', ')}`);
 }
 
 /** The items a merge finishes: the one it was made for and those its commits start with, less any it builds only a part of. */

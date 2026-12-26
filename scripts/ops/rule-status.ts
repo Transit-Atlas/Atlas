@@ -43,7 +43,7 @@ function stepsOnMain(atlas: Git, range: string[]): Array<Merged & { at: number }
   });
 }
 
-/** When each open line was last written: only a merge after that can prove it wrong. */
+/** When each line was last written: only a merge after that can prove it wrong. */
 function writtenAt(internal: Git, file: string): Map<number, number> {
   const out = new Map<number, number>();
   let line = 0;
@@ -60,14 +60,16 @@ export function wrongStatusLines(atlasDir: string, internalDir: string, main: st
   const files = decisionFiles(internalDir).map(f => ({ ...f, lines: statusLines(f.text) }));
   if (!files.some(f => f.lines.length)) return [`no Status: line found in ${DIR}: the check can't read them`];
   const out = [...files.flatMap(f => statusProblems(f.file, f.text)), ...disagreements(files)];
-  const open = files.filter(f => f.lines.some(s => s.state === 'open')).flatMap(f => {
+  // Lines a later merge can prove wrong: "not on main yet" and "nothing to build".
+  const claims = (s: { state: string }) => s.state === 'open' || s.state === 'nothing';
+  const open = files.filter(f => f.lines.some(claims)).flatMap(f => {
     const written = writtenAt(internal, f.file);
-    return f.lines.filter(s => s.state === 'open').map(s => ({ ...s, file: f.file, since: written.get(s.line) ?? 0 }));
+    return f.lines.filter(claims).map(s => ({ ...s, file: f.file, since: written.get(s.line) ?? 0 }));
   });
   const steps = open.length ? stepsOnMain(atlas, [`--since=${Math.min(...open.map(s => s.since))}`, main]) : [];
   for (const s of open) {
     const step = steps.find(m => m.at > s.since && m.items.includes(s.within ?? s.item.split(' ')[0]));
-    if (step) out.push(`${s.file}:${s.line} says ${s.item} is not on main, but ${s.within ?? s.item.split(' ')[0]} merged on ${step.date} (${step.sha}). If only a part did, name in brackets what is left`);
+    if (step) out.push(`${s.file}:${s.line} says ${s.item} ${s.state === 'open' ? 'is not on main' : 'has nothing to build'}, but ${s.within ?? s.item.split(' ')[0]} merged on ${step.date} (${step.sha}). If only a part did, name in brackets what is left`);
   }
   // A merge is written here before the manager pushes main, so GitHub's main can lack it for a day.
   const yesterday = day(Date.now() / 1000 - 86400);

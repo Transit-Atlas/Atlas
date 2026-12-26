@@ -24,7 +24,8 @@ describe('a Status: line', () => {
     expect(statusProblems('2026-12.md', entry('2026-12-26'))).toEqual([]);
     expect(statusProblems('2026-12.md', entry('2026-12-27'))).toEqual([expect.stringMatching(/^2026-12\.md:1 has no Status: line/)]);
     expect(statusProblems('2026-12.md', entry('2026-12-27', '- Status: CIV-1 not on main yet.'))).toEqual([]);
-    expect(statusProblems('2026-12.md', entry('2026-12-27', '- Status: nothing to build.'))).toEqual([]);
+    expect(statusProblems('2026-12.md', entry('2026-12-27', '- Status: CIV-1 nothing to build.'))).toEqual([]);
+    expect(statusProblems('2026-12.md', entry('2026-12-27', '- Status: nothing to build.'))).toEqual([expect.stringContaining('settled forms')]);
     const rule = (date: string) => `- **Private title**\n  - What: x\n  - Source: [decision log](2026-12.md) (${date}, CIV-1)`;
     expect(statusProblems('rules-map.md', rule('2026-12-26'))).toEqual([]);
     expect(statusProblems('rules-map.md', rule('2027-01-02'))).toEqual([expect.stringMatching(/^rules-map\.md:1 has no Status: line/)]);
@@ -99,6 +100,11 @@ describe('against a real main', { timeout: 60_000 }, () => {
     expect(await check()).toEqual([
       expect.stringContaining(`2026-12.md:2 says CIV-1 is not on main, but CIV-1 merged on 2026-12-20 (${sha})`),
       expect.stringContaining('rules-map.md:3 says CIV-1 is not on main')]);
+    put('internal', LOG, '- Status: CIV-4 nothing to build.\n', 'nothing');
+    put('internal', RULES, '', 'none');
+    expect(await check()).toEqual([]);
+    mergeItem('CIV-4', 'c.txt');
+    expect(await check()).toEqual([expect.stringContaining('2026-12.md:1 says CIV-4 has nothing to build, but CIV-4 merged on')]);
     put('internal', LOG, `- Status: CIV-1 on main since 2026-12-19 (${sha}).\n- Status: CIV-3 on main since 2026-12-19 (0123456789).\n`, 'wrong');
     put('internal', RULES, `- Status: CIV-1 on main since 2026-12-20 (${sha}).\n`, 'right');
     expect(await check()).toEqual([
