@@ -88,7 +88,7 @@ describe('split trips joined back into one run (CIV-4682)', () => {
     for (const trips of cases) expect(joinSplitTrips(feed(trips), new Set(['63'])).joined).toBe(0);
   });
 
-  // CIV-7637: at Pearson Terminal 3 the TTC's 52, 952, 300 and 352 wait up to 23 minutes before going on.
+  // CIV-7637: at Pearson Terminal 3 the TTC's 52, 300 and 352 wait up to 23 minutes before going on.
   const ttcWaits = [{ routes: ['52', '300'], stopId: 'T3', minutes: 30 }];
   const toT3 = (route: string): T => ({ id: 'a', route, stops: [['T1', '08:00:00'], ['T3', '08:03:00']] });
   const onward = (route: string, leaves: string): T => ({ id: 'b', route, stops: [['T3', leaves], ['LAWRENCE', '09:40:00']] });
@@ -131,6 +131,15 @@ describe('split trips joined back into one run (CIV-4682)', () => {
     expect(at(data).drop_off_type ?? '0').toBe('0');
     data.stopTimes[2].pickup_type = '1';
     expect(at(data).pickup_type).toBe('1');
+  });
+
+  it('joins a route only at the stop its settings name where they say so: the 354 at its eastern loop, not at Rouge Hill GO (CIV-7642)', () => {
+    const waits = [{ routes: ['354'], stopId: 'LOOP', minutes: 30, onlyHere: true as const }];
+    const at = (stop: string, w: typeof waits | []) => joinSplitTrips(feed([
+      { id: 'a', route: '354', stops: [['X', '02:00:00'], [stop, '02:10:00']] },
+      { id: 'b', route: '354', stops: [[stop, '02:13:00'], ['Y', '03:00:00']] },
+    ]), new Set(['354']), w).joined;
+    expect([at('LOOP', waits), at('ROUGE', waits), at('ROUGE', [])]).toEqual([1, 0, 1]);
   });
 
   it('keeps the first half\'s sign where the settings say so, so a morning 133 names the hospital it stops at (CIV-7642)', () => {

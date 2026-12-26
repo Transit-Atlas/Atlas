@@ -30,6 +30,8 @@ export interface JoinSplitTripWait {
   minutes: number;
   /** CIV-7642: 'first' keeps the first half's headsign, for a run whose second half's sign leaves out a place it serves (TTC 133). */
   headsign?: 'first';
+  /** These routes are joined at this stop and nowhere else, not even within the usual limit (TTC 354: at its eastern loop only). */
+  onlyHere?: true;
 }
 
 export interface JoinSplitTripsResult {
@@ -51,6 +53,7 @@ const secondsOf = (time: string | undefined): number | null => {
 
 export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>, waits: readonly JoinSplitTripWait[] = []): JoinSplitTripsResult {
   const waitAt = (routeId: string, stopId: string) => waits.find(w => w.stopId === stopId && w.routes.includes(routeId));
+  const joinedElsewhere = (routeId: string) => !waits.some(w => w.onlyHere && w.routes.includes(routeId));
   const frequencyTrips = new Set((gtfs.frequencies ?? []).map(f => f.trip_id));
   const candidates = new Map(gtfs.trips
     .filter(t => t.block_id && !frequencyTrips.has(t.trip_id) && (!routeIds || routeIds.has(t.route_id)))
@@ -67,7 +70,7 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>, w
   // Which trips are pieces of one run: the rule shared with Live's trip matching (shared/splitTripChains.ts, CIV-5412).
   const chains = splitTripChains([...candidates.values()], id => rows.get(id)?.map(r => ({
     stopId: r.stop_id, arr: secondsOf(r.arrival_time || r.departure_time), dep: secondsOf(r.departure_time || r.arrival_time),
-  })), frequencyTrips, (routeId, stopId) => waitAt(routeId, stopId)?.minutes ?? JOIN_SPLIT_MAX_GAP_MINUTES);
+  })), frequencyTrips, (routeId, stopId) => waitAt(routeId, stopId)?.minutes ?? (joinedElsewhere(routeId) ? JOIN_SPLIT_MAX_GAP_MINUTES : -1));
 
   const absorbedInto = new Map<string, string>();
   const merged = new Map<string, StopTime[]>();
