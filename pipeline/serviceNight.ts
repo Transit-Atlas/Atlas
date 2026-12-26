@@ -23,7 +23,7 @@
  * Nothing reads this yet: the counts, the waits and the MCP move over one at a time.
  */
 import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN, STRETCH_NIGHT_START_MIN } from '../shared/rules/periods.js';
-import { POOLED_MAX_GAP_RATIO } from '../shared/rules/frequency.js';
+import { waitStandsOut } from '../shared/combinedService.js';
 import { DAY_TYPES, type DayType } from '../shared/rules/days.js';
 
 /** The lists trips are read from: each day type's, the services that really run on the Monday after Sunday, and on the Friday before Saturday. */
@@ -82,7 +82,7 @@ function nightEndsAt(starts: readonly number[]): number {
   let longest = 0;
   for (let i = 1; i < sorted.length; i++) {
     const wait = sorted[i] - sorted[i - 1];
-    if (sorted[i] >= NIGHT_MIDPOINT_MIN && wait > Math.max(PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN, POOLED_MAX_GAP_RATIO * longest)) return sorted[i];
+    if (sorted[i] >= NIGHT_MIDPOINT_MIN && waitStandsOut(wait, longest, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN)) return sorted[i];
     longest = Math.max(longest, wait);
   }
   return NIGHT_ENDS;
