@@ -8,7 +8,7 @@ import naPlaces from '../shared/data/na-places.json';
 // pipeline's city naming (pipeline/deriveCities.ts), which reads na-places.json alone, is unchanged.
 import naPlaces20k from '../shared/data/na-places-20k.json';
 import { REGION_TILES } from '../shared/regionTileGrid';
-import { countryForRegion, sameCountry } from '../shared/regionCountry';
+import { countryForRegion, regionsOfCountry, sameCountry } from '../shared/regionCountry';
 
 export interface Place { name: string; lat: number; lon: number; region: string; population: number }
 
@@ -29,6 +29,8 @@ function regionNames(region: string): string[] {
 }
 /** #1701: whether an agency's region is the one asked for, by its full name, another name or its short form. */
 export const sameRegion = (region: string | null | undefined, asked: string): boolean => !!region && regionNames(region).includes(plainText(asked));
+/** Whether the words are a province's or state's own name, which a city can share ("Ontario" is also a city in California). */
+export const isRegionName = (words: string): boolean => ['Canada', 'United States'].flatMap(regionsOfCountry).some(r => plainText(r) === plainText(words));
 /**
  * CIV-5612: whether a place is in the region and country asked for (either left blank matches all). The country is read
  * from the region unless the row carries its own.

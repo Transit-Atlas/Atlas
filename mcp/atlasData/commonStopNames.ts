@@ -6,7 +6,7 @@
 import { metresBetween } from '../../shared/geoDistance';
 import { STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { placeParts, stopMatchText } from '../../shared/stopNameText';
-import { placesNamed, type Place } from '../places';
+import { isRegionName, placesNamed, type Place } from '../places';
 
 interface Placed { name: string; lat: number; lon: number }
 
@@ -36,7 +36,8 @@ export function commonStopNames<S extends Placed>(stops: readonly S[], place: st
   const texts = stops.map(s => ({ s, text: stopMatchText(s.name) }));
   if (parts.length > 1) {
     // A corner typed with kinds of street the names leave out or shorten. A first "St" is a saint's name, never a street's.
-    const bare = parts.map(p => p.split(' ').filter((w, i) => i === 0 || !STREET_KINDS.has(w)).join(' '));
+    // A numbered street keeps its kind: without them, Calgary's "4 Ave & 5 St" found 5 Ave at 4 St, another corner.
+    const bare = parts.map(p => /^\d/.test(p) ? p : p.split(' ').filter((w, i) => i === 0 || !STREET_KINDS.has(w)).join(' '));
     if (bare.every((p, i) => p === parts[i])) return [];
     return texts.filter(({ text }) => bare.every(p => ` ${text} `.includes(` ${p} `))).map(x => x.s);
   }
@@ -52,17 +53,17 @@ export function commonStopNames<S extends Placed>(stops: readonly S[], place: st
   return initials.length >= 3 ? oneSite(stops.filter(s => s.name.trim() === initials.toUpperCase())) : [];
 }
 
-/** A stop typed with its city, after a comma or as the last words ("Union Station, Toronto", "Union Station Toronto"), or null. */
-export function cityAndStop(query: string): { stop: string; city: Place } | null {
+/** A stop typed with its city, after a comma or as the last words ("Union Station, Toronto", "Union Station Toronto"), or null. `orRegion`: those words are a province's or state's name too. */
+export function cityAndStop(query: string): { stop: string; city: Place; orRegion: boolean } | null {
   const comma = query.indexOf(',');
   if (comma > 0) {
-    const [city] = placesNamed(query.slice(comma + 1).trim());
-    return city ? { stop: query.slice(0, comma).trim(), city } : null;
+    const words = query.slice(comma + 1).trim(), [city] = placesNamed(words);
+    return city ? { stop: query.slice(0, comma).trim(), city, orRegion: isRegionName(words) } : null;
   }
   const words = query.trim().split(/\s+/);
   for (let n = Math.min(4, words.length - 1); n >= 1; n--) {
-    const [city] = placesNamed(words.slice(-n).join(' '));
-    if (city) return { stop: words.slice(0, -n).join(' '), city };
+    const last = words.slice(-n).join(' '), [city] = placesNamed(last);
+    if (city) return { stop: words.slice(0, -n).join(' '), city, orRegion: isRegionName(last) };
   }
   return null;
 }

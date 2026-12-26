@@ -667,10 +667,12 @@ async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[numb
 async function stopInCity(query: string, all: readonly McpAgency[]): Promise<{ centre: [number, number]; near: string; centredOn: string; note?: string } | null> {
   const asked = cityAndStop(query);
   if (!asked) return null;
-  const { stop, city } = asked, cityName = `${city.name}, ${city.region}`;
+  const { stop, city, orRegion } = asked, cityName = `${city.name}, ${city.region}`;
   const serving = all.filter(a => sameRegion(city.region, a.region ?? '') && (a.cities ?? []).some(c => plainText(c.split(',')[0]) === plainText(city.name)));
   const lists = await Promise.all(serving.map(async a => wholeNameFirst(stopsNamed((await store.stops(a.slug)) ?? [], placeParts(stop)), stop)));
   const sites = stopSites(lists.flat());
+  // "Elmvale, Ontario" names a town in the province, not one in the city of Ontario, California: only a stop found there says the city was meant.
+  if (sites.length !== 1 && orRegion) return null;
   if (sites.length !== 1) return { centre: [city.lat, city.lon], near: cityName, centredOn: `the city of ${cityName}`, note: MCP_ANSWER_NOTES.stopNotInCity(stop, cityName, sites.length) };
   const mean = (of: (s: McpStop) => number) => sites[0].reduce((n, s) => n + of(s), 0) / sites[0].length;
   // The timetable's own name for it, the shortest where its platforms differ, never the words typed.

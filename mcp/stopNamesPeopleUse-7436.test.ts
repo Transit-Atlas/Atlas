@@ -50,6 +50,10 @@ describe('a name that differs from the timetable\'s by a word (CIV-7436)', () =>
   it('a corner typed with its kinds of street finds the names that leave them out, and asks which', async () => {
     expect(await match('winnipeg', 'Portage Ave at Main St')).toEqual(['Northbound Main at Portage and Main Junction', 'Eastbound Portage at Portage and Main Junction']);
   });
+  it('a corner of numbered streets keeps which is the avenue and which the street (Calgary)', () => {
+    const stops = [{ name: 'EB 5 AV SW @ 4 ST SW', lat: 51.0485, lon: -114.0718 }];
+    expect(commonStopNames(stops, '4 Ave & 5 St')).toEqual([]);
+  });
   it('a loop finds the stops at it, though none is called a loop', async () => {
     expect(await match('ttc', 'Neville Park Loop')).toEqual(['Queen St East at Neville Park Blvd', 'Neville Park Blvd at Queen St East']);
   });
@@ -74,6 +78,9 @@ describe('a stop typed with its city, in list_agencies near', () => {
     const res = await near('Pike Place, Seattle');
     expect(res.centredOn).toBe('the city of Seattle, Washington');
     expect(res.note).toContain('Atlas found no stop named "Pike Place" in Seattle, Washington, so these distances are from the city: say so.');
+  });
+  it('a town Atlas doesn\'t know, typed with its province, is not read as a city of that name elsewhere', async () => {
+    for (const place of ['Zzztown, Ontario', 'Zzztown Ontario', 'Zzztown, Washington']) expect(JSON.stringify(await near(place).catch((e: Error) => e.message)), place).not.toMatch(/the city of|California|District of Columbia/);
   });
   it('a city alone reads as before', async () => expect((await near('Toronto')).centredOn).toBe('the city of Toronto, Ontario'));
 });
