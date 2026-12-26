@@ -364,12 +364,12 @@
       "date": "2026-12-06"
     },
     "joinSplitTripRoutes": {
-      "reason": "The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63's card rows and branches stopped there. The 47 Lansdowne is split the same way at Lansdowne Station both ways (920 halves on the 2026-12-21 feed, same block, same stop, within 5 minutes; CIV-5111, 2026-12-11). The 900 Airport Express's southbound runs are split at Pearson Terminal 3 (Terminal 1 to Terminal 3, then Terminal 3 to Kipling, same headsign: 356 halves, within 5 minutes; CIV-5112, 2026-12-11). The 52, 952, 300 and 352 eastbound are split there too, on every trip from Terminal 1 (CIV-7637, 2026-12-26).",
+      "reason": "The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63's card rows and branches stopped there. The 47 Lansdowne is split the same way at Lansdowne Station both ways (920 halves on the 2026-12-21 feed, same block, same stop, within 5 minutes; CIV-5111, 2026-12-11). The 900 Airport Express's southbound runs are split at Pearson Terminal 3 (Terminal 1 to Terminal 3, then Terminal 3 to Kipling, same headsign: 356 halves, within 5 minutes; CIV-5112, 2026-12-11). The 52, 952, 300 and 352 eastbound are split there too, on every trip from Terminal 1 (CIV-7637, 2026-12-26). The 54 and 354 are split at Rouge Hill GO late at night and the 133 northbound at Finch and Morningside in the morning (CIV-7642, 2026-12-26).",
       "issue": "CIV-4682",
       "date": "2026-12-09"
     },
     "joinSplitTripWaits": {
-      "reason": "Eastbound from Pearson Terminal 1, the 52, 952, 300 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and destination, so the usual 5 minutes left most trips in two and the 52 at Terminal 1 read \"Irregular\". 30 minutes at that stop only.",
+      "reason": "Eastbound from Pearson Terminal 1, the 52, 952, 300 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and destination, so the usual 5 minutes left most trips in two and the 52 at Terminal 1 read \"Irregular\". 30 minutes at that stop only. The same at Rouge Hill GO (54 and 354 westbound at stop 13068, 354 eastbound at its loop, 6530) and Finch and Morningside (133 northbound, 14444), where waits run to 21 minutes (CIV-7642). The 133 keeps its first half's sign: only that one names Centenary Hospital, where those buses stop.",
       "issue": "CIV-7637",
       "date": "2026-12-26"
     }
@@ -381,13 +381,32 @@
     "52",
     "952",
     "300",
-    "352"
+    "352",
+    "54",
+    "354",
+    "133"
   ],
   "joinSplitTripWaits": [
     {
       "routes": ["52", "952", "300", "352"],
       "stopId": "14278",
       "minutes": 30
+    },
+    {
+      "routes": ["54", "354"],
+      "stopId": "13068",
+      "minutes": 30
+    },
+    {
+      "routes": ["354"],
+      "stopId": "6530",
+      "minutes": 30
+    },
+    {
+      "routes": ["133"],
+      "stopId": "14444",
+      "minutes": 30,
+      "headsign": "first"
     }
   ],
   "lastProcessConfigKey": "97b6602cf7acbff0",

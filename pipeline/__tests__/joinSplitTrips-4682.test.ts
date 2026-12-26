@@ -131,4 +131,27 @@ describe('split trips joined back into one run (CIV-4682)', () => {
     data.stopTimes[2].pickup_type = '1';
     expect(at(data).pickup_type).toBe('1');
   });
+
+  it('keeps the first half\'s sign where the settings say so, so a morning 133 names the hospital it stops at (CIV-7642)', () => {
+    const halves = (route: string) => {
+      const data = feed([
+        { id: 'a', route, stops: [['KENNEDY', '07:00:00'], ['HOSPITAL', '07:20:00'], ['FINCH', '07:40:00']] },
+        { id: 'b', route, stops: [['FINCH', '07:50:00'], ['LOOP', '08:00:00']] },
+      ]);
+      data.trips[0].trip_headsign = 'via Scarborough Centre Stn and Centenary Hospital';
+      data.trips[1].trip_headsign = 'via Scarborough Centre Stn';
+      return data;
+    };
+    const waits = [{ routes: ['133'], stopId: 'FINCH', minutes: 30, headsign: 'first' as const }, { routes: ['54'], stopId: 'FINCH', minutes: 30 }];
+    const sign = (route: string) => joinSplitTrips(halves(route), new Set(['133', '54']), waits).gtfs.trips.map(t => t.trip_headsign);
+    expect(sign('133')).toEqual(['via Scarborough Centre Stn and Centenary Hospital']);
+    expect(sign('54')).toEqual(['via Scarborough Centre Stn']);
+  });
+
+  it('a trip that simply ends at that stop is not reported as left apart (CIV-7642)', () => {
+    const ends = joinSplitTrips(feed([toT3('52')]), both, ttcWaits);
+    const hoursLater = joinSplitTrips(feed([toT3('52'), onward('52', '10:30:00')]), both, ttcWaits);
+    const otherBus = joinSplitTrips(feed([toT3('52'), { ...onward('52', '08:34:00'), block: 'b2' }]), both, ttcWaits);
+    for (const r of [ends, hoursLater, otherBus]) expect(r.leftAtStop).toEqual({});
+  });
 });

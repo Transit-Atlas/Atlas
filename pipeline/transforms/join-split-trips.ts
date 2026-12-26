@@ -24,7 +24,13 @@ import { JOIN_SPLIT_MAX_GAP_MINUTES, splitTripChains } from '../../shared/splitT
  */
 
 /** CIV-7637: one stop where these routes' buses wait longer than the usual limit in the middle of a trip the feed splits there. */
-export interface JoinSplitTripWait { routes: string[]; stopId: string; minutes: number }
+export interface JoinSplitTripWait {
+  routes: string[];
+  stopId: string;
+  minutes: number;
+  /** CIV-7642: 'first' keeps the first half's headsign, for a run whose second half's sign leaves out a place it serves (TTC 133). */
+  headsign?: 'first';
+}
 
 export interface JoinSplitTripsResult {
   gtfs: GtfsData;
@@ -32,9 +38,12 @@ export interface JoinSplitTripsResult {
   joined: number;
   /** route_id -> halves joined on it. */
   byRoute: Record<string, number>;
-  /** Trips on a `joinSplitTripWaits` route that still end at its stop, by route_id (a wait past the limit, or another split). */
+  /** Trips on a `joinSplitTripWaits` route left ending at its stop though the same bus goes on from there, by route_id. */
   leftAtStop: Record<string, number>;
 }
+
+/** Beyond this the bus has been round again: its next trip from the stop is another run, not the other half of this one. */
+const LEFT_APART_MAX_SECONDS = 90 * 60;
 
 type StopTime = GtfsData['stopTimes'][number];
 
@@ -82,16 +91,28 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>, w
         ...own.slice(1).map((st, i) => ({ ...st, trip_id: head, stop_sequence: String(base + i + 1) })),
       ]);
       absorbedInto.set(id, head);
-      if (t.trip_headsign) lastHeadsign.set(head, t.trip_headsign); else lastHeadsign.delete(head);
+      if (waitAt(t.route_id, start.stop_id)?.headsign === 'first' && h.trip_headsign) lastHeadsign.set(head, lastHeadsign.get(head) ?? h.trip_headsign);
+      else if (t.trip_headsign) lastHeadsign.set(head, t.trip_headsign); else lastHeadsign.delete(head);
       if (t.shape_id) shapeParts.set(head, [...(shapeParts.get(head) ?? (h.shape_id ? [h.shape_id] : [])), t.shape_id]);
       byRoute[t.route_id] = (byRoute[t.route_id] ?? 0) + 1;
     }
   }
+  // A trip still ending at one of those stops though the block's next trip goes on from there the same way.
   const leftAtStop: Record<string, number> = {};
+  const onward = new Map<string, number[]>();
+  const placeKey = (t: GtfsData['trips'][number], stopId: string) => [t.service_id, t.block_id, t.route_id, t.direction_id ?? '', stopId].join('\u0000');
   for (const [id, t] of candidates) {
-    const own = merged.get(id) ?? rows.get(id);
-    if (absorbedInto.has(id) || !own?.length || !waitAt(t.route_id, own[own.length - 1].stop_id)) continue;
-    leftAtStop[t.route_id] = (leftAtStop[t.route_id] ?? 0) + 1;
+    const first = absorbedInto.has(id) ? undefined : rows.get(id)?.[0];
+    if (!first || !waitAt(t.route_id, first.stop_id)) continue;
+    const key = placeKey(t, first.stop_id);
+    (onward.get(key) ?? onward.set(key, []).get(key)!).push(secondsOf(first.departure_time || first.arrival_time) ?? -1);
+  }
+  for (const [id, t] of candidates) {
+    const own = absorbedInto.has(id) ? undefined : merged.get(id) ?? rows.get(id);
+    const last = own?.[own.length - 1];
+    if (!last || !waitAt(t.route_id, last.stop_id)) continue;
+    const arrives = secondsOf(last.arrival_time || last.departure_time) ?? Infinity;
+    if (onward.get(placeKey(t, last.stop_id))?.some(leaves => leaves >= arrives && leaves - arrives <= LEFT_APART_MAX_SECONDS)) leftAtStop[t.route_id] = (leftAtStop[t.route_id] ?? 0) + 1;
   }
   if (!absorbedInto.size) return { gtfs, joined: 0, byRoute: {}, leftAtStop };
 

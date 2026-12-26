@@ -14,6 +14,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Moving over a route card's chart no longer says "No trips" for hours when buses run**: the Shared stretch line is read at one stop, so it missed buses still on their way there (NJ Transit 551 before 6 AM); it's now left out for those hours.
 - **A route card's Shared stretch line no longer names a gap over an hour**: it now reads "Irregular", as a destination does (CTtransit 278 on weekday middays said "every 35 min, with one 257 min gap").
 - **At Pearson Terminal 1, the TTC's 52 shows how often it leaves for Lawrence Station**: it read “Irregular” because the TTC's file cuts each trip in two at Terminal 3 (the 952, 300 and 352 too).
+- **The TTC's 133 at Finch and Morningside no longer shows twice its morning buses, and the 54 at Rouge Hill GO shows its real late-night wait**: the TTC's file cuts those trips in two there.
 - **A map link with an agency open now opens where it was shared**: it jumped to the agency's centre at another zoom instead.
 
 ### Map and route behavior
