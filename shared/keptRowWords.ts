@@ -48,7 +48,7 @@ const hoursAreArrivals = (d: ShapeProperties, readAt: string | null | undefined)
 export interface TripWords { words: string; trips?: number; /** The one span a card row's 1 to 3 trips name, first hour to end, which can hide a break (oneSpanWords). */ span?: [number, number]; /** The runs of hours those trips are in, where they are known; none where the words give the whole period for want of them. */ hours?: Array<[number, number]> }
 
 /** CIV-6775's one form for a card row's 1 to 3 trips (Ryan, 2026-12-22: "3 trips from 3–7 PM"): one span, from the first trip's hour to the last's. */
-const oneSpanWords = (span: [number, number], trips: number): TripWords => ({ words: stopRunsOnlyText(formatPeriodRangeLong(...span), trips), trips, span, hours: [span] });
+const oneSpanWords = (span: [number, number], trips: number): TripWords => ({ words: stopRunsOnlyText(formatPeriodRangeLong(...span), trips), trips, span });
 
 /** The trips by hour in the stop card's words ("2 trips from 7–9 PM"), or the no-number word where there are none in the period. */
 export function tripsByHourWords(byHour: Record<number, number> | undefined, period: TimePeriod, noNumberWord: string, tripsAtStop?: number): string {
@@ -104,7 +104,7 @@ export function keptRowWords(feature: ShapeProperties, period: TimePeriod, noNum
 export function keptRowTrips(...args: Parameters<typeof stopRowTrips>): TripWords {
   const row = stopRowTrips(...args);
   const { hours, trips } = row;
-  return args[1] !== 'overnight' && hours && hours.length > 1 && trips != null && trips < MIN_CARD_ROW_DEPARTURES ? oneSpanWords([hours[0][0], hours[hours.length - 1][1]], trips) : row;
+  return args[1] !== 'overnight' && hours && hours.length > 1 && trips != null && trips < MIN_CARD_ROW_DEPARTURES ? { ...oneSpanWords([hours[0][0], hours[hours.length - 1][1]], trips), hours } : row;
 }
 
 function stopRowTrips(feature: ShapeProperties, period: TimePeriod, noNumberWord: string, atStop?: readonly [number, number, number], loneMinutes?: readonly number[], ownTripsAtStop?: number, countedLone: readonly number[] = []): TripWords {
