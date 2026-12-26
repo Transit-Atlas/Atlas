@@ -460,11 +460,11 @@ ok: true
    "name": "94 — Pickering / Square One",
    "figures": [
     "every 60–130 min",
-    "Irregular"
+    "every 55–63 min"
    ],
    "why": [
     "Midday: every 120 min (every 60–130 min), not every 15 min or better",
-    "Evening: every 63 min (Irregular), not every 15 min or better"
+    "Evening: every 63 min (every 55–63 min), not every 15 min or better"
    ],
    "first": "during the 5 AM hour",
    "last": "2:30 AM (after midnight)"

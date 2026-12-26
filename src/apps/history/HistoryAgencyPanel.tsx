@@ -8,6 +8,7 @@ import { buildRouteModeFilters, routeMatchesModeFilter, type RouteModeFilterKey 
 import { routesForYear } from '../../../shared/historyV2Reader';
 import { historyDayHasPeriods, historyDayPeriodValue, passesHistoryLimit, type HistoryView } from '../../../shared/historyYearMap';
 import Panel, { PanelBody } from '../../components/ui/Panel';
+import { SEARCH_RESULTS_PROPS } from '../../utils/searchRegion';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../utils/reportIssue';
 import ModeFilterPillRow from '../../components/ui/ModeFilterPillRow';
 import PanelEmpty from '../../components/ui/PanelEmpty';
@@ -121,7 +122,7 @@ export function HistoryAgencyPanel({
 
   return (
     // The agency card's placement: sidebar Panel, 80px from the top, the search bar's width.
-    <Panel sidebar enter data-report-anchor="true" className={frameClassName} style={frameStyle}>
+    <Panel {...SEARCH_RESULTS_PROPS} sidebar enter data-report-anchor="true" className={frameClassName} style={frameStyle}>
       {/* Header: the agency card's header block, with the route filter and mode pills inside it. */}
       <div className={CARD_HEADER_BLOCK}>
         <AgencyCardTop

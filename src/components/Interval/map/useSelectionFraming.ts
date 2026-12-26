@@ -85,7 +85,7 @@ export function useSelectionFraming(
       flownAgencyRef.current = selectedAgencySlug;
       const [lat, lon] = agency.center;
       const view = { center: [lon, lat] as [number, number], zoom: 12 };
-      moveMapView(map, 'user-pick', fromLink ? { jump: view } : { fly: { ...view, duration: MAP_MOVE_MS, essential: true } });
+      moveMapView(map, 'user-pick', fromLink ? { jump: view } : { fly: { ...view, duration: MAP_MOVE_MS } });
     }
   }, [selectedAgencySlug, agencies, mapLoaded, mapRef, initialMapCenter]);
 
@@ -233,8 +233,8 @@ export function useSelectionFraming(
       // Live's card (framePadding): the padding goes into the centre so the camera doesn't keep it for later fits
       // (routeFraming). The main map keeps its own fly until that change is reviewed for it.
       moveMapView(map, 'user-pick', { fly: framePadding
-        ? { center: paddedCenter(target.center, zoom, padding), zoom, duration: MAP_MOVE_MS, essential: true }
-        : { center: target.center, zoom, padding, duration: MAP_MOVE_MS, essential: true } });
+        ? { center: paddedCenter(target.center, zoom, padding), zoom, duration: MAP_MOVE_MS }
+        : { center: target.center, zoom, padding, duration: MAP_MOVE_MS } });
       fittedRouteRef.current = fitKey;
     }
   }, [selectedRoute, mapLoaded, layers, framePadding, frameCard, vehicleCardOpen, cardWait, mapRef, initialMapCenter, linkRouteKey]);
@@ -261,7 +261,6 @@ export function useSelectionFraming(
           center: [lon, lat],
           zoom: 16,
           duration: MAP_MOVE_MS,
-          essential: true,
         } });
       }
     }

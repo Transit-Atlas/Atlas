@@ -10,6 +10,7 @@ import type { PeriodKey } from '../../hooks/useIntervalStats';
 import type { HeadwayByHour } from '../../hooks/useAgencyData';
 import Pill from '../ui/Pill';
 import ExpandDialog, { ExpandButton } from '../ui/ExpandDialog';
+import DataTable from '../ui/DataTable';
 import LegendItem from '../ui/LegendItem';
 import { headwayEvery, runTimeAmount } from '../../utils/headwayText';
 import { SPARK_BAR_OPACITY, SparkBar, SparkColumns, type SparkColumn } from '../charts/SparkBar';
@@ -25,7 +26,7 @@ import { slowerDirectionKey } from '../../utils/slowerDirection';
 export { slowerDirectionKey };
 import { tripsPerHourAxisTicks, type AxisTick, hourBarEmphasis, hourChartLitPeriod, hourChartMaxFreq, sparklineBarHeight, sparklineFloorHeight } from '../../../shared/hourChartModel';
 import { countOf } from '../../../shared/overflowText';
-import { CLOSE_PLACES, closeLabel, FREQUENCY_LABEL, TRIPS_PER_HOUR_LABEL, EXPAND_SCHEDULE_LABEL, SCHEDULE_DIRECTION_LABEL, SCHEDULE_OVERVIEW_TITLE, ALL_PERIODS_SHOWN_NOTE } from '../../../shared/noticeCopy';
+import { CLOSE_PLACES, closeLabel, FREQUENCY_LABEL, TRIPS_PER_HOUR_LABEL, EXPAND_SCHEDULE_LABEL, SCHEDULE_DIRECTION_LABEL, SCHEDULE_OVERVIEW_TITLE, ALL_PERIODS_SHOWN_NOTE, TIME_LABEL } from '../../../shared/noticeCopy';
 export { tripsPerHourAxisTicks, sparklineBarHeight };
 
 /** Bar area height of the route card's compact sparkline, in px. The one place to change it. */
@@ -212,6 +213,14 @@ export function HeadwaySparkline({ underHeading = false, tripsByHour, byHour, st
   const valids = HOURS.map(h => displayedByHour[h]).filter((v): v is number => v != null);
   if (valids.length === 0) return null;
 
+  // Count charts (colorByHour) carry no frequency; the expanded view has its own readout.
+  const hourRows = expanded || colorByHour ? [] : HOURS.flatMap(hour => {
+    const headway = displayedByHour[hour];
+    const trips = tripsByHour?.[hour] ?? 0;
+    const figure = headway != null ? headwayEvery(headway) : trips > 0 ? countOf(trips, 'trip') : null;
+    return figure ? [{ hour, figure }] : [];
+  });
+
   // The route's fixed top when given (never below the tallest bar shown), else this series' busiest hour.
   const maxFreq = hourChartMaxFreq([displayedByHour], HOURS, scaleMaxFreq);
 
@@ -393,6 +402,20 @@ export function HeadwaySparkline({ underHeading = false, tripsByHour, byHour, st
       {(stackedLegend.length > 0 || reserveStackedLegendSpace) && (
         // CIV-3803: the clock times label the bars, so they sit directly under them and the branch names follow as a key.
         <ChartLegend items={stackedLegend} invisible={legendInvisible} />
+      )}
+      {hourRows.length > 0 && (
+        // CIV-7391: the card chart's figures for a screen reader, in the card's own words.
+        <div className="sr-only">
+          <DataTable
+            caption={title}
+            rows={hourRows}
+            rowKey={row => row.hour}
+            columns={[
+              { key: 'time', header: TIME_LABEL, rowHeader: true, sortable: false, cell: row => formatClock(row.hour * 60) },
+              { key: 'figure', header: FREQUENCY_LABEL, sortable: false, cell: row => row.figure },
+            ]}
+          />
+        </div>
       )}
       {expanded && !sharedMode && (
         // Screen-reader text only (no visible readout, no browser tooltip in the full-day view): the

@@ -606,7 +606,7 @@ done
 if [[ "$(git remote get-url origin 2>/dev/null)" =~ Transit-Atlas/Atlas(\.git)?$ ]]; then
   still_open="$(for i in "${todo[@]}"; do awk -F'|' '$2 == "open" { print $1 }' <<<"${GATE[$i]}"; done | paste -sd, -)"
   "$tsx" "$here/rule-status.ts" merged "$before" "$merged" --open "$still_open" || echo "The settled rules' Status lines weren't updated (above); the merge stands."
-  "$tsx" "$here/rule-status.ts" check || true
+  "$tsx" "$here/rule-status.ts" check --open "$still_open" || true
 fi
 for d in ${dropped[@]+"${dropped[@]}"}; do echo "$d" >&2; done
 if [ ${#bad[@]} -gt 0 ]; then

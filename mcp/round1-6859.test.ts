@@ -58,7 +58,7 @@ describe('MCP test round 1 (CIV-6859)', () => {
     expect(MCP_ANSWER_NOTES.onDemandNoRiderRules).toMatch(/a web search/);
   });
   it('#2070, #1811: asking which agency still says what Atlas can\'t do for any of them', () => {
-    expect(MCP_ANSWER_NOTES.routeNumberAsk).toMatch(/a late cut-off goes to 30 minutes at most/);
+    expect(MCP_ANSWER_NOTES.routeNumberAsk).toMatch(/a late cutoff goes to 30 minutes at most/);
     expect(MCP_ANSWER_NOTES.routeNumberAsk).toMatch(/can't tell which vehicle is the person's own/);
     expect(MCP_ANSWER_NOTES.vehiclesEach).toMatch(/list every vehicle.*last stop passed, how many minutes ago, and its next stop/);
   });

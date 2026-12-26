@@ -489,7 +489,7 @@ export async function routesByHours(agency: CatalogAgency, day: DayType, endsBef
     const span = await spanOf(r);
     const exactFirst = span?.first != null ? serviceClockMinutes(span.first) : null;
     // #1629 (CIV-5270): the last trip is read as the answer gives it too (span.last), so a route listed as ending 10:05 PM
-    // is never kept by one cut-off and left out by another (TTC 960 against 162 and 929 at "22:00").
+    // is never kept by one cutoff and left out by another (TTC 960 against 162 and 929 at "22:00").
     const exactLast = span?.last != null ? serviceClockMinutes(span.last) : null;
     const first = exactFirst ?? r.bounds.first, last = exactLast ?? r.bounds.last;
     if (endsBefore != null && !(last != null && last < endsBefore)) continue;

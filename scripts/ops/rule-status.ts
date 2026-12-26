@@ -2,11 +2,12 @@
 /**
  * CIV-7396: keeps the settled rules' Status: lines (ruleStatus.ts) true. Plain node 24 runs it.
  *
- *   node scripts/ops/rule-status.ts check [<Atlas-Internal checkout>] [--main <ref>]
+ *   node scripts/ops/rule-status.ts check [<Atlas-Internal checkout>] [--main <ref>] [--open CIV-1,CIV-2]
  *       compares every line with main; exit 1 when one is wrong. Atlas-Internal's daily job runs it. With no checkout
  *       named it reads GitHub's copy, since the shared checkout can be behind. (Closed items with unmerged work: CIV-7417.)
  *   node scripts/ops/rule-status.ts merged <before> <after> [--open CIV-1,CIV-2]
- *       after a merge: writes "on main since" for the items it finishes and pushes that to Atlas-Internal's main.
+ *       after a merge: writes "on main since" for the items it finishes and pushes that to Atlas-Internal's main. An item
+ *       in --open merged with something left, so its lines are named for a person to settle; check --open passes over them.
  *
  * Output can be public: it names files, lines and item numbers, never a rule's title.
  */
@@ -55,7 +56,7 @@ function writtenAt(internal: Git, file: string): Map<number, number> {
   return out;
 }
 
-export function wrongStatusLines(atlasDir: string, internalDir: string, main: string): string[] {
+export function wrongStatusLines(atlasDir: string, internalDir: string, main: string, held: readonly string[] = []): string[] {
   const atlas = gitIn(atlasDir), internal = gitIn(internalDir);
   const files = decisionFiles(internalDir).map(f => ({ ...f, lines: statusLines(f.text) }));
   if (!files.some(f => f.lines.length)) return [`no Status: line found in ${DIR}: the check can't read them`];
@@ -69,6 +70,7 @@ export function wrongStatusLines(atlasDir: string, internalDir: string, main: st
   const steps = open.length ? stepsOnMain(atlas, [`--since=${Math.min(...open.map(s => s.since))}`, main]) : [];
   for (const s of open) {
     const step = steps.find(m => m.at > s.since && m.items.includes(s.within ?? s.item.split(' ')[0]));
+    if (step && s.state === 'open' && held.includes(s.within ?? s.item.split(' ')[0])) continue;
     if (step) out.push(`${s.file}:${s.line} says ${s.item} ${s.state === 'open' ? 'is not on main' : 'has nothing to build'}, but ${s.within ?? s.item.split(' ')[0]} merged on ${step.date} (${step.sha}). If only a part did, name in brackets what is left`);
   }
   // A merge is written here before the manager pushes main, so GitHub's main can lack it for a day.
@@ -120,16 +122,23 @@ function writeMerged(dir: string, steps: readonly Merged[]): number {
   }
 }
 
+/** The lines still saying "not on main yet" for items that merged with something left open: the writer leaves them to a person. */
+const heldLines = (dir: string, held: readonly string[]): string[] => decisionFiles(dir)
+  .flatMap(f => statusLines(f.text).filter(s => s.state === 'open' && held.includes(s.within ?? s.item.split(' ')[0])).map(s => `${s.item} at ${f.file}:${s.line}`));
+
 if (ranDirectly(import.meta.url)) {
   const [what, a, b] = process.argv.slice(2);
   const atlasDir = resolve(import.meta.dirname, '../..');
+  const open = (arg('--open') ?? '').split(',').filter(Boolean);
   if (what === 'merged' && a && b) {
-    const open = (arg('--open') ?? '').split(',');
-    const steps = stepsOnMain(gitIn(process.cwd()), [`${a}..${b}`]).map(s => ({ ...s, items: s.items.filter(i => !open.includes(i)) }));
-    const n = inFreshCopy(atlasInternalDir(), dir => writeMerged(dir, steps));
-    console.log(n ? `Settled rules: ${n} Status line${n === 1 ? '' : 's'} now ${n === 1 ? 'says' : 'say'} "on main".` : 'Settled rules: no Status line waits for these items.');
+    const all = stepsOnMain(gitIn(process.cwd()), [`${a}..${b}`]);
+    const steps = all.map(s => ({ ...s, items: s.items.filter(i => !open.includes(i)) }));
+    const { n, held } = inFreshCopy(atlasInternalDir(), dir => ({ n: writeMerged(dir, steps), held: heldLines(dir, all.flatMap(s => s.items.filter(i => open.includes(i)))) }));
+    if (n) console.log(`Settled rules: ${n} Status line${n === 1 ? '' : 's'} now ${n === 1 ? 'says' : 'say'} "on main".`);
+    if (held.length) console.log(`Settled rules: merged but still open, so not changed: ${held.join(', ')}. If the rule itself is on main, run "node scripts/ops/rule-status.ts merged ${a} ${b}"; if not, name in brackets what is left.`);
+    if (!n && !held.length) console.log('Settled rules: no Status line waits for these items.');
   } else if (what === 'check') {
-    const compare = (dir: string) => wrongStatusLines(atlasDir, dir, arg('--main') ?? 'main');
+    const compare = (dir: string) => wrongStatusLines(atlasDir, dir, arg('--main') ?? 'main', open);
     const wrong = a && !a.startsWith('--') ? compare(resolve(a)) : inFreshCopy(atlasInternalDir(), compare);
     console.log(wrong.length ? `Settled rules' Status lines to correct (${wrong.length}):\n${wrong.map(w => `  - ${w}`).join('\n')}` : "Every settled rule's Status: line matches main.");
     process.exitCode = wrong.length ? 1 : 0;
