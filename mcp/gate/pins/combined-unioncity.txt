@@ -62,6 +62,21 @@ ok: true
      "every": "every 60 min"
     }
    }
+  },
+  {
+   "window": "Overnight (2–6 AM)",
+   "combined": {
+    "trips": 1,
+    "departures": 1,
+    "every": "too few trips for a regular frequency"
+   },
+   "eachRoute": {
+    "3 — Almaden": {
+     "trips": 1,
+     "departures": 1,
+     "every": "too few trips for a regular frequency"
+    }
+   }
   }
  ],
  "leaveTogether": [],

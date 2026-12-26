@@ -1,4 +1,4 @@
-import { routeDirectionOverrides } from '../../shared/routeCardDirectionGroups';
+import { routeDirectionOverrides, type RouteDirectionOverrides } from '../../shared/routeCardDirectionGroups';
 import { escapeRegExp } from '../../shared/escapeRegExp';
 import { groupAgencies } from '../../shared/agencyGroups';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
@@ -70,10 +70,10 @@ export async function searchAliases(): Promise<Map<string, string[]>> {
 /** An agency's own time zone from its config, or null (#1627). */
 export async function timeZoneOf(slug: string): Promise<string | null> { return (await store.meta()).get(slug)?.timezone ?? null; }
 
-/** CIV-4792: an agency's own direction words for a route (config directionLabels, by direction_id), the same lookup the route card makes (routeDirectionOverrides). */
-export async function directionLabelsOf(slug: string, routeShortName: string): Promise<Record<string, string> | undefined> {
-  const agencies = [{ slug, directionLabels: (await store.meta()).get(slug)?.directionLabels }];
-  return routeDirectionOverrides(agencies, slug, routeShortName).directionLabels;
+/** CIV-4792: an agency's own direction words (config directionLabels) and destinations (directionHeadsigns, CIV-6277) for a route, by direction_id: the route card's own lookup. */
+export async function directionOverridesOf(slug: string, routeShortName: string): Promise<RouteDirectionOverrides> {
+  const meta = (await store.meta()).get(slug);
+  return routeDirectionOverrides([{ slug, directionLabels: meta?.directionLabels, directionHeadsigns: meta?.directionHeadsigns }], slug, routeShortName);
 }
 
 /** The text with every character a regular expression reads as syntax escaped, so it matches itself (CIV-5339: the one escape the MCP's word matchers share). */
@@ -353,14 +353,16 @@ export async function agencyNotOnThisServer(query: string): Promise<{ name: stri
  * licence credit from its config's dataLicense (CIV-3102, #1897), then its feed publisher's (#1694: "Data provided by
  * 511.org"). Names are as the tools give them; a name may begin a longer line.
  */
-export async function creditsFor(names: readonly string[]): Promise<Array<{ label: string; href: string; linkText?: string | null; agencies: string[] }>> {
-  const out = new Map<string, { label: string; href: string; linkText?: string | null; agencies: string[] }>();
+/** `ownWords`: the licence sets both the sentence and what its link opens (Fairfax Connector). */
+export interface McpCredit { label: string; href: string; linkText?: string | null; ownWords?: boolean; agencies: string[] }
+export async function creditsFor(names: readonly string[]): Promise<McpCredit[]> {
+  const out = new Map<string, McpCredit>();
   for (const a of await store.catalog()) {
     if (!names.some(n => n === a.name || n.startsWith(`${a.name} |`))) continue;
     const c = agencyCredit(a);
     if (!c) continue;
-    // CIV-3192: the licence's name is the link's text (the feed publisher's line links whole).
-    for (const x of [{ label: c.text, href: c.url, linkText: c.licenceName }, ...(c.feedLink ? [{ label: c.feedLink.text, href: c.feedLink.href }] : [])]) {
+    // CIV-3192: the licence's name is the link's text (the feed publisher's line links whole). CIV-5282: a credit that doesn't name its licence links the words its licence says to.
+    for (const x of [c.wordsLink && !(c.licenceName && c.text.includes(c.licenceName)) ? { label: c.text, href: c.wordsLink.href, linkText: c.wordsLink.text, ownWords: true } : { label: c.text, href: c.url, linkText: c.licenceName }, ...(c.feedLink ? [{ label: c.feedLink.text, href: c.feedLink.href }] : [])]) {
       // CIV-5282: which agencies each credit is for, so it isn't given for another one the answer names.
       const key = `${x.label}|${x.href}`;
       const had = out.get(key);

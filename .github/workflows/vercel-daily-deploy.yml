@@ -373,6 +373,13 @@ jobs:
       ref: ${{ needs.deploy.outputs.sha }}
       report_only: true
     secrets: inherit
+  # CIV-7252: which Worker each address leads to, for the uptime check. Doesn't wait for the deploy: a failed one mustn't age the list.
+  worker-routes:
+    if: ${{ !inputs.check_only }}
+    uses: ./.github/workflows/worker-routes.yml
+    with:
+      report_only: true
+    secrets: inherit
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.

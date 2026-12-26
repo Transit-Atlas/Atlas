@@ -83,6 +83,8 @@ export const FIND_ROUTE_NUMBER_SHOWN = 10;
 export const MCP_RECENT_QUESTIONS_SHOWN = 10;
 /** CIV-5773 (Ryan picked: the last 5 versions by default, then "Show all versions"). */
 export const MCP_VERSIONS_SHOWN = 5;
+/** CIV-7289: how many of the most-called tools the MCP pages' Calls table shows before "Show more results". */
+export const MCP_TOOLS_SHOWN = 10;
 /** The most routes find_route lists for a route word several of an agency's routes share (CIV-4980: Brampton's five Zum routes); past FIND_ROUTE_SHOWN, so a family isn't cut to its first three. */
 export const FIND_ROUTE_FAMILY_MAX = 12;
 /** CIV-4982 (#1537): the farthest apart a station's platforms and bays may be and still be read as one station when a name matches them all (MiWay's Kipling Terminal platforms 3-14). */

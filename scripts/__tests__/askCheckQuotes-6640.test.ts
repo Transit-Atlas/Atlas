@@ -21,4 +21,26 @@ describe('ryanQuotes takes only words said to be his (CIV-6640)', () => {
     expect(ryanQuotes('Ryan said "keep both" on the call.')).toEqual(['keep both']);
     expect(ryanQuotes('Ryan, 2026-12-21, on the St. Clair card ("every 10"): "why 10"')).toEqual(['why 10']);
   });
+  it('a line we wrote and called "Ryan\'s line" is our draft, with or without a word in between', () => {
+    expect(ryanQuotes('**Ryan\'s line once it\'s live:** "Route 50 now says every 30 minutes."')).toEqual([]);
+    expect(ryanQuotes('**Ryan\'s line, once the counts are final:** "On about 270 routes, cards now show."')).toEqual([]);
+    expect(ryanQuotes('Ryan\'s new line: "Cards show both directions."')).toEqual([]);
+    expect(ryanQuotes('Ryan\'s final line is "Cards show both directions."')).toEqual([]);
+  });
+  it('still takes his answer after "Ryan\'s line", and his other words led by "Ryan\'s"', () => {
+    expect(ryanQuotes('Ryan\'s line was drafted; he answered "make it shorter".')).toEqual(['make it shorter']);
+    expect(ryanQuotes('Ryan\'s line went to him and he picked "1".')).toEqual(['1']);
+    expect(ryanQuotes('Ryan\'s reply to the line: "make it shorter"')).toEqual(['make it shorter']);
+    expect(ryanQuotes('Ryan\'s rule: "Hide the row when it has no trips"')).toEqual(['Hide the row when it has no trips']);
+  });
+  it('his words about a line on the page are his, not a line we wrote (CIV-7300)', () => {
+    expect(ryanQuotes('Ryan\'s words on line spacing: "make the rows tighter"')).toEqual(['make the rows tighter']);
+    expect(ryanQuotes('Ryan\'s note on line colour: "the line should be thicker"')).toEqual(['the line should be thicker']);
+    expect(ryanQuotes('Ryan\'s shared line pick: "drop the second line"')).toEqual(['drop the second line']);
+    expect(ryanQuotes('Ryan\'s line pick: "drop the second line"')).toEqual(['drop the second line']);
+  });
+  it('our draft is still left out with the quote straight after "line"', () => {
+    expect(ryanQuotes('Ryan\'s one line "Cards show both directions."')).toEqual([]);
+    expect(ryanQuotes('**Ryan\'s new line:** “Cards show both directions.”')).toEqual([]);
+  });
 });

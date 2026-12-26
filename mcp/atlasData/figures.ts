@@ -196,10 +196,15 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // `tripStarts` (the route's timetable starts that day, where the caller has them) also finds a trip in the middle of the day.
   const boardedOnly = shown == null && trips === 0 && !timetableOnly ? boardingIn(r.rows, period, tripStarts) : null;
   // CIV-7013: "no service" only where no bus leaves any stop then.
-  const stillLeaving = shown == null && trips === 0 && !timetableOnly && boardedOnly == null && !flagOnly ? mostLeavingAStop(r.rows, period) : 0;
-  const morningStarts = stillLeaving ? nextMorningStarts(tripStarts, period) : null;
-  const running = !stillLeaving ? null : morningStarts?.length
-    ? { shown: MCP_ANSWER_NOTES.timetableOnlyTrips, meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(Math.min(...morningStarts)), morningStarts.length) }
+  const uncounted = shown == null && trips === 0 && !timetableOnly && boardedOnly == null && !flagOnly;
+  const stillLeaving = uncounted ? mostLeavingAStop(r.rows, period) : 0;
+  // CIV-7221 (Atlas-Internal#2267): a trip the timetable starts then counts whether or not the rows hold a departure for it (AC Transit 701:
+  // 3:55 AM, before the 5 AM their hours start at); then no reason is given. One written past 6 AM of the next day (30:00) belongs to that
+  // next morning, so it counts only where the rows show buses still leaving stops then, as timetableOnlyRoutes lists it.
+  const starts = stillLeaving ? tripStarts : tripStarts?.filter(t => t < PERIOD_MINUTES.overnight.end) ?? null;
+  const morningStarts = uncounted ? nextMorningStarts(starts, period) : null;
+  const running = !stillLeaving && !morningStarts?.length ? null : morningStarts?.length
+    ? { shown: MCP_ANSWER_NOTES.timetableOnlyTrips, meaning: MCP_ANSWER_NOTES.timetableOnlyBoarding(serviceClock(Math.min(...morningStarts)), morningStarts.length, stillLeaving > 0) }
     : { shown: MCP_ANSWER_NOTES.stillRunning, meaning: MCP_ANSWER_NOTES.stillRunningAtStops(stillLeaving, morningStarts != null) };
   // CIV-5924 (Atlas-Internal#1790; accuracy first, manager's pick 1): a wait slower than every shown figure but in the same
   // grade (STM 1 weekday Midday: "every 4 min" beside a wait of 6, the card "every 4 min until 9:17 AM, then every 6 min")
@@ -217,7 +222,7 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
     // "every 9 min", both ≤10) gets no warning, so the meaning says where the faster figure runs, from the card's own lines.
     ...(!edge && !meaning && sameGradeBelowShown(shown, waitMinutes) ? sameGradeMeaning(shown!, waitMinutes!, cardLinesFor(r, period, context)) : {}),
     ...(edge ? { meaning: `Atlas grades this part of the day as ${headwayEvery(waitMinutes)}, not by the trips that run: ${startsOrStopsIn(r, period) ? PARTWAY_WORDS : 'its first trip in it comes well after it starts, or its last well before it ends'}${cardEdge ? ` (the card: ${cardEdge})` : !edgeWait(shown, waitMinutes) && filter.edgeText ? ` (${filter.edgeText})` : ''}, and Atlas counts the wait to the edge of the period (${formatPeriodRange(period)}). This is Atlas's rule, not a data error.` } : {}),
-    ...(!everyBus && waitBelowShown(shown, waitMinutes) ? { warning: `waitMinutes (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
+    ...(!everyBus && waitBelowShown(shown, waitMinutes) ? { warning: `The wait Atlas grades this part of the day by (${headwayEvery(waitMinutes)}) is more frequent than anything this route's list shows (${shown}). Give both figures and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.` } : {}),
     filter: reading.filter,
   };
 }
@@ -251,7 +256,7 @@ function sameGradeBelowShown(shown: string | null, waitMinutes: number | null): 
  */
 export function sameGradeMeaning(shown: string, wait: number, dirs: Parameters<typeof rangeWhereIn>[0]): { meaning?: string } {
   if (!dirs.some(d => d.lines.some(l => [...l.value.matchAll(/every (\d+)/g)].some(m => Number(m[1]) === wait)))) return {};
-  return { meaning: `waitMinutes (${headwayEvery(wait)}) is faster than the "${shown}" shown, in the same grade: ${rangeWhereIn(dirs, wait, Math.min(...minutesInShownText(shown)))}.` };
+  return { meaning: `The wait Atlas grades this part of the day by (${headwayEvery(wait)}) is faster than the "${shown}" shown, in the same grade: ${rangeWhereIn(dirs, wait, Math.min(...minutesInShownText(shown)))}.` };
 }
 
 /**
@@ -309,7 +314,7 @@ export function periodForAnswer(f: PeriodFigure): Omit<PeriodFigure, 'filter'> &
   // CIV-3847 (#2120): the map's filter can keep a route at a tier where the route has no wait of its own (Wichita 13
   // Saturday AM peak: kept at 60, shown "Irregular"); the answer says the two disagree, as the waitMinutes warning does.
   const keptWarning = keptAt != null && f.waitMinutes == null && !rest.warning
-    ? `The map's frequency filter keeps this route at ≤${keptAt} min in this part of the day, but waitMinutes has no figure and "shown" gives ${rest.shown}. Give both and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.`
+    ? `The map's frequency filter keeps this route at ≤${keptAt} min in this part of the day, but Atlas has no regular wait for it and the route's list shows ${rest.shown}. Give both and say they disagree; Atlas's figures don't say why, so don't give a cause or pick one.`
     : null;
   return { ...rest, ...(keptWarning ? { warning: keptWarning } : {}), ...(filter ? { filter: { wait: filter.wait, keptAt } } : {}) };
 }

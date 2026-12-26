@@ -13,6 +13,7 @@ import { DAY_TYPES, routeWeekdayDays, type DayType } from '../../shared/rules/da
 import { routeGroupKey } from '../../shared/routeGroupKey';
 import { readingPassesHeadwayFilter } from '../../shared/routeHeadwayFilter';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
+import { isOccasionalRoute } from '../../shared/irregularRoutes';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { modeLabel, effectiveMode } from '../../shared/modes';
 import type { ShapeProperties } from '../../shared/cardTypes';
@@ -138,6 +139,7 @@ export function summarize(r: RouteRows, slug: string): RouteSummary {
     rowFirsts: rowFirstsOf(r, runs),
     // #710: the weekdays it runs on, below five; Saturday/Sunday rows carry none.
     ...(() => { const weekdayDays = routeWeekdayDays(r.rows); return weekdayDays ? { weekdayDays } : {}; })(),
+    ...(isOccasionalRoute(r.rows) ? { occasional: true as const } : {}),
   };
 }
 
@@ -477,7 +479,7 @@ export async function allNightRoutesByHours(agency: CatalogAgency, day: DayType,
 }
 
 export async function routesByHours(agency: CatalogAgency, day: DayType, endsBefore: number | null, startsAfter: number | null, spanOf: (r: RouteSummary) => Promise<RouteSummary['span']> = async r => r.span, endsAfter: number | null = null) {
-  const out: Array<{ route: string; name: string | null; first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; runsAllNight?: true }> = [];
+  const out: Array<{ route: string; name: string | null; first: string | null; last: string | null; shorterTripsFirst?: ShorterTrip[]; runsAllNight?: true; occasional?: true }> = [];
   for (const r of await routeList(agency, day)) {
     if (!r.bounds) continue;
     // CIV-5510: a route that runs all night has no first trip to start after (first and last read null): named in allNightRoutes.
@@ -494,7 +496,7 @@ export async function routesByHours(agency: CatalogAgency, day: DayType, endsBef
     // CIV-5536 (Atlas-Internal#1721): "which routes run later than 1:30 AM" reads the last trip, as the answer gives it.
     if (endsAfter != null && !(last != null && last > endsAfter)) continue;
     if (startsAfter != null && !(first != null && startsAfterClock(first, startsAfter) > startsAfter)) continue;
-    out.push({ route: r.name, name: mapRouteName(agency, r.name, r.longName), first: span?.first ?? null, last: span?.last ?? null, ...shorterTripsOf(span), ...(span?.first == null && span?.last == null && runsThroughNight(r.night) ? { runsAllNight: true as const } : {}) });
+    out.push({ route: r.name, name: mapRouteName(agency, r.name, r.longName), first: span?.first ?? null, last: span?.last ?? null, ...shorterTripsOf(span), ...(span?.first == null && span?.last == null && runsThroughNight(r.night) ? { runsAllNight: true as const } : {}), ...(r.occasional ? { occasional: true as const } : {}) });
   }
   return out.sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
 }

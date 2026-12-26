@@ -7,7 +7,7 @@ ok: true
  "servedWithoutDepartures": [
   "7"
  ],
- "servedWithoutDeparturesNote": "Route 7 stops here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for it at this stop.",
+ "servedWithoutDeparturesNote": "Route 7 stops here, but Atlas has no departures of it from this stop on this day, so it gives no figure for it here. Say only that: never say why, or that it doesn't run that day.",
  "reads": "Departures at Cataraqui Centre Transfer Point, toward each destination, as the map's stop card shows them. Each figure is the typical wait inside the part of the day at this stop, not the wait to the part's edge and not the whole route's figure, so it can differ from route_frequency (#2025, CIV-5849).",
  "routes": [],
  "allRoutes": "Atlas has no departure times yet for this stop, so no combined figure for every route. Give each route's own figure and don't add them up.",

@@ -3,6 +3,7 @@ import { dropFeedSeconds } from '../parseGtfs.js';
 import { type AgencyIdPick, agencyIdPickLabel, filterGtfsByAgencyId, filterGtfsByAgencyName, filterGtfsByExcludedShortNames, filterGtfsToShortNames, filterGtfsByExcludedTripHeadsigns, nameTripsFromStopSigns, filterGtfsByRouteTypes, staleNonRevenueNoticeRoutes } from '../filterGtfs.js';
 import { synthesizeMissingDirections, synthesizeTripHeadsigns } from '../synthesize-directions.js';
 import { headsignsFromLongName } from '../transforms/long-name-destinations.js';
+import { headsignsFromSameStops } from '../transforms/same-stops-headsigns.js';
 import { mergeLetterSuffixBranches } from '../transforms/letter-suffix-branches.js';
 import { mergeNrtDayNightRoutes, sanitizeNrtFeed } from '../transforms/nrt-day-night.js';
 import { synthesizeLondonRouteNames } from '../transforms/london-route-names.js';
@@ -27,7 +28,7 @@ import { fixSiskiyouRoute5PmTrip } from '../transforms/siskiyou-route5-pm-trip.j
 import { fixStopTimes, type StopTimeFix } from '../transforms/stop-time-fixes.js';
 import { renameCalendarServices, type CalendarServiceRename } from '../transforms/calendar-service-renames.js';
 import { fixStopCoordinates, type StopCoordinateFix } from '../transforms/stop-coordinate-fixes.js';
-import { interpolateUntimedStops } from '../transforms/interpolate-untimed-stops.js';
+import { fillPartlyTimedStops, interpolateUntimedStops } from '../transforms/interpolate-untimed-stops.js';
 import { dropMnrExpressBusPairs } from '../transforms/mnr-bus-pairs.js';
 import { dropSameSlotSubsetTrips } from '../transforms/same-slot-subset-trips.js';
 import { relabelCtaSameWayLoops } from '../transforms/cta-loop-directions.js';
@@ -42,7 +43,7 @@ import type { CorrectionNotice } from '../../shared/correctionNotices.js';
 
 // WVU PRT publishes route geometry separately from the schedule feed.
 // Keep this agency-specific transform opt-in rather than changing shared shape handling.
-export type GtfsPreprocess = 'nrt-day-night' | 'nrt-cleanup' | 'london-route-names' | 'metrolink-shapes' | 'wvu-prt-shapes' | 'wvu-prt-line' | 'brantford-route-labels' | 'st-george-labels' | 'interpolate-untimed-stops' | 'mountain-line-frequency-fix' | 'santafe-pickup-schedule' | 'mnr-bus-pairs' | 'cta-loop-directions' | 'eugene-emx-patterns' | 'siskiyou-route5-pm-trip';
+export type GtfsPreprocess = 'nrt-day-night' | 'nrt-cleanup' | 'london-route-names' | 'metrolink-shapes' | 'wvu-prt-shapes' | 'wvu-prt-line' | 'brantford-route-labels' | 'st-george-labels' | 'interpolate-untimed-stops' | 'fill-partly-timed-stops' | 'mountain-line-frequency-fix' | 'santafe-pickup-schedule' | 'mnr-bus-pairs' | 'cta-loop-directions' | 'eugene-emx-patterns' | 'siskiyou-route5-pm-trip';
 
 /**
  * CIV-3747: an agency's preprocess setting is one step or a list of them (Eugene LTD: "eugene-emx-patterns" and
@@ -70,6 +71,10 @@ export interface GtfsTransformOptions {
   headsignFromLastStop?: boolean;
   /** CIV-5143: a code headsign reads the place in the route's full name, a loop reads none, a stop number leading a headsign goes (Bangor). */
   headsignFromLongName?: boolean;
+  /** CIV-7014: route ids whose trips with no headsign take the one the route's trips over the same stops carry (GPTC R4). */
+  headsignFromSameStops?: string[];
+  /** CIV-6277: route ids left as the feed has them: trips with no direction stay so, and partly timed stops aren't filled (St. Lawrence 71 until CIV-7174, Bangor A until CIV-7051). */
+  keepBlankDirections?: string[];
   /** CIV-4022: a trip is never named after a last stop closed to riders (a layover or garage: LA Metro, Duluth, Santa Barbara). */
   lastOpenStopNames?: boolean;
   /** CIV-3976: read stops by stop_code, for an agency switching its stop_ids to its codes (WMATA; transforms/stop-ids-from-codes.ts). */
@@ -365,6 +370,11 @@ export function normalizeGtfs(
     gtfs = result.gtfs;
     onStatus?.(`Untimed stops: interpolated ${result.filled} stop times between timepoints`);
   }
+  if (steps.has('fill-partly-timed-stops')) {
+    const result = fillPartlyTimedStops(gtfs, options?.keepBlankDirections);
+    gtfs = result.gtfs;
+    onStatus?.(`Partly timed stops: filled ${result.filled} stop times at stops the feed times on other trips of the same path`);
+  }
   if (options?.headsignFromLastStop) {
     // CIV-2999: before the bay merge and the headsign fill, which group trips by the names set here.
     const result = headsignsFromLastStop(gtfs);
@@ -384,6 +394,12 @@ export function normalizeGtfs(
   if (bays.mergedTrips > 0) onStatus?.(`Terminal bays: ${bays.mergedTrips} trips of ${bays.mergedPatterns} pattern(s) end at the other bay of their terminal (#754)`);
   // CIV-4022: agency-level, before the headsigns are filled from last stops; read again in phase 1 and shape selection.
   if (options?.lastOpenStopNames) gtfs = { ...gtfs, skipClosedLastStops: true };
+  if (options?.keepBlankDirections?.length) gtfs = { ...gtfs, keepBlankDirections: options.keepBlankDirections };
+  if (options?.headsignFromSameStops?.length) {
+    const result = headsignsFromSameStops(gtfs, options.headsignFromSameStops);
+    gtfs = result.gtfs;
+    if (result.renamed > 0) onStatus?.(`Destinations: ${result.renamed} trip(s) with no headsign take the one the same stops carry (CIV-7014)`);
+  }
   gtfs = synthesizeTripHeadsigns(gtfs);
   if (options?.headsignFromLongName) {
     // CIV-5143: after the last-stop fill, which is where Bangor's code names ("A - 300") come from.

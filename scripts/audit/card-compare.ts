@@ -18,7 +18,7 @@
  *             compared, outside tmp/ so a cloud run doesn't send them back
  * --out       the report folder (default tmp/card-compare/report; give each --shard its own)
  * A base checkout with no card-compare of its own gets a copy of this one. Exit 1 on any difference, error, agency not
- * compared, or kind with nothing compared.
+ * compared, or kind with nothing compared. An agency the release doesn't list yet is named and passes (CIV-7205).
  */
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -27,8 +27,8 @@ import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
-import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
-import { compareOutputs, emptyTally, excerpt, failures, KINDS, type Kind, type Line, type Tally } from './card-compare/diffOutputs';
+import { DEFAULT_R2_PUBLIC_URL, releaseMcpPrefix } from '../../shared/rules/paths';
+import { compareOutputs, emptyTally, excerpt, failures, KINDS, sortNoFile, type Kind, type Line, type Tally } from './card-compare/diffOutputs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..');
 const args = process.argv.slice(2);
@@ -144,11 +144,24 @@ for (let at = 0; at < slugs.length; at += batchSize) {
 }
 
 if (!kept) rmSync(dataDir, { recursive: true, force: true });
+// CIV-7205: an agency with no route file is a failure unless the release doesn't list it yet. With no list, none is taken as new.
+let unreleased: string[] = [];
+if (noFile.length) {
+  const list = await getText(`${DEFAULT_R2_PUBLIC_URL}/${releaseMcpPrefix(pointer.releaseId)}/manifest.json`);
+  if (list == null) skipped.push(...noFile.map(s => `${s} (no route file, and the release's agency list can't be read)`));
+  else {
+    const known = new Set((JSON.parse(local('index.json')) as { agencies: Array<{ slug: string }> }).agencies.map(a => a.slug));
+    const sorted = sortNoFile(noFile, new Set((JSON.parse(list) as { agencies: string[] }).agencies), known);
+    skipped.push(...sorted.failed);
+    unreleased = sorted.unreleased;
+  }
+}
 const why = failures(tally, kinds, skipped);
 const rows = kinds.map(k => `| ${k} | ${tally.compared[k] ?? 0} | ${tally.changed[k] ?? 0} |`);
 const examples = tally.examples.map(e => { const [b, c] = excerpt(e.base, e.change); return `### ${e.kind}: ${e.slug}\n\n\`${e.key}\`\n\n- base: ${JSON.stringify(b)}\n- change: ${JSON.stringify(c)}\n`; });
 const report = [`# card-compare: ${why.length ? 'DIFFERENT or incomplete' : 'no differences'}`, '',
   `Release ${pointer.releaseId}; ${slugs.length} agencies asked, ${noFile.length} with no published file, ${skipped.length} not compared.`,
+  ...(unreleased.length ? ['', `Not compared, not in this release yet: ${unreleased.join(', ')}.`] : []),
   '', '| Output | Compared | Differ |', '|---|---|---|', ...rows, '',
   ...(why.length ? ['## Why', '', ...why.map(w => `- ${w}`), ''] : []), ...(examples.length ? ['## Examples', '', ...examples] : [])].join('\n');
 writeFileSync(join(outDir, 'report.md'), report);

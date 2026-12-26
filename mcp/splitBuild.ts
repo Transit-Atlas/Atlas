@@ -80,7 +80,7 @@ export function indexEntryOf(a: McpAgency, byDay: Partial<Record<DayType, RouteS
     if (routes.length) days[d] = routes.map(r => {
       const readings = PERIOD_KEYS.map(k => { const f = r.figures[k]; return [k, hasPeriodWait(f) ? f.filter! : { wait: null, breaks: 0 }] as const; });
       const breaks = Object.fromEntries(readings.filter(([, f]) => f.breaks).map(([k, f]) => [k, f.breaks]));
-      return { route: r.name, name: r.longName, mode: r.mode, wait: Object.fromEntries(readings.map(([k, f]) => [k, f.wait])), ...(Object.keys(breaks).length ? { breaks } : {}) };
+      return { route: r.name, name: r.longName, mode: r.mode, wait: Object.fromEntries(readings.map(([k, f]) => [k, f.wait])), ...(Object.keys(breaks).length ? { breaks } : {}), ...(r.occasional ? { occasional: true as const } : {}) };
     });
   }
   const railRoutes = (byDay.Weekday ?? []).filter(r => RAIL_MODE_LABELS.has(r.mode)).length;

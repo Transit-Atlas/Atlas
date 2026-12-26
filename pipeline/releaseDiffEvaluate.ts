@@ -18,6 +18,8 @@ export interface AgencyGateInput {
   service?: ServiceWindow;
   /** Reprocess refuses agencies with no readable live artifact; refresh and publish allow them. */
   allowMissingLive: boolean;
+  /** CIV-7203: the live release lists this agency, so it has a live file whether or not it can be read. */
+  inLiveRelease?: boolean;
   home?: AgencyHome;
 }
 
@@ -54,7 +56,10 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   // live artifact from before route schema v2: report it as added and skip
   // the before/after diff, which would compare against nothing or stale data.
   const legacyLive = !!input.live && input.live.schemaVersion == null && next.schemaVersion != null;
-  if ((!input.live && input.allowMissingLive) || legacyLive) {
+  // CIV-7203: a live file that should be there and can't be read is no new agency: hold, with nothing to compare.
+  if (!input.live && input.inLiveRelease) {
+    flags.push(flag(slug, 'live-missing', 'red', 'the live release lists this agency but its live file can\'t be read, so nothing can be compared'));
+  } else if ((!input.live && input.allowMissingLive) || legacyLive) {
     flags.push(flag(slug, 'added', 'yellow', legacyLive
       ? 'live artifact predates route schema v2; treated as new, no before/after diff'
       : 'no live artifact to compare with (new to this release); no before/after diff'));
@@ -230,11 +235,14 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
   if (end && /^\d{8}$/.test(end) && end < todayYmd) {
     const unchanged = !!live && live.contentHash === next.contentHash;
     const pinned = !!live && input.service?.pinnedExpiry === end;
+    const usual = !!live && input.service?.usualAfterEnd === end;
     flags.push(unchanged
       ? flag(slug, 'expired', 'yellow', `service ended ${end}; output unchanged from live`)
       : pinned
         ? flag(slug, 'expired', 'yellow', `service ended ${end}; this exact feed is pinned (expiredFeedPin)`)
-        : flag(slug, 'expired', 'red', `service ended ${end}, before today (${todayYmd})`));
+        : usual
+          ? flag(slug, 'expired', 'yellow', `service ended ${end}; its usual week replaces the holiday or break week on show (CIV-6242)`)
+          : flag(slug, 'expired', 'red', `service ended ${end}, before today (${todayYmd})`));
   }
   const start = input.service?.start ?? null;
   if (start && /^\d{8}$/.test(start) && start > todayYmd) {
@@ -350,6 +358,8 @@ export async function evaluateRun(options: {
   todayYmd: string | ((slug: string) => string);
   allowMissingLive: boolean;
   getHiddenLive?: (slug: string) => Promise<ArtifactSummary | null>;
+  /** CIV-7203: the agencies the live release lists (liveReleaseAgencies). */
+  liveListed?: ReadonlySet<string>;
   /** Outputs already produced earlier in the same run (refresh gates one agency at a time). */
   extraPeers?: GatePeer[];
   concurrency?: number;
@@ -379,7 +389,7 @@ export async function evaluateRun(options: {
         if (summary) outside.push({ slug, summary });
       }
       flags.push(...evaluateAgency(
-        { slug: candidate.slug, live, next: candidate.next, service: candidate.service, allowMissingLive: options.allowMissingLive, home: candidate.home },
+        { slug: candidate.slug, live, next: candidate.next, service: candidate.service, allowMissingLive: options.allowMissingLive, inLiveRelease: options.liveListed?.has(candidate.slug), home: candidate.home },
         [...runPeers, ...outside, ...hiddenPeers],
         typeof options.todayYmd === 'function' ? options.todayYmd(candidate.slug) : options.todayYmd,
       ));

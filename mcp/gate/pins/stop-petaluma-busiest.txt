@@ -110,7 +110,7 @@ ok: true
   "302",
   "303"
  ],
- "servedWithoutDeparturesNote": "Routes 302, 303 stop here, but no trip leaves from this stop on this day (often because the trips end here), so Atlas gives no figure for them at this stop.",
+ "servedWithoutDeparturesNote": "Routes 302, 303 stop here, but Atlas has no departures of them from this stop on this day, so it gives no figure for them here. Say only that: never say why, or that they don't run that day.",
  "allRoutes": {
   "stops": [
    {

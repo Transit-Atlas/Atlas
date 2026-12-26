@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "endsBefore": "10 PM",
  "routesOnDay": 11,
- "count": 11,
+ "count": 7,
  "routes": [
   {
    "route": "2",
@@ -43,6 +43,14 @@ ok: true
    "last": "6 PM"
   },
   {
+   "route": "501",
+   "name": "501 — Petaluma High and Junior High",
+   "first": "6:45 AM",
+   "last": "3:44 PM"
+  }
+ ],
+ "occasionalRoutes": [
+  {
    "route": "301",
    "name": "301 — KJHS/CGHS AM",
    "first": "7:18 AM",
@@ -65,14 +73,9 @@ ok: true
    "name": "311 — Casa Grande High and Kenilworth Junior High",
    "first": "7:10 AM",
    "last": "3:45 PM"
-  },
-  {
-   "route": "501",
-   "name": "501 — Petaluma High and Junior High",
-   "first": "6:45 AM",
-   "last": "3:44 PM"
   }
  ],
+ "occasionalNote": "The occasional routes listed apart from the rest also fit: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "no end date",
  "scheduleValidThroughNote": "Say with the figures that the agency's schedule gives no end date.",

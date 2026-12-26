@@ -39,6 +39,19 @@ export interface Projected {
   perpM: number;
 }
 
+/**
+ * Whether a run on a loop (a line ending where it starts) is first seen parked where the line ends: the bus waiting to set off stands on
+ * the line's last metres as well as its first, and read there every later position runs backwards, so the whole run was lost.
+ * Only a run that then goes out along the line's first half counts; one first seen on its way in stays at the end.
+ */
+function loopStart(samples: PositionSample[], pattern: Pattern): boolean {
+  const { shape } = pattern, first = samples[0] && projectOntoShape(shape, samples[0].lat, samples[0].lon);
+  if (!first || first.along < shape.total - 300) return false;
+  const start = projectOntoShape(window(shape, 0, 300), samples[0].lat, samples[0].lon);
+  if (!start || start.perpDistM > 150) return false;
+  return samples.some(s => { const p = projectOntoShape(shape, s.lat, s.lon); return !!p && p.perpDistM <= 50 && p.along > 300 && p.along < shape.total / 2; });
+}
+
 /** Sub-shape covering [from, to] metres along, with its cumulative offset. */
 function window(shape: Shape, from: number, to: number): Shape {
   let i = 0;
@@ -50,13 +63,14 @@ function window(shape: Shape, from: number, to: number): Shape {
 
 export function projectRun(samples: PositionSample[], pattern: Pattern): Projected[] {
   const out: Projected[] = [];
-  let hint: number | null = null;
+  const loop = loopStart(samples, pattern);
+  let hint: number | null = loop ? 0 : null;
   for (const s of samples) {
     // Search near the previous position first (samples are ~1 min apart); fall back to the whole shape.
     let p: ShapeProjection | null = null;
     if (hint != null) {
       p = projectOntoShape(window(pattern.shape, hint - 300, hint + 2000), s.lat, s.lon);
-      if (p && p.perpDistM > 50) p = null;
+      if (p && p.perpDistM > (loop && hint === 0 ? 150 : 50)) p = null;
     }
     p ??= projectOntoShape(pattern.shape, s.lat, s.lon);
     if (!p) continue;

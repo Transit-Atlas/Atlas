@@ -141,8 +141,10 @@ async function liveAgency(a: Parameters<typeof data.routeIdNames>[0]) {
   // and the ranking name the same routes (MBTA SL1, not 741; Mattapan, which the stored number-only list leaves out).
   // CIV-5493 (Atlas-Internal#1703): read for every agency, not only where the stored list is a list: the stored reading
   // tries route numbers only, so a letter-named filter (SF Muni's J, K, L, M, N, T) found none and fell back to "every route".
+  // CIV-7235 (Atlas-Internal#2278): with the ones out for a break, which the schedule doesn't have (MiWay's 126 and 135 over the holidays).
+  const stopped = coverage ? await data.stoppedRouteIdNames(a).catch(() => []) : [];
   const recorded = coverage
-    ? recordedRouteNames(a.slug, await data.routeIdNames(a).catch(() => new Map())) ?? coverage.routes
+    ? recordedRouteNames(a.slug, new Map([...stopped, ...await data.routeIdNames(a).catch(() => new Map())])) ?? coverage.routes
     : undefined;
   // Each answer states what Live has recorded for the agency (CIV-1860, Ryan: "mention the limits right now if applicable").
   const limits = coverage ? coverageLimits(coverage, manifest?.routes.length ?? 0, undefined, recorded) : undefined;

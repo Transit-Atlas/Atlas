@@ -5,7 +5,7 @@ ok: true
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
  "answerMustCover": "Your answer must name every route in these groups, each with its count: 13 with some trips but no regular frequency. Check your answer against these counts before you give it.",
- "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. Its waitMinutes is the typical wait, and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are in leftOutByRule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
+ "figureNote": "Give each route's schedule, in its own words and times. A row's map is how Atlas's map colours and filters the route: give it only when asked about the map. The wait on it is the typical wait, and meeting is counted on that typical-wait basis, less any route whose longer waits fail the map's filter (those are listed as left out by the rule): give its count as today's typical-wait count, never as the same measure as network_history's slowest-wait counts for past years.",
  "routesOnDay": 44,
  "routesRunningInPeriod": 27,
  "routesWithSomeTripsOnly": 13,

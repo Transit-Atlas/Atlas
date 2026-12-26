@@ -156,6 +156,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ATLAS_SKIP_INTERNAL_TESTS: '1'   # CIV-4572: a job never gets Atlas-Internal, since what it makes is public
         run: bash scripts/ops/merge-check-tag-message.sh "$RUNNER_TEMP/tag-message.txt"
+      - name: Read the dry runs it asked for (read-only)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if grep -q '^dry-run=' "$RUNNER_TEMP/tag-message.txt"; then
+            bash scripts/ops/cloud-job-dry-run.sh "$RUNNER_TEMP/tag-message.txt"
+          fi
       - name: Read the feeds it asked for (read-only)
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -165,13 +172,6 @@ jobs:
         run: |
           if grep -q '^feed=' "$RUNNER_TEMP/tag-message.txt"; then
             node_modules/.bin/tsx scripts/ops/cloud-job-feeds.ts "$RUNNER_TEMP/tag-message.txt"
-          fi
-      - name: Read the dry runs it asked for (read-only)
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if grep -q '^dry-run=' "$RUNNER_TEMP/tag-message.txt"; then
-            bash scripts/ops/cloud-job-dry-run.sh "$RUNNER_TEMP/tag-message.txt"
           fi
       - id: wants
         run: if grep -q '^browser=1$' "$RUNNER_TEMP/tag-message.txt"; then echo "browser=1" >> "$GITHUB_OUTPUT"; fi

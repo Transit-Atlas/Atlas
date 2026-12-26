@@ -8,6 +8,7 @@ import { type DayType } from '../../shared/rules/days';
 import { stopsOf } from './branches';
 import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
 import { agencyNamedAsRoute, agencyOwnNameNote, findRoute, routeInOtherFileNote, routeList } from './routes';
+import { stoppedRouteNote } from './stoppedRoutes';
 import { DAY_TYPES } from '../../shared/rules/days';
 import { agencyTodayIso } from '../nowClock';
 import { routeName } from '../routeName';
@@ -43,22 +44,41 @@ export async function noStopAnswer<E extends object>(agency: CatalogAgency, stop
 }
 
 /**
+ * CIV-7155: the days Atlas lists the line with these route IDs, each with the IDs it goes by that day. A line can go by another ID on another
+ * day (Hamilton's 10: 5829 on weekdays and Saturdays, 5934 on Sundays), so every ID of a row that shares one counts.
+ */
+export async function daysOfRoute(agency: CatalogAgency, routeIds: readonly string[]): Promise<Map<DayType, string[]>> {
+  const lists = await Promise.all(DAY_TYPES.map(async day => [day, await routeList(agency, day)] as const));
+  const keys = new Set(lists.flatMap(([, rows]) => rows.filter(r => r.routeIds.some(id => routeIds.includes(id))).map(r => r.key)));
+  return new Map(lists.map(([day, rows]) => [day, rows.filter(r => keys.has(r.key)).flatMap(r => r.routeIds)] as const).filter(([, ids]) => ids.length));
+}
+
+/** The words for a route Atlas has no figures for on the day asked but has on others (`has`), or null where it has none on those either. */
+export async function otherDaysNote(agency: CatalogAgency, route: string, day: DayType, has: (day: DayType) => boolean | Promise<boolean>): Promise<string | null> {
+  const days: DayType[] = [];
+  for (const d of DAY_TYPES) if (d !== day && await has(d)) days.push(d);
+  return days.length ? MCP_ANSWER_NOTES.routeOnOtherDays(route, agency.name, day, days, day === 'Weekday' ? await holidayWeekRead(agency) : null) : null;
+}
+
+/**
  * #2273 (CIV-4431): the answer when a route isn't found on the day asked. A route Atlas has on other days says which,
  * and never that those are the only days it runs (#2216: in a week with a public holiday, a route that runs on one weekday can be missing); one on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
  * or an ended one isn't in it, rather than reading as a route that doesn't exist.
+ * CIV-6292: a route out for a break says so first, with the day it's back.
  * CIV-5614: kept here, beside closestRouteNames, so routes.ts and closestNames.ts don't import each other.
  */
 export async function routeNotFoundNote(agency: CatalogAgency, route: string, day: DayType, validThrough: string | null): Promise<string> {
+  const stopped = await stoppedRouteNote(agency, route);
+  if (stopped) return stopped;
   const other = await routeInOtherFileNote(agency, route, day);
   if (other) return other;
   const ownAgency = await agencyNamedAsRoute(agency, route);
   if (ownAgency) return MCP_ANSWER_NOTES.routeIsAgency(route, agency.name, ownAgency.name);
   const ownName = await agencyOwnNameNote(agency, route);
   if (ownName) return ownName;
-  const days: DayType[] = [];
-  for (const d of DAY_TYPES) if (d !== day && findRoute(await routeList(agency, d), route)) days.push(d);
+  const otherDays = await otherDaysNote(agency, route, day, async d => findRoute(await routeList(agency, d), route) != null);
+  if (otherDays) return otherDays;
   const holidayWeek = await holidayWeekRead(agency);
-  if (days.length) return MCP_ANSWER_NOTES.routeOnOtherDays(route, agency.name, day, days, day === 'Weekday' ? holidayWeek : null);
   // CIV-5280 (Atlas-Internal#1639): a schedule that has ended is not "current" (Simi Valley Transit, ended 2025-06-01).
   const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < agencyTodayIso(agency.slug, agency.timezone);
   const through = validThrough ? ` (valid through ${validThrough})` : '';

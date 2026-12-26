@@ -1,11 +1,12 @@
 name: "Monitor: uptime check"
 
 # CIV-3834 (from CIV-3833, Ryan: "Is there more free tools we should be using for Atlas?"): every 15 minutes, one
-# read-only GET each to the site, the public data bucket, the hosted MCP and atlas-live-read. A check that fails twice
+# read-only GET each to the site and beta (address and Worker), the public data bucket, the hosted MCP and atlas-live-read. A check that fails twice
 # running opens one GitHub issue (or updates the open one when what's down changes) and closes it on recovery.
 # Secrets: ATLAS_INTERNAL_ISSUES_TOKEN, for the one uptime issue in the private issues repo (CIV-4572). GitHub can run schedules late (CIV-3277),
 # so this catches outages that last, not blips.
 # CIV-5463: it also lists each Live recorder feed's newest snapshot (read-only R2 keys) and flags one silent for 2 hours in service hours.
+# CIV-7195: it also reads www's DNS record, which no bot check stands in front of (scripts/ops/siteDns.ts).
 # CIV-4015: no `schedule:` here. GitHub fired 2 of ~190 scheduled runs in two days, so the Cloudflare Worker
 # workers/daily-deploy-cron starts this every 15 minutes through workflow_dispatch with dry_run false.
 
@@ -21,6 +22,7 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: read # CIV-7252: the list the daily deploy saved
 
 concurrency:
   group: uptime-check
@@ -37,6 +39,21 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      # CIV-7252: which Worker each address leads to, saved by worker-routes.yml from main. Without it, or with an old one, the
+      # check alerts wherever Cloudflare's bot check hides the page, so a failure here isn't hidden.
+      - name: Fetch the saved list of where each address leads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for try in 1 2 3; do
+            id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=worker-routes&per_page=50" \
+              --jq '[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == "main")] | sort_by(.created_at) | last | .id // empty') || id=""
+            if [ -n "$id" ] && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/routes.zip" \
+              && unzip -p "$RUNNER_TEMP/routes.zip" worker-routes.json > "$RUNNER_TEMP/worker-routes.json"; then exit 0; fi
+            rm -f "$RUNNER_TEMP/worker-routes.json"
+            sleep 10
+          done
+          echo "::warning::No saved list of where each address leads."
       - name: Check each part answers
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -45,6 +62,7 @@ jobs:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          WORKER_ROUTES_FILE: ${{ runner.temp }}/worker-routes.json
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
         run: |
           if [ "$DRY_RUN" = "true" ]; then npx tsx scripts/ops/uptime-check.ts --dry-run; else npx tsx scripts/ops/uptime-check.ts; fi
