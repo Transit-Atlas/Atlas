@@ -1,9 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error plain .mjs script, no types
-import { distance } from '../research/coverage-grid/src/coverage.mjs';
-// @ts-expect-error plain .mjs script, no types
-import { pointGrid } from '../research/coverage-grid/src/grid.mjs';
 import { LINEAR_PROJECT, LINEAR_TEAM } from '../../shared/linearClient';
 import { parseGtfsCsv, serviceWindow, windowedDepartureTimes } from '../audit/auditFeeds';
 import { increment, tierRank } from '../audit/auditShared';
@@ -143,26 +139,6 @@ describe('CIV-5349: the Toronto hour and date read through the shared localHour 
     for (const path of ['scripts/research/streetcar-speeds.ts', 'scripts/research/streetcar-headways.ts']) {
       expect(source(path), path).not.toMatch(/function torontoHour|new Intl\.DateTimeFormat/);
     }
-  });
-});
-
-describe('CIV-5349: coverage-grid keeps one haversine and no dead exports', () => {
-  it('distance gives the metres the grid\'s own copy gave', () => {
-    expect(distance([-79.4, 43.7], [-79.3, 43.8])).toBe(13717.187209731559);
-    expect(distance([-79.38, 43.65], [-79.381, 43.651])).toBe(137.2500608654037);
-    expect(distance([0, 0], [0, 0])).toBe(0);
-    expect(distance([-122.4, 37.8], [-73.9, 40.7])).toBe(4135564.7405409846);
-  });
-  it('pointGrid finds the points within a straight-line distance', () => {
-    const grid = pointGrid([[-79.38, 43.65], [-79.381, 43.651], [-79.3, 43.8]]);
-    expect(grid.near([-79.38, 43.65], 200).sort()).toEqual([0, 1]);
-    expect(grid.near([-79.38, 43.65], 100)).toEqual([0]);
-  });
-  it('bundles.mjs exports only US_STATE_FIPS, and the removed exports stay removed', () => {
-    expect([...source('scripts/research/coverage-grid/src/bundles.mjs').matchAll(/^export (?:const|function) (\w+)/gm)].map(m => m[1])).toEqual(['US_STATE_FIPS']);
-    const coverage = source('scripts/research/coverage-grid/src/coverage.mjs');
-    expect(coverage).not.toMatch(/calculateReport|populationAreas|MAP_FILTER_PERIODS/);
-    expect(source('scripts/research/coverage-grid/src/grid.mjs')).not.toMatch(/export function metres/);
   });
 });
 

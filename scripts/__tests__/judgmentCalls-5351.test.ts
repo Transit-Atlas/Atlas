@@ -95,7 +95,7 @@ describe('getJson (one retrying fetch; each caller sets its own count and error 
   });
 });
 
-describe('the region-to-country table (coverage-grid reads it)', () => {
+describe('the region-to-country table (the coverage study in Atlas-Population reads it)', () => {
   it('maps Newfoundland and Labrador, the province\'s official name, to Canada', () => {
     expect(countryForRegion('Newfoundland and Labrador')).toBe('Canada');
     expect(countryForRegion('Newfoundland')).toBe('Canada');
