@@ -27,11 +27,13 @@ function sources(dir: string): string[] {
   return out;
 }
 
-const RULES: Array<{ what: string; pattern: RegExp; /** Checked in the pipeline too, which writes stretchMeta. */ pipeline?: true }> = [
+const RULES: Array<{ what: string; pattern: RegExp; /** Checked in the pipeline too, which writes stretchMeta. */ pipeline?: true; /** The one file allowed it, where not measuringStop. */ home?: string }> = [
   { what: "a stretchMeta slot read directly (stretchMeta.main / .tails)", pattern: /stretchMeta\s*\)?\s*\??\.\s*(main|tails)\b/ },
   { what: 'stretchMeta taken into a variable to read its slots', pattern: /=\s*[\w.?]*\bstretchMeta\b\s*(as\b[^;=]*)?;?\s*$/ },
   // CIV-6986: one reader for the stop a row is read at.
   { what: "a row's stop read off its stretch (rowStretch(row).refStop)", pattern: /\browStretch\b[^;]*\?*\.refStop\b|\browStretch\b[^;]*\brefStop\??:/, pipeline: true },
+  // CIV-6987: one count of a row's own trips in a part of the day (ownTripsInPeriod, shared/routeRuns.ts).
+  { what: "a row's own trips in a period counted without ownTripsInPeriod", pattern: /\b(departuresInPeriodClockHours|ownDeparturesIn)\(\[?\{ departuresByHour: [^}]*ownDeparturesByHour \?\?/, home: 'shared/routeRuns.ts' },
 ];
 
 const offending = (text: string, pattern: RegExp) => text.split('\n')
@@ -47,10 +49,10 @@ describe('measuring stop guard (CIV-3513)', () => {
     expect(files.some(f => f.rel === MODULE)).toBe(true);
   });
 
-  for (const { what, pattern, pipeline: inPipeline } of RULES) {
-    it(`no ${what} outside ${MODULE}`, () => {
+  for (const { what, pattern, pipeline: inPipeline, home = MODULE } of RULES) {
+    it(`no ${what} outside ${home}`, () => {
       const hits = [...files, ...(inPipeline ? pipeline : [])]
-        .filter(f => f.rel !== MODULE && !CARRIERS.has(f.rel))
+        .filter(f => f.rel !== home && !CARRIERS.has(f.rel))
         .flatMap(f => offending(f.text, pattern).map(({ line, n }) => `${f.rel}:${n}: ${line.trim()}`));
       expect(hits).toEqual([]);
     });
@@ -63,6 +65,8 @@ describe('measuring stop guard (CIV-3513)', () => {
       "  const meta = f.stretchMeta;",
       "  const ref = (rowStretch(d) as { refStop?: string | null } | null)?.refStop;",
       "  const stop = rowStretch(d)?.refStop, buses = 0;",
+      "  return departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour ?? {} }], part);",
+      "  const buses = ownDeparturesIn({ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour } as ShapeProperties, period);",
       "    const meta = row.stretchMeta as { main?: StretchSlot | null } | undefined;",
     ];
     for (const copy of copies) expect(RULES.some(r => r.pattern.test(copy)), copy).toBe(true);
