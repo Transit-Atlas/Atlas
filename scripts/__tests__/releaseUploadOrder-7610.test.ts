@@ -42,9 +42,27 @@ describe.each(RUNS)('$file', ({ file, upload, publish, build }) => {
   });
 });
 
-it("Monday's refresh is told apart by naming no agencies, and the daily check waits when today's release is out", () => {
-  expect(read('.github/workflows/refresh-feeds.yml')).toContain('[ -n "${AGENCIES_INPUT// /}" ] || args+=(--full-refresh)');
-  expect(read('.github/workflows/daily-feed-check.yml')).toContain("if: steps.limit.outputs.held != 'true' && steps.peek.outputs.paused != 'true'");
+describe("the daily limit in refresh-feeds.yml", () => {
+  const yml = read('.github/workflows/refresh-feeds.yml');
+  const step = yml.slice(yml.indexOf('- name: Check no release went out today'));
+  const script = step.slice(step.indexOf('run: |\n') + 7, step.indexOf('\n\n')).replace(/^ {10}/gm, '');
+  /** What the step passes to the limit, for these inputs and whoever started the run. */
+  const passes = (env: Record<string, string>) => execFileSync('bash', ['-c', `npm() { echo "$*"; }\n${script}`], { encoding: 'utf8', env: { ...process.env, AGENCIES_INPUT: '', WRONG_SERVICE: '', ...env } }).trim();
+  const plain = 'run release-day-limit --';
+
+  it('lets only the weekly refresh our own job starts go every time', () => {
+    expect(passes({ STARTED_BY: 'github-actions[bot]' })).toBe(`${plain} --weekly-refresh`);
+    expect(passes({ STARTED_BY: 'someone' })).toBe(plain);
+    expect(passes({ STARTED_BY: 'someone', WRONG_SERVICE: 'CIV-7604' })).toBe(`${plain} --wrong-service CIV-7604`);
+    // The daily feed check starts its refreshes with the same token, and names agencies.
+    expect(passes({ STARTED_BY: 'github-actions[bot]', AGENCIES_INPUT: 'ttc yrt' })).toBe(plain);
+    expect(step).toContain('STARTED_BY: ${{ github.actor }}');
+    expect(read('.github/workflows/refresh-monday.yml')).toContain('GH_TOKEN: ${{ github.token }}');
+  });
+
+  it("makes the daily check wait when today's release is out", () => {
+    expect(read('.github/workflows/daily-feed-check.yml')).toContain("if: steps.limit.outputs.held != 'true' && steps.peek.outputs.paused != 'true'");
+  });
 });
 
 describe('refuse-uploaded-rerun.sh', () => {

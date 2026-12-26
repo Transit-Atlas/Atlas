@@ -20,14 +20,14 @@ describe('one release a day, by Toronto day (CIV-7610)', () => {
   it('lets Monday 1:05 AM go after a release on Sunday evening', () => {
     const monday = new Date('2026-12-28T06:05:00Z');
     expect(dayLimitReason({ releaseIds: [sundayEvening], now: monday })).toBeNull();
-    expect(dayLimitReason({ releaseIds: [sundayEvening], now: monday, fullRefresh: true })).toBeNull();
+    expect(dayLimitReason({ releaseIds: [sundayEvening], now: monday, weeklyRefresh: true })).toBeNull();
   });
 
   it("never holds the week's full refresh, even after a release past midnight", () => {
     const releaseIds = [idAt('2026-12-28T05:20:00Z')];
     const now = new Date('2026-12-28T06:05:00Z');
     expect(dayLimitReason({ releaseIds, now })).not.toBeNull();
-    expect(dayLimitReason({ releaseIds, now, fullRefresh: true })).toBeNull();
+    expect(dayLimitReason({ releaseIds, now, weeklyRefresh: true })).toBeNull();
   });
 
   it("lets another go for service that doesn't run, only with its Linear item", () => {

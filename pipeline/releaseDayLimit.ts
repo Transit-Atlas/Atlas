@@ -2,7 +2,7 @@
  * CIV-7610: at most one release a day, by the Toronto calendar, since each one sends thousands of files to Cloudflare. A release counts
  * from its first upload, so one that failed or was refused after that counts too; one refused before it doesn't.
  *
- * Two things pass anyway: Monday's full refresh (it runs once a week, and stopping it would lose the week), and a release that
+ * Two things pass anyway: the weekly refresh refresh-monday.yml starts (stopping it would lose the week; one a person starts counts), and a release that
  * takes service that doesn't run off the live map, named by its Linear item.
  */
 import { localDateIn } from '../shared/onDemandAvailability.js';
@@ -19,15 +19,16 @@ export interface DayLimitInput {
   /** Every release folder in the bucket, by id. */
   releaseIds: readonly string[];
   now: Date;
-  fullRefresh?: boolean;
+  /** The weekly refresh refresh-monday.yml started, not one a person did. */
+  weeklyRefresh?: boolean;
   /** The Linear item saying the live map shows service that doesn't run. */
   wrongService?: string;
 }
 
 /** Why a release may not start now, or null when it may. */
-export function dayLimitReason({ releaseIds, now, fullRefresh, wrongService }: DayLimitInput): string | null {
+export function dayLimitReason({ releaseIds, now, weeklyRefresh, wrongService }: DayLimitInput): string | null {
   if (wrongService && !/^CIV-\d+$/.test(wrongService)) return `"${wrongService}" isn't a Linear item (CIV-123).`;
-  if (fullRefresh || wrongService) return null;
+  if (weeklyRefresh || wrongService) return null;
   const today = localDateIn(TORONTO, now);
   const already = releaseIds.filter(id => { const at = releaseBuiltAt(id); return at != null && localDateIn(TORONTO, at) === today; }).sort();
   if (!already.length) return null;

@@ -3,7 +3,7 @@
  *
  *   npm run release-day-limit                          exits 1, saying why, when today's release is already out
  *   npm run release-day-limit -- --wrong-service CIV-1 the live map shows service that doesn't run, as that item says
- *   npm run release-day-limit -- --full-refresh        Monday's refresh of every agency
+ *   npm run release-day-limit -- --weekly-refresh      Monday's refresh of every agency, as refresh-monday.yml starts it
  *   npm run release-day-limit -- --report              exits 0 either way and writes `held` (true or false) to GITHUB_OUTPUT
  */
 import { appendFileSync } from 'node:fs';
@@ -13,10 +13,10 @@ import { r2ListFolders } from '../../pipeline/r2';
 import { dayLimitReason } from '../../pipeline/releaseDayLimit';
 
 const args = process.argv.slice(2);
-assertKnownFlags(args, { '--wrong-service': 'value', '--full-refresh': 'flag', '--report': 'flag' });
+assertKnownFlags(args, { '--wrong-service': 'value', '--weekly-refresh': 'flag', '--report': 'flag' });
 const at = args.indexOf('--wrong-service');
 const wrongService = at >= 0 ? args[at + 1] : undefined;
-const reason = dayLimitReason({ releaseIds: await r2ListFolders('atlas/releases/'), now: new Date(), fullRefresh: args.includes('--full-refresh'), wrongService });
+const reason = dayLimitReason({ releaseIds: await r2ListFolders('atlas/releases/'), now: new Date(), weeklyRefresh: args.includes('--weekly-refresh'), wrongService });
 if (args.includes('--report')) {
   console.log(reason ?? 'A release may start today.');
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `held=${reason != null}\n`);

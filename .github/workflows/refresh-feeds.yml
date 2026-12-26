@@ -141,14 +141,16 @@ jobs:
         env:
           WRONG_SERVICE: ${{ inputs.wrong_service }}
           AGENCIES_INPUT: ${{ inputs.agencies }}
+          STARTED_BY: ${{ github.actor }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
         run: |
           args=()
-          # No agencies named: the weekly refresh of all of them.
-          [ -n "${AGENCIES_INPUT// /}" ] || args+=(--full-refresh)
+          # Only the weekly refresh refresh-monday.yml starts, with GitHub's own token, goes whatever went out before it. A full
+          # refresh a person starts counts like any other release.
+          if [ -z "${AGENCIES_INPUT// /}" ] && [ "$STARTED_BY" = "github-actions[bot]" ]; then args+=(--weekly-refresh); fi
           [ -z "$WRONG_SERVICE" ] || args+=(--wrong-service "$WRONG_SERVICE")
           npm run release-day-limit -- "${args[@]}"
 
