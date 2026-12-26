@@ -6,6 +6,9 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Route cards show both directions where some showed only one**: MiWay 109 read every 10 min on weekday afternoons though eastbound buses come every 15, and some cards said “no trips” for a direction with buses.
+- **A route list gives the wait where buses come just over an hour apart**: it read "Irregular" though every line on the card had a number (NJ Transit 501 at midday: every 62 min).
+- **A route list no longer names a time that comes only from short trips**: it could read as when the whole route starts or stops (TTC 133 on weekday middays, every 12 min throughout).
+- **The MCP's live answers name a direction after the stops they list**: TTC 29's stops end at Dufferin Gate but were headed “to Exhibition (Princes’ Gates)”, the longer branch.
 - **The privacy policy names Cloudflare as Atlas's host, and Vercel's visit counter is gone**: the site moved to Cloudflare, where that counter doesn't work, so its code went with it.
 - **Opening a route keeps its most frequent line on top**: a grey line for a few short trips could cover it (TTC 320 overnight, every 15 minutes, drew grey for three early buses).
 - **Stop cards on a branch say again when its buses start or stop**: where a route's paths change partway through the day, some stops lost "until" or "from" and read as if buses ran the whole time (Lexington 1).

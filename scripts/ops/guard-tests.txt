@@ -68,6 +68,7 @@ mcp/routesByHoursFirst-2284.test.ts
 mcp/scheduleFirst-5967.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
+mcp/settledWords-7412.test.ts
 mcp/spokaneDemoFindings-1849.test.ts
 mcp/spokaneLiveLink-5878.test.ts
 mcp/stampedVersion-5152.test.ts
@@ -169,8 +170,6 @@ scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/cliArg-5655.test.ts
 scripts/__tests__/cloudJob-6880.test.ts
 scripts/__tests__/configKeysClassified-5468.test.ts
-scripts/__tests__/coverageGridImports-5504.test.ts
-scripts/__tests__/coverageGridWorkflow.test.ts
 scripts/__tests__/csvQuotedComma-5673.test.ts
 scripts/__tests__/dailyCloudflareSite-6010.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
@@ -243,6 +242,7 @@ scripts/__tests__/onDemandByHand-7509.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
 scripts/__tests__/periodWordCopies.test.ts
+scripts/__tests__/populationStudyReads-5836.test.ts
 scripts/__tests__/prFreshBase-5672.test.ts
 scripts/__tests__/prerenderLiveSummary.test.ts
 scripts/__tests__/publicDataUrl-5661.test.ts
@@ -263,6 +263,7 @@ scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/reviewPictureScale-6367.test.ts
 scripts/__tests__/routeDayCounts-6432.test.ts
 scripts/__tests__/routeNameGuard.test.ts
+scripts/__tests__/ruleStatus-7396.test.ts
 scripts/__tests__/scheduleWatch-6347.test.ts
 scripts/__tests__/scheduledJobs-6370.test.ts
 scripts/__tests__/scriptCopiesParity.test.ts
