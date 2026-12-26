@@ -19,6 +19,7 @@ import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
 import { dirIdNum, mainStretchHour } from './routeCardTrunk';
 import { departuresInPeriodClockHours } from './routeRuns';
+import { splitPathsHaveMore } from './splitPaths';
 import { rowStretchTripShare } from './stretchCard';
 
 export type CardRoute = {
@@ -123,6 +124,8 @@ function fromRowWords(row: CardRow, fromRows: CardRow[], paths: string[][], part
   const others = fromRows.filter(r => r !== row).flatMap(r => tripsAtItsStop(r.feature, part) ?? []).filter(o => o.trips);
   const all = departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour ?? {} }], part);
   if (totalDepartures([here, ...others].map(o => o.trips)) > all || others.some(o => paths.some(path => path.includes(here.stop) && path.includes(o.stop)))) return noNumberWord;
+  // CIV-6520: nor a count that leaves out buses to the same place on another path, as the row itself (withoutSplitPathCounts).
+  if (splitPathsHaveMore(d, part, here.trips)) return noNumberWord;
   return tripsByHourWords(here.byHour, part, noNumberWord, here.trips);
 }
 
