@@ -64,3 +64,29 @@ describe('a stop only one of a row\'s paths serves (CIV-7587)', () => {
     for (const shared of ['a3', 'b2']) expect(card(shared, 'midday')).toEqual(['every 35']);
   });
 });
+
+describe('the stop card keeps a stop\'s own time over a reading of the paths together (CIV-7587)', () => {
+  // Oakville 10 toward Oakville GO at stop 1222, weekday PM peak: 3:18 to 5:48 PM every 30; the paths together end at 5:58 at stop 730.
+  const properties = (own: boolean) => ({
+    routeId: '10', routeShortName: '10', agencySlug: 'oakville', day: 'Weekday', directionId: 0, headsign: 'Oakville GO', stretchRole: 'tail', stretchIndex: 0,
+    stopOrder: ['1158', '1222', '730', '1212'], stopHeadways: { 1222: 30, 730: 30 }, stopPeriodHeadways: { 1222: { pmPeak: 30 }, 730: { pmPeak: 30 } },
+    departuresByHour: { 15: 2, 16: 2, 17: 2 }, headwayByPeriod: { pmPeak: 30 }, headwayByPeriodSustained: { pmPeak: true },
+    stopOwnDepartures: { 1222: { pmPeak: 6 }, 730: { pmPeak: 6 } }, stopOwnPeriodHeadways: { 1222: { pmPeak: 30 }, 730: { pmPeak: 30 } },
+    rowMeasuringStopEdge: { pmPeak: { until: 1078, every: 30 } },
+    stopPeriodEdges: { 1222: { pmPeak: [918, 1068, 6], ...(own ? { ownEdge: { pmPeak: { until: 1068, every: 30 } } } : {}) } },
+    stretchMeta: { tails: [{ refStop: '730', stops: 3, trips: 14 }] },
+    pieceReadings: { pieces: [{ kind: 'branch', index: 0, stopCount: 3, refStop: '730', stops: ['1158', '1222', '730'], periods: { pmPeak: { t: 'tail', v: 62, until: 1078, every: 30 } } }] },
+  });
+  const words = (stop: string, own = true) => buildStopRoutes({ siblingIdsByAgency: { oakville: new Set([stop]) }, routesByAgency: { oakville: new Set(['10']) },
+    layers: { oakville: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: null, properties: properties(own) }] } }, day: 'Weekday', period: 'pmPeak', branchReadings: true } as never)
+    .flatMap(r => r.branches).map(b => b.periodText?.replace(/\u2060/g, '').replace(/\u00a0/g, ' '));
+
+  it('names 5:48 PM at the stop on one path and 5:58 PM where both paths pass', () => {
+    expect(words('1222')).toEqual(['every 30 min until 5:48 PM']);
+    expect(words('730')).toEqual(['every 30 min until 5:58 PM']);
+  });
+
+  it('a stop without its own edge reads the paths together, as before', () => {
+    expect(words('1222', false)).toEqual(['every 30 min until 5:58 PM']);
+  });
+});
