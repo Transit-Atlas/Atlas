@@ -76,9 +76,13 @@ describe('counting the row\'s buses (rowBusesHere)', () => {
     expect(count([p({ a: [1150, 1180, 2] }, { a: 2 }, { stopLoneInOwn: { a: [1180] } })], ['a'], [1180])).toEqual({ count: 2, wait: 30 });
   });
   it('lone trips are the count where the row has no other bus here (NJ Transit 400 to Blackwood)', () => {
-    expect(count([p({}, {})], ['a'], [1200])?.count).toBe(1);
+    const lone = { stopLoneDepartures: { a: [1200] }, stopOrder: ['b'] };
+    expect(count([p({}, {}, lone)], ['a'], [1200])?.count).toBe(1);
+    // Where the stop publishes a wait, or the data has no counts at all (Kingston 2 at S02070), other buses may leave too.
+    expect(count([p({}, {}, { ...lone, stopPeriodHeadways: { a: { evening: 30 } } })], ['a'], [1200])).toBeNull();
+    expect(count([p({}, {}, { ...lone, stopOwnDepartures: undefined })], ['a'], [1200])).toBeNull();
     // Its first and last bus there are that lone trip (NJ Transit 177 at stop 663, weekday 9:03 AM), never counted twice.
-    expect(count([p({ a: [1200, 1200, 1] }, {}, { stopLoneDepartures: { a: [1200] }, stopOrder: ['b'] })], ['a'], [1200])?.count).toBe(1);
+    expect(count([p({ a: [1200, 1200, 1] }, {}, lone)], ['a'], [1200])?.count).toBe(1);
   });
   it('data with no counts here says nothing', () => {
     expect(count([p({}, {})])).toBeNull();

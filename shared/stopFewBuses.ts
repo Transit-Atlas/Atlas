@@ -1,4 +1,5 @@
 import type { ShapeProperties } from './cardTypes';
+import { totalDepartures } from './combinedService';
 import type { PeriodKey } from './config';
 import { edgeHasTimes, type PeriodEdge } from './periodEdge';
 import { MIN_SCHEDULE_DEPARTURES, TWO_BUS_WAIT_TOLERANCE_MIN } from './rules/frequency';
@@ -29,16 +30,21 @@ export function rowBusesHere(rows: readonly ShapeProperties[], stopIds: readonly
   for (const p of rows) {
     for (const id of stopIds) {
       const edge = p.stopPeriodEdges?.[id]?.[period], counted = p.stopOwnDepartures?.[id];
-      if (edge == null && counted == null) { known ||= p.stopOwnDepartures != null && p.stopOrder?.includes(id) === true; continue; }
+      if (edge == null && counted == null) {
+        // Counted at every stop of its path, so none leave here; off it, only its lone trips do, unless the stop publishes a wait of its own.
+        const loneOnly = p.stopLoneDepartures?.[id]?.length && typeof p.stopPeriodHeadways?.[id]?.[period] !== 'number';
+        known ||= p.stopOwnDepartures != null && (p.stopOrder?.includes(id) === true || !!loneOnly);
+        continue;
+      }
       known = true;
       const buses = Math.max(edge?.[2] ?? 0, counted?.[period] ?? 0);
       const times = edge && edge[2] === buses ? `${id}:${edge.join()}` : null;
       if (!buses || (times && seen.has(times))) continue;
       if (times) seen.add(times);
-      count += buses;
+      count = totalDepartures([count, buses]);
       // Off the row's path with no count of its own, the stop's edge holds its lone trips already (CIV-7055, noNumberWords).
-      if (counted == null && p.stopLoneDepartures?.[id]?.length && !p.stopOrder?.includes(id)) loneInEdges += buses;
-      if (edge && times) { first = Math.min(first, edge[0]); last = Math.max(last, edge[1]); timed += buses; }
+      if (counted == null && p.stopLoneDepartures?.[id]?.length && !p.stopOrder?.includes(id)) loneInEdges = Math.max(loneInEdges, buses);
+      if (edge && times) { first = Math.min(first, edge[0]); last = Math.max(last, edge[1]); timed = totalDepartures([timed, buses]); }
       // The edges are written only where a stop differs from the row's measuring stop, so with none its buses are as far apart as there.
       else if (!edge) { const pace = measuringStopEdges(p)?.[period]; atMeasuringPace = isPlainEdge(pace) ? pace.every : null; }
     }
@@ -46,8 +52,8 @@ export function rowBusesHere(rows: readonly ShapeProperties[], stopIds: readonly
   const alreadyCounted = new Set(rows.flatMap(p => [...cardStops].flatMap(id => p.stopLoneInOwn?.[id] ?? [])));
   for (const minutes of loneMinutes ?? []) {
     const here = alreadyCounted.has(minutes) ? undefined : loneEdgeRange(period, new Set([minutes]));
-    if (here && loneInEdges-- > 0) known = true;
-    else if (here) { known = true; count += 1; timed += 1; first = Math.min(first, here.first); last = Math.max(last, here.last); }
+    if (here && loneInEdges-- > 0) continue;
+    if (here) { count = totalDepartures([count, 1]); timed += 1; first = Math.min(first, here.first); last = Math.max(last, here.last); }
   }
   if (!known) return null;
   return { count, wait: count !== 2 ? null : timed === 2 ? last - first : timed === 0 ? atMeasuringPace : null };
