@@ -17,8 +17,8 @@ type Slot = { shortName: string; dirId: string; day: string };
 /** Night Service has its own rule (CIV-1764), so it is never read here. */
 const PERIODS = (Object.keys(PERIOD_MINUTES) as PeriodKey[]).filter(pk => pk !== 'overnight');
 
-/** Where a row holds a stop a card can list it at. */
-const CARD_STOP_FIELDS = ['stopHeadways', 'stopPeriodHeadways', 'stopPeriodCoverageHeadways', 'stopLoneDepartures'] as const;
+/** Where a row holds a stop a card can list it at. A stop left only in stopPeriodCoverageHeadways has no line (Brampton 18 to Bramalea Terminal at 00000230). */
+const CARD_STOP_FIELDS = ['stopHeadways', 'stopPeriodHeadways', 'stopLoneDepartures'] as const;
 
 /** The buses that leave in a period, one per clock minute ("Departures in the same minute count as one", CIV-5146). */
 function leavingIn(buses: readonly LeavingBus[], period: PeriodKey): LeavingBus[] {

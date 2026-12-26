@@ -8,8 +8,9 @@ const row = (headsign: string) => ({ type: 'Feature', geometry: { type: 'LineStr
 
 function build(trips: Trip[], signs = ['PENN'], more: { templates?: string[]; parents?: [string, string][]; unlisted?: string[] } = {}) {
   const rows = signs.map(sign => {
-    const r = row(sign), stops = more.unlisted?.includes(sign) ? [] : trips.filter(t => t.to === sign).flatMap(t => t.stops.map(([id]) => id));
-    r.properties.stopPeriodCoverageHeadways = Object.fromEntries(stops.map(id => [id, {}]));
+    const r = row(sign), stops = trips.filter(t => t.to === sign).flatMap(t => t.stops.map(([id]) => id));
+    // As Brampton's build has it: a line left off a stop's card can still hold the stop's longest wait.
+    r.properties[more.unlisted?.includes(sign) ? 'stopPeriodCoverageHeadways' : 'stopHeadways'] = Object.fromEntries(stops.map(id => [id, {}]));
     return r;
   }), slot = { shortName: '34', dirId: '0', day: 'Weekday' };
   applyFewBuses({
