@@ -292,6 +292,26 @@ describe('one file per slot for every agency (CIV-7607)', () => {
     over[new URL(String(u)).hostname]?.() ?? new Response(new Uint8Array(fixturePositions()).buffer, { status: 200 }));
   const run = (b: ReturnType<typeof kept>, at: number, fs = feeds) => recordRun(fs, { BUCKET: b.BUCKET }, at * 1000, () => (at + 60) * 1000, quiet);
 
+  /** Waits for real work (gzip, a feed being asked) that a faked clock doesn't move, however busy the machine; says what never came. */
+  const until = async (what: string, ready: () => boolean) => {
+    const end = performance.now() + 15_000;
+    while (!ready()) {
+      if (performance.now() > end) throw new Error(`waited 15 s for ${what}`);
+      await new Promise(resolve => setImmediate(resolve));
+    }
+    await new Promise(resolve => setImmediate(resolve)); // what follows it in the recorder has run
+  };
+  /** Counts the snapshots the recorder has finished zipping. */
+  function zipping() {
+    const own = Response.prototype.arrayBuffer, count = { done: 0 };
+    vi.spyOn(Response.prototype, 'arrayBuffer').mockImplementation(async function (this: Response) {
+      const body = await own.call(this), [a, b] = new Uint8Array(body);
+      if (a === 0x1f && b === 0x8b) count.done++;
+      return body;
+    });
+    return count;
+  }
+
   it('writes one file a slot, each agency\'s snapshot as its own file held it', async () => {
     answer();
     const b = kept(), before = kept();
@@ -336,6 +356,8 @@ describe('one file per slot for every agency (CIV-7607)', () => {
       const slow = () => new Promise<Response>(resolve => { land.push(() => resolve(new Response(new Uint8Array(fixturePositions()).buffer, { status: 200 }))); });
       answer({ hamilton: slow, ttc: slow, drt: slow });
       const b = kept(), done = run(b, FROM);
+      await vi.advanceTimersByTimeAsync(0);
+      await until('all three feeds to be asked', () => land.length === 3);
       await vi.advanceTimersByTimeAsync(LIVE_SLOT_FILE_WAIT_MS);
       const file = readSlotFile(b.files.get(slotFileKey(FROM))!);
       expect([file.bodies.size, [...file.late].sort(), file.failed]).toEqual([0, ['drt', 'hamilton', 'ttc'], []]);
@@ -344,29 +366,28 @@ describe('one file per slot for every agency (CIV-7607)', () => {
       await done;
       expect(b.puts.slice(1).sort()).toEqual(feeds.map(f => liveSlotKey(f.slug, FROM)).sort());
     } finally { vi.useRealTimers(); }
-  });
+  }, 20_000);
 
   it('a slow agency gets its own file, and the slot\'s file goes without it after the wait', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    // Gzip runs outside the faked clock: let it finish.
-    const settle = async () => { for (let i = 0; i < 200; i++) await new Promise(resolve => setImmediate(resolve)); };
     try {
-      let land!: () => void;
+      let land: (() => void) | undefined;
+      const zipped = zipping();
       answer({ ttc: () => new Promise(resolve => { land = () => resolve(new Response(new Uint8Array(fixturePositions()).buffer, { status: 200 })); }) });
       const b = kept(), done = run(b, FROM);
       await vi.advanceTimersByTimeAsync(0);
-      await settle();
+      await until('the other two agencies to be ready', () => zipped.done === 2 && !!land);
       await vi.advanceTimersByTimeAsync(LIVE_SLOT_FILE_WAIT_MS - 1);
       expect(b.puts).toEqual([]);
       await vi.advanceTimersByTimeAsync(1);
       expect(b.puts).toEqual([slotFileKey(FROM)]);
       expect(readSlotFile(b.files.get(slotFileKey(FROM))!).late).toEqual(['ttc']);
-      land();
+      land!();
       vi.useRealTimers();
       expect((await done).every(r => r.status === 'fulfilled')).toBe(true);
       expect(b.puts).toEqual([slotFileKey(FROM), liveSlotKey('ttc', FROM)]);
     } finally { vi.useRealTimers(); }
-  });
+  }, 20_000);
 
   it('tries the slot\'s write twice, and says so for every agency when both fail', async () => {
     answer();
