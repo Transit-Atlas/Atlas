@@ -213,9 +213,9 @@ export function encodeStopRuns(values: ReadonlyArray<number | null>): string {
 
 /**
  * CIV-321 S2: a stretch's own value per period for its card row once one drawn feature covers several
- * stretches (S4), read at its reference stop by the same rules as a whole route (Ryan, 2026-10-18: a
- * section needs the usual three departures for a value, then the same filter and limited-service
- * handling; no thresholds of its own).
+ * stretches (S4), read at its reference stop by the same rules as a whole route: a section needs 3
+ * departures for a frequency, and with 1 or 2 takes its longest wait there (CIV-7389); then the same
+ * filter and limited-service handling, with no thresholds of its own.
  */
 /**
  * CIV-995 step (a): a stretch's own per-period values for its card row, read over every trip at its reference

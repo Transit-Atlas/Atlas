@@ -95,7 +95,6 @@ jobs:
       # GITHUB_ACTIONS is unset because vite.config.ts builds for /Atlas/ when it is there (CIV-5051).
       - name: Build the site
         env:
-          VITE_SITE_HOST: cloudflare
           SITE: ${{ inputs.site || 'test' }}
         run: |
           set -euo pipefail
