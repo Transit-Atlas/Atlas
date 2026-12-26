@@ -51,7 +51,7 @@ describe('the Shared stretch line reads the hovered hour (CIV-6967)', () => {
     expect(sharedShownFigure(line, 5)).toEqual({ limited: true, limitedLabel: '1 trip' });
   });
   it('says nothing runs where the whole part of the day has no bus', () => {
-    expect(clean(sharedShownFigure(line, 23).limitedLabel)).toBe('No trips from 11 PM–2 AM');
+    expect(clean(sharedShownFigure(line, 23)?.limitedLabel)).toBe('No trips from 11 PM–2 AM');
   });
   it('is unchanged off the chart', () => {
     expect(sharedShownFigure(line)).toEqual(sharedShownFigure(plain.groups[0].shared!));
@@ -60,8 +60,8 @@ describe('the Shared stretch line reads the hovered hour (CIV-6967)', () => {
   it('keeps a worked-out time marked at an hour that reads the part’s own words, and marks no other hour (CIV-6523)', () => {
     const evening = card('evening').model.groups[0].shared!;
     expect(sharedShownFigure(evening, 22)).toEqual(sharedShownFigure(evening));
-    expect(sharedShownFigure(evening, 22).estimated).toEqual([880]);
-    expect(sharedShownFigure(evening, 19).estimated).toBeUndefined();
+    expect(sharedShownFigure(evening, 22)?.estimated).toEqual([880]);
+    expect(sharedShownFigure(evening, 19)?.estimated).toBeUndefined();
   });
 });
 
@@ -81,6 +81,47 @@ describe('an hour the chosen part’s rows leave out (CIV-6967)', () => {
     expect(sharedShownFigure(line, 19)).toEqual({ headway: every('19') });
     expect(sharedShownFigure(line, 15)).toEqual({ headway: every('15') }); // the PM peak's own is 7
     expect(sharedShownFigure(line, 5)).toEqual({ limited: true, limitedLabel: '1 trip' });
+  });
+});
+
+// CIV-7212: NJ Transit 551 weekday eastbound: 3 buses leave Philadelphia before 6 AM and none has reached the stop the stretch is counted at, so
+// the line read "No trips from 2–6 AM" over a row with trips.
+const lateHour = (over: Record<string, unknown>) => {
+  const d = readCardAtMapStop({ ...branch('Dunbar'), stopOrder: ['P', 'Q', 'A', 'Z'], ...over } as unknown as ShapeProperties);
+  const route = { directions: [d] };
+  const input = {
+    directions: [d], routeShortName: '2', routeLongName: null, directionGroups: buildDirectionGroups(route, 'midday'),
+    period: 'midday' as const, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+  };
+  const built = shownRouteCard(route, input);
+  const shared = { label: 'Shared stretch', headway: 12, hover: { directionId: 0 } } as NonNullable<(typeof built.groups)[number]['shared']>;
+  return withHoveredParts(route, input, { ...built, groups: built.groups.map(g => ({ ...g, shared: g.shared ?? shared })) });
+};
+describe('an hour the stretch’s own stop has no bus for (CIV-7212)', () => {
+  const at = (hour: number, over: Record<string, unknown>) => sharedShownFigure(lateHour(over).groups[0].shared!, hour);
+  const at23 = (over: Record<string, unknown>) => at(23, over);
+  it('leaves the line out where the direction’s buses leave another stop then', () => {
+    expect(at23({ stopOwnDepartures: { P: { late: 3 } } })).toBeNull();
+    expect(at23({ stopLoneDepartures: { Q: [1395] } })).toBeNull();
+    expect(at(24, { departuresByHour: { ...trips, 23: 1 } })).toBeNull(); // the row's own hours: a bus at 11 PM, midnight hovered
+  });
+  it('still says nothing runs where no bus leaves any stop then: one that only arrives, or a stop where nobody boards, isn’t service', () => {
+    for (const over of [{}, { stopOwnDepartures: { P: { evening: 3 } } }, { stopOwnDepartures: { Z: { late: 3 } } }, { stopOwnDepartures: { P: { late: 3 } }, arriveOnlyStops: ['P'] }, { stopOwnDepartures: { P: { late: 3 } }, dropOffOnlyStops: ['P'] }]) {
+      expect(clean(at23(over)?.limitedLabel)).toBe('No trips from 11 PM–2 AM');
+    }
+  });
+  it('hides it on the card without moving the rows under it, and shows it again after', () => {
+    const model = lateHour({ stopOwnDepartures: { P: { late: 3 } } });
+    const hidden = (hour: number | null) => {
+      cleanup();
+      const { container } = render(<RouteCardRows model={model} hoveredHour={hour} reportRef={{ current: null }} />);
+      expect(clean(container.textContent)).toContain('Shared stretch'); // its space is held
+      return container.querySelector('.invisible[aria-hidden="true"]')?.textContent ?? '';
+    };
+    expect(hidden(23)).toContain('Shared stretch');
+    expect(hidden(null)).toBe('');
+    expect(hidden(12)).toBe('');
+    cleanup();
   });
 });
 
