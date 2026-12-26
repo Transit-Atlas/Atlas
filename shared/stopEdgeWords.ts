@@ -80,6 +80,14 @@ export function rowOwnEdgeAtStop(p: ShapeProperties, period: TimePeriod, stopId:
     ? [Math.min(stopEdge[0], loneRange.first), Math.max(stopEdge[1], loneRange.last), stopEdge[2]]
     : stopEdge;
   const own = period !== 'all' ? measuringStopEdges(p)?.[period] : undefined;
+  // CIV-7590: the build says this stop's words are exactly the measuring stop's.
+  const entry = p.stopPeriodEdges?.[stopId];
+  if (own && edgeHasTimes(own) && entry?.same?.includes(period as PeriodKey)) {
+    if (shown !== periodEdgeText(own)) return undefined;
+    const { est: _est, ...edge } = own;
+    const estHere = entry.est?.[period as PeriodKey];
+    return estHere?.length ? { ...edge, est: estHere } : edge;
+  }
   // CIV-5413 (#1647): a slowdown or slow start ("every 31 min until 8:54 PM, then every 60 min") reads this stop's own such
   // edge, from its own trips (stopPeriodEdges' ownEdge), where the pipeline wrote one: OC Transpo 19 at Hurdman, weekday Evening.
   if (own && (own.then != null || own.before != null)) {

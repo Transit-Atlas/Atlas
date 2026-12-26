@@ -80,6 +80,10 @@ export function annotateRowEstimated(p: Props, estimatedDeps: EstimatedDeps, gro
         const est = estimatedAmong(minutes, [span[0], span[1]]);
         if (est.length > 0) (entry.est ??= {})[pk] = est;
       }
+      // CIV-7590: a stop that takes its measuring stop's times names the ones worked out at this stop.
+      const taken = entry.same?.includes(pk) ? (p.rowMeasuringStopEdge as EdgeMap | undefined)?.[pk] : undefined;
+      const takenEst = taken ? estimatedAmong(minutes, edgeClockMinutes(taken)) : [];
+      if (takenEst.length > 0) (entry.est ??= {})[pk] = takenEst;
       markEdge(entry.ownEdge?.[pk], minutes);
     }
   }

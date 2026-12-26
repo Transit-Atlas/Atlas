@@ -9,7 +9,7 @@
 import { PERIOD_MINUTES as PERIODS, type PeriodKey } from '../shared/config.js';
 import { periodHeadwayInWindow } from './headway-utils.js';
 import { departuresInWindow } from './headway/windows.js';
-import type { PeriodEdge } from '../shared/periodEdge.js';
+import { edgeHasTimes, type PeriodEdge } from '../shared/periodEdge.js';
 import type { StopEdgesByPeriod, StopPeriodEdge } from '../shared/stopEdges.js';
 import { ownEdgesAtStop } from './stretchPeriods.js';
 import type { TripVisit } from './tripSets.js';
@@ -107,6 +107,11 @@ function wordsDiffer(span: StopPeriodEdge, ref: StopPeriodEdge | undefined, edge
   return (edge.from != null && span[0] !== ref[0]) || (edge.until != null && span[1] !== ref[1]);
 }
 
+/** CIV-7590: whether a stop's own late start or early end gives exactly the measuring stop's words: the same wait and the same times (slowdowns have ownEdge). */
+const sameEdgeWords = (here: PeriodEdge | undefined, ref: PeriodEdge): boolean =>
+  here != null && here.every === ref.every && here.from === ref.from && here.until === ref.until
+  && here.then == null && here.before == null;
+
 /**
  * CIV-4437 (#2272): per stop and period, the row's own departures there (first, last, count), for the stop card's and the
  * MCP's from / until words and trip counts at any stop, which otherwise read the row's measuring stop. Display only: no
@@ -116,7 +121,8 @@ function wordsDiffer(span: StopPeriodEdge, ref: StopPeriodEdge | undefined, edge
  * [0, 0, 0], so the stop card never borrows the measuring stop's count (CyRide 2 toward Ontario / California, Late: no bus at
  * 5102268, one at 23:01 at the measuring stop, and the card read "1 trip"). A stop with no departures of its own at all (a
  * parent station whose platforms hold them) gets none. CIV-5413: a period whose measuring-stop edge is a slowdown or slow
- * start gets the stop's own such edge (ownEdge), read from its own trips.
+ * start gets the stop's own such edge (ownEdge), read from its own trips. CIV-7590: a period whose measuring stop has from /
+ * until words is never left out unsaid: `same` where this stop's own words are exactly those, else the stop's own departures.
  */
 export function stopPeriodEdges(
   depsAtStop: ReadonlyMap<string, readonly number[]>,
@@ -133,7 +139,12 @@ export function stopPeriodEdges(
     const spans = periodSpans(deps);
     let own: ReturnType<typeof ownEdgesAtStop> | undefined;
     for (const [pk, span] of Object.entries(spans) as [PeriodKey, StopPeriodEdge][]) {
-      if (wordsDiffer(span, atMeasuring[pk], measuringEdges[pk])) (out[stopId] ??= {})[pk] = span;
+      const refEdge = measuringEdges[pk];
+      if (wordsDiffer(span, atMeasuring[pk], refEdge)) (out[stopId] ??= {})[pk] = span;
+      else if (refEdge && edgeHasTimes(refEdge) && refEdge.then == null && refEdge.before == null) {
+        if (sameEdgeWords((own ??= ownEdgesAtStop(deps))[pk], refEdge)) ((out[stopId] ??= {}).same ??= []).push(pk);
+        else (out[stopId] ??= {})[pk] = span;
+      }
       // CIV-5390: no trips at the measuring stop in this period, so no edge was read for it there; read it here, by the same rule.
       // CIV-5413 (#1647): the measuring stop's edge is a slowdown or a slow start ("every 31 min until 8:54 PM, then every 60
       // min"), whose time is that stop's clock, not this one's; read this stop's own by the same rule, so the stop card and the
