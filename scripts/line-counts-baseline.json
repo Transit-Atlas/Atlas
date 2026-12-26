@@ -1009,7 +1009,7 @@
     "src/components/Interval/MapCanvas.tsx": 430,
     "src/components/Interval/MapContextPanel.tsx": 141,
     "src/components/Interval/MapErrorsPill.tsx": 45,
-    "src/components/Interval/NearbyRoutesPanel.tsx": 120,
+    "src/components/Interval/NearbyRoutesPanel.tsx": 119,
     "src/components/Interval/PersistentMapLegend.tsx": 31,
     "src/components/Interval/ResearchLegend.tsx": 24,
     "src/components/Interval/RouteDirectionRow.tsx": 187,

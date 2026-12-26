@@ -25,12 +25,12 @@
  * CIV-7195: www's DNS record is checked too, since no bot check stands in front of it (siteDns.ts, which also lists what
  * it can't see).
  */
-import { pathToFileURL } from 'node:url';
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.ts';
 import { BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, MCP_WORKERS_DEV_ORIGIN, RELEASE_POINTER_KEY, SITE_BETA_WORKER_ORIGIN, SITE_LIVE_WORKER_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest.ts';
+import { ranDirectly } from '../lib/ranDirectly.ts';
 import { PREVIEW_BOT } from './site-compare.ts';
 import { silentIssueReason, silentReason } from './recorderSilent.ts';
 import { SITE_DNS_CHECK_NAME, siteDnsCheck } from './siteDns.ts';
@@ -313,6 +313,6 @@ async function main(): Promise<void> {
   // The run itself stays green: the issue is the alarm, so a red run every 15 minutes doesn't bury it.
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (ranDirectly(import.meta.url)) {
   main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exit(1); });
 }

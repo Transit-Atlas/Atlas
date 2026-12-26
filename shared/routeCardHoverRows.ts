@@ -4,7 +4,7 @@ import { formatPeriodRangeLong, isHourInPeriod, periodKeyForHour, SPARKLINE_HOUR
 import { countOf } from './overflowText';
 import { directionHourTrips, stackBranches } from './hourChartModel';
 import { tripsByHourWords, withLoneTrips } from './keptRowWords';
-import { mainStretchData, rowStretch } from './measuringStop';
+import { mainStretchData, rowOwnStop, rowStretch } from './measuringStop';
 import { noServiceInPeriodText } from './noticeCopy';
 import { rowBoardsAt } from './ownDepartures';
 import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
@@ -18,7 +18,7 @@ import { ownTripsWords } from './routeCardRowValue';
 import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
 import { dirIdNum, mainStretchHour } from './routeCardTrunk';
-import { departuresInPeriodClockHours } from './routeRuns';
+import { departuresInPeriodClockHours, ownTripsInPeriod } from './routeRuns';
 import { splitPathsHaveMore } from './splitPaths';
 import { rowStretchTripShare } from './stretchCard';
 
@@ -63,8 +63,8 @@ function shownRouteCardIn(route: CardRoute, input: RouteCardModelInput, period: 
  */
 export function runsPartOfItsStretch(d: ShapeProperties, period: PeriodKey): boolean {
   if (d.noOwnServiceByPeriod?.includes(period)) return true;
-  const stretch = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<string, number> } | null;
-  const counts = stretch?.refStop != null ? d.stopOwnDepartures?.[stretch.refStop] : undefined;
+  const stretch = rowStretch(d) as { departuresByHour?: Record<string, number> } | null, stop = rowOwnStop(d);
+  const counts = stop != null ? d.stopOwnDepartures?.[stop] : undefined;
   if (!stretch?.departuresByHour || !counts) return (rowStretchTripShare(d, period) ?? 1) < 1;
   return !counts[period] || counts[period] < departuresInPeriodClockHours([stretch as { departuresByHour: Record<string, number> }], period);
 }
@@ -110,8 +110,8 @@ const isFromRow = (row: CardRow) => NAMED_FROM.test(row.feature.routeVariant ?? 
 
 /** The stop a "from X" row is read at, the destination's trips there in a part of the day and their hours; undefined where the data has no count there. */
 function tripsAtItsStop(d: ShapeProperties, part: PeriodKey): { stop: string; trips: number; byHour: Record<number, number> } | undefined {
-  const piece = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<number, number> } | null;
-  const stop = piece?.refStop;
+  const piece = rowStretch(d) as { departuresByHour?: Record<number, number> } | null;
+  const stop = rowOwnStop(d);
   const counts = stop != null ? d.stopOwnDepartures?.[stop] : undefined, lone = stop != null ? d.stopLoneDepartures?.[stop] : undefined;
   if (stop == null) return undefined;
   const alone = (lone ?? []).filter(m => !d.stopLoneInOwn?.[stop]?.includes(m) && isHourInPeriod(Math.floor(m / 60), part));
@@ -134,7 +134,7 @@ function fromRowWords(row: CardRow, fromRows: CardRow[], paths: string[][], part
   const bounds = TIME_PERIODS.find(p => p.key === part)!;
   if (!here.trips) return noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour));
   const others = fromRows.filter(r => r !== row).flatMap(r => tripsAtItsStop(r.feature, part) ?? []).filter(o => o.trips);
-  const all = departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour ?? {} }], part);
+  const all = ownTripsInPeriod(d, part);
   if (totalDepartures([here, ...others].map(o => o.trips)) > all || others.some(o => paths.some(path => path.includes(here.stop) && path.includes(o.stop)))) return noNumberWord;
   // CIV-6520: nor a count that leaves out buses to the same place on another path, as the row itself (withoutSplitPathCounts).
   if (splitPathsHaveMore(d, part, here.trips)) return noNumberWord;
@@ -151,7 +151,7 @@ function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWor
   if (isFromRow(row)) return fromRowWords(row, samePlace.filter(isFromRow), own.map(d => d.stopOrder ?? []), part, noNumberWord);
   if (samePlace.length !== 1 || own.length !== 1 || row.originOnly) return noNumberWord;
   // CIV-6940: a row named where its buses go in the chosen part has none in some others (CTA 82 to Devon & Kedzie, 9 AM-3 PM).
-  if (own[0].noOwnServiceByPeriod?.includes(part) && own[0].departuresByHour && !departuresInPeriodClockHours([{ departuresByHour: own[0].ownDeparturesByHour ?? own[0].departuresByHour }], part)) {
+  if (own[0].noOwnServiceByPeriod?.includes(part) && own[0].departuresByHour && !ownTripsInPeriod(own[0], part)) {
     const bounds = TIME_PERIODS.find(p => p.key === part)!;
     return noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour));
   }
@@ -185,7 +185,7 @@ export function cardChartReadings(route: CardRoute, input: Pick<RouteCardModelIn
 function directionRuns(direction: ShapeProperties[], part: PeriodKey): boolean {
   return direction.some(d => (d.stopOrder ?? []).slice(0, -1).some(stop => rowBoardsAt(d, stop)
       && ((d.stopOwnDepartures?.[stop]?.[part] ?? 0) > 0 || !!d.stopLoneDepartures?.[stop]?.some(m => isHourInPeriod(Math.floor(m / 60), part))))
-    || departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour ?? {} }], part) > 0);
+    || ownTripsInPeriod(d, part) > 0);
 }
 
 /**
