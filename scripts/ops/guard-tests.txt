@@ -157,6 +157,7 @@ scripts/__tests__/agencyLinkCheck.test.ts
 scripts/__tests__/apiSpendRecordAction-6105.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/askCheck-6029.test.ts
+scripts/__tests__/askCheckShort-7314.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/botPrStub-6044.test.ts
@@ -250,6 +251,7 @@ scripts/__tests__/quietFailures-6236.test.ts
 scripts/__tests__/quietSteps-6236.test.ts
 scripts/__tests__/r2Inventory-5833.test.ts
 scripts/__tests__/r2OpsCheck-6370.test.ts
+scripts/__tests__/ranDirectly-7553.test.ts
 scripts/__tests__/readingParity.test.ts
 scripts/__tests__/rebuildResumeCheck.test.ts
 scripts/__tests__/rebuildWorkflowFailures.test.ts
