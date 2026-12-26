@@ -98,7 +98,7 @@ jobs:
           # Only the agency configs come out of the artifact, never code.
           tar -xzf tmp/pending-release/config-agencies.tgz --wildcards 'config/agencies/*.json'
           # CIV-4641: the publish reads /health through the fixed reader (GitHub's runners get 403 on the custom domain).
-          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/releaseGuard.ts
+          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/releaseGateRun.ts pipeline/releaseGuard.ts
           pending=$(node -p "require('./tmp/atlas-release-manifest.json').generatedAt")
           live=$(curl -sf "${R2_PUBLIC_URL:-https://data.transitatlas.fyi}/atlas/release.json" | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).generatedAt||'')}catch{console.log('')}})")
           if [ -n "$live" ] && [[ ! "$live" < "$pending" ]]; then

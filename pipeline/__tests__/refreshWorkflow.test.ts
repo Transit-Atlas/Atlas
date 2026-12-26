@@ -115,6 +115,19 @@ describe('weekly refresh workflow contract', () => {
     expect(publish).toContain('npm run publish-data-release -- "${allow_args[@]}"');
   });
 
+  it('gives the check before the upload the same reviewed holds as publish, in both workflows (CIV-7610)', () => {
+    for (const [file, publishStep] of [['refresh-feeds.yml', 'Publish verified data release'], ['rebuild-release.yml', 'Publish the verified data release']] as const) {
+      const steps = readFileSync(resolve('.github/workflows', file), 'utf8').split('\n      - name: ');
+      const build = steps.filter(step => /npm run build-pmtiles -- /.test(step) && !step.includes('--dry-run'));
+      expect(build, file).toHaveLength(1);
+      for (const step of [build[0], steps.find(s => s.startsWith(publishStep))!]) {
+        expect(step, `${file}: ${step.split('\n')[0]}`).toContain('for pair in $ALLOW_INPUT');
+        expect(step).toContain('allow_args+=(--allow "$pair")');
+        expect(step).toMatch(/npm run (build-pmtiles|publish-data-release) -- .*"\$\{allow_args\[@\]\}"/);
+      }
+    }
+  });
+
   it('regenerates agency pages only after the release is published, via an auto-merging PR limited to those files', () => {
     const workflow = readFileSync(resolve('.github/workflows/refresh-feeds.yml'), 'utf8');
     const publish = workflow.indexOf('      - name: Publish verified data release');

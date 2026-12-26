@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -299,5 +300,117 @@ describe('publish-data-release', () => {
     await runScript();
     expect(putKeys()[0]).toBe('atlas/release.json');
     expect(fs.existsSync(writtenManifest)).toBe(false);
+  });
+});
+
+// CIV-7610: the same checks before the first upload, on the build's own folder. Every case asks both, so the early check can't
+// refuse a release that publishes, or pass one publish would refuse for its files.
+describe('releasePreflight, before the upload', () => {
+  /** Runs the early check on the new release's files as a folder, with none of them (nor its manifest) in the bucket. */
+  async function preflight(argv: string[] = []): Promise<void> {
+    const agencyDir = path.join(dir, 'built');
+    fs.rmSync(agencyDir, { recursive: true, force: true });
+    fs.mkdirSync(agencyDir);
+    const uploaded = new Map([...bucket].filter(([key]) => key.startsWith(`${prefix}/`)));
+    for (const [key, body] of uploaded) {
+      bucket.delete(key);
+      if (key.startsWith(`${manifest.agencyPrefix}/`)) fs.writeFileSync(path.join(agencyDir, path.basename(key)), body);
+    }
+    vi.resetModules();
+    const { releasePreflight } = await import('../releasePreflight');
+    const { agencies: indexAgencies } = JSON.parse(fs.readFileSync(path.join(dir, 'public/data/index.json'), 'utf8'));
+    try {
+      await releasePreflight({ manifest, agencyDir, argv, indexAgencies });
+    } finally {
+      for (const [key, body] of uploaded) bucket.set(key, body);
+    }
+  }
+  const loseBeta = () => {
+    bucket.set(`${manifest.agencyPrefix}/beta.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
+    bucket.set('atlas/beta.json', routeFile('release-old0', 'beta-1'));
+  };
+  const redFlags = (): string[] => JSON.parse(fs.readFileSync(path.join(dir, 'tmp/release-diff', `${RELEASE}.json`), 'utf8'))
+    .flags.filter((f: { slug: string; level: string }) => f.slug === 'beta' && f.level === 'red').map((f: { flag: string }) => f.flag);
+
+  it('passes a release that publishes', async () => {
+    await preflight();
+    await runScript();
+    expect(putKeys()[0]).toBe('atlas/release.json');
+  });
+
+  it('refuses what the release check refuses, with nothing uploaded', async () => {
+    loseBeta();
+    await expect(preflight()).rejects.toThrow(/Nothing uploaded: .*release diff gate blocked beta/);
+    await expect(runScript()).rejects.toThrow(/release diff gate blocked beta/);
+    expect(r2Put).not.toHaveBeenCalled();
+  });
+
+  it('takes the holds passed with --allow, as publish does', async () => {
+    loseBeta();
+    await expect(preflight()).rejects.toThrow(/blocked beta/);
+    const allow = redFlags().flatMap(flag => ['--allow', `beta:${flag}`]);
+    await preflight(allow);
+    await runScript(allow);
+    expect(putKeys()[0]).toBe('atlas/release.json');
+  });
+
+  it('takes the approved holds in config/gate-approvals.json, and drops them once they expire', async () => {
+    loseBeta();
+    await expect(preflight()).rejects.toThrow(/blocked beta/);
+    // The file's address is fixed in the code, so the read is answered here.
+    const approve = (expires: string) => {
+      const approvals = redFlags().map(flag => ({ slug: 'beta', flag, quote: 'ok', linear: 'CIV-1', approved: '2026-12-01', expires }));
+      vi.doMock('node:fs', async importOriginal => {
+        const real = await importOriginal<typeof import('node:fs')>();
+        const readFileSync = (file: string, ...rest: unknown[]) => (String(file).endsWith('config/gate-approvals.json') ? JSON.stringify({ approvals }) : (real.readFileSync as (...a: unknown[]) => unknown)(file, ...rest));
+        return { ...real, readFileSync, default: { ...real, readFileSync } };
+      });
+    };
+    approve('2099-12-31');
+    await preflight();
+    await runScript();
+    expect(putKeys()[0]).toBe('atlas/release.json');
+    approve('2020-01-01');
+    await expect(preflight()).rejects.toThrow(/blocked beta/);
+    vi.doUnmock('node:fs');
+  });
+
+  it('lets a release through whose agency only starts later: publish keeps its live files', async () => {
+    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: [agency('alpha'), { ...agency('beta'), lastServiceStart: '20991201' }] }));
+    fs.mkdirSync(path.join(dir, 'config/agencies'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'config/agencies/beta.json'), JSON.stringify({ lastServiceStart: '20991201', lastFeedExpiry: '20991231' }));
+    // The live timetable's end is read from the configs as committed.
+    const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { stdio: 'ignore' });
+    git('init'); git('add', 'config'); git('commit', '--no-verify', '-m', 'configs');
+    const live = `atlas/releases/release-live1`;
+    bucket.set('atlas/release.json', JSON.stringify({ ...manifest, releaseId: 'release-live1', agencyPrefix: `${live}/agencies`, generatedAt: '2026-10-01T12:00:00.000Z' }));
+    for (const slug of ['alpha', 'beta']) bucket.set(`${live}/agencies/${slug}.json`, routeFile('release-live1', `${slug}-1`));
+    const said = vi.spyOn(console, 'log');
+    await preflight();
+    expect(said.mock.calls.flat().join('\n')).toContain('Publish will keep these on their live files (future-start): beta');
+    await runScript();
+    expect(JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]).agencyReuse).toEqual({ beta: 'release-live1' });
+  });
+
+  it('refuses a public agency with no route or stretches file, and an --allow for an unknown agency', async () => {
+    bucket.delete(`${manifest.agencyPrefix}/beta-stretches.json`);
+    await expect(preflight()).rejects.toThrow(/1 public agencies have no stretches file in it: beta/);
+    bucket.delete(`${manifest.agencyPrefix}/beta.json`);
+    await expect(preflight()).rejects.toThrow(/1 public agencies have no route file in it: beta/);
+    await expect(preflight(['--allow', 'nowhere:drop'])).rejects.toThrow(/nowhere:drop: unknown agency/);
+  });
+
+  it('refuses when the live release is as new, or the hosted MCP gives no answer', async () => {
+    mcpHealth = null;
+    await expect(preflight()).rejects.toThrow(/Nothing uploaded: .*\/health was unreachable/);
+    bucket.set('atlas/release.json', JSON.stringify({ ...manifest, releaseId: 'release-live1' }));
+    await expect(preflight()).rejects.toThrow(/same age or newer/);
+  });
+
+  it('still uploads a release that only waits for the daily deploy, which publishes it (CIV-4641)', async () => {
+    mcpHealth = { ok: true, build: 'old1234', accepts: { routeArtifactSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, tileRulesVersions: [TILE_RULES_VERSION - 1] } };
+    await preflight();
+    const { WAITS_FOR_DEPLOY } = await import('../releasePreflight');
+    expect(fs.readFileSync(path.join(cwd, '.github/workflows/refresh-feeds.yml'), 'utf8')).toContain(`grep -q '${WAITS_FOR_DEPLOY}'`);
   });
 });

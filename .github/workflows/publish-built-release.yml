@@ -79,7 +79,7 @@ jobs:
           git merge-base --is-ancestor "$BUILT_SHA" origin/main || { echo "::error::Commit $BUILT_SHA is not on main; refusing to publish from it."; exit 1; }
           git checkout --quiet "$BUILT_SHA"
           git checkout --quiet "$CONFIG_REF" -- config/agencies
-          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/releaseGuard.ts scripts/ops/check-built-release-config.ts
+          git checkout --quiet "$FIX_SHA" -- pipeline/publish-data-release.ts pipeline/releaseGateRun.ts pipeline/releaseGuard.ts scripts/ops/check-built-release-config.ts
           npm ci
           npm run build:agency-data
           mkdir -p tmp && cp "$RUNNER_TEMP/built/manifest.json" tmp/atlas-release-manifest.json

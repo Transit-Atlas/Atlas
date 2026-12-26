@@ -48,13 +48,15 @@ describe('refresh-release', () => {
     expect(process.env.PMTILES_REMOTE_SMOKE_SLUGS).toBe('sct,translink');
   });
 
-  it('forwards reviewed gate overrides to refresh and to publish, not to the other steps', async () => {
+  it('forwards reviewed gate overrides to refresh, to the check before the upload and to publish, not to the other steps', async () => {
     readRefreshRunResult.mockReturnValue(complete(['sct']));
     await runScript('sct', '--allow', 'sct:drop');
 
     const argsOf = (i: number) => (execFileSync.mock.calls[i] as unknown as [string, string[]])[1];
     expect(argsOf(0)).toEqual(['run', 'refresh', '--', 'sct', '--allow', 'sct:drop']);
-    expect(argsOf(1)).toEqual(['run', 'build-pmtiles']);
+    expect(argsOf(1)).toEqual(['run', 'build-pmtiles', '--', '--allow', 'sct:drop']);
+    expect(argsOf(2)).not.toContain('sct:drop');
+    expect(argsOf(3)).not.toContain('sct:drop');
     expect(argsOf(4)).toEqual(['run', 'publish-data-release', '--', '--allow', 'sct:drop']);
   });
 

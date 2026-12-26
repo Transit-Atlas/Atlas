@@ -429,8 +429,16 @@ jobs:
         # CIV-5150: Node's default ~4 GB heap ran out here (run 48874704251); the runner has 16 GB. The wrapper puts the
         # step's peak memory in the run summary, so a build nearing the limit shows before it fails.
         # CIV-5544: a full rebuild peaked at 7,653 MB of 8 GB, so 12 GB (of the runner's 16), as the refresh step above.
-        run: scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles
+        # CIV-7610: the checks publish makes run here too, before the first upload, so they take the same reviewed holds.
+        run: |
+          allow_args=()
+          for pair in $ALLOW_INPUT; do
+            [[ "$pair" =~ ^[a-z0-9-]+:[a-z-]+$ ]] || { echo "Bad allow value: $pair (expected <slug>:<flag>)"; exit 1; }
+            allow_args+=(--allow "$pair")
+          done
+          scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles -- "${allow_args[@]}"
         env:
+          ALLOW_INPUT: ${{ inputs.allow }}
           NODE_OPTIONS: --max-old-space-size=12288
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
