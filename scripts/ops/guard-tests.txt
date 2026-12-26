@@ -82,6 +82,7 @@ mcp/tripTimeOutsidePeriods-4988.test.ts
 mcp/uploadCheck-5857.test.ts
 pipeline/__tests__/agencyFeeds.test.ts
 pipeline/__tests__/agencyIdentity.guard.test.ts
+pipeline/__tests__/agencyReusePlan-6370.test.ts
 pipeline/__tests__/agencyShowsSchedules.test.ts
 pipeline/__tests__/archiveListingPin-5172.test.ts
 pipeline/__tests__/archivePinnedListing-6370.test.ts
@@ -116,6 +117,7 @@ pipeline/__tests__/historyV1Reread-4851.test.ts
 pipeline/__tests__/historyV2Restore-6037.test.ts
 pipeline/__tests__/hourReaderGuard.test.ts
 pipeline/__tests__/irregularRange-4731.test.ts
+pipeline/__tests__/leftOutAgencyIds-7321.test.ts
 pipeline/__tests__/liveReportRefreshWorkflow.test.ts
 pipeline/__tests__/newPeriod-5219.test.ts
 pipeline/__tests__/noFeedEndNote-4715.test.ts
@@ -595,3 +597,4 @@ scripts/__tests__/liveTimetableChange-2275.test.ts
 pipeline/__tests__/rebuildWeekdayCheck-7290.test.ts
 scripts/__tests__/testsReading-7198.test.ts
 scripts/__tests__/dryRunFiles-7328.test.ts
+scripts/__tests__/releaseCopy-7613.test.ts

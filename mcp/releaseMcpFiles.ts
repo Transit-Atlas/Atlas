@@ -22,7 +22,7 @@ import { join, relative, resolve } from 'node:path';
 import { getR2Client, privateLiveBucketName, r2Get, r2ListObjects, r2PublicUrl, r2PutFile } from '../pipeline/r2';
 import { MCP_FILE_CACHE_SECONDS, MCP_UPLOAD_CONCURRENCY, type BuiltFile, type ListedFile } from './uploadCheck';
 import { planReuse, reuseHolders, servedFiles, servedProblems, type HeldFile } from './releaseReuse';
-import { MCP_PILOT_ORIGIN } from '../shared/mcpTesters';
+import { hostedReads } from './hostedReads';
 import { createHash } from 'node:crypto';
 import { GetObjectCommand, ListObjectsV2Command } from '@aws-sdk/client-s3';
 import { STUDIO_FILES_PREFIX, isStudioFileName } from '../shared/studioFiles';
@@ -32,7 +32,7 @@ import { packFolder } from './packFolder';
 import { assertKnownFlags } from '../pipeline/cliFlags';
 import { agencyShows } from '../shared/agencyShows.js';
 import type { ReleaseManifest } from '../pipeline/releaseGuard.js';
-import { WORKER_HEALTH_PATH, releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.js';
+import { releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.js';
 import { agencyFileKey, type AgencyFilePointer } from '../shared/agencyReuse.js';
 import { cutList } from './listCut.js';
 
@@ -145,7 +145,11 @@ if (run.status !== 0) throw new Error(`mcp/splitRelease.ts failed (exit ${run.st
 // (its /health `reads`), since a manifest it can't follow would break every route answer; a dry run always packs, to count.
 // Every packed file is read back through the same reader the local server uses and must equal the file as built.
 const unpackedCount = (() => { let n = 0; const count = (dir: string) => { for (const name of readdirSync(dir)) { const p = join(dir, name); if (statSync(p).isDirectory()) count(p); else n++; } }; count(out); return n; })();
-const packReason = dryRun ? null : await hostedMcpReads().then(r => (r?.includes(MCP_READS_PACKS) ? null : 'the hosted MCP does not report reading packs yet'), () => 'the hosted MCP did not answer');
+const hosted = await hostedReads();
+const cannotPack = hosted.cannot(MCP_READS_PACKS, 'packs'), cannotReuse = hosted.cannot(MCP_READS_REUSE, 'reused files');
+// CIV-6257: said as a warning on the run, since a release that can't pack or reuse writes every file and costs money.
+if (!dryRun) for (const why of new Set([cannotPack, cannotReuse])) if (why) console.log(`::warning::This release writes more MCP files than it needs to: ${why}.`);
+const packReason = dryRun ? null : cannotPack;
 if (packReason) console.log(`Packs: not used (${packReason}); ${unpackedCount} files.`);
 else {
   const p = await packFolder(out);
@@ -186,16 +190,7 @@ async function noReuseReason(liveId: string, liveManifest: SplitManifest | null,
   if (!liveManifest) return `the live release ${liveId} has no MCP manifest`;
   if (liveManifest.cacheSeconds !== MCP_FILE_CACHE_SECONDS) return `the live release's MCP files were not sent with the ${MCP_FILE_CACHE_SECONDS}-second cache`;
   // Readers fetch a reused group from its holder only from this code on: never write a manifest the hosted MCP can't follow.
-  if (!checkReader) return null;
-  const reads = await hostedMcpReads().catch(() => null);
-  if (!reads?.includes(MCP_READS_REUSE)) return `the hosted MCP (${MCP_PILOT_ORIGIN}) does not report reading reused files yet`;
-  return null;
-}
-async function hostedMcpReads(): Promise<string[] | null> {
-  const res = await fetch(`${MCP_PILOT_ORIGIN}${WORKER_HEALTH_PATH}`, { signal: AbortSignal.timeout(10_000) });
-  if (!res.ok) return null;
-  const reads = ((await res.json()) as { reads?: unknown }).reads;
-  return Array.isArray(reads) ? reads.filter((r): r is string => typeof r === 'string') : null;
+  return checkReader ? cannotReuse : null;
 }
 /** What to upload: files the live release (or, with --live-release, this release itself) doesn't already serve as built. */
 async function plan(checkReader = true): Promise<{ send: string[]; reuse: Record<string, string>; kept: number; why: string | null }> {
@@ -228,14 +223,12 @@ if (dryRun) {
   // CIV-6370 fix 3: the object count with packs against the count without them.
   report.unpackedFiles = unpackedCount;
   console.log(`Dry run: packs make ${files.length} files of ${unpackedCount}.`);
-  const packsRead = await hostedMcpReads().catch(() => null);
-  if (!packsRead?.includes(MCP_READS_PACKS)) console.log(`Dry run: the hosted MCP does not report reading packs yet, so a publish now would not pack (${unpackedCount} files).`);
+  if (cannotPack) console.log(`Dry run: ${cannotPack}, so a publish now would not pack (${unpackedCount} files).`);
   // CIV-6370: with read-only keys, what a publish (or with --live-release, the morning run) would write.
   // The count leaves out the hosted-MCP check, which is said apart: a dry run shows what the change saves before it deploys.
   try {
     console.log(`Dry run: ${say(await plan(false))}`);
-    const reads = await hostedMcpReads().catch(() => null);
-    if (!reads?.includes(MCP_READS_REUSE)) console.log(`Dry run: the hosted MCP does not report reading reused files yet, so a publish now would write all ${files.length}.`);
+    if (cannotReuse) console.log(`Dry run: ${cannotReuse}, so a publish now would write all ${files.length}.`);
   } catch (e) { console.log(`Dry run: no write count (${(e as Error).message}).`); }
   writeFileSync(join(work, 'report.json'), JSON.stringify(report, null, 2));
   console.log(`Dry run: ${files.length} files, ${bytes} bytes. Keys:\n${files.map(f => `  ${prefix}/${f}`).join('\n')}`);
