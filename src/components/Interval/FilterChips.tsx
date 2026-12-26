@@ -514,13 +514,13 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     const studio = variant === 'studio';
     const page = variant === 'page';
     // The full row tucks Frequency, Day and Time into "More filters" below lg; History and Studio's map always show their own.
-    const coreClass = history || studio ? '' : 'hidden min-[64rem]:block';
+    const coreClass = history || studio ? '' : 'hidden full-top-bar:block';
     return (
       <ChipValues {...chipValues}>
       <div ref={rowRef} className="flex items-center tablet-large-text:flex-wrap tablet-large-text:justify-end tablet-large-text:gap-y-2">
         <ModeCollapse open={full}>
-          {/* Compact "More filters" panel — only below lg, in rem so larger text folds the filters sooner (CIV-7578) */}
-          {moreFiltersChip('relative min-[64rem]:hidden pr-2')}
+          {/* Compact "More filters" panel — only below the full-top-bar width (index.css) */}
+          {moreFiltersChip('relative full-top-bar:hidden pr-2')}
         </ModeCollapse>
         <ModeCollapse open={!shared && !page}><div className="pr-2">{frequencyChip(coreClass)}</div></ModeCollapse>
         <ModeCollapse open={full || studio || (history && historyDayPickerOn)}><div className="pr-2">{dayChip(coreClass)}</div></ModeCollapse>
@@ -534,7 +534,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
           <ModeCollapse open={shared}>
             {bothMapsLabel('pr-2.5')}
           </ModeCollapse>
-          <ModeCollapse open={!history && !page}><div className={studio ? '' : 'pr-2'}>{modeChip(shared || studio ? '' : 'hidden min-[64rem]:block')}</div></ModeCollapse>
+          <ModeCollapse open={!history && !page}><div className={studio ? '' : 'pr-2'}>{modeChip(shared || studio ? '' : 'hidden full-top-bar:block')}</div></ModeCollapse>
           <ModeCollapse open={!history && !studio && !page}>{agenciesChip}</ModeCollapse>
         </div>
       </div>
@@ -558,15 +558,15 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     <ChipValues {...chipValues}>
     <div ref={rowRef} className="flex items-center gap-2 tablet-large-text:flex-wrap tablet-large-text:justify-end">
 
-      {/* Compact "More filters" panel — only below lg, in rem so larger text folds the filters sooner (CIV-7578) */}
-      {moreFiltersChip('relative min-[64rem]:hidden')}
+      {/* Compact "More filters" panel — only below the full-top-bar width (index.css) */}
+      {moreFiltersChip('relative full-top-bar:hidden')}
 
       {/* Frequency, day and time */}
-      {frequencyChip('hidden min-[64rem]:block')}
-      {dayChip('hidden min-[64rem]:block')}
-      {periodChip('hidden min-[64rem]:block')}
+      {frequencyChip('hidden full-top-bar:block')}
+      {dayChip('hidden full-top-bar:block')}
+      {periodChip('hidden full-top-bar:block')}
       {/* Mode */}
-      {modeChip('hidden min-[64rem]:block')}
+      {modeChip('hidden full-top-bar:block')}
 
       {/* Agencies */}
       {agenciesChip}

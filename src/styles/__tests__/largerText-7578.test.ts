@@ -49,4 +49,12 @@ describe('larger browser text (CIV-7578)', () => {
     }
     expect(MORE_FILTERS_PANEL_SLOT).toContain('overflow-y-auto');
   });
+
+  it('folds the filters at one named width, the same as lg at the usual text size', () => {
+    const rem = Number(/@custom-variant full-top-bar \(@media \(min-width: (\d+)rem\)\);/.exec(css)![1]);
+    expect(css).toContain(`--breakpoint-lg: ${rem * 16}px;`);
+    const chips = readFileSync(resolve(process.cwd(), 'src/components/Interval/FilterChips.tsx'), 'utf8');
+    expect(chips).toContain('full-top-bar:');
+    expect(chips).not.toMatch(/min-\[[\d.]+rem\]:/);
+  });
 });
