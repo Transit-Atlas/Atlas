@@ -26,7 +26,7 @@ const ROOT = join(import.meta.dirname, '..', '..');
 const DIRS = ['src', 'shared', 'pipeline', 'mcp', 'scripts'];
 /** Data tables (agency lists, service areas; shared/onDemand since CIV-3189): rows look alike by design. Test
  * fixtures and test folders are not product code. */
-const SKIP_DIRS = new Set(['src/data', 'shared/onDemand', 'scripts/__fixtures__', 'scripts/research/coverage-grid/test']);
+const SKIP_DIRS = new Set(['src/data', 'shared/onDemand', 'scripts/__fixtures__']);
 const BASELINE = join(ROOT, 'scripts', 'duplicates-baseline.json');
 /** Code lines in a row that make a copy. CIV-5217: 6 (was 10), so a short helper copied whole is caught too. */
 const WINDOW = 6;
