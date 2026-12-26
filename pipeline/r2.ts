@@ -376,16 +376,20 @@ export async function r2ListObjects(prefix: string): Promise<R2ObjectInfo[]> {
   return r2ListAllObjects(publicBucketName(), prefix);
 }
 
-/** The folder names directly under a prefix of the public bucket ("atlas/releases/" gives the release ids), without listing their files. */
-export async function r2ListFolders(prefix: string): Promise<string[]> {
-  const folders: string[] = [];
+/**
+ * What sits directly under a prefix of the public bucket, without listing what is inside its folders: "atlas/releases/" gives the
+ * release ids as folders, and "atlas/" the top-level agency files as objects.
+ */
+export async function r2ListOneLevel(prefix: string): Promise<{ folders: string[]; objects: R2ObjectInfo[] }> {
+  const folders: string[] = [], objects: R2ObjectInfo[] = [];
   let token: string | undefined;
   do {
     const page = await withR2Retries(() => getR2Client().send(new ListObjectsV2Command({ Bucket: publicBucketName(), Prefix: prefix, Delimiter: '/', ContinuationToken: token })));
     for (const { Prefix } of page.CommonPrefixes ?? []) if (Prefix) folders.push(Prefix.slice(prefix.length, -1));
+    for (const { Key, LastModified, Size } of page.Contents ?? []) if (Key) objects.push({ key: Key, lastModified: LastModified ?? null, size: Size ?? null });
     token = page.IsTruncated ? page.NextContinuationToken : undefined;
   } while (token);
-  return folders;
+  return { folders, objects };
 }
 
 /** Delete keys from the public bucket in batches of 1000. Callers own the safety checks. */

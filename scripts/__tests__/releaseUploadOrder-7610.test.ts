@@ -88,9 +88,10 @@ describe("publish-built-release copies a rebuild's agency files to top-level its
     expect(promote.if).toBeUndefined();
     const last = steps[at('Fail when the copy, the change record or agency pages merge failed')];
     expect(last.if).toContain("steps.promote.outcome == 'failure'");
-    for (const name of ['Finish the upload', 'Verify PMTiles coverage', 'Publish the built release', 'Record what this release changed', 'Move the agency page files onto main', 'Open agency pages pull request']) {
+    for (const name of ['Check the run whose upload broke off', 'Download the built release', 'Finish the upload', 'Verify PMTiles coverage', 'Publish the built release', 'Record what this release changed', 'Move the agency page files onto main', 'Open agency pages pull request']) {
       expect(steps[at(name)].if, name).toContain("steps.live.outputs.already != 'true'");
     }
+    expect(at('See whether this release is already live')).toBeLessThan(at('Check the run whose upload broke off'));
   });
 });
 

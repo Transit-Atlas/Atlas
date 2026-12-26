@@ -9,7 +9,7 @@
 import { appendFileSync } from 'node:fs';
 import '../../pipeline/loadEnv';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
-import { r2ListFolders } from '../../pipeline/r2';
+import { r2ListOneLevel } from '../../pipeline/r2';
 import { dayLimitReason } from '../../pipeline/releaseDayLimit';
 
 const args = process.argv.slice(2);
@@ -18,7 +18,7 @@ const at = args.indexOf('--wrong-service');
 const wrongService = at >= 0 ? args[at + 1] : undefined;
 const weeklyRefresh = args.includes('--weekly-refresh');
 // The weekly refresh goes either way, so a listing that fails must not stop it.
-const releaseIds = weeklyRefresh ? [] : await r2ListFolders('atlas/releases/');
+const releaseIds = weeklyRefresh ? [] : (await r2ListOneLevel('atlas/releases/')).folders;
 const reason = dayLimitReason({ releaseIds, now: new Date(), weeklyRefresh, wrongService });
 if (args.includes('--report')) {
   console.log(reason ?? 'A release may start today.');

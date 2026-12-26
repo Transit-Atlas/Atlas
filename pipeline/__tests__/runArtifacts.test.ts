@@ -42,11 +42,14 @@ describe('staged agencies', () => {
 });
 
 describe('promote', () => {
-  const store = (files: Record<string, string>) => {
+  /** `hours`: when a file was written; 1 for one not named. */
+  const store = (files: Record<string, string>, hours: Record<string, number> = {}) => {
     const puts: Record<string, string> = {};
+    const listed = (keep: (key: string) => boolean) => Object.keys(files).filter(keep).map(key => ({ key, lastModified: new Date(Date.UTC(2026, 11, 27, hours[key] ?? 1)) }));
     return {
       puts,
-      list: async (prefix: string) => Object.keys(files).filter(key => key.startsWith(prefix)),
+      list: async (prefix: string) => listed(key => key.startsWith(prefix)),
+      listTopLevel: async () => listed(key => /^atlas\/[^/]+$/.test(key)),
       get: async (key: string) => files[key] ?? null,
       put: async (key: string, body: string) => { puts[key] = body; },
     };
@@ -62,7 +65,28 @@ describe('promote', () => {
     });
     const result = await promoteRunArtifacts('atlas/runs/9', s, runAll);
     expect(s.puts).toEqual({ 'atlas/ttc.json': 'T', 'atlas/ttc-stops.json': 'S' });
-    expect(result).toEqual({ promoted: 2, skipped: ['atlas/runs/9/nested/x.json'] });
+    expect(result).toEqual({ promoted: 2, skipped: ['atlas/runs/9/nested/x.json'], newer: [] });
+  });
+
+  it('replaces an older top-level file, and leaves one a refresh wrote after the rebuild (CIV-7610)', async () => {
+    const s = store(
+      { 'atlas/runs/9/ttc.json': 'T', 'atlas/runs/9/go.json': 'G', 'atlas/ttc.json': 'refreshed since', 'atlas/go.json': 'last release' },
+      { 'atlas/runs/9/ttc.json': 5, 'atlas/runs/9/go.json': 5, 'atlas/ttc.json': 9, 'atlas/go.json': 2 },
+    );
+    expect(await promoteRunArtifacts('atlas/runs/9', s, runAll)).toEqual({ promoted: 1, skipped: [], newer: ['atlas/ttc.json'] });
+    expect(s.puts).toEqual({ 'atlas/go.json': 'G' });
+  });
+
+  it('finishes a copy that broke off halfway: the files already copied stay, the rest go (CIV-7610)', async () => {
+    const files: Record<string, string> = { 'atlas/runs/9/go.json': 'G', 'atlas/runs/9/ttc.json': 'T', 'atlas/go.json': 'old', 'atlas/ttc.json': 'old' };
+    const hours: Record<string, number> = { 'atlas/runs/9/go.json': 5, 'atlas/runs/9/ttc.json': 5 };
+    const first = store(files, hours);
+    first.put = async (key, body) => { if (key === 'atlas/ttc.json') throw new Error('R2 down'); files[key] = body; hours[key] = 6; };
+    await expect(promoteRunArtifacts('atlas/runs/9', first, runAll)).rejects.toThrow('R2 down');
+    const second = store(files, hours);
+    expect(await promoteRunArtifacts('atlas/runs/9', second, runAll)).toEqual({ promoted: 1, skipped: [], newer: ['atlas/go.json'] });
+    expect(second.puts).toEqual({ 'atlas/ttc.json': 'T' });
+    expect(files['atlas/go.json']).toBe('G');
   });
 
   it('maps a staged key to top-level only from inside its own prefix', () => {

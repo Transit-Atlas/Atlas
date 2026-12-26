@@ -61,9 +61,20 @@ jobs:
 
       - run: npm ci
 
+      # CIV-7610: a run that published and then failed to copy a rebuild's files can be started again: only the copy is left to do, and the
+      # saved files of a broken upload, kept 3 days, aren't needed for it.
+      - name: See whether this release is already live
+        id: live
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: |
+          live="$(npx tsx -e "import('./pipeline/r2.ts').then(async m => console.log(JSON.parse((await m.r2Get('atlas/release.json')) ?? '{}').releaseId ?? ''))" | tail -1)"
+          [ -n "$live" ] || { echo "::error::Could not read which release is live."; exit 1; }
+          if [ "$live" = "$RELEASE_ID" ]; then echo "$RELEASE_ID is already live."; echo "already=true" >> "$GITHUB_OUTPUT"; fi
+
       # CIV-7610: only a data run of ours on main may hand over files to upload.
       - name: Check the run whose upload broke off
-        if: inputs.upload_run_id != ''
+        if: inputs.upload_run_id != '' && steps.live.outputs.already != 'true'
         env:
           UPLOAD_RUN_ID: ${{ inputs.upload_run_id }}
         run: |
@@ -75,7 +86,7 @@ jobs:
           esac
 
       - name: Download the built release
-        if: inputs.upload_run_id != ''
+        if: inputs.upload_run_id != '' && steps.live.outputs.already != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: built-release-${{ inputs.upload_run_id }}
@@ -87,7 +98,7 @@ jobs:
         id: manifest
         env:
           RELEASE_ID: ${{ inputs.release_id }}
-          UPLOAD_RUN_ID: ${{ inputs.upload_run_id }}
+          UPLOAD_RUN_ID: ${{ steps.live.outputs.already != 'true' && inputs.upload_run_id || '' }}
         run: |
           [[ "$RELEASE_ID" =~ ^release-[a-z0-9]+$ ]] || { echo "Bad release id: $RELEASE_ID"; exit 1; }
           mkdir -p "$RUNNER_TEMP/built"
@@ -116,16 +127,6 @@ jobs:
           npm ci
           npm run build:agency-data
           mkdir -p tmp && cp "$RUNNER_TEMP/built/manifest.json" tmp/atlas-release-manifest.json
-
-      # CIV-7610: a run that published and then failed to copy a rebuild's files can be started again: only the copy is left to do.
-      - name: See whether this release is already live
-        id: live
-        env:
-          RELEASE_ID: ${{ inputs.release_id }}
-        run: |
-          live="$(npx tsx -e "import('./pipeline/r2.ts').then(async m => console.log(JSON.parse((await m.r2Get('atlas/release.json')) ?? '{}').releaseId ?? ''))" | tail -1)"
-          [ -n "$live" ] || { echo "::error::Could not read which release is live."; exit 1; }
-          if [ "$live" = "$RELEASE_ID" ]; then echo "$RELEASE_ID is already live."; echo "already=true" >> "$GITHUB_OUTPUT"; fi
 
       # CIV-7610: with the code that built it. Each file already in R2 as built is left out.
       - name: Finish the upload
