@@ -315,11 +315,12 @@ export async function processGtfsBuffer(
   applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
   // CIV-5720: at a stop no row lists, every departure the route makes there that day, not only its lone trips.
   addOffListDepartures(featureStopHeadwaySlots, tripGroupByTripId, stopTimesByTripId, frequencyTemplateTripIds);
-  // CIV-7593: where only 1 or 2 of a line's buses leave a stop in a part of the day, those buses, so its card shows no wait there.
-  applyFewBuses({ slots: featureStopHeadwaySlots, destinationOf: featureMetricHeadsign, tripGroupByTripId, stopTimesByTripId, templateTripIds: frequencyTemplateTripIds, childToParent });
 
   // CIV-4215: short-turn stop values stay only where no other row of the route already reads the stop (absorbedStopValues.ts).
   dropShortTurnStopsOthersServe(features, shortTurnStopsOf);
+  // CIV-7593: where only 1 or 2 of a line's buses leave a stop in a part of the day, those buses, so its card shows no wait there.
+  // After every step that gives or takes a row's stops: a bus going to a place with no line at the stop counts with the lines there.
+  applyFewBuses({ slots: featureStopHeadwaySlots, destinationOf: featureMetricHeadsign, tripGroupByTripId, stopTimesByTripId, templateTripIds: frequencyTemplateTripIds, childToParent });
 
   // CIV-3777 (Brampton and TransLink 314 only, CIV-4956; agency config branchLinesUnderNoNumberTrunk): mark the listed routes so the card gives branches their own lines under a no-number trunk.
   markBranchLinesUnderNoNumberTrunk(features, options?.branchLinesUnderNoNumberTrunk);

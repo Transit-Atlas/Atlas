@@ -6,8 +6,12 @@ import { applyFewBuses } from '../fewBuses.js';
 type Trip = { id: string; to: string; stops: [string, string, string?][]; day?: string; inHeadsign?: boolean };
 const row = (headsign: string) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [] }, properties: { routeId: '34', directionId: 0, day: 'Weekday', headsign } }) as never as { properties: Record<string, any> };
 
-function build(trips: Trip[], signs = ['PENN'], more: { templates?: string[]; parents?: [string, string][] } = {}) {
-  const rows = signs.map(row), slot = { shortName: '34', dirId: '0', day: 'Weekday' };
+function build(trips: Trip[], signs = ['PENN'], more: { templates?: string[]; parents?: [string, string][]; unlisted?: string[] } = {}) {
+  const rows = signs.map(sign => {
+    const r = row(sign), stops = more.unlisted?.includes(sign) ? [] : trips.filter(t => t.to === sign).flatMap(t => t.stops.map(([id]) => id));
+    r.properties.stopPeriodCoverageHeadways = Object.fromEntries(stops.map(id => [id, {}]));
+    return r;
+  }), slot = { shortName: '34', dirId: '0', day: 'Weekday' };
   applyFewBuses({
     slots: rows.map(r => [r, slot]) as never,
     destinationOf: f => (f.properties as { headsign: string }).headsign,
@@ -34,6 +38,14 @@ describe('applyFewBuses', () => {
   it('each line has only its own buses', () => {
     const [penn, south] = build([...at(['09:19:00']), ...at(['09:30:00', '10:30:00'], 'SOUTH')], ['PENN', 'SOUTH']);
     expect([minutes(penn), minutes(south)]).toEqual([{ midday: [559] }, { midday: [570, 630] }]);
+  });
+  it('buses to a place with no line at the stop count with the ones there (Brampton 18 at 00000230, Sunday late)', () => {
+    const trips = [...at(['23:01:00'], 'DIXIE SOUTH'), ...at(['23:19:00', '23:50:00'], 'BRAMALEA TERMINAL')], signs = ['DIXIE SOUTH', 'BRAMALEA TERMINAL'];
+    expect(build(trips, signs, { unlisted: ['BRAMALEA TERMINAL'] }).map(r => minutes(r))).toEqual([{}, {}]);
+    expect(build(trips, ['DIXIE SOUTH']).map(r => minutes(r))).toEqual([{}]);
+    expect(build(trips.slice(0, 2), ['DIXIE SOUTH']).map(r => minutes(r))).toEqual([{ late: [1381] }]);
+    // With its own line there, each says its own trips.
+    expect(build(trips, signs).map(r => minutes(r))).toEqual([{ late: [1381] }, { late: [1399, 1430] }]);
   });
   it('a bus that ends here, only lets people off, or runs on another day is not one that leaves', () => {
     const trips: Trip[] = [...at(['15:10:00']), { id: 'e', to: 'PENN', stops: [['x', '15:00:00'], ['1698', '15:20:00']] }, { id: 'd', to: 'PENN', stops: [['1698', '15:30:00', '1'], ['end', '16:00:00']] },
