@@ -20,7 +20,6 @@ const row = (headsign: string, headway: number) => ({
 });
 const model = (rows: ReturnType<typeof row>[]) => ({
   showDirectionSections: true,
-  collapseGroups: false,
   noRegularLabel: '',
   limitedWord: '',
   groups: [{

@@ -88,6 +88,13 @@ export function routeCardLowestHeadway(features: readonly ShapeProperties[], per
 
 const rangeCache = new WeakMap<ShapeProperties, WeakMap<ShapeProperties, Map<string, RouteCardRange | null>>>();
 
+/**
+ * CIV-7056 (Strategy, 2026-12-24): lists that take their words from one direction by name, until CIV-7135 gives lists the words of rows
+ * that name different gaps. MiWay 107's directions both run every 18 min on Sunday midday with long gaps, worded differently, so the list
+ * would name none and overstate the service.
+ */
+const LIST_READS_DIRECTION: ReadonlyMap<string, number> = new Map([['miway::107::Sunday::midday', 0]]);
+
 function cardRange(features: readonly ShapeProperties[], period: TimePeriod, forMap?: true): RouteCardRange | undefined {
   // The card's own order (buildCurrentRoute): its rows, and so its numbers, depend on it.
   const directions = routeCardDirectionOrder(features, period);
@@ -157,7 +164,8 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod, for
   // Rows at that number saying different things leave the list on the number. #1856: where they differ only in the one gap they
   // name ("every 30 min, with one 59 min gap" and "…, with one 60 min gap", SEPTA 53 Saturday AM), the list says the longest
   // gap's words, as a list row is the route's slowest showing (#1771); words naming a time stay on the number.
-  const atHigh = worded.worded.filter(w => w.h === Math.max(...worded.shown));
+  const listed = LIST_READS_DIRECTION.get(`${features[0]?.agencySlug}::${features[0]?.routeShortName}::${features[0]?.day}::${period}`);
+  const atHigh = worded.worded.filter(w => w.h === Math.max(...worded.shown) && (listed == null || model.groups[w.g].dirId === listed));
   const gapOnly = atHigh.length > 1 && atHigh.every(w => w.gap != null);
   const said0 = new Set(gapOnly ? [atHigh.reduce((a, b) => (b.gap! > a.gap! ? b : a)).words] : atHigh.map(w => w.words));
   // CIV-5689 (Ryan, 2026-12-14, picked 1): rows at one spacing that stop at different times read one range of end times

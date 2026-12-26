@@ -110,6 +110,8 @@ export interface CardGroup {
   filledIn?: true;
   /** CIV-6855: a direction the card left out before #2060's fix. Its rows without hours don't call back a period line the others make needless. */
   broughtBack?: true;
+  /** CIV-7056: the card left this brought-back direction out before, so its notes now read both directions' hours; a card that already showed both keeps its notes. */
+  added?: true;
   /** CIV-6855: the card would have no row, so this one is read from the start or end the route's list names. */
   readsEdge?: true;
   /** CIV-6940: the rows, as the data names them, that came off or took another name because none of their own buses run then. */
@@ -163,9 +165,9 @@ export interface RouteCardModel {
   doesNotRun: boolean;
   /** CIV-6855: the rows were read from the list's figure on a card whose only line was when the route runs. */
   hadHoursLine?: true;
-  /** Identical unnamed directions shown as one. */
-  collapseGroups: boolean;
-  /** The groups the card shows, after collapsing identical unnamed directions. */
+  /** CIV-7056: no direction names a destination and all read the same number, so a row without a name or a number is still drawn. */
+  unnamedRows: boolean;
+  /** The groups the card shows. */
   displayGroups: RouteCardDirectionGroup[];
   showDirectionSections: boolean;
   groups: CardGroup[];

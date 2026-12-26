@@ -13,6 +13,7 @@ export {
   sharedRowNumber,
   sharedShownFigure,
   reportRowValueText,
+  rowIsDrawn,
   shortenUnderSameDestination,
 } from './routeCardRowHelpers';
 export {

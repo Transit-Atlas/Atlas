@@ -7,7 +7,7 @@ import { routeCardRange } from '../../../shared/routeListRange';
 const dir = (directionId: number, value: number | null, edge?: object) => ({
   routeShortName: 'B', routeId: 'B', directionId, day: 'Weekday', stretchRole: 'main',
   directionFilterHeadwayByPeriod: { amPeak: value }, routeFilterHeadwayByPeriod: { amPeak: 72 },
-  headwayByPeriod: { amPeak: 9 }, ...(edge ? { stretchPeriodEdge: { amPeak: edge } } : {}),
+  headwayByPeriod: { amPeak: 9 }, departuresByHour: { 7: 6, 8: 6 }, ...(edge ? { stretchPeriodEdge: { amPeak: edge } } : {}),
 }) as any;
 
 describe('route lists read the edge that sets the value (#1292)', () => {
@@ -18,9 +18,9 @@ describe('route lists read the edge that sets the value (#1292)', () => {
   it('legitimate: no edge on the direction that sets the value, no edge text', () => {
     expect(routeListDisplay([dir(0, 72), dir(1, 10, { from: 400, every: 8 })], 'amPeak').edgeText).toBeUndefined();
   });
-  it('two directions setting the value with different edges: the list reads what the card reads (CIV-1300: the card\'s own words)', () => {
+  it('two directions setting the value with different edges: the list reads the slower one, as the card shows both (CIV-1300, CIV-7056)', () => {
     const ds = [dir(0, 72, { from: 432, every: 9 }), dir(1, 72, { until: 500, every: 10 })];
-    expect(routeCardRange(ds, 'amPeak')?.words).toBe('every 9 min from 7:12 AM');
+    expect(routeCardRange(ds, 'amPeak')?.words).toBe('every 10 min until 8:20 AM');
     // CIV-2954 (the wider rule): beside a grey map (72) the list reads Irregular; the card keeps its words.
     expect(routeListDisplay(ds, 'amPeak')).toEqual({ headway: null, limited: false, noRegular: true });
   });

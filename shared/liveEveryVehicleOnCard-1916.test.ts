@@ -17,10 +17,11 @@ describe("every vehicle of an open route is on its card once", () => {
     let sections = 0, after = 0, both = 0;
     for (let n = 0; n < 4000; n++) {
       const named = rand(3) > 0;
-      const collapseGroups = !named && rand(3) === 0;
-      const dirs = collapseGroups ? [rand(2)] : pick([[], [0], [1], [0, 1]]);
-      const groups = dirs.map(dirId => ({ dirId, spanRows: [], rows: Array.from({ length: collapseGroups ? 1 : 1 + rand(3) }, () => ({ feature: { directionId: dirId, headsign: named && rand(5) > 0 ? pick(NAMES) : null } })) }));
-      const model = { groups, collapseGroups } as never;
+      // A card naming no destination (CIV-7056): one row for each direction it draws, or one row standing for both.
+      const unnamedRows = !named && rand(3) === 0;
+      const dirs = unnamedRows ? pick([[0], [1], [0, 1]]) : pick([[], [0], [1], [0, 1]]);
+      const groups = dirs.map(dirId => ({ dirId, spanRows: [], rows: Array.from({ length: unnamedRows ? 1 : 1 + rand(3) }, () => ({ feature: { directionId: dirId, headsign: named && rand(5) > 0 ? pick(NAMES) : null } })) }));
+      const model = { groups, unnamedRows } as never;
       const vehicles = Array.from({ length: 1 + rand(9) }, (_, i) => ({ id: String(i), routeShortName: '1', directionId: pick([0, 1, 0, 1, null]), headsign: named && rand(4) > 0 ? pick(NAMES) : null, lastStop: rand(3) ? { name: pick(NAMES) } : null })) as unknown as Vehicles;
       const labels = new Map(named ? [0, 1].filter(() => rand(2)).map(d => [d, pick(NAMES)] as const) : []);
 
@@ -36,7 +37,7 @@ describe("every vehicle of an open route is on its card once", () => {
       const expected = vehicles.filter(v => v.headsign != null || v.directionId != null).map(v => v.id).sort();
       const missing = expected.filter(id => !shown.includes(id));
       expect({ n, missing, twice: shown.length - new Set(shown).size }).toEqual({ n, missing: [], twice: 0 });
-      sections += inDrawn.length; after += rest.length; if (collapseGroups) both++;
+      sections += inDrawn.length; after += rest.length; if (unnamedRows && dirs.length === 1 && vehicles.some(v => v.directionId === 1 - dirs[0])) both++;
     }
     expect(Math.min(sections, after, both)).toBeGreaterThan(100); // each kind of place was really tried
   });

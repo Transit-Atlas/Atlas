@@ -3,10 +3,10 @@ import { liveCardDirections, liveCardRowKeys } from '../../../shared/liveSchedul
 import { cardRowKey, directionSectionGroups, groupVehiclesByDirection, mergeIntoCardRows } from '../../../shared/liveGrouping';
 import type { LiveVehicle } from '../../context/LiveVehiclesMapOverlay';
 
-// Atlas-Internal#1916: MiWay's schedule and feed name no destinations. The 103 draws a row each under Westbound and Eastbound; the
-// 101, the same frequency both ways, draws one row for both. Shapes as the cards built them on December 16, 2026.
+// Atlas-Internal#1916: MiWay's schedule and feed name no destinations. The card draws a row each under Westbound and
+// Eastbound (CIV-7056). Shapes as the cards built them on December 16, 2026.
 const row = (directionId: number, headsign: string | null = null) => ({ feature: { directionId, headsign } });
-const model = (groups: { dirId: number; rows: unknown[] }[], collapseGroups = false) => ({ collapseGroups, groups: groups.map(g => ({ spanRows: [], ...g })) }) as never;
+const model = (groups: { dirId: number; rows: unknown[] }[], unnamedRows = false) => ({ unnamedRows, groups: groups.map(g => ({ spanRows: [], ...g })) }) as never;
 const bus = (id: string, directionId: number) => ({ id, directionId, headsign: null, lastStop: { name: 'Some Stop' } }) as unknown as LiveVehicle;
 const buses = [bus('a', 0), bus('b', 0), bus('c', 1)];
 const place = (m: never) => {
@@ -24,10 +24,15 @@ describe('buses of an agency that names no destinations (#1916)', () => {
     expect(on(1)).toEqual(['c']);
     expect(sections.size).toBe(0);
   });
-  it("all sit on the card's one row when it stands for both directions", () => {
+  it("all sit on the card's one line when it stands for both directions", () => {
     const { on, groups } = place(model([{ dirId: 1, rows: [row(1)] }], true));
     expect(on(1)?.sort()).toEqual(['a', 'b', 'c']);
     expect(groups.size).toBe(1);
+  });
+  it("sit on their own direction's row where a card with no destinations draws both", () => {
+    const { on } = place(model([{ dirId: 0, rows: [row(0)] }, { dirId: 1, rows: [row(1)] }], true));
+    expect(on(0)).toEqual(['a', 'b']);
+    expect(on(1)).toEqual(['c']);
   });
   it("a direction the card doesn't draw keeps its buses for the list after the card, never in a section nobody draws", () => {
     const { on, groups, sections } = place(model([{ dirId: 1, rows: [row(1)] }]));

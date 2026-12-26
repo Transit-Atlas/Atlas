@@ -28,7 +28,7 @@ describe('a row with no name that says its trips (CIV-6775)', () => {
     const group = card.groups.find(g => g.dirId === 1)!;
     const shown = group.rows[0].display(null);
     // The case itself: no label, no number, words for the trips, in a direction the card didn't fill in.
-    expect([group.rows[0].label, shown.value.displayH ?? undefined, shown.value.tripCount, !!group.filledIn, !!card.collapseGroups]).toEqual(['', undefined, 2, false, false]);
+    expect([group.rows[0].label, shown.value.displayH ?? undefined, shown.value.tripCount, !!group.filledIn, card.unnamedRows]).toEqual(['', undefined, 2, false, false]);
     const { container } = render(<RouteCardRows model={card} reportRef={{ current: null }} />);
     const text = (container.textContent ?? '').replace(/[\u00a0\u2060]/g, m => (m === '\u00a0' ? ' ' : ''));
     expect(text).toContain('2 trips');

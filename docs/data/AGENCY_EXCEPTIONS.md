@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1280 config exceptions across 412 agencies (276 with reason, link and date); 156 in code.
+1280 config exceptions across 412 agencies (276 with reason, link and date); 159 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -213,7 +213,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | yakima | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | yarts | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | yuba-sutter | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
-| octranspo | `shared/routeCardModel.ts` | shows the Shared stretch line only in a route card direction that splits | a one-destination direction's line repeated its only row (Ryan's CIV-3965 pick 1: OC Transpo only; every agency is CIV-4206) | CIV-3965 | 2026-12-05 |
+| ontario-northland | `shared/routeCardEmptyCard.ts` | North Bay - Timmins keeps one direction on weekdays and Saturdays from 6 to 9 AM | its one bus to Cochrane leaves its last stop before 6 AM and arrives at 6:20, and the data counts that arrival; the only added direction of 599 with this fault | CIV-7056 | 2026-12-24 |
+| go | `shared/routeCardEmptyCard.ts` | route 30 keeps its hours and gets no row on Saturdays and Sundays from 6 to 9 AM | the row would give 1 trip where 3 buses leave (6:40, 8:30 and 8:35), and the card's "runs only from 6–7 AM and 8–9 AM" is right | CIV-7056 | 2026-12-24 |
+| miway | `shared/routeListRange.ts` | route 107's list takes one direction's words on Sundays from 9 AM to 3 PM | both directions name long gaps in different words, so the list would name none and overstate the service, until CIV-7135 ships | CIV-7056 | 2026-12-24 |
+| octranspo | `shared/routeCardSharedLine.ts` | shows the Shared stretch line only in a route card direction that splits | a one-destination direction's line repeated its only row (Ryan's CIV-3965 pick 1: OC Transpo only; every agency is CIV-4206) | CIV-3965 | 2026-12-05 |
 | rideon | `shared/routeBranch.ts` | derives Orange/Blue branch for Ride On route FLASH from the headsign | Ride On publishes Flash Orange and Flash Blue under one GTFS route record | — | — |
 | barrie | `shared/routeVariants.ts` | excludes Barrie 8A and 8B from branch-variant folding | Barrie 8A and 8B are separate routes sharing only two end stops | CIV-115 | — |
 | goraleigh | `shared/routeVariants.ts` | excludes GoRaleigh 11 and 11L from branch-variant folding | GoRaleigh 11 and 11L are separate routes | https://github.com/Transit-Atlas/Atlas/issues/303 | — |
