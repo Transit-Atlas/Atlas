@@ -6,6 +6,8 @@ import { fixturePositions, fixtureTrips, FIXTURE_NOW } from '../../../shared/__t
 import type { LiveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { liveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { parseSnapshot } from '../../../shared/liveSource';
+import { dayListKey, LIVE_SLOT_FILE_SPANS, LIVE_SLOT_FILE_WAIT_MS, readSlotFile, slotFileKey } from '../../../shared/liveSlotFiles';
+import { liveSlotKey } from '../../../shared/liveSlots';
 
 const feed: LiveRecorderFeed = { slug: 'hamilton', positionsUrl: 'https://x/vp', tripsUrl: 'https://x/tu', routeFilterSource: '.+', paceSec: 60 };
 const serve = () => vi.spyOn(globalThis, 'fetch').mockImplementation(async (u: unknown) =>
@@ -270,5 +272,100 @@ describe('frozen feeds are left out (CIV-5746)', () => {
     const edge = { header: { timestamp: slot - FEED_AGE_LIMITS_SEC.stale }, entity: [] };
     const untimed = { entity: [] };
     expect(freshMessages([frozen, fresh, edge, untimed], slot)).toEqual([fresh, edge, untimed]);
+  });
+});
+
+describe('one file per slot for every agency (CIV-7607)', () => {
+  const FROM = LIVE_SLOT_FILE_SPANS[0].from;
+  const feeds = ['hamilton', 'ttc', 'drt'].map(slug => ({ ...feed, slug, positionsUrl: `https://${slug}/vp`, tripsUrl: null }));
+  const quiet = { log: () => {}, error: () => {} };
+  /** A bucket that keeps what is put in it; `failPuts` writes fail first. */
+  function kept(failPuts = 0) {
+    const files = new Map<string, Uint8Array>(), puts: string[] = [];
+    const BUCKET = {
+      put: async (key: string, body: ArrayBuffer | Uint8Array | string) => { puts.push(key); if (failPuts-- > 0) throw new Error('500'); files.set(key, typeof body === 'string' ? new TextEncoder().encode(body) : new Uint8Array(body)); },
+      get: async (key: string) => { const f = files.get(key); return f ? { arrayBuffer: async () => f.slice().buffer } : null; },
+    } as unknown as R2Bucket;
+    return { files, puts, BUCKET };
+  }
+  const answer = (over: Record<string, () => Promise<Response>> = {}) => vi.spyOn(globalThis, 'fetch').mockImplementation(async (u: unknown) =>
+    over[new URL(String(u)).hostname]?.() ?? new Response(new Uint8Array(fixturePositions()).buffer, { status: 200 }));
+  const run = (b: ReturnType<typeof kept>, at: number, fs = feeds) => recordRun(fs, { BUCKET: b.BUCKET }, at * 1000, () => (at + 60) * 1000, quiet);
+
+  it('writes one file a slot, each agency\'s snapshot as its own file held it', async () => {
+    answer();
+    const b = kept(), before = kept();
+    expect((await run(b, FROM)).every(r => r.status === 'fulfilled')).toBe(true);
+    expect(b.puts).toEqual([slotFileKey(FROM)]);
+    // The minute before the switch the recorder writes both, with the same bytes.
+    await run(before, FROM - 60);
+    expect(before.puts.sort()).toEqual([slotFileKey(FROM - 60), ...feeds.map(f => liveSlotKey(f.slug, FROM - 60))].sort());
+    const both = readSlotFile(before.files.get(slotFileKey(FROM - 60))!);
+    for (const f of feeds) expect(both.bodies.get(f.slug)).toEqual(before.files.get(liveSlotKey(f.slug, FROM - 60)));
+  });
+
+  it('puts each agency only in the slots of its own pace', async () => {
+    answer();
+    const b = kept();
+    await run(b, FROM, [{ ...feeds[0], paceSec: 60 }, { ...feeds[1], paceSec: 30 }, { ...feeds[2], paceSec: 90 }]);
+    await run(b, FROM + 60, [{ ...feeds[0], paceSec: 60 }, { ...feeds[1], paceSec: 30 }, { ...feeds[2], paceSec: 90 }]);
+    expect([0, 30, 60, 90].map(s => [...readSlotFile(b.files.get(slotFileKey(FROM + s))!).bodies.keys()].sort())).toEqual([['drt', 'hamilton', 'ttc'], ['ttc'], ['hamilton', 'ttc'], ['drt', 'ttc']]);
+  });
+
+  it('a feed that fails is named and loses nobody else', async () => {
+    answer({ ttc: async () => new Response('', { status: 404 }) });
+    const b = kept(), results = await run(b, FROM);
+    expect(results.map(r => r.status).sort()).toEqual(['fulfilled', 'fulfilled', 'rejected']);
+    const file = readSlotFile(b.files.get(slotFileKey(FROM))!);
+    expect([[...file.bodies.keys()].sort(), file.failed, file.late]).toEqual([['drt', 'hamilton'], ['ttc'], []]);
+    expect(b.puts).toHaveLength(1);
+  });
+
+  it('a slow agency gets its own file, and the slot\'s file goes without it after the wait', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    // Gzip runs outside the faked clock: let it finish.
+    const settle = async () => { for (let i = 0; i < 200; i++) await new Promise(resolve => setImmediate(resolve)); };
+    try {
+      let land!: () => void;
+      answer({ ttc: () => new Promise(resolve => { land = () => resolve(new Response(new Uint8Array(fixturePositions()).buffer, { status: 200 })); }) });
+      const b = kept(), done = run(b, FROM);
+      await vi.advanceTimersByTimeAsync(0);
+      await settle();
+      await vi.advanceTimersByTimeAsync(LIVE_SLOT_FILE_WAIT_MS - 1);
+      expect(b.puts).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(b.puts).toEqual([slotFileKey(FROM)]);
+      expect(readSlotFile(b.files.get(slotFileKey(FROM))!).late).toEqual(['ttc']);
+      land();
+      vi.useRealTimers();
+      expect((await done).every(r => r.status === 'fulfilled')).toBe(true);
+      expect(b.puts).toEqual([slotFileKey(FROM), liveSlotKey('ttc', FROM)]);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('tries the slot\'s write twice, and says so for every agency when both fail', async () => {
+    answer();
+    const once = kept(1), twice = kept(2);
+    expect((await run(once, FROM)).every(r => r.status === 'fulfilled')).toBe(true);
+    expect(once.files.has(slotFileKey(FROM))).toBe(true);
+    expect((await run(twice, FROM)).every(r => r.status === 'rejected')).toBe(true);
+  });
+
+  it('packs the hour and counts its trips from slot files, saves what was recorded, then the day\'s list', async () => {
+    answer();
+    const b = kept(), two = [{ ...feeds[0], paceSec: 60 }, { ...feeds[1], paceSec: 60 }];
+    for (const at of [FROM, FROM + 60, FROM + 23 * 3600]) await run(b, at, two);
+    const pack = (at: number) => packRun(two, { BUCKET: b.BUCKET }, at * 1000);
+    for (const i of [0, 1]) for (const h of [1, 24]) expect((await pack(FROM + h * 3600 + (PACK_FIRST_MINUTE + i) * 60)).map(r => r.status)).toEqual(['fulfilled']);
+    const size = readSlotFile(b.files.get(slotFileKey(FROM))!).bodies.get('ttc')!.length;
+    expect(b.files.has(livePackKey('ttc', FROM))).toBe(true);
+    const saved = JSON.parse(new TextDecoder().decode(b.files.get(hourTripsKey('ttc', FROM))!));
+    expect(saved.seen.map((s: number[]) => s[0])).toEqual([FROM, FROM + 60]);
+    expect(saved.seen[0][1]).toBe(size);
+    // Only at the start of the UTC day.
+    expect(await pack(FROM + 2 * 3600 + (PACK_FIRST_MINUTE + 2) * 60)).toEqual([]);
+    expect((await pack(FROM + 86_400 + (PACK_FIRST_MINUTE + 2) * 60)).map(r => r.status)).toEqual(['fulfilled']);
+    const day = JSON.parse(new TextDecoder().decode(b.files.get(dayListKey(new Date(FROM * 1000).toISOString().slice(0, 10)))!));
+    expect(Object.fromEntries(Object.entries(day).map(([s, x]) => [s, (x as number[][]).map(y => y[0] - FROM)]))).toEqual({ hamilton: [0, 60, 82_800], ttc: [0, 60, 82_800] });
   });
 });

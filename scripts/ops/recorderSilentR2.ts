@@ -2,13 +2,19 @@
  * CIV-5463 part B: the read-only R2 listings behind recorderSilent.ts. Reads only, with the read-only key the workflow
  * passes as R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY. Cheap in the normal case: one listing page per feed (the last 2 hours of keys, sizes from the listing; no object is read). Only a feed
  * with nothing in the last 2 hours gets its newest snapshot and its recent days listed.
+ *
+ * CIV-7607: in slot files a feed has no keys of its own, so its last 2 hours are read from the newest slot files themselves (a
+ * dozen, then every one only when a feed has no vehicles in those), never from the recorder's hourly or daily lists, which come
+ * later. The lists give the days before.
  */
-import { ListObjectsV2Command, type S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, ListObjectsV2Command, type S3Client } from '@aws-sdk/client-s3';
 import { getR2Client } from '../../pipeline/r2.ts';
 import { RECORDER_SLUGS } from '../../shared/liveAccess.ts';
 import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay.ts';
 import { liveRecorderFeed } from '../../shared/liveRecorderFeeds.ts';
-import { LIVE_V2_PREFIX, liveSlotKey } from '../../shared/liveSlots.ts';
+import { inSlotFiles, recentSlots, recordedSlots } from '../../shared/liveSlotFiles.ts';
+import { LIVE_V2_PREFIX, liveSlotKey, slotsBack } from '../../shared/liveSlots.ts';
+import { LIVE_RECORDER_DEFAULT_PACE_SEC } from '../../shared/rules/live.ts';
 import { daysAfter } from '../../shared/routeMetrics.ts';
 import { keySec } from '../../shared/liveArchiveDay.ts';
 import { loadLiveAgencyConfig } from '../live/live-agency-config.ts';
@@ -27,7 +33,16 @@ async function listKeys(s3: S3Client, prefix: string, opts: { startAfter?: strin
   return keys;
 }
 
-/** Whether the feed has a snapshot with vehicles at or after `sinceSec` (one listing page per UTC day in the span: 2 h is at most a few hundred keys). */
+/** An object's bytes, or null when there is none. */
+const getter = (s3: S3Client) => async (key: string): Promise<Uint8Array | null> => {
+  try { return await (await s3.send(new GetObjectCommand({ Bucket: LIVE_V2_BUCKET, Key: key }))).Body!.transformToByteArray(); }
+  catch (e) { if ((e as { name?: string }).name === 'NoSuchKey') return null; throw e; }
+};
+/** Read first: a slot file every 9 minutes, a slot of every feed's pace (30, 60 and 90 seconds). */
+const SAMPLE_SEC = 540;
+type Recent = ReadonlyMap<string, readonly ListedSnapshot[]>;
+
+/** Whether the feed has a snapshot with vehicles at or after `sinceSec`, in files of its own (one listing page per UTC day in the span: 2 h is at most a few hundred keys). */
 async function recordedSince(s3: S3Client, slug: string, sinceSec: number, nowSec: number): Promise<boolean> {
   for (let day = utcDay(sinceSec); day <= utcDay(nowSec); day = daysAfter(day, 1)) {
     const after = day === utcDay(sinceSec) ? liveSlotKey(slug, sinceSec - 1) : undefined;
@@ -36,33 +51,36 @@ async function recordedSince(s3: S3Client, slug: string, sinceSec: number, nowSe
   return false;
 }
 
-/** The newest snapshot-with-vehicles time in today's or yesterday's UTC folder, or null. */
-async function newestSnapshot(s3: S3Client, slug: string, nowSec: number): Promise<number | null> {
-  for (const day of [utcDay(nowSec), utcDay(nowSec - 86400)]) {
-    const secs = (await listKeys(s3, `${LIVE_V2_PREFIX}/${slug}/${day}/`)).filter(hasVehicles).map(o => keySec(o.key)).filter(Number.isFinite);
-    if (secs.length) return Math.max(...secs);
-  }
-  return null;
-}
-
-/** The feed's recent snapshot keys, UTC folders covering its last SERVICE_HOURS_DAYS local days. */
-async function recentKeys(s3: S3Client, slug: string, nowSec: number): Promise<ListedSnapshot[]> {
-  const today = utcDay(nowSec);
-  const days = Array.from({ length: SERVICE_HOURS_DAYS + 2 }, (_, i) => daysAfter(today, -(i + 1) + 1)); // today back SERVICE_HOURS_DAYS + 1 days
-  return (await Promise.all(days.map(d => listKeys(s3, `${LIVE_V2_PREFIX}/${slug}/${d}/`)))).flat();
+/** The feed's recordings in a UTC folder, with those the newest slot files hold. */
+async function dayOf(s3: S3Client, slug: string, day: string, recent: Recent, days: Parameters<typeof recordedSlots>[4]): Promise<ListedSnapshot[]> {
+  const saved = await recordedSlots(slug, day, prefix => listKeys(s3, prefix), getter(s3), days);
+  const all = new Map(saved.map(o => [o.key, o]));
+  for (const o of recent.get(slug) ?? []) if (o.key.includes(`/${day}/`)) all.set(o.key, o);
+  return [...all.values()];
 }
 
 /** The recorder feeds silent for 2 hours in service hours right now, with when each last recorded a vehicle. Throws when the listing fails. */
 export async function silentRecorderFeeds(nowSec = Math.floor(Date.now() / 1000), s3: S3Client = getR2Client()): Promise<Array<{ slug: string; newestSec: number | null }>> {
-  const quiet: string[] = [];
+  const since = nowSec - RECORDER_SILENT_SEC;
+  // Wholly in slot files, no feed has files of its own to list: this runs every 15 minutes, and listings are billed like writes.
+  const listOwn = !inSlotFiles(since);
+  const sample = await recentSlots(slotsBack(nowSec, since, SAMPLE_SEC), getter(s3));
+  let quiet: string[] = [];
   for (const slug of RECORDER_SLUGS) {
-    if (!liveRecorderFeed(slug)) continue;
-    if (!(await recordedSince(s3, slug, nowSec - RECORDER_SILENT_SEC, nowSec))) quiet.push(slug);
+    if (!liveRecorderFeed(slug) || sample.get(slug)?.some(hasVehicles)) continue;
+    if (!listOwn || !(await recordedSince(s3, slug, since, nowSec))) quiet.push(slug);
   }
-  const states: RecorderFeedState[] = [];
+  if (!quiet.length) return [];
+  const recent = await recentSlots(slotsBack(nowSec, since, LIVE_RECORDER_DEFAULT_PACE_SEC), getter(s3));
+  quiet = quiet.filter(slug => !recent.get(slug)?.some(hasVehicles));
+  const states: RecorderFeedState[] = [], dayLists: Parameters<typeof recordedSlots>[4] = new Map(), today = utcDay(nowSec);
   for (const slug of quiet) {
     const timeZone = loadLiveAgencyConfig(slug).timeZone;
-    states.push({ slug, timeZone, newestSec: await newestSnapshot(s3, slug, nowSec), serviceHours: serviceHoursFromKeys(await recentKeys(s3, slug, nowSec), timeZone, nowSec) });
+    // Today back SERVICE_HOURS_DAYS + 1 days: UTC folders covering the feed's last SERVICE_HOURS_DAYS local days.
+    const byDay = await Promise.all(Array.from({ length: SERVICE_HOURS_DAYS + 2 }, (_, i) => dayOf(s3, slug, daysAfter(today, -i), recent, dayLists)));
+    // The newest snapshot with vehicles in today's or yesterday's folder.
+    const newest = byDay.slice(0, 2).map(keys => Math.max(...keys.filter(hasVehicles).map(o => keySec(o.key)).filter(Number.isFinite))).find(Number.isFinite) ?? null;
+    states.push({ slug, timeZone, newestSec: newest, serviceHours: serviceHoursFromKeys(byDay.flat(), timeZone, nowSec) });
   }
   const silent = new Set(silentFeeds(states, nowSec));
   return states.filter(f => silent.has(f.slug)).map(f => ({ slug: f.slug, newestSec: f.newestSec }));
