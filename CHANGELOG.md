@@ -14,7 +14,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Moving over a route card's chart no longer says "No trips" for hours when buses run**: the Shared stretch line is read at one stop, so it missed buses still on their way there (NJ Transit 551 before 6 AM); it's now left out for those hours.
 - **A route card's Shared stretch line no longer names a gap over an hour**: it now reads "Irregular", as a destination does (CTtransit 278 on weekday middays said "every 35 min, with one 257 min gap").
 - **A map link with an agency open now opens where it was shared**: it jumped to the agency's centre at another zoom instead.
-- **Live no longer counts a bus as leaving early when it was only pulling in to wait**: a bus parked just past its first stop was timed as it arrived, not when it set off.
+- **Fewer buses count as leaving early on Live when they were only pulling in to wait**: a bus parked just past its first stop was timed as it arrived, not when it set off.
 
 ### Map and route behavior
 

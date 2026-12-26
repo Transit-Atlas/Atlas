@@ -43,6 +43,12 @@ describe('runStopTimes', () => {
     near(times([...parked, [300, 640]]).at('A').leave, 242.5);
   });
 
+  it('no report for over 150 s as it leaves: it started no earlier than it was last seen standing there (CIV-7262)', () => {
+    const parked: Array<[number, number]> = [[0, 0], [60, 40], [120, 40], [180, 40], [240, 40]];
+    near(times([...parked, [390, 640]]).at('A').leave, 240 + 150 * 25 / 600);
+    expect(times([...parked, [391, 640]]).at('A').leave).toBe(240);
+  });
+
   it('one bad position during the wait does not end it (CIV-7262)', () => {
     near(times([[0, 0], [60, 40], [120, 40], [180, 40], [240, 800], [300, 40], [360, 40], [420, 40], [480, 640]]).at('A').leave, 422.5);
     // Seen only once back in its place before it drives off, too short to be a wait of its own; and still there: it hasn't left.
