@@ -46,9 +46,14 @@ describe('runStopTimes', () => {
   it('one bad position during the wait does not end it (CIV-7262)', () => {
     near(times([[0, 0], [60, 40], [120, 40], [180, 40], [240, 800], [300, 40], [360, 40], [420, 40], [480, 640]]).at('A').leave, 422.5);
     // Seen only once back in its place before it drives off, too short to be a wait of its own; and still there: it hasn't left.
-    const strayed: Array<[number, number]> = [[0, 0], [60, 40], [120, 40], [180, 800], [240, 40]];
-    near(times([...strayed, [300, 640]]).at('A').leave, 242.5);
+    const strayed: Array<[number, number]> = [[0, 0], [60, 40], [120, 40], [180, 40], [240, 800], [300, 40]];
+    near(times([...strayed, [360, 640]]).at('A').leave, 302.5);
     expect(times(strayed).at('A').leave).toBeNull();
+  });
+
+  it('a stand past the first stop counts from two minutes, as at any stop in Live (Strategy, 2026-12-26)', () => {
+    near(times([[0, 0], [60, 40], [119, 40], [179, 40], [239, 640]]).at('A').leave, 60 * 25 / 40);
+    near(times([[0, 0], [60, 40], [120, 40], [180, 40], [240, 640]]).at('A').leave, 182.5);
   });
 
   it('a bus that keeps moving, or stands past reach of the first stop, leaves at the 25 m point as before', () => {
@@ -56,20 +61,20 @@ describe('runStopTimes', () => {
     near(times([[0, 0], [60, 100], [120, 100], [180, 100], [240, 700]]).at('A').leave, 15);
   });
 
-  describe('a pause further on, once it left the first stop (Strategy, 2026-12-25)', () => {
-    // Stood at the stop to 180 s, pulled 45 m on, paused there from 240 to 300 s (a red light, or still waiting), then drove off.
-    const paused: Array<[number, number]> = [[0, 0], [60, 0], [120, 0], [180, 0], [240, 45], [300, 45], [360, 645]];
+  describe('a pause further on, once it left the first stop (Strategy, 2026-12-25 and 26)', () => {
+    // Stood at the stop to 180 s, pulled 45 m on, paused there from 240 to 360 s (a red light, or still waiting), then drove off.
+    const paused: Array<[number, number]> = [[0, 0], [60, 0], [120, 0], [180, 0], [240, 45], [300, 45], [360, 45], [420, 645]];
     const startOf = (rows: Array<[number, number]>, dep: number) => tripStopDelays(reports(rows), line, [{ stopId: 'A', dep }], 0)[0].t;
     const left = 180 + 25 / 45 * 60;
 
     it('stood, left on time, paused: it started when it left the stop, however long the pause', () => {
       near(startOf(paused, 180), left);
-      near(startOf([...paused.slice(0, 6), [360, 45], [420, 45], [480, 645]], 180), left);
+      near(startOf([...paused.slice(0, 7), [420, 45], [480, 45], [540, 645]], 180), left);
     });
 
     it('stood, left early, paused: it still started when it left the stop, however long the pause', () => {
       near(startOf(paused, 330), left);
-      near(startOf([...paused.slice(0, 6), [360, 45], [420, 645]], 330), left);
+      near(startOf([...paused.slice(0, 7), [420, 45], [480, 645]], 330), left);
     });
 
     it('pulled past the stop and waited: it started when it moved off, on time or not', () => {
@@ -77,10 +82,20 @@ describe('runStopTimes', () => {
       for (const dep of [0, 180, 600]) near(startOf(pulledPast, dep), 182.5);
     });
 
-    it('came back to the stop: the last time it left it counts', () => {
-      const back: Array<[number, number]> = [[0, 0], [60, 0], [120, 50], [180, 0], [240, 0], [300, 0], [360, 600]];
-      near(startOf(back, 60), 302.5);
-      near(startOf([...back.slice(0, 6), [360, 45], [420, 45], [480, 645]], 300), 300 + 25 / 45 * 60);
+    it('stood at the stop, then stopped again less than 25 m from where it stood: it started when it passed the 25 m point', () => {
+      const shifted: Array<[number, number]> = [[0, 10], [60, 10], [120, 10], [180, 10], [240, 34], [300, 34], [360, 34], [420, 34], [480, 634]];
+      near(startOf(shifted, 480), 180 + 15 / 24 * 60);
+    });
+
+    it('stood at the stop under a minute, two reports in a row: that is still its start', () => {
+      near(startOf([[0, 0], [30, 0], [60, 45], [120, 45], [180, 45], [240, 45], [300, 645]], 240), 30 + 25 / 45 * 30);
+    });
+
+    it('drove through, came back to the stop and waited there: the time it left it counts', () => {
+      const back: Array<[number, number]> = [[0, 0], [60, 50], [120, 0], [180, 0], [240, 0], [300, 0], [360, 600]];
+      near(startOf(back, 300), 302.5);
+      // It had already stood there before it first pulled out: that stays its start, whatever it does next.
+      near(startOf([[0, 0], [60, 0], [120, 50], [180, 0], [240, 0], [300, 0], [360, 600]], 300), 90);
     });
   });
 
