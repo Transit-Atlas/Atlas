@@ -4,7 +4,6 @@ import { arrivedAt, runStopTimes } from '../stopTimes';
 import { tripStopDelays } from '../stopDelay';
 import { projectRun, type Pattern } from '../segmentDelay';
 import { buildShape } from '../shapeProjection';
-import { onTimeWindow, type OnTimeWindow } from '../rules/live';
 
 const LAT = 43.65;
 const lonAt = (m: number) => -79.4 + m / 80_500;
@@ -56,7 +55,7 @@ describe('runStopTimes', () => {
   describe('a pause further on, once it left the first stop (Strategy, 2026-12-25)', () => {
     // Stood at the stop to 180 s, pulled 45 m on, paused there from 240 to 300 s (a red light, or still waiting), then drove off.
     const paused: Array<[number, number]> = [[0, 0], [60, 0], [120, 0], [180, 0], [240, 45], [300, 45], [360, 645]];
-    const startOf = (rows: Array<[number, number]>, dep: number, window?: OnTimeWindow) => tripStopDelays(reports(rows), line, [{ stopId: 'A', dep }], 0, window)[0].t;
+    const startOf = (rows: Array<[number, number]>, dep: number) => tripStopDelays(reports(rows), line, [{ stopId: 'A', dep }], 0)[0].t;
     const left = 180 + 25 / 45 * 60;
 
     it('stood, left on time, paused: it started when it left the stop, however long the pause', () => {
@@ -67,7 +66,6 @@ describe('runStopTimes', () => {
     it('stood, left early, paused: it still started when it left the stop, however long the pause', () => {
       near(startOf(paused, 330), left);
       near(startOf([...paused.slice(0, 6), [360, 45], [420, 645]], 330), left);
-      near(startOf(paused, 270, onTimeWindow('ttc')), left);
     });
 
     it('pulled past the stop and waited: it started when it moved off, on time or not', () => {

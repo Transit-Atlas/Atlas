@@ -6,12 +6,12 @@ import { join } from 'path';
 import { haversineM } from '../../../shared/shapeProjection.js';
 import { SEGMENT_DEFAULTS, standingStillExcess, median, projectRun, segmentObservations, type HoldEvent, type TripPing, type PositionSample, type SegmentObservation } from '../../../shared/segmentDelay.js';
 import { DEPARTURE_OFFSET_M, dueAt, firstDepartures, stopDepartureDelays, type RunDelays, type RunStopDelay } from '../../../shared/stopDelay.js';
-import { arrivedAt, runStopTimes, tripStartDue } from '../../../shared/stopTimes.js';
+import { arrivedAt, runStopTimes } from '../../../shared/stopTimes.js';
 import { feedGaps } from '../../../shared/feedOutages.js';
 import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
 import { serviceDateAtLocal } from '../../../shared/liveAgencyConfig.js';
-import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, WINDOW, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
+import { ARCHIVE, FEEDS, LIVE, MAX_DELAY_SEC, AGENCY, ROUTE, SPEED_OUT, SPEED_SUMMARY_OUT, STUCK_SPOTS_OUT, OTHER_DAY_DATE_SHARE, SWAP_FIT_SEC, SWAP_FIT_SHARE, SWAP_OFF_SEC, hourOf, local, partwayByDate, partwayStarts, prevDate, serviceDayStart } from './setup.js';
 import { activeServices, excludedTripIds, patternFor, pieceHeadRaw, scheduleKey, stopsById, timesByTrip, tripById, trips } from './gtfs.js';
 
 export let partwayDuplicates = 0;
@@ -205,7 +205,7 @@ for (const [key, samples] of runs) {
     }
     tripOffRoute.set(tripId, off);
     const times = timesByTrip.get(tripId) ?? [];
-    const stopTimesFor = (tid: string) => runStopTimes(projected, pattern, { start: tripStartDue(timesByTrip.get(tid) ?? [], serviceDayStart(runDate), WINDOW) });
+    const stopTimesFor = (tid: string) => runStopTimes(projected, pattern, { startsAt: timesByTrip.get(tid)?.[0]?.stopId });
     let stopTimes = stopTimesFor(tripId);
     const standing = stopTimes.stands;
     for (const h of standing) {

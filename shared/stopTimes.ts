@@ -4,7 +4,6 @@
  */
 import { SEGMENT_DEFAULTS, stopPassages, type Pattern, type Projected, type StopPassage } from './segmentProjection.js';
 import { HOLD_DEFAULTS, detectHolds, detectStandStills, type HoldEvent, type StandStill } from './segmentHolds.js';
-import type { OnTimeWindow } from './rules/live.js';
 
 /** The departure moment: the vehicle is this far past the stop. */
 export const DEPARTURE_OFFSET_M = 25;
@@ -49,9 +48,9 @@ const FIRST_STOP_WAIT_SEC = 60;
  * so its wait counted as part of the trip and an on-time start read early. Where it stood within reach of that stop after
  * crossing, it left when it moved DEPARTURE_OFFSET_M on from the last place it stood; until it is seen there, it hasn't left. First stop only: past any other
  * stop, a bus standing still can be at a red light. It can be here too: a bus that stood at the stop itself and then left started then, and standing
- * further on doesn't move that, early or not. Read only where the trip's own first stop is known (`start`).
+ * further on doesn't move that, early or not. Read only where the trip's own first stop is known (`startsAt`).
  */
-function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: Pattern, offsetM: number, maxPerpM: number, trip?: TripStartDue): StopPassage[][] {
+function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: Pattern, offsetM: number, maxPerpM: number, startsAt?: string): StopPassage[][] {
   const first = pattern.stops[0];
   if (!first || !legs.some(l => l[0]?.stopId === first.stopId)) return legs;
   const near = (along: number) => Math.abs(along - first.along) <= HOLD_DEFAULTS.nearM;
@@ -75,7 +74,7 @@ function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: P
     const gone = pts.find((p, i) => p.t > start.t && !near(p.along) && !(pts[i + 1] && near(pts[i + 1].along)))?.t ?? Infinity;
     const wait = waits.filter(w => w.end > start.t && w.start < gone).at(-1);
     if (!wait) return leg;
-    const stood = !atStop(wait) && trip?.stopId === first.stopId ? waits.findLast(w => w.end < wait.start && atStop(w)) : undefined;
+    const stood = !atStop(wait) && startsAt === first.stopId ? waits.findLast(w => w.end < wait.start && atStop(w)) : undefined;
     const stoodUntil = stood && (stood.end <= start.t ? start.t : movedOff(stood));
     const t = stoodUntil ?? movedOff(wait);
     if (t == null) return next ? leg : leg.slice(1);
@@ -83,24 +82,18 @@ function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: P
   });
 }
 
-/** When a trip was due to leave its first stop (epoch seconds), and its agency's on-time window. */
-export interface TripStartDue { stopId: string; due: number; window?: OnTimeWindow }
-
-export const tripStartDue = (times: readonly { stopId: string; dep: number }[], serviceDayStartSec: number, window?: OnTimeWindow): TripStartDue | undefined =>
-  times.length ? { stopId: times[0].stopId, due: serviceDayStartSec + times[0].dep, window } : undefined;
-
 /** One run's stop times on a pattern, from its projected positions. */
 export function runStopTimes(
   projected: Projected[], pattern: Pattern,
-  { offsetM = DEPARTURE_OFFSET_M, maxPerpM = SEGMENT_DEFAULTS.maxPerpM, start }: {
+  { offsetM = DEPARTURE_OFFSET_M, maxPerpM = SEGMENT_DEFAULTS.maxPerpM, startsAt }: {
     offsetM?: number; maxPerpM?: number;
-    /** When the trip was due to start: needed to tell a start from a red light just past the first stop. Left out, the last wait there counts. */
-    start?: TripStartDue;
+    /** The first stop of the trip's own timetable: needed to tell a start from a red light just past it. Left out, the last wait there counts. */
+    startsAt?: string;
   } = {},
 ): RunStopTimes {
   const opts = { ...SEGMENT_DEFAULTS, maxPerpM };
   const arrivals = once(() => stopPassages(projected, pattern, opts, 0));
-  const departures = once(() => leftFirstStop(stopPassages(projected, pattern, opts, offsetM), projected, pattern, offsetM, maxPerpM, start));
+  const departures = once(() => leftFirstStop(stopPassages(projected, pattern, opts, offsetM), projected, pattern, offsetM, maxPerpM, startsAt));
   const stands = once(() => detectHolds(projected, pattern));
   const maps = new Map<string, Map<string, number>>();
   const timeAt = (kind: 'arrive' | 'leave', stopId: string, { leg, keep = 'first' }: StopPick): number | null => {
