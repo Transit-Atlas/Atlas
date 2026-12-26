@@ -84,14 +84,12 @@ describe('the deploy parity check (CIV-3658)', () => {
     expect(await (await call({})).json()).toEqual({ ok: true, build: null });
   });
 
-  it("the daily deploy checks the address the app reads Live from", async () => {
+  // deployedCommits-7579.test.ts checks that the deploy asks the address the app reads Live from.
+  it('the daily deploy stamps the commit and asks each address for it', async () => {
     const { readFileSync } = await import('node:fs');
-    const { LIVE_CLOUD_ORIGIN } = await import('../../../shared/liveCloud');
-    const { DEPLOYED_ADDRESSES } = await import('../../../scripts/ops/deployed-commits');
     const workflow = readFileSync(new URL('../../../.github/workflows/vercel-daily-deploy.yml', import.meta.url), 'utf8');
-    expect(DEPLOYED_ADDRESSES.find(a => a.name === 'atlas-live-read')?.origin).toBe(LIVE_CLOUD_ORIGIN);
-    expect(workflow).toContain('scripts/ops/deployed-commits.ts');
     expect(workflow).toContain('--var "BUILD_SHA:$BUILD_SHA"');
+    expect(workflow).toContain('scripts/ops/deployed-commits.ts');
   });
 });
 

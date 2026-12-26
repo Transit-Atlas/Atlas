@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { APEX_SITE_URL, SITE_LIVE_WORKER_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
 import { DEPLOYED_ADDRESSES, deployedLine, deployedLines } from '../ops/deployed-commits.ts';
 import type { WorkerRoutes } from '../ops/workerRoutes.ts';
@@ -22,6 +23,7 @@ const web = (answers: Record<string, () => Response>) => async (url: string) => 
 describe('what each address runs after a deploy (CIV-7579)', () => {
   it('names the five addresses', () => {
     expect(DEPLOYED_ADDRESSES.map(a => a.name)).toEqual(['www', 'The bare address', 'Beta', 'The hosted MCP', 'atlas-live-read']);
+    expect(live.origin).toBe(LIVE_CLOUD_ORIGIN); // the address the app reads Live from
   });
 
   it('www on the new commit is said plainly', async () => {
