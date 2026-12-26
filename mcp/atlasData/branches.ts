@@ -8,7 +8,7 @@ import { STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { stopMatchText } from '../../shared/stopNameText';
 import { feedPlaceName } from '../../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../../shared/format';
-import { directionHourly, tailStretches } from '../../shared/measuringStop';
+import { directionHourly, rowOwnStop, tailStretches } from '../../shared/measuringStop';
 import { hourlyHeadways, mainStretch } from '../../shared/routeReadingFields';
 import { totalDepartures } from '../../shared/combinedService';
 import { stopIdsEveryBranchServes } from '../../shared/routeCardTrunk';
@@ -120,7 +120,7 @@ function cardHourReader(rows: readonly ShapeProperties[]): (row: ShapeProperties
     const own = series.get(row);
     const hourly = own ? Object.fromEntries(Object.entries(own).map(([h, v]) => [h, v])) : (hourlyHeadways(read, 'row') as Record<string, number | null> | undefined);
     // The stop the card read the row at: its stretch's measuring stop where readCardAtMapStop moved it, else its own.
-    const stop = own && directionStretch(row)?.refStop != null ? directionStretch(row)!.refStop! : read !== row ? (rowStretch(row) as { refStop?: string | null } | null)?.refStop ?? null : null;
+    const stop = own && directionStretch(row)?.refStop != null ? directionStretch(row)!.refStop! : read !== row ? rowOwnStop(row) : null;
     const mainTrips = own ? (directionStretch(row) as { departuresByHour?: Record<string, number> } | null)?.departuresByHour : undefined;
     // #1621: the column is read at the main stretch's stop, so an hour with fewer than two trips there has no gap of its own to
     // give (TTC 304 Saturday 1-2 AM: one trip at its branch end read "every 9", the gap to its next trip, while none passed

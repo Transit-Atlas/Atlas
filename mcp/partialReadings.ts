@@ -8,7 +8,7 @@
  */
 import type { McpAgency, RouteSummary } from '../shared/mcpStore';
 import type { DayType } from '../shared/rules/days';
-import { rowReadStop } from '../shared/measuringStop';
+import { directionReadStop } from '../shared/measuringStop';
 import { cardRows } from './atlasData/cardLines';
 import { dirIdNum } from '../shared/routeCardTrunk';
 import * as data from './atlasData';
@@ -20,7 +20,7 @@ export async function partialPeriodReadings(agency: McpAgency, day: DayType, r: 
   const stopOf = new Map<string, string>();
   for (const row of rows) {
     const dir = String(dirIdNum(row.directionId as string | number | null | undefined));
-    const stop = rowReadStop(row as never);
+    const stop = directionReadStop(row as never);
     if (stop && !stopOf.has(dir)) stopOf.set(dir, stop);
   }
   const dirs = new Set(rows.map(row => String(dirIdNum(row.directionId as string | number | null | undefined))));

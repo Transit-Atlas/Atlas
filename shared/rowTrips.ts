@@ -58,7 +58,7 @@ function stretchSlot(d: ShapeProperties) {
 
 import { INFREQUENT_STRETCH_GAP_RATIO, MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { pooledListIsEven, totalDepartures } from './combinedService';
-import { directionStretch, rowCardPeriodEdge, rowStretch, tailStretches } from './measuringStop';
+import { directionStretch, rowCardPeriodEdge, rowOwnStop, rowStretch, tailStretches } from './measuringStop';
 import { isLongWait, namesTwoLongWaits } from './oneLongWait';
 
 /**
@@ -368,7 +368,7 @@ function ownDeparturesIn(d: ShapeProperties, period: Exclude<TimePeriod, 'all'>)
  * there, or on data without its count (or a count of 0: BART's platforms).
  */
 export function ownDeparturesAtMapStop(d: ShapeProperties, period: PeriodKey): { count: number; wait: number | null } | null {
-  const ref = d.ownDeparturesByHour ? rowStretch(d)?.refStop : null;
+  const ref = d.ownDeparturesByHour ? rowOwnStop(d) : null;
   const count = ref != null ? d.stopOwnDepartures?.[ref]?.[period] ?? 0 : 0;
   return ref != null && count > 0 ? { count, wait: d.stopOwnPeriodHeadways?.[ref]?.[period] ?? null } : null;
 }

@@ -4,7 +4,7 @@ import { formatPeriodRangeLong, isHourInPeriod, periodKeyForHour, SPARKLINE_HOUR
 import { countOf } from './overflowText';
 import { directionHourTrips, stackBranches } from './hourChartModel';
 import { tripsByHourWords, withLoneTrips } from './keptRowWords';
-import { mainStretchData, rowStretch } from './measuringStop';
+import { mainStretchData, rowOwnStop, rowStretch } from './measuringStop';
 import { noServiceInPeriodText } from './noticeCopy';
 import { rowBoardsAt } from './ownDepartures';
 import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
@@ -63,8 +63,8 @@ function shownRouteCardIn(route: CardRoute, input: RouteCardModelInput, period: 
  */
 export function runsPartOfItsStretch(d: ShapeProperties, period: PeriodKey): boolean {
   if (d.noOwnServiceByPeriod?.includes(period)) return true;
-  const stretch = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<string, number> } | null;
-  const counts = stretch?.refStop != null ? d.stopOwnDepartures?.[stretch.refStop] : undefined;
+  const stretch = rowStretch(d) as { departuresByHour?: Record<string, number> } | null, stop = rowOwnStop(d);
+  const counts = stop != null ? d.stopOwnDepartures?.[stop] : undefined;
   if (!stretch?.departuresByHour || !counts) return (rowStretchTripShare(d, period) ?? 1) < 1;
   return !counts[period] || counts[period] < departuresInPeriodClockHours([stretch as { departuresByHour: Record<string, number> }], period);
 }
@@ -98,8 +98,8 @@ const isFromRow = (row: CardRow) => NAMED_FROM.test(row.feature.routeVariant ?? 
 
 /** The stop a "from X" row is read at, the destination's trips there in a part of the day and their hours; undefined where the data has no count there. */
 function tripsAtItsStop(d: ShapeProperties, part: PeriodKey): { stop: string; trips: number; byHour: Record<number, number> } | undefined {
-  const piece = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<number, number> } | null;
-  const stop = piece?.refStop;
+  const piece = rowStretch(d) as { departuresByHour?: Record<number, number> } | null;
+  const stop = rowOwnStop(d);
   const counts = stop != null ? d.stopOwnDepartures?.[stop] : undefined, lone = stop != null ? d.stopLoneDepartures?.[stop] : undefined;
   if (stop == null) return undefined;
   const alone = (lone ?? []).filter(m => !d.stopLoneInOwn?.[stop]?.includes(m) && isHourInPeriod(Math.floor(m / 60), part));

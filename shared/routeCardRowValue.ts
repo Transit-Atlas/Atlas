@@ -14,7 +14,7 @@ import { periodEdgeLongestWait, periodEdgeText } from './periodEdgeWords';
 import { MIN_SCHEDULE_DEPARTURES, ROW_OWN_WAIT_MAX_TRIP_SHARE } from './rules/frequency';
 import { keptRowTrips, type TripWords } from './keptRowWords';
 import { countOf } from './overflowText';
-import { rowStretch } from './measuringStop';
+import { rowOwnStop, rowStretch } from './measuringStop';
 import { departuresInPeriodClockHours } from './routeRuns';
 import { noNumberRowLabel } from './noticeCopy/routeLabels';
 import type { PeriodKey } from './config';
@@ -254,7 +254,7 @@ function ownBusesSwap(d: ShapeProperties, ctx: RouteCardRowContext, number: RowN
 
 /** A row's own trips in a period and the hours they run, never its stretch's: at the stop the card reads where the data has them there. */
 function ownTrips(d: ShapeProperties, period: TimePeriod): TripWords {
-  const ref = (rowStretch(d) as { refStop?: string | null } | null)?.refStop;
+  const ref = rowOwnStop(d);
   const key = period as PeriodKey;
   const ownCount = ref != null ? d.stopOwnDepartures?.[ref]?.[key] ?? 0 : 0;
   const edge = ref != null ? d.stopPeriodEdges?.[ref]?.[key] : undefined;
@@ -282,8 +282,8 @@ export const ownTripsWords = (d: ShapeProperties, period: TimePeriod): string =>
  */
 export function ownBusesReading(d: ShapeProperties, period: TimePeriod, shown: number): { own: number } | { trips: string; count?: number; hours?: Array<[number, number]> } | undefined {
   if (period === 'all' || period === 'overnight') return undefined;
-  const stretch = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<string, number> } | null;
-  const ref = stretch?.refStop;
+  const stretch = rowStretch(d) as { departuresByHour?: Record<string, number> } | null;
+  const ref = rowOwnStop(d);
   const counts = ref != null ? d.stopOwnDepartures?.[ref] : undefined;
   if (!stretch || ref == null) return undefined;
   if (!counts) {

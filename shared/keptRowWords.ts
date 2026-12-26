@@ -10,7 +10,7 @@ import { formatPeriodRangeLong } from './config';
 import { stopRunsOnlyText } from './noticeCopy';
 import { periodTripRanges } from './periodActiveRanges';
 import { readCardAtMapStop } from './routeCardMapStop';
-import { rowStretch } from './measuringStop';
+import { rowOwnStop } from './measuringStop';
 import { HOURS_ARE_ARRIVALS_ROUTES } from './arrivalHourCards';
 import { MIN_CARD_ROW_DEPARTURES } from './rules/frequency';
 import { ownDeparturesAtMapStop, ownTripsKnown, rowRunsAllItsStretch } from './rowTrips';
@@ -125,7 +125,7 @@ export function ownTripsOfFilledRow(feature: ShapeProperties, period: TimePeriod
   const said = tripsByHour(feature.departuresByHour, period, noNumberWord).trips;
   if (own == null || said == null || own >= said) return undefined;
   // Hours read where its buses only arrive aren't when they leave, so the whole period (fewOwnTripsWords).
-  const words = hoursAreArrivals(feature, rowStretch(feature)?.refStop) ? tripsByHourWords({}, period, noNumberWord, own) : tripsInHours(feature.departuresByHour ?? {}, period, own);
+  const words = hoursAreArrivals(feature, rowOwnStop(feature)) ? tripsByHourWords({}, period, noNumberWord, own) : tripsInHours(feature.departuresByHour ?? {}, period, own);
   return words ? { words, trips: own } : undefined;
 }
 
@@ -174,7 +174,7 @@ export function fewOwnTripsWords(d: ShapeProperties, period: TimePeriod): TripWo
   const at = hours.map(([hour]) => (Number(hour) - bounds.startHour + 24) % 24);
   // Nor where the hours are those of a stop its buses only arrive at: they say when it gets there, not when it leaves (BC Ferries to Powell
   // River, Saturday midday: "from 11 AM–12 PM" for the 9:55 boat).
-  const readAt = atMap === own ? d.stopOrder?.[d.stopOrder.length - 1] : rowStretch(d)?.refStop;
+  const readAt = atMap === own ? d.stopOrder?.[d.stopOrder.length - 1] : rowOwnStop(d);
   const known = counted === count && atStop && !hoursAreArrivals(d, readAt);
   const span: [number, number] = known ? [bounds.startHour + Math.min(...at), bounds.startHour + Math.max(...at) + 1] : [bounds.startHour, bounds.endHour];
   return { words: stopRunsOnlyText(formatPeriodRangeLong(...span), count), trips: count, span, hours: known ? [span] : undefined };

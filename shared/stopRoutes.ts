@@ -19,7 +19,7 @@ import type { PeriodKey } from './config';
 import { ownDeparturesInPeriod, stretchRowWithoutOwnTrips } from './ownDepartures';
 import { keptRowWords, loneTripWords } from './keptRowWords';
 import { isHourInPeriod, MINUTES_PER_DAY } from './rules/periods';
-import { rowStretch } from './measuringStop';
+import { rowOwnStop } from './measuringStop';
 import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
@@ -496,7 +496,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // "every 30 min until 12:26 AM" where the last bus passes at 12:40 AM), so there a row with a number keeps only the
       // number. Part-period words (#1228), last-stop words (#1904) and trip counts (CIV-3966) are untouched; real per-stop
       // times are CIV-4437.
-      const refStop = rowStretch(p)?.refStop;
+      const refStop = rowOwnStop(p);
       const msEdge = period === 'all' ? undefined : measuringStopEdges(p)?.[period as PeriodKey];
       const measuringStopTime = periodText != null && edgeHasTimes(msEdge);
       const words = periodText && !(measuringStopTime && refStop != null && !siblingIds.has(refStop) && newHeadway != null) ? periodText : undefined;

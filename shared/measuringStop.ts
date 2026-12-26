@@ -28,8 +28,9 @@ type HasRole = { stretchRole?: RouteProperties['stretchRole']; stretchIndex?: Ro
 /**
  * CIV-5194 (#1605): the stop a direction row's period times are read at: its main stretch's measuring stop, else the stop its
  * own late start or early end is read at (rowPeriodEdgeStop; Kingston 2, whose rows have no stretches). Null where neither.
+ * CIV-6986: the direction's stop, not the row's: a branch row is read at another one (rowOwnStop).
  */
-export function rowReadStop(p: (HasMain<{ refStop?: string }> & { rowPeriodEdgeStop?: string }) | null | undefined): string | null {
+export function directionReadStop(p: (HasMain<{ refStop?: string }> & { rowPeriodEdgeStop?: string }) | null | undefined): string | null {
   return directionStretch(p)?.refStop ?? p?.rowPeriodEdgeStop ?? null;
 }
 
@@ -73,6 +74,14 @@ export function rowStretch<M = MainStretch, T = TailStretch>(p: (HasMain<M> & Ha
   if (p?.stretchRole === 'main') return directionStretch(p);
   if (p?.stretchRole === 'tail') return tailStretches(p)[p.stretchIndex ?? 0] ?? null;
   return null;
+}
+
+/**
+ * CIV-6986: the stop a card row is read at: its own stretch's measuring stop, so a branch row's is its branch's, where directionReadStop
+ * gives the direction's. Null where the data doesn't give it (a variant, or data without stretches); never another stop in its place.
+ */
+export function rowOwnStop(p: (HasMain<{ refStop?: string | null }> & HasTails<{ refStop?: string | null }> & HasRole) | null | undefined): string | null {
+  return rowStretch<{ refStop?: string | null }, { refStop?: string | null }>(p)?.refStop ?? null;
 }
 
 /**

@@ -8,7 +8,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { departuresInPeriodClockHours } from './routeRuns';
-import { directionStretch, rowStretch } from './measuringStop';
+import { directionStretch, rowOwnStop } from './measuringStop';
 import { agencyNamedRow } from './stretchCard';
 import { isStartingLegRow } from './routeCardRowValue';
 
@@ -121,7 +121,7 @@ export function borrowedRowFixes(rows: readonly BorrowedRowInput[], others: read
       const buses = running.length > 0 ? running : [...signs.values()].filter(b => b !== own && b.most > 0);
       // The number is a wait at one stop, so the row names only the places its buses go on to from there (CTA 82 Late at Homan / Le Moyne:
       // Devon & Kedzie, not Homan & Jackson, where the other buses end before it).
-      const readAt = (rowStretch(feature) ?? directionStretch(feature))?.refStop;
+      const readAt = rowOwnStop(feature) ?? directionStretch(feature)?.refStop;
       const there = (b: SignBuses) => (readAt != null ? b.at.get(readAt) ?? 0 : 0);
       // Its own buses there count too (TTC 306 Saturday Late at Gerrard & Woodbine: 2 to High Park, 2 to Coxwell and Queen).
       const passing = [...buses, own].filter(b => there(b) > 0);

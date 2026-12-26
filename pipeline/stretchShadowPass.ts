@@ -23,7 +23,7 @@ import { type NightHandover, type NextMorning, type DirectionStretches, type Tri
 import { rollupDirection } from './tripSetRollups.js';
 import { clearRouteStretchFigures, stampStretchShadow } from './tripSetShadow.js';
 import { nightOnlyTrips } from './stretchNight.js';
-import { rowStretch } from '../shared/measuringStop.js';
+import { rowOwnStop } from '../shared/measuringStop.js';
 import { branchReadingsFromEnv, headlineFromTrunkFromEnv } from './pieces.js';
 import { noOwnServicePeriods } from './noOwnService.js';
 import { gatedRiderWait, ownEdgesAtStop } from './stretchPeriods.js';
@@ -185,7 +185,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         delete p.rowSubstituteEdge;
         delete p.stopPeriodEdges;
         if (p.stretchRole !== 'main' && p.stretchRole !== 'tail') continue;
-        const refStop = rowStretch<{ refStop: string }, { refStop: string }>(p as Parameters<typeof rowStretch<{ refStop: string }, { refStop: string }>>[0])?.refStop;
+        const refStop = rowOwnStop(p as Parameters<typeof rowOwnStop>[0]);
         const slot = featureStopHeadwaySlots.get(feature as GeoJsonFeature);
         const headsign = featureMetricHeadsign(feature as GeoJsonFeature);
         if (!refStop || !slot || !headsign) continue;

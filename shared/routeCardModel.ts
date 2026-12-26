@@ -14,7 +14,7 @@ import { isStartingLegRow, routeCardRowValue, startingLegStopOrder, mapGivesNoVa
 import { ownDeparturesInPeriod, rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
 import { dirIdNum, mainStretchHover, oneRowMainStretchHeadway, routePartMeetsFilter, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
-import { directionStretch, rowStretch } from './measuringStop';
+import { directionStretch, rowOwnStop, rowStretch } from './measuringStop';
 import { departuresInPeriodClockHours } from './routeRuns';
 import { decodeStopRuns } from './stopRuns';
 import { countsArrivals, stretchStopOnlyDropsOff, stretchTripCount } from './stretchTripCount';
@@ -253,10 +253,10 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     const renamed: CardRow = { ...row, ...(starts ? {} : { borrowedFeature: true as const }), feature, line: d, label, originOnly: origin ? { label: origin, destination: places } : undefined, hover: hover && row.hover?.mapLine ? { ...hover, mapLine: { headsign: first.headsign ?? '', routeVariant: first.routeVariant ?? '' } } : hover };
     // With no number of its own, a row for 1 to 3 buses says their trips, as any row does (CIV-6775): every bus at the stop it reads, since none there is its
     // own and so few buses are never split between places it names and places it leaves out (placesServed).
-    const stretch = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<string, number> } | null, resting = row.display(null).value;
-    const atStop = stretch?.refStop == null || !stretch.departuresByHour || starts || !resting.rowNoRegular || resting.headwayLabel != null ? 0
+    const stretch = rowStretch(d) as { departuresByHour?: Record<string, number> } | null, stop = rowOwnStop(d), resting = row.display(null).value;
+    const atStop = stop == null || !stretch?.departuresByHour || starts || !resting.rowNoRegular || resting.headwayLabel != null ? 0
       : departuresInPeriodClockHours([{ departuresByHour: stretch.departuresByHour }], period as PeriodKey) ?? 0;
-    const few = atStop > 0 ? fewOwnTripsWords({ ...d, stopOwnDepartures: { [stretch!.refStop!]: { [period]: atStop } } }, period) : undefined;
+    const few = atStop > 0 ? fewOwnTripsWords({ ...d, stopOwnDepartures: { [stop!]: { [period]: atStop } } }, period) : undefined;
     return [few ? keptRow(renamed, period, noRegularLabel, few) : renamed];
   };
 
