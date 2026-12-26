@@ -6,6 +6,12 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **A stop lists one day's trips, not several days' together**: a one-off trip timed a few minutes apart on different weekdays counted twice, in the trip count and in the wait at that stop (RTC 382 at Chauveau read 3 trips where 2 leave).
+- **The privacy policy names Cloudflare as Atlas's host, and Vercel's visit counter is gone**: the site moved to Cloudflare, where that counter doesn't work, so its code went with it.
+- **A refresh says when a feed gains routes under an agency id Atlas leaves out**: Breckenridge's winter feed put three routes and Gold's daytime buses under two such ids, and nothing said so.
+- **Route cards no longer halve the wait where a route's buses split between two paths to the same end**: Citilink 41 read "every 30 min" at midday, though the buses on each path are an hour apart.
+- **A route card with only 1 to 3 buses in a part of the day says so**: it reads “3 trips from 3–7 PM” (TARTA 10 on Saturday), where it said “Irregular” or gave a wait of more than an hour.
+- **Moving over a route card's chart no longer says "No trips" for hours when buses run**: the Shared stretch line is read at one stop, so it missed buses still on their way there (NJ Transit 551 before 6 AM); it's now left out for those hours.
+- **A route card's Shared stretch line no longer names a gap over an hour**: it now reads "Irregular", as a destination does (CTtransit 278 on weekday middays said "every 35 min, with one 257 min gap").
 - **The Time menu's Now row names the part of the day it is now**: it named the one already picked, so with Midday picked late at night it promised Midday and gave Late.
 - **Routes paused for a break or holiday week come back to the map, search and links when their service does**: lines returning midweek stayed off for up to six days, and a link said a route may have been removed.
 - **The map's Day and Time's "Now" follow the clock where the map is looking**: Day could read your own day, keep yesterday's past 6 AM or stick on Saturday after a first Saturday visit; with no agency in view, Now is greyed out.

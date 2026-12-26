@@ -70,6 +70,8 @@ export interface FeedMetaFields {
   lastTimetableKey?: string | null;
   /** CIV-3115: when the agency's timetable last changed (YYYYMMDD, timetableChangedDate). */
   timetableChangedAt?: string | null;
+  /** CIV-7321: routes per agency id the config's agencyId leaves out or doesn't name, at the last refresh (leftOutAgencyIds.ts). */
+  otherAgencyIdRoutes?: Record<string, number>;
   /** CIV-3926: a newer timetable replaced the one on show and has itself ended; its end (YYYYMMDD) caps lastFeedExpiry until
    *  a feed is processed again (stampReplacedTimetable). Absent otherwise. */
   replacedTimetableEnd?: string | null;

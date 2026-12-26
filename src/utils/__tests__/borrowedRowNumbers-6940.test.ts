@@ -44,6 +44,7 @@ describe('a route card row whose number is other buses\' (CIV-6940)', () => {
     ['dart-ORANGE', 'late', ['to Fair Park: every 45 min']],
     // Fewer than 3 buses to each place: both, most first. Two signs for one last stop are one place.
     ['pace-290', 'late', ['to Touhy Ave & Central Ave / Park Ridge Metra (Prospect Ave & Summit Ave): every 52 min']],
+    // Its 3 buses run under two signs, so no stop of its own shows all 3: the row keeps its number (CIV-6775).
     ['pvta-R14', 'amPeak', ['to Pheasant Hill: every 72 min']],
     // Its own buses leave this stop, one by one: the wait is theirs, not the stretch's (timetable: 5 to 30 min apart, no 40 min gap).
     ['cttransit-206', 'amPeak', ['to Lighthouse Rd: every 26 min']],
@@ -63,10 +64,8 @@ describe('a route card row whose number is other buses\' (CIV-6940)', () => {
   });
 
   // The public map's own number is what turns this row's list reading to "Irregular", so it is read as the public site does.
-  // NCTD 371's one row comes to say its trips, so its card shows no number at all (timetable: 3:28, 5:16 and 6:55 PM).
   it.each([
     ['gcrta-19', 'amPeak', { sharedHeadway: 30, headway: 62 }],
-    ['nctd-371', 'pmPeak', { headway: 108 }],
   ] as const)('a direction whose rows change keeps its list number where buses come evenly (%s)', async (name, period, list) => {
     vi.resetModules();
     vi.stubEnv('VITE_ATLAS_MODE', 'public');

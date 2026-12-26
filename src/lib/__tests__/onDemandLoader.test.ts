@@ -21,11 +21,20 @@ function roundTrip(audience: 'beta' | 'public', now?: Date) {
   return { release, index, geometries };
 }
 
+const NOW = new Date();
+const roundTrips = new Map<number, ReturnType<typeof roundTrip>>();
+/** The beta release as built at `now`. Building the whole release takes most of a second, so each moment's is built once and shared; read it, don't change it. */
+function betaRoundTrip(now: Date) {
+  const built = roundTrips.get(now.getTime()) ?? roundTrip('beta', now);
+  roundTrips.set(now.getTime(), built);
+  return built;
+}
+
 /** Midday on the last day of the service's first zone to end, when none has ended yet; now for a service whose zones have no last day. */
 function beforeAnyZoneEnds(area: unknown): Date {
   const { validUntil, zoneMetadata } = area as { validUntil?: string; zoneMetadata?: Record<string, { validUntil?: string }> };
   const lastDays = [validUntil, ...Object.values(zoneMetadata ?? {}).map(zone => zone.validUntil)].filter(day => day !== undefined).sort();
-  return lastDays.length ? new Date(`${lastDays[0]}T18:00:00Z`) : new Date();
+  return lastDays.length ? new Date(`${lastDays[0]}T18:00:00Z`) : NOW;
 }
 
 describe('on-demand R2 round trip (CIV-50)', () => {
@@ -33,7 +42,7 @@ describe('on-demand R2 round trip (CIV-50)', () => {
   it('rebuilds every attached service exactly as the bundled data had it', () => {
     for (const [slug, area] of Object.entries(ATTACHED_ON_DEMAND_SERVICES)) {
       const now = beforeAnyZoneEnds(area);
-      const { index, geometries } = roundTrip('beta', now);
+      const { index, geometries } = betaRoundTrip(now);
       const agencies = applyOnDemand(catalog, index, geometries, now);
       expect(agencies.find(a => a.slug === slug)?.onDemandServiceArea, slug).toEqual(JSON.parse(JSON.stringify(area)));
     }
@@ -43,7 +52,7 @@ describe('on-demand R2 round trip (CIV-50)', () => {
     // CIV-3189: the data carries only the rollout flags; the app adds the beta notice's words from noticeCopy.
     for (const original of STANDALONE_ON_DEMAND_AGENCIES) {
       const now = beforeAnyZoneEnds(original.onDemandServiceArea);
-      const { index, geometries } = roundTrip('beta', now);
+      const { index, geometries } = betaRoundTrip(now);
       const agencies = applyOnDemand([], index, geometries, now);
       const expected = { ...JSON.parse(JSON.stringify(original)), ...(original.shows === 'preview' ? { rolloutNotice: BETA_SERVICE_ROLLOUT_NOTICE } : {}) };
       expect(agencies.find(a => a.slug === original.slug), original.slug).toEqual(expected);

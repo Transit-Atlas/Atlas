@@ -134,7 +134,7 @@ describe('a hovered hour never puts the shared stretch’s figure on a destinati
       period: 'midday' as const, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
     };
     const shown = shownRouteCard(route, input), words = 'No trips from 9 AM–3 PM';
-    const kept = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.map(r => keptRow(r, 'midday', 'Irregular', words)) })) };
+    const kept = { ...shown, groups: shown.groups.map(g => ({ ...g, rows: g.rows.map(r => keptRow(r, 'midday', 'Irregular', { words })) })) };
     const [hovered] = withHoveredParts(route, input, kept).groups[0].rows;
     expect(reads(hovered, 12)).toBe(words);
     for (const [part, hour] of [['amPeak', 7], ['late', 23]] as const) expect(reads(hovered, hour)).toBe(reads(cardIn(d, part).shown, null));

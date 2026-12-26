@@ -8,7 +8,7 @@
  * in `reuse`, and readers fetch the group there (urlReader). Content is judged by MD5, which R2 lists as the ETag of a
  * file sent in one piece; a file R2 lists with no such hash counts as changed. Pure: releaseMcpFiles does the R2 calls.
  */
-import { mcpReuseGroup } from '../shared/mcpSplitStore';
+import { isPackFile, mcpPackOf, mcpReuseGroup } from '../shared/mcpSplitStore';
 import { listedHash, type BuiltFile, type ListedFile } from './uploadCheck';
 
 /** Where an earlier release holds a file (path under mcp/): the id of the release whose folder has it, and its content hash. */
@@ -46,7 +46,10 @@ export function planReuse(own: string, built: ReadonlyMap<string, BuiltFile>, ea
   const sameInOwnFolder = (path: string) => { const h = ownFolder.get(path); return h != null && listedHash(h) === built.get(path)!.md5; };
   const plan: ReusePlan = { send: [], reuse: {}, kept: 0 };
   for (const [g, paths] of groups) {
-    const before = earlierByGroup.get(g) ?? [];
+    // CIV-6257: beside a packed group's files its folder can still hold separate files from before it was packed, and packs a
+    // morning rebuild replaced. Nothing reads either (the group's index names its pack), so they don't make it a changed group.
+    const packed = paths.some(isPackFile);
+    const before = (earlierByGroup.get(g) ?? []).filter(p => !packed || built.has(p) || !(isPackFile(p) || mcpPackOf(p)));
     const holders = new Set(before.map(p => earlier.get(p)!.holder));
     const same = holders.size === 1 && before.length === paths.length
       && paths.every(p => { const e = earlier.get(p); return e != null && e.md5 != null && e.md5 === built.get(p)!.md5 && e.size === built.get(p)!.size; });

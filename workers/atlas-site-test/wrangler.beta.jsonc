@@ -23,6 +23,8 @@
     "run_worker_first": true
   },
   // The public data bucket, read only (the code only calls get). data.transitatlas.fyi answers only Atlas's own addresses.
+  // CIV-7305: the Worker can say which uploaded version it is, so a new build is checked before visitors get it.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "r2_buckets": [{ "binding": "ATLAS_DATA", "bucket_name": "atlas" }],
   // The functions read the site mode the way the beta build does (share previews name beta).
   "vars": { "VITE_ATLAS_MODE": "beta", "VITE_BETA_BUILD": "true" },

@@ -6,8 +6,9 @@
  */
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { CardRow, RouteCardModel } from './routeCardRows';
-import { keptRowWords } from './keptRowWords';
+import { keptRowTrips, type TripWords } from './keptRowWords';
 import { dirIdNum } from './routeCardTrunk';
+import { withoutSplitPathCounts, withSharedStopRows } from './splitPaths';
 import { shouldShowDirectionSections } from './routeCardDirectionLayout';
 
 export { keptRowWords } from './keptRowWords';
@@ -17,7 +18,8 @@ type CardGroup = RouteCardModel['groups'][number];
 const destinationKey = (dirId: number | string, d: ShapeProperties) => `${dirIdNum(dirId)}|${(d.headsign ?? '').trim().toLowerCase()}`;
 
 /** A card row reading its trips and the hours they run in, in place of a figure. */
-export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string, words = keptRowWords(row.feature, period, noNumberWord)): CardRow & { kept: true } {
+export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string, said: TripWords = keptRowTrips(row.feature, period, noNumberWord)): CardRow & { kept: true } {
+  const { words, trips, hours } = said;
   return {
     ...row,
     id: `${row.id}|kept`,
@@ -26,7 +28,7 @@ export function keptRow(row: CardRow, period: TimePeriod, noNumberWord: string, 
       const shown = row.display(hoveredHour);
       return {
         ...shown,
-        value: { ...shown.value, isLimited: true, rowNoRegular: false, edgeText: undefined, estimated: undefined, headway: undefined, headwayLabel: undefined, shownHeadway: undefined, shownThen: undefined, trunkHeadway: undefined, colorHeadway: null },
+        value: { ...shown.value, isLimited: true, rowNoRegular: false, edgeText: undefined, estimated: undefined, headway: undefined, headwayLabel: undefined, shownHeadway: undefined, shownThen: undefined, trunkHeadway: undefined, colorHeadway: null, tripCount: trips, tripHours: hours },
         limitedLabel: words,
         pieceNumber: undefined,
       };
@@ -45,7 +47,7 @@ function withoutFilledInBeside(model: RouteCardModel, other: RouteCardModel): Ro
  * The map-stop card (`atMapStop`) with every destination row today's card (`atLastStop`) shows and the map-stop card drops put back
  * in its direction, after that direction's own rows. Night rows are left alone (the Night card reads its own grade).
  */
-export function keepRowsThatWouldGo(atMapStop: RouteCardModel, atLastStop: RouteCardModel, period: TimePeriod): RouteCardModel {
+export function keepRowsThatWouldGo(atMapStop: RouteCardModel, atLastStop: RouteCardModel, period: TimePeriod, forMapLines = false): RouteCardModel {
   if (period === 'all') return atMapStop;
   // CIV-6218: a filled-in direction gives way to the other reading's own rows, so a row kept before reads as it did.
   const model = withoutFilledInBeside(atMapStop, atLastStop), today = withoutFilledInBeside(atLastStop, atMapStop);
@@ -68,7 +70,9 @@ export function keepRowsThatWouldGo(atMapStop: RouteCardModel, atLastStop: Route
       if (shown.has(key)) continue;
       shown.add(key);
       const list = keptByDir.get(dirIdNum(g.dirId)) ?? [];
-      list.push(keptRow(r, period, model.noRegularLabel));
+      const kept = withSharedStopRows([keptRow(r, period, model.noRegularLabel)], period);
+      // CIV-6520: the card's word only; which lines the map hides as irregular (cardIrregularLines) is as it was.
+      list.push(...(forMapLines ? kept : withoutSplitPathCounts(kept, period, model.noRegularLabel)));
       keptByDir.set(dirIdNum(g.dirId), list);
     }
   }

@@ -195,6 +195,8 @@ export interface RouteListDisplay {
   limited: boolean;
   /** The filter's null for a route that does run in the period: show "Irregular". */
   noRegular?: boolean;
+  /** CIV-6775: with no number, the card's own words where every row of it gives the same trips ("3 trips from 3–7 PM"), in place of "Irregular". */
+  tripsText?: string;
   /** Lower end of a display-only range on the shared stretch; absent when there is none or the range rule hides it. */
   sharedHeadway?: number;
   /** CIV-2909: the range is wider than RANGE_MAX_RATIO and shows because its slow line has its own number; show it as is. */
@@ -234,7 +236,7 @@ export function compareSide(display: RouteListDisplay): RouteListDisplay {
  */
 export function compareSideListText(label: 'A' | 'B', display: RouteListDisplay): string | null {
   if (display.headway != null && display.headway < HEADWAY_NO_SERVICE_FROM) return `${label} ${afterLetter(routeListCellText(display)!)}`;
-  if (display.noRegular) return `${label} ${IRREGULAR_PERIOD_SHORT_LABEL}`;
+  if (display.noRegular) return `${label} ${routeListNoNumberText(display)}`;
   if (display.limited) return `${label} ${LIMITED_SERVICE_LABEL}`;
   return null;
 }
@@ -254,7 +256,12 @@ export function routeWaitMinutes(display: RouteListDisplay): number | null {
  */
 export function routeListCellText(display: RouteListDisplay, compact = false): string | null {
   if (display.headway != null && display.headway < HEADWAY_NO_SERVICE_FROM) return display.edgeText ?? routeListHeadwayText(display.headway, display.sharedHeadway, compact, display);
-  return display.noRegular ? IRREGULAR_PERIOD_SHORT_LABEL : null;
+  return display.noRegular ? routeListNoNumberText(display) : null;
+}
+
+/** What a list row with no number says: its card's trips where the card says one thing (CIV-6775), else "Irregular". */
+export function routeListNoNumberText(display: Pick<RouteListDisplay, 'tripsText'>): string {
+  return display.tripsText ?? IRREGULAR_PERIOD_SHORT_LABEL;
 }
 
 /**
