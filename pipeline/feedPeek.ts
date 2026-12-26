@@ -110,6 +110,17 @@ export async function peekAgencyNames(buf: Buffer, agencyId?: AgencyIdPick | nul
   }
 }
 
+/** A feed's agency.txt and routes.txt rows (CIV-7321); null when the zip can't be read or has no routes.txt. */
+export async function peekAgencyRoutes(buf: Buffer): Promise<{ agencies: Array<Record<string, string>>; routes: Array<Record<string, string>> } | null> {
+  try {
+    const zip = await JSZip.loadAsync(buf);
+    const routes = await zipCsvRows(zip, 'routes.txt');
+    return routes.length ? { agencies: await zipCsvRows(zip, 'agency.txt'), routes } : null;
+  } catch {
+    return null;
+  }
+}
+
 // CIV-2976 D4: refresh's download is the one copy (downloadFeed.ts; size limits in feedSizeLimits.ts).
 export { downloadFeedBuffer as downloadFeed } from './downloadFeed.js';
 
