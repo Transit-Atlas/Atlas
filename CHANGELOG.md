@@ -31,6 +31,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Map and route behavior
 
+- **A long gap reads in whole minutes, as every other wait does**: Duke's C1 said "one 17.2 min gap" on weekday evenings because its timetable runs to the second.
 - **The Time menu's Now row names the part of the day it is now**: it named the one already picked, so with Midday picked late at night it promised Midday and gave Late.
 - **The homepage leads with "Every agency’s schedule, on one map" and three big cards: routes across agency borders, Compare, and how often routes run at any time**: Compare was only in a menu, and nothing said one map shows every agency's routes together.
 - **Routes that run for only part of the chosen time now show on the map, as a plain grey line with its own step in the key, "Part of the time"**: a route like Chicago's 35, which runs until 12:10 AM on weekday Late, had no line at all.

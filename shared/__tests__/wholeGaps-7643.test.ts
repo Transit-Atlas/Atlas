@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { headwayPeriodShape, longGapAmount, periodShapeGap, withLongGaps, withOneGap } from '../headwayText';
+import { unevenServiceNotice } from '../noticeCopy/routeCardNotices';
+
+// CIV-7643: Duke C1's weekday evening read "every 6 min, with one 17.2 min gap": its timetable has seconds, and the saved gap is 17.15.
+describe('a long gap prints whole minutes, rounded up as every saved wait is', () => {
+  it('beside a frequency, one gap or two', () => {
+    expect(withOneGap('every 6 min', 17.15)).toBe('every 6 min, with one 18 min gap');
+    expect(headwayPeriodShape({ every: 6, gap: 17.15 })).toBe('every 6 min, with one 18 min gap');
+    expect(withLongGaps('every 6 min', [17.15, 14.3])).toBe('every 6 min, with gaps of 15 and 18 min');
+    // Two that print the same number read as one kind of gap.
+    expect(withLongGaps('every 6 min', [17.15, 17.9])).toBe('every 6 min, with two 18 min gaps');
+  });
+  it('in the slower part after a time', () => {
+    expect(headwayPeriodShape({ every: 6, until: '9 PM', then: 15, thenGap: 37.4 })).toBe('every 6 min until 9 PM, then every 15 min, with one 38 min gap');
+  });
+  it('in the uneven gaps notice', () => {
+    expect(unevenServiceNotice(17.15)).toBe('Gaps between trips can be up to 18 min.');
+  });
+  it('leaves whole gaps alone, and reads its own words back', () => {
+    expect(withOneGap('every 30 min', 59)).toBe('every 30 min, with one 59 min gap');
+    expect(periodShapeGap(withOneGap('every 6 min', 17.15))).toBe(18);
+    expect(longGapAmount(40)).toBe('40 min');
+  });
+});
