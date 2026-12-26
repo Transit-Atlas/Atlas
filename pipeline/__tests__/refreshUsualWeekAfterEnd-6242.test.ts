@@ -2,12 +2,12 @@
 import JSZip from 'jszip';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-const r2 = vi.hoisted(() => ({ files: new Map<string, string>(), feed: null as Buffer | null }));
+const r2 = vi.hoisted(() => ({ files: new Map<string, string>(), feed: null as Buffer | null, zips: new Map<string, Buffer>() }));
 vi.mock('../r2.js', async original => {
-  const put = async (key: string, body: string | Buffer) => { r2.files.set(key, String(body)); return key; };
+  const put = async (key: string, body: string | Buffer) => { r2.files.set(key, String(body)); if (Buffer.isBuffer(body)) r2.zips.set(key, body); return key; };
   return {
     ...(await original<object>()), r2Put: put, r2PutFile: put, r2PutArchive: put, r2PutArchiveJson: put,
-    r2Get: async (key: string) => r2.files.get(key) ?? null, r2GetArchive: async (key: string) => r2.files.get(key) ?? null, r2GetArchiveBuffer: async () => null,
+    r2Get: async (key: string) => r2.files.get(key) ?? null, r2GetArchive: async (key: string) => r2.files.get(key) ?? null, r2GetArchiveBuffer: async (key: string) => r2.zips.get(key) ?? null,
     r2List: async () => [], r2ListObjects: async () => [], r2ListArchive: async () => [], r2ListArchiveObjects: async () => [], r2DeleteKeys: async () => 0,
   };
 });
@@ -23,7 +23,7 @@ vi.mock('../refresh/state.js', async () => {
 const { refreshAgency } = await import('../refresh/refreshAgency.js');
 
 const at = (ymd: string, time = '17:00:00') => { vi.setSystemTime(new Date(`${ymd}T${time}Z`)); vi.stubEnv('ATLAS_RUN_AT', `${ymd}T${time}Z`); };
-beforeEach(() => r2.files.clear());
+beforeEach(() => { r2.files.clear(); r2.zips.clear(); });
 beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
@@ -63,10 +63,11 @@ it('a break week stays through its week, gives way to the usual week once its fi
   expect(map().unusualWeek).toBeTruthy();
   expect(weekdayHeadways()).toEqual([120]);
 
-  // The download fails on January 4: the break week stays, and the run has it to list.
+  // The download fails on January 4 and the archive has no copy: the break week stays, and the run has it to list.
   const kept = r2.feed;
   at('2027-01-04');
   r2.feed = null;
+  r2.zips.clear();
   expect((await run()).stale).toBe(true);
   expect(map().unusualWeek).toBeTruthy();
 
@@ -93,6 +94,23 @@ it('an agency where it is still Sunday when the Monday refresh starts (06:00 UTC
   expect(weekdayHeadways()).toEqual([120]);
   at('2027-01-04', '06:00:00');
   expect(agency.timezone).toBe('America/Los_Angeles');
+  expect((await run()).processed, log.join('')).toBe(true);
+  expect(map().unusualWeek).toBeUndefined();
+  expect(weekdayHeadways()).toEqual([30]);
+});
+
+it("a failed download on January 4 reads the map's own file from the archive, at the address the refresh saved it to", async () => {
+  const log: string[] = [];
+  const agency = { slug: 'example', name: 'Example Transit', region: 'Michigan', feedUrl: 'https://example.com/gtfs.zip', center: [42.29, -83.73], timezone: 'America/Detroit' } as unknown as Parameters<typeof refreshAgency>[0];
+  const run = () => refreshAgency(agency, undefined as never, { log: (m: string) => { log.push(m); } } as never);
+  r2.feed = await feed();
+  at('2026-12-28');
+  await run();
+  expect(map().unusualWeek).toBeTruthy();
+  expect([...r2.zips.keys()]).toEqual([`gtfs/archive/example/${agency.lastRawArchiveKey}.zip`]);
+
+  at('2027-01-04');
+  r2.feed = null;
   expect((await run()).processed, log.join('')).toBe(true);
   expect(map().unusualWeek).toBeUndefined();
   expect(weekdayHeadways()).toEqual([30]);

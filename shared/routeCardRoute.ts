@@ -4,6 +4,7 @@ import { branchDisplayPeriodHeadway, buildRouteFacts } from './routeFacts';
 import { earliestFeedExpiry, isAgencyFeedExpired } from './feedAvailability';
 import { shortDate } from './dateText';
 import { readCardAtMapStop } from './routeCardMapStop';
+import { markTripsLeftOut } from './tripsLeftOut';
 
 /** The route card's route for one day and period: its features, lettered variants folded in (CIV-844: each Compare map's card). */
 export function buildCurrentRoute(selectedRoute: string | null, nonCorridorLayers: Record<string, GeoJSON.FeatureCollection>, currentDay: DayType, period: TimePeriod) {
@@ -41,9 +42,9 @@ export function buildCurrentRoute(selectedRoute: string | null, nonCorridorLayer
 
   // CIV-3676: the card's rows and hour bars read at the map's stop, not at each row's own end stop. Today's reading (each row
   // at its last stop) stays alongside, so a row the map-stop reading would drop is kept (routeCardKeptRows).
-  const atLastStop = features.map(f => f.properties as unknown as ShapeProperties);
+  const atLastStop = markTripsLeftOut(features.map(f => f.properties as unknown as ShapeProperties));
   const lastStopDirections = routeCardDirectionOrder(atLastStop, period);
-  features = features.map(f => ({ ...f, properties: readCardAtMapStop(f.properties as unknown as ShapeProperties) as unknown as typeof f.properties }));
+  features = features.map((f, i) => ({ ...f, properties: readCardAtMapStop(atLastStop[i]) as unknown as typeof f.properties }));
   const atMapStop = features.map(f => f.properties as unknown as ShapeProperties);
   const directions = routeCardDirectionOrder(atMapStop, period);
   return {

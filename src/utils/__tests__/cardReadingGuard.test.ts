@@ -50,7 +50,7 @@ describe('the route card and its hour chart read a direction\'s number only thro
 
   it('the stamp is read in the route card files alone, by the card\'s headline and by directionReadings for the chart', () => {
     expect(naming('stampedHeadline').filter(f => !ROW_FILES.includes(f))).toEqual([]);
-    expect(calls(body(MODEL, 'directionReadings'), 'stampedHeadline')).toBe(1);
+    expect(calls(body(READINGS, 'directionReadings'), 'stampedHeadline')).toBe(1);
   });
 
   it('a direction\'s hour series is built only inside directionReading', () => {

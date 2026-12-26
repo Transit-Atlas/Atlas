@@ -95,7 +95,7 @@ describe('rowTrips (CIV-1069): a row reads its value, gap and part-period words 
     // AC Transit 281 AM to NewPark Mall: one destination, steady every 63 at the stretch's stop, one 66 min gap sets the filter.
     const main = (over: Partial<ShapeProperties> = {}) => row({
       stretchRole: 'main', stretchIndex: 0, headwayByPeriod: { amPeak: 60 }, maxGapByPeriod: { amPeak: 66 },
-      departuresByHour: { 6: 1, 7: 1, 8: 1, 9: 1 }, stretchPeriodHeadway: { amPeak: 63 }, stretchPeriodSustained: { amPeak: true },
+      departuresByHour: { 6: 1, 7: 2, 8: 1 }, stretchPeriodHeadway: { amPeak: 63 }, stretchPeriodSustained: { amPeak: true },
       directionFilterHeadwayByPeriod: { amPeak: 66 },
       stretchMeta: { main: { stops: 30, refStop: 's', trips: 4, period: { amPeak: 66 }, maxGap: { amPeak: 66 } }, tails: [] },
       ...over,
@@ -103,6 +103,10 @@ describe('rowTrips (CIV-1069): a row reads its value, gap and part-period words 
 
     it('the filter\'s own value, with no gap words under 1.5 times the spacing (281: every 66, the number the filter reads)', () => {
       expect(rowTrips(main(), 'amPeak')).toMatchObject({ value: 66, partPeriod: undefined });
+    });
+
+    it('CIV-6775: with only 3 buses from 6 to 9 AM, as the live 281 has, the same row gives no number (the card says its trips)', () => {
+      expect(rowTrips(main({ departuresByHour: { 6: 1, 7: 1, 8: 1, 9: 1 } }), 'amPeak')).toMatchObject({ value: null, irregularPastHour: true });
     });
 
     // CIV-2171 (Ryan, 2026-11-23, "1"): the gap these words would name is over an hour (it sets a filter value over
@@ -152,6 +156,8 @@ describe('rowTrips (CIV-1069): a row reads its value, gap and part-period words 
     it('a row whose trips are only some of the stretch\'s keeps its own (SEPTA 19 Saturday midday: 120 on a stretch every 63)', () => {
       const r = main({ headwayByPeriod: { amPeak: 120 }, stretchPeriodHeadway: { amPeak: 63 }, stretchMeta: { main: { stops: 30, refStop: 's', trips: 8, period: { amPeak: 63 }, maxGap: { amPeak: 66 } }, tails: [] } });
       expect(rowTrips(r, 'amPeak').value).toBe(120);
+      // CIV-6775: with 3 buses, as the live 19 has at midday, it gives no number, and still never the stretch's 63.
+      expect(rowTrips({ ...r, departuresByHour: { 6: 1, 7: 1, 8: 1 } }, 'amPeak').value).toBeNull();
     });
 
     it('a late start or early end keeps its own reading (A2), and the pooling reads the row\'s own trips', () => {

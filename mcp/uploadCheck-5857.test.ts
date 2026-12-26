@@ -101,6 +101,6 @@ describe('a release takes unchanged MCP groups from the live release (CIV-6370)'
 
   it('writes reuse into the manifest only after the check, and only when the hosted MCP reads it', () => {
     expect(src.indexOf('reuse: p.reuse')).toBeGreaterThan(src.indexOf('servedProblems(releaseId, built, p.reuse,'));
-    expect(src).toContain('if (!reads?.includes(MCP_READS_REUSE)) return');
+    expect(src).toContain('return checkReader ? cannotReuse : null;');
   });
 });
