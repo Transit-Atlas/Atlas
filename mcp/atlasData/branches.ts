@@ -20,7 +20,7 @@ import type { RouteRows } from './routes';
 import { store } from './state';
 import { dayStartHas, startsInWindow, windowHas } from './timeWindows';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
-import { directionStretch, rowStretch } from '../../shared/measuringStop';
+import { directionStretch } from '../../shared/measuringStop';
 import { buildDirectionGroups } from '../../shared/routeCardDirectionGroups';
 import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { buildRouteCardModel, directionReadings } from '../../shared/routeCardRows';
