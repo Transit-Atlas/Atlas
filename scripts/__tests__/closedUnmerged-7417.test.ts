@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readCommits } from '../ops/closed-unmerged';
-import { type BranchCommit, isSmall, itemsNamed, lastWord, reachedMain, readCleared, reportLines, saysLeft, sortLines, workOffMain } from '../ops/closedUnmerged';
+import { type BranchCommit, finishedWorkflows, isSmall, itemsNamed, lastWord, reachedMain, readCleared, reportLines, saysLeft, sortLines, workOffMain } from '../ops/closedUnmerged';
 
 /** CIV-7417: closed items whose work never reached main. */
 const commit = (over: Partial<BranchCommit>): BranchCommit => ({ sha: 'a'.repeat(40), at: 0, subject: '', body: '', files: [], added: [], ...over });
@@ -80,5 +80,16 @@ describe('only what is new since last time', () => {
   });
   it('stops on a cleared line with no reason or a cut key', () => {
     for (const bad of ['CIV-1 aaaaaaaaaa', 'CIV-1 aaaa\twhy', 'CIV-1\twhy']) expect(() => readCleared(bad)).toThrow('Line 1 of the cleared list');
+  });
+});
+
+describe('one-off workflows left on (CIV-7649)', () => {
+  const lines = finishedWorkflows(['ci.yml', 'study-6050.yml', 'study-civ5312-ttc.yml', 'study-civ5482-pop2019.yml', 'archive-pick-probe.yml'], new Set(['ci.yml']), new Set([5312, 5482]));
+  it('lists one whose item is closed or not named, and leaves out one on main or whose item is open', () => {
+    expect(lines.map(l => l.key)).toEqual(['workflow study-6050.yml', 'workflow archive-pick-probe.yml']);
+    expect(lines.map(l => l.text)).toEqual([expect.stringContaining('CIV-6050 is closed'), expect.stringContaining("doesn't say which item")]);
+  });
+  it('can be cleared with a reason', () => {
+    expect(sortLines(lines, new Set(), readCleared('workflow study-6050.yml\tan open item still builds on it\n')).open.map(l => l.key)).toEqual(['workflow archive-pick-probe.yml']);
   });
 });
