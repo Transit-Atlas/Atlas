@@ -95,7 +95,7 @@ export interface WeekMetrics {
   extraWait: { minutes: number; gaps: number } | null;
   bunching: { share: number; gaps: number; /** Too close (CIV-302); absent in older files. */ bunched?: number; /** Too far apart. */ gapped?: number; /** CIV-5237: typical recorded and scheduled gap, minutes; absent in older files. */ typicalGapMin?: number | null; scheduledGapMin?: number | null } | null;
   delivered: { share: number; seen: number; notSeen: number; unknown: number; /** CIV-5242: weeks only; absent in older files. */ byHourDirection?: DeliveredHourDirection[] } | null;
-  /** How late each trip-start departure was and how big each gap was, for planners' own cut-offs (CIV-1869). Weeks only; absent in older files. */
+  /** How late each trip-start departure was and how big each gap was, for planners' own cutoffs (CIV-1869). Weeks only; absent in older files. */
   cutoffCounts?: CutoffCounts;
 }
 /** CIV-5237: one week of the trend: its main figures for the whole day and each time of day. */
