@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { LIVE_ARCHIVE_BUCKET_BY_SLUG, LIVE_ARCHIVE_SHARDS } from '../../shared/liveArchiveFeeds.js';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET } from '../../shared/rules/live.js';
 import { LIVE_V2_PREFIX } from '../../shared/liveSlots.js';
+import { inSlotFiles, SLOT_FILE_FOLDER } from '../../shared/liveSlotFiles.js';
 import { LIVE_PACK_PREFIX } from '../../shared/liveArchivePack.js';
 
 const API = 'https://api.cloudflare.com/client/v4';
@@ -120,6 +121,13 @@ export function expectedPrefixes(): Record<string, string[]> {
     }
   }
   return Object.fromEntries(Object.entries(out).map(([b, s]) => [b, [...s].sort()]));
+}
+
+/** CIV-7607: while recordings are in slot files, what the recorder's live/ folders hold, so an agency's own old folder doesn't read as a stopped feed. */
+export function slotFileNote(prefix: string, nowSec: number): string | null {
+  if (!inSlotFiles(nowSec) || !prefix.startsWith(`${LIVE_V2_PREFIX}/`)) return null;
+  if (prefix === `${LIVE_V2_PREFIX}/${SLOT_FILE_FOLDER}/`) return 'every agency\'s recordings';
+  return prefix === `${LIVE_V2_PREFIX}/days/` ? 'each day\'s list' : `late files only; recordings are in ${LIVE_V2_PREFIX}/${SLOT_FILE_FOLDER}/`;
 }
 
 /**
@@ -280,7 +288,8 @@ async function main() {
     ];
     for (const prefix of [...new Set([...found, ...expected[bucket]])].sort()) {
       const obj = found.includes(prefix) ? await newestObject(get, acct, bucket, prefix) : null;
-      const note = paused[prefix] ? `  (${paused[prefix]})` : expected[bucket].includes(prefix) ? '' : '  (not in the archive config)';
+      const slotNote = slotFileNote(prefix, now / 1000);
+      const note = slotNote ? `  (${slotNote})` : paused[prefix] ? `  (${paused[prefix]})` : expected[bucket].includes(prefix) ? '' : '  (not in the archive config)';
       console.log(obj
         ? `  ${prefix.padEnd(24)} ${obj.key.slice(prefix.length).padEnd(28)} ${formatAge(now - Date.parse(obj.last_modified))} old${note}`
         : `  ${prefix.padEnd(24)} none${note}`);

@@ -5,6 +5,7 @@
  * Worker's R2 binding, the read-only S3 token, or a folder in tests.
  */
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION, type LiveSnapshotV2 } from './liveContract.js';
+import { throughSlotFiles } from './liveSlotFiles.js';
 import { liveSlotKey, slotsBack } from './liveSlots.js';
 
 /** A snapshot's stored bytes by key, or null when there is none. */
@@ -32,7 +33,7 @@ export async function parseSnapshot(body: Uint8Array | string): Promise<LiveSnap
 
 async function read(store: LiveStore, key: string): Promise<LiveSnapshotV2 | null> {
   try {
-    const body = await store(key);
+    const body = await throughSlotFiles(store)(key);
     return body == null ? null : await parseSnapshot(body);
   } catch {
     return null;

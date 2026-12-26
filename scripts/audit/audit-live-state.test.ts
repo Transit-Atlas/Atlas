@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { accountFrom, compareCrons, expectedPrefixes, formatAge, parseWranglerToml, pausedPrefixes, workersToCheck } from './audit-live-state';
+import { accountFrom, compareCrons, expectedPrefixes, formatAge, parseWranglerToml, pausedPrefixes, slotFileNote, workersToCheck } from './audit-live-state';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
+import { LIVE_SLOT_FILE_SPANS } from '../../shared/liveSlotFiles';
 
 describe('parseWranglerToml', () => {
   it('reads name, bucket and crons, ignoring comments', () => {
@@ -100,5 +101,15 @@ describe('paused v1 prefixes (CIV-4844)', () => {
       expect(p[`live/${slug}/`]).toBeUndefined();
       expect(p[`packs/${slug}/`]).toBeUndefined();
     }
+  });
+});
+
+describe('the recorder\'s live/ folders once recordings are in slot files (CIV-7607)', () => {
+  const FROM = LIVE_SLOT_FILE_SPANS[0].from;
+  it('says where the recordings are, and nothing before the switch or for another folder', () => {
+    expect(slotFileNote('live/ttc/', FROM - 1)).toBeNull();
+    expect(slotFileNote('live/ttc/', FROM)).toContain('live/all/');
+    expect(slotFileNote('live/all/', FROM)).toBe('every agency\'s recordings');
+    expect(slotFileNote('packs/ttc/', FROM)).toBeNull();
   });
 });

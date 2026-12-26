@@ -31,3 +31,7 @@ export const withCharset = (type: string): string => /^(text\/|application\/json
  */
 export const HASHED_FILE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/;
 export const HASHED_FILE_CACHE = 'public, max-age=31536000, immutable';
+
+/** CIV-7305: a request with the first header is told, in the second, which uploaded version of the Worker answered it (index.ts sayVersion). */
+export const ASK_VERSION_HEADER = 'X-Atlas-Ask-Version';
+export const VERSION_HEADER = 'X-Atlas-Version';
