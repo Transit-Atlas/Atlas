@@ -5,7 +5,7 @@
 #   CHECK_ONLY=1 CHECK_GROUPS=types scripts/ops/merge-check-cloud.sh <tag-message-file> <result-file>
 #
 # CIV-4856 speed-up: the workflow first runs each check group (merge-batch-lib.sh: types, static, tests, build) as its
-# own parallel job with CHECK_ONLY=1: the whole batch, no bisect; the result file gets "ok" or "fail <check>". Only when a
+# own parallel job with CHECK_ONLY=1: the whole batch, no bisect; the result file gets "ok" and "tree <sha>", or "fail <check>". Only when a
 # group fails does a second job bisect: each branch alone on the failing groups, then the rest together on all of them
 # (CIV-7390). CHECK_GROUPS=none checks nothing
 # (all passed: it only merges, for the tree line). node_modules restored from the workflow's cache for this lockfile
@@ -69,7 +69,9 @@ if [ "${CHECK_ONLY:-0}" = 1 ]; then
   # shellcheck disable=SC2086
   build ${MERGE_ONLY:-${!B[@]}} || { echo "stop merging failed: see the run log" > "$result"; exit 1; }
   after_build || { echo "stop setup failed (install or agency data): see the run log" > "$result"; echo "::error::Setup failed: install or agency data" >&2; exit 1; }
-  if check_head; then echo "ok" > "$result"; else { echo "fail $FAILED"; log_lines - "$FAILED_LOG"; } > "$result"; fi
+  # CIV-7655: the files this group checked, so four passes count as one only when they are of the same files.
+  checked_tree="$(git rev-parse 'HEAD^{tree}')"
+  if check_head; then printf 'ok\ntree %s\n' "$checked_tree" > "$result"; else { echo "fail $FAILED"; log_lines - "$FAILED_LOG"; } > "$result"; fi
   internal_lines >> "$result"
   echo "${CHECK_GROUPS:-all}: $(head -1 "$result")" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
   exit 0
