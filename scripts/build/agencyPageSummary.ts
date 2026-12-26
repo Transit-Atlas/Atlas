@@ -2,6 +2,7 @@
 import { effectiveMode } from '../../shared/modes';
 import { routeGroupKey } from '../../shared/routeGroupKey';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
+import { withListAgency } from '../../shared/listsKeptAsMain';
 import { routeReading } from '../../shared/routeReading';
 import { hourlyHeadways, type WithHours } from '../../shared/routeReadingFields';
 import type { RouteProperties as ShapeProperties } from '../../shared/routeProperties';
@@ -56,7 +57,7 @@ export function agencyPageSummary(
       mode: prev?.mode ?? effectiveMode({ routeType: p.routeType as number, routeLongName: longName, routeShortName: shortName, agencySlug: slug, bookingRequired: p.bookingRequired === true }),
       midday: null, am: null, pm: null, evening: null, overnight: null,
     });
-    (rows.get(key) ?? rows.set(key, []).get(key)!).push(p as unknown as ShapeProperties);
+    (rows.get(key) ?? rows.set(key, []).get(key)!).push(withListAgency(p as unknown as ShapeProperties, slug));
     const hours = hourlyHeadways(p as WithHours) as Record<string, number | null> | undefined;
     for (const [h, v] of Object.entries(hours ?? {})) {
       if (v == null) continue;
