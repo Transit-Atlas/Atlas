@@ -18,16 +18,16 @@ setTimeout(() => { late = true; process.kill(-child.pid, 'SIGTERM'); }, parseFlo
 child.on('close', code => process.exit(late ? 124 : code ?? 1));
 `;
 
-interface Job { one: string; items?: string; feed?: string; after?: string; from?: string; vars?: Record<string, string>; message?: string }
+interface Job { one: string; carriesOn?: boolean; items?: string; feed?: string; after?: string; from?: string; vars?: Record<string, string>; message?: string }
 
 /** Runs a count of `items`, `one` being the script each gets; `from` is an earlier run's out folder to carry on from. */
-function run({ one, items = 'a,b,c', feed = 'v1', after = '', from, vars = {}, message = '' }: Job) {
+function run({ one, carriesOn = false, items = 'a,b,c', feed = 'v1', after = '', from, vars = {}, message = '' }: Job) {
   const base = mkdtempSync(join(tmpdir(), 'cloud-count-'));
   const repo = join(base, 'repo'), out = join(base, 'out'), bin = join(base, 'bin');
   mkdirSync(join(repo, 'tmp/feeds'), { recursive: true }); mkdirSync(bin);
   const write = (path: string, body: string) => writeFileSync(join(repo, path), body);
   write('.gitignore', 'tmp\n'); write('tmp/feeds/x.txt', feed); write('one.sh', one);
-  write('job.sh', `${COUNT} --items=${items} -- bash one.sh {} > all.txt || exit $?\necho "total: $(tr '\\n' ' ' < all.txt)"\n${after}\n`);
+  write('job.sh', `${COUNT} --items=${items} -- bash one.sh {} > all.txt ${carriesOn ? '' : '|| exit $?'}\necho "total: $(tr '\\n' ' ' < all.txt)"\n${after}\n`);
   if (from) cpSync(join(from, 'tmp/cloud-count'), join(repo, 'tmp/cloud-count'), { recursive: true });
   if (!onPath('timeout')) { writeFileSync(join(bin, 'timeout'), TIMEOUT); chmodSync(join(bin, 'timeout'), 0o755); }
   const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: repo, stdio: 'pipe' });
@@ -79,6 +79,7 @@ describe('a cloud count that saves as it goes', { timeout: 90_000 }, () => {
     const again = run({ one: QUICK, from: first.out, feed: 'v2' });
     expect(again.ran).toEqual(['a', 'b', 'c']);
     expect(again.text).toContain('its 2 finished results were dropped');
+    expect(again.patch).not.toContain('cloud-count');
   });
 
   it('keeps nothing from a job whose data was missing', () => {
@@ -92,7 +93,8 @@ describe('a cloud count that saves as it goes', { timeout: 90_000 }, () => {
   });
 
   it('is unfinished, not passed, when a script carries on past a part', () => {
-    const r = run({ one: QUICK, after: 'true', message: 'env=ATLAS_COUNT_SHARE=0/2\n' });
+    const r = run({ one: QUICK, carriesOn: true, message: 'env=ATLAS_COUNT_SHARE=0/2\n' });
+    expect(r.text).toMatch(/^COUNT NOT FINISHED: 2 of 3 done/);
     expect(r.code).toBe(COUNT_UNFINISHED);
     expect(r.saved).toEqual(['a', 'c']);
     const last = run({ one: QUICK, from: r.out });
