@@ -39,7 +39,7 @@ const getter = (s3: S3Client) => async (key: string): Promise<Uint8Array | null>
   catch (e) { if ((e as { name?: string }).name === 'NoSuchKey') return null; throw e; }
 };
 /** Read first: a slot file every 9 minutes, a slot of every feed's pace (30, 60 and 90 seconds). */
-const SAMPLE_SEC = 540;
+const SAMPLE_SEC = 9 * 60;
 type Recent = ReadonlyMap<string, readonly ListedSnapshot[]>;
 
 /** Whether the feed has a snapshot with vehicles at or after `sinceSec`, in files of its own (one listing page per UTC day in the span: 2 h is at most a few hundred keys). */
