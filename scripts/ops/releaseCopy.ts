@@ -23,8 +23,12 @@ export const LIST_AFTER = 25;
 const MOST_PARTS = 8;
 /** A folder counts as covered with this share of its files at hand, so no more earlier jobs' files are fetched for it. */
 const COVERED = 0.98;
-/** The longest a read waits for the listing and earlier jobs' files before R2 answers it: MCP reads give up after 30 seconds. */
+/** The longest one read waits for the listing and earlier jobs' files before R2 answers it: MCP reads give up after 30 seconds. */
 export const WAIT_MS = 15_000;
+/** The longest a folder's reads wait between them. After that none waits until the files are there, so a hung fetch costs a job this once. */
+export const WAIT_ALL_MS = 90_000;
+/** How soon a listing that failed is tried again. */
+export const RETRY_MS = 30_000;
 /** Disk left for the job itself: with less free, nothing more is kept. */
 export const KEEP_FREE = 3e9;
 /** Unpacked size for each compressed byte of an earlier job's files, on the high side, for the room they need. */
@@ -71,9 +75,10 @@ export interface CopySource {
   room(): number;
   now?(): number;
   waitMs?: number;
+  waitAllMs?: number;
 }
 
-export function releaseCopy({ dir, list, written, parts, download, live, room, now = Date.now, waitMs = WAIT_MS }: CopySource) {
+export function releaseCopy({ dir, list, written, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS }: CopySource) {
   const own = join(dir, 'new'), shared = join(dir, 'shared');
   for (const d of [own, shared]) mkdirSync(d, { recursive: true });
   const index = new Map<string, KeptFile>(); // by key and MD5
@@ -125,25 +130,31 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
     served: Map<string, string>;
     /** The newest listing that arrived, the one being asked for, and when earlier jobs' files for it are at hand. */
     now: Map<string, string> | null; listing: Promise<void> | null; ready: Promise<void>;
+    /** When this folder's reads began to wait; null while nothing is being waited for. */
+    waitingSince: number | null;
   }
   const folders = new Map<string, Folder>();
   const folderAt = (folder: string): Folder => {
-    const f = folders.get(folder) ?? { reads: 0, checkedAt: 0, served: new Map(), now: null, listing: null, ready: Promise.resolve() };
+    const f = folders.get(folder) ?? { reads: 0, checkedAt: 0, served: new Map(), now: null, listing: null, ready: Promise.resolve(), waitingSince: null };
     folders.set(folder, f);
     return f;
   };
-  const REWRITTEN = "the release's files were rewritten while this job ran", UNFINISHED = "a rebuild of the release's MCP files is under way, or stopped before its end";
+  const REWRITTEN = "the release's files were rewritten while this job ran, so its figures would mix old and new files. Run it again";
+  const UNFINISHED = "a rebuild of the release's MCP files is under way or stopped before its end, so its files are part old and part new. Run it again once a rebuild has finished";
 
   /** Asks R2 what the folder holds. Stops the job unless that is one whole build, and every file it was given is part of it. */
   async function relist(folder: string, f: Folder): Promise<void> {
     const stamp = await written(`${folder}/${splitPaths.manifest}`), files = await list(folder);
-    f.stamp = stamp;
-    f.now = new Map([...files].map(([key, file]) => [key, file.etag]));
+    const etags = new Map([...files].map(([key, file]) => [key, file.etag]));
+    if ([...f.served].some(([key, etag]) => etags.get(key) !== etag)) stopped ??= REWRITTEN;
     // A rebuild sends its manifest last (mcp/releaseMcpFiles.ts), so in the live release a file newer than that is from one
     // that hasn't finished. An older release isn't rebuilt, and a rebuild that stopped on its last day says nothing now.
     const manifest = files.get(`${folder}/${splitPaths.manifest}`)?.written;
     if (manifest !== undefined && [...files.values()].some(file => file.written > manifest) && folder === await live()) stopped ??= UNFINISHED;
-    if ([...f.served].some(([key, etag]) => f.now!.get(key) !== etag)) stopped ??= REWRITTEN;
+    // Last, so a check that couldn't be finished is made again. A file given out meanwhile is held against the new listing in `saw`.
+    f.now = etags;
+    f.stamp = stamp;
+    if ([...f.served].some(([key, etag]) => etags.get(key) !== etag)) stopped ??= REWRITTEN;
     if (!stopped) f.ready = cover(f.now);
   }
   /** Keeps the folder's listing current. Nothing is asked for a job after a few files. */
@@ -157,12 +168,19 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
     return f.listing = (async () => {
       if (!must && f.now && await written(`${folder}/${splitPaths.manifest}`) === f.stamp) return;
       await relist(folder, f);
-    })().catch(error => { problem(`a folder not listed (${why(error)})`); }).finally(() => { f.listing = null; });
+    })().catch(error => {
+      problem(`a folder not listed (${why(error)}), so files rewritten meanwhile would not be noticed`);
+      f.checkedAt = now() - MCP_FILE_CACHE_SECONDS * 1000 + RETRY_MS;
+    }).finally(() => { f.listing = null; });
   }
-  /** Waits, but never longer than a read can: past that, R2 answers it. */
-  async function soon(ready: Promise<void>): Promise<void> {
+  /** Waits for a folder's listing and files, within what one read and then all of them may: past that, R2 answers. */
+  async function soon(folder: string, f: Folder): Promise<void> {
+    const ready = refresh(folder, f).then(() => f.ready), since = f.waitingSince ??= now();
+    void ready.then(() => { f.waitingSince = null; });
+    const left = Math.min(waitMs, since + waitAllMs - now());
     let timer: NodeJS.Timeout | undefined;
-    await Promise.race([ready, new Promise<void>(done => { timer = setTimeout(done, waitMs); })]);
+    // Even with no time left, what is ready is used: a settled promise wins over any timer.
+    await Promise.race([ready, new Promise<void>(done => { timer = setTimeout(done, Math.max(0, left)); })]);
     clearTimeout(timer);
   }
   /** Notes a file the job is about to be given. One that isn't as listed means files are being rewritten. */
@@ -212,7 +230,8 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
     const folder = releaseFolderOf(key), f = folder && folderAt(folder);
     if (f) {
       f.reads++;
-      await soon(refresh(folder, f).then(() => f.ready));
+      // The MCP asks for the manifest with a 5-second limit, so that one never waits.
+      if (key === `${folder}/${splitPaths.manifest}`) void refresh(folder, f); else await soon(folder, f);
       if (stopped) throw new ReleaseChanged(stopped);
     }
     const md5 = md5Of(f && f.now?.get(key)), kept = md5 && index.get(at(key, md5));

@@ -10,7 +10,7 @@ import { MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck';
 import { splitPaths } from '../../shared/mcpSplitStore';
 import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/paths';
 import { jobReadsText } from '../ops/cloudJobData';
-import { KEEP_FREE, LIST_AFTER, type Part, releaseCopy, releaseFolderOf } from '../ops/releaseCopy';
+import { KEEP_FREE, LIST_AFTER, type Part, RETRY_MS, releaseCopy, releaseFolderOf } from '../ops/releaseCopy';
 
 const MCP = releaseMcpPrefix('r1'), MANIFEST = `${MCP}/${splitPaths.manifest}`;
 const md5 = (text: string) => createHash('md5').update(text).digest('hex');
@@ -115,9 +115,27 @@ describe('cloud jobs share one copy of a release (CIV-7613)', () => {
     it('stops while a rebuild is under way, and when one stopped before its end', async () => {
       const b = bucket();
       b.put(names[200], 'sent, but the manifest is not');
-      await expect(job(b).all()).rejects.toThrow('under way, or stopped before its end');
+      await expect(job(b).all()).rejects.toThrow('under way or stopped before its end');
       // An older release is not rebuilt: what a rebuild left there on its last day must not stop every job that reads it.
       expect(await job(b, [], { live: async () => releaseMcpPrefix('r2') }).all()).toEqual(right(b));
+    });
+    it('stops after any rebuild if it was given the manifest, which says where the other files are', async () => {
+      const b = bucket(), one = job(b);
+      await one.all([MANIFEST, ...names.slice(0, 100)]);
+      b.put(names[200], 'new');
+      b.put(MANIFEST, 'manifest 2');
+      await expect(one.read(names[200])).rejects.toThrow('rewritten while this job ran');
+    });
+    it('checks again soon when a listing or the live pointer could not be read, and says so', async () => {
+      const b = bucket();
+      let time = 1, down = true;
+      b.put(names[200], 'sent, but the manifest is not');
+      const one = job(b, [], { now: () => time, live: async () => { if (down) throw new Error('503'); return MCP; } });
+      await one.all(names.slice(0, 100));
+      expect(one.copy.counts()).toMatchObject({ stopped: null, problems: ['a folder not listed (Error), so files rewritten meanwhile would not be noticed'] });
+      down = false;
+      time += RETRY_MS;
+      await expect(one.read(names[150])).rejects.toThrow('Run it again once a rebuild has finished');
     });
     it('goes on after a rebuild that changed nothing it was given', async () => {
       const b = bucket(), one = job(b);
@@ -168,6 +186,16 @@ describe('cloud jobs share one copy of a release (CIV-7613)', () => {
     expect(await hung.all()).toEqual(right(b));
   });
 
+  it('waits for a hung fetch once in a job, not at every read, and never for the manifest', async () => {
+    const b = bucket(), hung: Part = { size: 1, load: () => new Promise(() => {}) }, timed = async (run: () => Promise<unknown>) => { const from = Date.now(); await run(); return Date.now() - from; };
+    const one = job(b, [hung], { waitMs: 200, waitAllMs: 500 });
+    await one.all(names.slice(0, LIST_AFTER));
+    expect(await timed(() => one.read(MANIFEST))).toBeLessThan(100);
+    const took = await timed(() => one.all()); // 300 reads one at a time: 60 s at 200 ms each
+    expect(took).toBeGreaterThan(400);
+    expect(took).toBeLessThan(2000);
+  });
+
   it('leaves room on the disk: a copy that may not fit is not fetched, and with little left nothing is kept', async () => {
     const b = bucket(), first = job(b);
     await first.all();
@@ -183,7 +211,7 @@ describe('cloud jobs share one copy of a release (CIV-7613)', () => {
     const b = bucket();
     const unlisted = job(b, [], { list: async () => { throw Object.assign(new Error('https://secret.example/'), { code: 'ECONNRESET' }); } });
     expect(await unlisted.all()).toEqual(right(b));
-    expect(unlisted.copy.counts().problems).toEqual(['a folder not listed (ECONNRESET)']);
+    expect(unlisted.copy.counts().problems).toEqual(['a folder not listed (ECONNRESET), so files rewritten meanwhile would not be noticed']);
     const broken = job(b, [{ size: 1, load: async () => { throw new Error('gone'); } }]);
     expect(await broken.all()).toEqual(right(b));
     expect(broken.copy.counts().problems).toEqual(["an earlier job's files not read (Error)"]);
