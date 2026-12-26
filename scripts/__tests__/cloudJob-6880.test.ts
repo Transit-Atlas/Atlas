@@ -1,6 +1,6 @@
 // CIV-6880: scripts/ops/cloud-job.sh runs a heavy job named by a tag's message in GitHub Actions and hands back what it made.
 // These run the real script in a small git repo, so what comes back (and what never does) is checked, not described.
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -191,7 +191,7 @@ describe('worker-check-tag.yml', () => {
   });
 });
 
-describe('a cloud job keeps each pack file it reads parts of (CIV-6370)', () => {
+describe('a cloud job keeps each pack file it reads parts of (CIV-7608)', () => {
   it('downloads a pack once for reads made together and later, and tries again after a failure', async () => {
     const asked: string[] = [];
     let fail = true;
@@ -218,5 +218,51 @@ describe('a cloud job keeps each pack file it reads parts of (CIV-6370)', () => 
     expect(keptPart(whole, { from: 10, to: 21 })).toEqual({ to: 21, answer: r2 });
     expect(keptPart(whole, { from: 90, to: 200 })?.answer.headers['content-range']).toBe('bytes 90-99/100');
     expect(keptPart(whole, { from: 100, to: 120 })).toBeNull();
+  });
+
+  // The real server, with a stand-in for the bucket: how many reads reach it, and the bytes each asker gets.
+  it('serves many parts of a pack from one read, and a part of any other file from its own', { timeout: 60_000 }, async () => {
+    const base = mkdtempSync(join(tmpdir(), 'cloud-job-data-')), port = 20_000 + (process.pid % 20_000);
+    writeFileSync(join(base, 'env'), 'R2_ACCOUNT_ID=test\nR2_ACCESS_KEY_ID=test\nR2_SECRET_ACCESS_KEY=test\nR2_BUCKET_NAME=test\n');
+    writeFileSync(join(base, 'bucket.mjs'), `
+      import { createRequire } from 'node:module';
+      import { Readable } from 'node:stream';
+      const { S3Client } = createRequire(${JSON.stringify(resolve('package.json'))})('@aws-sdk/client-s3');
+      const bytes = Buffer.from('héllo wörld, a pack of routes');
+      let cut = true;
+      S3Client.prototype.send = async ({ input: { Key, Range } }) => {
+        if (Key.startsWith('missing')) throw Object.assign(new Error('NoSuchKey'), { $metadata: { httpStatusCode: 404 } });
+        const m = /^bytes=(\\d+)-(\\d+)$/.exec(Range ?? ''), body = m ? bytes.subarray(+m[1], +m[2] + 1) : bytes;
+        const short = Key.startsWith('cut') && cut; if (short) cut = false;
+        return { Body: Readable.from([short ? body.subarray(0, 5) : body]), ContentLength: body.length, ContentRange: m ? 'bytes ' + m[1] + '-' + m[2] + '/' + bytes.length : undefined };
+      };`);
+    const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: base, NODE_ENV: 'test', ATLAS_ENV_FILE: join(base, 'env'), R2_ACCOUNT_ID: 'test', R2_ACCESS_KEY_ID: 'test', R2_SECRET_ACCESS_KEY: 'test', R2_BUCKET_NAME: 'test' };
+    const server = spawn(process.execPath, ['--import', 'tsx', '--import', join(base, 'bucket.mjs'), 'scripts/ops/cloud-job-data.ts', String(port)], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+    try {
+      let said = '';
+      await new Promise<void>((ready, failed) => {
+        server.stdout.on('data', d => { said += d; if (said.includes('public data on')) ready(); });
+        server.stderr.on('data', d => { said += d; });
+        server.on('exit', () => failed(new Error(said)));
+      });
+      const at = `http://127.0.0.1:${port}/`, bytes = Buffer.from('héllo wörld, a pack of routes');
+      const part = async (key: string, from: number, to: number) => {
+        const r = await fetch(at + key, { headers: { Range: `bytes=${from}-${to}` } });
+        return { status: r.status, range: r.headers.get('content-range'), body: Buffer.from(await r.arrayBuffer()).toString('hex') };
+      };
+      const right = (from: number, to: number) => ({ status: 206, range: `bytes ${from}-${to}/${bytes.length}`, body: bytes.subarray(from, to + 1).toString('hex') });
+      const reads = async () => Number(/\d+/.exec((await (await fetch(at)).text()).replace('R2', ''))![0]);
+      const spans = [[0, 4], [1, 2], [7, 12], [20, bytes.length - 1]];
+      expect(await Promise.all(spans.map(([a, b]) => part('a/rows-1.pack', a, b)))).toEqual(spans.map(([a, b]) => right(a, b)));
+      expect(await part('a/rows-1.pack', 3, 9)).toEqual(right(3, 9));
+      expect(await reads()).toBe(1);
+      expect(await part('a/map.pmtiles', 3, 9)).toEqual(right(3, 9));
+      expect(await part('a/map.pmtiles', 3, 9)).toEqual(right(3, 9));
+      expect(await reads()).toBe(3);
+      expect((await part('missing/rows-1.pack', 0, 1)).status).toBe(404);
+      // A download that stops short is never served, and the next read fetches the pack again.
+      expect((await part('cut/rows-1.pack', 0, 9)).status).toBe(502);
+      expect(await part('cut/rows-1.pack', 0, 9)).toEqual(right(0, 9));
+    } finally { server.kill(); }
   });
 });
