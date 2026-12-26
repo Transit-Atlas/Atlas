@@ -86,6 +86,11 @@ describe('stopRouteLineHeadway', () => {
     const greenboro = branch(14, 15, { headsign: 'Greenboro', periodText: 'every 38 min, then every 17 min from 4:46 PM', poolsWithWords: true });
     expect(stopRouteLineHeadway([billings, greenboro], 'midday')).toBe(14);
   });
+  it('gives no number the direction\'s longest wait breaks, once its slowdown is left off (CIV-7588: NJ Transit 1 at 2178, a 34-minute wait)', () => {
+    const rows = (sharedOffPace: number) => [branch(21, 48, { sharedOffPace }), branch(21, 60, { headsign: 'Exchange Place', sharedOffPace })];
+    expect(stopRouteLineHeadway(rows(34), 'evening')).toBeNull();
+    expect(stopRouteLineHeadway(rows(25), 'evening')).toBe(21);
+  });
 });
 
 // CIV-5163 (Atlas-Internal#1594): stop_now and route_now judge live gaps by the gap between any of the route's trips one way.

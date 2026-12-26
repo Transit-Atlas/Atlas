@@ -5,6 +5,8 @@ import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, reportRowValueText } from '../../../shared/routeCardRows';
 import { directionPieceTreatments, stopBranchReading } from '../../../shared/branchReadings';
 import { buildStopRoutes } from '../../../shared/stopRoutes';
+import { stopRowHeadway } from '../../../shared/stopRowFigures';
+import { stopRowWords } from '../../../shared/stopRowText';
 import { HEADWAY_TIERS } from '../../../shared/config';
 
 // CIV-1959 B3 (#1620, #1086): the route card's trunk line and branch lines, and the stop card's branch words. Every fixture is
@@ -215,5 +217,19 @@ describe('stop card branch words (CIV-1959 B3)', () => {
     const on = buildStopRoutes(args(f, true)).flatMap(r => r.branches).find(b => b.headsign === 'Pearson Airport');
     expect(on?.periodText).toBe('Irregular');
     expect(on?.rowHeadway).toBeNull();
+  });
+  it('a slowdown the line\'s own buses don\'t run gives way to their trips and hours, never "Irregular" (CIV-7588, CIV-3966)', () => {
+    const slowdown = { until: 700, every: 17, then: 33 };
+    const f = readingsWithStops({ t: 'tail', v: 33, ...slowdown });
+    const card = (offPace: object | undefined) => {
+      const dirs = f.map(d => (d.headsign === 'Pearson Airport'
+        ? { ...d, stopHeadways: { x3: { midday: 30 } }, stopPeriodEdges: { x3: { midday: [560, 860, 8], ...(offPace ? { offPace: { midday: [offPace] } } : {}) } }, stopOwnDepartures: { x3: { midday: 8 } } } : d)) as unknown as ShapeProperties[];
+      const layers = { ttc: { type: 'FeatureCollection', features: dirs.map(d => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: d })) } };
+      const b = buildStopRoutes({ siblingIdsByAgency: { ttc: new Set(['x3']) }, routesByAgency: { ttc: new Set(['52']) }, layers, day: 'Weekday', period: 'midday', branchReadings: true } as unknown as Parameters<typeof buildStopRoutes>[0])
+        .flatMap(r => r.branches).find(x => x.headsign === 'Pearson Airport');
+      return stopRowWords({ hw: b ? stopRowHeadway(b, 'midday') : undefined, periodText: b?.periodText, tripsText: b?.tripsText }, 'midday').label ?? b?.periodText;
+    };
+    expect(card(undefined)).toBe('every 17 min until 11:40 AM, then every 33 min');
+    expect(card(slowdown)?.replace(/[\u2060\u00a0]/g, ' ').replace(/ +/g, ' ')).toMatch(/^8 trips from 9 AM/);
   });
 });

@@ -1,6 +1,7 @@
 import type { TimePeriod } from './cardTypes';
 import { metricValueForPeriod, type HeadwayMetric } from './routeFacts';
 import { frequencyShown } from './frequencyDisplay';
+import { waitFitsEvery } from './stopEdges';
 
 /**
  * The stop card's row type and its figures: which number a row, the route line and the ordering read (split from stopRoutes.ts, output
@@ -26,6 +27,8 @@ export interface StopBranch {
    * stretch starts late or ends early, its own words and spacing for the stop card's Shared stretch row, as the route card.
    */
   sharedEdge?: { text: string; every: number; /** CIV-6221: as estimatedMinutes, for the text. */ estimated?: readonly number[] };
+  /** CIV-7588: the direction's longest wait here, where the shared stretch's slowdown doesn't hold: the line then has a number only if every wait fits it. */
+  sharedOffPace?: number;
   /**
    * CIV-1764 (DECISIONS 2026-10-31, #1267): Overnight on data with the night verdict. The row shows exactly what the route card's
    * Overnight row shows (rowHeadway: the route's Night Service number on a lit row of a passing direction, else none), never the
@@ -145,7 +148,8 @@ export function stopRouteLineHeadway(branches: readonly StopBranch[], period: Ti
   // CIV-1764: Overnight has no Shared stretch number of the stop's own (the route card's Overnight is one number).
   const pooledValues = branches.map(b => stopCardFigure(b, period, 'line-pool')).filter((hw): hw is number => hw != null);
   const pooled = pooledValues.length > 0 ? Math.min(...pooledValues) : null;
-  return pooled != null && rows.length > 0 && pooled < Math.min(...rows) ? pooled : null;
+  if (pooled == null || branches.some(b => b.sharedOffPace != null && !waitFitsEvery(b.sharedOffPace, pooled))) return null;
+  return rows.length > 0 && pooled < Math.min(...rows) ? pooled : null;
 }
 
 /**
