@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { changedRecorderFiles, deployDecision, latestBuild, packMinutes, recordedSince, snapshotReads, waitOutPackMinutes, type RecorderDeployment } from '../live/recorder-daily-deploy';
+import { changedRecorderFiles, deployDecision, latestBuild, packMinutes, recordedSince, snapshotFolders, snapshotReads, waitOutPackMinutes, type RecorderDeployment } from '../live/recorder-daily-deploy';
 import { PACK_FIRST_MINUTE } from '../../workers/gtfs-rt-archiver/src/v2';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
+import { LIVE_SLOT_FILE_SPANS, slotFileKey } from '../../shared/liveSlotFiles';
+import { liveSlotKey } from '../../shared/liveSlots';
 
 const SHA = 'a6668d9a0'.padEnd(40, '0');
 
@@ -52,8 +54,8 @@ describe('the deployed build', () => {
 });
 
 describe('the pack minutes', () => {
-  it('are one recording agency a minute from PACK_FIRST_MINUTE (shared values, not typed here)', () => {
-    expect(packMinutes()).toEqual({ first: PACK_FIRST_MINUTE, last: PACK_FIRST_MINUTE + RECORDER_SLUGS.length - 1 });
+  it('are one recording agency a minute from PACK_FIRST_MINUTE, then the day\'s list (shared values, not typed here)', () => {
+    expect(packMinutes()).toEqual({ first: PACK_FIRST_MINUTE, last: PACK_FIRST_MINUTE + RECORDER_SLUGS.length });
   });
   it('waits out the window and no longer', () => {
     const w = { first: 3, last: 13 };
@@ -71,6 +73,19 @@ describe('the snapshot check', () => {
   });
   it('fails while every snapshot predates it', () => {
     expect(recordedSince([null, '2026-12-01T15:17:30Z'], at)).toBe(false);
+  });
+});
+
+// CIV-7607: after the switch an agency's own folder gets only late files, so the check would have rolled back every good build.
+describe('where the check looks for a new build\'s snapshots', () => {
+  const FROM = LIVE_SLOT_FILE_SPANS[0].from;
+  it('is each agency\'s own folder before the switch, and the slot files\' alone after it', () => {
+    expect(snapshotFolders(FROM - 1)).toEqual(RECORDER_SLUGS);
+    expect(snapshotFolders(FROM)).toHaveLength(1);
+  });
+  it('is where the recorder writes at that moment', () => {
+    expect(slotFileKey(FROM).startsWith(`live/${snapshotFolders(FROM)[0]}/`)).toBe(true);
+    for (const slug of snapshotFolders(FROM - 30)) expect(liveSlotKey(slug, FROM - 30).startsWith(`live/${slug}/`)).toBe(true);
   });
 });
 
