@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { STUDIO_FLEET_PAGE } from '../shared/pageNames';
+import { STUDIO_FLEET_PAGE } from './pageWords';
 import { DEFAULT_SHARE_IMAGE } from '../shared/sharePreview';
 
 /**

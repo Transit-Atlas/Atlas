@@ -43,7 +43,8 @@ import { networkCountAnswer, networkCountFrom } from '../shared/liveNetworkCount
 import { fleetNetworkText } from '../shared/studioWording';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
-import { PRODUCT_NAMES, STUDIO_FLEET_PAGE } from '../shared/pageNames';
+import { PRODUCT_NAMES } from '../shared/pageNames';
+import { STUDIO_FLEET_PAGE } from './pageWords';
 import { livePaceSec } from '../shared/rules/live';
 import { joinList } from '../shared/overflowText';
 import { inputError } from '../shared/mcpInputError';

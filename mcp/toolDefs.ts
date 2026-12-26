@@ -18,7 +18,8 @@ import { NIGHT_GRADES, OVERNIGHT_NIGHT_GRADE, NIGHT_HOURS_LABEL } from '../share
 import { DOCS_METHOD_TOPICS } from './docsMethodTopics';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
 
-import { MCP_SERVER_TITLE, PAGE_NAMES, PRODUCT_NAMES, STUDIO_FLEET_PAGE } from '../shared/pageNames';
+import { MCP_SERVER_TITLE, PAGE_NAMES, PRODUCT_NAMES } from '../shared/pageNames';
+import { STUDIO_FLEET_PAGE } from './pageWords';
 export const PERIODS = PERIOD_KEYS.map(k => PERIOD_LABELS[k]);
 /**
  * #2213: the service-day rule, said plainly. A day type's schedule runs past midnight to the next morning's first period,
