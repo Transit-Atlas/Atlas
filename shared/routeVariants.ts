@@ -6,6 +6,9 @@ import { compareRouteNumber } from './sortCompare';
 /** Numeric base + optional single letter suffix: 1, 1A, 23B — the GRTC-style variant pattern. */
 const BASE_RE = /^(\d{1,3})([A-Z])$/;
 
+/** CIV-6520: the number a lettered family shares ("2" for 2, 2A and 2B), or the name itself: every route findVariantFamily can fold together has one base. */
+export const variantBase = (shortName: string): string => shortName.match(BASE_RE)?.[1] ?? shortName;
+
 /**
  * Same-agency routes whose short names match the lettered-variant shape (BASE_RE)
  * but aren't actually branches of one trunk route -- confirmed against the agency's

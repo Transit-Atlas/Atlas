@@ -66,6 +66,10 @@ describe('a card with no row where the list gives a figure keeps the row the fig
   it('gives each loop its own trips, and the list no figure, where the figure is true of neither (Sault Ste. Marie 3 Sunday 6-9 AM)', () => {
     const { rows, list } = read(sault3json, 'sault-ste-marie', '3', 'Sunday', 'amPeak');
     expect(rows).toEqual(['to Westside 1 CW: 2 trips from 7–9 AM', 'to Westside 2 CCW: 1 trip from 7–9 AM']);
+    // CIV-6520: the same rows give no count where more buses go to the same place on another path.
+    const split = structuredClone(sault3json) as unknown as { features: Array<{ properties: ShapeProperties }> };
+    for (const { properties: p } of split.features) Object.assign(p, { splitPathStop: 'shared', stopOwnDepartures: { ...p.stopOwnDepartures, shared: { amPeak: 9 } } });
+    expect(read(split, 'sault-ste-marie', '3', 'Sunday', 'amPeak').rows).toEqual(['to Westside 1 CW: Irregular', 'to Westside 2 CCW: Irregular']);
     expect(list).toMatchObject({ headway: null, noRegular: true });
     // Only on that day: its weekday list keeps its number.
     const weekday = structuredClone(sault3json);
