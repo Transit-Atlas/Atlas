@@ -91,6 +91,13 @@ describe('card-compare --timetable', { timeout: 180_000 }, () => {
     expect(existsSync(join(base, 'tmp')) ? readdirSync(join(base, 'tmp')) : []).toEqual([]);
   });
 
+  // A mistyped base was filled with the reader alone, and every agency then read as "a side failed".
+  it('refuses a base that is no checkout', () => {
+    const base = join(dir, 'not-there');
+    expect(compare('no-base', 30, 10, { base }).report).toContain(`No checkout at ${base}`);
+    expect(existsSync(base)).toBe(false);
+  });
+
   it('does not compare an agency whose rebuilt files lack the stop edges the other side has', () => {
     const run = compare('no-edges', 30, 10, { edgesAfter: false });
     expect(run.report).toContain(`${SLUG} (no stop edges in --change-data)`);

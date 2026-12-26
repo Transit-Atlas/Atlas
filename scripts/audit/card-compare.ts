@@ -54,6 +54,7 @@ const opt = (name: string) => {
 const baseSrc = opt('--base-src');
 if (!baseSrc) throw new Error('--base-src=<base checkout> is required.');
 const base = resolve(baseSrc), change = resolve(opt('--change-src') ?? ROOT);
+for (const side of [base, change]) if (!existsSync(join(side, 'package.json'))) throw new Error(`No checkout at ${side}.`);
 const timetable = opt('--timetable'), changeData = opt('--change-data');
 if (changeData && !timetable) throw new Error('--change-data is read by --timetable only.');
 if (base === change && !changeData) throw new Error('The base and the changed side are the same checkout.');
