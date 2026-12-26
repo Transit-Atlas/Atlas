@@ -5,6 +5,7 @@
 // tripSets first: the same module order as before the move (pieces.ts and tripSets.ts import each other).
 import { stopPeriodValues, type DirectionStretches, type Stretch } from './tripSets.js';
 import { rollupDirection, rollupRoute, type DirectionRollup, type RouteRollup } from './tripSetRollups.js';
+import { SHARED_STOP_READING, type SharedStopReading } from './splitPathWords.js';
 import {
   CHART_WINDOWS,
   PERIOD_WINDOWS,
@@ -22,6 +23,7 @@ import { PERIOD_KEYS, type PeriodKey } from '../shared/config.js';
 import type { StretchRowValues } from '../shared/routeProperties.js';
 import { MAIN_STRETCH_FIRST_FIELD, MAIN_STRETCH_HOURLY_FIELD, MAIN_STRETCH_LAST_FIELD, mainStretchHourlyValue, mainStretchSpanValues, type WithHours } from '../shared/routeReadingFields.js';
 import { NO_PERIOD_SERVICE_TILE_VALUE } from '../shared/pmtilesProps.js';
+import { MIN_OWN_DEPARTURES } from '../shared/ownDepartures.js';
 import { originLabelOf } from './convergingOrigins.js';
 import { endSectionSlot, withEndSections, type EndSectionTrips } from './endSectionRows.js';
 import { branchReadingsFromEnv, directionPieceReadings, pieceReadingsForFeature, nameUnnamedPiece, piecePeriodTreatments, busiestStop } from './pieces.js';
@@ -53,6 +55,9 @@ export const STRETCH_SHADOW_KEYS = [
   'stretchResearchFrequentService',
   'stretchMeta',
   'stretchRowPeriods',
+  'splitPathStop',
+  'sharedStopLine',
+  'sharedStopRow',
   'rowSteadyByPeriod',
   'routeNoFigureReason',
   'stretchMainConsistent',
@@ -105,6 +110,25 @@ function endSectionStretches(
 }
 
 /**
+ * CIV-6520: whether these paths take turns over the day: between any two, each runs at least MIN_OWN_DEPARTURES buses in a row before the
+ * other's next one (MiWay 90 swaps at 4 PM and back at 8). Paths that alternate, singly or in pairs, don't. A path whose trips are
+ * all another's isn't a second path.
+ */
+export function pathsTakeTurns(paths: ReadonlyArray<ReadonlySet<string>>, timesOf: (ids: Set<string>) => readonly number[]): boolean {
+  return paths.every((a, i) => paths.slice(i + 1).every(b => {
+    const onlyIn = (x: ReadonlySet<string>, y: ReadonlySet<string>) => timesOf(new Set([...x].filter(id => !y.has(id))));
+    const [onlyA, onlyB] = [onlyIn(a, b), onlyIn(b, a)];
+    if (onlyA.length === 0 || onlyB.length === 0) return true;
+    const order = [...onlyA.map(at => ({ at, path: 0 })), ...onlyB.map(at => ({ at, path: 1 }))].sort((x, y) => x.at - y.at);
+    let run = 0;
+    return order.every((bus, k) => {
+      run = k > 0 && order[k - 1].path === bus.path ? run + 1 : 1;
+      return run >= MIN_OWN_DEPARTURES || order[k + 1]?.path === bus.path;
+    });
+  }));
+}
+
+/**
  * Stamps the stretch shadow fields (spec section 4) on every feature whose route direction day has
  * stretch data. `slotOf` gives a feature's stop-group key parts (the stopDepsByGroup key), null to
  * skip it. Nothing reads these fields yet.
@@ -129,7 +153,9 @@ export function stampStretchShadow(
   endSectionTrips?: ReadonlyMap<string, EndSectionTrips>,
   /** CIV-4514 (#2316): the morning after a day at a stop (the row pass's nextMorningAt), so a stretch's hour counts and span run on into the night as its rows' do. */
   nextMorningAt?: (route: string, dirId: string | number, day: string, stopId: string, own: readonly number[], headsign?: string | null) => readonly number[],
-): void {
+): ReadonlyMap<ShadowFeature, (stopId: string) => boolean> {
+  /** CIV-7587: the rows that read several paths together (mergedTailOf), and whether a stop is on only some of those paths. */
+  const onlySomePaths = new Map<ShadowFeature, (stopId: string) => boolean>();
   // CIV-3802: a named direction-day gets an end section for each pattern that runs on past its main stretch.
   const byKey = endSectionKeys && endSectionKeys.size > 0 ? endSectionStretches(byKeyIn, features, slotOf, stopsOf, endSectionKeys, endSectionTrips) : byKeyIn;
   // CIV-995: each stretch's row values once, for the features whose own slot it is.
@@ -233,6 +259,10 @@ export function stampStretchShadow(
     if (idx != null) set.add(idx);
   }
   const mergedTails = new Map<string, Stretch | null>();
+  // The same tail read at the stop its path shares with the others, for keepSharedStopWords to choose between.
+  const sharedReadings = new Map<string, Stretch>();
+  // CIV-6520: the stop both paths share, for a tail that keeps its own path (splitPathsHaveMore reads the row's buses there).
+  const splitStops = new Map<string, string>();
   // The tail's trips end at one stop (a trip's last stop), when every one of them does.
   const endStopOf = (stretches: DirectionStretches, tail: Stretch): string | null => {
     const at = stretches.timesAtStop;
@@ -264,9 +294,16 @@ export function stampStretchShadow(
         const passAll = (stop: string) => stop !== end && at(stop, false, ids).departingTrips?.size === ids.size;
         const own = tail.stops.filter(passAll);
         const pool = own.length > 0 ? own : (stretches.main?.stops ?? []).filter(passAll);
+        // Two paths whose buses alternate are each slower than the two together (HRT 26: every 60 on each, every 30 where they meet), so
+        // the row keeps its own stop. Only paths that take turns over the day (OC Transpo 62) are read as one.
+        const best = pool[Math.floor(pool.length / 2)];
         if (pool.length > 0) {
-          const best = pool[Math.floor(pool.length / 2)];
-          out = { ...tail, refStop: best, ...at(best, false, ids) };
+          const shared: Stretch = { ...tail, refStop: best, ...at(best, false, ids) };
+          if (pathsTakeTurns([tail, ...same].map(t => t.countedTrips ?? new Set<string>()), ids => at(best, false, ids).times)) out = shared;
+          else {
+            splitStops.set(memo, best);
+            sharedReadings.set(memo, shared);
+          }
         }
       }
     }
@@ -417,9 +454,27 @@ export function stampStretchShadow(
     }
     // CIV-6520: the drawn tail's row reads every trip to its terminus (the tails no feature covers that end where it ends).
     const rowTail = p.stretchRole === 'tail' ? mergedTailOf(key, stretches, p.stretchIndex as number) : null;
+    if (rowTail?.countedTrips && stretches.timesAtStop) {
+      const ids = rowTail.countedTrips, at = stretches.timesAtStop;
+      onlySomePaths.set(feature, stopId => { const here = at(stopId, false, ids).departingTrips?.size ?? 0; return here > 0 && here < ids.size; });
+    }
     const rowStretches = rowTail ? { main: stretches.main, tails: stretches.tails.map((t, i) => (i === p.stretchIndex ? rowTail : t)) } : stretches;
-    p.stretchMeta = featureStretchMeta(rowStretches, p.stretchRole as 'main' | 'tail' | 'variant' | undefined, p.stretchIndex as number | undefined, rowsOf,
+    const metaOf = (s: typeof rowStretches) => featureStretchMeta(s, p.stretchRole as 'main' | 'tail' | 'variant' | undefined, p.stretchIndex as number | undefined, rowsOf,
       nextMorningAt ? (stopId, own) => nextMorningAt(slot.group, slot.dirId, slot.day, stopId, own) : undefined, stretches.timesAtStop);
+    const meta = metaOf(rowStretches);
+    p.stretchMeta = meta;
+    const sharedReading = p.stretchRole === 'tail' ? sharedReadings.get(`${key}::${p.stretchIndex as number}`) : undefined;
+    if (sharedReading) {
+      const index = p.stretchIndex as number;
+      p[SHARED_STOP_READING] = {
+        tail: metaOf({ main: stretches.main, tails: stretches.tails.map((t, i) => (i === index ? sharedReading : t)) }).tails[index] as never,
+        rowPeriods: stretchRowPeriods(sharedReading, rowTripsOf(feature)),
+        ...(branchReadings ? { piece: piecePeriodTreatments(sharedReading, (st, k) => stretchFilterValue(stretchPeriodsOf(st)[k])) } : {}),
+      } satisfies SharedStopReading;
+    } else delete p[SHARED_STOP_READING];
+    const splitStop = p.stretchRole === 'tail' ? splitStops.get(`${key}::${p.stretchIndex as number}`) : undefined;
+    if (splitStop != null) p.splitPathStop = splitStop;
+    else delete p.splitPathStop;
     // CIV-4561 (CIV-3534 Phase 4): the main stretch's hourly series as its own field, added beside the others; nothing reads it yet.
     const mainHourly = mainStretchHourlyValue(p as WithHours);
     if (mainHourly) p[MAIN_STRETCH_HOURLY_FIELD] = mainHourly;
@@ -434,7 +489,9 @@ export function stampStretchShadow(
       // CIV-6520: the pieces read each drawn tail as its row does (every trip to its terminus), so a branch line never keeps the
       // drawn path's own until/from words beside the row's figure (OC Transpo 62 midday: "every 31 until 11:59 AM").
       const pieceStretches = pieceStretchesOf(key, stretches);
-      if (!pieceReadingsByKey.has(key)) pieceReadingsByKey.set(key, directionPieceReadings(pieceStretches, (st, k) => stretchFilterValue(stretchPeriodsOf(st)[k])));
+      if (!pieceReadingsByKey.has(key)) {
+        pieceReadingsByKey.set(key, directionPieceReadings(pieceStretches, (st, k) => stretchFilterValue(stretchPeriodsOf(st)[k])));
+      }
       const readings = pieceReadingsByKey.get(key);
       if (readings) {
         p.pieceReadings = pieceReadingsForFeature(readings, pieceStretches, p.stretchRole as 'main' | 'tail' | 'variant' | undefined, p.stretchIndex as number | undefined);
@@ -513,6 +570,7 @@ export function stampStretchShadow(
     if (routeKey && complete.get(routeKey)) continue;
     clearRouteStretchFigures(feature.properties);
   }
+  return onlySomePaths;
 }
 
 /** The route-level stretch figures a route-day without a stretch reading drops (also stretchShadowPass.ts's partial weekdays). */

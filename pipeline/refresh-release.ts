@@ -53,7 +53,7 @@ if (!refreshResult || !refreshResult.complete || refreshResult.requestedSlugs.jo
     : 'no refresh result was written';
   throw new Error(`Refresh-release stopped before PMTiles: the requested batch was incomplete (${statuses}).`);
 }
-run('build-pmtiles');
+run('build-pmtiles', overrideArgs(overrides)); // checked before its upload, with the same reviewed holds as publish (CIV-7610)
 run('verify-pmtiles-remote', []);
 run('build-history');
 run('publish-data-release', overrideArgs(overrides));

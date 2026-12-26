@@ -21,6 +21,8 @@
     "run_worker_first": true
   },
   // The public data bucket, read only (the code only calls get). data.transitatlas.fyi answers only Atlas's own addresses.
+  // CIV-7305: the Worker can say which uploaded version it is, so a new build is checked before visitors get it.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   "r2_buckets": [{ "binding": "ATLAS_DATA", "bucket_name": "atlas" }],
   // CIV-7255: no entry per request (each held the visitor's IP address, rough location and shared map position), and no
   // query in the addresses of what is kept: the lines our own code writes.

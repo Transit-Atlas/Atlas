@@ -47,20 +47,20 @@ describe('route_now is quicker, with the same answers (CIV-5193)', () => {
 
   it('keeps snapshots it has read, so a repeat call reads only the new slots, and never keeps a missing one', async () => {
     const reads: string[] = [];
-    const written = new Set([0, 30, 60, 90].map(s => 1_800_000_000 + s));
+    const written = new Set([0, 30, 60, 90].map(s => 1_790_010_000 + s));
     const store: LiveStore = async key => {
       reads.push(key);
       const slot = Number(key.match(/(\d+)\.json$/)![1]);
       return written.has(slot) ? JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt: slot, sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, records: [] }) : null;
     };
     const memo = snapshotMemo(10);
-    const first = await snapshotsBetween(store, 'ttc', 1_800_000_000, 1_800_000_120, 30, memo);
+    const first = await snapshotsBetween(store, 'ttc', 1_790_010_000, 1_790_010_120, 30, memo);
     expect(first.map(s => s.capturedAt)).toEqual([...written].sort());
     reads.length = 0;
-    written.add(1_800_000_120); // the newest slot is written after the first call
-    const again = await snapshotsBetween(store, 'ttc', 1_800_000_000, 1_800_000_120, 30, memo);
+    written.add(1_790_010_120); // the newest slot is written after the first call
+    const again = await snapshotsBetween(store, 'ttc', 1_790_010_000, 1_790_010_120, 30, memo);
     expect(again).toHaveLength(5);
-    expect(reads).toEqual([liveSlotKey('ttc', 1_800_000_120)]);
+    expect(reads).toEqual([liveSlotKey('ttc', 1_790_010_120)]);
   });
 
   it('keeps only what the half hour uses, each name once, and opens a few snapshots at a time (CIV-6239)', async () => {
@@ -74,12 +74,12 @@ describe('route_now is quicker, with the same answers (CIV-5193)', () => {
       return JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt: slot, sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, records: [record], headways: {}, tripsOk: true });
     };
     const memo = snapshotMemo(60);
-    const snaps = await snapshotsBetween(store, 'ttc', 1_800_000_000, 1_800_001_770, 30, memo);
+    const snaps = await snapshotsBetween(store, 'ttc', 1_790_010_000, 1_790_011_770, 30, memo);
     expect(snaps).toHaveLength(60);
     expect(most).toBeLessThanOrEqual(6);
     expect(Object.keys(snaps[0].vehicles[0])).toEqual(['id', 'r', 'tripId', 'd', 'lat', 'lon', 't']);
     // The answer is the very snapshot kept, never a second copy of it.
-    const again = await snapshotsBetween(store, 'ttc', 1_800_000_000, 1_800_001_770, 30, memo);
+    const again = await snapshotsBetween(store, 'ttc', 1_790_010_000, 1_790_011_770, 30, memo);
     expect(again.every((s, i) => s === snaps[i])).toBe(true);
   });
 

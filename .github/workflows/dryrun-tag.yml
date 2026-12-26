@@ -20,6 +20,11 @@ name: "Data: test rebuild (dry run)"
 #   run_at=2026-12-21T06:00:00Z
 # Without one, both sides build as of now.
 #
+# An optional feed_change=<feed> line (CIV-7462), one per feed, names a feed the branch adds, removes or switches on purpose:
+#   feed_change=wmata--supplemental-1
+# (<slug> for the main feed, <slug>--supplemental-<n> for an extra one). The comparison lists it and goes on; a difference in
+# any feed not named still stops it (CIV-7280).
+#
 # Artifacts (kept as rebuild-release.yml keeps them; the route JSON for 2 days):
 #   rebuild-report-dry-run-<run id>-change / -base, rebuild-all-agency-json-<run id>-change / -base
 # A tag on main itself (no change against main) builds one side only, named -change.
@@ -47,6 +52,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      actions: read # dry-run-line.sh reads which build lines are busy
     outputs:
       change: ${{ steps.refs.outputs.change }}
       base: ${{ steps.refs.outputs.base }}
@@ -54,6 +60,8 @@ jobs:
       sides: ${{ steps.refs.outputs.sides }}
       feed_base: ${{ steps.refs.outputs.feed_base }}
       tag_base: ${{ steps.refs.outputs.tag_base }}
+      feed_change: ${{ steps.refs.outputs.feed_change }}
+      carries: ${{ steps.refs.outputs.carries }}
       archive_listing: ${{ steps.listing.outputs.artifact }}
       slot: ${{ steps.refs.outputs.slot }}
     steps:
@@ -74,6 +82,7 @@ jobs:
           named=""
           feed_named=""
           run_at_named=""
+          feed_change=""
           # CIV-5047: a lookup that fails, or a base= line that doesn't resolve to a commit, stops the run. Both used to fall
           # back silently to the merge-base with GitHub's main (run 48670028766: base=8c36b75de in the tag, built from
           # 60c5d43a7, so another change's stop-card effect read as this one's). A short sha now resolves.
@@ -105,6 +114,17 @@ jobs:
               echo "$raw"
             }
             run_at_named="$(run_at_of)" || exit 1
+            # CIV-7462: feed_change=<feed> lines, joined by commas; one that isn't a feed's name stops the run before it builds.
+            feed_changes_of() {
+              local feed all=""
+              while IFS= read -r feed; do
+                [[ "$feed" =~ ^[a-z0-9]+(-[a-z0-9]+)*(--supplemental-[1-9][0-9]*)?$ ]] \
+                  || { echo "::error::A feed_change= line in the tag message is not a feed's name (<slug> or <slug>--supplemental-<n>), one per line." >&2; return 1; }
+                all="${all:+$all,}$feed"
+              done < <(printf '%s\n' "$message" | sed -n 's/^[[:space:]]*feed_change=[[:space:]]*\(.*\)$/\1/p' | sed 's/[[:space:]]*$//')
+              echo "$all"
+            }
+            feed_change="$(feed_changes_of)" || exit 1
           fi
           if [ -n "$named" ]; then
             git merge-base --is-ancestor "$named" "$change" || { echo "::error::base=$named in the tag message is not an ancestor of the tagged commit"; exit 1; }
@@ -131,22 +151,31 @@ jobs:
             sides='["change","base"]'
             note="Change and base build side by side."
           fi
+          # CIV-7099: a stacked branch's report names whose other work is in it, first.
+          own=""; if [[ "$GITHUB_REF_NAME" =~ [cC][iI][vV]-[0-9]+ ]]; then own="${BASH_REMATCH[0]}"; fi
+          items="$(scripts/ops/carried-items.sh "$base" "$change" $own | sed -E 's/^(CIV-[0-9]+) only mentioned.*/\1 (only mentioned)/; t; s/ .*//' | paste -sd, - | sed 's/,/, /g')"
+          carries="Base \`${base:0:10}\`. Other items in this change's commits: ${items:-none}."
           {
+            echo "carries=$carries"
             echo "change=$change"
             echo "base=$base"
             echo "run_at=$run_at"
             echo "sides=$sides"
             echo "feed_base=$feed_base"
             echo "tag_base=$named"
+            echo "feed_change=$feed_change"
           } >> "$GITHUB_OUTPUT"
-          echo "slot=$(( GITHUB_RUN_NUMBER % 3 + 1 ))" >> "$GITHUB_OUTPUT"
+          bash scripts/ops/dry-run-line.sh >> "$GITHUB_OUTPUT"
           {
             echo "## Dry run for \`$GITHUB_REF_NAME\`"
+            echo ""
+            echo "**$carries**"
             echo ""
             echo "- Change: \`$change\`"
             echo "- Base on main: \`$base\` ($base_from)"
             echo "- Run date for both: \`$run_at\`"
             [ "$feed_base" = "$base" ] || echo "- Feed switches compared with: \`$feed_base\` (feed_base in the tag)"
+            if [ -n "$feed_change" ]; then echo "- Feeds that change on purpose: \`$feed_change\` (feed_change in the tag)"; fi
             echo "- $note"
             echo ""
             echo "Artifacts: \`rebuild-report-dry-run-$GITHUB_RUN_ID-<side>\` and \`rebuild-all-agency-json-$GITHUB_RUN_ID-<side>\`, side = change or base."
@@ -178,6 +207,8 @@ jobs:
 
   # No timeout-minutes on this job: it calls rebuild-release.yml, whose dry-run job sets its own (345).
   build:
+    # dry-run-line.sh finds a run's line in this name (CIV-7191).
+    name: build line ${{ needs.plan.outputs.slot }} (${{ matrix.side }})
     needs: plan
     strategy:
       fail-fast: false
@@ -185,7 +216,7 @@ jobs:
         side: ${{ fromJSON(needs.plan.outputs.sides) }}
     # CIV-7067: GitHub runs 20 of our jobs at once, and a dry run holds two of them for over an hour (five held up main's own
     # checks on Dec 23, 2026, and the 6 PM deploy was skipped). So three dry runs build at a time; the next one waits its
-    # turn, first come first served, without holding a runner.
+    # turn, first come first served, without holding a runner. The plan picks the shortest of the three lines (CIV-7191).
     concurrency:
       group: dryrun-build-${{ needs.plan.outputs.slot }}-${{ matrix.side }}
       queue: max
@@ -266,7 +297,9 @@ jobs:
         env:
           BASE: ${{ needs.plan.outputs.base }}
           TAG_BASE: ${{ needs.plan.outputs.tag_base }}
+          FEED_CHANGE: ${{ needs.plan.outputs.feed_change }}
           CHANGE: ${{ needs.plan.outputs.change }}
+          CARRIES: ${{ needs.plan.outputs.carries }}
         run: |
           set -euo pipefail
           # CIV-5047: the base side must be the base the tag names; a mismatch makes every stop-card diff untrustworthy.
@@ -276,7 +309,7 @@ jobs:
           # CIV-4901: a side whose build failed has no report; comparing against nothing went green (run 48355393024).
           for side in base change; do
             [ -n "$(ls -A "tmp/compare/$side/report" 2>/dev/null)" ] && [ -n "$(ls -A "tmp/compare/$side/agencies" 2>/dev/null)" ] \
-              || { echo "::error::The $side side has no build output: its dry run failed (see build ($side)), so there is nothing to compare."; exit 1; }
+              || { echo "::error::The $side side has no build output: its dry run failed (see its build job), so there is nothing to compare."; exit 1; }
           done
           target=""
           if git diff --name-only "$BASE" "$CHANGE" -- dryrun-target.txt | grep -q . && [ -f dryrun-target.txt ]; then
@@ -286,8 +319,9 @@ jobs:
           # CIV-4519: the base commit's own overlay code draws the base side's map overlays.
           git worktree add --detach tmp/base-src "$BASE"
           [ "$(git -C tmp/base-src rev-parse HEAD)" = "$BASE" ] || { echo "::error::tmp/base-src is not at $BASE"; exit 1; }
-          npx tsx scripts/audit/compare-dry-runs.ts --base=tmp/compare/base --change=tmp/compare/change --base-src=tmp/base-src \
-            ${target:+--target="$target"} --out=tmp/compare/summary.md --json=tmp/compare/diffs.json
+          # CIV-7191: in parts, one process each, since reading every agency in one took about 29 minutes.
+          npx tsx scripts/audit/compare-dry-runs.ts --base=tmp/compare/base --change=tmp/compare/change --base-src=tmp/base-src --parts=4 \
+            ${target:+--target="$target"} ${FEED_CHANGE:+--feed-change="$FEED_CHANGE"} --header="$CARRIES" --out=tmp/compare/summary.md --json=tmp/compare/diffs.json
           cat tmp/compare/summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the comparison

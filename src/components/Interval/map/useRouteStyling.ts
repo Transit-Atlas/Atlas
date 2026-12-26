@@ -158,6 +158,8 @@ export function applyLiveOnlyFilters(map: Pick<maplibregl.Map, 'getLayer' | 'set
 /** Lines faded behind a focused route, agency or stop. */
 const DIM_OPACITY = 0.18;
 
+/** The open route's whole lines; its section and stretch pieces (below) carry a colour, not the frequency an order reads. */
+const OPEN_ROUTE_LINE_LAYERS = ['selected-route-layer', 'selected-local-route-layer'];
 /** The selected route drawn again above every line (selected-route-layer, #1064). */
 const SELECTED_ROUTE_LAYERS = ['selected-route-layer', 'selected-local-route-layer', 'selected-route-segments-layer', 'selected-route-stretch-layer'];
 
@@ -359,6 +361,9 @@ function applyRouteLayerFilters(map: maplibregl.Map, has: RouteLayerPresence, {
   if (has.hasOverviewRoutes) map.setLayoutProperty('overview-routes-layer', 'line-sort-key', routeSortKey as any);
   if (has.hasRoutes) map.setLayoutProperty('routes-layer', 'line-sort-key', routeSortKey as any);
   if (has.hasLocalRoutes) map.setLayoutProperty('local-routes-layer', 'line-sort-key', routeSortKey as any);
+  // CIV-7575: an open route's lines take the same order. With none, TTC 320's three early trips to Eglinton (grey, no steady
+  // frequency) covered its line that comes every 15 minutes.
+  for (const id of OPEN_ROUTE_LINE_LAYERS) if (map.getLayer(id)) map.setLayoutProperty(id, 'line-sort-key', routeSortKey as any);
   if (has.hasOverviewRoutesHit || has.hasRoutesHit) {
     const gated = routeHitFilter(routeFilter, gateHeadwayExpr, fadeState);
     const hitRouteFilter = nightServiceView || frequentServiceView ? routeFilter

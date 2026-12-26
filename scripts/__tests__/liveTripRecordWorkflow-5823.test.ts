@@ -58,14 +58,14 @@ describe('the daily trip record for the other agencies (CIV-5823)', () => {
     expect(readFileSync('scripts/live/live-gtfs-for-window.ts', 'utf8')).toContain('windowServiceDates(days, nowFor(args)');
   });
 
-  /** Runs live-trip-record-all.sh as a backfill of three windows whose exit codes are given, newest first. */
-  const backfill = (codes: readonly number[], saved = '') => {
+  /** Runs live-trip-record-all.sh as a backfill of three windows whose exit codes are given ('saved': every day of it is saved), newest first. */
+  const backfill = (codes: readonly (number | 'saved')[]) => {
     const dir = mkdtempSync(join(tmpdir(), 'trip-record-'));
     try {
       mkdirSync(join(dir, 'scripts/live'), { recursive: true });
       copyFileSync('scripts/live/live-trip-record-all.sh', join(dir, 'scripts/live/live-trip-record-all.sh'));
       writeFileSync(join(dir, 'scripts/live/live-trip-record.sh'), 'case "$THROUGH" in w1) exit ' + `${codes[0]};; w2) exit ${codes[1]};; *) exit ${codes[2]};; esac\n`);
-      writeFileSync(join(dir, 'npx'), `#!/bin/bash\nprintf "${saved}w1 56\\nw2 56\\nw3 56\\n"\n`);
+      writeFileSync(join(dir, 'npx'), `#!/bin/bash\nprintf "${codes.map((c, i) => `w${i + 1} ${c === 'saved' ? c : 56}\\n`).join('')}"\n`);
       chmodSync(join(dir, 'npx'), 0o755);
       return spawnSync('bash', [join(dir, 'scripts/live/live-trip-record-all.sh')], { env: { PATH: `${dir}:${process.env.PATH}`, AGENCIES: 'one', BACKFILL: '1', LIVE_DATA: join(dir, 'data') } as unknown as NodeJS.ProcessEnv }).status;
     } finally { rmSync(dir, { recursive: true, force: true }); }
@@ -78,8 +78,15 @@ describe('the daily trip record for the other agencies (CIV-5823)', () => {
     expect(backfill([0, 0, 1])).toBe(1);
     expect(backfill([1, 0, 0])).toBe(1);
     expect(backfill([3, 3, 3])).toBe(1);
-    // The newest weeks are saved already: what is left can all be from before the first recording.
-    expect(backfill([3, 3, 3], 'saved 2\\n')).toBe(0);
-    expect(backfill([1, 3, 3], 'saved 2\\n')).toBe(1);
+    // The newest week is saved already: what is left can all be from before the first recording.
+    expect(backfill(['saved', 3, 3])).toBe(0);
+    expect(backfill(['saved', 1, 3])).toBe(1);
+    expect(backfill(['saved', 'saved', 'saved'])).toBe(0);
+  });
+
+  it('a backfill fails for a week with no recordings when an older week is saved or read (CIV-7302)', () => {
+    expect(backfill([3, 'saved', 3])).toBe(1);
+    expect(backfill([3, 0, 0])).toBe(1);
+    expect(backfill([0, 3, 'saved'])).toBe(1);
   });
 });

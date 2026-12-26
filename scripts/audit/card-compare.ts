@@ -23,11 +23,12 @@
  *             timetable.md and timetable.json; exit 1 on a line further off, or when nothing was judged.
  * --change-data  with --timetable: a folder of rebuilt files (<slug>.json, stop edges beside it or in stop-edges/) for the
  *             changed side, such as a dry run's; the two checkouts may then be the same
- * A base checkout with no card-compare of its own gets a copy of this one. Exit 1 on any difference, error, agency not
- * compared, or kind with nothing compared. An agency the release doesn't list yet is named and passes (CIV-7205).
+ * A base checkout with no card-compare of its own gets a copy of this one; one with an older copy asks fewer questions, so
+ * replace it first. Exit 1 on any difference, error, agency not compared, or kind with nothing compared. An agency the release
+ * doesn't list yet is named and passes (CIV-7205).
  */
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -138,6 +139,9 @@ const nowAt = readFileSync(nowFile, 'utf8').trim();
 const readLines = (file: string): Line[] => gunzipSync(readFileSync(file)).toString('utf8').split('\n').filter(Boolean).map(l => JSON.parse(l) as Line);
 const tally: Tally = emptyTally();
 const changes = emptyChanges();
+// Every change, one per line, for counting by tool or route; the report keeps only examples.
+const changesFile = join(outDir, 'changes.jsonl');
+writeFileSync(changesFile, '');
 const noFile: string[] = [], skipped: string[] = [];
 
 /** The changed side's data for a batch: the shared downloads, with --change-data's rebuilt files over them. */
@@ -178,7 +182,7 @@ for (let at = 0; at < slugs.length; at += batchSize) {
     console.error(errors.filter(Boolean).join('\n'));
   } else {
     for (const slug of batch) {
-      if (kinds.length) compareOutputs(tally, slug, readLines(join(sides[0].out, `${slug}.jsonl.gz`)), readLines(join(sides[1].out, `${slug}.jsonl.gz`)));
+      if (kinds.length) compareOutputs(tally, slug, readLines(join(sides[0].out, `${slug}.jsonl.gz`)), readLines(join(sides[1].out, `${slug}.jsonl.gz`)), c => appendFileSync(changesFile, `${JSON.stringify(c)}\n`));
       if (!timetable) continue;
       const side = (s: (typeof sides)[number]) => ({ claims: join(s.out, `${slug}.claims.json.gz`), data: s.data });
       try {

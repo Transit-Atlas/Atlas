@@ -7,9 +7,6 @@ import { APP_URL, FREQUENT_URL, HISTORY_VIEW_URL, LIVE_AGENCY_URL, LIVE_MAP_URL,
 import { encodeHistoryUrlState, parseHistoryUrlState } from '../../../shared/shareUrlState';
 import { NEVER_SENT, analyticsAddress, analyticsReferrer, sentToAnalytics } from '../analyticsAddress';
 
-const hooks = vi.hoisted(() => ({ vercel: vi.fn() }));
-vi.mock('@vercel/analytics', () => ({ inject: hooks.vercel }));
-
 const SITE = 'https://www.transitatlas.fyi';
 const TYPED = 'my typed words';
 const HISTORY = `/apps/history?agency=ttc&rq=${encodeURIComponent(TYPED)}&year=2019&lat=43.6543&lon=-79.3877&z=12.00&brandNew=${encodeURIComponent(TYPED)}`;
@@ -46,15 +43,6 @@ describe('every visit counter gets the cleaned address (CIV-6328)', () => {
     expect(umamiBeforeSend('event', { url: HISTORY, referrer: `${SITE}${HISTORY}`, name: 'map_exported' })).toEqual({ url: CLEAN, referrer: `${SITE}${CLEAN}`, name: 'map_exported' });
   });
 
-  it.each([['Vercel Analytics', hooks.vercel]])('%s: the address', async (_name, hook) => {
-    hook.mockClear();
-    const { startAnalytics } = await import('../startAnalytics');
-    void startAnalytics();
-    await vi.waitFor(() => expect(hook).toHaveBeenCalled());
-    const { beforeSend } = hook.mock.calls[0][0] as { beforeSend: (e: { type: string; url: string }) => unknown };
-    expect(beforeSend({ type: 'pageview', url: `${SITE}${HISTORY}` })).toEqual({ type: 'pageview', url: `${SITE}${CLEAN}` });
-  });
-
   it('the address bar and a shared link keep the search', () => {
     expect(parseHistoryUrlState(window.location.search).routeQuery).toBe(TYPED);
     expect(encodeHistoryUrlState(parseHistoryUrlState(window.location.search)).rq).toBe(TYPED);
@@ -84,7 +72,7 @@ describe('a new setting or counter cannot skip this', () => {
   });
   it('only the counters\' own files load or call one', () => {
     const files = (readdirSync('src', { recursive: true }) as string[]).filter(f => /\.tsx?$/.test(f) && !f.includes('__tests__') && !/\.test\./.test(f));
-    const users = files.filter(f => /gtag\(|@vercel\/analytics|umami\.is|\.umami\b/.test(readFileSync(join('src', f), 'utf8'))).sort();
-    expect(users).toEqual(['lib/analytics.ts', 'lib/startAnalytics.ts', 'lib/umami.ts']);
+    const users = files.filter(f => /gtag\(|umami\.is|\.umami\b/.test(readFileSync(join('src', f), 'utf8'))).sort();
+    expect(users).toEqual(['lib/analytics.ts', 'lib/umami.ts']);
   });
 });

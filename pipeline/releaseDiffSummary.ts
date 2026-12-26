@@ -122,9 +122,11 @@ export interface ServiceWindow {
    * agency whose service ended on that date is yellow, so code changes can reach its pinned timetable.
    */
   pinnedExpiry?: string | null;
+  /** CIV-6242: the end of the live file, when it has ended and this output is its usual week in place of a holiday or break week. */
+  usualAfterEnd?: string | null;
   /** CIV-3979: the new feed's feed_info contact (email or url), for a publisher hold's email. */
   contact?: string | null;
-  /** CIV-6258: the feed's weekday services when no trip in it runs on a weekday (weekdayServicesWithoutTrips); refresh only. */
+  /** CIV-6258: the feed's weekday services when no trip in it runs on a weekday (weekdayServicesWithoutTrips); refresh and rebuild, not publish. */
   weekdayWithoutTrips?: string[];
 }
 

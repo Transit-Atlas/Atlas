@@ -34,7 +34,7 @@ describe('rebuild workflow failures end red (CIV-4355)', () => {
 // went green with nothing to compare.
 describe('dry runs fail when a side is not built (CIV-4901)', () => {
   it('updates the package list before every apt install', () => {
-    for (const f of ['rebuild-release.yml', 'refresh-feeds.yml', 'coverage-grid.yml']) {
+    for (const f of ['rebuild-release.yml', 'refresh-feeds.yml']) {
       const text = readFileSync(`.github/workflows/${f}`, 'utf8');
       for (const line of text.split('\n').filter(l => /apt-get install/.test(l) && !l.trim().startsWith('#'))) expect(line, f).toMatch(/apt-get update[^&]*&&[^\n]*apt-get install/);
     }

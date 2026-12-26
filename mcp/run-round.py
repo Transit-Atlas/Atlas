@@ -109,16 +109,31 @@ NORMAL_TOOLS = 'WebSearch,WebFetch,ToolSearch'
 
 # ---- one question per app; each returns (tools, answer, raw text, stderr) ----
 
+def returned_text(content) -> str:
+    """A tool result's text: a string, or the text blocks of a list."""
+    if isinstance(content, list):
+        return '\n'.join(b.get('text', '') for b in content if isinstance(b, dict))
+    return content if isinstance(content, str) else json.dumps(content)
+
+
 def ask_claude(q: str, ctx: dict):
     cmd = ['claude', '-p', '--output-format', 'stream-json', '--verbose', *ctx['claude_flags'], '--', q]
     with fresh_dir() as cwd:
         p = subprocess.run(cmd, cwd=cwd, env=ctx['env'], capture_output=True, text=True, timeout=TIMEOUT)
-    tools, results = [], []
+    tools, results, calls = [], [], {}
     for line in p.stdout.splitlines():
         try: ev = json.loads(line)
         except Exception: continue
         if ev.get('type') == 'assistant':
-            tools += [{'name': c['name'], 'input': c.get('input')} for c in ev['message'].get('content', []) if c.get('type') == 'tool_use']
+            for c in ev['message'].get('content', []):
+                if c.get('type') != 'tool_use': continue
+                calls[c.get('id')] = {'name': c['name'], 'input': c.get('input')}
+                tools.append(calls[c.get('id')])
+        if ev.get('type') == 'user' and isinstance((ev.get('message') or {}).get('content'), list):
+            # CIV-7315: what each call returned, saved beside it, so grading reads what the app saw.
+            for c in ev['message']['content']:
+                if c.get('type') == 'tool_result' and c.get('tool_use_id') in calls:
+                    calls[c['tool_use_id']]['return'] = returned_text(c.get('content'))
         if ev.get('type') == 'result':
             results.append(None if ev.get('is_error') else ev.get('result'))
     # CIV-6853: a second result is a follow-up to a background notice, not the answer. Nothing is saved then, so the
@@ -136,7 +151,8 @@ def ask_codex(q: str, ctx: dict):
         try: events.append(json.loads(line))
         except Exception: pass
     done = [e['item'] for e in events if e.get('type') == 'item.completed' and isinstance(e.get('item'), dict)]
-    tools = [{'name': i.get('tool') or i.get('type'), 'input': i.get('arguments')} for i in done if i.get('type') not in ('agent_message', 'reasoning')]
+    tools = [{'name': i.get('tool') or i.get('type'), 'input': i.get('arguments'), **({'return': returned_text((i.get('result') or {}).get('content'))} if isinstance(i.get('result'), dict) else {})}
+             for i in done if i.get('type') not in ('agent_message', 'reasoning')]
     answer = next((i.get('text') for i in reversed(done) if i.get('type') == 'agent_message'), None)
     return tools, answer, p.stdout, p.stderr
 
@@ -182,6 +198,8 @@ def ask_until_answered(app: str, q: str, ctx: dict, secrets: list[str], pause: f
         tools, answer, raw, err = ASK[app](q, ctx)
         raw, err = redact(raw or '', secrets), redact(err or '', secrets)
         answer = redact(answer, secrets) if isinstance(answer, str) else None
+        for t in tools:
+            if isinstance(t.get('return'), str): t['return'] = redact(t['return'], secrets)
         if (answer and answer.strip()) or QUOTA.search(raw + err): break
         if tries < BLANK_TRIES: time.sleep(pause)
     return tools, answer, raw, err, tries
@@ -200,6 +218,9 @@ def setup(args, out: str, dry: bool):
             cfg = {'mcpServers': {'atlas-studio': {'type': 'http', 'url': secrets[0] if secrets else '<tester link>'}}}
         else:
             cfg = json.load(open(args.server))
+            # A link from a config file is as private as the hosted one: never saved (CIV-7315).
+            url = cfg['mcpServers']['atlas-studio'].get('url')
+            if url: secrets.append(url)
         fd, path = tempfile.mkstemp(prefix='atlas-mcp-', suffix='.json'); os.chmod(path, 0o600)
         with os.fdopen(fd, 'w') as f: json.dump({'mcpServers': {'atlas-studio': cfg['mcpServers']['atlas-studio']}}, f)
         cleanups.append(lambda: os.remove(path))

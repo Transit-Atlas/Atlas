@@ -46,7 +46,7 @@ export interface StopCardDiff { kind: 'stop cards' | 'stop figures'; slug: strin
 /** Every period a stop card can be read for (the time menu's periods; "now" resolves to one of them). */
 export const STOP_CARD_PERIODS: readonly TimePeriod[] = PERIOD_KEYS;
 
-type Props = { routeId?: string; routeShortName?: string | null; routeLongName?: string | null; day?: string | null; stopOrder?: string[]; stopId?: string | number | null };
+type Props = { routeId?: string; routeShortName?: string | null; routeLongName?: string | null; day?: string | null; stopOrder?: string[]; stopPeriodCoverageHeadways?: Record<string, unknown>; stopHeadways?: Record<string, unknown>; stopId?: string | number | null };
 type Feature = GeoJSON.Feature & { properties: Props };
 
 /**
@@ -103,7 +103,8 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
       const dayFeatures = routeFeatures.filter(f => f.properties.day === day);
       if (dayFeatures.length === 0) continue;
       const stops = new Set<string>();
-      for (const f of dayFeatures) for (const s of f.properties.stopOrder ?? []) stops.add(s);
+      // CIV-7634: a stop only a joined branch serves has values and is on no row's stop list, so a change there read as none.
+      for (const { properties: p } of dayFeatures) for (const s of [...(p.stopOrder ?? []), ...Object.keys(p.stopHeadways ?? {}), ...Object.keys(p.stopPeriodCoverageHeadways ?? {})]) stops.add(s);
       for (const stop of stops) {
         const withEdges = code.attachEdges && edges ? code.attachEdges(dayFeatures, edges, [stop]) : dayFeatures;
         const layer = { type: 'FeatureCollection', features: withEdges } as GeoJSON.FeatureCollection;

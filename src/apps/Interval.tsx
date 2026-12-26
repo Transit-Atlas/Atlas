@@ -461,7 +461,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
   // Sync filter state (maxHeadway, period) to URL for active view persistence (refresh/share).
   useFilterUrlSync({ maxHeadway, periodSetting });
   // CIV-4422: the map's Time pickers offer Now (History and Compare keep their own periods).
-  const periodNow = useMemo(() => ({ active: periodSetting === NOW_PERIOD, pick: setPeriodNow, disabled: agencies.length > 0 && !viewTimezone }), [periodSetting, setPeriodNow, agencies.length, viewTimezone]);
+  const periodNow = useMemo(() => ({ active: periodSetting === NOW_PERIOD, pick: setPeriodNow, disabled: agencies.length > 0 && !viewTimezone, clock: { timezone: viewTimezone, needsZone: true } }), [periodSetting, setPeriodNow, agencies.length, viewTimezone]);
   useLinkPathRewrite({ pathname, showUi, showSelectionUi, maxHeadway, periodSetting, hideSpan, hideLimitedService, selectedRoute, selectedStop, selectedOnDemandSelection, agencies, selectedAgencies, selectedModes, compareActive, compareSide });
 
   // Search-result hover → highlight that route on the map, fading the rest
@@ -515,7 +515,7 @@ function Interval({ agencies, allAgencies, lightMode, setLightMode, query, setQu
         onBoundsChange={onBoundsChange} onBoundsChangeB={onBoundsChangeB} onUserMoveMap={onUserMoveMap} showMapContext={showMapContext} exportEnabled={exportEnabled} pageView={pageView}
         initialMapCenter={initialMapCenter} onDemandAllowed={onDemandAllowed} searchParams={searchParams}
         setContextYear={setContextYear} setMapContextOpen={setMapContextOpen} setMapContextAgencyCount={setMapContextAgencyCount} setMapContextRouteCount={setMapContextRouteCount}
-        setDrawnSlugKey={setDrawnSlugKey} setIsTilesLoading={setIsTilesLoading} setIsBasemapLoading={setIsBasemapLoading} historyCompare={historyCompare} setPhoneMapErrors={setPhoneMapErrors} nowDisabled={agencies.length > 0 && !viewTimezone}
+        setDrawnSlugKey={setDrawnSlugKey} setIsTilesLoading={setIsTilesLoading} setIsBasemapLoading={setIsBasemapLoading} historyCompare={historyCompare} setPhoneMapErrors={setPhoneMapErrors} now={periodNow}
         setMapA={setMapA} setMapB={setMapB}
       />
 

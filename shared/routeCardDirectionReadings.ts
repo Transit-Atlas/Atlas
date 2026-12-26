@@ -1,7 +1,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { mainStretchEdge } from './effectiveHeadway';
-import { cardStretchLine, groupTrunkHeadway, sharedStretchHeadway, shouldShowTrunkSummary, stretchSharedHeadway } from './routeCardTrunk';
+import { cardStretchLine, dirIdNum, groupTrunkHeadway, sharedStretchHeadway, shouldShowTrunkSummary, stretchSharedHeadway } from './routeCardTrunk';
 import { hasStretchRoles, stretchRowFeatures } from './stretchCard';
 import { anyTrunkPieceTreatments, directionPieceTreatments } from './branchReadings';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
@@ -258,4 +258,41 @@ export function noTripsInPeriodGroups(groups: CardGroup[], period: TimePeriod): 
       return { ...d, value: { ...d.value, isLimited: true }, limitedLabel: text, singleLine: true };
     } })) };
   });
+}
+
+/**
+ * A route's direction readings, for the hour chart and its checks: `of` reads a direction group the card shows, and
+ * `headlineIn` gives each direction's headline in each period, over the direction groups the card builds for that period
+ * (`groupsFor`).
+ */
+export function directionReadings(input: {
+  directions: ShapeProperties[];
+  agencyFeatures?: readonly GeoJSON.Feature[];
+  maxHeadway: number;
+  nightView: boolean;
+  groupsFor: (period: TimePeriod) => RouteCardDirectionGroup[];
+  branchReadings?: boolean;
+  hours?: readonly number[];
+}): { headlineIn: SharedStretchIn; of: (group: RouteCardDirectionGroup, period: TimePeriod) => DirectionReading } {
+  const ctx: DirectionReadingContext = { ...input, stretchMode: hasStretchRoles(input.directions) };
+  const groups = new Map<TimePeriod, RouteCardDirectionGroup[]>();
+  // CIV-3887 (refactor P4-d): each period's headline is the one the release stamped (CIV-3885) where it has one for this
+  // view, as the card reads it (stampedHeadline, CIV-3886), else the direction's own reading. The hour chart's bars read
+  // every hour's period through this, so the chart and the card read the same figure.
+  const headlineIn: SharedStretchIn = (dirId, period) => {
+    if (!groups.has(period)) groups.set(period, input.groupsFor(period));
+    const group = groups.get(period)!.find(g => dirIdNum(g.dirId) === dirIdNum(dirId));
+    if (!group) return null;
+    // A stamped figure wins. A stamped null, or none, reads the direction itself, so a direction with no row in the period
+    // still gets its stretch features' figure (CIV-3923) on a release stamped before that fallback existed.
+    const stamped = stampedHeadline(group, period, input);
+    if (stamped) return stamped;
+    // CIV-3923: a direction with no row in the period reads its stretch features' pieces, as the card does (buildRouteCardModel).
+    // CIV-3885: only where the card has no row at all; a span row (an irregular route, Drummondville A400) keeps the card's
+    // reading, which has no Shared stretch line.
+    return directionReading(group, period, ctx).headline
+      ?? (group.realTier.length === 0 && group.span.length === 0 && group.idleStretchFeatures
+        ? directionReading({ ...group, directionFeatures: group.idleStretchFeatures }, period, ctx).headline : null);
+  };
+  return { headlineIn, of: (group, period) => directionReading(group, period, { ...ctx, headlineIn }) };
 }

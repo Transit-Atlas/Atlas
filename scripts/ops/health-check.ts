@@ -18,7 +18,6 @@
  */
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { mdbTokenRequest } from '../../pipeline/mdbApi.ts';
 import { WEEK_LEAD_MS, isFullRefresh } from '../../.github/scripts/start-weekly-refresh.mjs';
@@ -26,6 +25,7 @@ import { nextFeedRefreshRun } from '../../shared/feedRefresh.ts';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths.ts';
 import { DAILY_DEPLOY_UTC } from '../../workers/daily-deploy-cron/src/index.ts';
 import { CODE_REPO, ISSUES_REPO } from '../agents/lib/github.ts';
+import { ranDirectly } from '../lib/ranDirectly.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export const HEALTH_ISSUE_TITLE = 'Daily health check: something needs attention';
@@ -399,6 +399,6 @@ async function main(): Promise<void> {
   await applyIssueAction(action, { title: HEALTH_ISSUE_TITLE, body, open, updateNote: `Now: ${problems.join('; ')}.${run}`, closeNote: `Nothing needs attention now.${run}` });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (ranDirectly(import.meta.url)) {
   main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exit(1); });
 }

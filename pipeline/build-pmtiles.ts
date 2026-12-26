@@ -20,7 +20,8 @@ import { RELEASE_POINTER_KEY, STRETCHES_SUFFIX } from '../shared/rules/paths.js'
 import { agencyReuseEnabled } from '../shared/rules/flags.js';
 import { type AgencyFilePointer } from '../shared/agencyReuse.js';
 import { planAgencyReuse, type AgencyReusePlan } from './agencyReusePlan.js';
-import { agencyReuseError, currentCodeVersion, RELEASE_STAMP_FIELD } from './releaseGuard.js';
+import { agencyReuseError, currentCodeVersion, RELEASE_STAMP_FIELD, type ReleaseManifest } from './releaseGuard.js';
+import { releasePreflight } from './releasePreflight.js';
 import { planSearchIndex, readReleaseAgencies, uploadSearchIndex } from './searchIndex.js';
 import { consumeDataRefreshMarker, dataRefreshGuardError, readDataRefreshMarker } from './dataRefreshMarker.js';
 import { assertKnownFlags } from './cliFlags.js';
@@ -443,11 +444,9 @@ async function writeDryRunRelease(search: SearchPlan, releaseId: string, pmtiles
   console.log(`Dry run overview complete: ${overviewPmtilesPath}`);
 }
 
-/** CIV-6457: the immutable release uploaded (archives, agency files, search index, manifest); the pointer is not moved. */
-async function uploadRelease(search: SearchPlan, releaseId: string, releasePrefix: string, sourcePrefix: string | null | undefined, pmtilesPath: string, overviewRoutesPm: string, releaseAgencyDir: string): Promise<void> {
-
-  const agencyPrefix = `${releasePrefix}/agencies`;
-  const releaseManifest = {
+/** The release's manifest, as the upload writes it and the checks before the upload read it. */
+function releaseManifestFor(releaseId: string, releasePrefix: string, sourcePrefix: string | null | undefined): ReleaseManifest & { agencyDayFiles: number } {
+  return {
     releaseId,
     generatedAt: new Date().toISOString(),
     routeArtifactSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION,
@@ -455,13 +454,17 @@ async function uploadRelease(search: SearchPlan, releaseId: string, releasePrefi
     codeVersion: currentCodeVersion(),
     pmtilesKey: `${releasePrefix}/atlas.pmtiles`,
     overviewPmtilesKey: `${releasePrefix}/atlas-overview.pmtiles`,
-    agencyPrefix,
+    agencyPrefix: `${releasePrefix}/agencies`,
     // CIV-5061: every agency's route file is also split by day (agencyDayFiles.ts); the app reads the day files only then.
     agencyDayFiles: AGENCY_DAY_FILES_VERSION,
     // CIV-2995: the staged run it was built from, so prune-runs keeps that run while this release is kept.
     ...(sourcePrefix ? { sourcePrefix } : {}),
   };
+}
 
+/** CIV-6457: the immutable release uploaded (archives, agency files, search index, manifest); the pointer is not moved. */
+async function uploadRelease(search: SearchPlan, releaseManifest: ReleaseManifest, pmtilesPath: string, overviewRoutesPm: string, releaseAgencyDir: string): Promise<void> {
+  const { releaseId, agencyPrefix } = releaseManifest;
   console.log(`Uploading immutable data release ${releaseId}...`);
   // The release id is in the key, so these archives never change: let browsers and the edge keep
   // tile ranges loaded straight from the data domain (#840).
@@ -471,7 +474,7 @@ async function uploadRelease(search: SearchPlan, releaseId: string, releasePrefi
   // out) are not uploaded; the manifest names their holder. Off, or when the plan can't be made, every file is uploaded.
   const reusePlan = agencyReuseEnabled(process.env.ATLAS_AGENCY_REUSE) ? await agencyReusePlanFor(releaseAgencyDir) : null;
   if (reusePlan && Object.keys(reusePlan.reuse).length) {
-    (releaseManifest as typeof releaseManifest & { agencyReuse?: Record<string, string> }).agencyReuse = reusePlan.reuse;
+    releaseManifest.agencyReuse = reusePlan.reuse;
     console.log(`Agency reuse: uploading ${reusePlan.send.length} agency files; ${Object.keys(reusePlan.reuse).length} agencies (${reusePlan.kept} files) taken from earlier releases.`);
   }
   const sendNames = reusePlan && Object.keys(reusePlan.reuse).length ? reusePlan.send : fs.readdirSync(releaseAgencyDir);
@@ -491,7 +494,7 @@ async function uploadRelease(search: SearchPlan, releaseId: string, releasePrefi
     runWithConcurrency,
   });
   console.log(`Search index: uploaded ${searchUpload.uploaded} files, ${searchUpload.skipped} already in R2.`);
-  await r2Put(`${releasePrefix}/manifest.json`, JSON.stringify(releaseManifest, null, 2));
+  await r2Put(`atlas/releases/${releaseId}/manifest.json`, JSON.stringify(releaseManifest, null, 2));
   // Leave the manifest locally for the coverage check and the final publish step.
   // The public pointer is intentionally not updated here: a release is not active
   // until its immutable PMTiles archive passes verification.
@@ -504,7 +507,7 @@ async function uploadRelease(search: SearchPlan, releaseId: string, releasePrefi
 }
 
 async function main() {
-  assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--allow-stale-data': 'flag', '--only-slug': 'value', '--source-prefix': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
+  assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--allow-stale-data': 'flag', '--only-slug': 'value', '--source-prefix': 'value', '--allow': 'value', '--allow-drop': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
   const dryRun = process.argv.includes('--dry-run');
   const allowStaleData = process.argv.includes('--allow-stale-data');
   checkRefreshHandoff(dryRun, allowStaleData);
@@ -541,7 +544,10 @@ async function main() {
     await writeDryRunRelease(search, releaseId, pmtilesPath, overviewRoutesPm, overviewPmtilesPath, releaseAgencyDir);
     return;
   }
-  await uploadRelease(search, releaseId, releasePrefix, sourcePrefix, pmtilesPath, overviewRoutesPm, releaseAgencyDir);
+  const releaseManifest = releaseManifestFor(releaseId, releasePrefix, sourcePrefix);
+  // CIV-7610: every check that can refuse the release runs before its first file goes up.
+  await releasePreflight({ manifest: releaseManifest, agencyDir: releaseAgencyDir, argv: process.argv.slice(2), indexAgencies: agencies });
+  await uploadRelease(search, releaseManifest, pmtilesPath, overviewRoutesPm, releaseAgencyDir);
 
   // Cleanup
   console.log(`Cleaning up temporary files...`);
