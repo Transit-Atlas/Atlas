@@ -23,7 +23,7 @@
 set -uo pipefail
 # CIV-7622: these are this check's own settings, kept here and hidden from the checks it runs. Some of the tests run the
 # merge scripts on a made-up batch, and a leaked MERGE_ONLY=1 made them look for a second branch that batch doesn't have.
-export -n CHECK_ONLY CHECK_GROUPS MERGE_ONLY MERGE_CHECK_INSTALLED
+export -n CHECK_ONLY CHECK_GROUPS MERGE_ONLY MERGE_CHECK_INSTALLED CHECK_INTERNAL_FAULTS
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 msg_file="${1:?tag message file}" result="${2:?result file}"

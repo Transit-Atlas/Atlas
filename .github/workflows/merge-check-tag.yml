@@ -268,7 +268,8 @@ jobs:
           fi
           printf '%s' "$left" | sed '/^$/d; s/^fail \([0-9]*\) *$/fail \1 a check (on its own)/' >> "$out"
           # CIV-7623: each fault in Atlas-Internal once, whichever job met it.
-          { grep -h '^internal ' "$RUNNER_TEMP"/groups/*.txt "$RUNNER_TEMP"/alone/*.txt "$out" 2>/dev/null || true; } | sort -u > "$RUNNER_TEMP/internal.txt"
+          mkdir -p "$RUNNER_TEMP/groups" "$RUNNER_TEMP/alone"
+          find "$RUNNER_TEMP/groups" "$RUNNER_TEMP/alone" "$out" -type f -exec sed -n '/^internal /p' {} + | sort -u > "$RUNNER_TEMP/internal.txt"
           sed '/^internal /d' "$out" > "$RUNNER_TEMP/rest.txt" && cat "$RUNNER_TEMP/rest.txt" "$RUNNER_TEMP/internal.txt" > "$out"
           cat "$out"
       - name: Upload the result

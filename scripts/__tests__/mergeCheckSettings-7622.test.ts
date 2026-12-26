@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // CIV-7622: when a batch fails, each branch is checked alone with MERGE_ONLY set to its place in the batch. The tests that
 // check ran saw it too, and the ones that run merge-ready.sh on a made-up batch failed, so good branches were refused.
 const CLOUD = resolve('scripts/ops/merge-check-cloud.sh');
-const SETTINGS = ['CHECK_ONLY', 'CHECK_GROUPS', 'MERGE_ONLY', 'MERGE_CHECK_INSTALLED'];
+const SETTINGS = ['CHECK_ONLY', 'CHECK_GROUPS', 'MERGE_ONLY', 'MERGE_CHECK_INSTALLED', 'CHECK_INTERNAL_FAULTS'];
 const ENV = {
   ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !SETTINGS.includes(k) && k !== 'GITHUB_STEP_SUMMARY')),
   GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.com', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.com',
@@ -46,14 +46,14 @@ function check(settings: Record<string, string>) {
 
 describe('the checks never see the merge check\'s own settings (CIV-7622)', { timeout: 60_000 }, () => {
   it('the second branch alone, on one group: only that branch is checked, and the tests see none of the settings', () => {
-    const { seen, ran, result } = check({ CHECK_ONLY: '1', CHECK_GROUPS: 'tests', MERGE_ONLY: '1', MERGE_CHECK_INSTALLED: '1' });
+    const { seen, ran, result } = check({ CHECK_ONLY: '1', CHECK_GROUPS: 'tests', MERGE_ONLY: '1', MERGE_CHECK_INSTALLED: '1', CHECK_INTERNAL_FAULTS: '1' });
     expect(result).toBe('ok');
     expect([...ran]).toEqual(['b.ts base.ts']);
     expect(seen).toBe('');
   });
 
   it('the branches left after one is dropped, on every group: the same', () => {
-    const { seen, ran, result } = check({ CHECK_GROUPS: '', MERGE_ONLY: '1', MERGE_CHECK_INSTALLED: '1' });
+    const { seen, ran, result } = check({ CHECK_GROUPS: '', MERGE_ONLY: '1', MERGE_CHECK_INSTALLED: '1', CHECK_INTERNAL_FAULTS: '1' });
     expect(result).toMatch(/^pass 1\ntree /);
     expect([...ran]).toEqual(['b.ts base.ts']);
     expect(seen).toBe('');
