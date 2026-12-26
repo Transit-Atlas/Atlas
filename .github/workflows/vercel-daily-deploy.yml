@@ -338,8 +338,8 @@ jobs:
   # was cancelled. Here it has its own limit, after the deploy, and a slow or failed rebuild never cancels the deploy.
 
   # CIV-6010 (the move off Vercel, CIV-6004): the Cloudflare copy of the site, built and deployed at the site's commit beside
-  # Vercel and compared with the live site, in parallel with the MCP files. Test address only (workers.dev); a failure
-  # warns and never fails the daily deploy.
+  # Vercel, in parallel with the MCP files. Test address only (workers.dev). CIV-7305: a build that fails its check is never
+  # public; cloudflare-report below files the issue. For this copy and beta the run stays green, so data releases still go out.
   cloudflare-site:
     needs: deploy
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
@@ -350,7 +350,7 @@ jobs:
     secrets: inherit
 
   # CIV-6011: the beta site's Cloudflare Worker (atlas-site-beta), built in beta mode at the site's commit, beside the
-  # atlas-beta Vercel project's Deploy Hook above. Never fails the run, as the beta hook doesn't.
+  # atlas-beta Vercel project's Deploy Hook above. Leaves the run green, as the beta hook does; cloudflare-report files the issue.
   cloudflare-beta:
     needs: deploy
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
@@ -362,8 +362,8 @@ jobs:
     secrets: inherit
 
   # CIV-6012: the live site's Cloudflare Worker (atlas-site-live), built as the public site at the site's commit. It
-  # answers only at its workers.dev address until www moves to it on Dec 26 (scripts/ops/site-switch.sh); until then a
-  # failure warns and never fails the run.
+  # answers only at its workers.dev address until www moves to it on Dec 26 (scripts/ops/site-switch.sh). CIV-7305: a build that
+  # fails its check never replaces the one serving, and fails this run, which also holds that day's waiting data release.
   cloudflare-live:
     needs: deploy
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
@@ -371,8 +371,41 @@ jobs:
     with:
       site: live
       ref: ${{ needs.deploy.outputs.sha }}
-      report_only: true
     secrets: inherit
+
+  # CIV-7305: one open issue in Atlas-Internal while a Cloudflare copy can't be updated, naming which (a comment for each further
+  # failed run), closed when all three pass. Read from what each copy says it published: the test and beta copies' jobs look
+  # passed here even when they failed.
+  cloudflare-report:
+    needs: [deploy, cloudflare-site, cloudflare-beta, cloudflare-live]
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report the Cloudflare copies that were not updated
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
+          LIVE: ${{ needs.cloudflare-live.outputs.published }}
+          BETA: ${{ needs.cloudflare-beta.outputs.published }}
+          TEST: ${{ needs.cloudflare-site.outputs.published }}
+          SHA: ${{ needs.deploy.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          failed=""
+          if [ "$LIVE" != yes ]; then failed="$failed- the live site (atlas-site-live)"$'\n'; fi
+          if [ "$BETA" != yes ]; then failed="$failed- the beta site (atlas-site-beta)"$'\n'; fi
+          if [ "$TEST" != yes ]; then failed="$failed- the test copy (atlas-site-test)"$'\n'; fi
+          title="Cloudflare site not updated"
+          num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
+          if [ -z "$failed" ]; then
+            [ -z "$num" ] || gh issue close "$num" --comment "All three Cloudflare copies were checked and updated: $RUN_URL"
+            exit 0
+          fi
+          printf 'Not updated:\n%s' "$failed"
+          body=$(printf 'The daily deploy could not put the new build (%s) on:\n%s\nEach keeps the build it had, unless the run says putting it back failed. The run names what was wrong.\n\nRun: %s' "$SHA" "$failed" "$RUN_URL")
+          if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
   # CIV-7252: which Worker each address leads to, for the uptime check. Doesn't wait for the deploy: a failed one mustn't age the list.
   worker-routes:
     if: ${{ !inputs.check_only }}
