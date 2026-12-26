@@ -165,7 +165,8 @@ async function stopSchedule({ a, day, period, list, names, sides, routeNamesHere
     const placed = new Map(rows.flatMap(r => r.stopOrder ?? []).map(id => [id, stopsById.get(id) ?? { name: id, lat: 0, lon: 0 }]));
     const dirNames = await liveNames(a, s);
     for (const d of nowDirections(rows, placed, period, dirNames)) {
-      for (const p of d.patterns) for (const st of p) if (!at.has(`${name}|${st.stopId}`)) at.set(`${name}|${st.stopId}`, { towards: d.label, directionId: d.directionId, scheduledGapMin: null });
+      // CIV-5388: a stop only a branch serves is named for that branch, not for the pattern most trips run.
+      for (const [i, p] of d.patterns.entries()) for (const st of p) if (!at.has(`${name}|${st.stopId}`)) at.set(`${name}|${st.stopId}`, { towards: d.patternLabels?.[i] ?? d.label, directionId: d.directionId, scheduledGapMin: null });
     }
     // CIV-4547: a side only the route's lone trips serve still names their direction, as the stop card lists them (CIV-4659).
     for (const side of sides) {
@@ -461,7 +462,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     const routeIdsRead = period ? data.routeIdNames(a) : null;
     routeIdsRead?.catch(() => {});
     const [{ rows }, stops] = await Promise.all([data.routeWithRows(a, day, s), stopsRead]);
-    // CIV-4002: each direction named as the Live map names it ("to Finch & Morningside").
+    // CIV-4002, CIV-5388: each direction named in Live's words ("to Finch & Morningside"), after the pattern whose stops it lists.
     const directions = nowDirections(rows as unknown as NowRouteRow[], stops, period, await namesRead);
     // CIV-5163 (#1594): each stop's scheduled gap is the stop card's figure there, as stop_now reads it (CIV-4975), never one
     // row's raw stop value (TTC 501 west at Gladstone, PM peak: its rows hold 17 and 10, so one stop read both).
