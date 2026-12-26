@@ -13,7 +13,8 @@
  * splitRelease.ts with that release id (it also builds the ranking index from the summaries it makes), the Live reliability files for each agency Live publishes (CIV-1860), then the
  * upload of the files the live release doesn't already serve with the same content (CIV-6257, CIV-6370: unchanged groups stay
  * where they are and the manifest's `reuse` names their release). manifest.json goes up last: the Worker counts a release as
- * ready only once it exists. --dry-run builds everything and uploads nothing. A summary is written to
+ * ready only once it exists. --dry-run builds everything and uploads nothing; with --count-writes it also says how many files
+ * a publish would write, which lists the live release's whole folder in R2 (CIV-7619: billed, so not on every dry run). A summary is written to
  * tmp/mcp-release/report.json.
  */
 import { spawnSync } from 'node:child_process';
@@ -36,7 +37,7 @@ import { releaseAgenciesPrefix, releaseMcpPrefix } from '../shared/rules/paths.j
 import { agencyFileKey, type AgencyFilePointer } from '../shared/agencyReuse.js';
 import { cutList } from './listCut.js';
 
-assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--data-dir': 'value', '--only': 'value', '--history-file': 'value', '--timetable-prefix': 'value', '--live-release': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
+assertKnownFlags(process.argv.slice(2), { '--dry-run': 'flag', '--data-dir': 'value', '--only': 'value', '--history-file': 'value', '--timetable-prefix': 'value', '--live-release': 'flag', '--count-writes': 'flag' }); // CIV-3017: a mistyped flag must not turn into a real write
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
 const opt = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -226,7 +227,7 @@ if (dryRun) {
   if (cannotPack) console.log(`Dry run: ${cannotPack}, so a publish now would not pack (${unpackedCount} files).`);
   // CIV-6370: with read-only keys, what a publish (or with --live-release, the morning run) would write.
   // The count leaves out the hosted-MCP check, which is said apart: a dry run shows what the change saves before it deploys.
-  try {
+  if (args.includes('--count-writes')) try {
     console.log(`Dry run: ${say(await plan(false))}`);
     if (cannotReuse) console.log(`Dry run: ${cannotReuse}, so a publish now would write all ${files.length}.`);
   } catch (e) { console.log(`Dry run: no write count (${(e as Error).message}).`); }
