@@ -7,7 +7,7 @@ import type { TimePeriod } from '../../shared/cardTypes';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { metresBetween, withinMetres } from '../../shared/geoDistance';
 import { nearestPointKm, placePoints, thinPlacePoints } from '../../shared/agencyPlace';
-import { placesNamed } from '../places';
+import { placesNamed, plainText, sameRegion } from '../places';
 import { headwayEvery } from '../../shared/headwayText';
 import { scheduleInPeriod } from './figures';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
@@ -18,6 +18,9 @@ import { noNumberRowLabel } from '../../shared/noticeCopy';
 import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
+import { cityAndStop, commonStopNames, stopSites } from './commonStopNames';
+
+export { stopSites };
 import { withoutOwnStationRecords } from '../../shared/ownStationRecords';
 import { withoutUndrawnTwins } from '../../shared/undrawnStopTwins';
 import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
@@ -181,6 +184,9 @@ async function placeStopsAs(agency: CatalogAgency, place: string) {
   if (named.length) return { stops, seeds: named, corner: null, overlap: false };
   const corner = cornerSeeds(stops, parts);
   if (corner) return { stops, seeds: corner.stops, corner, overlap: false };
+  // CIV-7436: a name people use that differs from the timetable's by a word ("Harvard Square"), named as a closest match.
+  const common = commonStopNames(stops, place);
+  if (common.length) return { stops, seeds: common, corner: null, overlap: true };
   // CIV-5866: no name holds every part (a city word added, a common name for the place): the closest word match ("Union
   // Station Toronto"); failing that, the place without the agency's own words and aliases, matched as strictly ("STA
   // Plaza" is Spokane's "Plaza" stops). Either is named in the answer as a closest match.
@@ -193,18 +199,6 @@ async function placeStopsAs(agency: CatalogAgency, place: string) {
   const sites = stopSites(closest);
   if (sites.length > 1) return { stops, seeds: [] as typeof closest, corner: null, overlap: true, sites: sites.map(g => [...new Set(g.map(x => x.name))]) };
   return { stops, seeds: closest, corner: null, overlap: closest.length > 0 };
-}
-
-/** Stops grouped into sites: each stop within STATION_STOPS_MAX_APART_M of another in its group (oneStationName's distance). */
-export function stopSites<S extends { lat: number; lon: number }>(stops: readonly S[]): S[][] {
-  const groups: S[][] = [];
-  for (const s of stops) {
-    const near = groups.filter(g => g.some(t => metresBetween({ lat: s.lat, lon: s.lon }, { lat: t.lat, lon: t.lon }) <= STATION_STOPS_MAX_APART_M));
-    const merged = [s, ...near.flat()];
-    for (const g of near) groups.splice(groups.indexOf(g), 1);
-    groups.push(merged);
-  }
-  return groups;
 }
 
 // #2243 (CIV-4381): an all-night route (Staten Island Ferry) says it runs all night, as route_frequency does, where its
@@ -389,6 +383,7 @@ async function matchStopPlaceAs(agency: CatalogAgency, place: string): Promise<{
   const parts = placeParts(place);
   let seeds = stopsNamed(stops, parts);
   if (!seeds.length) seeds = cornerSeeds(stops, parts)?.stops ?? [];
+  if (!seeds.length) seeds = commonStopNames(stops, place);
   const names = [...new Set(seeds.map(s => s.name))];
   if (!names.length) return { matched: null, choices: [] as string[] };
   // #2231 (CIV-4369): a name typed as listed picks that stop, even where the folded text matches two names (SEPTA's "69th
@@ -668,6 +663,25 @@ async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[numb
   return out;
 }
 
+/** CIV-7436: where a stop typed with its city stands, read from the agencies that serve the city; the city itself where they have no one such place. */
+async function stopInCity(query: string, all: readonly McpAgency[]): Promise<{ centre: [number, number]; near: string; centredOn: string; note?: string } | null> {
+  const asked = cityAndStop(query);
+  if (!asked) return null;
+  const { stop, city, split, orRegion } = asked, cityName = `${city.name}, ${city.region}`;
+  const serving = all.filter(a => sameRegion(city.region, a.region ?? '') && (a.cities ?? []).some(c => plainText(c.split(',')[0]) === plainText(city.name)));
+  const lists = await Promise.all(serving.map(async a => wholeNameFirst(stopsNamed((await store.stops(a.slug)) ?? [], placeParts(stop)), stop)));
+  const sites = stopSites(lists.flat());
+  // Only a stop found there says the city was meant, where the words could mean something else: with no comma ("Times Square New York" is not
+  // in York, Pennsylvania), or a province's name ("Elmvale, Ontario" is not in Ontario, California), which needs the stop's whole name.
+  if ((split || orRegion) && sites.length !== 1) return null;
+  if (orRegion && !sites[0].some(s => stopMatchText(s.name) === stopMatchText(stop))) return null;
+  if (sites.length !== 1) return { centre: [city.lat, city.lon], near: cityName, centredOn: `the city of ${cityName}`, note: MCP_ANSWER_NOTES.stopNotInCity(stop, cityName, sites.length) };
+  const mean = (of: (s: McpStop) => number) => sites[0].reduce((n, s) => n + of(s), 0) / sites[0].length;
+  // The timetable's own name for it, the shortest where its platforms differ, never the words typed.
+  const name = sites[0].map(s => s.name).reduce((a, b) => (b.length < a.length ? b : a));
+  return { centre: [mean(s => s.lat), mean(s => s.lon)], near: `${name}, ${cityName}`, centredOn: `${name} in ${cityName}` };
+}
+
 export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM) {
   const q = query.trim().toLowerCase();
   const all = await publicAgencies();
@@ -698,6 +712,12 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
     const from = anchor ?? byCity;
     centre = from?.center ?? null;
     if (from) { near = anchor?.name ?? query; centredOn = `the centre of ${from.name}'s area`; }
+    else {
+      // CIV-7436: "Union Station, Toronto": the stop of that name at the city's own agencies, else the city.
+      const inCity = await stopInCity(query, all);
+      if (inCity) ({ centre, near, centredOn } = inCity);
+      if (inCity?.note) notes.push(inCity.note);
+    }
   }
   if (!centre) return null;
   const at = { lat: centre[0], lon: centre[1] };

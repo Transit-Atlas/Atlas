@@ -48,6 +48,7 @@ const TEXT_SLICES: Record<string, string[]> = {
   'tripTools.ts': ['named.slice(0, -1)'],
   'scheduleChangesTools.ts': ['afterYmd.slice(0, 4)', 'ymd.slice(0, 4)'],
   'routeSpanTools.ts': ['d.slice(0, 4)'],
+  'atlasData/commonStopNames.ts': ['words.slice(0, -1)', 'query.slice(0, comma)', 'words.slice(0, -n)'],
   'atlasData/history.ts': ['toISOString().slice(0, 7)', 'lastRefreshedAt?.slice(0, 7)', 'lastFeedExpiry.slice(0, 4)', 'todayIso.slice(0, 4)'],
   'atlasData/historyDates.ts': ['asked.ymd.slice(0, 4)'],
   'atlasData/stopsNear.ts': ['parts.slice(0, end)', 'split[0].slice(0, end)'],
