@@ -290,7 +290,7 @@ export async function processGtfsBuffer(
   // CIV-5483: the routes with no direction_id in the feed, where a lone trip may sit in the other inferred direction.
   const noDirectionIdRouteIds = new Set([...(gtfs.inferredDirectionRouteIds ?? []), ...(gtfs.synthesizedDirectionRouteIds ?? [])]);
   // CIV-7059: the one weekday each row's own counts read, and the calls they hold.
-  const rowDayOf = rowDayReader({ headsignOf: featureMetricHeadsign, representativeWeekday, stopDepsByGroup, stopDepsByHeadsignGroup, tripGroupByTripId, stopTimesByTripId });
+  const rowDayOf = rowDayReader({ headsignOf: featureMetricHeadsign, representativeWeekday, activeServiceIdsByCalendarDay, frequencyTemplateTripIds, stopDepsByGroup, stopDepsByHeadsignGroup, tripGroupByTripId, stopTimesByTripId });
   const loneByRow = loneStopDepartures(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds, rowDayOf, options?.slug);
   const rowRunsAtNight = new Map<GeoJsonFeature, boolean>();
   const rowNightStops = new Map<GeoJsonFeature, string[]>();

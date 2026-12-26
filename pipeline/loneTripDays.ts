@@ -17,6 +17,9 @@ interface KeptLine { agency: string; route: string; dirId: string; stops?: reado
  * The others (Atlas-Internal#2284, Strategy 2026-12-24: a new wait more than a minute further from the timetable's middle gap than
  * today's doesn't ship): with one day's trips their wait reads further from the timetable than
  * before (Nanaimo 8 to VIU, 3 to 7 PM: 50 min became 60, where buses average 45). Each comes out as its cause is fixed there.
+ * CTA 53 and VTA School 246: the card says only the one-off trips where 5 and 4 buses leave, so one weekday's would read 1 where every
+ * weekday's read 2. They come out with CIV-7277, which took over CIV-7065.
+ * UTA 750 to Ogden: every 60 would read "every 60, from 50", where no two trains are less than 60 min apart (CIV-7604).
  */
 const KEEPS_EVERY_WEEKDAY: readonly KeptLine[] = [
   { agency: 'broome', route: '28', dirId: '1', stops: ['2826'] },
@@ -38,6 +41,9 @@ const KEEPS_EVERY_WEEKDAY: readonly KeptLine[] = [
     agency: 'beach-cities-transit', route: '102', dirId: '0', period: 'pmPeak',
     stops: ['5726735', '5726736', '5726737', '5726738', '5726739', '5726752', '5726753', '5726754', '5726757', '5726758', '5726759', '5726760', '5726761'],
   },
+  { agency: 'cta', route: '53', dirId: '0', period: 'overnight' },
+  { agency: 'vta', route: 'School 246', dirId: '1', period: 'pmPeak' },
+  { agency: 'uta', route: '750', dirId: '0', stops: ['23073', '23076', '25330'], period: 'evening' },
 ];
 
 /** The departures a stop lists: `oneDay`, but every weekday's in a part of the day a named line keeps. */
@@ -66,4 +72,25 @@ export function oneDayDepartures(departures: readonly LoneDeparture[], usual: re
     return onDay.reduce((best, day) => (day.length > best.length ? day : best));
   });
   return [...new Set(kept.map(d => d.mins))].sort((a, b) => a - b);
+}
+
+const tallyOf = <T>(items: readonly T[]) => items.reduce((n, item) => n.set(item, (n.get(item) ?? 0) + 1), new Map<T, number>());
+
+/**
+ * The departures of a stop's usual weekday, in each part of the day (Strategy 2026-12-26, CIV-7059), from every weekday's. Usual is the list the
+ * most weekdays share. Where none is shared by more days than another, it is the number of trips the most weekdays have, the smaller one on a tie.
+ * A weekday with no bus in that part of the day isn't compared, so a Friday-only line keeps its trips.
+ */
+export function usualWeekdayDepartures(byWeekday: readonly (readonly number[])[]): number[] {
+  const days = byWeekday.map(list => [...new Set(list)].sort((a, b) => a - b));
+  return PERIOD_KEYS.flatMap(period => {
+    const lists = days.map(list => list.filter(mins => periodOf(mins) === period)).filter(list => list.length > 0);
+    const shared = tallyOf(lists.map(String)), most = Math.max(0, ...shared.values());
+    const daysWith = (list: readonly number[]) => shared.get(String(list))!;
+    const top = lists.filter(list => daysWith(list) === most);
+    if (new Set(top.map(String)).size <= 1) return top[0] ?? [];
+    const sizes = tallyOf(lists.map(list => list.length)), mostSize = Math.max(...sizes.values());
+    const size = Math.min(...[...sizes].flatMap(([n, count]) => (count === mostSize ? [n] : [])));
+    return lists.filter(list => list.length === size).reduce((best, list) => (daysWith(list) > daysWith(best) ? list : best));
+  }).sort((a, b) => a - b);
 }

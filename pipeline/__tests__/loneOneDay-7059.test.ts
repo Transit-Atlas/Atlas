@@ -17,7 +17,8 @@ async function tripsAt(stop: string, trips: Trip[]): Promise<(string | undefined
   file('routes.txt', 'route_id,route_short_name,route_long_name,route_type', 'R,R,,3');
   file('stops.txt', 'stop_id,stop_name,stop_lat,stop_lon', ...STOPS.map((s, i) => `${s},Stop ${s},${(40.7 + i * 0.01).toFixed(2)},-73.90`));
   file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date',
-    'wk,1,1,1,1,1,0,0,20260101,20301231', 'mon,1,0,0,0,0,0,0,20260101,20301231', 'rest,0,1,1,1,1,0,0,20260101,20301231');
+    'wk,1,1,1,1,1,0,0,20260101,20301231', 'mon,1,0,0,0,0,0,0,20260101,20301231', 'rest,0,1,1,1,1,0,0,20260101,20301231',
+    'thu,1,1,1,1,0,0,0,20260101,20301231', 'fri,0,0,0,0,1,0,0,20260101,20301231');
   // One shape for each list of stops: trips group by shape, so without one no trip here would run alone on its pattern.
   file('shapes.txt', 'shape_id,shape_pt_lat,shape_pt_lon,shape_pt_sequence',
     ...[...new Set(trips.map(([, , , calls]) => calls.join('')))].flatMap(id => [...id].map((s, i) => `${id},${(40.7 + STOPS.indexOf(s) * 0.01).toFixed(2)},-73.90,${i + 1}`)));
@@ -55,5 +56,11 @@ describe('a stop card counts one weekday of one-off trips, from the feed to its 
       ['m', 'mon', 550, ['A', 'B', 'D', 'E']], ['r', 'rest', 552, ['A', 'B', 'C', 'E']], ['d', 'rest', 672, ['A', 'B', 'E']],
     ]);
     expect(said.filter(Boolean)).toEqual([expect.stringMatching(/^2 trips/)]);
+  });
+  it('a destination with one trip Monday to Thursday and two on Fridays says 1 trip (TransLink N19 to New West, CTA 3 to 79th)', async () => {
+    const near = ['A', 'X', 'Y'];
+    const said = await tripsAt('A', [...usual([...PEAKS, 660]), ...usual([550], 'thu', 'Near', near), ...usual([600, 610], 'fri', 'Near', near)]);
+    // The other line is Far End's own 11 AM trip.
+    expect(said.filter(Boolean)).toEqual([expect.stringMatching(/^1 trip from 11 AM/), expect.stringMatching(/^1 trip from 9/)]);
   });
 });
