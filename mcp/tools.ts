@@ -12,6 +12,7 @@ import { timeRange } from '../shared/timeText';
 import * as data from './atlasData';
 import type { ShorterTrip } from '../shared/mcpStore';
 import { rowFullFirsts } from '../shared/timetable';
+import { timetableStopsFor } from './timetableStops';
 import { directionSpansFor, directionTripsIn } from './atlasData/cardLines';
 import { breaksInEveryDirection, timetableBreaks } from './atlasData/serviceBreaks';
 import { routePeriods } from './routePeriods';
@@ -35,7 +36,7 @@ import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../
 import { withShorterTripsNote, busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, nearSchedule, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
 import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
-import { endedNotes, heldNote, listNotes, noHitAnswer } from './listAgenciesSteps';
+import { endedNotes, heldNote, listNotes, matchAgencies, noHitAnswer } from './listAgenciesSteps';
 import { totalDepartures } from '../shared/combinedService';
 import { STUDIO_TARGETS, agencyFleet, fleetPartsByMode, groupVehiclesAt, groupsVehiclesAt, parseStudioTarget, type StudioBranchSplit, type StudioVehicleGroup } from '../shared/studioVehicles';
 import { routeName } from './routeName';
@@ -228,23 +229,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // One entry per agency or region (shared/agencyGroups.ts): a parent's feeds are one row under its name.
     const entries = groupAgencies(all);
     if (!q && !reg && !ctry) return allAgenciesAnswer(entries);
-    // #1681: an operator's name (Metrolinx) lists the agencies it runs, which Atlas lists under their own names.
-    const operator = q ? data.operatorNamed(q, all) : null;
-    // An agency's short name (HSR, #1705), former names (#2049), full name (CIV-6268) and aliases find it too.
-    const namesOf = q ? await data.otherNames() : new Map<string, string[]>();
-    // A name or place matches where a word starts ("GO Transit" is not inside "Chicago Transit", #1682).
-    const namedBy = (g: (typeof entries)[number], t: string) => (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, t))) || g.members.some(a => [a.slug, a.name, ...(namesOf.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(data.withoutAccents(x), data.withoutAccents(t))));
-    const matches = (g: (typeof entries)[number]) => {
-      return (!q || namedBy(g, q) || !!operator?.members.some(a => g.members.includes(a))) && groupInPlace(g);
-    };
-    const byWords = entries.filter(matches);
-    // #2297 (CIV-4515), CIV-4523: a name the route tools resolve ("NJ Transit Bus" is NJ Transit) finds it here too, through
-    // findAgency's own matcher; where that matcher would ask which agency is meant, each of them is listed.
-    // A mode typed beyond the agency's names ("County Transit Rail") keeps only agencies that may run it, by their ranking rows.
-    const rankRows = !byWords.length && q ? new Map(((await data.rankAgencies().catch(() => null)) ?? []).map(x => [x.slug, x])) : null;
-    const tie = !byWords.length && q ? await data.agenciesMatching(String(query), all, slug => { const r = rankRows?.get(slug); return r ? data.modesMaybeRun(r) : null; }) : { agencies: [] };
+    const { operator, namedBy, matches, rankRows, tie, hitGroups } = await matchAgencies({ q, query, all, entries, groupInPlace });
     const resolved = tie.agencies;
-    const hitGroups = resolved.length ? entries.filter(g => g.members.some(m => resolved.includes(m)) && groupInPlace(g)) : byWords;
     const earliest = (xs: Array<string | null>) => xs.filter((x): x is string => !!x).sort()[0] ?? null;
     // CIV-2081: when its schedule runs out (the earliest of a parent's feeds). #1905: no "schedule added" date: Atlas records
     // when it last refreshed an agency, not when the schedule changed, so an old schedule read as new.
@@ -384,7 +370,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         const clean = (set: ReadonlySet<string>) => new Set([...set].map(h => trips.towardsOfDeparture(h, r.shortName, r.longName)));
         const own = clean(headsigns.own), other = clean(headsigns.other);
         const deps = ((await trips.rawDeparturesAtStop(a.slug, name, dayType, stopId, found.routeIds)) ?? []).flat();
-        return deps.filter(d => { const h = trips.towardsOfDeparture(d.headsign, d.route ?? r.shortName, r.longName); return own.has(h) || !other.has(h); }).map(d => d.start);
+        return deps.filter(d => { const h = trips.towardsOfDeparture(d.headsign, d.route ?? r.shortName, r.longName); return own.has(h) || !other.has(h); }).map(d => trips.onPeriodClock(d.start));
       },
       visitsAt: trips.routeVisitsReader(a.slug, dayType, found.routeIds),
       combinedReading: trips.combinedReading,
@@ -392,7 +378,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // The exact first trip service gives below (not "during the 5 AM hour"), for the Overnight words (Atlas-Internal#1581).
     const startsByDirection = await trips.routeStartsByDirection(a.slug, found.routeIds, dayType).catch(() => null);
     const fullFirsts = allNight ? null : await trips.routeFullFirsts(a.slug, found.routeIds, dayType, rowFullFirsts(r.rows as never)).then(full => full ?? trips.routeFirstsPastShortTrips(a.slug, found, dayType)).catch(() => null);
-    const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), startsByDirection, fullFirsts);
+    const ownStops = await timetableStopsFor(a.slug, found.routeIds, dayType, r.rows).catch(() => null); // CIV-7322
+    const directionSpans = allNight ? [] : directionSpansFor(r, cardContext, stopName, await trips.routeStartsByHeadsign(a.slug, found.routeIds, dayType).catch(() => null), startsByDirection, fullFirsts, ownStops);
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await routeServiceSpan(a.slug, found, dayType)), tripStarts = await trips.routeTripStarts(a.slug, found.routeIds, dayType).catch(() => null);
     // CIV-6937: the Overnight words count every bus, so a shorter one before the first full-route bus is still the morning's first (Fresno 26's 5:55 AM).
     const firstOfAny = serviceFirst == null ? null : Math.min(serviceFirst, ...(fullFirsts?.shortBefore ?? []).map(t => t.start));
@@ -424,7 +411,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       service: allNight ? await data.allNightServiceOf(a, found) : service,
       branches: await data.branchesOf(a, dayType, r),
       branchesNote: MCP_ANSWER_NOTES.branches,
-      ...(args.stops === true ? { stops: await data.stopsInOrderOf(a, dayType, r), stopsNote: MCP_ANSWER_NOTES.stopsInOrder } : {}),
+      ...(args.stops === true ? { stops: await data.stopsInOrderOf(a, dayType, r, ownStops), stopsNote: MCP_ANSWER_NOTES.stopsInOrder } : {}),
       ownFiguresNote: MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureRoutes),
       // #1561 (CIV-5087): where Live records the agency but not this route (TTC 29), say so; an agency Live doesn't cover gets no note.
       ...(!liveArchiveSlugsNow().includes(a.slug) || routeIsRecorded(a.slug, found.routeIds) ? {} : { liveNote: MCP_ANSWER_NOTES.scheduleNotRecorded(r.name) }),

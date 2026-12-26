@@ -34,6 +34,13 @@ describe('worker as-merge check runs the merge\'s own checks (CIV-5075)', () => 
     }
   });
 
+  it('runs the related tests for every kind of code file, .mts included (CIV-7301)', () => {
+    const kinds = [...lib.matchAll(/case "\$f" in (?:''\|)?(\*\.ts\|[^)]*)\)/g)].map(m => m[1]);
+    expect(kinds).toHaveLength(2);
+    expect(kinds[0]).toBe(kinds[1]);
+    expect(kinds[0].split('|')).toContain('*.mts');
+  });
+
   it('the worker check and merge-ready --cloud go through the same tag, workflow and result reader', () => {
     expect(mergeReady).toMatch(/cloud_run_tag "\$name"/);
     expect(worker).toMatch(/cloud_run_tag "\$name"/);

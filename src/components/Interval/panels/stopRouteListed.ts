@@ -1,4 +1,5 @@
 import { resolveBranchLabel } from '../../../../shared/format';
+import { pickInForce } from '../../../utils/pickInForce';
 import type { StopBranch, StopRoute } from '../../../../shared/stopRoutes';
 
 /**
@@ -21,4 +22,16 @@ export function stopRouteListed(route: Pick<StopRoute, 'shortName' | 'longName' 
   if (route.noNumber) return true;
   const multiple = new Set(route.branches.map(b => b.directionId)).size > 1;
   return route.branches.some(b => stopBranchLabel(b, { shortName: route.shortName, longName: route.longName, stopName }, multiple) !== '');
+}
+
+/**
+ * CIV-7377: the agency pill in force. The picked agency only while the card lists a route of its in this period; else none, so
+ * every agency shows (a change of time or day left the card blank, with no pill to clear once one agency remained).
+ */
+export function stopAgencyInForce(
+  picked: string | null,
+  routes: ReadonlyArray<Parameters<typeof stopRouteListed>[0] & Pick<StopRoute, 'agencyName'>>,
+  stopName?: string,
+): string | null {
+  return pickInForce(picked, name => routes.some(r => r.agencyName === name && stopRouteListed(r, stopName)));
 }

@@ -16,12 +16,17 @@ ok: true
   {
    "route": "Orange Cove Transit",
    "trips": 2,
+   "leaves": [
+    "10:05 AM",
+    "3:50 PM"
+   ],
    "typicalMinutes": 68,
    "shortest": 68,
    "longest": 68,
    "byHour": []
   }
  ],
+ "leavesNote": "Where only a few trips run, the time each one leaves the stop asked about is listed. Give those times, not only how many there are.",
  "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
  "source": "Atlas's published schedule data for this agency."
 }

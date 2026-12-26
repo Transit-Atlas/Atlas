@@ -8,6 +8,7 @@ const REQUIRED: Array<{ slug: string; bold?: true; link?: { text: string; href: 
   { slug: 'cata-lansing', bold: true, link: { text: 'click here', href: 'https://www.cata.org' }, clause: 'CATA licence clause 6: "in legible bold print"' },
   { slug: 'ladot', bold: true, clause: 'LADOT DLA: "LICENSEE must state in legible bold print …"' },
   { slug: 'lyon', link: { text: 'TCL theoretical timetables database', href: 'https://data.grandlyon.com/portail/fr/jeux-de-donnees/horaires-theoriques-reseau-transports-commun-lyonnais/info' }, clause: 'Mobility Data Licence art. 5.4: the database name with "a hyperlink to the URI of the Original Database"' },
+  { slug: 'fairfax', link: { text: 'fairfaxconnector.com', href: 'https://www.fairfaxcounty.gov/connector/' }, clause: 'Clause 5: "a hyperlink or reference to the Fairfax Connector website"' },
   { slug: 'metrohouston', bold: true, clause: 'METRO data use: "visually distinct and separate from surrounding text and design elements"' },
 ];
 

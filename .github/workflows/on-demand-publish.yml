@@ -1,0 +1,83 @@
+# CIV-7509: publishes the on-demand zones' beta release by hand, with the same commands as the daily deploy's step
+# (copied in .github/scripts/publish-on-demand-beta.sh), for when the check holds a zone that ended early. The daily deploy
+# can't take an approval, and the beta bucket's key exists only in these jobs. It is a dry run unless `write` is ticked.
+# A write needs the go-ahead every R2 write needs.
+name: "On-demand zones: publish to beta by hand"
+run-name: "On-demand zones: ${{ inputs.write && 'publish to beta' || 'dry run' }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      write:
+        description: 'WRITES TO THE BETA BUCKET (needs a go-ahead). Leave off for a dry run.'
+        type: boolean
+        default: false
+      allow:
+        description: 'One reviewed zone drop to let through, as <agency>:zone-drop. Empty lets nothing through.'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  # Outside the daily deploy's queue on purpose: joining it while a deploy waits there would cancel that deploy (CIV-6173).
+  queue:
+    name: Check the inputs and that no deploy is waiting
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check the inputs
+        env:
+          ALLOW: ${{ inputs.allow }}
+        run: |
+          [ "$GITHUB_REF" = "refs/heads/main" ] || { echo "::error::This runs only from main."; exit 1; }
+          [ -z "$ALLOW" ] || [[ "$ALLOW" =~ ^[a-z0-9]+(-[a-z0-9]+)*:zone-drop$ ]] || { echo "::error::allow takes one agency, as <agency>:zone-drop, and nothing else."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/data-release-queue-free
+        with:
+          token: ${{ github.token }}
+          group: vercel-daily-deploy
+          queue-name: daily deploy queue
+
+  publish:
+    needs: queue
+    # The daily deploy's own group, so the two never run at once: this waits for a deploy that is running.
+    concurrency:
+      group: vercel-daily-deploy
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # A rerun of an old run, or one that waited while main moved, would put older zones back.
+      - name: Stop unless this is the tip of main
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          [ "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" ] || { echo "::error::main has moved on since this was started. Nothing was changed. Start it again."; exit 1; }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check the zones against the live beta release, and publish them if asked
+        env:
+          WRITE: ${{ inputs.write }}
+          ALLOW: ${{ inputs.allow }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          args=(--stop-if-held)
+          [ -z "$ALLOW" ] || args+=(--allow "$ALLOW")
+          [ "$WRITE" != "true" ] || args+=(--write)
+          bash .github/scripts/publish-on-demand-beta.sh "${args[@]}"

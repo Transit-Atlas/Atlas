@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAnalyticsConsent, initAnalytics, setAnalyticsConsent, type AnalyticsConsent } from '../lib/analytics';
 import { privacyRegionCountry } from '../lib/privacyRegion';
 import { isLocalHost } from '../../shared/internalTest';
+import { ASK_FIRST_COUNTRIES } from '../../shared/privacyRegionResponse';
 import { DROPDOWN_PANEL, HOVER_TRANSITION, MAP_BADGE, MAP_PROMPT_SLOT, Z_HEADER, Z_MODAL_TOP, dropdownAnim } from '../styles';
 import Toggle from './ui/Toggle';
 import { usePromptFlag } from '../hooks/usePromptFlag';
@@ -14,8 +15,6 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { useDialogFocus } from '../hooks/useDialogFocus';
 
 declare global { interface Navigator { globalPrivacyControl?: boolean } }
-
-const STRICT_COUNTRIES = new Set(['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH']);
 
 function Controls({ onClose }: { onClose: () => void }) {
   const [consent, setConsent] = useState<AnalyticsConsent | null>(getAnalyticsConsent());
@@ -57,7 +56,7 @@ export default function AnalyticsConsent() {
     const existing = getAnalyticsConsent();
     if (existing) { initAnalytics(); return () => window.removeEventListener('atlas:privacy-settings', openSettings); }
     if (window.navigator.globalPrivacyControl) { setAnalyticsConsent('denied'); return () => window.removeEventListener('atlas:privacy-settings', openSettings); }
-    privacyRegionCountry().then(country => { if (STRICT_COUNTRIES.has(country)) setShowPrompt(true); else initAnalytics(); }).catch(() => setShowPrompt(true));
+    privacyRegionCountry().then(country => { if (ASK_FIRST_COUNTRIES.has(country)) setShowPrompt(true); else initAnalytics(); }).catch(() => setShowPrompt(true));
     return () => window.removeEventListener('atlas:privacy-settings', openSettings);
   }, []);
   usePromptFlag(showPrompt);
