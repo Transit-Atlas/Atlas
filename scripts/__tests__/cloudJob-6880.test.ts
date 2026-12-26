@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
-import { jobReadsText, publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
+import { jobReadsText, keepOnce, keptPart, packPart, publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
 import { feedRequests } from '../ops/cloudJobFeeds';
 
 const SCRIPT = resolve('scripts/ops/cloud-job.sh');
@@ -188,5 +188,35 @@ describe('worker-check-tag.yml', () => {
       expect(step.env?.R2_ACCESS_KEY_ID).toBe('${{ secrets.R2_RO_ACCESS_KEY_ID }}');
       expect(step.env?.R2_SECRET_ACCESS_KEY).toBe('${{ secrets.R2_RO_SECRET_ACCESS_KEY }}');
     }
+  });
+});
+
+describe('a cloud job keeps each pack file it reads parts of (CIV-6370)', () => {
+  it('downloads a pack once for reads made together and later, and tries again after a failure', async () => {
+    const asked: string[] = [];
+    let fail = true;
+    const pack = keepOnce(async key => { asked.push(key); await Promise.resolve(); if (key === 'b' && fail) throw new Error('503'); return key; });
+    await Promise.all([pack('a'), pack('a'), pack('a')]);
+    await pack('a');
+    expect(asked).toEqual(['a']);
+    await expect(pack('b')).rejects.toThrow('503');
+    fail = false;
+    expect(await pack('b')).toBe('b');
+    expect(asked).toEqual(['a', 'b', 'b']);
+  });
+
+  it('answers only a part of a pack from the copy: every other read goes to R2 as before', () => {
+    expect(packPart('atlas/releases/r1/mcp/agencies/stm/rows-1a.pack', 'bytes=10-21')).toEqual({ from: 10, to: 21 });
+    expect(packPart('atlas/releases/r1/mcp/agencies/stm/rows-1a.pack', undefined)).toBeNull();
+    expect(packPart('atlas/releases/r1/mcp/agencies/stm/rows-1a.pack', 'bytes=-20')).toBeNull();
+    expect(packPart('atlas/releases/r1/atlas.pmtiles', 'bytes=10-21')).toBeNull();
+  });
+
+  it('gives a part the same answer R2 does, cut at the end of the file', () => {
+    const whole = { size: 100, ContentType: 'application/octet-stream', ETag: '"e"' };
+    const r2 = publicDataAnswer({ ContentLength: 12, ContentRange: 'bytes 10-21/100', ContentType: 'application/octet-stream', ETag: '"e"' });
+    expect(keptPart(whole, { from: 10, to: 21 })).toEqual({ to: 21, answer: r2 });
+    expect(keptPart(whole, { from: 90, to: 200 })?.answer.headers['content-range']).toBe('bytes 90-99/100');
+    expect(keptPart(whole, { from: 100, to: 120 })).toBeNull();
   });
 });
