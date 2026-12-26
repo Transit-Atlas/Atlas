@@ -1,5 +1,5 @@
 /**
- * CIV-6328: the one place an address is cleaned before any visit counter gets it (Google Analytics, Umami, Vercel Analytics). Only the settings listed here go, each with a value of the kind it takes; everything else is left out, so
+ * CIV-6328: the one place an address is cleaned before any visit counter gets it (Google Analytics, Umami). Only the settings listed here go, each with a value of the kind it takes; everything else is left out, so
  * a new setting sends nothing until it is added here. The address bar and shared links are never changed.
  */
 import { AREA_PARAM } from '../../shared/areaIndex';
