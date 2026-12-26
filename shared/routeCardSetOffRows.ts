@@ -174,3 +174,25 @@ export function withSetOffValue(row: CardRow, from: SetOffRow, period: TimePerio
     },
   };
 }
+
+/**
+ * What a row says for a part of the day in which its direction's buses go somewhere else (CATS 3 Sunday westbound: to Outbound until 5:43 PM, then to
+ * 36th Street Station): "none" where not one bus of its own sets off then, its own trips where some do, undefined where the data can't tell them apart.
+ * `renamed` is a row named for its buses' own last stop (setOffRowsOf), which only the buses that end there belong to (Strategy, 2026-12-26).
+ */
+export function otherPlaceWords(d: ShapeProperties, renamed: boolean, directions: readonly ShapeProperties[], agencyFeatures: readonly GeoJSON.Feature[] | undefined, period: PeriodKey, cardRoute: string | null | undefined, noNumberWord: string): string | 'none' | undefined {
+  if (!renamed) {
+    const here = setOffRowsOf(Number(d.directionId ?? 0), directions, agencyFeatures, period, cardRoute).find(x => signOf(x.feature) === signOf(d));
+    // The buses' last stop can have the row's own name while the line's last stop has a longer one (TTC 66 to Old Mill).
+    return here && !sameName(here.shown.headsign ?? '', d.headsign ?? '') ? 'none' : undefined;
+  }
+  const inPart = (d.tripStarts?.patterns ?? []).map(p => ({ to: p.t, starts: Object.entries(p.n ?? {}).filter(([hour, n]) => n > 0 && isHourInPeriod(Number(hour), period)) })).filter(p => p.starts.length > 0);
+  const count = (list: typeof inPart) => list.flatMap(p => p.starts).reduce((sum, [, n]) => sum + n, 0);
+  // Patterns that hold fewer buses than leave the first stop can't say where the rest go.
+  if (inPart.length === 0 || count(inPart) < (tripsSettingOff(d, period)?.trips ?? 0)) return undefined;
+  const own = inPart.filter(p => sameName(p.to, d.headsign ?? ''));
+  if (own.length === 0) return 'none';
+  const { startHour } = TIME_PERIODS.find(p => p.key === period)!;
+  const hours = [...new Set(own.flatMap(p => p.starts.map(([hour]) => Number(hour))).map(hour => (hour < startHour ? hour + 24 : hour)))].sort((a, b) => a - b);
+  return setOffWords({ feature: d, shown: d, trips: count(own), every: null, longest: null, hours }, period, noNumberWord);
+}

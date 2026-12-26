@@ -49,9 +49,15 @@ describe('a direction whose buses miss the card’s stop has its row (CIV-7057)'
     expect(line).toContain('to Steeles: 3 trips from 1–2 AM');
   });
 
-  it('TTC 320 weekday late, with an hour hovered when no bus runs, says so in both directions, never Irregular', () => {
-    const said = card('ttc|320|Weekday', 'late').groups.flatMap(g => g.rows.map(row => row.display(12).limitedLabel?.replace(/[\u00a0\u202f]/g, ' ').replace(/\u2060/g, '')));
-    expect(said).toEqual(['No trips from 9 AM–3 PM', 'No trips from 9 AM–3 PM']);
+  // Strategy, 2026-12-24 and 26: a row none of whose own buses leave in the hovered hour's part of the day says so, never Irregular.
+  it.each([
+    ['ttc|320|Weekday', 'late', 12, ['No trips from 9 AM–3 PM', 'No trips from 9 AM–3 PM']], // no bus either way
+    ['cats|3|Sunday', 'evening', 10, ['No trips from 9 AM–3 PM']], // to 36th Street Station, while buses go to Outbound
+    ['cats|3|Sunday', 'midday', 22, ['No trips from 7–11 PM']], // to Outbound, while they go to 36th Street Station
+    ['cats|3|Sunday', 'evening', 18, ['3 trips from 5–7 PM']], // some of its own
+  ] as const)('%s %s card, hovering hour %i', (key, period, hour, expected) => {
+    const groups = card(key, period).groups.filter(g => !key.startsWith('cats') || Number(g.dirId) === 1);
+    expect(groups.flatMap(g => g.rows.map(row => row.display(hour).limitedLabel?.replace(/[\u00a0\u202f]/g, ' ').replace(/\u2060/g, '')))).toEqual(expected);
   });
 
   it('Beeline 45 Saturday 6-9 AM counts the bus that runs alone on its pattern too', () => {

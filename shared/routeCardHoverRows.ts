@@ -15,6 +15,7 @@ import { routeCardDirectionOrder } from './routeCardRoute';
 import { sharedShownFigure } from './routeCardRowHelpers';
 import type { CardGroup, CardRow, CardRowDisplay, CardSharedFigure, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
 import { ownTripsWords } from './routeCardRowValue';
+import { otherPlaceWords } from './routeCardSetOffRows';
 import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
 import { dirIdNum, mainStretchHour } from './routeCardTrunk';
@@ -145,10 +146,15 @@ function fromRowWords(row: CardRow, fromRows: CardRow[], paths: string[][], part
  * The row's trips and their hours in a part of the day whose card has no such row, or the no-number word where the data has no count for
  * it. On another row's data it counts only where no other row of this card goes there, so the same trips are never listed twice.
  */
-function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string, samePlace: CardRow[]): string {
+function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string, samePlace: CardRow[], input: Pick<RouteCardModelInput, 'agencyFeatures' | 'routeShortName'>): string {
   const said = countedTripsWords(route, row, part, noNumberWord, samePlace);
-  // CIV-7057: "Irregular" means buses run, so where none runs that way it says so (TTC 320 to Steeles, 9 AM-10 PM; Strategy, 2026-12-24).
-  if (said !== noNumberWord || directionRuns((route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId)), part)) return said;
+  if (said !== noNumberWord) return said;
+  const { directions } = route.inFeedOrder ?? route;
+  // CIV-7057: "Irregular" means buses run, so where none runs that way, or none to the place the row names, it says so (TTC 320 to Steeles,
+  // 9 AM-10 PM; CATS 3 to 36th Street Station, Sunday midday; Strategy, 2026-12-24 and 26).
+  const there = directionRuns(directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId)), part)
+    ? otherPlaceWords(row.feature, !!row.setOff && !!row.borrowedFeature, directions, input.agencyFeatures, part, input.routeShortName, noNumberWord) : 'none';
+  if (there !== 'none') return there ?? said;
   const bounds = TIME_PERIODS.find(p => p.key === part)!;
   return noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour));
 }
@@ -264,7 +270,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       if (part === period) return [part, atRest];
       const same = sameRow(cardIn(part), row, samePlace.length === 1);
       const there = same?.display(null) ?? namedLine(cardIn(part), row)
-        ?? keptRow(row, part, card.noRegularLabel, { words: tripsWords(route, row, part, card.noRegularLabel, samePlace) }).display(null);
+        ?? keptRow(row, part, card.noRegularLabel, { words: tripsWords(route, row, part, card.noRegularLabel, samePlace, input) }).display(null);
       // A row with no name leaves the card where it has no figure (displayH), which would move the rows under it.
       return [part, { ...there, value: { ...there.value, displayH: there.value.displayH ?? atRest.value.displayH } }];
     }));
