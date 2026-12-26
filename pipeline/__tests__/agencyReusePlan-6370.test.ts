@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { planAgencyReuse, stampFree } from '../agencyReusePlan';
 import { agencyKeysStillServed, pointerReferencedIds } from '../releasePrune';
@@ -64,6 +66,16 @@ describe('CIV-6370 phase 2: agency reuse plan', () => {
     expect(agencyReuseEnabled('')).toBe(false);
     expect(agencyReuseEnabled('true')).toBe(false);
     expect(agencyReuseEnabled('1')).toBe(true);
+  });
+});
+
+describe('CIV-6370 phase 2: the switch reaches every job that uploads a release', () => {
+  it('each step that runs build-pmtiles without --dry-run takes the AGENCY_REUSE variable', () => {
+    const dir = join(import.meta.dirname, '../../.github/workflows');
+    const steps = readdirSync(dir).filter(f => f.endsWith('.yml')).flatMap(f =>
+      readFileSync(join(dir, f), 'utf8').split(/\n(?= {6}- )/).filter(step => /^ {8}run: (?!.*--dry-run).*npm run build-pmtiles\b/m.test(step)).map(step => ({ f, step })));
+    expect(steps.map(s => s.f).sort()).toEqual(['rebuild-release.yml', 'refresh-feeds.yml']);
+    for (const { f, step } of steps) expect(step, f).toContain('ATLAS_AGENCY_REUSE: ${{ vars.AGENCY_REUSE }}');
   });
 });
 
