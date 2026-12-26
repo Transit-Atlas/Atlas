@@ -86,6 +86,18 @@ function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | 
 
 const nameOf = (d: ShapeProperties) => (d.headsign ?? '').trim().toLowerCase();
 
+/**
+ * CIV-7056: the row's place on a card that keeps one direction and names it on its line instead of a row (CATS 3, Sunday 6-9 AM: "to Inbound, every
+ * 40 min from 7:12 AM"), so another part's card with that hour hovered says the same, not a count of its trips.
+ */
+function namedLine(card: RouteCardModel, row: CardRow): CardRowDisplay | undefined {
+  const group = card.groups.find(g => dirIdNum(g.dirId) === dirIdNum(row.feature.directionId ?? 0));
+  if (!row.label || !group?.shared || group.rows.length > 0 || group.shared.label !== row.label) return undefined;
+  const { limited, limitedLabel, headway, ...figure } = sharedShownFigure(group.shared);
+  const { singleLine, valueEnd } = row.display(null);
+  return { singleLine, valueEnd, ...(limitedLabel ? { limitedLabel } : {}), value: { ...figure, headway, displayH: headway ?? null, isLimited: limited === true, dimmed: false } as CardRowDisplay['value'] };
+}
+
 /** The card's one row to the same place where its name leads with another branch ID (NJ Transit "167Q · to New Milford", "167 · to New Milford"). */
 function sameDestination(card: RouteCardModel, row: CardRow): CardRow | undefined {
   if (row.originOnly) return undefined;
@@ -242,7 +254,9 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && !reads(hour)));
     const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
       if (part === period) return [part, atRest];
-      const there = (sameRow(cardIn(part), row, samePlace.length === 1) ?? keptRow(row, part, card.noRegularLabel, { words: tripsWords(route, row, part, card.noRegularLabel, samePlace) })).display(null);
+      const same = sameRow(cardIn(part), row, samePlace.length === 1);
+      const there = same?.display(null) ?? namedLine(cardIn(part), row)
+        ?? keptRow(row, part, card.noRegularLabel, { words: tripsWords(route, row, part, card.noRegularLabel, samePlace) }).display(null);
       // A row with no name leaves the card where it has no figure (displayH), which would move the rows under it.
       return [part, { ...there, value: { ...there.value, displayH: there.value.displayH ?? atRest.value.displayH } }];
     }));
