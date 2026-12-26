@@ -227,7 +227,9 @@ describe('stop card branch words (CIV-1959 B3)', () => {
       const layers = { ttc: { type: 'FeatureCollection', features: dirs.map(d => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: d })) } };
       const b = buildStopRoutes({ siblingIdsByAgency: { ttc: new Set(['x3']) }, routesByAgency: { ttc: new Set(['52']) }, layers, day: 'Weekday', period: 'midday', branchReadings: true } as unknown as Parameters<typeof buildStopRoutes>[0])
         .flatMap(r => r.branches).find(x => x.headsign === 'Pearson Airport');
-      return stopRowWords({ hw: b ? stopRowHeadway(b, 'midday') : undefined, periodText: b?.periodText, tripsText: b?.tripsText }, 'midday').label ?? b?.periodText;
+      const hw = b ? stopRowHeadway(b, 'midday') : undefined;
+      // A row with a plain number has no label: the card prints the number.
+      return stopRowWords({ hw, periodText: b?.periodText, tripsText: b?.tripsText }, 'midday').label ?? (hw != null ? `every ${hw}` : undefined);
     };
     expect(card(undefined)).toBe('every 17 min until 11:40 AM, then every 33 min');
     expect(card(slowdown)?.replace(/[\u2060\u00a0]/g, ' ').replace(/ +/g, ' ')).toMatch(/^8 trips from 9 AM/);
