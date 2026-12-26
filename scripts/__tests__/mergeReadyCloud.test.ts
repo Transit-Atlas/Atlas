@@ -74,6 +74,18 @@ case "$1 $2" in
   "run download")
     [ -z "$NO_RESULT" ] || exit 1
     out="\${@: -1}"
+    # CIV-7655: the four groups' own results and the merges made beside them, as merge-check-tag.yml's check jobs make them.
+    # BAD_GROUP: that group's result is GROUP_SAYS instead (empty: it has none). NO_READY: the merges weren't made.
+    case "$*" in *merge-check-ready*)
+      tag="$(git -C "${origin}" for-each-ref --sort=-creatordate --format='%(refname:short)' 'refs/tags/check/*' | head -1)"
+      work="$(mktemp -d)"; git clone -q "${origin}" "$work/c" && cd "$work/c"; git cat-file tag "$tag" | sed '1,/^$/d' > "$work/msg"
+      half() { mkdir -p "\${@: -1}"; git checkout -q --force "$tag"; MERGE_CHECK_HEAVY="${tools}/run-heavy.sh" MERGE_CHECK_RUNNER="${tools}/run-checks.sh" MERGE_CHECK_INSTALL=true MERGE_CHECK_AGENCY_DATA=true \\
+        CHECK_ONLY="$1" CHECK_GROUPS="$2" bash "${CLOUD}" "$work/msg" "$4/$3" > /dev/null 2>&1; }
+      for g in types static tests build; do half 1 "$g" "$g.txt" "$out/merge-check-group-$g"; done
+      [ -z "$BAD_GROUP" ] || printf '%b' "$GROUP_SAYS" > "$out/merge-check-group-$BAD_GROUP/$BAD_GROUP.txt"
+      [ -n "$NO_READY" ] || half 0 none result.txt "$out/merge-check-ready"
+      rm -rf "$work"; exit 0 ;;
+    esac
     # A run picked up again: its tag is gone, its result is still there (CIV-6282).
     [ ! -d "${join(dir, 'result')}" ] || [ -n "$(git -C "${origin}" tag --list 'check/*')" ] || { cp "${join(dir, 'result')}"/* "$out/"; exit 0; }
     tag="$(git -C "${origin}" for-each-ref --sort=-creatordate --format='%(refname:short)' 'refs/tags/check/*' | head -1)"
@@ -132,6 +144,46 @@ describe('merge-ready.sh --cloud (CIV-4856)', { timeout: 60_000 }, () => {
       const r = waitOn(...checks);
       expect(r.status, r.stdout + r.stderr).toBe(5);
       expect(r.stderr).toContain('did not finish within 1 minutes');
+    });
+  });
+
+  describe('all four checks passed: main moves without waiting for plan and result to start (CIV-7655)', () => {
+    const waiting = (extra: Record<string, string> = {}, text = 'export const x = 2;\n') => {
+      branch('admin/good', 'src/x.ts', text);
+      const r = merge({
+        RUN_STATUS: 'queued', MERGE_CLOUD_WAIT_MIN: '1', MERGE_CLOUD_FALLBACK: '0', GH_WAIT_SLEEP: 'true',
+        JOBS: JSON.stringify({ jobs: [...['types', 'static', 'tests', 'build'].map(g => ({ name: `Check ${g}`, status: 'completed' })), { name: 'plan', status: 'queued' }] }), ...extra,
+      }, 'admin/good', 'CIV-1', '--cloud');
+      return { code: r.status, said: r.stdout + r.stderr, main: git('show', 'main:src/x.ts') };
+    };
+    const stays = (r: ReturnType<typeof waiting>) => {
+      expect(r.code, r.said).toBe(5);
+      expect(r.said).toContain('did not finish within 1 minutes');
+      expect(r.main).toContain('x = 1');
+    };
+
+    it('main gets the merges the cloud made', () => {
+      const r = waiting();
+      expect(r.code, r.said).toBe(0);
+      expect(r.said).toContain("Took the cloud's merges");
+      expect(r.main).toContain('x = 2');
+    });
+
+    for (const group of ['types', 'static', 'tests', 'build']) {
+      it(`${group} failed: main waits for the whole run`, () => stays(waiting({ BAD_GROUP: group, GROUP_SAYS: 'fail a check\\n' })));
+    }
+    for (const [what, says] of [['stopped', 'stop setup failed\\n'], ['left no result', ''], ['said something unknown', 'ok\\nmaybe\\n']]) {
+      it(`a group ${what}: main waits`, () => stays(waiting({ BAD_GROUP: 'tests', GROUP_SAYS: says })));
+    }
+    it('a group passed on other files than the merges hold: main waits', () => stays(waiting({ BAD_GROUP: 'tests', GROUP_SAYS: `ok\\ntree ${'0'.repeat(40)}\\n` })));
+    it('the merges were not made: main waits', () => stays(waiting({ NO_READY: '1' })));
+    it('a check still running: main waits', () => stays(waiting({ JOBS: JSON.stringify({ jobs: ['types', 'static', 'tests', 'build'].map(g => ({ name: `Check ${g}`, status: g === 'tests' ? 'in_progress' : 'completed' })) }) })));
+    it('a fault in Atlas-Internal is still named (CIV-7623)', () => {
+      branch('admin/tree', 'src/x.ts', 'export const x = 2;\n');
+      const tree = git('rev-parse', 'admin/tree^{tree}');
+      const r = waiting({ BAD_GROUP: 'static', GROUP_SAYS: `ok\\ntree ${tree}\\ninternal ruleScope: rules-a.md:9\\n` });
+      expect(r.code, r.said).toBe(0);
+      expect(r.said).toContain('FIX IN ATLAS-INTERNAL (no branch caused it, none was turned back for it): ruleScope: rules-a.md:9');
     });
   });
 
@@ -439,7 +491,7 @@ describe('merge-check-cloud.sh check groups (CIV-4856 speed-up)', { timeout: 60_
   });
 
   it('passes a group the batch does not break', () => {
-    expect(cloud({ CHECK_ONLY: '1', CHECK_GROUPS: 'types' })).toEqual(['ok']);
+    expect(cloud({ CHECK_ONLY: '1', CHECK_GROUPS: 'types' })).toEqual(['ok', expect.stringMatching(/^tree [0-9a-f]{40}$/)]);
   });
 
   it('bisects only the failing group, and only merges when none failed', () => {
