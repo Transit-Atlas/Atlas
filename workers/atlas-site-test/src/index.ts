@@ -2,7 +2,7 @@ import { API_PATH, APEX_SITE_URL, DEFAULT_R2_PUBLIC_URL, SITE_TEST_DATA_PATH, SI
 import vercelJson from '../../../vercel.json';
 import type { ReadData } from '../../../shared/request';
 import { runApi } from './api';
-import { HASHED_FILE, HASHED_FILE_CACHE, HSTS, NOINDEX_HEADER, NOINDEX_VALUE, REDIRECT_CACHE, httpsAddress, withCharset } from './vercelDefaults';
+import { ASK_VERSION_HEADER, HASHED_FILE, HASHED_FILE_CACHE, HSTS, NOINDEX_HEADER, NOINDEX_VALUE, REDIRECT_CACHE, VERSION_HEADER, httpsAddress, withCharset } from './vercelDefaults';
 import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercelRules';
 
 /**
@@ -16,7 +16,7 @@ import { headersFor, redirectFor, rewriteFor, type VercelConfig } from './vercel
  * address (APEX_SITE_URL) answers a 308 to the same path on SITE_URL, as Vercel's domain setting does today.
  * CIV-7223: an http request gets a 308 to the same address on https before anything else, as on Vercel.
  */
-interface Env { ASSETS: Fetcher; ATLAS_DATA: R2Bucket; SITE_ROLE?: string }
+interface Env { ASSETS: Fetcher; ATLAS_DATA: R2Bucket; SITE_ROLE?: string; CF_VERSION_METADATA?: { id: string } }
 const config = vercelJson as VercelConfig;
 
 const NOINDEX = { [NOINDEX_HEADER]: NOINDEX_VALUE };
@@ -89,21 +89,34 @@ const readDataFrom = (bucket: R2Bucket): ReadData => (url, init) => {
   return dataFile(new Request(url, { headers: init?.headers }), bucket, decodeURIComponent(new URL(url).pathname.slice(1)));
 };
 
+/**
+ * CIV-7305: which uploaded version answered, said only to a request that asks. A new build is checked before visitors get it, by asking for
+ * that version by name; Cloudflare ignores a name it can't place and answers from the old one, which would pass every check.
+ */
+function sayVersion(response: Response, request: Request, env: Env): Response {
+  if (request.headers.has(ASK_VERSION_HEADER)) response.headers.set(VERSION_HEADER, env.CF_VERSION_METADATA?.id ?? 'unknown');
+  return response;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
-    const secure = httpsAddress(url);
-    if (secure) return redirectTo(308, secure);
-    const apex = apexRedirect(env, url);
-    if (apex) return apex;
-    const { pathname } = url;
-    const prefix = `${SITE_TEST_DATA_PATH}/`;
-    const live = isLiveAddress(env, url);
-    // CIV-6012: www reads the data from data.transitatlas.fyi, so it doesn't answer the test copies' path to the bucket.
-    if (!live && pathname.startsWith(prefix)) return dataFile(request, env.ATLAS_DATA, decodeURIComponent(pathname.slice(prefix.length)));
-    return withHeaders(await site(request, env), request, live);
+    return sayVersion(await answer(request, env), request, env);
   },
 };
+
+async function answer(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const secure = httpsAddress(url);
+  if (secure) return redirectTo(308, secure);
+  const apex = apexRedirect(env, url);
+  if (apex) return apex;
+  const { pathname } = url;
+  const prefix = `${SITE_TEST_DATA_PATH}/`;
+  const live = isLiveAddress(env, url);
+  // CIV-6012: www reads the data from data.transitatlas.fyi, so it doesn't answer the test copies' path to the bucket.
+  if (!live && pathname.startsWith(prefix)) return dataFile(request, env.ATLAS_DATA, decodeURIComponent(pathname.slice(prefix.length)));
+  return withHeaders(await site(request, env), request, live);
+}
 
 /**
  * vercel.json's headers for this address, added to (and replacing) the answer's own, and noindex except on the live address.
@@ -122,13 +135,18 @@ function withHeaders(response: Response, request: Request, live = false): Respon
   return out;
 }
 
-/** A static file at exactly this path (no directory index, no trailing-slash redirect), or null. */
-async function file(env: Env, request: Request, path: string): Promise<Response | null> {
+/**
+ * A static file at exactly this path (no directory index, no trailing-slash redirect), or null.
+ * CIV-7616: asked without the visitor's body, which can be read only once while one request can look for several files.
+ */
+async function file(env: Env, request: Request, path: string, method = request.method): Promise<Response | null> {
   const url = new URL(request.url);
   const [pathname, search = ''] = path.split('?');
   url.pathname = pathname;
   url.search = search;
-  const response = await env.ASSETS.fetch(new Request(url, request));
+  const headers = new Headers(request.headers);
+  headers.delete('Content-Length');
+  const response = await env.ASSETS.fetch(new Request(url, { method, headers, redirect: 'manual' }));
   if (response.status === 404) return null;
   const out = new Response(response.body, response);
   const type = out.headers.get('Content-Type');
@@ -161,7 +179,7 @@ export async function site(request: Request, env: Env): Promise<Response> {
     const page = await file(env, request, target);
     if (page) return page;
   }
-  const notFound = await file(env, request, '/404.html');
+  const notFound = await file(env, request, '/404.html', request.method === 'HEAD' ? 'HEAD' : 'GET');
   return new Response(notFound?.body ?? 'Not found', { status: 404, headers: notFound?.headers ?? { 'Content-Type': 'text/plain' } });
 }
 

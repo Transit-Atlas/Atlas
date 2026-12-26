@@ -21,9 +21,7 @@
     "Roll up last week": { "hides": 1, "why": "The commit step needs this step's output and fails the run without it." }
   },
   "cloudflare-site-test.yml": {
-    "Deploy to the test address": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." },
-    "Check the test address": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." },
-    "Check every address against vercel.json": { "hides": 1, "why": "Soft only in the daily deploy (report_only): the Cloudflare copy is a test address and must not stop the Vercel deploy; the last step warns. A hand run fails." }
+    "job deploy": { "hides": 1, "why": "Only for the test and beta copies in the daily deploy (report_only), which must not hold a data release. The deploy's cloudflare-report job files an issue naming the copy; the live copy and a hand run fail." }
   },
   "daily-feed-check.yml": {
     "Read the open refresh pull request's dates": { "hides": 1, "why": "Optional: without the dates, an agency may be refreshed twice." },
@@ -169,7 +167,9 @@
     "Report a failed MCP files rebuild": { "hides": 1, "why": "Only files the issue. Going red here would stop a waiting data release. The next day's run tries again, and the daily health check tests the token it files with." }
   },
   "worker-check-tag.yml": {
-    "Run the check": { "hides": 2, "why": "Keeps the check's exit code for run-checks.sh, then ends with that code." }
+    "Run the check": { "hides": 2, "why": "Keeps the check's exit code for run-checks.sh, then ends with that code." },
+    "Keep the release files it read": { "hides": 1, "why": "Only saves later jobs from reading the same files again. Without it they read them from the release, as every job did before (CIV-7613)." },
+    "Share them with later jobs": { "hides": 1, "why": "Only saves later jobs from reading the same files again. Without it they read them from the release, as every job did before (CIV-7613)." }
   },
   "worker-routes.yml": {
     "job read": { "hides": 1, "why": "Soft only in the daily deploy (report_only). The uptime check alerts when the saved list is missing or over 26 hours old. A hand run fails." }

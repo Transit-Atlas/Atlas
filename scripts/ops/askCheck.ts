@@ -51,11 +51,11 @@ const WRITTEN_FOR_HIM = /(?<!\baccording )\b(?:for|to|tell(?:s|ing)?|told|ask(?:
 /** CIV-7004: ...unless it goes on to give his answer ("Asked Ryan, who picked "1"") or his own rule ("No question for Ryan: his Dec 7 rule ("...")"). */
 const HE_ANSWERS = /\b(?:who|his|said|says|picked|picks|chose|answer(?:s|ed)?|repl(?:y|ies|ied)|wrote|typed|confirmed)\b/i;
 /**
- * CIV-6640: "Ryan's line" ("Ryan's new line:", "Ryan's final line is") is the line we wrote for him, unless it goes on to give his answer.
- * CIV-7300: only a draft's own words may sit in between, and the line must be what is quoted: a colon, "is" or the quote comes straight after
- * it, or our own note on when it goes to him ("once it's live:"). "Ryan's note on line colour: "..."" is his.
+ * CIV-6640: "Ryan's line" ("Ryan's draft line:", "Ryan's final line is") is the line we wrote for him, unless it goes on to give his answer.
+ * CIV-7300: only a draft's own words may sit in between, and the line must be what is quoted: a colon, "is" or the quote comes after it, with
+ * at most a short bracket first ("(draft)"), or our own note on when it goes to him ("once it's live:"). "Ryan's note on line colour: "..."" is his.
  */
-const HIS_LINE = /^Ryan['’]s[\s*]+(?:(?:new|final|one)[\s*-]+){0,2}line(?:[\s*]*[:"“]|[\s*]+is\b|,?[\s*]+once\b[^:"“]*:)/i;
+const HIS_LINE = /^Ryan['’]s[\s*]+(?:(?:new|final|one|draft(?:ed)?|suggested|proposed)[\s*-]+){0,2}line(?:[\s*]*\([^()"“]{1,40}\))?(?:[\s*]*[:"“]|[\s*]+is\b|,?[\s*]+once\b[^:"“]*:)/i;
 /** A line's text with every quote blanked to the same length, so a quoted label's full stop or words never count. */
 const unquoted = (line: string): string => line.replace(QUOTED, m => ' '.repeat(m.length));
 
@@ -125,6 +125,10 @@ export function newRecord(item: AskItem, branch: { name: string; commit: string;
   return { item: item.id, title: item.title, branch: branch.name, commit: branch.commit, patch: branch.patch, at, source, quotes, steps: STEPS.map(step => ({ step, saw: '' })), differences: [], noDifferences: false };
 }
 
+/** CIV-7310: a reviewer has written in it, so starting the check again would wipe what they saw. */
+export const hasAnswers = (r: AskRecord): boolean =>
+  r.noDifferences || r.differences.length > 0 || r.quotes.some(q => q.result || q.saw.trim() || q.replacedBy) || r.steps.some(s => s.saw.trim());
+
 /** Everything the record still lacks, in words; empty when it is complete. `patch` is the branch's visible change now. */
 export function recordProblems(record: AskRecord, patch: string, isOpen: (id: string) => boolean | null): string[] {
   const out: string[] = [];
@@ -132,6 +136,9 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
   // A record made before CIV-7004 can list a line we wrote for him. It isn't an ask, but the record still needs a real one.
   const { ours } = quotesNearHim(record.source);
   const asks = record.quotes.filter(q => !ours.includes(q.words));
+  // CIV-7314: a failed quote taken off the list, and written up as a difference with an open item, must not pass.
+  if (!record.quotes.length) out.push('it lists none of his words, and no ask in their place: run ask-check again');
+  for (const words of ryanQuotes(record.source)) if (!record.quotes.some(q => plain(q.words) === plain(words))) out.push(`his words are missing from the check: "${words}"`);
   if (record.quotes.length && !asks.length) out.push('its only quote is a line we wrote for Ryan, not his words: run ask-check again');
   for (const q of asks) {
     const his = `"${q.words}"`;
@@ -159,7 +166,7 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
 }
 
 /** The complete record's differences that are still open, as "what (CIV-1)". */
-export const stillOpen = (record: AskRecord): string[] =>
+export const stillOpen = (record: Pick<AskRecord, 'differences'>): string[] =>
   record.differences.flatMap(d => d.outcome && 'open' in d.outcome ? [`${d.what} (${d.outcome.open})`] : []);
 
 /** The check as a comment for the Linear item, so a difference never disappears with the chat that found it. */

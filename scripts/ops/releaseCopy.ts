@@ -1,0 +1,268 @@
+/**
+ * CIV-7613: one copy of a release's files, shared by every cloud job. On December 25, 44 jobs each read the same 14,000 or so
+ * MCP files again, 603,001 billed reads. A job keeps each release file it reads (cloud-job-share.sh hands them to later jobs
+ * as an artifact), and a later job answers from those instead of R2.
+ *
+ * A kept file is used only while R2's own listing gives that key the same ETag, and only if its bytes still hash to it. So a
+ * copy can't answer for another release, for a file rewritten since, or with bytes R2 never served. The ETag of a file sent in
+ * one piece is its MD5; one sent in several (100 MB and over) has no such check and is always read from R2.
+ */
+import { createHash } from 'node:crypto';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { listedHash, MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck.js';
+import { isPackFile, splitPaths } from '../../shared/mcpSplitStore.js';
+import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/paths.js';
+import type { StoredObject } from './cloudJobData.js';
+
+export const SHARED_FILES = 'cloud-job-release-files';
+/** Reads of one folder before its listing and the shared files are fetched: a job after a few files costs less without them. */
+export const LIST_AFTER = 25;
+/** The most earlier jobs' files one job fetches. */
+const MOST_PARTS = 8;
+/** A folder counts as covered with this share of its files at hand, so no more earlier jobs' files are fetched for it. */
+const COVERED = 0.98;
+/** The longest one read waits for the listing and earlier jobs' files before R2 answers it: MCP reads give up after 30 seconds. */
+export const WAIT_MS = 15_000;
+/** The longest a folder's reads wait between them. After that none waits until the files are there, so a hung fetch costs a job this once. */
+export const WAIT_ALL_MS = 90_000;
+/** How soon a listing that failed is tried again. */
+export const RETRY_MS = 30_000;
+/** Disk left for the job itself: with less free, nothing more is kept. */
+export const KEEP_FREE = 3e9;
+/** Unpacked size for each compressed byte of an earlier job's files, on the high side, for the room they need. */
+const UNPACKED = 12;
+
+/** Bytes that aren't what R2 says it holds: never served. */
+export class WrongBytes extends Error { override name = 'WrongBytes'; }
+/**
+ * A release's files were rewritten under the job, so what it reads now wouldn't match what it read before: no more is served, and
+ * cloud-job.sh fails the job. Reading only R2 from there on would mix old and new just the same.
+ */
+export class ReleaseChanged extends Error { override name = 'ReleaseChanged'; }
+/** An error in a word or two: the counts line goes in public files, where an address or a key name has no place. */
+const why = (error: unknown): string => String((error as { code?: unknown })?.code ?? (error as Error)?.name ?? 'error').replace(/[^\w-]/g, '').slice(0, 40);
+
+const FOLDERS = [releaseMcpPrefix, releaseAgenciesPrefix].map(folder => new RegExp(`^${folder('[^/]+')}(?=/)`));
+/** The release folder a key is in (its MCP files or its agencies' files): the only files kept. All are on the public address already. */
+export const releaseFolderOf = (key: string): string | null => FOLDERS.map(rule => rule.exec(key)?.[0]).find(Boolean) ?? null;
+
+/** An ETag that is the file's MD5; null for a file sent in several pieces. */
+const md5Of = (etag: string | null | undefined): string | null => listedHash({ size: null, etag: etag?.replace(/"/g, '') });
+
+export interface KeptFile extends StoredObject { file: string; size: number }
+interface Entry { key: string; md5: string; ContentType?: string; ContentEncoding?: string }
+/** An earlier job's files: `load` puts them in the folder it is given; `size` is what they take packed. */
+export interface Part { size: number; load(into: string): Promise<void> }
+
+export interface Listed { etag: string; written: number }
+
+export interface CopySource {
+  /** Holds `new` (what this job read) and `shared` (what earlier jobs did). */
+  dir: string;
+  /** Every key in a folder with its ETag and when it was last written, as R2 has it now. */
+  list(folder: string): Promise<Map<string, Listed>>;
+  /** When a file was last written; null when it isn't there. */
+  written(key: string): Promise<string | null>;
+  /** Earlier jobs' files, newest first. */
+  parts(): Promise<Part[]>;
+  /** Saves a whole file from R2. */
+  download(key: string, to: string): Promise<StoredObject>;
+  /** The live release's MCP folder: the one the morning deploy rebuilds. */
+  live(): Promise<string>;
+  /** Free disk, in bytes. */
+  room(): number;
+  now?(): number;
+  waitMs?: number;
+  waitAllMs?: number;
+}
+
+export function releaseCopy({ dir, list, written, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS }: CopySource) {
+  const own = join(dir, 'new'), shared = join(dir, 'shared');
+  for (const d of [own, shared]) mkdirSync(d, { recursive: true });
+  const index = new Map<string, KeptFile>(); // by key and MD5
+  const packs = new Map<string, KeptFile>(), pending = new Map<string, Promise<KeptFile | null>>(), checked = new Set<string>();
+  const at = (key: string, md5: string) => `${key}\n${md5}`;
+  let answered = 0, downloads = 0, loads = 0, stopped: string | null = null;
+  const problems = new Map<string, number>();
+  const problem = (text: string) => { problems.set(text, (problems.get(text) ?? 0) + 1); };
+
+  function readIndexes(from: string) {
+    for (const name of readdirSync(from).filter(n => /^index-.*\.jsonl$/.test(n))) {
+      for (const line of readFileSync(join(from, name), 'utf8').split('\n')) {
+        let e: Entry;
+        try { e = JSON.parse(line) as Entry; } catch { continue; } // the blank last line, or one cut short
+        const file = md5Of(e.md5) && join(from, e.md5);
+        if (!file || !releaseFolderOf(e.key) || !existsSync(file) || index.has(at(e.key, e.md5))) continue;
+        index.set(at(e.key, e.md5), { file, size: statSync(file).size, ETag: `"${e.md5}"`, ContentType: e.ContentType, ContentEncoding: e.ContentEncoding });
+      }
+    }
+  }
+
+  let waiting: Promise<Part[]> | null = null, turn: Promise<void> = Promise.resolve();
+  /** Fetches earlier jobs' files, newest first, until the folder is covered. One folder at a time. */
+  function cover(etags: Map<string, string>): Promise<void> {
+    turn = turn.then(async () => {
+      const left = await (waiting ??= parts().then(all => all.slice(0, MOST_PARTS)));
+      const covered = () => [...etags].filter(([key, etag]) => index.has(at(key, md5Of(etag) ?? ''))).length >= etags.size * COVERED;
+      while (left.length && !covered()) {
+        const part = left.shift()!;
+        if (room() < KEEP_FREE + part.size * (1 + UNPACKED)) { problem("no room for an earlier job's files"); continue; }
+        // Its own folder, so a later one never rewrites a file already checked.
+        const into = join(shared, String(loads++));
+        mkdirSync(into);
+        try {
+          await part.load(into);
+          readIndexes(into);
+        } catch (error) {
+          problem(`an earlier job's files not read (${why(error)})`);
+          rmSync(into, { recursive: true, force: true });
+        }
+      }
+    }).catch(error => problem(`earlier jobs' files not found (${why(error)})`));
+    return turn;
+  }
+
+  interface Folder {
+    reads: number; stamp?: string | null; checkedAt: number;
+    /** What this job has been given, by ETag. */
+    served: Map<string, string>;
+    /** The newest listing that arrived, the one being asked for, and when earlier jobs' files for it are at hand. */
+    now: Map<string, string> | null; listing: Promise<void> | null; ready: Promise<void>;
+    /** When this folder's reads began to wait; null while nothing is being waited for. */
+    waitingSince: number | null;
+  }
+  const folders = new Map<string, Folder>();
+  const folderAt = (folder: string): Folder => {
+    const f = folders.get(folder) ?? { reads: 0, checkedAt: 0, served: new Map(), now: null, listing: null, ready: Promise.resolve(), waitingSince: null };
+    folders.set(folder, f);
+    return f;
+  };
+  const REWRITTEN = "the release's files were rewritten while this job ran, so its figures would mix old and new files. Run it again";
+  const UNFINISHED = "a rebuild of the release's MCP files is under way or stopped before its end, so its files are part old and part new. Run it again once a rebuild has finished";
+
+  /** Asks R2 what the folder holds. Stops the job unless that is one whole build, and every file it was given is part of it. */
+  async function relist(folder: string, f: Folder): Promise<void> {
+    const stamp = await written(`${folder}/${splitPaths.manifest}`), files = await list(folder);
+    const etags = new Map([...files].map(([key, file]) => [key, file.etag]));
+    if ([...f.served].some(([key, etag]) => etags.get(key) !== etag)) stopped ??= REWRITTEN;
+    // A rebuild sends its manifest last (mcp/releaseMcpFiles.ts), so in the live release a file newer than that is from one
+    // that hasn't finished. An older release isn't rebuilt, and a rebuild that stopped on its last day says nothing now.
+    const manifest = files.get(`${folder}/${splitPaths.manifest}`)?.written;
+    if (manifest !== undefined && [...files.values()].some(file => file.written > manifest) && folder === await live()) stopped ??= UNFINISHED;
+    // Last, so a check that couldn't be finished is made again. A file given out meanwhile is held against the new listing in `saw`.
+    f.now = etags;
+    f.stamp = stamp;
+    if ([...f.served].some(([key, etag]) => etags.get(key) !== etag)) stopped ??= REWRITTEN;
+    if (!stopped) f.ready = cover(f.now);
+  }
+  /** Keeps the folder's listing current. Nothing is asked for a job after a few files. */
+  function refresh(folder: string, f: Folder, must = false): Promise<void> {
+    if (f.reads <= LIST_AFTER) return Promise.resolve();
+    if (f.listing) return f.listing;
+    if (!must && f.checkedAt && now() - f.checkedAt < MCP_FILE_CACHE_SECONDS * 1000) return Promise.resolve();
+    f.checkedAt = now();
+    // The morning deploy rewrites the live release's MCP files in place, its manifest last. So the manifest is asked for as
+    // often as the public address would refresh a file, and a newer one means a new listing.
+    return f.listing = (async () => {
+      if (!must && f.now && await written(`${folder}/${splitPaths.manifest}`) === f.stamp) return;
+      await relist(folder, f);
+    })().catch(error => {
+      problem(`a folder not listed (${why(error)}), so files rewritten meanwhile would not be noticed`);
+      f.checkedAt = now() - MCP_FILE_CACHE_SECONDS * 1000 + RETRY_MS;
+    }).finally(() => { f.listing = null; });
+  }
+  /** Waits for a folder's listing and files, within what one read and then all of them may: past that, R2 answers. */
+  async function soon(folder: string, f: Folder): Promise<void> {
+    const ready = refresh(folder, f).then(() => f.ready), since = f.waitingSince ??= now();
+    void ready.then(() => { f.waitingSince = null; });
+    const left = Math.min(waitMs, since + waitAllMs - now());
+    let timer: NodeJS.Timeout | undefined;
+    // Even with no time left, what is ready is used: a settled promise wins over any timer.
+    await Promise.race([ready, new Promise<void>(done => { timer = setTimeout(done, Math.max(0, left)); })]);
+    clearTimeout(timer);
+  }
+  /** Notes a file the job is about to be given. One that isn't as listed means files are being rewritten. */
+  async function saw(key: string, etag: string | null | undefined): Promise<void> {
+    const folder = releaseFolderOf(key), tag = etag?.replace(/"/g, '');
+    if (!folder || !tag || isPackFile(key)) return; // a pack's name is its content
+    const f = folderAt(folder), before = f.served.get(key);
+    if (before && before !== tag) stopped ??= REWRITTEN;
+    f.served.set(key, tag);
+    // With no listing yet, the first one checks everything given before it.
+    if (!stopped && f.now && f.now.get(key) !== tag) {
+      await refresh(folder, f, true);
+      if (f.now.get(key) !== tag) stopped ??= REWRITTEN;
+    }
+    if (stopped) throw new ReleaseChanged(stopped);
+  }
+
+  const intact = async (kept: KeptFile): Promise<boolean> => {
+    if (checked.has(kept.file)) return true;
+    const right = createHash('md5').update(await readFile(kept.file)).digest('hex') === md5Of(kept.ETag);
+    if (right) checked.add(kept.file);
+    return right;
+  };
+
+  /** One download, or null when its bytes aren't those R2 gave the ETag of. */
+  async function fetchOnce(key: string): Promise<KeptFile | null> {
+    const part = join(own, `${downloads++}.part`);
+    try {
+      const { ContentLength, ContentType, ContentEncoding, ETag } = await download(key, part), { size } = statSync(part), md5 = md5Of(ETag);
+      const kept: KeptFile = { file: part, size, ContentType, ContentEncoding, ETag };
+      if ((ContentLength !== undefined && size !== ContentLength) || (md5 && !await intact(kept))) { rmSync(part, { force: true }); return null; }
+      if (md5 && releaseFolderOf(key)) {
+        kept.file = join(own, md5);
+        renameSync(part, kept.file);
+        checked.add(kept.file);
+        index.set(at(key, md5), kept);
+        appendFileSync(join(own, 'index.jsonl'), `${JSON.stringify({ key, md5, ContentType, ContentEncoding } satisfies Entry)}\n`);
+      }
+      return kept;
+    } catch (error) { rmSync(part, { force: true }); throw error; }
+  }
+
+  async function find(key: string): Promise<KeptFile | null> {
+    if (stopped) throw new ReleaseChanged(stopped);
+    const mine = packs.get(key);
+    if (mine) return mine;
+    const folder = releaseFolderOf(key), f = folder && folderAt(folder);
+    if (f) {
+      f.reads++;
+      // The MCP asks for the manifest with a 5-second limit, so that one never waits.
+      if (key === `${folder}/${splitPaths.manifest}`) void refresh(folder, f); else await soon(folder, f);
+      if (stopped) throw new ReleaseChanged(stopped);
+    }
+    const md5 = md5Of(f && f.now?.get(key)), kept = md5 && index.get(at(key, md5));
+    let got = kept && await intact(kept).catch(() => false) ? kept : null;
+    if (got) answered++;
+    else {
+      if (room() < KEEP_FREE) { problem('no room to keep more files'); return null; }
+      got = await fetchOnce(key) ?? await fetchOnce(key);
+      if (!got) throw new WrongBytes('R2 sent other bytes than its ETag, twice');
+    }
+    await saw(key, got.ETag);
+    // A pack's name is its content (CIV-6257), so this job's own copy of one is good for as long as it runs.
+    if (isPackFile(key)) packs.set(key, got);
+    return got;
+  }
+
+  return {
+    /**
+     * A whole file, from the copy where R2 still has the same one, else from R2 and kept. Reads made together share one.
+     * Null when there's no room to keep it: the caller streams it from R2, and says so to `saw`.
+     */
+    file(key: string): Promise<KeptFile | null> {
+      let copy = pending.get(key);
+      if (!copy) {
+        copy = find(key).finally(() => pending.delete(key));
+        pending.set(key, copy);
+      }
+      return copy;
+    },
+    saw,
+    /** How many files came from the copy instead of R2, why the job must stop, and what went wrong. */
+    counts: () => ({ answered, stopped, problems: [...problems].map(([text, times]) => (times > 1 ? `${text}, ${times} times` : text)) }),
+  };
+}
