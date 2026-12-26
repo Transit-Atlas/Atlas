@@ -4,6 +4,7 @@ import { r2Get } from '../r2.js';
 import { COUNTRY_LAUNCH_FLAG } from '../countryLaunchGate.js';
 import { gateOverridesForRun, liveReleaseAgencies, releaseBaselineReader, type GateFlag, type GatePeer, type RegistryAgency } from '../releaseDiff.js';
 import { assertKnownFlags } from '../cliFlags.js';
+import type { AgencyIdNote } from '../leftOutAgencyIds.js';
 
 console.log(`  env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'}${isProductionPublicR2Bucket() ? ' [PRODUCTION]' : ' [non-prod]'})`);
 
@@ -32,6 +33,8 @@ export function setGateRegistry(registry: RegistryAgency[]): void {
 export const gateRunPeers: GatePeer[] = [];
 export const gateFlags: GateFlag[] = [];
 export const gateChecked: string[] = [];
+/** CIV-7321: agency ids that appeared or gained routes in a feed whose config leaves them out or doesn't name them, for the report. */
+export const agencyIdNotes: AgencyIdNote[] = [];
 // The baseline is the public release's copy, never a top-level file a failed run may have rewritten (CIV-522).
 export const readRefreshLive = releaseBaselineReader(r2Get);
 let listed: Promise<ReadonlySet<string>> | null = null;

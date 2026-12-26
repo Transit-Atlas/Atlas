@@ -1,0 +1,11 @@
+route_id,agency_id,route_short_name,route_long_name,route_desc,route_type,route_url,route_color,route_text_color
+2561,103,"Main Street","Trolley Route","serving Main Street, Ice Arena and Breckenridge Station",3,,FFA32B,0A0A0A
+2563,103,"Gold","Ski Hill Road","serving Peaks 7, 8 and F-Lot",3,,E79D29,000000
+2564,103,"Purple A","Purple Route A",Clockwise to Airport then downtown,3,,6C3B9F,FFFFFF
+2658,103,"Purple B","Purple Route B",Counterclockwise starting downtown then to Airport,3,,6C3B9F,FFFFFF
+3160,111,"Red","Free Skiier Parking",serving Free Skiier Parking and Breckenridge Station,3,,FF0000,FFFFFF
+3500,103,"Gray","Town Loop","serving Beaver Run, Warrior's Mark, City Market, Airport Road",3,,4D5258,FFFFFF
+5188,124,"UWM","Silver Route",serving Upper Warrior's Mark,3,,AFB9B7,0F0F0F
+5900,103,"Green","Hwy 9 and Vista Verde",serving Golf Course and Vista Verde,3,,1D7D43,000000
+6296,111,"Ice Exp","Ice Arena Express","serving Beaver Run, Village and Ice Arena",3,,FF36DD,FFFFFF
+6297,111,"Gold","Ski Hill Road","serving Breckenridge Station, F-Lot, Peaks 7 and 8",3,,E79D29,050505

@@ -93,11 +93,12 @@ describe('route card reads the stamped headline (CIV-3886)', () => {
     expect(stampedHeadline(g2, shownPeriod, { maxHeadway: Infinity, nightView: false, agencyFeatures: asFeatures(directions) })).toBeUndefined();
   });
 
-  it('a stamped null means the card has no Shared stretch line for the period', () => {
+  it('a stamped null reads the direction itself, as the hour chart does, so a release stamped before a rule keeps no line off (CIV-6775)', () => {
     const route = { routeShortName: '40', routeLongName: 'Elmvale', directions: fresh() };
     const { directions } = stampedWith(shownPeriod, () => null);
     const group = buildDirectionGroups({ ...route, directions }, shownPeriod).find(g => g.dirId === 1)!;
     expect(stampedHeadline(group, shownPeriod, { maxHeadway: Infinity, nightView: false, agencyFeatures: asFeatures(directions) })).toBeNull();
+    expect(card(directions, shownPeriod)!.shared!.headway).toBe(card(fresh(), shownPeriod)!.shared!.headway);
   });
 });
 

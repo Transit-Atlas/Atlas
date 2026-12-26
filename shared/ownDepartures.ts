@@ -17,6 +17,11 @@ export function ownDeparturesInPeriod(departuresByHour: Record<string, number>, 
   return n;
 }
 
+/** Whether people can board this row's buses at a stop: not where its trips only arrive, nor where every visit only lets people off. */
+export function rowBoardsAt(row: { arriveOnlyStops?: string[]; dropOffOnlyStops?: string[] }, stopId: string): boolean {
+  return !row.arriveOnlyStops?.includes(stopId) && !row.dropOffOnlyStops?.includes(stopId);
+}
+
 /** #2121: departures (minutes from midnight, past-midnight times allowed) per period, counted as ownDeparturesInPeriod counts hours. */
 export function departuresByPeriod(minutes: readonly number[], periods: readonly PeriodKey[]): Partial<Record<PeriodKey, number>> {
   const out: Partial<Record<PeriodKey, number>> = {};
