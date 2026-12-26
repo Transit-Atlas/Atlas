@@ -36,5 +36,5 @@ jobs:
         run: |
           a="$(npx tsx scripts/live/live-trip-record.ts agencies | cut -d, -f${{ matrix.n }})"
           D="$RUNNER_TEMP/live-data"; mkdir -p "$D"
-          LABEL="agency ${{ matrix.n }}" DAYS=7 THROUGH=2026-12-25 LIVE_DATA="$D" bash scripts/live/live-trip-record.sh "$a" || true
-          node scripts/research/civ5823/why.mjs "agency ${{ matrix.n }}" "$D/review" "$a"
+          LABEL="agency ${{ matrix.n }}" DAYS=7 LIVE_DATA="$D" bash scripts/live/live-trip-record.sh "$a" || true
+          node scripts/research/civ5823/why.mjs "agency ${{ matrix.n }}" "$D/review" "$a" "$D"
