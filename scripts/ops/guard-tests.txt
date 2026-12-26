@@ -602,3 +602,4 @@ pipeline/__tests__/rebuildWeekdayCheck-7290.test.ts
 scripts/__tests__/testsReading-7198.test.ts
 scripts/__tests__/dryRunFiles-7328.test.ts
 scripts/__tests__/releaseCopy-7613.test.ts
+scripts/__tests__/workersReadBucket-7529.test.ts

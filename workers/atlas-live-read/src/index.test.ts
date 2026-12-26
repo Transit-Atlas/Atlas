@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from './index';
 import { liveCloudServes, liveCloudServesVehicles, RECORDER_SLUGS } from '../../../shared/liveAccess';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../../shared/liveContract';
 import { LIVE_POLLING_ROUTES } from '../../../shared/livePollingConfig';
 import { agencyShows } from '../../../shared/agencyShows';
+import { agencyNames } from '../../../shared/agencyName';
+import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../../../shared/artifactSchema';
+import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../../shared/rules/paths';
 import { LIVE_READ_ANALYSIS_ONLY, LIVE_READ_NOT_RECORDED } from '../../../shared/liveWording';
 
 // CIV-2914 (manager's condition, CIV-1716): the public Live reader never serves an analysis-only agency, whatever its
@@ -87,5 +90,25 @@ describe('the deploy parity check (CIV-3658)', () => {
     const workflow = readFileSync(new URL('../../../.github/workflows/vercel-daily-deploy.yml', import.meta.url), 'utf8');
     expect(workflow.match(/^\s*LIVE_READ_URL:\s*(\S+)\s*$/m)?.[1]).toBe(LIVE_CLOUD_ORIGIN);
     expect(workflow).toContain('--var "BUILD_SHA:$BUILD_SHA"');
+  });
+});
+
+describe('agency names come from the bucket (CIV-7529)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  it('names the agency when our public data address refuses the Worker, and never asks there', async () => {
+    const outside = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('challenge', { status: 403 }));
+    const mcp = releaseMcpPrefix('release-a');
+    const files: Record<string, unknown> = {
+      [RELEASE_POINTER_KEY]: { releaseId: 'release-a', pmtilesKey: 'a', overviewPmtilesKey: 'b', agencyPrefix: 'c', routeArtifactSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, tileRulesVersion: TILE_RULES_VERSION },
+      [`${mcp}/manifest.json`]: { releaseId: 'release-a', builtAt: '2026-12-25T00:00:00Z', agencies: ['ttc'] },
+      [`${mcp}/catalog.json`]: [{ slug: 'ttc', name: 'Toronto Transit Commission' }],
+    };
+    const ATLAS_DATA = { get: async (key: string) => (key in files ? { body: JSON.stringify(files[key]) } : null) };
+    const none = { get: async () => null, list: async () => ({ objects: [] }) };
+    const res = await worker.fetch(new Request('https://x.test/live/dashboard?agency=ttc&route=5_5'), { LIVE_ARCHIVE: none, MCP_LIVE: none, ATLAS_DATA } as never);
+    const { name } = agencyNames('Toronto Transit Commission');
+    expect(name).not.toBe('ttc');
+    expect(await res.json()).toEqual({ status: 'unknown_route', reason: `Live has no analysis for ${name} route 5_5.` });
+    expect(outside).not.toHaveBeenCalled();
   });
 });
