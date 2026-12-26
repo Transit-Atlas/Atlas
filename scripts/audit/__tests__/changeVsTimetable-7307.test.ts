@@ -78,6 +78,9 @@ describe('closer, the same or further', () => {
   it('never counts a line it cannot judge as fine', () => {
     expect(compare('every 30 min', 'every so often')).toEqual({ change: 'notChecked', note: 'new words: words the check cannot read', lost: true });
     expect(compare('every 10 min', 'every 12 min', { stop: null }).change).toBe('notChecked');
+    // The old words can't be judged, but the new ones can: a wrong count behind "Irregular" is named.
+    expect(compare('every so often', 'every 10 min')).toMatchObject({ change: 'notChecked', note: 'old words: words the check cannot read; the new words agree' });
+    expect(compare('every so often', 'every 30 min')).toMatchObject({ change: 'notChecked', note: 'old words: words the check cannot read; the new words disagree' });
     expect(compareLines(timetable, line('every 10 min'), line('every 10 min', { stop: 'C' }))).toMatchObject({ change: 'notChecked' });
   });
 });

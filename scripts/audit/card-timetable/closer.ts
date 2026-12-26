@@ -159,7 +159,8 @@ function compareOnce(t: AgencyTimetable, before: CardLine | null, after: CardLin
     return buses === 'no' ? out('closer', 'a line was removed where no bus runs', true) : out('notChecked', "a line was removed, and whether buses run there can't be told", true);
   }
   if (agreed && saysNothing(after.words)) return out('further', 'agreed before, and now says nothing or cannot be read', true);
-  if (typeof a === 'string') return out('notChecked', `old words: ${a}`);
+  // Whether it got closer can't be told, but the new words can still be wrong: the report says which.
+  if (typeof a === 'string') return out('notChecked', `old words: ${a}${b && typeof b !== 'string' ? `; the new words ${b.agrees ? 'agree' : 'disagree'}` : ''}`);
   if (typeof b === 'string') return out('notChecked', `new words: ${b}`, judged);
   if (!a) return b!.agrees ? out('closer', 'a new line that agrees') : out('further', 'a new line that disagrees');
   if (a.agrees !== b!.agrees) return b!.agrees ? out('closer', 'now agrees') : out('further', 'no longer agrees');
