@@ -37,6 +37,18 @@ describe('route_history names schedules read the older way (#1515)', () => {
     expect(h.olderReading).toContain("Atlas can't compare any schedule listed here with today's");
   });
 
+  // Strategy, December 26: re-read saves hold the map's grade too, so the figure note excepts only the one-direction ones.
+  it("figureNote's exception names only the saves holding one direction's own wait (CIV-6126)", async () => {
+    const read = async (slug: string) => (await routeHistory({ slug, name: 'Brampton Transit' } as never, '1', 'Weekday') as { oneDirection?: string }).oneDirection;
+    expect([await read('older'), await read('reread'), await read('v2only')]).toEqual(['Dec 2026', undefined, undefined]);
+    expect(MCP_ANSWER_NOTES.historyFigure('Grade.', 'Dec 2026')).toContain("Grade. Except Dec 2026: each figure there is one direction's own wait.");
+    expect(MCP_ANSWER_NOTES.historyFigure('Grade.', '')).not.toContain('Except');
+  });
+
+  it('puts what can\'t be compared straight after the list (CIV-6126)', () => {
+    expect(MCP_ANSWER_NOTES.historyOlderReading('Dec 2025', '', '')).toMatch(/^These schedules were read the older way: Dec 2025\. Atlas can't compare any schedule listed here/);
+  });
+
   it('names the schedules that do compare with today, and only where there are some (CIV-6126)', () => {
     // CDTA 10 with six years read again: without this, an assistant refused 2020 against today because the newest save was listed.
     expect(MCP_ANSWER_NOTES.historyOlderReading('Sep 2018, Nov 2026', '', 'Oct 2020, Oct 2025')).toContain("The schedules not listed here (Oct 2020, Oct 2025) can be compared with today's");

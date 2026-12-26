@@ -2,10 +2,10 @@ ok: true
 {
  "agency": "Petaluma Transit",
  "day": "Weekday",
- "figureNote": "Each figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait route_frequency gives. Except the schedules named as read the older way. The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's answer does.",
+ "figureNote": "Each figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait route_frequency gives. The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's answer does.",
  "route": "2",
  "name": "02 N. Mcdowell",
- "olderReading": "These schedules were read the older way: Jun 2023, 2026. Say so beside any of their figures you give. Atlas can't compare any schedule listed here with today's, or with one that isn't listed here. Asked whether service changed between them, say that first, give the figures, and don't say that any part of the day became more or less frequent. To compare two schedules listed here, call this tool again with from_date and to_date: it says whether they can be compared. Where the newest is one of them, today's row gives the map's figure for the current schedule: give that as today's figure.",
+ "olderReading": "These schedules were read the older way: Jun 2023, 2026. Atlas can't compare any schedule listed here with today's, or with one that isn't listed here. Say so beside any of their figures you give. Asked whether service changed between them, say that first, give the figures, and don't say that any part of the day became more or less frequent. To compare two schedules listed here, call this tool again with from_date and to_date: it says whether they can be compared. Where the newest is one of them, today's row gives the map's figure for the current schedule: give that as today's figure.",
  "schedules": [
   {
    "schedule": "Jun 2023",
