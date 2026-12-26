@@ -3,7 +3,7 @@
  * route_now, Speed, trip time and headways all take their stop times from here; only which of the three each reads differs.
  */
 import { SEGMENT_DEFAULTS, stopPassages, type Pattern, type Projected, type StopPassage } from './segmentProjection.js';
-import { HOLD_DEFAULTS, detectHolds, detectStandStills, type HoldEvent, type StandStill } from './segmentHolds.js';
+import { HOLD_DEFAULTS, detectHolds, detectStandStills, type HoldEvent } from './segmentHolds.js';
 
 /** The departure moment: the vehicle is this far past the stop. */
 export const DEPARTURE_OFFSET_M = 25;
@@ -44,41 +44,41 @@ function once<T>(make: () => T): () => T {
  * CIV-7262 (#2291): a bus that pulls in and parks a little past its line's first stop crosses the departure point before it waits,
  * so its wait counted as part of the trip and an on-time start read early. Where it stood still there (Live's own limits for a stand,
  * HOLD_DEFAULTS), it left when it moved DEPARTURE_OFFSET_M on from the last place it stood; until it is seen there, it hasn't left.
- * A bus that stood at the stop itself first (two reports in a row in one place) keeps its crossing, early or not, whatever it does
- * next: standing further on can be a red light (Strategy, 2026-12-26). First stop only, for the same reason.
+ * A bus that stood at the stop itself (two reports in a row in one place) left when it crossed that point after its last stand there,
+ * early or not: standing further on can be a red light (Strategy, 2026-12-26). First stop only, for the same reason.
  */
 function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: Pattern, offsetM: number, maxPerpM: number): StopPassage[][] {
   const first = pattern.stops[0];
   if (!first || !legs.some(l => l[0]?.stopId === first.stopId)) return legs;
   const near = (along: number) => Math.abs(along - first.along) <= HOLD_DEFAULTS.nearM;
-  // Study only: START_FIX=60, near or 60near times the readings kept for CIV-7581: a wait from 60 seconds, a stop under 25 m on as still waiting, or both.
-  const study = process.env.START_FIX ?? '1', stillNear = study.endsWith('near');
-  const waits = detectStandStills(projected, pattern, { ...HOLD_DEFAULTS, ...(study.startsWith('60') ? { minSec: 60 } : {}), maxPerpM }).filter(w => w.stopId === first.stopId && near(w.along));
-  if (!waits.length) return legs;
   const pts = projected.filter(p => p.perpM <= maxPerpM);
-  const atStop = (along: number) => near(along) && along < first.along + offsetM;
-  const stoodBefore = (crossed: number, waitedAt = Infinity) => pts.some((p, i) => {
-    const q = pts[i + 1];
-    return q != null && q.t <= crossed && (!stillNear || waitedAt - q.along >= offsetM) && atStop(p.along) && atStop(q.along)
-      && Math.abs(q.along - p.along) <= HOLD_DEFAULTS.stillM && q.t - p.t <= HOLD_DEFAULTS.maxGapSec;
+  const atStop = (p: Projected) => near(p.along) && p.along < first.along + offsetM;
+  /** The report that ends each stand at the stop itself: the second of two in a row in one place. */
+  const stands = pts.filter((q, i) => {
+    const p = pts[i - 1];
+    return p != null && atStop(p) && atStop(q) && Math.abs(q.along - p.along) <= HOLD_DEFAULTS.stillM && q.t - p.t <= HOLD_DEFAULTS.maxGapSec;
   });
-  /** When it had moved `offsetM` on from the stop, or from where it stood past it; null: not seen there. One report away and back is a bad position, not a move. */
-  const movedOff = (wait: StandStill): number | null => {
-    const stoodAt = pts.findLast(p => p.t <= wait.end)!.along, out = (atStop(stoodAt) ? first.along : stoodAt) + offsetM;
-    const past = (p: Projected | undefined) => p != null && p.along >= out;
-    const on = pts.findIndex((p, i) => p.t > wait.end && past(p) && (!pts[i + 1] || past(pts[i + 1])));
+  // Study only: START_FIX=60, near or 60near times the readings kept for CIV-7581: a wait from 60 seconds, a stop under 25 m on as still waiting, or both.
+  const study = process.env.START_FIX ?? '1';
+  const parked = detectStandStills(projected, pattern, { ...HOLD_DEFAULTS, ...(study.startsWith('60') ? { minSec: 60 } : {}), maxPerpM }).filter(w => w.stopId === first.stopId && near(w.along))
+    .map(w => ({ start: w.start, last: pts.findLast(p => p.t <= w.end)! })).filter(w => !atStop(w.last));
+  /** When it was `offsetM` past `from`, after `stood`; null: not seen there. One report away and back is a bad position, not a move. */
+  const movedOff = (stood: number, from: number): number | null => {
+    const out = from + offsetM, past = (p: Projected | undefined) => p != null && p.along >= out;
+    const on = pts.findIndex((p, i) => p.t > stood && past(p) && (!pts[i + 1] || past(pts[i + 1])));
     if (on < 0) return null;
     const a = pts[on - 1], b = pts[on];
-    return b.t - a.t <= SEGMENT_DEFAULTS.maxBracketGapSec ? a.t + Math.max(0, (out - a.along) / (b.along - a.along)) * (b.t - a.t) : wait.end;
+    return b.t - a.t <= SEGMENT_DEFAULTS.maxBracketGapSec ? a.t + Math.max(0, (out - a.along) / (b.along - a.along)) * (b.t - a.t) : stood;
   };
   return legs.map(leg => {
     const [start, next] = leg;
-    if (start?.stopId !== first.stopId || (!stillNear && stoodBefore(start.t))) return leg;
+    if (start?.stopId !== first.stopId) return leg;
     // Until it is out of the stop's reach: a later pass of the same place (a loop) is not this wait. One report away and back is a bad position.
     const gone = pts.find((p, i) => p.t > start.t && !near(p.along) && !(pts[i + 1] && near(pts[i + 1].along)))?.t ?? Infinity;
-    const wait = waits.filter(w => w.end > start.t && w.start < gone).at(-1);
-    if (!wait || (stillNear && stoodBefore(start.t, pts.findLast(p => p.t <= wait.end)!.along))) return leg;
-    const t = movedOff(wait);
+    const later = parked.findLast(w => w.last.t > start.t && w.start < gone), last = stands.findLast(q => q.t < gone);
+    const stand = study.endsWith('near') && last && later && later.last.t > last.t && later.last.along - last.along < offsetM ? undefined : last, wait = stand ? undefined : later;
+    if (stand ? stand.t <= start.t : !wait) return leg;
+    const t = stand ? movedOff(stand.t, first.along) : movedOff(wait!.last.t, wait!.last.along);
     if (t == null) return next ? leg : leg.slice(1);
     return t > start.t && (!next || t < next.t) ? [{ ...start, t }, ...leg.slice(1)] : leg;
   });

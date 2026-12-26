@@ -108,11 +108,15 @@ for (const [name, list] of [['a second wait 25 to 100 m on and under 2 minutes',
   const { n, k } = goBack(fixed, list, reader()), all = n.early + n.on_time + n.late;
   say(`narrower fix, ${name}: ${list.length} starts go back to today's time, ${k} of them in the table; early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(2)}%), late ${n.late}; against ${sh.asBuilt.toFixed(2)}% as built`);
 }
-// Strategy, 2026-12-26: a bus that stood at its stop first (two reports in a row in one place before the 25 m point) keeps today's time. Read here from the
-// reports alone, apart from the fix's own code. Must be 0.
-export const stoodAtStop = r => { const v = r.pts.filter(p => p[2] <= SEGMENT_DEFAULTS.maxPerpM && p[0] <= r.o), at = x => Math.abs(x) <= HOLD_DEFAULTS.nearM && x < 25; return v.some((p, i) => v[i + 1] && at(p[1]) && at(v[i + 1][1]) && Math.abs(v[i + 1][1] - p[1]) <= HOLD_DEFAULTS.stillM && v[i + 1][0] - p[0] <= HOLD_DEFAULTS.maxGapSec); };
-if (!stoodAtStop({ o: 200, pts: bus([0, 10], [60, 10], [120, 10], [180, 10], [240, 34], [300, 34]) }) || stoodAtStop({ o: 38, pts: bus([0, 0], [60, 40], [120, 40]) }) || stoodAtStop({ o: 90, pts: bus([0, -400], [60, 0], [120, 50]) })) { say('stopped: a made-up stand reads wrong'); process.exit(1); }
-say(`stood at the stop first and still moved by the fix (must be 0): ${changed.filter(stoodAtStop).length}; by the last count's looser test (within 25 m of the stop for a minute, still or not) ${changed.filter(r => wait(r.pts, r.n) && stoodFirst(r)).length}`);
+// Strategy, 2026-12-26: a bus that stood at its stop first (two reports in a row in one place before the 25 m point) keeps today's time; must be 0. Apart from
+// that, one that stood there again before it went out of the stop's reach is still waiting, and starts when it last left. Read here from the reports alone.
+const standsOf = r => { const v = r.pts.filter(p => p[2] <= SEGMENT_DEFAULTS.maxPerpM), near = x => Math.abs(x) <= HOLD_DEFAULTS.nearM, at = x => near(x) && x < 25; const gone = v.find((p, i) => p[0] > r.o && !near(p[1]) && !(v[i + 1] && near(v[i + 1][1])))?.[0] ?? Infinity; return v.filter((q, i) => i > 0 && q[0] < gone && at(v[i - 1][1]) && at(q[1]) && Math.abs(q[1] - v[i - 1][1]) <= HOLD_DEFAULTS.stillM && q[0] - v[i - 1][0] <= HOLD_DEFAULTS.maxGapSec).map(q => q[0]); };
+export const stoodAtStop = r => standsOf(r).some(t => t <= r.o), stoodAgain = r => standsOf(r).some(t => t > r.o);
+{ const A = { o: 200, pts: bus([0, 10], [60, 10], [120, 10], [180, 10], [240, 34], [300, 34]) }, B = { o: 38, pts: bus([0, 0], [60, 40], [120, 40]) }, C = { o: 90, pts: bus([0, 0], [60, 0], [120, 50], [180, 0], [240, 0], [360, 600]) }, D = { o: 67, pts: bus([0, 0], [60, 0], [120, 200], [180, 200], [240, 0], [300, 0]) };
+  if ([A, B, C, D].map(r => `${+stoodAtStop(r)}${+stoodAgain(r)}`).join() !== '10,00,11,10') { say('stopped: a made-up stand reads wrong'); process.exit(1); } }
+const stay = changed.filter(r => stoodAtStop(r) && !stoodAgain(r)), again = changed.filter(stoodAgain);
+say(`stood at the stop first and still moved by the fix (must be 0): ${stay.length}`);
+say(`came back and stood at the stop again, so timed from the last time it left: ${again.length}; stood there before it first pulled out ${again.filter(stoodAtStop).length}; early to on time ${again.filter(r => r.due != null && kind(r.o, r.due) === 'early' && kind(r.n, r.due) === 'on_time').length}; against the reports ${tally(again, verdict)}`);
 say(`too late: ${changed.filter(r => verdict(r) === 'too late').length} of ${changed.length}`);
 say(`early to on time ${rows.filter(r => r.due != null && kind(r.o, r.due) === 'early' && kind(r.n, r.due) === 'on_time').length}`);
 // For CIV-7581 only: the shares with a wait from 60 seconds, with a stop under 25 m on read as still waiting, and with both.
@@ -154,6 +158,7 @@ const nums = (x, path = '', out = new Map()) => { if (typeof x === 'number') out
 const size = {};
 let speedDiff = 0;
 for (const f of speed) { if (!existsSync(`${o1}/${f}`)) { speedDiff++; continue; } const a = read(`${o0}/${f}`), b = read(`${o1}/${f}`); if (same(a, b)) continue; speedDiff++; const A = nums(a), B = nums(b); for (const [k, v] of A) { const w = B.get(k); if (w == null || w === v) continue; const name = k.split('/').filter(x => x && !/^\d+$/.test(x)).at(-1).replace(/[^A-Za-z]/g, ''); const s = size[name] ??= { changed: 0, biggest: 0 }; s.changed++; s.biggest = Math.max(s.biggest, Math.round(100 * Math.abs(w - v) / (Math.abs(v) || 1)) / 100); } }
+{ const list = []; for (const f of speed) { if (!existsSync(`${o1}/${f}`)) continue; const A = nums(read(`${o0}/${f}`)), B = nums(read(`${o1}/${f}`)); for (const [k, v] of A) { const w = B.get(k); if (w != null && w !== v) list.push([k.split('/').filter(x => x && !/^\d+$/.test(x)).at(-1).replace(/[^A-Za-z]/g, ''), v, w]); } } list.sort((a, b) => Math.abs(b[2] - b[1]) / (Math.abs(b[1]) || 1) - Math.abs(a[2] - a[1]) / (Math.abs(a[1]) || 1)); say(`Speed figures that change: ${list.length}; the five largest by share: ${JSON.stringify(list.slice(0, 5))}`); }
 say(`Speed files: ${speed.length} read, ${speedDiff} differ; figures that change and the largest share: ${JSON.stringify(size)}`);
 const keys = {};
 const seg = readdirSync(o0).filter(f => f.endsWith('-segments.json'));
