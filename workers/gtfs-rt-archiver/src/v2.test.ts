@@ -321,6 +321,31 @@ describe('one file per slot for every agency (CIV-7607)', () => {
     expect(b.puts).toHaveLength(1);
   });
 
+  it('saves no file when every feed fails, so a build that reads nothing never looks like it records', async () => {
+    const down = async () => new Response('', { status: 404 });
+    answer({ hamilton: down, ttc: down, drt: down });
+    const b = kept();
+    expect((await run(b, FROM)).every(r => r.status === 'rejected')).toBe(true);
+    expect(b.puts).toEqual([]);
+  });
+
+  it('still saves a file that names them when every feed is late', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const land: (() => void)[] = [];
+      const slow = () => new Promise<Response>(resolve => { land.push(() => resolve(new Response(new Uint8Array(fixturePositions()).buffer, { status: 200 }))); });
+      answer({ hamilton: slow, ttc: slow, drt: slow });
+      const b = kept(), done = run(b, FROM);
+      await vi.advanceTimersByTimeAsync(LIVE_SLOT_FILE_WAIT_MS);
+      const file = readSlotFile(b.files.get(slotFileKey(FROM))!);
+      expect([file.bodies.size, [...file.late].sort(), file.failed]).toEqual([0, ['drt', 'hamilton', 'ttc'], []]);
+      land.forEach(f => f());
+      vi.useRealTimers();
+      await done;
+      expect(b.puts.slice(1).sort()).toEqual(feeds.map(f => liveSlotKey(f.slug, FROM)).sort());
+    } finally { vi.useRealTimers(); }
+  });
+
   it('a slow agency gets its own file, and the slot\'s file goes without it after the wait', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     // Gzip runs outside the faked clock: let it finish.

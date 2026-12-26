@@ -184,6 +184,8 @@ function slotWriter(env: V2Env, slot: number, waitMs: number, out: RecorderLog):
     if (closed) return;
     closed = true;
     clearTimeout(timer);
+    // Every feed failed: no file, as before, so a build that can read nothing doesn't look like one that records (the deploy check).
+    if (!bodies.size && !waiting.size) { done(); return; }
     const key = slotFileKey(slot), file = slotFile(slot, bodies, [...waiting], failed);
     const put = () => env.BUCKET.put(key, file, { httpMetadata: { contentType: 'application/octet-stream' } });
     put().catch(put).then(() => { out.log(`${key}: ${bodies.size} agencies (${file.byteLength} B)${waiting.size ? `, late: ${[...waiting].join(', ')}` : ''}`); done(); },
