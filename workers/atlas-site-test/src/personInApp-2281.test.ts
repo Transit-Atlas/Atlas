@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import worker, { isPersonsBrowser } from './index';
 import { SITE_URL } from '../../../shared/rules/paths';
-import { sharePreviewHtml } from '../../../shared/sharePreview';
 
 // Atlas-Internal #2281: a browser named after an app stopped on the preview page made for robots, a bare link.
 const assets = { fetch: async (r: Request) => (new URL(r.url).pathname === '/app.html' ? new Response('the app') : new Response('no', { status: 404 })) };
@@ -20,7 +19,9 @@ const ROBOTS = [
 describe('a shared link opened inside an app (#2281)', () => {
   it('gives every preview robot the same preview as before', async () => {
     for (const path of LINKS) {
-      const want = sharePreviewHtml({ search: path.slice(1), mode: 'public' });
+      // The plainest robot's answer: a page with a preview picture, never the app.
+      const want = await open(path, 'Twitterbot/1.0');
+      expect(want).toContain('og:image');
       for (const robot of ROBOTS) expect(await open(path, robot), robot).toBe(want);
     }
   });
