@@ -33,6 +33,7 @@ mcp/cutNotes-5508.test.ts
 mcp/directionFirst-1576.test.ts
 mcp/directionLast-1595.test.ts
 mcp/docsMethods.test.ts
+mcp/dryRunListings-7619.test.ts
 mcp/emptyReasons-5509.test.ts
 mcp/endsAfter-5536.test.ts
 mcp/historyTwoDates-4791.test.ts
@@ -67,6 +68,7 @@ mcp/routesByHoursFirst-2284.test.ts
 mcp/scheduleFirst-5967.test.ts
 mcp/schemaArgs-5507.test.ts
 mcp/serverTools-4239.test.ts
+mcp/settledWords-7412.test.ts
 mcp/spokaneDemoFindings-1849.test.ts
 mcp/spokaneLiveLink-5878.test.ts
 mcp/stampedVersion-5152.test.ts
@@ -130,6 +132,7 @@ pipeline/__tests__/pipelineCopies-5345.test.ts
 pipeline/__tests__/pmtilesFeatureOrder-5690.test.ts
 pipeline/__tests__/pooled-headline-guard-1534.test.ts
 pipeline/__tests__/processStages-6459.test.ts
+pipeline/__tests__/publishDataRelease.test.ts
 pipeline/__tests__/r2ClientGuard.test.ts
 pipeline/__tests__/r2NoWrite-4139.test.ts
 pipeline/__tests__/rebuildKeepsNoTrip-5184.test.ts
@@ -155,6 +158,7 @@ scripts/__tests__/agencyLinkCheck.test.ts
 scripts/__tests__/apiSpendRecordAction-6105.test.ts
 scripts/__tests__/aptSkipsMicrosoftSource.test.ts
 scripts/__tests__/askCheck-6029.test.ts
+scripts/__tests__/askCheckShort-7314.test.ts
 scripts/__tests__/atlasMcp.test.ts
 scripts/__tests__/batchCheckWorkflow.test.ts
 scripts/__tests__/botPrStub-6044.test.ts
@@ -166,8 +170,6 @@ scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/cliArg-5655.test.ts
 scripts/__tests__/cloudJob-6880.test.ts
 scripts/__tests__/configKeysClassified-5468.test.ts
-scripts/__tests__/coverageGridImports-5504.test.ts
-scripts/__tests__/coverageGridWorkflow.test.ts
 scripts/__tests__/csvQuotedComma-5673.test.ts
 scripts/__tests__/dailyCloudflareSite-6010.test.ts
 scripts/__tests__/dailyDeployCron.test.ts
@@ -227,7 +229,9 @@ scripts/__tests__/mcpReleaseStudioFiles.test.ts
 scripts/__tests__/mcpScheduleEndEveryTool.test.ts
 scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
+scripts/__tests__/mergeInternalFault-7623.test.ts
 scripts/__tests__/mergeLock-6662.test.ts
+scripts/__tests__/mergeCheckSettings-7622.test.ts
 scripts/__tests__/mergeReady.test.ts
 scripts/__tests__/mergeRestGroups-7390.test.ts
 scripts/__tests__/mergeTimeoutRerun-7390.test.ts
@@ -238,6 +242,7 @@ scripts/__tests__/onDemandByHand-7509.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
 scripts/__tests__/periodWordCopies.test.ts
+scripts/__tests__/populationStudyReads-5836.test.ts
 scripts/__tests__/prFreshBase-5672.test.ts
 scripts/__tests__/prerenderLiveSummary.test.ts
 scripts/__tests__/publicDataUrl-5661.test.ts
@@ -247,6 +252,7 @@ scripts/__tests__/quietFailures-6236.test.ts
 scripts/__tests__/quietSteps-6236.test.ts
 scripts/__tests__/r2Inventory-5833.test.ts
 scripts/__tests__/r2OpsCheck-6370.test.ts
+scripts/__tests__/ranDirectly-7553.test.ts
 scripts/__tests__/readingParity.test.ts
 scripts/__tests__/rebuildResumeCheck.test.ts
 scripts/__tests__/rebuildWorkflowFailures.test.ts
@@ -257,7 +263,7 @@ scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/reviewPictureScale-6367.test.ts
 scripts/__tests__/routeDayCounts-6432.test.ts
 scripts/__tests__/routeNameGuard.test.ts
-scripts/__tests__/ruleScope-7185.test.ts
+scripts/__tests__/ruleStatus-7396.test.ts
 scripts/__tests__/scheduleWatch-6347.test.ts
 scripts/__tests__/scheduledJobs-6370.test.ts
 scripts/__tests__/scriptCopiesParity.test.ts
@@ -448,6 +454,7 @@ src/components/Interval/map/__tests__/lineWidthGuard.test.ts
 src/components/Interval/map/__tests__/liveContextFilter.test.ts
 src/components/Interval/map/__tests__/mapPointerGuard-5734.test.ts
 src/components/Interval/map/__tests__/mapViewOwner.test.ts
+src/components/Interval/map/__tests__/reducedMotionFly-7391.test.ts
 src/components/Interval/map/__tests__/routeFraming.test.ts
 src/components/Interval/map/__tests__/routeLineFadeGuard.test.ts
 src/components/Interval/map/__tests__/routeLineWidth-4919.test.ts
@@ -478,6 +485,7 @@ src/components/ui/__tests__/hoverTransition-4920.test.ts
 src/components/ui/__tests__/hoverTransitionSweep-4966.test.ts
 src/components/ui/__tests__/inlineList.test.tsx
 src/components/ui/__tests__/leftPanelTop-5996.test.ts
+src/components/ui/__tests__/loadAnnouncement-7391.test.tsx
 src/components/ui/__tests__/pageLoadLook-6163.test.ts
 src/components/ui/__tests__/pageShellHeader.test.tsx
 src/components/ui/__tests__/pillLabelValue-5798.test.tsx
@@ -593,8 +601,10 @@ mcp/unrecordedRoute-7150.test.ts
 scripts/__tests__/liveCurrentSurface-6738.test.ts
 scripts/__tests__/liveReleaseLine-7431.test.ts
 mcp/fieldNamesInText-5525.test.ts
+mcp/packFolder-6257.test.ts
 scripts/__tests__/liveTimetableChange-2275.test.ts
 pipeline/__tests__/rebuildWeekdayCheck-7290.test.ts
 scripts/__tests__/testsReading-7198.test.ts
 scripts/__tests__/dryRunFiles-7328.test.ts
 scripts/__tests__/releaseCopy-7613.test.ts
+scripts/__tests__/workersReadBucket-7529.test.ts

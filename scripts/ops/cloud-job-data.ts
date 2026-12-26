@@ -22,13 +22,16 @@ import '../../pipeline/loadEnv.js';
 import { getR2Client, publicBucketName, r2ListObjects, withR2Retries } from '../../pipeline/r2.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../shared/rules/paths.js';
 import { jobReadsText, keptPart, packPart, publicDataAnswer, publicDataKey } from './cloudJobData.js';
-import { type Part, ReleaseChanged, releaseCopy, releaseFolderOf, SHARED_FILES } from './releaseCopy.js';
+import { isDiskError, type Part, ReleaseChanged, releaseCopy, releaseFolderOf, SHARED_FILES, statusOf, why } from './releaseCopy.js';
 
 const port = Number(process.argv[2]);
 if (!Number.isInteger(port) || port < 1024) { console.error('Usage: cloud-job-data.ts <port> [folder]'); process.exit(2); }
 const client = getR2Client(), bucket = publicBucketName(), run = promisify(execFile);
 let reads = 0, lists = 0; // each one R2 bills, a retry or a missing file included
-const get = (key: string, range?: string) => withR2Retries(() => { reads++; return client.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: range })); });
+const getOnce = (key: string, range?: string) => { reads++; return client.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: range })); };
+const get = (key: string, range?: string) => withR2Retries(() => getOnce(key, range));
+/** The reads the job was refused, each file with why: said with the counts, since this server's own log isn't kept. */
+const failed: Array<[key: string, why: string]> = [];
 
 /** The longest one step of fetching an earlier job's files may take; reads don't wait for it (releaseCopy's WAIT_MS). */
 const LOAD_MS = 5 * 60_000;
@@ -68,20 +71,20 @@ const copy = releaseCopy({
   },
   async written(key) {
     try { return String((await withR2Retries(() => { reads++; return client.send(new HeadObjectCommand({ Bucket: bucket, Key: key })); })).LastModified?.getTime()); }
-    catch (error) { if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404) return null; throw error; }
+    catch (error) { if (statusOf(error) === 404) return null; throw error; }
   },
   async download(key, to) {
-    const { Body, ...object } = await get(key);
+    const { Body, ...object } = await getOnce(key); // releaseCopy tries again, for the request and the body alike
     await pipeline(Body as Readable, createWriteStream(to));
     return object;
   },
 });
 
-const unlessDisk = (error: unknown): null => { if (['ENOSPC', 'EDQUOT', 'EIO', 'EMFILE'].includes(String((error as { code?: unknown }).code))) return null; throw error; };
+const unlessDisk = (error: unknown): null => { if (isDiskError(error)) return null; throw error; };
 
 createServer(async (req, res) => {
   const key = publicDataKey(req.method, req.url);
-  if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, lists, copy.counts()) : undefined); return; }
+  if (key === null) { res.writeHead(req.url === '/' ? 200 : 405).end(req.url === '/' ? jobReadsText(reads, lists, copy.counts(), failed) : undefined); return; }
   try {
     const part = packPart(key, req.headers.range);
     // Null when the disk can't take it: the answer is then streamed from R2, as for any other file.
@@ -103,8 +106,9 @@ createServer(async (req, res) => {
     if (req.method === 'HEAD') { body.destroy(); res.end(); return; }
     body.on('error', error => res.destroy(error)).pipe(res);
   } catch (error) {
-    const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode ?? (error instanceof ReleaseChanged ? 409 : 502);
+    const status = statusOf(error) ?? (error instanceof ReleaseChanged ? 409 : 502);
     if (status !== 404) console.error(`${key}: ${String(error)}`);
+    if (status !== 404 && status !== 409) failed.push([key.replace(/[^\w./%-]/g, '').slice(0, 150), why(error)]);
     res.writeHead(status, { 'access-control-allow-origin': '*' }).end();
   }
 }).listen(port, '127.0.0.1', () => console.log(`public data on 127.0.0.1:${port}`));

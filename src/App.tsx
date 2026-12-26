@@ -586,7 +586,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         inLive={inLive} inHistory={inHistory} inNight={inNight} inStudio={inStudio} setActiveApp={setActiveApp} onGoHome={onGoHome}
         navigate={navigate} inResearch={inResearch} searchBarRef={searchBarRef} isPhone={isPhone} phoneSearchCollapsed={phoneSearchCollapsed}
         compareActive={compareActive} sidebarLeft={sidebarLeft} searchInputRef={searchInputRef} query={query} setQuery={setQuery}
-        searchPlaceholder={searchPlaceholder} searchBlurTimer={searchBlurTimer} setSearchFocused={setSearchFocused}
+        searchPlaceholder={searchPlaceholder} searchBlurTimer={searchBlurTimer} setSearchFocused={setSearchFocused} searchFocused={searchFocused}
         searchEnterRef={searchEnterRef} handleSearchClear={handleSearchClear} showLiveControl={showLiveControl}
         liveAgencyCount={liveAgencyCount} liveTabOn={liveTabOn} liveHere={liveHere} noteFor={noteFor}
         showHistoryControl={showHistoryControl} historyExploreAgencyCount={historyExploreAgencyCount} historyHere={historyHere}
@@ -755,7 +755,7 @@ export default function App({ onGoHome }: { onGoHome?: () => void } = {}) {
         {(agenciesLoadState === 'loading' || modeCatchingUp) && <ViewLoadingPill what="map" />}
         {agenciesLoadState === 'error' && (
           <div className={`${MAP_STATUS_SLOT} ${Z_PANEL} flex items-center gap-3 rounded-full bg-[var(--bg-panel)]/95 px-3 py-1.5 text-xs text-[var(--text-dim)]`} data-map-overlay="status">
-            <span>{loadErrorText('the list of agencies')}</span>
+            <span role="alert">{loadErrorText('the list of agencies')}</span>
             <button
               type="button"
               className="font-bold text-[var(--text-primary)] hover:text-[var(--accent)]"

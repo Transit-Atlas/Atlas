@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { distinctAgencyNames } from '../../../shared/agencyName';
 import { useIntervalStats } from '../../hooks/useIntervalStats';
 import { MapAttribution } from '../../components/Interval/MapAttribution';
@@ -16,6 +16,7 @@ import { type FrequentServiceFrequency } from '../../../shared/frequentService';
 import { type NightServiceFrequency } from '../../../shared/nightService';
 import ResearchLegend from '../../components/Interval/ResearchLegend';
 import { usePageMapOverlay } from '../../context/PageMapOverlay';
+import Announcement from '../../components/ui/Announcement';
 import Spinner from '../../components/ui/Spinner';
 import { liveUnableToLoadPill, loadingText, ON_DEMAND_AREAS_FAILED, networksFailedHint, networksFailedText, networksLoadingText, noRoutesMatchText, AGENCIES_IN_VIEW_LABEL, ROUTES_IN_VIEW_LABEL } from '../../../shared/noticeCopy';
 import { useLiveFeedsDown } from '../../context/LiveVehiclesMapOverlay';
@@ -122,7 +123,7 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
       )}
       {onDemandFailedInFooter && (
         <div data-map-overlay="notice" className={`${MAP_FOOTER_NOTICE_SLOT} ${Z_PANEL}`}>
-          <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} px-3 py-1.5 text-xs text-[var(--text-muted)]`}>{ON_DEMAND_AREAS_FAILED}</div>
+          <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT} px-3 py-1.5 text-xs text-[var(--text-muted)]`} role="alert">{ON_DEMAND_AREAS_FAILED}</div>
         </div>
       )}
       {((stats && (stats.total > 0 || !isLoading)) || researchCounts || researchEmptyNotice || isLoading || isTilesLoading || isBasemapLoading || failedSlugs.size > 0 || phoneErrorsInRow || liveRowOn) && (
@@ -140,9 +141,11 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
           {phoneErrorsInRow && (
             <MapErrorsPill
               open={!!listedMapErrors}
+              messages={phoneMapErrors}
               onToggle={() => setListedMapErrors(listedMapErrors ? null : phoneMapErrors)}
             />
           )}
+          {failedSlugs.size > 0 && <Announcement text={networksFailedText(failedSlugs.size)} />}
           {failedSlugs.size > 0 && (
             // CIV-2947 (Ryan, 2026-11-25: "1"): the short count stays; a tap lists which agencies, one line each in the
             // map errors card the phone "Error" pill opens (MapErrorsPanel), so phones, which show no hover title, get them too.
@@ -243,10 +246,15 @@ export function MapFooterRow({ footerRowRef, compareActive, contextMetric, conte
 /** The map's loading pill, bottom right: the one design every loading map shows, a page's cold open too (CIV-3216).
  *  `down`: Live's "Unable to load" badge in the same spot, without the spinner. */
 function MapLoadingPill({ label, down = false }: { label: string; down?: boolean }) {
+  // CIV-7391: read out once, not again at every step of the count.
+  const [spoken, setSpoken] = useState(label);
+  const words = (text: string) => text.replace(/\d+ \w+/g, '');
+  if (words(label) !== words(spoken)) setSpoken(label);
   return (
-    <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`} {...(down ? { role: 'status' } : {})}>
+    <div className={`${MAP_BADGE} ${MAP_PILL_HEIGHT}`}>
       {!down && <Spinner />}
-      <span className={MAP_BADGE_LABEL}>{label}</span>
+      <span className={MAP_BADGE_LABEL} aria-hidden>{label}</span>
+      <Announcement text={spoken} />
     </div>
   );
 }

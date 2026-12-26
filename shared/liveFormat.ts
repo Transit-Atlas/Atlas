@@ -6,7 +6,7 @@ export const roundTenth = (x: number): number => Math.round(x * 10) / 10;
 /** CIV-5621: a count of seconds as minutes (or minutes as hours), to a tenth. Divides by 6 then 10, so it rounds exactly as the MCP always has. */
 export const sixtiethsToTenth = (x: number): number => Math.round(x / 6) / 10;
 
-/** Round to three decimals (CIV-5341): the one rounding Live shares and cut-off figures use. */
+/** Round to three decimals (CIV-5341): the one rounding Live shares and cutoff figures use. */
 export const round3 = (x: number): number => Math.round(x * 1000) / 1000;
 
 /** One rounding for minute figures on every Live surface: to a tenth of a minute, whole numbers without ".0", a real minus sign. */

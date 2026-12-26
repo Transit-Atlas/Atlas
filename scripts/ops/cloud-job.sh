@@ -134,6 +134,9 @@ if [ -n "${ATLAS_CLOUD_DATA:-}" ] && line=$(curl -sf --max-time 10 "$ATLAS_CLOUD
   case "$line" in *STOPPED:*) code=3 ;; esac
 fi
 
+# CIV-7571: the street background needs CARTO's key, which a cloud job doesn't have, so nobody reads its absence as a fault in the map.
+[ ${#ports[@]} -eq 0 ] || echo "cloud job: map pictures from this job have no street background (CIV-7571)" >> "$out/output.txt"
+
 # What the job changed. A job that can't hand its files back failed, whatever its own exit code says.
 { git add -A . && git diff --cached --binary HEAD -- . ':(exclude)_cloud-job' > "$out/changes.patch"; } \
   || { echo "cloud job: could not collect the changed files" >> "$out/output.txt"; [ "$code" = 0 ] && code=2; }
