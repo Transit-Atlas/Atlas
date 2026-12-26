@@ -7,6 +7,9 @@
  * closes itself on a normal day. The hourly check-in reads that issue. Before it, a run of rebuilds wrote 383k objects in
  * a day and the month's bill reached $40.82 (Nov 18 to Dec 17 2026) with nothing saying so.
  *
+ * CIV-7596: it also prints the month's bill at the current pace every day (cloudflareBudget.ts), and the same issue opens,
+ * naming the two biggest causes, while that is over the budget.
+ *
  *   npx tsx scripts/ops/r2-ops-check.ts [--dry-run] [--day YYYY-MM-DD]   (--dry-run: print the report and what it would
  *   post; post nothing. --day: check that day instead of yesterday)
  *
@@ -14,6 +17,7 @@
  * list), ISSUES_TOKEN. No token value is printed.
  */
 import { CODE_REPO } from '../../shared/codeRepo.ts';
+import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 export const R2_OPS_ISSUE_TITLE = 'R2 operations above normal';
@@ -24,7 +28,6 @@ export const SPIKE_RATIO = 3;
 export const SPIKE_FLOOR = { A: 30_000, B: 300_000 } as const;
 export const BASELINE_DAYS = 14;
 
-export type OpClass = 'A' | 'B' | 'free';
 /** R2's billing class for an operation name as the analytics give it (https://developers.cloudflare.com/r2/pricing/). */
 export function opClass(action: string): OpClass {
   if (/^(DeleteObject|DeleteObjects|DeleteBucket|AbortMultipartUpload)$/.test(action)) return 'free';
@@ -32,7 +35,6 @@ export function opClass(action: string): OpClass {
   return 'B';
 }
 
-export interface DayCount { date: string; bucket: string; action: string; requests: number }
 export interface Spike { bucket: string; cls: 'A' | 'B'; count: number; median: number; actions: Array<[string, number]> }
 
 const median = (xs: number[]): number => {
@@ -101,16 +103,30 @@ export function likelyJobs(runs: readonly Run[], day: string, hours: readonly st
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-export function r2OpsIssueBody(day: string, items: ReadonlyArray<Spike & { hours: string[]; jobs: Array<{ name: string; runs: number; url: string }> }>, runUrl?: string): string {
-  const lines = [`R2 operations on ${day} (UTC) ran well past the 14 days before (over ${SPIKE_RATIO}x the median and the class floor). R2 bills Class A (writes, lists) at $4.50 and Class B (reads) at $0.36 per million past the free 1M and 10M a month.`, ''];
+interface Jobs { hours: string[]; jobs: Array<{ name: string; runs: number; url: string }> }
+/** The month's pace and its two biggest causes, each with the jobs that ran in its busiest hours of the day checked. */
+export interface BudgetReport { pace: BudgetPace; causes: Array<BudgetPace['causes'][number] & Jobs> }
+const hoursAndJobs = (s: Jobs) => `Busiest hours (UTC): ${s.hours.join(', ') || 'none'}. Likely jobs: ${s.jobs.length ? s.jobs.slice(0, 4).map(j => `[${j.name}](${j.url}) (${j.runs} run${j.runs === 1 ? '' : 's'})`).join(', ') : 'no Actions run in those hours (a Worker or a local script)'}.`;
+
+export function r2OpsIssueBody(day: string, items: ReadonlyArray<Spike & Jobs>, runUrl?: string, budget?: BudgetReport): string {
+  const lines: string[] = [];
+  if (budget?.pace.over) {
+    lines.push(`**${budgetLine(budget.pace)}**`, '', 'The two biggest causes this month:', '');
+    for (const c of budget.causes) lines.push(`- **${c.bucket}, Class ${c.cls}: ${fmt(c.count)}** so far.`, `  On ${day}: ${hoursAndJobs(c)}`);
+    if (items.length) lines.push('');
+  }
+  if (items.length || !budget?.pace.over) lines.push(`R2 operations on ${day} (UTC) ran well past the 14 days before (over ${SPIKE_RATIO}x the median and the class floor). R2 bills Class A (writes, lists) at $4.50 and Class B (reads) at $0.36 per million past the free 1M and 10M a month.`, '');
   for (const s of items) {
     lines.push(`- **${s.bucket}, Class ${s.cls}: ${fmt(s.count)}** (median ${fmt(Math.round(s.median))}). ${s.actions.slice(0, 3).map(([a, n]) => `${a} ${fmt(n)}`).join(', ')}.`);
-    lines.push(`  Busiest hours (UTC): ${s.hours.join(', ') || 'none'}. Likely jobs: ${s.jobs.length ? s.jobs.slice(0, 4).map(j => `[${j.name}](${j.url}) (${j.runs} run${j.runs === 1 ? '' : 's'})`).join(', ') : 'no Actions run in those hours (a Worker or a local script)'}.`);
+    lines.push(`  ${hoursAndJobs(s)}`);
   }
   if (runUrl) lines.push('', `Check run: ${runUrl}`);
-  lines.push('', `<!-- r2-ops-check: ${spikeMarks(day, items).join(',')} -->`);
+  lines.push('', `<!-- r2-ops-check: ${issueMarks(day, items, budget?.pace).join(',')} -->`);
   return lines.join('\n');
 }
+
+/** Everything the issue is open for: the spikes, and the month's pace while it is over the budget. */
+export const issueMarks = (day: string, items: ReadonlyArray<Pick<Spike, 'bucket' | 'cls'>>, pace?: BudgetPace): string[] => [...spikeMarks(day, items), ...(pace ? budgetMarks(pace) : [])].sort();
 
 /** What the issue's marker records: each spike with its day, so a new day above normal updates the issue. */
 export const spikeMarks = (day: string, items: ReadonlyArray<Pick<Spike, 'bucket' | 'cls'>>): string[] => items.map(s => `${day} ${s.bucket}:${s.cls}`).sort();
@@ -174,25 +190,32 @@ async function main(): Promise<void> {
   const i = process.argv.indexOf('--day');
   const day = i >= 0 ? process.argv[i + 1] : new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? '')) throw new Error('--day takes YYYY-MM-DD');
-  const from = new Date(Date.parse(`${day}T00:00:00Z`) - BASELINE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const baseline = new Date(Date.parse(`${day}T00:00:00Z`) - BASELINE_DAYS * 86_400_000).toISOString().slice(0, 10);
+  const from = [baseline, billingMonth(day).from].sort()[0];
   const rows = await dailyCounts(account, from, day);
-  const spikes = findSpikes(rows, day);
+  const spikes = findSpikes(rows.filter(r => r.date >= baseline), day);
   const totals = { A: 0, B: 0 };
   for (const r of rows) { const c = opClass(r.action); if (r.date === day && c !== 'free') totals[c] += r.requests; }
   console.log(`R2 operations on ${day}: Class A ${fmt(totals.A)}, Class B ${fmt(totals.B)}; ${spikes.length} above normal.`);
-  const runs = spikes.length ? await runsOn(day) : [];
+  const pace = budgetPace(rows, day, opClass);
+  console.log(budgetLine(pace));
+  const runs = spikes.length || pace.over ? await runsOn(day) : [];
+  const jobRuns = runs.filter(r => !/check|uptime|codeql|dependabot/i.test(r.name));
+  const hoursOf = async (s: { bucket: string; cls: 'A' | 'B' }) => { const hours = busiestHours(await hourlyCounts(account, day, s.bucket, s.cls)); return { hours, jobs: likelyJobs(jobRuns, day, hours) }; };
   const items = [];
   for (const s of spikes) {
-    const hours = busiestHours(await hourlyCounts(account, day, s.bucket, s.cls));
-    items.push({ ...s, hours, jobs: likelyJobs(runs.filter(r => !/check|uptime|codeql|dependabot/i.test(r.name)), day, hours) });
-    console.log(`  ${s.bucket} Class ${s.cls}: ${fmt(s.count)} (median ${fmt(Math.round(s.median))}), hours ${hours.join(' ')}`);
+    const at = await hoursOf(s);
+    items.push({ ...s, ...at });
+    console.log(`  ${s.bucket} Class ${s.cls}: ${fmt(s.count)} (median ${fmt(Math.round(s.median))}), hours ${at.hours.join(' ')}`);
   }
+  const causes: BudgetReport['causes'] = [];
+  if (pace.over) for (const c of pace.causes) causes.push({ ...c, ...(await hoursOf(c)) });
   const runUrl = process.env.GITHUB_RUN_ID ? `https://github.com/${process.env.GITHUB_REPOSITORY || CODE_REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
-  const body = r2OpsIssueBody(day, items, runUrl);
+  const body = r2OpsIssueBody(day, items, runUrl, { pace, causes });
   const open = dryRun ? null : await findOpenIssueByTitle(R2_OPS_ISSUE_TITLE);
-  const action = oneIssueAction(spikeMarks(day, items), open ? markedSpikes(open.body) ?? [] : null);
+  const action = oneIssueAction(issueMarks(day, items, pace), open ? markedSpikes(open.body) ?? [] : null);
   if (dryRun) { console.log(`Dry run: would ${action}.\n${body}`); return; }
-  await applyIssueAction(action, { title: R2_OPS_ISSUE_TITLE, body, open, updateNote: `Updated for ${day}.`, closeNote: `R2 operations were back within range on ${day}.` });
+  await applyIssueAction(action, { title: R2_OPS_ISSUE_TITLE, body, open, updateNote: `Updated for ${day}.`, closeNote: `R2 operations were back within range on ${day}, and the month is on pace to stay within the budget.` });
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await main();

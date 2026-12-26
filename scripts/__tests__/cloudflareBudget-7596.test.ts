@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { billingMonth, budgetLine, budgetMarks, budgetPace, CLOUDFLARE_BUDGET, monthBill, type DayCount } from '../ops/cloudflareBudget';
+import { issueMarks, markedSpikes, opClass, r2OpsIssueBody } from '../ops/r2-ops-check';
+
+/** The account's real daily totals, from the daily check's own logs: [day, Class A, Class B]. */
+const REAL: Array<[string, number, number]> = [
+  ['2026-11-14', 33_571, 255_465], ['2026-11-15', 41_542, 601_311], ['2026-11-16', 56_064, 312_298], ['2026-11-17', 25_171, 131_924],
+  ['2026-11-18', 19_322, 228_320], ['2026-11-19', 33_015, 488_522], ['2026-11-20', 27_302, 336_286], ['2026-11-21', 105_178, 421_118],
+  ['2026-12-18', 142_799, 331_062], ['2026-12-19', 143_430, 252_705], ['2026-12-20', 103_173, 578_981], ['2026-12-21', 241_951, 876_178],
+  ['2026-12-22', 249_999, 987_491], ['2026-12-23', 101_810, 1_203_208], ['2026-12-24', 264_583, 1_340_528], ['2026-12-25', 109_153, 1_645_311],
+];
+const rows: DayCount[] = REAL.flatMap(([date, a, b]) => [
+  { date, bucket: 'atlas', action: 'PutObject', requests: a }, { date, bucket: 'atlas-live', action: 'GetObject', requests: b }, { date, bucket: 'atlas', action: 'DeleteObject', requests: 5_000_000 },
+]);
+const pace = (day: string) => budgetPace(rows, day, opClass);
+
+describe('the Cloudflare bill against its budget (CIV-7596)', () => {
+  it('follows the billing month, which starts on the 18th', () => {
+    expect(billingMonth('2026-12-17')).toEqual({ from: '2026-11-18', days: 30 });
+    expect(billingMonth('2026-12-18')).toEqual({ from: '2026-12-18', days: 31 });
+    expect(billingMonth('2027-01-02')).toEqual({ from: '2026-12-18', days: 31 });
+    expect(billingMonth('2027-02-20')).toEqual({ from: '2027-02-18', days: 28 });
+  });
+
+  it("prices a month as Cloudflare does: whole millions past the free ones, rounded up (last month's bill, $36.12)", () => {
+    expect(monthBill({ A: 5_380_000, B: 28_900_000 })).toBeCloseTo(36.12, 2);
+    expect(monthBill({ A: 1_000_000, B: 10_000_000 })).toBeCloseTo(6.78, 2);
+    expect(monthBill({ A: 1_000_001, B: 0 })).toBeCloseTo(11.28, 2);
+  });
+
+  it('would have spoken up on the fourth day of the $40.82 month, and not before', () => {
+    expect(pace('2026-11-20').over).toBe(false);
+    expect(pace('2026-11-21')).toMatchObject({ from: '2026-11-18', day: 4, days: 30, over: true });
+  });
+
+  it('is over the budget this month, where the spike check said "0 above normal"', () => {
+    const p = pace('2026-12-25');
+    expect(p).toMatchObject({ day: 8, days: 31, soFar: { A: 1_356_898, B: 7_215_464 }, over: true });
+    expect(p.bill).toBeCloseTo(36.48, 2);
+    expect(budgetLine(p)).toContain('day 8 of 31: $11.28 so far, on pace for $36.48 before tax, OVER the $10.00 budget');
+    expect(p.causes.map(c => [c.bucket, c.cls])).toEqual([['atlas', 'A'], ['atlas-live', 'B']]);
+  });
+
+  it('a quiet month is within it, and the issue stays shut', () => {
+    const quiet = budgetPace([{ date: '2026-12-20', bucket: 'atlas', action: 'PutObject', requests: 20_000 }], '2026-12-20', opClass);
+    expect(quiet.over).toBe(false);
+    expect(quiet.bill).toBeLessThan(CLOUDFLARE_BUDGET);
+    expect(issueMarks('2026-12-20', [], quiet)).toEqual([]);
+  });
+
+  it('opens the one issue with no spike, naming the two causes and their jobs, and does not update it every day', () => {
+    const p = pace('2026-12-25'), at = { hours: ['05'], jobs: [{ name: 'Feeds: download new feeds', runs: 2, url: 'u' }] };
+    const body = r2OpsIssueBody('2026-12-25', [], undefined, { pace: p, causes: p.causes.map(c => ({ ...c, ...at })) });
+    expect(body).toContain('**atlas, Class A: 1,356,898** so far.');
+    expect(body).toContain('[Feeds: download new feeds](u) (2 runs)');
+    expect(body).not.toContain('ran well past the 14 days before');
+    expect(markedSpikes(body)).toEqual(issueMarks('2026-12-25', [], p));
+    expect(budgetMarks(p)).toEqual(['budget 2026-12-18 over $30.00']);
+    expect(budgetMarks({ ...p, bill: 38 })).toEqual(budgetMarks(p));
+    expect(budgetMarks({ ...p, bill: 41 })).not.toEqual(budgetMarks(p));
+  });
+});
