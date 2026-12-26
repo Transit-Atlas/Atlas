@@ -7,7 +7,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { pieceAtStop, type PieceReadings, type PieceTreatment } from './pieceReadings';
-import { copyPeriodEdge } from './periodEdge';
+import { copyPeriodEdge, type PeriodEdge } from './periodEdge';
 import { periodEdgeText } from './effectiveHeadway';
 import type { RouteCardRowValue } from './routeCardRowValue';
 import { noNumberRowLabel } from './noticeCopy';
@@ -97,13 +97,13 @@ export function stopBranchReading(
   directionFeatures: readonly ShapeProperties[] | undefined,
   stopId: string,
   period: TimePeriod,
-): { periodText?: string; rowHeadway?: number } | null {
+): { periodText?: string; rowHeadway?: number; /** The tail periodText is written from. */ edge?: PeriodEdge } | null {
   if (period === 'all' || period === 'overnight' || !directionFeatures) return null;
   const piece = pieceAtStop(directionFeatures.map(f => f.pieceReadings), stopId);
   if (!piece || piece.kind !== 'branch') return null;
   const own = piece.ownPath?.[period as PeriodKey], t = own === undefined ? piece.periods[period as PeriodKey] : own;
   if (!t) return null;
   if (t.t === 'limited') return { periodText: noNumberRowLabel({}) };
-  if (t.t === 'tail') return { periodText: tailText(t) };
+  if (t.t === 'tail') return { periodText: tailText(t), edge: copyPeriodEdge(t) };
   return { rowHeadway: t.v };
 }

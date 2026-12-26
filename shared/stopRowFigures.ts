@@ -57,6 +57,11 @@ export interface StopBranch {
    * the route row's figure or the stop's pooled one in its place, so a row with too few buses here has no number.
    */
   ownTripsAtStop?: true;
+  /**
+   * CIV-7593: the row as it was before its wait came off for too few buses here (stopFewBuses.ts). The route's own line at the stop is
+   * compared with that row, so the line neither goes nor appears because a destination under it lost a wait.
+   */
+  lineRow?: StopBranch;
 }
 
 /** The stop's own value for a branch in the period: every trip of the direction at the stop, pooled where patterns share it. */
@@ -136,7 +141,8 @@ export function stopRowNumber(branch: StopBranch, period: TimePeriod): number | 
  * The value on a route's own line: the stop's best value, only where it is better than every destination row
  * (the route's patterns share the stop, so the route comes more often than any one destination); else none.
  */
-export function stopRouteLineHeadway(branches: readonly StopBranch[], period: TimePeriod): number | null {
+export function stopRouteLineHeadway(rowsNow: readonly StopBranch[], period: TimePeriod): number | null {
+  const branches = rowsNow.map(b => b.lineRow ?? b);
   const numbers = (list: readonly StopBranch[]) => list.map(b => stopRowNumber(b, period)).filter((hw): hw is number => hw != null);
   // CIV-3745: where every row has words, the rows whose words come only from their measuring stop are compared by their
   // numbers, so the line doesn't go just because they gained words (OC Transpo 6 at Elgin / Queen, PM peak).

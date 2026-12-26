@@ -104,6 +104,9 @@ export function edgeWaitBit(grade: number): number | null {
 /** #720: three repeated departures are the minimum evidence for a schedule; one or two trips are one-off. */
 export const MIN_SCHEDULE_DEPARTURES = 3;
 
+/** CIV-7593 (Strategy, 2026-12-25): two buses at a stop keep a number with its "from" or "until" time where it is within this of their own wait. */
+export const TWO_BUS_WAIT_TOLERANCE_MIN = 1;
+
 /**
  * A pooled value is published only when no gap inside its window exceeds this times the mean
  * gap. Two 30-minute branches 3 minutes apart (gaps 3, 27: 1.8 times the mean) or 5 apart (5,

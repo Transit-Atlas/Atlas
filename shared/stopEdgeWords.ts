@@ -135,14 +135,19 @@ export function rowOwnWordsAtStop(p: ShapeProperties, period: TimePeriod, stopId
  * Pass `atStop` (rowOwnEdgeAtStop) when the words are the stop's own first or last bus.
  */
 export function estimatedMinutesOfWords(p: ShapeProperties, period: TimePeriod, stopId: string, text: string, atStop?: PeriodEdge): readonly number[] | undefined {
+  const est = edgeOfWords(p, period, stopId, text, atStop)?.est;
+  return est?.length ? est : undefined;
+}
+
+/** The edge that wrote a stop row's period words (estimatedMinutesOfWords); undefined for words no edge wrote. */
+export function edgeOfWords(p: ShapeProperties, period: TimePeriod, stopId: string, text: string, atStop?: PeriodEdge): PeriodEdge | undefined {
   if (period === 'all') return undefined;
   const own = rowOwnTreatment(p, period);
   const candidates: Array<PeriodEdge | undefined> = [
     atStop, measuringStopEdges(p)?.[period], p.rowPeriodEdge?.[period], routeCardPeriodShapeEdge(p, period), own?.t === 'tail' ? own : undefined,
     p.stopPeriodEdges?.[stopId]?.ownEdge?.[period as PeriodKey], p.rowSubstituteEdge?.[period as PeriodKey],
   ];
-  const edge = candidates.find(c => c != null && edgeHasTimes(c) && periodEdgeText(c) === text);
-  return edge?.est?.length ? edge.est : undefined;
+  return candidates.find(c => c != null && edgeHasTimes(c) && periodEdgeText(c) === text);
 }
 
 /** CIV-4659: the first and last lone departure inside the period (a time after midnight counts on the previous day's late period). */
