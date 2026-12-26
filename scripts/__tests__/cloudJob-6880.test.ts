@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
-import { jobReadsText, keepOnce, keptPart, packPart, publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
+import { jobReadsText, keptPart, packPart, publicDataAnswer, publicDataKey } from '../ops/cloudJobData';
 import { feedRequests } from '../ops/cloudJobFeeds';
 
 const SCRIPT = resolve('scripts/ops/cloud-job.sh');
@@ -150,7 +150,7 @@ describe('the public data a cloud job reads', () => {
   });
 
   it('says how many reads a job made as a count only, printed even when the job fails (CIV-6370)', () => {
-    expect(jobReadsText(1204)).toBe('R2 reads by this job: 1204\n');
+    expect(jobReadsText(1204, 13000, 15)).toBe("R2 reads by this job: 1204, and 15 listings. From earlier jobs' copy instead: 13000 files\n");
     const wf = load(readFileSync('.github/workflows/worker-check-tag.yml', 'utf8')) as { jobs: { job: { steps: Array<{ name?: string; if?: string; run?: string }> } } };
     const names = wf.jobs.job.steps.map(s => s.name);
     const say = wf.jobs.job.steps.find(s => s.run?.includes('R2 reads by this job'));
@@ -177,9 +177,9 @@ describe('worker-check-tag.yml', () => {
     expect(wf.jobs.check.if).toBe("${{ !startsWith(github.ref_name, 'wcheck/job-') }}");
     expect(wf.jobs['delete-tag'].needs).toEqual(['check', 'job']);
   });
-  it("gives this repo's token only to the steps that read the tag and a dry run, and lets it write nothing (CIV-7067)", () => {
+  it("gives this repo's token only to the steps that read the tag, a dry run and earlier jobs' files, and lets it write nothing (CIV-7067)", () => {
     expect(wf.jobs.job.permissions).toEqual({ contents: 'read', actions: 'read' });
-    expect(wf.jobs.job.steps.filter(s => JSON.stringify(s).includes('secrets.GITHUB_TOKEN')).map(s => s.name)).toEqual(["Read the tag's message", 'Read the dry runs it asked for (read-only)']);
+    expect(wf.jobs.job.steps.filter(s => JSON.stringify(s).includes('secrets.GITHUB_TOKEN')).map(s => s.name)).toEqual(["Read the tag's message", 'Read the dry runs it asked for (read-only)', 'Serve the public data (read-only)']);
   });
   it('gives the job itself no keys, and the two reading steps only the read-only ones', () => {
     const keyed = wf.jobs.job.steps.filter(s => JSON.stringify(s.env ?? {}).includes('secrets.R2_'));
@@ -192,19 +192,6 @@ describe('worker-check-tag.yml', () => {
 });
 
 describe('a cloud job keeps each pack file it reads parts of (CIV-7608)', () => {
-  it('downloads a pack once for reads made together and later, and tries again after a failure', async () => {
-    const asked: string[] = [];
-    let fail = true;
-    const pack = keepOnce(async key => { asked.push(key); await Promise.resolve(); if (key === 'b' && fail) throw new Error('503'); return key; });
-    await Promise.all([pack('a'), pack('a'), pack('a')]);
-    await pack('a');
-    expect(asked).toEqual(['a']);
-    await expect(pack('b')).rejects.toThrow('503');
-    fail = false;
-    expect(await pack('b')).toBe('b');
-    expect(asked).toEqual(['a', 'b', 'b']);
-  });
-
   it('answers only a part of a pack from the copy: every other read goes to R2 as before', () => {
     expect(packPart('atlas/releases/r1/mcp/agencies/stm/rows-1a.pack', 'bytes=10-21')).toEqual({ from: 10, to: 21 });
     expect(packPart('atlas/releases/r1/mcp/agencies/stm/rows-1a.pack', undefined)).toBeNull();

@@ -191,8 +191,9 @@ jobs:
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # CIV-7613: to read the release files earlier jobs kept
         run: |
-          nohup node_modules/.bin/tsx scripts/ops/cloud-job-data.ts 47880 > "$RUNNER_TEMP/data-server.txt" 2>&1 &
+          nohup node_modules/.bin/tsx scripts/ops/cloud-job-data.ts 47880 "$RUNNER_TEMP/release-files" > "$RUNNER_TEMP/data-server.txt" 2>&1 &
           for _ in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:47880/ && exit 0; sleep 1; done
           cat "$RUNNER_TEMP/data-server.txt"; exit 1
       - name: Run the job
@@ -212,6 +213,21 @@ jobs:
         run: |
           line=$(curl -sf --max-time 10 http://127.0.0.1:47880/) || line="R2 reads by this job: unknown (the data server did not answer)"
           echo "$line" | tee -a "$GITHUB_STEP_SUMMARY"
+      # CIV-7613: the release files this job had to read from R2, for later jobs. A failure here never fails the job.
+      - name: Keep the release files it read
+        id: share
+        if: always()
+        continue-on-error: true
+        run: bash scripts/ops/cloud-job-share.sh "$RUNNER_TEMP/release-files/new" "$RUNNER_TEMP/release-files.tar.zst"
+      - name: Share them with later jobs
+        if: always() && steps.share.outputs.share == '1'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: cloud-job-release-files
+          path: ${{ runner.temp }}/release-files.tar.zst
+          compression-level: 0
+          retention-days: 2
       - name: Upload what it made
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
