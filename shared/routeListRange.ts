@@ -1,6 +1,7 @@
+import { copyAsBefore, lineItself } from './rowsAsBefore';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { buildDirectionGroups } from './routeCardDirectionGroups';
-import { buildRouteCardModel } from './routeCardRows';
+import { buildRouteCardModel, sharedRowNumber } from './routeCardRows';
 import { frequencyShown, frequencyText } from './frequencyDisplay';
 import { namedEarlyWait, periodShapeGap, regularPart, saysStartOrStop, untilRangeShape } from './headwayText';
 import { routeCardDirectionOrder } from './routeCardRoute';
@@ -8,6 +9,8 @@ import { rowOwnTripsEven } from './rowTrips';
 import { tierOfHeadway } from './colors';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
 import { readCardAtMapStop } from './routeCardMapStop';
+import { markTripsLeftOut } from './tripsLeftOut';
+import { keepRowsThatWouldGo } from './routeCardKeptRows';
 import type { RouteCardRowValue } from './routeCardRowValue';
 
 /**
@@ -69,7 +72,7 @@ export function routeCardRange(features: readonly ShapeProperties[], period: Tim
   const key = `${period}|${features.length}|${reading}|${forMap ?? ''}`;
   const byLast = rangeCache.get(first)?.get(features[features.length - 1]);
   if (byLast?.has(key)) return byLast.get(key) ?? undefined;
-  const range = cardRange(reading === 'mainStretch' ? features.map(readCardAtMapStop) : features, period, forMap);
+  const range = cardRange(reading === 'mainStretch' ? markTripsLeftOut(features).map(readCardAtMapStop) : features, period, forMap);
   let byFirst = rangeCache.get(first);
   if (!byFirst) { byFirst = new WeakMap(); rangeCache.set(first, byFirst); }
   let entry = byFirst.get(features[features.length - 1]);
@@ -110,7 +113,7 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod, for
       const plainSeen = (h: number) => { best = best == null ? h : Math.min(best, h); };
       // #1825: a Shared stretch line that stops or starts partway reads its in-service spacing, as the card words it (VIA 24 Saturday
       // evening: "every 18 min until 9:45 PM", not its full-window 75).
-      if (typeof group.shared?.headway === 'number') {
+      if (group.shared && sharedRowNumber(group.shared) != null) {
         shown.push(group.shared.edgeEvery ?? group.shared.headway);
         parts.push({ h: group.shared.edgeEvery ?? group.shared.headway, ...(group.shared.edgeEvery != null && group.shared.edgeText && saysStartOrStop(group.shared.edgeText) ? { timed: group.shared.edgeText, estimated: group.shared.estimated } : {}) });
         if (group.shared.edgeEvery == null) plainSeen(group.shared.headway);
@@ -250,9 +253,10 @@ function listRangeShown({ shown, ownNumbers }: { shown: number[]; ownNumbers: Ar
  * CIV-2925 (Ryan, 2026-11-24, "1": hide irregular routes "(unless the user turns off irregular routes)"): the
  * lines whose route card row reads "Irregular" for the period, read from the card's own model, so the
  * map's hide-irregular setting and the card read one value. A line that isn't a card row of its own is never in it.
+ * CIV-6775: read without the card's trip words ("3 trips from 3–7 PM"), which hide or show no line on the map.
  */
 export function cardIrregularLines(features: readonly ShapeProperties[], period: TimePeriod): Set<ShapeProperties> {
-  return new Set(cardRowLines(features, period).filter(r => r.irregular).map(r => r.feature));
+  return new Set(cardRowLines(features.map(copyAsBefore), period).filter(r => r.irregular).map(r => r.feature));
 }
 
 /**
@@ -267,7 +271,36 @@ export function cardRowLines(features: readonly ShapeProperties[], period: TimeP
     ...route, directionGroups: buildDirectionGroups(route, period, undefined, undefined, true), agencyFeatures: undefined,
     period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, waitAcross: false, forMap: true,
   });
-  return model.groups.flatMap(group => group.rows.map(row => ({ feature: row.feature, irregular: row.display(null).value.rowNoRegular })));
+  return model.groups.flatMap(group => group.rows.map(row => ({ feature: lineItself(row.feature), irregular: row.display(null).value.rowNoRegular })));
+}
+
+/**
+ * CIV-6775: the trips the route card gives in place of a number, where every row of it gives them in the same words ("3 trips from
+ * 3–7 PM"). Undefined where rows differ, any has a number or says "Irregular", or a Shared stretch row has the number. The rows the card
+ * keeps from the last stop's reading count too.
+ */
+export function cardTripsText(features: readonly ShapeProperties[], period: TimePeriod): string | undefined {
+  if (period === 'all' || period === 'overnight' || features.length === 0) return undefined;
+  const cardAt = (rows: ShapeProperties[]) => {
+    const directions = routeCardDirectionOrder(rows, period);
+    const route = { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions };
+    return buildRouteCardModel({
+      ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: undefined,
+      period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    });
+  };
+  const oneWord = ({ groups }: ReturnType<typeof cardAt>) => {
+    // A span row has no number and says "Irregular" (CATS 42, weekday AM peak, to Inbound).
+    if (groups.some(group => group.shared || group.spanRows.length > 0)) return undefined;
+    const said = new Set(groups.flatMap(group => group.rows.map(row => {
+      const { value, limitedLabel } = row.display(null);
+      return value.isLimited && value.tripCount != null ? limitedLabel : undefined;
+    })));
+    return said.size === 1 ? [...said][0] : undefined;
+  };
+  const rows = markTripsLeftOut(features);
+  const atMapStop = cardAt(rows.map(readCardAtMapStop));
+  return oneWord(atMapStop) && oneWord(keepRowsThatWouldGo(atMapStop, cardAt(rows), period));
 }
 
 /**
@@ -277,7 +310,7 @@ export function cardRowLines(features: readonly ShapeProperties[], period: TimeP
  */
 export function cardRowReadings(features: readonly ShapeProperties[], period: TimePeriod, forMap?: true): Array<{ feature: ShapeProperties; value: RouteCardRowValue }> {
   if (period === 'all' || features.length === 0) return [];
-  const atMap = features.map(readCardAtMapStop);
+  const atMap = markTripsLeftOut(features).map(readCardAtMapStop);
   const line = new Map(atMap.map((p, i) => [p, features[i]]));
   const directions = routeCardDirectionOrder(atMap, period);
   const route = { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions };
@@ -285,5 +318,5 @@ export function cardRowReadings(features: readonly ShapeProperties[], period: Ti
     ...route, directionGroups: buildDirectionGroups(route, period, undefined, undefined, true), agencyFeatures: undefined,
     period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, forMap,
   });
-  return model.groups.flatMap(group => group.rows.map(row => ({ feature: line.get(row.line ?? row.feature) ?? row.feature, value: row.display(null).value })));
+  return model.groups.flatMap(group => group.rows.map(row => ({ feature: line.get(lineItself(row.line ?? row.feature)) ?? row.feature, value: row.display(null).value })));
 }

@@ -6,9 +6,11 @@ import { directionHourTrips, stackBranches } from './hourChartModel';
 import { tripsByHourWords, withLoneTrips } from './keptRowWords';
 import { mainStretchData, rowStretch } from './measuringStop';
 import { noServiceInPeriodText } from './noticeCopy';
+import { rowBoardsAt } from './ownDepartures';
 import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keepRowsThatWouldGo, keptRow } from './routeCardKeptRows';
-import { buildRouteCardModel, directionReadings } from './routeCardModel';
+import { buildRouteCardModel } from './routeCardModel';
+import { directionReadings } from './routeCardDirectionReadings';
 import { routeCardDirectionOrder } from './routeCardRoute';
 import { sharedShownFigure } from './routeCardRowHelpers';
 import type { CardGroup, CardRow, CardRowDisplay, CardSharedFigure, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
@@ -17,6 +19,7 @@ import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
 import { dirIdNum, mainStretchHour } from './routeCardTrunk';
 import { departuresInPeriodClockHours } from './routeRuns';
+import { splitPathsHaveMore } from './splitPaths';
 import { rowStretchTripShare } from './stretchCard';
 
 export type CardRoute = {
@@ -121,6 +124,8 @@ function fromRowWords(row: CardRow, fromRows: CardRow[], paths: string[][], part
   const others = fromRows.filter(r => r !== row).flatMap(r => tripsAtItsStop(r.feature, part) ?? []).filter(o => o.trips);
   const all = departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour ?? {} }], part);
   if (totalDepartures([here, ...others].map(o => o.trips)) > all || others.some(o => paths.some(path => path.includes(here.stop) && path.includes(o.stop)))) return noNumberWord;
+  // CIV-6520: nor a count that leaves out buses to the same place on another path, as the row itself (withoutSplitPathCounts).
+  if (splitPathsHaveMore(d, part, here.trips)) return noNumberWord;
   return tripsByHourWords(here.byHour, part, noNumberWord, here.trips);
 }
 
@@ -162,14 +167,25 @@ export function cardChartReadings(route: CardRoute, input: Pick<RouteCardModelIn
 }
 
 /**
+ * CIV-7212: whether any bus of the direction leaves a stop in the part of the day, on any of its rows, by a stop's own count or the rows'
+ * hours. The stretch's hours are read at one stop, so they can hold none while buses run (NJ Transit 551 weekday, 2-6 AM: 3 leave Philadelphia).
+ */
+function directionRuns(direction: ShapeProperties[], part: PeriodKey): boolean {
+  return direction.some(d => (d.stopOrder ?? []).slice(0, -1).some(stop => rowBoardsAt(d, stop)
+      && ((d.stopOwnDepartures?.[stop]?.[part] ?? 0) > 0 || !!d.stopLoneDepartures?.[stop]?.some(m => isHourInPeriod(Math.floor(m / 60), part))))
+    || departuresInPeriodClockHours([{ departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour ?? {} }], part) > 0);
+}
+
+/**
  * CIV-6967 (Ryan's hour rule, CIV-4252; Strategy, 2026-12-23): the Shared stretch line while an hour is hovered: the chart's own figure for
  * the direction, or its trips where they have no gap figure ("1 trip"). An hour with no buses reads the line as the card shows it with that
- * hour's part of the day chosen, else the stretch's trips there and their hours, or that nothing runs.
+ * hour's part of the day chosen, else the stretch's trips there and their hours, or that nothing runs. Null, so no line, where the
+ * stretch's own hours hold none but the direction has buses in that part of the day (CIV-7212).
  */
 function sharedAtHour(route: CardRoute, group: CardGroup, readings: ReturnType<typeof cardChartReadings>, period: PeriodKey, cardIn: (part: PeriodKey) => RouteCardModel, noNumberWord: string) {
   const branches = stackBranches(group.source);
   let byHour: Record<number, number | null> | undefined;
-  return (hour: number): CardSharedFigure => {
+  return (hour: number): CardSharedFigure | null => {
     byHour ??= readings.of(group.source, period).byHour;
     const figure = byHour[hour];
     if (figure != null) return { headway: figure };
@@ -189,8 +205,8 @@ function sharedAtHour(route: CardRoute, group: CardGroup, readings: ReturnType<t
     if (there) return sharedShownFigure(there);
     if (!stretchTrips) return words(noNumberWord);
     const bounds = TIME_PERIODS.find(p => p.key === part)!;
-    return words(departuresInPeriodClockHours([{ departuresByHour: stretchTrips }], part) > 0
-      ? tripsByHourWords(stretchTrips, part, noNumberWord) : noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour)));
+    if (departuresInPeriodClockHours([{ departuresByHour: stretchTrips }], part) > 0) return words(tripsByHourWords(stretchTrips, part, noNumberWord));
+    return directionRuns([...branches, ...direction], part) ? null : words(noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour)));
   };
 }
 
@@ -226,7 +242,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && !reads(hour)));
     const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
       if (part === period) return [part, atRest];
-      const there = (sameRow(cardIn(part), row, samePlace.length === 1) ?? keptRow(row, part, card.noRegularLabel, tripsWords(route, row, part, card.noRegularLabel, samePlace))).display(null);
+      const there = (sameRow(cardIn(part), row, samePlace.length === 1) ?? keptRow(row, part, card.noRegularLabel, { words: tripsWords(route, row, part, card.noRegularLabel, samePlace) })).display(null);
       // A row with no name leaves the card where it has no figure (displayH), which would move the rows under it.
       return [part, { ...there, value: { ...there.value, displayH: there.value.displayH ?? atRest.value.displayH } }];
     }));

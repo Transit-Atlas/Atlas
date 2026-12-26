@@ -85,13 +85,46 @@ describe('refresh drop guard', () => {
     expect(reprocessSource.indexOf('r2Put(')).toBeGreaterThan(assertAt);
   });
 
-  it('publish-data-release runs the gate before moving the release pointer', () => {
-    const publishSource = readFileSync(resolve('pipeline/publish-data-release.ts'), 'utf8');
-    const gate = publishSource.indexOf('evaluateRun(');
-    expect(gate).toBeGreaterThan(0);
+  // CIV-7610: the gate is one function (releaseGateRun.ts) that the build runs before its first upload and publish runs before it moves
+  // the pointer. Each file is read as text, so taking the call out, or putting it too late, fails here.
+  describe('the release diff gate stops a release in both places', () => {
+    const read = (f: string) => readFileSync(resolve(f), 'utf8');
+    const real = {
+      publish: read('pipeline/publish-data-release.ts'), gate: read('pipeline/releaseGateRun.ts'),
+      preflight: read('pipeline/releasePreflight.ts'), build: read('pipeline/build-pmtiles.ts').slice(read('pipeline/build-pmtiles.ts').indexOf('async function main(')),
+    };
+    const GATE = 'await runReleaseGate({', POINTER = 'await r2Put(RELEASE_POINTER_KEY,', PREFLIGHT = 'await releasePreflight({', UPLOAD = 'await uploadRelease(';
     // CIV-6671: the refusal reads what is still blocked after future-start agencies are kept on live.
-    expect(publishSource.indexOf('r2Put(RELEASE_POINTER_KEY,')).toBeGreaterThan(publishSource.indexOf('if (stillBlocked.length)'));
-    expect(publishSource.indexOf('if (stillBlocked.length)')).toBeGreaterThan(gate);
+    const REFUSAL = 'if (stillBlocked.length) {\n  throw new Error(`Refusing to publish data release', EARLY_REFUSAL = 'if (blocked.length) {\n    refuse(';
+    /** Each piece once, one after the other. */
+    const inOrder = (source: string, ...pieces: string[]) =>
+      pieces.every((piece, i) => source.split(piece).length === 2 && (i === 0 || source.indexOf(piece) > source.indexOf(pieces[i - 1])));
+    const wrong = ({ publish, gate, preflight, build }: typeof real) => [
+      inOrder(publish, 'blocked: stillBlocked } = await runReleaseGate({', REFUSAL, POINTER) ? '' : 'publish',
+      inOrder(gate, 'await evaluateRun({', 'blocked: stillBlocked } = keepOnLive(gateResult)', 'return { kept, keptFrom, blocked: stillBlocked') ? '' : 'gate',
+      inOrder(preflight, 'blocked } = await runReleaseGate({', EARLY_REFUSAL) ? '' : 'preflight',
+      inOrder(build, PREFLIGHT, UPLOAD) ? '' : 'build',
+    ].filter(Boolean);
+    const without = (source: string, piece: string) => { expect(source).toContain(piece); return source.replace(piece, 'void ({'); };
+    /** The piece moved to the end, behind the pointer or the upload. */
+    const last = (source: string, piece: string) => `${without(source, piece)}\n${piece}`;
+
+    it('publish runs it before moving the pointer, and the build before its first upload', () => {
+      expect(wrong(real)).toEqual([]);
+    });
+
+    it('fails when the gate or its refusal is taken out, or comes after the pointer or the upload', () => {
+      expect(wrong({ ...real, publish: without(real.publish, GATE) })).toEqual(['publish']);
+      expect(wrong({ ...real, publish: without(real.publish, REFUSAL) })).toEqual(['publish']);
+      expect(wrong({ ...real, publish: last(real.publish, 'blocked: stillBlocked } = await runReleaseGate({') })).toEqual(['publish']);
+      expect(wrong({ ...real, publish: last(real.publish, REFUSAL) })).toEqual(['publish']);
+      expect(wrong({ ...real, publish: `${POINTER}\n${real.publish}` })).toEqual(['publish']);
+      expect(wrong({ ...real, gate: without(real.gate, 'await evaluateRun({') })).toEqual(['gate']);
+      expect(wrong({ ...real, preflight: without(real.preflight, GATE) })).toEqual(['preflight']);
+      expect(wrong({ ...real, preflight: without(real.preflight, EARLY_REFUSAL) })).toEqual(['preflight']);
+      expect(wrong({ ...real, build: without(real.build, PREFLIGHT) })).toEqual(['build']);
+      expect(wrong({ ...real, build: last(real.build, PREFLIGHT) })).toEqual(['build']);
+    });
   });
 
   it('refresh-release forwards gate overrides to publish and never reads them as slugs', () => {

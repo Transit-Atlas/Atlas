@@ -8,7 +8,6 @@
  *   npx tsx scripts/ops/agency-link-check.ts [--dry-run]   (--dry-run: print the result and what it would post; post nothing)
  */
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { loadOnDemandSources, type OnDemandSource } from '../../shared/onDemand/onDemandSources.ts';
 import { runWithConcurrency } from '../../pipeline/utils.ts';
 import { githubRepoFetch } from '../agents/lib/github.ts';
@@ -16,6 +15,7 @@ import { readAgencyConfigs } from '../audit/agencyExceptions.ts';
 import { normalizedUrl } from '../audit/expired-feed-links/agencies.ts';
 import { checkLinkAnswer } from '../audit/expired-feed-links/linkCheck.ts';
 import type { LinkCheck } from '../audit/expired-feed-links/types.ts';
+import { ranDirectly } from '../lib/ranDirectly.ts';
 
 export const LINK_ISSUE_TITLE = 'Agency website links that no longer work';
 const CONCURRENCY = 8;
@@ -127,6 +127,6 @@ async function main(): Promise<void> {
   if (dead.length) process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (ranDirectly(import.meta.url)) {
   main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exit(1); });
 }

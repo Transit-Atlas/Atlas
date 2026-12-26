@@ -152,7 +152,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       }
     }
     options?.onStretches?.({ stretches: stretchesByKey, stopDepsByGroup });
-    stampStretchShadow(features, stretchesByKey, feature => {
+    const onlySomePaths = stampStretchShadow(features, stretchesByKey, feature => {
       const slot = featureStopHeadwaySlots.get(feature as GeoJsonFeature);
       return slot ? { group: slot.shortName, dirId: slot.dirId, day: slot.day } : null;
     }, feature => ownCoverageStopsOf.get(feature as GeoJsonFeature) ?? Object.keys((feature.properties.stopPeriodCoverageHeadways as Record<string, unknown> | undefined) ?? {}), feature => {
@@ -195,7 +195,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         const measuringEdges = ownEdgesAtStop(own);
         p.rowMeasuringStopEdge = measuringEdges;
         // CIV-4437 (#2272): the same own departures at the row's other stops, where the stop card's words there would differ.
-        const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}));
+        const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}), p.splitPathStop != null, onlySomePaths.get(feature));
         if (edges) p.stopPeriodEdges = edges;
         // CIV-5405: periods with no trips at the measuring stop read their from / until at the stop with most of the row's trips (words only).
         const substitute = substituteMeasuringEdges(ownByStop, refStop, (p.stopOrder as string[] | undefined) ?? [], pk => ownDeparturesInPeriod((p.departuresByHour as Record<string, number> | undefined) ?? {}, pk));

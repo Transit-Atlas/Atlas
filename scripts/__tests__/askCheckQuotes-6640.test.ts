@@ -43,4 +43,23 @@ describe('ryanQuotes takes only words said to be his (CIV-6640)', () => {
     expect(ryanQuotes('Ryan\'s one line "Cards show both directions."')).toEqual([]);
     expect(ryanQuotes('**Ryan\'s new line:** “Cards show both directions.”')).toEqual([]);
   });
+  it('a line headed as a draft, a suggestion or a proposal is ours, and so is one with a short bracket after it (CIV-7300)', () => {
+    const heads = ['draft line', 'drafted line', 'suggested line', 'proposed line', 'new draft line', 'line (draft)', 'line (drafted)', 'line (proposed, second try)', 'suggested line (for the changelog)'];
+    for (const head of heads) for (const name of ["Ryan's", 'Ryan’s']) {
+      for (const led of [`${name} ${head}:`, `**${name} ${head}:**`, `**${name} ${head}**:`, `${name} **${head}**:`, `${name} ${head}`, `**${name} ${head}**`]) {
+        expect(ryanQuotes(`${led} "Cards show both directions."`), led).toEqual([]);
+        expect(ryanQuotes(`${led} “Cards show both directions.”`), led).toEqual([]);
+      }
+      expect(ryanQuotes(`${name} ${head}:"Cards show both directions."`), head).toEqual([]);
+    }
+  });
+  it('his answer to a draft, and his words near one, are still his (CIV-7300)', () => {
+    expect(ryanQuotes('Ryan\'s words: "make it shorter"')).toEqual(['make it shorter']);
+    expect(ryanQuotes('Ryan\'s line (draft) went to him; he answered "make it shorter".')).toEqual(['make it shorter']);
+    expect(ryanQuotes('Ryan\'s line (draft): he answered "make it shorter".')).toEqual(['make it shorter']);
+    expect(ryanQuotes('Ryan\'s line (his words): "make it shorter"')).toEqual(['make it shorter']);
+    expect(ryanQuotes('Ryan\'s note on the draft line: "make it shorter"')).toEqual(['make it shorter']);
+    expect(ryanQuotes('Ryan\'s suggested line colour: "a darker blue"')).toEqual(['a darker blue']);
+    expect(ryanQuotes('Ryan\'s draft: "drop the second line"')).toEqual(['drop the second line']);
+  });
 });
