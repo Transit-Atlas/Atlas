@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import { downloadFeedBuffer } from '../downloadFeed.js';
+import { FEED_DOWNLOAD_MAX_BYTES } from '../feedSizeLimits.js';
+
+vi.mock('node:child_process', async original => ({ ...await original<typeof import('node:child_process')>(), execFileSync: vi.fn() }));
 
 const url = 'https://127.0.0.1:1/feed.zip';
 
@@ -16,7 +20,7 @@ function chunkedResponse(chunks: string[], onCancel?: () => void): Response {
   return new Response(stream, { status: 200 });
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); vi.mocked(execFileSync).mockReset(); });
 
 describe('downloadFeedBuffer size limit', () => {
   it('reads a feed under the limit unchanged', async () => {
@@ -39,5 +43,29 @@ describe('downloadFeedBuffer size limit', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(stream, { status: 200, headers: { 'content-length': '999' } })));
     await expect(downloadFeedBuffer(url, { maxBytes: 10 })).rejects.toThrow(/feed download too large/);
     expect(pulled).not.toHaveBeenCalled();
+  });
+});
+
+// Every agency's nightly download calls it with the address alone; the options are for the weekly list (CIV-7360).
+describe('downloadFeedBuffer with no options', () => {
+  const refuse = () => vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('unable to verify the first certificate'); }));
+
+  it('waits three minutes, then tries curl with the same wait and the full size limit', async () => {
+    refuse();
+    const wait = vi.spyOn(AbortSignal, 'timeout');
+    vi.mocked(execFileSync).mockReturnValue(Buffer.from('PKfrom-curl'));
+    expect((await downloadFeedBuffer(url)).toString()).toBe('PKfrom-curl');
+    expect(wait.mock.calls).toEqual([[180_000]]);
+    expect(vi.mocked(execFileSync).mock.calls).toEqual([
+      ['curl', ['-fsSL', '--max-filesize', String(FEED_DOWNLOAD_MAX_BYTES), url], { maxBuffer: FEED_DOWNLOAD_MAX_BYTES, timeout: 180_000 }],
+    ]);
+  });
+
+  it('skips curl and changes the wait only when asked', async () => {
+    refuse();
+    const wait = vi.spyOn(AbortSignal, 'timeout');
+    await expect(downloadFeedBuffer(url, { curl: false, timeoutMs: 5_000 })).rejects.toThrow('unable to verify');
+    expect(wait.mock.calls).toEqual([[5_000]]);
+    expect(execFileSync).not.toHaveBeenCalled();
   });
 });
