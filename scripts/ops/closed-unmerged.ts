@@ -6,12 +6,15 @@
  *   npx tsx scripts/ops/closed-unmerged.ts --since 2026-12-01   closed since a day
  *   npx tsx scripts/ops/closed-unmerged.ts --as-of 2026-12-21   as things stood at the end of that day
  *   npx tsx scripts/ops/closed-unmerged.ts --item CIV-4927,CIV-5488   these items, closed or not
+ *   npx tsx scripts/ops/closed-unmerged.ts --seen <file> --cleared <file>   only the lines that weren't there last time, and the
+ *       total. --seen keeps last time's lines; --cleared lists the ones someone has read, each with a reason (checkin.zsh runs this)
  */
 import { execFileSync, spawn } from 'node:child_process';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { ranDirectly } from '../lib/ranDirectly';
-import { type BranchCommit, SKIPPED, isSmall, itemsNamed, lastWord, lineKey, saysLeft, workOffMain } from './closedUnmerged';
+import { type BranchCommit, SKIPPED, isSmall, itemsNamed, lastWord, lineKey, reachedMain, readCleared, reportLines, saysLeft, sortLines, workOffMain } from './closedUnmerged';
 import { LINEAR_API, keychainKey } from './findRuleLinear';
 
 /** Where finished or set-aside work sits. Check, batch and dry-run tags are copies of a branch, so they are left out. */
@@ -60,9 +63,11 @@ async function closedItems(filter: object, withHistory = false): Promise<ClosedI
 
 async function main(): Promise<void> {
   const flags = process.argv.slice(2);
-  assertKnownFlags(flags, { '--since': 'value', '--as-of': 'value', '--item': 'value', '--json': 'flag' });
+  assertKnownFlags(flags, { '--since': 'value', '--as-of': 'value', '--item': 'value', '--json': 'flag', '--seen': 'value', '--cleared': 'value' });
   const opt = (name: string) => { const i = flags.indexOf(name); return i >= 0 ? flags[i + 1] : undefined; };
-  const asOf = opt('--as-of'), item = opt('--item');
+  const asOf = opt('--as-of'), item = opt('--item'), seen = opt('--seen');
+  // Read before anything slow, so a line it can't read stops the run at once. A cleared list that isn't there is an error too.
+  const cleared = opt('--cleared') ? readCleared(readFileSync(opt('--cleared')!, 'utf8')) : new Set<string>();
   for (const d of [asOf, opt('--since')]) if (d && !/^\d{4}-\d\d-\d\d$/.test(d)) throw new Error(`Give a day as YYYY-MM-DD, not ${d}.`);
   const end = asOf ? new Date(`${asOf}T23:59:59`) : new Date();
   const since = opt('--since') ? new Date(`${opt('--since')}T00:00:00`) : new Date(end.getTime() - (asOf ? 1 : 7) * 86_400_000);
@@ -89,11 +94,22 @@ async function main(): Promise<void> {
     readCommits([`--before=${end.toISOString()}`, ...KEPT_REFS, '--not', main], c => { commits.push(c); }),
   ]);
   const work = workOffMain(commits, onMain);
+  const arrived = reachedMain(git('log', '--format=%ct%x00%s', main));
   const rows = items.map(i => {
-    const newest = lastWord(i.comments.nodes, end);
+    const said = lastWord(i.comments.nodes, end);
+    // "Not merged yet" written before the item's work reached main is answered by the merge.
+    const newest = said && Date.parse(said.createdAt) / 1000 > (arrived.get(i.identifier) ?? 0) ? said : null;
     return { id: i.identifier, title: i.title, closed: i.completedAt, state: i.state.type, off: work.get(i.identifier) ?? [], onMain: mainNames.has(i.identifier), left: newest ? saysLeft(newest.body) : null };
   }).filter(r => r.off.length || r.left);
   if (flags.includes('--json')) { console.log(JSON.stringify(rows)); return; }
+  if (seen) {
+    const { open, fresh } = sortLines(reportLines(rows), new Set(existsSync(seen) ? readFileSync(seen, 'utf8').split('\n') : []), cleared);
+    for (const l of fresh) console.log(`${l.key}  ${l.text}`);
+    console.log(`Closed items: ${items.length} read, ${fresh.length} new lines, ${open.length} in all (npm run closed-unmerged).`);
+    writeFileSync(`${seen}.new`, `${open.map(l => l.key).join('\n')}\n`);
+    renameSync(`${seen}.new`, seen);
+    return;
+  }
   const big = rows.map(r => ({ ...r, off: r.off.filter(w => !isSmall(w)) }));
   const shown = big.filter(r => r.off.length || r.left);
   console.log(`${items.length} ${item ? '' : 'closed '}items read against GitHub's main ${main.slice(0, 10)}: ${big.filter(r => r.off.length).length} have work off main, ${rows.filter(r => r.left).length} say something is left.`);

@@ -4,6 +4,8 @@
  * Pure parts here; closed-unmerged.ts reads git and Linear.
  */
 
+import { createHash } from 'node:crypto';
+
 export interface BranchCommit { sha: string; at: number; subject: string; body: string; files: string[]; added: string[] }
 export interface ItemWork { sha: string; subject: string; at: number; missing: number; added: number; files: string[] }
 
@@ -69,10 +71,50 @@ export function lastWord<T extends { body: string; createdAt: string }>(comments
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0] ?? null;
 }
 
+/** When each item last reached main, from main's log ("<unix time>\0<subject>" a line, merges included). Bringing main into a branch isn't arriving. */
+export function reachedMain(log: string): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const line of log.split('\n')) {
+    const [at, subject = ''] = line.split('\0');
+    if (/^Merge (?:main|origin\/main|remote-tracking branch)\b/.test(subject)) continue;
+    for (const id of subject.match(ID) ?? []) out.set(id, Math.max(out.get(id) ?? 0, Number(at)));
+  }
+  return out;
+}
+
 /** The sentence of a closing comment that says something is left, or null. */
 export function saysLeft(comment: string): string | null {
   const plain = comment.replace(/```[\s\S]*?```/g, ' ').replace(/<issue [^>]*label="([^"]+)"[^>]*\/>/g, '$1')
     .replace(/^\s*\d+\.\s*(?:Yes|No|Not yet)\b.*$/gim, ' '); // an option Ryan was offered, not an answer
   for (const s of plain.split(/(?<=[.!?])\s+|\n+/)) if (LEFT.test(s)) return s.trim().slice(0, 220);
   return null;
+}
+
+export interface ReportRow { id: string; title: string; off: ItemWork[]; left: string | null }
+export interface ReportLine { key: string; text: string }
+
+/** One line per piece of work and per closing comment, each with the key that clears it. The few-line leftovers stay in the full list. */
+export function reportLines(rows: readonly ReportRow[]): ReportLine[] {
+  return rows.flatMap(r => [
+    ...r.off.filter(w => !isSmall(w)).map(w => ({ key: `${r.id} ${w.sha.slice(0, 10)}`, text: `${w.missing} of ${w.added} lines not on main: ${w.subject.slice(0, 100)}` })),
+    ...(r.left ? [{ key: `${r.id} note-${createHash('sha256').update(r.left).digest('hex').slice(0, 6)}`, text: `last comment: ${r.left}` }] : []),
+  ]);
+}
+
+/** The lines someone has read and cleared: "CIV-5473 f949147bea<tab>why". A line it can't read is an error, or it would clear nothing and say nothing. */
+export function readCleared(text: string): Set<string> {
+  const out = new Set<string>();
+  text.split('\n').forEach((line, i) => {
+    if (!line.trim() || line.startsWith('#')) return;
+    const m = /^(CIV-\d+ (?:[0-9a-f]{10}|note-[0-9a-f]{6}))\t+\S.*$/.exec(line);
+    if (!m) throw new Error(`Line ${i + 1} of the cleared list isn't "<item> <key>", a tab, then the reason: ${line.slice(0, 80)}`);
+    out.add(m[1]);
+  });
+  return out;
+}
+
+/** What to print this time: lines not cleared and not there last time. */
+export function sortLines(lines: readonly ReportLine[], last: ReadonlySet<string>, cleared: ReadonlySet<string>): { open: ReportLine[]; fresh: ReportLine[] } {
+  const open = lines.filter(l => !cleared.has(l.key));
+  return { open, fresh: open.filter(l => !last.has(l.key)) };
 }

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { readCommits } from '../ops/closed-unmerged';
-import { type BranchCommit, isSmall, itemsNamed, lastWord, saysLeft, workOffMain } from '../ops/closedUnmerged';
+import { type BranchCommit, isSmall, itemsNamed, lastWord, reachedMain, readCleared, reportLines, saysLeft, sortLines, workOffMain } from '../ops/closedUnmerged';
 
 /** CIV-7417: closed items whose work never reached main. */
 const commit = (over: Partial<BranchCommit>): BranchCommit => ({ sha: 'a'.repeat(40), at: 0, subject: '', body: '', files: [], added: [], ...over });
@@ -35,6 +35,10 @@ describe('what the last comment says', () => {
     expect(saysLeft(lastWord(comments, new Date('2026-12-21T23:59:59Z'))!.body)).toBe('Checked, not closed: #1707 and #1713 are still open.');
     expect(saysLeft(lastWord(comments, new Date('2026-12-25T00:00:00Z'))!.body)).toBeNull();
   });
+  it('knows when an item last reached main, and that main going into a branch is not that', () => {
+    const at = reachedMain('300\0Merge main into fix/x (CIV-1 wins)\n200\0Merge fix/y (CIV-1: done)\n100\0CIV-1, CIV-2: a start');
+    expect([at.get('CIV-1'), at.get('CIV-2'), at.get('CIV-3')]).toEqual([200, 100, undefined]);
+  });
   it('does not take an option Ryan was offered for something left', () => {
     expect(saysLeft('OK to ship?\n1. Yes\n2. Not yet, tell me what to change.')).toBeNull();
   });
@@ -62,5 +66,19 @@ describe('reading commits from git', () => {
   });
   it('fails rather than give a short list when git fails', async () => {
     await expect(readCommits(['no-such-branch'], () => {}, dir)).rejects.toThrow('so the list would be short');
+  });
+});
+
+describe('only what is new since last time', () => {
+  const work = (sha: string) => ({ sha: sha.repeat(40), subject: 'left behind', at: 0, missing: 9, added: 9, files: [] });
+  const lines = reportLines([{ id: 'CIV-1', title: '', off: [work('a'), work('b'), { ...work('d'), missing: 1 }], left: null }, { id: 'CIV-2', title: '', off: [], left: 'Still to do: the docs.' }]);
+  it('leaves out lines seen last time and lines someone cleared, and counts the seen ones', () => {
+    expect(lines.map(l => l.key)).toEqual(['CIV-1 aaaaaaaaaa', 'CIV-1 bbbbbbbbbb', expect.stringMatching(/^CIV-2 note-[0-9a-f]{6}$/)]);
+    const { open, fresh } = sortLines(lines, new Set(['CIV-1 bbbbbbbbbb']), readCleared('# why\nCIV-1 aaaaaaaaaa\ta draft, replaced by 6d08d5bef\n'));
+    expect(open.map(l => l.key)).toEqual(lines.slice(1).map(l => l.key));
+    expect(fresh.map(l => l.key)).toEqual([lines[2].key]);
+  });
+  it('stops on a cleared line with no reason or a cut key', () => {
+    for (const bad of ['CIV-1 aaaaaaaaaa', 'CIV-1 aaaa\twhy', 'CIV-1\twhy']) expect(() => readCleared(bad)).toThrow('Line 1 of the cleared list');
   });
 });
