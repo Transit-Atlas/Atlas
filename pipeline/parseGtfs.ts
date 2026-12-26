@@ -21,7 +21,7 @@ export const parseCsvResult = <T>(text: string): { rows: T[]; errors: string[] }
 /**
  * CIV-5850: a CSV with no header row, as arrays of fields, read in parseCsv's dialect (values trimmed, blank lines
  * skipped; quoted commas, doubled quotes and newlines kept). For files whose header the caller matches itself.
- * Keep it: only the population study in Transit-Atlas/Atlas-Population reads it (CIV-5836).
+ * Keep it: only the population study in Transit-Atlas/Atlas-Population reads it (populationStudyReads-5836.test.ts).
  */
 export const parseCsvRecords = (text: string): string[][] =>
     Papa.parse<string[]>(text, { skipEmptyLines: csvConfig.skipEmptyLines, transform: csvConfig.transform }).data;

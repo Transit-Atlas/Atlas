@@ -240,6 +240,7 @@ scripts/__tests__/onDemandByHand-7509.test.ts
 scripts/__tests__/onDemandDailyPublish.test.ts
 scripts/__tests__/originsGuard.test.ts
 scripts/__tests__/periodWordCopies.test.ts
+scripts/__tests__/populationStudyReads-5836.test.ts
 scripts/__tests__/prFreshBase-5672.test.ts
 scripts/__tests__/prerenderLiveSummary.test.ts
 scripts/__tests__/publicDataUrl-5661.test.ts

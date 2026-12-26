@@ -123,7 +123,7 @@ export function countryForRegion(region: string | null | undefined): string | nu
 
 /**
  * Every region the table maps to the country (in table order), for callers that test membership in one country.
- * Keep it: only the population study in Transit-Atlas/Atlas-Population reads it (CIV-5836).
+ * Keep it: only the population study in Transit-Atlas/Atlas-Population reads it (populationStudyReads-5836.test.ts).
  */
 export function regionsOfCountry(country: string): string[] {
   return Object.keys(REGION_TO_COUNTRY).filter(region => REGION_TO_COUNTRY[region] === country);
