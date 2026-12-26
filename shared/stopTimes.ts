@@ -48,7 +48,7 @@ const FIRST_STOP_WAIT_SEC = 60;
  * so its wait counted as part of the trip and an on-time start read early. Where it stood within reach of that stop after
  * crossing, it left when it moved DEPARTURE_OFFSET_M on from the last place it stood; until it is seen there, it hasn't left. First stop only: past any other
  * stop, a bus standing still can be at a red light. It can be here too: a bus that stood at the stop itself and then left started then, and standing
- * further on doesn't move that, early or not. Read only where the trip's own first stop is known (`startsAt`).
+ * further on doesn't move that, early or not. That last part needs the trip's own first stop (`startsAt`); without it, the last wait counts.
  */
 function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: Pattern, offsetM: number, maxPerpM: number, startsAt?: string): StopPassage[][] {
   const first = pattern.stops[0];
@@ -58,10 +58,11 @@ function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: P
     .filter(w => w.stopId === first.stopId && near(w.along));
   if (!waits.length) return legs;
   const pts = projected.filter(p => p.perpM <= maxPerpM);
-  /** When it had moved `offsetM` on from where it stood; null: not seen there. */
+  /** When it had moved `offsetM` on from where it stood; null: not seen there. One report away and back is a bad position, not a move. */
   const movedOff = (wait: StandStill): number | null => {
     const from = pts.findLast(p => p.t <= wait.end)!;
-    const on = pts.findIndex(p => p.t > wait.end && p.along >= from.along + offsetM);
+    const past = (p: Projected | undefined) => p != null && p.along >= from.along + offsetM;
+    const on = pts.findIndex((p, i) => p.t > wait.end && past(p) && (!pts[i + 1] || past(pts[i + 1])));
     if (on < 0) return null;
     const a = pts[on - 1], b = pts[on];
     return b.t - a.t <= SEGMENT_DEFAULTS.maxBracketGapSec ? a.t + Math.max(0, (from.along + offsetM - a.along) / (b.along - a.along)) * (b.t - a.t) : wait.end;

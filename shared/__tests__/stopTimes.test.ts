@@ -45,6 +45,10 @@ describe('runStopTimes', () => {
 
   it('one bad position during the wait does not end it (CIV-7262)', () => {
     near(times([[0, 0], [60, 40], [120, 40], [180, 40], [240, 800], [300, 40], [360, 40], [420, 40], [480, 640]]).at('A').leave, 422.5);
+    // Seen only once back in its place before it drives off, too short to be a wait of its own; and still there: it hasn't left.
+    const strayed: Array<[number, number]> = [[0, 0], [60, 40], [120, 40], [180, 800], [240, 40]];
+    near(times([...strayed, [300, 640]]).at('A').leave, 242.5);
+    expect(times(strayed).at('A').leave).toBeNull();
   });
 
   it('a bus that keeps moving, or stands past reach of the first stop, leaves at the 25 m point as before', () => {
