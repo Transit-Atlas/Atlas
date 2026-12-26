@@ -11,7 +11,7 @@ import { agencyEntryName } from '../../shared/agencyGroups';
 import { buildRouteKey, splitRouteKey } from '../../shared/routeKey';
 import { routeReading } from '../../shared/routeReading';
 import { listEdgeText } from '../../shared/effectiveHeadway';
-import { LIMITED_SERVICE_LABEL } from '../../shared/noticeCopy';
+import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../shared/noticeCopy';
 import type { ShapeProperties } from '../hooks/useIntervalStats';
 
 /**
@@ -50,7 +50,7 @@ export function chooserRouteRow(key: string, layers: AgencyLayers, agencies: Age
       const color = runs ? headwayToTierColor(values.length > 0 ? Math.min(...values) : null, colorMode) : undefined;
       // CIV-7391: the dot's frequency for a screen reader, in the words the route lists use.
       const reading = runs ? routeReading(onDayProps as ShapeProperties[], period) : undefined;
-      const frequency = reading && (listEdgeText(reading.list.edgeText, reading.list.estimated) ?? reading.text() ?? (reading.list.limited ? LIMITED_SERVICE_LABEL : undefined));
+      const frequency = reading && (listEdgeText(reading.list.edgeText, reading.list.estimated) ?? reading.text() ?? (reading.list.limited ? IRREGULAR_PERIOD_SHORT_LABEL : undefined));
       return { key, shortName: facts.shortName, label: facts.label, longName: facts.longName ?? '', agencyName, agencyPlace, agencySlug: slug, routeType: facts.routeType, color, frequency };
     }
   }

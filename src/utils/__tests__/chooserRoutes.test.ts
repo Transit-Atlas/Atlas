@@ -3,6 +3,7 @@ import { chooserRouteRow } from '../chooserRoutes';
 import { routeReading } from '../../../shared/routeReading';
 import { buildRouteKey } from '../../../shared/routeKey';
 import { headwayToTierColor } from '../../../shared/colors';
+import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../../shared/noticeCopy';
 
 const line = (props: Record<string, unknown>): GeoJSON.Feature => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: props });
 const layers = {
@@ -56,6 +57,7 @@ describe('route chooser dot colour (#1246)', () => {
     const runsNoValue = line({ routeId: '804', routeShortName: 'E Line', routeType: 0, day: 'Weekday', tier: '30', routeFilterHeadwayByPeriod: { midday: null }, routeRunsByPeriod: { midday: true }, headwayByPeriod: { midday: 40 } });
     const fc = { lacmta: { type: 'FeatureCollection', features: [runsNoValue] } } as any;
     expect(chooserRouteRow('lacmta::804', fc, agencies, 'default', 'Weekday', 'midday').color).toBe(headwayToTierColor(null));
+    expect(chooserRouteRow('lacmta::804', fc, agencies, 'default', 'Weekday', 'midday').frequency).toBe(IRREGULAR_PERIOD_SHORT_LABEL);
   });
 
   it('has no dot on a day the route has no feature, never another day\'s value', () => {
