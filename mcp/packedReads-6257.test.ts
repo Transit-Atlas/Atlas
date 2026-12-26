@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { bucketGet } from './bucketReaders';
+import { bucketGet } from '../workers/bucketReaders';
 import { isPackFile, packFiles, splitPaths, urlReader } from '../shared/mcpSplitStore';
 
 /** CIV-6257, CIV-7529: the hosted MCP reads a packed file as one byte range of its pack, through the Workers' shared bucket reader. */
