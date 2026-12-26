@@ -601,6 +601,13 @@ for i in "${todo[@]}"; do
     else echo "Linear ($item): merged ${SHA[$i]}, still open: $why. Keep it In Progress and tell Ryan."; fi
   done <<<"${GATE[$i]}"
 done
+# CIV-7396: the settled rules in Atlas-Internal say whether their fix is on main. The merge stands if this can't be written;
+# the check after it, and Atlas-Internal's daily one, then name the line. Only in the real repo, never a test's.
+if [[ "$(git remote get-url origin 2>/dev/null)" =~ Transit-Atlas/Atlas(\.git)?$ ]]; then
+  still_open="$(for i in "${todo[@]}"; do awk -F'|' '$2 == "open" { print $1 }' <<<"${GATE[$i]}"; done | paste -sd, -)"
+  "$tsx" "$here/rule-status.ts" merged "$before" "$merged" --open "$still_open" || echo "The settled rules' Status lines weren't updated (above); the merge stands."
+  "$tsx" "$here/rule-status.ts" check || true
+fi
 for d in ${dropped[@]+"${dropped[@]}"}; do echo "$d" >&2; done
 if [ ${#bad[@]} -gt 0 ]; then
   for i in "${bad[@]}"; do echo "FAILED: ${B[$i]} (${C[$i]}) does not pass the checks${WHY[$i]:+ (${WHY[$i]})}: left out, branch kept. Send it back." >&2; why_lines "$i"; done
