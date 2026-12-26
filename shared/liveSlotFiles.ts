@@ -33,7 +33,8 @@ const utcDay = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
 export const SLOT_FILE_FOLDER = 'all';
 export const slotFileKey = (slotSec: number): string => `${LIVE_V2_PREFIX}/${SLOT_FILE_FOLDER}/${utcDay(slotSec)}/${slotSec}.bin`;
 /** One UTC day's list of what was recorded, for every agency (dayListJson). */
-export const dayListKey = (day: string): string => `${LIVE_V2_PREFIX}/days/${day}.json`;
+const DAY_LISTS = [LIVE_V2_PREFIX, 'days'].join('/');
+export const dayListKey = (day: string): string => `${DAY_LISTS}/${day}.json`;
 
 const MAGIC = 'ALS1', HEAD = 8;
 interface Header { slot: number; agencies: Array<[slug: string, bytes: number]>; late: string[]; failed: string[] }
