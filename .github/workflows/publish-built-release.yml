@@ -20,6 +20,11 @@ on:
         required: false
         default: ''
 
+      upload_run_id:
+        description: "Only when the release's upload broke off: the id of the run that built it. Its files are sent first, leaving out those already up (kept 3 days)."
+        required: false
+        default: ''
+
 permissions:
   contents: read
 
@@ -56,14 +61,42 @@ jobs:
 
       - run: npm ci
 
+      # CIV-7610: only a data run of ours on main may hand over files to upload.
+      - name: Check the run whose upload broke off
+        if: inputs.upload_run_id != ''
+        env:
+          UPLOAD_RUN_ID: ${{ inputs.upload_run_id }}
+        run: |
+          [[ "$UPLOAD_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::upload_run_id must be a run id (digits)."; exit 1; }
+          read -r path branch < <(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$UPLOAD_RUN_ID" --jq '"\(.path) \(.head_branch)"')
+          case "$path $branch" in
+            ".github/workflows/refresh-feeds.yml main" | ".github/workflows/rebuild-release.yml main") ;;
+            *) echo "::error::Run $UPLOAD_RUN_ID is $path on $branch, not a data run on main."; exit 1 ;;
+          esac
+
+      - name: Download the built release
+        if: inputs.upload_run_id != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: built-release-${{ inputs.upload_run_id }}
+          path: ${{ runner.temp }}/built-release
+          run-id: ${{ inputs.upload_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Read the built release's manifest
         id: manifest
         env:
           RELEASE_ID: ${{ inputs.release_id }}
+          UPLOAD_RUN_ID: ${{ inputs.upload_run_id }}
         run: |
           [[ "$RELEASE_ID" =~ ^release-[a-z0-9]+$ ]] || { echo "Bad release id: $RELEASE_ID"; exit 1; }
           mkdir -p "$RUNNER_TEMP/built"
-          npx tsx -e "import('./pipeline/r2.ts').then(async m => { const t = await m.r2Get('atlas/releases/$RELEASE_ID/manifest.json'); if (!t) { console.error('No manifest for $RELEASE_ID'); process.exit(1); } require('fs').writeFileSync('$RUNNER_TEMP/built/manifest.json', t); })"
+          if [ -n "$UPLOAD_RUN_ID" ]; then
+            tar --zstd -xf "$RUNNER_TEMP/built-release/built-release.tar.zst" -C "$RUNNER_TEMP/built" tmp/geojson-build tmp/mcp-release
+            node -e "const m = require('$RUNNER_TEMP/built/tmp/geojson-build/built-release.json').manifest; if (m.releaseId !== process.env.RELEASE_ID) { console.error('That run built ' + m.releaseId); process.exit(1); } require('fs').writeFileSync('$RUNNER_TEMP/built/manifest.json', JSON.stringify(m, null, 2));"
+          else
+            npx tsx -e "import('./pipeline/r2.ts').then(async m => { const t = await m.r2Get('atlas/releases/$RELEASE_ID/manifest.json'); if (!t) { console.error('No manifest for $RELEASE_ID'); process.exit(1); } require('fs').writeFileSync('$RUNNER_TEMP/built/manifest.json', t); })"
+          fi
           echo "sha=$(node -p "require('$RUNNER_TEMP/built/manifest.json').codeVersion")" >> "$GITHUB_OUTPUT"
 
       - name: Put the building commit, its config and the fixed health read in place
@@ -83,6 +116,16 @@ jobs:
           npm ci
           npm run build:agency-data
           mkdir -p tmp && cp "$RUNNER_TEMP/built/manifest.json" tmp/atlas-release-manifest.json
+
+      # CIV-7610: with the code that built it. Each file already in R2 as built is left out.
+      - name: Finish the upload
+        if: inputs.upload_run_id != ''
+        run: |
+          mkdir -p tmp/geojson-build tmp/mcp-release
+          cp -R "$RUNNER_TEMP/built/tmp/geojson-build/." tmp/geojson-build/
+          cp -R "$RUNNER_TEMP/built/tmp/mcp-release/." tmp/mcp-release/
+          npm run build-pmtiles -- --upload-built
+          npx tsx mcp/releaseMcpFiles.ts --upload-built
 
       # CIV-5946 (Atlas-Internal#1848): config_ref must be the config the release was built from. Run 49496216334 was
       # given the commit the refresh started from, so the publish read CATA's old end date and held a false "expired".

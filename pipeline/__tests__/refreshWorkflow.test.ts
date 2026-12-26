@@ -118,7 +118,7 @@ describe('weekly refresh workflow contract', () => {
   it('gives the check before the upload the same reviewed holds as publish, in both workflows (CIV-7610)', () => {
     for (const [file, publishStep] of [['refresh-feeds.yml', 'Publish verified data release'], ['rebuild-release.yml', 'Publish the verified data release']] as const) {
       const steps = readFileSync(resolve('.github/workflows', file), 'utf8').split('\n      - name: ');
-      const build = steps.filter(step => /npm run build-pmtiles -- /.test(step) && !step.includes('--dry-run'));
+      const build = steps.filter(step => /npm run build-pmtiles -- --build-only /.test(step));
       expect(build, file).toHaveLength(1);
       for (const step of [build[0], steps.find(s => s.startsWith(publishStep))!]) {
         expect(step, `${file}: ${step.split('\n')[0]}`).toContain('for pair in $ALLOW_INPUT');
@@ -169,7 +169,7 @@ describe('the refresh step has room for TTC (heap)', () => {
 describe('every PMTiles build step has a 12 GB heap (CIV-5544)', () => {
   const steps = (file: string) => {
     const wf = readFileSync(file, 'utf8');
-    return wf.split('\n      - name: ').filter(step => /npm run build-pmtiles/.test(step));
+    return wf.split('\n      - name: ').filter(step => /npm run build-pmtiles(?! -- --upload-built)/.test(step));
   };
   it.each(['.github/workflows/refresh-feeds.yml', '.github/workflows/rebuild-release.yml'])('%s', file => {
     const found = steps(file);

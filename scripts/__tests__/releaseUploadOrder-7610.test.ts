@@ -1,0 +1,60 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+// CIV-7610: a data run sends no release file to Cloudflare until everything that can fail before the upload has passed.
+const root = join(import.meta.dirname, '../..');
+const read = (p: string) => readFileSync(join(root, p), 'utf8');
+const RUNS = [
+  { file: 'refresh-feeds.yml', upload: 'Upload the release (not public yet)', publish: 'Publish verified data release', build: ['Refresh agency feeds', 'Rebuild PMTiles vector tiles', 'Rebuild history config', 'Build the Atlas Studio MCP files'] },
+  { file: 'rebuild-release.yml', upload: 'Upload the PMTiles release (not public yet)', publish: 'Publish the verified data release', build: ['Reprocess every agency and stage the artifacts in R2', 'Build the PMTiles release', 'Rebuild history config', 'Build the Atlas Studio MCP files'] },
+];
+
+describe.each(RUNS)('$file', ({ file, upload, publish, build }) => {
+  const yml = read(`.github/workflows/${file}`);
+  const steps = yml.slice(file === 'rebuild-release.yml' ? yml.indexOf('\n  publish:\n') : 0).split(/\n {6}- (?=name: |uses: |run: |if: )/);
+  const named = (name: string) => { const i = steps.findIndex(s => s.startsWith(`name: ${name}\n`)); expect(i, name).toBeGreaterThan(0); return i; };
+
+  it('builds and checks everything, then uploads, then publishes', () => {
+    const order = [...build, upload, 'Upload the Atlas Studio MCP files', publish].map(named);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    for (const s of steps.slice(0, named(upload))) {
+      if (/build-pmtiles -- /.test(s)) expect(s).toContain('--build-only');
+      if (/releaseMcpFiles\.ts/.test(s)) expect(s).toContain('--build-only');
+    }
+  });
+
+  it('stops when a build or an upload fails', () => {
+    for (const name of [...build.slice(1), upload, 'Upload the Atlas Studio MCP files', publish]) expect(steps[named(name)], name).not.toMatch(/^ +continue-on-error:/m);
+  });
+
+  it('finishes a broken upload once by itself, then keeps the files for publish-built-release', () => {
+    for (const name of [upload, 'Upload the Atlas Studio MCP files']) expect(steps[named(name)].match(/--upload-built/g), name).toHaveLength(2);
+    expect(steps[named("Keep the built release when its upload didn't finish")]).toContain('always()');
+  });
+
+  it('refuses a rerun that would send every file again', () => {
+    expect(named('Stop a rerun of a run that already uploaded its release')).toBeLessThan(named(build[0]));
+    expect(read('.github/scripts/refuse-uploaded-rerun.sh')).toContain(`"${upload}"`);
+  });
+});
+
+describe('refuse-uploaded-rerun.sh', () => {
+  /** Runs it with a stand-in `gh` that answers what its --jq would: how many upload steps ran in that try. */
+  const rerun = (uploads: string) => {
+    const bin = mkdtempSync(join(tmpdir(), 'rerun-'));
+    try {
+      writeFileSync(join(bin, 'gh'), `#!/bin/bash\ncase "$2" in */attempts/1/jobs*) echo ${uploads} ;; *) echo 0 ;; esac\n`);
+      chmodSync(join(bin, 'gh'), 0o755);
+      const r = spawnSync('bash', [join(root, '.github/scripts/refuse-uploaded-rerun.sh')], { encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: '7', GITHUB_RUN_ATTEMPT: '3' } });
+      return { code: r.status, out: r.stdout + r.stderr };
+    } finally { rmSync(bin, { recursive: true, force: true }); }
+  };
+  it('stops when an earlier try uploaded, and passes when none did', () => {
+    expect(rerun('1')).toMatchObject({ code: 1, out: expect.stringContaining('upload_run_id=7') });
+    expect(rerun('0').code).toBe(0);
+  });
+  it('is valid bash', () => { execFileSync('bash', ['-n', join(root, '.github/scripts/refuse-uploaded-rerun.sh')]); });
+});

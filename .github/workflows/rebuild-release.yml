@@ -749,6 +749,13 @@ jobs:
         with:
           ref: ${{ inputs.ref || 'main' }}
 
+      # CIV-7610: as in refresh-feeds.yml.
+      - name: Stop a rerun of a run that already uploaded its release
+        if: github.run_attempt != '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/refuse-uploaded-rerun.sh
+
       # Publishing rebuilds the live map, so it only ever builds the code that is on main.
       - uses: ./.github/actions/atlas-internal
         with:
@@ -1054,7 +1061,8 @@ jobs:
 
       # A reprocess leaves no refresh handoff marker, so this intentional repack needs
       # --allow-stale-data (docs/operations/DATA_REPROCESSING.md).
-      - name: Build and upload the PMTiles release (not public yet)
+      # CIV-7610: built and checked here, uploaded only once History, Studio's files and the MCP files have been built too.
+      - name: Build the PMTiles release
         if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
         # CIV-5150: peak memory in the summary, as in refresh-feeds.yml. CIV-5544: a full rebuild peaked at 7,653 MB of
         # the 8 GB heap, so 12 GB (of the ubuntu-latest runner's 16 GB, as the refresh step uses).
@@ -1062,40 +1070,11 @@ jobs:
         run: |
           allow_args=()
           for pair in $ALLOW_INPUT; do allow_args+=(--allow "$pair"); done
-          scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles -- --allow-stale-data --source-prefix "$RUN_PREFIX" "${allow_args[@]}"
+          scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles -- --build-only --allow-stale-data --source-prefix "$RUN_PREFIX" "${allow_args[@]}"
         env:
           NODE_OPTIONS: --max-old-space-size=12288
           # CIV-6370 phase 2: repo variable AGENCY_REUSE, a storage switch (not one of the ATLAS_* route-reading ones): unset/0 uploads every agency file; 1 uploads only changed agencies (pipeline/agencyReusePlan.ts).
           ATLAS_AGENCY_REUSE: ${{ vars.AGENCY_REUSE }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
-          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
-          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
-          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-
-      # The manifest ties the uploaded release to verify and publish. It only exists on this
-      # runner, so keep it (with the commit it was built from) for a resume.
-      - name: Save the release manifest
-        id: manifest
-        if: always() && (inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles') && hashFiles('tmp/atlas-release-manifest.json') != ''
-        run: |
-          mkdir -p tmp/rebuild-manifest
-          cp tmp/atlas-release-manifest.json tmp/rebuild-manifest/
-          git rev-parse HEAD > tmp/rebuild-manifest/sha.txt
-
-      - name: Upload the release manifest
-        if: always() && steps.manifest.outcome == 'success'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: rebuild-manifest-${{ github.run_id }}
-          path: tmp/rebuild-manifest
-          retention-days: 14
-
-      - name: Verify the uploaded release
-        if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
-        run: npm run verify-pmtiles-remote
-        env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
@@ -1150,16 +1129,13 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           MCP_LIVE_BUCKET: atlas-mcp-live
 
-      # Atlas Studio MCP files (CIV-1855): built from this release's agency files and History, uploaded to
-      # atlas/releases/<id>/mcp/ before the pointer moves. CIV-3988 (#2163): publish-data-release refuses a release whose
-      # mcp/manifest.json is missing, so a failure here holds the release (the step stays non-fatal so the summary runs).
-      - name: Build and upload the Atlas Studio MCP files
+      # Atlas Studio MCP files (CIV-1855): built from the agency files the tile step just built (a resumed run: from the release in R2),
+      # and History. CIV-7162: building and uploading has taken up to 59 minutes; each part is cut off so a hang can't hold the data queue.
+      - name: Build the Atlas Studio MCP files
         if: inputs.start_at != 'promote'
-        continue-on-error: true
-        # CIV-7162: as refresh-feeds.yml's step, with the daily deploy's limit: a rebuild has taken up to 59 minutes here.
-        timeout-minutes: 80
+        timeout-minutes: 40
         # CIV-3205: --timetable-prefix reads the timetables this run staged, not yet promoted to top-level.
-        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --timetable-prefix "$RUN_PREFIX" || { echo "::warning::The Atlas Studio MCP files were not uploaded; the hosted MCP stays on the previous release."; exit 1; }
+        run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only --timetable-prefix "$RUN_PREFIX"
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -1168,6 +1144,68 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           # CIV-3236: Studio's files from where Studio reads them (releaseMcpFiles step 0).
           MCP_LIVE_BUCKET: atlas-mcp-live
+
+      # CIV-7610: the first release files go up here. A second try sends only what the first one didn't.
+      - name: Upload the PMTiles release (not public yet)
+        id: upload
+        if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
+        run: npm run build-pmtiles -- --upload-built || { echo "::warning::The upload broke off; finishing it."; sleep 60; npm run build-pmtiles -- --upload-built; }
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      # The manifest ties the uploaded release to verify and publish. It only exists on this
+      # runner, so keep it (with the commit it was built from) for a resume.
+      - name: Save the release manifest
+        id: manifest
+        if: always() && (steps.upload.outcome == 'success' || steps.upload.outcome == 'failure') && hashFiles('tmp/atlas-release-manifest.json') != ''
+        run: |
+          mkdir -p tmp/rebuild-manifest
+          cp tmp/atlas-release-manifest.json tmp/rebuild-manifest/
+          git rev-parse HEAD > tmp/rebuild-manifest/sha.txt
+
+      - name: Upload the release manifest
+        if: always() && steps.manifest.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: rebuild-manifest-${{ github.run_id }}
+          path: tmp/rebuild-manifest
+          retention-days: 14
+
+      - name: Verify the uploaded release
+        if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
+        run: npm run verify-pmtiles-remote
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+
+      # Uploaded to atlas/releases/<id>/mcp/ before the pointer moves: publish-data-release refuses a release whose mcp/manifest.json
+      # is missing (CIV-3988, #2163).
+      - name: Upload the Atlas Studio MCP files
+        id: upload-mcp
+        if: inputs.start_at != 'promote'
+        timeout-minutes: 40
+        run: npx tsx mcp/releaseMcpFiles.ts --upload-built || { echo "::warning::The MCP upload broke off; finishing it."; sleep 60; npx tsx mcp/releaseMcpFiles.ts --upload-built; }
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          MCP_LIVE_BUCKET: atlas-mcp-live
+
+      # CIV-7610: an upload that broke off twice is finished by publish-built-release.yml from these files, not by another full run.
+      # A resumed run has no tiles here: resume it again.
+      - name: Keep the built release when its upload didn't finish
+        if: ${{ always() && (steps.upload.outcome == 'failure' || steps.upload.outcome == 'cancelled' || (steps.upload.outcome == 'success' && (steps.upload-mcp.outcome == 'failure' || steps.upload-mcp.outcome == 'cancelled'))) }}
+        uses: ./.github/actions/keep-built-release
 
       # Repeat every --allow accepted during the reprocess: publish compares the whole release
       # with the public one again.
