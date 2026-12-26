@@ -146,6 +146,14 @@ function fromRowWords(row: CardRow, fromRows: CardRow[], paths: string[][], part
  * it. On another row's data it counts only where no other row of this card goes there, so the same trips are never listed twice.
  */
 function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string, samePlace: CardRow[]): string {
+  const said = countedTripsWords(route, row, part, noNumberWord, samePlace);
+  // CIV-7057: "Irregular" means buses run, so where none runs that way it says so (TTC 320 to Steeles, 9 AM-10 PM; Strategy, 2026-12-24).
+  if (said !== noNumberWord || directionRuns((route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId)), part)) return said;
+  const bounds = TIME_PERIODS.find(p => p.key === part)!;
+  return noServiceInPeriodText(formatPeriodRangeLong(bounds.startHour, bounds.endHour));
+}
+
+function countedTripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string, samePlace: CardRow[]): string {
   if (!row.borrowedFeature && !isFromRow(row)) return ownTripsWords(row.feature, part);
   const own = (route.inFeedOrder ?? route).directions.filter(d => dirIdNum(d.directionId ?? 0) === dirIdNum(row.dirId) && nameOf(d) === nameOf(row.feature));
   if (isFromRow(row)) return fromRowWords(row, samePlace.filter(isFromRow), own.map(d => d.stopOrder ?? []), part, noNumberWord);

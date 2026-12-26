@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TimePeriod } from '../../../shared/cardTypes';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { cardIrregularFeatures } from '../../../shared/frequencySegmentFilters';
-import { shownRouteCard } from '../../../shared/routeCardHoverRows';
+import { shownRouteCard, withHoveredParts } from '../../../shared/routeCardHoverRows';
 import { buildCurrentRoute } from '../../../shared/routeCardRoute';
 import { cardGroupLines, rowIsDrawn } from '../../../shared/routeCardRowHelpers';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
@@ -15,10 +15,11 @@ function card(key: keyof typeof data, period: TimePeriod) {
   const layer = structuredClone(data[key]) as never as GeoJSON.FeatureCollection;
   normalizeRouteFilterFeatures(layer.features as never);
   const route = buildCurrentRoute(`${slug}::${routeId}`, { [slug]: layer } as never, day as never, period)!;
-  return shownRouteCard(route as never, {
+  const input = {
     ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: layer.features, period,
     maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
-  } as never);
+  } as never;
+  return withHoveredParts(route as never, input, shownRouteCard(route as never, input));
 }
 
 /** One direction's lines on it. */
@@ -46,6 +47,11 @@ describe('a direction whose buses miss the card’s stop has its row (CIV-7057)'
     const [line, ...rest] = lines('ttc|320|Weekday', 'late', 1);
     expect(rest).toEqual([]);
     expect(line).toContain('to Steeles: 3 trips from 1–2 AM');
+  });
+
+  it('TTC 320 weekday late, with an hour hovered when no bus runs, says so in both directions, never Irregular', () => {
+    const said = card('ttc|320|Weekday', 'late').groups.flatMap(g => g.rows.map(row => row.display(12).limitedLabel?.replace(/[\u00a0\u202f]/g, ' ').replace(/\u2060/g, '')));
+    expect(said).toEqual(['No trips from 9 AM–3 PM', 'No trips from 9 AM–3 PM']);
   });
 
   it('Beeline 45 Saturday 6-9 AM counts the bus that runs alone on its pattern too', () => {
