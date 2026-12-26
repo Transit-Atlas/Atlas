@@ -159,7 +159,8 @@ const studyRows: object[] = [];
 function studyRun({ projected, run, pattern, times, base }: { projected: ReturnType<typeof projectRun>; run: PositionSample[]; pattern: NonNullable<ReturnType<typeof patternFor>>; times: readonly { stopId: string; dep: number; arr: number }[]; base: number }) {
   const first = pattern.stops[0], last = pattern.stops[pattern.stops.length - 1], was = process.env.START_FIX;
   // w: the wider fix, where any wait past the stop moved the start.
-  const [o, n, w] = ['0', '1', 'wide'].map(fix => {
+  // s: a wait short of the stop isn't one at the stop.
+  const [o, n, w, s] = ['0', '1', 'wide', 'short'].map(fix => {
     process.env.START_FIX = fix === 'wide' ? '1' : fix;
     const st = runStopTimes(projected, pattern, fix === 'wide' ? {} : { startsAt: times[0]?.stopId }), leave = st.at(first.stopId).leave, arrive = st.at(last.stopId).arrive;
     const sched = times.length > 1 && times[0].stopId === first.stopId && times[times.length - 1].stopId === last.stopId ? times[times.length - 1].arr - times[0].dep : null;
@@ -169,10 +170,10 @@ function studyRun({ projected, run, pattern, times, base }: { projected: ReturnT
   if (was == null) delete process.env.START_FIX; else process.env.START_FIX = was;
   if (o.leave == null) return;
   if (n.leave == null) { studyRows.push({ gone: true, arrived: o.trip != null }); return; }
-  const row = { p: pattern.id, dir: pattern.directionId, o: o.leave, n: n.leave, w: w.leave, tripO: o.trip, tripN: n.trip, due: times[0]?.stopId === first.stopId ? base + times[0].dep : null };
-  if (o.leave === n.leave && w.leave === o.leave) { studyRows.push(row); return; }
+  const row = { p: pattern.id, dir: pattern.directionId, o: o.leave, n: n.leave, w: w.leave, s: s.leave, tripO: o.trip, tripN: n.trip, due: times[0]?.stopId === first.stopId ? base + times[0].dep : null };
+  if (o.leave === n.leave && w.leave === o.leave && s.leave === o.leave) { studyRows.push(row); return; }
   const near = (s: PositionSample) => (SIGNALS?.length ? Math.round(Math.min(...SIGNALS.map(g => haversineM(s.lat, s.lon, g.lat, g.lon)))) : null);
-  const pts = projected.map((q, i) => ({ q, s: run[i] })).filter(({ q }) => q.t >= o.leave! - 900 && q.t <= Math.max(n.leave!, w.leave ?? 0) + 900).map(({ q, s }) => [Math.round(q.t), Math.round(q.along - first.along), Math.round(q.perpM)]);
+  const pts = projected.map((q, i) => ({ q, s: run[i] })).filter(({ q }) => q.t >= o.leave! - 900 && q.t <= Math.max(n.leave!, w.leave ?? 0, s.leave ?? 0) + 900).map(({ q, s }) => [Math.round(q.t), Math.round(q.along - first.along), Math.round(q.perpM)]);
   const at = projected.findLastIndex(q => q.t < n.leave!);
   studyRows.push({ ...row, pts, signalM: at >= 0 ? near(run[at]) : null });
 }

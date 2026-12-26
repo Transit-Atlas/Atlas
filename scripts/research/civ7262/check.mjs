@@ -110,6 +110,19 @@ for (const [name, list] of [['a second wait 25 to 100 m on and under 2 minutes',
   const { n, k } = goBack(fixed, list, reader()), all = n.early + n.on_time + n.late;
   say(`narrower fix, ${name}: ${list.length} starts go back to today's time, ${k} of them in the table; early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(2)}%), late ${n.late}; against ${sh.asBuilt.toFixed(2)}% as built`);
 }
+// Waited short of its first stop, drove through it and waited again (Strategy, 2026-12-26): as built the first wait counts, so the start is when it left that.
+// The other reading takes the second wait. Counted apart: how many, and the share each way.
+{
+  const short = rows.filter(r => r.s !== r.n), timed = short.filter(r => r.s != null), as = timed.map(r => ({ ...r, o: r.s }));
+  const { n, k } = goBack(fixed, as, reader()), all = n.early + n.on_time + n.late, other = 100 * n.on_time / all;
+  say(`waited short of the stop, then again past it: ${short.length} starts, ${k} of them in the table, ${short.length - timed.length} with no time the other way; on-time share as built ${sh.asBuilt.toFixed(2)}%, with the second wait ${other.toFixed(2)}%; apart ${Math.abs(other - sh.asBuilt).toFixed(3)} of a point`);
+  if (Math.abs(other - sh.asBuilt) > 0.1) {
+    const band = (v, ...edges) => { const i = edges.findIndex(e => v < e); return i < 0 ? `${edges.at(-1)} or more` : i ? `${edges[i - 1]} to under ${edges[i]}` : `under ${edges[0]}`; };
+    say(`short of the stop, seconds of the second wait: ${tally(timed, r => band(wait(r.pts, r.s)?.sec ?? 0, 60, 120, 300))}`);
+    say(`short of the stop, metres past it at the second wait: ${tally(timed, r => band(wait(r.pts, r.s)?.place ?? 0, 25, 40, 55))}`);
+    say(`short of the stop, minutes against the timetable, as built and with the second wait: ${tally(timed.filter(r => r.due != null), r => `${band((r.n - r.due) / 60, -5, -1.5, 5.5)}, ${band((r.s - r.due) / 60, -5, -1.5, 5.5)}`)}`);
+  }
+}
 // Over 0.1 of a point apart, the starts are to be read by hand. Counts only here: the log is public.
 if (sh.asBuilt - sh.kept > 0.1) {
   const w = r => wait(r.pts, r.n), band = (v, ...edges) => { const k = edges.findIndex(e => v < e); return k < 0 ? `${edges.at(-1)} or more` : k ? `${edges[k - 1]} to under ${edges[k]}` : `under ${edges[0]}`; };

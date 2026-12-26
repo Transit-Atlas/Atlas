@@ -67,7 +67,8 @@ function leftFirstStop(legs: StopPassage[][], projected: Projected[], pattern: P
     const a = pts[on - 1], b = pts[on];
     return b.t - a.t <= SEGMENT_DEFAULTS.maxBracketGapSec ? a.t + Math.max(0, (from.along + offsetM - a.along) / (b.along - a.along)) * (b.t - a.t) : wait.end;
   };
-  const atStop = (w: StandStill) => w.along < first.along + offsetM;
+  // Study only: START_FIX=short leaves out a wait short of the stop.
+  const atStop = (w: StandStill) => w.along < first.along + offsetM && (process.env.START_FIX !== 'short' || w.along > first.along - offsetM);
   return legs.map(leg => {
     const [start, next] = leg;
     if (start?.stopId !== first.stopId) return leg;
