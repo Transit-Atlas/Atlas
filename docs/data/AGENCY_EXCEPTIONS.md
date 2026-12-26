@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1290 config exceptions across 412 agencies (286 with reason, link and date); 163 in code.
+1289 config exceptions across 412 agencies (285 with reason, link and date); 163 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Same-number routes told apart | `sameNameRoutes` | 11 | 47 | 2 | 2 | 2 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
-| Split trips joined | `joinSplitTripRoutes` | 2 | 10 | 10 | 10 | 10 |
+| Split trips joined | `joinSplitTripRoutes` | 2 | 9 | 9 | 9 | 9 |
 | Longer wait inside a joined trip | `joinSplitTripWaits` | 1 | 4 | 4 | 4 | 4 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
@@ -1267,7 +1267,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ttc | 47 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 900 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 52 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
-| ttc | 300 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 352 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 54 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 354 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
@@ -1277,10 +1276,10 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
-| ttc | stopId 14278 | Eastbound from Pearson Terminal 1, the 52, 300 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and des… | CIV-7637 | 2026-12-26 |
-| ttc | stopId 13068 | Eastbound from Pearson Terminal 1, the 52, 300 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and des… | CIV-7637 | 2026-12-26 |
-| ttc | stopId 6530 | Eastbound from Pearson Terminal 1, the 52, 300 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and des… | CIV-7637 | 2026-12-26 |
-| ttc | stopId 14444, headsign first | Eastbound from Pearson Terminal 1, the 52, 300 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and des… | CIV-7637 | 2026-12-26 |
+| ttc | stopId 14278 | Eastbound from Pearson Terminal 1, the 52 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and destinat… | CIV-7637 | 2026-12-26 |
+| ttc | stopId 13068 | Eastbound from Pearson Terminal 1, the 52 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and destinat… | CIV-7637 | 2026-12-26 |
+| ttc | stopId 6530 | Eastbound from Pearson Terminal 1, the 52 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and destinat… | CIV-7637 | 2026-12-26 |
+| ttc | stopId 14444, headsign first | Eastbound from Pearson Terminal 1, the 52 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and destinat… | CIV-7637 | 2026-12-26 |
 
 ## Routes left out (`excludeRouteShortNames`)
 
