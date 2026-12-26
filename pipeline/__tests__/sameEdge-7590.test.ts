@@ -1,8 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import JSZip from 'jszip';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { processAgencyFeeds } from '../agencyFeeds';
 import { stopPeriodEdges } from '../stopDeparturesToward';
 import { ownEdgesAtStop } from '../stretchPeriods';
 import { rowOwnEdgeTextAtStop } from '../../shared/stopEdgeWords';
 import { periodEdgeText } from '../../shared/effectiveHeadway';
+import { attachStopEdges } from '../../shared/stopEdges';
+import { buildStopRoutes } from '../../shared/stopRoutes';
 import type { ShapeProperties } from '../../shared/cardTypes';
 
 // CIV-7590: a stop whose from / until words match its measuring stop's is marked, so the card can tell "the same" from "not known"
@@ -51,4 +57,21 @@ describe('a stop with the measuring stop\'s own times (CIV-7590)', () => {
     expect(saved?.noBuses).toBeUndefined();
     expect(text('noBuses')).toBeUndefined();
   });
+});
+
+// Oakville Transit route 11, weekday trips only, from the feed of early December 2026.
+describe('Oakville 11 to Clarkson GO at stop 342, weekday Evening (CIV-7590)', () => {
+  beforeEach(() => { vi.stubEnv('ATLAS_BRANCH_READINGS', '1'); vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T12:00:00') }); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
+
+  it('reads "every 60 min until 9:23 PM", its last bus, not a bare "every 60" to 11 PM', async () => {
+    const dir = resolve(__dirname, 'fixtures/oakville-11-7590');
+    const zip = new JSZip();
+    for (const file of readdirSync(dir)) zip.file(file, readFileSync(resolve(dir, file)));
+    const built = await processAgencyFeeds(await zip.generateAsync({ type: 'nodebuffer' }), [], { slug: 'oakville' } as never);
+    const features = attachStopEdges((JSON.parse(built.geojson) as GeoJSON.FeatureCollection).features, JSON.parse(built.stopEdgesJson), ['342']);
+    const routeId = features.map(f => f.properties as unknown as ShapeProperties).find(p => p.stopHeadways?.['342'] != null)!.routeId!;
+    const rows = buildStopRoutes({ siblingIdsByAgency: { oakville: new Set(['342']) }, routesByAgency: { oakville: new Set([routeId]) }, layers: { oakville: { type: 'FeatureCollection', features } as never }, day: 'Weekday', period: 'evening' });
+    expect(rows.flatMap(r => r.branches).map(b => [b.headsign, b.periodText])).toEqual([['Clarkson GO', periodEdgeText({ until: at(21, 23), every: 60 })]]);
+  }, 120_000);
 });

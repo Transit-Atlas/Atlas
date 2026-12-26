@@ -73,6 +73,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ### Stop cards
 
+- **Stop cards say when a route's last bus leaves, or its first arrives, at stops that left it out**: Oakville 11 at Devon and Adair read every 60 minutes until 11 PM, though its last bus is at 9:23 PM.
 - **A stop card no longer goes blank when you change the time or day with one agency picked**: it shows every agency again when the picked one has no routes then.
 - **A stop card counts every bus to a destination**: where versions of a route go to the same place, a row could show only one version's trips (RIPTA 20 at Elmwood & Reservoir read every 30 while buses to Kennedy Plaza come every 15).
 - **Stop cards no longer borrow a route's end time or frequency from another stop**: some still did (TriMet 31, GO 41), and YRT 85 toward Leslie St now gives the evening end time it was missing.
