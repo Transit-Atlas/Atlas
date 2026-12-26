@@ -2,6 +2,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
 import { rowStretch } from './measuringStop';
 import type { RouteCardRowValue } from './routeCardRowValue';
+import { splitPathsHaveMore } from './splitPaths';
 
 /**
  * CIV-6869: a route card row's longest scheduled wait between two buses in a part of the day, in whole minutes, read from the same
@@ -23,6 +24,8 @@ export function rowLongestWait(d: ShapeProperties, period: TimePeriod, value: Pi
   const pooled = Math.round(d.periodGapSpread?.[key]?.high ?? 0);
   const own = Math.round(d.ownPeriodGapSpread?.[key]?.high ?? 0);
   const plainIrregular = value.rowNoRegular && value.edgeText == null && value.headwayLabel == null;
+  // CIV-6520: with buses to the same place on another path, a gap between this path's own is no wait there.
+  if (plainIrregular && splitPathsHaveMore(d, period, d.ownPeriodGapSpread?.[key]?.buses ?? d.periodGapSpread?.[key]?.buses ?? 0)) return null;
   if (plainIrregular && d.stretchRowPeriods) return own > 0 ? own : pooled > 0 && ownsWholeStretch(d, key) ? pooled : null;
   if (pooled <= 0) return null;
   const shown = value.rowNoRegular ? 0 : Math.round(value.shownHeadway ?? 0);

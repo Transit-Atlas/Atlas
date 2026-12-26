@@ -1,37 +1,51 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
-import type { PeriodKey } from './config';
+import { copyAsBefore } from './rowsAsBefore';
+import { PERIOD_MINUTES, type PeriodKey } from './config';
+import { periodTripRanges } from './periodActiveRanges';
 import { resolveBranchLabel } from './format';
 import { hasDirectionPeriodService, periodEdgeText, rowIrregularInPeriod } from './effectiveHeadway';
 import { copyPeriodEdge } from './periodEdge';
-import { estimatedOfEdge } from './routeEstimatedMinutes';
+import { estimatedFrom } from './routeEstimatedMinutes';
 import { headwayPeriodShape, saysStartOrStop } from './headwayText';
 import { buildRouteServiceSummary } from './routeFacts';
 import { unevenPeriodMaxGap } from './routeCardUneven';
 import { rowOwnTreatment, rowOwnTripsEven, rowRuleWords, rowTrips } from './rowTrips';
 import { isStartingLegRow, routeCardRowValue, startingLegStopOrder, mapGivesNoValue } from './routeCardRowValue';
-import { rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
+import { ownDeparturesInPeriod, rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
 import { dirIdNum, mainStretchHover, oneRowMainStretchHeadway, routePartMeetsFilter, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
-import { directionStretch } from './measuringStop';
+import { directionStretch, rowStretch } from './measuringStop';
+import { departuresInPeriodClockHours } from './routeRuns';
 import { decodeStopRuns } from './stopRuns';
+import { countsArrivals, stretchStopOnlyDropsOff, stretchTripCount } from './stretchTripCount';
 import { shouldShowDirectionSections } from './routeCardDirectionLayout';
 import { originOnlyLabel, rowLabelWithOrigin } from './rowOriginLabel';
 import { branchBase, namesBranches } from './branchCode';
 import { hasStretchRoles, routeFilterAllDayContract, routeFilterContract, rowStretchRunByOthers } from './stretchCard';
 import { branchRowValue, directionPieceTreatments, namedRowPiece, tailText } from './branchReadings';
 import { BRANCH_READINGS_ENABLED } from './rules/flags';
+import { MIN_CARD_ROW_DEPARTURES } from './rules/frequency';
+import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
+import { HEADWAY_NO_SERVICE_FROM } from './rules/limits';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
-import { keptRow, keptRowWords } from './routeCardKeptRows';
+import { keptRow } from './routeCardKeptRows';
+import { saysFewTrips } from './routeCardTripRows';
+import { withoutSplitPathCounts, withSharedStopLine, withSharedStopRows } from './splitPaths';
+import { totalDepartures } from './combinedService';
+import { rowsRunWholeStretch } from './tripsLeftOut';
+import { fewOwnTripsWords, keptRowTrips, ownTripsOfFilledRow, tripsByHourWords, tripsInHours, type TripWords } from './keptRowWords';
 import { routePartwayEdge } from './partwayEdge';
 import { directionRunsIn, emptyCardRows } from './routeCardEmptyCard';
 import { borrowedRowFixes, type BorrowedRowFix } from './borrowedRowNumbers';
-import { type SharedStretchIn, type SharedStretchReading } from './hourChartModel';
+import { type SharedStretchReading } from './hourChartModel';
 import { rowNightGrade } from './nightService';
-import { keepLastWordsTogether, type CardRow, type CardRowDisplay, type CardSpanRow, type CardSharedRow, type CardGroup, type RouteCardModelInput, type RouteCardModel } from './routeCardRowTypes';
+import { countsOtherRoutesBuses, hasNoStretchLine, hasUnevenLine, hidesQuietEdge } from './lastStopLines';
+import { keepNamedRows, rowReadsWithoutLine } from './rowsKeptAsMain';
+import { keepLastWordsTogether, type CardRow, type CardRowDisplay, type CardSpanRow, type CardSharedRow, type StretchTripHours, type CardGroup, type RouteCardModelInput, type RouteCardModel } from './routeCardRowTypes';
 import { rowBranchCode, withBranchCode, rowHover, cardGroupLines, shortenUnderSameDestination } from './routeCardRowHelpers';
-import { type DirectionReading, type DirectionReadingContext, directionHeadlineWork, stampedHeadline, directionReading, sharedStretchEdge, noTripsInPeriodGroups } from './routeCardDirectionReadings';
+import { directionHeadlineWork, stampedHeadline, sharedStretchEdge, noTripsInPeriodGroups } from './routeCardDirectionReadings';
 
 /**
  * CIV-3965 (Ryan, 2026-12-05, picked 1: "1 but look into 2?"): the agencies whose cards show the Shared stretch line only in a
@@ -52,12 +66,6 @@ function rowsOnSharedStretch(rows: ShapeProperties[]): ShapeProperties[] {
   if (stretches.size !== 1 || stretches.has('')) return [];
   return rows.filter(d => decodeStopRuns(d.trunkStopMask).filter(v => v === 1).length * 2 >= directionStretch(d)!.stops);
 }
-
-/** CIV-6523: a shared line's `estimated`, from the edge that wrote its words. */
-const estimatedFrom = (edge: Parameters<typeof estimatedOfEdge>[0]): { estimated?: readonly number[] } => {
-  const estimated = estimatedOfEdge(edge);
-  return estimated ? { estimated } : {};
-};
 
 /** #1888: the shared line's time, where other trips run on past it without serving the stop it is read at, says it is for part of the route, as the lists do. */
 function withPartOfRoute(shared: CardSharedRow, group: RouteCardDirectionGroup, period: TimePeriod): CardSharedRow {
@@ -110,12 +118,15 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
   // end ("every 30 min from 7:53 AM", rowReadsPeriodEdge): the card shows those rows, and only those (no "limited" beside
   // them), not "no scheduled trips".
   const noFilterValue = contract != null && contract.filterValue == null && !contract.runs;
-  const wordedGroups = noFilterValue && period !== 'all'
-    ? directionGroups
-      // CIV-2232: a row whose start or end words gave way to "Runs irregularly" (too few or uneven trips) still runs part of the period.
-      .map(group => ({ ...group, realTier: group.realTier.filter(direction => { const t = rowTrips(direction, period, { stretch: stretchValues, branchReadings, stretchRunByOthers: stretchRunByOthers.has(direction) }); return rowRuleWords(t) != null || t.irregularPastHour === true; }), span: [] }))
-      .filter(group => group.realTier.length > 0 || sharedStretchEdge(group, period, stretchMode) != null)
-    : [];
+  // CIV-2232: a row whose start or end words gave way to "Runs irregularly" (too few or uneven trips) still runs part of the period.
+  const groupsWithWords = (withoutTripWords: boolean) => directionGroups
+    .map(group => ({ ...group, realTier: group.realTier.filter(direction => { const t = rowTrips(withoutTripWords ? { ...direction, withoutTripWords } : direction, period, { stretch: stretchValues, branchReadings, stretchRunByOthers: stretchRunByOthers.has(direction) }); return rowRuleWords(t) != null || t.irregularPastHour === true; }), span: [] }))
+    .filter(group => group.realTier.length > 0 || sharedStretchEdge(group, period, stretchMode) != null);
+  // CIV-6775: picked as before the 4-trip rule, so a row it leaves with no number isn't added here (NJ Transit 163 to Ridgewood Terminal,
+  // weekday PM peak): it is one of the rows the card keeps, with its trips and their hours (keepRowsThatWouldGo). Where that leaves the
+  // card with no row at all, its trips stay (Vine E, weekday AM peak: "2 trips from 7–9 AM").
+  const wordedBefore = noFilterValue && period !== 'all' ? groupsWithWords(true) : [];
+  const wordedGroups = noFilterValue && period !== 'all' && wordedBefore.length === 0 ? groupsWithWords(false) : wordedBefore;
   // CIV-6218 (#1883): beside a direction that reads its words, the other direction keeps its place where it runs too (CTA X9 weekday
   // midday: 11 trips to Irving Park with a long break between them, so no figure and no start or end words). It reads its trips and their hours.
   const tripsOnly = new Map<number, RouteCardDirectionGroup>(wordedGroups.length > 0 && !nightView ? directionGroups
@@ -188,13 +199,36 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     return !stretchMeets.some(dir => dirIdNum(dir) === dirIdNum(group.dirId));
   };
 
+  // CIV-6800: where the map draws none of the stretch, hovering its row draws none either: no stops to cut it by.
+  const dimmedStretch = (group: RouteCardDirectionGroup, shared: CardSharedRow): CardSharedRow => (sharedDims(group)
+    ? { ...shared, dimmed: true, hover: { ...shared.hover, sharedStopIds: undefined } } : shared);
+
+  // CIV-3965 (Ryan, 2026-12-05: "Then it should only be in the applicable direction I think?"): the Shared stretch line shows only
+  // in a direction that branches. A direction whose trips all go to one place and that shows one row (OC Transpo 40 northbound, one
+  // pattern to St-Laurent) has no stretch shared by branches; its row reads as a direction's only row does (CIV-1447). A direction
+  // with another destination, even one with no row this period, keeps its line: that line counts the other branch's trips too.
+  const noLineForOneRow = (group: RouteCardDirectionGroup): boolean => stretchValues && !nightView && sharedLineBranchingOnly(group) && group.realTier.length === 1
+    && new Set([...group.realTier, ...group.span, ...(group.directionFeatures ?? directions.filter(x => dirIdNum(x.directionId) === dirIdNum(group.dirId)))]
+      .map(destinationKey)).size === 1;
+
+  // CIV-6260: the line names the buses it counts, from the branch IDs its own rows lead with, where the agency gives the letters itself.
+  // CIV-6814: a line that names its branches lights the streets those branches share, a named branch with an irregular row included
+  // (TTC 123's 123F), or hovering it lit streets a branch in its own name never runs.
+  const stretchNames = (group: RouteCardDirectionGroup, features: ShapeProperties[]): { label: string; headsigns: string[] } => {
+    const lineRows = rowsOnSharedStretch(features);
+    const codes = !namesBranches(lineRows) ? [] : [...new Set(lineRows.map(d => rowLeadCode(group, d)).filter((c): c is string => c != null))]
+      .sort((x, y) => (x === base ? -1 : y === base ? 1 : x.localeCompare(y)));
+    const headsigns = codes.length < 2 ? [] : lineRows.filter(d => rowLeadCode(group, d) != null).map(d => d.headsign).filter((h): h is string => !!h);
+    return { label: sharedStretchLabel(codes), headsigns };
+  };
+
   /** CIV-6940: a row whose number is other buses', put right (borrowedRowFixes): off the card, under the places its buses go to, or read from its own. */
   const mendBorrowedRow = (group: RouteCardDirectionGroup, gi: number, row: CardRow, fix: BorrowedRowFix, all: readonly CardRow[]): CardRow[] => {
     const d = row.feature;
     if (fix.fix === 'leave') return [];
     if (fix.fix === 'trips') {
       const own: ShapeProperties = { ...d, departuresByHour: d.ownDeparturesByHour ?? d.departuresByHour, departuresInDay: undefined };
-      return [keptRow(row, period, noRegularLabel, keptRowWords(own, period, noRegularLabel, d.stopPeriodEdges?.[fix.stop]?.[period as PeriodKey], undefined, fix.trips))];
+      return [keptRow(row, period, noRegularLabel, keptRowTrips(own, period, noRegularLabel, d.stopPeriodEdges?.[fix.stop]?.[period as PeriodKey], undefined, fix.trips))];
     }
     if (fix.fix === 'own') {
       const { every } = fix;
@@ -216,7 +250,14 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     const origin = starts ? originOnlyLabel(places, feature, peers) : null;
     const hover = rest.length > 0 ? { directionId: group.dirId, headsigns: [feature.headsign!, ...names] } : rowHover(group.dirId, first.headsign, starts ? d.routeVariant : first.routeVariant);
     // The hour hover (CIV-6914) never counts d's own trips as the renamed row's; a "from" row counts the ones at its own stop.
-    return [{ ...row, ...(starts ? {} : { borrowedFeature: true as const }), feature, line: d, label, originOnly: origin ? { label: origin, destination: places } : undefined, hover: hover && row.hover?.mapLine ? { ...hover, mapLine: { headsign: first.headsign ?? '', routeVariant: first.routeVariant ?? '' } } : hover }];
+    const renamed: CardRow = { ...row, ...(starts ? {} : { borrowedFeature: true as const }), feature, line: d, label, originOnly: origin ? { label: origin, destination: places } : undefined, hover: hover && row.hover?.mapLine ? { ...hover, mapLine: { headsign: first.headsign ?? '', routeVariant: first.routeVariant ?? '' } } : hover };
+    // With no number of its own, a row for 1 to 3 buses says their trips, as any row does (CIV-6775): every bus at the stop it reads, since none there is its
+    // own and so few buses are never split between places it names and places it leaves out (placesServed).
+    const stretch = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<string, number> } | null, resting = row.display(null).value;
+    const atStop = stretch?.refStop == null || !stretch.departuresByHour || starts || !resting.rowNoRegular || resting.headwayLabel != null ? 0
+      : departuresInPeriodClockHours([{ departuresByHour: stretch.departuresByHour }], period as PeriodKey) ?? 0;
+    const few = atStop > 0 ? fewOwnTripsWords({ ...d, stopOwnDepartures: { [stretch!.refStop!]: { [period]: atStop } } }, period) : undefined;
+    return [few ? keptRow(renamed, period, noRegularLabel, few) : renamed];
   };
 
   const buildGroup = (directionGroup: RouteCardDirectionGroup, gi: number, readStamp = true, mendBorrowed = true): CardGroup => {
@@ -230,17 +271,12 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     const { groupShared, sharedEdge, hasCoreSummary: groupHasCoreSummary, coreHeadway: groupCoreHeadway } = work.parts;
     // CIV-3886: the headline is the one the release stamped (CIV-3885) where it has one for this view, else the reading's own.
     const stamped = readStamp ? stampedHeadline(group, period, { maxHeadway, nightView, agencyFeatures, branchReadings }) : undefined;
-    const headline = stamped !== undefined ? stamped : work.headline;
+    // A stamped "none" reads the direction itself, as the hour chart does (directionReadings): a release stamped before a rule gave the
+    // direction its line (CIV-6820) would keep it off until that agency's next build, and with it every bus the row leaves out (CIV-6775).
+    const headline = stamped ?? (input.earlierRows && rowReadsWithoutLine(group.realTier, period) ? null : work.headline);
     // Without branch pieces the headline is the Shared stretch row's own figure; with them it is the trunk line's (below),
     // and the row's figure stays the parts' (its hover still reads it).
-    // CIV-3965 (Ryan, 2026-12-05: "Then it should only be in the applicable direction I think?"): the Shared stretch line shows only
-    // in a direction that branches. A direction whose trips all go to one place and that shows one row (OC Transpo 40 northbound, one
-    // pattern to St-Laurent) has no stretch shared by branches; its row reads as a direction's only row does (CIV-1447). A direction
-    // with another destination, even one with no row this period, keeps its line: that line counts the other branch's trips too.
-    const oneRowOnly = stretchValues && !nightView && sharedLineBranchingOnly(group) && group.realTier.length === 1
-      && new Set([...group.realTier, ...group.span, ...(group.directionFeatures ?? directions.filter(x => dirIdNum(x.directionId) === dirIdNum(group.dirId)))]
-        .map(destinationKey)).size === 1;
-    const rowHeadline: SharedStretchReading | null = oneRowOnly ? null : work.branch?.pieces
+    const rowHeadline: SharedStretchReading | null = noLineForOneRow(group) ? null : work.branch?.pieces
       ? (groupHasCoreSummary && groupCoreHeadway != null ? { headway: groupCoreHeadway, ...(sharedEdge ? { edge: sharedEdge } : {}) } : null)
       : headline;
     const onlySharedPasses = groupShared != null && maxHeadway !== Infinity
@@ -330,7 +366,10 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     const fixesFor = (list: CardRow[]): Map<ShapeProperties, BorrowedRowFix> => nightView || input.forMap || !mendBorrowed ? new Map() : borrowedRowFixes(list.flatMap(row => {
       const { value } = row.display(null);
       // A row whose number is only in its words ("every 14 min until 5:49 PM", CTA 28 to Adams & Canal, weekday 3-7 PM) shows one too.
-      const numbered = /\bevery \d/.test(value.edgeText ?? '') || !(value.isLimited || value.rowNoRegular || (value.headway == null && value.edgeText == null));
+      const hasNumber = (v: typeof value) => /\bevery \d/.test(v.edgeText ?? '') || !(v.isLimited || v.rowNoRegular || (v.headway == null && v.edgeText == null));
+      // So does one the 4-trip rule leaves without its number (PVTA R14 to Feeding Hills via Maple, weekday 6-9 AM: "every 72 min" from 3 buses to Pheasant Hill).
+      const before = hasNumber(value) || value.tripCount != null || row.feature.withoutTripWords ? value : routeCardRowValue({ ...row.feature, withoutTripWords: true }, rowContext);
+      const numbered = hasNumber(value) || (hasNumber(before) && (before.shownHeadway ?? before.headway ?? 0) > PERIOD_COVERAGE_MAX_HEADWAY);
       return !numbered ? [] : [{ feature: row.feature, shown: value.shownHeadway ?? value.headway, worded: value.edgeText != null || value.headwayLabel != null, timed: saysStartOrStop(value.headwayLabel ?? value.edgeText ?? '') }];
     }), list.map(row => row.feature), direction, period);
     const borrowing = fixesFor(rows);
@@ -437,7 +476,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
       const unnamedRows = mainFeature ? [...pieces.branches].filter(([index]) => !hasSlot(index)).sort(([a], [b]) => a - b).flatMap(([index, t]): CardRow[] => {
         const name = pieces.names.get(index);
         if (!name) return [];
-        const d: ShapeProperties = { ...mainFeature, headsign: name.to ?? mainFeature.headsign, routeVariant: name.from ? `from ${name.from}` : undefined, stopOrder: startingLegStopOrder(index), stretchRole: 'tail', stretchIndex: index };
+        const d: ShapeProperties = { ...mainFeature, sharedStopRow: undefined, headsign: name.to ?? mainFeature.headsign, routeVariant: name.from ? `from ${name.from}` : undefined, stopOrder: startingLegStopOrder(index), stretchRole: 'tail', stretchIndex: index };
         const base = rowOf(d, index);
         // The existing origin form needs a row that starts elsewhere to count as a different origin: the direction's own rows,
         // which also let a leg to the same place as a row already there name only its origin (CIV-3805: GO LW "from West Harbour GO").
@@ -469,7 +508,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
       const seen = new Set(kept.map(r => r.label));
       finalRows = [...kept, ...unnamedRows.filter(r => { if (seen.has(r.label)) return false; seen.add(r.label); return true; })];
       // CIV-3965: a branch piece the card gives back a row makes the direction branch after all; still one row, no line.
-      if (oneRowOnly && finalRows.length <= 1) shared = null;
+      if (noLineForOneRow(group) && finalRows.length <= 1) shared = null;
     }
     // #2087: a direction whose rows all drop out of the period while its trunk still has a reading (OC Transpo 62 weekday AM westbound: its one
     // drawn branch has no trips, the trunk runs every 29) read "No trips from 6–9 AM". It keeps the trunk line instead, as any direction with pieces does.
@@ -488,6 +527,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     }
     // CIV-3911 (Ryan, 2026-12-03, "1"): a main row never repeats the Shared stretch line's words. Where it shows the very same words, it is
     // read again from its own buses (OC Transpo 40 to Elmvale, weekday PM: "every 31 min, with one 59 min gap", not the line's every 15).
+    if (!nightView) shared = withSharedStopLine(shared, group.directionFeatures ?? group.realTier, period);
     if (shared?.edgeText && stretchValues) {
       const lineWords = shared.edgeText;
       finalRows = finalRows.map(row => (row.night || row.feature.stretchRole !== 'main' ? row : { ...row, display: (hoveredHour: number | null): CardRowDisplay => {
@@ -509,6 +549,14 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     if (shared?.edgeText && stretchValues && group.realTier.length === 1 && finalRows.length === 1 && finalRows[0].feature.stretchRole === 'main'
       && !finalRows[0].night && finalRows[0].display(null).value.edgeText === shared.edgeText) shared = null;
 
+    // CIV-6968 (Ryan's CIV-2171: no card names a gap over an hour): the line reads "Irregular", as a destination row does (CTtransit 278
+    // weekday midday read "every 35 min, with one 257 min gap"). It stays above a row with a figure too: that row leaves buses out, and
+    // the line is the only place the card has them (CIV-6820).
+    if (shared && sharedGap && shared.edgeText === headwayPeriodShape(sharedGap) && sharedGap.gap > PERIOD_COVERAGE_MAX_HEADWAY) {
+      const { edgeText: _gapWords, ...line } = shared;
+      shared = { ...line, irregular: { word: noRegularLabel, longestWait: sharedGap.gap } };
+    }
+
     const realHeadsignKeys = new Set(
       group.realTier.map(d => (d.headsign ?? '').trim().toLowerCase()).filter(Boolean),
     );
@@ -529,25 +577,16 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
         ? [{ label: exclusiveSpans.map(d => branchLabel(group, d, gi)).filter(Boolean).join(' · '), hover: null }]
         : [];
 
-    // CIV-6260: the line names the buses it counts, from the branch IDs its own rows lead with, where the agency gives the letters itself.
-    const lineRows = rowsOnSharedStretch([...finalRows.map(r => r.feature), ...group.span]);
-    const sharedCodes = !namesBranches(lineRows) ? [] : [...new Set(lineRows.map(d => rowLeadCode(group, d)).filter((c): c is string => c != null))]
-      .sort((x, y) => (x === base ? -1 : y === base ? 1 : x.localeCompare(y)));
-    // CIV-6814: a line that names its branches lights the streets those branches share, a named branch with an irregular row included
-    // (TTC 123's 123F), or hovering it lit streets a branch in its own name never runs.
-    const sharedNamed = sharedCodes.length < 2 ? [] : lineRows.filter(d => rowLeadCode(group, d) != null).map(d => d.headsign).filter((h): h is string => !!h);
+    const named = stretchNames(group, [...finalRows.map(r => r.feature), ...group.span]);
     const sharedRowDrawn = shared && {
-      ...withPartOfRoute(shared, group, period), label: sharedStretchLabel(sharedCodes),
-      ...(sharedNamed.length ? { hover: { ...shared.hover, headsigns: [...new Set([...(shared.hover.headsigns ?? []), ...sharedNamed])] } } : {}),
+      ...withPartOfRoute(shared, group, period), label: named.label,
+      ...(named.headsigns.length ? { hover: { ...shared.hover, headsigns: [...new Set([...(shared.hover.headsigns ?? []), ...named.headsigns])] } } : {}),
     };
     return {
       source: group,
       dirId: group.dirId,
       boundLabel: group.boundLabel,
-      // CIV-6800: where the map draws none of the stretch, hovering its row draws none either: no stops to cut it by.
-      shared: sharedRowDrawn && sharedDims(group)
-        ? { ...sharedRowDrawn, dimmed: true as const, hover: { ...sharedRowDrawn.hover, sharedStopIds: undefined } }
-        : sharedRowDrawn,
+      shared: sharedRowDrawn && dimmedStretch(group, sharedRowDrawn),
       onlySharedPasses,
       rows: shortenUnderSameDestination(finalRows),
       ...(fixes.size > 0 ? { mended: true as const, borrowed: [...fixes].filter(([, f]) => f.fix === 'leave' || f.fix === 'names').flatMap(([d, f]) => (f.fix === 'names' ? [d, ...f.to] : [d])) } : {}),
@@ -575,6 +614,36 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     const rows = g.rows.filter(row => !hidden.includes(row));
     return { ...g, rows, hasVisibleRows: g.hasVisibleRows && (rows.length > 0 || g.shared != null || g.spanRows.length > 0) };
   });
+  // CIV-6775: the Shared stretch line above rows that say their trips, with a word in place of a figure.
+  const withStretchWord = (said: CardGroup, word: string, trips?: StretchTripHours): CardGroup => {
+    const group = said.source;
+    const { label, headsigns } = stretchNames(group, said.rows.map(row => row.feature));
+    const lit = mainStretchHover(group.directionFeatures ?? group.realTier, group.realTier);
+    return { ...said, shared: dimmedStretch(group, {
+      label, headway: HEADWAY_NO_SERVICE_FROM, irregular: { word, trips },
+      hover: { directionId: said.dirId, ...lit, headsigns: [...new Set([...(lit?.headsigns ?? []), ...headsigns])], sharedHeadway: HEADWAY_NO_SERVICE_FROM, isCore: true },
+    }) };
+  };
+  // CIV-6775 (Strategy, 2026-12-23): a filled-in row says only its own buses. Where the stretch has more than the rows say, the line above says
+  // the stretch's, and rows with the same name and trips show once (IndiGO 6 to Walmart, weekday PM peak: 2 trips, under the stretch's 4). A
+  // card that has no such line for one row (CIV-3965) reads as before.
+  const withOwnTrips = (said: CardGroup): CardGroup => {
+    // Nor where the stretch's count holds boats that only arrive there (BC Ferries Southern Gulf Islands, Saturday midday: 2 call, 1 leaves).
+    if (hasNoStretchLine(input.routeShortName, said.rows[0]?.feature, period) || noLineForOneRow(said.source) || (period !== 'all' && countsArrivals(directions.filter(d => dirIdNum(d.directionId) === dirIdNum(said.dirId)), period))) return said;
+    const stretches: TripWords[] = [];
+    const rows = said.rows.map(row => {
+      const own = 'unnamed' in row ? undefined : ownTripsOfFilledRow(row.feature, period, noRegularLabel);
+      if (!own) return row;
+      stretches.push(keptRowTrips(row.feature, period, noRegularLabel));
+      return keptRow(row, period, noRegularLabel, own);
+    });
+    if (stretches.length === 0) return said;
+    const stretch = stretches.reduce((most, one) => ((one.trips ?? 0) > (most.trips ?? 0) ? one : most));
+    const shown = (row: CardRow) => `${row.label}|${row.display(null).limitedLabel}`;
+    const once = { ...said, rows: rows.filter((row, i) => rows.findIndex(other => shown(other) === shown(row)) === i) };
+    const saidTrips = totalDepartures(once.rows.map(row => row.display(null).value.tripCount ?? 0));
+    return (stretch.trips ?? 0) > saidTrips ? withStretchWord(once, stretch.words, { hours: stretch.hours }) : once;
+  };
   // CIV-6218 (#1883): a direction with a trip in the period never reads "No trips". Where it has nothing to show, it reads its stretch's
   // figure, else its trips and the hours they run in ("11 trips from 9–10 AM and 1–3 PM"), the words a kept row has (CIV-3676).
   const filledGroups = nightView ? visibleGroups : visibleGroups.map((g, gi) => {
@@ -591,7 +660,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
       : keptRow(row, period, noRegularLabel)));
     // A row whose trips all miss the map's stop in the period has none to count; it stays only where no other row has any.
     const counted = kept.filter(row => row.display(null).limitedLabel !== noRegularLabel);
-    return kept.length === 0 ? g : filled(counted.length > 0 ? counted : kept.slice(0, 1));
+    return kept.length === 0 ? g : withOwnTrips(filled(counted.length > 0 ? counted : kept.slice(0, 1)));
   }).map((g): CardGroup => (noRowNamed && !allLackHeadsigns && sameHeadway && partPeriodGroups.length === 0 && g.dirId !== directionGroups[0].dirId ? { ...g, broughtBack: true } : g));
   // CIV-6855: a card with no figure and no row but "Irregular" names, where the list gives a figure, keeps a row for each direction it is read from.
   // The map's marks read the card without them (CIV-7064 draws those lines), and so does the stop card's
@@ -605,7 +674,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
       const from = read.find(r => r.feature === row.feature);
       if (!from) return [];
       const { places, ownTrips } = from;
-      if (ownTrips !== undefined) return [keptRow(row, period, noRegularLabel, keptRowWords(row.feature, period, noRegularLabel, ownTrips ?? undefined))];
+      if (ownTrips !== undefined) return [keptRow(row, period, noRegularLabel, keptRowTrips(row.feature, period, noRegularLabel, ownTrips ?? undefined))];
       if (row.display(null).value.edgeText == null) return [];
       // The drawn row needs a number behind its words (RouteDirectionRow): the one the words give.
       const display: CardRow['display'] = (...at) => {
@@ -621,9 +690,87 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
       borrowed: read.flatMap(r => r.places.map(headsign => ({ ...r.feature, headsign }))), rows }];
   });
   const readsEdge = edgeGroups.some(g => g.readsEdge);
-  const groups = readsEdge ? edgeGroups : filledGroups;
   // #2060: a direction comes back only beside one that also shows something, so none reads "No trips" where its buses may run.
-  if (noRowNamed && !allLackHeadsigns && groups.some(g => !g.hasVisibleRows)) return buildRouteCardModel(input, true);
+  if (noRowNamed && !allLackHeadsigns && (readsEdge ? edgeGroups : filledGroups).some(g => !g.hasVisibleRows)) return buildRouteCardModel(input, true);
+
+  // The words for a stretch's 1 to 3 trips, counted at the stop all its buses leave from (stretchTripCount); "Irregular" where that stop has 4 or more.
+  const stretchTripsWord = (group: CardGroup, byHour: Record<string, number>, at: PeriodKey, atMapStop: number): { word: string; trips?: StretchTripHours } | null => {
+    const inDirection = directions.filter(d => dirIdNum(d.directionId) === dirIdNum(group.dirId));
+    const trips = stretchTripCount(inDirection, at, atMapStop);
+    if (trips == null || trips >= MIN_CARD_ROW_DEPARTURES) return trips == null ? null : { word: noRegularLabel };
+    if (trips !== atMapStop || countsArrivals(inDirection, at)) return { word: tripsByHourWords({}, at, noRegularLabel, trips), trips: {} };
+    const word = tripsInHours(byHour, at);
+    return word == null ? null : { word, trips: { hours: periodTripRanges([{ departuresByHour: byHour }], PERIOD_MINUTES[at].start / 60, PERIOD_MINUTES[at].end / 60) } };
+  };
+  // CIV-6775 (Strategy, 2026-12-23): where every row says its trips, but more buses run on the stretch than they add up to, the card says so
+  // above them: "Shared stretch: Irregular" from 4 buses (NJ Transit 163S, weekday late: "2 trips" of 6). OC Transpo's cards show it only in a direction that branches (CIV-3965).
+  const withIrregularStretch = (said: CardGroup, before: CardGroup): CardGroup => {
+    if (period === 'all' || period === 'overnight' || said.shared || said.rows.length === 0) return said;
+    const trips = said.rows.map(row => row.display(null).value.tripCount);
+    if (trips.some(count => count == null)) return said;
+    const onStretch = directionStretch(said.rows[0].feature)?.departuresByHour;
+    const buses = Math.max(...(onStretch ? [onStretch] : said.rows.map(row => row.feature.departuresByHour ?? {}))
+      .map(byHour => ownDeparturesInPeriod(byHour as Record<string, number>, period)));
+    if (buses <= totalDepartures(trips.map(count => count!))) return said;
+    // Of 2 or 3 buses the line says the stretch's trips, never leaving out the buses no row says (Dayton 43 to Downtown, weekday evening: "1 trip" of 3).
+    // None where the rows run every bus of its day: what they leave out is only a bus passing the stretch's stop in another part of the day (Marin 68).
+    if (buses < MIN_CARD_ROW_DEPARTURES && rowsRunWholeStretch(said.rows.map(row => row.feature), directions, onStretch, period)) return said;
+    const word = buses < MIN_CARD_ROW_DEPARTURES ? onStretch && stretchTripsWord(said, onStretch as Record<string, number>, period, buses) : { word: noRegularLabel };
+    // Where the stretch's trips can't be told, or nobody can board at its stop (the Hingham/Hull ferry, weekday 7-11 PM), the card reads as before.
+    if (!word || stretchStopOnlyDropsOff(directions.filter(d => dirIdNum(d.directionId) === dirIdNum(said.dirId)))) return asBefore(before);
+    return noLineForOneRow(said.source) ? asBefore(before) : withStretchWord(said, word.word, word.trips);
+  };
+  // CIV-6775 (Strategy, 2026-12-23): a line over an hour, there only because the row that gave its number no longer does, from 1 to 3 buses:
+  // none where a row says every bus (NFTA 16 to McKinley Mall, Sunday evening: 3, "every 94"), else the stretch's trips. With a start or end
+  // time it keeps its figure (CIV-4873), unless that is over an hour and a row says every bus (VVTA 64, weekday evening: 3 of 3, every 69).
+  const withStretchTrips = (said: CardGroup, before: CardGroup): CardGroup => {
+    const line = said.shared;
+    if (!line || line.irregular || line.headway <= PERIOD_COVERAGE_MAX_HEADWAY || period === 'all' || period === 'overnight') return said;
+    const byHour = said.rows.length > 0 ? directionStretch(said.rows[0].feature)?.departuresByHour as Record<string, number> | undefined : undefined;
+    const buses = byHour ? ownDeparturesInPeriod(byHour, period) : 0;
+    // Or from buses some of which only arrive there: a wait between no two boats (BC Ferries 12422, Saturday PM peak).
+    if (buses >= MIN_CARD_ROW_DEPARTURES && countsArrivals(directions.filter(d => dirIdNum(d.directionId) === dirIdNum(said.dirId)), period) && !asBefore(before).shared) return asBefore(before);
+    if (!byHour || buses < 1 || buses >= MIN_CARD_ROW_DEPARTURES) return said;
+    const saysAll = said.rows.some(row => (row.display(null).value.tripCount ?? 0) >= buses);
+    if (line.edgeText) return saysAll && (line.edgeEvery ?? line.headway) > PERIOD_COVERAGE_MAX_HEADWAY ? { ...said, shared: null } : said;
+    const gaveNumber = said.rows.some(row => {
+      if (row.feature.stretchRole !== 'main' || row.feature.withoutTripWords) return false;
+      const { isLimited, headwayLabel, trunkHeadway, headway } = rowDisplay({ ...row.feature, withoutTripWords: true })(null).value;
+      return !isLimited && !headwayLabel && (trunkHeadway ?? headway) === line.headway;
+    });
+    if (!gaveNumber) return said;
+    if (saysAll) return { ...said, shared: null };
+    const word = stretchTripsWord(said, byHour, period, buses);
+    if (!word) return asBefore(before);
+    const worded: CardSharedRow = { ...line, irregular: word };
+    delete worded.unevenLow;
+    delete worded.unevenTop;
+    return { ...said, shared: worded };
+  };
+  // Where the stretch's trips can't be told, the direction reads as it did before the 4-trip rule counted buses at the map's stop, its number
+  // included (NJ Transit 551 to Atlantic City, Saturday AM peak: "every 61 min").
+  let earlier: CardGroup[] | undefined;
+  const asBefore = (g: CardGroup): CardGroup => {
+    if (directions.every(d => d.withoutTripWords)) return g;
+    if (!earlier) {
+      const marked = new Map<ShapeProperties, ShapeProperties>();
+      const mark = (d: ShapeProperties): ShapeProperties => {
+        if (!marked.has(d)) marked.set(d, copyAsBefore(d));
+        return marked.get(d)!;
+      };
+      earlier = buildRouteCardModel({ ...input, earlierRows: true, directions: directions.map(mark), directionGroups: directionGroups.map(group => ({
+        ...group, realTier: group.realTier.map(mark), span: group.span.map(mark), directionFeatures: group.directionFeatures?.map(mark),
+        idleStretchFeatures: group.idleStretchFeatures?.map(mark), pooledMain: group.pooledMain && { ...group.pooledMain, feature: mark(group.pooledMain.feature) },
+      })) }, foldHidden).groups;
+    }
+    return earlier.find(group => group.dirId === g.dirId) ?? g;
+  };
+  // CIV-6855's rows are left alone: each gives its own trips already, or a start or end time with a wait of an hour or less.
+  const groups = (readsEdge ? edgeGroups : nightView ? filledGroups : filledGroups.map(g => hasNoStretchLine(input.routeShortName, g.rows[0]?.feature, period) ? { ...asBefore(g), shared: null } : withStretchTrips(withIrregularStretch(
+    { ...g, rows: g.rows.map(row => saysFewTrips(row, g.source.pooledMain?.feature, period, stableColors ? keepLastWordsTogether(noRegularLabel) : noRegularLabel)) }, g), g)).map(g => g.shared && (hasUnevenLine(g.rows.map(row => row.feature), period) || countsOtherRoutesBuses(input.routeShortName, g.rows.map(row => row.feature), period, directions)) ? { ...g, shared: null } : g)
+      .map(g => g.shared && hidesQuietEdge(g.shared, g.rows[0]?.feature, period) && (stampedHeadline(g.source, period, input) === null || !asBefore(g).shared) ? { ...asBefore(g), shared: null } : g))
+    .map(g => ({ ...g, rows: withSharedStopRows(g.rows, period) }))
+    .map(g => (directions.every(d => d.withoutTripWords) ? g : { ...g, rows: withoutSplitPathCounts(g.rows, period, stableColors ? keepLastWordsTogether(noRegularLabel) : noRegularLabel) })).map(g => (readsEdge || nightView ? g : keepNamedRows(g, period, asBefore)));
 
   // #1230: the issue report states what the card shows, row by row, read from the same groups and rows (it used to
   // recompute its own values: TTC 100 AM read "every 32" beside the card's "Shared stretch every 5").
@@ -648,43 +795,4 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     primaryMultiBranch, activeRangeDirections, doesNotRun: doesNotRun && !readsEdge, ...(readsEdge && (!hasPeriodService || doesNotRun) ? { hadHoursLine: true as const } : {}), collapseGroups, displayGroups: readsEdge ? edgeGroups.map(g => g.source) : displayGroups,
     showDirectionSections: readsEdge ? shouldShowDirectionSections(edgeGroups.map(g => g.source)) : showDirectionSections, groups, rowHeadways, reportServiceLines,
   };
-}
-
-/** What a direction's Shared stretch row reads in a period, and where it comes from (CIV-82, CIV-937, CIV-1251). */
-
-/**
- * A route's direction readings, for the hour chart and its checks: `of` reads a direction group the card shows, and
- * `headlineIn` gives each direction's headline in each period, over the direction groups the card builds for that period
- * (`groupsFor`).
- */
-export function directionReadings(input: {
-  directions: ShapeProperties[];
-  agencyFeatures?: readonly GeoJSON.Feature[];
-  maxHeadway: number;
-  nightView: boolean;
-  groupsFor: (period: TimePeriod) => RouteCardDirectionGroup[];
-  branchReadings?: boolean;
-  hours?: readonly number[];
-}): { headlineIn: SharedStretchIn; of: (group: RouteCardDirectionGroup, period: TimePeriod) => DirectionReading } {
-  const ctx: DirectionReadingContext = { ...input, stretchMode: hasStretchRoles(input.directions) };
-  const groups = new Map<TimePeriod, RouteCardDirectionGroup[]>();
-  // CIV-3887 (refactor P4-d): each period's headline is the one the release stamped (CIV-3885) where it has one for this
-  // view, as the card reads it (stampedHeadline, CIV-3886), else the direction's own reading. The hour chart's bars read
-  // every hour's period through this, so the chart and the card read the same figure.
-  const headlineIn: SharedStretchIn = (dirId, period) => {
-    if (!groups.has(period)) groups.set(period, input.groupsFor(period));
-    const group = groups.get(period)!.find(g => dirIdNum(g.dirId) === dirIdNum(dirId));
-    if (!group) return null;
-    // A stamped figure wins. A stamped null, or none, reads the direction itself, so a direction with no row in the period
-    // still gets its stretch features' figure (CIV-3923) on a release stamped before that fallback existed.
-    const stamped = stampedHeadline(group, period, input);
-    if (stamped) return stamped;
-    // CIV-3923: a direction with no row in the period reads its stretch features' pieces, as the card does (buildRouteCardModel).
-    // CIV-3885: only where the card has no row at all; a span row (an irregular route, Drummondville A400) keeps the card's
-    // reading, which has no Shared stretch line.
-    return directionReading(group, period, ctx).headline
-      ?? (group.realTier.length === 0 && group.span.length === 0 && group.idleStretchFeatures
-        ? directionReading({ ...group, directionFeatures: group.idleStretchFeatures }, period, ctx).headline : null);
-  };
-  return { headlineIn, of: (group, period) => directionReading(group, period, { ...ctx, headlineIn }) };
 }
