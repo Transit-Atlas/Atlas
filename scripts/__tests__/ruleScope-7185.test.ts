@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { atlasInternalDir, atlasInternalForTests } from '../lib/atlasInternal';
 import { rulesIn, scopeProblem } from '../ops/ruleScope';
 // @ts-expect-error: a plain-node .mjs script with no type file.
-import { ruleScopeProblems } from '../ops/ruleScopeCheck.mjs';
+import { ruleScopeProblems, statusLineProblems } from '../ops/ruleScopeCheck.mjs';
 
 const GOOD = '  - Scope: route cards · every agency · weekdays, 6 to 9 AM · not: nothing';
 const rule = (...lines: string[]) => rulesIn(['- **A new rule**', '  - What: something.', ...lines, '  - Why: because.'].join('\n'))[0];
@@ -54,6 +54,10 @@ describe('the check Atlas-Internal runs on its own pushes', () => {
     expect(check('not: trains').status).toBe(0);
     expect(check('not: trains', 5)).toMatchObject({ status: 1, out: expect.stringContaining('only 5 rules found') });
   });
+
+  it('fails on a Status: line written another way (CIV-7396)', () => {
+    expect(check('not: nothing\n  - Status: CIV-1 soon.')).toMatchObject({ status: 1, out: expect.stringContaining('rules-made-up.md, line 7 has a Status: line') });
+  });
 });
 
 const present = atlasInternalForTests("every new rule's Scope: line");
@@ -62,5 +66,9 @@ describe.runIf(present)('the settled rules in Atlas-Internal', () => {
     const { read, problems } = ruleScopeProblems(atlasInternalDir());
     expect(read).toBeGreaterThan(100);
     expect(problems, 'add "- Scope: <screens> · <agencies or routes> · <days and parts of the day> · not: <what it leaves out>" straight after What:').toEqual([]);
+  });
+
+  it("each new decision and its rule say whether the fix is on main (CIV-7396)", () => {
+    expect(statusLineProblems(atlasInternalDir())).toEqual([]);
   });
 });
