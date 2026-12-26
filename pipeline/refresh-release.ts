@@ -7,6 +7,7 @@
  *   npm run refresh-release -- translink
  *   npm run refresh-release -- translink --force
  *   npm run refresh-release -- sct --allow sct:drop
+ *   npm run refresh-release -- sct --wrong-service CIV-123
  *
  * Release diff gate overrides (--allow <slug>:<flag>, --allow-drop) go to both
  * refresh and publish-data-release, since publish compares the whole release
@@ -22,8 +23,11 @@ import { readRefreshRunResult } from './dataRefreshMarker.js';
 import { overrideArgs, parseGateOverrides } from './releaseDiff.js';
 import { assertKnownFlags } from './cliFlags.js';
 
-assertKnownFlags(process.argv.slice(2), { '--force': 'flag', '--i-am-launching-country': 'flag', '--allow-drop': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
+assertKnownFlags(process.argv.slice(2), { '--force': 'flag', '--i-am-launching-country': 'flag', '--allow-drop': 'flag', '--allow': 'value', '--wrong-service': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 const args = process.argv.slice(2);
+// CIV-7610: one release a day; another only for service that doesn't run, named by its Linear item (pipeline/releaseDayLimit.ts).
+const wrongAt = args.indexOf('--wrong-service');
+const wrongService = wrongAt >= 0 ? args.splice(wrongAt, 2) : [];
 const overrides = parseGateOverrides(args);
 if (overrides.errors.length) {
   console.error(overrides.errors.join('\n'));
@@ -42,6 +46,7 @@ function run(script: string, scriptArgs: string[] = []): void {
   });
 }
 
+run('release-day-limit', wrongService);
 run('refresh', args);
 
 const requestedSlugs = overrides.rest.filter(arg => !arg.startsWith('--')).sort();

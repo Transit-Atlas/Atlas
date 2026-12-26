@@ -376,6 +376,18 @@ export async function r2ListObjects(prefix: string): Promise<R2ObjectInfo[]> {
   return r2ListAllObjects(publicBucketName(), prefix);
 }
 
+/** The folder names directly under a prefix of the public bucket ("atlas/releases/" gives the release ids), without listing their files. */
+export async function r2ListFolders(prefix: string): Promise<string[]> {
+  const folders: string[] = [];
+  let token: string | undefined;
+  do {
+    const page = await withR2Retries(() => getR2Client().send(new ListObjectsV2Command({ Bucket: publicBucketName(), Prefix: prefix, Delimiter: '/', ContinuationToken: token })));
+    for (const { Prefix } of page.CommonPrefixes ?? []) if (Prefix) folders.push(Prefix.slice(prefix.length, -1));
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return folders;
+}
+
 /** Delete keys from the public bucket in batches of 1000. Callers own the safety checks. */
 export async function r2DeleteKeys(keys: string[]): Promise<number> {
   const bucket = publicBucketName();

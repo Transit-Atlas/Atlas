@@ -60,6 +60,10 @@ on:
         required: false
         default: false
         type: boolean
+      wrong_service:
+        description: 'Only for a second release in one day: the Linear item (CIV-123) saying the live map shows service that does not run.'
+        required: false
+        type: string
       agencies:
         description: 'Dry run only. Space-separated agency slugs (e.g. "ttc translink") whose regenerated JSON (routes, stops, corridors, trips, stops-meta) is uploaded as an artifact.'
         required: false
@@ -781,6 +785,20 @@ jobs:
         run: node pipeline/refreshSafetyStop.ts --warn-rebuild
 
       - run: npm ci
+
+      # CIV-7610: one release a day (pipeline/releaseDayLimit.ts), asked before anything is downloaded or written.
+      - name: Check no release went out today
+        if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
+        env:
+          WRONG_SERVICE: ${{ inputs.wrong_service }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          args=()
+          [ -z "$WRONG_SERVICE" ] || args+=(--wrong-service "$WRONG_SERVICE")
+          npm run release-day-limit -- "${args[@]}"
 
       # CIV-6370: the publish run pins its own listing, once, so every step reads the archive from it instead of listing each
       # agency's folder again (up to 80k ListObjects a day on rebuild days). Read-only keys; the listing is this run's only.

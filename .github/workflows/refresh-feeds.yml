@@ -40,6 +40,10 @@ on:
         description: 'Run as of another day, an ISO UTC time (e.g. 2027-01-04T06:00:00Z). no-write runs only.'
         required: false
         type: string
+      wrong_service:
+        description: 'Only for a second release in one day: the Linear item (CIV-123) saying the live map shows service that does not run.'
+        required: false
+        type: string
       fail_downloads:
         description: 'Space-separated agency slugs whose download fails, to rehearse it. no-write runs only.'
         required: false
@@ -130,6 +134,23 @@ jobs:
           cache: npm
 
       - run: npm ci
+
+      # CIV-7610: one release a day (pipeline/releaseDayLimit.ts), asked before anything is downloaded or written.
+      - name: Check no release went out today
+        if: env.MODE == 'write'
+        env:
+          WRONG_SERVICE: ${{ inputs.wrong_service }}
+          AGENCIES_INPUT: ${{ inputs.agencies }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: |
+          args=()
+          # No agencies named: the weekly refresh of all of them.
+          [ -n "${AGENCIES_INPUT// /}" ] || args+=(--full-refresh)
+          [ -z "$WRONG_SERVICE" ] || args+=(--wrong-service "$WRONG_SERVICE")
+          npm run release-day-limit -- "${args[@]}"
 
       # The processing date math uses the machine's local time (pipeline/transit-calendar.ts,
       # process-core.ts), so output depends on the timezone. Everything was reviewed on Toronto time.

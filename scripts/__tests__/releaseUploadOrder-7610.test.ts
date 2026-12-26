@@ -35,10 +35,16 @@ describe.each(RUNS)('$file', ({ file, upload, publish, build }) => {
     expect(steps[named("Keep the built release when its upload didn't finish")]).toContain('always()');
   });
 
-  it('refuses a rerun that would send every file again', () => {
+  it('refuses a rerun that would send every file again, and asks the daily limit before anything is written', () => {
     expect(named('Stop a rerun of a run that already uploaded its release')).toBeLessThan(named(build[0]));
+    expect(named('Check no release went out today')).toBeLessThan(named(build[0]));
     expect(read('.github/scripts/refuse-uploaded-rerun.sh')).toContain(`"${upload}"`);
   });
+});
+
+it("Monday's refresh is told apart by naming no agencies, and the daily check waits when today's release is out", () => {
+  expect(read('.github/workflows/refresh-feeds.yml')).toContain('[ -n "${AGENCIES_INPUT// /}" ] || args+=(--full-refresh)');
+  expect(read('.github/workflows/daily-feed-check.yml')).toContain("if: steps.limit.outputs.held != 'true' && steps.peek.outputs.paused != 'true'");
 });
 
 describe('refuse-uploaded-rerun.sh', () => {
