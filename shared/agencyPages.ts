@@ -13,5 +13,5 @@ export { agencyPageDescription } from './agencyPages/description';
 export { FREQUENCY_BANDS, noMiddayIntroSentence, noMiddayBarSentence, NO_MIDDAY_SHORT, NO_MIDDAY_AGENCIES_LEAD, hasMiddayService, rushHourOnlyAgency, noMiddayServiceAgency, bandCounts, routesByMode, agencyStats, bestRoute } from './agencyPages/bands';
 export { regionRushHourOnly, regionNoMiddayService, regionMembers, regionPageHref, areaAgencySummaries, areaRushHourOnly, areaNoMiddayService, areaPageStatus } from './agencyPages/regions';
 export { listingEndedNotice, listingEndHasPassed, listingEndedPageLine, NO_END_DATE_LEAD, timetableStaleLine, noEndDateValidThrough, agencyDatesText, formatIso } from './agencyPages/dates';
-export { AGENCY_DATA_SCRIPT_ID, agencyPageData, agencyMapHref, nearbyAgencies } from './agencyPages/page';
+export { AGENCY_DATA_SCRIPT_ID, agencyPageData, agencyPageWords, agencyMapHref, nearbyAgencies } from './agencyPages/page';
 export { agencyBreadcrumbs, resolveAgencySeo, agencyPageJsonLd } from './agencyPages/seo';

@@ -2,7 +2,7 @@ ok: true
 {
  "agency": "Kingston Transit",
  "day": "Weekday",
- "figureNote": "Each figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait route_frequency gives. Except the schedules olderReading names, which were read the older way. The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's filter.keptAt.",
+ "figureNote": "Each figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait route_frequency gives. Except the schedules named as read the older way. The map's frequency filter can keep a route at a slower tier than its figure; today's row says so where it does, as route_frequency's answer does.",
  "route": "12",
  "name": "St. Lawrence College - CFB Kingston",
  "schedules": [

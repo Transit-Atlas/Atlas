@@ -60,6 +60,20 @@ export function failures(tally: Tally, kinds: readonly Kind[], skipped: readonly
   return out;
 }
 
+/**
+ * CIV-7205: what each agency with no route file means. One the release lists (`listed`, its MCP manifest) or one that is no
+ * agency of ours (`known`, index.json) was never compared, so the run fails; one of ours the release doesn't list yet is new.
+ */
+export function sortNoFile(noFile: readonly string[], listed: ReadonlySet<string>, known: ReadonlySet<string>): { failed: string[]; unreleased: string[] } {
+  const failed: string[] = [], unreleased: string[] = [];
+  for (const slug of noFile) {
+    if (listed.has(slug)) failed.push(`${slug} (the release lists it but has no route file)`);
+    else if (!known.has(slug)) failed.push(`${slug} (no agency by that name)`);
+    else unreleased.push(slug);
+  }
+  return { failed, unreleased };
+}
+
 /** Where two long strings first differ, with a little before it. */
 export function excerpt(a: string | null, b: string | null, width = 160): [string, string] {
   if (a == null || b == null) return [(a ?? 'none').slice(0, width), (b ?? 'none').slice(0, width)];

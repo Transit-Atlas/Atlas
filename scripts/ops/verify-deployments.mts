@@ -6,6 +6,7 @@
 // Run it through the heavy-job queue: ../_tools/run-heavy.sh --shots npm run verify:deployments
 import type { Page, Response } from 'playwright';
 import { BETA_SITE_URL, PREVIEW_SITE_URL, SITE_URL } from '../../shared/rules/paths';
+import { INTERNAL_TEST_PARAM } from '../../shared/internalTest';
 import { launchBrowser } from '../lib/headless.mjs';
 
 // CIV-5028: the site addresses come from shared/rules/paths.ts; the env overrides are as before.
@@ -18,7 +19,8 @@ const deployments = [
 /** How long a challenge page may take to clear before the address counts as failed. */
 const CHALLENGE_TIMEOUT_MS = 30_000;
 
-const challenged = (response: Response) => response.headers()['x-vercel-mitigated'] === 'challenge';
+/** Vercel's challenge page, or Cloudflare's (beta since Dec 18, www from its move: CIV-6009). */
+const challenged = (response: Response) => [response.headers()['x-vercel-mitigated'], response.headers()['cf-mitigated']].includes('challenge');
 
 class ChallengeNotCleared extends Error {}
 
@@ -53,7 +55,7 @@ try {
     const context = await browser.newContext();
     const page = await context.newPage();
     try {
-      const shell = await load(page, `${base}/?deployment-check=${Date.now()}`);
+      const shell = await load(page, `${base}/?${INTERNAL_TEST_PARAM}=1&deployment-check=${Date.now()}`);
       const html = await shell.text();
       if (!shell.ok() || !html.includes('Atlas')) {
         throw new Error(`app shell returned HTTP ${shell.status()}`);

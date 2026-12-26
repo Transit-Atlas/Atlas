@@ -11,7 +11,7 @@ import type { AgencyStopEdges } from '../shared/stopEdges';
 import { studioVehiclesFileName, type StudioVehiclesFile } from '../shared/studioVehicles';
 import { buildHistoryNetwork } from './historyNetwork';
 import { placeCoords, splitTimetable, type Timetable, type TimetableIndex, type TimetableShard } from '../shared/timetable';
-import type { AtlasStore, IndexedAgency, McpAgency, McpAgencyMeta, McpFeature, McpHistoryAgency, McpStop } from '../shared/mcpStore';
+import type { AtlasStore, IndexedAgency, McpAgency, McpAgencyMeta, McpFeature, McpHistoryAgency, McpStop, McpStoppedRoute } from '../shared/mcpStore';
 import { stopPeriodBitsOf } from '../shared/mcpStore';
 import { agencyShows } from '../shared/agencyShows.js';
 import { isRouteFeature, isStopFeature } from '../shared/routeGeometry.js';
@@ -44,7 +44,7 @@ export function studioFile(name: string): string | null {
   return null;
 }
 
-type RouteFile = { features: Array<{ geometry: { type: string; coordinates?: [number, number] } | null; properties: Record<string, unknown> }> };
+type RouteFile = { features: Array<{ geometry: { type: string; coordinates?: [number, number] } | null; properties: Record<string, unknown> }>; stoppedRoutes?: McpStoppedRoute[] };
 
 /**
  * Each agency with a route file on disk, and where it is. `releaseCache: false` leaves out the release cache
@@ -124,12 +124,15 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     return history;
   };
   const features = new Map<string, RouteFile['features']>();
+  const stopped = new Map<string, McpStoppedRoute[]>();
   /** A route file read once. Features and stops come from one read, as before. */
   const read = (slug: string): RouteFile['features'] | null => {
     if (!features.has(slug)) {
       const file = fileMap().get(slug);
       if (!file) return null;
-      features.set(slug, (JSON.parse(readFileSync(file, 'utf8')) as RouteFile).features);
+      const j = JSON.parse(readFileSync(file, 'utf8')) as RouteFile;
+      features.set(slug, j.features);
+      stopped.set(slug, j.stoppedRoutes ?? []);
     }
     return features.get(slug)!;
   };
@@ -143,9 +146,9 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
       if (!meta) {
         meta = new Map();
         for (const a of await this.catalog()) {
-          let cfg: { shortName?: string; parentAgency?: string; timezone?: string; formerNames?: string[]; fullNames?: string[]; searchAliases?: string[]; directionLabels?: Record<string, Record<string, string>>; lastOpenStopNames?: boolean } = {};
+          let cfg: { shortName?: string; parentAgency?: string; timezone?: string; formerNames?: string[]; fullNames?: string[]; searchAliases?: string[]; directionLabels?: Record<string, Record<string, string>>; directionHeadsigns?: Record<string, Record<string, string>>; lastOpenStopNames?: boolean } = {};
           try { cfg = JSON.parse(readFileSync(join(ATLAS_ROOT, 'config/agencies', `${a.slug}.json`), 'utf8')); } catch { /* no config */ }
-          meta.set(a.slug, { shortName: String(cfg.shortName ?? ''), parentAgency: cfg.parentAgency ? parentAgency(cfg.parentAgency)?.name ?? cfg.parentAgency : null, timezone: cfg.timezone ?? null, ...(cfg.formerNames?.length ? { formerNames: cfg.formerNames } : {}), ...(cfg.fullNames?.length ? { fullNames: cfg.fullNames } : {}), ...(cfg.searchAliases?.length ? { searchAliases: cfg.searchAliases } : {}), ...(cfg.directionLabels && Object.keys(cfg.directionLabels).length ? { directionLabels: cfg.directionLabels } : {}), ...(cfg.lastOpenStopNames === true ? { lastOpenStopNames: true } : {}) });
+          meta.set(a.slug, { shortName: String(cfg.shortName ?? ''), parentAgency: cfg.parentAgency ? parentAgency(cfg.parentAgency)?.name ?? cfg.parentAgency : null, timezone: cfg.timezone ?? null, ...(cfg.formerNames?.length ? { formerNames: cfg.formerNames } : {}), ...(cfg.fullNames?.length ? { fullNames: cfg.fullNames } : {}), ...(cfg.searchAliases?.length ? { searchAliases: cfg.searchAliases } : {}), ...(cfg.directionLabels && Object.keys(cfg.directionLabels).length ? { directionLabels: cfg.directionLabels } : {}), ...(cfg.directionHeadsigns && Object.keys(cfg.directionHeadsigns).length ? { directionHeadsigns: cfg.directionHeadsigns } : {}), ...(cfg.lastOpenStopNames === true ? { lastOpenStopNames: true } : {}) });
         }
       }
       return meta;
@@ -158,6 +161,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
         id: String(f.properties.stopId), name: String(f.properties.stopName ?? ''), lon: f.geometry!.coordinates![0], lat: f.geometry!.coordinates![1], routeIds: ((f.properties.routeIds as string[] | undefined) ?? []).map(String), ...(f.properties.parentStation ? { parent: String(f.properties.parentStation) } : {}), ...stopPeriodBitsOf(f.properties),
       }));
     },
+    async stoppedRoutes(slug) { read(slug); return stopped.get(slug) ?? null; },
     async index() {
       if (index) return index;
       const file = indexFile();
@@ -188,7 +192,7 @@ export function diskStore({ releaseCache = true }: { releaseCache?: boolean } = 
     allHistory,
     // CIV-3206: built from the History file this checkout reads, as the release build builds it.
     async historyNetwork(slug) { const ag = (await allHistory())?.find(x => x.slug === slug); return ag ? buildHistoryNetwork(ag) : null; },
-    evict(slug) { features.delete(slug); timetables.delete(slug); },
+    evict(slug) { features.delete(slug); stopped.delete(slug); timetables.delete(slug); },
   };
   return store;
 }

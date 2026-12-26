@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "endsBefore": "10 PM",
  "routesOnDay": 6,
- "count": 4,
+ "count": 3,
  "routes": [
   {
    "route": "3",
@@ -23,7 +23,9 @@ ok: true
    "name": "5 — Dyer",
    "first": "5:52 AM",
    "last": "9:58 PM"
-  },
+  }
+ ],
+ "occasionalRoutes": [
   {
    "route": "8",
    "name": "8 — Alvarado-Niles",
@@ -31,6 +33,7 @@ ok: true
    "last": "3:01 PM"
   }
  ],
+ "occasionalNote": "The occasional routes listed apart from the rest also fit: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "2027-08-16",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until August 16, 2027.",

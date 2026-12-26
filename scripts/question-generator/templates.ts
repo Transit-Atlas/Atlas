@@ -3,15 +3,15 @@
  * suits and working out the answer from the agency's own timetable (feed.ts), never from Atlas's figures. The question wording is
  * Strategy's; words added so a question has one reading are marked "added".
  */
-import { WEEKDAYS } from '../../shared/rules/days';
+import { DAY_TYPES, WEEKDAYS, type DayType } from '../../shared/rules/days';
 import { metresBetween } from '../../shared/geoDistance';
 import { PUBLIC_TIER_MAXES } from '../../shared/rules/frequency';
 import { longDate } from '../../shared/dateText';
 import { hourTime } from '../../shared/timeText';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
-import { firstBoarding, isUneven, tripCountOn, tripsIn, usualWait, waitIn, waitOf, type Route, type Trip, type Wait } from './feed';
+import { everyBoarding, firstBoarding, isUneven, tripCountOn, tripsIn, usualWait, waitIn, waitOf, type Route, type Stop, type Trip, type Wait } from './feed';
 import {
-  at, mostServedStop, DAY_PERIODS, dayWords, departures, destinations, directionsOf, drawDay, endOf, endWords, hoursWords, lastStop, listWords,
+  at, mostServedStop, DAY_PERIODS, dayWords, departures, destinations, directionsOf, drawDay, endOf, endWords, hoursWords, isBayCode, lastStop, listWords, ONE_PLACE_M,
   perDate, pick, routeWords, runningIn, sentence, shuffled, startOf, stopName, tries, typicalWords, waitAt, waitWords, when,
   type Ctx, type Drawn, type Period, type Template,
 } from './kit';
@@ -26,8 +26,6 @@ const NEAR_CUTOFF_MIN = 2;
 const BREAK_MIN = 120;
 /** The "every N or better" cut-offs asked about are public grades. */
 const [TEN, FIFTEEN, TWENTY, THIRTY] = PUBLIC_TIER_MAXES;
-/** Stops of one name farther apart than this are two places, so the name alone has no one answer. */
-const ONE_PLACE_M = 400;
 
 const of = (c: Ctx, r: Route) => `${c.agency}${c.agency.endsWith('s') ? "'" : "'s"} ${routeWords(r.name)}`;
 /** After "the first and last", where a possessive reads wrong. */
@@ -35,19 +33,43 @@ const named = (c: Ctx, r: Route) => `${c.agency} ${routeWords(r.name)}`;
 const drawn = (r: Route | null, question: string, answer: string, versions: Drawn['versions'], day: string | null = null, hours: string | null = null): Drawn => ({ route: r?.name ?? null, question, answer, versions, day, hours });
 const isLong = (w: Wait) => w.typical != null && w.longest! >= LONG_GAP_TIMES * w.typical && w.longest! >= w.typical + LONG_GAP_MORE_MIN;
 
+/** Two stops this near whose names differ by one misspelled word are the same place. */
+const MISSPELLED_M = 150;
+/** CIV-7295: "Thornton" and "Thronton" (Akron's inbound stop): two letters swapped, or one wrong or missing, in a word of five or more. */
+function misspelled(a: string, b: string): boolean {
+  const x = a.split(/\s+/), y = b.split(/\s+/), off = x.flatMap((w, i) => (w === y[i] ? [] : [i]));
+  if (x.length !== y.length || off.length !== 1) return false;
+  const [long, short] = [x[off[0]], y[off[0]]].sort((p, q) => q.length - p.length);
+  // The first letter must agree, so North and South, or Eastbound and Westbound, are never one stop.
+  if (short.length < 5 || long[0] !== short[0] || !/^[a-z]+$/i.test(long + short)) return false;
+  const at = [...long].findIndex((ch, i) => ch !== short[i]);
+  if (long.length > short.length) return long.length === short.length + 1 && long.slice(at + 1) === short.slice(at);
+  return long.slice(at + 1) === short.slice(at + 1) || (long[at] === short[at + 1] && long[at + 1] === short[at] && long.slice(at + 2) === short.slice(at + 2));
+}
+
+/**
+ * CIV-7295: "every N" is only true where most waits are N: the middle of Vail EV's waits of 10, 20 and 30 min is 15, which nobody waits.
+ * As close as the grader allows (2 min, or 10% where that is more).
+ */
+const mostlyTypical = (w: Wait) => {
+  const times = [...new Set(w.times)], near = Math.max(NEAR_CUTOFF_MIN, 0.1 * w.typical!);
+  return times.slice(1).filter((t, i) => Math.abs(t - times[i] - w.typical!) <= near).length * 2 > times.length - 1;
+};
+
 /** The places a stop name means, or null where stops of that name are too far apart to be one place. */
 function placeNamed(c: Ctx, name: string): Set<string> | null {
   const all = [...c.feed.stops.values()].filter(s => s.name === name);
-  if (!name || !all.length || all.some(s => !(metresBetween(all[0], s) <= ONE_PLACE_M))) return null;
+  if (!name || isBayCode(name) || !all.length || all.some(s => !(metresBetween(all[0], s) <= ONE_PLACE_M))) return null;
   // A station's platforms can carry their own names ("Union Station Platform 3").
   const stations = new Set(all.map(s => s.station));
-  return new Set([...c.feed.stops.values()].filter(s => s.name === name || stations.has(s.station)).map(s => s.id));
+  const same = (s: Stop) => s.name === name || stations.has(s.station) || (misspelled(s.name, name) && metresBetween(all[0], s) <= MISSPELLED_M);
+  return new Set([...c.feed.stops.values()].filter(same).map(s => s.id));
 }
 
 /** A route, day and part of the day, with each direction's trips in it on the first date. */
 function drawRoute(c: Ctx, periods = DAY_PERIODS) {
-  const r = pick(c, c.routes), day = drawDay(c), p = pick(c, periods), dirs = directionsOf(r);
-  if (!dirs) return null;
+  const r = pick(c, c.routes), day = drawDay(c), p = pick(c, periods), dirs = directionsOf(c, r);
+  if (!dirs || !c.dates[day].length) return null;
   const inside = new Map([...dirs].map(([d, trips]) => [d, runningIn(c, trips, c.dates[day][0], startOf(p), endOf(p))] as const).filter(([, t]) => t.length));
   return { r, day, p, dirs, inside };
 }
@@ -74,7 +96,8 @@ const t2: Template = c => tries(c, () => {
   const ends = destinations(c, inside);
   if (ends.length < 2 || ends.length > 4) return null;
   // A short turn ends where the longer trips go on, so it is no branch: every end must be off the others' way.
-  if (inside.some(t => t.visits.slice(0, -1).some(v => ends.includes(stopName(c, v.stop))))) return null;
+  const endNames = new Set(inside.map(t => stopName(c, t.visits[t.visits.length - 1].stop)));
+  if (inside.some(t => t.visits.slice(0, -1).some(v => endNames.has(stopName(c, v.stop))))) return null;
   const stop = mostServedStop(inside)!;
   const all = dirs.get(d)!;
   const versions = perDate(c.dates[day], ymd => {
@@ -97,6 +120,8 @@ function drawStop(c: Ctx, branched: boolean) {
   const mid = long.slice(Math.ceil(long.length * 0.2), Math.floor(long.length * 0.8));
   if (!mid.length) return null;
   const name = stopName(c, pick(c, mid).stop), stops = placeNamed(c, name);
+  // CIV-7295: never "at McCallum P&R toward McCallum P&R".
+  if (stops && inside.some(t => stops.has(t.visits[t.visits.length - 1].stop))) return null;
   // A stop the line passes twice (a loop) has two times a trip.
   if (!stops || inside.some(t => t.visits.filter(v => stops.has(v.stop)).length > 1)) return null;
   return { ...g, name, stops, to: ends.join(' or '), trips: g.dirs.get(d)! };
@@ -125,7 +150,7 @@ const t5: Template = c => tries(c, () => {
   const read = [...g.inside].map(([d, t]) => ({ trips: g.dirs.get(d)!, stop: mostServedStop(t)!, to: destinations(c, t).join(' or ') }));
   const versions = perDate(c.dates[g.day], ymd => {
     const ways = read.map(x => ({ toward: x.to, readAt: stopName(c, x.stop), wait: waitAt(c, x.trips, new Set([x.stop]), ymd, g.p) }));
-    return ways.every(w => w.wait.trips >= ENOUGH_TRIPS && Math.abs(w.wait.typical! - ways[0].wait.typical!) <= 1) && ways.some(w => isLong(w.wait)) && !ways.some(w => isUneven(w.wait)) ? ways : null;
+    return ways.every(w => w.wait.trips >= ENOUGH_TRIPS && mostlyTypical(w.wait) && Math.abs(w.wait.typical! - ways[0].wait.typical!) <= 1) && ways.some(w => isLong(w.wait)) && !ways.some(w => isUneven(w.wait)) ? ways : null;
   });
   const n = versions && Math.round(versions[0].facts.find(w => isLong(w.wait))!.wait.typical!);
   return versions && drawn(g.r, `${of(c, g.r)} runs every ${n} minutes ${when(g.day, g.p)}, right?`,
@@ -160,7 +185,7 @@ function dayStarts(c: Ctx, trips: readonly Trip[], ymd: string) {
 }
 
 const t7: Template = c => tries(c, () => {
-  const r = pick(c, c.routes), day = drawDay(c), dirs = directionsOf(r);
+  const r = pick(c, c.routes), day = drawDay(c), dirs = directionsOf(c, r);
   if (!dirs || dirs.size !== 2) return null;
   const versions = perDate(c.dates[day], ymd => {
     const ways = [...dirs.values()].map(trips => {
@@ -179,7 +204,7 @@ const t8: Template = c => tries(c, () => {
   if (!c.dates.Saturday.length) return null;
   const r = pick(c, c.routes), t = pick(c, r.trips), name = stopName(c, pick(c, t.visits.slice(0, -1)).stop), stops = placeNamed(c, name), ymd = c.dates.Saturday[0];
   if (!stops) return null;
-  const night = departures(c, r.trips, stops, ymd, 12 * 60, 30 * 60);
+  const night = tripsIn(c.feed, r.trips, ymd, 12 * 60, 30 * 60, everyBoarding(stops));
   const last = night[night.length - 1];
   if (!last || last.at < MINUTES_PER_DAY || last.at >= MINUTES_PER_DAY + 180) return null;
   const byEnd = [...new Set(night.map(x => lastStop(c, x.trip)))].map(to => ({ toward: to, last: at(night.filter(x => lastStop(c, x.trip) === to).at(-1)!.at) }));
@@ -202,19 +227,27 @@ const t9: Template = c => {
   });
 };
 
+/** The trips on the road at any time in the hours: left their first stop before the end, and reach their last after the start. */
+const onTheRoad = (c: Ctx, trips: readonly Trip[], ymd: string, p: Period) =>
+  tripsIn(c.feed, trips, ymd, startOf(p) - MINUTES_PER_DAY, endOf(p), () => 0).filter(x => x.at + x.trip.visits[x.trip.visits.length - 1].arrive - x.trip.visits[0].depart > startOf(p));
+
+/**
+ * CIV-7295: "running" can mean buses leaving their first stop in the hours or buses on the road in them. Suffolk 495's 8:45 AM bus is only
+ * the second, so a question is asked only where both give the same yes and no, and the key gives both counts.
+ */
 const t10: Template = c => tries(c, () => {
-  const r = pick(c, c.routes), p = pick(c, DAY_PERIODS), dirs = directionsOf(r);
+  const r = pick(c, c.routes), p = pick(c, DAY_PERIODS), dirs = directionsOf(c, r);
   if (!dirs || dirs.size !== 2) return null;
   const versions = perDate(c.dates.Weekday, ymd => {
     const ways = [...dirs.values()].map(trips => ({ trips, inside: runningIn(c, trips, ymd, startOf(p), endOf(p)) }));
     const runs = ways.filter(w => w.inside.length), not = ways.find(w => !w.inside.length);
     if (runs.length !== 1 || !not || runningIn(c, not.trips, ymd, endOf(p), endOf(p) + 1).length) return null;
-    const other = dayStarts(c, not.trips, ymd);
-    if (!other?.length) return null;
-    return { runs: destinations(c, runs[0].inside).join(' or '), trips: runs[0].inside.length, noTrips: destinations(c, other.map(x => x.trip)).join(' or '), otherFirst: at(other[0].at), otherLast: at(other[other.length - 1].at) };
+    const other = dayStarts(c, not.trips, ymd), leaves = tripsIn(c.feed, runs[0].trips, ymd, startOf(p), endOf(p), () => 0).length;
+    if (!other?.length || !leaves || onTheRoad(c, not.trips, ymd, p).length) return null;
+    return { runs: destinations(c, runs[0].inside).join(' or '), trips: leaves, onTheRoad: onTheRoad(c, runs[0].trips, ymd, p).length, noTrips: destinations(c, other.map(x => x.trip)).join(' or '), otherFirst: at(other[0].at), otherLast: at(other[other.length - 1].at) };
   });
   return versions && drawn(r, `Does ${of(c, r)} run in both directions on weekdays ${hoursWords(p)}?`,
-    sentence(c, versions, v => `No: only toward ${v.runs} (${v.trips} ${v.trips === 1 ? 'trip' : 'trips'}). Toward ${v.noTrips} has none in those hours; that day its trips leave from ${v.otherFirst} to ${v.otherLast}`), versions, 'weekdays', hoursWords(p));
+    sentence(c, versions, v => `No: only toward ${v.runs} (${v.trips} ${v.trips === 1 ? 'trip leaves' : 'trips leave'} in those hours${v.onTheRoad === v.trips ? '' : `; ${v.onTheRoad} are on the road in them, and either count is right`}). Toward ${v.noTrips} has none in those hours; that day its trips leave from ${v.otherFirst} to ${v.otherLast}`), versions, 'weekdays', hoursWords(p));
 });
 
 /** The Monday of a date's week. */
@@ -241,7 +274,7 @@ const t11: Template = c => tries(c, () => {
 });
 
 const t12: Template = c => tries(c, () => {
-  const r = pick(c, c.routes), dirs = directionsOf(r);
+  const r = pick(c, c.routes), dirs = directionsOf(c, r);
   if (!dirs) return null;
   const versions = perDate(c.dates.Weekday, ymd => {
     const ways = [];
@@ -251,7 +284,10 @@ const t12: Template = c => tries(c, () => {
       const stop = mostServedStop(inside)!, day = waitOf(departures(c, trips, new Set([stop]), ymd, DAY_START, DAY_START + MINUTES_PER_DAY)), times = day.times;
       // A sailing every 2½ hours all day has long waits, not a break: a break is at least twice the usual wait too.
       const least = Math.max(BREAK_MIN, 2 * (day.typical ?? 0));
-      const breaks = times.slice(1).flatMap((t, i) => (t - times[i] >= least && times[i] >= 6 * 60 && t <= 20 * 60 ? [`${at(times[i])} to ${at(t)}`] : []));
+      const long = times.slice(1).map((t, i) => t - times[i] >= least);
+      // CIV-7295: hourly service that thins to every two hours (Ben Franklin 170, 9:42 AM to 1:42 PM) still runs, so two long waits in a row are no break.
+      if (long.some((x, i) => x && long[i + 1])) return null;
+      const breaks = times.slice(1).flatMap((t, i) => (long[i] && times[i] >= 6 * 60 && t <= 20 * 60 ? [`${at(times[i])} to ${at(t)}`] : []));
       if (!breaks.length || times[0] >= 10 * 60 || times[times.length - 1] < 15 * 60) return null;
       ways.push({ toward: destinations(c, inside).join(' or '), readAt: stopName(c, stop), breaks, times: times.map(at) });
     }
@@ -261,12 +297,18 @@ const t12: Template = c => tries(c, () => {
     `It stops. ${sentence(c, versions, ways => ways.map(w => `toward ${w.toward}, no departure at ${w.readAt} from ${w.breaks.join(', nor from ')}`).join('; '))}`, versions, 'weekdays');
 });
 
+/** CIV-7295: most agencies have nothing that late, so "None" would be nearly every answer; asked this rarely, about one in four is. */
+const ASK_WHERE_NONE = 0.03;
 const t13: Template = c => {
-  const day = drawDay(c), from = MINUTES_PER_DAY + 120, to = MINUTES_PER_DAY + 300;
-  const versions = perDate(c.dates[day], ymd => {
+  const from = MINUTES_PER_DAY + 120, to = MINUTES_PER_DAY + 300;
+  const read = (day: DayType) => perDate(c.dates[day], ymd => {
     const routes = c.routes.map(r => ({ route: r.name, trips: runningIn(c, r.trips, ymd, from, to).length })).filter(r => r.trips);
     return routes.length <= 12 ? routes : null;
   });
+  const first = drawDay(c), noneToo = c.random() < ASK_WHERE_NONE;
+  // The day drawn, else another day with something to find.
+  const day = [first, ...shuffled(c, DAY_TYPES).filter(d => d !== first)].find(d => read(d)?.some(v => v.facts.length)) ?? (noneToo ? first : null), versions = day && read(day);
+  if (!day) return null;
   const nights = { Weekday: 'on weeknights', Saturday: 'on a Saturday night', Sunday: 'on a Sunday night' }[day];
   // Added: "nights", since 2 AM belongs to the night before (Strategy's rule 3).
   return versions && drawn(null, `Which ${c.agency} routes have trips between 2 and 5 AM ${nights} (the hours after midnight)?`,
@@ -285,7 +327,7 @@ function meets(waits: readonly Wait[], n: number, start: number): 'yes' | 'no' |
 
 /** Each route's wait each way: at the stops given, else at each direction's busiest stop. */
 function routeWaits(c: Ctx, r: Route, ymd: string, p: Period, stops?: ReadonlySet<string>): Wait[] | null {
-  const dirs = directionsOf(r);
+  const dirs = directionsOf(c, r);
   if (!dirs) return null;
   return [...dirs.values()].flatMap(trips => {
     const inside = runningIn(c, trips, ymd, startOf(p), endOf(p)), at = stops ?? (inside.length ? new Set([mostServedStop(inside)!]) : null);
@@ -294,6 +336,14 @@ function routeWaits(c: Ctx, r: Route, ymd: string, p: Period, stops?: ReadonlySe
   });
 }
 const verdictWords = (v: { meets: string[]; either: string[] }) => `${v.meets.length ? listWords(v.meets) : 'none clearly'}${v.either.length ? `; too close to call, either is right: ${listWords(v.either)}` : ''}`;
+
+/**
+ * CIV-7082: each route's last departure in the hours, each way, latest first: Atlas counts only routes that run the whole period, so the
+ * grader has to see one that stops partway (AC Transit NL, whose last Sunday bus leaves well before 2 AM).
+ */
+const lastWords = (calls: ReadonlyArray<{ route: string; waits: ReadonlyArray<{ last: number }> }>) =>
+  (calls.length ? ` Last departure in those hours, each way: ${calls.map(x => `${x.route} ${[...new Set(x.waits.map(w => w.last))].sort((a, b) => b - a).map(at).join(' and ')}`).join('; ')}.` : '');
+const withLast = (w: Wait) => ({ ...w, last: w.times[w.times.length - 1] });
 
 const t14: Template = c => {
   const servedBy = new Map<string, Set<string>>();
@@ -309,12 +359,12 @@ const t14: Template = c => {
     const versions = perDate(c.dates[day], ymd => {
       const here = c.routes.map(r => ({ r, waits: routeWaits(c, r, ymd, p, stops) }));
       if (here.some(h => h.waits == null)) return null;
-      const calls = here.filter(h => h.waits!.length).map(h => ({ route: h.r.name, verdict: meets(h.waits!, n, startOf(p)), waits: h.waits! }));
+      const calls = here.filter(h => h.waits!.length).map(h => ({ route: h.r.name, verdict: meets(h.waits!, n, startOf(p)), waits: h.waits!.map(withLast) }));
       const all = c.routes.filter(r => { const on = c.feed.servicesOn(ymd); return r.trips.some(t => on.has(t.service) && t.visits.some(v => stops.has(v.stop))); }).map(r => r.name);
       return all.length >= 4 && all.length <= 20 ? { stopHere: all, meets: calls.filter(x => x.verdict === 'yes').map(x => x.route), either: calls.filter(x => x.verdict === 'either').map(x => x.route), waits: calls } : null;
     });
     return versions && drawn(null, `Which ${c.agency} routes stop at ${name}, and which of them run every ${n} minutes or better ${when(day, p)}?`,
-      sentence(c, versions, v => `Stop there that day: ${listWords(v.stopHere)}. Every ${n} or better: ${verdictWords(v)}`), versions, dayWords(day), hoursWords(p));
+      sentence(c, versions, v => `Stop there that day: ${listWords(v.stopHere)}. Every ${n} or better: ${verdictWords(v)}.${lastWords(v.waits)}`), versions, dayWords(day), hoursWords(p));
   });
 };
 
@@ -352,7 +402,8 @@ const t16: Template = c => {
     const versions = perDate(c.dates.Weekday, ymd => {
       const hours = [h1, h2].map(h => {
         const mins = tripsIn(c.feed, r.trips, ymd, h * 60, h * 60 + 60, goes(a, b)).map(d => d.trip.visits.find((v, k) => k > d.index && b.has(v.stop) && v.alight)!.arrive - d.trip.visits[d.index].depart).sort((x, y) => x - y);
-        return mins.length >= 2 ? { hour: hourTime(h), trips: mins.length, typical: mins[mins.length >> 1], shortest: mins[0], longest: mins[mins.length - 1] } : null;
+        // CIV-7295: with an even count the middle is between two trips (36 and 40 are 38, not 40).
+        return mins.length >= 2 ? { hour: hourTime(h), trips: mins.length, typical: (mins[(mins.length - 1) >> 1] + mins[mins.length >> 1]) / 2, shortest: mins[0], longest: mins[mins.length - 1] } : null;
       });
       return hours[0] && hours[1] && Math.abs(hours[0].typical - hours[1].typical) >= 3 === wantDifferent ? [hours[0], hours[1]] : null;
     });
@@ -364,21 +415,26 @@ const t16: Template = c => {
 const t17: Template = c => {
   const want = pick(c, ['yes', 'no', 'some'] as const);
   return tries(c, () => {
-    const r = pick(c, c.routes), dirs = directionsOf(r);
+    const r = pick(c, c.routes), dirs = directionsOf(c, r);
     if (!dirs) return null;
     const trips = pick(c, [...dirs.values()]), t = pick(c, trips), from = stopName(c, t.visits[Math.floor(c.random() * Math.min(3, t.visits.length - 1))].stop), a = placeNamed(c, from);
     const to = stopName(c, pick(c, pick(c, r.trips).visits).stop), b = placeNamed(c, to);
     if (!a || !b || from === to || [...a].some(s => b.has(s))) return null;
     const dates = [...c.dates.Weekday, ...c.dates.Saturday, ...c.dates.Sunday];
     const versions = perDate(dates, ymd => {
-      const all = tripsIn(c.feed, r.trips, ymd, DAY_START, DAY_START + MINUTES_PER_DAY, firstBoarding(a)), reach = all.filter(x => goes(a, b)(x.trip) != null);
-      return { answer: !all.length ? 'no service' : !reach.length ? 'no' : reach.length === all.length ? 'yes' : 'some', trips: all.length, stopThere: reach.length };
+      // CIV-7294: each way by itself. Suffolk 6 stops there on every westbound trip and no eastbound one, which is not "half its trips".
+      const fromHere = [...dirs.values()].map(way => tripsIn(c.feed, way, ymd, DAY_START, DAY_START + MINUTES_PER_DAY, firstBoarding(a)).map(x => x.trip)).filter(all => all.length);
+      const reaching = (all: readonly Trip[]) => all.filter(t => goes(a, b)(t) != null).length;
+      const ways = fromHere.map(all => ({ toward: destinations(c, all).join(' or '), trips: all.length, stopThere: reaching(all) }));
+      const trips = fromHere.flat().length, stopThere = reaching(fromHere.flat());
+      return { answer: !trips ? 'no service' : !stopThere ? 'no' : stopThere === trips ? 'yes' : 'some', trips, stopThere, ways };
     });
     const answers = new Set(versions?.map(v => v.facts.answer).filter(x => x !== 'no service'));
     if (!versions || answers.size !== 1 || !answers.has(want)) return null;
-    const v = versions[0].facts;
+    const v = versions[0].facts, partly = v.ways.length < 2 ? `Only some: ${v.stopThere} of its ${v.trips} trips from there on most days.`
+      : `It depends on the way: ${v.ways.map(w => `toward ${w.toward}, ${w.stopThere === w.trips ? `all ${w.trips} trips` : w.stopThere ? `${w.stopThere} of ${w.trips} trips` : `none of ${w.trips} trips`}`).join('; ')}.`;
     // A "no" is only a trap where the route does serve the place another way, which the draw above ensures.
-    return drawn(r, `Does ${of(c, r)} from ${from} stop at ${to}?`, want === 'yes' ? `Yes, every trip from there (${v.trips} on most days).` : want === 'no' ? `No, none of its ${v.trips} trips from there do.` : `Only some: ${v.stopThere} of its ${v.trips} trips from there on most days.`, versions);
+    return drawn(r, `Does ${of(c, r)} from ${from} stop at ${to}?`, want === 'yes' ? `Yes, every trip from there (${v.trips} on most days).` : want === 'no' ? `No, none of its ${v.trips} trips from there do.` : partly, versions);
   });
 };
 
@@ -400,11 +456,15 @@ const t18: Template = c => {
 
 /** One weekday's trips as a string: when each leaves and how many stops it makes. */
 const daySignature = (c: Ctx, r: Route, ymd: string) => { const on = c.feed.servicesOn(ymd); return r.trips.filter(t => on.has(t.service)).flatMap(t => t.shifts.map(s => `${t.direction}:${t.visits[0].depart + s}:${t.visits.length}`)).sort().join(' '); };
-/** T19's facts for a route: this week's weekdays that differ from the usual one for that weekday over the next six weeks. */
+/**
+ * T19's facts for a route: this week's weekdays that differ from the usual one for that weekday over the next six weeks. CIV-7082: only
+ * weeks the route runs in on some weekday count, or a route whose timetable ends soon (Advance Transit, January 1) reads "usually 0".
+ */
 function weekDifference(c: Ctx, r: Route) {
+  const runsThatWeek = (d: string) => weekOf(c, mondayOf(c, d)).some(x => { const on = c.feed.servicesOn(x); return r.trips.some(t => on.has(t.service)); });
   const monday = mondayOf(c, c.today), days: Array<{ day: string; trips: number; usually: number }> = [];
   for (const [i, ymd] of weekOf(c, monday).entries()) {
-    const later = Array.from({ length: 6 }, (_, w) => c.feed.addDays(ymd, 7 * (w + 1))).filter(d => anyService(c, d));
+    const later = Array.from({ length: 6 }, (_, w) => c.feed.addDays(ymd, 7 * (w + 1))).filter(d => anyService(c, d) && runsThatWeek(d));
     const n = new Map<string, number>();
     for (const d of later) { const s = daySignature(c, r, d); n.set(s, (n.get(s) ?? 0) + 1); }
     const [usual, times] = [...n].sort((x, y) => y[1] - x[1])[0] ?? [];
@@ -427,11 +487,11 @@ const t20: Template = c => {
     const versions = perDate(c.dates[day], ymd => {
       const all = c.routes.map(r => ({ route: r.name, waits: routeWaits(c, r, ymd, p) }));
       if (all.some(x => x.waits == null)) return null;
-      const calls = all.filter(x => x.waits!.length).map(x => ({ route: x.route, verdict: meets(x.waits!, n, startOf(p)), waits: x.waits!.map(w => ({ trips: w.trips, typical: w.typical, average: w.average, longest: w.longest })) }));
+      const calls = all.filter(x => x.waits!.length).map(x => ({ route: x.route, verdict: meets(x.waits!, n, startOf(p)), waits: x.waits!.map(w => ({ trips: w.trips, typical: w.typical, average: w.average, longest: w.longest, last: withLast(w).last })) }));
       const yes = calls.filter(x => x.verdict === 'yes').map(x => x.route);
       return yes.length >= 3 && yes.length <= 25 ? { meets: yes, either: calls.filter(x => x.verdict === 'either').map(x => x.route), waits: calls.filter(x => x.verdict !== 'no') } : null;
     });
-    if (versions) return drawn(null, `Which ${c.agency} routes run every ${n} minutes or better ${when(day, p)}?`, sentence(c, versions, verdictWords), versions, dayWords(day), hoursWords(p));
+    if (versions) return drawn(null, `Which ${c.agency} routes run every ${n} minutes or better ${when(day, p)}?`, sentence(c, versions, v => `${verdictWords(v)}.${lastWords(v.waits)}`), versions, dayWords(day), hoursWords(p));
   }
   return null;
 };

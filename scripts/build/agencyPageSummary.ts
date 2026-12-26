@@ -2,6 +2,7 @@
 import { effectiveMode } from '../../shared/modes';
 import { routeGroupKey } from '../../shared/routeGroupKey';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
+import { withListAgency } from '../../shared/listsKeptAsMain';
 import { routeReading } from '../../shared/routeReading';
 import { hourlyHeadways, type WithHours } from '../../shared/routeReadingFields';
 import type { RouteProperties as ShapeProperties } from '../../shared/routeProperties';
@@ -9,7 +10,17 @@ import type { AgencyPageRoute, AgencyPageSummary } from '../../shared/agencyPage
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { areasForStops, type AreaBoundaries } from '../../shared/areaBoundaries';
 import { routeRunDays } from '../../shared/rules/days';
+import { ATTACHED_ON_DEMAND_SERVICES } from '../../shared/onDemand/onDemandRegistry';
+import { onDemandZonesInEffect } from '../../shared/onDemandAvailability';
+import { isoDate } from '../../shared/dateText';
+import { agencyTodayYmd } from '../../shared/feedAvailability';
 import type { Feature } from './agencyPageRelease';
+
+/** Whether any of the agency's on-demand zones is in effect today. */
+function hasOnDemandRunning(slug: string, todayYmd: string = agencyTodayYmd({})): boolean {
+  const service = ATTACHED_ON_DEMAND_SERVICES[slug];
+  return !!service && onDemandZonesInEffect(service, isoDate(todayYmd)!).features.length > 0;
+}
 
 export function agencyPageSummary(
   features: Feature[],
@@ -19,7 +30,10 @@ export function agencyPageSummary(
   boundaries?: AreaBoundaries,
   /** #1283: and with the states and provinces, by the same rule. */
   regionBoundaries?: AreaBoundaries,
-): Pick<AgencyPageSummary, 'routeCount' | 'routes' | 'span' | 'lastRefreshedAt' | 'sat' | 'sun'> {
+  /** CIV-6177: the route file's resumingRoutes: with no routes on any day and no on-demand zone running, the earliest is the day service is back. */
+  resumingRoutes: Record<string, string> = {},
+  todayYmd?: string,
+): Pick<AgencyPageSummary, 'routeCount' | 'routes' | 'span' | 'lastRefreshedAt' | 'sat' | 'sun' | 'resumesOn'> {
   const lines = features.filter(f => f.geometry?.type === 'LineString' && f.properties.day === 'Weekday');
   normalizeRouteFilterFeatures(lines);
   const routes = new Map<string, AgencyPageRoute>();
@@ -43,7 +57,7 @@ export function agencyPageSummary(
       mode: prev?.mode ?? effectiveMode({ routeType: p.routeType as number, routeLongName: longName, routeShortName: shortName, agencySlug: slug, bookingRequired: p.bookingRequired === true }),
       midday: null, am: null, pm: null, evening: null, overnight: null,
     });
-    (rows.get(key) ?? rows.set(key, []).get(key)!).push(p as unknown as ShapeProperties);
+    (rows.get(key) ?? rows.set(key, []).get(key)!).push(withListAgency(p as unknown as ShapeProperties, slug));
     const hours = hourlyHeadways(p as WithHours) as Record<string, number | null> | undefined;
     for (const [h, v] of Object.entries(hours ?? {})) {
       if (v == null) continue;
@@ -100,9 +114,12 @@ export function agencyPageSummary(
   const hasDay = (day: string) => features.some(f => f.geometry?.type === 'LineString' && f.properties.day === day
     && Object.values((hourlyHeadways(f.properties as WithHours) as Record<string, number | null> | undefined) ?? {}).some(v => v != null));
   const list = [...routes.values()].sort((a, b) => compareRouteNumber(a.name, b.name, a.longName, b.longName));
+  const stopped = !features.some(f => f.geometry?.type === 'LineString') && !hasOnDemandRunning(slug, todayYmd);
+  const resumesOn = stopped ? Object.values(resumingRoutes).sort()[0] : undefined;
   return {
     routeCount: list.length,
     routes: list,
+    ...(resumesOn ? { resumesOn } : {}),
     span: Number.isFinite(first) ? { first, last } : null,
     lastRefreshedAt,
     sat: hasDay('Saturday'),

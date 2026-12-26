@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker, { readRange } from './index';
-import { BETA_SITE_URL, SITE_TEST_DATA_PATH, SITE_TEST_ORIGIN, SITE_URL } from '../../../shared/rules/paths';
+import { BETA_SITE_URL, RELEASE_POINTER_KEY, SITE_TEST_DATA_PATH, SITE_TEST_ORIGIN, SITE_URL } from '../../../shared/rules/paths';
+import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../../../shared/artifactSchema';
 
 // CIV-6007: the test copy of the site passes the map data through, read only.
 const FILE = '0123456789';
@@ -22,7 +23,7 @@ const FILES: Record<string, string> = {
   '/assets/index-AbCdEf12.js': 'js', '/robots.txt': 'robots',
 };
 const served: string[] = [];
-const assets = { fetch: async (r: Request) => { const p = new URL(r.url).pathname; served.push(p); return p in FILES ? new Response(FILES[p]) : new Response('no', { status: 404 }); } };
+const assets = { fetch: async (r: Request) => { const p = new URL(r.url).pathname; served.push(p); if (!(p in FILES)) return new Response('no', { status: 404 }); return r.method === 'GET' || r.method === 'HEAD' ? new Response(FILES[p]) : new Response(null, { status: 405 }); } };
 const env = { ASSETS: assets, ATLAS_DATA: bucket } as unknown as Parameters<typeof worker.fetch>[1];
 const ask = (path: string, init?: RequestInit) => worker.fetch(new Request(`${SITE_TEST_ORIGIN}${path}`, init), env);
 const FILE_PATH = `${SITE_TEST_DATA_PATH}/atlas/a%20b.pmtiles`;
@@ -93,6 +94,14 @@ describe('every other address is answered as Vercel answers it, from vercel.json
     expect(region.status).toBe(200);
   });
 
+  it('answers a post to an address the site does not have with the 404 page, and one to a real file with 405 (CIV-7616)', async () => {
+    for (const path of ['/_vercel/insights/view', '/no/such/page', '/api/none']) {
+      const res = await ask(path, { method: 'POST', body: '{"o":"x"}', headers: { 'Content-Type': 'application/json' } });
+      expect([path, res.status, await res.text()]).toEqual([path, 404, 'missing']);
+    }
+    expect((await ask('/robots.txt', { method: 'POST', body: 'x' })).status).toBe(405);
+  });
+
   it("adds vercel.json's headers, the year-long cache only on hashed files, and 404s with the 404 page", async () => {
     const js = await ask('/assets/index-AbCdEf12.js');
     expect(js.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable');
@@ -116,5 +125,31 @@ describe('every other address is answered as Vercel answers it, from vercel.json
     const broken = { ...env, ASSETS: { fetch: async () => new Response('down', { status: 503, headers: { 'Cache-Control': 'public, max-age=60' } }) } } as unknown as typeof env;
     const down = await worker.fetch(new Request(`${SITE_TEST_ORIGIN}/assets/index-AbCdEf12.js`), broken);
     expect([down.status, down.headers.get('Cache-Control')]).toEqual([503, 'no-store']);
+  });
+});
+
+describe('the shared spot\'s picture (CIV-7253)', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  const RELEASE = {
+    releaseId: 'release-a', pmtilesKey: 'atlas/releases/release-a/atlas.pmtiles', overviewPmtilesKey: 'atlas/releases/release-a/atlas-overview.pmtiles',
+    agencyPrefix: 'atlas/releases/release-a/agencies', routeArtifactSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, tileRulesVersion: TILE_RULES_VERSION,
+  };
+  it('reads the release and its map tiles from the bucket, never at the public address a bot check could answer', async () => {
+    const outside = vi.fn();
+    vi.stubGlobal('fetch', outside);
+    vi.stubGlobal('caches', { default: { match: async () => undefined, put: async () => {} } });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const read: [string, unknown][] = [];
+    const pointer = JSON.stringify(RELEASE);
+    const data = { get: async (key: string, options?: { range?: unknown }) => {
+      read.push([key, options?.range]);
+      return { body: key === RELEASE_POINTER_KEY ? pointer : 'not an archive', size: 99, httpEtag: '"e"', writeHttpMetadata: () => {} };
+    } };
+    const res = await worker.fetch(new Request(`${SITE_TEST_ORIGIN}/api/share-image?lat=43.650&lon=-79.380`), { ...env, ATLAS_DATA: data } as never);
+    expect(read[0]).toEqual([RELEASE_POINTER_KEY, undefined]);
+    expect(read[1]![0]).toBe(RELEASE.pmtilesKey);
+    expect(read[1]![1]).toMatchObject({ offset: 0 });
+    expect(outside).not.toHaveBeenCalled();
+    expect(res.status).toBe(302); // No real archive here, so the city's picture.
   });
 });

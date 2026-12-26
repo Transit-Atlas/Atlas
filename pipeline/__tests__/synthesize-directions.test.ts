@@ -56,22 +56,22 @@ describe('synthesizeMissingDirections: a route that labels only some trips (#730
     expect(out.synthesizedDirectionRouteIds?.has('3795') ?? false).toBe(false);
   });
 
-  it('prefers the shape, and leaves a trip blank when its shape or headsign is used both ways', () => {
+  it('prefers the shape, and reads direction 0 when its shape or headsign is used both ways', () => {
     const out = synthesizeMissingDirections(routeFeed([
       trip('a', '0', 'loop', 'Downtown'), trip('b', '1', 'loop', 'Uptown'),
       trip('c', '1', 'east', 'Downtown'),
       trip('blank-loop', undefined, 'loop', 'Downtown'), trip('blank-east', undefined, 'east', 'Downtown'),
       trip('blank-new', undefined, 'new', 'Downtown'),
     ]));
-    expect(dirs(out)).toMatchObject({ 'blank-loop': undefined, 'blank-east': '1', 'blank-new': undefined });
+    expect(dirs(out)).toMatchObject({ 'blank-loop': '0', 'blank-east': '1', 'blank-new': '0' });
   });
 
-  it('leaves a trip blank when its shape says one direction and its headsign the other', () => {
+  it('reads direction 0 when its shape says one direction and its headsign the other', () => {
     const out = synthesizeMissingDirections(routeFeed([
       trip('a', '0', 'west', 'Downtown'), trip('b', '1', 'east', 'Uptown'),
       trip('blank-conflict', undefined, 'west', 'Uptown'), trip('blank-agree', undefined, 'west', 'Downtown'),
     ]));
-    expect(dirs(out)).toMatchObject({ 'blank-conflict': undefined, 'blank-agree': '0' });
+    expect(dirs(out)).toMatchObject({ 'blank-conflict': '0', 'blank-agree': '0' });
   });
 
   it('leaves a fully labelled route alone and still synthesizes a fully blank one', () => {

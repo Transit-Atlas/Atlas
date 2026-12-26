@@ -41,10 +41,14 @@ describe('one list of live agencies (CIV-1691)', () => {
   // skipped. Which agencies are recorded comes from the archive shards, so the rest of focus.ts is checked like any file.
   // CIV-2046: STUDIO_FOCUS_AGENCIES is Studio's product focus (Schedules and vehicles-needed files), not a Live list; only
   // that one named export is skipped too.
+  // CIV-5823: LIVE_TRIP_RECORD_ON_HOLD is the few agencies whose daily trip record waits for a fix, not a list of who is live;
+  // liveTripRecordWorkflow-5823.test.ts checks each is a recorded agency. Only that one named export is skipped.
   const withoutFocusAreas = (f: string, text: string) =>
     f === 'shared/rules/focus.ts'
       ? text.replace(/export const FOCUS_AREAS[\s\S]*?\n\];/, '').replace(/export const STUDIO_FOCUS_AGENCIES = \[[^\]]*\] as const;/, '')
-      : text;
+      : f === 'shared/rules/live.ts'
+        ? text.replace(/export const LIVE_TRIP_RECORD_ON_HOLD: readonly string\[\] = \[[^\]]*\];/, '')
+        : text;
 
   it('has no hand-typed array or set of live agency slugs', () => {
     const lists = code.filter(f => {

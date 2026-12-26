@@ -28,3 +28,6 @@ export function isIrregularService(properties: IrregularRouteProperties): boolea
 export function isHiddenByIrregularFilter(properties: IrregularRouteProperties): boolean {
   return isIrregularService(properties) || properties.routeHasIrregularDirection === true;
 }
+
+/** A route the "Hide occasional routes" setting takes off the map: it hides every one of the route's rows (CIV-5241). */
+export const isOccasionalRoute = (rows: readonly IrregularRouteProperties[]): boolean => rows.length > 0 && rows.every(isHiddenByIrregularFilter);

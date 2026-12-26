@@ -47,6 +47,27 @@ describe('stopPassages', () => {
     expect(ids).toEqual(['C']);
   });
 
+  // Transit-Atlas/Atlas-Internal#2269: a square loop, 1 km a side, that ends at its first stop (Kingston 19).
+  const corner = (m: number): { lat: number; lon: number } => {
+    const [x, y] = m <= 1000 ? [m, 0] : m <= 2000 ? [1000, m - 1000] : m <= 3000 ? [3000 - m, 1000] : [0, 4000 - m];
+    return { lat: LAT + y / 111_320, lon: lonAt(x) };
+  };
+  const loop: Pattern = {
+    id: 'loop', directionId: 0, shape: buildShape([0, 1000, 2000, 3000, 4000].map(m => [corner(m).lon, corner(m).lat] as [number, number])),
+    stops: [{ stopId: 'A', along: 0 }, { stopId: 'B', along: 1000 }, { stopId: 'C', along: 2000 }, { stopId: 'D', along: 3000 }, { stopId: 'E', along: 3990 }],
+  };
+  const drive = (from: number, to: number, t0: number) => Array.from({ length: Math.floor((to - from) / 500) + 1 }, (_, i) => ({ t: t0 + i * 60, ...corner(from + i * 500) }));
+  const stopsSeen = (samples: { t: number; lat: number; lon: number }[]) => stopPassages(projectRun(samples, loop), loop).flat().map(p => p.stopId);
+
+  it('keeps a loop trip whose bus waits just short of the stop the loop starts and ends at', () => {
+    const parked = [0, 60, 120].map(t => ({ t, ...corner(3960) }));
+    expect(stopsSeen([...parked, ...drive(500, 4000, 180)])).toEqual(expect.arrayContaining(['B', 'C', 'D']));
+  });
+
+  it('still reads a loop trip first seen on its way in as near its end', () => {
+    expect(stopsSeen([{ t: 0, ...corner(3750) }, { t: 30, ...corner(3900) }, { t: 60, ...corner(4000) }])).toEqual(['E']);
+  });
+
   it('never pairs stops across a diversion off the route', () => {
     const samples = [
       { t: 0, lat: LAT, lon: lonAt(900) },

@@ -216,9 +216,9 @@ export const MCP_DOCS = {
   // CIV-4222 (Ryan, 2026-12-05: "I think we should record the chats calls somehow no?"; the manager's brief: calls per app,
   // per tool, error rate, slowest tools). Not asked for: these words and the column names.
   calls: {
-    intro: 'Every tool call to the hosted server and to this Mac’s local server, all time, by the app that made it, then the busier tools by calls and average time, with every tool in the full list.',
+    intro: 'Every tool call to the hosted server and to this Mac’s local server, all time, by the app that made it, then the busier tools by calls and average time, with every tool’s figures in the table below.',
     /** CIV-5775: Analytics' calls, hosted only. */
-    introHosted: 'Every tool call to the hosted server, all time, by the app that made it, then the busier tools by calls and average time, with every tool in the full list.',
+    introHosted: 'Every tool call to the hosted server, all time, by the app that made it, then the busier tools by calls and average time, with every tool’s figures in the table below.',
     unavailable: 'Call logs couldn’t load. The admin token isn’t on this Mac or the hosted server didn’t answer, and this Mac has no local log yet.',
     partial: (which: 'hosted' | 'local') => (which === 'hosted' ? 'Only this Mac’s local calls are counted, as the hosted log couldn’t load.' : 'Only the hosted server’s calls are counted, as this Mac has no local log yet.'),
     /** Ryan ("What is t", picked 1): the row for apps with only one or two calls. */

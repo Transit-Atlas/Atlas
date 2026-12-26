@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1270 config exceptions across 412 agencies (266 with reason, link and date); 49 in code.
+1280 config exceptions across 412 agencies (276 with reason, link and date); 163 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -18,12 +18,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Same-number routes told apart | `sameNameRoutes` | 11 | 47 | 2 | 2 | 2 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
-| Split trips joined | `joinSplitTripRoutes` | 1 | 3 | 3 | 3 | 3 |
+| Split trips joined | `joinSplitTripRoutes` | 2 | 4 | 4 | 4 | 4 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
 | Correction notice on cards | `correctionNotices` | 10 | 10 | 2 | 2 | 2 |
-| Feed preprocessing fix | `preprocess` | 15 | 16 | 1 | 1 | 1 |
+| Feed preprocessing fix | `preprocess` | 18 | 19 | 4 | 4 | 4 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
@@ -32,6 +32,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Reference date from the run date | `referenceDateFromRunDate` | 3 | 3 | 0 | 0 | 0 |
 | Headsign from the last stop | `headsignFromLastStop` | 10 | 10 | 3 | 3 | 3 |
 | Headsign from the route's full name | `headsignFromLongName` | 1 | 1 | 1 | 1 | 1 |
+| Trips with no direction left as the feed has them | `keepBlankDirections` | 3 | 4 | 4 | 4 | 4 |
+| Unnamed trips take the name of trips over the same stops | `headsignFromSameStops` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
 | Direction labels set | `directionLabels` | 5 | 37 | 35 | 35 | 35 |
@@ -50,7 +52,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Origin read from its own trips | `originOwnTripRows` | 1 | 1 | 1 | 1 | 1 |
 | Stop card shows its own destination's wait | `stopValuesOwnDestination` | 1 | 1 | 1 | 1 | 1 |
 | Main stretch by visits | `mainStretchByVisits` | 1 | 1 | 1 | 1 | 0 |
-| Reference stop set | `refStopOverrides` | 4 | 4 | 4 | 4 | 3 |
+| Reference stop set | `refStopOverrides` | 5 | 5 | 5 | 5 | 4 |
 | Seconds-precision routes | `secondsRoutes` | 1 | 4 | 4 | 4 | 4 |
 | Block-trip headways skipped | `skipBlockTripHeadways` | 1 | 1 | 0 | 0 | 0 |
 | Anchor week read when the picked week drops routes | `anchorWeekWhenRoutesDrop` | 2 | 2 | 2 | 2 | 2 |
@@ -79,12 +81,17 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | File | What | Reason | Link | Date |
 |---|---|---|---|---|---|
+| tricounty-link | `mcp/rankCounts.ts` | sizes TriCounty Link by all its weekday routes when the MCP finds agencies of similar size | most of its routes are rural or commuter lines with a few trips morning and late afternoon; regular routes alone leave 2 of 14 | CIV-5241 | 2026-12-24 |
+| bustang | `mcp/rankCounts.ts` | sizes Bustang by all its weekday routes when the MCP finds agencies of similar size | it runs intercity coaches; regular routes alone leave 3 of 11 | CIV-5241 | 2026-12-24 |
+| duke | `mcp/rankCounts.ts` | sizes Duke by all its weekday routes when the MCP finds agencies of similar size | it runs campus and hospital shuttles; regular routes alone leave 2 of 10 | CIV-5241 | 2026-12-24 |
+| xpress-ga | `mcp/rankCounts.ts` | sizes Xpress GA by all its weekday routes when the MCP finds agencies of similar size | every route is a weekday rush-hour commuter bus; regular routes alone leave 1 of 27 | CIV-5241 | 2026-12-24 |
 | mbta | `pipeline/history-v2-fetch-pinned.ts` | reads MBTA's own archived-feeds index for the pinned History fetch | MBTA publishes its feed archive at cdn.mbta.com, used when the archive has no feed | — | — |
 | niagara | `pipeline/process-core.ts` | runs Niagara's analysis results through the NRT evening/night variant normaliser | NRT publishes evening/night variants as separate routes; their short window made phase 2 call them span/limited service | — | — |
 | eugene-ltd | `pipeline/transforms/eugene-emx-patterns.ts` | splits EmX eastbound trips into two headsigns by their last stop | feed gives both patterns one headsign, so 43 of 87 trips sat on no row and the card read one pattern only | CIV-2012 | — |
 | ttc | `pipeline/reprocessShards.ts` | runs TTC first on sharded reprocess shard 1, which gets the bigger heap | TTC (6.4M stop_times rows) shared a shard with CTA, which ran out of its 4608 MB heap twice; the stop_times-by-column series (CIV-6497) is the lasting fix | CIV-6650 | 2026-12-21 |
 | cta | `pipeline/reprocessShards.ts` | runs CTA right after TTC on sharded reprocess shard 1, which gets the bigger heap | CTA ran a dry-run shard out of its 4608 MB heap twice; the stop_times-by-column series (CIV-6497) is the lasting fix | CIV-6650 | 2026-12-21 |
 | ttc | `scripts/ci/sitePageChecks.ts` | uses TTC's agency page and route 504's Studio page as the sample pages Lighthouse and axe check | the CI page checks need one agency and route that always have pages; any agency would do | CIV-4473 | 2026-12-07 |
+| ttc | `scripts/ops/uptime-check.ts` | asks for TTC's agency file to show the published release still has its agency files | the data bucket can't be listed, so the check needs one agency every release serves; any agency would do | CIV-7204 | 2026-12-24 |
 | ttc | `scripts/live/live-traffic-signals.ts` | rebuilds the TTC traffic-signal file the Live stuck-time red-light tag reads | the only signal data on file is the City of Toronto's; other agencies get no red-light tags until their city's signals are added | CIV-4173 | 2026-12-05 |
 | communitytransit | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in Community Transit's schedule file | #1911 | — |
 | kingcountymetro | `mcp/atlasData/routes.ts` | named as host file of ST Express buses | ST Express buses live in King County Metro's schedule file | #1911 | — |
@@ -104,6 +111,115 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | mtd-champaign | `shared/routeCardEmptyCard.ts` | route 50 gets no row late on Saturdays | the release holds one direction only, and its list counts both | #2060 | 2026-12-23 |
 | gptc | `shared/routeCardEmptyCard.ts` | R-BMX gets no row on weekday evenings | the timetable has more buses after its list's end time (CIV-6277) | #2060 | 2026-12-23 |
 | smat | `shared/routeCardEmptyCard.ts` | route 30 gets no row on weekdays from 6 to 9 AM | the timetable has more buses after its list's end time | #2060 | 2026-12-23 |
+| broome | `shared/arrivalHourCards.ts` | route 35's rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| broome | `shared/arrivalHourCards.ts` | route 51's rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| bts-or | `shared/arrivalHourCards.ts` | route 74848's rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| butler-county-rta | `shared/arrivalHourCards.ts` | route 6734 (CLX)'s rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| fact | `shared/arrivalHourCards.ts` | route 601's rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| fresno-rural | `shared/arrivalHourCards.ts` | route 6316's rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| indigo | `shared/arrivalHourCards.ts` | route 6's rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| kitsaptransit | `shared/arrivalHourCards.ts` | route 401's rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| mbta | `shared/arrivalHourCards.ts` | route Boat-F2H's rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| mbta | `shared/arrivalHourCards.ts` | route Boat-Lynn's rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| mbta | `shared/arrivalHourCards.ts` | route Boat-Lynn to Long Wharf on weekdays from 3 to 7 PM never says how many trips it runs | its trips are counted when they arrive, so the 6:30 PM boat is left out; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| nice | `shared/arrivalHourCards.ts` | route n35's rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| vvta | `shared/arrivalHourCards.ts` | route 141355 (15X)'s rows give their trips over the whole part of the day, never the hours | the hours in the data are when its trips arrive, not when they leave; goes when CIV-7139 brings the leaving hours | #2252 | 2026-12-24 |
+| njt | `shared/lastStopLines.ts` | route 137 to New York on weekdays from 7 to 11 PM shows no Shared stretch line and reads as it did before trip counts | the line would be read at the last stop, where nobody can board; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| njt | `shared/lastStopLines.ts` | route 163S to Ridgewood on weekdays from 11 PM shows no Shared stretch line and reads as it did before trip counts | the stop it is read at was not found in the timetable; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| omniride | `shared/lastStopLines.ts` | route 563 on weekdays from 3 to 7 PM shows no Shared stretch line and reads as it did before trip counts | the line would be read at the last stop, where nobody can board; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| omniride | `shared/lastStopLines.ts` | route 612 on weekdays from 7 to 11 PM shows no Shared stretch line and reads as it did before trip counts | the line would be read at the last stop, where nobody can board; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| omniride | `shared/lastStopLines.ts` | route 612 on weekdays from 3 to 7 PM shows no Shared stretch line and reads as it did before trip counts | the line would be read at the last stop, where nobody can board; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| pvpta | `shared/lastStopLines.ts` | the Green line to Miraleste Plaza on weekdays from 6 to 9 AM shows no Shared stretch line and reads as it did before trip counts | the line would be read at the last stop, where nobody can board; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| samtrans | `shared/lastStopLines.ts` | route 138 on Saturdays from 3 to 7 PM shows no Shared stretch line and reads as it did before trip counts | the line would be read at the last stop, where nobody can board; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| samtrans | `shared/lastStopLines.ts` | route 138 on weekdays from 3 to 7 PM shows no Shared stretch line and reads as it did before trip counts | the line would be read at the last stop, where nobody can board; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| the-rapid | `shared/lastStopLines.ts` | route 101 Express Trips on weekdays from 7 to 11 PM shows no Shared stretch line and reads as it did before trip counts | the line would be read at the last stop, where nobody can board; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| vta | `shared/lastStopLines.ts` | the Green Line to Old Ironsides on Saturdays from 11 PM shows no Shared stretch line and reads as it did before trip counts | the line would be read at the last stop, where nobody can board; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| vta | `shared/lastStopLines.ts` | the Green Line to Old Ironsides on Sundays from 11 PM shows no Shared stretch line and reads as it did before trip counts | the line would be read at the last stop, where nobody can board; goes when CIV-7068 reads the line at a stop where people board | CIV-7068 | 2026-12-24 |
+| bloomington | `shared/lastStopLines.ts` | route 9L inbound on weekdays from 6 to 9 AM shows no Shared stretch line | the line would give a wait between mostly another route's buses; goes when CIV-7226 counts only the route's own | CIV-7226 | 2026-12-24 |
+| cta | `shared/lastStopLines.ts` | route 53A to Ford City late on Saturdays and Sundays shows no Shared stretch line | the line would give a wait between mostly another route's buses; goes when CIV-7226 counts only the route's own | CIV-7226 | 2026-12-24 |
+| exo-terrebonne | `shared/lastStopLines.ts` | route 25 to Terminus Terrebonne on weekday evenings shows no Shared stretch line | the line would give a wait between mostly another route's buses; goes when CIV-7226 counts only the route's own | CIV-7226 | 2026-12-24 |
+| goldengate | `shared/lastStopLines.ts` | route 172X northbound on weekdays from 3 to 7 PM shows no Shared stretch line | the line would give a wait between mostly another route's buses; goes when CIV-7226 counts only the route's own | CIV-7226 | 2026-12-24 |
+| mtd-champaign | `shared/lastStopLines.ts` | some cards of routes 3 (Lavender Alternate, weekday midday), 50 (Green, weekday and Saturday evenings and Saturdays from 3 to 7 PM) and 100 (Yellow, late on Saturdays and Sundays from 3 to 7 PM) show no Shared stretch line | the line would give a wait between mostly another route's buses; goes when CIV-7226 counts only the route's own | CIV-7226 | 2026-12-24 |
+| omniride | `shared/lastStopLines.ts` | route 563 on weekdays from 6 to 9 AM shows no Shared stretch line | the line would give a wait between mostly another route's buses; goes when CIV-7226 counts only the route's own | CIV-7226 | 2026-12-24 |
+| stlevis | `shared/lastStopLines.ts` | route 34E to St-Romuald on weekdays from 3 to 7 PM shows no Shared stretch line | the line would give a wait between mostly another route's buses; goes when CIV-7226 counts only the route's own | CIV-7226 | 2026-12-24 |
+| vctc | `shared/lastStopLines.ts` | route 80X on weekdays from 6 to 9 AM shows no Shared stretch line | the line would give a wait between mostly another route's buses; goes when CIV-7226 counts only the route's own | CIV-7226 | 2026-12-24 |
+| victoria | `shared/lastStopLines.ts` | routes 21N to Camosun on Saturday and Sunday evenings and 72A to Swartz Bay on Saturdays from 6 to 9 AM show no Shared stretch line | the line would give a wait between mostly another route's buses; goes when CIV-7226 counts only the route's own | CIV-7226 | 2026-12-24 |
+| west-kootenay | `shared/lastStopLines.ts` | route 2R to Downtown on weekdays from 9 AM to 3 PM shows no Shared stretch line | the line would give a wait between mostly another route's buses; goes when CIV-7226 counts only the route's own | CIV-7226 | 2026-12-24 |
+| beeline | `shared/lastStopLines.ts` | route 45 to the Bronx on weekdays from 9 AM to 3 PM shows no Shared stretch line | half the buses it counts only arrive at its stop | CIV-6775 | 2026-12-25 |
+| nyct-bus-manhattan | `shared/lastStopLines.ts` | the M101 on weekdays from 7 PM shows no Shared stretch line | it would name a 20 min gap none of its evening buses have, and say every 10 min late over waits of 18 and 20 | CIV-6775 | 2026-12-25 |
+| nyct-subway | `shared/lastStopLines.ts` | the 5 southbound on weekdays from 3 to 7 PM and the F southbound on weekdays from 6 to 9 AM show no Shared stretch line | it would say every 5 min over waits of 11 | CIV-6775 | 2026-12-25 |
+| thebus | `shared/lastStopLines.ts` | route 4 on weekdays from 3 to 7 PM shows no Shared stretch line | it would say every 14 min over waits of 25 and 27 | CIV-6775 | 2026-12-25 |
+| cta | `shared/lastStopLines.ts` | routes 146 and 7 on weekdays from 6 to 9 AM show no Shared stretch line | it would say every 6 and every 9 min over waits of 13 and 17 | CIV-6775 | 2026-12-25 |
+| edmonton | `shared/lastStopLines.ts` | routes 005 (6 to 9 AM and 3 to 7 PM), 009 (3 to 7 PM) and 056 (6 to 9 AM) on weekdays show no Shared stretch line | it would say every 8 min over waits of 15 to 17 | CIV-6775 | 2026-12-25 |
+| kingcountymetro | `shared/lastStopLines.ts` | route 44 on weekdays from 7 to 11 PM shows no Shared stretch line | it would say every 12 min over waits of 20 | CIV-6775 | 2026-12-25 |
+| mbta | `shared/lastStopLines.ts` | route 7 on weekdays from 3 to 7 PM shows no Shared stretch line | it would say every 7 min over waits of 15 | CIV-6775 | 2026-12-25 |
+| njt | `shared/lastStopLines.ts` | route 87 on weekdays from 6 to 9 AM shows no Shared stretch line | it would say every 4 min over a wait of 12 | CIV-6775 | 2026-12-25 |
+| nyct-bus-bronx | `shared/lastStopLines.ts` | the Bx1 on Saturdays from 9 AM to 3 PM and the Bx36 on weekdays from 3 to 7 PM show no Shared stretch line | it would say every 12 and every 5 min over waits of 21 and 10 | CIV-6775 | 2026-12-25 |
+| nyct-bus-brooklyn | `shared/lastStopLines.ts` | the B46 on weekdays from 3 to 7 PM shows no Shared stretch line | it would say every 5 min over waits of 13 | CIV-6775 | 2026-12-25 |
+| rfta | `shared/lastStopLines.ts` | the BRT from 3 to 7 PM every day shows no Shared stretch line | it would say every 8 min over waits of 15 | CIV-6775 | 2026-12-25 |
+| sfmta | `shared/lastStopLines.ts` | the 14R on weekdays from 6 to 9 AM shows no Shared stretch line | it would say every 6 min over a wait of 11 | CIV-6775 | 2026-12-25 |
+| translink | `shared/lastStopLines.ts` | route 640 on weekdays from 6 to 9 AM shows no Shared stretch line | it would say every 9 min over waits of 15 | CIV-6775 | 2026-12-25 |
+| wmata | `shared/lastStopLines.ts` | the C11 on weekdays from 3 to 7 PM shows no Shared stretch line | it would say every 12 min over waits of 20 | CIV-6775 | 2026-12-25 |
+| winnipeg | `shared/lastStopLines.ts` | routes 557 (6 to 9 AM), FX3 (3 to 7 PM) and FX4 (3 to 7 PM) on weekdays show no Shared stretch line | it would say every 19, every 6 and every 7 min over waits of 33, 12 and 13 | CIV-6775 | 2026-12-25 |
+| capmetro | `shared/dropOffOnlyRows.ts` | route 990 to Downtown on weekdays from 6 to 9 AM never says how many trips it runs | its count includes a bus that by then only lets people off, which the data doesn't mark; goes when CIV-6453 leaves such buses out | CIV-6453 | 2026-12-24 |
+| cowichan | `shared/dropOffOnlyRows.ts` | route 66 to Victoria on weekdays from 6 to 9 AM never says how many trips it runs | its count includes a bus that by then only lets people off, which the data doesn't mark; goes when CIV-6453 leaves such buses out | CIV-6453 | 2026-12-24 |
+| cttransit | `shared/dropOffOnlyRows.ts` | route 928 to Hartford late on Saturdays never says how many trips it runs | its count includes a bus that by then only lets people off, which the data doesn't mark; goes when CIV-6453 leaves such buses out | CIV-6453 | 2026-12-24 |
+| mta-bus-company | `shared/dropOffOnlyRows.ts` | BM3 to Sheepshead Bay late on weekdays, QM15 to Midtown on weekday evenings, and QM2 to Bay Terrace and QM6 to Lake Success late on Saturdays never says how many trips it runs | its count includes a bus that by then only lets people off, which the data doesn't mark; goes when CIV-6453 leaves such buses out | CIV-6453 | 2026-12-24 |
+| nice | `shared/dropOffOnlyRows.ts` | n6X to Jamaica on weekday evenings never says how many trips it runs | its count includes a bus that by then only lets people off, which the data doesn't mark; goes when CIV-6453 leaves such buses out | CIV-6453 | 2026-12-24 |
+| njt | `shared/dropOffOnlyRows.ts` | routes 128 and 321 to New York (weekdays from 3 to 7 PM and weekday evenings) and 551 to Philadelphia GP Outlets late on weekdays never says how many trips it runs | its count includes a bus that by then only lets people off, which the data doesn't mark; goes when CIV-6453 leaves such buses out | CIV-6453 | 2026-12-24 |
+| nyct-bus-brooklyn | `shared/dropOffOnlyRows.ts` | X38 to Coney Island on weekday evenings never says how many trips it runs | its count includes a bus that by then only lets people off, which the data doesn't mark; goes when CIV-6453 leaves such buses out | CIV-6453 | 2026-12-24 |
+| rtd-denver | `shared/dropOffOnlyRows.ts` | AB2 to Denver Airport on weekday evenings never says how many trips it runs | its count includes a bus that by then only lets people off, which the data doesn't mark; goes when CIV-6453 leaves such buses out | CIV-6453 | 2026-12-24 |
+| cttransit | `shared/rowsKeptAsMain.ts` | route 428 to Boxwood Ct on weekdays from 3 to 7 PM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| ecat | `shared/rowsKeptAsMain.ts` | the 7457 to Casino Beach on Saturdays and Sundays from 9 AM to 3 PM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| marintransit | `shared/rowsKeptAsMain.ts` | route 61 to Sausalito on Saturdays and Sundays from 9 AM to 3 PM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| metra | `shared/rowsKeptAsMain.ts` | the MD-W to Big Timber on weekdays from 6 to 9 AM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| mtd-champaign | `shared/rowsKeptAsMain.ts` | route 4 (Blue) to Round Barn Road on weekdays from 6 to 9 AM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| nfta | `shared/rowsKeptAsMain.ts` | route 15 to Cazenovia Park on weekdays from 6 to 9 AM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| njt | `shared/rowsKeptAsMain.ts` | route 70 to Short Hills on Sundays from 9 AM to 3 PM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| nyct-bus-si | `shared/rowsKeptAsMain.ts` | the S74 to Bricktown Mall on weekdays from 3 to 7 PM keeps the words it had before trip counts | read against the timetable, both the old and the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| ottumwa | `shared/rowsKeptAsMain.ts` | route 3 to YMCA on weekdays from 6 to 9 AM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| sam | `shared/rowsKeptAsMain.ts` | route 415 to Sandy from 9 AM to 3 PM, every day keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| via | `shared/rowsKeptAsMain.ts` | route 96 to Vance Jackson / Downtown on Sundays from 7 to 11 PM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| victoria | `shared/rowsKeptAsMain.ts` | route 39 to Interurban on weekdays from 7 to 11 PM keeps the words it had before trip counts | read against the timetable, the new words hide its longest wait | CIV-6775 | 2026-12-25 |
+| camtran | `shared/listsKeptAsMain.ts` | route 7 on weekdays from 9 AM to 3 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
+| colts | `shared/listsKeptAsMain.ts` | route 41 on weekdays from 6 AM to 3 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
+| mata | `shared/listsKeptAsMain.ts` | route 36 on Sundays from 9 AM to 3 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
+| mta-flint | `shared/listsKeptAsMain.ts` | route 9 on weekdays from 3 to 7 PM keeps the route list line it had before its two paths were read apart | the new words look more frequent than its buses run | CIV-6520 | 2026-12-25 |
+| pace-bus | `shared/listsKeptAsMain.ts` | route 223 on Saturdays from 9 AM to 3 PM and weekdays from 3 to 7 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops on Saturday, and on weekdays leaves out its more frequent buses before 4:45 PM | CIV-6520 | 2026-12-25 |
+| t3-transit | `shared/listsKeptAsMain.ts` | route 23 on Saturdays from 9 AM to 7 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
+| trimet | `shared/listsKeptAsMain.ts` | routes 6 and 35 on weekdays from 7 to 11 PM keep the route list line they had before their two paths were read apart | the new number leaves out their more frequent buses before 9 and 10 PM | CIV-6520 | 2026-12-25 |
+| bangor | `shared/untimedStopRows.ts` | route V to Old Town on weekdays from 6 to 9 AM never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| bowling-green | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| broome | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| brownsville | `shared/untimedStopRows.ts` | route TL-62 to International & Van Buren on Saturdays from 6 to 9 AM never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| bustang-outrider | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| chemung-county | `shared/untimedStopRows.ts` | route 3 to Transit Center on weekdays from 6 to 9 AM never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| coast-rta | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| el-dorado | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| essex-county | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| fond-du-lac | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| four-county | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| frederick | `shared/untimedStopRows.ts` | route BJS to Transit Center on weekdays from 6 AM to 7 PM never says how many trips it runs | some of its trips have no time at a stop, so its count can't be told; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| frederick | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| glendalebeeline | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| gptc | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| huntsville | `shared/untimedStopRows.ts` | route 4 (University Drive) on Saturdays from 6 to 9 AM never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| juneau | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| kern-transit | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| lewiston-asotin | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| lynx | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| mason-transit | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| nctd | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| pvpta | `shared/untimedStopRows.ts` | the White line to Palos Verdes Library on weekdays from 6 to 9 AM never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| pvpta | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| roseville | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| scat | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| smart-telluride | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| summit-stage | `shared/untimedStopRows.ts` | route 15697 to Breckenridge from 11 PM, every day, never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| winter-park | `shared/untimedStopRows.ts` | route TL-9 to Old Town Winter Park from 7 to 11 PM, every day, never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| yakima | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| yarts | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
+| yuba-sutter | `shared/untimedStopRows.ts` | a row with no stop recorded in the data never says how many trips it runs | the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |
 | octranspo | `shared/routeCardModel.ts` | shows the Shared stretch line only in a route card direction that splits | a one-destination direction's line repeated its only row (Ryan's CIV-3965 pick 1: OC Transpo only; every agency is CIV-4206) | CIV-3965 | 2026-12-05 |
 | rideon | `shared/routeBranch.ts` | derives Orange/Blue branch for Ride On route FLASH from the headsign | Ride On publishes Flash Orange and Flash Blue under one GTFS route record | — | — |
 | barrie | `shared/routeVariants.ts` | excludes Barrie 8A and 8B from branch-variant folding | Barrie 8A and 8B are separate routes sharing only two end stops | CIV-115 | — |
@@ -1145,6 +1261,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
+| niagara | 115 | The feed publishes route 115's runs toward the bus terminal as two trips split at Victoria Av + Queen St: Morrison-Dorchester Hub to Victoria/Queen (headsign "… | CIV-5114 | 2026-12-12 |
 | ttc | 63 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 47 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
 | ttc | 900 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
@@ -1211,11 +1328,14 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | amarillo | interpolate-untimed-stops | — | — | — |
+| bangor | fill-partly-timed-stops | The feed times some stops on only some of a route's buses (B and V), and such a stop read as a part of the route with fewer buses: "Irregular" beside the share… | CIV-6277 | 2026-12-24 |
 | brantford | brantford-route-labels | — | — | — |
 | cta | cta-loop-directions | — | — | — |
 | eugene-ltd | eugene-emx-patterns | — | — | — |
 | eugene-ltd | interpolate-untimed-stops | — | — | — |
 | evansville | interpolate-untimed-stops | The feed times only each trip's first and last stop, so every stop between them was dropped (stops 373 to 0) | CIV-4443 | 2026-12-07 |
+| frederick | fill-partly-timed-stops | The feed times some stops of route 50 on only some of its buses, so a bus about every 30 minutes read as one every 60. The buses without a time take the same m… | CIV-7161 | 2026-12-24 |
+| gptc | fill-partly-timed-stops | The feed times 5 stops of route R4 on only 6 of its 13 weekday buses, so an hourly line read "Irregular" and "no trips from 7–11 PM". Only those stops are fill… | CIV-6277 | 2026-12-24 |
 | london | london-route-names | — | — | — |
 | lynx | interpolate-untimed-stops | — | — | — |
 | metrolink | metrolink-shapes | — | — | — |
@@ -1297,6 +1417,21 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | bangor | — | The feed has no headsigns and its stops are named by code ("A - 300", "000 Transit Center"), so cards read "to 300"; each outer end reads the place in the rout… | CIV-5143 | 2026-12-11 |
+
+## Trips with no direction left as the feed has them (`keepBlankDirections`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| bangor | 6113 | Route A, as before CIV-6277: with its last two inbound buses placed, the weekday 3-7 PM card lost "until 5:25 PM", because they end at the stop the card reads … | CIV-6277 | 2026-12-24 |
+| frederick | 6155 | Routes 20 and BJS stay as the feed has them. It leaves some of their stop times blank too, and nobody has checked that those buses stop there, so only route 50… | CIV-7161 | 2026-12-24 |
+| frederick | 6164 | Routes 20 and BJS stay as the feed has them. It leaves some of their stop times blank too, and nobody has checked that those buses stop there, so only route 50… | CIV-7161 | 2026-12-24 |
+| st-lawrence | 5856 | Route 71 on weekdays, as before CIV-6277: its 7:15 AM bus has no direction in the feed, and with it placed the 6-9 AM card said the route runs only from 8-9 AM… | CIV-6277 | 2026-12-24 |
+
+## Unnamed trips take the name of trips over the same stops (`headsignFromSameStops`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| gptc | 7 | The feed names most R4 trips toward Indy Blvd and Ridge Road ("To South Hammond Walmart") but leaves the weekday 10 AM and noon ones blank, so an hourly line w… | CIV-7014 | 2026-12-23 |
 
 ## Destination skips a closed layover stop (`lastOpenStopNames`)
 
@@ -1463,6 +1598,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | cape-cod | routeShortName id:2976, stopId 800576, directionId 0 | CIV-4428: the Sealine toward Hyannis was read at Community Health Center, 42 minutes down the line, so each period's first wait ran from the period start to a … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1381 | 2026-12-07 |
+| frederick | routeShortName 50, stopId 162844, directionId 0 | Toward Waverley, the middle stop is one the feed times on only some buses, and the filled-in times made a bus every 30 minutes read as every 33; read at 162844… | https://github.com/Transit-Atlas/Atlas-Internal/issues/2255 | 2026-12-24 |
 | nyct-subway | routeShortName J, stopId J27S, directionId 1 | The J's AM skip-stop pattern runs past Chauncey St (J28S), the middle stop; read at Broadway Junction, which every J serves. | https://github.com/Transit-Atlas/Atlas-Internal/issues/750 | — |
 | sun-metro | routeShortName 02, stopId 4520, directionId 1 | Toward Downtown, 15 of the 02's 23 weekday trips go by Father Rahm Ave (486, the middle stop) and 8 by Seventh Ave, swapping three times a day; read at 509 St … | https://github.com/Transit-Atlas/Atlas-Internal/issues/1888 | 2026-12-16 |
 | ttc | routeShortName 133, stopId 1379, directionId 0 | The version without Centenary Hospital, which runs the whole weekday AM peak, skips 11597, the middle stop; read at 1379, the stop before it, which every 133 s… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1873 | 2026-12-20 |

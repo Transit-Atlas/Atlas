@@ -14,7 +14,7 @@ import type { StudioVehiclesFile } from './studioVehicles';
 import type { HistoryNetwork } from './historyNetwork';
 import type { TimetableIndex, TimetableShard } from './timetable';
 import type { AgencyStopEdges } from './stopEdges';
-import type { AtlasStore, McpAgency, McpAgencyMeta, McpHistoryRoute, McpStop, RankAgency, RankWait, RouteLabel, RouteSummary } from './mcpStore';
+import type { AtlasStore, McpAgency, McpAgencyMeta, McpHistoryRoute, McpStop, McpStoppedRoute, RankAgency, RankWait, RouteLabel, RouteSummary } from './mcpStore';
 import { agencyShows } from './agencyShows';
 
 export type SplitRead = (path: string) => Promise<unknown | null>;
@@ -114,7 +114,7 @@ export function packFiles(files: ReadonlyArray<readonly [string, string]>, hash:
 /**
  * CIV-6370: the unit a release may take whole from an earlier release instead of uploading it again: an agency's folder
  * (agencies/<slug>), its history folder (history/<slug>) or its rank labels file. Null for the release-wide files (the
- * manifest, catalog, meta, places, rankings), which every release uploads.
+ * manifest, catalog, meta, places, stopped routes, rankings), which every release uploads.
  */
 export function mcpReuseGroup(path: string): string | null {
   const m = /^(agencies|history)\/([^/]+)\//.exec(path);
@@ -148,6 +148,7 @@ export const splitPaths = {
   rankLabelsDay: (day: DayType) => `rank/labels-${day}.json`,
   routeNameText: 'rank/route-names.json',
   places: 'places.json',
+  stoppedRoutes: 'stopped-routes.json',
   historyIndex: (slug: string) => `history/${slug}/index.json`,
   historyRoute: (slug: string, i: number) => `history/${slug}/${i}.json`,
   historyNetwork: (slug: string) => `history/${slug}/network.json`,
@@ -257,6 +258,8 @@ export function splitStore(read: SplitRead): AtlasStore {
       const stops = await get<SplitStop[]>(splitPaths.stops(slug));
       return stops ? stops.map(([id, name, lon, lat, routeIds, parent, routePeriodBits]): McpStop => ({ id, name, lon, lat, routeIds, ...(parent ? { parent } : {}), ...(routePeriodBits ? { routePeriodBits } : {}) })) : null;
     },
+    async stoppedRoutes(slug) { return (await get<Record<string, McpStoppedRoute[]>>(splitPaths.stoppedRoutes))?.[slug] ?? null; },
+    async agenciesWithStopped() { return new Set(Object.keys((await get<Record<string, McpStoppedRoute[]>>(splitPaths.stoppedRoutes)) ?? {})); },
     async index() { return null; },
     async historyIndex(slug) { return get<Array<[string, string | null]>>(splitPaths.historyIndex(slug)); },
     async historyRoute(slug, i) { return get<McpHistoryRoute>(splitPaths.historyRoute(slug, i)); },

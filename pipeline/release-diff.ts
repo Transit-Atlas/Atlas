@@ -33,6 +33,7 @@ import {
   formatGateSummary,
   gateRunId,
   gateOverridesForRun,
+  liveReleaseAgencies,
   publicBucketGetter,
   readLiveSummary,
   summarizeArtifact,
@@ -113,6 +114,7 @@ async function main(): Promise<void> {
     getHiddenLive: cachedSummaryReader(slug => readLiveSummary(slug, get, ['atlas'])),
     todayYmd: slug => agencyTodayYmd(index.agencies.find(a => a.slug === slug) ?? {}),
     allowMissingLive: true,
+    liveListed: await liveReleaseAgencies(get),
   });
   const report = buildGateReport(gateRunId('preview'), 'release-diff (preview, read-only)', slugs, overrides, applyOverrides(flags, overrides));
   const paths = writeGateReport(report);

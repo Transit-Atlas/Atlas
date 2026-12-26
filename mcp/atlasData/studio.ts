@@ -82,7 +82,7 @@ export function comparisonRoutes(file: StudioBeforeAfterFile, query: string): Ar
 
 export type BusesNeeded =
   | { cached: false }
-  | { cached: true; feed: string; olderSchedule: boolean; referenceDate: string; groups: StudioVehicleGroup[]; noDayFigure?: true };
+  | { cached: true; feed: string; olderSchedule: boolean; referenceDate: string; groups: StudioVehicleGroup[]; noDayFigure?: true; /** The file has no group for the route in any part of any day. */ notInFile?: true };
 
 /** A route number without leading zeros: Studio's file names Hamilton's routes "01", "02" (#1617). */
 const noLeadingZeros = (r: string) => r.trim().replace(/^0+(?=\d)/, '');
@@ -101,9 +101,12 @@ export async function busesNeeded(slug: string, route: string, period: PeriodKey
   if (day !== 'Weekday' && !v.days?.[day]) return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups: [], noDayFigure: true };
   const dayRows = day === 'Weekday' ? v.periods : v.days![day]!;
   const names = [...new Set(Object.values(dayRows).flatMap(gs => (gs ?? []).flatMap(g => g.routes)))];
-  const picked = findRoute(names.map(n => ({ shortName: noLeadingZeros(n), name: n, longName: null, mode: '' })), noLeadingZeros(route));
+  const find = (of: readonly string[]) => findRoute(of.map(n => ({ shortName: noLeadingZeros(n), name: n, longName: null, mode: '' })), noLeadingZeros(route));
+  const picked = find(names);
+  // CIV-7155: a route the file has on another day only isn't one Atlas lacks.
+  const anyDay = picked ?? find([...new Set([v.periods, ...Object.values(v.days ?? {})].flatMap(d => Object.values(d ?? {}).flatMap(gs => (gs ?? []).flatMap(g => g.routes))))]);
   const groups = picked ? (dayRows[period] ?? []).filter(g => g.routes.includes(picked.name)) : [];
-  return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups };
+  return { cached: true, feed: v.feed, olderSchedule: !!newest && newest !== v.feed, referenceDate: v.referenceDate, groups, ...(anyDay ? {} : { notInFile: true as const }) };
 }
 
 /** CIV-4790: every group in Studio's file for a period, for the agency total (the groups share no routes: shared/studioVehicles.ts agencyFleet adds them up). */

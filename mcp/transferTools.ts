@@ -10,7 +10,7 @@ import { arrivalsAt, departuresFrom, shardFor } from '../shared/timetable';
 import * as data from './atlasData';
 import { currentStore } from './atlasData';
 import { caseTwinKeyOf, onePerStop, stopById, withoutCaseTwins } from './atlasData/stopsNear';
-import { routeAskedFor } from './atlasData/routes';
+import { exactRouteMatches, routeAskedFor } from './atlasData/routes';
 import { cutList, needAgency, validThrough, SOURCE, stopIdNameNote, type Args } from './toolHelpers';
 import type { McpStop } from '../shared/mcpStore';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
@@ -199,6 +199,13 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
       // Dufferin St", 0 m from the 29's "Dufferin St at Dundas St West"): name where each does stop, in its own agency.
       const ownAgency = (r: string) => (cross && r === to!.name && r !== from!.name ? toA : a);
       const nearest = Object.fromEntries(await Promise.all(missing.map(async r => [r, await data.routeStopsNearest(ownAgency(r), r, at, 3, (r === from!.name && fromMissing ? from! : to!).routeIds)] as const)));
+      // CIV-7155: where neither route of a shared name stops here, each has its own nearest stops (GO "Milton": the 21 bus and the train).
+      for (const [asked, r, ag] of [[fromRoute, from!, a], [toRoute, to!, toA]] as const) {
+        if (!missing.includes(r.name)) continue;
+        for (const o of exactRouteMatches(await data.routeList(ag, day), asked).filter(x => x.name !== r.name && !servingHere.includes(x.name))) {
+          missing.push(o.name); nearest[o.name] = await data.routeStopsNearest(ag, o.name, at, 3, o.routeIds);
+        }
+      }
       return { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), stop: name, ...nameNote, routeNotHere: missing, routesHere: servingHere.map(n => (missing.includes(n) ? `the other ${n}` : n)), nearestStops: nearest, note: N.transferRouteNotHere };
     }
     const base = { agency: a.name, ...(cross ? { toAgency: toA.name } : {}), from: from!.name, to: to!.name, stop: name, ...nameNote, day, scheduleValidThrough: validThrough(a), ...(cross ? { toScheduleValidThrough: validThrough(toA) } : {}) };
@@ -211,7 +218,7 @@ export const transferHandlers: Record<string, (args: Args) => unknown | Promise<
     const scheduleRead = inRead.index.days[day];
     const stopsRead = oneStation || cross ? { ...shownNames('fromStops', fromAt), ...shownNames('toStops', toAt), stopsNote: N.transferOwnStops } : {};
     if (!arrivals.length || !departures.length) {
-      return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `No ${from!.name} trip arrives at ${name} from an earlier stop on this day.` : `No ${to!.name} trip leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
+      return { ...base, scheduleRead, ...stopsRead, noWaits: !arrivals.length ? `Atlas has no ${from!.name} trip that arrives at ${name} from an earlier stop on this day.` : `Atlas has no ${to!.name} trip that leaves ${name} for a later stop on this day.`, note: N.transferNoWaits };
     }
     // CIV-5267 (Atlas-Internal#1626): one transfer is one direction arriving and one direction leaving; all of a stop name's
     // platforms and both directions read together gave TTC 7 to Line 2 at Bathurst a typical wait of 0 (the next train

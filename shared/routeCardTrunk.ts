@@ -1,10 +1,12 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
+import { fewOwnTripsWords } from './keptRowWords';
+import { stretchStopOnlyDropsOff } from './stretchTripCount';
 import { periodKeyForHour, toGtfsHour, type PeriodKey } from './config';
 import { branchDisplayPeriodHeadway, buildRouteServiceSummary } from './routeFacts';
 import { hasDirectionPeriodService, mainStretchEdge } from './effectiveHeadway';
 import { MIN_SHARED_STOPS_FOR_TRUNK, dirIdNum, sharedStopIds, sharesOrderedTrunk } from './routeBranchGeometry';
 import { failingRouteSharedRanges, sharedStretchStopPass } from './frequencySegments';
-import { rowTrips } from './rowTrips';
+import { ownTripsKnown, rowRunsAllItsStretch, rowRunsUnderHalfItsStretch, rowTrips } from './rowTrips';
 import { decodeStopRuns } from './stopRuns';
 import { namesTwoLongWaits } from './oneLongWait';
 import { routeFilterContract, SHARED_STRETCH_RATIO, stretchRowsFromMeta, trunkBeatsBranches } from './stretchCard';
@@ -320,19 +322,33 @@ export function cardStretchLine(
 ): { headway: number; edge?: PeriodEdge } | null {
   const rows = group.realTier;
   if (period === 'all' || period === 'overnight' || rows.length === 0) return null;
+  // CIV-6775: nobody can board at the stop it would be read at (NJ Transit 551 to Philadelphia GP Outlets, weekday late: "every 59 min").
+  if (stretchStopOnlyDropsOff(group.directionFeatures ?? rows)) return null;
   const main = directionStretch(rows[0]);
   const buses = main?.departuresByHour ? departuresInPeriodClockHours([{ departuresByHour: main.departuresByHour }], period) ?? 0 : 0;
+  let saysAll = false;
   if (rows.length === 1) {
-    // No own count at that stop: how many the row leaves out can't be told.
-    const own = main?.refStop != null ? rows[0].stopOwnDepartures?.[main.refStop]?.[period] : undefined;
-    if (!own || own >= buses) return null;
+    // No own count at that stop: how many the row leaves out can't be told. Where the row's buses pass other stops in the period but none
+    // passes that one, it leaves all of them out (SEPTA 17 to 2nd-Market, weekday 11 PM to 2 AM: 1 trip, while four go to Front-Market).
+    const counts = rows[0].stopOwnDepartures;
+    const atStop = main?.refStop != null ? counts?.[main.refStop] : undefined;
+    const counted = atStop?.[period] || (atStop && Object.values(counts ?? {}).some(stop => (stop?.[period] ?? 0) > 0) ? 0 : undefined);
+    // CIV-6775: with no count for the period, the 1 to 3 trips the row says are its own (RIPTA 6 weekday midday: "1 trip" of 12 buses, every 30).
+    const said = rows[0].withoutTripWords ? undefined : fewOwnTripsWords(rows[0], period)?.trips;
+    // Of 1 to 3 buses over an hour apart, a row that runs all the stretch's, or says as many, leaves the line nothing to add (Saint John 23,
+    // weekday evening: 3 of 3). A wait of an hour or less keeps its line (London 19, Saturday evening: every 30 until 8:04 PM).
+    saysAll = !rows[0].withoutTripWords && buses < MIN_CARD_ROW_DEPARTURES && ((said ?? 0) >= buses || rowRunsAllItsStretch(rows[0]));
+    const own = counted ?? said;
+    // Where its count can't be told but the day's shows most of the stretch's buses are other rows', and 4 or more run there, it leaves buses out.
+    const leavesOut = own == null && !rows[0].withoutTripWords && buses >= MIN_CARD_ROW_DEPARTURES && !ownTripsKnown(rows[0], period) && rowRunsUnderHalfItsStretch(rows[0]);
+    if (!leavesOut && (own == null || own >= buses)) return null;
   }
   const features = group.directionFeatures ?? rows;
   const meta = stretchMetaFeature(features) ?? rows[0];
   const figure = stretchRowsFromMeta(meta, period).find(r => r.role === 'main');
   const edge = mainStretchEdge(meta, period);
   const headway = edge?.every ?? (figure?.noRegular ? null : meta.stretchPeriodGap?.[period]?.every ?? figure?.value);
-  if (headway == null || (!edge && headway > PERIOD_COVERAGE_MAX_HEADWAY && buses < MIN_CARD_ROW_DEPARTURES)) return null;
+  if (headway == null || (saysAll && headway > PERIOD_COVERAGE_MAX_HEADWAY) || (!edge && headway > PERIOD_COVERAGE_MAX_HEADWAY && buses < MIN_CARD_ROW_DEPARTURES)) return null;
   const shown = rows.map(row => cardRowWait(row, features, period, headway)).filter(wait => wait != null);
   // A branch's own row with a number reads the range from the stretch to the branch (oneRowMainStretchHeadway, CIV-1447).
   const clearlyMore = rows.length === 1 && rows[0].stretchRole !== 'tail' && shown.every(wait => headway <= wait * SHARED_STRETCH_RATIO);

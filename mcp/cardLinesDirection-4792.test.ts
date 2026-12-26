@@ -66,6 +66,17 @@ describe('cardLines directions (CIV-4792)', () => {
     expect(cardLinesFor({ rows: noOne }, periodWithBoth, { features, directionLabels: only0 }).map(d => d.direction).filter(Boolean)).toEqual([only0['0']]);
   });
 
+  it('a direction whose destination the agency sets reads that name on its rows, as the card does (RFTA HC, CIV-6277)', () => {
+    const labels = (context?: Parameters<typeof cardLinesFor>[2]) => cardLinesFor({ rows }, periodWithBoth, context).map(d => d.lines.map(l => l.label));
+    const plain = labels(), named = labels({ directionHeadsigns: { '0': 'Rubey Park' } });
+    const changed = named.filter((lines, i) => JSON.stringify(lines) !== JSON.stringify(plain[i]));
+    expect(changed).toHaveLength(1);
+    expect(changed[0].some(label => label.includes('Rubey Park'))).toBe(true);
+    // The store hands both settings on, by the route card's own lookup.
+    const config = JSON.parse(readFileSync(join(root, 'config/agencies/rfta.json'), 'utf8')) as { directionHeadsigns: Record<string, Record<string, string>> };
+    expect(routeDirectionOverrides([{ slug: 'rfta', ...config }], 'rfta', 'HC').directionHeadsigns).toEqual({ '1': 'Rubey Park' });
+  });
+
   it('route_frequency reads the agency\'s words for each answer', () => {
     const src = readFileSync(join(import.meta.dirname, 'tools.ts'), 'utf8');
     expect(src).toMatch(/cardDirectionContext\(a, r\)/);

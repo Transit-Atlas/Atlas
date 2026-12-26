@@ -19,7 +19,6 @@
  * `--allow <slug>:<flag>` (or reviewed drops with `--allow-drop`). The report
  * is written to tmp/release-diff/<releaseId>.md and .json.
  */
-import { configNames } from './agencyIdentity.js';
 import fs from 'fs';
 import { execFileSync, spawnSync } from 'child_process';
 import path from 'path';
@@ -35,27 +34,8 @@ import { R2_PUBLIC_URL } from '../shared/config.js';
 import { MCP_PILOT_ORIGIN } from '../shared/mcpTesters.js';
 import { MCP_WORKERS_DEV_ORIGIN } from '../shared/rules/paths.js';
 import { runWithConcurrency } from './utils.js';
-import { agencyTodayYmd } from '../shared/feedAvailability.js';
-import {
-  applyOverrides,
-  keepOnLive,
-  publishServiceStart,
-  buildGateReport,
-  cachedSummaryReader,
-  acceptRecordedCalendarSwitch,
-  acceptRecordedNewPeriod,
-  acceptRecordedSameSeason,
-  acceptRecordedSameWeek,
-  evaluateRun,
-  formatGateSummary,
-  gateOverridesForRun,
-  publicBucketGetter,
-  readLiveSummary,
-  summarizeArtifact,
-  unknownOverrideSlugs,
-  writeGateReport,
-  type GateCandidate,
-} from './releaseDiff.js';
+import { gateOverridesForRun, publicBucketGetter, unknownOverrideSlugs } from './releaseDiff.js';
+import { ensureRev, runReleaseGate } from './releaseGateRun.js';
 import {
   currentCodeVersion,
   liveCodePublishError,
@@ -72,10 +52,8 @@ import {
   type ReleaseManifest,
 } from './releaseGuard.js';
 import { assertKnownFlags } from './cliFlags.js';
-import { pinnedFeedExpiry, type ExpiredFeedPin } from './archiveSelection.js';
 import { RELEASE_POINTER_KEY, STRETCHES_SUFFIX } from '../shared/rules/paths.js';
-import { agencyFileKey, agencyHolder, agencyPrefixFor } from '../shared/agencyReuse.js';
-import { agencyShowsPublicly, type ShowsEntry } from '../shared/agencyShows.js';
+import { agencyFileKey, agencyHolder } from '../shared/agencyReuse.js';
 
 assertKnownFlags(process.argv.slice(2), { '--allow-drop': 'flag', '--prune-dry-run': 'flag', '--prune-search': 'flag', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 // CIV-5222: Ryan's approved holds (config/gate-approvals.json) count as --allow.
@@ -193,96 +171,58 @@ if (missingStretches.length) {
 }
 console.log(`All ${publicSlugs.length} public agencies have a stretches file in ${manifest.releaseId}.`);
 
-// Release diff gate: every agency in the new release against the public one.
+// Release diff gate: every agency in the new release against the public one, as uploaded. The build ran the same gate before
+// its first upload (releasePreflight.ts, CIV-6370); it runs again here because the live release may have changed since.
 const currentRelease = await fetchJson(RELEASE_POINTER_KEY) as Partial<ReleaseManifest> | null;
 const getPublic = publicBucketGetter(base);
-// CIV-6370: each agency from the release folder that holds it, on both sides.
-const livePrefixes = (slug: string) => (currentRelease?.agencyPrefix && currentRelease.releaseId ? [agencyPrefixFor(currentRelease as ReleaseManifest, slug)] : ['atlas']);
-const expiryBySlug = new Map(indexAgencies.map(a => [String(a.slug), (a.lastFeedExpiry as string | undefined) ?? null]));
-// An expiredFeedPin covering the exact feed the agency was built from keeps its expiry yellow, as in the reprocess gate (CIV-3090, #1889).
-const pinnedExpiryBySlug = new Map(indexAgencies.map(a => [String(a.slug), pinnedFeedExpiry(a.expiredFeedPin as ExpiredFeedPin | undefined, {
-  feedVersion: (a.lastFeedVersion as string | undefined) ?? null,
-  feedExpiry: (a.lastFeedExpiry as string | undefined) ?? null,
-})]));
-// CIV-4307 at publish: the refresh's gate passes a line that ended with the live feed (Sonoma 66X) from this feed's start
-// and the live feed's expiry. Publish reads the same two: the start from the refreshed config, the live expiry from the
-// config at the commit the release was built from (the refresh's checkout, before it rewrote the configs). Either one
-// unknown leaves the line held, as before.
-// CIV-6671: the run's checkout is shallow, so an older commit (the live release's) is fetched once before it is read.
-const fetchedRevs = new Set<string>();
-function ensureRev(rev: string): void {
-  if (fetchedRevs.has(rev)) return;
-  fetchedRevs.add(rev);
-  try { execFileSync('git', ['cat-file', '-e', `${rev}^{commit}`], { stdio: 'ignore' }); return; } catch { /* not here yet */ }
-  try { execFileSync('git', ['fetch', '--no-tags', '--depth=1', 'origin', rev], { stdio: 'ignore' }); } catch { /* read falls back */ }
-}
-function configField(slug: string, field: string, rev?: string): string | null {
-  if (rev && rev !== 'HEAD') ensureRev(rev);
-  try {
-    const text = rev
-      ? execFileSync('git', ['show', `${rev}:config/agencies/${slug}.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-      : fs.readFileSync(`config/agencies/${slug}.json`, 'utf8');
-    const value = (JSON.parse(text) as Record<string, unknown>)[field];
-    return typeof value === 'string' && /^\d{8}$/.test(value) ? value : null;
-  } catch {
-    return null;
-  }
-}
-console.log(`Release diff gate: comparing ${includedSlugs.length} agencies in ${manifest.releaseId} with ${currentRelease?.releaseId ?? 'atlas/<slug>.json'}...`);
-const homeOf = (entry: Record<string, unknown> | undefined) => ({ center: entry?.center, names: configNames(entry ?? {}) });
-const candidates: GateCandidate[] = await runWithConcurrency(includedSlugs.map(slug => async () => ({
-  slug,
-  // A snapshot missing from the new release counts as empty output.
-  next: await readLiveSummary(slug, getPublic, [agencyPrefixFor(manifest, slug)]) ?? summarizeArtifact('{"features":[]}', null),
-  service: {
-    // CIV-6671: the first calendar service date, as the refresh's hold and gate read it; feed_info's start where none is recorded.
-    start: publishServiceStart(configField(slug, 'lastServiceStart'), configField(slug, 'lastFeedStart')),
-    end: expiryBySlug.get(slug) ?? null,
-    // CIV-6671: read at the live release's commit first. A refresh merges its configs before it publishes, so an earlier run
-    // whose publish was refused leaves main ahead of the live data (exo, Dec 21: main 20270613, live 20270103).
-    liveFeedExpiry: (currentRelease?.codeVersion ? configField(slug, 'lastFeedExpiry', currentRelease.codeVersion) : null)
-      ?? configField(slug, 'lastFeedExpiry', manifest.codeVersion ?? 'HEAD'),
-    pinnedExpiry: pinnedExpiryBySlug.get(slug) ?? null,
-  },
-  // CIV-3282: another agency's stops under this slug are held (wrong-place).
-  home: homeOf(indexAgencies.find(a => a.slug === slug)),
-})), 6);
-const gateFlags = acceptRecordedSameWeek(acceptRecordedCalendarSwitch(acceptRecordedNewPeriod(acceptRecordedSameSeason(await evaluateRun({
-  candidates,
-  getLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, livePrefixes(slug))),
-  // Visible peers are the release's own agencies; hidden and staged agencies
-  // (read from atlas/<slug>.json) are peers whose matches only warn.
-  registry: (indexAgencies as unknown as Array<ShowsEntry & { slug: string }>).filter(a => !agencyShowsPublicly(a)),
-  getHiddenLive: cachedSummaryReader(slug => readLiveSummary(slug, getPublic, ['atlas'])),
-  todayYmd: slug => agencyTodayYmd(indexAgencies.find(a => a.slug === slug) as { timezone?: string } ?? {}),
-  allowMissingLive: true,
-}), indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; sameSeasonMatch?: unknown }>),
-  // CIV-5219: a headway-shift the refresh let through as the agency's new schedule.
-  indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; newPeriodMatch?: unknown }>),
-  // CIV-5547: one the refresh let through as the same file read for another week.
-  indexAgencies as Array<{ slug: string; lastRefreshedAt?: unknown; calendarSwitchMatch?: unknown }>),
-  // CIV-4814: a day-count drop the refresh answered by reading the live feed on the same week.
-  indexAgencies as Array<{ slug: string; sameWeekDrop?: unknown }>,
-  slug => candidates.find(c => c.slug === slug)?.next.counts ?? null);
-const gateResult = applyOverrides(gateFlags, overrides);
-const gateReport = buildGateReport(manifest.releaseId, 'publish-data-release', includedSlugs, overrides, gateResult);
-console.log(formatGateSummary(gateReport, writeGateReport(gateReport)));
-// CIV-6671: an agency held only by a future-start keeps its live files (the live release's, through agencyReuse) and the rest
-// publish, as the refresh's own holds do. One with no live file to keep stays blocked.
-const { keep, blocked: stillBlocked } = keepOnLive(gateResult);
-const kept: string[] = [];
-const keptFrom = currentRelease?.releaseId && currentRelease.agencyPrefix ? currentRelease as ReleaseManifest : null;
-for (const slug of keep) {
-  if (keptFrom && await releaseFileExists(`${base}/${agencyFileKey(keptFrom, slug, '')}?${bust}`)) kept.push(slug);
-  else stillBlocked.push(slug);
-}
+const { kept, keptFrom, blocked: stillBlocked } = await runReleaseGate({
+  manifest, currentRelease, indexAgencies, includedSlugs, overrides, base, getPublic, getNext: getPublic, source: 'publish-data-release',
+});
 if (kept.length) {
   manifest.agencyReuse = { ...(manifest.agencyReuse ?? {}), ...Object.fromEntries(kept.map(slug => [slug, agencyHolder(keptFrom!, slug)])) };
   console.log(`Kept on live files (future-start): ${kept.map(slug => `${slug} from ${manifest.agencyReuse![slug]}`).join(', ')}`);
 }
 if (stillBlocked.length) {
-  throw new Error(`Refusing to publish data release ${manifest.releaseId}: the release diff gate blocked ${stillBlocked.sort().join(', ')}. `
+  throw new Error(`Refusing to publish data release ${manifest.releaseId}: the release diff gate blocked ${stillBlocked.join(', ')}. `
     + 'Fix the data, or rerun publish-data-release with --allow <slug>:<flag> for each reviewed red flag.');
+}
+
+// CIV-7370: how many agencies' files each version of the code built. codeVersion only names the code that put the release together.
+// Counted once the release's agencies are settled, each from the folder it is served from. Imported here, as pruneRuns below, for an
+// older commit's tree without the module. A failure leaves the count out and never blocks the publish.
+try {
+  const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine, readsPastStamp, STAMP_BYTES } = await import('./releaseCodeVersions.js');
+  const noFile: string[] = [];
+  const commits = (await runWithConcurrency(includedSlugs.map(slug => async () => {
+    const url = `${base}/${agencyFileKey(manifest, slug, '')}?${bust}`;
+    for (const bytes of STAMP_BYTES) {
+      const read = () => fetch(url, { headers: { Range: `bytes=0-${bytes - 1}` }, signal: AbortSignal.timeout(20_000) });
+      // One busy, broken or stalled answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
+      let response = await read().catch(() => null);
+      if (!response || response.status === 429 || response.status >= 500) response = await read();
+      if (response.status === 404) { noFile.push(slug); return []; }
+      if (!response.ok) throw new Error(`${slug}: HTTP ${response.status}`);
+      const head = (await response.text()).slice(0, bytes);
+      if (readsPastStamp(head)) return [builtCommitOf(head)];
+    }
+    throw new Error(`${slug}: no build stamp or routes in the first ${STAMP_BYTES[1]} bytes`);
+  }), 12)).flat();
+  // A minute for the dates in all: the commits after that are listed with no date.
+  const datesBy = Date.now() + 60_000;
+  manifest.agenciesByCode = agenciesByCode(commits, commit => {
+    if (Date.now() < datesBy) ensureRev(commit);
+    try {
+      return execFileSync('git', ['show', '-s', '--format=%cI', commit], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || null;
+    } catch {
+      return null;
+    }
+  });
+  const lines = [...codeVersionLines(manifest.agenciesByCode), ...noFileLine(noFile)];
+  const title = `The code that built each agency's file in ${manifest.releaseId} (${commits.length} of ${includedSlugs.length} agencies)`;
+  console.log(`${title}:\n  ${lines.join('\n  ')}`);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### ${title}\n\n${lines.map(line => `- ${line}`).join('\n')}\n`);
+} catch (err) {
+  console.warn(`::warning::The release's count of agencies by code version was left out: ${err instanceof Error ? err.message : err}`);
 }
 
 await r2Put(RELEASE_POINTER_KEY, JSON.stringify(manifest, null, 2));

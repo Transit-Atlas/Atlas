@@ -6,7 +6,7 @@ ok: true
  "routesOnDay": 182,
  "routesWithNoTimes": 3,
  "routesWithNoTimesNote": "3 of routesOnDay have no first or last trip on this day and can't be tested against the time asked; they aren't in routes.",
- "count": 56,
+ "count": 44,
  "routes": [
   {
    "route": "4",
@@ -141,12 +141,6 @@ ok: true
    "last": "6:40 PM"
   },
   {
-   "route": "131",
-   "name": "131 — Melrose Highlands - Malden Center Station",
-   "first": "6:15 AM",
-   "last": "7:26 PM"
-  },
-  {
    "route": "202",
    "name": "202 — Fields Corner Loop",
    "first": "6:50 AM",
@@ -157,12 +151,6 @@ ok: true
    "name": "211 — Quincy Center Station - Squantum",
    "first": "5:45 AM",
    "last": "8:13 PM"
-  },
-  {
-   "route": "217",
-   "name": "217 — Quincy Center Station - Ashmont Station",
-   "first": "5:55 AM",
-   "last": "6:15 PM"
   },
   {
    "route": "236",
@@ -195,12 +183,6 @@ ok: true
    "last": "6:25 PM"
   },
   {
-   "route": "428",
-   "name": "428 — Oaklandvale - Haymarket Station",
-   "first": "6 AM",
-   "last": "6:10 PM"
-  },
-  {
    "route": "436",
    "name": "436 — Liberty Tree Mall - Central Square, Lynn",
    "first": "6:05 AM",
@@ -217,24 +199,6 @@ ok: true
    "name": "441 — Marblehead - Wonderland Station",
    "first": "5:10 AM",
    "last": "7:20 PM"
-  },
-  {
-   "route": "441/442",
-   "name": "441/442 — Marblehead - Wonderland Station",
-   "first": "5:30 AM",
-   "last": "5:45 AM"
-  },
-  {
-   "route": "451",
-   "name": "451 — North Beverly Station - Salem Depot",
-   "first": "5:55 AM",
-   "last": "7:25 PM"
-  },
-  {
-   "route": "456",
-   "name": "456 — Salem Depot - Central Square, Lynn",
-   "first": "9:30 AM",
-   "last": "3:50 PM"
   },
   {
    "route": "501",
@@ -261,24 +225,6 @@ ok: true
    "last": "8:34 PM"
   },
   {
-   "route": "554",
-   "name": "554 — Waverley Square - Newton Corner",
-   "first": "6 AM",
-   "last": "7:35 PM"
-  },
-  {
-   "route": "556",
-   "name": "556 — Waltham Highlands - Newton Corner",
-   "first": "6:10 AM",
-   "last": "7:40 PM"
-  },
-  {
-   "route": "558",
-   "name": "558 — Riverside Station - Newton Corner",
-   "first": "6:25 AM",
-   "last": "7:15 PM"
-  },
-  {
    "route": "716",
    "name": "716 — Canton Village Shoppes - Mattapan Station",
    "first": "5:47 AM",
@@ -303,12 +249,6 @@ ok: true
    "last": "7:45 PM"
   },
   {
-   "route": "Franklin Line Shuttle",
-   "name": "Franklin Line Shuttle — Forge Park/495 - Walpole",
-   "first": "8:28 AM",
-   "last": "2:53 PM"
-  },
-  {
    "route": "Harbor Loop Ferry",
    "name": "Harbor Loop Ferry",
    "first": "6:10 AM",
@@ -331,6 +271,68 @@ ok: true
    "name": "Lynn Ferry",
    "first": "6 AM",
    "last": "7:15 PM"
+  }
+ ],
+ "occasionalRoutes": [
+  {
+   "route": "131",
+   "name": "131 — Melrose Highlands - Malden Center Station",
+   "first": "6:15 AM",
+   "last": "7:26 PM"
+  },
+  {
+   "route": "217",
+   "name": "217 — Quincy Center Station - Ashmont Station",
+   "first": "5:55 AM",
+   "last": "6:15 PM"
+  },
+  {
+   "route": "428",
+   "name": "428 — Oaklandvale - Haymarket Station",
+   "first": "6 AM",
+   "last": "6:10 PM"
+  },
+  {
+   "route": "441/442",
+   "name": "441/442 — Marblehead - Wonderland Station",
+   "first": "5:30 AM",
+   "last": "5:45 AM"
+  },
+  {
+   "route": "451",
+   "name": "451 — North Beverly Station - Salem Depot",
+   "first": "5:55 AM",
+   "last": "7:25 PM"
+  },
+  {
+   "route": "456",
+   "name": "456 — Salem Depot - Central Square, Lynn",
+   "first": "9:30 AM",
+   "last": "3:50 PM"
+  },
+  {
+   "route": "554",
+   "name": "554 — Waverley Square - Newton Corner",
+   "first": "6 AM",
+   "last": "7:35 PM"
+  },
+  {
+   "route": "556",
+   "name": "556 — Waltham Highlands - Newton Corner",
+   "first": "6:10 AM",
+   "last": "7:40 PM"
+  },
+  {
+   "route": "558",
+   "name": "558 — Riverside Station - Newton Corner",
+   "first": "6:25 AM",
+   "last": "7:15 PM"
+  },
+  {
+   "route": "Franklin Line Shuttle",
+   "name": "Franklin Line Shuttle — Forge Park/495 - Walpole",
+   "first": "8:28 AM",
+   "last": "2:53 PM"
   },
   {
    "route": "Quincy Ferry",
@@ -345,6 +347,7 @@ ok: true
    "last": "7:50 PM"
   }
  ],
+ "occasionalNote": "The occasional routes listed apart from the rest also fit: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "2026-12-12",
  "source": "Atlas's published schedule data for this agency.",

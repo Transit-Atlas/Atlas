@@ -10,8 +10,8 @@
  * at least half its snapshots that hour (SERVICE_HOUR_MIN_SHARE) on most (2 of 3) of its last 3 local days. #1936: a
  * feed whose night hours carry vehicles in only a few snapshots (SFMTA's 3 AM: 3 to 5 of 40) is not in service then, so
  * a night with none in that hour is not an outage. That follows each feed's real pattern, which the config's
- * serviceDayEndHour (only when a service date ends) cannot. A feed with no vehicles in those days has no pattern:
- * every hour counts. A frozen feed that keeps returning the same vehicles still looks alive here.
+ * serviceDayEndHour (only when a service date ends) cannot. Only the hours before the feed's last vehicle say anything about
+ * its pattern (CIV-7397): a dead feed's own silence is never read as "no service". An hour with none of those counts as service. A frozen feed that keeps returning the same vehicles still looks alive here.
  *
  * Overnight gaps never count: only the in-service part of a gap is measured, so a gap that straddles the start of
  * service is judged on the minutes after the start.
@@ -57,14 +57,19 @@ export function serviceHoursFromKeys(listed: readonly ListedSnapshot[], timeZone
     c.all++;
     if (hasVehicles(o)) c.withVehicles++;
   }
-  if (![...counts.values()].some(c => c.withVehicles > 0)) return Array<boolean>(24).fill(true);
+  const last = listed.reduce((max, o) => (hasVehicles(o) && keySec(o.key) > max ? keySec(o.key) : max), -Infinity);
+  const hourKey = (day: string, hour: number) => `${day}|${String(hour).padStart(2, '0')}`;
+  const stoppedIn = Number.isFinite(last) ? hourKey(localDate(last * 1000, timeZone), localHour(last * 1000, timeZone)) : '';
   const seen = new Map<number, Set<string>>();
   for (const [k, c] of counts) {
     if (c.withVehicles < SERVICE_HOUR_MIN_SHARE * c.all) continue;
     const [hour, day] = k.split('|');
     (seen.get(Number(hour)) ?? seen.set(Number(hour), new Set()).get(Number(hour))!).add(day);
   }
-  return Array.from({ length: 24 }, (_, h) => (seen.get(h)?.size ?? 0) >= SERVICE_HOURS_MIN_DAYS);
+  return Array.from({ length: 24 }, (_, h) => {
+    const known = [...days].filter(day => hourKey(day, h) < stoppedIn).length;
+    return (seen.get(h)?.size ?? 0) >= Math.min(SERVICE_HOURS_MIN_DAYS, known);
+  });
 }
 
 /** Seconds of the gap from `newestSec` (null: nothing found) to `nowSec` that fall in service hours, to the minute. */

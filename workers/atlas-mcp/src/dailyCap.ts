@@ -22,3 +22,9 @@ export function overDailyCap(link: { kind: string | null | undefined; dailyCap: 
   if (link.kind === MCP_LINK_KIND_KEPT && !(Number(link.dailyCap) > 0)) return false;
   return link.used >= dailyCapFor(link.dailyCap, env);
 }
+
+/**
+ * The same rule for a testers (t) query: whether the link has a daily limit at all. CIV-7286: the count of its last 24 hours
+ * is read only then, because on an unlimited link nothing uses it and every call would read all the calls before it.
+ */
+export const HAS_DAILY_CAP_SQL = `(t.kind IS NOT '${MCP_LINK_KIND_KEPT}' OR t.daily_cap > 0)`;

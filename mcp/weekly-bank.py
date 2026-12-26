@@ -101,6 +101,15 @@ def draw(out: Path, n: int, active: dict) -> list:
     return ids
 
 
+def runner_link(link: str | None) -> str | None:
+    """CIV-5719: Cloudflare challenges GitHub's machines at the hosted MCP's own domain (Bot Fight Mode, which the free plan
+    can't skip for one address), so on GitHub the same tester link is asked at the same Worker's workers.dev address."""
+    if not link or os.environ.get('GITHUB_ACTIONS') != 'true': return link
+    paths = (REPO / 'shared/rules/paths.ts').read_text()
+    public, worker = (re.search(rf"export const {name} = '([^']+)'", paths).group(1) for name in ('MCP_ORIGIN', 'MCP_WORKERS_DEV_ORIGIN'))
+    return worker + link[len(public):] if link.startswith(public + '/') else link
+
+
 def mcp_config(link: str | None) -> str:
     if link:
         entry = {'type': 'http', 'url': link}
@@ -188,8 +197,9 @@ def grade(q: dict, result: dict, model: str) -> dict:
 
 def run(args) -> int:
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
-    link = os.environ.get('ATLAS_MCP_TESTS_LINK', '').strip() or None
-    redact = (lambda s: s.replace(link, '<tester link>')) if link else (lambda s: s)
+    secret = os.environ.get('ATLAS_MCP_TESTS_LINK', '').strip() or None
+    link = runner_link(secret)
+    redact = (lambda s: s.replace(link, '<tester link>').replace(secret, '<tester link>')) if link else (lambda s: s)
     qs = bank()
     ids = draw(out, args.n, qs)
     config = mcp_config(link)

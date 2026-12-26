@@ -67,7 +67,8 @@ jobs:
         if: steps.token.outputs.have == 'true'
         continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_RECORDS_TOKEN }}
+          # Atlas-Internal #2277: reading issues needs the issues token; the records token only reads and writes files.
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
         run: |
           week_args=()
           if [ -n "$WEEK_INPUT" ]; then week_args=(--week "$WEEK_INPUT"); fi

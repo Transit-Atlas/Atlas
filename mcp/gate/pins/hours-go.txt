@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "endsBefore": "10 PM",
  "routesOnDay": 44,
- "count": 11,
+ "count": 8,
  "routes": [
   {
    "route": "11",
@@ -31,12 +31,6 @@ ok: true
    "last": "7:35 PM"
   },
   {
-   "route": "38",
-   "name": "38 — Bolton / Malton",
-   "first": "5:09 AM",
-   "last": "6:45 PM"
-  },
-  {
    "route": "43",
    "name": "43 — Mount Pleasant / McMaster",
    "first": "6:35 AM",
@@ -49,12 +43,6 @@ ok: true
    "last": "5:05 PM"
   },
   {
-   "route": "67",
-   "name": "67 — Keswick / North York",
-   "first": "5:55 AM",
-   "last": "6:15 PM"
-  },
-  {
    "route": "96",
    "name": "96 — Oshawa / Finch Express",
    "first": "5 AM",
@@ -65,6 +53,20 @@ ok: true
    "name": "MI — Milton",
    "first": "6 AM",
    "last": "7:10 PM"
+  }
+ ],
+ "occasionalRoutes": [
+  {
+   "route": "38",
+   "name": "38 — Bolton / Malton",
+   "first": "5:09 AM",
+   "last": "6:45 PM"
+  },
+  {
+   "route": "67",
+   "name": "67 — Keswick / North York",
+   "first": "5:55 AM",
+   "last": "6:15 PM"
   },
   {
    "route": "RH",
@@ -73,6 +75,7 @@ ok: true
    "last": "6:45 PM"
   }
  ],
+ "occasionalNote": "The occasional routes listed apart from the rest also fit: school runs, rush-hour trips or a few trips a day. Say how many there are, apart from the main list.",
  "note": "A last trip after midnight counts as that night, not as early.",
  "scheduleValidThrough": "2027-01-01",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until January 1, 2027.",

@@ -1,5 +1,5 @@
 /**
- * list_agencies' steps after it has matched (CIV-5616): what it answers when nothing matched, and the notes beside a list.
+ * list_agencies' steps (CIV-5616): which agencies match, what it answers when nothing matched, and the notes beside a list.
  * Split out of tools.ts, which keeps the handler.
  */
 import * as data from './atlasData';
@@ -18,6 +18,29 @@ export const heldNote = (held: ReadonlyArray<{ slug: string; name: string }>, le
 
 type ListedAgency = Awaited<ReturnType<typeof data.availableAgencies>>[number];
 type ListedGroup = AgencyGroup<ListedAgency>;
+
+/** Which agencies a name, region or country finds (CIV-5616): by words, by operator, or by the route tools' own matcher, with what the later steps read. */
+export async function matchAgencies(c: { q: string; query: unknown; all: ListedAgency[]; entries: ListedGroup[]; groupInPlace: (g: ListedGroup) => boolean }) {
+  const { q, query, all, entries, groupInPlace } = c;
+  // #1681: an operator's name (Metrolinx) lists the agencies it runs, which Atlas lists under their own names.
+  const operator = q ? data.operatorNamed(q, all) : null;
+  // An agency's short name (HSR, #1705), former names (#2049), full name (CIV-6268) and aliases find it too.
+  const namesOf = q ? await data.otherNames() : new Map<string, string[]>();
+  // A name or place matches where a word starts ("GO Transit" is not inside "Chicago Transit", #1682).
+  const namedBy = (g: ListedGroup, t: string) => (g.parent && [g.parent.slug, g.parent.name].some(x => data.hasWordsAt(x, t))) || g.members.some(a => [a.slug, a.name, ...(namesOf.get(a.slug) ?? []), ...(a.cities ?? [])].some(x => data.hasWordsAt(data.withoutAccents(x), data.withoutAccents(t))));
+  const matches = (g: ListedGroup) => {
+    return (!q || namedBy(g, q) || !!operator?.members.some(a => g.members.includes(a))) && groupInPlace(g);
+  };
+  const byWords = entries.filter(matches);
+  // #2297 (CIV-4515), CIV-4523: a name the route tools resolve ("NJ Transit Bus" is NJ Transit) finds it here too, through
+  // findAgency's own matcher; where that matcher would ask which agency is meant, each of them is listed.
+  // A mode typed beyond the agency's names ("County Transit Rail") keeps only agencies that may run it, by their ranking rows.
+  const rankRows = !byWords.length && q ? new Map(((await data.rankAgencies().catch(() => null)) ?? []).map(x => [x.slug, x])) : null;
+  const tie = !byWords.length && q ? await data.agenciesMatching(String(query), all, slug => { const r = rankRows?.get(slug); return r ? data.modesMaybeRun(r) : null; }) : { agencies: [] };
+  const hitGroups = tie.agencies.length ? entries.filter(g => g.members.some(m => tie.agencies.includes(m)) && groupInPlace(g)) : byWords;
+  return { operator, namedBy, matches, rankRows, tie, hitGroups };
+}
+
 /** What list_agencies has worked out by the time it knows nothing matched. */
 interface NoHitContext {
   q: string; reg: string; ctry: string; query: unknown; region: unknown;

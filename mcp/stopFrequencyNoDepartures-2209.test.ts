@@ -24,7 +24,7 @@ describe('stop_frequency at a stop where a route stops but no trip leaves (#2209
     const end = await data.stopFrequency(a, '', 'Weekday', null, 'END1') as { routes: unknown[]; servedWithoutDepartures?: string[]; servedWithoutDeparturesNote?: string };
     expect(end.routes).toEqual([]);
     expect(end.servedWithoutDepartures).toEqual(['29']);
-    expect(end.servedWithoutDeparturesNote).toMatch(/^Route 29 stops here, but no trip leaves from this stop/);
+    expect(end.servedWithoutDeparturesNote).toMatch(/^Route 29 stops here, but Atlas has no departures of it from this stop on this day.*never say why/);
     const served = await data.stopFrequency(a, '', 'Weekday', null, '2013') as { routes: Array<{ route: string }>; servedWithoutDepartures?: string[] };
     expect(served.routes.map(r => r.route)).toEqual(['29']);
     expect(served.servedWithoutDepartures).toBeUndefined();

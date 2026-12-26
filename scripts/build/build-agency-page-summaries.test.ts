@@ -65,6 +65,18 @@ describe('night routes and weekend service', () => {
     },
   });
 
+  it('carries the first day a route runs again only when nothing runs on any day (CIV-6177)', () => {
+    const back = (features: Parameters<typeof agencyPageSummary>[0], slug = 'x', days: Record<string, string> = { G1: '20270112', G2: '20270110' }) =>
+      agencyPageSummary(features, slug, null, undefined, undefined, days, '20261224').resumesOn;
+    expect(back([])).toBe('20270110');
+    expect(back([line('A', 0, 10)])).toBeUndefined();
+    expect(back([line('S', 0, 5, { day: 'Saturday' })])).toBeUndefined();
+    expect(back([line('S', 0, 5, { day: 'Sunday' })])).toBeUndefined();
+    // Durango's on-demand zone runs while its routes don't.
+    expect(back([], 'durango-transit')).toBeUndefined();
+    expect(back([], 'x', {})).toBeUndefined();
+  });
+
   it('records overnight and evening cadence from the route card rule', () => {
     const s = agencyPageSummary([night('301'), line('A', 0, 10), line('A', 1, 10)], 'x', null);
     expect(s.routes.find(r => r.name === '301')).toMatchObject({ midday: null, am: null, pm: null, evening: null, overnight: 30 });

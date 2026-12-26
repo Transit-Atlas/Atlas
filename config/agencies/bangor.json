@@ -61,7 +61,21 @@
   "lastFeedContentKey": "e629559b31ca88c8",
   "lastTimetableKey": "b6c91a13bef25bda",
   "timetableChangedAt": "20261221",
+  "preprocess": "fill-partly-timed-stops",
+  "keepBlankDirections": [
+    "6113"
+  ],
   "exceptionNotes": {
+    "keepBlankDirections": {
+      "reason": "Route A, as before CIV-6277: with its last two inbound buses placed, the weekday 3-7 PM card lost \"until 5:25 PM\", because they end at the stop the card reads (A/M - 220) and were counted as leaving it. Goes with CIV-7051, which stops counting buses that end at the stop.",
+      "issue": "CIV-6277",
+      "date": "2026-12-24"
+    },
+    "preprocess": {
+      "reason": "The feed times some stops on only some of a route's buses (B and V), and such a stop read as a part of the route with fewer buses: \"Irregular\" beside the shared line. Only those stops are filled in. Filling every blank stop moved other routes' times too, and U from every 30 to every 60.",
+      "issue": "CIV-6277",
+      "date": "2026-12-24"
+    },
     "headsignFromLongName": {
       "reason": "The feed has no headsigns and its stops are named by code (\"A - 300\", \"000 Transit Center\"), so cards read \"to 300\"; each outer end reads the place in the route's full name (\"to Capehart\"), the inbound end \"to Transit Center\", and the O loop no destination (Ryan picked 1, 2026-12-11).",
       "issue": "CIV-5143",

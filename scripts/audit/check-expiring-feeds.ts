@@ -11,7 +11,9 @@ import { FEED_EXPIRING_DAYS } from '../../shared/rules/limits';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { todayUtcYmd } from '../../shared/feedAvailability';
 import { checkCandidate, expiringFeedCandidates, type ExpiryCheckAgency } from '../../pipeline/feedExpiryCheck';
+import { feedCheckPaused } from '../../pipeline/feedCheckHoliday';
 import { downloadFeed } from '../../pipeline/feedPeek';
+import { pipelineRunDateYmd } from '../../pipeline/pipelineTimeZone';
 import { runWithConcurrency } from '../../pipeline/utils';
 
 function arg(name: string): string | undefined {
@@ -22,11 +24,20 @@ function arg(name: string): string | undefined {
 const readAgencies = (path: string): ExpiryCheckAgency[] => (JSON.parse(readFileSync(path, 'utf8')) as { agencies: ExpiryCheckAgency[] }).agencies;
 
 async function main() {
+  const out = arg('github-output');
+  const torontoToday = arg('today') ?? pipelineRunDateYmd();
+  if (feedCheckPaused(torontoToday)) {
+    console.error(`${torontoToday}: the daily feed check starts nothing today, resuming agencies included (CIV-7359)`);
+    console.log('');
+    if (out) appendFileSync(out, 'slugs=\npaused=true\n');
+    return;
+  }
+  const days = Number(arg('days') ?? FEED_EXPIRING_DAYS);
   const agencies = readAgencies(arg('index') ?? 'public/data/index.json');
   const pendingPath = arg('pending-index');
   const pending = pendingPath && existsSync(pendingPath) ? readAgencies(pendingPath) : undefined;
-  const candidates = expiringFeedCandidates(agencies, { todayYmd: arg('today') ?? todayUtcYmd(), days: Number(arg('days') ?? FEED_EXPIRING_DAYS), pending });
-  console.error(`Peeking ${candidates.length} agencies`);
+  const candidates = expiringFeedCandidates(agencies, { todayYmd: arg('today') ?? todayUtcYmd(), days, pending });
+  console.error(`Peeking ${candidates.length} agencies ending within ${days} days, or rolling`);
   const results = await runWithConcurrency(candidates.map(c => () => checkCandidate(c, downloadFeed)), 4);
   for (const r of results) {
     const feeds = r.feeds.map(f => `${f.kind} ${f.recorded ?? '-'} -> ${f.peeked ?? (f.error ? `error: ${f.error}` : '-')}`).join(', ');
@@ -35,7 +46,6 @@ async function main() {
   const slugs = results.filter(r => r.newer).map(r => r.slug).sort();
   console.error(slugs.length ? `Newer feeds: ${slugs.join(' ')}` : 'No feed is newer: nothing to refresh');
   console.log(slugs.join(' '));
-  const out = arg('github-output');
   if (out) appendFileSync(out, `slugs=${slugs.join(' ')}\n`);
 }
 
