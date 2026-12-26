@@ -31,6 +31,8 @@ export interface StopBranch {
   sharedOffPace?: number;
   /** CIV-7588: this row's slowdown was left out here; the longest wait of its own buses and of the direction's (StopEdgesByPeriod.offPaceWaits). */
   paceLeftOut?: readonly [own: number, all: number];
+  /** CIV-7588: the number this row lost because its own buses wait longer (dropNumbersThatDontFit): the route line is still compared with it. */
+  numberLeftOut?: number;
   /**
    * CIV-1764 (DECISIONS 2026-10-31, #1267): Overnight on data with the night verdict. The row shows exactly what the route card's
    * Overnight row shows (rowHeadway: the route's Night Service number on a lit row of a passing direction, else none), never the
@@ -146,7 +148,9 @@ export function stopRouteLineHeadway(branches: readonly StopBranch[], period: Ti
   // CIV-3745: where every row has words, the rows whose words come only from their measuring stop are compared by their
   // numbers, so the line doesn't go just because they gained words (OC Transpo 6 at Elgin / Queen, PM peak).
   const plain = numbers(branches);
-  const rows = plain.length > 0 ? plain : numbers(branches.filter(b => b.poolsWithWords).map(b => ({ ...b, periodText: undefined })));
+  const measured = plain.length > 0 ? plain : numbers(branches.filter(b => b.poolsWithWords).map(b => ({ ...b, periodText: undefined })));
+  // CIV-7588: where every row lost its number to its own long waits, the line keeps the one it had over them (LA Metro 81 at 4983, Saturday midday: every 17).
+  const rows = measured.length > 0 ? measured : branches.map(b => b.numberLeftOut).filter((hw): hw is number => hw != null);
   // CIV-1764: Overnight has no Shared stretch number of the stop's own (the route card's Overnight is one number).
   const pooledValues = branches.map(b => stopCardFigure(b, period, 'line-pool')).filter((hw): hw is number => hw != null);
   const pooled = pooledValues.length > 0 ? Math.min(...pooledValues) : null;

@@ -95,6 +95,13 @@ describe('stopRouteLineHeadway', () => {
     expect(stopRouteLineHeadway(own(34), 'midday')).toBeNull();
     expect(stopRouteLineHeadway(own(25), 'midday')).toBe(21);
   });
+  it('keeps its number where every destination lost its own to longer waits, and the direction\'s buses run it (CIV-7588: LA Metro 81 at 4983)', () => {
+    const lost = (all: number, numberLeftOut = 33) => branch(17, 0, { rowHeadway: null, ownTripsAtStop: true, paceLeftOut: [46, all], numberLeftOut });
+    expect(stopRouteLineHeadway([lost(20), lost(20)], 'midday')).toBe(17);
+    expect(stopRouteLineHeadway([lost(34), lost(34)], 'midday')).toBeNull();
+    // Never where a destination's own number was as good: the line showed nothing then either.
+    expect(stopRouteLineHeadway([lost(20), lost(20, 17)], 'midday')).toBeNull();
+  });
 });
 
 // CIV-5163 (Atlas-Internal#1594): stop_now and route_now judge live gaps by the gap between any of the route's trips one way.

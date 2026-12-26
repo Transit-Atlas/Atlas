@@ -221,12 +221,14 @@ describe('stop card branch words (CIV-1959 B3)', () => {
   it('a slowdown the line\'s own buses don\'t run gives way to their trips and hours, never "Irregular" (CIV-7588, CIV-3966)', () => {
     const slowdown = { until: 700, every: 17, then: 33 };
     const f = readingsWithStops({ t: 'tail', v: 33, ...slowdown });
+    let leftOut: number | undefined;
     const card = (offPace: object | undefined, offPaceWaits?: [number, number]) => {
       const dirs = f.map(d => (d.headsign === 'Pearson Airport'
         ? { ...d, stopHeadways: { x3: { midday: 30 } }, ...(offPaceWaits ? { stopOwnPeriodHeadways: { x3: { midday: 30 } } } : {}), stopPeriodEdges: { x3: { midday: [560, 860, 8], ...(offPace ? { offPace: { midday: [offPace] } } : {}), ...(offPaceWaits ? { offPaceWaits: { midday: offPaceWaits } } : {}) } }, stopOwnDepartures: { x3: { midday: 8 } } } : d)) as unknown as ShapeProperties[];
       const layers = { ttc: { type: 'FeatureCollection', features: dirs.map(d => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: d })) } };
       const b = buildStopRoutes({ siblingIdsByAgency: { ttc: new Set(['x3']) }, routesByAgency: { ttc: new Set(['52']) }, layers, day: 'Weekday', period: 'midday', branchReadings: true } as unknown as Parameters<typeof buildStopRoutes>[0])
         .flatMap(r => r.branches).find(x => x.headsign === 'Pearson Airport');
+      leftOut = b?.numberLeftOut;
       const hw = b ? stopRowHeadway(b, 'midday') : undefined;
       // A row with a plain number has no label: the card prints the number.
       return stopRowWords({ hw, periodText: b?.periodText, tripsText: b?.tripsText }, 'midday').label ?? (hw != null ? `every ${hw}` : undefined);
@@ -236,6 +238,9 @@ describe('stop card branch words (CIV-1959 B3)', () => {
     // The number that takes its place shows only where the row's own longest wait fits it.
     const every30 = { ...slowdown, instead: { t: 'reading', v: 30 } };
     expect(card(every30, [31, 31])).toMatch(/^every 30/);
+    expect(leftOut).toBeUndefined();
     expect(card(every30, [60, 31])?.replace(/[\u2060\u00a0]/g, ' ').replace(/ +/g, ' ')).toMatch(/^8 trips from 9 AM/);
+    // The number it lost is kept for the route's own line (LA Metro 81 at 4983).
+    expect(leftOut).toBe(30);
   });
 });
