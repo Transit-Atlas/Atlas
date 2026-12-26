@@ -440,6 +440,8 @@ jobs:
         env:
           ALLOW_INPUT: ${{ inputs.allow }}
           NODE_OPTIONS: --max-old-space-size=12288
+          # CIV-6370: the same repo variable the rebuild job takes; refreshes make most releases, so without it here the switch saved nothing.
+          ATLAS_AGENCY_REUSE: ${{ vars.AGENCY_REUSE }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}

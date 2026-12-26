@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The privacy policy names Cloudflare as Atlas's host, and Vercel's visit counter is gone**: the site moved to Cloudflare, where that counter doesn't work, so its code went with it.
 - **A refresh says when a feed gains routes under an agency id Atlas leaves out**: Breckenridge's winter feed put three routes and Gold's daytime buses under two such ids, and nothing said so.
 - **Route cards no longer halve the wait where a route's buses split between two paths to the same end**: Citilink 41 read "every 30 min" at midday, though the buses on each path are an hour apart.
 - **A route card with only 1 to 3 buses in a part of the day says so**: it reads “3 trips from 3–7 PM” (TARTA 10 on Saturday), where it said “Irregular” or gave a wait of more than an hour.

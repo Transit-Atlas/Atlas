@@ -1,7 +1,7 @@
 import { rawParam, readUrlParam } from './urlSchema';
 import { BETA_SITE_URL, SITE_URL } from './rules/paths';
 import { trafficGroupOfVisit } from './trafficGroup';
-/** `?atlas_internal=1` marks a visit as Atlas's own: no analytics (GA, Umami, Vercel Analytics) counts it. */
+/** `?atlas_internal=1` marks a visit as Atlas's own: no analytics (GA, Umami) counts it. */
 export const INTERNAL_TEST_PARAM = 'atlas_internal';
 const INTERNAL_TEST_KEY = 'atlas.internal-test';
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
