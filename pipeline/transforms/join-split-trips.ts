@@ -1,5 +1,5 @@
 import type { GtfsData } from '../../types/gtfs.js';
-import { splitTripChains } from '../../shared/splitTripChains.js';
+import { JOIN_SPLIT_MAX_GAP_MINUTES, splitTripChains } from '../../shared/splitTripChains.js';
 
 /**
  * CIV-4682: a feed that publishes one bus run as two trips, split at a timing point (TTC's 63 Ossington is cut at
@@ -9,7 +9,8 @@ import { splitTripChains } from '../../shared/splitTripChains.js';
  * - the same block_id and service_id (the same vehicle on the same days),
  * - the same route and direction_id,
  * - the next trip in the block starts at the very stop the previous one ended at,
- * - within JOIN_SPLIT_MAX_GAP_MINUTES of its arrival there (the 63's are 0-3 minutes),
+ * - within JOIN_SPLIT_MAX_GAP_MINUTES of its arrival there (the 63's are 0-3 minutes), or the longer wait the agency's
+ *   settings name for that route at that stop (`joinSplitTripWaits`, CIV-7637),
  * - and the two share no stop but that one, and the first doesn't end where it began (so a loop's laps stay apart).
  * A frequency-based trip is never joined. The absorbed halves are recorded on the result (joinedSplitTripHeads, piece
  * trip_id to the first half's), so the trips lookup can still answer for a vehicle reporting a later half (CIV-3044).
@@ -21,6 +22,8 @@ import { splitTripChains } from '../../shared/splitTripChains.js';
  * arrival, the second half's departure); the second half's shape is appended to the first's.
  */
 
+/** CIV-7637: one stop where these routes' buses wait longer than the usual limit in the middle of a trip the feed splits there. */
+export interface JoinSplitTripWait { routes: string[]; stopId: string; minutes: number }
 
 export interface JoinSplitTripsResult {
   gtfs: GtfsData;
@@ -28,6 +31,8 @@ export interface JoinSplitTripsResult {
   joined: number;
   /** route_id -> halves joined on it. */
   byRoute: Record<string, number>;
+  /** Trips on a `joinSplitTripWaits` route that still end at its stop, by route_id (a wait past the limit, or another split). */
+  leftAtStop: Record<string, number>;
 }
 
 type StopTime = GtfsData['stopTimes'][number];
@@ -37,12 +42,13 @@ const secondsOf = (time: string | undefined): number | null => {
   return m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : null;
 };
 
-export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>): JoinSplitTripsResult {
+export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>, waits: readonly JoinSplitTripWait[] = []): JoinSplitTripsResult {
+  const waitAt = (routeId: string, stopId: string) => waits.find(w => w.stopId === stopId && w.routes.includes(routeId));
   const frequencyTrips = new Set((gtfs.frequencies ?? []).map(f => f.trip_id));
   const candidates = new Map(gtfs.trips
     .filter(t => t.block_id && !frequencyTrips.has(t.trip_id) && (!routeIds || routeIds.has(t.route_id)))
     .map(t => [t.trip_id, t]));
-  if (!candidates.size) return { gtfs, joined: 0, byRoute: {} };
+  if (!candidates.size) return { gtfs, joined: 0, byRoute: {}, leftAtStop: {} };
 
   const rows = new Map<string, StopTime[]>();
   for (const st of gtfs.stopTimes) {
@@ -54,7 +60,7 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>): 
   // Which trips are pieces of one run: the rule shared with Live's trip matching (shared/splitTripChains.ts, CIV-5412).
   const chains = splitTripChains([...candidates.values()], id => rows.get(id)?.map(r => ({
     stopId: r.stop_id, arr: secondsOf(r.arrival_time || r.departure_time), dep: secondsOf(r.departure_time || r.arrival_time),
-  })), frequencyTrips);
+  })), frequencyTrips, (routeId, stopId) => waitAt(routeId, stopId)?.minutes ?? JOIN_SPLIT_MAX_GAP_MINUTES);
 
   const absorbedInto = new Map<string, string>();
   const merged = new Map<string, StopTime[]>();
@@ -80,7 +86,13 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>): 
       byRoute[t.route_id] = (byRoute[t.route_id] ?? 0) + 1;
     }
   }
-  if (!absorbedInto.size) return { gtfs, joined: 0, byRoute: {} };
+  const leftAtStop: Record<string, number> = {};
+  for (const [id, t] of candidates) {
+    const own = merged.get(id) ?? rows.get(id);
+    if (absorbedInto.has(id) || !own?.length || !waitAt(t.route_id, own[own.length - 1].stop_id)) continue;
+    leftAtStop[t.route_id] = (leftAtStop[t.route_id] ?? 0) + 1;
+  }
+  if (!absorbedInto.size) return { gtfs, joined: 0, byRoute: {}, leftAtStop };
 
   // A joined trip's line is its halves' lines end to end, as one new shape (the halves' own shapes stay for other trips).
   const shapeById = new Map((gtfs.shapes ?? []).map(s => [s.id, s]));
@@ -110,5 +122,6 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>): 
     },
     joined: absorbedInto.size,
     byRoute,
+    leftAtStop,
   };
 }

@@ -86,4 +86,35 @@ describe('split trips joined back into one run (CIV-4682)', () => {
     ];
     for (const trips of cases) expect(joinSplitTrips(feed(trips), new Set(['63'])).joined).toBe(0);
   });
+
+  // CIV-7637: at Pearson Terminal 3 the TTC's 52, 952, 300 and 352 wait up to 23 minutes before going on.
+  const ttcWaits = [{ routes: ['52', '300'], stopId: 'T3', minutes: 30 }];
+  const toT3 = (route: string): T => ({ id: 'a', route, stops: [['T1', '08:00:00'], ['T3', '08:03:00']] });
+  const onward = (route: string, leaves: string): T => ({ id: 'b', route, stops: [['T3', leaves], ['LAWRENCE', '09:40:00']] });
+  const both = new Set(['52', '900']);
+
+  it('joins a trip that waits longer at the one stop its settings name, up to that limit (CIV-7637)', () => {
+    const r = joinSplitTrips(feed([toT3('52'), onward('52', '08:26:00')]), both, ttcWaits);
+    expect(r.byRoute).toEqual({ 52: 1 });
+    expect(r.leftAtStop).toEqual({});
+    const rows = r.gtfs.stopTimes.filter(s => s.trip_id === 'a');
+    expect(rows.map(s => [s.stop_id, s.departure_time])).toEqual([['T1', '08:00:00'], ['T3', '08:26:00'], ['LAWRENCE', '09:40:00']]);
+    expect(joinSplitTrips(feed([toT3('52'), onward('52', '08:33:00')]), both, ttcWaits).joined).toBe(1);
+  });
+
+  it('counts a trip still left at that stop, so a longer wait in a new schedule is noticed (CIV-7637)', () => {
+    const r = joinSplitTrips(feed([toT3('52'), onward('52', '08:34:00')]), both, ttcWaits);
+    expect([r.joined, r.leftAtStop]).toEqual([0, { 52: 1 }]);
+  });
+
+  it('keeps the usual 5 minutes on other routes there and at other stops of the same route (CIV-7637)', () => {
+    expect(joinSplitTrips(feed([toT3('900'), onward('900', '08:26:00')]), both, ttcWaits)).toMatchObject({ joined: 0, leftAtStop: {} });
+    expect(joinSplitTrips(feed([toT3('900'), onward('900', '08:06:00')]), both, ttcWaits).joined).toBe(1);
+    const elsewhere = (leaves: string): T[] => [
+      { id: 'a', route: '52', stops: [['WESTWOOD', '08:00:00'], ['T1', '08:20:00']] },
+      { id: 'b', route: '52', stops: [['T1', leaves], ['T3', '08:40:00']] },
+    ];
+    expect(joinSplitTrips(feed(elsewhere('08:26:00')), both, ttcWaits).joined).toBe(0);
+    expect(joinSplitTrips(feed(elsewhere('08:20:00')), both, ttcWaits).joined).toBe(1);
+  });
 });
