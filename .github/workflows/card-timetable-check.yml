@@ -61,6 +61,8 @@ jobs:
     timeout-minutes: 180
     strategy:
       fail-fast: false
+      # Two of GitHub's 20 places at most, so this check never holds up a deploy or a refresh.
+      max-parallel: 2
       matrix:
         part: [0, 1, 2, 3, 4, 5, 6, 7]
     steps:
