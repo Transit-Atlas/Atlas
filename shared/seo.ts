@@ -7,7 +7,6 @@
  */
 
 import { LIVE_MAP_TITLE } from './liveWording';
-import { RESEARCH_INDEX_INTRO } from './researchStories';
 import { ATLAS_MAP_CLAUSE, ATLAS_MAP_SUMMARY, FEATURE_NAMES, PAGE_NAMES, SITE_NAME, tabTitle } from './pageNames';
 import { FEATURE_ROUTES } from './config';
 import { titleCase } from './titleCase';
@@ -157,7 +156,7 @@ export const SEO_ROUTES: readonly SeoRoute[] = [
   {
     path: RESEARCH_PATH,
     title: tabTitle(PAGE_NAMES.research),
-    description: RESEARCH_INDEX_INTRO,
+    description: 'Research tools that show service patterns beyond the frequency map.',
     indexable: false,
     gate: 'researchApps',
     prerender: true,
