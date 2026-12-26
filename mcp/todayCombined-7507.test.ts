@@ -1,7 +1,9 @@
 /** CIV-7507: combined_frequency "now" counted the buses of a route with no trips on today's date; and the table sent after a release's other files is read again. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as data from './atlasData';
+import { countedToday } from './todayService';
 import { tripHandlers } from './tripTools';
+import { handlers } from './tools';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import { splitPaths, splitStore } from '../shared/mcpSplitStore';
 import { splitTimetable, type Timetable } from '../shared/timetable';
@@ -39,7 +41,7 @@ describe('combined_frequency "now"', () => {
 describe('combined_frequency "now" across two agencies', () => {
   // The same two routes run by each agency, between the same stops.
   const useTwo = (first: unknown[], second: unknown[]) => {
-    const { index, shards } = splitTimetable(t), patterns = (d: unknown[]) => ({ routes: [['2', ['2']]], patterns: d, dates: [0, 0, 0] });
+    const { index, shards } = splitTimetable(t), patterns = (d: unknown[]) => ({ routes: [['2', ['2']]], patterns: d[0] === 'unknown' ? [null] : d, dates: d[0] === 'unknown' ? [-1, -1, -1] : [0, 0, 0] });
     data.useStore({ ...memoryStore({ catalog: ['fixture', 'other'].map(slug => ({ slug, name: slug === 'other' ? 'Other Transit' : 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' })) as never, meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' }, other: { shortName: 'OT', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: files.fixture, other: files.fixture } as never, serviceDates: { from: '20261216', days: 3, agencies: { fixture: patterns(first), other: patterns(second) } } as never }),
       routeNames: async () => [['1', '1', 'Route 1', 'Bus'], ['2', '2', 'Route 2', 'Bus']] as Array<[string, string, string | null, string]>, timetableIndex: async () => index, timetableShard: async (_s, n) => shards[n]?.places ?? null });
   };
@@ -53,11 +55,69 @@ describe('combined_frequency "now" across two agencies', () => {
     expect(a.today).toContain('No trips that date: 2.');
     expect(a.todayElsewhere).toEqual([expect.stringMatching(/Other Transit.*No trips that date: 2\./)]);
   });
-  it('leaves out an agency with no buses at all today, and says so', async () => {
-    useTwo([{ day: 0 }], [null]);
-    const a = await askTwo();
+  type Answer = Record<string, unknown> & { routes: string[]; notCounted?: string[]; today?: string; todayElsewhere?: string[]; byWindow: Array<Record<string, unknown>> };
+  const askFor = async (first: unknown, second: unknown) => { useTwo([first], [second]); return await askTwo() as unknown as Answer; };
+  const RUNS = { day: 0 }, SUNDAY = { day: 2 };
+  // One agency's number is never called combined, and the answer is headed by that agency only.
+  const alone = (a: Answer, who: string) => {
+    expect(a.oneAgencyNote).toContain(`${who}'s alone`);
+    expect(a.agency).not.toContain(',');
+    for (const w of [...a.byWindow, a.newDay ?? {}]) expect(w).not.toHaveProperty('combined');
+  };
+  it('one with no buses at all today is left out and named, whichever is asked first', async () => {
+    for (const [first, second, gone, left] of [[RUNS, null, 'Other', 'Fixture'], [null, RUNS, 'Fixture', 'Other']] as const) {
+      const a = await askFor(first, second);
+      expect(a.routes).toHaveLength(2);
+      expect(a.byWindow[0]).toHaveProperty('oneAgency');
+      expect(a.notCounted).toEqual([`${gone} Transit's timetable has no buses on Thursday, December 17.`]);
+      expect(a.today).toBeUndefined();
+      alone(a, `${left} Transit`);
+    }
+  });
+  it('one Atlas can\'t tell for is left out and named, whichever is asked first', async () => {
+    for (const [first, second, gone, left] of [[RUNS, 'unknown', 'Other', 'Fixture'], ['unknown', RUNS, 'Fixture', 'Other']] as const) {
+      const a = await askFor(first, second);
+      expect(a.routes).toHaveLength(2);
+      expect(a.notCounted).toEqual([`Atlas can't tell what ${gone} Transit runs today, so its buses aren't in this number.`]);
+      alone(a, `${left} Transit`);
+    }
+  });
+  it('none known: the ordinary weekday\'s combined figure, labelled', async () => {
+    const a = await askFor('unknown', 'unknown');
+    expect(a.routes).toHaveLength(4);
+    expect(a.byWindow[0]).toHaveProperty('combined');
+    expect(a.notCounted).toBeUndefined();
+    expect(a.today).toMatch(/Atlas can't tell what runs today\. .*ordinary weekday's/);
+    expect(a.todayElsewhere).toEqual([expect.stringContaining("Atlas can't tell what runs today")]);
+  });
+  it('one ordinary and one on its Sunday: the first one\'s day is counted, the other named with its day', async () => {
+    const a = await askFor(RUNS, SUNDAY);
     expect(a.routes).toHaveLength(2);
-    expect(a.todayElsewhere).toEqual([expect.stringMatching(/^Other Transit's timetable has no buses on Thursday, December 17\.$/)]);
+    expect(a.notCounted).toEqual(["On Thursday, December 17, Other Transit runs its Sunday timetable and this number is for a weekday, so its buses aren't in it."]);
+    alone(a, 'Fixture Transit');
+    const b = await askFor(SUNDAY, RUNS);
+    expect(b.day).toBe('Sunday');
+    expect(b.notCounted).toEqual([expect.stringMatching(/^On Thursday, December 17, Other Transit runs its weekday timetable and this number is for a Sunday, so its (buses|trips) aren't in it\.$/)]);
+  });
+  it('both on their Sunday: that day, with nobody left out', async () => {
+    const a = await askFor(SUNDAY, SUNDAY);
+    expect(a).toMatchObject({ day: 'Sunday' });
+    expect(a.notCounted).toBeUndefined();
+  });
+  it('one on a timetable of its own that date: left out', async () => {
+    const a = await askFor(RUNS, { day: 0, other: true });
+    expect(a.routes).toHaveLength(2);
+    expect(a.notCounted).toEqual(["Other Transit's timetable for Thursday, December 17 isn't its ordinary weekday one. Its buses aren't in this number."]);
+  });
+  it('both on the ordinary day: both counted, as one number', async () => {
+    const a = await askFor(RUNS, RUNS);
+    expect(a.routes).toHaveLength(4);
+    expect(a.byWindow[0]).toHaveProperty('combined');
+    expect([a.notCounted, a.oneAgencyNote, a.todayElsewhere]).toEqual([undefined, undefined, undefined]);
+  });
+  it('before 6 AM: one with no buses on the new date isn\'t in the new day\'s number', () => {
+    const a = countedToday(new Map([['fixture', { day: 'Weekday', service: null, morning: { kind: 'runs', date: '20261217', own: 'Weekday', day: 'Weekday', other: false, differs: [] } }], ['other', { morning: { kind: 'none', date: '20261217', own: 'Weekday' } }]]) as never, {} as never, 'morning', 'Weekday');
+    expect([...a.out.keys()]).toEqual(['other']);
   });
 });
 
@@ -74,4 +134,23 @@ it('the table is read again after a while, and a read that fails keeps the last 
   sent = new Error('not now');
   vi.setSystemTime(40 * 60_000);
   expect(await agencies()).toEqual(['kingston']);
+});
+
+it('compare_agencies "now": an entry of several feeds counts only the feeds whose day Atlas knows, and names the rest', async () => {
+  const feed = (slug: string) => ({ slug, name: slug === 'mta-bus-company' ? 'MTA Bus Company' : 'NYCT Bus Manhattan', region: 'New York', lastFeedExpiry: '20271231', parentAgency: 'mta-new-york' });
+  const meta = { shortName: '', parentAgency: 'MTA New York', timezone: 'America/New_York' }, known = { routes: [], patterns: [{ day: 0 }], dates: [0, 0, 0] };
+  const row = async (agencies: Record<string, unknown>) => {
+    data.useStore(memoryStore({ catalog: [feed('nyct-bus-manhattan'), feed('mta-bus-company')] as never, meta: { 'nyct-bus-manhattan': meta, 'mta-bus-company': meta } as never, index: [],
+      files: { 'nyct-bus-manhattan': [line('1')], 'mta-bus-company': [line('2')] } as never, serviceDates: { from: '20261216', days: 3, agencies } as never }));
+    return ((await handlers.compare_agencies({ agencies: ['MTA New York'], period: 'now', every: 20 })) as { agencies: Array<Record<string, unknown>> }).agencies[0];
+  };
+  const both = await row({ 'nyct-bus-manhattan': known, 'mta-bus-company': known });
+  expect([both.routesMeeting, both.notCounted]).toEqual([2, undefined]);
+  for (const [slug, left] of [['nyct-bus-manhattan', 'MTA Bus Company'], ['mta-bus-company', 'NYCT Bus Manhattan']] as const) {
+    const one = await row({ [slug]: known });
+    expect([one.routesMeeting, one.notCounted]).toEqual([1, [`Atlas can't tell what ${left} runs today, so its trips aren't in this number.`]]);
+  }
+  // None known: the ordinary weekday's count, with the answer's own line saying so.
+  const none = await row({});
+  expect([none.routesMeeting, none.notCounted]).toEqual([2, undefined]);
 });

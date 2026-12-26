@@ -607,6 +607,10 @@ export const MCP_ANSWER_NOTES = {
   /** CIV-7507 (Strategy, 2026-12-25): what today's date runs, said before any figure. `figures` is the day the figures given are for. */
   dateNoService: (who: string, vehicles: string, date: string) => `${who} has no ${vehicles} on ${dayOfDate(date)}.`,
   dateOtherDay: (who: string, date: string, day: DayType, own: DayType) => `On ${dayOfDate(date)}, ${who} runs its ${dayInSentence(day)} timetable, not its ordinary ${dayInSentence(own)} one.`,
+  leftOutUnknown: (who: string, vehicles: string) => `Atlas can't tell what ${who} runs today, so its ${vehicles} aren't in this number.`,
+  leftOutOtherDay: (who: string, vehicles: string, date: string, day: DayType, read: DayType) => `On ${dayOfDate(date)}, ${who} runs its ${dayInSentence(day)} timetable and this number is for a ${dayInSentence(read)}, so its ${vehicles} aren't in it.`,
+  leftOutToo: (vehicles: string) => `Its ${vehicles} aren't in this number.`,
+  onlyOneAgency: (who: string) => `These figures are ${who}'s alone, not the agencies' together. Name the agency left out, and why.`,
   dateDiffers: (who: string, date: string, own: DayType) => `${who}'s timetable for ${dayOfDate(date)} isn't its ordinary ${dayInSentence(own)} one.`,
   dateOrdinary: (date: string, own: DayType) => `${dayOfDate(date)} runs the ordinary ${dayInSentence(own)} timetable, by the dates in the agency's own file.`,
   dateUnknown: (who: string, s: { date: string; own: DayType; ended?: string; starts?: string; holiday?: true }) => `${s.holiday ? `${dayOfDate(s.date)} is a public holiday, but ${who}'s timetable lists its ordinary ${dayInSentence(s.own)} service` : s.ended ? `The timetable Atlas has for ${who} ended on ${longMonthDay(s.ended)}` : s.starts ? `The timetable Atlas has for ${who} starts on ${longMonthDay(s.starts)}` : `Atlas has not read which service ${who} runs on ${dayOfDate(s.date)}`}, so Atlas can't tell what runs today.`,

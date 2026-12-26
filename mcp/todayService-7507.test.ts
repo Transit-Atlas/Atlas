@@ -17,7 +17,7 @@ const files = { kingston: ['501', '4'].flatMap(r => [row(r, 'Weekday', 15), row(
 const catalog = [{ slug: 'kingston', name: 'Kingston Transit', region: 'Ontario', lastFeedExpiry: '20271231' }];
 const dates = (pattern: AgencyServiceDates['patterns'][number], more: Partial<AgencyServiceDates> = {}): ServiceDateTable =>
   ({ from: '20261224', days: 3, agencies: { kingston: { routes: [['501', ['501']], ['4', ['4']]], patterns: [pattern], dates: [0, 0, 0], ...more } } });
-const use = (serviceDates?: ServiceDateTable) => data.useStore(memoryStore({ catalog: catalog as never, meta: { kingston: { shortName: '', parentAgency: null, timezone: 'America/Toronto' } }, files: files as never, index: [], serviceDates }));
+const use = (serviceDates?: ServiceDateTable, more = {}) => data.useStore(Object.assign(memoryStore({ catalog: catalog as never, meta: { kingston: { shortName: '', parentAgency: null, timezone: 'America/Toronto' } }, files: files as never, index: [], serviceDates }), more));
 const ask = async (tool: string, args: Record<string, unknown> = {}) => (await handlers[tool]({ agency: 'Kingston Transit', ...args })) as Record<string, unknown> & { now?: { used: string; date?: string } };
 const route = (more = {}) => ask('route_frequency', { route: '501', from_time: 'now', ...more });
 
@@ -94,6 +94,11 @@ describe('"now" on a date with its own service', () => {
     expect((await route()).today).toMatch(/^The timetable Atlas has for Kingston Transit ended on December 20, so Atlas can't tell what runs today\. .*ordinary weekday's/);
     use();
     expect((await route()).today).toContain("so Atlas can't tell what runs today");
+  });
+  it('a table that can\'t be read is no table: the answer still comes, and says Atlas can\'t tell', async () => {
+    use(undefined, { serviceDates: async () => { throw new Error('not now'); } });
+    expect((await route()).today).toContain("so Atlas can't tell what runs today");
+    expect((await todayLine(catalog[0], 'Weekday')).today).toMatch(/^Atlas has not read which service Kingston Transit runs/);
   });
   it('before 6 AM on December 25 says the new date has no buses, and names no next service', async () => {
     process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-25T10:30:00Z') / 1000);

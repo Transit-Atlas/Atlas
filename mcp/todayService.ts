@@ -32,7 +32,8 @@ export const figuresAreTodays = (s: DateService): boolean => s.kind === 'runs' &
 
 export async function nowOf(a: Agency, ms = nowMs()): Promise<NowService> {
   const n = agencyNow(a, await data.timeZoneOf(a.slug), ms);
-  const table = (await data.currentStore().serviceDates?.()) ?? null;
+  // A table that couldn't be read is no table: the answer then says Atlas can't tell, instead of giving no warning or no answer.
+  const table = (await data.currentStore().serviceDates?.().catch(() => null)) ?? null;
   const on = (date: string) => heldOnHoliday(dateServiceOf(table, a.slug, date), ymd => isPublicHoliday(ymd, a.region));
   const dayOf = (s: DateService): DayType => (s.kind === 'runs' ? s.day : s.own);
   const service = on(n.date), day = dayOf(service);
@@ -86,6 +87,27 @@ export const outToday = (s: DateService, routeIds: readonly string[]): boolean =
 
 export const notRunning = (who: string, vehicles: string, s: Exclude<DateService, { kind: 'runs' }>) =>
   s.kind === 'unknown' ? MCP_ANSWER_NOTES.dateUnknown(who, s) : MCP_ANSWER_NOTES.dateNoService(`${who}'s timetable`, vehicles, s.date);
+
+/**
+ * Which agencies' buses go into one number for "now" (Strategy, 2026-12-26): those whose date runs the same day's timetable, the first such
+ * agency's. Any other is left out and named, since an app quotes the number and not the note beside it. Where none is known to run a
+ * day's timetable, the figures are the ordinary day's, labelled, for every agency but those with no buses at all.
+ */
+export function countedToday(nows: ReadonlyMap<string, NowService>, first: NowService, on: 'service' | 'morning' = 'service', asked?: DayType): { day: DayType; head: NowService; out: Map<string, DateService> } {
+  const all = [...nows].flatMap(([slug, n]) => (n[on] ? [{ slug, n, s: n[on] }] : []));
+  const dayRun = (s: DateService) => (s.kind === 'runs' && figuresAreTodays(s) ? s.day : null);
+  const day = asked ?? all.map(x => dayRun(x.s)).find(d => d != null) ?? first.day;
+  const known = all.some(x => dayRun(x.s) === day), noneRuns = all.every(x => x.s.kind === 'none');
+  const out = new Map(all.filter(x => (known ? dayRun(x.s) !== day : !noneRuns && x.s.kind === 'none')).map(x => [x.slug, x.s]));
+  return { day, head: all.find(x => !out.has(x.slug))?.n ?? first, out };
+}
+
+/** An agency left out of a "now" number for `read`, and why. */
+export const notCounted = (who: string, vehicles: string, s: DateService, read: DayType): string => {
+  const word = vehicles === 'vehicles' ? 'trips' : vehicles;
+  return s.kind === 'none' ? notRunning(who, word, s) : s.kind === 'unknown' ? MCP_ANSWER_NOTES.leftOutUnknown(who, word)
+    : s.other ? `${MCP_ANSWER_NOTES.dateDiffers(who, s.date, s.own)} ${MCP_ANSWER_NOTES.leftOutToo(word)}` : MCP_ANSWER_NOTES.leftOutOtherDay(who, word, s.date, s.day, read);
+};
 
 /**
  * From 2 to 6 AM, when "now" is still the day before's service: what the new date itself runs, where it isn't its ordinary day.

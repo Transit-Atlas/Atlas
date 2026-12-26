@@ -34,7 +34,7 @@ import { routesMeetingWithTimetable } from './timetableOnly';
 import { stopOwnTrips } from './stopOwnTrips';
 import { agencyGroupName, groupAgencies, groupHome, type AgencyGroup } from '../shared/agencyGroups';
 import { withShorterTripsNote, busesMapTier, withoutCredit, needAgency, needPeriod, mapLink, validThrough, SOURCE, windowNote, nowAt, nowBlock, nearSchedule, periodOrNow, windowOrNow, type Args, FIGURE_LABELS, scheduleEndsSoon, endedLongEntry, scheduleEnds, pageOf, cutList, stopIdNameNote, noExactRouteNameNote, estimatedTimesField, estimatedLinesShown } from './toolHelpers';
-import { figuresAreTodays, outToday, todayLine, todaySay, unsureToday } from './todayService';
+import { countedToday, figuresAreTodays, notCounted, outToday, todayLine, todaySay, unsureToday, type NowService } from './todayService';
 import { isNow, timeZoneText } from './nowClock';
 import { inRegionAndCountry, sameRegion } from './places';
 import { endedNotes, heldNote, listNotes, matchAgencies, noHitAnswer } from './listAgenciesSteps';
@@ -478,9 +478,11 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     if (isNow(p) && !first) throw inputError('Name the agencies to compare.');
     const { key, dayType: firstDay, now } = first ? await periodOrNow(first.members[0], p, d) : { key: needPeriod(p), dayType: data.parseDay(d), now: null };
     // CIV-7507: one day type is compared, so where the agencies' dates don't all run the same one, it is the ordinary day, and each says what it runs.
-    const rest = now ? await Promise.all([...new Map(found.flatMap(f => f.e.members).map(m => [m.slug, m])).values()].filter(m => m.slug !== first!.members[0].slug).map(m => nowAt(m).catch(() => null))) : [];
-    const dayType = now && d == null && rest.some(n => n && n.day !== firstDay) ? now.service.own : firstDay;
-    const others = rest.flatMap(n => (n && todaySay(n, dayType)) ?? []);
+    const rest = now ? await Promise.all([...new Map(found.flatMap(f => f.e.members).map(m => [m.slug, m])).values()].filter(m => m.slug !== first!.members[0].slug).map(async m => [m.slug, await nowAt(m)] as const)) : [];
+    const dayType = now && d == null && rest.some(([, n]) => n.day !== firstDay) ? now.service.own : firstDay;
+    // One entry can be several agencies' feeds added together: only the ones that run the day counted are in its number.
+    const nowOfSlug = new Map<string, NowService>(now ? [[first!.members[0].slug, now], ...rest] : []);
+    const others = rest.flatMap(([, n]) => todaySay(n, dayType) ?? []);
     const minutes = everyMinutes(n);
     // CIV-3208: a second day and part of the day to set against the first ("weekday to Sunday"), counted the same way.
     const vs = vd != null || vp != null ? { dayType: vd != null ? data.parseDay(vd) : dayType, key: vp != null ? needPeriod(vp) : key } : null;
@@ -508,14 +510,18 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       return { byRoutesMeeting: by(c => c.meeting.length), byShare: by(c => (c.running ? c.meeting.length / c.running : 0)), note: MCP_ANSWER_NOTES.rankHowToRead(ranked.length) };
     };
     const shareOf = shareOfDay;
-    const rows = await Promise.all([...byEntry.values()].map(async ({ e }) => {
+    const rows = await Promise.all([...byEntry.values()].map(async ({ e: whole }) => {
+      const mine = new Map(whole.members.flatMap(m => { const n = nowOfSlug.get(m.slug); return n && whole.members.length > 1 ? [[m.slug, n] as const] : []; }));
+      const { out } = mine.size ? countedToday(mine, [...mine.values()][0], 'service', dayType) : { out: new Map() };
+      const e = out.size ? { ...whole, members: whole.members.filter(m => !out.has(m.slug)) } : whole;
+      const gone = [...out].map(([slug, s]) => notCounted(mine.get(slug)!.who, 'trips', s, dayType));
       const res = await data.entryRoutesMeeting(e, dayType, key, minutes);
       const ends = e.members.map(m => validThrough(m)).filter((x): x is string => !!x).sort();
       const other = vs ? await data.entryRoutesMeeting(e, vs.dayType, vs.key, minutes) : null;
-      const place = placeAmong(e.members.map(m => m.slug));
+      const place = out.size ? null : placeAmong(e.members.map(m => m.slug));
       // Routes with no frequency for the whole part of the day, counted together: this answer has no list of its own for the part-period ones (#2077).
       const fewTrips = res.someTripsOnly.length + res.partOfPeriod.filter(f => !data.hasPeriodWait(f)).length;
-      return { slugs: e.members.map(m => m.slug), agency: e.name, routesOnDay: res.routesOnDay, routesRunningInPeriod: res.routesRunningInPeriod, ...(fewTrips ? { routesWithSomeTripsOnly: fewTrips } : {}), routesMeeting: res.meeting.length, share: shareOf(res.meeting.length, res.routesRunningInPeriod, dayType, key), ...(place ? { place } : {}), ...(other ? { vs: { routesOnDay: other.routesOnDay, routesRunningInPeriod: other.routesRunningInPeriod, routesMeeting: other.meeting.length, share: shareOf(other.meeting.length, other.routesRunningInPeriod, vs!.dayType, vs!.key), change: other.meeting.length - res.meeting.length,
+      return { slugs: e.members.map(m => m.slug), agency: e.name, ...(gone.length ? { notCounted: gone } : {}), routesOnDay: res.routesOnDay, routesRunningInPeriod: res.routesRunningInPeriod, ...(fewTrips ? { routesWithSomeTripsOnly: fewTrips } : {}), routesMeeting: res.meeting.length, share: shareOf(res.meeting.length, res.routesRunningInPeriod, dayType, key), ...(place ? { place } : {}), ...(other ? { vs: { routesOnDay: other.routesOnDay, routesRunningInPeriod: other.routesRunningInPeriod, routesMeeting: other.meeting.length, share: shareOf(other.meeting.length, other.routesRunningInPeriod, vs!.dayType, vs!.key), change: other.meeting.length - res.meeting.length,
         // #1409 (CIV-4538): which routes stay, so an answer never infers it from the two counts (Brampton: only 502).
         ...vsRouteLists(res.meeting, other.meeting, r => routeName(e, r.route, r.longName)) } } : {}), scheduleValidThrough: ends[0] ?? null };
     }));
