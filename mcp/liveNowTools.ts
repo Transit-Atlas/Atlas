@@ -43,7 +43,7 @@ import { networkCountAnswer, networkCountFrom } from '../shared/liveNetworkCount
 import { fleetNetworkText } from '../shared/studioWording';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
-import { PRODUCT_NAMES } from '../shared/pageNames';
+import { PRODUCT_NAMES, STUDIO_FLEET_PAGE } from '../shared/pageNames';
 import { livePaceSec } from '../shared/rules/live';
 import { joinList } from '../shared/overflowText';
 import { inputError } from '../shared/mcpInputError';
@@ -60,8 +60,8 @@ const WENT_PAST_MEANING = "Stops a vehicle was seen before and after, but not pa
 const NOW_MEANING = {
   gap: 'A gap is the time between two vehicles passing the same stop, whichever branch they run.',
   readingSummary: "Each direction's counts now, ahead of the detail: the vehicles on it, how many are standing, and how many bunched, gapped and none-seen stretches it has. Give every direction's counts, and name each stretch counted by its stops (the direction's own lists below).",
-  bunchedNow: `Stretches of stops where the last two vehicles passed within the bunched cut-off, the later one in the last ${NOW_RECENT_MIN} minutes; minutes is the closest pair, minAgo when the later one passed.`,
-  gappedNow: 'Stretches of stops where the time since the last vehicle seen there is longer than the gapped cut-off; minutes is the longest wait so far.',
+  bunchedNow: `Stretches of stops where the last two vehicles passed within the bunched cutoff, the later one in the last ${NOW_RECENT_MIN} minutes; minutes is the closest pair, minAgo when the later one passed.`,
+  gappedNow: 'Stretches of stops where the time since the last vehicle seen there is longer than the gapped cutoff; minutes is the longest wait so far.',
   noneSeen: `Stops where the route is scheduled now but no vehicle was seen passing in the whole ${NOW_WINDOW_MIN} minutes: either none ran there, or vehicles ran another way (a diversion). Say both are possible; don't call it a gap.`,
   longestWait: 'The stop with the longest time since the last vehicle seen there.',
   stopsInOrder: "Each direction's stops in order along its main pattern (the one most trips run), first to the last listed stop: use it to say whether a stop is before or after a bunched or gapped stretch. Where a direction has continuesTo, its stopsInOrder list stops short there: the route continues to that stop, and the stops between the last listed stop and it are not listed. otherPatterns counts its branches and short turns, which share most of these stops.",
@@ -386,11 +386,11 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       ...(m.at.length > sides.length ? { stopsNotRead: MCP_ANSWER_NOTES.stopsNotRead(m.at.length - sides.length, STOP_NOW_MAX_SIDES) } : {}),
       definitions: {
         arrivals: `The agency's own live predictions for when each vehicle reaches this stop in the next hour, as ${PRODUCT_NAMES.live}'s stop card shows them (inMin from now, at the agency's local time). Predictions, not guarantees.`,
-        gapsMin: 'The minutes between one predicted arrival and the next on the same route at this stop. kind: bunched under the bunched cut-off, gapped over the gapped cut-off times the scheduled gap at this stop, else even. Where the stop has no scheduled gap, only a bunched gap has a kind.',
+        gapsMin: 'The minutes between one predicted arrival and the next on the same route at this stop. kind: bunched under the bunched cutoff, gapped over the gapped cutoff times the scheduled gap at this stop, else even. Where the stop has no scheduled gap, only a bunched gap has a kind.',
         bunched: bunchedText(cutoffs.bunchedWithinMin),
         gapped: gappedText(cutoffs.gappedFactor),
         sides: 'One entry per stop of this name (each side of the street or platform); towards says which way each route goes from it.',
-        ...(custom.length ? { cutoffs: 'Bunched and gapped here use the cut-offs asked for; say so beside each figure.' } : {}),
+        ...(custom.length ? { cutoffs: 'Bunched and gapped here use the cutoffs asked for; say so beside each figure.' } : {}),
       },
       note: MCP_ANSWER_NOTES.stopNowReading,
       source: `The agency's live trip predictions, read by ${PRODUCT_NAMES.live}.`,
@@ -421,8 +421,8 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
       inServiceNow: count.onTrip,
       ...(count.noTrip != null ? { notOnATrip: count.noTrip, ...(count.atGarage != null ? { ofThemAtGarages: count.atGarage } : {}) } : {}),
       definitions: {
-        inServiceNow: `"${words.inServiceNow}" in Studio Fleet: vehicles reporting a position on a trip, across the agency's whole network, in the recorder's latest reading.`,
-        ...(count.noTrip != null ? { notOnATrip: `"${words.notOnTrip}" in Studio Fleet: vehicles reporting a position with no trip (at a garage, deadheading, out of service); not counted as in service.` } : {}),
+        inServiceNow: `"${words.inServiceNow}" on ${STUDIO_FLEET_PAGE}: vehicles reporting a position on a trip, across the agency's whole network, in the recorder's latest reading.`,
+        ...(count.noTrip != null ? { notOnATrip: `"${words.notOnTrip}" on ${STUDIO_FLEET_PAGE}: vehicles reporting a position with no trip (at a garage, deadheading, out of service); not counted as in service.` } : {}),
         ...(count.atGarage != null ? { ofThemAtGarages: 'Of the vehicles not on a trip, those standing in a group at one spot, as at a garage.' } : {}),
       },
       note: MCP_ANSWER_NOTES.vehiclesNowReading,
@@ -538,7 +538,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
         scheduledGapMin: "The gap scheduled at that stop in this part of the day, so it can differ from stop to stop and from route_frequency's one figure for the route (its typical wait). Give route_frequency's figure as how often the route runs and these as the gaps at each stop; they are not two answers to the same question.",
         ...NOW_MEANING,
         ...(r.directions.some(d => d.wentPastNow.length) ? { wentPastNow: WENT_PAST_MEANING } : {}),
-        ...(custom.length ? { cutoffs: 'Bunched and gapped here use the cut-offs asked for; say so beside each figure.' } : {}),
+        ...(custom.length ? { cutoffs: 'Bunched and gapped here use the cutoffs asked for; say so beside each figure.' } : {}),
       },
       note: MCP_ANSWER_NOTES.routeNowReading,
     };

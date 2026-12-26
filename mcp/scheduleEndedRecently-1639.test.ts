@@ -4,7 +4,7 @@ import { endedRecentlyIso, scheduleEndsSoon, scheduleEndedNote } from './toolHel
 // CIV-5280 (Atlas-Internal#1639): NFTA's schedule ended 2026-12-05 and compare_agencies gave its row with no word of it.
 describe('a schedule ended under 90 days ago says so in every answer (CIV-5280)', () => {
   const today = '2026-12-13';
-  it('ended under 90 days ago: ended, but not past the 90-day cut-off; current and long-ended ones are not', () => {
+  it('ended under 90 days ago: ended, but not past the 90-day cutoff; current and long-ended ones are not', () => {
     expect(endedRecentlyIso('2026-12-05', today)).toBe(true);
     expect(endedRecentlyIso('2026-12-13', today)).toBe(false);
     expect(endedRecentlyIso('2027-01-02', today)).toBe(false);

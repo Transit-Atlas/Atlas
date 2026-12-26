@@ -84,6 +84,9 @@ export const PAGE_NAMES = {
   mcp: MCP_SHORT_NAME,
 } as const;
 
+/** CIV-7412 (wording picks, 2026-12-11): Studio's Fleet page as every MCP note and tool description names it. */
+export const STUDIO_FLEET_PAGE = `${PRODUCT_NAMES.studio}'s ${PAGE_NAMES.studioVehicles} page`;
+
 /** Map features' names, for card and help text that names them (CIV-4304): the same words as their buttons and tags. */
 export const FEATURE_NAMES = {
   compare: 'Compare',

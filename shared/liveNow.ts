@@ -6,7 +6,7 @@
  * Gaps are observed at stops, as Live's weekly figures count them (shared/bunching.ts): the time between two vehicles
  * passing the same stop, whichever branch or trip they run. Each stop is judged against its own scheduled gap for the
  * period, Atlas's published figure for that stop (stopPeriodHeadways: both branches together on a shared stretch).
- * Bunched and gapped use the shared cut-offs (shared/liveCutoffs.ts), standard unless a planner sets their own.
+ * Bunched and gapped use the shared cutoffs (shared/liveCutoffs.ts), standard unless a planner sets their own.
  *
  * Pure: the caller passes the snapshots and the route's patterns (nowDirections builds them from the route's rows).
  */
@@ -23,7 +23,7 @@ import { round3, roundTenth } from './liveFormat.js';
 
 /** How far back a "right now" answer looks for vehicles passing stops. */
 export const NOW_WINDOW_MIN = LIVE_NOW_WINDOW_MIN;
-/** Bunched "now" means the last two vehicles at a stop passed within the cut-off, the later one at most this long ago. */
+/** Bunched "now" means the last two vehicles at a stop passed within the cutoff, the later one at most this long ago. */
 export const NOW_RECENT_MIN = LIVE_MOVED_WITHIN_SEC / 60;
 /** The line is drawn through its stops, so a vehicle between two stops on a curve sits a little off it. */
 const NOW_MAX_OFF_LINE_M = LIVE_PLACE_ON_STOP_LINE_MAX_M;
@@ -74,11 +74,11 @@ export interface NowDirectionFigures {
     /** CIV-5162 (#1593): the line's stops between that last stop and the map's next stop, which it wasn't seen passing. */
     stopsNotSeenPassed?: number;
   }>;
-  /** Where the last two vehicles passed within the bunched cut-off, the later one in the last NOW_RECENT_MIN minutes. */
+  /** Where the last two vehicles passed within the bunched cutoff, the later one in the last NOW_RECENT_MIN minutes. */
   bunchedNow: NowStretch[];
   /**
    * CIV-3735: the closest the last two vehicles passed any stop, the later one in the last NOW_RECENT_MIN minutes (minutes,
-   * rounded down as bunchedNow's are). bunchedNow is non-empty exactly when this is under the bunched cut-off.
+   * rounded down as bunchedNow's are). bunchedNow is non-empty exactly when this is under the bunched cutoff.
    */
   closestNow: { stop: string; minutes: number; seconds: number } | null;
   /** Where riders have waited more than the gapped factor times the scheduled gap since the last vehicle seen there. */
@@ -113,7 +113,7 @@ export interface RouteNow {
 }
 
 
-/** A gap's kind at the cut-offs: bunched under the bunched cut-off, gapped over the factor times the scheduled gap. */
+/** A gap's kind at the cutoffs: bunched under the bunched cutoff, gapped over the factor times the scheduled gap. */
 export function gapKind(gapSec: number, scheduledGapMin: number | null, c: Cutoffs): GapKind {
   // CIV-3735: the weekly figures' own verdict (shared/bunching.ts), so "right now" and the week can't drift apart.
   return stopGapKind(gapSec, scheduledGapMin == null ? null : scheduledGapMin * 60, c);
@@ -337,7 +337,7 @@ export function routeNow(input: {
       if (recentPair && (!closest || last! - prev! < closest.seconds)) closest = { stop: s.name, seconds: last! - prev! };
       const bunchedNow = recentPair && gapKind(last! - prev!, s.scheduledGapMin, c) === 'bunched';
       now.set(s.stopId, {
-        // Rounded down, so a gap just under the cut-off never reads as the cut-off itself ("2 min" for 1.97).
+        // Rounded down, so a gap just under the cutoff never reads as the cutoff itself ("2 min" for 1.97).
         bunchedMin: bunchedNow ? Math.floor(((last! - prev!) / 60) * 10) / 10 : null, minAgo: bunchedNow ? roundTenth((input.nowSec - last!) / 60) : null,
         waitMin: roundTenth((input.nowSec - (last ?? from)) / 60), atLeast: last == null, scheduledGapMin: s.scheduledGapMin,
         wentPast: (past.get(s.stopId) ?? -Infinity) > (last ?? -Infinity),
@@ -373,7 +373,7 @@ export function routeNow(input: {
       .map(({ fromStop, toStop, stops, stopNames, scheduledGapMin }) => ({ fromStop, toStop, stops, stopNames, scheduledGapMin }));
     const wentPastNow = stretches(x => x.wentPast, run => ({ ...ends(run), minutes: 0, scheduledGapMin: null }))
       .map(({ fromStop, toStop, stops, stopNames }) => ({ fromStop, toStop, stops, stopNames }));
-    // CIV-5277 (Atlas-Internal#1636): a wait since the last vehicle that is already over the gapped cut-off (gappedNow) is a
+    // CIV-5277 (Atlas-Internal#1636): a wait since the last vehicle that is already over the gapped cutoff (gappedNow) is a
     // gapped gap however it ends, so the half hour counts it: TTC 7 read gappedShare 0 beside a 20-minute wait on a 10-minute
     // schedule, as only gaps a second vehicle had closed were counted.
     for (const x of now.values()) if (isGapped(x)) { n++; gapped++; }
