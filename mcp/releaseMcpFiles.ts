@@ -251,10 +251,7 @@ const say = (p: Awaited<ReturnType<typeof plan>>) => {
   Object.assign(report, { writes: p.send.length + 1, writesBefore: files.length, reusedGroups: groups, reusedFiles: reused, noReuse: p.why });
   return `${p.send.length + 1} of ${files.length} MCP files to write (the manifest included); ${reused} files in ${groups} groups served from earlier releases, ${p.kept - reused} already in ${prefix}/ as built.${p.why ? ` No reuse: ${p.why}.` : ''}`;
 };
-if (buildOnly) {
-  writeFileSync(builtMcpFile, JSON.stringify({ releaseId, missing: missing.sort(), unpackedCount } satisfies BuiltMcp));
-  console.log(`Built ${files.length} MCP files (${report.megabytes} MB) for ${releaseId}; nothing uploaded. Upload them with --upload-built.`);
-} else if (dryRun) {
+if (dryRun) {
   console.log(`Dry run: ${files.length} MCP files (${report.megabytes} MB) built for ${releaseId}; would upload to ${prefix}/. Nothing uploaded.`);
   // CIV-6370 fix 3: the object count with packs against the count without them.
   report.unpackedFiles = unpackedCount;
@@ -268,6 +265,9 @@ if (buildOnly) {
   } catch (e) { console.log(`Dry run: no write count (${(e as Error).message}).`); }
   writeFileSync(join(work, 'report.json'), JSON.stringify(report, null, 2));
   console.log(`Dry run: ${files.length} files, ${bytes} bytes. Keys:\n${files.map(f => `  ${prefix}/${f}`).join('\n')}`);
+} else if (buildOnly) {
+  writeFileSync(builtMcpFile, JSON.stringify({ releaseId, missing: missing.sort(), unpackedCount } satisfies BuiltMcp));
+  console.log(`Built ${files.length} MCP files (${report.megabytes} MB) for ${releaseId}; nothing uploaded. Upload them with --upload-built.`);
 } else {
   const p = await plan();
   console.log(say(p));
