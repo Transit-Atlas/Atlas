@@ -42,9 +42,6 @@ export interface JoinSplitTripsResult {
   leftAtStop: Record<string, number>;
 }
 
-/** Beyond this the bus has been round again: its next trip from the stop is another run, not the other half of this one. */
-const LEFT_APART_MAX_SECONDS = 90 * 60;
-
 type StopTime = GtfsData['stopTimes'][number];
 
 const secondsOf = (time: string | undefined): number | null => {
@@ -97,22 +94,24 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>, w
       byRoute[t.route_id] = (byRoute[t.route_id] ?? 0) + 1;
     }
   }
-  // A trip still ending at one of those stops though the block's next trip goes on from there the same way.
+  // A trip still ending at one of those stops though the very next trip of its block goes on from there the same way.
   const leftAtStop: Record<string, number> = {};
-  const onward = new Map<string, number[]>();
-  const placeKey = (t: GtfsData['trips'][number], stopId: string) => [t.service_id, t.block_id, t.route_id, t.direction_id ?? '', stopId].join('\u0000');
-  for (const [id, t] of candidates) {
-    const first = absorbedInto.has(id) ? undefined : rows.get(id)?.[0];
-    if (!first || !waitAt(t.route_id, first.stop_id)) continue;
-    const key = placeKey(t, first.stop_id);
-    (onward.get(key) ?? onward.set(key, []).get(key)!).push(secondsOf(first.departure_time || first.arrival_time) ?? -1);
-  }
-  for (const [id, t] of candidates) {
-    const own = absorbedInto.has(id) ? undefined : merged.get(id) ?? rows.get(id);
-    const last = own?.[own.length - 1];
-    if (!last || !waitAt(t.route_id, last.stop_id)) continue;
-    const arrives = secondsOf(last.arrival_time || last.departure_time) ?? Infinity;
-    if (onward.get(placeKey(t, last.stop_id))?.some(leaves => leaves >= arrives && leaves - arrives <= LEFT_APART_MAX_SECONDS)) leftAtStop[t.route_id] = (leftAtStop[t.route_id] ?? 0) + 1;
+  if (waits.length) {
+    const blocks = new Map<string, { t: GtfsData['trips'][number]; own: StopTime[]; leaves: number }[]>();
+    for (const [id, t] of candidates) {
+      const own = absorbedInto.has(id) ? undefined : merged.get(id) ?? rows.get(id), leaves = own?.length ? secondsOf(own[0].departure_time || own[0].arrival_time) : null;
+      if (!own || leaves == null) continue;
+      const key = [t.service_id, t.block_id].join('\u0000');
+      (blocks.get(key) ?? blocks.set(key, []).get(key)!).push({ t, own, leaves });
+    }
+    for (const list of blocks.values()) {
+      list.sort((a, b) => a.leaves - b.leaves);
+      list.forEach(({ t, own }, i) => {
+        const next = list[i + 1], stop = own[own.length - 1].stop_id;
+        if (!next || !waitAt(t.route_id, stop) || next.own[0].stop_id !== stop || next.t.route_id !== t.route_id || (next.t.direction_id ?? '') !== (t.direction_id ?? '')) return;
+        leftAtStop[t.route_id] = (leftAtStop[t.route_id] ?? 0) + 1;
+      });
+    }
   }
   if (!absorbedInto.size) return { gtfs, joined: 0, byRoute: {}, leftAtStop };
 

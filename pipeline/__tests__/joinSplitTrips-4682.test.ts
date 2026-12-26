@@ -150,8 +150,8 @@ describe('split trips joined back into one run (CIV-4682)', () => {
 
   it('a trip that simply ends at that stop is not reported as left apart (CIV-7642)', () => {
     const ends = joinSplitTrips(feed([toT3('52')]), both, ttcWaits);
-    const hoursLater = joinSplitTrips(feed([toT3('52'), onward('52', '10:30:00')]), both, ttcWaits);
+    const roundAgain = joinSplitTrips(feed([toT3('52'), { id: 'back', route: '52', dir: '0', stops: [['T3', '08:40:00'], ['T1', '08:44:00']] }, onward('52', '10:30:00')]), both, ttcWaits);
     const otherBus = joinSplitTrips(feed([toT3('52'), { ...onward('52', '08:34:00'), block: 'b2' }]), both, ttcWaits);
-    for (const r of [ends, hoursLater, otherBus]) expect(r.leftAtStop).toEqual({});
+    for (const r of [ends, roundAgain, otherBus]) expect(r.leftAtStop).toEqual({});
   });
 });
