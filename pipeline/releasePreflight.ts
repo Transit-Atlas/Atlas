@@ -4,6 +4,9 @@
  * The publish step used to be the first to ask, after about 51,000 files had gone up: three releases on December 21 and 22,
  * 2026 were refused there and their uploads were never used. publish-data-release.ts still asks everything again on the
  * uploaded files, because the live release or the live code may have changed since.
+ *
+ * Only a clear refusal stops the run. When the live site or the hosted MCP can't be read, it warns and the upload goes ahead: publish
+ * asks again, and a release that is up can be published later without the hours-long rebuild (publish-built-release.yml, CIV-4641).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,9 +38,23 @@ export interface PreflightInput {
   indexAgencies: Array<Record<string, unknown>>;
 }
 
+/** A release publish would refuse, as opposed to a check that couldn't be made. */
+class ReleaseRefused extends Error {}
+
 /** Throws, saying why, when publish-data-release would refuse this release. Uploads nothing. */
-export async function releasePreflight({ manifest, agencyDir, argv, indexAgencies }: PreflightInput): Promise<void> {
-  const refuse = (why: string): never => { throw new Error(`Nothing uploaded: publish would refuse ${manifest.releaseId}: ${why}`); };
+export async function releasePreflight(input: PreflightInput): Promise<void> {
+  const refuse = (why: string): never => { throw new ReleaseRefused(`Nothing uploaded: publish would refuse ${input.manifest.releaseId}: ${why}`); };
+  const overrides = checkOwnFiles(input, refuse);
+  try {
+    await checkAgainstLive(input, overrides, refuse);
+  } catch (err) {
+    if (err instanceof ReleaseRefused) throw err;
+    console.log(`::warning::The release check before the upload couldn't finish (${err instanceof Error ? err.message : err}). Uploading anyway: publish makes the same check.`);
+  }
+}
+
+/** What needs nothing but the build: the reviewed holds, the manifest and the files every public agency must have. */
+function checkOwnFiles({ manifest, agencyDir, argv, indexAgencies }: PreflightInput, refuse: (why: string) => never): ReturnType<typeof gateOverridesForRun> {
   // The same reviewed holds publish takes: --allow, and config/gate-approvals.json.
   const overrides = gateOverridesForRun(argv);
   const overrideErrors = [...overrides.errors, ...unknownOverrideSlugs(overrides, indexAgencies.map(a => String(a.slug)))];
@@ -52,6 +69,11 @@ export async function releasePreflight({ manifest, agencyDir, argv, indexAgencie
     if (missing.length) refuse(`${missing.length} public agencies have no ${what} file in it: ${missing.join(', ')}.`);
   }
 
+  return overrides;
+}
+
+/** What needs the live release and the live code. Throws anything but a refusal when they can't be read. */
+async function checkAgainstLive({ manifest, agencyDir, indexAgencies }: PreflightInput, overrides: ReturnType<typeof gateOverridesForRun>, refuse: (why: string) => never): Promise<void> {
   const base = R2_PUBLIC_URL.replace(/\/$/, '');
   const getPublic = publicBucketGetter(base);
   const pointer = await getPublic(`${RELEASE_POINTER_KEY}?v=${Date.now().toString(36)}`);
@@ -68,6 +90,7 @@ export async function releasePreflight({ manifest, agencyDir, argv, indexAgencie
   }, undefined, Number(process.env.ATLAS_MCP_HEALTH_RETRY_MS ?? MCP_HEALTH_RETRY_MS));
   const liveCodeError = liveCodePublishError(manifest, health, { releaseId: manifest.releaseId }, unreachable);
   if (liveCodeError?.includes(WAITS_FOR_DEPLOY)) console.log(`::warning::This release will wait for the next daily deploy: ${liveCodeError}`);
+  else if (liveCodeError && health == null) console.log(`::warning::Uploading anyway, publish asks again: ${liveCodeError}`);
   else if (liveCodeError) refuse(liveCodeError);
 
   const { kept, blocked } = await runReleaseGate({

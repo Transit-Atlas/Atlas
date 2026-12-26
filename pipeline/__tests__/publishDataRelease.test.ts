@@ -400,11 +400,30 @@ describe('releasePreflight, before the upload', () => {
     await expect(preflight(['--allow', 'nowhere:drop'])).rejects.toThrow(/nowhere:drop: unknown agency/);
   });
 
-  it('refuses when the live release is as new, or the hosted MCP gives no answer', async () => {
-    mcpHealth = null;
-    await expect(preflight()).rejects.toThrow(/Nothing uploaded: .*\/health was unreachable/);
+  it('refuses when the live release is as new', async () => {
     bucket.set('atlas/release.json', JSON.stringify({ ...manifest, releaseId: 'release-live1' }));
-    await expect(preflight()).rejects.toThrow(/same age or newer/);
+    await expect(preflight()).rejects.toThrow(/Nothing uploaded: .*same age or newer/);
+  });
+
+  it('warns and goes on when the hosted MCP gives no answer, and still refuses a blocked release', async () => {
+    mcpHealth = null;
+    const said = vi.spyOn(console, 'log');
+    await preflight();
+    expect(said.mock.calls.flat().join('\n')).toMatch(/::warning::Uploading anyway, publish asks again: .*\/health was unreachable/);
+    loseBeta();
+    await expect(preflight()).rejects.toThrow(/blocked beta/);
+  });
+
+  it.each(['atlas/release.json', 'atlas/beta.json'])('warns and goes on when %s cannot be read', async key => {
+    const real = globalThis.fetch as unknown as (input: string, init?: object) => Promise<Response>;
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: object) => {
+      if (String(input).includes(`/${key}`)) throw new TypeError('fetch failed');
+      return real(input, init);
+    }));
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void) => { queueMicrotask(fn); return 0; }) as unknown as typeof setTimeout);
+    const said = vi.spyOn(console, 'log');
+    await preflight();
+    expect(said.mock.calls.flat().join('\n')).toMatch(/::warning::The release check before the upload couldn't finish \(Could not read .*fetch failed/);
   });
 
   it('still uploads a release that only waits for the daily deploy, which publishes it (CIV-4641)', async () => {
