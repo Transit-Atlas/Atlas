@@ -22,7 +22,7 @@ import { tallyDepartures } from '../shared/combinedService.js';
 import { parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
 import { isRailRoute } from './routeMode.js';
 import { boardsAt } from './stopEligibility.js';
-import { isSingleTripWindow, isStretchedBlockTrip, frequencyDepartureCounts, expandTripFrequencyOffsets, dropCoincidentTemplateDepartures, windowsRepeatedByTimetable, findChainedTripEnds, firstVisitStopTimes } from './frequencyTemplates.js';
+import { isStretchedBlockTrip, frequencyDepartureCounts, frequencyStarts, findChainedTripEnds, firstVisitStopTimes } from './frequencyTemplates.js';
 import type { TripVisit } from './tripSets.js';
 import { routeGroupName } from './terminalReadings.js';
 import type { TripStartEntry } from './fullRouteBoardings.js';
@@ -579,7 +579,6 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
 
 export type FrequencyExpansionContext = StopDepIndex & {
   gtfs: GtfsData;
-  tripById: ReadonlyMap<string, NonNullable<GtfsData['trips']>[number]>;
   childToParent: ReadonlyMap<string, string>;
   sharedMemberKey: MemberKey;
   rushMemberKey: MemberKey;
@@ -590,7 +589,7 @@ export type FrequencyExpansionContext = StopDepIndex & {
 
 export function runFrequencyExpansion(ctx: FrequencyExpansionContext) {
   const {
-    gtfs, tripById, childToParent, sharedMemberKey, rushMemberKey, readOnlyMemberKey, addTripStart,
+    gtfs, childToParent, sharedMemberKey, rushMemberKey, readOnlyMemberKey, addTripStart,
     tripGroupByTripId, serviceIdMaxMinute, stopDepsByGroup, stopDepsByHeadsignGroup, stopDepsByShapeGroup, stopDepsByShapeRoute, departureTwin, markLeaves, markBoardable,
     stopDepsByGroupNight, mondayMorningByGroup, mondayServiceIds, addStretchVisit, stopDepsByHeadsignGroupNight,
     stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember,
@@ -663,95 +662,52 @@ export function runFrequencyExpansion(ctx: FrequencyExpansionContext) {
       .sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence))
       .map(st => st.stop_id)
       .join('>');
-  const scheduleKey = (trip: { trip_id: string; route_id: string; service_id: string; direction_id?: string | number | null }) =>
-    `${trip.route_id}::${trip.service_id}::${String(trip.direction_id ?? '')}::${stopPatternByTripId(trip.trip_id)}`;
-  type FrequencyTemplate = { tripId: string; first: number; tripSpan: number | undefined; windows: FrequencyWindow[]; offsets: number[]; departures: number };
-  const templatesByKey = new Map<string, FrequencyTemplate[]>();
-  for (const [tripId, windows] of frequencyRowsByTripId) {
-    const first = firstDepartureByTripId.get(tripId);
-    const trip = tripById.get(tripId);
-    if (first === undefined || !trip) continue;
-    const last = lastDepartureByTripId.get(tripId);
-    const tripSpan = last === undefined ? undefined : last - first;
-    const offsets = expandTripFrequencyOffsets(first, windows, tripSpan);
-    const key = scheduleKey(trip);
-    const list = templatesByKey.get(key) ?? [];
-    list.push({ tripId, first, tripSpan, windows, offsets, departures: offsets.length });
-    templatesByKey.set(key, list);
-  }
-  const scheduledStartsByKey = new Map<string, number[]>();
-  if (templatesByKey.size > 0) {
-    const templateRoutes = new Set([...frequencyRowsByTripId.keys()].map(tripId => tripById.get(tripId)?.route_id));
-    for (const trip of gtfs.trips ?? []) {
-      if (frequencyRowsByTripId.has(trip.trip_id) || !templateRoutes.has(trip.route_id)) continue;
-      const key = scheduleKey(trip);
-      if (!templatesByKey.has(key)) continue;
-      const first = firstDepartureByTripId.get(trip.trip_id);
-      if (first === undefined) continue;
-      const starts = scheduledStartsByKey.get(key) ?? [];
-      starts.push(first);
-      scheduledStartsByKey.set(key, starts);
-    }
-  }
-  for (const [key, templates] of templatesByKey) {
-    // A single-trip row (#702) is a trip, not a template, so it never repeats
-    // the timetable: cue-bus TL-2's 05:50-06:21 row holds the 06:00 timetable
-    // start but is its own 05:50 departure. Its literal stop_times no longer
-    // stand in for it (#721), so dropping it would lose a real trip.
-    const repeated = windowsRepeatedByTimetable(
-      templates.map(template => ({ ...template, windows: template.windows.filter(window => !isSingleTripWindow(window, template.tripSpan, template.windows.length)) })),
-      scheduledStartsByKey.get(key) ?? [],
-    );
-    const distinctOffsets = dropCoincidentTemplateDepartures(templates);
-    for (const [index, { tripId, first, windows }] of templates.entries()) {
-      const allOffsets = distinctOffsets[index];
-      const tripStops = stopTimesByTripId.get(tripId);
-      const groups = tripGroupByTripId.get(tripId);
-      const droppedWindows = windows.filter(window => repeated.has(window));
-      // Departures inside a window the timetable already lists are counted by
-      // the stop_times pass; every other window keeps its generated service.
-      const offsets = droppedWindows.length === 0
-        ? allOffsets
-        : allOffsets.filter(offset => !droppedWindows.some(window => first + offset >= window.start && first + offset < window.end));
-      if (!tripStops || !groups || offsets.length === 0) continue;
-      // Every visit marks the stop boardable, not only the first counted one, as the stop_times pass does
-      // (CIV-224): a loop terminal whose first-listed visit is drop-off only still boards on the other.
-      for (const st of tripStops) {
-        if (!boardsAt(st)) continue;
-        const parentId = childToParent.get(st.stop_id);
-        for (const grp of groups) {
-          if (!grp.shapeId || !grp.inShape) continue;
-          markBoardable(`${grp.shapeId}::${grp.dayType}`, st.stop_id);
-          if (parentId) markBoardable(`${grp.shapeId}::${grp.dayType}`, parentId);
-        }
+  // The rows as departures, without those that repeat the feed's own listed trips or each other (#711): the one reading every counter shares (CIV-7659).
+  const startsByTripId = frequencyStarts(gtfs.trips ?? [], frequencyRowsByTripId, {
+    first: tripId => firstDepartureByTripId.get(tripId), last: tripId => lastDepartureByTripId.get(tripId), stopPattern: stopPatternByTripId,
+  });
+  for (const [tripId, { first, offsets }] of startsByTripId) {
+    const windows = frequencyRowsByTripId.get(tripId)!;
+    const tripStops = stopTimesByTripId.get(tripId);
+    const groups = tripGroupByTripId.get(tripId);
+    if (!tripStops || !groups || offsets.length === 0) continue;
+    // Every visit marks the stop boardable, not only the first counted one, as the stop_times pass does
+    // (CIV-224): a loop terminal whose first-listed visit is drop-off only still boards on the other.
+    for (const st of tripStops) {
+      if (!boardsAt(st)) continue;
+      const parentId = childToParent.get(st.stop_id);
+      for (const grp of groups) {
+        if (!grp.shapeId || !grp.inShape) continue;
+        markBoardable(`${grp.shapeId}::${grp.dayType}`, st.stop_id);
+        if (parentId) markBoardable(`${grp.shapeId}::${grp.dayType}`, parentId);
       }
-      const visits = firstVisitStopTimes(tripStops);
-      const stretched = isStretchedBlockTrip(tripStops, windows);
-      for (const offset of offsets) {
-        // Count each station once per trip as well: a trip that serves two
-        // platforms of one parent station adds one departure to the station.
-        const seenParents = new Set<string>();
-        for (const st of visits) {
-          const literal = t2m(st.departure_time || st.arrival_time);
-          if (literal === null) continue;
-          // A stretched block's literal times are not run-time offsets: every
-          // timed stop gets the generated start itself (run time unknown).
-          const base = stretched ? first : literal;
-          const mins = base + offset;
-          const parentId = childToParent.get(st.stop_id);
-          const countParent = parentId !== undefined && !seenParents.has(parentId);
-          if (parentId) seenParents.add(parentId);
-          for (const grp of groups) {
-            const pickupAllowed = boardsAt(st);
-            addFrequencyDeparture(grp, st.stop_id, mins, pickupAllowed, pickupAllowed && !endsTripAt(tripId, st.stop_sequence, st.stop_id, childToParent));
-            if (st === visits[0]) addTripStart(grp, mins, tripId);
-            if (grp.inGroup) {
-              const night = mins < SERVICE_DAY_CUTOFF_MIN && (serviceIdMaxMinute.get(grp.serviceId) ?? Infinity) < SERVICE_DAY_CUTOFF_MIN;
-              addStretchVisit(`${grp.shortName}::${grp.dirId}::${grp.dayType}`, `${tripId}@${offset}`, { stopId: st.stop_id, minutes: mins, seq: Number(st.stop_sequence), overnightOnly: night || undefined, final: isTripFinalStop(tripId, st.stop_sequence) || undefined }, grp.headsign);
-            }
-            if (countParent) addFrequencyDeparture(grp, parentId!, mins, pickupAllowed, pickupAllowed && !endsTripAt(tripId, st.stop_sequence, parentId!, childToParent));
-            else if (parentId && pickupAllowed && grp.shapeId && grp.inShape) markBoardable(`${grp.shapeId}::${grp.dayType}`, parentId);
+    }
+    const visits = firstVisitStopTimes(tripStops);
+    const stretched = isStretchedBlockTrip(tripStops, windows);
+    for (const offset of offsets) {
+      // Count each station once per trip as well: a trip that serves two
+      // platforms of one parent station adds one departure to the station.
+      const seenParents = new Set<string>();
+      for (const st of visits) {
+        const literal = t2m(st.departure_time || st.arrival_time);
+        if (literal === null) continue;
+        // A stretched block's literal times are not run-time offsets: every
+        // timed stop gets the generated start itself (run time unknown).
+        const base = stretched ? first : literal;
+        const mins = base + offset;
+        const parentId = childToParent.get(st.stop_id);
+        const countParent = parentId !== undefined && !seenParents.has(parentId);
+        if (parentId) seenParents.add(parentId);
+        for (const grp of groups) {
+          const pickupAllowed = boardsAt(st);
+          addFrequencyDeparture(grp, st.stop_id, mins, pickupAllowed, pickupAllowed && !endsTripAt(tripId, st.stop_sequence, st.stop_id, childToParent));
+          if (st === visits[0]) addTripStart(grp, mins, tripId);
+          if (grp.inGroup) {
+            const night = mins < SERVICE_DAY_CUTOFF_MIN && (serviceIdMaxMinute.get(grp.serviceId) ?? Infinity) < SERVICE_DAY_CUTOFF_MIN;
+            addStretchVisit(`${grp.shortName}::${grp.dirId}::${grp.dayType}`, `${tripId}@${offset}`, { stopId: st.stop_id, minutes: mins, seq: Number(st.stop_sequence), overnightOnly: night || undefined, final: isTripFinalStop(tripId, st.stop_sequence) || undefined }, grp.headsign);
           }
+          if (countParent) addFrequencyDeparture(grp, parentId!, mins, pickupAllowed, pickupAllowed && !endsTripAt(tripId, st.stop_sequence, parentId!, childToParent));
+          else if (parentId && pickupAllowed && grp.shapeId && grp.inShape) markBoardable(`${grp.shapeId}::${grp.dayType}`, parentId);
         }
       }
     }

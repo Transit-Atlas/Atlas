@@ -12,8 +12,7 @@ import { agencyIdMatches, type AgencyIdPick } from './filterGtfs.js';
 import { parseCsv } from './parseGtfs.js';
 import { servicesRunningOn, addDaysYmd } from './serviceDates.js';
 import { gtfsTimeToMinutes } from '../shared/connections.js';
-import { expandTripFrequencyOffsets } from './frequencyTemplates.js';
-import { parseFrequencyWindow, type FrequencyWindow } from './transit-utils.js';
+import { frequencyStartsOfFeed } from './frequencyTemplates.js';
 import type { GtfsCalendar, GtfsCalendarDate } from '../types/gtfs.js';
 
 type Row = Record<string, string>;
@@ -107,13 +106,13 @@ export async function loadConnectionFeed(buf: Buffer, filter: FeedFilter = {}): 
     const list = byTrip.get(r.trip_id);
     if (list) list.push(r); else byTrip.set(r.trip_id, [r]);
   }
-  // frequencies.txt (Grand Valley Transit): a template trip repeats every headway in its window;
-  // the same expansion the map uses (single-trip rows count once, overlapping rows dedupe).
-  const windowsByTrip = new Map<string, FrequencyWindow[]>();
-  for (const f of await readRows(zip, 'frequencies.txt')) {
-    const w = parseFrequencyWindow(f as { trip_id: string; start_time: string; end_time: string; headway_secs: string });
-    if (w && trips.has(f.trip_id)) windowsByTrip.set(f.trip_id, [...(windowsByTrip.get(f.trip_id) ?? []), w]);
-  }
+  // frequencies.txt (Grand Valley Transit): a template trip repeats every headway in its window; the same reading the map uses (single-trip rows count
+  // once, overlapping rows dedupe, and rows that repeat the feed's listed trips or each other add nothing: CIV-7659).
+  const frequencyTrips = frequencyStartsOfFeed({
+    trips: tripsRows.filter(t => trips.has(t.trip_id)) as Array<Row & { trip_id: string; route_id: string; service_id: string }>,
+    stopTimes: stRows as Array<Row & { trip_id: string; stop_id: string; stop_sequence: string }>,
+    frequencies: await readRows(zip, 'frequencies.txt') as Array<Row & { trip_id: string; start_time: string; end_time: string; headway_secs: string }>,
+  });
   const boardingStopIds = new Set<string>();
   for (const list of byTrip.values()) {
     list.sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence));
@@ -133,11 +132,7 @@ export async function loadConnectionFeed(buf: Buffer, filter: FeedFilter = {}): 
       for (const [tripId, list] of byTrip) {
         const trip = trips.get(tripId)!;
         if (!running.has(trip.serviceId)) continue;
-        const times = list.map(r => gtfsTimeToMinutes(r.departure_time) ?? gtfsTimeToMinutes(r.arrival_time)).filter((t): t is number => t !== null);
-        const windows = windowsByTrip.get(tripId);
-        const offsets = windows && times.length
-          ? expandTripFrequencyOffsets(times[0], windows, times[times.length - 1] - times[0])
-          : [0];
+        const offsets = frequencyTrips.get(tripId)?.offsets ?? [0];
         const firstTime = gtfsTimeToMinutes(list[0].departure_time) ?? gtfsTimeToMinutes(list[0].arrival_time);
         const lastTime = gtfsTimeToMinutes(list[list.length - 1].arrival_time) ?? gtfsTimeToMinutes(list[list.length - 1].departure_time);
         for (const offset of offsets) list.forEach((r, i) => {

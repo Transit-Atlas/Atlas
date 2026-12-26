@@ -11,7 +11,8 @@ import { getActiveServiceIds } from './activeServiceIds.js';
 import { readWeekOf } from './readWeek.js';
 import { nearDuplicateTripIds } from './nearDuplicateTrips.js';
 import { pickRepresentativeWeekday, ROUTE_FULL_WEEK_MIN_WEEKDAYS } from './representativeWeekday.js';
-import { expandTripFrequencyWindows, parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
+import { frequencyStartsOfFeed } from './frequencyTemplates.js';
+import { t2m } from './transit-utils.js';
 import { readStopTimes } from './stopTimesView.js';
 
 /** One scheduled trip from the first stop to the second: its route, the departure at the first and the minutes to the second. */
@@ -50,11 +51,8 @@ export function stopToStopRuns(gtfs: GtfsData, from: ReadonlySet<string>, to: Re
     if (Number.isNaN(seq)) continue;
     (visits.get(st.trip_id) ?? visits.set(st.trip_id, []).get(st.trip_id)!).push({ seq, place: p, dep: t2m(st.departure_time) ?? t2m(st.arrival_time), arr: t2m(st.arrival_time) ?? t2m(st.departure_time) });
   }
-  const windows = new Map<string, FrequencyWindow[]>();
-  for (const f of gtfs.frequencies ?? []) {
-    const w = parseFrequencyWindow(f);
-    if (w && trips.has(f.trip_id)) (windows.get(f.trip_id) ?? windows.set(f.trip_id, []).get(f.trip_id)!).push(w);
-  }
+  // CIV-7659: "every N minutes" rows as departures, without the buses the feed also lists as trips.
+  const frequencyTrips = frequencyStartsOfFeed({ trips: [...trips.values()], stopTimes: readStopTimes(gtfs), frequencies: gtfs.frequencies });
   const all: Array<StopToStopRun & { serviceId: string }> = [];
   for (const [tripId, list] of visits) {
     list.sort((a, b) => a.seq - b.seq);
@@ -64,10 +62,10 @@ export function stopToStopRuns(gtfs: GtfsData, from: ReadonlySet<string>, to: Re
     if (!b || b.arr == null || !(b.arr > a.dep)) continue;
     const trip = trips.get(tripId)!;
     const minutes = b.arr - a.dep;
-    const w = windows.get(tripId);
+    const w = frequencyTrips.get(tripId);
     // A frequency-based trip: its template's offset to the first stop is kept for each expanded start.
     const offset = a.dep - (list[0].dep ?? a.dep);
-    const starts = w ? expandTripFrequencyWindows(w, minutes).map(s => Math.round(s) + offset) : [a.dep];
+    const starts = w ? w.starts.map(s => Math.round(s) + offset) : [a.dep];
     for (const start of starts) all.push({ routeId: trip.route_id, tripId, start, minutes, serviceId: trip.service_id });
   }
   const on = (d: DayName) => all.filter(r => byDay.get(d)?.has(r.serviceId));
