@@ -122,13 +122,18 @@ function withHeaders(response: Response, request: Request, live = false): Respon
   return out;
 }
 
-/** A static file at exactly this path (no directory index, no trailing-slash redirect), or null. */
-async function file(env: Env, request: Request, path: string): Promise<Response | null> {
+/**
+ * A static file at exactly this path (no directory index, no trailing-slash redirect), or null.
+ * CIV-7616: asked without the visitor's body, which can be read only once while one request can look for several files.
+ */
+async function file(env: Env, request: Request, path: string, method = request.method): Promise<Response | null> {
   const url = new URL(request.url);
   const [pathname, search = ''] = path.split('?');
   url.pathname = pathname;
   url.search = search;
-  const response = await env.ASSETS.fetch(new Request(url, request));
+  const headers = new Headers(request.headers);
+  headers.delete('Content-Length');
+  const response = await env.ASSETS.fetch(new Request(url, { method, headers, redirect: 'manual' }));
   if (response.status === 404) return null;
   const out = new Response(response.body, response);
   const type = out.headers.get('Content-Type');
@@ -161,7 +166,7 @@ export async function site(request: Request, env: Env): Promise<Response> {
     const page = await file(env, request, target);
     if (page) return page;
   }
-  const notFound = await file(env, request, '/404.html');
+  const notFound = await file(env, request, '/404.html', request.method === 'HEAD' ? 'HEAD' : 'GET');
   return new Response(notFound?.body ?? 'Not found', { status: 404, headers: notFound?.headers ?? { 'Content-Type': 'text/plain' } });
 }
 
