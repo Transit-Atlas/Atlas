@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A refresh says when a feed gains routes under an agency id Atlas leaves out**: Breckenridge's winter feed put three routes and Gold's daytime buses under two such ids, and nothing said so.
+- **Route cards no longer halve the wait where a route's buses split between two paths to the same end**: Citilink 41 read "every 30 min" at midday, though the buses on each path are an hour apart.
 - **Route cards show both directions where some showed only one**: MiWay 109 read every 10 min on weekday afternoons though eastbound buses come every 15, and some cards said “no trips” for a direction with buses.
 - **A route list names a route’s long waits when its two directions word them differently**: Hamilton 07 read every 20–35 min on weekday afternoons though 35 is one long wait; it now says every 20 min, with gaps of 30 and 35 min.
 - **A route card with only 1 to 3 buses in a part of the day says so**: it reads “3 trips from 3–7 PM” (TARTA 10 on Saturday), where it said “Irregular” or gave a wait of more than an hour.

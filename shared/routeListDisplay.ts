@@ -14,6 +14,7 @@ import { cardRowReadings, markedByAll, routeCardLowestHeadway, routeCardRange, t
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
 import { copyAsBefore } from './rowsAsBefore';
+import { keepNamedList } from './listsKeptAsMain';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
 import { estimatedOfEdge } from './routeEstimatedMinutes';
 import { readsOwnTripsOnly } from './routeCardEmptyCard';
@@ -64,7 +65,7 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
  */
 export function routeListDisplay(rows: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
   const features = asBefore(rows);
-  const display = waitAcrossListDisplay(features, period);
+  const display = keepNamedList(features, period, waitAcrossListDisplay(features, period), () => routeCardRange(features, period)?.low);
   // CIV-6903: the card marks the clock times Atlas worked out "about" (CIV-6221), so a row in the card's words marks the same ones.
   const estimated = display.edgeText ? listEstimated(display, features, period) : undefined;
   return estimated ? { ...display, estimated } : display;

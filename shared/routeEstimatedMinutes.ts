@@ -24,3 +24,9 @@ export type RouteEstimates = {
   all: boolean;
   spans: readonly number[];
 };
+
+/** CIV-6523: a shared line's `estimated`, from the edge that wrote its words. */
+export const estimatedFrom = (edge: Parameters<typeof estimatedOfEdge>[0]): { estimated?: readonly number[] } => {
+  const estimated = estimatedOfEdge(edge);
+  return estimated ? { estimated } : {};
+};

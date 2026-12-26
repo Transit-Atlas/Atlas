@@ -32,6 +32,8 @@ export interface PieceReadingEntry {
   /** CIV-1959 #1636: for a branch that comes before the trunk (an origin leg) and has no feature of its own, the name of the stop it starts at; the card words it "from A to B". */
   from?: string;
   periods: Partial<Record<PeriodKey, PieceTreatment>>;
+  /** CIV-6520: the branch's own reading in the parts of the day whose `periods` entry the route card takes from the stop its two paths share. Null: it has none. */
+  ownPath?: Partial<Record<PeriodKey, PieceTreatment | null>>;
 }
 
 export interface PieceReadings {
