@@ -221,9 +221,9 @@ describe('stop card branch words (CIV-1959 B3)', () => {
   it('a slowdown the line\'s own buses don\'t run gives way to their trips and hours, never "Irregular" (CIV-7588, CIV-3966)', () => {
     const slowdown = { until: 700, every: 17, then: 33 };
     const f = readingsWithStops({ t: 'tail', v: 33, ...slowdown });
-    const card = (offPace: object | undefined) => {
+    const card = (offPace: object | undefined, offPaceWaits?: [number, number]) => {
       const dirs = f.map(d => (d.headsign === 'Pearson Airport'
-        ? { ...d, stopHeadways: { x3: { midday: 30 } }, stopPeriodEdges: { x3: { midday: [560, 860, 8], ...(offPace ? { offPace: { midday: [offPace] } } : {}) } }, stopOwnDepartures: { x3: { midday: 8 } } } : d)) as unknown as ShapeProperties[];
+        ? { ...d, stopHeadways: { x3: { midday: 30 } }, stopPeriodEdges: { x3: { midday: [560, 860, 8], ...(offPace ? { offPace: { midday: [offPace] } } : {}), ...(offPaceWaits ? { offPaceWaits: { midday: offPaceWaits } } : {}) } }, stopOwnDepartures: { x3: { midday: 8 } } } : d)) as unknown as ShapeProperties[];
       const layers = { ttc: { type: 'FeatureCollection', features: dirs.map(d => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: d })) } };
       const b = buildStopRoutes({ siblingIdsByAgency: { ttc: new Set(['x3']) }, routesByAgency: { ttc: new Set(['52']) }, layers, day: 'Weekday', period: 'midday', branchReadings: true } as unknown as Parameters<typeof buildStopRoutes>[0])
         .flatMap(r => r.branches).find(x => x.headsign === 'Pearson Airport');
@@ -231,5 +231,9 @@ describe('stop card branch words (CIV-1959 B3)', () => {
     };
     expect(card(undefined)).toBe('every 17 min until 11:40 AM, then every 33 min');
     expect(card(slowdown)?.replace(/[\u2060\u00a0]/g, ' ').replace(/ +/g, ' ')).toMatch(/^8 trips from 9 AM/);
+    // The number that takes its place shows only where the row's own longest wait fits it.
+    const every30 = { ...slowdown, instead: { t: 'reading', v: 30 } };
+    expect(card(every30, [31, 31])).toMatch(/^every 30/);
+    expect(card(every30, [60, 31])?.replace(/[\u2060\u00a0]/g, ' ').replace(/ +/g, ' ')).toMatch(/^8 trips from 9 AM/);
   });
 });

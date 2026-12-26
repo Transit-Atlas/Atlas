@@ -44,6 +44,12 @@ export type StopEdgesByPeriod = Partial<Record<PeriodKey, StopPeriodEdge>> & {
   est?: Partial<Record<PeriodKey, number[]>>;
   /** CIV-7588: per period, the slowdowns this destination's own buses don't run here. */
   offPace?: Partial<Record<PeriodKey, StopOffPace[]>>;
+  /**
+   * CIV-7588: with offPace, the longest wait here in minutes, of this destination's buses and of the whole direction's. The first counts
+   * from the period's start to its end, so a bus that comes once has the whole period; the second is between buses. A number that takes
+   * the slowdown's place shows only where these waits fit it.
+   */
+  offPaceWaits?: Partial<Record<PeriodKey, [own: number, all: number]>>;
   /** CIV-7588: the periods where the Shared stretch line's slowdown doesn't hold for the direction's buses here, each with their longest wait (minutes). */
   sharedOffPace?: Partial<Record<PeriodKey, number>>;
 };

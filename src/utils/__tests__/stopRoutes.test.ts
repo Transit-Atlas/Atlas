@@ -90,6 +90,10 @@ describe('stopRouteLineHeadway', () => {
     const rows = (sharedOffPace: number) => [branch(21, 48, { sharedOffPace }), branch(21, 60, { headsign: 'Exchange Place', sharedOffPace })];
     expect(stopRouteLineHeadway(rows(34), 'midday')).toBeNull();
     expect(stopRouteLineHeadway(rows(25), 'midday')).toBe(21);
+    // A row's own slowdown left out: the direction's longest wait counts, never the row's (Metro Transit 68 at 18095).
+    const own = (all: number) => [branch(21, 48, { paceLeftOut: [90, all] }), branch(21, 60, { headsign: 'Exchange Place' })];
+    expect(stopRouteLineHeadway(own(34), 'midday')).toBeNull();
+    expect(stopRouteLineHeadway(own(25), 'midday')).toBe(21);
   });
 });
 

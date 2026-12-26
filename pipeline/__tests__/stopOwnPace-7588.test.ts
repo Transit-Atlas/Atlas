@@ -63,9 +63,16 @@ describe('the stop card at SEPTA 113\'s 31874', () => {
     expect(entry?.offPace?.pmPeak).toEqual([SEPTA]);
     expect(reading()?.periodText).toBe(periodEdgeText(SEPTA));
     // No number: the row then counts its own trips here (stopRoutes' applyBranchReadings).
-    expect(reading(entry?.offPace?.pmPeak)).toEqual({ periodText: noNumberRowLabel({}), ownTrips: true });
+    expect(reading(entry?.offPace?.pmPeak)).toEqual({ periodText: noNumberRowLabel({}), ownTrips: true, leftOut: true });
     expect(isOffPace(entry?.offPace?.pmPeak, periodEdgeText(SEPTA))).toBe(true);
     expect(isOffPace(entry?.offPace?.pmPeak, periodEdgeText({ ...SEPTA, every: 12 }))).toBe(false);
+  });
+
+  it('gives the longest wait of the line\'s own buses, from the period\'s start to its end, and of the direction\'s', () => {
+    // Claymont's buses are 32 minutes apart at most; a stop with one bus has the whole period, 240.
+    expect(stamp(CLAYMONT)?.offPaceWaits?.pmPeak?.[0]).toBe(32);
+    expect(stamp(times('18:15'), undefined, undefined, times('15:20 16:00 18:15'))?.offPaceWaits).toEqual({ pmPeak: [240, 135] });
+    expect(stamp(times('16:30 17:00'), undefined, undefined, [])?.offPaceWaits).toEqual({ pmPeak: [120, 240] });
   });
 
   it('writes nothing where the line\'s own buses run it', () => {

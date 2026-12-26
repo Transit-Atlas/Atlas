@@ -22,6 +22,8 @@ type Slowdown = PeriodEdge & { until: number; then: number };
 const isSlowdown = (e: Partial<PeriodEdge> | null | undefined): e is Slowdown => e?.until != null && e.then != null && e.every != null;
 
 const waits = (t: readonly number[]) => t.slice(1).map((x, i) => x - t[i]);
+/** The longest wait between a stop's buses in a period; with one bus or none, the whole period. */
+const longestWait = (buses: readonly number[], start: number, end: number) => (buses.length > 1 ? Math.max(...waits(buses)) : end - start);
 
 /**
  * Whether a stop's buses in the period do what the slowdown says (Strategy, CIV-7588): up to `until`, 3 buses or more, or 2 when their
@@ -121,11 +123,19 @@ export function stampOffPace(
         const instead = edge === pieceEdge && branch ? withoutPace(branch.refStop, pk, pieceEdge.v) : null;
         found.push({ until: edge.until, every: edge.every, then: edge.then, ...(runsReading(buses, instead, end) ? { instead } : {}) });
       }
-      if (found.length > 0) (((row.stopPeriodEdges ??= {})[stopId] ??= {}).offPace ??= {})[pk] = found;
+      if (found.length > 0) {
+        const entry = ((row.stopPeriodEdges ??= {})[stopId] ??= {});
+        const mine = inPeriod(ownBuses ??= stationBuses(own, platformsOf(stopId)));
+        (entry.offPace ??= {})[pk] = found;
+        (entry.offPaceWaits ??= {})[pk] = [
+          mine.length > 1 ? Math.max(...waits([start, ...mine, end])) : end - start,
+          longestWait(inPeriod(allBuses ??= stationBuses(all, platformsOf(stopId))), start, end),
+        ];
+      }
       const shared = main?.[pk];
       if (!isSlowdown(shared)) continue;
       const buses = inPeriod(allBuses ??= stationBuses(all, platformsOf(stopId)));
-      if (buses.length > 0 && !slowdownHoldsAt(buses, shared)) (((row.stopPeriodEdges ??= {})[stopId] ??= {}).sharedOffPace ??= {})[pk] = buses.length > 1 ? Math.max(...waits(buses)) : end - start;
+      if (buses.length > 0 && !slowdownHoldsAt(buses, shared)) (((row.stopPeriodEdges ??= {})[stopId] ??= {}).sharedOffPace ??= {})[pk] = longestWait(buses, start, end);
     }
   }
 }

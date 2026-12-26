@@ -29,6 +29,8 @@ export interface StopBranch {
   sharedEdge?: { text: string; every: number; /** CIV-6221: as estimatedMinutes, for the text. */ estimated?: readonly number[] };
   /** CIV-7588: the direction's longest wait here, where the shared stretch's slowdown doesn't hold: the line then has a number only if every wait fits it. */
   sharedOffPace?: number;
+  /** CIV-7588: this row's slowdown was left out here; the longest wait of its own buses and of the direction's (StopEdgesByPeriod.offPaceWaits). */
+  paceLeftOut?: readonly [own: number, all: number];
   /**
    * CIV-1764 (DECISIONS 2026-10-31, #1267): Overnight on data with the night verdict. The row shows exactly what the route card's
    * Overnight row shows (rowHeadway: the route's Night Service number on a lit row of a passing direction, else none), never the
@@ -148,7 +150,9 @@ export function stopRouteLineHeadway(branches: readonly StopBranch[], period: Ti
   // CIV-1764: Overnight has no Shared stretch number of the stop's own (the route card's Overnight is one number).
   const pooledValues = branches.map(b => stopCardFigure(b, period, 'line-pool')).filter((hw): hw is number => hw != null);
   const pooled = pooledValues.length > 0 ? Math.min(...pooledValues) : null;
-  if (pooled == null || branches.some(b => b.sharedOffPace != null && !waitFitsEvery(b.sharedOffPace, pooled))) return null;
+  // CIV-7588: beside a slowdown left out, the line has a number only if the direction's longest wait here fits it (Metro Transit 68 at 18095:
+  // every 45, where buses leave at 8:28, 9:28 and 10:29 PM).
+  if (pooled == null || branches.some(b => [b.sharedOffPace, b.paceLeftOut?.[1]].some(w => w != null && !waitFitsEvery(w, pooled)))) return null;
   return rows.length > 0 && pooled < Math.min(...rows) ? pooled : null;
 }
 
