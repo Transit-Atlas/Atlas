@@ -3,6 +3,7 @@ import type { ShapeProperties } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { directionsWithOwnLine } from '../../../shared/routeCardEmptyCard';
+import { shownRouteCard, withHoveredParts } from '../../../shared/routeCardHoverRows';
 import { buildRouteCardModel } from '../../../shared/routeCardModel';
 import type { CardGroup } from '../../../shared/routeCardRowTypes';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
@@ -144,5 +145,10 @@ describe('a card with no destinations (CIV-7056)', () => {
     const route = buildCurrentRoute('cats::3', { cats: { type: 'FeatureCollection', features } } as never, 'Sunday', 'amPeak')!;
     const model = buildRouteCardModel({ ...route, directionGroups: buildDirectionGroups(route, 'amPeak'), agencyFeatures: features as never, period: 'amPeak', maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false });
     expect(model.groups.map(g => [g.shared?.label, g.shared?.edgeText, g.rows.length])).toEqual([['to Inbound', 'every 40 min from 7:12 AM', 0]]);
+    // The evening card with 7 AM hovered says what the morning card does, not "3 trips from 7-9 AM".
+    const evening = buildCurrentRoute('cats::3', { cats: { type: 'FeatureCollection', features } } as never, 'Sunday', 'evening')!;
+    const input = { ...evening, directionGroups: buildDirectionGroups(evening, 'evening'), agencyFeatures: features as never, period: 'evening' as const, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false };
+    const hovered = withHoveredParts(evening, input, shownRouteCard(evening, input)).groups.flatMap(g => g.rows.map(row => row.display(7)));
+    expect(hovered.map(shown => [shown.value.headwayLabel, shown.limitedLabel])).toEqual([['every 40 min from 7:12 AM', undefined]]);
   });
 });
