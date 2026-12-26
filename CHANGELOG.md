@@ -58,6 +58,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **The map no longer flies for people who asked for less motion**: it jumps to the picked agency, route or stop.
 - **Screen readers now hear when search results arrive or nothing matches**: the list used to change silently.
 - **Route and stop sheets open from the keyboard**: the handle only answered a finger or mouse.
+- **The browser’s text size setting now changes Atlas’s text**: it used to do nothing.
 - **Escape in search closes the results**: it used to close the route card behind them.
 - **Search results can be reached from the keyboard**: Tab or the down arrow moves into them, where they used to close first.
 

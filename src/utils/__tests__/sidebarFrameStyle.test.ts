@@ -12,7 +12,7 @@ describe('sidebarFrameStyle', () => {
   });
 
   it('never narrower than the search bar\'s own width, inside the window (#1187: 153px at 640px wide)', () => {
-    expect(sidebarFrameStyle(133, 153).minWidth).toBe('min(18rem, calc(100vw - var(--sidebar-left) - 1.5rem))');
+    expect(sidebarFrameStyle(133, 153).minWidth).toBe('min(min(18rem, 45vw), calc(100vw - var(--sidebar-left) - 1.5rem))');
   });
 
   it('leaves the width to the card classes when there is no search bar width (phones)', () => {

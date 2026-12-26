@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { withoutLongEnded } from '../../../shared/feedAvailability';
 import { CARD_SECTION, COMPARE_GROUP, CURSOR_ARROW, FLOATING_CARD, PANEL_ENTER_TOP, TOP_BAR_OUTLINE } from '../../styles';
+import { MORE_FILTERS_PANEL_SLOT } from '../../mapOverlayLayout';
 import { AgencyRegionSection } from '../ui/AgencyList';
 import Pill from '../ui/Pill';
 import PillGroup from '../ui/PillGroup';
@@ -470,7 +471,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
   };
 
   const compactFiltersPanel = (
-    <div className={`absolute top-10 right-0 ${FLOATING_CARD} p-3 w-72 ${PANEL_ENTER_TOP} flex flex-col gap-3`}>
+    <div className={`${MORE_FILTERS_PANEL_SLOT} ${FLOATING_CARD} custom-scrollbar p-3 w-72 ${PANEL_ENTER_TOP} flex flex-col gap-3`}>
       {/* Frequency */}
       <PickerSection title={FREQUENCY_LABEL}><FrequencyPicker value={maxHeadway} onChange={setMaxHeadway} /></PickerSection>
       {/* Day */}
@@ -513,13 +514,13 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
     const studio = variant === 'studio';
     const page = variant === 'page';
     // The full row tucks Frequency, Day and Time into "More filters" below lg; History and Studio's map always show their own.
-    const coreClass = history || studio ? '' : 'hidden lg:block';
+    const coreClass = history || studio ? '' : 'hidden min-[64rem]:block';
     return (
       <ChipValues {...chipValues}>
-      <div ref={rowRef} className="flex items-center">
+      <div ref={rowRef} className="flex items-center tablet-large-text:flex-wrap tablet-large-text:justify-end tablet-large-text:gap-y-2">
         <ModeCollapse open={full}>
-          {/* Compact "More filters" panel — only below lg */}
-          {moreFiltersChip('relative lg:hidden pr-2')}
+          {/* Compact "More filters" panel — only below lg, in rem so larger text folds the filters sooner (CIV-7578) */}
+          {moreFiltersChip('relative min-[64rem]:hidden pr-2')}
         </ModeCollapse>
         <ModeCollapse open={!shared && !page}><div className="pr-2">{frequencyChip(coreClass)}</div></ModeCollapse>
         <ModeCollapse open={full || studio || (history && historyDayPickerOn)}><div className="pr-2">{dayChip(coreClass)}</div></ModeCollapse>
@@ -533,7 +534,7 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
           <ModeCollapse open={shared}>
             {bothMapsLabel('pr-2.5')}
           </ModeCollapse>
-          <ModeCollapse open={!history && !page}><div className={studio ? '' : 'pr-2'}>{modeChip(shared || studio ? '' : 'hidden lg:block')}</div></ModeCollapse>
+          <ModeCollapse open={!history && !page}><div className={studio ? '' : 'pr-2'}>{modeChip(shared || studio ? '' : 'hidden min-[64rem]:block')}</div></ModeCollapse>
           <ModeCollapse open={!history && !studio && !page}>{agenciesChip}</ModeCollapse>
         </div>
       </div>
@@ -555,17 +556,17 @@ export const FilterChips: React.FC<FilterChipsProps> = ({
 
   return (
     <ChipValues {...chipValues}>
-    <div ref={rowRef} className="flex items-center gap-2">
+    <div ref={rowRef} className="flex items-center gap-2 tablet-large-text:flex-wrap tablet-large-text:justify-end">
 
-      {/* Compact "More filters" panel — only below lg */}
-      {moreFiltersChip('relative lg:hidden')}
+      {/* Compact "More filters" panel — only below lg, in rem so larger text folds the filters sooner (CIV-7578) */}
+      {moreFiltersChip('relative min-[64rem]:hidden')}
 
       {/* Frequency, day and time */}
-      {frequencyChip('hidden lg:block')}
-      {dayChip('hidden lg:block')}
-      {periodChip('hidden lg:block')}
+      {frequencyChip('hidden min-[64rem]:block')}
+      {dayChip('hidden min-[64rem]:block')}
+      {periodChip('hidden min-[64rem]:block')}
       {/* Mode */}
-      {modeChip('hidden lg:block')}
+      {modeChip('hidden min-[64rem]:block')}
 
       {/* Agencies */}
       {agenciesChip}
