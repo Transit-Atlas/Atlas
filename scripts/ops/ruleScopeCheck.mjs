@@ -6,7 +6,7 @@
 //   node scripts/ops/ruleScopeCheck.mjs <Atlas-Internal checkout>      (plain node 24: it reads ruleScope.ts as it is)
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { ranDirectly } from '../lib/ranDirectly.ts';
 import { ruleKey, rulesIn, scopeProblem } from './ruleScope.ts';
 import { statusProblems } from './ruleStatus.ts';
 
@@ -32,7 +32,7 @@ export function statusLineProblems(internalDir) {
   return readdirSync(dir).filter(f => /^(rules-.+|\d{4}-\d\d)\.md$/.test(f)).flatMap(f => statusProblems(f, readFileSync(join(dir, f), 'utf8')));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (ranDirectly(import.meta.url)) {
   const { read, problems } = ruleScopeProblems(resolve(process.argv[2] || '.'));
   // A folder or format change that hides the rules must not look like a pass.
   if (read <= 100) problems.push(`only ${read} rules found in ${DIR}: the check can't read them`);

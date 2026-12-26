@@ -3,7 +3,7 @@
  * (rules-before-scope.txt) get the line when next touched.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -32,13 +32,14 @@ describe("a rule's Scope: line", () => {
 // CIV-7623: a rule with "not yet:" for "not:" was pushed to Atlas-Internal and turned back five Atlas branches.
 describe('the check Atlas-Internal runs on its own pushes', () => {
   const script = resolve('scripts/ops/ruleScopeCheck.mjs');
-  const check = (last: string, rules = 101) => {
+  const check = (last: string, rules = 101, linked = false) => {
     const dir = mkdtempSync(join(tmpdir(), 'rule-scope-'));
     try {
       mkdirSync(join(dir, 'docs/product/decisions'), { recursive: true });
       const one = (n: number, end: string) => `- **Made-up rule ${n}**\n  - What: x\n  - Scope: cards · every agency · all days · ${end}\n`;
       writeFileSync(join(dir, 'docs/product/decisions/rules-made-up.md'), Array.from({ length: rules }, (_, i) => one(i, i === 1 ? last : 'not: nothing')).join(''));
-      const r = spawnSync(process.execPath, [script, dir], { encoding: 'utf8' });
+      if (linked) symlinkSync(resolve('.'), join(dir, 'atlas'));
+      const r = spawnSync(process.execPath, [linked ? join(dir, 'atlas/scripts/ops/ruleScopeCheck.mjs') : script, dir], { encoding: 'utf8' });
       return { status: r.status, out: r.stdout + r.stderr };
     } finally { rmSync(dir, { recursive: true, force: true }); }
   };
@@ -48,6 +49,12 @@ describe('the check Atlas-Internal runs on its own pushes', () => {
     expect(r.status).toBe(1);
     expect(r.out).toContain('::error file=docs/product/decisions/rules-made-up.md,line=6::rules-made-up.md, line 6: this rule needs all four parts: screens · agencies or routes · days and parts of the day · not: what it leaves out (the last one doesn\'t start with "not:")');
     expect(r.out).not.toContain('Made-up rule');
+  });
+
+  // Run through a linked folder it used to do nothing, print nothing and look like a pass.
+  it('checks just the same when its folder is reached through a link', () => {
+    expect(check('not yet: trains', 101, true)).toEqual(check('not yet: trains'));
+    expect(check('not: trains', 101, true).out).toContain('(101 rules read)');
   });
 
   it('passes good rules, and fails when it can find hardly any', () => {
