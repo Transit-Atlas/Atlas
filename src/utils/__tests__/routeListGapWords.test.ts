@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { routeCardRange } from '../../../shared/routeListRange';
-import { headwayPeriodShape, periodShapeGap } from '../../../shared/headwayText';
+import { headwayPeriodShape, namedGaps, periodShapeGap } from '../../../shared/headwayText';
 import type { ShapeProperties } from '../../hooks/useIntervalStats';
 import septa53json from './fixtures/septa-53-saturday.json';
 import ac60json from './fixtures/actransit-60-weekday.json';
+import listGaps from './fixtures/list-gaps-7135.json';
 import { routeListDisplay } from '../../../shared/routeListDisplay';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 
@@ -50,5 +51,27 @@ describe('a route list range keeps the gap note of the row at its slow end (#185
   });
   it('CIV-4917: read at its map stop, the Cal State East Bay row names no gap from its own last stop', () => {
     expect(routeCardRange(load(false), 'amPeak')).toMatchObject({ low: 45, high: 45 });
+  });
+});
+
+// CIV-7135 (#2239): two directions with one usual wait that name their long waits in different words (release-my0wteco, per-stop fields left out).
+describe('a route list names the long waits of the row with the longest one (CIV-7135)', () => {
+  const list = (key: keyof typeof listGaps, period: 'midday' | 'pmPeak') => {
+    const features = structuredClone(listGaps[key]).map(properties => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [] }, properties }));
+    normalizeRouteFilterFeatures(features as never);
+    return routeListDisplay(features.map(f => f.properties as unknown as ShapeProperties), period);
+  };
+  it('MiWay 107 Sunday midday keeps its gaps', () => {
+    expect(list('miway107', 'midday').edgeText).toBe('every 18 min, with two 30 min gaps');
+  });
+  it('Hamilton 07 weekday PM peak names its long waits, not a range up to one of them', () => {
+    expect(list('hamilton07', 'pmPeak')).toMatchObject({ edgeText: 'every 20 min, with gaps of 30 and 35 min' });
+  });
+  it("MiWay 109 weekday PM peak keeps its range, whose ends are the two directions' own usual waits", () => {
+    const shown = list('miway109', 'pmPeak');
+    expect([shown.sharedHeadway, shown.headway, shown.edgeText]).toEqual([10, 15, undefined]);
+  });
+  it('reads every long gap the words name, longest first, and none from words that say more', () => {
+    expect(['every 30 min, with one 59 min gap', 'every 18 min, with two 30 min gaps', 'every 20 min, with gaps of 30 and 35 min', 'every 20 min', 'every 20 min until 9:02 PM'].map(namedGaps)).toEqual([[59], [30, 30], [35, 30], null, null]);
   });
 });

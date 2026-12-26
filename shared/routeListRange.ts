@@ -3,7 +3,7 @@ import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { buildDirectionGroups } from './routeCardDirectionGroups';
 import { buildRouteCardModel, sharedRowNumber } from './routeCardRows';
 import { frequencyShown, frequencyText } from './frequencyDisplay';
-import { namedEarlyWait, periodShapeGap, regularPart, saysStartOrStop, untilRangeShape } from './headwayText';
+import { namedEarlyWait, namedGaps, periodShapeGap, regularPart, saysStartOrStop, untilRangeShape } from './headwayText';
 import { routeCardDirectionOrder } from './routeCardRoute';
 import { rowOwnTripsEven } from './rowTrips';
 import { tierOfHeadway } from './colors';
@@ -88,13 +88,6 @@ export function routeCardLowestHeadway(features: readonly ShapeProperties[], per
 
 const rangeCache = new WeakMap<ShapeProperties, WeakMap<ShapeProperties, Map<string, RouteCardRange | null>>>();
 
-/**
- * CIV-7056 (Strategy, 2026-12-24): lists that take their words from one direction by name, until CIV-7135 gives lists the words of rows
- * that name different gaps. MiWay 107's directions both run every 18 min on Sunday midday with long gaps, worded differently, so the list
- * would name none and overstate the service.
- */
-const LIST_READS_DIRECTION: ReadonlyMap<string, number> = new Map([['miway::107::Sunday::midday', 0]]);
-
 function cardRange(features: readonly ShapeProperties[], period: TimePeriod, forMap?: true): RouteCardRange | undefined {
   // The card's own order (buildCurrentRoute): its rows, and so its numbers, depend on it.
   const directions = routeCardDirectionOrder(features, period);
@@ -164,10 +157,11 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod, for
   // Rows at that number saying different things leave the list on the number. #1856: where they differ only in the one gap they
   // name ("every 30 min, with one 59 min gap" and "…, with one 60 min gap", SEPTA 53 Saturday AM), the list says the longest
   // gap's words, as a list row is the route's slowest showing (#1771); words naming a time stay on the number.
-  const listed = LIST_READS_DIRECTION.get(`${features[0]?.agencySlug}::${features[0]?.routeShortName}::${features[0]?.day}::${period}`);
-  const atHigh = worded.worded.filter(w => w.h === Math.max(...worded.shown) && (listed == null || model.groups[w.g].dirId === listed));
-  const gapOnly = atHigh.length > 1 && atHigh.every(w => w.gap != null);
-  const said0 = new Set(gapOnly ? [atHigh.reduce((a, b) => (b.gap! > a.gap! ? b : a)).words] : atHigh.map(w => w.words));
+  const atHigh = worded.worded.filter(w => w.h === Math.max(...worded.shown));
+  // CIV-7135 (Strategy): also where they name two gaps ("with two 30 min gaps" and "with gaps of 29 and 30 min", MiWay 107 Sunday midday).
+  const gapsOf = atHigh.map(w => ({ words: w.words, gaps: namedGaps(w.words) }));
+  const longer = (a: number[], b: number[]) => b[0] - a[0] || (b[1] ?? 0) - (a[1] ?? 0);
+  const said0 = new Set(gapsOf.length > 1 && gapsOf.every(w => w.gaps) ? [gapsOf.reduce((a, b) => (longer(a.gaps!, b.gaps!) > 0 ? b : a)).words] : atHigh.map(w => w.words));
   // CIV-5689 (Ryan, 2026-12-14, picked 1): rows at one spacing that stop at different times read one range of end times
   // ("every 8 min until 1:19–1:22 AM", TTC 505 Saturday Late), where the list read the bare number.
   const untilRange = said0.size > 1 ? untilRangeShape([...said0]) : undefined;

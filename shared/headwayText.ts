@@ -340,6 +340,15 @@ export function periodShapeGap(text: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** CIV-7135: every long gap the words after a frequency name (one, "two 35 min gaps", "gaps of 48 and 58 min"), longest first; null where they name none or say more. */
+export function namedGaps(text: string): number[] | null {
+  const one = periodShapeGap(text);
+  if (one != null) return [one];
+  const m = /^every [^,]+, with (?:two ([\d.]+) min gaps|gaps of ([\d.]+) and ([\d.]+) min)$/.exec(text);
+  if (!m) return null;
+  return m[1] != null ? [Number(m[1]), Number(m[1])] : [Number(m[3]), Number(m[2])];
+}
+
 /**
  * CIV-5689 (Ryan, 2026-12-14, picked 1): rows at one spacing that stop at different times ("every 8 min until 1:22 AM" and
  * "every 8 min until 1:19 AM", TTC 505 Saturday Late) read as one range of end times: "every 8 min until 1:19–1:22 AM".
