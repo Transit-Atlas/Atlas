@@ -41,7 +41,7 @@ export function withLoneTrips(byHour: Record<number, number> | undefined, loneMi
 }
 
 /** Whether the row's hours, read at this stop, are when its buses arrive there, not when they leave. */
-const hoursAreArrivals = (d: ShapeProperties, readAt: string | undefined): boolean =>
+const hoursAreArrivals = (d: ShapeProperties, readAt: string | null | undefined): boolean =>
   HOURS_ARE_ARRIVALS_ROUTES.has(`${d.agencySlug}::${d.routeId}`) || (readAt != null && !!d.arriveOnlyStops?.includes(readAt));
 
 /** A row's trips in words ("2 trips from 7–9 PM") with the count the words give; `trips` is left out where they are the no-number word. */
