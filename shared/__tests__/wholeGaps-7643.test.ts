@@ -24,6 +24,11 @@ describe('a long gap prints whole minutes, rounded up as every saved wait is', (
     expect(periodShapeGap(withOneGap('every 6 min', 17.15))).toBe(18);
     expect(longGapAmount(40)).toBe('40 min');
   });
+  it('never raises a whole number of minutes for a hair of float noise', () => {
+    for (const gap of [17.0000001, 17 + 1e-12, 0.1 * 170, 16.9999999]) expect(longGapAmount(gap)).toBe('17 min');
+    for (let gap = 1; gap <= 360; gap++) expect(longGapAmount((gap * 60 + 1e-7) / 60)).toBe(`${gap} min`);
+    expect(longGapAmount(17.02)).toBe('18 min');
+  });
   it('gives the MCP\'s longest wait the same number as the words beside it', () => {
     const row = { periodGapSpread: { evening: { low: 5.72, typical: 5.72, high: 17.15, buses: 40 } } } as unknown as ShapeProperties;
     expect(rowLongestWait(row, 'evening', { shownHeadway: 6, rowNoRegular: false })).toBe(18);

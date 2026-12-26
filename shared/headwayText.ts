@@ -36,6 +36,7 @@
 
 import { MISSING_VALUE } from './missingValue.ts';
 import { RANGE_MAX_RATIO } from './rules/frequency.js';
+import { roundTo } from './numberText.ts';
 import { joinList } from './overflowText.ts';
 import { MINUTES_PER_DAY } from './rules/periods.ts';
 import { SERVICE_DAY_END_HOUR } from './serviceDay.ts';
@@ -197,9 +198,10 @@ export function delayAmount(minutes: number | null | undefined): string {
 
 /**
  * CIV-7643: a long wait named beside a frequency ("with one 18 min gap"), in whole minutes rounded up, as the pipeline rounds every wait it
- * saves. The gap itself is saved unrounded, so an agency whose timetable has seconds read "one 17.2 min gap" (Duke C1, weekday evening).
+ * saves. The gap itself is saved to two decimals, so an agency whose timetable has seconds read "one 17.2 min gap" (Duke C1, weekday evening).
+ * Read at those two decimals first, so a whole number a hair over (17.0000001) stays 17.
  */
-export const wholeGap = (minutes: number): number => Math.ceil(minutes);
+export const wholeGap = (minutes: number): number => Math.ceil(roundTo(minutes, 2));
 
 /** "18 min": the length of a long wait in the timetable, in whole minutes rounded up. */
 export function longGapAmount(minutes: number): string {
