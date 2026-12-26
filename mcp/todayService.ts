@@ -92,14 +92,17 @@ export const notRunning = (who: string, vehicles: string, s: Exclude<DateService
  * Which agencies' buses go into one number for "now" (Strategy, 2026-12-26): those whose date runs the same day's timetable, the first such
  * agency's. Any other is left out and named, since an app quotes the number and not the note beside it. Where none is known to run a
  * day's timetable, the figures are the ordinary day's, labelled, for every agency but those with no buses at all.
+ * `given`: the person named the day. Then an agency is left out only where that day's timetable runs today at one of them; else the
+ * question isn't about today (Saturday, on a Thursday).
  */
-export function countedToday(nows: ReadonlyMap<string, NowService>, first: NowService, on: 'service' | 'morning' = 'service', asked?: DayType): { day: DayType; head: NowService; out: Map<string, DateService> } {
+export function countedToday(nows: ReadonlyMap<string, NowService>, first: NowService, { on = 'service', read, given = false }: { on?: 'service' | 'morning'; read?: DayType; given?: boolean } = {}): { day: DayType; head: NowService; out: Map<string, DateService>; today: boolean } {
   const all = [...nows].flatMap(([slug, n]) => (n[on] ? [{ slug, n, s: n[on] }] : []));
   const dayRun = (s: DateService) => (s.kind === 'runs' && figuresAreTodays(s) ? s.day : null);
-  const day = asked ?? all.map(x => dayRun(x.s)).find(d => d != null) ?? first.day;
+  const day = read ?? all.map(x => dayRun(x.s)).find(d => d != null) ?? first.day;
   const known = all.some(x => dayRun(x.s) === day), noneRuns = all.every(x => x.s.kind === 'none');
+  if (given && !known) return { day, head: first, out: new Map(), today: false };
   const out = new Map(all.filter(x => (known ? dayRun(x.s) !== day : !noneRuns && x.s.kind === 'none')).map(x => [x.slug, x.s]));
-  return { day, head: all.find(x => !out.has(x.slug))?.n ?? first, out };
+  return { day, head: all.find(x => !out.has(x.slug))?.n ?? first, out, today: true };
 }
 
 /** An agency left out of a "now" number for `read`, and why. */

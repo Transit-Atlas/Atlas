@@ -244,10 +244,10 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const ags = await agenciesOf(args);
     // CIV-7507: what today's date runs at each agency, and which of them one "now" number can hold.
     const nows = new Map<string, NowService>(now ? await Promise.all(ags.map(async (x, i) => [x.slug, i ? await nowAt(x) : now] as const)) : []);
-    const today = now && countedToday(nows, now);
-    const dayType = today && args.day == null ? today.day : data.parseDay(args.day);
-    const services = today && dayType === today.day ? nows : new Map<string, NowService>();
-    const out = today && services.size ? today.out : new Map(), head = today && services.size ? today.head : now;
+    const today = now && countedToday(nows, now, args.day == null ? {} : { read: data.parseDay(args.day), given: true });
+    const dayType = today ? today.day : data.parseDay(args.day);
+    const services = today?.today ? nows : new Map<string, NowService>();
+    const out = today ? today.out : new Map(), head = today ? today.head : now;
     const counted = ags.filter(x => !out.has(x.slug)), alone = ags.length > 1 && counted.length === 1;
     const read = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, []);
     // CIV-153: each route's mode, and with `mode` only that mode's routes are combined (the 505 without the Line 2 subway).
@@ -291,7 +291,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     // CIV-5925 (#1789): before 6 AM "now" is the previous day's Overnight, while the new day's first trips (written 4:03 AM in
     // its own schedule) already run: the same clock hour read from the new day's trips, as its day starts (dayStartHas).
     const newDay = w && head?.newDay && args.day == null ? await (async () => {
-      const day = head.newDay!, { out: gone } = countedToday(nows, head, 'morning', day), start = w.start - MINUTES_PER_DAY, end = w.end - MINUTES_PER_DAY;
+      const day = head.newDay!, { out: gone } = countedToday(nows, head, { on: 'morning', read: day }), start = w.start - MINUTES_PER_DAY, end = w.end - MINUTES_PER_DAY;
       const nd = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), day, []);
       const runs = [...nd.byRoute].filter(([route]) => !outOn('morning', route, nd.routeIdsOf, gone)).filter(([route]) => !asked || (modes.has(route) && modeMatches(modes.get(route)!, asked)))
         .map(([route, rs]) => [route, rs.map(x => x.start).filter(t => dayStartHas(t, { start, end }))] as const);

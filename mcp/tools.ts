@@ -482,7 +482,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const dayType = now && d == null && rest.some(([, n]) => n.day !== firstDay) ? now.service.own : firstDay;
     // One entry can be several agencies' feeds added together: only the ones that run the day counted are in its number.
     const nowOfSlug = new Map<string, NowService>(now ? [[first!.members[0].slug, now], ...rest] : []);
-    const others = rest.flatMap(([, n]) => todaySay(n, dayType) ?? []);
+    const goneSlugs = new Set<string>();
     const minutes = everyMinutes(n);
     // CIV-3208: a second day and part of the day to set against the first ("weekday to Sunday"), counted the same way.
     const vs = vd != null || vp != null ? { dayType: vd != null ? data.parseDay(vd) : dayType, key: vp != null ? needPeriod(vp) : key } : null;
@@ -512,8 +512,9 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const shareOf = shareOfDay;
     const rows = await Promise.all([...byEntry.values()].map(async ({ e: whole }) => {
       const mine = new Map(whole.members.flatMap(m => { const n = nowOfSlug.get(m.slug); return n && whole.members.length > 1 ? [[m.slug, n] as const] : []; }));
-      const { out } = mine.size ? countedToday(mine, [...mine.values()][0], 'service', dayType) : { out: new Map() };
+      const { out } = mine.size ? countedToday(mine, [...mine.values()][0], { read: dayType, given: d != null }) : { out: new Map() };
       const e = out.size ? { ...whole, members: whole.members.filter(m => !out.has(m.slug)) } : whole;
+      for (const slug of out.keys()) goneSlugs.add(slug);
       const gone = [...out].map(([slug, s]) => notCounted(mine.get(slug)!.who, 'trips', s, dayType));
       const res = await data.entryRoutesMeeting(e, dayType, key, minutes);
       const ends = e.members.map(m => validThrough(m)).filter((x): x is string => !!x).sort();
@@ -525,8 +526,10 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
         // #1409 (CIV-4538): which routes stay, so an answer never infers it from the two counts (Brampton: only 502).
         ...vsRouteLists(res.meeting, other.meeting, r => routeName(e, r.route, r.longName)) } } : {}), scheduleValidThrough: ends[0] ?? null };
     }));
+    // A feed left out says why on its row; the lines about today are the others', whose figures are here.
+    const [head, ...others] = [...nowOfSlug].filter(([slug]) => !goneSlugs.has(slug)).map(([, n]) => n), elsewhere = others.flatMap(n => todaySay(n, dayType) ?? []);
     const zones = now ? [...new Set(await Promise.all(rows.map(async r => (await data.timeZoneOf(r.slugs[0])) ?? now.timeZone)))] : [];
-    return { ...(now ? { ...nowBlock(now, dayType), ...(others.length ? { todayElsewhere: others } : {}), ...(zones.length > 1 ? { nowZones: `These agencies keep different time zones (${zones.join(', ')}); "now" is ${rows[0].agency}'s.` } : {}) } : {}), day: dayType, period: periodWithHours(key), every: minutes, ...(vs ? { vs: { day: vs.dayType, period: periodWithHours(vs.key) }, vsNote: MCP_ANSWER_NOTES.vs } : {}), agencies: rows.map(({ slugs: _slugs, ...row }) => row), countNote: MCP_ANSWER_NOTES.countedAsMap, shareNote: MCP_ANSWER_NOTES.shareHowToRead, ownFiguresNote: MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureAgencies), ...(sameNotes.length ? { sameAgencyNote: sameNotes.join(' ') } : {}), ...(leftOut.length ? { leftOutAgencies: leftOut.join(' ') } : {}), mapLink: mapLink({ agencies: rows.flatMap(r => r.slugs), day: dayType, period: key, every: minutes }), source: SOURCE };
+    return { ...(now ? { ...nowBlock(head ?? now, dayType), ...(elsewhere.length ? { todayElsewhere: elsewhere } : {}), ...(zones.length > 1 ? { nowZones: `These agencies keep different time zones (${zones.join(', ')}); "now" is ${rows[0].agency}'s.` } : {}) } : {}), day: dayType, period: periodWithHours(key), every: minutes, ...(vs ? { vs: { day: vs.dayType, period: periodWithHours(vs.key) }, vsNote: MCP_ANSWER_NOTES.vs } : {}), agencies: rows.map(({ slugs: _slugs, ...row }) => row), countNote: MCP_ANSWER_NOTES.countedAsMap, shareNote: MCP_ANSWER_NOTES.shareHowToRead, ownFiguresNote: MCP_ANSWER_NOTES.ownFigure(MCP_ANSWER_NOTES.ownFigureAgencies), ...(sameNotes.length ? { sameAgencyNote: sameNotes.join(' ') } : {}), ...(leftOut.length ? { leftOutAgencies: leftOut.join(' ') } : {}), mapLink: mapLink({ agencies: rows.flatMap(r => r.slugs), day: dayType, period: key, every: minutes }), source: SOURCE };
   },
   // CIV-4446: scheduled service amounts (trips, trip-hours, km, span) per route and for the agency, from the timetable.
   service_amounts: async (args) => {
