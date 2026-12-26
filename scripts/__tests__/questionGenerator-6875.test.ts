@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GtfsData } from '../../types/gtfs';
 import { firstBoarding, isUneven, readFeed, tripsIn, usualWait, waitIn, waitOf, weekday } from '../question-generator/feed';
-import { waitWords, type Ctx } from '../question-generator/kit';
+import { directionsOf, waitWords, type Ctx } from '../question-generator/kit';
 import { matchWeek } from '../question-generator/matchWeek';
 import { ALWAYS, gradedFeedEnd, gradingNotes, planRound, type Question } from '../question-generator/round';
 import { TEMPLATES } from '../question-generator/templates';
@@ -95,7 +95,7 @@ describe('the templates', () => {
   });
   it('T10 names the direction with no trips and when its trips do run', () => {
     const d = draw('T10', gtfs([...every('5', '0', ['A', 'B', 'C'], [400, 460]), ...every('5', '1', ['C', 'B', 'A'], [960, 1020])]))!;
-    expect(d.answer).toMatch(/^No: only toward (C|A) St \(2 trips\)\. Toward (A|C) St has none in those hours/);
+    expect(d.answer).toMatch(/^No: only toward (C|A) St \(2 trips leave in those hours\)\. Toward (A|C) St has none in those hours/);
   });
   it('T12 finds the midday break, never a route with the same long wait all day', () => {
     expect(draw('T12', gtfs(every('3', '0', ['A', 'B'], [400, 430, 460, 950, 980, 1010])))!.answer).toContain('from 7:40 AM to 3:50 PM');
@@ -134,6 +134,108 @@ describe('the templates', () => {
       for (const r of facts.waits) for (const w of r.waits) expect(quick).toContain(w.last);
     }
   });
+
+  describe('the December 24 round (CIV-7295)', () => {
+    /** The template's questions over many seeds. */
+    const many = (id: string, g: GtfsData) => Array.from({ length: 300 }, (_, s) => TEMPLATES.find(t => t.id === id)!.draw(ctx(g, s + 1))).filter(d => d != null);
+    const renamed = (g: GtfsData, names: Record<string, string>, extra: Record<string, object> = {}) => { for (const s of g.stops) { s.stop_name = names[s.stop_id] ?? s.stop_name; Object.assign(s, extra[s.stop_id]); } return g; };
+    it('T16 takes the middle of an even count of trips (Anchorage 40: 36 and 40 min are 38)', () => {
+      const g = gtfs([...every('40', '0', ['A', 'B'], [540, 560, 840, 860])]);
+      g.stopTimes.filter(s => s.stop_id === 'B').forEach((s, i) => { s.arrival_time = s.departure_time = clock([574, 594, 876, 900][i]); });
+      const d = many('T16', g).find(x => x.question.includes('at 9 AM compared with 2 PM'))!;
+      expect(d.answer).toBe('9 AM hour: 34 min (34 to 34, 2 trips); 2 PM hour: 38 min (36 to 40, 2 trips); difference 4 min');
+    });
+    it('T17 finds a stop whose name one side misspells (Akron 25), never one of another name', () => {
+      const answers = (other: string) => [...new Set(many('T17', renamed(gtfs([...every('25', '0', ['A', 'B', 'C'], [360, 420]), ...every('25', '1', ['C', 'D', 'A'], [390, 450])]), { B: 'Thornton & Wolf Ledges', D: other }, { D: { stop_lat: '43.0101' } })).filter(d => d.question.includes('from C St stop at Thornton & Wolf')).map(d => d.answer))];
+      expect(answers('Thronton & Wolf Ledges')).toEqual(['Yes, every trip from there (2 on most days).']);
+      expect(answers('Thornton & Bear Ledges')).toEqual(['No, none of its 2 trips from there do.']);
+    });
+    it('T4 never asks for buses at a stop toward that same stop (Fraser Valley 66)', () => {
+      const g = renamed(gtfs([...every('66', '0', ['A', 'B', 'C', 'D', 'E'], [540, 600, 700, 800]), ...every('66', '0', ['A', 'B', 'C'], [570, 650, 750])]), {});
+      expect(many('T4', g).filter(d => d.question.includes('at C St toward'))).toEqual([]);
+    });
+    it('T5 says "every N" only where most waits are N (Vail EV: 10, then 20, then 30; TCAT 17)', () => {
+      const from = (start: number, waits: number[]) => waits.reduce((t, w) => [...t, t[t.length - 1] + w], [start]);
+      const asked = (waits: number[]) => many('T5', gtfs(every('EV', '0', ['A', 'B', 'C'], from(1141, waits)))).filter(d => d.hours === 'from 7 PM to 11 PM').length;
+      expect(asked([10, 10, 10, 10, 10, 20, 20, 20, 30, 30])).toBe(0);
+      expect(asked([3, 7, 6, 14, 29, 9])).toBe(0);
+      expect(asked([10, 10, 10, 10, 10, 30, 10])).toBeGreaterThan(0);
+    });
+    it('T12 calls hourly service that thins to every two hours running, not stopped (Ben Franklin 170)', () => {
+      expect(draw('T12', gtfs(every('170', '0', ['A', 'B'], [342, 402, 462, 522, 582, 702, 822, 882, 942, 1002, 1062])))).toBeNull();
+    });
+    it('T10 asks only where buses leaving and buses on the road give one answer (Suffolk 495)', () => {
+      const back = every('495', '1', ['C', 'B', 'A'], [960, 1020]);
+      // 8:50 AM: on the road at 9, but it left before.
+      expect(many('T10', gtfs([...every('495', '0', ['A', 'B', 'C'], [530]), ...back])).filter(d => d.hours === 'from 9 AM to 3 PM')).toEqual([]);
+      expect(many('T10', gtfs([...every('495', '0', ['A', 'B', 'C'], [530, 600]), ...back])).find(d => d.hours === 'from 9 AM to 3 PM')!.answer).toMatch(/^No: only toward C St \(1 trip leaves in those hours; 2 are on the road in them, and either count is right\)/);
+    });
+    it('T13 rarely asks where nothing runs from 2 to 5 AM, and finds the day that has something', () => {
+      expect(many('T13', gtfs(every('4', '0', ['A', 'B'], [360]))).length).toBeLessThan(30);
+      const night = many('T13', gtfs([...every('4', '0', ['A', 'B'], [360]), ...every('N', '0', ['A', 'B'], [1600], 'sat')]));
+      expect(night).toHaveLength(300);
+      expect(night[0].answer).toBe('route N (1 trips)');
+    });
+    it('says a bare bay code with its station, or the trip\'s sign, and never asks at one (Centro B13)', () => {
+      const g = renamed(gtfs(every('76', '0', ['A', 'B', 'C'], [1445], 'sat')), { C: 'B13' });
+      for (const t of g.trips) t.trip_headsign = 'Downtown Hub';
+      expect(draw('T8', g)!.answer).toContain('toward Downtown Hub (bay B13)');
+      const h = renamed(gtfs(every('76', '0', ['B', 'C', 'D'], [1445], 'sat')), { B: 'B13', C: 'A1' }, {});
+      expect(many('T8', h)).toEqual([]);
+    });
+  });
+
+  describe('each way by itself (CIV-7294)', () => {
+    /** Stops where they really are: [id, name, lat, lon]. */
+    const placed = (trips: T[], stops: Array<[string, string, number, number]>) => gtfs(trips, { stops: stops.map(([id, name, lat, lon]) => ({ stop_id: id, stop_name: name, stop_lat: String(lat), stop_lon: String(lon) })) } as never);
+    const ways = (g: GtfsData) => { const c = ctx(g); return [...directionsOf(c, c.routes[0])!.values()].map(t => t.map(x => x.id).sort()); };
+    // Sunshine CONN-EX#1's own stops, both ways filed as direction 0.
+    const CONN: Array<[string, string, number, number]> = [['43', 'CHURCH (S-R 206)', 29.756657, -81.312608], ['54', 'MAIN LIBRARY (NORTH) US 1', 29.90993, -81.321891], ['49', 'GOVERNMENT CENTER', 29.938167, -81.335842], ['50', 'PUBLIX ( PALENCIA', 30.012271, -81.390224]];
+    const conn = (route: string, toChurch: number[], toPublix: number[]) => placed([...every(route, '0', ['50', '49', '54', '43'], toChurch.map(t => t - 10), 'sat'), ...every(route, '0', ['43', '54', '49', '50'], toPublix.map(t => t - 20), 'sat')], CONN);
+    it('tells two ways filed under one direction apart by where trips start and end', () => {
+      expect(ways(conn('CONN-EX#1', [545, 700, 840], [665, 805])).map(w => w.length)).toEqual([3, 2]);
+      // Government Center on a Saturday, both ways together: "every 70 min, longest 120". Each way has under four buses, so nothing is asked.
+      expect(draw('T5', conn('CONN-EX#1', [545, 700, 840], [665, 805]))).toBeNull();
+    });
+    it('files a short turn with the way it runs, by its end or its stops (Blacksburg CRC)', () => {
+      const g = placed([
+        ...every('CRC', '0', ['1713', '1703', '1723', '1724', '8116'], [600, 624, 648]), ...every('CRC', '0', ['8116', '1723', '1724', '1711', '1649', '1650', '1713'], [612, 636]),
+        ...every('CRC', '0', ['1649', '1650', '1713'], [555]), ...every('CRC', '0', ['1713', '1703', '8002'], [1360]),
+      ], [['1713', 'Research Ctr/N Knollwood Nbnd', 37.20264, -80.40586], ['1703', 'x', 37.204, -80.407], ['1723', 'Innovation/Smoot Ebnd', 37.20869, -80.41827], ['1724', 'y', 37.2088, -80.417], ['8116', 'Orange Bay 16', 37.23085, -80.42697], ['1711', 'Research Ctr/Rimrock Sbnd', 37.19607, -80.40396], ['1649', 'Blacksburg Transit', 37.19678, -80.39428], ['1650', 'z', 37.1975, -80.396], ['8002', 'Maroon Bay 2', 37.23189, -80.42476]]);
+      expect(ways(g)).toEqual([['CRC-0-8002-1360', 'CRC-0-8116-600', 'CRC-0-8116-624', 'CRC-0-8116-648'], ['CRC-0-1713-555', 'CRC-0-1713-612', 'CRC-0-1713-636']]);
+    });
+    it('keeps branches from one end, a trip that carries on, and a loop in one direction, and joins strays to the other direction', () => {
+      const g = (trips: T[]) => ways(gtfs(trips)).map(w => w.length);
+      expect(g([...every('4', '0', ['C', 'B', 'A'], [360, 380]), ...every('4', '0', ['C', 'D', 'E'], [370])])).toEqual([3]);
+      expect(g([...every('4', '0', ['A', 'B', 'C'], [360, 380]), ...every('4', '0', ['C', 'D', 'E'], [370])])).toEqual([3]);
+      expect(g([...every('4', '0', ['A', 'B', 'C', 'A'], [360, 380]), ...every('4', '0', ['A', 'B', 'C'], [370])])).toEqual([3]);
+      expect(g([...every('4', '0', ['A', 'B', 'C'], [360, 380]), ...every('4', '0', ['C', 'B', 'A'], [370]), ...every('4', '1', ['C', 'B', 'A'], [390, 410])])).toEqual([2, 3]);
+    });
+    it('T12 calls no route broken because its two ways leave a stop close together (Sunshine CONN-EX#2)', () => {
+      const north = [385, 540, 695, 870, 1025, 1145].map(t => t - 20), south = [420, 575, 730, 835, 990, 1180].map(t => t - 10);
+      expect(draw('T12', placed([...every('CONN-EX#2', '0', ['43', '54', '49', '50'], north), ...every('CONN-EX#2', '0', ['50', '49', '54', '43'], south)], CONN))).toBeNull();
+    });
+    it('T20 never lists a route every 24 min each way as every 20 or better (Blacksburg CRC)', () => {
+      const all = (n: number, from = 350) => Array.from({ length: Math.ceil(1260 / n) }, (_, i) => from + i * n);
+      const g = gtfs([...['1', '2', '3'].flatMap(r => every(r, '0', ['A', 'B', 'C'], all(8))), ...every('CRC', '0', ['A', 'B', 'C'], all(24)), ...every('CRC', '0', ['C', 'B', 'A'], all(24, 355))]);
+      for (let s = 1; s < 60; s++) {
+        const d = TEMPLATES.find(t => t.id === 'T20')!.draw(ctx(g, s));
+        if (d?.question.includes('every 20 min') || d?.question.includes('every 15 min')) { expect((d.versions[0].facts as { meets: string[] }).meets).toEqual(['1', '2', '3']); return; }
+      }
+      throw new Error('no T20 drawn');
+    });
+    it('T17 answers each way by itself, never "half its trips" (Suffolk 6)', () => {
+      const g = gtfs([...every('6', '0', ['A', 'B', 'C', 'D'], [360, 420, 480]), ...every('6', '1', ['D', 'E', 'B', 'A'], [390, 450])]);
+      const got = Array.from({ length: 400 }, (_, s) => TEMPLATES.find(t => t.id === 'T17')!.draw(ctx(g, s + 1))).find(d => d?.question === "Does Test Transit's route 6 from B St stop at C St?");
+      expect(got!.answer).toBe('It depends on the way: toward D St, all 3 trips; toward A St, none of 2 trips.');
+    });
+    it('T8 reads every pass of a stop (Athens OWL drives its loop twice a trip)', () => {
+      // Leaves Congress & Washington (C) at 1:48 AM, and again 30 min later on the same trip.
+      const g = gtfs([...every('OWL', '0', ['A', 'B', 'C', 'A', 'B', 'C', 'A'], [1408, 1528], 'sat')]);
+      const got = Array.from({ length: 400 }, (_, s) => TEMPLATES.find(t => t.id === 'T8')!.draw(ctx(g, s + 1))).find(d => d?.question.includes('leave C St'));
+      expect(got!.answer).toMatch(/^2:18 AM/);
+    });
+  });
 });
 
 describe('the week and the round', () => {
@@ -151,7 +253,14 @@ describe('the week and the round', () => {
       calendar: [{ service_id: 'wk', ...weekdays, start_date: '20261221', end_date: '20261231' }, { service_id: 'jan', ...weekdays, start_date: '20270104', end_date: '20270630' }],
       calendarDates: [{ service_id: 'wk', date: '20261225', exception_type: '2' }, { service_id: 'xmas', date: '20261225', exception_type: '1' }, { service_id: 'xmas', date: '20270101', exception_type: '1' }],
     } as never));
-    expect(matchWeek(feed, index(5), '20261223')!.dates.Weekday).toEqual(['20261221', '20261222', '20261223', '20261224', '20270108']);
+    expect(matchWeek(feed, index(5), '20261223')!.dates.Weekday).toEqual(['20261221', '20261222', '20261223', '20270107', '20270108']);
+  });
+  it('never reads December 24 to 26, even where that is the week Atlas read, and drops a day the feed has no ordinary week for (CIV-7295)', () => {
+    const daily = { monday: '1', tuesday: '1', wednesday: '1', thursday: '1', friday: '1', saturday: '1', sunday: '1' };
+    const days = { routes: [['4', '4']], days: { Weekday: 'Thursday', Saturday: 'Saturday', Sunday: 'Sunday' }, trips: [[0, -1, 7, 2], [0, -1, 7, 2]] } as never;
+    const dates = (from: string, to: string) => matchWeek(read(gtfs(every('4', '0', ['A', 'B'], [360, 420]), { calendar: [{ service_id: 'wk', ...daily, start_date: from, end_date: to }] } as never)), days, '20261224')!;
+    expect(dates('20261221', '20270110')).toMatchObject({ monday: '20261221', dates: { Weekday: ['20261221', '20261222', '20261223', '20270107', '20270108'], Saturday: ['20270102'], Sunday: ['20261227'] } });
+    expect(dates('20261221', '20261227').dates).toEqual({ Weekday: ['20261221', '20261222', '20261223'], Saturday: [], Sunday: ['20261227'] });
   });
   it('gives the same plan for the same seed, large and small agencies in turn, at most two questions each', () => {
     const list = Array.from({ length: 120 }, (_, i) => ({ slug: `a${i}`, size: 200 - i }));
