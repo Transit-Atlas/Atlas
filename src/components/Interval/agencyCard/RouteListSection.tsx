@@ -22,7 +22,7 @@ export function RouteListSection({
     colorHeadway: r.colorHeadway,
     headwayLabel: routeListBadgeLabel(r),
     limited: r.limited || r.noRegular === true,
-    limitedLabel: r.noRegular ? IRREGULAR_PERIOD_SHORT_LABEL : undefined,
+    limitedLabel: IRREGULAR_PERIOD_SHORT_LABEL,
     live: FEATURES.live && liveShortNames.has(r.shortName),
   }));
   return <CardRouteList rows={rows} onSelect={onRouteSelect} dimmed={dimmed} />;
