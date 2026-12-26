@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadSafetyStop, modeInForce, parseSafetyStop, planRun, rebuildWarning, slugsToHold, type SafetyStop, type StopAgency } from '../refreshSafetyStop';
 
@@ -13,6 +14,15 @@ const agencies: StopAgency[] = [
   { slug: 'e', ends: null },
 ];
 const MONDAY = '2026-12-21';
+
+/** A made-up checkout holding only the setting and these agencies, so neither the live hold list nor a new end date moves a test. */
+function checkout(setting: SafetyStop): string {
+  const root = mkdtempSync(join(tmpdir(), 'safety-stop-'));
+  mkdirSync(join(root, 'config/agencies'), { recursive: true });
+  writeFileSync(join(root, 'config/refresh-safety-stop.json'), JSON.stringify(setting));
+  for (const a of agencies) writeFileSync(join(root, 'config/agencies', `${a.slug}.json`), JSON.stringify(a.ends == null ? { noFeedEnd: true } : { lastFeedExpiry: a.ends }));
+  return root;
+}
 
 describe('the refresh safety stop (CIV-6063)', () => {
   it('off: a write run stays a write run', () => {
@@ -50,8 +60,17 @@ describe('the refresh safety stop (CIV-6063)', () => {
     expect(planRun(stop('off'), agencies, MONDAY, 'no-write', 'hold').summary).toContain('rehearsed here; the setting itself is off');
     expect(() => planRun(stop('off'), agencies, MONDAY, 'write', 'hold')).toThrow(/only in a no-write run/);
     // A write run ignores a stray rehearsal setting in refresh.ts.
-    expect(slugsToHold(MONDAY, { SAFETY_STOP_REHEARSE: 'hold' }).size).toBe(loadSafetyStop().stop.mode === 'hold' ? loadSafetyStop().stop.hold.length : 0);
-    expect(slugsToHold(MONDAY, { SAFETY_STOP_REHEARSE: 'hold', ATLAS_NO_WRITE: '1' })).toEqual(new Set(loadSafetyStop().stop.hold));
+    const off = checkout(stop('off'));
+    expect(slugsToHold(MONDAY, { SAFETY_STOP_REHEARSE: 'hold' }, off)).toEqual(new Set());
+    expect(slugsToHold(MONDAY, { SAFETY_STOP_REHEARSE: 'hold', ATLAS_NO_WRITE: '1' }, off)).toEqual(new Set(['a', 'b']));
+  });
+
+  it('refresh.ts holds every listed agency but one whose schedule has already ended, until the last day', () => {
+    const on = checkout(stop('hold', ['a', 'b', 'c', 'e']));
+    expect(slugsToHold(MONDAY, {}, on)).toEqual(new Set(['a', 'b', 'e'])); // c ended the day before, so it is refreshed
+    expect(slugsToHold('2027-01-03', {}, on)).toEqual(new Set(['a', 'e'])); // by then b has ended too
+    expect(slugsToHold('2027-01-04', {}, on)).toEqual(new Set());
+    expect(() => slugsToHold(MONDAY, {}, checkout(stop('dry-run')))).toThrow(/only a no-write run/);
   });
 
   it('refuses a setting it cannot read, so a typo stops the refresh', () => {

@@ -8,8 +8,8 @@
  *   CLOUDFLARE_API_TOKEN=... npx tsx scripts/ops/workerRoutes.ts worker-routes.json   (reads only; writes the list to that file)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { APEX_SITE_URL, BETA_SITE_URL, MCP_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
+import { ranDirectly } from '../lib/ranDirectly.ts';
 
 const API = 'https://api.cloudflare.com/client/v4';
 const ACCOUNT_ID = '334f99db1478f9e95eaea65b3b9e1fdd';
@@ -62,7 +62,7 @@ export function savedWorkerRoutes(file: string | undefined, now: number): Worker
   return saved as WorkerRoutes;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (ranDirectly(import.meta.url)) {
   readWorkerRoutes().then(read => {
     for (const [host, worker] of Object.entries(read.byHost)) console.log(`${host}: ${worker}`);
     if (!read.routesSeen) console.log('No route in the answer: right while www is not on Cloudflare, and not shown once it is.');

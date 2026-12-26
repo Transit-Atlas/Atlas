@@ -8,7 +8,7 @@ import { FLAG_LABEL_PART, HeadwayBadge, LimitedBadge, twoPart } from './cardUi';
 import { keyboardFocusHover } from './cardUi/focusHover';
 import RouteRowName from '../RouteRowName';
 import { keepLastWord } from '../../utils/keepLastWord';
-import { LIMITED_SERVICE_LABEL } from '../../../shared/noticeCopy';
+import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../../shared/noticeCopy';
 import { CARD_NOTICE, CURSOR_POINTER, LIST_ROW_DIM, TRANSITION_FAST } from '../../styles';
 
 interface Props {
@@ -62,7 +62,7 @@ interface Props {
   live?: boolean;
   // Limited service
   limited?: boolean;
-  /** Words for the limited state; "Irregular" where the filter says the route has none in the period. */
+  /** Words for a row with no number; "Irregular" unless the caller gives its own (History's "limited", CIV-7451). */
   limitedLabel?: string;
   // Filtering
   dimmed?: boolean;
@@ -91,7 +91,7 @@ interface Props {
 /** Longer than this, a value counts as long: a plain value or range ("every 60–120 min", 16) stays beside the name. */
 export const LONG_VALUE_CHARS = 16;
 
-export default function RouteDirectionRow({ label, routeName, routeNameNote, labelWeight = 'bold', singleLine: singleLineProp = false, valueEnd: valueEndProp = false, labelFit = false, wrapLongValue = false, wrappedValueSide = 'end', headway, colorHeadway, dotColor, headwayLabel, trunkHeadway, headwaySuffix, headwaySuffixTone, subLabel, subLabelTrailing, subLabelWeight = 'bold', labelEnd, valueBelow = false, valueNote, live, limited, limitedLabel = LIMITED_SERVICE_LABEL, dimmed, onHoverStart, onHoverEnd, branchHovered, branchDimmed, onClick, holdLayout = false, chevron = false, value, estimatedTimes = false }: Props) {
+export default function RouteDirectionRow({ label, routeName, routeNameNote, labelWeight = 'bold', singleLine: singleLineProp = false, valueEnd: valueEndProp = false, labelFit = false, wrapLongValue = false, wrappedValueSide = 'end', headway, colorHeadway, dotColor, headwayLabel, trunkHeadway, headwaySuffix, headwaySuffixTone, subLabel, subLabelTrailing, subLabelWeight = 'bold', labelEnd, valueBelow = false, valueNote, live, limited, limitedLabel = IRREGULAR_PERIOD_SHORT_LABEL, dimmed, onHoverStart, onHoverEnd, branchHovered, branchDimmed, onClick, holdLayout = false, chevron = false, value, estimatedTimes = false }: Props) {
   const interactive = !!(onHoverStart && onHoverEnd);
   const clickable = !!onClick;
   const faded = dimmed || branchDimmed;

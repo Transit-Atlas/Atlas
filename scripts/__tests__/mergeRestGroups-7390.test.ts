@@ -15,10 +15,12 @@ const step = block.split('\n').map(line => line.slice(10)).join('\n');
 const dirs: string[] = [];
 afterAll(() => dirs.forEach(dir => rmSync(dir, { recursive: true, force: true })));
 
-function together(failedGroups: string, alone: string[]) {
+function together(failedGroups: string, alone: string[], groupResults: string[] = []) {
   const dir = mkdtempSync(join(tmpdir(), 'merge-rest-'));
   dirs.push(dir);
   mkdirSync(join(dir, 'alone'));
+  mkdirSync(join(dir, 'groups'));
+  groupResults.forEach((text, i) => writeFileSync(join(dir, 'groups', `${groups[i]}.txt`), text));
   mkdirSync(join(dir, 'scripts/ops'), { recursive: true });
   writeFileSync(join(dir, 'tag-message.txt'), alone.map((_, i) => `merge=${'0'.repeat(40)} b${i} CIV-${i}\n`).join(''));
   alone.forEach((verdict, i) => writeFileSync(join(dir, 'alone', `alone-${i}.txt`), `${verdict}\n`));
@@ -32,17 +34,23 @@ function together(failedGroups: string, alone: string[]) {
   });
   expect(r.status, r.stdout + r.stderr).toBe(0);
   const read = (name: string) => readFileSync(join(dir, name), 'utf8').trim();
-  return { ran: read('ran.txt').split('\n').filter(Boolean), only: read('only.txt') };
+  return { ran: read('ran.txt').split('\n').filter(Boolean), only: read('only.txt'), result: read('result/result.txt').split('\n') };
 }
 
 describe('the branches left after one is dropped are checked on every group (CIV-7390)', () => {
   it('one group failed and a branch fails it alone: the rest run all four', () => {
     expect(groups).toHaveLength(4);
-    expect(together('tests', ['ok', 'fail vitest'])).toEqual({ ran: groups, only: '0' });
+    expect(together('tests', ['ok', 'fail vitest'])).toMatchObject({ ran: groups, only: '0' });
   });
 
   it('every branch passes alone but the batch failed: all four again, ready for the bisect', () => {
     expect(together('static', ['ok', 'ok']).ran).toEqual(groups);
+  });
+
+  it('a fault in Atlas-Internal the groups met is in the result once, and no branch is failed for it (CIV-7623)', () => {
+    const fault = 'internal ruleScope: rules-a.md:9';
+    expect(together('', ['ok'], [`ok\n${fault}\n`, `ok\n${fault}\n`]).result).toEqual(['pass 0', fault]);
+    expect(together('static', [`ok\n${fault}`, 'fail lint'], ['fail lint']).result).toEqual(['pass 0', 'fail 1 lint', fault]);
   });
 
   it('nothing failed: only merged for the tree line', () => {

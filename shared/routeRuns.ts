@@ -49,6 +49,14 @@ export function departuresInPeriodClockHours(rows: ReadonlyArray<{ departuresByH
   return departuresInHours(rows, h => isHourInPeriod(lastHour != null && h > lastHour ? lastHour : h, period));
 }
 
+/**
+ * CIV-6987: a row's own trips in a period, wherever the card reads the row. At the map's stop the row carries its stretch's hours, and its own
+ * are kept beside them (ownDeparturesByHour, readCardAtMapStop).
+ */
+export function ownTripsInPeriod(row: { departuresByHour?: Record<string, number> | null; ownDeparturesByHour?: Record<string, number> | null }, period: string): number {
+  return departuresInPeriodClockHours([{ departuresByHour: row.ownDeparturesByHour ?? row.departuresByHour }], period);
+}
+
 /** The Night Service verdict: a route runs through the night when any of its rows runs its Overnight period (routeRunsByPeriod). */
 export function runsAllNight(rows: ReadonlyArray<{ routeRunsByPeriod?: Partial<Record<string, boolean>> | null }>): boolean {
   return rows.some(p => p.routeRunsByPeriod?.overnight === true);

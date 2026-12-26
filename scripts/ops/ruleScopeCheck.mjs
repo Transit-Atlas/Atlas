@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// CIV-7623: the one check of every settled rule's Scope: line. scripts/__tests__/ruleScope-7185.test.ts runs it in Atlas's
+// merge checks, and Atlas-Internal's own rule-scope workflow runs it on each push that
+// touches a rules file, so a badly written line is caught where it was written.
+//
+//   node scripts/ops/ruleScopeCheck.mjs <Atlas-Internal checkout>      (plain node 24: it reads ruleScope.ts as it is)
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { ruleKey, rulesIn, scopeProblem } from './ruleScope.ts';
+
+const DIR = 'docs/product/decisions';
+
+/** "rules-<topic>.md:<line> <what is missing>" for each wrong rule, and how many rules were read. Titles are private: never named. */
+export function ruleScopeProblems(internalDir) {
+  const old = new Set(readFileSync(join(import.meta.dirname, 'rules-before-scope.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#')));
+  const dir = join(internalDir, DIR);
+  const rules = readdirSync(dir).filter(f => /^rules-.+\.md$/.test(f)).flatMap(f => rulesIn(readFileSync(join(dir, f), 'utf8')).map(r => ({ f, r })));
+  const problems = rules.filter(({ r }) => !old.has(ruleKey(r.title))).flatMap(({ f, r }) => {
+    const p = scopeProblem(r);
+    if (!p) return [];
+    const at = r.lines.findIndex(l => /^\s*- Scope:/.test(l));
+    return [`${f}:${r.line + Math.max(at, 0)} ${p}`];
+  });
+  return { read: rules.length, problems };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const { read, problems } = ruleScopeProblems(resolve(process.argv[2] || '.'));
+  // A folder or format change that hides the rules must not look like a pass.
+  if (read <= 100) problems.push(`only ${read} rules found in ${DIR}: the check can't read them`);
+  for (const p of problems) {
+    const [, file, line, what] = /^(\S+\.md):(\d+) (.*)$/.exec(p) ?? [];
+    console.log(file ? `::error file=${DIR}/${file},line=${line}::${file}, line ${line}: this rule ${what}` : `::error::${p}`);
+  }
+  if (problems.length) {
+    console.log('A rule needs, straight after What::  - Scope: <screens> · <agencies or routes> · <days and parts of the day> · not: <what it leaves out>');
+    process.exit(1);
+  }
+  console.log(`Every new rule's Scope: line is right (${read} rules read).`);
+}
