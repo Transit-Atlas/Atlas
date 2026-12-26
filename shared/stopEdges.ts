@@ -28,6 +28,12 @@ export type StopEdgesByPeriod = Partial<Record<PeriodKey, StopPeriodEdge>> & {
   est?: Partial<Record<PeriodKey, number[]>>;
 };
 
+/** CIV-7593: a bus that leaves a stop: its minute (GTFS), its trip and where it goes. CIV-7277's list has the same names. */
+export interface LeavingBus { minute: number; trip: string; destination: string }
+
+/** CIV-7593: stop id -> part of the day -> the row's own buses there, only where 1 or 2 leave (pipeline/fewBuses.ts). */
+export type FewBuses = Record<string, Partial<Record<PeriodKey, LeavingBus[]>>>;
+
 export interface AgencyStopEdges {
   /** Bumped when the entry shape changes. */
   version: 1;
@@ -38,6 +44,11 @@ export interface AgencyStopEdges {
    * [estimated stop times, all its stop times] in the schedule (stopTimesEstimated). Missing where no time was worked out, and on files built before it.
    */
   estimated?: Record<string, [estimated: number, all: number]>;
+  /**
+   * CIV-7593: each row's FewBuses, by row key. The trips are listed once, and a stop's buses are [minute, place in `trip`]. Missing on files
+   * built before it, where no row loses its wait.
+   */
+  fewBuses?: { trip: string[]; rows: Record<string, { destination: string; stops: Record<string, Partial<Record<PeriodKey, [minute: number, trip: number][]>>> }> };
 }
 
 type Props = Record<string, unknown>;
@@ -58,14 +69,22 @@ export function emptyAgencyStopEdges(): AgencyStopEdges {
   return { version: 1, edges: {} };
 }
 
-/** Moves each route row's stopPeriodEdges off the features (in place) into the file. */
+/** Moves each route row's stopPeriodEdges and stopFewBuses off the features (in place) into the file. */
 export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEdges {
   const keys = sectionKeys(features);
   const edges: AgencyStopEdges['edges'] = {};
+  const trips = new Map<string, number>(), few: NonNullable<AgencyStopEdges['fewBuses']>['rows'] = {};
+  const place = (trip: string) => trips.get(trip) ?? trips.set(trip, trips.size).get(trip)!;
   features.forEach((f, i) => {
     const p = f.properties;
-    if (!p || p.stopPeriodEdges === undefined) return;
+    if (!p) return;
     const key = keys[i];
+    if (p.stopFewBuses !== undefined) {
+      const stops = Object.entries(p.stopFewBuses as FewBuses), destination = Object.values(stops[0]?.[1] ?? {})[0]?.[0]?.destination;
+      if (key && destination !== undefined) few[key] = { destination, stops: Object.fromEntries(stops.map(([id, byPeriod]) => [id, mapPeriods(byPeriod, buses => buses.map(b => [b.minute, place(b.trip)] as [number, number]))])) };
+      delete p.stopFewBuses;
+    }
+    if (p.stopPeriodEdges === undefined) return;
     if (key) {
       for (const [stopId, byPeriod] of Object.entries(p.stopPeriodEdges as Record<string, StopEdgesByPeriod>)) {
         (edges[stopId] ??= {})[key] = byPeriod;
@@ -73,18 +92,21 @@ export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEd
     }
     delete p.stopPeriodEdges;
   });
-  return { version: 1, edges };
+  return { version: 1, edges, ...(trips.size ? { fewBuses: { trip: [...trips.keys()], rows: few } } : {}) };
 }
 
+const mapPeriods = <A, B>(byPeriod: Partial<Record<PeriodKey, A>>, change: (value: A) => B): Partial<Record<PeriodKey, B>> =>
+  Object.fromEntries(Object.entries(byPeriod).map(([period, value]) => [period, change(value as A)]));
+
 /**
- * The rows with the file's edges put back on the ones that have an entry at one of `stopIds` (stopPeriodEdges, as the
- * readers take it). Rows without an entry, and every row where the file is missing, are returned as they are: the readers
+ * The rows with the file's edges and few buses put back on the ones that have an entry at one of `stopIds` (stopPeriodEdges and
+ * stopFewBuses, as the readers take them). Rows without an entry, and every row where the file is missing, are returned as they are: the readers
  * then use the row's own times. Nothing is changed in place.
  */
 export function attachStopEdges<F extends Feature>(features: readonly F[], file: AgencyStopEdges | null | undefined, stopIds: Iterable<string>): F[] {
   if (!file || file.version !== 1) return [...features];
-  const ids = [...stopIds].filter(id => file.edges[id]);
-  if (ids.length === 0) return [...features];
+  const ids = [...stopIds], few = file.fewBuses;
+  if (!few && !ids.some(id => file.edges[id])) return [...features];
   const keys = sectionKeys(features);
   return features.map((f, i) => {
     const key = keys[i];
@@ -94,6 +116,8 @@ export function attachStopEdges<F extends Feature>(features: readonly F[], file:
       const entry = file.edges[id]?.[key];
       if (entry) (own ??= {})[id] = entry;
     }
-    return own ? { ...f, properties: { ...f.properties, stopPeriodEdges: own } } : f;
+    const row = few?.rows[key], here = row ? ids.filter(id => row.stops[id]) : [];
+    const buses: FewBuses = Object.fromEntries(here.map(id => [id, mapPeriods(row!.stops[id], list => list.map(([minute, trip]) => ({ minute, trip: few!.trip[trip], destination: row!.destination })))]));
+    return own || here.length ? { ...f, properties: { ...f.properties, ...(own ? { stopPeriodEdges: own } : {}), ...(here.length ? { stopFewBuses: buses } : {}) } } : f;
   });
 }

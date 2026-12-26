@@ -1,0 +1,77 @@
+// CIV-7593 (Strategy, 2026-12-26: "the check has to read the bus times first"): the buses of a line at a stop where only 1 or 2 of them
+// leave in a part of the day, each with its minute, trip and destination (the field names of CIV-7277's list, which replaces this one).
+// Read from each trip itself, so a stop off the row's own path has every bus: NJ Transit 34 to Newark Penn Station at stop 1698, weekday
+// midday, has 7, where the row's published counts hold only one lone trip. 3 or more are never written: nothing to take off there.
+import { PERIOD_MINUTES, type PeriodKey } from '../shared/config.js';
+import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
+import type { FewBuses, LeavingBus } from '../shared/stopEdges.js';
+import type { GeoJsonFeature } from '../types/gtfs.js';
+import { forCrossMidnightWindow } from './headway/windows.js';
+import type { StopTripGroup } from './stopDepartureIndex.js';
+import { boardsAt } from './stopEligibility.js';
+import { t2m } from './transit-utils.js';
+
+type StopTimeRow = { stop_id: string; stop_sequence: string | number; departure_time?: string; arrival_time?: string; pickup_type?: string };
+type Slot = { shortName: string; dirId: string; day: string };
+
+/** Night Service has its own rule (CIV-1764), so it is never read here. */
+const PERIODS = (Object.keys(PERIOD_MINUTES) as PeriodKey[]).filter(pk => pk !== 'overnight');
+
+/** The buses that leave in a period, one per clock minute ("Departures in the same minute count as one", CIV-5146). */
+function leavingIn(buses: readonly LeavingBus[], period: PeriodKey): LeavingBus[] {
+  const { start, end } = PERIOD_MINUTES[period], seen = new Set<number>();
+  return buses
+    .flatMap(bus => forCrossMidnightWindow([Math.floor(bus.minute)], end).map(minute => ({ ...bus, minute })))
+    .filter(({ minute }) => minute >= start && minute < end && !seen.has(minute) && !!seen.add(minute))
+    .sort((a, b) => a.minute - b.minute);
+}
+
+/**
+ * Writes `stopFewBuses` on each row, by its own destination (as stopDepsByHeadsignGroup keys it). A station's platforms are read together, a
+ * trip once. Nothing is written for a line's stop where a trip has no time, or where its times are only a frequencies.txt template's.
+ */
+export function applyFewBuses(ctx: {
+  slots: Iterable<[GeoJsonFeature, Slot]>;
+  destinationOf: (feature: GeoJsonFeature) => string | null;
+  tripGroupByTripId: ReadonlyMap<string, readonly StopTripGroup[]>;
+  stopTimesByTripId: ReadonlyMap<string, readonly StopTimeRow[] | undefined>;
+  templateTripIds: ReadonlySet<string>;
+  childToParent: ReadonlyMap<string, string>;
+}): void {
+  const rows = new Map<string, { destination: string; features: GeoJsonFeature[] }>();
+  for (const [feature, slot] of ctx.slots) {
+    const destination = ctx.destinationOf(feature);
+    if (!destination) continue;
+    const key = `${slot.shortName}::${slot.dirId}::${slot.day}::${destination}`;
+    (rows.get(key) ?? rows.set(key, { destination, features: [] }).get(key)!).features.push(feature);
+  }
+  // line -> station (or stop) -> its buses, each at its own platform; null where one of them has no time of its own.
+  const buses = new Map<string, Map<string, (LeavingBus & { stop: string })[] | null>>();
+  for (const [trip, groups] of ctx.tripGroupByTripId) {
+    const lines = groups.filter(g => g.inHeadsign && g.headsign).map(g => `${g.shortName}::${g.dirId}::${g.dayType}::${g.headsign}`).filter(key => rows.has(key));
+    if (!lines.length) continue;
+    const visits = [...(ctx.stopTimesByTripId.get(trip) ?? [])].sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence)).slice(0, -1).filter(boardsAt);
+    for (const key of lines) {
+      const byStation = buses.get(key) ?? buses.set(key, new Map()).get(key)!, seen = new Set<string>();
+      for (const visit of visits) {
+        const station = ctx.childToParent.get(visit.stop_id) ?? visit.stop_id;
+        if (seen.has(station)) continue; // a loop's second visit is the same bus
+        seen.add(station);
+        const minute = ctx.templateTripIds.has(trip) ? null : t2m(visit.departure_time || visit.arrival_time || ''), here = byStation.get(station);
+        if (minute === null || here === null) byStation.set(station, null);
+        else byStation.set(station, [...(here ?? []), { minute, trip, destination: rows.get(key)!.destination, stop: visit.stop_id }]);
+      }
+    }
+  }
+  for (const [key, byStation] of buses) {
+    const few: FewBuses = {};
+    for (const here of byStation.values()) {
+      for (const period of here ? PERIODS : []) {
+        const leaving = leavingIn(here!, period) as (LeavingBus & { stop: string })[];
+        if (leaving.length === 0 || leaving.length >= MIN_SCHEDULE_DEPARTURES) continue;
+        for (const { stop, ...bus } of leaving) ((few[stop] ??= {})[period] ??= []).push(bus);
+      }
+    }
+    if (Object.keys(few).length) for (const feature of rows.get(key)!.features) (feature.properties as Record<string, unknown>).stopFewBuses = few;
+  }
+}

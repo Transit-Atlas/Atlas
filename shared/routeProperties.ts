@@ -10,7 +10,7 @@ import type { RouteDataQualityWarning } from './routeDataQuality.js';
 import type { SharedStop, SharedStretch } from './sharedStops.js';
 import type { PieceReadings } from './pieceReadings.js';
 import type { PeriodEdge } from './periodEdge.js';
-import type { StopEdgesByPeriod } from './stopEdges.js';
+import type { FewBuses, StopEdgesByPeriod } from './stopEdges.js';
 import type { CardRowDisplay, CardSharedRow } from './routeCardRowTypes.js';
 import type { DayName } from './rules/days.js';
 
@@ -248,6 +248,8 @@ export interface RouteProperties {
    * there differ from its measuring stop's: the stop card's and MCP's from / until words and trip counts at that stop. Display only. Not in the published route file: it lives in `{slug}-stop-edges.json` (shared/stopEdges.ts) and is put back on the rows when a stop card opens. Sparse.
    */
   stopPeriodEdges?: Record<string, StopEdgesByPeriod>;
+  /** CIV-7593: the row's own buses at a stop where only 1 or 2 leave in a part of the day. Lives in the stop-edges file too. */
+  stopFewBuses?: FewBuses;
   /** CIV-1959 follow-up (ATLAS_BRANCH_READINGS=1): the row's own steady service with one gap in it (D6, like stretchPeriodGap), read from its own departures. Card wording only, behind the branch-readings switch. */
   rowPeriodGap?: Partial<Record<PeriodKey, { every: number; gap: number; gaps?: number[] }>>;
   /** CIV-4731: the row's own gap spread per period, on the list its coverage wait and edges read (PeriodGapSpread). */

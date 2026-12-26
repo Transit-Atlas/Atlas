@@ -7,15 +7,28 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties, TimePeriod } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
-import { rowBusesHere, stopsCountedOnce, tooFewForWait, withoutWait } from '../../../shared/stopFewBuses';
+import { rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, withoutWait } from '../../../shared/stopFewBuses';
 import { buildStopRoutes, stopRouteLineHeadway, stopRowHeadway, type StopBranch } from '../../../shared/stopRoutes';
 import { stopRowWords } from '../../../shared/stopRowText';
 
 const FIXTURE: Record<string, GeoJSON.Feature[]> = JSON.parse(readFileSync(join(import.meta.dirname, 'fixtures/few-buses-civ7593.json'), 'utf8'));
+// The buses the build saves for the fixture's rows (pipeline/fewBuses.ts), from the same timetables: minutes by row, stop and part of the day.
+const SAVED: Record<string, Record<string, Record<string, number[]>>> = {
+  'the-rapid 33|Central Station': { 8441: { amPeak: [495], pmPeak: [1073, 1133] } },
+  'pace-bus 411|Village Crossing/Jewel-Osco': { '411v0005': { pmPeak: [902] } },
+  'wmata Y|Mt Vernon Sq': { STN_C11: { late: [1390, 1417] }, STN_C15: { late: [1382] } },
+  'njt 114|DUNELLEN': { 4570: { amPeak: [385], pmPeak: [942, 1023], evening: [1322, 1375] } },
+  'pace-bus 552|Elgin Transportation Center - Bus Stop A': { '552s0025': { amPeak: [484, 514], evening: [1144] } },
+};
+const saved = (byStop: Record<string, Record<string, number[]>>, destination = '') => Object.fromEntries(Object.entries(byStop).map(([stop, periods]) =>
+  [stop, Object.fromEntries(Object.entries(periods).map(([period, minutes]) => [period, minutes.map(minute => ({ minute, trip: `t${minute}`, destination }))]))]));
 const plain = (s: string | undefined) => s?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
 
 function row(name: string, stops: string[], day: string, period: TimePeriod, to: string, points: GeoJSON.Feature[] = []) {
-  const features = FIXTURE[name], slug = name.split(' ')[0];
+  const slug = name.split(' ')[0], features = FIXTURE[name].map(f => {
+    const buses = SAVED[`${name}|${f.properties?.headsign}`];
+    return buses ? { ...f, properties: { ...f.properties, stopFewBuses: saved(buses) } } : f;
+  });
   const branch = buildStopRoutes({
     siblingIdsByAgency: { [slug]: new Set(stops) },
     routesByAgency: { [slug]: new Set(features.map(f => (f.properties as ShapeProperties).routeId as string)) },
@@ -64,25 +77,25 @@ describe('counting the row\'s buses (rowBusesHere)', () => {
   const count = (rows: ShapeProperties[], stops = ['a'], lone?: number[]) => rowBusesHere(rows, stops, 'evening' as PeriodKey, lone && new Set(lone));
 
   it('the larger of the stop\'s two counts is used, so a count that missed a bus never takes a number away', () => {
-    expect(count([p({ a: [1150, 1250, 4] }, { a: 1 })])?.count).toBe(4);
-    expect(count([p({ a: [1150, 1150, 1] }, { a: 3 })])?.count).toBe(3);
+    expect(count([p({ a: [1150, 1250, 4] }, { a: 1 })])).toBe(4);
+    expect(count([p({ a: [1150, 1150, 1] }, { a: 3 })])).toBe(3);
   });
   it('buses two patterns both hold are counted once (Pace 802), others are added', () => {
-    expect(count([p({ a: [1179, 1204, 2] }, { a: 2 }), p({ a: [1179, 1204, 2] }, { a: 2 })])).toEqual({ count: 2, wait: 25 });
-    expect(count([p({ a: [1179, 1204, 2] }, { a: 2 }), p({ a: [1190, 1220, 2] }, { a: 2 })])?.count).toBe(4);
+    expect(count([p({ a: [1179, 1204, 2] }, { a: 2 }), p({ a: [1179, 1204, 2] }, { a: 2 })])).toBe(2);
+    expect(count([p({ a: [1179, 1204, 2] }, { a: 2 }), p({ a: [1190, 1220, 2] }, { a: 2 })])).toBe(4);
   });
   it('a lone trip counts, unless the stop\'s count holds it already', () => {
-    expect(count([p({ a: [1150, 1180, 2] }, { a: 2 })], ['a'], [1200])?.count).toBe(3);
-    expect(count([p({ a: [1150, 1180, 2] }, { a: 2 }, { stopLoneInOwn: { a: [1180] } })], ['a'], [1180])).toEqual({ count: 2, wait: 30 });
+    expect(count([p({ a: [1150, 1180, 2] }, { a: 2 })], ['a'], [1200])).toBe(3);
+    expect(count([p({ a: [1150, 1180, 2] }, { a: 2 }, { stopLoneInOwn: { a: [1180] } })], ['a'], [1180])).toBe(2);
   });
   it('lone trips are the count where the row has no other bus here (NJ Transit 400 to Blackwood)', () => {
     const lone = { stopLoneDepartures: { a: [1200] }, stopOrder: ['b'] };
-    expect(count([p({}, {}, lone)], ['a'], [1200])?.count).toBe(1);
+    expect(count([p({}, {}, lone)], ['a'], [1200])).toBe(1);
     // Where the stop publishes a wait, or the data has no counts at all (Kingston 2 at S02070), other buses may leave too.
     expect(count([p({}, {}, { ...lone, stopPeriodHeadways: { a: { evening: 30 } } })], ['a'], [1200])).toBeNull();
     expect(count([p({}, {}, { ...lone, stopOwnDepartures: undefined })], ['a'], [1200])).toBeNull();
     // Its first and last bus there are that lone trip (NJ Transit 177 at stop 663, weekday 9:03 AM), never counted twice.
-    expect(count([p({ a: [1200, 1200, 1] }, {}, lone)], ['a'], [1200])?.count).toBe(1);
+    expect(count([p({ a: [1200, 1200, 1] }, {}, lone)], ['a'], [1200])).toBe(1);
   });
   it('data with no counts here says nothing', () => {
     expect(count([p({}, {})])).toBeNull();
@@ -92,29 +105,45 @@ describe('counting the row\'s buses (rowBusesHere)', () => {
     const point = (stopId: string, parentStation?: string) => ({ type: 'Feature', geometry: null, properties: { stopId, parentStation } }) as unknown as GeoJSON.Feature;
     expect(stopsCountedOnce([point('S'), point('1', 'S'), point('2', 'S')], new Set(['S', '1', '2']))).toEqual(['S']);
     expect(stopsCountedOnce([point('1', 'S'), point('2', 'S')], new Set(['1', '2']))).toEqual(['1', '2']);
-    expect(count([p({}, { 1: 2, 2: 2 })], ['1', '2'])?.count).toBe(4);
+    expect(count([p({}, { 1: 2, 2: 2 })], ['1', '2'])).toBe(4);
     // Its one late train is a lone trip, listed at the platform and already in the station's count (WMATA Silver to Largo).
     const largo = p({ S: [1200, 1200, 1] }, { S: 1 }, { stopLoneInOwn: { 1: [1200] } });
-    expect(rowBusesHere([largo], ['S'], 'evening' as PeriodKey, new Set([1200]), ['S', '1'])?.count).toBe(1);
+    expect(rowBusesHere([largo], ['S'], 'evening' as PeriodKey, new Set([1200]), ['S', '1'])).toBe(1);
+  });
+});
+
+describe('the buses the build saved (savedBusesHere)', () => {
+  const p = (byStop: Record<string, Record<string, number[]>>) => ({ stopFewBuses: saved(byStop) }) as unknown as ShapeProperties;
+  it('gives the first, the last and how many, each trip once over the row\'s patterns and the card\'s stops', () => {
+    expect(savedBusesHere([p({ a: { late: [1407, 1442] } })], ['a'], 'late')).toEqual([1407, 1442, 2]);
+    expect(savedBusesHere([p({ a: { late: [1407] } }), p({ a: { late: [1407] } })], ['a', 'b'], 'late')).toEqual([1407, 1407, 1]);
+    expect(savedBusesHere([p({ a: { late: [1386, 1416] } }), p({ a: { late: [1396, 1426] } })], ['a'], 'late')).toEqual([1386, 1426, 4]);
+  });
+  it('none saved is null, so the row keeps its number', () => {
+    expect(savedBusesHere([p({ a: { late: [1407] } })], ['a'], 'evening')).toBeNull();
+    expect(savedBusesHere([{} as ShapeProperties], ['a'], 'late')).toBeNull();
   });
 });
 
 describe('what decides (tooFewForWait)', () => {
-  it('one bus never keeps a wait; two do only beside a time and within a minute; none leaves the row as it is (CIV-7449)', () => {
-    expect(tooFewForWait({ count: 1, wait: null }, { every: 30, until: 1200 })).toBe(true);
-    expect(tooFewForWait({ count: 2, wait: 31 }, { every: 30, until: 1200 })).toBe(false);
-    expect(tooFewForWait({ count: 2, wait: 32 }, { every: 30, until: 1200 })).toBe(true);
-    expect(tooFewForWait({ count: 2, wait: 30 }, { every: 30, until: 1200, then: 60 })).toBe(true);
-    expect(tooFewForWait({ count: 2, wait: 30 }, undefined)).toBe(true);
-    expect(tooFewForWait({ count: 2, wait: null }, { every: 30, until: 1200 })).toBe(true);
-    expect(tooFewForWait({ count: 0, wait: null }, { every: 30, until: 1200 })).toBe(false);
-    expect(tooFewForWait({ count: 3, wait: null }, undefined)).toBe(false);
+  it('one bus never keeps a wait; two do only beside a time and within a minute (MCTS 80 at 318, 11:27 PM and 12:02 AM)', () => {
+    expect(tooFewForWait([1170, 1170, 1], 1, { every: 30, until: 1200 })).toBe(true);
+    expect(tooFewForWait([1407, 1442, 2], 2, { every: 34, until: 1481 })).toBe(false);
+    expect(tooFewForWait([1170, 1202, 2], 2, { every: 30, until: 1200 })).toBe(true);
+    expect(tooFewForWait([1170, 1200, 2], 2, { every: 30, until: 1200, then: 60 })).toBe(true);
+    expect(tooFewForWait([1170, 1200, 2], 2, undefined)).toBe(true);
+  });
+  it('none saved, or 3 or more by either count, leaves the row as it is', () => {
+    expect(tooFewForWait(null, 1, { every: 30, until: 1200 })).toBe(false); // NJ Transit 34 at 1698: 7 leave, one is in the published counts
+    expect(tooFewForWait([1170, 1230, 3], 2, undefined)).toBe(false);
+    expect(tooFewForWait([1170, 1170, 1], 3, undefined)).toBe(false);
+    expect(tooFewForWait([1170, 1170, 1], null, undefined)).toBe(true);
   });
   it('the route\'s own line at the stop stays as it was when a row under it loses its wait', () => {
     const b = (headsign: string, own: number, stop: number): StopBranch => ({ rKey: 'r', headsign, directionId: 0, rowHeadway: own, service: { value: stop, byPeriod: { evening: stop } } as unknown as StopBranch['service'] });
     const rows = [b('A', 30, 15), b('B', 30, 15)];
     expect(stopRouteLineHeadway(rows, 'evening')).toBe(15);
-    expect(stopRouteLineHeadway(rows.map(withoutWait), 'evening')).toBe(15);
-    expect(rows.map(withoutWait).map(r => stopRowHeadway(r, 'evening'))).toEqual([null, null]);
+    expect(stopRouteLineHeadway(rows.map(r => withoutWait(r)), 'evening')).toBe(15);
+    expect(rows.map(r => withoutWait(r)).map(r => stopRowHeadway(r, 'evening'))).toEqual([null, null]);
   });
 });

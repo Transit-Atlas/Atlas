@@ -3,7 +3,8 @@ import { totalDepartures } from './combinedService';
 import type { PeriodKey } from './config';
 import { edgeHasTimes, type PeriodEdge } from './periodEdge';
 import { MIN_SCHEDULE_DEPARTURES, TWO_BUS_WAIT_TOLERANCE_MIN } from './rules/frequency';
-import { loneEdgeRange, measuringStopEdges } from './stopEdgeWords';
+import { loneEdgeRange } from './stopEdgeWords';
+import type { StopPeriodEdge } from './stopEdges';
 import type { StopBranch } from './stopRowFigures';
 
 /**
@@ -12,19 +13,28 @@ import type { StopBranch } from './stopRowFigures';
  * or the row's own number). The Rapid 33 at stop 8441, weekday PM peak, read "every 30 min until 4:42 PM" where its 2 buses leave after 5.
  */
 
-/** A row's own buses at the card's stops in the period; `wait` is the one between them where there are two and their times are known. */
-export interface RowBusesHere { count: number; wait: number | null }
+/**
+ * The row's 1 or 2 buses at the card's stops as the build saved them (pipeline/fewBuses.ts): first, last and count, each trip once however many
+ * of the card's stops or the row's patterns it serves. Null where none were saved: 3 or more leave, none do, or their times aren't known.
+ */
+export function savedBusesHere(rows: readonly ShapeProperties[], cardStops: Iterable<string>, period: PeriodKey): StopPeriodEdge | null {
+  const stops = [...cardStops], minutes = new Map<string, number>();
+  for (const bus of rows.flatMap(p => stops.flatMap(id => p.stopFewBuses?.[id]?.[period] ?? []))) minutes.set(bus.trip, Math.min(bus.minute, minutes.get(bus.trip) ?? Infinity));
+  const times = [...new Set(minutes.values())];
+  return times.length ? [Math.min(...times), Math.max(...times), times.length] : null;
+}
 
 /**
- * Counted over every pattern to the row's destination (WMATA Silver to Ashburn starts at two ends, 2 trains each) and every stop the card
- * stands for, from the first / last / count its trip words are written from, or the stop's own count, whichever holds more: a row never
+ * The buses the row's published counts hold here, the second check: where they give 3 or more (another stop of the card has them, or a count
+ * the saved list missed), the row keeps its number. Counted over every pattern to the row's destination (WMATA Silver to Ashburn starts at
+ * two ends, 2 trains each) and every stop the card stands for, from the first / last / count its trip words are written from, or the stop's own count, whichever holds more: a row never
  * loses its number to a count that missed a bus. Lone trips count too, and where they are the row's only buses here (NJ Transit 400 to
  * Blackwood at stop 1582, Saturday AM peak: 1 bus, "every 53"). Null where the data counts nothing here, which says nothing.
  * @param stopIds the card's stops, without a platform whose station is one of them (the station's count holds it already)
  * @param cardStops every stop of the card, platforms included: a lone trip is listed at its platform (WMATA Silver to Largo at STN_N06)
  */
-export function rowBusesHere(rows: readonly ShapeProperties[], stopIds: readonly string[], period: PeriodKey, loneMinutes?: ReadonlySet<number>, cardStops: Iterable<string> = stopIds): RowBusesHere | null {
-  let known = false, count = 0, loneInEdges = 0, first = Infinity, last = -Infinity, timed = 0, atMeasuringPace: number | null = null;
+export function rowBusesHere(rows: readonly ShapeProperties[], stopIds: readonly string[], period: PeriodKey, loneMinutes?: ReadonlySet<number>, cardStops: Iterable<string> = stopIds): number | null {
+  let known = false, count = 0, loneInEdges = 0;
   // Two patterns of the row can hold the very same buses (Pace 802 at 802s0460, weekday evening: 7:39 and 8:04 PM in both), counted once.
   const seen = new Set<string>();
   for (const p of rows) {
@@ -44,19 +54,15 @@ export function rowBusesHere(rows: readonly ShapeProperties[], stopIds: readonly
       count = totalDepartures([count, buses]);
       // Off the row's path with no count of its own, the stop's edge holds its lone trips already (CIV-7055, noNumberWords).
       if (counted == null && p.stopLoneDepartures?.[id]?.length && !p.stopOrder?.includes(id)) loneInEdges = Math.max(loneInEdges, buses);
-      if (edge && times) { first = Math.min(first, edge[0]); last = Math.max(last, edge[1]); timed = totalDepartures([timed, buses]); }
-      // The edges are written only where a stop differs from the row's measuring stop, so with none its buses are as far apart as there.
-      else if (!edge) { const pace = measuringStopEdges(p)?.[period]; atMeasuringPace = isPlainEdge(pace) ? pace.every : null; }
     }
   }
   const alreadyCounted = new Set(rows.flatMap(p => [...cardStops].flatMap(id => p.stopLoneInOwn?.[id] ?? [])));
   for (const minutes of loneMinutes ?? []) {
     const here = alreadyCounted.has(minutes) ? undefined : loneEdgeRange(period, new Set([minutes]));
     if (here && loneInEdges-- > 0) continue;
-    if (here) { count = totalDepartures([count, 1]); timed += 1; first = Math.min(first, here.first); last = Math.max(last, here.last); }
+    if (here) count = totalDepartures([count, 1]);
   }
-  if (!known) return null;
-  return { count, wait: count !== 2 ? null : timed === 2 ? last - first : timed === 0 ? atMeasuringPace : null };
+  return known ? count : null;
 }
 
 /** "every N min from X" or "until X", with no other wait named. */
@@ -64,17 +70,17 @@ const isPlainEdge = (edge: PeriodEdge | undefined): edge is PeriodEdge => edgeHa
 
 /**
  * Whether the row's wait comes off: 1 or 2 of its buses leave here. Two keep it where it has a "from" or "until" time and is their own
- * wait (CIV-4873, Ryan, 2026-12-09, "1"). With none leaving, the row stays as it is (CIV-7449).
+ * wait (CIV-4873, Ryan, 2026-12-09, "1"). With none leaving, or none saved, the row stays as it is (CIV-7449).
  */
-export function tooFewForWait(buses: RowBusesHere | null, wordsEdge: PeriodEdge | undefined): boolean {
-  if (!buses || buses.count === 0 || buses.count >= MIN_SCHEDULE_DEPARTURES) return false;
-  return !(buses.wait != null && isPlainEdge(wordsEdge) && Math.abs(wordsEdge.every - buses.wait) <= TWO_BUS_WAIT_TOLERANCE_MIN);
+export function tooFewForWait(saved: StopPeriodEdge | null, published: number | null, wordsEdge: PeriodEdge | undefined): saved is StopPeriodEdge {
+  if (!saved || saved[2] >= MIN_SCHEDULE_DEPARTURES || (published ?? 0) >= MIN_SCHEDULE_DEPARTURES) return false;
+  return !(saved[2] === 2 && isPlainEdge(wordsEdge) && Math.abs(wordsEdge.every - (saved[1] - saved[0])) <= TWO_BUS_WAIT_TOLERANCE_MIN);
 }
 
-/** The row with no wait: its trips and their hours (tripsText). The route's own line at the stop still reads the row as it was. */
-export function withoutWait<B extends StopBranch>(row: B): B {
+/** The row with no wait: its trips and their hours, `trips` where given, else as it had them (tripsText). The route's own line at the stop still reads the row as it was. */
+export function withoutWait<B extends StopBranch>(row: B, trips?: string): B {
   const { periodText: _words, estimatedMinutes: _estimated, rangeLow: _low, poolsWithWords: _pools, wordsAddTime: _adds, ...rest } = row;
-  return { ...rest, rowHeadway: null, ownTripsAtStop: true, lineRow: row } as unknown as B;
+  return { ...rest, rowHeadway: null, ownTripsAtStop: true, lineRow: row, ...(trips ? { tripsText: trips } : {}) } as unknown as B;
 }
 
 /** The card's stops to count buses at: a platform is left out where its station is one of them. */

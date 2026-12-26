@@ -18,6 +18,7 @@ import { computeRouteBaseFares } from './route-metadata.js';
 import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { isPoolablePattern } from './sharedStretch.js';
 import { readServiceWeek } from './serviceWeek.js';
+import { applyFewBuses } from './fewBuses.js';
 import { applyLoneTripStops, addOffListDepartures, loneStopDepartures } from './loneTripStops.js';
 import { runFeatureDedupe, type AbsorbedPatterns, type HeadlineStretch } from './featureDedupe.js';
 import { createSharedPools } from './sharedPools.js';
@@ -314,6 +315,8 @@ export async function processGtfsBuffer(
   applyLoneTripStops(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
   // CIV-5720: at a stop no row lists, every departure the route makes there that day, not only its lone trips.
   addOffListDepartures(featureStopHeadwaySlots, tripGroupByTripId, stopTimesByTripId, frequencyTemplateTripIds);
+  // CIV-7593: where only 1 or 2 of a line's buses leave a stop in a part of the day, those buses, so its card shows no wait there.
+  applyFewBuses({ slots: featureStopHeadwaySlots, destinationOf: featureMetricHeadsign, tripGroupByTripId, stopTimesByTripId, templateTripIds: frequencyTemplateTripIds, childToParent });
 
   // CIV-4215: short-turn stop values stay only where no other row of the route already reads the stop (absorbedStopValues.ts).
   dropShortTurnStopsOthersServe(features, shortTurnStopsOf);

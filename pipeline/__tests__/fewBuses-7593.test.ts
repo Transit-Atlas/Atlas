@@ -1,0 +1,73 @@
+/** CIV-7593: the build saves a line's own buses at a stop only where 1 or 2 of them leave in a part of the day, read from each trip. */
+import { describe, expect, it } from 'vitest';
+import { attachStopEdges, extractStopEdges } from '../../shared/stopEdges.js';
+import { applyFewBuses } from '../fewBuses.js';
+
+type Trip = { id: string; to: string; stops: [string, string, string?][]; day?: string; inHeadsign?: boolean };
+const row = (headsign: string) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [] }, properties: { routeId: '34', directionId: 0, day: 'Weekday', headsign } }) as never as { properties: Record<string, any> };
+
+function build(trips: Trip[], signs = ['PENN'], more: { templates?: string[]; parents?: [string, string][] } = {}) {
+  const rows = signs.map(row), slot = { shortName: '34', dirId: '0', day: 'Weekday' };
+  applyFewBuses({
+    slots: rows.map(r => [r, slot]) as never,
+    destinationOf: f => (f.properties as { headsign: string }).headsign,
+    tripGroupByTripId: new Map(trips.map(t => [t.id, [{ shortName: '34', dirId: '0', dayType: t.day ?? 'Weekday', headsign: t.to, inHeadsign: t.inHeadsign ?? true }]])) as never,
+    stopTimesByTripId: new Map(trips.map(t => [t.id, t.stops.map(([stop_id, departure_time, pickup_type], i) => ({ stop_id, stop_sequence: i, departure_time, pickup_type }))])),
+    templateTripIds: new Set(more.templates), childToParent: new Map(more.parents),
+  });
+  return rows;
+}
+const at = (times: string[], to = 'PENN', stop = '1698'): Trip[] => times.map(t => ({ id: `${to}${t}`, to, stops: [[stop, t], ['end', '23:59']] }));
+const minutes = (r: { properties: Record<string, any> }, stop = '1698') => Object.fromEntries(Object.entries(r.properties.stopFewBuses?.[stop] ?? {}).map(([k, v]) => [k, (v as { minute: number }[]).map(b => b.minute)]));
+
+describe('applyFewBuses', () => {
+  it('NJ Transit 34 to Newark Penn Station at 1698: 7 midday buses, so nothing is saved; its 1 in the evening is', () => {
+    const [penn] = build(at(['09:19:00', '09:41:00', '10:07:00', '12:24:00', '12:52:00', '13:12:00', '13:35:00', '19:10:00']));
+    expect(minutes(penn)).toEqual({ evening: [1150] });
+    expect(penn.properties.stopFewBuses['1698'].evening).toEqual([{ minute: 1150, trip: 'PENN19:10:00', destination: 'PENN' }]);
+  });
+  it('2 buses are saved, 3 are not, and two in the same minute are one', () => {
+    expect(minutes(build(at(['15:32:00', '16:36:00']))[0])).toEqual({ pmPeak: [932, 996] });
+    expect(minutes(build(at(['15:32:00', '16:36:00', '17:00:00']))[0])).toEqual({});
+    expect(minutes(build(at(['15:32:00', '15:32:20', '16:36:00']))[0])).toEqual({ pmPeak: [932, 996] });
+  });
+  it('each line has only its own buses', () => {
+    const [penn, south] = build([...at(['09:19:00']), ...at(['09:30:00', '10:30:00'], 'SOUTH')], ['PENN', 'SOUTH']);
+    expect([minutes(penn), minutes(south)]).toEqual([{ midday: [559] }, { midday: [570, 630] }]);
+  });
+  it('a bus that ends here, only lets people off, or runs on another day is not one that leaves', () => {
+    const trips: Trip[] = [...at(['15:10:00']), { id: 'e', to: 'PENN', stops: [['x', '15:00:00'], ['1698', '15:20:00']] }, { id: 'd', to: 'PENN', stops: [['1698', '15:30:00', '1'], ['end', '16:00:00']] },
+      { ...at(['15:40:00'])[0], day: 'Sunday' }, { ...at(['15:50:00'])[0], inHeadsign: false }];
+    expect(minutes(build(trips)[0])).toEqual({ pmPeak: [910] });
+  });
+  it('a stop where a bus has no known time, or only a template\'s, saves nothing', () => {
+    expect(minutes(build([...at(['15:10:00']), { id: 'n', to: 'PENN', stops: [['1698', ''], ['end', '16:00:00']] }])[0])).toEqual({});
+    expect(minutes(build(at(['15:10:00']), ['PENN'], { templates: ['PENN15:10:00'] })[0])).toEqual({});
+  });
+  it('a station\'s platforms are counted together: 2 at one and 1 at the other is 3', () => {
+    const parents: [string, string][] = [['p1', 'S'], ['p2', 'S']];
+    const two = [...at(['15:10:00', '15:40:00'], 'PENN', 'p1')], [r] = build(two, ['PENN'], { parents });
+    expect(minutes(r, 'p1')).toEqual({ pmPeak: [910, 940] });
+    expect(build([...two, ...at(['16:10:00'], 'PENN', 'p2')], ['PENN'], { parents })[0].properties.stopFewBuses).toBeUndefined();
+  });
+  it('after midnight: a night\'s last two buses, written either way, are its late ones, and the night has none of its own', () => {
+    expect(minutes(build(at(['23:27:00', '24:02:00', '26:30:00']))[0])).toEqual({ late: [1407, 1442] });
+    expect(minutes(build(at(['23:27:00', '00:02:00']))[0])).toEqual({ late: [1407, 1442] });
+  });
+});
+
+describe('the stop-edges file', () => {
+  it('holds the buses, lists each trip once, and gives them back at the stops asked for', () => {
+    const rows = build([{ id: 'T', to: 'PENN', stops: [['a', '15:10:00'], ['b', '15:20:00'], ['end', '16:00:00']] }]), before = structuredClone(rows[0].properties.stopFewBuses);
+    const file = extractStopEdges(rows);
+    expect(rows[0].properties.stopFewBuses).toBeUndefined();
+    expect(file.fewBuses?.trip).toEqual(['T']);
+    const back = attachStopEdges(rows, JSON.parse(JSON.stringify(file)), ['a']);
+    expect((back[0].properties as Record<string, unknown>).stopFewBuses).toEqual({ a: before.a });
+    expect(attachStopEdges(rows, file, ['z'])[0]).toBe(rows[0]);
+  });
+  it('a file built before it reads as none saved', () => {
+    const rows = build([]);
+    expect(extractStopEdges(rows)).toEqual({ version: 1, edges: {} });
+  });
+});
