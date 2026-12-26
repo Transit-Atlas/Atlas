@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { joinSplitTrips } from '../transforms/join-split-trips';
 import { buildTripsLookup } from '../resultExtras';
+import { buildShapeSelectionContext } from '../shape-selection';
 import type { GtfsData } from '../../types/gtfs';
 
 // CIV-4682: TTC's feed cuts every 63 Ossington run at Ossington Station (northbound: King to Ossington Bay 2, then Bay 2 to
@@ -153,5 +154,23 @@ describe('split trips joined back into one run (CIV-4682)', () => {
     const roundAgain = joinSplitTrips(feed([toT3('52'), { id: 'back', route: '52', dir: '0', stops: [['T3', '08:40:00'], ['T1', '08:44:00']] }, onward('52', '10:30:00')]), both, ttcWaits);
     const otherBus = joinSplitTrips(feed([toT3('52'), { ...onward('52', '08:34:00'), block: 'b2' }]), both, ttcWaits);
     for (const r of [ends, roundAgain, otherBus]) expect(r.leftAtStop).toEqual({});
+  });
+
+  it('joining at a stated stop leaves the route\'s other version in: the 52 trips that skip the airport keep their line (CIV-7637)', () => {
+    // The halves are 6 and 10 long, the other version 11: under 75% of the joined 16, over 75% of the longer half.
+    const line = (id: string, from: number, to: number, lon = 0) => ({ id, points: [[43 + from / 100, lon], [43 + to / 100, lon]] as [number, number][] });
+    const data = feed([
+      { id: 'a', route: '52', dir: '0', shape: 'west', stops: [['T1', '08:00:00'], ['T3', '08:05:00']] },
+      { id: 'b', route: '52', dir: '0', shape: 'east', stops: [['T3', '08:15:00'], ['LAWRENCE', '09:00:00']] },
+      { id: 'c', route: '52', dir: '0', block: 'b2', shape: 'other', stops: [['MARTIN_GROVE', '08:10:00'], ['LAWRENCE', '09:10:00']] },
+    ]);
+    data.shapes = [line('west', 0, 6), line('east', 6, 16), line('other', 5, 16, 0.1)];
+    for (const t of data.trips) t.trip_headsign = 'Lawrence';
+    const picked = (waits: { routes: string[]; stopId: string; minutes: number }[]) => {
+      const r = joinSplitTrips(data, new Set(['52']), waits);
+      const ctx = buildShapeSelectionContext(r.gtfs, new Map(), new Set(['wk']));
+      return { joined: r.joined, shapes: [...ctx.shapeFilterForPhase1.get('52::0::Lawrence')!].sort(), drawn: ctx.routeDirToDisplayShape.get('52::0') };
+    };
+    expect(picked([{ routes: ['52'], stopId: 'T3', minutes: 30 }])).toEqual({ joined: 1, shapes: ['other', 'west+east'], drawn: 'other' });
   });
 });

@@ -72,6 +72,7 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>, w
   const absorbedInto = new Map<string, string>();
   const merged = new Map<string, StopTime[]>();
   const shapeParts = new Map<string, string[]>();
+  const joinedAtWait = new Set<string>();
   const lastHeadsign = new Map<string, string>();
   const byRoute: Record<string, number> = {};
   for (const [head, ids] of chains) {
@@ -88,7 +89,9 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>, w
         ...own.slice(1).map((st, i) => ({ ...st, trip_id: head, stop_sequence: String(base + i + 1) })),
       ]);
       absorbedInto.set(id, head);
-      if (waitAt(t.route_id, start.stop_id)?.headsign === 'first' && h.trip_headsign) lastHeadsign.set(head, lastHeadsign.get(head) ?? h.trip_headsign);
+      const wait = waitAt(t.route_id, start.stop_id);
+      if (wait) joinedAtWait.add(head);
+      if (wait?.headsign === 'first' && h.trip_headsign) lastHeadsign.set(head, lastHeadsign.get(head) ?? h.trip_headsign);
       else if (t.trip_headsign) lastHeadsign.set(head, t.trip_headsign); else lastHeadsign.delete(head);
       if (t.shape_id) shapeParts.set(head, [...(shapeParts.get(head) ?? (h.shape_id ? [h.shape_id] : [])), t.shape_id]);
       byRoute[t.route_id] = (byRoute[t.route_id] ?? 0) + 1;
@@ -122,7 +125,7 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>, w
   for (const [trip, parts] of shapeParts) {
     if (parts.length < 2 || !parts.every(p => shapeById.has(p))) continue;
     const id = parts.join('+');
-    if (!newShapes.has(id)) newShapes.set(id, { id, points: parts.flatMap((p, i) => (i === 0 ? shapeById.get(p)!.points : shapeById.get(p)!.points.slice(1))) });
+    if (!newShapes.has(id)) newShapes.set(id, { id, points: parts.flatMap((p, i) => (i === 0 ? shapeById.get(p)!.points : shapeById.get(p)!.points.slice(1))), ...(joinedAtWait.has(trip) ? { joinedFrom: parts } : {}) });
     shapeOfTrip.set(trip, id);
   }
 
