@@ -7,15 +7,22 @@
  * 1. GTFS parent_station, published as `parentStation` and `parentStationName` on stop points: the same parent counts
  *    when the parent's name says it is a station, or the stop's own name isn't a street corner ("MACKENZIE KING A",
  *    parent "MACKENZIE KING"). Some feeds use parents for street corners (MiWay `place_`: "Mavis Rd At Courtneypark Dr").
+ *    CIV-7668 (Strategy): a name that looks like a corner is still a station where a train stops at any of the parent's stops
+ *    ("Dublin / Pleasanton"), or where the name of the parent, or of every stop in it, says park-and-ride ("Cathcart Park & Ride").
  * 2. With no parent data, the name: both names begin with the same station name ("Kipling Terminal Platform 3",
  *    "Kipling Terminal Platform 12"). A street stop named after a nearby station ("Bay St at Bloor St West - Bay
  *    Station") doesn't count, since the station name isn't where its name starts.
  */
+import { effectiveMode, type EffectiveModeInput } from '../../shared/modes';
+import { RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE } from '../../shared/rules/modes';
+
 export interface StationStop {
   stopId: string;
   stopName?: string | null;
   parentStation?: string | null;
   parentStationName?: string | null;
+  /** This stop's parent is a station whatever its name looks like (knownStations). */
+  knownStation?: boolean;
 }
 
 // The words that make a name a station's: "Kennedy Station", "Kipling Terminal", "Bingham Loop", "Ajax GO",
@@ -39,9 +46,38 @@ export function stationNameOf(name: string | null | undefined): string | null {
 // A street-corner name: "Mavis Rd At Courtneypark Dr", "Penn St. & 2nd St.", "HWY 7 / KIPLING".
 const STREET_CORNER = /\s(?:at|@|&|and|of|near|opp)\s|\//i;
 
+// "Cathcart Park & Ride", "Ash Way Park and Ride", "Eastgate Park-n-Ride", "Sterling P&R", "24th St/Baseline PNR".
+const PARK_AND_RIDE = /\bpark(?:\s*(?:&|and|\+)\s*|[\s-]*'?n'?[\s-]*|[\s-]+)ride\b|\bp(?:\s*&\s*|n)r\b/i;
+
 function stationParent(stop: StationStop): string | null {
   if (!stop.parentStation) return null;
-  return STATION_WORD.test(stop.parentStationName ?? '') || !STREET_CORNER.test(stop.stopName ?? '') ? stop.parentStation : null;
+  return stop.knownStation || STATION_WORD.test(stop.parentStationName ?? '') || !STREET_CORNER.test(stop.stopName ?? '') ? stop.parentStation : null;
+}
+
+/** The modes whose stops make a parent station a train station: subway, train, monorail, light rail and streetcar. */
+const TRAIN_MODES: ReadonlySet<number> = new Set([...RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE.TRAM]);
+
+/**
+ * CIV-7668: an agency's parent stations that are stations whatever their names look like, from its features on the map: a train
+ * stops at one stop or more, or it is a park-and-ride by the parent's name or by every stop's. An ordinary street stop in the
+ * parent keeps a park-and-ride known only by its stops' names apart (RTD Denver "Alameda / Havana").
+ */
+export function knownStations(features: readonly GeoJSON.Feature[], slug: string): Set<string> {
+  const trains = new Set<string>();
+  const stopsByParent = new Map<string, (StationStop & { routeIds?: unknown })[]>();
+  for (const f of features) {
+    const p = (f.properties ?? {}) as EffectiveModeInput & StationStop & { routeId?: string; routeIds?: unknown };
+    if (p.agencySlug !== slug) continue;
+    if (p.stopId == null) {
+      if (p.routeId && TRAIN_MODES.has(effectiveMode(p))) trains.add(p.routeId);
+    } else if (p.parentStation) {
+      const stops = stopsByParent.get(p.parentStation);
+      if (stops) stops.push(p); else stopsByParent.set(p.parentStation, [p]);
+    }
+  }
+  const says = (name: string | null | undefined) => PARK_AND_RIDE.test(name ?? '');
+  return new Set([...stopsByParent].filter(([, stops]) => stops.some(s => Array.isArray(s.routeIds) && s.routeIds.some(id => trains.has(id)))
+    || stops.some(s => says(s.parentStationName)) || stops.every(s => says(s.stopName))).map(([parent]) => parent));
 }
 
 /** The ids of `siblings` (the clicked stop's own agency) that are the clicked stop's station, the clicked stop included. */

@@ -427,3 +427,31 @@ describe('buildStopRoutes: the same station card from every platform (CIV-3734)'
     expect(stopRouteLineHeadway(southbound, 'evening')).toBe(15);
   });
 });
+
+describe('a station whose trains change platform during the day (CIV-7668)', () => {
+  // WMATA Blue to Foggy Bottom at Rosslyn on a Saturday: track 2 by day, track 1 in the evening. The features carry the published values.
+  const blue = {
+    type: 'Feature', geometry: null, properties: {
+      routeId: 'BLUE', routeShortName: 'B', routeLongName: 'BLUE', routeType: 1, agencySlug: 'wmata', day: 'Saturday', directionId: 0, headsign: 'Foggy Bottom-GWU',
+      stopOrder: ['PF_C05_1', 'PF_C05_2', 'STN_C04'], headway: 20, headwayByPeriod: { midday: 20, evening: 20 }, departuresByHour: { 10: 3, 11: 3, 12: 3, 20: 3, 21: 3 },
+      stopHeadways: { PF_C05_1: 20, PF_C05_2: 20 },
+      stopPeriodHeadways: { PF_C05_1: { evening: 20 }, PF_C05_2: { midday: 20 } },
+      stopPeriodCoverageHeadways: { PF_C05_1: { midday: null, evening: 20 }, PF_C05_2: { midday: 20, evening: null } },
+      stopOwnDepartures: { PF_C05_1: { evening: 12 }, PF_C05_2: { midday: 18 } },
+      stopOwnPeriodHeadways: { PF_C05_1: { evening: 20 }, PF_C05_2: { midday: 20 } },
+    },
+  };
+  const figures = (ids: string[], period: 'midday' | 'evening') => buildStopRoutes({
+    siblingIdsByAgency: { wmata: new Set(ids) }, routesByAgency: { wmata: new Set(['BLUE']) },
+    layers: { wmata: { type: 'FeatureCollection', features: [blue] } as unknown as GeoJSON.FeatureCollection }, day: 'Saturday', period,
+  }).flatMap(r => r.branches.map(b => [b.headsign, stopRowHeadway(b, period)]));
+
+  it('reads the platform the trains use in the period, never the idle one', () => {
+    expect(figures(['PF_C05_1', 'PF_C05_2'], 'midday')).toEqual([['Foggy Bottom-GWU', 20]]);
+    expect(figures(['PF_C05_1', 'PF_C05_2'], 'evening')).toEqual([['Foggy Bottom-GWU', 20]]);
+  });
+
+  it('leaves the line off a platform read alone while it is idle', () => {
+    expect(figures(['PF_C05_1'], 'midday')).toEqual([]);
+  });
+});

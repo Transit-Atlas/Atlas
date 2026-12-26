@@ -446,7 +446,12 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       // either platform.
       let stopHw: number | undefined = undefined;
       let matchingStopId: string | undefined = undefined;
-      for (const sId of [...siblingIds].sort()) {
+      // CIV-7668: a platform the row has no trips at in the period is read only where it has none at any (WMATA Blue at Rosslyn on weekends
+      // leaves one platform by day and the other in the evening; the idle one tied, won and took the row off the card).
+      const idle = (id: string) => period !== 'all' && noTripsAtStopInPeriod(p, id, period);
+      const platforms = [...siblingIds].sort();
+      for (const sId of [...platforms.filter(id => !idle(id)), ...platforms.filter(idle)]) {
+        if (matchingStopId && idle(sId)) break;
         // #2271 (CIV-4429), CIV-6774: no destination where none of this row's buses leave.
         if (noRowBusesLeave(p, sId)) continue;
         const service = buildRouteStopMetric(p, sId, sharedIndexBySlug.get(slug));
