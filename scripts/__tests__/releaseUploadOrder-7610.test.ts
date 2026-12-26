@@ -86,7 +86,7 @@ describe("publish-built-release copies a rebuild's agency files to top-level its
     const at = (name: string) => { const i = steps.findIndex(s => s.name === name); expect(i, name).toBeGreaterThan(0); return i; };
     expect(at('Publish the built release')).toBeLessThan(steps.indexOf(promote));
     expect(promote.if).toBeUndefined();
-    const last = steps[at('Fail when the copy, the change record or agency pages merge failed')];
+    const last = steps[at('Fail when the change record or agency pages merge failed')];
     expect(last.if).toContain("steps.promote.outcome == 'failure'");
     for (const name of ['Check the run whose upload broke off', 'Download the built release', 'Finish the upload', 'Verify PMTiles coverage', 'Publish the built release', 'Record what this release changed', 'Move the agency page files onto main', 'Open agency pages pull request']) {
       expect(steps[at(name)].if, name).toContain("steps.live.outputs.already != 'true'");
@@ -120,7 +120,7 @@ describe("the daily limit in refresh-feeds.yml", () => {
   });
 
   it("makes the daily check wait when today's release is out", () => {
-    expect(read('.github/workflows/daily-feed-check.yml')).toContain("if: steps.limit.outputs.held != 'true' && steps.peek.outputs.paused != 'true'");
+    expect(read('.github/workflows/daily-feed-check.yml')).toMatch(/- name: Refresh only the newer agencies\n +if: .* && steps\.limit\.outputs\.held != 'true' && /);
   });
 });
 

@@ -260,7 +260,7 @@ jobs:
       # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
       # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
       # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
-      - name: Fail when the copy, the change record or agency pages merge failed
+      - name: Fail when the change record or agency pages merge failed
         if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled' || steps.promote.outcome == 'failure' || steps.promote.outcome == 'cancelled') }}
         env:
           PROMOTE_OUTCOME: ${{ steps.promote.outcome }}
