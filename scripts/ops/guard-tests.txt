@@ -227,6 +227,7 @@ scripts/__tests__/mcpReleaseStudioFiles.test.ts
 scripts/__tests__/mcpScheduleEndEveryTool.test.ts
 scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
+scripts/__tests__/mergeInternalFault-7623.test.ts
 scripts/__tests__/mergeLock-6662.test.ts
 scripts/__tests__/mergeReady.test.ts
 scripts/__tests__/mergeRestGroups-7390.test.ts

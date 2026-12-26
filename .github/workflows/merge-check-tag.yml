@@ -227,6 +227,12 @@ jobs:
           pattern: merge-check-alone-*
           merge-multiple: true
           path: ${{ runner.temp }}/alone
+      # CIV-7623: the groups' own results may name a fault in Atlas-Internal that no branch caused.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: merge-check-group-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/groups
       - name: Check the rest together
         env:
           STOP: ${{ needs.plan.outputs.stop }}
@@ -261,6 +267,9 @@ jobs:
             : > "$out"
           fi
           printf '%s' "$left" | sed '/^$/d; s/^fail \([0-9]*\) *$/fail \1 a check (on its own)/' >> "$out"
+          # CIV-7623: each fault in Atlas-Internal once, whichever job met it.
+          { grep -h '^internal ' "$RUNNER_TEMP"/groups/*.txt "$RUNNER_TEMP"/alone/*.txt "$out" 2>/dev/null || true; } | sort -u > "$RUNNER_TEMP/internal.txt"
+          sed '/^internal /d' "$out" > "$RUNNER_TEMP/rest.txt" && cat "$RUNNER_TEMP/rest.txt" "$RUNNER_TEMP/internal.txt" > "$out"
           cat "$out"
       - name: Upload the result
         if: always()
@@ -284,6 +293,7 @@ jobs:
           while read -r kind a rest; do
             case "$kind" in
               pass|tree|final|log|'') ;;
+              internal) echo "::warning::Fix in Atlas-Internal (no branch caused it, none was turned back for it): $a $rest" ;;
               fail)
                 branch="$(grep '^merge=' "$RUNNER_TEMP/tag-message.txt" | sed -n "$((a + 1))p" | cut -d' ' -f2)"
                 echo "::error::${branch:-Branch $a} fails ${rest:-a check}"; red=1 ;;
