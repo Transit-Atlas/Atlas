@@ -11,13 +11,15 @@ import { splitPaths, type SplitStop } from '../../../shared/mcpSplitStore';
 import { mayRedistribute } from '../../../shared/rules/redistribution';
 import { DAY_TYPES } from '../../../shared/rules/days';
 import { PUBLIC_TIER_MAXES } from '../../../shared/rules/frequency';
-import { LIST_PAGE_MAX } from '../../../shared/rules/limits';
+import { PERIOD_LABELS } from '../../../shared/config';
 import { PERIOD_KEYS } from '../../../shared/rules/periods';
+import { NIGHT_GRADES } from '../../../shared/nightService';
+import { LIST_PAGE_MAX } from '../../../shared/rules/limits';
 import type { Line } from './diffOutputs';
 
 const ROOT = resolve(import.meta.dirname, '..', '..', '..');
 const LIVE_BASE = 'https://live.card-compare.invalid';
-type Feature = { properties?: { routeId?: string; routeShortName?: string | null; day?: string; stopOrder?: string[]; stopId?: string } | null };
+type Feature = { properties?: { routeId?: string; routeShortName?: string | null; day?: string; stopOrder?: string[]; stopId?: string; stopName?: string } | null };
 
 /** A first, middle and last stop of each route's longest pattern, per day: where stop_frequency is asked. */
 export function sampleStops(features: readonly Feature[]): Map<string, { route: string; stops: string[] }> {
@@ -31,6 +33,21 @@ export function sampleStops(features: readonly Feature[]): Map<string, { route: 
   return new Map([...longest].map(([key, { route, order }]) => [key, { route, stops: [...new Set([order[0], order[Math.floor(order.length / 2)], order.at(-1)!])] }]));
 }
 
+/** Whether a tool turned the question down for its words ("period \"amPeak\" can't be used: …", "Give ends_before, …"), so its answer says nothing about the data. */
+export const refusedQuestion = (text: string): boolean => /can't be used: |^Give /.test(text);
+/** The parts of the day route_standards is asked to meet together. */
+const DAYTIME = PERIOD_KEYS.filter(k => k !== 'late' && k !== 'overnight').map(k => PERIOD_LABELS[k]);
+/** The parts of the day in the words the tools take. */
+const PARTS = PERIOD_KEYS.map(k => PERIOD_LABELS[k]);
+/** When routes_by_hours is asked who ends or starts by: early and late cuts, one before and one after midnight. */
+const HOUR_CUTS = [{ ends_before: '20:00' }, { ends_after: '25:00' }, { starts_after: '07:00' }];
+/** CIV-7042: how many of an agency's stops routes_near is asked about, spread over its list. */
+const PLACES_ASKED = 5;
+/** Stop names spread evenly over the file's stops, the same ones on both sides. */
+export function samplePlaces(features: readonly Feature[]): string[] {
+  const names = [...new Set(features.flatMap(f => (f.properties?.stopId != null && f.properties.stopName ? [f.properties.stopName] : [])))].sort();
+  return names.length <= PLACES_ASKED ? names : Array.from({ length: PLACES_ASKED }, (_, i) => names[Math.floor((i * names.length) / PLACES_ASKED)]);
+}
 /** The hours route_standards is asked for: they cut the first and last part of the day, which it reads at each direction's stop. */
 const STANDARDS_SPAN = { every: 30, from_time: '07:00', to_time: '22:30' };
 
@@ -62,8 +79,9 @@ export async function mcpOutputs(slugs: readonly string[], dataDir: string, work
       try {
         const result = await runTool(handlers[tool], args);
         text = mcpAnswerLines(result.text);
-        // A refusal the tool words itself is an answer and is compared; a crash is not.
-        if (!result.ok && /TypeError|ReferenceError|is not a function|Cannot read/.test(text)) text = `ERROR ${text.slice(0, 300)}`;
+        // A refusal the tool words itself is an answer and is compared; a crash is not, nor is a question asked in words the tool
+        // doesn't take: both sides refuse it alike, and nothing has been compared.
+        if (refusedQuestion(text) || (!result.ok && /TypeError|ReferenceError|is not a function|Cannot read/.test(text))) text = `ERROR ${text.slice(0, 300)}`;
       } catch (e) { text = `ERROR ${String((e as Error).message).slice(0, 200)}`; }
       lines.push(['mcp', `${tool}|${JSON.stringify(args)}`, text]);
     };
@@ -83,11 +101,21 @@ export async function mcpOutputs(slugs: readonly string[], dataDir: string, work
       if (from_stop && to_stop && from_stop !== to_stop) await call('combined_frequency', { agency: slug, from_stop, to_stop, day });
     }
     for (const day of DAY_TYPES) {
-      // CIV-6986: every route's figures, passing or failing, a page at a time.
-      const onDay = [...routes].filter(key => key.endsWith(`|${day}`)).length;
-      for (const list of ['failing', 'passing']) for (let offset = 0; offset < onDay; offset += LIST_PAGE_MAX) await call('route_standards', { agency: slug, day, ...STANDARDS_SPAN, list, limit: LIST_PAGE_MAX, offset });
-      for (const period of PERIOD_KEYS) for (const every of PUBLIC_TIER_MAXES) await call('routes_at_frequency', { agency: slug, period, every, day });
-      await call('routes_by_hours', { agency: slug, day });
+      for (const period of PARTS) for (const every of PUBLIC_TIER_MAXES) await call('routes_at_frequency', { agency: slug, period, every, day });
+      for (const cut of HOUR_CUTS) await call('routes_by_hours', { agency: slug, day, ...cut });
+      // CIV-7042: every other tool that says whether a route runs in a part of the day. route_history needs the History files, which this doesn't read.
+      for (const every of NIGHT_GRADES) await call('night_service', { agency: slug, day, every, not_meeting: true });
+      const listed = [...routes].filter(key => key.endsWith(`|${day}`)).length;
+      for (let offset = 0; offset < Math.max(1, listed); offset += LIST_PAGE_MAX) {
+        for (const list of ['failing', 'passing']) await call('route_standards', { agency: slug, day, every: 30, periods: DAYTIME, list, limit: LIST_PAGE_MAX, offset });
+        // CIV-6986: hours that cut the first and last part of the day.
+        for (const list of ['failing', 'passing']) await call('route_standards', { agency: slug, day, ...STANDARDS_SPAN, list, limit: LIST_PAGE_MAX, offset });
+        await call('service_amounts', { agency: slug, day, limit: LIST_PAGE_MAX, offset });
+      }
+      for (const period of PARTS) {
+        await call('compare_agencies', { agencies: [slug], period, every: 30, day });
+        for (const place of samplePlaces(features)) await call('routes_near', { agency: slug, place, period, day });
+      }
     }
     data.forget(slug);
   }

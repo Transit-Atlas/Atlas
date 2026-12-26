@@ -6,7 +6,7 @@
  * Gaps are observed at stops, as Live's weekly figures count them (shared/bunching.ts): the time between two vehicles
  * passing the same stop, whichever branch or trip they run. Each stop is judged against its own scheduled gap for the
  * period, Atlas's published figure for that stop (stopPeriodHeadways: both branches together on a shared stretch).
- * Bunched and gapped use the shared cut-offs (shared/liveCutoffs.ts), standard unless a planner sets their own.
+ * Bunched and gapped use the shared cutoffs (shared/liveCutoffs.ts), standard unless a planner sets their own.
  *
  * Pure: the caller passes the snapshots and the route's patterns (nowDirections builds them from the route's rows).
  */
@@ -18,12 +18,14 @@ import { stopGapKind, type GapKind } from './bunching.js';
 import { isLongGap, LIVE_MOVED_M, LIVE_MOVED_WITHIN_SEC, LIVE_NOW_WINDOW_MIN, LIVE_PLACE_ON_STOP_LINE_MAX_M, LIVE_STALE_SEC } from './rules/live.js';
 import type { PeriodKey } from './rules/periods.js';
 import { directionBranchFallback } from './headsignDisplay.js';
+import { liveDirectionName } from './liveGrouping.js';
 import { mostCommonPattern } from './mainStretch.js';
+import { feedPlaceName } from './nameCase.js';
 import { round3, roundTenth } from './liveFormat.js';
 
 /** How far back a "right now" answer looks for vehicles passing stops. */
 export const NOW_WINDOW_MIN = LIVE_NOW_WINDOW_MIN;
-/** Bunched "now" means the last two vehicles at a stop passed within the cut-off, the later one at most this long ago. */
+/** Bunched "now" means the last two vehicles at a stop passed within the cutoff, the later one at most this long ago. */
 export const NOW_RECENT_MIN = LIVE_MOVED_WITHIN_SEC / 60;
 /** The line is drawn through its stops, so a vehicle between two stops on a curve sits a little off it. */
 const NOW_MAX_OFF_LINE_M = LIVE_PLACE_ON_STOP_LINE_MAX_M;
@@ -37,7 +39,11 @@ export interface NowSnapshot { capturedAt: number; vehicles: NowVehicle[] }
 /** A stop on a pattern, with its scheduled gap this period (null where the route has none then). */
 export interface NowStop { stopId: string; name: string; lat: number; lon: number; scheduledGapMin: number | null }
 /** One direction of the route: where it heads and each regular pattern's stops in order (branches, short turns). */
-export interface NowDirection { directionId: number; label: string; patterns: NowStop[][] }
+export interface NowDirection {
+  directionId: number; label: string; patterns: NowStop[][];
+  /** CIV-5388: each pattern's own name, in the same order, for a stop only a branch or short turn serves. */
+  patternLabels?: string[];
+}
 
 export type { GapKind };
 
@@ -74,11 +80,11 @@ export interface NowDirectionFigures {
     /** CIV-5162 (#1593): the line's stops between that last stop and the map's next stop, which it wasn't seen passing. */
     stopsNotSeenPassed?: number;
   }>;
-  /** Where the last two vehicles passed within the bunched cut-off, the later one in the last NOW_RECENT_MIN minutes. */
+  /** Where the last two vehicles passed within the bunched cutoff, the later one in the last NOW_RECENT_MIN minutes. */
   bunchedNow: NowStretch[];
   /**
    * CIV-3735: the closest the last two vehicles passed any stop, the later one in the last NOW_RECENT_MIN minutes (minutes,
-   * rounded down as bunchedNow's are). bunchedNow is non-empty exactly when this is under the bunched cut-off.
+   * rounded down as bunchedNow's are). bunchedNow is non-empty exactly when this is under the bunched cutoff.
    */
   closestNow: { stop: string; minutes: number; seconds: number } | null;
   /** Where riders have waited more than the gapped factor times the scheduled gap since the last vehicle seen there. */
@@ -113,7 +119,7 @@ export interface RouteNow {
 }
 
 
-/** A gap's kind at the cut-offs: bunched under the bunched cut-off, gapped over the factor times the scheduled gap. */
+/** A gap's kind at the cutoffs: bunched under the bunched cutoff, gapped over the factor times the scheduled gap. */
 export function gapKind(gapSec: number, scheduledGapMin: number | null, c: Cutoffs): GapKind {
   // CIV-3735: the weekly figures' own verdict (shared/bunching.ts), so "right now" and the week can't drift apart.
   return stopGapKind(gapSec, scheduledGapMin == null ? null : scheduledGapMin * 60, c);
@@ -148,9 +154,16 @@ export function nowDirections(
   rows: readonly NowRouteRow[],
   stops: ReadonlyMap<string, { name: string; lat: number; lon: number }>,
   period: PeriodKey | null,
-  /** CIV-4002: each direction's name as the Live map writes it (liveDirectionNamesFromRows); "Direction N" where it has none. */
+  /**
+   * CIV-4002: each direction's name on the Live map (liveDirectionNamesFromRows). Passing it writes names Live's way ("to X");
+   * its own name is used only where the pattern listed has none (CIV-5388), as the map names a direction by its longest shape.
+   */
   names?: ReadonlyMap<number, string>,
 ): NowDirection[] {
+  const nameOf = (d: number, headsign?: string | null) => {
+    const h = headsign?.trim();
+    return directionBranchFallback(d, h ? (names ? liveDirectionName(feedPlaceName(h)) : towardHeadsignLabel(h)) : names?.get(d));
+  };
   const out: NowDirection[] = [];
   for (const d of [...new Set(rows.map(r => Number(r.directionId)))].sort((a, b) => a - b)) {
     const longestFirst = rows.filter(r => Number(r.directionId) === d && r.stopOrder && r.stopOrder.length >= 2).sort((a, b) => b.stopOrder!.length - a.stopOrder!.length);
@@ -159,14 +172,16 @@ export function nowDirections(
     // most cars ran King St W); the rest follow longest first. Rows with no trip count keep the longest first.
     const main = mostCommonPattern(longestFirst.map(r => ({ r, stops: r.stopOrder!, trips: r.departuresInDay ?? 0 })))?.r;
     const mine = main ? [main, ...longestFirst.filter(r => r !== main)] : longestFirst;
-    const patterns = mine.map(r => r.stopOrder!.flatMap(id => {
-      const s = stops.get(id);
-      return s ? [{ stopId: id, name: s.name, lat: s.lat, lon: s.lon, scheduledGapMin: (period && r.stopPeriodHeadways?.[id]?.[period]) ?? null }] : [];
-    })).filter(p => p.length >= 2);
+    const named = mine.map(r => ({
+      label: nameOf(d, r.headsign),
+      stops: r.stopOrder!.flatMap(id => {
+        const s = stops.get(id);
+        return s ? [{ stopId: id, name: s.name, lat: s.lat, lon: s.lon, scheduledGapMin: (period && r.stopPeriodHeadways?.[id]?.[period]) ?? null }] : [];
+      }),
+    })).filter(p => p.stops.length >= 2);
     // CIV-5388 (#1610): named after the pattern its stops list, so the label and the stops are the same branch (TTC 29's
     // Dufferin Gate stops were labelled after the longer Princes' Gates pattern).
-    const lead = mine[0];
-    if (patterns.length) out.push({ directionId: d, label: directionBranchFallback(d, names ? names.get(d) : lead.headsign ? towardHeadsignLabel(lead.headsign) : undefined), patterns });
+    if (named.length) out.push({ directionId: d, label: named[0].label, patterns: named.map(p => p.stops), patternLabels: named.map(p => p.label) });
   }
   return out;
 }
@@ -337,7 +352,7 @@ export function routeNow(input: {
       if (recentPair && (!closest || last! - prev! < closest.seconds)) closest = { stop: s.name, seconds: last! - prev! };
       const bunchedNow = recentPair && gapKind(last! - prev!, s.scheduledGapMin, c) === 'bunched';
       now.set(s.stopId, {
-        // Rounded down, so a gap just under the cut-off never reads as the cut-off itself ("2 min" for 1.97).
+        // Rounded down, so a gap just under the cutoff never reads as the cutoff itself ("2 min" for 1.97).
         bunchedMin: bunchedNow ? Math.floor(((last! - prev!) / 60) * 10) / 10 : null, minAgo: bunchedNow ? roundTenth((input.nowSec - last!) / 60) : null,
         waitMin: roundTenth((input.nowSec - (last ?? from)) / 60), atLeast: last == null, scheduledGapMin: s.scheduledGapMin,
         wentPast: (past.get(s.stopId) ?? -Infinity) > (last ?? -Infinity),
@@ -373,7 +388,7 @@ export function routeNow(input: {
       .map(({ fromStop, toStop, stops, stopNames, scheduledGapMin }) => ({ fromStop, toStop, stops, stopNames, scheduledGapMin }));
     const wentPastNow = stretches(x => x.wentPast, run => ({ ...ends(run), minutes: 0, scheduledGapMin: null }))
       .map(({ fromStop, toStop, stops, stopNames }) => ({ fromStop, toStop, stops, stopNames }));
-    // CIV-5277 (Atlas-Internal#1636): a wait since the last vehicle that is already over the gapped cut-off (gappedNow) is a
+    // CIV-5277 (Atlas-Internal#1636): a wait since the last vehicle that is already over the gapped cutoff (gappedNow) is a
     // gapped gap however it ends, so the half hour counts it: TTC 7 read gappedShare 0 beside a 20-minute wait on a 10-minute
     // schedule, as only gaps a second vehicle had closed were counted.
     for (const x of now.values()) if (isGapped(x)) { n++; gapped++; }
