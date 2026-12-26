@@ -1,7 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 
 // CIV-7610: a data run sends no release file to Cloudflare until everything that can fail before the upload has passed.
@@ -52,6 +53,45 @@ it('publish-built-release checks the uploaded tiles before it publishes, since a
   const at = ['name: Finish the upload', 'run: npm run verify-pmtiles-coverage', 'name: Publish the built release'].map(s => yml.indexOf(s));
   expect(at.every(i => i > 0)).toBe(true);
   expect([...at].sort((a, b) => a - b)).toEqual(at);
+});
+
+describe("publish-built-release copies a rebuild's agency files to top-level itself", () => {
+  type Step = { id?: string; name?: string; run?: string; if?: string };
+  const steps = (load(read('.github/workflows/publish-built-release.yml')) as { jobs: { publish: { steps: Step[] } } }).jobs.publish.steps;
+  const promote = steps.find(s => s.id === 'promote')!;
+  /** Runs the step's script with a stand-in npx: the listing answers `staged`, and each script run is noted. */
+  const copy = (sourcePrefix: string | undefined, staged = true, fails = '') => {
+    const dir = mkdtempSync(join(tmpdir(), 'promote-'));
+    try {
+      mkdirSync(join(dir, 'tmp'));
+      writeFileSync(join(dir, 'tmp/atlas-release-manifest.json'), JSON.stringify({ releaseId: 'release-abc', sourcePrefix }));
+      writeFileSync(join(dir, 'npx'), `#!/bin/bash\n[ "$2" = -e ] && exit ${staged ? 0 : 1}\necho "RAN \${*:2}"\n[ "$2" != "${fails}" ]\n`);
+      chmodSync(join(dir, 'npx'), 0o755);
+      const r = spawnSync('bash', ['-e', '-c', promote.run!], { cwd: dir, encoding: 'utf8', env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+      return { code: r.status, ran: r.stdout.split('\n').filter(l => l.startsWith('RAN ')) };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+
+  it("copies a rebuild's files, then the night service summary, and does nothing for a refresh", () => {
+    expect(copy('atlas/runs/123')).toEqual({ code: 0, ran: ['RAN pipeline/promote-run-artifacts.ts --run-prefix atlas/runs/123', 'RAN pipeline/build-night-service.ts'] });
+    expect(copy(undefined)).toEqual({ code: 0, ran: [] });
+  });
+
+  it('fails when nothing is staged or the copy breaks off', () => {
+    expect(copy('atlas/runs/123', false)).toEqual({ code: 1, ran: [] });
+    expect(copy('atlas/runs/123', true, 'pipeline/promote-run-artifacts.ts')).toMatchObject({ code: 1, ran: [expect.any(String)] });
+  });
+
+  it('only after the publish, and a failed copy turns the run red and can be done again alone', () => {
+    const at = (name: string) => { const i = steps.findIndex(s => s.name === name); expect(i, name).toBeGreaterThan(0); return i; };
+    expect(at('Publish the built release')).toBeLessThan(steps.indexOf(promote));
+    expect(promote.if).toBeUndefined();
+    const last = steps[at('Fail when the copy, the change record or agency pages merge failed')];
+    expect(last.if).toContain("steps.promote.outcome == 'failure'");
+    for (const name of ['Finish the upload', 'Verify PMTiles coverage', 'Publish the built release', 'Record what this release changed', 'Move the agency page files onto main', 'Open agency pages pull request']) {
+      expect(steps[at(name)].if, name).toContain("steps.live.outputs.already != 'true'");
+    }
+  });
 });
 
 it("Monday's refresh goes even when the bucket can't be listed", () => {

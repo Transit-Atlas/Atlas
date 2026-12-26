@@ -551,6 +551,8 @@ jobs:
         # Also when the check of the uploaded tiles failed, which skips the MCP upload: the release is then finished or refused there.
         if: ${{ always() && steps.upload.outcome != '' && steps.upload.outcome != 'skipped' && steps.upload-mcp.outcome != 'success' }}
         uses: ./.github/actions/keep-built-release
+        with:
+          config-ref: ${{ steps.refresh-pr.outputs.pull-request-head-sha }}
 
       # Only make the new PMTiles release public after every derived data
       # artifact, including History, has rebuilt successfully.

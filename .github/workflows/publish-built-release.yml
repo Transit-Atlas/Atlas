@@ -41,7 +41,7 @@ jobs:
       actions: write
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -117,9 +117,19 @@ jobs:
           npm run build:agency-data
           mkdir -p tmp && cp "$RUNNER_TEMP/built/manifest.json" tmp/atlas-release-manifest.json
 
+      # CIV-7610: a run that published and then failed to copy a rebuild's files can be started again: only the copy is left to do.
+      - name: See whether this release is already live
+        id: live
+        env:
+          RELEASE_ID: ${{ inputs.release_id }}
+        run: |
+          live="$(npx tsx -e "import('./pipeline/r2.ts').then(async m => console.log(JSON.parse((await m.r2Get('atlas/release.json')) ?? '{}').releaseId ?? ''))" | tail -1)"
+          [ -n "$live" ] || { echo "::error::Could not read which release is live."; exit 1; }
+          if [ "$live" = "$RELEASE_ID" ]; then echo "$RELEASE_ID is already live."; echo "already=true" >> "$GITHUB_OUTPUT"; fi
+
       # CIV-7610: with the code that built it. Each file already in R2 as built is left out.
       - name: Finish the upload
-        if: inputs.upload_run_id != ''
+        if: inputs.upload_run_id != '' && steps.live.outputs.already != 'true'
         run: |
           mkdir -p tmp/geojson-build tmp/mcp-release
           cp -R "$RUNNER_TEMP/built/tmp/geojson-build/." tmp/geojson-build/
@@ -129,6 +139,7 @@ jobs:
 
       # CIV-7610: a refresh whose check of the uploaded tiles failed ends up here too, so the check is made again before publishing.
       - name: Verify PMTiles coverage
+        if: steps.live.outputs.already != 'true'
         run: npm run verify-pmtiles-coverage
 
       # CIV-5946 (Atlas-Internal#1848): config_ref must be the config the release was built from. Run 49496216334 was
@@ -139,6 +150,7 @@ jobs:
         run: npx tsx scripts/ops/check-built-release-config.ts "$RELEASE_ID"
 
       - name: Publish the built release
+        if: steps.live.outputs.already != 'true'
         env:
           BUILT_SHA: ${{ steps.manifest.outputs.sha }}
           ALLOW_INPUT: ${{ inputs.allow }}
@@ -155,6 +167,7 @@ jobs:
       # CIV-5570: the change record of this release, committed to Atlas-Internal. Never fails or slows the publish.
       - name: Record what this release changed
         id: change-record
+        if: steps.live.outputs.already != 'true'
         continue-on-error: true
         timeout-minutes: 8
         uses: ./.github/actions/change-record
@@ -165,8 +178,23 @@ jobs:
           r2-read-key-id: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           r2-read-secret: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
 
+      # CIV-7610: a rebuild's agency files wait under its own atlas/runs/ folder until its release is live (CIV-522), and its manifest names
+      # that folder. Copied here as rebuild-release.yml does: left out, the next refresh would build the agencies it doesn't touch from
+      # the older files. A refresh has no such folder. A failure turns the run red at the end, after the agency pages.
+      - name: Copy a rebuild's agency files to top-level
+        id: promote
+        continue-on-error: true
+        run: |
+          prefix="$(node -p "require('./tmp/atlas-release-manifest.json').sourcePrefix ?? ''")"
+          if [ -z "$prefix" ]; then echo "Not a rebuild: its agency files are at top-level already."; exit 0; fi
+          # Nothing staged would leave the older files in place without a word, so that is a failure here.
+          npx tsx -e "import('./pipeline/r2.ts').then(async m => process.exit((await m.r2List('$prefix/')).length ? 0 : 1))" || { echo "::error::No files found under $prefix/."; exit 1; }
+          npx tsx pipeline/promote-run-artifacts.ts --run-prefix "$prefix"
+          npx tsx pipeline/build-night-service.ts
+
       - name: Move the agency page files onto main
         id: pages
+        if: steps.live.outputs.already != 'true'
         run: |
           paths="shared/data/agency-pages.json shared/data/agency-page-slugs.json shared/data/atlas-coverage.json shared/data/area-page-slugs.json shared/data/former-slugs.json vercel.json"
           echo "id=$(node -p "require('./shared/data/agency-pages.json').releaseId")" >> "$GITHUB_OUTPUT"
@@ -179,6 +207,7 @@ jobs:
           git clean -fdq tmp public/data || true
 
       - name: Clear a stale automation/agency-pages branch
+        if: steps.live.outputs.already != 'true'
         # CIV-5176: a workflow edit on main since the branch's last run makes GitHub refuse the pull request push.
         continue-on-error: true
         env:
@@ -187,6 +216,7 @@ jobs:
 
       - name: Open agency pages pull request
         id: agency-pages-pr
+        if: steps.live.outputs.already != 'true'
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -229,14 +259,19 @@ jobs:
       # The publish completed above, so the run can go red now (the CIV-4967 pattern): a change record that
       # was not saved, or an agency pages pull request that could not be set to auto-merge, must not leave a green run.
       # A timed-out step (the record's 8 minutes) is cancelled, not failed, so both outcomes count.
-      - name: Fail when the change record or agency pages merge failed
-        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled') }}
+      - name: Fail when the copy, the change record or agency pages merge failed
+        if: ${{ always() && (steps.change-record.outcome == 'failure' || steps.change-record.outcome == 'cancelled' || steps.agency-pages-merge.outcome == 'failure' || steps.agency-pages-merge.outcome == 'cancelled' || steps.promote.outcome == 'failure' || steps.promote.outcome == 'cancelled') }}
         env:
+          PROMOTE_OUTCOME: ${{ steps.promote.outcome }}
           RECORD_OUTCOME: ${{ steps.change-record.outcome }}
           MERGE_OUTCOME: ${{ steps.agency-pages-merge.outcome }}
           PR_NUMBER: ${{ steps.agency-pages-pr.outputs.pull-request-number }}
         run: |
           failed=0
+          if [ "$PROMOTE_OUTCOME" != "success" ]; then
+            echo "::error::The release is live, but the rebuild's agency files or its night service summary did not reach top-level. Before the next refresh, start this workflow again with the same inputs: it does only that copy."
+            failed=1
+          fi
           if [ "$RECORD_OUTCOME" = "failure" ] || [ "$RECORD_OUTCOME" = "cancelled" ]; then
             echo "::error::This release's change record was not saved to Atlas-Internal, though the release published. Write it by hand before two more releases replace the files it compares."
             failed=1

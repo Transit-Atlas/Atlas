@@ -87,6 +87,7 @@
     "Record API spend": { "hides": 1, "why": "Record-keeping only: the job's own work is done; a failed spend record shows as a warning and only leaves that run's cost off Build stats." }
   },
   "publish-built-release.yml": {
+    "Copy a rebuild's agency files to top-level": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails, and says how to do the copy again." },
     "Record what this release changed": { "hides": 1, "why": "The release is already out. A later step fails the run when this one fails." },
     "Move the agency page files onto main": { "hides": 1, "why": "Tidies leftover files before the switch to main; the switch itself can still fail the step." },
     "Clear a stale automation/agency-pages branch": { "hides": 1, "why": "Tidies before the pull request step. If it fails, that step still runs, and the data-landed check reports a pull request that doesn't land." },

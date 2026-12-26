@@ -45,6 +45,7 @@ describe('weekly refresh workflow contract', () => {
     const restoreIdx = steps.findIndex(s => s.startsWith('Restore refreshed files after the pull request step'));
     for (const s of steps.slice(restoreIdx, publishIdx + 1)) {
       if (s.startsWith('Run CI on the refresh branch') || s.startsWith('Auto-merge refresh pull request')) continue;
+      if (s.startsWith('Keep the built release when')) continue; // CIV-7610: only after a broken upload, to name the pull request's commit in its error
       expect(s, s.split('\n')[0]).not.toContain('steps.refresh-pr.');
     }
     const fail = step('Fail the run when the refresh pull request didn\'t open');
