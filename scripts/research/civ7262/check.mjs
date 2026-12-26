@@ -2,6 +2,8 @@
 //   check.mjs <label> <study dir> <out dir without the fix> <out dir with it>
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { delayStatus } from '../../../shared/liveDelayStatus.ts';
+import { SEGMENT_DEFAULTS } from '../../../shared/segmentProjection.ts';
+import { HOLD_DEFAULTS } from '../../../shared/segmentHolds.ts';
 import { onTimeWindow } from '../../../shared/rules/live.ts';
 const [label, study, o0, o1] = process.argv.slice(2);
 const say = s => console.log(`${label}: ${s}`);
@@ -86,10 +88,6 @@ table('today', today); const fixed = table('with the fix', withFix);
 export const shareWithout = ({ all, onTime }, k) => ({ asBuilt: 100 * onTime / all, kept: 100 * (onTime - k) / all });
 { const t = shareWithout({ all: 1000, onTime: 800 }, 5); if (t.asBuilt !== 80 || t.kept !== 79.5) { say('stopped: the made-up share reads wrong'); process.exit(1); } }
 
-// Starts the fix now leaves alone: the bus stood at the stop, left on time and stood again further on.
-const kept = rows.filter(r => r.o === r.n && r.w != null && r.w !== r.o), pause = r => wait(r.pts, r.w)?.sec ?? 0, long = kept.filter(r => pause(r) >= 120);
-say(`left alone, on time and then a pause: ${kept.length}; the pause 2 minutes or more ${long.length}; by the pause's length in minutes ${tally(kept, r => Math.min(10, Math.floor(pause(r) / 60)))}`);
-
 // Early by the window, a short pause 25 to 100 m on, and now on time: a red light there would hide an early departure.
 const hid = lights.filter(r => r.due != null && kind(r.o, r.due) === 'early' && kind(r.n, r.due) === 'on_time');
 say(`early to on time after a pause under 2 minutes 25 to 100 m on: ${hid.length}; stood at the stop first ${hid.filter(stoodFirst).length}; a known signal within 60 m ${hid.filter(r => r.signalM != null && r.signalM <= 60).length}; waited a minute or more there ${hid.filter(r => wait(r.pts, r.n).sec >= 55).length}`);
@@ -110,18 +108,17 @@ for (const [name, list] of [['a second wait 25 to 100 m on and under 2 minutes',
   const { n, k } = goBack(fixed, list, reader()), all = n.early + n.on_time + n.late;
   say(`narrower fix, ${name}: ${list.length} starts go back to today's time, ${k} of them in the table; early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(2)}%), late ${n.late}; against ${sh.asBuilt.toFixed(2)}% as built`);
 }
-// Waited short of its first stop, drove through it and waited again (Strategy, 2026-12-26): as built the first wait counts, so the start is when it left that.
-// The other reading takes the second wait. Counted apart: how many, and the share each way.
-{
-  const short = rows.filter(r => r.s !== r.n), timed = short.filter(r => r.s != null), as = timed.map(r => ({ ...r, o: r.s }));
-  const { n, k } = goBack(fixed, as, reader()), all = n.early + n.on_time + n.late, other = 100 * n.on_time / all;
-  say(`waited short of the stop, then again past it: ${short.length} starts, ${k} of them in the table, ${short.length - timed.length} with no time the other way; on-time share as built ${sh.asBuilt.toFixed(2)}%, with the second wait ${other.toFixed(2)}%; apart ${Math.abs(other - sh.asBuilt).toFixed(3)} of a point`);
-  if (Math.abs(other - sh.asBuilt) > 0.1) {
-    const band = (v, ...edges) => { const i = edges.findIndex(e => v < e); return i < 0 ? `${edges.at(-1)} or more` : i ? `${edges[i - 1]} to under ${edges[i]}` : `under ${edges[0]}`; };
-    say(`short of the stop, seconds of the second wait: ${tally(timed, r => band(wait(r.pts, r.s)?.sec ?? 0, 60, 120, 300))}`);
-    say(`short of the stop, metres past it at the second wait: ${tally(timed, r => band(wait(r.pts, r.s)?.place ?? 0, 25, 40, 55))}`);
-    say(`short of the stop, minutes against the timetable, as built and with the second wait: ${tally(timed.filter(r => r.due != null), r => `${band((r.n - r.due) / 60, -5, -1.5, 5.5)}, ${band((r.s - r.due) / 60, -5, -1.5, 5.5)}`)}`);
-  }
+// Strategy, 2026-12-26: a bus that stood at its stop first (two reports in a row in one place before the 25 m point) keeps today's time. Read here from the
+// reports alone, apart from the fix's own code. Must be 0.
+export const stoodAtStop = r => { const v = r.pts.filter(p => p[2] <= SEGMENT_DEFAULTS.maxPerpM && p[0] <= r.o), at = x => Math.abs(x) <= HOLD_DEFAULTS.nearM && x < 25; return v.some((p, i) => v[i + 1] && at(p[1]) && at(v[i + 1][1]) && Math.abs(v[i + 1][1] - p[1]) <= HOLD_DEFAULTS.stillM && v[i + 1][0] - p[0] <= HOLD_DEFAULTS.maxGapSec); };
+if (!stoodAtStop({ o: 200, pts: bus([0, 10], [60, 10], [120, 10], [180, 10], [240, 34], [300, 34]) }) || stoodAtStop({ o: 38, pts: bus([0, 0], [60, 40], [120, 40]) }) || stoodAtStop({ o: 90, pts: bus([0, -400], [60, 0], [120, 50]) })) { say('stopped: a made-up stand reads wrong'); process.exit(1); }
+say(`stood at the stop first and still moved by the fix (must be 0): ${changed.filter(stoodAtStop).length}; by the last count's looser test (within 25 m of the stop for a minute, still or not) ${changed.filter(r => wait(r.pts, r.n) && stoodFirst(r)).length}`);
+say(`too late: ${changed.filter(r => verdict(r) === 'too late').length} of ${changed.length}`);
+say(`early to on time ${rows.filter(r => r.due != null && kind(r.o, r.due) === 'early' && kind(r.n, r.due) === 'on_time').length}`);
+// For CIV-7581 only: the shares with a wait from 60 seconds, with a stop under 25 m on read as still waiting, and with both.
+for (const [k, name] of [['a', 'a wait from 60 seconds'], ['b', 'a stop under 25 m on is still waiting'], ['c', 'both']]) {
+  const other = rows.filter(r => r[k] != null && r[k] !== r.n), { n, k: inIt } = goBack(fixed, other.map(r => ({ ...r, o: r[k] })), reader()), all = n.early + n.on_time + n.late, moved = rows.filter(r => r[k] != null && r[k] !== r.o);
+  say(`for CIV-7581, ${name}: ${other.length} starts read differently, ${inIt} of them in the table, ${rows.filter(r => r[k] == null).length} with no time; early ${n.early}, on time ${n.on_time} (${(100 * n.on_time / all).toFixed(2)}%), late ${n.late}; against ${sh.asBuilt.toFixed(2)}% as built; moved ${moved.length}, of them stood at the stop first ${moved.filter(stoodAtStop).length}`);
 }
 // Over 0.1 of a point apart, the starts are to be read by hand. Counts only here: the log is public.
 if (sh.asBuilt - sh.kept > 0.1) {

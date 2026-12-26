@@ -160,3 +160,8 @@ export function weekdayServicesWithoutTrips(tables: Pick<FeedTables, 'calendar' 
   if (tables.calendarDates.some(d => d.exception_type === '1' && isYmd(d.date) && d.date >= todayYmd && isWeekday(d.date) && used.has(d.service_id))) return [];
   return [...new Set(weekdayRows.map(row => row.service_id))];
 }
+
+/** CIV-7290: the same, read from the feed file: the one call the refresh and the rebuild both make for the gate. */
+export async function feedWeekdayServicesWithoutTrips(buf: Buffer, todayYmd: string): Promise<string[]> {
+  return weekdayServicesWithoutTrips(await readFeedTables(buf), todayYmd);
+}

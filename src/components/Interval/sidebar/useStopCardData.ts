@@ -13,6 +13,7 @@ import { buildRouteFacts, type RouteLabel } from '../../../../shared/routeFacts'
 import { attachStopEdges, stopTimesEstimated, type AgencyStopEdges } from '../../../../shared/stopEdges';
 import { fetchAgencyStopEdges } from '../../../lib/agencyGeo';
 import type { NearbyConnection, StopRoute } from '../panels/StopCard';
+import { stopAgencyInForce } from '../panels/stopRouteListed';
 
 /** The picked stop's card data: the stop with its hub siblings, its route rows, agency filter list and nearby connections. */
 export function useStopCardData({ layers, selectedStop, currentDay, period, agencies, stopAgencyFilter }: {
@@ -154,9 +155,11 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
 
   const stopAgencies = useMemo(() => stopCardAgencies(stopRoutes, selectedStop, agencies), [stopRoutes, selectedStop, agencies]);
 
+  // CIV-7377: the pills and the rows both read this, not the pick itself.
+  const agencyInForce = useMemo(() => stopAgencyInForce(stopAgencyFilter, stopRoutes, currentStop?.stopName), [stopAgencyFilter, stopRoutes, currentStop]);
   const filteredStopRoutes = useMemo(() =>
-    stopAgencyFilter ? stopRoutes.filter(r => r.agencyName === stopAgencyFilter) : stopRoutes,
-  [stopRoutes, stopAgencyFilter]);
+    agencyInForce ? stopRoutes.filter(r => r.agencyName === agencyInForce) : stopRoutes,
+  [stopRoutes, agencyInForce]);
 
   const nearbyConnections = useMemo(() => {
     // CIV-3338: local only for now (FEATURES.nearbyRoutes); the stop card hides the section when this is empty.
@@ -175,6 +178,7 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
       headway: number | null;
       limited?: boolean;
       noRegular?: boolean;
+      tripsText?: string;
       nearestStopName: string;
       distanceMeters: number;
     };
@@ -234,14 +238,14 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
     // The same reading the other route lists use (CIV-1447: the route card's own range), not the best branch.
     for (const [mapKey, rows] of connectionRows) {
       const display = routeReading(rows, period).list;
-      Object.assign(seen.get(mapKey)!, { headway: display.headway, sharedHeadway: display.sharedHeadway, wideRange: display.wideRange, colorHeadway: display.colorHeadway, edgeText: display.edgeText, estimated: display.estimated, limited: display.limited, noRegular: display.noRegular });
+      Object.assign(seen.get(mapKey)!, { headway: display.headway, sharedHeadway: display.sharedHeadway, wideRange: display.wideRange, colorHeadway: display.colorHeadway, edgeText: display.edgeText, estimated: display.estimated, limited: display.limited, noRegular: display.noRegular, tripsText: display.tripsText });
     }
 
     // CIV-3338 (Ryan's pick "1"): within the shared nearby distance, running in the picked period, most frequent first.
     return applyNearbyRoutesRule(Array.from(seen.values()).filter(conn => !departingKeys.has(conn.rKey)));
   }, [currentStop, layers, currentDay, period, stopRoutes]);
 
-  return { currentStop, stopRoutes, stopAgencies, filteredStopRoutes, nearbyConnections, estimatedAgencies };
+  return { currentStop, stopRoutes, stopAgencies, stopAgencyFilter: agencyInForce, filteredStopRoutes, nearbyConnections, estimatedAgencies };
 }
 
 /**
@@ -252,6 +256,7 @@ export function stopCardDataProps(d: ReturnType<typeof useStopCardData>) {
   const s = d.currentStop;
   return {
     stopAgencies: d.stopAgencies,
+    stopAgencyFilter: d.stopAgencyFilter,
     filteredStopRoutes: d.filteredStopRoutes as StopRoute[],
     stopRoutes: d.stopRoutes as StopRoute[],
     nearbyConnections: d.nearbyConnections as NearbyConnection[],

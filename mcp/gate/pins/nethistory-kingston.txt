@@ -4,7 +4,7 @@ ok: true
  "day": "Weekday",
  "period": "Midday (9 AM–3 PM)",
  "every": 15,
- "figureNote": "Each route's figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait routes_at_frequency gives. Each year's routes meeting the bar and routes running are counted on that slowest-wait basis, from the routes History holds that year only: give them as History's counts for that year, never as today's totals or as the same measure as routes_at_frequency's typical-wait count for today.",
+ "figureNote": "Each route's figure is the slowest regular wait in this part of the day (the map's grade), not the typical wait routes_at_frequency gives. Each year's routes meeting the bar and routes with a frequency are counted on that slowest-wait basis, from the routes History holds that year only: give them as History's counts for that year, never as today's totals or as the same measure as routes_at_frequency's typical-wait count for today.",
  "yearsWithHistory": [
   2016,
   2017,
@@ -22,7 +22,7 @@ ok: true
   {
    "year": 2016,
    "routesMeeting": 3,
-   "routesRunning": 20,
+   "routesWithFrequency": 20,
    "routes": [
     "20",
     "601",
@@ -32,7 +32,7 @@ ok: true
   {
    "year": 2017,
    "routesMeeting": 3,
-   "routesRunning": 20,
+   "routesWithFrequency": 20,
    "routes": [
     "20",
     "601",
@@ -46,7 +46,7 @@ ok: true
   {
    "year": 2018,
    "routesMeeting": 2,
-   "routesRunning": 20,
+   "routesWithFrequency": 20,
    "routes": [
     "601",
     "602"
@@ -54,7 +54,7 @@ ok: true
    "sincePreviousYear": {
     "nowMeeting": [],
     "noLongerMeeting": [],
-    "metYearBeforeButNoServiceThisYear": [
+    "metYearBeforeButNoFigureThisYear": [
      "20"
     ]
    }
@@ -62,7 +62,7 @@ ok: true
   {
    "year": 2019,
    "routesMeeting": 2,
-   "routesRunning": 20,
+   "routesWithFrequency": 20,
    "routes": [
     "601",
     "602"
@@ -75,7 +75,7 @@ ok: true
   {
    "year": 2020,
    "routesMeeting": 0,
-   "routesRunning": 19,
+   "routesWithFrequency": 19,
    "routes": [],
    "sincePreviousYear": {
     "nowMeeting": [],
@@ -88,7 +88,7 @@ ok: true
   {
    "year": 2021,
    "routesMeeting": 0,
-   "routesRunning": 19,
+   "routesWithFrequency": 19,
    "routes": [],
    "sincePreviousYear": {
     "nowMeeting": [],
@@ -98,7 +98,7 @@ ok: true
   {
    "year": 2022,
    "routesMeeting": 0,
-   "routesRunning": 18,
+   "routesWithFrequency": 18,
    "routes": [],
    "sincePreviousYear": {
     "nowMeeting": [],
@@ -108,7 +108,7 @@ ok: true
   {
    "year": 2023,
    "routesMeeting": 0,
-   "routesRunning": 21,
+   "routesWithFrequency": 21,
    "routes": [],
    "sincePreviousYear": {
     "nowMeeting": [],
@@ -118,7 +118,7 @@ ok: true
   {
    "year": 2024,
    "routesMeeting": 0,
-   "routesRunning": 24,
+   "routesWithFrequency": 24,
    "routes": [],
    "sincePreviousYear": {
     "nowMeeting": [],
@@ -128,7 +128,7 @@ ok: true
   {
    "year": 2025,
    "routesMeeting": 0,
-   "routesRunning": 25,
+   "routesWithFrequency": 25,
    "routes": [],
    "sincePreviousYear": {
     "nowMeeting": [],
@@ -138,7 +138,7 @@ ok: true
   {
    "year": 2026,
    "routesMeeting": 3,
-   "routesRunning": 10,
+   "routesWithFrequency": 10,
    "routes": [
     "501",
     "502",
@@ -154,7 +154,7 @@ ok: true
    }
   }
  ],
- "note": "Only the years listed: Atlas's History has no schedule for this agency in other years. routesRunning counts the routes with service in this part of the day that year. A route carried from an older schedule hadn't changed since. The newest year counts only the routes History holds a schedule for in that year, so it can list fewer routes than run today (#2235): give its routesRunning as History's count, never as the agency's route total. Route numbers can change between years, so a route that leaves one year and one that joins may be the same service. sincePreviousYear names the routes that meet the bar that year but didn't in the year listed before it, and those that stopped, with routes that had no service in this part of the day in one of the two years named apart (History may hold no schedule for them that year); take any \"new\" or \"dropped\" route from it, not from comparing the lists by hand. For today's schedule use routes_at_frequency; its figure can differ.",
+ "note": "Only the years listed: Atlas's History has no schedule for this agency in other years. routesWithFrequency counts the routes History has a frequency for in this part of the day that year. Others may have run a few trips or none: History can't tell which, so never call it the number of routes running. A higher or lower count, or share of it, doesn't by itself mean more or less service, because History may just hold more figures one year than another. A route carried from an older schedule hadn't changed since. The newest year counts only the routes History holds a schedule for in that year, so it can list fewer routes than run today (#2235): give its routesWithFrequency as History's count, never as the agency's route total. Route numbers can change between years, so a route that leaves one year and one that joins may be the same service. sincePreviousYear names the routes that meet the bar that year but didn't in the last earlier year listed with figures, and those that stopped, with two kinds named apart: the NoService lists are routes History recorded with no trips in this part of the day in one of the two years, so say they had no service; the NoFigure lists are routes it has no figure for that year, so say only that: they may still have run, so it is neither a cut nor an addition; take any \"new\" or \"dropped\" route from its other lists, not from comparing the lists by hand. For today's schedule use routes_at_frequency; its figure can differ.",
  "scheduleValidThrough": "2027-05-02",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until May 2, 2027.",
  "source": "Atlas's History data.",

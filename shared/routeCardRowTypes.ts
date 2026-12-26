@@ -68,6 +68,9 @@ export interface CardSharedFigure {
   estimated?: readonly number[];
 }
 
+/** CIV-6775: the runs of hours a Shared stretch line's trips are in; none where they aren't known. */
+export interface StretchTripHours { hours?: Array<[number, number]> }
+
 export interface CardSharedRow {
   label: string;
   headway: number;
@@ -81,11 +84,14 @@ export interface CardSharedRow {
   unevenTop?: number;
   /** CIV-5368: the shorter end where the stretch's trips come unevenly; the row reads "about unevenLow–headway min". */
   unevenLow?: number;
+  /** CIV-6968: the stretch has no regular wait to name, so the row reads this word (noRegularLabel), as a destination row does. No reader
+   * shows `headway` then (sharedRowFigure, sharedRowNumber); `longestWait` is its longest wait in minutes, where known (the MCP gives it). */
+  irregular?: { word: string; longestWait?: number; /** CIV-6775: set where the word is the stretch's trips. */ trips?: StretchTripHours };
   /** CIV-6758: the frequency filter dims the row, as it dims a destination row: the map draws none of the stretch. */
   dimmed?: true;
   hover: HoveredBranch;
-  /** CIV-6967: what the line shows while a chart hour is hovered (withHoveredParts); at rest it reads the fields above. */
-  atHour?: (hour: number) => CardSharedFigure;
+  /** CIV-6967: what the line shows while a chart hour is hovered (withHoveredParts), null where it is left out; at rest it reads the fields above. */
+  atHour?: (hour: number) => CardSharedFigure | null;
 }
 
 export interface CardGroup {
@@ -117,6 +123,8 @@ export interface RouteCardModelInput {
   waitAcross?: boolean;
   /** CIV-6940: the rows as the data gives them, for what the map draws and hides: a row whose number is other buses' (borrowedRowFixes) stays as it is. */
   forMap?: true;
+  /** CIV-6775: this build only gives named rows their earlier words (rowsKeptAsMain). */
+  earlierRows?: true;
   directions: ShapeProperties[];
   routeShortName: string | null;
   routeLongName: string | null;

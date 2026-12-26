@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -125,6 +126,56 @@ describe('publish-data-release', () => {
     expect(spawnSync).toHaveBeenCalledTimes(1);
   });
 
+  // CIV-7370: codeVersion names the code that put the release together; the count says which code built each agency's file.
+  it('counts the agencies by the code that built each file, and leaves codeVersion alone', async () => {
+    const [older, together] = ['a'.repeat(40), 'b'.repeat(40)];
+    const files: Record<string, string | null> = { alpha: older, beta: null, gamma: together, delta: together };
+    // Service carried over from another week is written ahead of the stamp: 18 KB of it at Calgary, more than one read's worth here at delta.
+    const carried: Record<string, number> = { gamma: 18_000, delta: 100_000 };
+    vi.stubEnv('GITHUB_SHA', together);
+    const summary = path.join(dir, 'summary.md');
+    vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
+    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: Object.keys(files).map(agency) }));
+    fs.writeFileSync(writtenManifest, JSON.stringify({ ...manifest, codeVersion: together }));
+    bucket.set(`${prefix}/manifest.json`, JSON.stringify({ ...manifest, codeVersion: together }));
+    for (const [slug, commit] of Object.entries(files)) {
+      const file = { ...(carried[slug] ? { carriedService: { out: { '697': 'x'.repeat(carried[slug]) } } } : {}), ...(commit ? { builtFrom: { commit, runId: '1' } } : {}), ...JSON.parse(routeFile(RELEASE, `${slug}-1`)) };
+      bucket.set(`${manifest.agencyPrefix}/${slug}.json`, JSON.stringify(file));
+      bucket.set(`${manifest.agencyPrefix}/${slug}-stretches.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
+    }
+    await runScript();
+
+    const pointer = JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
+    expect(pointer.codeVersion).toBe(together);
+    expect(pointer.agenciesByCode).toEqual([
+      { commit: together, date: null, agencies: 2 },
+      { commit: older, date: null, agencies: 1 },
+      { commit: null, date: null, agencies: 1 },
+    ]);
+    expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency built by unknown (the file names no version)');
+  });
+
+  it('says which agency has no file, and asks again after one busy or broken answer', async () => {
+    const summary = path.join(dir, 'summary.md');
+    vi.stubEnv('GITHUB_STEP_SUMMARY', summary);
+    // Every file is checked before this count, so only one that goes missing in between can be absent here.
+    const real = globalThis.fetch;
+    let busy = 0, broken = 0;
+    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: ['alpha', 'beta', 'gamma'].map(agency) }));
+    bucket.set(`${manifest.agencyPrefix}/gamma.json`, routeFile(RELEASE, 'gamma-1'));
+    bucket.set(`${manifest.agencyPrefix}/gamma-stretches.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: { headers?: { Range?: string } }) => {
+      if (init?.headers?.Range && String(input).includes('/alpha.json')) return new Response(null, { status: 404 });
+      if (init?.headers?.Range && String(input).includes('/beta.json') && busy++ === 0) return new Response(null, { status: 503 });
+      if (init?.headers?.Range && String(input).includes('/gamma.json') && broken++ === 0) throw new TypeError('fetch failed');
+      return real(input, init as RequestInit);
+    }));
+    await runScript();
+    const pointer = JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]);
+    expect(pointer.agenciesByCode).toEqual([{ commit: null, date: null, agencies: 2 }]);
+    expect(fs.readFileSync(summary, 'utf8')).toContain('- 1 agency has no route file in the release, so not counted: alpha');
+  });
+
   it('refuses without a local manifest', async () => {
     fs.rmSync(writtenManifest);
     await expect(runScript()).rejects.toThrow(/Missing .*atlas-release-manifest\.json/);
@@ -249,5 +300,136 @@ describe('publish-data-release', () => {
     await runScript();
     expect(putKeys()[0]).toBe('atlas/release.json');
     expect(fs.existsSync(writtenManifest)).toBe(false);
+  });
+});
+
+// CIV-7610: the same checks before the first upload, on the build's own folder. Every case asks both, so the early check can't
+// refuse a release that publishes, or pass one publish would refuse for its files.
+describe('releasePreflight, before the upload', () => {
+  /** Runs the early check on the new release's files as a folder, with none of them (nor its manifest) in the bucket. */
+  async function preflight(argv: string[] = []): Promise<void> {
+    const agencyDir = path.join(dir, 'built');
+    fs.rmSync(agencyDir, { recursive: true, force: true });
+    fs.mkdirSync(agencyDir);
+    const uploaded = new Map([...bucket].filter(([key]) => key.startsWith(`${prefix}/`)));
+    for (const [key, body] of uploaded) {
+      bucket.delete(key);
+      if (key.startsWith(`${manifest.agencyPrefix}/`)) fs.writeFileSync(path.join(agencyDir, path.basename(key)), body);
+    }
+    vi.resetModules();
+    const { releasePreflight } = await import('../releasePreflight');
+    const { agencies: indexAgencies } = JSON.parse(fs.readFileSync(path.join(dir, 'public/data/index.json'), 'utf8'));
+    try {
+      await releasePreflight({ manifest, agencyDir, argv, indexAgencies });
+    } finally {
+      for (const [key, body] of uploaded) bucket.set(key, body);
+    }
+  }
+  const loseBeta = () => {
+    bucket.set(`${manifest.agencyPrefix}/beta.json`, JSON.stringify({ atlasReleaseId: RELEASE, type: 'FeatureCollection', features: [] }));
+    bucket.set('atlas/beta.json', routeFile('release-old0', 'beta-1'));
+  };
+  const redFlags = (): string[] => JSON.parse(fs.readFileSync(path.join(dir, 'tmp/release-diff', `${RELEASE}.json`), 'utf8'))
+    .flags.filter((f: { slug: string; level: string }) => f.slug === 'beta' && f.level === 'red').map((f: { flag: string }) => f.flag);
+
+  it('passes a release that publishes', async () => {
+    await preflight();
+    await runScript();
+    expect(putKeys()[0]).toBe('atlas/release.json');
+  });
+
+  it('refuses what the release check refuses, with nothing uploaded', async () => {
+    loseBeta();
+    await expect(preflight()).rejects.toThrow(/Nothing uploaded: .*release diff gate blocked beta/);
+    await expect(runScript()).rejects.toThrow(/release diff gate blocked beta/);
+    expect(r2Put).not.toHaveBeenCalled();
+  });
+
+  it('takes the holds passed with --allow, as publish does', async () => {
+    loseBeta();
+    await expect(preflight()).rejects.toThrow(/blocked beta/);
+    const allow = redFlags().flatMap(flag => ['--allow', `beta:${flag}`]);
+    await preflight(allow);
+    await runScript(allow);
+    expect(putKeys()[0]).toBe('atlas/release.json');
+  });
+
+  it('takes the approved holds in config/gate-approvals.json, and drops them once they expire', async () => {
+    loseBeta();
+    await expect(preflight()).rejects.toThrow(/blocked beta/);
+    // The file's address is fixed in the code, so the read is answered here.
+    const approve = (expires: string) => {
+      const approvals = redFlags().map(flag => ({ slug: 'beta', flag, quote: 'ok', linear: 'CIV-1', approved: '2026-12-01', expires }));
+      vi.doMock('node:fs', async importOriginal => {
+        const real = await importOriginal<typeof import('node:fs')>();
+        const readFileSync = (file: string, ...rest: unknown[]) => (String(file).endsWith('config/gate-approvals.json') ? JSON.stringify({ approvals }) : (real.readFileSync as (...a: unknown[]) => unknown)(file, ...rest));
+        return { ...real, readFileSync, default: { ...real, readFileSync } };
+      });
+    };
+    approve('2099-12-31');
+    await preflight();
+    await runScript();
+    expect(putKeys()[0]).toBe('atlas/release.json');
+    approve('2020-01-01');
+    await expect(preflight()).rejects.toThrow(/blocked beta/);
+    vi.doUnmock('node:fs');
+  });
+
+  it('lets a release through whose agency only starts later: publish keeps its live files', async () => {
+    fs.writeFileSync(path.join(dir, 'public/data/index.json'), JSON.stringify({ agencies: [agency('alpha'), { ...agency('beta'), lastServiceStart: '20991201' }] }));
+    fs.mkdirSync(path.join(dir, 'config/agencies'), { recursive: true });
+    fs.writeFileSync(path.join(dir, 'config/agencies/beta.json'), JSON.stringify({ lastServiceStart: '20991201', lastFeedExpiry: '20991231' }));
+    // The live timetable's end is read from the configs as committed.
+    const git = (...args: string[]) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { stdio: 'ignore' });
+    git('init'); git('add', 'config'); git('commit', '--no-verify', '-m', 'configs');
+    const live = `atlas/releases/release-live1`;
+    bucket.set('atlas/release.json', JSON.stringify({ ...manifest, releaseId: 'release-live1', agencyPrefix: `${live}/agencies`, generatedAt: '2026-10-01T12:00:00.000Z' }));
+    for (const slug of ['alpha', 'beta']) bucket.set(`${live}/agencies/${slug}.json`, routeFile('release-live1', `${slug}-1`));
+    const said = vi.spyOn(console, 'log');
+    await preflight();
+    expect(said.mock.calls.flat().join('\n')).toContain('Publish will keep these on their live files (future-start): beta');
+    await runScript();
+    expect(JSON.parse((r2Put.mock.calls[0] as unknown as [string, string])[1]).agencyReuse).toEqual({ beta: 'release-live1' });
+  });
+
+  it('refuses a public agency with no route or stretches file, and an --allow for an unknown agency', async () => {
+    bucket.delete(`${manifest.agencyPrefix}/beta-stretches.json`);
+    await expect(preflight()).rejects.toThrow(/1 public agencies have no stretches file in it: beta/);
+    bucket.delete(`${manifest.agencyPrefix}/beta.json`);
+    await expect(preflight()).rejects.toThrow(/1 public agencies have no route file in it: beta/);
+    await expect(preflight(['--allow', 'nowhere:drop'])).rejects.toThrow(/nowhere:drop: unknown agency/);
+  });
+
+  it('refuses when the live release is as new', async () => {
+    bucket.set('atlas/release.json', JSON.stringify({ ...manifest, releaseId: 'release-live1' }));
+    await expect(preflight()).rejects.toThrow(/Nothing uploaded: .*same age or newer/);
+  });
+
+  it('warns and goes on when the hosted MCP gives no answer, and still refuses a blocked release', async () => {
+    mcpHealth = null;
+    const said = vi.spyOn(console, 'log');
+    await preflight();
+    expect(said.mock.calls.flat().join('\n')).toMatch(/::warning::Uploading anyway, publish asks again: .*\/health was unreachable/);
+    loseBeta();
+    await expect(preflight()).rejects.toThrow(/blocked beta/);
+  });
+
+  it.each(['atlas/release.json', 'atlas/beta.json'])('warns and goes on when %s cannot be read', async key => {
+    const real = globalThis.fetch as unknown as (input: string, init?: object) => Promise<Response>;
+    vi.stubGlobal('fetch', vi.fn(async (input: string, init?: object) => {
+      if (String(input).includes(`/${key}`)) throw new TypeError('fetch failed');
+      return real(input, init);
+    }));
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((fn: () => void) => { queueMicrotask(fn); return 0; }) as unknown as typeof setTimeout);
+    const said = vi.spyOn(console, 'log');
+    await preflight();
+    expect(said.mock.calls.flat().join('\n')).toMatch(/::warning::The release check before the upload couldn't finish \(Could not read .*fetch failed/);
+  });
+
+  it('still uploads a release that only waits for the daily deploy, which publishes it (CIV-4641)', async () => {
+    mcpHealth = { ok: true, build: 'old1234', accepts: { routeArtifactSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, tileRulesVersions: [TILE_RULES_VERSION - 1] } };
+    await preflight();
+    const { WAITS_FOR_DEPLOY } = await import('../releasePreflight');
+    expect(fs.readFileSync(path.join(cwd, '.github/workflows/refresh-feeds.yml'), 'utf8')).toContain(`grep -q '${WAITS_FOR_DEPLOY}'`);
   });
 });

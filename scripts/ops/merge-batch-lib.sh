@@ -76,7 +76,8 @@ cloud_run_tag() {
       -q '.[] | select(.workflowName == "Merge checks (cloud)") | "\(.databaseId) \(.status) \(.url)"' | head -1)"
     [ -n "$line" ] || continue
     read -r run_id status CLOUD_URL <<<"$line"
-    [ "$status" = completed ] && break
+    # CIV-7357: its result is there once its checks have ended, not when the tag's clean-up job has found a runner too.
+    [ "$status" = completed ] || ! gh_checks_done "$run_id" || status=completed
   done
   gh_asleep_note >&2
   if [ "$status" != completed ]; then
@@ -275,6 +276,105 @@ build() {
   return 0
 }
 
+# timed_out_files <log>: the test files to run once more (CIV-7390), one a line, when every failed test in a vitest log
+# ran out of time. Prints nothing and returns 1 when anything else failed, or the log doesn't name every failed test
+# (run-checks.sh's short output stops at 80 lines). Reads vitest's own output and that short summary.
+timed_out_files() {
+  LC_ALL=C awk '
+    { gsub(/\033\[[0-9;]*m/, ""); sub(/[ \t\r]+$/, "") }
+    /^$/ { next }
+    /Failed Suites [0-9]+|Unhandled (Error|Rejection)|^ *Errors +[0-9]+ / { other = 1 }
+    /^ *Tests +[0-9]+ failed/ { for (i = 1; i < NF; i++) if ($i == "Tests") { failed += $(i + 1); break } }
+    /^ *FAIL / {
+      pending = 1
+      if (!match($0, /[^ ]+\.(test|spec)\.[cm]?[jt]sx?/)) other = 1
+      else if (!($0 in named)) { named[$0] = 1; names++; file = substr($0, RSTART, RLENGTH); if (!(file in seen)) { seen[file] = 1; files[++n] = file } }
+      next
+    }
+    # The first line after one or more FAIL lines is the error they share.
+    pending { pending = 0; if ($0 !~ /^ *(TestTimeout)?Error: (Test|Hook) timed out in [0-9]+ms/) other = 1 }
+    END {
+      if (other || pending || !failed || names != failed) exit 1
+      for (i = 1; i <= n; i++) print files[i]
+    }' "$1"
+}
+
+# rerun_timeouts <runner> <log> (CIV-7390): after a failed vitest run whose every failure is a timeout (a busy machine),
+# runs those files once more and says so. Returns 0 only when that run passes, and leaves its output in <log>. Any other
+# failure returns 1 with nothing run.
+rerun_timeouts() {
+  local files=() f rc
+  while IFS= read -r f; do files+=("$f"); done < <(timed_out_files "$2")
+  [ ${#files[@]} -gt 0 ] || return 1
+  echo; echo "== Every failed test ran out of time: running ${#files[@]} file(s) once more: ${files[*]}"
+  "$1" vitest run "${files[@]}" 2>&1 | tee "$2"
+  rc=${PIPESTATUS[0]}
+  if [ "$rc" = 0 ]; then echo "== They passed the second time: going on."; else echo "== They failed again."; fi
+  [ "$rc" = 0 ]
+}
+
+# failed_blocks <log> (CIV-7623): vitest's own output as one line per failure, "<file> [<file>...]<TAB><error>", sorted. The
+# error is every line from FAIL to the stack trace, so two runs' failures can be compared. Returns 1 when something other
+# than a test failed, or the log doesn't show every failed test.
+failed_blocks() {
+  local out
+  out="$(LC_ALL=C awk '
+    function done() { if (files != "") print files "\t" text; files = text = "" }
+    { gsub(/\033\[[0-9;]*m/, ""); sub(/[ \t\r]+$/, "") }
+    /Failed Suites [0-9]+|Unhandled (Error|Rejection)|^ *Errors +[0-9]+ / { other = 1 }
+    /^ *Tests +[0-9]+ failed/ { for (i = 1; i < NF; i++) if ($i == "Tests") { failed += $(i + 1); break } }
+    /^ *FAIL / {
+      if (!heading) done()
+      heading = 1; names++
+      if (!match($0, /[^ ]+\.(test|spec)\.[cm]?[jt]sx?/)) other = 1
+      else files = files (files == "" ? "" : " ") substr($0, RSTART, RLENGTH)
+      text = text $0 "\037"; next
+    }
+    { heading = 0 }
+    /^ *❯ / || /^⎯/ { done(); next }
+    files != "" && NF { text = text $0 "\037" }
+    END { done(); if (other || !failed || names != failed) exit 1 }' "$1")" || return 1
+  printf '%s\n' "$out" | LC_ALL=C sort
+}
+
+# internal_fault <runner> <log> (CIV-7623): one badly written line in Atlas-Internal turned back five good branches. After
+# a failed vitest run in the cloud, returns 0 when no failure is the batch's: every failed test reads Atlas-Internal
+# (scripts/ci/internal-repo-tests.txt, main's copy), the batch doesn't change that test, and main without the batch fails
+# it with the same error. INTERNAL_FAULTS then says what is wrong there. Only the cloud's checkout is switched to look.
+INTERNAL_FAULTS=""
+internal_fault() {
+  [ "${CHECK_INTERNAL_FAULTS:-0}" = 1 ] || return 1
+  local mine theirs f head log rc files=()
+  mine="$(failed_blocks "$2")" || return 1
+  while IFS= read -r f; do files+=("$f"); done < <(printf '%s\n' "$mine" | cut -f1 | tr ' ' '\n' | LC_ALL=C sort -u)
+  for f in "${files[@]}"; do
+    git show "$before:scripts/ci/internal-repo-tests.txt" 2>/dev/null | grep -qxF "$f" || return 1
+    git diff --quiet "$before" HEAD -- "$f" || return 1
+  done
+  echo; echo "== Only tests that read Atlas-Internal failed: running them on main without these branches: ${files[*]}"
+  head="$(git rev-parse HEAD)"
+  git switch --quiet --detach "$before" || return 1
+  log="$(mktemp "${TMPDIR:-/tmp}/merge-internal.XXXXXX")"
+  "$1" vitest run "${files[@]}" 2>&1 | tee "$log"
+  theirs="$(failed_blocks "$log")"; rc=$?
+  rm -f "$log"
+  # The cloud's checkout is thrown away after the run, so nothing of anyone's is lost by --discard-changes.
+  git switch --quiet --detach --discard-changes "$head" || { echo "Could not go back to the merged files." >&2; exit 2; }
+  if [ "$rc" != 0 ] || [ "$mine" != "$theirs" ]; then echo "== Main doesn't fail the same way: this is the batch's own."; return 1; fi
+  echo "== Main fails the same way without them: the fault is in Atlas-Internal, not in these branches. Going on."
+  while IFS= read -r f; do
+    # What the test found (its "+" lines, else its error), on one line.
+    f="$(printf '%s\n' "${f#*$'\t'}" | tr '\037' '\n' | awk '
+      /^ *FAIL / { sub(/^ *FAIL +/, ""); name = name (name == "" ? "" : "; ") $0; next }
+      /^\+ / && !/^\+ (Received|[][{}]+,?)$/ { sub(/^\+ +/, ""); got = got " " $0; next }
+      err == "" { err = $0 }
+      END { print name ":" (got == "" ? " " err : got) }' | cut -c1-600)"
+    printf '%s\n' "$INTERNAL_FAULTS" | grep -qxF -- "$f" || INTERNAL_FAULTS+="$f"$'\n'
+  done <<< "$mine"
+}
+# internal_lines: the faults found, one "internal <what>" each, for the result file.
+internal_lines() { [ -z "$INTERNAL_FAULTS" ] || printf '%s' "$INTERNAL_FAULTS" | sed 's/^/internal /'; }
+
 # check_head: every check on HEAD's changes since main's starting point. Returns 1 at the first failure (named in FAILED).
 # FAILED_LOG then holds the lines that say why (failure_lines).
 FAILED="" FAILED_LOG=""
@@ -284,6 +384,8 @@ run() {
   log="$(mktemp "${TMPDIR:-/tmp}/merge-check-log.XXXXXX")"
   "$@" 2>&1 | tee "$log"
   rc=${PIPESTATUS[0]}
+  if [ "$rc" != 0 ] && [ "$2" = vitest ] && rerun_timeouts "$1" "$log"; then rc=0; fi
+  if [ "$rc" != 0 ] && [ "$2" = vitest ] && internal_fault "$1" "$log"; then rc=0; fi
   [ "$rc" = 0 ] || { FAILED="$*"; FAILED_LOG="$(failure_lines < "$log")"; }
   rm -f "$log"
   [ "$rc" = 0 ]
@@ -320,7 +422,7 @@ check_head() {
   while IFS= read -r f; do [ -e "$f" ] && guards+=("$f"); done < <([ -f scripts/ops/guard-tests.txt ] && sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e '/^$/d' scripts/ops/guard-tests.txt)
   if [ ${#guards[@]} -gt 0 ]; then run "$checks" vitest run "${guards[@]}" || return 1; fi
   for f in ${changed[@]+"${changed[@]}"}; do
-    case "$f" in *.ts|*.tsx|*.js|*.mjs|*.cjs|*.jsx) code+=("$f") ;; esac
+    case "$f" in *.ts|*.tsx|*.js|*.mjs|*.cjs|*.jsx|*.mts) code+=("$f") ;; esac
   done
   data_tests; rc=$?
   [ "$rc" = 3 ] && return 0 # every test ran and passed: the related ones were among them.
@@ -334,13 +436,15 @@ check_head() {
   if [ "$rc" != 0 ] && grep -qiE "found no test files|no test files found" "$out" && ! grep -qE "^ *Test Files " "$out"; then
     echo "No tests cover the merged code files: nothing related to run."; rc=0
   fi
+  if [ "$rc" != 0 ] && rerun_timeouts "$checks" "$out"; then rc=0; fi
+  if [ "$rc" != 0 ] && internal_fault "$checks" "$out"; then rc=0; fi
   [ "$rc" = 0 ] || { FAILED="the related tests"; FAILED_LOG="$(failure_lines < "$out")"; }
   rm -f "$out"
   [ "$rc" = 0 ]
 }
 
 # CIV-7198: a changed file that isn't code (deleted ones included) runs the tests that read it, found by
-# scripts/ops/testsReading.mjs. When no test can be tied to one, every test runs. Returns 0 (passed, or nothing to
+# scripts/ops/testsReading.mjs. When none surely reads one, every test runs. Returns 0 (passed, or nothing to
 # run), 1 (failed) or 3 (every test ran and passed).
 data_tests() {
   local data=() more=() untied=() f found kind path
@@ -358,7 +462,7 @@ data_tests() {
     esac
   done <<< "$found"
   if [ ${#untied[@]} -gt 0 ]; then
-    echo; echo "-- no test could be tied to ${untied[*]}: running the full suite"
+    echo; echo "-- no test surely reads ${untied[*]}: running the full suite"
     run "$checks" vitest run || return 1
     return 3
   fi

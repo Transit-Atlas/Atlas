@@ -6,6 +6,10 @@
 /** On every https answer: the browser uses https by itself for two years. */
 export const HSTS = 'max-age=63072000';
 
+/** On every address but the public one (CIV-7304): search engines leave the page out. */
+export const NOINDEX_HEADER = 'X-Robots-Tag';
+export const NOINDEX_VALUE = 'noindex, nofollow';
+
 /** On every redirect: ask again each time. Without it a browser keeps a 301 or 308 for as long as it likes. */
 export const REDIRECT_CACHE = 'public, max-age=0, must-revalidate';
 
@@ -27,3 +31,7 @@ export const withCharset = (type: string): string => /^(text\/|application\/json
  */
 export const HASHED_FILE = /^\/assets\/[^/]+-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/;
 export const HASHED_FILE_CACHE = 'public, max-age=31536000, immutable';
+
+/** CIV-7305: a request with the first header is told, in the second, which uploaded version of the Worker answered it (index.ts sayVersion). */
+export const ASK_VERSION_HEADER = 'X-Atlas-Ask-Version';
+export const VERSION_HEADER = 'X-Atlas-Version';

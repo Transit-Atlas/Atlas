@@ -15,9 +15,9 @@
  * Tokens: GITHUB_TOKEN (the run's own: actions read and write on this repo) and ISSUES_TOKEN (the existing issues secret).
  * Neither is printed.
  */
-import { pathToFileURL } from 'node:url';
 import { CODE_REPO } from '../../shared/codeRepo.ts';
 import { TIMED_JOBS, lastDue, type TimedJob } from '../../workers/daily-deploy-cron/src/timedJobs.ts';
+import { ranDirectly } from '../lib/ranDirectly.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
 /** The cron starts the uptime check every 15 minutes; this long with none means the cron has stopped. */
@@ -128,6 +128,6 @@ async function main(): Promise<void> {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (ranDirectly(import.meta.url)) {
   main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exit(1); });
 }

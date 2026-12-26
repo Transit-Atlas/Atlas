@@ -343,7 +343,7 @@ export function lastStopDelay(samples: readonly PositionSample[], pattern: Patte
 export function tripStopDelays(samples: readonly PositionSample[], pattern: Pattern, times: readonly ScheduledStopTime[], serviceDayStartSec: number): LastStopDelay[] {
   if (samples.length < 2 || !times.length) return [];
   const sorted = [...samples].sort((a, b) => a.t - b.t);
-  const deps = runStopTimes(projectRun(sorted, pattern), pattern, { startsAt: times[0].stopId }).departures.flat();
+  const deps = runStopTimes(projectRun(sorted, pattern), pattern).departures.flat();
   return stopDepartureDelays(firstDepartures(deps), times, serviceDayStartSec)
     .filter(r => Math.abs(r.delaySec) <= MAX_STOP_DELAY_SEC)
     .sort((a, b) => a.p.t - b.p.t)

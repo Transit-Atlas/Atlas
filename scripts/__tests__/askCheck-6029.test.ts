@@ -115,7 +115,7 @@ describe('lines we write for Ryan (CIV-7004)', () => {
     const r = passed(item(`For Ryan, one line: "${DRAFT}"`, 'Ryan: "fold them"'), []);
     const failed = { words: DRAFT, from: 'comment of 2026-12-20', result: 'FAIL' as const, saw: 'one row left' };
     expect(recordProblems({ ...r, quotes: [failed, ...r.quotes] }, 'p1', open)).toEqual([]);
-    expect(recordProblems({ ...r, quotes: [failed] }, 'p1', open)).toEqual([expect.stringContaining('not his words')]);
+    expect(recordProblems({ ...r, quotes: [failed] }, 'p1', open)).toEqual([expect.stringContaining('missing from the check: "fold them"'), expect.stringContaining('not his words')]);
   });
 });
 
@@ -244,7 +244,7 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
   it('wants a record for every item the branch\'s commits name', () => {
     branch('<p>4 buses</p>\n', 'CIV-5253: grey line');
     record(CIV_5469, []);
-    expect(merge('b', 'CIV-5469').stdout).toContain('CIV-5253: no check record');
+    expect(merge('b', 'CIV-5469', '--carries', 'CIV-5253').stdout).toContain('CIV-5253: no check record');
   });
   // CIV-6388: a parity branch replayed on main builds one part of an umbrella item (fix/civ-6368-cursor-rules: "CIV-6368:
   // cursors set once in the shared styles (Muse's ux/cursor-rules, CIV-6090), replayed on main"). The umbrella's quotes cover
@@ -252,9 +252,14 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
   it('checks the part, not the umbrella its "Part of:" line names', () => {
     branch('<p>4 buses</p>\n', 'CIV-6368: cursors set once in the shared styles (CIV-5469), replayed on main\n\nPart of: CIV-6368');
     record(CIV_5469, []);
-    const r = merge('b', 'CIV-6368', '--check-only');
+    const r = merge('b', 'CIV-5469', '--carries', 'CIV-6368', '--check-only');
     expect(r.status, r.stdout + r.stderr).toBe(0);
     expect(r.stdout).not.toContain('CIV-6368: no check record');
+    // CIV-7314: merged as the umbrella, or named after it, only the item it mentions would be asked for.
+    const own = 'CIV-6368 is this branch\'s own item, but a commit marks it "Part of:"';
+    expect(merge('b', 'CIV-6368', '--check-only')).toMatchObject({ status: 10, stdout: expect.stringContaining(own) });
+    git('branch', '-m', 'b', 'fix/civ-6368-cursors');
+    expect(merge('fix/civ-6368-cursors', 'CIV-5469', '--carries', 'CIV-6368', '--check-only')).toMatchObject({ status: 10, stdout: expect.stringContaining(own) });
   });
   it('still wants the umbrella\'s own check when no "Part of:" line names it', () => {
     branch('<p>4 buses</p>\n', 'CIV-6368: cursors set once in the shared styles (CIV-5469), replayed on main');
@@ -276,10 +281,10 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     record(CIV_5297, []);
     git('switch', '-q', 'b'); write('src/card.tsx', '<p>5 buses</p>\n'); git('commit', '-qam', 'CIV-5469: on top'); git('switch', '-q', 'main');
     record(CIV_5469, []);
-    expect(merge('b', 'CIV-5469', '--check-only').status).toBe(0);
+    expect(merge('b', 'CIV-5469', '--carries', 'CIV-5297', '--check-only').status).toBe(0);
     git('switch', '-q', 'b'); write('src/card.tsx', '<p>6 buses</p>\n'); git('commit', '-qam', 'CIV-5297: base again'); git('switch', '-q', 'main');
     record(CIV_5469, []);
-    expect(merge('b', 'CIV-5469', '--check-only').stdout).toMatch(/CIV-5297: .*older version/);
+    expect(merge('b', 'CIV-5469', '--carries', 'CIV-5297', '--check-only').stdout).toMatch(/CIV-5297: .*older version/);
   });
   // CIV-6949: the merge took a record that --status called an older version.
   const ask = (...args: string[]) => spawnSync(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops/ask-check.ts'), ...args], { cwd: repo, encoding: 'utf8', env: { ...ENV, ASK_CHECK_STATES_FILE: join(dir, 'states.json') } });
@@ -291,7 +296,7 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     commitOn('b', 'src/card.tsx', '<p>5 buses</p>\n', 'CIV-5469: on top');
     record(CIV_5469, []);
     git('branch', '-m', 'b', 'ux/civ-5469-top');
-    const both = () => [merge('ux/civ-5469-top', 'CIV-5469', '--check-only').status === 0, ask('CIV-5297', 'ux/civ-5469-top', '--status').status === 0];
+    const both = () => [merge('ux/civ-5469-top', 'CIV-5469', '--carries', 'CIV-5297', '--check-only').status === 0, ask('CIV-5297', 'ux/civ-5469-top', '--status').status === 0];
     expect(both()).toEqual([true, true]);
     commitOn('ux/civ-5469-top', 'src/card.tsx', '<p>6 buses</p>\n', 'CIV-5297: base again');
     expect(both()).toEqual([false, false]);
@@ -319,6 +324,41 @@ describe('merge-ready.sh', { timeout: 60_000 }, () => {
     const kept = saved('CIV-5469');
     expect(ask('--carry', 'CIV-5469', 'b')).toMatchObject({ status: 1, stdout: expect.stringContaining('own lines changed') });
     expect(saved('CIV-5469')).toEqual(kept);
+  });
+  // CIV-7310: starting a check again wiped a finished one, and one was started on a branch with nothing on it.
+  const start = (...args: string[]) => {
+    write('.git/item.json', JSON.stringify(CIV_5469));
+    return spawnSync(resolve('node_modules/.bin/tsx'), [resolve('scripts/ops/ask-check.ts'), ...args], { cwd: repo, encoding: 'utf8', env: { ...ENV, ASK_CHECK_ITEM_FILE: join(repo, '.git/item.json') } });
+  };
+  it('never starts over a record with answers in it, unless told to replace it', () => {
+    branch('<p>4 buses</p>\n', 'CIV-5469: card');
+    expect(start('CIV-5469', 'b').status).toBe(0);
+    const blank = saved('CIV-5469');
+    expect(start('CIV-5469', 'b').status, 'a blank record can be started again').toBe(0);
+    const { quotes, steps } = blank;
+    const answers: Array<Partial<AskRecord>> = [
+      { quotes: quotes.map((q, i) => i ? q : { ...q, result: 'FAIL' as const }) },
+      { steps: steps.map((s, i) => i ? s : { ...s, saw: 'side by side' }) },
+      { differences: [noOutcome('no bus list')] },
+      { noDifferences: true },
+    ];
+    for (const a of answers) {
+      const filled = { ...blank, ...a };
+      write('.git/ask-checks/CIV-5469.json', JSON.stringify(filled));
+      expect(start('CIV-5469', 'b')).toMatchObject({ status: 1, stderr: expect.stringContaining('already has answers in it') });
+      expect(saved('CIV-5469')).toEqual(filled);
+    }
+    expect(ask('CIV-5469', 'b', '--status').stdout).not.toContain('already has answers');
+    expect(start('CIV-5469', 'b', '--replace').status).toBe(0);
+    expect(saved('CIV-5469')).toMatchObject({ quotes, steps, differences: [], noDifferences: false });
+  });
+  it('never starts a check of a branch with nothing on it that main lacks, even to replace one', () => {
+    git('branch', 'b', 'main');
+    for (const more of [[], ['--replace']]) expect(start('CIV-5469', 'b', ...more)).toMatchObject({ status: 1, stderr: expect.stringContaining('no commits that main lacks') });
+    expect(() => saved('CIV-5469')).toThrow();
+    write('src/card.tsx', '<p>4 buses</p>\n'); git('commit', '-qam', 'CIV-5469: card');
+    expect(start('CIV-5469', '--merged').status, 'an item already on main is still checked there').toBe(0);
+    expect(saved('CIV-5469').patch).toBe(MERGED);
   });
   it('warns about a branch that can change figures, and still merges it', () => {
     git('switch', '-q', '-c', 'b', 'main'); write('pipeline/a.ts', 'one\n'); git('add', 'pipeline/a.ts'); git('commit', '-qm', 'CIV-1: rule'); git('switch', '-q', 'main');

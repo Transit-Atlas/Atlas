@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { busiestHours, findSpikes, r2OpsIssueBody, likelyJobs, markedSpikes, opClass, spikeMarks, type DayCount } from '../ops/r2-ops-check';
+import { busiestHours, findSpikes, r2OpsIssueBody, likelyJobs, markedSpikes, opClass, spikeMarks } from '../ops/r2-ops-check';
+import type { DayCount } from '../ops/cloudflareBudget';
 
 const days = (n: number, end: string) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${end}T00:00:00Z`) - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10));
 
