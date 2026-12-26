@@ -222,6 +222,8 @@ export interface RouteProperties {
   stretchPeriodOneGap?: Partial<Record<PeriodKey, boolean>>;
   /** The direction's own value per period (pipeline stampStretchShadow): for an uneven period, its longest wait. Display only. */
   stretchPeriodHeadway?: Partial<Record<PeriodKey, number | null>>;
+  /** CIV-6775: the direction's wait over the whole period at its stretches' reference stops (pipeline stampStretchShadow). Display only. */
+  stretchPeriodCoverage?: Partial<Record<PeriodKey, number | null>>;
   /** The direction's period is steady at its stretches' reference stops (pipeline stampStretchShadow). Display only. */
   stretchPeriodSustained?: Partial<Record<PeriodKey, boolean | null>>;
   /** #1142: the typical gap of a period whose value is an uneven stretch's longest wait (card range "every typical–worst"); null: steady. Display only. */
@@ -270,6 +272,10 @@ export interface RouteProperties {
   /** CIV-4411: the row's own period waits and trips by hour, kept by readCardAtMapStop when it swaps in its stretch's, so CIV-4280's own-wait rule still reads the row's own trips. Card-side only, never published. */
   ownHeadwayByPeriod?: HeadwayByPeriod;
   ownDeparturesByHour?: Record<number, number>;
+  /** CIV-6775: set by the hide rule (cardIrregularLines) and the stop card's no-number words (routeCardNoNumberWords) on their own copies, so the card is read as it was before a row with 1 to 3 trips said them. Card-side only, never published. */
+  withoutTripWords?: true;
+  /** CIV-6775: the parts of the day where the direction's stretch has more buses than its rows together (markTripsLeftOut). Card-side only, never published. */
+  tripsLeftOut?: readonly PeriodKey[];
   /** CIV-6869: the row's own gap spread, kept the same way, so a row showing its own buses' wait gives their longest wait (rowLongestWait). */
   ownPeriodGapSpread?: Partial<Record<PeriodKey, PeriodGapSpread>>;
   /** CIV-3808 (agency setting convergingOriginRows only): this row is one origin of a direction whose origins each read their own trips, so a stretch another origin's row runs does not stand in for it (rowStretchRunByOthers). */

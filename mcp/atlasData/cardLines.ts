@@ -6,6 +6,7 @@ import { labelDirectionGroups } from '../../shared/directionLabel';
 import { nowDirections, type NowRouteRow } from '../../shared/liveNow';
 import { routeCardDirectionOrder } from '../../shared/routeCardRoute';
 import { readCardAtMapStop } from '../../shared/routeCardMapStop';
+import { markTripsLeftOut } from '../../shared/tripsLeftOut';
 import { keepRowsThatWouldGo } from '../../shared/routeCardKeptRows';
 import { rowLongestWait } from '../../shared/rowLongestWait';
 import { dirIdNum } from '../../shared/routeCardTrunk';
@@ -176,8 +177,10 @@ function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, conte
       // spread the card's own range reads (periodGapSpread.high, CIV-4731: between two of the row's departures inside the
       // part of the day, never the wait before its first or after its last), so no new measure. CIV-6869: read from the same buses
       // as the line's own figure (rowLongestWait), so it is never shorter than that figure. The shared stretch line has
-      // no spread of its own and gets none. Row lines follow the shared line, in the group's row order (cardGroupLines).
+      // no spread of its own and gets none otherwise. Row lines follow the shared line, in the group's row order (cardGroupLines).
+      // CIV-6968: a line that reads "Irregular" gives its long gap here, as an "Irregular" row does (CIV-6884).
       const rowStart = g.shared ? 1 : 0;
+      if (g.shared?.irregular?.longestWait != null) lines[0].longestWaitMinutes = Math.round(g.shared.irregular.longestWait);
       g.rows.forEach((row, i) => {
         const longest = row.night ? null : rowLongestWait(row.feature, period, row.display(null).value);
         if (longest != null && lines[rowStart + i]) lines[rowStart + i].longestWaitMinutes = longest;
@@ -221,7 +224,7 @@ function labelled(groups: RouteCardDirectionGroup[], context?: CardDirectionCont
 /** The card's one model for a part of the day, or null where the card shows no service in it (CIV-4789 reads the same model for branch figures). */
 export function cardModelFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, context?: CardDirectionContext): RouteCardModel | null {
   // CIV-4917: the card reads each row at the map's stop (CIV-3676, shared/routeCardRoute.ts); route_frequency's lines read the same.
-  const raw = cardRows(r.rows);
+  const raw = markTripsLeftOut(cardRows(r.rows));
   const feats = raw.map(p => readCardAtMapStop(p));
   if (!feats.length) return null;
   const first = feats[0];

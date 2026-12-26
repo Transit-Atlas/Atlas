@@ -13,11 +13,25 @@ import { partWeekListIrregular } from './partWeekRows';
 import { cardRowReadings, markedByAll, routeCardLowestHeadway, routeCardRange, type RangeReading, type RouteCardRange } from './routeListRange';
 import { headwayPeriodShape, withOneGap } from './headwayText';
 import { tierOfHeadway } from './colors';
+import { copyAsBefore } from './rowsAsBefore';
 import { periodEdgeText, type PeriodEdge } from './periodEdgeWords';
 import { estimatedOfEdge } from './routeEstimatedMinutes';
 import { readsOwnTripsOnly } from './routeCardEmptyCard';
 import { routePartwayEdge, routeWideEdge, routeWideWords, routeWideWordsEdge } from './partwayEdge';
 import { routeListCadence, routeListDisplayLimited, routeListHeadwayText, routeListNoRegularService, type RouteListDisplay } from './effectiveHeadway';
+
+/**
+ * CIV-6775 (Strategy, 2026-12-25): only the cards give a row's trips in place of its wait, so every list reads the card as it was before those words
+ * (MATA 53, Sunday midday: "every 120 min", though its card says "3 trips"). History's stored low ends (routeListLowEnd) read it the same way.
+ * One copy per line, so routeCardRange's cache, keyed by the line, still answers when a list reads a route again.
+ */
+const listCopies = new WeakMap<ShapeProperties, ShapeProperties>();
+const asBefore = (rows: readonly ShapeProperties[]): readonly ShapeProperties[] => rows.map(d => {
+  if (d.withoutTripWords) return d;
+  let copy = listCopies.get(d);
+  if (!copy) listCopies.set(d, copy = copyAsBefore(d));
+  return copy;
+});
 
 /**
  * Headway, shared-stretch range and limited flag for one route list row, from the filter's number (the agency pages' bands
@@ -48,7 +62,8 @@ export function routeListFilterDisplay(features: readonly ShapeProperties[], per
  * AM peak: the card's "every 5–16" and "every 9", filter 9, list "every 5–16"). The map's colours and filter keep the
  * filter's number. A card showing no number keeps the filter's reading (routeListFilterDisplay).
  */
-export function routeListDisplay(features: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
+export function routeListDisplay(rows: readonly ShapeProperties[], period: TimePeriod): RouteListDisplay {
+  const features = asBefore(rows);
   const display = waitAcrossListDisplay(features, period);
   // CIV-6903: the card marks the clock times Atlas worked out "about" (CIV-6221), so a row in the card's words marks the same ones.
   const estimated = display.edgeText ? listEstimated(display, features, period) : undefined;
@@ -230,7 +245,7 @@ export function routeListLowEnd(features: readonly ShapeProperties[], period: Ti
 
 function lowEndBelow(features: readonly ShapeProperties[], period: TimePeriod, headway: number | null, shared: number | null | undefined, reading: RangeReading = 'mainStretch'): number | null {
   if (shared == null || headway == null) return null;
-  const lowest = routeCardLowestHeadway(features, period, reading);
+  const lowest = routeCardLowestHeadway(asBefore(features), period, reading);
   const low = lowest === undefined ? shared : lowest;
   return low < headway ? low : null;
 }

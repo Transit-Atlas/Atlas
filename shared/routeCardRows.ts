@@ -10,6 +10,7 @@ export {
   rowBranchCode,
   withBranchCode,
   cardGroupLines,
+  sharedRowNumber,
   sharedShownFigure,
   reportRowValueText,
   shortenUnderSameDestination,
@@ -18,8 +19,6 @@ export {
   stampedHeadline,
   routeCardSharedStretchEdge,
   noTripsInPeriodGroups,
-} from './routeCardDirectionReadings';
-export {
-  buildRouteCardModel,
   directionReadings,
-} from './routeCardModel';
+} from './routeCardDirectionReadings';
+export { buildRouteCardModel } from './routeCardModel';
