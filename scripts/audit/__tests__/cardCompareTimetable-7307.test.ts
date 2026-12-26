@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import JSZip from 'jszip';
@@ -44,7 +44,7 @@ const routeFile = (every: number) => JSON.stringify({ type: 'FeatureCollection',
 }] });
 
 /** One run of the script: the build before says `before`, the rebuilt files say `after`. */
-function compare(name: string, before: number, after: number, { edgesAfter = true } = {}) {
+function compare(name: string, before: number, after: number, { edgesAfter = true, base = ROOT } = {}) {
   const data = join(dir, name, 'data'), change = join(dir, name, 'change'), out = join(dir, name, 'out');
   for (const folder of [data, change]) mkdirSync(folder, { recursive: true });
   writeFileSync(join(data, 'release.json'), JSON.stringify({ releaseId: 'made-up', agencyPrefix: 'made-up', generatedAt: '2026-06-01T00:00:00Z' }));
@@ -54,7 +54,7 @@ function compare(name: string, before: number, after: number, { edgesAfter = tru
   writeFileSync(join(change, `${SLUG}.json`), routeFile(after));
   if (edgesAfter) writeFileSync(join(change, `${SLUG}-stop-edges.json`), '{}');
   const run = spawnSync(process.execPath, [join(ROOT, 'node_modules/tsx/dist/cli.mjs'), join(ROOT, 'scripts/audit/card-compare.ts'),
-    `--base-src=${ROOT}`, `--change-data=${change}`, `--data=${data}`, `--out=${out}`, `--agencies=${SLUG}`, `--timetable=${join(dir, 'zips')}`], { cwd: ROOT, encoding: 'utf8' });
+    `--base-src=${base}`, `--change-data=${change}`, `--data=${data}`, `--out=${out}`, `--agencies=${SLUG}`, `--timetable=${join(dir, 'zips')}`], { cwd: ROOT, encoding: 'utf8' });
   const read = (file: string) => { try { return readFileSync(join(out, file), 'utf8'); } catch { return `no ${file}: ${run.stderr}`; } };
   return { status: run.status, report: read('report.md'), timetable: read('timetable.md') };
 }
@@ -77,6 +77,18 @@ describe('card-compare --timetable', { timeout: 180_000 }, () => {
     const run = compare('nothing', 10, 10);
     expect(run.timetable).toContain('Nothing was judged');
     expect(run.status).toBe(1);
+  });
+
+  // An older version's own reader listed fewer stops (CIV-7634), so 21 of Oakville 14's stops read as new lines.
+  it("reads the base with this checkout's reader, whatever reader the base has, and clears it after", () => {
+    const base = join(dir, 'old-base');
+    cpSync(join(ROOT, 'scripts/audit'), join(base, 'scripts/audit'), { recursive: true });
+    for (const part of ['mcp', 'shared', 'pipeline', 'src', 'config', 'package.json', 'tsconfig.json']) symlinkSync(join(ROOT, part), join(base, part));
+    writeFileSync(join(base, 'scripts/audit/stopCardDiffs.ts'), "throw new Error('the older reader was run');\n");
+    const run = compare('old-reader', 30, 10, { base });
+    expect(run.report).not.toContain('a side failed');
+    expect(run.timetable).toContain('1 closer, 0 the same, 0 further');
+    expect(existsSync(join(base, 'tmp')) ? readdirSync(join(base, 'tmp')) : []).toEqual([]);
   });
 
   it('does not compare an agency whose rebuilt files lack the stop edges the other side has', () => {

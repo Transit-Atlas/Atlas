@@ -20,7 +20,8 @@
  * --timetable CIV-7307: say for each changed route card and stop card line whether the new words are closer to the
  *             agency's timetable, the same or further (card-timetable/closer.ts has what "closer" means). Its value is a
  *             folder of <slug>.zip, or "archive" (needs the R2 keys). Only --kinds asked for are compared as well. Writes
- *             timetable.md and timetable.json; exit 1 on a line further off, or when nothing was judged.
+ *             timetable.md and timetable.json; exit 1 on a line further off, or when nothing was judged. The base needs
+ *             shared/measuringStop.ts's rowOwnStop (CIV-6986), or its side fails.
  * --change-data  with --timetable: a folder of rebuilt files (<slug>.json, stop edges beside it or in stop-edges/) for the
  *             changed side, such as a dry run's; the two checkouts may then be the same
  * A base checkout with no card-compare of its own gets a copy of this one; one with an older copy asks fewer questions, so
@@ -64,6 +65,11 @@ const dataDir = kept ? resolve(kept) : mkdtempSync(join(tmpdir(), 'card-compare-
 const outDir = resolve(opt('--out') ?? join(ROOT, 'tmp/card-compare/report'));
 const batchSize = Number(opt('--batch') ?? 4);
 
+// --timetable reads both sides' lines with this checkout's reader, each from a copy beside that side's own card code: an older
+// reader lists fewer stops, and each stop it left out would count as a new line. As deep as scripts/audit, for its imports.
+const READER = `tmp/claims-reader-${process.pid}`;
+process.on('exit', () => { for (const side of [base, change]) rmSync(join(side, READER), { recursive: true, force: true }); });
+
 // A side without the tool (main from before it landed) reads with a copy of this checkout's.
 for (const side of [base, change]) {
   const tool = join(side, 'scripts/audit/card-compare');
@@ -71,9 +77,8 @@ for (const side of [base, change]) {
   const tools = join(side, 'mcp/inProcessTools.ts');
   if (!existsSync(tools)) cpSync(join(ROOT, 'mcp/inProcessTools.ts'), tools);
   if (timetable) {
-    for (const file of ['card-compare/claimSide.ts', 'card-compare/claimLines.ts', 'card-timetable/lines.ts']) {
-      const to = join(side, 'scripts/audit', file);
-      if (!existsSync(to)) cpSync(join(ROOT, 'scripts/audit', file), to, { recursive: true });
+    for (const file of ['card-compare/claimSide.ts', 'card-compare/claimLines.ts', 'card-timetable/lines.ts', 'stopCardDiffs.ts']) {
+      cpSync(join(ROOT, 'scripts/audit', file), join(side, READER, file), { recursive: true });
     }
   }
   if (!existsSync(join(side, 'node_modules'))) symlinkSync(join(ROOT, 'node_modules'), join(side, 'node_modules'));
@@ -126,7 +131,7 @@ async function fetchAgency(slug: string): Promise<boolean> {
 
 const runScript = (root: string, script: string, args: string[]) => new Promise<string | null>(done => {
   const env = { ...process.env, ATLAS_MCP_RELEASE: pointer.releaseId, ATLAS_MCP_NOW_AT: nowAt, ATLAS_MCP_TODAY: nowAt.slice(0, 10) };
-  const child = spawn(process.execPath, [join(ROOT, 'node_modules/tsx/dist/cli.mjs'), join(root, 'scripts/audit/card-compare', script), ...args], { cwd: root, env, stdio: ['ignore', 'ignore', 'pipe'] });
+  const child = spawn(process.execPath, [join(ROOT, 'node_modules/tsx/dist/cli.mjs'), join(root, script), ...args], { cwd: root, env, stdio: ['ignore', 'ignore', 'pipe'] });
   let err = '';
   child.stderr.on('data', d => { err = (err + String(d)).slice(-3000); });
   child.on('close', code => done(code === 0 ? null : err || `exit ${code}`));
@@ -174,8 +179,8 @@ for (let at = 0; at < slugs.length; at += batchSize) {
   if (changeData) batch = changedData(afterData, batch);
   const sides = [{ root: base, out: join(work, 'base'), data: dataDir }, { root: change, out: join(work, 'change'), data: afterData }];
   const errors = !batch.length ? [] : await Promise.all(sides.flatMap(s => [
-    ...(kinds.length ? [runScript(s.root, 'side.ts', [s.data, s.out, kinds.join(','), ...batch])] : []),
-    ...(timetable ? [runScript(s.root, 'claimSide.ts', [s.data, s.out, changeData ? '0' : '1', ...batch])] : []),
+    ...(kinds.length ? [runScript(s.root, 'scripts/audit/card-compare/side.ts', [s.data, s.out, kinds.join(','), ...batch])] : []),
+    ...(timetable ? [runScript(s.root, `${READER}/card-compare/claimSide.ts`, [s.data, s.out, changeData ? '0' : '1', ...batch])] : []),
   ]));
   if (errors.some(Boolean)) {
     skipped.push(...batch.map(s => `${s} (a side failed)`));

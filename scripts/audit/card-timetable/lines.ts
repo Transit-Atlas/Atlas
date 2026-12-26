@@ -5,7 +5,7 @@
  */
 import type { ShapeProperties } from '../../../shared/cardTypes';
 import { PERIOD_KEYS } from '../../../shared/rules/periods';
-import { directionStretch, rowStretch } from '../../../shared/measuringStop';
+import { directionStretch, rowOwnStop } from '../../../shared/measuringStop';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { routeCardDirectionOrder } from '../../../shared/routeCardRoute';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
@@ -55,11 +55,11 @@ export function cardLines(features: GeoJSON.Feature[]): CardLine[] {
         }
         for (const row of group.rows) {
           const feature = row.feature;
-          const stretch = rowStretch(feature) as { refStop?: string } | null;
+          const own = rowOwnStop(feature);
           const main = directionStretch(feature) as { refStop?: string } | null;
           const substitute = (feature.rowSubstituteEdge as Record<string, { stop?: string } | undefined> | undefined)?.[period]?.stop;
-          const stop = substitute ?? stretch?.refStop ?? main?.refStop ?? feature.rowPeriodEdgeStop ?? null;
-          out.push({ ...base, directionId, line: 'row', label: words[i].label, headsign: feature.headsign ?? null, words: words[i].value, stop, ownStop: substitute == null && stretch?.refStop != null, alone });
+          const stop = substitute ?? own ?? main?.refStop ?? feature.rowPeriodEdgeStop ?? null;
+          out.push({ ...base, directionId, line: 'row', label: words[i].label, headsign: feature.headsign ?? null, words: words[i].value, stop, ownStop: substitute == null && own != null, alone });
           i++;
         }
         for (; i < words.length; i++) out.push({ ...base, directionId, line: 'row', label: words[i].label, headsign: words[i].label, words: words[i].value, stop: null, ownStop: false, alone: false });
