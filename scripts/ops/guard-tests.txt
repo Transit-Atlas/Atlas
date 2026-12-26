@@ -230,6 +230,7 @@ scripts/__tests__/mcpScheduleEndEveryTool.test.ts
 scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
 scripts/__tests__/mergeLock-6662.test.ts
+scripts/__tests__/mergeCheckSettings-7622.test.ts
 scripts/__tests__/mergeReady.test.ts
 scripts/__tests__/mergeRestGroups-7390.test.ts
 scripts/__tests__/mergeTimeoutRerun-7390.test.ts
