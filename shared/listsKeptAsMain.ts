@@ -1,5 +1,7 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
+import { headwayEvery, headwayEveryRange, headwayPeriodShape, withOneGap } from './headwayText';
+import { clockTime } from './timeText';
 import { routeListCellText, type RouteListDisplay } from './effectiveHeadway';
 
 /**
@@ -15,10 +17,10 @@ export const LISTS_KEPT_AS_MAIN: ReadonlyMap<string, KeptList> = new Map<string,
   ['colts::41|Weekday|amPeak', 'ownWait'], ['colts::41|Weekday|midday', 'ownWait'], ['camtran::7|Weekday|midday', 'irregular'],
   ['pace-bus::223|Saturday|midday', 'ownWait'], ['mata::36|Sunday|midday', 'ownWait'],
   ['t3-transit::76424|Saturday|midday', 'ownWait'], ['t3-transit::76424|Saturday|pmPeak', 'irregular'],
-  ['mta-flint::9|Weekday|pmPeak', { says: { headway: 60, limited: false, sharedHeadway: 30, edgeText: 'every 30–60 min, with one 60 min gap' }, insteadOf: 'every 30 min until 6:13 PM, then every 60 min' }],
-  ['trimet::6|Weekday|evening', { says: { headway: 16, limited: false, colorHeadway: 33, edgeText: 'every 16 min until 9 PM, then every 33 min' }, insteadOf: 'every 33 min' }],
-  ['trimet::35|Weekday|evening', { says: { headway: 60, limited: false, sharedHeadway: 30, edgeText: 'every 30 min until 10 PM, then every 60 min' }, insteadOf: 'every 60 min' }],
-  ['pace-bus::223|Weekday|pmPeak', { says: { headway: 42, limited: false, sharedHeadway: 11, edgeText: 'every 11 min until 4:45 PM, then every 12–42 min' }, insteadOf: 'every 53 min' }],
+  ['mta-flint::9|Weekday|pmPeak', { says: { headway: 60, limited: false, sharedHeadway: 30, edgeText: withOneGap(headwayEveryRange(30, 60), 60) }, insteadOf: headwayPeriodShape({ every: 30, until: clockTime(18 * 60 + 13), then: 60 }) }],
+  ['trimet::6|Weekday|evening', { says: { headway: 16, limited: false, colorHeadway: 33, edgeText: headwayPeriodShape({ every: 16, until: clockTime(21 * 60), then: 33 }) }, insteadOf: headwayEvery(33) }],
+  ['trimet::35|Weekday|evening', { says: { headway: 60, limited: false, sharedHeadway: 30, edgeText: headwayPeriodShape({ every: 30, until: clockTime(22 * 60), then: 60 }) }, insteadOf: headwayEvery(60) }],
+  ['pace-bus::223|Weekday|pmPeak', { says: { headway: 42, limited: false, sharedHeadway: 11, edgeText: `${headwayPeriodShape({ every: 11, until: clockTime(16 * 60 + 45) })}, then ${headwayEveryRange(12, 42)}` }, insteadOf: headwayEvery(53) }],
 ]);
 
 /** Words without the marks that only hold a line together on screen. */
