@@ -5,7 +5,6 @@ import { directionStretch } from './measuringStop';
 import { copyPeriodEdge } from './periodEdge';
 import type { RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import type { CardSharedRow } from './routeCardRowTypes';
-import { estimatedOfEdge } from './routeEstimatedMinutes';
 import { decodeStopRuns } from './stopRuns';
 
 /**
@@ -27,12 +26,6 @@ export function rowsOnSharedStretch(rows: ShapeProperties[]): ShapeProperties[] 
   if (stretches.size !== 1 || stretches.has('')) return [];
   return rows.filter(d => decodeStopRuns(d.trunkStopMask).filter(v => v === 1).length * 2 >= directionStretch(d)!.stops);
 }
-
-/** CIV-6523: a shared line's `estimated`, from the edge that wrote its words. */
-export const estimatedFrom = (edge: Parameters<typeof estimatedOfEdge>[0]): { estimated?: readonly number[] } => {
-  const estimated = estimatedOfEdge(edge);
-  return estimated ? { estimated } : {};
-};
 
 /** #1888: the shared line's time, where other trips run on past it without serving the stop it is read at, says it is for part of the route, as the lists do. */
 export function withPartOfRoute(shared: CardSharedRow, group: RouteCardDirectionGroup, period: TimePeriod): CardSharedRow {

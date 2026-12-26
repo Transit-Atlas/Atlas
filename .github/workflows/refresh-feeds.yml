@@ -222,6 +222,16 @@ jobs:
           if [ -z "$report" ]; then echo "No release gate report from this refresh."; exit 0; fi
           npx tsx scripts/ops/publisher-email-issues.ts "$report"
 
+      # CIV-7321: an agency id the config leaves out gained routes, or the feed has one the config doesn't name (Breckenridge
+      # lost three routes that way). One issue per agency and id, updated by later runs and never filed again. Its count is kept only once the issue exists. Nothing is held or added.
+      - name: Report agency ids a config leaves out
+        id: agency-ids
+        if: ${{ !cancelled() && env.MODE == 'write' }}
+        continue-on-error: true
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+        run: npx tsx scripts/ops/agency-id-issues.ts
+
       # CIV-4026: feed watch. For each agency the gate held because routes would drop (and didn't already sort to the
       # publisher above), Claude reads the new feed's routes, trips and calendars and explains the loss: a clear
       # publisher error becomes an Instinct email task in Linear, anything else one item for Ryan. It never allows a
@@ -781,7 +791,7 @@ jobs:
           path: ${{ runner.temp }}/no-write
           retention-days: 30
 
-      # CIV-6236: these four may fail without stopping the release, and only the run page showed it. One issue, which closes
+      # CIV-6236: these five may fail without stopping the release, and only the run page showed it. One issue, which closes
       # itself when they work again. This step may not fail quietly.
       - name: Say which side reports of this refresh failed
         if: ${{ !cancelled() && env.MODE == 'write' }}
@@ -790,6 +800,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           STEPS: |
             ${{ steps.publisher-emails.outcome }} File publisher emails for feeds the gate held
+            ${{ steps.agency-ids.outcome }} Report agency ids a config leaves out
             ${{ steps.feed-watch.outcome }} Feed watch (explain dropped routes)
             ${{ steps.expired-report.outcome }} Report agencies on expired timetables
             ${{ steps.link-suggestions.outcome }} Suggest newer links for agencies on expired timetables

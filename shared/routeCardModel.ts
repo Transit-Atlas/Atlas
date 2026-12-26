@@ -4,6 +4,7 @@ import { PERIOD_MINUTES, type PeriodKey } from './config';
 import { periodTripRanges } from './periodActiveRanges';
 import { resolveBranchLabel } from './format';
 import { hasDirectionPeriodService, periodEdgeText, rowIrregularInPeriod } from './effectiveHeadway';
+import { estimatedFrom } from './routeEstimatedMinutes';
 import { headwayPeriodShape, saysStartOrStop } from './headwayText';
 import { buildRouteServiceSummary } from './routeFacts';
 import { unevenPeriodMaxGap } from './routeCardUneven';
@@ -29,6 +30,7 @@ import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './no
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keptRow } from './routeCardKeptRows';
 import { saysFewTrips } from './routeCardTripRows';
+import { withoutSplitPathCounts, withSharedStopLine, withSharedStopRows } from './splitPaths';
 import { totalDepartures } from './combinedService';
 import { rowsRunWholeStretch } from './tripsLeftOut';
 import { fewOwnTripsWords, keptRowTrips, ownTripsOfFilledRow, tripsByHourWords, tripsInHours, type TripWords } from './keptRowWords';
@@ -39,7 +41,7 @@ import { type SharedStretchReading } from './hourChartModel';
 import { rowNightGrade } from './nightService';
 import { countsOtherRoutesBuses, hasNoStretchLine, hasUnevenLine, hidesQuietEdge } from './lastStopLines';
 import { keepNamedRows, rowReadsWithoutLine } from './rowsKeptAsMain';
-import { estimatedFrom, rowsOnSharedStretch, sharedLineBranchingOnly, withPartOfRoute } from './routeCardSharedLine';
+import { rowsOnSharedStretch, sharedLineBranchingOnly, withPartOfRoute } from './routeCardSharedLine';
 import { keepLastWordsTogether, type CardRow, type CardRowDisplay, type CardSpanRow, type CardSharedRow, type StretchTripHours, type CardGroup, type RouteCardModelInput, type RouteCardModel } from './routeCardRowTypes';
 import { rowBranchCode, withBranchCode, rowHover, cardGroupLines, shortenUnderSameDestination } from './routeCardRowHelpers';
 import { directionHeadlineWork, stampedHeadline, sharedStretchEdge, noTripsInPeriodGroups } from './routeCardDirectionReadings';
@@ -445,7 +447,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
       const unnamedRows = mainFeature ? [...pieces.branches].filter(([index]) => !hasSlot(index)).sort(([a], [b]) => a - b).flatMap(([index, t]): CardRow[] => {
         const name = pieces.names.get(index);
         if (!name) return [];
-        const d: ShapeProperties = { ...mainFeature, headsign: name.to ?? mainFeature.headsign, routeVariant: name.from ? `from ${name.from}` : undefined, stopOrder: startingLegStopOrder(index), stretchRole: 'tail', stretchIndex: index };
+        const d: ShapeProperties = { ...mainFeature, sharedStopRow: undefined, headsign: name.to ?? mainFeature.headsign, routeVariant: name.from ? `from ${name.from}` : undefined, stopOrder: startingLegStopOrder(index), stretchRole: 'tail', stretchIndex: index };
         const base = rowOf(d, index);
         // The existing origin form needs a row that starts elsewhere to count as a different origin: the direction's own rows,
         // which also let a leg to the same place as a row already there name only its origin (CIV-3805: GO LW "from West Harbour GO").
@@ -496,6 +498,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     }
     // CIV-3911 (Ryan, 2026-12-03, "1"): a main row never repeats the Shared stretch line's words. Where it shows the very same words, it is
     // read again from its own buses (OC Transpo 40 to Elmvale, weekday PM: "every 31 min, with one 59 min gap", not the line's every 15).
+    if (!nightView) shared = withSharedStopLine(shared, group.directionFeatures ?? group.realTier, period);
     if (shared?.edgeText && stretchValues) {
       const lineWords = shared.edgeText;
       finalRows = finalRows.map(row => (row.night || row.feature.stretchRole !== 'main' ? row : { ...row, display: (hoveredHour: number | null): CardRowDisplay => {
@@ -735,9 +738,11 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     return earlier.find(group => group.dirId === g.dirId) ?? g;
   };
   // CIV-6855's rows are left alone: each gives its own trips already, or a start or end time with a wait of an hour or less.
-  const groups = readsEdge ? edgeGroups : nightView ? filledGroups : filledGroups.map(g => hasNoStretchLine(input.routeShortName, g.rows[0]?.feature, period) ? { ...asBefore(g), shared: null } : withStretchTrips(withIrregularStretch(
+  const groups = (readsEdge ? edgeGroups : nightView ? filledGroups : filledGroups.map(g => hasNoStretchLine(input.routeShortName, g.rows[0]?.feature, period) ? { ...asBefore(g), shared: null } : withStretchTrips(withIrregularStretch(
     { ...g, rows: g.rows.map(row => saysFewTrips(row, g.source.pooledMain?.feature, period, stableColors ? keepLastWordsTogether(noRegularLabel) : noRegularLabel)) }, g), g)).map(g => g.shared && (hasUnevenLine(g.rows.map(row => row.feature), period) || countsOtherRoutesBuses(input.routeShortName, g.rows.map(row => row.feature), period, directions)) ? { ...g, shared: null } : g)
-    .map(g => g.shared && hidesQuietEdge(g.shared, g.rows[0]?.feature, period) && (stampedHeadline(g.source, period, input) === null || !asBefore(g).shared) ? { ...asBefore(g), shared: null } : g).map(g => readsEdge || nightView ? g : keepNamedRows(g, period, asBefore));
+      .map(g => g.shared && hidesQuietEdge(g.shared, g.rows[0]?.feature, period) && (stampedHeadline(g.source, period, input) === null || !asBefore(g).shared) ? { ...asBefore(g), shared: null } : g))
+    .map(g => ({ ...g, rows: withSharedStopRows(g.rows, period) }))
+    .map(g => (directions.every(d => d.withoutTripWords) ? g : { ...g, rows: withoutSplitPathCounts(g.rows, period, stableColors ? keepLastWordsTogether(noRegularLabel) : noRegularLabel) })).map(g => (readsEdge || nightView ? g : keepNamedRows(g, period, asBefore)));
   // CIV-7056: two unnamed directions with the same frequency each get their own line, unless the second would only repeat the first or
   // has no buses of its own in the period (#2060: none reads "No trips" where its buses may run). A card that already showed both keeps both.
   // asBefore's reading keeps every direction, or it finds none for the one left out.
