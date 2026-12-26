@@ -29,6 +29,8 @@ export const WAIT_MS = 15_000;
 export const WAIT_ALL_MS = 90_000;
 /** How soon a listing that failed is tried again. */
 export const RETRY_MS = 30_000;
+/** Tries at one file, and the wait before the second (twice that before the third): one dropped connection stopped a job after 8,918 reads. */
+export const TRIES = 3, RETRY_READ_MS = 500;
 /** Disk left for the job itself: with less free, nothing more is kept. */
 export const KEEP_FREE = 3e9;
 /** Unpacked size for each compressed byte of an earlier job's files, on the high side, for the room they need. */
@@ -42,7 +44,13 @@ export class WrongBytes extends Error { override name = 'WrongBytes'; }
  */
 export class ReleaseChanged extends Error { override name = 'ReleaseChanged'; }
 /** An error in a word or two: the counts line goes in public files, where an address or a key name has no place. */
-const why = (error: unknown): string => String((error as { code?: unknown })?.code ?? (error as Error)?.name ?? 'error').replace(/[^\w-]/g, '').slice(0, 40);
+export const why = (error: unknown): string => String((error as { code?: unknown })?.code ?? (error as Error)?.name ?? 'error').replace(/[^\w-]/g, '').slice(0, 40);
+
+export const statusOf = (error: unknown): number | undefined => (error as { $metadata?: { httpStatusCode?: number } } | null)?.$metadata?.httpStatusCode;
+/** The disk's own errors: another try at R2 can't mend them. */
+export const isDiskError = (error: unknown): boolean => ['ENOSPC', 'EDQUOT', 'EIO', 'EMFILE'].includes(String((error as { code?: unknown } | null)?.code));
+/** Worth another try: anything but a missing file, a refusal or a full disk. */
+const passing = (error: unknown): boolean => { const status = statusOf(error); return !isDiskError(error) && !(status && status >= 400 && status < 500 && status !== 408 && status !== 429); };
 
 const FOLDERS = [releaseMcpPrefix, releaseAgenciesPrefix].map(folder => new RegExp(`^${folder('[^/]+')}(?=/)`));
 /** The release folder a key is in (its MCP files or its agencies' files): the only files kept. All are on the public address already. */
@@ -76,16 +84,17 @@ export interface CopySource {
   now?(): number;
   waitMs?: number;
   waitAllMs?: number;
+  retryMs?: number;
 }
 
-export function releaseCopy({ dir, list, written, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS }: CopySource) {
+export function releaseCopy({ dir, list, written, parts, download, live, room, now = Date.now, waitMs = WAIT_MS, waitAllMs = WAIT_ALL_MS, retryMs = RETRY_READ_MS }: CopySource) {
   const own = join(dir, 'new'), shared = join(dir, 'shared');
   for (const d of [own, shared]) mkdirSync(d, { recursive: true });
   const index = new Map<string, KeptFile>(); // by key and MD5
   const packs = new Map<string, KeptFile>(), pending = new Map<string, Promise<KeptFile | null>>(), checked = new Set<string>();
   const at = (key: string, md5: string) => `${key}\n${md5}`;
   let answered = 0, downloads = 0, loads = 0, stopped: string | null = null;
-  const problems = new Map<string, number>();
+  const problems = new Map<string, number>(), retried = new Map<string, number>();
   const problem = (text: string) => { problems.set(text, (problems.get(text) ?? 0) + 1); };
 
   function readIndexes(from: string) {
@@ -223,6 +232,21 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
     } catch (error) { rmSync(part, { force: true }); throw error; }
   }
 
+  /** A file from R2: a read that breaks off, its body included, is tried again. Wrong bytes are asked for once more, then refused. */
+  async function fetched(key: string): Promise<KeptFile> {
+    for (let attempt = 1, wrong = 0; ; attempt++) {
+      try {
+        const got = await fetchOnce(key);
+        if (got) return got;
+        if (++wrong === 2) throw new WrongBytes('R2 sent other bytes than its ETag, twice');
+      } catch (error) {
+        if (error instanceof WrongBytes || attempt >= TRIES || !passing(error)) throw error;
+        retried.set(why(error), (retried.get(why(error)) ?? 0) + 1);
+        await new Promise(done => { setTimeout(done, retryMs * 2 ** (attempt - 1)); });
+      }
+    }
+  }
+
   async function find(key: string): Promise<KeptFile | null> {
     if (stopped) throw new ReleaseChanged(stopped);
     const mine = packs.get(key);
@@ -239,8 +263,7 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
     if (got) answered++;
     else {
       if (room() < KEEP_FREE) { problem('no room to keep more files'); return null; }
-      got = await fetchOnce(key) ?? await fetchOnce(key);
-      if (!got) throw new WrongBytes('R2 sent other bytes than its ETag, twice');
+      got = await fetched(key);
     }
     await saw(key, got.ETag);
     // A pack's name is its content (CIV-6257), so this job's own copy of one is good for as long as it runs.
@@ -262,7 +285,7 @@ export function releaseCopy({ dir, list, written, parts, download, live, room, n
       return copy;
     },
     saw,
-    /** How many files came from the copy instead of R2, why the job must stop, and what went wrong. */
-    counts: () => ({ answered, stopped, problems: [...problems].map(([text, times]) => (times > 1 ? `${text}, ${times} times` : text)) }),
+    /** How many files came from the copy instead of R2, why the job must stop, what went wrong, and the reads tried again by reason. */
+    counts: () => ({ answered, stopped, retried: [...retried], problems: [...problems].map(([text, times]) => (times > 1 ? `${text}, ${times} times` : text)) }),
   };
 }
