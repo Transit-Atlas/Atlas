@@ -230,6 +230,7 @@ scripts/__tests__/mcpReleaseStudioFiles.test.ts
 scripts/__tests__/mcpScheduleEndEveryTool.test.ts
 scripts/__tests__/mcpToolTwins.test.ts
 scripts/__tests__/mcpTripTools.test.ts
+scripts/__tests__/mergeInternalFault-7623.test.ts
 scripts/__tests__/mergeLock-6662.test.ts
 scripts/__tests__/mergeCheckSettings-7622.test.ts
 scripts/__tests__/mergeReady.test.ts
@@ -262,7 +263,6 @@ scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/reviewPictureScale-6367.test.ts
 scripts/__tests__/routeDayCounts-6432.test.ts
 scripts/__tests__/routeNameGuard.test.ts
-scripts/__tests__/ruleScope-7185.test.ts
 scripts/__tests__/scheduleWatch-6347.test.ts
 scripts/__tests__/scheduledJobs-6370.test.ts
 scripts/__tests__/scriptCopiesParity.test.ts

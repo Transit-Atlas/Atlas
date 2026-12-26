@@ -2,7 +2,7 @@
 // copy never answers for another release, a file rewritten since, or with bytes R2 never served, and no job mixes old and new.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck';
 import { splitPaths } from '../../shared/mcpSplitStore';
 import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/paths';
 import { jobReadsText } from '../ops/cloudJobData';
-import { KEEP_FREE, LIST_AFTER, type Part, RETRY_MS, releaseCopy, releaseFolderOf } from '../ops/releaseCopy';
+import { KEEP_FREE, LIST_AFTER, type Part, RETRY_MS, releaseCopy, releaseFolderOf, TRIES } from '../ops/releaseCopy';
 
 const MCP = releaseMcpPrefix('r1'), MANIFEST = `${MCP}/${splitPaths.manifest}`;
 const md5 = (text: string) => createHash('md5').update(text).digest('hex');
@@ -44,6 +44,7 @@ function job(b: Bucket, parts: Part[] = [], over: Partial<Source> = {}) {
     },
     live: async () => MCP,
     room: () => 1e12,
+    retryMs: 0,
     ...over,
   });
   const read = async (key: string) => readFileSync((await copy.file(key))!.file, 'utf8');
@@ -205,6 +206,47 @@ describe('cloud jobs share one copy of a release (CIV-7613)', () => {
     const full = job(b, [], { room: () => KEEP_FREE - 1 });
     expect(await full.copy.file(names[0])).toBeNull(); // the server streams it from R2
     expect(readdirSync(join(full.dir, 'new'))).toEqual([]);
+  });
+
+  it('tries a read that breaks off again, and says why, but never one R2 refuses', async () => {
+    const b = bucket();
+    let breaks = 2;
+    const cut = { download: async (key: string, to: string) => {
+      b.reads++;
+      const { text } = b.files.get(key)!;
+      writeFileSync(to, text.slice(0, 4)); // the body stops halfway, after R2 has answered
+      if (breaks-- > 0) throw Object.assign(new Error('Premature close'), { code: 'ERR_STREAM_PREMATURE_CLOSE' });
+      writeFileSync(to, text);
+      return { ETag: `"${md5(text)}"` };
+    } };
+    const one = job(b, [], cut);
+    expect(await one.read(names[0])).toBe(b.files.get(names[0])!.text);
+    expect(b.reads).toBe(TRIES);
+    expect(jobReadsText(3, 0, one.copy.counts())).toContain('Reads tried again: 2 (ERR_STREAM_PREMATURE_CLOSE).');
+    breaks = TRIES;
+    await expect(one.read(names[1])).rejects.toThrow('Premature close');
+    expect(readdirSync(join(one.dir, 'new')).filter(n => n.endsWith('.part'))).toEqual([]);
+    const gone = job(b);
+    expect(await spent(b, async () => { await expect(gone.read(`${MCP}/agencies/a/none.json`)).rejects.toThrow('NoSuchKey'); })).toBe(1);
+  });
+
+  // The first real copy came from a job that stopped after 8,882 of 14,893 files.
+  it('never takes the copy of a job that stopped partway for a whole one', async () => {
+    const b = bucket(), stopped = job(b), had = 200;
+    await stopped.all(names.slice(0, had));
+    // Cut off while it wrote: half a file, and half a line that names a file it never got.
+    writeFileSync(join(stopped.dir, 'new', '999.part'), 'half');
+    appendFileSync(join(stopped.dir, 'new', 'index.jsonl'), `${JSON.stringify({ key: names[had], md5: md5(b.files.get(names[had])!.text) })}\n{"key":"${names[had + 1]}","md`);
+    const partly = left(stopped.dir), second = job(b, [partly]);
+    let got: string[] = [];
+    expect(await spent(b, async () => { got = await second.all(); })).toBe(names.length - had + LIST_AFTER + 1);
+    expect(got).toEqual(right(b));
+    // What the second job read fills the gap for the third, whichever copy comes first.
+    for (const parts of [[left(second.dir), partly], [partly, left(second.dir)]]) {
+      const third = job(b, parts);
+      expect(await spent(b, async () => { got = await third.all(); })).toBe(LIST_AFTER + 1);
+      expect(got).toEqual(right(b));
+    }
   });
 
   it('still answers from R2 when the listing or the copy fails, and says so', async () => {

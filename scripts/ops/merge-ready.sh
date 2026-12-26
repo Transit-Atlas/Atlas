@@ -400,6 +400,7 @@ cloud_checks() {
       pass) todo+=("$i") ;;
       fail) bad+=("$i"); WHY[$i]="$rest" ;;
       log) WHY_LOG[$i]="${WHY_LOG[$i]:-}  $rest"$'\n' ;;
+      internal) echo "FIX IN ATLAS-INTERNAL (no branch caused it, none was turned back for it): $i $rest" >&2 ;; # CIV-7623
       tree) tree="$i" ;;
       final) final="$i" ;;
       stop) echo "The cloud run stopped: $i $rest ($url). main is unchanged." >&2; rm -rf "$dir"; return 4 ;;
