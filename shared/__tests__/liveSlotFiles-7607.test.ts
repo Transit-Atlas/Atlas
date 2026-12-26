@@ -52,9 +52,16 @@ describe('one file per slot for every agency (CIV-7607)', () => {
     b.asked.length = 0;
     expect([await get(liveSlotKey('grt', FROM)), await get(liveSlotKey('drt', FROM)), await get(liveSlotKey('ttc', FROM + 30))]).toEqual([null, null, null]);
     expect(b.asked).toEqual([slotFileKey(FROM), slotFileKey(FROM), slotFileKey(FROM + 30)]);
-    b.asked.length = 0;
-    await Promise.all(['ttc', 'grt', 'drt'].map(s => get(liveSlotKey(s, FROM))));
-    expect(b.asked).toEqual([slotFileKey(FROM)]);
+  });
+
+  it('never leaves one visitor waiting on another\'s read that never ends', async () => {
+    const file = slotFile(FROM, new Map([['ttc', enc(snap('ttc', FROM))]]), []);
+    let reads = 0;
+    // One store for every visitor, as the Workers keep it: the first visitor left, so their read never ends.
+    const store = (key: string) => (key !== slotFileKey(FROM) ? Promise.resolve(null) : reads++ ? Promise.resolve(file) : new Promise<never>(() => {}));
+    void latestSnapshot(store, 'ttc', FROM + 5, 30);
+    expect((await latestSnapshot(store, 'ttc', FROM + 5, 30))?.capturedAt).toBe(FROM);
+    expect(reads).toBe(2);
   });
 
   it('gives Live and the MCP the same snapshots across the switch', async () => {

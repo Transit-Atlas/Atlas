@@ -30,7 +30,8 @@ export const writesSlotFile = (sec: number): boolean => inSlotFiles(sec) || (sec
 
 const utcDay = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
 /** Under live/, so the raw recordings' rules (LIVE_RAW_PREFIXES) cover them; `all` and `days` are no agency's slug. */
-export const slotFileKey = (slotSec: number): string => `${LIVE_V2_PREFIX}/all/${utcDay(slotSec)}/${slotSec}.bin`;
+export const SLOT_FILE_FOLDER = 'all';
+export const slotFileKey = (slotSec: number): string => `${LIVE_V2_PREFIX}/${SLOT_FILE_FOLDER}/${utcDay(slotSec)}/${slotSec}.bin`;
 /** One UTC day's list of what was recorded, for every agency (dayListJson). */
 export const dayListKey = (day: string): string => `${LIVE_V2_PREFIX}/days/${day}.json`;
 
@@ -63,31 +64,22 @@ export function readSlotFile(file: Uint8Array): SlotFile {
 
 type Store = (key: string) => Promise<Uint8Array | string | null>;
 const KEY = new RegExp(`^${LIVE_V2_PREFIX}/([^/]+)/\\d{4}-\\d{2}-\\d{2}/(\\d+)\\.json$`);
-const wrapped = new WeakMap<Store, Store>();
 
-/** The store with agencies' snapshot keys answered from slot files where those hold them; every other key as before. A slot asked for by several agencies at once is read once. */
+/**
+ * The store with agencies' snapshot keys answered from slot files where those hold them; every other key as before. Each ask is
+ * its own read, never shared with another caller: the Workers keep one store for every visitor, and a visitor who leaves can stop
+ * a read that others would then wait on for good.
+ */
 export function throughSlotFiles(store: Store): Store {
-  const made = wrapped.get(store);
-  if (made) return made;
-  const reading = new Map<string, Promise<SlotFile | null>>();
-  const fileAt = (slot: number) => {
-    const key = slotFileKey(slot);
-    let file = reading.get(key);
-    if (!file) {
-      file = (async () => { const b = await store(key); return b == null ? null : readSlotFile(b as Uint8Array); })().finally(() => reading.delete(key));
-      reading.set(key, file);
-    }
-    return file;
-  };
-  const through: Store = async key => {
+  return async key => {
     const m = KEY.exec(key);
     if (!m || !inSlotFiles(Number(m[2]))) return store(key);
-    const file = await fileAt(Number(m[2])), body = file?.bodies.get(m[1]);
+    const b = await store(slotFileKey(Number(m[2])));
+    if (b == null) return null;
+    const { bodies, late } = readSlotFile(b as Uint8Array), body = bodies.get(m[1]);
     // A copy, so keeping one agency's bytes doesn't keep the whole file in memory.
-    return body ? body.slice() : file?.late.includes(m[1]) ? store(key) : null;
+    return body ? body.slice() : late.includes(m[1]) ? store(key) : null;
   };
-  wrapped.set(store, through);
-  return through;
 }
 
 /** What was recorded, as a folder listing gave it: the agency's key and its stored size. */
