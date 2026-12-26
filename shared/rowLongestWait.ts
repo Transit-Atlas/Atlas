@@ -1,6 +1,6 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
-import { rowStretch } from './measuringStop';
+import { rowOwnStop } from './measuringStop';
 import type { RouteCardRowValue } from './routeCardRowValue';
 import { splitPathsHaveMore } from './splitPaths';
 
@@ -34,6 +34,6 @@ export function rowLongestWait(d: ShapeProperties, period: TimePeriod, value: Pi
 
 /** Every departure the stretch's spread counts, two or more, is one of the row's own trips at the stretch's measuring stop. */
 function ownsWholeStretch(d: ShapeProperties, key: PeriodKey): boolean {
-  const stop = rowStretch(d)?.refStop, buses = d.periodGapSpread?.[key]?.buses ?? 0;
+  const stop = rowOwnStop(d), buses = d.periodGapSpread?.[key]?.buses ?? 0;
   return stop != null && buses >= 2 && d.stopOwnDepartures?.[stop]?.[key] === buses;
 }
