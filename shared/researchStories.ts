@@ -17,6 +17,9 @@
 export const STORY_STAGES = ['Idea', 'Researching', 'Drafting', 'Ready for review', 'Published', 'Dropped'] as const;
 export type StoryStage = (typeof STORY_STAGES)[number];
 
+/** The /research index's intro line, which is also its preview description (wording picks, 2026-12-11: one line for both). */
+export const RESEARCH_INDEX_INTRO = 'Maps, stories and data that look closer at transit service.';
+
 export interface ResearchStoryText {
   /** The page's address. */
   path: string;

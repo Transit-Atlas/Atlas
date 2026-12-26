@@ -14,6 +14,7 @@ import { NIGHT_HOURS_LABEL } from '../shared/nightService';
 import { periodWithHours } from '../shared/config';
 import { ALONG_ROUTE_METRES, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { MCP_SERVER_TITLE, PAGE_NAMES } from '../shared/pageNames';
+import { STUDIO_FLEET_PAGE } from './pageWords';
 import { longDate, longMonthDay } from '../shared/dateText';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency';
 import { scheduledVehiclesNote } from '../shared/studioWording';
@@ -121,7 +122,7 @@ export const MCP_ANSWER_NOTES = {
   findRoute: 'Call the other tools with the agency and route exactly as listed here. When more than one could be meant, ask which.',
   // CIV-5764: a route asked with no agency.
   routeNumberAgencies: (route: string, n: number) => n === 0 ? `No agency in Atlas runs a weekday route named "${route}".` : n === 1 ? `One agency in Atlas runs a weekday route named "${route}".` : `${n} agencies in Atlas run a weekday route named "${route}" (the biggest networks first).`,
-  routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. In the same reply, say what Atlas can\'t do whichever agency they mean: a late cut-off goes to ' + CUTOFF_LIMITS.lateAfterMin.max + ' minutes at most and in steps of ' + CUTOFF_LIMITS.lateAfterMin.step + ', so a longer or finer one can\'t be used (offer the nearest it takes, never round silently); and Atlas can\'t tell which vehicle is the person\'s own. Say only the one the question touches. If the conversation already named a city or agency, call find_route again with it.',
+  routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. In the same reply, say what Atlas can\'t do whichever agency they mean: a late cutoff goes to ' + CUTOFF_LIMITS.lateAfterMin.max + ' minutes at most and in steps of ' + CUTOFF_LIMITS.lateAfterMin.step + ', so a longer or finer one can\'t be used (offer the nearest it takes, never round silently); and Atlas can\'t tell which vehicle is the person\'s own. Say only the one the question touches. If the conversation already named a city or agency, call find_route again with it.',
   // CIV-6292: routes out for a break, listed beside the running ones.
   notRunningNow: 'A route with a status isn\'t running now: say so, with the day it\'s back. Atlas has no figures for it until then.',
   // #1889: one agency runs it, so there is nothing to ask.
@@ -222,7 +223,7 @@ export const MCP_ANSWER_NOTES = {
   busesGroupFormedBy: (routes: readonly string[], vehicles: string) => routes.length === 1
     ? `The ${routes[0]} forms this group alone: no other route shares its ${vehicles}. Say so with the figure.`
     : `${joinList([...routes])} share ${vehicles}, so these counts are for all of them together. Say so with the figure.`,
-  busesTotalFormedBy: (vehicles: string, groups: number, routes: number) => `The agency total is Studio's Fleet page's own figure: the ${groups} groups of routes that share ${vehicles} (${routes} routes) added up, each group counted once, so none is counted twice. Give this total as Atlas's; never add the groups yourself. A target for which any group has no figure has no total.`,
+  busesTotalFormedBy: (vehicles: string, groups: number, routes: number) => `The agency total is ${STUDIO_FLEET_PAGE}'s own figure: the ${groups} groups of routes that share ${vehicles} (${routes} routes) added up, each group counted once, so none is counted twice. Give this total as Atlas's; never add the groups yourself. A target for which any group has no figure has no total.`,
   // CIV-5386 (#1659, stress3 W41): "how many of the TTC's AM-peak vehicles are streetcars" was answered by adding routes.
   busesByMode: `byMode splits this same total by mode: each group of routes sharing vehicles is in one row, so the rows add up to the total. For one mode's count, give its row as Atlas's; never add routes up yourself.`,
   busesTotalMissing: (every: number) => `Studio has no figure for the whole agency at ${headwayEvery(every)}: at least one group of routes has none. Say so; don't add the others up.`,
@@ -319,7 +320,7 @@ export const MCP_ANSWER_NOTES = {
   conflictIgnored: (args: readonly string[], why: string) => `${args.join(' and ')} ${args.length === 1 ? 'was' : 'were'} not used: ${why}. Say so if the question relied on ${args.length === 1 ? 'it' : 'them'}.`,
   dayAsPeriod: (day: string, periods: readonly string[]) => `"${day}" is a day type, not a part of the day: pass it as day, and period as one of: ${periods.join(', ')}.`,
   // #1710 (CIV-5488): a list cut short says how many were left out and how to see them, never a silent cut.
-  // #1710 (D14): routes the day lists with no first or last trip can't be tested against a cut-off.
+  // #1710 (D14): routes the day lists with no first or last trip can't be tested against a cutoff.
   routesWithNoTimes: (n: number) => `${n} of routesOnDay ${n === 1 ? 'has' : 'have'} no first or last trip on this day and can't be tested against the time asked; ${n === 1 ? 'it isn\'t' : 'they aren\'t'} in routes.`,
   // #1710 (D7, D8): stop_now's stops of the name it read with no arrivals, and ones past its cap.
   stopsNoArrivals: (n: number) => `${n} other ${n === 1 ? 'stop' : 'stops'} of this name had no arrivals in the next hour, so ${n === 1 ? 'it isn\'t' : 'they aren\'t'} listed.`,
@@ -455,10 +456,10 @@ export const MCP_ANSWER_NOTES = {
   /** Atlas-Internal#1569: some departures leave in pairs 2 minutes apart, so hours ÷ departures reads shorter than the wait. */
   closePairs: `Some trips here leave in pairs ${CLOSE_PAIR_MAX_MINUTES} minutes or less apart, so dividing the hours by the departures gives a shorter wait than the wait at the stop.`,
   noLiveRanking: 'Atlas has no ranking of recorded routes for this agency.',
-  // #2319 (CIV-4542): an assistant called 512 the only route that got worse, from rows it read by hand at two cut-offs.
+  // #2319 (CIV-4542): an assistant called 512 the only route that got worse, from rows it read by hand at two cutoffs.
   /** Atlas-Internal#2063: the parts of the day were listed and the one that moved most was never named. */
   lateMovedMost: 'movedMost names the part or parts of the day whose late share changed most from last week to this week, every day of both weeks counted. Asked whether the route is getting better or worse, say which part moved most, with both shares.',
-  lateMoreThanLastWeek: 'Every route here that was late more often this week than last week, at the standard cut-offs. Name each of them before saying a route was the only one; figures for one route at another cut-off can differ.',
+  lateMoreThanLastWeek: 'Every route here that was late more often this week than last week, at the standard cutoffs. Name each of them before saying a route was the only one; figures for one route at another cutoff can differ.',
   // #2320 (CIV-4540): an assistant said every late Kingston 2 stop was on Division Street and about a minute late, from one part of the day's list and the direction's name.
   /** CIV-4902 (round 5 L5): a one-period answer's late stops are that period's only, not the route's. */
   // CIV-5534 (Atlas-Internal#1719): a part of the day asked for that has no figure on the route says so and lists the parts that do.

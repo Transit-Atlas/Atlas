@@ -19,7 +19,7 @@ const SCRIPT_GUARD = /process\.argv\[1\]|import\.meta\.url\s*===|import\.meta\.m
 export function isRunEntry(file: string, text: string, runners: string): boolean {
   if (!/^\s*export\s(?!\{\s*\};)/m.test(text)) return true; // `export {};` only makes a script a module
   if (SCRIPT_GUARD.test(text)) return true;
-  // A workflow may name it from its own folder (coverage-grid.yml imports './src/population.mjs'): its last two parts count.
+  // A workflow may name it from its own folder (as coverage-grid.yml did with './src/population.mjs'): its last two parts count.
   const tail = file.split('/').slice(-2).join('/');
   return runners.includes(file) || runners.includes(file.replace(/\.(ts|mts|mjs|js|cjs)$/, '')) || runners.includes(`./${tail}`);
 }

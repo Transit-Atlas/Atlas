@@ -11,7 +11,7 @@ import Panel, { PanelBody } from '../../components/ui/Panel';
 import { reportDetails, REPORT_DETAIL_LABELS } from '../../utils/reportIssue';
 import ModeFilterPillRow from '../../components/ui/ModeFilterPillRow';
 import PanelEmpty from '../../components/ui/PanelEmpty';
-import { HISTORY_BACK_TO_AGENCIES, HISTORY_NO_TRIPS_LABEL, HISTORY_ROUTE_NOT_COVERED, HISTORY_ROUTE_ORDER_NOTE, NO_ROUTES_LOADED, noRoutesMatchText, historyWeekendPeriodsMissingNote } from '../../../shared/noticeCopy';
+import { HISTORY_BACK_TO_AGENCIES, HISTORY_NO_TRIPS_LABEL, HISTORY_ROUTE_NOT_COVERED, HISTORY_ROUTE_ORDER_NOTE, NO_ROUTES_LOADED, noRoutesMatchText, historyWeekendPeriodsMissingNote, LIMITED_SERVICE_LABEL } from '../../../shared/noticeCopy';
 import type { AgencyHistory, RouteHistoryEntry, RouteSnapshot } from './types';
 import { historyEnds, historyStep, routeHistorySnapshots } from './historySnapshots';
 
@@ -168,7 +168,7 @@ export function HistoryAgencyPanel({
               route: routeLabels({ shortName: route.routeShortName, longName: route.routeName, routeType: route.currentRouteType ?? undefined, agencySlug: route.memberSlug ?? agencyHistory.slug }),
               headway: value.kind === 'value' ? value.min : undefined,
               limited: value.kind === 'limited' || value.kind === 'none',
-              ...(value.kind === 'none' ? { limitedLabel: HISTORY_NO_TRIPS_LABEL } : {}),
+              limitedLabel: value.kind === 'none' ? HISTORY_NO_TRIPS_LABEL : LIMITED_SERVICE_LABEL,
               headwaySuffix: delta ? (delta > 0 ? `+${delta}` : `${delta}`) : undefined,
               headwaySuffixTone: delta ? (delta > 0 ? 'negative' as const : 'positive' as const) : undefined,
             };

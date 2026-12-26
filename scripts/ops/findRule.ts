@@ -11,11 +11,12 @@ import { homedir } from 'node:os';
 import { join, relative } from 'node:path';
 import { ATLAS_INTERNAL_HOME_PATH, atlasInternalDir } from '../lib/atlasInternal';
 import { scopeByLine } from './ruleScope';
+import { statusByLine } from './ruleStatus';
 
 export type SourceKind = 'rules' | 'decisions' | 'docs' | 'agents' | 'memory' | 'shared' | 'issues' | 'bugs' | 'linear';
 
 /** `scope`: for a line of a settled rule, what its rule covers; null when the rule doesn't state it (CIV-7185). */
-export interface Chunk { kind: SourceKind; file: string; line: number; text: string; scope?: string | null }
+export interface Chunk { kind: SourceKind; file: string; line: number; text: string; scope?: string | null; /** Whether the rule's fix is on main, where it says (CIV-7396). */ status?: string[] }
 export interface Hit extends Chunk { score: number }
 
 /** Source weights: a settled rule outranks the log that records it, which outranks notes and titles. */
@@ -62,8 +63,8 @@ export function markdownChunks(kind: SourceKind, file: string, text: string): Ch
 
 /** A topic file's lines, each with its rule's scope. */
 export function ruleChunks(file: string, text: string): Chunk[] {
-  const scopes = scopeByLine(text);
-  return markdownChunks('rules', file, text).map(c => scopes.has(c.line) ? { ...c, scope: scopes.get(c.line) } : c);
+  const scopes = scopeByLine(text), statuses = statusByLine(text);
+  return markdownChunks('rules', file, text).map(c => scopes.has(c.line) ? { ...c, scope: scopes.get(c.line), ...(statuses.has(c.line) ? { status: statuses.get(c.line) } : {}) } : c);
 }
 
 /** Each exported constant or function of a shared/ file with the note above it, as one chunk at the export's line. */
@@ -184,8 +185,8 @@ export function hitLine(h: Hit, width = 240): string {
   return `${where}  [${h.kind}]  ${t}`;
 }
 
-/** A hit's lines: a settled rule's scope goes under it, so nobody applies the rule wider or narrower than it was set. */
-const hitLines = (h: Hit): string[] => h.scope === undefined ? [hitLine(h)] : [hitLine(h), `   Scope: ${h.scope ?? 'not stated'}`];
+/** A hit's lines: a settled rule's scope goes under it, so nobody applies the rule wider or narrower than it was set, and whether its fix is on main. */
+const hitLines = (h: Hit): string[] => h.scope === undefined ? [hitLine(h)] : [hitLine(h), `   Scope: ${h.scope ?? 'not stated'}`, ...(h.status ?? []).map(s => `   Status: ${s}`)];
 
 /** The most Linear bugs a run lists. */
 const BUGS_SHOWN = 8;

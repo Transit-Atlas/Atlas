@@ -29,7 +29,7 @@ export function useSuggestedRoutes({ layers, searchFocused, drawnAgencySlugs, cu
   const drawnKey = drawnAgencySlugs ? drawnAgencySlugs.join('|') : null;
   const notableRoutes = useMemo(() => {
     if (!searchFocused) return [];
-    const routes = new Map<string, { key: string; shortName: string; labelShortName: string; agencySlug: string; longNames: string[]; agencyName: string; routeType?: number; headway: number; limited: boolean; noRegular?: boolean; sharedHeadway?: number; wideRange?: true; edgeText?: string; estimated?: readonly number[]; colorHeadway?: number }>();
+    const routes = new Map<string, { key: string; shortName: string; labelShortName: string; agencySlug: string; longNames: string[]; agencyName: string; routeType?: number; headway: number; limited: boolean; noRegular?: boolean; tripsText?: string; sharedHeadway?: number; wideRange?: true; edgeText?: string; estimated?: readonly number[]; colorHeadway?: number }>();
     const drawn = drawnAgencySlugs ? new Set(drawnAgencySlugs) : null;
     for (const [slug, fc] of Object.entries(layers)) {
       if (!fc?.features || (drawn && !drawn.has(slug))) continue;
@@ -58,6 +58,7 @@ export function useSuggestedRoutes({ layers, searchFocused, drawnAgencySlugs, cu
         const headway = display.headway ?? HEADWAY_NO_SERVICE_FROM;
         const limited = display.limited;
         const noRegular = display.noRegular === true;
+        const tripsText = display.tripsText;
         const sharedHeadway = display.sharedHeadway;
         const wideRange = display.wideRange;
         const colorHeadway = display.colorHeadway;
@@ -68,7 +69,7 @@ export function useSuggestedRoutes({ layers, searchFocused, drawnAgencySlugs, cu
         const agencyName = agencyNames(facts.agencyName).name;
         const existing = routes.get(groupKey);
         if (!existing) {
-          routes.set(groupKey, { key: facts.key, shortName: suggestedRouteGroupKey(slug, shortName), labelShortName: suggestedRouteLabelShortName(slug, shortName, labelShortNameOf(p)), agencySlug: slug, longNames: longName ? [longName] : [], agencyName, routeType: facts.routeType, headway, limited, noRegular, sharedHeadway, ...(wideRange ? { wideRange } : {}), edgeText, ...(estimated ? { estimated } : {}), colorHeadway });
+          routes.set(groupKey, { key: facts.key, shortName: suggestedRouteGroupKey(slug, shortName), labelShortName: suggestedRouteLabelShortName(slug, shortName, labelShortNameOf(p)), agencySlug: slug, longNames: longName ? [longName] : [], agencyName, routeType: facts.routeType, headway, limited, noRegular, tripsText, sharedHeadway, ...(wideRange ? { wideRange } : {}), edgeText, ...(estimated ? { estimated } : {}), colorHeadway });
         } else {
           if (longName && !existing.longNames.includes(longName)) existing.longNames.push(longName);
           const { takesReading, holdsWords } = foldFasterRow(existing.headway, headway, h => h < HEADWAY_NO_SERVICE_FROM);
@@ -82,6 +83,7 @@ export function useSuggestedRoutes({ layers, searchFocused, drawnAgencySlugs, cu
           }
           existing.limited = holdsWords && (existing.limited || limited);
           existing.noRegular = holdsWords && (existing.noRegular === true || noRegular);
+          existing.tripsText = holdsWords && existing.tripsText === tripsText ? tripsText : undefined;
         }
       }
     }

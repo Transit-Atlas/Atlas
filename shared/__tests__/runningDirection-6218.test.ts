@@ -31,7 +31,8 @@ describe('a running direction stays on the route card', () => {
     const rows = rowsOf('octranspo 24 Saturday');
     const model = cardModelFor({ rows } as never, 'late')!;
     const line = routeCardNotices({ directions: rows, model, period: 'late', maxHeadway: Infinity, selectedRouteOutOfFilter: false, hideFilterNotices: false, unevenEnabled: false, routeIsStale: false, expDateStr: '', listingEndedDate: '', listingEnded: false } as never).period;
-    expect(plain(line?.text ?? '')).toBe('This route runs only from 11 PM–1 AM.');
+    // CIV-6775: every row now gives its trips and hours, so the card doesn't say the hours again under them.
+    expect(line?.text ?? '').toBe('');
   });
 
   it.each(Object.keys(routes) as Array<keyof typeof routes>)('%s: every direction with a trip has a row, in every part of the day', route => {
