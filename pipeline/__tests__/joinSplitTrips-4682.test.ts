@@ -117,4 +117,18 @@ describe('split trips joined back into one run (CIV-4682)', () => {
     expect(joinSplitTrips(feed(elsewhere('08:26:00')), both, ttcWaits).joined).toBe(0);
     expect(joinSplitTrips(feed(elsewhere('08:20:00')), both, ttcWaits).joined).toBe(1);
   });
+
+  it('the joined stop takes riders on as its second half does and lets them off as its first half does (CIV-7642, TTC 354)', () => {
+    const data = feed([
+      { id: 'a', route: '354', stops: [['STARSPRAY', '02:00:00'], ['ROUGE', '02:10:00']] },
+      { id: 'b', route: '354', stops: [['ROUGE', '02:13:00'], ['LAWRENCE_E', '03:00:00']] },
+    ]);
+    data.stopTimes[1].pickup_type = '1';
+    data.stopTimes[2].drop_off_type = '1';
+    const at = (d: GtfsData) => joinSplitTrips(d, new Set(['354'])).gtfs.stopTimes.find(s => s.stop_id === 'ROUGE')!;
+    expect(at(data).pickup_type ?? '0').toBe('0');
+    expect(at(data).drop_off_type ?? '0').toBe('0');
+    data.stopTimes[2].pickup_type = '1';
+    expect(at(data).pickup_type).toBe('1');
+  });
 });

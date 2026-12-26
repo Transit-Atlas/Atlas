@@ -19,7 +19,8 @@ import { JOIN_SPLIT_MAX_GAP_MINUTES, splitTripChains } from '../../shared/splitT
  * joined run kept the first half's name beside the Victoria/Queen-to-Terminal-only trips' "Bus Terminal" row; with one name
  * the direction is one row read on the whole route, weekday AM peak "every 30 from 7:22", where the first full run reaches
  * it; the old "every 30" came only from two short trips on a one-stop stretch); the shared stop becomes one stop time (the first half's
- * arrival, the second half's departure); the second half's shape is appended to the first's.
+ * arrival and drop-off mark, the second half's departure and boarding mark: the TTC's 354 is marked "no boarding" where its
+ * first half ends, though its second half takes people on there, CIV-7642); the second half's shape is appended to the first's.
  */
 
 /** CIV-7637: one stop where these routes' buses wait longer than the usual limit in the middle of a trip the feed splits there. */
@@ -77,7 +78,7 @@ export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>, w
       const base = Number(end.stop_sequence);
       merged.set(head, [
         ...headRows.slice(0, -1),
-        { ...end, departure_time: start.departure_time || end.departure_time },
+        { ...end, departure_time: start.departure_time || end.departure_time, pickup_type: start.pickup_type },
         ...own.slice(1).map((st, i) => ({ ...st, trip_id: head, stop_sequence: String(base + i + 1) })),
       ]);
       absorbedInto.set(id, head);
