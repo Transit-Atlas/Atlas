@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import * as data from './atlasData';
-import { commonStopNames } from './atlasData/commonStopNames';
+import { cityAndStop, commonStopNames } from './atlasData/commonStopNames';
 import { stopsNamed } from './atlasData/stopsNear';
 import { placeParts } from '../shared/stopNameText';
 import { memoryStore } from '../shared/mcpMemoryStore';
@@ -85,6 +85,10 @@ describe('a stop typed with its city, in list_agencies near', () => {
   });
   it('with no comma, a city is read only where the stop is found in it', async () => {
     for (const place of ['Times Square New York', 'Bay and Wellesley', 'Bank of Montreal', 'Pike Place Seattle']) expect(JSON.stringify(await near(place).catch((e: Error) => e.message)), place).not.toContain('the city of');
+  });
+  it('a corner or a name is never cut at the word that joins it', () => {
+    for (const place of ['Main and Lebanon', 'Main & Lebanon', 'Main at Lebanon', 'Bank of Montreal']) expect(cityAndStop(place), place).toBeNull();
+    expect(cityAndStop('Union Station Toronto')).toMatchObject({ stop: 'Union Station', split: true });
   });
   it('a city alone reads as before', async () => expect((await near('Toronto')).centredOn).toBe('the city of Toronto, Ontario'));
 });

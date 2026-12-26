@@ -29,6 +29,9 @@ const PLACE_KINDS = new Set(['square', 'sq', 'centre', 'center', 'plaza', 'mall'
 /** Words left out of a place's initials ("University of ..."). */
 const NOT_IN_INITIALS = new Set(['of', 'the', 'and', 'at', 'for']);
 
+/** A last word that joins a stop's name to the words after it. */
+const JOINS_NEXT = /^(and|at|of|&|@|\/|\+)$/i;
+
 const oneSite = <S extends Placed>(stops: S[]): S[] => (stopSites(stops).length === 1 ? stops : []);
 
 export function commonStopNames<S extends Placed>(stops: readonly S[], place: string): S[] {
@@ -65,7 +68,8 @@ export function cityAndStop(query: string): { stop: string; city: Place; split: 
   const words = query.trim().split(/\s+/);
   for (let n = Math.min(4, words.length - 1); n >= 1; n--) {
     const last = words.slice(-n).join(' '), [city] = placesNamed(last);
-    if (city) return { stop: words.slice(0, -n).join(' '), city, split: true, orRegion: orRegion(last) };
+    // "Main and Lebanon" is a corner and "Bank of Montreal" a name: the city's words belong to them, not to a city.
+    if (city) return JOINS_NEXT.test(words[words.length - n - 1]) ? null : { stop: words.slice(0, -n).join(' '), city, split: true, orRegion: orRegion(last) };
   }
   return null;
 }
