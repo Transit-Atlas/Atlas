@@ -36,6 +36,8 @@ const AGENCIES: Array<[string, string, number, Array<[string, string | null]>]> 
   ['bart', 'BART (Bay Area Rapid Transit)', 5, [['Red-N', 'Richmond']]],
   ['wmata', 'WMATA (Washington, DC)', 6, [['RED', 'Metrorail Red Line']]],
   ['embark', 'Embark (Oklahoma City)', 0, [['1', 'North']]],
+  ['texarkana', 'Texarkana T-Line', 0, [['1', 'College Hill']]],
+  ['linx-albany', 'LINX, Linn-Benton Loop and Albany Transit System', 0, [['1', 'Albany']]],
 ];
 /** Union Station's stops, at the two Toronto agencies that have one. */
 const STOPS: Record<string, Array<[string, number, number]>> = {
@@ -64,6 +66,15 @@ describe('names that were answered for something else (CIV-5279)', () => {
     ['Skytrain', ['translink']], ['the Muni', ['sfmta']], ['PATH train', ['path']],
   ])('%s means %j', async (name, slugs) => { expect(await meant(name)).toEqual(slugs); });
 
+  it('a lone letter is only an agency people call "the" that letter, never one with it in its name', async () => {
+    expect(await meant('T')).toEqual(['mbta', 'port-authority-pa']); expect(await meant('L')).toEqual(['cta']);
+    expect(await data.findAgency('E')).toBeNull();
+    expect(await meant('T-Line')).toEqual(['texarkana']);
+  });
+  it('"the" is dropped only before all of an agency\'s name, so "the Loop" is not the Linn-Benton Loop', async () => {
+    expect(await data.findAgency('the Loop')).toBeNull();
+    expect(await meant('Linn-Benton Loop')).toEqual(['linx-albany']); expect(await meant('the Chicago Transit Authority')).toEqual(['cta']); expect(await meant('the TTC')).toEqual(['ttc']);
+  });
   it('VIA Rail is not San Antonio\'s VIA, and says so', async () => {
     expect(await data.findAgency('VIA Rail')).toBeNull();
     expect((await data.noAgencyMatching('VIA Rail')).message).toContain(MCP_ANSWER_NOTES.noAgencyOfMode('VIA Rail', 'VIA Metropolitan Transit (San Antonio)', null));
@@ -116,7 +127,7 @@ describe('a route asked with no agency (CIV-5279)', () => {
     expect(res.matches.map(m => m.agency).sort()).toEqual(['Lawrence Transit / KU on Wheels', 'Livermore Amador Valley Transit Authority']);
   });
   it.each(['Ottawa', 'Cochrane', 'VIA Rail'])('%s asked as a route is never called an agency\'s name', async route => {
-    expect((await call('find_route', { route })).result).not.toContain('agency is');
+    expect((await call('find_route', { route })).result).not.toMatch(/agency is|agencies are/);
   });
   it('the agencies with a route beginning with the words come first', async () => {
     expect((await data.agenciesWithRouteName('Union')).map(a => a.agency)).toEqual(['UP Express', 'Massachusetts Bay Transportation Authority']);

@@ -231,6 +231,12 @@ export async function findAgency(query: string, list?: CatalogAgency[], anyMode 
   if (winner) return winner;
   if (exact.length > 1) throw several(exact);
   await refuseExcluded(q, true);
+  // CIV-5279: a letter on its own is only an agency people call "the" that letter ("T", "L"), never one with it in its name ("T-Line").
+  if (/^[a-z]$/.test(q)) {
+    const called = list.filter(a => hasNickname(a, meta.get(a.slug)?.searchAliases ?? [], `the ${q}`));
+    if (called.length > 1) throw several(called);
+    return called[0] ?? null;
+  }
   const op = operatorNamed(query, list);
   if (op?.members.length === 1) return op.members[0];
   if (op) throw new AgencyChoiceError(`${op.name} runs several agencies here: ${op.members.map(a => a.name).join('; ')}. Call again with one of them.`, op.members);
@@ -284,9 +290,11 @@ export async function findAgency(query: string, list?: CatalogAgency[], anyMode 
   // CIV-5279: an agency its data terms leave out, named with its mode ("DC Metro"), says why.
   const heldWorded = (await excludedCatalog()).filter(a => hasAllNameWords(matchNamesOf(a, meta, false), query, true));
   if (heldWorded.length === 1) await refuseExcluded(heldWorded[0].name.toLowerCase(), true);
-  // CIV-5279: "the" typed in front of a name ("the Muni").
-  const bareName = /^the\s+(\S{2,}.*)$/i.exec(query.trim())?.[1];
-  return bareName ? findAgency(bareName, list, anyMode) : null;
+  // CIV-5279: "the" typed in front of a name ("the Muni"): the rest must be all of one of its names, so "the Loop" is not the Linn-Benton Loop.
+  const bareName = /^the\s+(\S{2,}.*)$/i.exec(query.trim())?.[1], plain = (s: string) => withoutAccents(s).trim().toLowerCase();
+  const called = bareName ? await findAgency(bareName, list, anyMode) : null;
+  const ownNames = called ? [...matchNamesOf(called, meta, false), ...(meta.get(called.slug)?.searchAliases ?? [])].flatMap(n => [n, ...n.split(/\s+[-\u2013]\s+|[()]/)]) : [];
+  return ownNames.some(n => plain(n) === plain(bareName!)) ? called : null;
 }
 
 /**
