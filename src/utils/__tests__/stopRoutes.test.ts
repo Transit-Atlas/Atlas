@@ -460,6 +460,20 @@ describe('a station whose trains change platform during the day (CIV-7668)', () 
     expect(figures(['PF_C05_1', 'PF_C05_2'], 'evening', both)).toEqual([['Foggy Bottom-GWU', 20]]);
   });
 
+  it('reads "Irregular" for a line brought in from another platform whose longest wait there is over an hour (CTA Purple at Wilson)', () => {
+    const purple = structuredClone(blue) as unknown as { properties: Record<string, any> };
+    purple.properties.stopPeriodCoverageHeadways.PF_C05_1.evening = 197;
+    const read = (stopId: string, ownIds: string[], feature: unknown = purple) => buildStopRoutes({
+      siblingIdsByAgency: { wmata: new Set(['PF_C05_1', 'PF_C05_2']) }, routesByAgency: { wmata: new Set(['BLUE']) },
+      layers: { wmata: { type: 'FeatureCollection', features: [feature] } as unknown as GeoJSON.FeatureCollection }, day: 'Saturday', period: 'evening',
+      clicked: { slug: 'wmata', stopId, ownIds: new Set(ownIds) },
+    }).flatMap(r => r.branches.map(b => [stopRowHeadway(b, 'evening'), b.periodText]));
+    expect(read('PF_C05_2', ['PF_C05_2'])).toEqual([[null, 'Irregular']]);
+    // The clicked platform's own line, and one that keeps its pace, stay as they are.
+    expect(read('PF_C05_1', ['PF_C05_1'])).toEqual([[20, undefined]]);
+    expect(read('PF_C05_2', ['PF_C05_2'], blue)).toEqual([[20, undefined]]);
+  });
+
   it('leaves the line off a platform read alone while it is idle', () => {
     expect(figures(['PF_C05_1'], 'midday')).toEqual([]);
   });

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { isKnownStation, lineLeavesFromTwoPlatforms, stopCardSiblings } from '../../../utils/stopStation';
+import { isKnownStation, lineLeavesFromTwoPlatforms, sameStationStopIds, stopCardSiblings } from '../../../utils/stopStation';
 import type { ShapeProperties, TimePeriod, DayType } from '../../../hooks/useIntervalStats';
 import type { Agency } from '../../../App';
 import { agencyNames } from '../../../../shared/agencyName';
@@ -84,6 +84,9 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
     const { siblingIdsByAgency: cardSiblingIdsByAgency, routesByAgency: cardRoutesByAgency } = stopCardSiblings(
       slug, toStation(props), ownSiblings.map(toStation), siblingIdsByAgency, routesByAgency,
     );
+    // CIV-7668: the stops the card reads without the station's other platforms joined to it (buildStopRoutes' guardBroughtRows).
+    const alone = (p: any) => ({ ...toStation(p), knownStation: false });
+    const clicked = { slug, stopId: props.stopId, ownIds: sameStationStopIds(alone(props), ownSiblings.map(alone)) };
 
     // CIV-1052: each route's periods at the stop and its station, so the card can tell a route with no trips here in the period (left off, CIV-1310) from one with trips but no number (#1278).
     const routePeriodBitsByAgency: Record<string, Map<string, Array<number | undefined>>> = {};
@@ -102,6 +105,7 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
       cardSiblingIdsByAgency,
       cardRoutesByAgency,
       routePeriodBitsByAgency,
+      clicked,
       lat: clickLat,
       lon: clickLon,
     };
@@ -151,6 +155,7 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
       layers: cardLayers,
       day: currentDay,
       period,
+      clicked: currentStop.clicked,
     })
     : []), [currentStop, cardLayers, currentDay, period]);
 
