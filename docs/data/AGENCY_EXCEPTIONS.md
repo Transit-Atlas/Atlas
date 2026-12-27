@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1280 config exceptions across 412 agencies (276 with reason, link and date); 169 in code.
+1281 config exceptions across 412 agencies (277 with reason, link and date); 174 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -26,6 +26,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Feed preprocessing fix | `preprocess` | 18 | 19 | 4 | 4 | 4 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
+| Entries left out on Saturday | `saturdayEntriesLeftOut` | 1 | 1 | 1 | 1 | 1 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
 | Stop ids from stop codes | `stopIdsFromCodes` | 1 | 1 | 0 | 0 | 0 |
 | Time zone corrected | `timezoneOverride` | 6 | 6 | 1 | 1 | 1 |
@@ -81,6 +82,11 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | File | What | Reason | Link | Date |
 |---|---|---|---|---|---|
+| kingcountymetro | `mcp/nightPartOfRoute.ts` | says King County Metro 4 runs at night on part of the route | no bus from about 1:19 to 5:05 AM at a middle stop, and the map grades the whole route | CIV-7341 | 2026-12-25 |
+| cta | `mcp/nightPartOfRoute.ts` | says CTA 79 runs at night on part of the route | the night grade holds at 58 of 87 main stops one way, 58 of 85 the other, and the map grades the whole route | CIV-7341 | 2026-12-25 |
+| octranspo | `mcp/nightPartOfRoute.ts` | says OC Transpo 39 runs at night on part of the route | no night buses on the outer part of the line, and the map grades the whole route | CIV-7341 | 2026-12-25 |
+| lacmta | `mcp/nightPartOfRoute.ts` | says LA Metro 51 and 111 runs at night on part of the route | the 51 holds at 31 of 61 main stops, the 111 at 21 of 85, and the map grades the whole route | CIV-7341 | 2026-12-25 |
+| gcrta | `mcp/nightPartOfRoute.ts` | says Cleveland RTA 19-19A-19B runs at night on part of the route | the Southgate and Fargo ends have no night buses, and the map grades the whole route | CIV-7341 | 2026-12-25 |
 | tricounty-link | `mcp/rankCounts.ts` | sizes TriCounty Link by all its weekday routes when the MCP finds agencies of similar size | most of its routes are rural or commuter lines with a few trips morning and late afternoon; regular routes alone leave 2 of 14 | CIV-5241 | 2026-12-24 |
 | bustang | `mcp/rankCounts.ts` | sizes Bustang by all its weekday routes when the MCP finds agencies of similar size | it runs intercity coaches; regular routes alone leave 3 of 11 | CIV-5241 | 2026-12-24 |
 | duke | `mcp/rankCounts.ts` | sizes Duke by all its weekday routes when the MCP finds agencies of similar size | it runs campus and hospital shuttles; regular routes alone leave 2 of 10 | CIV-5241 | 2026-12-24 |
@@ -1371,6 +1377,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | tangipahoa-parish | from WD, to mtwtf | Every trip runs on service mtwtf, but the feed's only calendar row (Monday to Friday, Dec 1 2025 to Feb 1 2027) is listed as WD and serves no trips, so the fee… | CIV-6175 | 2026-12-20 |
+
+## Entries left out on Saturday (`saturdayEntriesLeftOut`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| duke | route TL-3 | C1's Tuesday to Saturday service also ran its daytime buses on Saturday, on top of Saturday's own, so Saturday read 292 trips where Duke lists 102. Those dayti… | CIV-5430 | 2026-12-25 |
 
 ## Stop position corrected (`stopCoordinateFixes`)
 

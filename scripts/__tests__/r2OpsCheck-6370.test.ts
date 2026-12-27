@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bucketLines, busiestHours, findSpikes, r2OpsIssueBody, likelyJobs, markedSpikes, opClass, spikeMarks } from '../ops/r2-ops-check';
+import { bucketLines, busiestHours, findSpikes, hourLines, r2OpsIssueBody, likelyJobs, markedSpikes, opClass, spikeMarks } from '../ops/r2-ops-check';
 import type { DayCount } from '../ops/cloudflareBudget';
 
 const days = (n: number, end: string) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${end}T00:00:00Z`) - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10));
@@ -73,9 +73,18 @@ describe('daily R2 operations check (CIV-6370)', () => {
       { date: day, bucket: 'atlas-staging', bytes: 2e8 }, { date: day, bucket: 'other-project', bytes: 1e9 },
     ];
     expect(bucketLines(rows, stored, day)).toEqual([
-      '  atlas-live: Class A 2,900, Class B 50,000, 53.1 GB (41.6 a week before)',
+      '  atlas-live: Class A 2,900 (PutObject 2,880, ListObjects 20), Class B 50,000, 53.1 GB (41.6 a week before)',
       '  atlas-staging: Class A 0, Class B 0, 0.2 GB',
     ]);
-    expect(bucketLines(rows, [], day)).toEqual(['  atlas-live: Class A 2,900, Class B 50,000, size not given']);
+    expect(bucketLines(rows, [], day)).toEqual(['  atlas-live: Class A 2,900 (PutObject 2,880, ListObjects 20), Class B 50,000, size not given']);
+  });
+
+  it("a hand run gives each Atlas bucket's writes and lists by kind and hour, never reads or another project's", () => {
+    const at = (bucket: string, action: string, hour: string, requests: number) => ({ bucket, action, hour, requests });
+    expect(hourLines([at('atlas-live', 'PutObject', '00', 120), at('atlas-live', 'PutObject', '23', 121), at('atlas-live', 'ListObjects', '11', 1_300),
+      at('atlas-live', 'GetObject', '11', 9), at('other-project', 'PutObject', '11', 7)])).toEqual([
+      `  atlas-live ListObjects by hour, 00 to 23: ${[...Array(11).fill(0), 1_300, ...Array(12).fill(0)].join(' ')}`,
+      `  atlas-live PutObject by hour, 00 to 23: ${[120, ...Array(22).fill(0), 121].join(' ')}`,
+    ]);
   });
 });
