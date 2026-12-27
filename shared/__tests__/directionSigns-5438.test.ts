@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import brampton from '../../config/agencies/brampton.json';
 import calgary from '../../config/agencies/calgary.json';
+import miway from '../../config/agencies/miway.json';
 import { labelDirectionGroups } from '../directionLabel';
 import { routeDirectionOverrides } from '../routeCardDirectionGroups';
 
@@ -31,5 +32,10 @@ describe("direction words from the agency's own signs (CIV-5438)", () => {
 
   it('Calgary 720 reads Northbound / Southbound', () => {
     expect(routeDirectionOverrides(agencies, 'calgary', '720').directionLabels).toEqual({ 0: 'Northbound', 1: 'Southbound' });
+  });
+
+  // CIV-7056 gives these two a row per direction, so their cards name the directions for the first time.
+  it.each(['103', '109'])("MiWay %s reads Northbound / Southbound, as its signs do (N Express, S Express)", route => {
+    expect(routeDirectionOverrides([miway], 'miway', route).directionLabels).toEqual({ 0: 'Northbound', 1: 'Southbound' });
   });
 });

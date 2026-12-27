@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1281 config exceptions across 412 agencies (277 with reason, link and date); 177 in code.
+1283 config exceptions across 413 agencies (279 with reason, link and date); 177 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -37,7 +37,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Unnamed trips take the name of trips over the same stops | `headsignFromSameStops` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
-| Direction labels set | `directionLabels` | 5 | 37 | 35 | 35 | 35 |
+| Direction labels set | `directionLabels` | 6 | 39 | 37 | 37 | 37 |
 | Direction route pairs | `directionRoutePairs` | 1 | 1 | 0 | 0 | 0 |
 | Branch end set | `branchEnds` | 1 | 1 | 0 | 0 | 0 |
 | Branch reading corrected | `branchReadCorrections` | 4 | 5 | 5 | 5 | 0 |
@@ -1507,6 +1507,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | go | 47 | GO Lakeshore West (LW) runs west to West Harbour, Aldershot and Niagara Falls (direction 0) and east to Union (1), GO's own Westbound and Eastbound. The shape-… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1623 | 2026-12-14 |
 | go | LW | GO Lakeshore West (LW) runs west to West Harbour, Aldershot and Niagara Falls (direction 0) and east to Union (1), GO's own Westbound and Eastbound. The shape-… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1623 | 2026-12-14 |
 | guelph | 99 | Guelph 99's direction groups end further apart east-west than north-south, so the shape-made labels read Westbound and Eastbound; its own headsigns are Mainlin… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1599 | 2026-12-12 |
+| miway | 103 | Mississauga's streets run at an angle, so the shape-made labels read Westbound/Eastbound where MiWay's own signs say N and S (103 N Express Hurontario, 109 N E… | https://linear.app/civic-minds/issue/CIV-7056 | 2026-12-27 |
+| miway | 109 | Mississauga's streets run at an angle, so the shape-made labels read Westbound/Eastbound where MiWay's own signs say N and S (103 N Express Hurontario, 109 N E… | https://linear.app/civic-minds/issue/CIV-7056 | 2026-12-27 |
 | rfta | BG | — | — | — |
 | rfta | HC | — | — | — |
 
