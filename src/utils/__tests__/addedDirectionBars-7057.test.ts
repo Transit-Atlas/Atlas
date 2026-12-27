@@ -35,4 +35,8 @@ describe('the hour bars of a direction added to a card (CIV-7057)', () => {
   it('Pace 530, Saturday 5 PM: the bar stays', () => {
     expect(barsOf('pace-bus|530|Saturday', 'amPeak')[17]).toBe(30);
   });
+
+  it("Centro 974, weekday 7 AM: four school buses a minute apart, each on its own row, draw no \"every 1 min\" bar", () => {
+    expect(barsOf('centro|22018|Weekday', 'amPeak')[7] ?? null).toBeNull();
+  });
 });

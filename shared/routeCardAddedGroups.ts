@@ -43,7 +43,8 @@ export function edgeCardGroup(source: RouteCardDirectionGroup, inDirection: read
     return [places.length === 1 ? { ...row, display, edgeAdded: true } : { ...row, display, edgeAdded: true, hover: { directionId: source.dirId, headsigns: [row.feature.headsign!, ...places] } }];
   });
   if (rows.length === 0) return null;
-  return { ...built, source: { ...source, wholeStretchBars: true }, shared: null, onlySharedPasses: false, spanRows: [], hasVisibleRows: true, filledIn: true, readsEdge: true,
+  // Several rows leave no bus out, so their bars stay their own (Centro 974: four school buses a minute apart, not "every 1 min").
+  return { ...built, source: rows.length === 1 ? { ...source, wholeStretchBars: true } : source, shared: null, onlySharedPasses: false, spanRows: [], hasVisibleRows: true, filledIn: true, readsEdge: true,
     // Every place is on a row, so none is put back as a row of its own (keepRowsThatWouldGo).
     borrowed: read.flatMap(r => r.places.map(headsign => ({ ...r.feature, headsign }))), rows };
 }
