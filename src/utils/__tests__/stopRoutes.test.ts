@@ -86,6 +86,22 @@ describe('stopRouteLineHeadway', () => {
     const greenboro = branch(14, 15, { headsign: 'Greenboro', periodText: 'every 38 min, then every 17 min from 4:46 PM', poolsWithWords: true });
     expect(stopRouteLineHeadway([billings, greenboro], 'midday')).toBe(14);
   });
+  it('gives no number the direction\'s longest wait breaks, once its slowdown is left off (CIV-7588: NJ Transit 1 at 2178, a 34-minute wait)', () => {
+    const rows = (sharedOffPace: number) => [branch(21, 48, { sharedOffPace }), branch(21, 60, { headsign: 'Exchange Place', sharedOffPace })];
+    expect(stopRouteLineHeadway(rows(34), 'midday')).toBeNull();
+    expect(stopRouteLineHeadway(rows(25), 'midday')).toBe(21);
+    // A row's own slowdown left out: the direction's longest wait counts, never the row's (Metro Transit 68 at 18095).
+    const own = (all: number) => [branch(21, 48, { paceLeftOut: [90, all] }), branch(21, 60, { headsign: 'Exchange Place' })];
+    expect(stopRouteLineHeadway(own(34), 'midday')).toBeNull();
+    expect(stopRouteLineHeadway(own(25), 'midday')).toBe(21);
+  });
+  it('keeps its number where every destination lost its own to longer waits, and the direction\'s buses run it (CIV-7588: LA Metro 81 at 4983)', () => {
+    const lost = (all: number, numberLeftOut = 33) => branch(17, 0, { rowHeadway: null, ownTripsAtStop: true, paceLeftOut: [46, all], numberLeftOut });
+    expect(stopRouteLineHeadway([lost(20), lost(20)], 'midday')).toBe(17);
+    expect(stopRouteLineHeadway([lost(34), lost(34)], 'midday')).toBeNull();
+    // Never where a destination's own number was as good: the line showed nothing then either.
+    expect(stopRouteLineHeadway([lost(20), lost(20, 17)], 'midday')).toBeNull();
+  });
 });
 
 // CIV-5163 (Atlas-Internal#1594): stop_now and route_now judge live gaps by the gap between any of the route's trips one way.

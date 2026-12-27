@@ -304,6 +304,12 @@ export function classifyPiecePeriod(times: readonly number[], start: number, end
   // Its value stays the wait: colour and the filter are unchanged (CIV-1411: card wording only).
   const settled = readingValue != null ? periodEdge(times, start, end, readingValue) : null;
   if (settled) return { t: 'tail', v: readingValue!, ...copyPeriodEdge(settled) };
+  return pieceSpacingTreatment(t, start, end, readingValue);
+}
+
+/** A piece's treatment from its own spacing alone, with no settled edge: what it reads in a period where that edge is left out (CIV-7588). */
+export function pieceSpacingTreatment(t: number[], start: number, end: number, readingValue?: number | null): PieceTreatment {
+  if (t.length < HEADLINE_MIN_DEPARTURES) return { t: 'limited' };
   const typical = medianHeadwayInWindow(t, start, end, HEADLINE_MIN_DEPARTURES, true);
   if (typical == null || typical <= 0) return { t: 'limited' };
   const gaps = gapsOf(t);
