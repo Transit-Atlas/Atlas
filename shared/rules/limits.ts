@@ -139,5 +139,14 @@ export const LONE_LONG_TRIP_DAY_TRIPS = 10;
  */
 export const SHORT_TURN_LEN_RATIO = 0.75;
 
+/**
+ * CIV-7471 (Strategy, 2026-12-27; a judgement, not a measured gap): in a route standard check, the whole route is the longest trip that at
+ * least this share of a direction's trips that day match in stops. A longer trip is a rare one (MBTA 32 has 2 of 151).
+ */
+export const WHOLE_ROUTE_TRIP_SHARE = 0.25;
+
+/** CIV-7471: from this share of trips up to WHOLE_ROUTE_TRIP_SHARE, longer trips are checked too: the route may pass on its main part only (TransLink 9). */
+export const LONGER_TRIP_SHARE = 0.1;
+
 /** #1518: how close another agency's stop must be to one of a route's stops for the MCP to name that agency beside the route. */
 export const ALONG_ROUTE_METRES = 400;

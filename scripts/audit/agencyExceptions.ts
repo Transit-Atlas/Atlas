@@ -25,6 +25,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   routeSplits: 'Route split into lines',
   tripSplits: 'Trip split',
   joinSplitTripRoutes: 'Split trips joined',
+  joinSplitTripWaits: 'Longer wait inside a joined trip',
   excludeRouteShortNames: 'Routes left out',
   endDateWithoutRoutes: 'End date read without a route',
   excludeTripHeadsigns: 'Trips left out by headsign',
@@ -33,6 +34,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   preprocess: 'Feed preprocessing fix',
   stopTimeFixes: 'Stop time corrected',
   calendarServiceRenames: 'Calendar row renamed',
+  saturdayEntriesLeftOut: 'Entries left out on Saturday',
   stopCoordinateFixes: 'Stop position corrected',
   stopIdsFromCodes: 'Stop ids from stop codes',
   timezoneOverride: 'Time zone corrected',
@@ -100,7 +102,7 @@ export const NON_EXCEPTION_KEYS: ReadonlySet<string> = new Set([
   'feedObtainedAt', 'feedRefreshError', 'feedRefreshErrorAt', 'feedRefreshRetryCount', 'feedRefreshStatus', 'timetableChangedAt',
   'expiredFeedCheckCount', 'expiredFeedCheckExpiry', 'expiredFeedCheckSince', 'lastFeedCheckAt', 'lastFeedContentKey',
   'lastFeedExpiry', 'lastFeedSourceKind', 'lastFeedSourceUrl', 'lastFeedStart', 'lastServiceStart', 'lastFeedVersion', 'lastPeekedExpiry',
-  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'historyWaiting', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'nextResumeDate', 'temporaryService', 'temporaryUntil',
+  'lastRawArchiveKey', 'lastRefreshedAt', 'lastServiceWeek', 'historyWaiting', 'lastProcessConfigKey', 'lastSupplementalFeeds', 'lastTimetableKey', 'otherAgencyIdRoutes', 'nextResumeDate', 'temporaryService', 'temporaryUntil',
 ]);
 
 export interface ExceptionNote { reason?: string; issue?: string; date?: string }

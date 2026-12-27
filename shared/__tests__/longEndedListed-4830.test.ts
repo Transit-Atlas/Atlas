@@ -1,7 +1,7 @@
 /**
  * CIV-4830 (settled under accuracy first, 2026-12-12; Ryan 2026-12-09: "Like history it makes sense but ormal map not"): an
  * agency over ENDED_SCHEDULE_HIDE_DAYS days ended leaves the map, its search, the lists and the agency pages, and stays in
- * History, on CIV-4443's cut-off (no new number); the pipeline's own sets don't change.
+ * History, on CIV-4443's cutoff (no new number); the pipeline's own sets don't change.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -30,9 +30,9 @@ describe('long-ended agencies leave the map, lists and pages (CIV-4830)', () => 
     expect(app).toMatch(/const intervalAgencies = listedAgencies;/);
     expect(app).toMatch(/<InfoPanel [^>]*agencies=\{listedAgencies\}/);
   });
-  it('agency pages (and so the sitemap and area pages) use the same cut-off', () => {
+  it('agency pages (and so the sitemap and area pages) use the same cutoff', () => {
     // CIV-5843: the rule moved to agencyPageListed in agencyIndex.ts (the one list the coverage counts read);
-    // agencyPagesData applies it, and it still carries the CIV-4443 cut-off on validThrough.
+    // agencyPagesData applies it, and it still carries the CIV-4443 cutoff on validThrough.
     const pages = readFileSync('shared/agencyPagesData.ts', 'utf8');
     expect(pages).toMatch(/agencyPageListed\(a, agencyPagesWhere\(BETA_BUILD\)\)/);
     expect(readFileSync('shared/agencyIndex.ts', 'utf8')).toMatch(/!endedScheduleHidden\(a\.validThrough, agencyTodayYmd\(a\)\)/);

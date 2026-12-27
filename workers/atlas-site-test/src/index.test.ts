@@ -23,7 +23,7 @@ const FILES: Record<string, string> = {
   '/assets/index-AbCdEf12.js': 'js', '/robots.txt': 'robots',
 };
 const served: string[] = [];
-const assets = { fetch: async (r: Request) => { const p = new URL(r.url).pathname; served.push(p); return p in FILES ? new Response(FILES[p]) : new Response('no', { status: 404 }); } };
+const assets = { fetch: async (r: Request) => { const p = new URL(r.url).pathname; served.push(p); if (!(p in FILES)) return new Response('no', { status: 404 }); return r.method === 'GET' || r.method === 'HEAD' ? new Response(FILES[p]) : new Response(null, { status: 405 }); } };
 const env = { ASSETS: assets, ATLAS_DATA: bucket } as unknown as Parameters<typeof worker.fetch>[1];
 const ask = (path: string, init?: RequestInit) => worker.fetch(new Request(`${SITE_TEST_ORIGIN}${path}`, init), env);
 const FILE_PATH = `${SITE_TEST_DATA_PATH}/atlas/a%20b.pmtiles`;
@@ -92,6 +92,14 @@ describe('every other address is answered as Vercel answers it, from vercel.json
     expect([geo.status, await geo.json()]).toEqual([200, { latitude: 43.65, longitude: -79.38, city: 'Toronto', approximate: true }]);
     const region = await ask('/api/privacy-region', { headers: { 'cf-ipcountry': 'DE' } });
     expect(region.status).toBe(200);
+  });
+
+  it('answers a post to an address the site does not have with the 404 page, and one to a real file with 405 (CIV-7616)', async () => {
+    for (const path of ['/_vercel/insights/view', '/no/such/page', '/api/none']) {
+      const res = await ask(path, { method: 'POST', body: '{"o":"x"}', headers: { 'Content-Type': 'application/json' } });
+      expect([path, res.status, await res.text()]).toEqual([path, 404, 'missing']);
+    }
+    expect((await ask('/robots.txt', { method: 'POST', body: 'x' })).status).toBe(405);
   });
 
   it("adds vercel.json's headers, the year-long cache only on hashed files, and 404s with the 404 page", async () => {

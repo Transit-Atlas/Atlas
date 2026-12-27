@@ -9,6 +9,7 @@ import { PageTitle, SectionTitle } from '../components/ui/PageTitle';
 import { RESEARCH } from '../data/research';
 import { DRAFTS_NOT_LOADED, RESEARCH_DRAFTS } from './researchDrafts';
 import { PAGE_NAMES } from '../../shared/pageNames';
+import { RESEARCH_INDEX_INTRO } from '../../shared/researchStories';
 import { DRAFT_TAG } from '../../shared/noticeCopy';
 import { HOVER_TRANSITION } from '../styles';
 
@@ -23,7 +24,7 @@ export default function ResearchPage() {
     <DocsPageLayout articleClassName="text-sm leading-relaxed text-[var(--text-dim)]">
             <header>
               <PageTitle className="text-[var(--text-primary)]">{PAGE_NAMES.research}</PageTitle>
-              <p className="mt-3">Maps, stories and data that look closer at transit service.</p>
+              <p className="mt-3">{RESEARCH_INDEX_INTRO}</p>
             </header>
             {/* CIV-5082: drafts load from the Atlas-Editorial checkout; without one, the dev server says so. */}
             {DRAFTS_NOT_LOADED && <p className="text-xs">{RC.draftsNotLoaded}</p>}

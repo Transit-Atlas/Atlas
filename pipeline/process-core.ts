@@ -19,7 +19,7 @@ import type { GeoJsonFeature, StopEntry } from './geojson-types.js';
 import { isPoolablePattern } from './sharedStretch.js';
 import { readServiceWeek } from './serviceWeek.js';
 import { applyFewBuses } from './fewBuses.js';
-import { applyLoneTripStops, addOffListDepartures, loneStopDepartures } from './loneTripStops.js';
+import { applyLoneTripStops, addOffListDepartures, loneByDestination, loneStopDepartures } from './loneTripStops.js';
 import { runFeatureDedupe, type AbsorbedPatterns, type HeadlineStretch } from './featureDedupe.js';
 import { createSharedPools } from './sharedPools.js';
 import { createStopDepIndex, runFrequencyExpansion, runStopTimesPass } from './stopDepartureIndex.js';
@@ -291,6 +291,7 @@ export async function processGtfsBuffer(
   // CIV-5483: the routes with no direction_id in the feed, where a lone trip may sit in the other inferred direction.
   const noDirectionIdRouteIds = new Set([...(gtfs.inferredDirectionRouteIds ?? []), ...(gtfs.synthesizedDirectionRouteIds ?? [])]);
   const loneByRow = loneStopDepartures(featureStopHeadwaySlots, week.loneGroups, stopTimesByTripId, noDirectionIdRouteIds);
+  const loneOfDestination = loneByDestination(loneByRow);
   const rowRunsAtNight = new Map<GeoJsonFeature, boolean>();
   const rowNightStops = new Map<GeoJsonFeature, string[]>();
   // CIV-5726: what the row pass reads (stopRowPass.ts), gathered once; processStopRow runs each row.
@@ -298,7 +299,7 @@ export async function processGtfsBuffer(
     MAX_STOP_DEV2, absorbedShapesOf, boardableStopsByShape, branchIndex, branchPoolTimesAt, branchPoolTrips,
     branchTerminalTimes, chainedTripEnds, childToParent, departuresOf, directionMiddayWait, drawnHeadsigns,
     drawnMembers, featureBranchTripCount, featureMetricHeadsign, featureShapeId, featuresUnderHeadsign, firstDepartureByTripId, gtfs,
-    headlineStretchEndOf, headsignTripStarts, leavesFromOf, loneByRow, maplessStopSequence, middayMembers,
+    headlineStretchEndOf, headsignTripStarts, leavesFromOf, loneByRow, loneOfDestination, maplessStopSequence, middayMembers,
     nextDaysAt, nextMorningAt, nightHandoverAt, options, otherWeekdayPools, ownCoverageStopsOf,
     partialWeekdayFeatures, railRouteIds, readOnlyDepsOf, readOnlySharersFor, readStretchOf, readsRushPool,
     readsSharedPool, representativeWeekday, routeById, rowNightStops, rowOwnLists, rowRunsAtNight,

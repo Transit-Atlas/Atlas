@@ -36,6 +36,7 @@
 
 import { MISSING_VALUE } from './missingValue.ts';
 import { RANGE_MAX_RATIO } from './rules/frequency.js';
+import { roundTo } from './numberText.ts';
 import { joinList } from './overflowText.ts';
 import { MINUTES_PER_DAY } from './rules/periods.ts';
 import { SERVICE_DAY_END_HOUR } from './serviceDay.ts';
@@ -195,6 +196,18 @@ export function delayAmount(minutes: number | null | undefined): string {
   return headwayExactAmount(minutes);
 }
 
+/**
+ * CIV-7643: a long wait named beside a frequency ("with one 18 min gap"), in whole minutes rounded up, as the pipeline rounds every wait it
+ * saves. The gap itself is saved to two decimals, so an agency whose timetable has seconds read "one 17.2 min gap" (Duke C1, weekday evening).
+ * Read at those two decimals first, so a whole number a hair over (17.0000001) stays 17.
+ */
+export const wholeGap = (minutes: number): number => Math.ceil(roundTo(minutes, 2));
+
+/** "18 min": the length of a long wait in the timetable, in whole minutes rounded up. */
+export function longGapAmount(minutes: number): string {
+  return isUsable(minutes) ? amount(wholeGap(minutes)) : MISSING;
+}
+
 /** "42 min": how long a trip takes end to end (trip time, run time), rounded to the whole minute. */
 export function runTimeAmount(minutes: number | null | undefined): string {
   return headwayAmount(minutes);
@@ -233,7 +246,7 @@ export function headwayPeriodShape(shape: { from?: string; until?: string; every
   // CIV-1913: a period that slows down rather than ends names the slower part too.
   if (shape.then == null || shape.until == null) return text;
   // #1724: one long wait in the slower part is named as a gap, with D6's words.
-  return shape.thenGap != null ? `${text}, then ${headwayEvery(shape.then)}, with one ${delayAmount(shape.thenGap)} gap` : `${text}, then ${headwayEvery(shape.then)}`;
+  return shape.thenGap != null ? `${text}, then ${headwayEvery(shape.then)}, with one ${longGapAmount(shape.thenGap)} gap` : `${text}, then ${headwayEvery(shape.then)}`;
 }
 
 /** A clock time as clockTime writes it ("6 AM", "9:21 PM"). */
@@ -321,7 +334,7 @@ export function periodShapeParts(text: string): { main: string; note: string | n
 
 /** D6's one-gap note after a frequency ("every 26–45 min" -> "every 26–45 min, with one 45 min gap"; #1856, a list range keeps it). */
 export function withOneGap(text: string, gap: number): string {
-  return `${text}, with one ${delayAmount(gap)} gap`;
+  return `${text}, with one ${longGapAmount(gap)} gap`;
 }
 
 /**
@@ -330,8 +343,8 @@ export function withOneGap(text: string, gap: number): string {
  */
 export function withLongGaps(text: string, gaps: readonly number[]): string {
   if (gaps.length === 1) return withOneGap(text, gaps[0]);
-  const [a, b] = [...gaps].sort((x, y) => x - y);
-  return num(a) === num(b) ? `${text}, with two ${delayAmount(a)} gaps` : `${text}, with gaps of ${num(a)} and ${delayAmount(b)}`;
+  const [a, b] = gaps.map(wholeGap).sort((x, y) => x - y);
+  return a === b ? `${text}, with two ${longGapAmount(a)} gaps` : `${text}, with gaps of ${a} and ${longGapAmount(b)}`;
 }
 
 /** #1856: the one gap D6's words name ("every 30 min, with one 59 min gap" -> 59), the inverse of headwayPeriodShape's gap form; null otherwise. */

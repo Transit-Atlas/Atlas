@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ShapeProperties, TimePeriod } from '../../hooks/useIntervalStats';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel } from '../../../shared/routeCardRows';
-import { SHARED_LINE_BRANCHING_ONLY_AGENCIES } from '../../../shared/routeCardModel';
+import { SHARED_LINE_BRANCHING_ONLY_AGENCIES } from '../../../shared/routeCardSharedLine';
 import { rowIrregularInPeriod } from '../../../shared/rowHeadwayRules';
 import oc40json from './fixtures/octranspo-40-weekday-civ3965.json';
 

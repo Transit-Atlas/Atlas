@@ -13,82 +13,100 @@ ok: true
  "routesNotMeetingGrade": 15,
  "routesWithSomeTripsNoRegularFrequency": [
   {
+   "route": "N1",
+   "name": "N1 — Night",
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "Of these 4, 3 are the night's last, with the last trip leaving at 2:10 AM (after midnight), and 1 is a morning trip, in the 5 AM hour"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: a route with some trips between 2 and 6 AM but no regular frequency, so it does not meet the grade. Name it; never say the agency has no night service while they are listed.",
+ "routesWithOnlyMorningTrips": [
+  {
    "route": "1",
    "name": "1 — Montreal St - St Lawrence College",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 5:30 AM; Atlas has no frequency for it."
   },
   {
    "route": "2",
    "name": "2 — Division St - Train Station",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 4:42 AM; Atlas has no frequency for it."
   },
   {
    "route": "7",
    "name": "7 — Grant Timmins / Dalton - Cataraqui Centre",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:30 PM, and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "10",
    "name": "10 — Amherstview - Cataraqui Centre",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:30 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "14",
    "name": "14 — Cataraqui North - INVISTA Centre",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 10:02 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "16",
    "name": "16 — First Canada - St Lawrence College",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 5:47 AM; Atlas has no frequency for it."
   },
   {
    "route": "19A",
    "name": "19A — Westbrook - Cataraqui Centre",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 5:55 AM; Atlas has no frequency for it."
   },
   {
    "route": "22",
    "name": "22 — First Canada - Innovation/15",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 5:52 AM; Atlas has no frequency for it."
   },
   {
    "route": "31",
    "name": "31 — Providence Care Hospital - St Lawrence College",
-   "overnight": "some trips, from the timetable, but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 5:54 AM; Atlas has no frequency for it."
   },
   {
    "route": "32",
    "name": "32 — St. Lawrence College - Providence Care Hospital",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:10 PM, and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "501",
    "name": "501 — Express - Cataraqui Centre - Downtown",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:22 PM, and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "502",
    "name": "502 — Express - Cataraqui Centre - Downtown",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 11:30 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "701",
    "name": "701 — Express - King's Crossing - Cataraqui Centre",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:05 AM (after midnight), and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "801",
    "name": "801 — Express - Montreal St Park & Ride - Downtown",
-   "overnight": "some trips, from the timetable, but no regular frequency"
-  },
-  {
-   "route": "N1",
-   "name": "N1 — Night",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips, from the timetable, but no regular frequency",
+   "meaning": "The route's figures count no trip in this part of the day, but its first trip of the morning, from the published timetable, leaves at 5:50 AM; Atlas has no frequency for it."
   }
  ],
- "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 15 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesWithOnlyMorningTripsNote": "Between 2 and 6 AM, these 14 routes run only the first trips of the morning. None of them runs through the night: never list them as night service, or count them among the routes that run at night.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 11 routes have no Overnight service.",
  "note": "No Kingston Transit route runs every 60 min or better from 2–5 AM on a weekday, and none runs every 90 min or better then either, the loosest grade Atlas's night rule has: give that one. Say this is Atlas's night rule, not a claim that nothing runs late in the evening or early in the morning: routes_by_hours gives each route's first and last trips.",
  "scheduleValidThrough": "2027-05-02",

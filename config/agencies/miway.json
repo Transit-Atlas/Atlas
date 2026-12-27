@@ -40,6 +40,23 @@
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270221",
   "timezone": "America/Toronto",
+  "directionLabels": {
+    "103": {
+      "0": "Northbound",
+      "1": "Southbound"
+    },
+    "109": {
+      "0": "Northbound",
+      "1": "Southbound"
+    }
+  },
+  "exceptionNotes": {
+    "directionLabels": {
+      "reason": "Mississauga's streets run at an angle, so the shape-made labels read Westbound/Eastbound where MiWay's own signs say N and S (103 N Express Hurontario, 109 N Express Meadowvale). Each route here takes the compass word its own signs carry in both directions, as Brampton's do (CIV-5438, Strategy 2026-12-16).",
+      "issue": "https://linear.app/civic-minds/issue/CIV-7056",
+      "date": "2026-12-27"
+    }
+  },
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://www.miapp.ca/GTFS/google_transit.zip",
   "feedQuality": {
