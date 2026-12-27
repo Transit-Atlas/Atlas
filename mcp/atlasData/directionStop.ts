@@ -35,7 +35,7 @@ export function mostStartAt(trips: readonly OriginTrip[]): string {
 
 /** `fullFirst`: where the span's first is its first full-route bus, the buses before it are already named (shorterTripsFirst). */
 export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], nameOf: (place: string) => string | null, fullFirst: number | null = null): DirectionSpan {
-  if (!all.length || span.first == null || span.last == null) return span;
+  if (!all.length || (span.first == null && span.last == null)) return span;
   // The night before's after-midnight trips written as 0:xx are no first of this day.
   // A break found only later on isn't the night's: DRT 901 runs from 5:53 AM to 12:36 AM with one more bus at 5:31, and that one is no first.
   const afterTail = dayFirstAfterNightTail(all.map(leaves)), dayFirst = afterTail != null && afterTail < NOON ? afterTail : null;
@@ -63,14 +63,14 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   const earlier = others(opening).filter(t => { const theirs = there(t.from, ownOpening); return leaves(t) < first && leaves(t) < Math.min(...theirs, Infinity); });
   const later = others(all).filter(t => { const theirs = there(t.from, own); return leaves(t) > last && leaves(t) > Math.max(...theirs, -Infinity); });
   const sentence = (trip: OriginTrip, words: (stop: string, time: string) => string) => { const at = nameOf(trip.from); return at ? words(at, serviceClock(leaves(trip))) : null; };
-  const before = earlier.length ? sentence(earliest(earlier), MCP_ANSWER_NOTES.earlierElsewhere) : null;
-  const after = later.length ? sentence(latest(later), MCP_ANSWER_NOTES.laterElsewhere) : null;
+  const before = span.first != null && earlier.length ? sentence(earliest(earlier), MCP_ANSWER_NOTES.earlierElsewhere) : null;
+  const after = span.last != null && later.length ? sentence(latest(later), MCP_ANSWER_NOTES.laterElsewhere) : null;
   const { origins: _origins, ...rest } = span;
   return withTimes({ ...rest, from: name, ...(before ? { earlierElsewhere: before } : {}), ...(after ? { laterElsewhere: after } : {}) }, serviceClock(first), serviceClock(last), span);
 }
 
-/** The new times; what was said of the old first or last trip goes where that time moved. */
+/** The new times, none where none was given (TransLink N24's last on Saturday); what was said of the old first or last trip goes where that time moved. */
 function withTimes(next: DirectionSpan, first: string, last: string, was: DirectionSpan): DirectionSpan {
   const { firstIsShort, lastAtLineStop, ...rest } = next;
-  return { ...rest, first, last, ...(firstIsShort && first === was.first ? { firstIsShort } : {}), ...(lastAtLineStop && last === was.last ? { lastAtLineStop } : {}) };
+  return { ...rest, first: was.first == null ? null : first, last: was.last == null ? null : last, ...(firstIsShort && first === was.first ? { firstIsShort } : {}), ...(lastAtLineStop && last === was.last ? { lastAtLineStop } : {}) };
 }

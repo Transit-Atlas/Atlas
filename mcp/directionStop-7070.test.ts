@@ -12,14 +12,14 @@ import { branchStartsReader, spansAtOneStop } from './tripData';
 
 const places = ['A', 'B', 'C', 'D', 'X', 'Y'];
 /** One direction's trips, each a list of [place, minutes]. */
-async function answer(trips: Array<Array<[string, number]>>, noPickup: number[] = []) {
+async function answer(trips: Array<Array<[string, number]>>, noPickup: number[] = [], given: Partial<DirectionSpan> = {}) {
   const t: Timetable = {
     v: 1, referenceDate: '2026-12-01', days: { Weekday: '2026-12-01', Saturday: null, Sunday: null }, places, routes: [['r', 'R']], headsigns: [], noPickup,
     trips: trips.map(visits => [0, -1, 1, visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: trips.map(() => 0),
   };
   const { index, shards } = splitTimetable(t);
   data.useStore({ timetableIndex: async () => index, timetableShard: async (_: string, n: number) => shards[n].places, stops: async () => places.map(id => ({ id, name: `Stop ${id}` })), meta: async () => new Map(), routeFeatures: async () => [] } as never);
-  const span = { direction: 'East', first: '12:00 AM', last: '11:00 PM', breaks: [], from: 'Stop B' } as DirectionSpan;
+  const span = { direction: 'East', first: '12:00 AM', last: '11:00 PM', breaks: [], from: 'Stop B', ...given } as DirectionSpan;
   return (await spansAtOneStop('x', ['r'], 'Weekday', [{ routeId: "r", directionId: 0 }] as never, [span], () => null, null))[0];
 }
 /** A trip from `from` through the stops after it, ten minutes apart. */
@@ -61,6 +61,12 @@ describe('first and last timed at the main first stop', () => {
     expect(await answer([...day, run('A', 1771)])).toMatchObject({ from: 'Stop A', first: serviceClock(353), last: serviceClock(1771) });
     // The night before's after-midnight buses are still no first of this day.
     expect(await answer([run('A', 10), run('A', 60), ...day, run('A', 1430)])).toMatchObject({ first: serviceClock(353), last: serviceClock(1430) });
+  });
+
+  it('where no last is given, the first is still timed at its stop (TransLink N24, Saturday: 5:15 AM leaves another stop)', async () => {
+    const span = await answer([run('B', 315), run('A', 1501), run('A', 1557), run('A', 1653)], [], { last: null });
+    expect(span).toMatchObject({ from: 'Stop A', first: serviceClock(1501), last: null, earlierElsewhere: MCP_ANSWER_NOTES.earlierElsewhere('Stop B', serviceClock(315)) });
+    expect(span.laterElsewhere).toBeUndefined();
   });
 
   it('one that leaves after the main last bus has gone is given as later (Imperial Valley 2, Redwood Coast 20)', async () => {
