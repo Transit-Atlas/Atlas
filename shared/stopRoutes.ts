@@ -13,6 +13,7 @@ import { agencyNames } from './agencyName';
 import { rowRuleWords, rowTrips, unsteadyDirectionFallback } from './rowTrips';
 import { compareRouteNumber } from './sortCompare';
 import { noTripsInPeriod } from './stopRoutePeriods';
+import { endsOnlyAtStation } from './endOnlyStationLines';
 import { routeCardNoNumberWords } from './routeCardNotices';
 import type { DayType } from './dayTypes';
 import type { PeriodKey } from './config';
@@ -670,7 +671,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const bitsByRoute = routePeriodBitsByAgency?.[slug];
       if (!bitsByRoute) continue;
       for (const rid of routesByAgency[slug] ?? []) {
-        if (noTripsInPeriod(bitsByRoute.get(rid) ?? [], day as DayType, period as PeriodKey) !== false) continue;
+        if (noTripsInPeriod(bitsByRoute.get(rid) ?? [], day as DayType, period as PeriodKey) !== false || endsOnlyAtStation(clicked, slug, rid, day, period)) continue;
         const features = fc.features
           .map(f => f.properties as unknown as ShapeProperties)
           .filter(p => (p as any).stopId == null && p.routeId === rid && p.day === day);
