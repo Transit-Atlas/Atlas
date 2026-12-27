@@ -13,7 +13,7 @@ import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
 import { DAY_BIT, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
-import { MINUTES_PER_DAY, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN, TIME_PERIODS } from '../shared/rules/periods';
+import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
 import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
@@ -32,6 +32,7 @@ import { closestNamesIn, currentStore, routeLongNames, findRoute } from './atlas
 import { routeLabels } from '../shared/format';
 import { inputError } from '../shared/mcpInputError';
 import { cutList } from './toolHelpers.js';
+import { isNightBreak } from './windowEdges';
 
 export { runningTimeSummary, runsRange };
 /** How near a stop on another agency must be to the matched stops to count as the same place: a short walk. */
@@ -108,22 +109,14 @@ export function combinedReading(starts: number[], start: number, end: number, pa
 }
 export { departureMerge };
 /**
- * Whether a wait may be the hours with no service between the night's last bus and the morning's first (TTC 168, 2:09 to 5:56 AM): it takes in some of
- * Overnight and is longer than the shared limit for a night's last trips. A window whose longest wait is one names it as that (nightBreak),
- * since buses at 5:55 and 7:30 AM are a real 95-minute wait, and never gives the next longest, which would read too short on a route that runs all night.
- */
-function isNightBreak(wait: { minutes: number; from: number; to: number }): boolean {
-  const night = PERIOD_MINUTES.overnight, overlaps = (by: number) => wait.from < night.end + by && wait.to > night.start + by;
-  return wait.minutes > PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN && (overlaps(0) || overlaps(-MINUTES_PER_DAY));
-}
-/**
  * CIV-7296 (Strategy, 2026-12-24): the longest real wait between two trips in a window, with the times it runs between, whether or not
  * the reading is held to one route: Tahoe 50 and 51 read "every 30" with nothing from 8:52 to 9:38 PM.
+ * One that may be the night (buses at 5:55 and 7:30 AM are a real 95-minute wait too) is named, and the next longest never given in its place.
  */
 export function longestWaitIn(starts: number[], start: number, end: number): { longestWaitMinutes?: number; longestWaitBetween?: string; nightBreak?: string } {
   const [longest] = waitsBetweenTrips(starts, start, end).sort((a, b) => b.minutes - a.minutes);
   const clock = (t: number) => clockTime(t % MINUTES_PER_DAY);
-  if (longest && isNightBreak(longest)) return { nightBreak: MCP_ANSWER_NOTES.nightBreak(clock(longest.from), clock(longest.to)) };
+  if (longest && isNightBreak(longest.from, longest.to)) return { nightBreak: MCP_ANSWER_NOTES.nightBreak(clock(longest.from), clock(longest.to)) };
   return longest ? { longestWaitMinutes: longest.minutes, longestWaitBetween: `${clock(longest.from)} and ${clock(longest.to)}` } : {};
 }
 /**

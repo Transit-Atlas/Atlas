@@ -126,12 +126,21 @@ export const MCP_ANSWER_NOTES = {
   // find_route
   findRoute: 'Call the other tools with the agency and route exactly as listed here. When more than one could be meant, ask which.',
   // CIV-5764: a route asked with no agency.
-  routeNumberAgencies: (route: string, n: number) => n === 0 ? `No agency in Atlas runs a weekday route named "${route}".` : n === 1 ? `One agency in Atlas runs a weekday route named "${route}".` : `${n} agencies in Atlas run a weekday route named "${route}" (the biggest networks first).`,
+  routeNumberAgencies: (route: string, n: number, byName = false, onBreak = false, near = false) => {
+    const named = near ? `that goes by "${route}"` : byName ? `with "${route}" in its name` : `named "${route}"`;
+    return n === 0 ? `No agency in Atlas runs a weekday route ${named}.${byName && !onBreak ? ' The timetable may use another name or only a number for it, so ask which agency or city is meant, and never say there\'s no such route.' : ''}` : n === 1 ? `One agency in Atlas runs a weekday route ${named}.` : `${n} agencies in Atlas run a weekday route ${named} (${byName ? 'the closest names first, then the biggest networks' : 'the biggest networks first'}).`;
+  },
+  /** CIV-7460: beside the lines called Line N, how many other agencies have a route N, never listed. */
+  routeNumberOthers: (n: string, count: number) => ` ${count} other ${count === 1 ? 'agency has' : 'agencies have'} a route numbered ${n}, not listed here.`,
   routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. In the same reply, say what Atlas can\'t do whichever agency they mean: a late cutoff goes to ' + CUTOFF_LIMITS.lateAfterMin.max + ' minutes at most and in steps of ' + CUTOFF_LIMITS.lateAfterMin.step + ', so a longer or finer one can\'t be used (offer the nearest it takes, never round silently); and Atlas can\'t tell which vehicle is the person\'s own. Say only the one the question touches. If the conversation already named a city or agency, call find_route again with it.',
   // CIV-6292: routes out for a break, listed beside the running ones.
   notRunningNow: 'A route with a status isn\'t running now: say so, with the day it\'s back. Atlas has no figures for it until then.',
   // #1889: one agency runs it, so there is nothing to ask.
+  /** CIV-7392 (Strategy, 2026-12-25): one agency, several routes with the name (TTC 29 Dufferin and 929 Dufferin Express). */
+  routeNameSeveral: 'Only one agency has routes with this name, and it has more than one. Ask which one is meant, or name the agency and answer for each route listed; never answer for one as if it were the only one. If the conversation named a different city or agency, call find_route again with it.',
   routeNumberOne: 'Only this agency runs a route of this name, so answer for it without asking which is meant: call the other tools with the agency and route exactly as listed here, and name the agency in the answer. If the conversation named a different city or agency, call find_route again with it.',
+  // CIV-7460: "GO bus" is one agency's route GO, and more likely GO Transit; "SkyTrain" is only Phoenix's by name.
+  routeNameUnsure: 'Only this agency has a route with a name like this, and it isn\'t quite what was asked: another city\'s service, or an agency\'s own name, may be meant. Name the route and agency listed, and ask which agency or city is meant before giving any figure. If the conversation already named one, call find_route again with it.',
   // CIV-4987 (#1542): a route's name given as the agency ("E Line") matches no agency's name at all.
   findRouteNoAgency: 'No agency has a name like this. If it is a route\'s name, call find_route again with the agency that runs it (its city works too) as agency and this name as route; if the agency isn\'t known, ask which city or agency is meant.',
 
@@ -629,7 +638,7 @@ export const MCP_ANSWER_NOTES = {
   combinedNoTripsInWindow: (window: string, routes: readonly string[], nearest: { word: 'next' | 'last'; at: string }) => `No trips leave between these stops in ${window}; ${joinList([...routes])} ${routes.length === 1 ? 'goes' : 'go'} there at other times, and the ${nearest.word} one leaves at ${nearest.at}.`,
   serviceAmountsNoTrips: (route: string, day: string) => `Route ${route} is on the map on ${day} but has no trips in Atlas's timetable, so Atlas has no amounts for it.`,
   // CIV-7335 (#2307): CTA's X9 read "every 12 min" for 6 PM to midnight, with its last bus at 8:14 PM.
-  combinedDepartures: `Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is. Where one route stops earlier than another, say so. ${LONGEST_WAIT}`,
+  combinedDepartures: `Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where nextTrip or tripBefore is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is. Where one route stops earlier than another, say so. ${LONGEST_WAIT}`,
   longestWait: LONGEST_WAIT,
   /** CIV-7296 (Strategy, 2026-12-25): in place of a longest wait that may be the hours with no service at night. */
   nightBreak: (from: string, to: string) => `No trips between ${from} and ${to}. That may be the night break, so Atlas gives no longest wait: say there are no trips between those times, and don't call it the usual wait.`,

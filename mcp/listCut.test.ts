@@ -50,6 +50,7 @@ const TEXT_SLICES: Record<string, string[]> = {
   'routeSpanTools.ts': ['d.slice(0, 4)'],
   'atlasData/history.ts': ['toISOString().slice(0, 7)', 'lastRefreshedAt?.slice(0, 7)', 'lastFeedExpiry.slice(0, 4)', 'todayIso.slice(0, 4)'],
   'atlasData/historyDates.ts': ['asked.ymd.slice(0, 4)'],
+  'atlasData/ranking.ts': ['want.slice(0, -1)'],
   'atlasData/stopsNear.ts': ['parts.slice(0, end)', 'split[0].slice(0, end)'],
   'atlas-mcp.ts': ['questionId.trim().slice(0, 100)'],
   'call-local.ts': ['buf.slice(0, i)'],

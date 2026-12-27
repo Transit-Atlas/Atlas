@@ -22,7 +22,25 @@ describe('the hours a combined wait holds (#2307)', () => {
   });
   it('gives no end where service only slows and runs on: every 10 min to 9 PM, then every 30', () => {
     expect(read([...from(1080, 10, 19), ...from(1290, 30, 8)])).toEqual({ first: '6 PM', last: '11:30 PM' });
-    expect(read([...from(1080, 10, 19), 1290, 1320, 1350, 1380, 1410])).not.toHaveProperty('until', '9 PM');
+    expect(read([...from(1080, 10, 19), 1290, 1320, 1350, 1380, 1410])).not.toHaveProperty('until');
+    // Asked only to 9:25 PM, the wait does end at 9 PM, and the next bus says service goes on.
+    const slower = read([...from(1080, 10, 19), ...from(1290, 30, 5)], { start: 1080, end: 1285 });
+    expect(slower).toEqual({ first: '6 PM', last: '9 PM', until: '9 PM', next: '9:30 PM' });
+    expect(withRunHours({ every: 'every 10 min' }, slower)).toEqual({ every: 'every 10 min until 9 PM', first: '6 PM', last: '9 PM', nextTrip: '9:30 PM' });
+  });
+  it('says so where the next trip is after midnight, however it is written, and where one runs before a start', () => {
+    // SFMTA 38, asked from 8 PM to 12:45 AM: buses to 12:23, then 12:53.
+    for (const after of [1493, 53]) expect(read([...from(1208, 15, 18), after], { start: 1200, end: 1485 })).toMatchObject({ until: '12:23 AM', next: '12:53 AM' });
+    expect(read([1140, ...from(1230, 10, 21)], { start: 1200, end: 1440 })).toMatchObject({ from: '8:30 PM', before: '7 PM' });
+  });
+  it("never gives the morning's first bus as the next one, nor last night's as the one before", () => {
+    const x9 = [...from(300, 12, 20), ...from(1082, 12, 12)];
+    expect(read(x9)).not.toHaveProperty('next');
+    expect(read([20, ...from(500, 10, 60)], { start: 360, end: 1080 })).toMatchObject({ from: '8:20 AM' });
+    expect(read([20, ...from(500, 10, 60)], { start: 360, end: 1080 })).not.toHaveProperty('before');
+  });
+  it('names no edge where there are too few trips for a wait', () => {
+    expect(withRunHours({ every: 'too few trips for a regular frequency' }, { first: '5:28 AM', last: '5:55 AM', from: '5:28 AM' })).toEqual({ every: 'too few trips for a regular frequency', first: '5:28 AM', last: '5:55 AM' });
   });
   it('Overnight takes in the buses from 5 AM, written as 5:00 and not 29:00', () => {
     const night = [1570, 1600, 310, 340];
