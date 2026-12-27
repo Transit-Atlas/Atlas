@@ -211,6 +211,9 @@ describe('the hours line under rows that say their trips (CIV-6775)', () => {
   it('adds nothing where a bus the other way runs in the hour it leaves out (PVTA WS, weekday midday)', () => {
     expect(periodLine('pvta-ws', 'Weekday', 'midday').text).toBeUndefined();
   });
+  it('nor where only a trip counted stop by stop runs in it (PVTA WS, Saturday midday: 12:03 PM at Ware Walmart)', () => {
+    expect(periodLine('pvta-ws-Saturday', 'Saturday', 'midday').text).toBeUndefined();
+  });
 });
 
 // Strategy, 2026-12-23, after the seventh critic: a count that can't be told where the card reads the row is never said.

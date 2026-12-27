@@ -430,7 +430,9 @@ function dropRepeatedNotices(
   // (Space Coast 8, weekday PM peak: 3–4 PM and 5–7 PM). So does one naming a run of hours no trips row reaches (LANTA 218,
   // Saturday midday: 9–10 AM, with both rows from 11 AM). It goes where a row's words name the same runs.
   const busOutside = (ranges: ReadonlyArray<readonly [number, number]>): boolean => period !== 'all' && directions.some(d => [d.departuresByHour, d.ownDeparturesByHour].some(byHour => Object.entries(byHour ?? {})
-    .some(([hour, n]) => Number(n) > 0 && isHourInPeriod(Number(hour), period) && !ranges.some(([from, to]) => Number(hour) >= from && Number(hour) < to))));
+    .some(([hour, n]) => Number(n) > 0 && isHourInPeriod(Number(hour), period) && !ranges.some(([from, to]) => Number(hour) >= from && Number(hour) < to)))
+    // One of a kind counts at every stop it leaves: the hourly counts hold only its first stop (PVTA WS, Saturday midday: 12:03 PM at Ware Walmart).
+    || Object.values((d.stopLoneDepartures ?? {}) as Record<string, number[]>).flat().some(m => isHourInPeriod(Math.floor(m / 60), period) && !ranges.some(([from, to]) => m >= from * 60 && m < to * 60)));
   const namesHiddenBreak = (ranges: ReadonlyArray<readonly [number, number]>): boolean =>
     !words.includes(joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end))))
     // A row that names a break of its own tells the reader there is one (PVTA WS, weekday midday).
