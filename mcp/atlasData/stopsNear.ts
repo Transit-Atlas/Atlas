@@ -7,7 +7,7 @@ import type { TimePeriod } from '../../shared/cardTypes';
 import { compareRouteNumber } from '../../shared/sortCompare';
 import { metresBetween, withinMetres } from '../../shared/geoDistance';
 import { nearestPointKm, placePoints, thinPlacePoints } from '../../shared/agencyPlace';
-import { placesNamed } from '../places';
+import { placesNamed, plainText, sameRegion } from '../places';
 import { headwayEvery } from '../../shared/headwayText';
 import { scheduleInPeriod } from './figures';
 import { frequencyWithLowText } from '../../shared/frequencyDisplay';
@@ -15,7 +15,7 @@ import { branchNamesStop } from '../../shared/format';
 import { attachStopEdges, stopTimesEstimated } from '../../shared/stopEdges';
 import { buildStopRoutes, stopRouteDirectionGap, stopRoutePeriodBits, stopRouteLineHeadway, stopRowHeadway, stopRowRangeLow } from '../../shared/stopRoutes';
 import { noNumberRowLabel } from '../../shared/noticeCopy';
-import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M } from '../../shared/rules/limits';
+import { AGENCIES_NEAR_DEFAULT_KM, ALONG_ROUTE_METRES, CASE_TWIN_MAX_APART_M, STATION_STOPS_MAX_APART_M, STOP_IN_CITY_AGENCIES } from '../../shared/rules/limits';
 import { STATION_KIND_WORDS, placeParts, stopMatchText } from '../../shared/stopNameText';
 import { stopsOf, towardsName } from './branches';
 import { withoutOwnStationRecords } from '../../shared/ownStationRecords';
@@ -193,6 +193,23 @@ async function placeStopsAs(agency: CatalogAgency, place: string) {
   const sites = stopSites(closest);
   if (sites.length > 1) return { stops, seeds: [] as typeof closest, corner: null, overlap: true, sites: sites.map(g => [...new Set(g.map(x => x.name))]) };
   return { stops, seeds: closest, corner: null, overlap: closest.length > 0 };
+}
+
+/**
+ * CIV-5279: "Union Station, Toronto", a stop and then its city, as routes_near finds it (placeStops) at an agency serving that
+ * city, the city's own agencies first. Only stops whose names hold the whole place, at one site; null otherwise.
+ */
+export async function stopInCity(query: string): Promise<{ lat: number; lon: number; stop: string; agency: string } | null> {
+  const comma = query.indexOf(',');
+  const stop = query.slice(0, comma).trim(), city = comma > 0 ? placesNamed(query.slice(comma + 1))[0] : undefined;
+  if (!stop || !city) return null;
+  const inCity = (c: string) => { const parts = c.split(',').map(p => p.trim()); return plainText(parts[0]) === plainText(city.name) && sameRegion(parts[parts.length - 1], city.region); };
+  const serving = (await availableAgencies()).filter(a => (a.cities ?? []).some(inCity)).sort((x, y) => Number(inCity(y.cities![0])) - Number(inCity(x.cities![0])));
+  for (const a of cutList(serving, STOP_IN_CITY_AGENCIES).rows) {
+    const { seeds, overlap } = await placeStops(a, stop);
+    if (seeds.length && !overlap && stopSites(seeds).length === 1) return { lat: seeds[0].lat, lon: seeds[0].lon, stop: seeds[0].name, agency: a.name };
+  }
+  return null;
 }
 
 /** Stops grouped into sites: each stop within STATION_STOPS_MAX_APART_M of another in its group (oneStationName's distance). */
@@ -678,6 +695,7 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
   const winner = exactAgencies.length > 1 ? caseExactOwnNameWinner(query, exactAgencies, a => meta.get(a.slug)?.shortName ?? '') : null;
   const exactAgency = winner ?? exactAgencies[0] ?? null;
   const places = exactAgency ? [] : placesNamed(query);
+  const spot = exactAgency || places.length ? null : await stopInCity(query);
   let centre: [number, number] | null = null, centredOn = '', near = query;
   const notes: string[] = [];
   if (exactAgency) {
@@ -692,6 +710,8 @@ export async function agenciesNear(query: string, km = AGENCIES_NEAR_DEFAULT_KM)
     if (others.length) notes.push(`"${query}" is also ${cutList(others, 4).rows.map(o => `${o.name}, ${o.region}`).join('; ')}. This used the largest; name the state or province to choose another.`);
     const agency = await findAgency(query, all).catch(() => null);
     if (agency) notes.push(`"${query}" also matches the agency ${agency.name}; to measure from its area instead, give its full name.`);
+  } else if (spot) {
+    centre = [spot.lat, spot.lon]; centredOn = `the stop ${spot.stop} (${spot.agency})`;
   } else {
     const anchor = await findAgency(query, all);
     const byCity = all.find(a => (a.cities ?? []).some(c => c.toLowerCase().split(',')[0] === q));

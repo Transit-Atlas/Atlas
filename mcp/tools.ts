@@ -165,11 +165,17 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-5764 (after CIV-5695: never answer for a guessed agency): a route asked with no agency lists every agency that
     // runs a weekday route of exactly that name, biggest first, so the person can say which one they meant.
     if (!q) {
-      const { running, name, asked, near, numbered, number, unsure } = await data.agenciesRunningRoute(r), stopped = await data.agenciesWithStoppedRoute(number ?? r, asked); const cut = cutList(running, FIND_ROUTE_NUMBER_SHOWN);
+      const { running, name, asked, near, numbered, number, unsure, nickname } = await data.agenciesRunningRoute(r), stopped = await data.agenciesWithStoppedRoute(number ?? r, asked); const cut = cutList(running, FIND_ROUTE_NUMBER_SHOWN);
+      // CIV-5279: an agency's own name asked as a route ("UP Express") finds the agency.
+      const called = running.length || stopped.length ? [] : await data.agenciesCalled(r);
+      if (called.length) {
+        const calledCut = cutList(called, FIND_ROUTE_SHOWN);
+        return withoutCredit({ asked: { route: r }, result: MCP_ANSWER_NOTES.routeNameIsAgency(r, called.length), matches: calledCut.rows.map(a => ({ agency: a.name, region: a.region ?? null })), ...(calledCut.truncated ? { more: calledCut.leftOut } : {}), note: MCP_ANSWER_NOTES.findRoute });
+      }
       // One agency can have several routes of the name, running or on a break: then the question is which route, never which agency.
       const agencies = new Set([...running, ...stopped].map(x => x.agency)).size, several = running.length + stopped.length > 1 || !!running[0]?.routes;
       return withoutCredit({
-        asked: { route: r }, result: MCP_ANSWER_NOTES.routeNumberAgencies(name ?? (running.length ? numbered?.n : null) ?? number ?? r, running.length, name != null, stopped.length > 0, near) + (numbered?.others ? MCP_ANSWER_NOTES.routeNumberOthers(numbered.n, numbered.others) : ''),
+        asked: { route: r }, result: nickname ? MCP_ANSWER_NOTES.routeNickname(r, nickname.agency, nickname.number) : MCP_ANSWER_NOTES.routeNumberAgencies(name ?? (running.length ? numbered?.n : null) ?? number ?? r, running.length, name != null, stopped.length > 0, near) + (numbered?.others ? MCP_ANSWER_NOTES.routeNumberOthers(numbered.n, numbered.others) : ''),
         matches: cut.rows,
         ...(cut.truncated ? { more: cut.leftOut } : {}),
         ...(stopped.length ? { notRunningNow: stopped, notRunningNote: MCP_ANSWER_NOTES.notRunningNow } : {}),
@@ -232,6 +238,8 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const entries = groupAgencies(all);
     if (!q && !reg && !ctry) return allAgenciesAnswer(entries);
     const { operator, namedBy, matches, rankRows, tie, hitGroups } = await matchAgencies({ q, query, all, entries, groupInPlace });
+    // CIV-5279: a stop and its city typed as the name ("Union Station, Toronto") lists the agencies near that stop.
+    if (!hitGroups.length && !reg && !ctry && (await data.stopInCity(String(query ?? '')))) return agenciesNearAnswer(String(query), km != null ? Number(km) : AGENCIES_NEAR_DEFAULT_KM);
     const resolved = tie.agencies;
     const earliest = (xs: Array<string | null>) => xs.filter((x): x is string => !!x).sort()[0] ?? null;
     // CIV-2081: when its schedule runs out (the earliest of a parent's feeds). #1905: no "schedule added" date: Atlas records
