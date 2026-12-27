@@ -19,7 +19,7 @@ export async function standardDirections(a: McpAgency, day: DayType, r: RouteSum
   const saysSomething = (ways: ReturnType<typeof directionWaits>) => ways.some(w => w.noWhole || w.misses.length || w.mainPart.length || w.noLonger != null);
   // CIV-7698: read again with an end as a place, not one stop. That only ever counts more trips, so a route with nothing to say needs no stops read,
   // unless a trip outside the hours could count: the first or last one inside them is then no longer the day's own first or last.
-  const couldEndLater = read.trips.some(x => x.short && (x.start < span.start || x.start > span.end));
+  const couldEndLater = read.trips.some(x => x.short && (x.start < span.start || x.start >= span.end));
   if (!couldEndLater && !saysSomething(directionWaits(read.trips, span, every, together))) return out;
   const stops = await data.stopsOf(a).catch(() => []), stopById = new Map(stops.map(s => [s.id, s] as const));
   for (const s of stops) if (s.parent && !stopById.has(s.parent)) stopById.set(s.parent, s);

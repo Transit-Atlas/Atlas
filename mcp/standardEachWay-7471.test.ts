@@ -58,13 +58,18 @@ describe('which trips run the whole route', () => {
     expect(new Set(day.map(x => x.between)).size).toBe(1);
     expect(wholeRouteTrips(day).whole.length).toBe(14);
   });
-  it('counts a trip that takes a shorter path between a branch\'s two ends, where most trips there are the branch (Champaign 50)', () => {
-    const branch = [0, 1, 2, 150, 151, ...run(5, 24)], direct = [0, 1, 2, ...run(7, 24)], main = every(30, 300, 700).map((t): Trip => [0, run(0, 40), t]);
-    const read = (branches: number, directs: number) => {
-      const { index } = splitTimetable(timetable([...main, ...every(30, 310, 310 + 30 * (branches - 1)).map((t): Trip => [0, branch, t]), ...every(30, 320, 320 + 30 * (directs - 1)).map((t): Trip => [0, direct, t])]));
-      return wholeRouteTrips(withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, id => ({ name: id, lat: 43, lon: -79 }))).branches.length;
+  it('never counts a trip that turns back early between a branch\'s two ends, however many trips the branch has (Champaign 50, Saturday 11:24 PM)', () => {
+    const branch = [0, 1, 2, 150, 151, ...run(5, 24)], early = run(0, 24), main = every(30, 300, 700).map((t): Trip => [0, run(0, 40), t]);
+    const { index } = splitTimetable(timetable([...main, ...every(30, 310, 460).map((t): Trip => [0, branch, t]), [0, early, 705] as Trip]));
+    expect(wholeRouteTrips(withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, id => ({ name: id, lat: 43, lon: -79 }))).branches.length).toBe(6);
+  });
+  it('counts a trip to a branch\'s other stop only where most trips there are the branch (Bee-Line 6 has 2 of 10)', () => {
+    const branch = [...run(0, 19), 150], other = run(0, 20), main = every(30, 300, 700).map((t): Trip => [0, run(0, 40), t]);
+    const read = (branches: number, others: number) => {
+      const { index } = splitTimetable(timetable([...main, ...every(30, 310, 310 + 30 * (branches - 1)).map((t): Trip => [0, branch, t]), ...every(30, 320, 320 + 30 * (others - 1)).map((t): Trip => [0, other, t])]));
+      return wholeRouteTrips(withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, id => ({ name: id === 'p20' || id === 'p150' ? 'Transit Center' : id, lat: 43, lon: -79 }))).branches.length;
     };
-    expect([read(6, 1), read(1, 6), read(3, 3)]).toEqual([7, 1, 3]);
+    expect([read(6, 1), read(2, 8), read(3, 3)]).toEqual([7, 2, 3]);
   });
   it('takes the longer trips as the whole route once 1 in 4 run them (TTC 112)', () => {
     expect(lengths([...every(10, 300, 590).map((t): Trip => [0, run(0, 35), t]), ...every(10, 600, 690).map((t): Trip => [0, run(0, 63), t])])).toEqual([10, null]);
@@ -194,10 +199,12 @@ describe('route_standards', () => {
     const trips: Trip[] = [...back, ...every(10, 297, 1117).map((t): Trip => [0, run(0, 40), t]), ...every(20, 305, 1105).map((t): Trip => [0, [...run(0, 20), 90], t]), [0, [...run(0, 20), ...run(91, 97)], 600]];
     index = split(trips);
     expect(counts(await ask())).toEqual([1, 1, 0, 0]);
-    index = split([...trips, [0, [...run(0, 3), ...run(8, 20), 91], 1160]]);
-    const r = await ask();
-    expect(counts(r)).toEqual([1, 0, 0, 1]);
-    expect(r.failingRoutes[0].why[0]).toMatch(/^Last wait.*: 23 min /);
+    for (const leaves of [1140, 1160]) {
+      index = split([...trips, [0, [...run(0, 3), ...run(8, 20), 91], leaves]]);
+      const r = await ask();
+      expect(counts(r), `leaving at ${leaves}`).toEqual([1, 0, 0, 1]);
+      expect(r.failingRoutes[0].why[0]).toMatch(/^Last wait.*: 23 min /);
+    }
   });
   it('misses, and says why, where one way runs only shorter trips in the hours (SFMTA 5)', async () => {
     index = split([...back, ...[...every(10, 300, 410), ...every(10, 1150, 1500)].map((t): Trip => [0, run(0, 40), t]), ...every(10, 420, 1130).map((t): Trip => [0, run(0, 15), t])]);

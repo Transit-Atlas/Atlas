@@ -266,9 +266,10 @@ export function withPlaces(trips: readonly RouteDayTrip[], ends: NonNullable<Tim
  * CIV-7471 (Strategy, 2026-12-26 and 27): which of one direction's trips on a day run the whole route, for a route standard check. The rare
  * long trips are left out first (WHOLE_ROUTE_TRIP_SHARE); the longest trip left is the whole route. A trip runs it when it makes
  * SHORT_TURN_LEN_RATIO of that trip's stops, or runs between the same two ends as one that does (TransLink 412), or is a branch.
- * CIV-7698: a trip between the same two places (withPlaces) as one of those counts with it, where most trips between them are whole trips or a branch and
- * it makes about as many stops. Where most turn back early there (SEPTA 22 at Willow Grove: 21 of 25) one longer trip doesn't make the rest a branch, and
- * a trip that sets off partway round a loop, from a stop named as the last one (Edmonton 722), is still short.
+ * CIV-7698: a trip that uses another stop at the same two places (withPlaces) as whole trips, or as a branch, counts with them where they are most of the
+ * trips between those places and it makes about as many stops. A trip that turns back early never counts because an odd trip, or another path, there has a
+ * stop of its own (SEPTA 22 at Willow Grove; Champaign 50's last two on Saturdays run 19 of 83 stops, between a night branch's ends), nor does one that
+ * sets off partway round a loop, from a stop named as the last one (Edmonton 722).
  * `longer`: where enough trips go further than that to matter (LONGER_TRIP_SHARE), the ones that run that longer route; else null.
  */
 export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 'short' | 'between'>>(trips: readonly T[]): { whole: T[]; longer: T[] | null; branches: T[] } {
@@ -277,7 +278,7 @@ export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 
   const atSamePlaces = (group: readonly T[]) => (x: T) => {
     if (x.between == null) return false;
     const like = group.filter(y => y.between === x.between), all = trips.filter(y => y.between === x.between);
-    return like.length > all.length / 2 && like.some(y => x.stops >= y.stops * SHORT_TURN_LEN_RATIO);
+    return like.length > all.length / 2 && like.some(y => y.ends !== x.ends && x.stops >= y.stops * SHORT_TURN_LEN_RATIO);
   };
   const runs = (length: number) => {
     const enough = (x: T) => x.stops >= length * SHORT_TURN_LEN_RATIO, full = trips.filter(enough), ends = new Set(full.map(x => x.ends)), beside = atSamePlaces(full);
