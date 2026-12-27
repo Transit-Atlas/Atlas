@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import type { GtfsStopTime } from '../../types/gtfs';
 import { parseGtfsZip } from '../parseGtfs';
 import { processGtfsBuffer } from '../process-core';
+import { buildStopRoutes } from '../../shared/stopRoutes';
 import { stationCallsBySign } from '../stationCallBySign';
 import { orderTripStops } from '../tripStopOrder';
 
@@ -99,6 +100,8 @@ describe('real files that list trips out of order (CIV-7670)', () => {
       const { geojson } = await processGtfsBuffer(await feed('ycat-5-out-of-order'), undefined, { slug: 'ycat', referenceDate: '20261118' });
       const row = (JSON.parse(geojson).features as { properties: Record<string, unknown> }[]).map(f => f.properties).find(p => p.stopId == null && p.day === 'Weekday')!;
       expect((row.stopPeriodEdges as Record<string, Record<string, number[]>>)['509'].amPeak).toEqual([478, 478, 1]);
+      const cards = buildStopRoutes({ siblingIdsByAgency: { ycat: new Set(['509']) }, routesByAgency: { ycat: new Set([row.routeId as string]) }, layers: { ycat: JSON.parse(geojson) }, day: 'Weekday', period: 'amPeak' } as never);
+      expect(cards.flatMap(r => r.branches).map(b => b.periodText ?? b.tripsText?.replace(/\u2060/g, '').replace(/\s/g, ' '))).toEqual(['1 trip from 7–8 AM']);
     } finally { delete process.env.ATLAS_BRANCH_READINGS; }
   }, 60_000);
 
