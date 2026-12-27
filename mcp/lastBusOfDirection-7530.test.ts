@@ -60,10 +60,11 @@ describe("a direction's last bus", () => {
 /** CTA 6's row (its direction, stop and last), with a timetable of these trips: sign, start, time at the row's stop (null where it doesn't call), and whether it ends there. */
 describe('the last bus people can board, and the later ones from other stops', () => {
   const { dirId, stop, last } = lastsOfDirections(rows.cta6)[0];
-  const lateLine = async (trips: Array<[sign: string, start: number, at: number | null, ends?: true]>) => {
+  const lateLine = async (trips: Array<[sign: string, start: number, at: number | null, ends?: true, more?: { again?: number; dropOnly?: true }]>) => {
     const signs = [...new Set(trips.map(t => t[0]))];
     const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Start', stop, 'End'], routes: [['6', '6']], headsigns: signs, tripDirections: trips.map(() => dirId),
-      trips: trips.map(([sign, start, at, ends]) => [0, signs.indexOf(sign), 1, [0, start, start, ...(at == null ? [] : [1, at, at]), ...(ends ? [] : [2, (at ?? start) + 9, (at ?? start) + 9])]]) as Timetable['trips'] };
+      trips: trips.map(([sign, start, at, ends, more]) => [0, signs.indexOf(sign), 1, [0, start, start, ...(at == null ? [] : [1, at, at]), ...(more?.again ? [0, more.again - 9, more.again - 9, 1, more.again, more.again] : []), ...(ends ? [] : [2, (more?.again ?? at ?? start) + 9, (more?.again ?? at ?? start) + 9])]]) as Timetable['trips'],
+      noPickup: trips.flatMap((t, i) => (t[4]?.dropOnly ? [i, 1] : [])) };
     const { index, shards } = splitTimetable(t);
     data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
     const buses = await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses');
@@ -79,6 +80,16 @@ describe('the last bus people can board, and the later ones from other stops', (
     expect(await lateLine([['Far End', last - 30, last], ['Far End', last + 5, last + 20]])).not.toContain('Other buses');
     // The line's own last bus, further along its route, is not a later one.
     expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 15, null]])).toMatch(/toward Garage; the last leaves at 1:45 AM\.$/);
+  });
+  it('reads each of a trip\'s calls at a stop its loop passes twice', async () => {
+    expect(await lateLine([['Loop', last - 65, last - 60, undefined, { again: last }], ['Garage', last + 15, null]])).toMatch(/to 1:30 AM;.*toward Garage; the last leaves at 1:45 AM\.$/);
+  });
+  it('counts a later bus the file writes as the next morning\'s (1:45 AM as 1:45), but not one after a wait of over 90 minutes', async () => {
+    expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 15 - 1440, null]])).toMatch(/toward Garage; the last leaves at 1:45 AM\.$/);
+    expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 95 - 1440, null]])).not.toContain('Other buses');
+  });
+  it('a trip that only lets people off at the stop is one of the later buses', async () => {
+    expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 5, last + 20, undefined, { dropOnly: true }]])).toMatch(/toward Garage; the last leaves at 1:35 AM\.$/);
   });
   it('reads a night written as two days through to its last bus: TTC 352 to Sunnybrook, 28:25 and then 4:44 and 4:55', async () => {
     const at = lastsOfDirections(rows.cta9)[0];

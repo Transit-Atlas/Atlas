@@ -643,6 +643,13 @@ export function departuresFrom(index: TimetableIndex, visitsAt: (place: string) 
   return [...first.entries()].map(([trip, v]) => { const h = index.trips[trip][1]; return { start: v.dep, headsign: h >= 0 ? index.headsigns[h] : null, route: index.routes[index.trips[trip][0]]?.[1] ?? null, ...(index.tripDirections ? { direction: index.tripDirections[trip] } : {}), ...(visitEstimated(estimated, v) ? { estimated: true as const } : {}) }; }).sort((a, b) => a.start - b.start);
 }
 
+/** CIV-7530: every time people can board one of the routes' trips at a place that day: each of a trip's calls there, as a loop can call twice (departuresFrom gives its first). */
+export function boardingsAt(index: TimetableIndex, visits: readonly number[] | undefined, day: DayType, routeIds: ReadonlySet<string>): Array<{ trip: number; at: number; direction?: number }> {
+  const closed = noPickupOf(index);
+  return [...visitsOf(visits)].filter(v => { const t = index.trips[v.trip]; return t && (t[2] & DAY_BIT[day]) !== 0 && v.pos < t[3] - 1 && routeIds.has(index.routes[t[0]]?.[0] ?? '') && !closed?.get(v.trip)?.has(v.pos); })
+    .map(v => ({ trip: v.trip, at: v.dep, ...(index.tripDirections ? { direction: index.tripDirections[v.trip] } : {}) }));
+}
+
 /**
  * CIV-4433: every arrival at the places on the day type, departuresFrom's twin for transfer_waits: each trip's first visit
  * there that has an earlier stop to come from (a trip starting here brings no one). With `routeIds`, only those routes.
