@@ -15,7 +15,7 @@ import { routeCardDirectionOrder } from './routeCardRoute';
 import { sharedShownFigure } from './routeCardRowHelpers';
 import type { CardGroup, CardRow, CardRowDisplay, CardSharedFigure, CardSharedRow, RouteCardModel, RouteCardModelInput } from './routeCardRowTypes';
 import { ownTripsWords } from './routeCardRowValue';
-import { otherPlaceWords, ownBusWords } from './routeCardSetOffRows';
+import { otherPlaceWords, ownBusWords, setOffRowsOf } from './routeCardSetOffRows';
 import { rowStretchHourValue } from './rowTrips';
 import { branchDisplayHourHeadway } from './routeFacts';
 import { dirIdNum, mainStretchHour } from './routeCardTrunk';
@@ -282,6 +282,10 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     return !row.borrowedFeature && !runsPartOfItsStretch(row.feature, periodKeyForHour(hour) as PeriodKey) && figure != null
       && !value.isLimited && value.headwayLabel == null && value.headway === figure;
   };
+  // The rows are read only where some bus sets off and none passes the card's stop, since each part's card costs a build.
+  const { directions } = route.inFeedOrder ?? route;
+  const setsOffIn = (row: CardRow, part: PeriodKey) => !row.night && setOffRowsOf(Number(row.dirId ?? 0), directions, input.agencyFeatures, part, input.routeShortName).some(r => nameOf(r.feature) === nameOf(row.feature))
+    && !!sameRow(cardIn(part), row, rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature)).length === 1)?.setOff;
   const hovered = (row: CardRow): CardRow => {
     if (row.night) return row;
     // A borrowed feature's hours are the main line's, never this row's.
@@ -293,20 +297,31 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     });
     // CIV-7056: a direction with no destination reads each hour as the card of that hour's part of the day does, so opening another part never
     // changes an hour's words (Strategy, 2026-12-26; MiWay 103 eastbound, Saturday 1 PM: "every 24" from midday, "every 25" from late).
-    const unnamed = !row.label;
-    if (!unnamed && !held.length && CHART_PERIODS.every(own)) return row;
+    // CIV-7057: so does a row for buses that only set off, whose own words are for the chosen part alone (Metro 1 to MI, weekday 3 PM: "every 15"
+    // from midday, "every 20 min until 5:55 PM, then every 30 min" from late).
+    const followsParts = !row.label || !!row.setOff || !!row.edgeAdded;
+    // The same from the other side: in a part of the day whose card counts this row's buses as they set off, the hour says that count (Santa Cruz 2 to
+    // Watsonville, Sunday 8 AM: "3 trips from 8-9 AM", not "every 20").
+    const setOffParts = followsParts ? [] : CHART_PERIODS.filter(part => part !== period && setsOffIn(row, part));
+    if (!followsParts && !setOffParts.length && !held.length && CHART_PERIODS.every(own)) return row;
     const atRest = row.display(null);
-    const reads = (hour: number) => own(periodKeyForHour(hour) as PeriodKey) && hourFigure(row.feature, hour) != null && !held.includes(hour);
+    const reads = (hour: number) => !setOffParts.includes(periodKeyForHour(hour) as PeriodKey) && own(periodKeyForHour(hour) as PeriodKey) && hourFigure(row.feature, hour) != null && !held.includes(hour);
     const onCard = rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature));
     const samePlace = onCard.length ? onCard : [row]; // a line that stands for its row
-    const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && (unnamed || !reads(hour))));
-    const sames = new Map<PeriodKey, CardRow>();
+    const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && (followsParts || !reads(hour))));
+    const sames = new Map<PeriodKey, CardRow>(!followsParts ? [] : parts.filter(part => part !== period).flatMap(part => {
+      const same = sameRow(cardIn(part), row, samePlace.length === 1);
+      return same ? [[part, same] as const] : [];
+    }));
+    // CIV-7057: a part of the day with no such row is counted from the row as another part's card has it, so both give the same count (Riverside 15,
+    // Sunday 8 PM: "1 trip from 8-9 PM").
+    const usual = !row.setOff && !row.edgeAdded ? undefined : [...sames].find(([, same]) => !same.setOff && !same.edgeAdded);
+    const counted = usual ? { row: usual[1], samePlace: rowsToward(cardIn(usual[0]), row).filter(r => nameOf(r.feature) === nameOf(row.feature)) } : { row, samePlace };
     const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
       if (part === period) return [part, atRest];
-      const same = sameRow(cardIn(part), row, samePlace.length === 1);
-      if (same && unnamed) sames.set(part, same);
+      const same = sames.get(part) ?? sameRow(cardIn(part), row, samePlace.length === 1);
       const there = same?.display(null) ?? namedLine(cardIn(part), row)
-        ?? keptRow(row, part, card.noRegularLabel, { words: tripsWords(route, row, part, card.noRegularLabel, samePlace, input) }).display(null);
+        ?? keptRow(row, part, card.noRegularLabel, { words: tripsWords(route, counted.row, part, card.noRegularLabel, counted.samePlace, input) }).display(null);
       // A row with no name leaves the card where it has no figure (displayH), which would move the rows under it.
       return [part, { ...there, value: { ...there.value, displayH: there.value.displayH ?? atRest.value.displayH } }];
     }));
@@ -315,7 +330,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       display: hour => {
         if (hour == null) return atRest;
         // An hour before 6 AM is in no card's part of the day: the first card that gives it a figure says it (MiWay 109 eastbound, weekday 5 AM).
-        const part = periodKeyForHour(hour) as PeriodKey, there = sames.get(part) ?? [...sames.values()].find(same => readsHour(same, hour));
+        const part = periodKeyForHour(hour) as PeriodKey, there = sames.get(part) ?? (row.setOff && part === period ? undefined : [...sames.values()].find(same => readsHour(same, hour)));
         if (there ? readsHour(there, hour) : reads(hour)) return (there ?? row).display(hour);
         return readings.get(part) ?? atRest;
       },

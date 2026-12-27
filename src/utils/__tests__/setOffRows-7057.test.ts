@@ -60,6 +60,18 @@ describe('a direction whose buses miss the card’s stop has its row (CIV-7057)'
     expect(groups.flatMap(g => g.rows.map(row => row.display(hour).limitedLabel?.replace(/[\u00a0\u202f]/g, ' ').replace(/\u2060/g, '')))).toEqual(expected);
   });
 
+  // Strategy, 2026-12-26 (CIV-7275): a hovered hour says the same whichever part of the day is open.
+  it.each(['santa-cruz-metro|2|Sunday', 'cats|3|Sunday', 'metrohouston|236|Weekday'] as const)('%s: every hour reads the same on each part’s card', key => {
+    const said = new Map<string, Set<string>>();
+    for (const period of ['amPeak', 'midday', 'pmPeak', 'evening', 'late'] as const) {
+      for (const g of card(key, period).groups) for (const row of g.rows) for (let hour = 6; hour < 26; hour++) {
+        const { value, limitedLabel } = row.display(hour), line = `${g.dirId} ${row.label} ${hour}`;
+        said.set(line, (said.get(line) ?? new Set()).add(String(limitedLabel ?? value.headwayLabel ?? value.edgeText ?? value.headway)));
+      }
+    }
+    expect([...said].filter(([, words]) => words.size > 1).map(([line, words]) => `${line}: ${[...words].join(' / ')}`)).toEqual([]);
+  });
+
   it('Beeline 45 Saturday 6-9 AM counts the bus that runs alone on its pattern too', () => {
     expect(lines('beeline|45|Saturday', 'amPeak', 1).join()).toContain('2 trips from 6–9 AM');
   });

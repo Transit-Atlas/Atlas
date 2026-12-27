@@ -206,10 +206,11 @@ export function otherPlaceWords(d: ShapeProperties, renamed: boolean, directions
  * hold fewer than a stop does, or `shared` with another row to the same place, the data can't say whose they are.
  */
 export function ownBusWords(d: ShapeProperties, direction: readonly ShapeProperties[], agencyFeatures: readonly GeoJSON.Feature[] | undefined, shared: boolean, period: PeriodKey, noNumberWord: string): string | null {
-  const lines = direction.filter(x => signOf(x) === signOf(d));
+  // Its own route's only: a card can hold another route's line to the same place (YRT 107 runs late to Pioneer Village Terminal, 107B doesn't).
+  const route = direction.filter(x => x.routeId === d.routeId), lines = route.filter(x => signOf(x) === signOf(d));
   const atStops = Math.max(0, ...lines.flatMap(x => (x.stopOrder ?? []).slice(0, -1).filter(stop => rowBoardsAt(x, stop)).map(stop => (x.stopOwnDepartures?.[stop]?.[period] ?? 0)
     + (x.stopLoneDepartures?.[stop] ?? []).filter(minute => !x.stopLoneInOwn?.[stop]?.includes(minute) && isHourInPeriod(Math.floor(minute / 60), period)).length)));
-  const running = (direction.find(x => x.tripStarts?.patterns)?.tripStarts?.patterns ?? [])
+  const running = (route.find(x => x.tripStarts?.patterns)?.tripStarts?.patterns ?? [])
     .map(p => ({ to: p.t, starts: Object.entries(p.n ?? {}).filter(([hour, n]) => n > 0 && isHourInPeriod(Number(hour), period)) })).filter(p => p.starts.length > 0);
   const count = (patterns: typeof running) => totalDepartures(patterns.flatMap(p => p.starts).map(([, n]) => n));
   const own = running.filter(p => sameName(p.to, d.headsign ?? ''));

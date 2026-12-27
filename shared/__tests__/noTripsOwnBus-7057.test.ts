@@ -19,6 +19,10 @@ describe('CIV-7057: a row with a bus of its own never says "No trips"', () => {
   it('counts a trip that runs alone on its pattern', () => {
     expect(said([row({ stopLoneDepartures: { b: [330] } } as Partial<ShapeProperties>)])).toBe('Irregular');
   });
+  it('counts its own route only: 107B has none where the 107 runs to the same place (YRT, weekday late)', () => {
+    const other = row({ routeId: '107', stopOwnDepartures: { a: { overnight: 5 } } } as Partial<ShapeProperties>);
+    expect(ownBusWords(row({ routeId: '10702' }), [row({ routeId: '10702' }), other], stops, false, 'overnight', 'Irregular')).toBeNull();
+  });
   it('has no words where no bus leaves: none in the period, one that only arrives, or one going elsewhere', () => {
     expect(said([row({ stopOwnDepartures: { a: { midday: 4 } } } as Partial<ShapeProperties>)])).toBeNull();
     expect(said([row({ stopOwnDepartures: { c: { overnight: 1 } } } as Partial<ShapeProperties>)])).toBeNull();
