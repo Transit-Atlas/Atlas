@@ -113,7 +113,7 @@ const headsignKey = (h: string | null | undefined) => (h ?? '').trim().toLowerCa
 
 /** A route's direction for each destination its rows carry on the day (CIV-5267): the route's own directionId, by the row's headsign. */
 async function directionsByHeadsign(a: Awaited<ReturnType<typeof needAgency>>, day: ReturnType<typeof data.parseDay>, routeName: string): Promise<Map<string, { dir: string; name: string }>> {
-  const r = data.findRoute(await data.routeList(a, day), routeName);
+  const r = await data.findRouteOn(a, routeName, day);
   if (!r) return new Map();
   const rows = (await data.routeWithRows(a, day, r)).rows as unknown as Array<{ directionId?: number | string; headsign?: string | null }>;
   return new Map(rows.filter(x => x.headsign && x.directionId != null).map(x => [headsignKey(x.headsign), { dir: String(x.directionId), name: x.headsign!.trim() }]));

@@ -224,3 +224,41 @@ describe('service patterns for the full-day charts (CIV-3754)', () => {
     expect(patternsOf(trips).size).toBe(0);
   });
 });
+
+describe('trips joined on some days only (CIV-7637, the TTC 52)', () => {
+  // Monday to Wednesday run a joined trip from the airport's first terminal; Thursday's trips, one more than usual and later at night,
+  // are left as published, as the weekend's are, so they start at the second.
+  const joinedLine = ['t1', 't3', ...line], cutLine = ['t3', ...line], branch = ['w', ...line];
+  const hours = [480, 495, 510, 1200];
+  const built = (joined: boolean) => {
+    const day = (service: string, stops: string[], shape: string, starts: number[]): Trip[] => [
+      ...starts.map((start, i) => ({ id: `${service}-${i}`, service, start, stops, shape, minutes: 60 })),
+      ...[485, 500].map((start, i) => ({ id: `${service}-w${i}`, service, start, stops: branch, shape: 'branch', minutes: 50 })),
+    ];
+    const gtfs = feed([...day('wk', joinedLine, 'cut1+cut2', hours), ...day('thu', cutLine, 'cut2', [...hours, 1500, 1510]), ...day('we', cutLine, 'cut2', hours)]);
+    gtfs.shapes = [{ id: 'cut1+cut2', points: [], ...(joined ? { joinedFrom: ['cut1', 'cut2'] } : {}) }, { id: 'cut2', points: [] }] as unknown as GtfsData['shapes'];
+    const active = new Map(ALL.map(d => [d, new Set([d === 'Thursday' ? 'thu' : d === 'Friday' ? 'none' : d.startsWith('S') ? 'we' : 'wk'])]));
+    const patterns = new Map<string, RunningTimePatterns>();
+    const times = computeRunningTimes(gtfs, new Map(gtfs.routes.map(r => [r.route_id, r])), active, new Map([['r1::0', new Set(['cut2', 'branch'])]]), patterns);
+    return { times, json: runningTimePatternsJson(patterns)! };
+  };
+  const trips = (p: { n?: Record<string, number> }) => Object.values(p.n ?? {}).reduce((a, b) => a + b, 0);
+
+  it('reads the usual weekday, not the one day left as published', () => {
+    const { times, json } = built(true);
+    const main = json['r1::0::Weekday'].p!.find(p => p.f !== 'w')!;
+    expect([main.f, trips(main)]).toEqual(['t1', 4]);
+    expect(main.n?.['25']).toBeUndefined();
+    expect(times.get('r1::0::Weekday')!.byHour['8']).toBe(60);
+  });
+
+  it('leaves the weekend on its own trips (only the branch colours may move, CIV-7691)', () => {
+    const saturday = (joined: boolean) => built(joined).json['r1::0::Saturday'].p!.map(p => ({ ...p, r: 0 }));
+    expect(saturday(true)).toEqual(saturday(false));
+    expect(saturday(true).map(p => p.f).sort()).toEqual(['t3', 'w']);
+  });
+
+  it('changes nothing where no trips were joined', () => {
+    expect(built(false).json['r1::0::Weekday'].p!.find(p => p.f !== 'w')!.f).toBe('t3');
+  });
+});

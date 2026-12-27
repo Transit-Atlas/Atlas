@@ -30,9 +30,9 @@ ok: true
    "combined": {
     "trips": 11,
     "departures": 11,
-    "every": "every 15–20 min",
-    "heldToRoute": "Purple Line",
-    "note": "The longest wait here is held to route Purple Line's own: read together, the routes' trips gave a longer wait than Purple Line alone, and adding trips can't make anyone wait longer.",
+    "every": "every 15–30 min",
+    "longestWaitMinutes": 30,
+    "longestWaitBetween": "6:17 AM and 6:47 AM",
     "first": "6:17 AM",
     "last": "8:48 AM"
    },
@@ -66,6 +66,8 @@ ok: true
     "trips": 42,
     "departures": 42,
     "every": "every 9–15 min",
+    "longestWaitMinutes": 15,
+    "longestWaitBetween": "9:03 AM and 9:18 AM",
     "first": "9 AM",
     "last": "2:48 PM"
    },
@@ -92,6 +94,8 @@ ok: true
     "trips": 28,
     "departures": 28,
     "every": "every 8–15 min",
+    "longestWaitMinutes": 15,
+    "longestWaitBetween": "3:03 PM and 3:18 PM",
     "first": "3 PM",
     "last": "6:48 PM"
    },
@@ -118,6 +122,8 @@ ok: true
     "trips": 12,
     "departures": 12,
     "every": "every 20 min",
+    "longestWaitMinutes": 30,
+    "longestWaitBetween": "8:47 PM and 9:17 PM",
     "first": "7:03 PM",
     "last": "10:47 PM"
    },
@@ -144,6 +150,8 @@ ok: true
     "trips": 3,
     "departures": 3,
     "every": "every 30 min until 12:17 AM",
+    "longestWaitMinutes": 30,
+    "longestWaitBetween": "11:17 PM and 11:47 PM",
     "first": "11:17 PM",
     "last": "12:17 AM"
    },
@@ -160,6 +168,6 @@ ok: true
  ],
  "leaveTogether": [],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
- "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a next trip or a trip before is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is, as the last or first in those hours: others can run outside them. Where one route stops earlier than another, say so; where several share the same time, say it once.",
+ "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a next trip or a trip before is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is, as the last or first in those hours: others can run outside them. Where one route stops earlier than another, say so; where several share the same time, say it once. The longest wait is between two trips, the second of which can be the first one after those hours.",
  "source": "Atlas's published schedule data for this agency."
 }
