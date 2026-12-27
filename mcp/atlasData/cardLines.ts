@@ -280,6 +280,7 @@ export interface DirectionSpan {
   /** CIV-7070: a bus from another stop that makes service earlier, or later, than first and last at `from`. */
   earlierElsewhere?: string;
   laterElsewhere?: string;
+  firstStartsEarlier?: string;
   /** CIV-6783: where first is the first full-route bus (Decatur 52), the shorter trips that leave before it. */
   shorterTripsFirst?: ShorterTrip[];
   /** CIV-6970: where first is itself a short trip (FullRouteFirsts.stuck), said with the first full-route bus. */

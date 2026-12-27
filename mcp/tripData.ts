@@ -453,7 +453,7 @@ export function branchStartsReader(slug: string, routeIds: readonly string[], da
     const placeText = (n: string | null) => n && feedPlaceName(n);
     const call = new Set((await read.visitsAt(stop)).map(v => v.trip)), others = own.filter(t => !call.has(t.i));
     const starts = [...new Set(others.map(t => t.from))].map(p => ({ p, n: others.filter(t => t.from === p).length })).sort((a, b) => b.n - a.n);
-    return { from, ...(others.length ? { startsNote: MCP_ANSWER_NOTES.branchStarts({ stop: feedPlaceName(from), leave: own.length - others.length, others: others.length, most: starts[0].n, at: placeText(read.placeName(starts[0].p)) }) } : {}) };
+    return { from, ...(others.length ? { startsNote: MCP_ANSWER_NOTES.branchStarts({ stop: feedPlaceName(from), leave: own.length - others.length, others: others.length, most: starts[0].n, at: placeText(read.placeName(starts[0].p)), tied: starts[1]?.n === starts[0].n }) } : {}) };
   };
 }
 

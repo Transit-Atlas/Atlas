@@ -86,6 +86,16 @@ describe('first and last timed at the main first stop', () => {
     const further = (start: number): Array<[string, number]> => [['X', start], ...run('A', start + 19)], span = await answer([further(365), ...usual, further(600), run('B', 700)]);
     expect(span).toMatchObject({ from: 'Stop A', first: serviceClock(384), last: serviceClock(619), laterElsewhere: MCP_ANSWER_NOTES.laterElsewhere('Stop B', serviceClock(700)) });
     expect(span.earlierElsewhere).toBeUndefined();
+    expect(span.firstStartsEarlier).toBe(`The ${serviceClock(384)} trip starts earlier on the line, at Stop X, at ${serviceClock(365)}.`);
+  });
+
+  it('says where the first trip set off only where it is the first here, beside an earlier trip from another stop', async () => {
+    const further = (start: number): Array<[string, number]> => [['X', start], ...run('A', start + 19)];
+    const both = await answer([further(365), ...usual, [['Y', 350], ['C', 380], ['D', 390]]]);
+    expect(both).toMatchObject({ firstStartsEarlier: expect.stringContaining('at Stop X, at'), earlierElsewhere: MCP_ANSWER_NOTES.earlierElsewhere('Stop Y', serviceClock(350)) });
+    // Not for a later trip from further back, nor where another starts here at the same minute.
+    expect((await answer([...usual, further(450)])).firstStartsEarlier).toBeUndefined();
+    expect((await answer([...usual, further(401)])).firstStartsEarlier).toBeUndefined();
   });
 
   it('a full-route first bus keeps the shorter ones before it out only where it leaves the stop named (Pierce Transit 212, Saturday)', async () => {
@@ -164,7 +174,8 @@ describe('a branch names one stop its trips start at, and how many leave it (OC 
   });
   it('where the others start at several, gives the one most of them use (OC Transpo 1)', async () => {
     expect((await branches([...usual, ...from('X', 600, 620), ...from('Y', 640)], 6))[0].startsNote).toBe('3 of them leave Stop A; most of the others start at Stop X.');
-    expect((await branches([...usual, ...from('X', 600), ...from('Y', 640)], 5))[0].startsNote).toBe('3 of them leave Stop A; the others start at several stops, most often Stop X.');
+    expect((await branches([...usual, run('A', 660), run('A', 720), ...from('X', 600, 610), ...from('Y', 640), ...from('B', 650)], 9))[0].startsNote).toBe('5 of them leave Stop A; the others start at several stops, most often Stop X.');
+    expect((await branches([...usual, ...from('X', 600), ...from('Y', 640)], 5))[0].startsNote).toBe('3 of them leave Stop A; the others start at several stops.');
   });
   it('names the stop most start at even where most trips never leave it', async () => {
     expect((await branches([...usual, ...from('X', 600, 620), ...from('Y', 640, 660)], 7))[0]).toMatchObject({ from: 'Stop A', startsNote: expect.stringMatching(/^3 of them leave Stop A/) });

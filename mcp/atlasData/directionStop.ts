@@ -69,8 +69,11 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   const sentence = (trip: OriginTrip, words: (stop: string, time: string) => string) => { const at = nameOf(trip.from); return at ? words(at, serviceClock(leaves(trip))) : null; };
   const before = span.first != null && earlier.length ? sentence(earliest(earlier), MCP_ANSWER_NOTES.earlierElsewhere) : null;
   const after = span.last != null && later.length ? sentence(latest(later), MCP_ANSWER_NOTES.laterElsewhere) : null;
+  // The first trip here may have set off further back (OC Transpo 35: 6:24 AM at Place d'Orléans, from another stop at 6:12). Not where one also starts here at that minute.
+  const firstTrips = own.filter(t => serviceClock(t.at.get(stop)!.dep) === serviceClock(first)), origin = span.first == null || !firstTrips.length || firstTrips.some(t => t.from === stop) ? null : earliest(firstTrips);
+  const originName = origin && nameOf(origin.from), started = origin && originName && originName !== name ? MCP_ANSWER_NOTES.firstStartsEarlier(serviceClock(first), originName, serviceClock(leaves(origin))) : null;
   const { origins: _origins, ...rest } = pastShorter(span, first);
-  return withTimes({ ...rest, from: name, ...(before ? { earlierElsewhere: before } : {}), ...(after ? { laterElsewhere: after } : {}) }, serviceClock(first), serviceClock(last), span);
+  return withTimes({ ...rest, from: name, ...(started ? { firstStartsEarlier: started } : {}), ...(before ? { earlierElsewhere: before } : {}), ...(after ? { laterElsewhere: after } : {}) }, serviceClock(first), serviceClock(last), span);
 }
 
 /** A shorter trip is one before the first given, never that first itself. */
