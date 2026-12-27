@@ -93,6 +93,15 @@ describe('real files that list trips out of order (CIV-7670)', () => {
     expect(await build(false)).toEqual(await build(true));
   }, 60_000);
 
+  it("keeps Yuma's 5 its one bus at stop 509 from 7 to 8 AM, where the row is measured", async () => {
+    process.env.ATLAS_BRANCH_READINGS = '1';
+    try {
+      const { geojson } = await processGtfsBuffer(await feed('ycat-5-out-of-order'), undefined, { slug: 'ycat', referenceDate: '20261118' });
+      const row = (JSON.parse(geojson).features as { properties: Record<string, unknown> }[]).map(f => f.properties).find(p => p.stopId == null && p.day === 'Weekday')!;
+      expect((row.stopPeriodEdges as Record<string, Record<string, number[]>>)['509'].amPeak).toEqual([478, 478, 1]);
+    } finally { delete process.env.ATLAS_BRANCH_READINGS; }
+  }, 60_000);
+
   it('keeps both Midway lines at every 8 minutes', async () => {
     const { geojson } = await processGtfsBuffer(await feed('cta-orange-midway'), undefined, { slug: 'cta', referenceDate: '20261118' });
     const at = (JSON.parse(geojson).features as { properties: Record<string, unknown> }[]).map(f => f.properties)
