@@ -58,7 +58,7 @@ function readAgency(code: Code, text: string): { lines: LineReading[]; cards: Ca
     const shows = (dir: number) => groups.some(g => Number(g.dirId) === dir && g.hasVisibleRows && (g.rows.length > 0 || g.shared != null || g.spanRows.length > 0));
     cards.push({ route: key, period, lines: code.cardLinesFor({ rows }, period).map((d: { lines: Array<{ label: string; value: string }> }) => d.lines.map(l => `${l.label}: ${l.value}`).join(' / ')).join(' || '),
       saysNoTrips: groups.filter(g => !g.hasVisibleRows && ran(g.dirId) > 0).length,
-      leftOut: groups.length > 0 && !model.collapseGroups ? dirs.filter(d => ran(d) > 0 && !shows(d)).map(d => `${d}:${ran(d)}`) : [] });
+      leftOut: groups.length > 0 ? dirs.filter(d => ran(d) > 0 && !shows(d)).map(d => `${d}:${ran(d)}`) : [] });
   }
   return { lines, cards };
 }

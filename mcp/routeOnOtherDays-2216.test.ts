@@ -9,7 +9,7 @@ const galveston = { slug: 'galveston', name: 'Island Transit (Galveston)', regio
 const byDay: Record<string, string[]> = { Weekday: ['1'], Saturday: ['Downtown'], Sunday: ['Downtown'] };
 const storeOn = (referenceDate: string) => ({
   catalog: async () => [galveston], available: async () => new Set(['galveston']), meta: async () => new Map(),
-  summaries: async (_slug: string, day: string) => byDay[day].map(n => ({ key: n, name: n, shortName: n, longName: null, mode: 'Bus' })),
+  summaries: async (_slug: string, day: string) => byDay[day].map(n => ({ key: n, name: n, shortName: n, longName: null, mode: 'Bus', routeIds: [n] })),
   timetableIndex: async () => ({ referenceDate }),
 }) as unknown as AtlasStore;
 const note = (route: string, day: 'Weekday' | 'Saturday') => data.routeNotFoundNote(galveston as never, route, day, '2027-12-31');
