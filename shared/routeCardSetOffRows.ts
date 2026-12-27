@@ -74,7 +74,7 @@ export const NO_BUS_ROWS: NamedRows = new Set([
   'njt::163S::Weekday::late::0', 'santa-cruz-metro::2N::Sunday::amPeak::0', 'victoria::70X::Saturday::amPeak::1', 'victoria::70X::Sunday::amPeak::1',
 ]);
 /** Directions whose wait names a start later than their first bus (Strategy, December 25, 2026), so they keep "Irregular"; CIV-7477 deletes these. NJ Transit 133's one row is two branches, and MWRTA RT302's leaves at 3:20, 4:45, 5:30 and 6:20. */
-const LATE_START_ROWS: NamedRows = new Set(['njt::133::Weekday::pmPeak::1', 'mwrta::RT302::Weekday::pmPeak::0']);
+export const LATE_START_ROWS: NamedRows = new Set(['njt::133::Weekday::pmPeak::1', 'mwrta::RT302::Weekday::pmPeak::0']);
 const isNamedRow = (rows: NamedRows, d: ShapeProperties, period: TimePeriod): boolean => {
   const key = `${d.agencySlug}::${d.routeShortName ?? ''}::${d.day}::${period}::${Number(d.directionId ?? 0)}`;
   return rows.has(key) || rows.has(`${key}::${signOf(d)}`);
