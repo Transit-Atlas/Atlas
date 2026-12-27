@@ -13,8 +13,8 @@ import { isStartingLegRow, routeCardRowValue, startingLegStopOrder, mapGivesNoVa
 import { ownDeparturesInPeriod, rowHasNoOwnTrips, rowShowsNothing } from './ownDepartures';
 import { dirIdNum, mainStretchHover, oneRowMainStretchHeadway, routePartMeetsFilter, sharedStopIdsForBranches, sharedStretchUnevenLow, sparklineSourceDirections, stretchSharedGap } from './routeCardTrunk';
 import { sharedStretchStopsTop } from './sharedStretchStops';
-import { directionStretch, rowStretch } from './measuringStop';
-import { departuresInPeriodClockHours } from './routeRuns';
+import { directionStretch, rowOwnStop, rowStretch } from './measuringStop';
+import { departuresInPeriodClockHours, ownTripsInPeriod } from './routeRuns';
 import { countsArrivals, stretchStopOnlyDropsOff, stretchTripCount } from './stretchTripCount';
 import { shouldShowDirectionSections } from './routeCardDirectionLayout';
 import { originOnlyLabel, rowLabelWithOrigin } from './rowOriginLabel';
@@ -37,7 +37,7 @@ import { totalDepartures } from './combinedService';
 import { rowsRunWholeStretch } from './tripsLeftOut';
 import { fewOwnTripsWords, keptRowTrips, ownTripsOfFilledRow, tripsByHourWords, tripsInHours, type TripWords } from './keptRowWords';
 import { routePartwayEdge } from './partwayEdge';
-import { directionRunsIn, directionsWithOwnLine, ownTripsIn } from './routeCardEmptyCard';
+import { directionRunsIn, directionsWithOwnLine } from './routeCardEmptyCard';
 import { borrowedRowFixes, type BorrowedRowFix } from './borrowedRowNumbers';
 import { type SharedStretchReading } from './hourChartModel';
 import { rowNightGrade } from './nightService';
@@ -232,10 +232,10 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     const renamed: CardRow = { ...row, ...(starts ? {} : { borrowedFeature: true as const }), feature, line: d, label, originOnly: origin ? { label: origin, destination: places } : undefined, hover: hover && row.hover?.mapLine ? { ...hover, mapLine: { headsign: first.headsign ?? '', routeVariant: first.routeVariant ?? '' } } : hover };
     // With no number of its own, a row for 1 to 3 buses says their trips, as any row does (CIV-6775): every bus at the stop it reads, since none there is its
     // own and so few buses are never split between places it names and places it leaves out (placesServed).
-    const stretch = rowStretch(d) as { refStop?: string | null; departuresByHour?: Record<string, number> } | null, resting = row.display(null).value;
-    const atStop = stretch?.refStop == null || !stretch.departuresByHour || starts || !resting.rowNoRegular || resting.headwayLabel != null ? 0
+    const stretch = rowStretch(d) as { departuresByHour?: Record<string, number> } | null, stop = rowOwnStop(d), resting = row.display(null).value;
+    const atStop = stop == null || !stretch?.departuresByHour || starts || !resting.rowNoRegular || resting.headwayLabel != null ? 0
       : departuresInPeriodClockHours([{ departuresByHour: stretch.departuresByHour }], period as PeriodKey) ?? 0;
-    const few = atStop > 0 ? fewOwnTripsWords({ ...d, stopOwnDepartures: { [stretch!.refStop!]: { [period]: atStop } } }, period) : undefined;
+    const few = atStop > 0 ? fewOwnTripsWords({ ...d, stopOwnDepartures: { [stop!]: { [period]: atStop } } }, period) : undefined;
     return [few ? keptRow(renamed, period, noRegularLabel, few) : renamed];
   };
 
@@ -635,9 +635,9 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
     // CIV-7056: the one direction kept on such a card has no heading to say which way it goes, so its line names its destination (CATS 3).
     // The same beside a direction added for the buses that set off, so it still says where it goes (CATS 3, Sunday 6-9 AM: "to Inbound").
     const lone = (oneKept || directionGroups.some(o => o.dirId !== g.dirId && settingOff(o).length > 0)) && g.shared && g.rows.length === 0 && g.spanRows.length === 0 ? runningRowsOf(g.source, directions, period) : [];
-    if (lone.length === 1 && lone[0].headsign) return { ...g, shared: { ...g.shared!, label: destinationLabel(g.source, lone[0], gi) } };
-    if (!tripsRow && g.hasVisibleRows) return g;
     const fillIn = (realTier: ShapeProperties[], mendBorrowed = true) => buildGroup({ ...g.source, realTier, span: [] }, gi, false, mendBorrowed).rows;
+    if (lone.length === 1 && lone[0].headsign) return { ...g, shared: { ...g.shared!, label: destinationLabel(g.source, lone[0], gi), standsFor: fillIn(lone)[0] } };
+    if (!tripsRow && g.hasVisibleRows) return g;
     const filled = (rows: CardRow[]): CardGroup => ({ ...g, shared: null, onlySharedPasses: false, rows, spanRows: [], hasVisibleRows: true, filledIn: true });
     const main = tripsRow ? null : stretchReadRowOf(g.source, directions, period);
     const read = main ? fillIn([main]).filter(row => !rowShowsNothing(row.display(null).value)) : [];
@@ -656,7 +656,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
   const noLineBefore = setOffDirs.size > 0 && tripsOnly.size === 0 && !visibleGroups.some(g => g.hasVisibleRows);
   const filledGroups = !noLineBefore ? filledFirst : filledFirst.map((g, gi): CardGroup => {
     if (setOffDirs.has(g.dirId)) return g;
-    const passing = runningRowsOf(g.source, directions, period).reduce((sum, d) => sum + ownTripsIn(d, period as PeriodKey), 0);
+    const passing = runningRowsOf(g.source, directions, period).reduce((sum, d) => sum + ownTripsInPeriod(d, period as PeriodKey), 0);
     opened.add(g.dirId);
     if (settingOff(g.source).reduce((sum, row) => sum + row.trips, 0) > passing) return setOffGroup(g.source, gi, g) ?? g;
     opened.delete(g.dirId);

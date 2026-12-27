@@ -1,7 +1,7 @@
 import { BACK_PLACES } from '../backLinks';
 
 // ---- Route labels and setting definitions (CIV-957 item 2): each written once, used by every card, list and setting ----
-// D1 route-limited: a list value with no steady frequency ("limited" in place of a number).
+// D1 route-limited: a History year with no steady frequency (CIV-5952). Every other card and list says "Irregular" (CIV-7451).
 export const LIMITED_SERVICE_LABEL = 'limited';
 
 /**

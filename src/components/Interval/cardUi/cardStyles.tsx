@@ -4,6 +4,11 @@ import { SIDEBAR_CARD_SURFACE } from '../../../styles';
 export const CARD_EYEBROW = 'text-xs font-bold text-[var(--text-muted)] leading-tight mb-0.5';
 export const CARD_TITLE = 'text-sm font-black text-[var(--text-primary)] leading-tight';
 export const CARD_LIST_ROUTE = 'text-xs font-bold text-[var(--text-primary)] leading-snug';
+
+/** A card row whose words go on a line of their own, at the right, where they don't fit beside the name (CIV-3040; the stop card's summary rows too, CIV-7526). */
+export const CARD_ROW_WRAPS = 'flex-wrap gap-y-0.5';
+/** The words' side of such a row. */
+export const CARD_WRAPPED_WORDS = 'ml-auto';
 /** A form question or field label in a card: medium weight, between the bold title and the regular choices under it. */
 export const CARD_FIELD_LABEL = 'text-xs font-medium text-[var(--text-muted)] leading-snug';
 /** A choice's text in a card form: the size of CARD_LIST_ROUTE at regular weight, so a list of choices does not all stand out. */

@@ -15,6 +15,7 @@ import { liveSlotKey, slotsBack } from './liveSlots.js';
 import { parseSnapshot } from './liveSource.js';
 import type { LiveSnapshotV2 } from './liveContract.js';
 import { dayHours, hourSlotKeys, livePackKey, unpackFrames } from './liveArchivePack.js';
+import { inSlotFiles, throughSlotFiles } from './liveSlotFiles.js';
 import { roundTenth } from './liveFormat.js';
 
 /** Where the cloud recorder writes its v2 snapshots (workers/gtfs-rt-archiver/wrangler.recorder.toml binds it). */
@@ -118,13 +119,14 @@ async function inBatches<A, R>(items: readonly A[], concurrency: number, f: (a: 
 
 /** The keys among `keys` that exist, by listing each day folder they sit in once; a listing that fails keeps them all. */
 async function recordedOnly(listV2: (prefix: string) => Promise<string[]>, keys: string[], tries: number, gets: ArchiveDayGets): Promise<string[]> {
-  const folders = [...new Set(keys.map(k => k.slice(0, k.lastIndexOf('/') + 1)))];
+  // CIV-7607: a slot kept in the shared slot files has no key of its own to list.
+  const folders = [...new Set(keys.filter(k => !inSlotFiles(keySec(k))).map(k => k.slice(0, k.lastIndexOf('/') + 1)))];
   const there = new Set<string>();
   for (const folder of folders) {
     try { for (const k of await retry(tries, () => listV2(folder))) there.add(k); gets.lists++; }
     catch { return keys; }
   }
-  return keys.filter(k => there.has(k));
+  return keys.filter(k => there.has(k) || inSlotFiles(keySec(k)));
 }
 
 /**
@@ -170,11 +172,12 @@ export async function mapArchiveDay<T>(
     });
     // CIV-6370: read only the slots that exist. A slot never written read as null and added nothing, so the day is the same.
     const toRead = store.listV2 && singles.length ? await recordedOnly(store.listV2.bind(store), singles, tries, gets) : singles;
+    const getV2 = throughSlotFiles(key => store.getV2(key));
     await inBatches(toRead, concurrency, async key => {
       let snap: LiveSnapshotV2 | null;
       try {
         gets.singles++;
-        const body = await retry(tries, () => store.getV2(key));
+        const body = await retry(tries, () => getV2(key));
         snap = body == null ? null : await parseSnapshot(body);
       } catch { failed++; return; }
       take(snap);

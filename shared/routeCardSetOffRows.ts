@@ -11,6 +11,7 @@ import { MIN_CARD_ROW_DEPARTURES } from './rules/frequency';
 import { nameCase } from './nameCase';
 import { stopRunsOnlyText } from './noticeCopy';
 import { joinList } from './overflowText';
+import { rowBoardsAt } from './ownDepartures';
 import { periodTripRanges } from './periodActiveRanges';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
 import type { CardRow } from './routeCardRowTypes';
@@ -195,4 +196,24 @@ export function otherPlaceWords(d: ShapeProperties, renamed: boolean, directions
   const { startHour } = TIME_PERIODS.find(p => p.key === period)!;
   const hours = [...new Set(own.flatMap(p => p.starts.map(([hour]) => Number(hour))).map(hour => (hour < startHour ? hour + 24 : hour)))].sort((a, b) => a - b);
   return setOffWords({ feature: d, shown: d, trips: count(own), every: null, longest: null, hours }, period, noNumberWord);
+}
+
+/**
+ * CIV-7057 (Strategy, 2026-12-26: no row says "No trips from ..." while one of its own buses leaves in that part of the day): what a row says there
+ * instead, or null where none leaves. A bus counts by a stop's own count or lone trips, or by a pattern that ends where the row goes, since some
+ * set off with no count at any stop (OC Transpo 56 to Tunney's Pasture, Saturday 2-6 AM: 1). The patterns give the trips and their hours; where they
+ * hold fewer than a stop does, or `shared` with another row to the same place, the data can't say whose they are.
+ */
+export function ownBusWords(d: ShapeProperties, direction: readonly ShapeProperties[], shared: boolean, period: PeriodKey, noNumberWord: string): string | null {
+  const lines = direction.filter(x => signOf(x) === signOf(d));
+  const atStops = Math.max(0, ...lines.flatMap(x => (x.stopOrder ?? []).slice(0, -1).filter(stop => rowBoardsAt(x, stop)).map(stop => (x.stopOwnDepartures?.[stop]?.[period] ?? 0)
+    + (x.stopLoneDepartures?.[stop] ?? []).filter(minute => !x.stopLoneInOwn?.[stop]?.includes(minute) && isHourInPeriod(Math.floor(minute / 60), period)).length)));
+  const starts = (direction.find(x => x.tripStarts?.patterns)?.tripStarts?.patterns ?? []).filter(p => sameName(p.t, d.headsign ?? ''))
+    .flatMap(p => Object.entries(p.n ?? {}).filter(([hour, n]) => n > 0 && isHourInPeriod(Number(hour), period)));
+  const trips = starts.reduce((sum, [, n]) => sum + n, 0);
+  if (!trips && !atStops) return null;
+  if (shared || trips < atStops) return noNumberWord;
+  const { startHour } = TIME_PERIODS.find(p => p.key === period)!;
+  const hours = [...new Set(starts.map(([hour]) => (Number(hour) < startHour ? Number(hour) + 24 : Number(hour))))].sort((a, b) => a - b);
+  return setOffWords({ feature: d, shown: d, trips, every: null, longest: null, hours }, period, noNumberWord);
 }

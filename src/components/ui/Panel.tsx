@@ -17,7 +17,8 @@ interface PanelProps extends ComponentProps<'div'> {
  */
 export function SidebarReportPanel({ ref, sidebarLeft, searchBarWidth, children }: { ref?: Ref<HTMLDivElement>; sidebarLeft?: number; searchBarWidth?: number; children: ReactNode }) {
   return (
-    <Panel ref={ref} data-report-anchor="true" sidebar enter style={sidebarFrameStyle(sidebarLeft, searchBarWidth)}>
+    // CIV-7391: the card can take keyboard focus (useCardFocus), with no ring of its own.
+    <Panel ref={ref} tabIndex={-1} className="outline-none" data-report-anchor="true" sidebar enter style={sidebarFrameStyle(sidebarLeft, searchBarWidth)}>
       {children}
     </Panel>
   );

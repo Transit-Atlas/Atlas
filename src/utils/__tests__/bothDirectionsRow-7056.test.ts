@@ -5,10 +5,12 @@ import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { directionsWithOwnLine } from '../../../shared/routeCardEmptyCard';
 import { shownRouteCard, withHoveredParts } from '../../../shared/routeCardHoverRows';
 import { buildRouteCardModel } from '../../../shared/routeCardModel';
+import { sharedShownFigure } from '../../../shared/routeCardRowHelpers';
 import type { CardGroup } from '../../../shared/routeCardRowTypes';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import { buildCurrentRoute } from '../../../shared/routeCardRoute';
 import cats3 from '../../../shared/__tests__/fixtures/cats-3-sunday-7056.json';
+import miway103 from '../../../shared/__tests__/fixtures/miway-103-saturday-7056.json';
 
 /** CIV-7056: a route with no destinations (MiWay's express routes) shows each direction, the same as every other card. */
 const line = (directionId: number, coordinates: number[][], headwayByPeriod: Record<string, number>) => ({
@@ -150,5 +152,34 @@ describe('a card with no destinations (CIV-7056)', () => {
     const input = { ...evening, directionGroups: buildDirectionGroups(evening, 'evening'), agencyFeatures: features as never, period: 'evening' as const, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false };
     const hovered = withHoveredParts(evening, input, shownRouteCard(evening, input)).groups.flatMap(g => g.rows.map(row => row.display(7)));
     expect(hovered.map(shown => [shown.value.headwayLabel, shown.limitedLabel])).toEqual([['every 40 min from 7:12 AM', undefined]]);
+  });
+
+  // The words each part's card gives one direction with an hour hovered: its row's, or its line's where that names the destination.
+  const saidAt = (agencySlug: string, id: string, day: string, saved: object[], directionId: number) => {
+    const features = structuredClone(saved as { properties: object }[]).map(f => ({ ...f, properties: { ...f.properties, agencySlug } }));
+    normalizeRouteFilterFeatures(features as never);
+    return (period: PeriodKey, hour: number) => {
+      const route = buildCurrentRoute(`${agencySlug}::${id}`, { [agencySlug]: { type: 'FeatureCollection', features } } as never, day as never, period)!;
+      const input = { ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: features as never, period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false };
+      return withHoveredParts(route, input as never, shownRouteCard(route, input as never)).groups.filter(g => Number(g.dirId) === directionId).flatMap(g => [
+        ...(g.shared?.label.startsWith('to ') ? [sharedShownFigure(g.shared, hour)!].map(f => f.limitedLabel ?? f.headwayLabel ?? `every ${f.headway} min`) : []),
+        ...g.rows.map(row => row.display(hour)).map(d => d.limitedLabel ?? d.value.headwayLabel ?? d.value.edgeText ?? `every ${d.value.headway} min`),
+      ]).map(words => words.replace(/[\u00a0\u202f]/g, ' ').replace(/\u2060/g, ''));
+    };
+  };
+
+  // Strategy, 2026-12-26: a hovered hour reads the same whichever part of the day is open. CATS 3's 6-9 AM and late cards keep one line, "to Inbound",
+  // which the other parts have as a row; MiWay 103's late card has only a trip count eastbound, where the others have a figure.
+  it.each([
+    ['CATS 3, Sunday, to Inbound', saidAt('cats', '3', 'Sunday', cats3, 0), {
+      7: 'every 40 min from 7:12 AM', 8: 'every 40 min from 7:12 AM', 9: 'every 32 min', 18: 'every 30 min until 5:42 PM', 19: 'every 35 min', 23: 'every 30 min until 12:52 AM',
+    }],
+    ['MiWay 103, Saturday, eastbound', saidAt('miway', '103', 'Saturday', miway103, 1), {
+      6: 'every 25 min', 10: 'every 26 min', 13: 'every 24 min', 20: 'every 24 min', 22: 'every 22 min', 23: '2 trips from 11 PM\u201312 AM',
+    }],
+  ])('says the same for a hovered hour whichever part of the day is open: %s', (_name, said, expected) => {
+    for (const period of ['amPeak', 'midday', 'pmPeak', 'evening', 'late'] as const) for (const [hour, words] of Object.entries(expected)) {
+      expect(said(period, Number(hour)), `${period} card at ${hour}`).toEqual([words]);
+    }
   });
 });

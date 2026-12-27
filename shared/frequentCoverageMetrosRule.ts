@@ -44,7 +44,7 @@ export const WIPED_OUT_MIN_THIRTY = 0.2;
  * #1572 (CIV-5099): the rule in plain words, from the constants above, for the data file's source and the MCP's answer.
  * The old wording ("at least 20% covered at 30 min and 0% at 15 min") read as a typo.
  */
-export const COVERAGE_METROS_RULE_TEXT = `Per country: the ${LARGEST_COUNT} largest metros by population, plus any other metro over ${countText(WIPED_OUT_MIN_POPULATION)} people where at least ${percentText(WIPED_OUT_MIN_THIRTY)} of people live within the walk of service ${headwayEvery(FREQUENT_GRADES[1])} but nobody lives within the walk of service ${headwayEvery(FREQUENT_GRADES[0])} (where the stricter cut-off wipes out frequent service). Each country’s own figures count every metro measured (metrosCounted), not only the ones listed.`;
+export const COVERAGE_METROS_RULE_TEXT = `Per country: the ${LARGEST_COUNT} largest metros by population, plus any other metro over ${countText(WIPED_OUT_MIN_POPULATION)} people where at least ${percentText(WIPED_OUT_MIN_THIRTY)} of people live within the walk of service ${headwayEvery(FREQUENT_GRADES[1])} but nobody lives within the walk of service ${headwayEvery(FREQUENT_GRADES[0])} (where the stricter cutoff wipes out frequent service). Each country’s own figures count every metro measured (metrosCounted), not only the ones listed.`;
 
 const share = (covered: number, population: number) => Math.round((covered / population) * 10_000) / 10_000;
 

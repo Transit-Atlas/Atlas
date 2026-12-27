@@ -301,7 +301,6 @@ export const AGENCY_LIST_FILES: ReadonlySet<string> = new Set([
   "scripts/ops/post-publish-check.ts",
   "scripts/poc/live-route-rt.ts",
   "scripts/research/buildFalloffStory.ts",
-  "scripts/research/coverage-grid/src/run-grid-area.mjs",
   "scripts/research/search-index-local.ts",
   "scripts/research/streetcar-headways.ts",
   "scripts/research/streetcar-speeds.ts",
