@@ -209,7 +209,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const ags = await agenciesOf(args);
     const t = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), dayType, await routesAskedByCode(args));
     const emptiedByRoutes = await noRouteBetween(args, ags, dayType, t);
-    const answered: Array<{ estimated?: true; flaggedLegs?: ReadonlyArray<{ minutes: number; km: number }> }> = [];
+    const answered: Array<{ minutes: number; estimated?: true; flaggedLegs?: ReadonlyArray<{ minutes: number; km: number }> }> = [];
     const routes = [...t.byRoute.entries()].map(([route, runs]) => {
       const inWindow = w ? runs.filter(x => windowHas(clockFor(w)(x.start), w)) : runs;
       answered.push(...inWindow);
@@ -231,7 +231,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...flaggedTripsWarning(answered),
       // CIV-6221: a trip whose time at either stop Atlas worked out (the agency times only some stops).
       ...estimatedTimesField(answered.some(x => x.estimated)),
-      routes, ...(routes.some(x => x.leaves) ? { leavesNote: MCP_ANSWER_NOTES.tripLeaves } : {}), note: MCP_ANSWER_NOTES.tripTime(TRIP_TIME_ONE_WAY), source: SOURCE,
+      routes, ...(routes.some(x => x.leaves) ? { leavesNote: MCP_ANSWER_NOTES.tripLeaves } : {}), ...(answered.some(x => x.minutes === 0) ? { sameMinuteNote: MCP_ANSWER_NOTES.tripSameMinute } : {}), note: MCP_ANSWER_NOTES.tripTime(TRIP_TIME_ONE_WAY), source: SOURCE,
     }, trips.agenciesGiven(t, ags));
   },
   combined_frequency: async (args) => {
