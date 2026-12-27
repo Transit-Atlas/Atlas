@@ -634,7 +634,7 @@ export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) =>
   const estimated = estimatedOf(index);
   for (const [trip, b] of firstTo) {
     const a = firstFrom.get(trip)!;
-    // The same minute counts: whole-minute files give neighbouring stops one time (TransLink 618 lost 11 of 13 buses), and `pos` already says which comes first.
+    // The same minute counts: whole-minute files give neighbouring stops one time (TransLink 618 lost 10 of 12 buses), and `pos` already says which comes first.
     if (!(b.arr >= a.dep)) continue;
     const [r, h] = index.trips[trip];
     const passed = (legs.get(trip) ?? []).filter(([from, to]) => from >= a.pos && to <= b.pos);
