@@ -25,6 +25,9 @@ describe('a stop card line that changes', () => {
   it('one that none of the route\'s buses leaves goes', () => {
     expect(card('125', 'Weekday', 'late', { 103: ['', '', ''] }, { 23: 2 })).toEqual({ main: ['2 trips from 11 PM–12 AM'], now: [] });
   });
+  it('WestCAT Lynx at 791638, weekday 7-11 PM: the 7:00 PM bus is the one people can board; the four others the file has are signed "Out of Service"', () => {
+    expect(card('Lynx', 'Weekday', 'evening', { 791638: ['6333211112432110000000003', '', ''] }, { 19: 3, 20: 2 })).toEqual({ main: ['5 trips from 7–9 PM'], now: ['1 trip from 7–8 PM'] });
+  });
 });
 
 describe('a stop card line that stays exactly as on main', () => {
@@ -34,12 +37,6 @@ describe('a stop card line that stays exactly as on main', () => {
     const stops = { MI2169: ['6331222221221222220000002', '', ''], MI2019: ['6331222221221222220000002', '', ''], MI2017: ['6332222122121222221000001', '', ''] };
     same('6', 'Weekday', 'overnight', stops, { 29: 1 });
     same('6', 'Weekday', 'overnight', stops, { 28: 1 });
-  });
-  it('WestCAT Lynx at 791638, weekday 7-11 PM: four of its five buses have no time there', () => {
-    const hours = ['6333211112432110000000003', '', ''];
-    same('Lynx', 'Weekday', 'evening', { 791638: short(hours, 'evening') }, { 19: 3, 20: 2 });
-    // The hours alone would have said 1 trip.
-    expect(card('Lynx', 'Weekday', 'evening', { 791638: hours }, { 19: 3, 20: 2 }).now).not.toEqual(['5 trips from 7–9 PM']);
   });
   it('Coast RTA TL-106 at TL-177, evenings: one bus leaves at 7:00, 8:39 and 9:49 PM', () => {
     for (const day of DAYS) same('TL-106', day, 'evening', { 'TL-177': short(['8102201101101', '8102201101101', '8102201101101'], 'evening') });

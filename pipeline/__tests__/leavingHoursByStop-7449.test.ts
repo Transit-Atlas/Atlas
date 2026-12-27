@@ -5,6 +5,7 @@ import type { Timetable } from '../../shared/timetable';
 import { leavingHoursByStop as byStop } from '../leavingHoursByStop';
 import { DAY_TYPES } from '../../shared/dayTypes';
 import type { TripList } from '../serviceNight';
+import { LIST_BIT } from '../timetable';
 
 // One route: 7:00 a -> st (bays x then y) -> end; a Saturday trip at 9:00; visits are [place, departure, arrival].
 const timetable = (extra: Partial<Timetable> = {}): Timetable => ({
@@ -156,7 +157,9 @@ describe('leavingHoursByStop (CIV-7449)', () => {
     expect(leavingHoursIn(mixed[1], 'overnight')).toEqual({ 26: 1, 29: 2 });
     expect(mixed[LEFT_OUT]).toBe(stopRoutePeriodBit('Saturday', 'overnight').toString(36));
     expect(marks([[1200, 2, 0], [1500, 2, 0], [1562, 2, 0]])[LEFT_OUT]).toBeUndefined();
-    expect(marks([[1200, 1, 0], [1500, 1, 0], [1562, 1, 0], [310, 1, 1], [339, 1, 1]])[LEFT_OUT]).toBeUndefined();
+    expect(marks([[1200, 1 | LIST_BIT.Friday, 0], [1500, 1 | LIST_BIT.Friday, 0], [1562, 1 | LIST_BIT.Friday, 0], [310, 1, 1], [339, 1, 1]])[LEFT_OUT]).toBeUndefined();
+    // MBTA 39 at 175: Saturday morning has the 2:00 AM bus only a Friday runs, and three of its own.
+    expect(marks([[319, 2, 1], [334, 2, 1], [349, 2, 1], [1560, LIST_BIT.Friday, 0]])[LEFT_OUT]).toBe(stopRoutePeriodBit('Saturday', 'overnight').toString(36));
   });
   it('counts trips alike in every stop and time once, and two directions at one minute as two buses', () => {
     const way = (direction: number) => (direction ? [2, 420, 420, 1, 430, 430, 0, 440, 440] : [0, 420, 420, 1, 430, 430, 2, 440, 440]);

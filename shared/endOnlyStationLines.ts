@@ -6,10 +6,10 @@
  * REMOVE this file, its call in stopRoutes.ts and its rows in scripts/audit/codeExceptions.ts when CIV-7277 step 3.1 counts these stops' own trips.
  */
 const END_ONLY: ReadonlyArray<{ route: string; stops: readonly string[]; when: readonly string[] }> = [
-  { route: 'octranspo::302', stops: ['EB990', 'EB995'], when: ['Weekday|midday'] },
-  { route: 'octranspo::406', stops: ['RR990'], when: ['Weekday|pmPeak'] },
-  { route: 'ttc::87', stops: ['13735', '13736'], when: ['Sunday|overnight'] },
-  { route: 'ttc::506', stops: ['13735', '13736'], when: ['Sunday|overnight'] },
+  { route: 'octranspo::302', stops: ['EB990', 'EB995'], when: ['Weekday|midday'] }, // until CIV-7277 step 3.1
+  { route: 'octranspo::406', stops: ['RR990'], when: ['Weekday|pmPeak'] }, // until CIV-7277 step 3.1
+  { route: 'ttc::87', stops: ['13735', '13736'], when: ['Sunday|overnight'] }, // until CIV-7277 step 3.1
+  { route: 'ttc::506', stops: ['13735', '13736'], when: ['Sunday|overnight'] }, // until CIV-7277 step 3.1
 ];
 
 const KEYS: ReadonlySet<string> = new Set(END_ONLY.flatMap(l => l.stops.flatMap(stop => l.when.map(when => `${l.route}|${stop}|${when}`))));
