@@ -52,6 +52,10 @@ describe('CIV-7057: "No trips" needs proof', () => {
     expect(proven(quiet({ departuresByHour: { 5: 1 } }), false)).toBe(false);
     expect(proven(quiet({ stretchMeta: { main: { departuresByHour: { 5: 1 } } } }), false)).toBe(false);
     expect(proven(quiet({ tripStarts: { hours: [5] } }), false)).toBe(false);
+    // Cincinnati 74 weekday: its first bus of the day leaves at 5:47 AM.
+    expect(proven(quiet({ tripStartFirst: 347, tripStartLast: 486 }), false)).toBe(false);
+    // HART 36 weekday: it sets off at 5:55 AM from a stop where nobody can board.
+    expect(proven(quiet({ tripStartFirst: 355, tripStartLast: 1315, dropOffOnlyStops: ['a'] }), false)).toBe(true);
     expect(proven(quiet({ departuresByHour: { 9: 1 }, tripStarts: { hours: [9] } }), false)).toBe(true);
   });
   it('is there where every bus goes where another row does', () => {

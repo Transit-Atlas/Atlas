@@ -235,6 +235,8 @@ export function noOwnBusProven(d: ShapeProperties, direction: readonly ShapeProp
   // Each saved count leaves some buses out: the stops' miss Spokane 633's (Sunday 6-9 AM), the starts miss a trip that runs alone on its pattern. So
   // nothing leaves only where not one of them has a bus.
   if (ends.length === 0) return !passesAStop && !direction.some(x => x.tripStarts?.hours?.some(inPart)
+    // The day's first and last start, where people can board there (HART 36's 5:55 AM bus takes nobody before 6:03).
+    || ((x.stopOrder?.[0] == null || rowBoardsAt(x, x.stopOrder[0])) && [x.tripStartFirst, x.tripStartLast].some(minute => minute != null && inPart(Math.floor(minute / 60))))
     || [x.departuresByHour, directionStretch(x)?.departuresByHour].some(byHour => Object.entries(byHour ?? {}).some(([hour, n]) => Number(n) > 0 && inPart(hour)))
     || Object.values(x.stopLoneDepartures ?? {}).some(minutes => minutes.some(minute => inPart(Math.floor(minute / 60)))));
   const names = new Map((agencyFeatures ?? []).flatMap(f => (f.properties?.stopId != null && f.properties.stopName ? [[String(f.properties.stopId), String(f.properties.stopName)] as const] : [])));
