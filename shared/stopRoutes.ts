@@ -243,8 +243,12 @@ function addOwnTimes(routeMap: RouteMap, period: TimePeriod): void {
   }
 }
 
+/** A longest wait over an hour that is long beside the number shown (isLongWait): the number doesn't hold for the whole period. */
+const outlastsNumber = (wait: number | null | undefined, shown: number | null | undefined): boolean =>
+  wait != null && shown != null && wait > 60 && isLongWait(wait, shown);
+
 /**
- * CIV-7668 (Strategy, 2026-12-26), until CIV-7672 settles every such line: a line brought in from another platform (Branch.broughtWait) never
+ * CIV-7668 (Strategy, 2026-12-26), until CIV-7598 settles every such line: a line brought in from another platform (Branch.broughtWait) never
  * brings a bare number its trips there don't keep up. Where its longest wait there is over an hour and a long one beside the number (isLongWait), it reads
  * "Irregular" (CTA Purple to Linden at Wilson, weekday evening: "every 12", from 4 trains that end at 7:43 PM).
  */
@@ -252,7 +256,7 @@ function guardBroughtRows(routeMap: RouteMap, period: TimePeriod): void {
   for (const entry of routeMap.values()) {
     for (const b of entry.branches.values()) {
       const shown = b.broughtWait == null || b.periodText ? null : stopRowNumber(b, period);
-      if (shown == null || b.broughtWait! <= 60 || !isLongWait(b.broughtWait!, shown)) continue;
+      if (shown == null || !outlastsNumber(b.broughtWait, shown)) continue;
       b.periodText = noNumberRowLabel({ nightView: false });
       b.rowHeadway = null;
     }
@@ -470,7 +474,9 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const idle = (id: string) => period !== 'overnight' && noTripsAtStopInPeriod(p, id, period);
       // With equal waits, the platform more of the row's own trips leave from (Valley Metro B at Baseline/Central Ave, Sunday evening: 10 and 2).
       const moreOwn = (id: string, than: string | undefined) => than != null && period !== 'all' && period !== 'overnight'
-        && (ownTripsAtStop(p, id, period) ?? 0) > (ownTripsAtStop(p, than, period) ?? 0);
+        && (ownTripsAtStop(p, id, period) ?? 0) > (ownTripsAtStop(p, than, period) ?? 0)
+        // Never for a number its trips there don't keep up: the card keeps the words it had (Walla Walla 300, weekday evening: "3 trips from 7–9 PM").
+        && !outlastsNumber(p.stopPeriodCoverageHeadways?.[id]?.[period], stopHw);
       const platforms = [...siblingIds].sort();
       let repicked = false;
       for (const sId of [...platforms.filter(id => !idle(id)), ...platforms.filter(idle)]) {

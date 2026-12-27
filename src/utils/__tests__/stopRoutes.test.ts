@@ -460,6 +460,20 @@ describe('a station whose trains change platform during the day (CIV-7668)', () 
     expect(figures(['PF_C05_1', 'PF_C05_2'], 'evening', both)).toEqual([['Foggy Bottom-GWU', 20]]);
   });
 
+  it('keeps the emptier platform with equal waits where the busier one has a wait of over an hour (Walla Walla 300, weekday evening)', () => {
+    const both = structuredClone(blue) as unknown as { properties: Record<string, any> };
+    both.properties.stopPeriodHeadways = { PF_C05_1: { evening: 20 }, PF_C05_2: { evening: 20 } };
+    both.properties.stopPeriodCoverageHeadways = { PF_C05_1: { evening: 20 }, PF_C05_2: { evening: 150 } };
+    both.properties.stopOwnDepartures = { PF_C05_1: { evening: 2 }, PF_C05_2: { evening: 10 } };
+    both.properties.stopOwnPeriodHeadways = { PF_C05_2: { evening: 20 } };
+    const [row] = buildStopRoutes({
+      siblingIdsByAgency: { wmata: new Set(['PF_C05_1', 'PF_C05_2']) }, routesByAgency: { wmata: new Set(['BLUE']) },
+      layers: { wmata: { type: 'FeatureCollection', features: [both] } as unknown as GeoJSON.FeatureCollection }, day: 'Saturday', period: 'evening',
+    }).flatMap(r => r.branches);
+    // The 2 trips at the emptier platform have no number, and the row says so in its own words, not "Irregular" for a number.
+    expect([stopRowHeadway(row, 'evening'), row.periodText]).toEqual([null, undefined]);
+  });
+
   it('reads "Irregular" for a line brought in from another platform whose longest wait there is over an hour (CTA Purple at Wilson)', () => {
     const purple = structuredClone(blue) as unknown as { properties: Record<string, any> };
     purple.properties.stopPeriodCoverageHeadways.PF_C05_1.evening = 197;
