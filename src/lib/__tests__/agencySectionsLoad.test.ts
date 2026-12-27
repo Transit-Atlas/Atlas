@@ -34,6 +34,7 @@ afterEach(() => {
   clearAgencyGeoCache();
   clearDataReleaseCache();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('agency sections file (CIV-321)', () => {
@@ -67,8 +68,18 @@ describe('agency sections file (CIV-321)', () => {
   });
 
   // CIV-7546: a second reader that came while the sections were on their way got the routes without them, and the map kept those colours.
-  it('gives no one the routes before their sections are on them', async () => {
+  // Browsers read the routes through the web worker; without one the page reads them itself.
+  it.each(['with', 'without'])('gives no one the routes before their sections are on them, %s a web worker', async worker => {
     flags.segmentColours = true;
+    let workerReads = 0;
+    if (worker === 'with') vi.stubGlobal('Worker', class {
+      onmessage: ((e: { data: unknown }) => void) | null = null;
+      postMessage({ slug }: { slug: string }) {
+        workerReads++;
+        setTimeout(() => this.onmessage?.({ data: { slug, success: true, normalized: true, data: { type: 'FeatureCollection', features: [line(0), line(1)].map(f => ({ ...f, properties: { ...f.properties, fullLine: undefined } })) } } }), 0);
+      }
+      terminate() {}
+    });
     const base = mockFetch();
     let release = () => {};
     const held = new Promise<void>(resolve => { release = resolve; });
@@ -91,6 +102,8 @@ describe('agency sections file (CIV-321)', () => {
     expect(readings).toEqual([[[0, 0], [1, 1]]]);
     expect(getCachedAgencyGeo(agency.slug)).toBe(await first);
     // One read of the routes and one of the sections, however many asked.
-    expect(fetchMock.mock.calls.filter((c: unknown[]) => String(c[0]).includes('go.json'))).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter((c: unknown[]) => String(c[0]).includes('go.json')).length + workerReads).toBe(1);
+    expect(workerReads).toBe(worker === 'with' ? 1 : 0);
+    expect(sectionsCalls(fetchMock)).toHaveLength(1);
   });
 });
