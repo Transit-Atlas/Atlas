@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **A stop card no longer says a line slows down when its own buses there don’t**: it took the time and the wait from the whole route, so it now gives that line’s trips and hours (LA Metro 81 on Saturday middays).
+- **A stop card no longer counts one bus twice**: it happened where a route has two lines to the same place (NJ Transit 34 to Newark South Street on weekday afternoons said 8 trips where 7 leave).
 - **Beta's map colours each stretch of a route the same however the page is opened**: opened on one day, some stretches took their whole route's colour, so a part with fewer buses could look frequent.
 - **A long gap reads in whole minutes, rounded up**: Duke's C1 said “one 17.2 min gap” on weekday evenings because its timetable runs to the second. The MCP's longest waits round up the same way.
 - **More stations with a slash or an “&” in their names show all their platforms on one card**: one platform’s card could leave out trains leaving from the other (BART’s Dublin / Pleasanton).

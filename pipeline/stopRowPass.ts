@@ -59,6 +59,7 @@ export interface StopRowContext {
   headsignTripStarts: (key: string) => number[] | undefined;
   leavesFromOf: WeakMap<Map<string, number[]>, Set<string>>;
   loneByRow: Map<GeoJsonFeature, Record<string, number[]>>;
+  loneOfDestination: (feature: GeoJsonFeature) => Record<string, number[]> | undefined;
   maplessStopSequence: Map<GeoJsonFeature, string[]>;
   middayMembers: (poolKey: string) => ReadonlySet<string>;
   nextDaysAt: (route: string, dirId: string | number, day: string, stopId: string) => NextMorning[];
@@ -329,7 +330,7 @@ export function processStopRow(ctx: StopRowContext, feature: GeoJsonFeature, sho
     departureValues, loneDepartureValues, arrivalOnlyStops, rushPeriodOverlay, siblingRushOverlay, pieceReading, departurePooled, ownMember, childToParent: ctx.childToParent, stopSharersFor: ctx.stopSharersFor,
     poolKey, departureMetricMap, stopDepsBySharedMember: ctx.stopDepsBySharedMember, drawnPatternStops, stopGrade, readStop, absorbedStopValues, headsignMap,
     stopDeparturesToward: (stopIds, published) => ctx.stopDeparturesToward(gKey, ctx.featureMetricHeadsign(feature), stopIds, published),
-    setPublishedStopTiers: lineReaders.setPublishedStopTiers, loneDepartures: ctx.loneByRow.get(feature),
+    setPublishedStopTiers: lineReaders.setPublishedStopTiers, loneDepartures: ctx.loneOfDestination(feature),
   });
 
   // Steps 2-4: the headline and tier, the no-own-stop-values path included (rowHeadline.ts, CIV-4156). Publish runs
