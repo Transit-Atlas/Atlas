@@ -109,6 +109,21 @@ describe('first and last timed at the main first stop', () => {
   it('the first full-route bus is the longer of two at its minute (TransLink 250: 6:05 AM from Horseshoe Bay and from Marine Drive)', async () => {
     const far: Array<[string, number]> = [['X', 420], ['Y', 430], ...run('A', 450)];
     expect(await answer([run('A', 400), ...usual, far], [], { first: serviceClock(420) }, 420)).toMatchObject({ from: 'Stop A', first: serviceClock(400) });
+    // With a shorter one listed, and another from the stop itself at the full bus's minute.
+    const listed = { first: serviceClock(420), shorterTripsFirst: [{ leaves: serviceClock(396), stops: 5 }] }, set: Array<[string, number]> = [['Y', 396], ...run('A', 400)];
+    const span = await answer([set, ...usual, far], [], listed, 420);
+    expect(span).toMatchObject({ from: 'Stop A', first: serviceClock(400), firstStartsEarlier: MCP_ANSWER_NOTES.firstStartsEarlier(serviceClock(400), 'Stop Y', serviceClock(396)) });
+    // That bus is the first itself, so no shorter trip before it.
+    expect(span.shorterTripsFirst).toBeUndefined();
+  });
+
+  it('an earlier trip already listed as a shorter one is not said twice (LA Metro 108, Sunday: 4:33 AM)', async () => {
+    const trips = [[['X', 400], ['Y', 410]] as Array<[string, number]>, ...usual], listed = { first: serviceClock(420), shorterTripsFirst: [{ leaves: serviceClock(400), stops: 2 }] };
+    const span = await answer(trips, [], listed);
+    expect(span.shorterTripsFirst).toEqual(listed.shorterTripsFirst);
+    expect(span.earlierElsewhere).toBeUndefined();
+    // Another bus at another minute still is.
+    expect((await answer([...trips, [['X', 390], ['Y', 395]]], [], listed)).earlierElsewhere).toBe(MCP_ANSWER_NOTES.earlierElsewhere('Stop X', serviceClock(390)));
   });
 
   it('a later bus whose own time isn\'t after the last given is not called later, though it leaves its stop after the main last bus did', async () => {
