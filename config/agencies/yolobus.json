@@ -71,5 +71,15 @@
   "lastTimetableKey": "0d196ca034e6640c",
   "timetableChangedAt": "20261208",
   "lastProcessConfigKey": "ae3bd92ac5b930fd",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "excludeRouteShortNames": [
+    "138"
+  ],
+  "exceptionNotes": {
+    "excludeRouteShortNames": {
+      "reason": "Sacramento RT and Yolobus both run the 138 (Causeway Connection), so the map drew it twice. Sacramento's file has all its trips; Yolobus's has only some of them.",
+      "issue": "CIV-7517",
+      "date": "2026-12-26"
+    }
+  }
 }
