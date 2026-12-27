@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SITE_URL } from '../../shared/rules/paths';
-import { CLOUDFLARE_IPS_URL, DOH_RESOLVERS, siteDnsCheck } from '../ops/siteDns';
-import { check, uptimeLine, UPTIME_TARGETS } from '../ops/uptime-check';
+import { APEX_SITE_URL, SITE_URL } from '../../shared/rules/paths';
+import { CLOUDFLARE_IPS_URL, DOH_RESOLVERS, SITE_DNS_CHECKS, siteDnsCheck, VERCEL_APEX_ADDRESS } from '../ops/siteDns';
+import { oneIssueAction } from '../ops/oneIssue';
+import { check, dnsFailures, uptimeLine, UPTIME_TARGETS } from '../ops/uptime-check';
 
 // CIV-7195: a bot check answers at www whatever is behind it, so www's record is read from public DNS.
 const host = new URL(SITE_URL).host;
@@ -69,5 +70,44 @@ describe("www's DNS record", () => {
       world(proxied, proxied, list);
       expect(await siteDnsCheck(host)).toMatchObject({ reason: null, unread: expect.stringContaining('list') });
     }
+  });
+});
+
+// CIV-7421: the bare address has an address record on both hosts, and Vercel's is right only there.
+describe("the bare address's DNS record", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const apex = new URL(APEX_SITE_URL).host;
+
+  it("is right on Vercel's address and on Cloudflare's, so a move back raises nothing", async () => {
+    for (const answer of [addresses(VERCEL_APEX_ADDRESS), proxied]) {
+      world(answer);
+      expect(await siteDnsCheck(apex)).toEqual({ reason: null });
+    }
+  });
+  it('is down on any other address, alone or beside a right one', async () => {
+    for (const answer of [addresses('93.184.216.34'), addresses(VERCEL_APEX_ADDRESS, '93.184.216.34')]) {
+      world(answer);
+      expect((await siteDnsCheck(apex)).reason).toContain("93.184.216.34, outside Cloudflare's ranges, and that isn't Vercel's address");
+    }
+  });
+  it("www doesn't take the bare address's record", async () => {
+    world(addresses(VERCEL_APEX_ADDRESS));
+    expect((await siteDnsCheck(host)).reason).toContain('with no CNAME to Vercel');
+  });
+});
+
+// CIV-7421: an unread record isn't a fault, but it isn't proof that a known fault is over either.
+describe('an open DNS fault when the record can\'t be read', () => {
+  const [www, bare] = SITE_DNS_CHECKS;
+  const unread = { reason: null, unread: 'no DNS resolver answered' };
+
+  it('stays open, and opens nothing where there was none', () => {
+    const failures = dnsFailures([{ name: www.name, result: unread }, { name: bare.name, result: unread }], [www.name]);
+    expect(failures.map(f => f.name)).toEqual([www.name]);
+    expect(oneIssueAction(failures.map(f => f.name), [www.name])).toBe('none');
+    expect(dnsFailures([{ name: www.name, result: unread }], [])).toEqual([]);
+  });
+  it('closes once the record is read as right', () => {
+    expect(oneIssueAction(dnsFailures([{ name: www.name, result: { reason: null } }], [www.name]).map(f => f.name), [www.name])).toBe('close');
   });
 });

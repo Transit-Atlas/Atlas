@@ -10,7 +10,7 @@ import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/lim
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
-import { DAY_BIT, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, type FullRouteFirsts, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { DAY_BIT, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -227,6 +227,12 @@ export async function routeStartsByDirection(slug: string, routeIds: readonly st
 export async function routeTripStarts(slug: string, routeIds: readonly string[], day: DayType): Promise<number[] | null> {
   const index = (await currentStore().timetableIndex?.(slug)) ?? null;
   return index ? dayStartsOf(index, routeIds, day).sort((a, b) => a - b) : null;
+}
+
+/** CIV-7471: a route's trips on a day with their direction, length and ends (routeDayTrips), and the places the ends stand for; null without a timetable that holds them. */
+export async function routeTripsByEnds(slug: string, routeIds: readonly string[], day: DayType): Promise<{ trips: RouteDayTrip[]; ends: NonNullable<TimetableIndex['ends']> } | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null, trips = index && routeDayTrips(index, routeIds, day);
+  return trips && index.ends ? { trips, ends: index.ends } : null;
 }
 
 /**

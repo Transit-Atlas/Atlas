@@ -19,7 +19,7 @@ declare global {
 let lastPageviewPath: string | undefined;
 
 /**
- * CIV-6328: Umami gets the cleaned address, as Google and Vercel do, and the previous page's too: its script sends both in full.
+ * CIV-6328: Umami gets the cleaned address, as Google does, and the previous page's too: its script sends both in full.
  * Umami counts a page view whenever the address changes, and the map rewrites the address on every pan or filter
  * change, so a page view whose page (path) hasn't changed is dropped (returning false cancels the send). This
  * matches Google Analytics, which counts one view per page from RouteTracker. Custom events always go through.

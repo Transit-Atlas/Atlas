@@ -13,6 +13,8 @@ export interface NearbyRouteReading {
   limited: boolean;
   /** The filter finds no regular cadence in this period: shown as "Irregular", not a number. */
   noRegular?: boolean;
+  /** CIV-6775: the card's trips in place of "Irregular" (routeListDisplay). */
+  tripsText?: string;
   /** Lower end of a shared-stretch range (display only). */
   sharedHeadway?: number;
   /** CIV-2909 / CIV-2967: how the range is read (routeListDisplay's flags, routeListBadgeLabel). */
@@ -49,6 +51,7 @@ export function mergeNearbyRouteReading(existing: NearbyRoute, reading: NearbyRo
   }
   next.limited = holdsWords && (next.limited || reading.limited);
   next.noRegular = holdsWords && (next.noRegular === true || reading.noRegular === true);
+  next.tripsText = holdsWords && next.tripsText === reading.tripsText ? next.tripsText : undefined;
   if (stop.distanceMeters < next.distanceMeters) {
     next.distanceMeters = stop.distanceMeters;
     next.nearestStopName = stop.stopName;

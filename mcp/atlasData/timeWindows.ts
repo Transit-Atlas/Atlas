@@ -16,7 +16,7 @@ export function parseClock(text: unknown): number | null {
 }
 
 /**
- * #1629: a cut-off after midnight and before the service day's first part (6 AM) is that night's, as the server
+ * #1629: a cutoff after midnight and before the service day's first part (6 AM) is that night's, as the server
  * instructions define the service day: ends_before "01:00" is 1 AM after the evening (25:00), never 1 AM before any
  * trip runs (which gave MiWay and Calgary 0 routes, and SEPTA's "02:00" 0 of 174). Null stays null.
  */
