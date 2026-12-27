@@ -124,6 +124,12 @@ describe('the periods a bus leaves a stop in (CIV-7449)', () => {
     buildStopRoutePeriodBits({ trips: [{ trip_id: 't', route_id: 'r', service_id: 'wk' }], stopTimesByTripId: new Map([['t', rows]]), serviceIdToDayTypes: new Map([['wk', new Set<DayType>(['Weekday'])]]), childToParent: new Map(), frequencyRowsByTripId: new Map(), firstDepartureByTripId: new Map([['t', 600]]), lastDepartureByTripId: new Map([['t', 640]]), leavingBits: new Map(), uncountedBits });
     expect([...uncountedBits].map(([stop, routes]) => [stop, routes.get('r')])).toEqual([['b', midday]]);
   });
+  it('and where every later stop is blank, so the trip looks as if it ends here (WestCAT Lynx at 791638, weekday evenings)', () => {
+    const uncountedBits = new Map<string, Map<string, number>>();
+    const rows = [at('a', '10:00:00'), at('b', '10:30:00'), at('c', ''), at('d', '')].map((r, i) => ({ ...r, stop_sequence: i + 1 }));
+    buildStopRoutePeriodBits({ trips: [{ trip_id: 't', route_id: 'r', service_id: 'wk' }], stopTimesByTripId: new Map([['t', rows]]), serviceIdToDayTypes: new Map([['wk', new Set<DayType>(['Weekday'])]]), childToParent: new Map(), frequencyRowsByTripId: new Map(), firstDepartureByTripId: new Map([['t', 600]]), lastDepartureByTripId: new Map([['t', 630]]), leavingBits: new Map(), uncountedBits });
+    expect([...uncountedBits].map(([stop, routes]) => [stop, routes.get('r')])).toEqual([['b', midday], ['c', midday]]);
+  });
   it('are kept apart where a trip is written as a window and read as one (Coast RTA TL-106: 7:00, then 8:39 and 9:49 PM)', () => {
     const kept = (end: number) => {
       const uncountedBits = new Map<string, Map<string, number>>();

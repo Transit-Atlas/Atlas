@@ -34,7 +34,7 @@ export function buildStopRoutePeriodBits(args: {
   /** CIV-7449: filled with the periods a bus leaves each stop in, by stop and route; a trip that ends there is never in it (leavingHoursByStop.ts). */
   leavingBits?: Map<string, Map<string, number>>;
   /**
-   * CIV-7449: filled with the periods a bus may leave each stop in that the hours can't or don't count (LEFT_OUT): a time the feed leaves blank, and
+   * CIV-7449: filled with the periods a bus may leave each stop in that the hours can't or don't count (LEFT_OUT): a time the feed leaves blank there or at every later stop, and
    * the later times of a frequencies.txt row read as one trip (isSingleTripFrequencyWindow).
    */
   uncountedBits?: Map<string, Map<string, number>>;
@@ -47,6 +47,9 @@ export function buildStopRoutePeriodBits(args: {
     byRoute.set(routeId, (byRoute.get(routeId) ?? 0) | bits);
   };
   const ridesOn = makeRidesOn(args.stopTimesByTripId, args.childToParent);
+  // The timetable lists only stops with a time, so a trip whose later stops are all blank looks as if it ends here (WestCAT Lynx at 791638).
+  const timeOf = (st: StopTimeRow) => t2m(st.departure_time || st.arrival_time || '');
+  const ridesOnTimed = makeRidesOn({ get: (id: string) => args.stopTimesByTripId.get(id)?.filter(st => timeOf(st) !== null) }, args.childToParent);
   for (const trip of args.trips) {
     const days = args.serviceIdToDayTypes.get(trip.service_id);
     const stops = args.stopTimesByTripId.get(trip.trip_id);
@@ -71,8 +74,8 @@ export function buildStopRoutePeriodBits(args: {
       if (parentId) mark(parentId, trip.route_id, bits);
       // A bus going on only to another bay of the same station leaves neither the bay nor the station (OC Transpo 41 at Billings Bridge).
       if (args.leavingBits && (st.stop_sequence === undefined || ridesOn(trip.trip_id, st.stop_sequence, parentId || st.stop_id))) {
-        const at = t2m(st.departure_time || st.arrival_time || '');
-        let uncounted = at === null ? bits : 0;
+        const at = timeOf(st);
+        let uncounted = at === null || (args.uncountedBits && st.stop_sequence !== undefined && !ridesOnTimed(trip.trip_id, st.stop_sequence, parentId || st.stop_id)) ? bits : 0;
         if (at !== null) for (const start of once) for (const day of days) uncounted |= stopRoutePeriodBitsForSpan(day, start + at - first!, start + at - first!);
         for (const stopId of parentId ? [st.stop_id, parentId] : [st.stop_id]) {
           mark(stopId, trip.route_id, bits, args.leavingBits);
