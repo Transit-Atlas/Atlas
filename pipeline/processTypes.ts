@@ -41,7 +41,7 @@ export interface ProcessOptions extends GtfsTransformOptions {
   /** CIV-6260: the agency's setting, described at AgencyFeedConfig. */
   sharedLineNamesBranches?: AgencyFeedConfig['sharedLineNamesBranches'];
   /** CIV-7708: read after the feeds are merged (agencyFeeds.ts); here so that switching it on reprocesses the agency (processConfigKey). */
-  directionsFromSigns?: boolean;
+  directionsFromSigns?: AgencyFeedConfig['directionsFromSigns'];
   /** CIV-3928 (NJ Transit only): an irregular row's pooled stop values count only its own destination, so the stop card shows them. */
   stopValuesOwnDestination?: boolean;
   /** #2195: dedupe gives an unrated tie to the pattern whose row shows more trips (pipeline/featureDedupe.ts). */
