@@ -677,6 +677,14 @@ export const MCP_ANSWER_NOTES = {
   tripTime: (TRIP_TIME_ONE_WAY: string) => `Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. ${TRIP_TIME_ONE_WAY}`,
   // CIV-5509 (#1711 E1, E2, E3): an empty trip_time, combined_frequency or service_amounts answer names the filter that emptied it.
   tripTimeNoRoute: (asked: readonly string[], serving: readonly string[], near: readonly string[]) => `No route ${joinList([...asked])} serves both stops; ${serving.length === 1 ? 'this one does' : 'these do'}: ${serving.join('; ')}.${near.length ? ` Atlas has no route named ${joinList([...asked])} here.${MCP_ANSWER_NOTES.closestNames(near)}` : ''}`,
+  // CIV-7404: Calgary 8 and 105, Sunday 6 to 10 PM, read "every 18 to 19 on average" with the 105's last bus at 8:53 PM.
+  otherRoutesNotCounted: (routes: readonly string[]) => `Only the routes asked for are counted. ${joinList([...routes])} also ${routes.length === 1 ? 'goes' : 'go'} between these stops and ${routes.length === 1 ? 'is' : 'are'} left out: say so.`,
+  routeRunsPartway: (e: { route: string; edge: 'first' | 'last'; at: string; until?: string | null; stop: string; others: readonly string[]; departures: number; bound: string; longest: number | null }) => {
+    const only = `only ${joinList([...e.others])} ${e.others.length === 1 ? 'runs' : 'run'}: ${e.departures} `, departures = e.departures === 1 ? 'departure' : 'departures';
+    const longest = `${e.longest != null ? `, with a longest wait of ${e.longest} min` : ''}. Say this beside the combined wait.`;
+    return e.until ? `The ${e.at} trip on ${e.route} is its last at ${e.stop} until ${e.until}. From ${e.at} to ${e.bound}, ${only}${departures}${longest}`
+      : `The ${e.edge} trip on ${e.route} between these stops passes ${e.stop} at ${e.at}. ${e.edge === 'last' ? 'After' : 'Before'} it, ${only}${e.edge === 'last' ? 'more ' : ''}${departures} ${e.edge === 'last' ? 'by' : 'from'} ${e.bound}${longest}`;
+  },
   combinedNoTripsInWindow: (window: string, routes: readonly string[], nearest: { word: 'next' | 'last'; at: string }) => `No trips leave between these stops in ${window}; ${joinList([...routes])} ${routes.length === 1 ? 'goes' : 'go'} there at other times, and the ${nearest.word} one leaves at ${nearest.at}.`,
   serviceAmountsNoTrips: (route: string, day: string) => `Route ${route} is on the map on ${day} but has no trips in Atlas's timetable, so Atlas has no amounts for it.`,
   // CIV-7335 (#2307): CTA's X9 read "every 12 min" for 6 PM to midnight, with its last bus at 8:14 PM.
