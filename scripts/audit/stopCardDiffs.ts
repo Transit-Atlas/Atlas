@@ -76,6 +76,9 @@ export function cardRow(b: CompareBranch, figure: number | null, period: TimePer
 /** The card's "Shared stretch" line for one direction, where its destinations share the stop and an edge gives words. */
 export const SHARED_STRETCH_ROW = '(shared stretch)';
 
+/** Ends the row of a route with a value at a stop whose own point doesn't list the route (CIV-7683). */
+export const UNLISTED_AT_STOP = " (not on the stop's list)";
+
 /**
  * One agency's stop-card rows: "<route>|<day>|<period>|<destination>" to each stop's row ("<stop>" to the row). Each side's
  * features are normalized with that side's code first, as the app does when it loads the file.
@@ -84,56 +87,56 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
   const all = structuredClone(features) as Feature[];
   code.normalize(all);
   const out = new Map<string, Map<string, StopCardRow>>();
-  const byRoute = new Map<string, Feature[]>();
   // CIV-6400: each stop's point (routeIds, routePeriodBits), for the route list's no-number rows.
   const points = new Map<string, Feature[]>();
+  const byRoute = new Map<string, Feature[]>();
+  // CIV-7683: each stop's card is drawn once, with every route id its own point lists, drawn or not, as the site gives them: the card joins
+  // the ids that share a number, and can keep a line for an id with no row (MTD Champaign 70 and 110).
+  const listed = new Map<string, Set<string>>();
+  const valued = new Map<string, Set<string>>();
+  const add = (to: Map<string, Set<string>>, stop: string, route: string) => (to.get(stop) ?? to.set(stop, new Set()).get(stop)!).add(route);
   for (const f of all) {
-    if (f.geometry?.type === 'Point' && f.properties.stopId != null) {
-      const id = String(f.properties.stopId);
+    const p = f.properties;
+    if (f.geometry?.type === 'Point' && p.stopId != null) {
+      const id = String(p.stopId);
       (points.get(id) ?? points.set(id, []).get(id)!).push(f);
+      for (const route of (p.routeIds as string[] | undefined) ?? []) add(listed, id, route);
     }
+    if (!p.routeId || !p.day || !(DAY_TYPES as readonly string[]).includes(p.day)) continue;
+    (byRoute.get(p.routeId) ?? byRoute.set(p.routeId, []).get(p.routeId)!).push(f);
+    // CIV-7634: a stop only a joined branch serves has values and is on no row's stop list, so a change there read as none.
+    for (const stop of [...(p.stopOrder ?? []), ...Object.keys(p.stopHeadways ?? {}), ...Object.keys(p.stopPeriodCoverageHeadways ?? {})]) add(valued, stop, p.routeId);
   }
-  for (const f of all) {
-    const id = f.properties.routeId;
-    if (!id || !f.properties.day || !(DAY_TYPES as readonly string[]).includes(f.properties.day)) continue;
-    (byRoute.get(id) ?? byRoute.set(id, []).get(id)!).push(f);
+  // A route with a value at a stop whose point doesn't list it shows only on its station's card, so it is drawn apart, under its own label.
+  const cards: Array<{ stop: string; ids: Set<string>; label: string }> = [...listed].map(([stop, ids]) => ({ stop, ids, label: '' }));
+  for (const [stop, routes] of valued) {
+    const others = new Set([...routes].filter(id => !listed.get(stop)?.has(id)));
+    if (others.size > 0) cards.push({ stop, ids: others, label: listed.has(stop) ? UNLISTED_AT_STOP : '' });
   }
-  // CIV-7675: the stops whose own point lists each route: the card lists it there ("Irregular") with no value and on no row's stop list.
-  const listedAt = new Map<string, string[]>();
-  for (const [id, stopPoints] of points) for (const p of stopPoints) for (const route of (p.properties.routeIds as string[] | undefined) ?? []) (listedAt.get(route) ?? listedAt.set(route, []).get(route)!).push(id);
-  for (const [routeId, routeFeatures] of byRoute) {
+  for (const { stop, ids, label } of cards) {
+    const rows = [...ids].flatMap(id => byRoute.get(id) ?? []);
+    const withEdges = code.attachEdges && edges ? code.attachEdges(rows, edges, [stop]) : rows;
+    const layer = { type: 'FeatureCollection', features: withEdges } as GeoJSON.FeatureCollection;
+    const stopPoints = points.get(stop);
+    const bits = code.periodBits && stopPoints ? { routePeriodBitsByAgency: { [slug]: code.periodBits(stopPoints.map(p => p.properties)) } } : {};
     for (const day of DAY_TYPES) {
-      const dayFeatures = routeFeatures.filter(f => f.properties.day === day);
-      if (dayFeatures.length === 0) continue;
-      const stops = new Set<string>();
-      // CIV-7634: a stop only a joined branch serves has values and is on no row's stop list, so a change there read as none.
-      for (const { properties: p } of dayFeatures) for (const s of [...(p.stopOrder ?? []), ...Object.keys(p.stopHeadways ?? {}), ...Object.keys(p.stopPeriodCoverageHeadways ?? {})]) stops.add(s);
-      for (const s of listedAt.get(routeId) ?? []) stops.add(s);
-      for (const stop of stops) {
-        const withEdges = code.attachEdges && edges ? code.attachEdges(dayFeatures, edges, [stop]) : dayFeatures;
-        const layer = { type: 'FeatureCollection', features: withEdges } as GeoJSON.FeatureCollection;
-        const stopPoints = points.get(stop);
-        const bits = code.periodBits && stopPoints ? { routePeriodBitsByAgency: { [slug]: code.periodBits(stopPoints.map(p => p.properties)) } } : {};
-        for (const period of STOP_CARD_PERIODS) {
-          const routes = code.build({ siblingIdsByAgency: { [slug]: new Set([stop]) }, routesByAgency: { [slug]: new Set([routeId]) }, ...bits, layers: { [slug]: layer }, day, period });
-          for (const r of routes) {
-            if (r.noNumber) {
-              const key = `${r.shortName || routeId}|${day}|${period}|${ROUTE_LIST_ROW}`;
-              (out.get(key) ?? out.set(key, new Map()).get(key)!).set(stop, { figure: null, words: r.noNumber.text });
-            }
-            const seen = new Map<string, number>();
-            for (const b of r.branches) {
-              const head = b.headsign ?? '(no destination)';
-              const nth = (seen.get(head) ?? 0) + 1;
-              seen.set(head, nth);
-              const key = `${r.shortName || routeId}|${day}|${period}|${head}${nth > 1 ? ` (${nth})` : ''}`;
-              const cb = b as CompareBranch;
-              (out.get(key) ?? out.set(key, new Map()).get(key)!).set(stop, cardRow(cb, code.rowHeadway(b, period) ?? null, period));
-              if (cb.sharedEdge) {
-                const sharedKey = `${r.shortName || routeId}|${day}|${period}|${SHARED_STRETCH_ROW}${cb.directionId != null ? ` ${cb.directionId}` : ''}`;
-                (out.get(sharedKey) ?? out.set(sharedKey, new Map()).get(sharedKey)!).set(stop, { figure: cb.sharedEdge.every ?? null, words: cb.sharedEdge.text });
-              }
-            }
+      if (!rows.some(f => f.properties.day === day)) continue;
+      for (const period of STOP_CARD_PERIODS) {
+        const routes = code.build({ siblingIdsByAgency: { [slug]: new Set([stop]) }, routesByAgency: { [slug]: ids }, ...bits, layers: { [slug]: layer }, day, period });
+        for (const r of routes) {
+          const put = (row: string, value: StopCardRow) => {
+            const key = `${r.shortName}|${day}|${period}|${row}${label}`;
+            (out.get(key) ?? out.set(key, new Map()).get(key)!).set(stop, value);
+          };
+          if (r.noNumber) put(ROUTE_LIST_ROW, { figure: null, words: r.noNumber.text });
+          const seen = new Map<string, number>();
+          for (const b of r.branches) {
+            const head = b.headsign ?? '(no destination)';
+            const nth = (seen.get(head) ?? 0) + 1;
+            seen.set(head, nth);
+            const cb = b as CompareBranch;
+            put(`${head}${nth > 1 ? ` (${nth})` : ''}`, cardRow(cb, code.rowHeadway(b, period) ?? null, period));
+            if (cb.sharedEdge) put(`${SHARED_STRETCH_ROW}${cb.directionId != null ? ` ${cb.directionId}` : ''}`, { figure: cb.sharedEdge.every ?? null, words: cb.sharedEdge.text });
           }
         }
       }
