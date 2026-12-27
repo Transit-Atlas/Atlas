@@ -26,6 +26,7 @@ const numbered: Record<string, string> = {
   red: '8 \u2014 Red\t8 Red',
   redwood: '9 \u2014 Red Oak\t9 Red Oak',
   rimouski: '11 \u2014 Ligne rouge\t11 Ligne rouge',
+  hrt: 'Elizabeth River Ferry\tElizabeth River Ferry',
   humboldt: '14 \u2014 5th St\t14 5th St',
   cta: '111 \u2014 111th/King Drive\t111 111th/King Drive',
   honolulu: 'SKYLINE\tSKYLINE',
@@ -103,7 +104,10 @@ describe('a route asked by a name with a number in it (CIV-7460)', () => {
     expect(await agencies('111th')).toEqual(['cta']);
   });
   it('lists the routes called only Red beside one called Red Bus, and finds a French line with a vehicle word after it', async () => {
-    expect(await agencies('the Red bus')).toEqual(['redbus', 'red']);
+    // Red Oak only holds the word, so it comes last, once the question is already which agency.
+    expect(await agencies('the Red bus')).toEqual(['redbus', 'red', 'redwood']);
+    expect(await agencies('Line Ferry')).toEqual(['hrt']);
+    expect(await agencies('the bus line')).toEqual([]);
     expect(await agencies('Ligne rouge bus')).toEqual(['rimouski']);
   });
   it('never runs digits together, nor a letter and "line"', async () => {

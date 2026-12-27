@@ -126,15 +126,20 @@ const LINE_WORD = /\s+line$/i;
 /** "Line Dufferin" is asked as "Dufferin line"; "Line 1" stays, for lineNumberAsked. */
 const lineLast = (route: string) => route.trim().replace(/^(?:the\s+)?(?:line|ligne)\s+(\D+)$/i, (_, name: string) => (LINE_WORD.test(name) ? name : `${name} line`));
 
+/** What's left when a name is only the words around one. */
+const NO_NAME = /^(bus|route|train|subway|line|ligne)$/i;
+
 /**
  * CIV-7392: the names to look for when a route is asked by name, the fullest first: "the KC Streetcar" is KC Streetcar before it is KC, and "the
  * Dufferin bus" is Dufferin. Null for a number, a short code ("29", "E") or no name at all ("the bus"), which only a route's short name answers.
  */
 function routeNamesAsked(route: string): string[] | null {
-  const full = route.trim().replace(/^the(\s+|$)/i, ''), short = withoutVehicle(full), turned = lineLast(short);
-  if (/\d/.test(full) || full.length < 3 || /^(bus|route|train|subway|line)$/i.test(full)) return null;
+  const full = route.trim().replace(/^the(\s+|$)/i, ''), cut = withoutVehicle(full), short = NO_NAME.test(cut) ? full : cut, turned = lineLast(short);
+  if (/\d/.test(full) || full.length < 3 || NO_NAME.test(full)) return null;
+  // "Line Blue" is only ever "Blue line", which finds both; French keeps its own order first ("Ligne verte").
+  const first = /^line\s/i.test(full) && turned !== short ? [] : [full, short];
   // Cut to one or two letters ("KC", "E"), a name is only looked for whole.
-  return [...new Set([full, ...[short, turned, turned.replace(LINE_WORD, '')].filter(x => x.length > 2)])];
+  return [...new Set([...first, turned, turned.replace(LINE_WORD, '')])].filter((x, i) => i === 0 || (x.length > 2 && !NO_NAME.test(x)));
 }
 
 /** A route's name on its own, to tell the name asked from a longer one that holds it: without its number, "the" or the word line ("Hudson Line" is Metro-North's Hudson). */
@@ -204,7 +209,7 @@ export async function agenciesRunningRoute(route: string): Promise<{ running: Ru
   }
   // "The A train" and "the A line" are a route A as well as one called A-train or A Line: a letter is asked both ways.
   const letter = lineLast(withoutVehicle(names[0])).replace(LINE_WORD, '');
-  if (letter.length < 3 && letter !== names[0]) {
+  if (letter && letter.length < 3 && letter !== names[0]) {
     const called = (l: string) => [...names, `${letter} line`].some(name => holdsName(l, name)), { running } = await runningRoute(route, null, l => called(l) || lineRunsRoute(l, letter), called);
     return { running, name: names[0], asked: [names[0]], near: running.length > 0 };
   }
@@ -213,8 +218,9 @@ export async function agenciesRunningRoute(route: string): Promise<{ running: Ru
     // No route is called "Yonge line", only Yonge: then every route that holds Yonge is meant, not just the ones that are that and nothing more.
     if (!running.length || (!whole && i < names.length - 1)) continue;
     // The agencies whose route is called only the name without its last word come after ("the Red bus" is a route Red too). One that only holds it (Hudson St, for Metro-North's Hudson Line) comes too once the question is already which agency.
-    const last = names[names.length - 1], more = i === names.length - 1 ? [] : (await (running.length > 1 ? runningRoute(route, last) : runningRoute(route, null, l => isRouteNamed(l, last)))).running;
-    const others = more.filter(x => !running.some(r => r.agency === x.agency));
+    const last = names[names.length - 1], alsoAt = (found: RunningRoute[]) => found.filter(x => !running.some(r => r.agency === x.agency));
+    const called = i === names.length - 1 ? [] : alsoAt((await runningRoute(route, null, l => isRouteNamed(l, last))).running);
+    const others = i < names.length - 1 && running.length + called.length > 1 ? alsoAt((await runningRoute(route, last)).running) : [];
     return { running: [...running, ...others], name, asked: [name], near: near || others.length > 0 };
   }
   return { running: [], name: names[names.length - 1], asked: names };
