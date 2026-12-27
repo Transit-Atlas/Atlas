@@ -203,9 +203,10 @@ export function otherPlaceWords(d: ShapeProperties, renamed: boolean, directions
  * CIV-7057 (Strategy, 2026-12-26: no row says "No trips from ..." while one of its own buses leaves in that part of the day): what a row says there
  * instead, or null where none leaves. A bus counts by a stop's own count or lone trips, or by a pattern that ends where the row goes, since some
  * set off with no count at any stop (OC Transpo 56 to Tunney's Pasture, Saturday 2-6 AM: 1). The patterns give the trips and their hours; where they
- * hold fewer than a stop does, or `shared` with another row to the same place, the data can't say whose they are.
+ * hold fewer than a stop does, or `shared` with another row to the same place, the data can't say whose they are. Buses with the row's own sign that
+ * end short of its last stop count too (CATS 3 to Outbound, Sunday evening: to 36th Street Station).
  */
-export function ownBusWords(d: ShapeProperties, direction: readonly ShapeProperties[], agencyFeatures: readonly GeoJSON.Feature[] | undefined, shared: boolean, period: PeriodKey, noNumberWord: string): string | null {
+export function ownBusWords(d: ShapeProperties, direction: readonly ShapeProperties[], shared: boolean, period: PeriodKey, noNumberWord: string): string | null {
   // Its own route's only: a card can hold another route's line to the same place (YRT 107 runs late to Pioneer Village Terminal, 107B doesn't).
   const route = direction.filter(x => x.routeId === d.routeId), lines = route.filter(x => signOf(x) === signOf(d));
   const atStops = Math.max(0, ...lines.flatMap(x => (x.stopOrder ?? []).slice(0, -1).filter(stop => rowBoardsAt(x, stop)).map(stop => (x.stopOwnDepartures?.[stop]?.[period] ?? 0)
@@ -216,12 +217,6 @@ export function ownBusWords(d: ShapeProperties, direction: readonly ShapePropert
   const own = running.filter(p => sameName(p.to, d.headsign ?? ''));
   const trips = count(own);
   if (!trips && !atStops) return null;
-  if (!trips && running.length > 0 && count(running) >= Math.max(0, ...lines.map(x => tripsSettingOff(x, period)?.trips ?? 0))) {
-    // The buses at its stops carry its name but all end somewhere else (CATS 3 to Outbound, Sunday evening: to 36th Street Station).
-    const lastStops = new Set(lines.map(x => x.stopOrder?.at(-1)).filter(id => id != null).map(String));
-    const ends = (agencyFeatures ?? []).filter(f => f.properties?.stopId != null && f.properties.stopName && lastStops.has(String(f.properties.stopId))).map(f => String(f.properties!.stopName));
-    if (ends.length > 0 && !running.some(p => ends.some(end => sameName(end, p.to)))) return null;
-  }
   if (shared || trips < atStops) return noNumberWord;
   const { startHour } = TIME_PERIODS.find(p => p.key === period)!;
   const hours = [...new Set(own.flatMap(p => p.starts.map(([hour]) => (Number(hour) < startHour ? Number(hour) + 24 : Number(hour)))))].sort((a, b) => a - b);

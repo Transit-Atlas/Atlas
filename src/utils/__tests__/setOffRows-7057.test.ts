@@ -53,11 +53,20 @@ describe('a direction whose buses miss the card’s stop has its row (CIV-7057)'
   it.each([
     ['ttc|320|Weekday', 'late', 12, ['No trips from 9 AM–3 PM', 'No trips from 9 AM–3 PM']], // no bus either way
     ['cats|3|Sunday', 'evening', 10, ['No trips from 9 AM–3 PM']], // to 36th Street Station, while buses go to Outbound
-    ['cats|3|Sunday', 'midday', 22, ['No trips from 7–11 PM']], // to Outbound, while they go to 36th Street Station
     ['cats|3|Sunday', 'evening', 18, ['3 trips from 5–7 PM']], // some of its own
   ] as const)('%s %s card, hovering hour %i', (key, period, hour, expected) => {
     const groups = card(key, period).groups.filter(g => !key.startsWith('cats') || Number(g.dirId) === 1);
     expect(groups.flatMap(g => g.rows.map(row => row.display(hour).limitedLabel?.replace(/[\u00a0\u202f]/g, ' ').replace(/\u2060/g, '')))).toEqual(expected);
+  });
+
+  // Strategy, 2026-12-27: never "No trips" while buses with the row's own sign run that way, even ones that end short of its last stop.
+  it.each([
+    ['yrt|5|Weekday', 'midday', 7, 'to Glen Shields Avenue'], // 8 buses, to Dufferin St
+    ['yrt|5|Weekday', 'pmPeak', 7, 'to Glen Shields Avenue'],
+    ['cats|3|Sunday', 'midday', 19, 'to Outbound'], // to 36th Street Station
+  ] as const)('%s %s card, hovering hour %i: %s has buses with its sign', (key, period, hour, label) => {
+    const row = card(key, period).groups.filter(g => Number(g.dirId) === 1).flatMap(g => g.rows).find(r => r.label === label);
+    expect(row?.display(hour).limitedLabel).toBe('Irregular');
   });
 
   // Strategy, 2026-12-26 (CIV-7275): a hovered hour says the same whichever part of the day is open.
