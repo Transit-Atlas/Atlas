@@ -1,14 +1,15 @@
 /**
  * CIV-5463 part B: the read-only R2 listings behind recorderSilent.ts. Reads only, with the read-only key the workflow
  * passes as R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY. Cheap in the normal case: one listing page per feed (the last 2 hours of keys, sizes from the listing; no object is read). Only a feed
- * with nothing in the last 2 hours gets its newest snapshot and its recent days listed.
+ * with nothing in the last 2 hours gets its newest snapshot and its recent days listed, and only one that then looks silent
+ * has its timetable read (CIV-7544).
  *
  * CIV-7607: in slot files a feed has no keys of its own, so its last 2 hours are read from the newest slot files themselves (a
  * dozen, then every one only when a feed has no vehicles in those), never from the recorder's hourly or daily lists, which come
  * later. The lists give the days before.
  */
 import { GetObjectCommand, ListObjectsV2Command, type S3Client } from '@aws-sdk/client-s3';
-import { getR2Client } from '../../pipeline/r2.ts';
+import { getR2Client, r2GetArchiveBuffer, r2ListArchiveObjects } from '../../pipeline/r2.ts';
 import { RECORDER_SLUGS } from '../../shared/liveAccess.ts';
 import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay.ts';
 import { liveRecorderFeed } from '../../shared/liveRecorderFeeds.ts';
@@ -18,7 +19,8 @@ import { LIVE_RECORDER_DEFAULT_PACE_SEC } from '../../shared/rules/live.ts';
 import { daysAfter } from '../../shared/routeMetrics.ts';
 import { keySec } from '../../shared/liveArchiveDay.ts';
 import { loadLiveAgencyConfig } from '../live/live-agency-config.ts';
-import { RECORDER_SILENT_SEC, SERVICE_HOURS_DAYS, hasVehicles, type ListedSnapshot, serviceHoursFromKeys, silentFeeds, type RecorderFeedState } from './recorderSilent.ts';
+import { MEASURE_BACK_SEC, RECORDER_SILENT_SEC, SERVICE_HOURS_DAYS, hasVehicles, noServiceLine, type ListedSnapshot, serviceHoursFromKeys, silentFeeds, type RecorderFeedState } from './recorderSilent.ts';
+import { fitsLastVehicle, runsAt, scheduledSpans, type TimetableArchive } from './recorderTimetable.ts';
 
 const utcDay = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
 
@@ -59,6 +61,19 @@ async function dayOf(s3: S3Client, slug: string, day: string, recent: Recent, da
   return [...all.values()];
 }
 
+const R2_ARCHIVE: TimetableArchive = { list: r2ListArchiveObjects, get: r2GetArchiveBuffer };
+
+/** The feed with its timetable read, or as it was (so the alert stays) when the timetable can't be read or doesn't fit the feed. */
+export async function withTimetable(state: RecorderFeedState, nowSec: number, archive: TimetableArchive = R2_ARCHIVE): Promise<RecorderFeedState> {
+  try {
+    const from = Math.min(state.newestSec ?? nowSec, nowSec - MEASURE_BACK_SEC);
+    const spans = await scheduledSpans(loadLiveAgencyConfig(state.slug), liveRecorderFeed(state.slug)!.routeFilterSource, from, nowSec, archive);
+    return fitsLastVehicle(spans, state.newestSec) ? { ...state, runs: sec => runsAt(spans, sec) } : state;
+  } catch {
+    return state;
+  }
+}
+
 /** The recorder feeds silent for 2 hours in service hours right now, with when each last recorded a vehicle. Throws when the listing fails. */
 export async function silentRecorderFeeds(nowSec = Math.floor(Date.now() / 1000), s3: S3Client = getR2Client()): Promise<Array<{ slug: string; newestSec: number | null }>> {
   const since = nowSec - RECORDER_SILENT_SEC;
@@ -82,6 +97,10 @@ export async function silentRecorderFeeds(nowSec = Math.floor(Date.now() / 1000)
     const newest = byDay.slice(0, 2).map(keys => Math.max(...keys.filter(hasVehicles).map(o => keySec(o.key)).filter(Number.isFinite))).find(Number.isFinite) ?? null;
     states.push({ slug, timeZone, newestSec: newest, serviceHours: serviceHoursFromKeys(byDay.flat(), timeZone, nowSec) });
   }
-  const silent = new Set(silentFeeds(states, nowSec));
-  return states.filter(f => silent.has(f.slug)).map(f => ({ slug: f.slug, newestSec: f.newestSec }));
+  const looksSilent = new Set(silentFeeds(states, nowSec));
+  const read: RecorderFeedState[] = [];
+  for (const state of states) if (looksSilent.has(state.slug)) read.push(await withTimetable(state, nowSec));
+  const silent = new Set(silentFeeds(read, nowSec));
+  if (silent.size < read.length) console.log(noServiceLine(read.length - silent.size));
+  return read.filter(f => silent.has(f.slug)).map(f => ({ slug: f.slug, newestSec: f.newestSec }));
 }
