@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio gives the longest wait at the stop you ask about**: it said Atlas had none, or gave another stop's, for questions such as Fresno 41 at Chestnut and Dwight on a weekday afternoon (33 min).
 - **Atlas Studio always gives the longest wait when it combines routes**: Tahoe's 50 and 51 read “every 30” on Saturday evenings, with no word of the 46 minutes between one route's last bus and the other's first.
 - **Atlas Studio's route lists say when service stops partway through a part of the day**: Montréal's 361 read as every 30 minutes from 2 to 6 AM, though its last buses leave before 5.
 - **The MCP no longer counts the first buses of the morning as night service**: Calgary's weekday answer listed 110 routes with "some trips" at night whose only ones were the morning's first; they're now listed apart, saying so.
