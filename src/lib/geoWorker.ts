@@ -31,6 +31,7 @@ async function readDays(e: MessageEvent): Promise<void> {
   const { slug, key, name, weekVer, parts } = e.data as { slug: string; key: string; name: string; weekVer: string; parts: Array<[string, string]> };
   const files: GeoJSON.FeatureCollection[] = [];
   for (const [url, part] of parts) {
+    self.postMessage({ slug, key, reading: true });
     const got = await readCachedOrFetch<GeoJSON.FeatureCollection>(url, `${slug}-day-${part}-${weekVer}`, weekVer);
     if ('status' in got) {
       self.postMessage({ slug, key, type: 'geo', success: false, error: `HTTP ${got.status}`, status: got.status });
@@ -55,6 +56,7 @@ self.addEventListener('message', async (e: MessageEvent) => {
   try {
     if (type === 'geo-days') { await readDays(e); return; }
     const idbKey = `${slug}-${weekVer}`;
+    self.postMessage({ slug, reading: true }); // agencyGeo.ts then waits as long as the file may take
     const got = await readCachedOrFetch<GeoJSON.FeatureCollection>(url, idbKey, weekVer, data => {
       for (const f of data.features) {
         const p = f.properties as Record<string, unknown> | null;

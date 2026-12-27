@@ -34,6 +34,7 @@ describe('geo worker (CIV-4935)', () => {
     await import('../geoWorker');
     await listener({ data: { type: 'geo', slug: 'ttc', url: 'https://example.com/ttc.json', name: 'TTC', weekVer: 'v1' } });
 
+    expect(posted.shift()).toEqual({ slug: 'ttc', reading: true }); // said before the download, so a slow one isn't taken for a hung worker
     expect(posted.map(m => m.part)).toEqual([0, 1, 2]);
     expect(posted.every(m => m.parts === 3 && m.success)).toBe(true);
     const first = posted[0].data as ReturnType<typeof collection>;
@@ -66,5 +67,43 @@ describe('fetchAgencyGeo with the worker (CIV-4935)', () => {
     expect(data.features.map(f => (f.properties as Record<string, unknown>).routeShortName)).toEqual(['0', '1', '2']);
     // Already normalized in the worker, so the main thread left it alone (no coverage headway stamped here).
     expect((data.features[0].properties as Record<string, unknown>).periodCoverageHeadway).toBeUndefined();
+  });
+});
+
+describe('how long the page waits for the worker', () => {
+  /** A worker that says it has started when `starts` is true, and answers after `answersAt` ms. */
+  async function openWith(starts: boolean, answersAt: number) {
+    vi.useFakeTimers();
+    stubFetch(collection(1));
+    vi.stubGlobal('Worker', class {
+      onmessage: ((e: { data: unknown }) => void) | null = null;
+      postMessage({ slug }: { slug: string }) {
+        if (starts) setTimeout(() => this.onmessage?.({ data: { slug, reading: true } }), 0);
+        setTimeout(() => this.onmessage?.({ data: { slug, success: true, normalized: true, data: collection(1) } }), answersAt);
+      }
+    });
+    const { fetchAgencyGeo } = await import('../agencyGeo');
+    let ended = 'waiting';
+    fetchAgencyGeo({ slug: 'ttc', name: 'TTC', url: 'https://example.com/ttc.json' }).then(() => { ended = 'read'; }, () => { ended = 'given up'; });
+    return async (ms: number) => { await vi.advanceTimersByTimeAsync(ms); return ended; };
+  }
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('waits for a slow download that has started, past 20 seconds', async () => {
+    const after = await openWith(true, 45_000);
+    expect(await after(44_000)).toBe('waiting');
+    expect(await after(2_000)).toBe('read');
+  });
+
+  it('gives up after 20 seconds on a worker that never starts', async () => {
+    const after = await openWith(false, 45_000);
+    expect(await after(19_000)).toBe('waiting');
+    expect(await after(2_000)).toBe('given up');
+  });
+
+  it('gives up in the end on a worker that starts and then hangs', async () => {
+    const after = await openWith(true, 10_000_000);
+    expect(await after(79_000)).toBe('waiting');
+    expect(await after(2_000)).toBe('given up');
   });
 });
