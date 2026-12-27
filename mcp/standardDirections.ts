@@ -11,10 +11,10 @@ import { directionNames } from './atlasData/cardLines';
 import { directionWaits } from './atlasData/standardEdges';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
 
-export async function standardDirections(a: McpAgency, day: DayType, r: RouteSummary, span: { start: number; end: number }, every: number): Promise<{ misses: string[]; mainPart: string[] } | null> {
+export async function standardDirections(a: McpAgency, day: DayType, r: RouteSummary, span: { start: number; end: number }, every: number, together: readonly ('open' | 'close')[] = []): Promise<{ misses: string[]; mainPart: string[] } | null> {
   const read = await trips.routeTripsByEnds(a.slug, r.routeIds, day);
   if (!read?.trips.length) return null;
-  const ways = directionWaits(read.trips, span, every), out = { misses: [] as string[], mainPart: [] as string[] };
+  const ways = directionWaits(read.trips, span, every, together), out = { misses: [] as string[], mainPart: [] as string[] };
   if (!ways.some(w => w.noWhole || w.misses.length || w.mainPart.length || w.noLonger != null)) return out;
   const rows = await data.routeWithRows(a, day, r), names = directionNames(rows, await data.cardDirectionContext(a, rows));
   const stops = await data.stopsOf(a).catch(() => []), nameOf = new Map(stops.flatMap(s => (s.parent ? [[s.parent, s.name] as const] : [])).reverse());

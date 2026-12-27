@@ -21,6 +21,17 @@ const timetable = (trips: Trip[], route = 'r'): Timetable => ({
   trips: trips.map(([dir, stops, start]) => [0, dir, 1, stops.flatMap((p, k) => [p, start + k, start + k])]), tripDirections: trips.map(([dir]) => dir),
 });
 const read = (trips: Trip[], span = DAYTIME, minutes = 15) => directionWaits(routeDayTrips(splitTimetable(timetable(trips)).index, ['r'], 'Weekday')!, span, minutes);
+
+describe('a miss with both ways read together stays a miss (M102)', () => {
+  // One way's last bus leaves 20 min before 7 PM and the other's 18 min: both inside the allowance for every 15.
+  const trips = [...every(10, 300, 1120).map((t): Trip => [0, run(0, 40), t]), ...every(10, 302, 1122).map((t): Trip => [1, run(40, 0), t])].concat([[0, run(0, 40), 1145], [1, run(40, 0), 1145]]);
+  const day = routeDayTrips(splitTimetable(timetable(trips)).index, ['r'], 'Weekday')!;
+  const misses = (together?: ('open' | 'close')[]) => directionWaits(day, DAYTIME, 15, together).flatMap(w => w.misses.map(m => [w.dir, m.side, m.wait]));
+  it('is carried by the way that waits longest, and only on the side that missed', () => {
+    expect(misses()).toEqual([]);
+    expect(misses(['close'])).toEqual([[0, 'close', 20]]);
+  });
+});
 const back = every(10, 300, 1500).map((t): Trip => [1, run(40, 0), t]);
 
 describe('which trips run the whole route', () => {

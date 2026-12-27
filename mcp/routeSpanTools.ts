@@ -100,7 +100,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType), { periods: split?.edge ?? [], readingsOf: r => partialPeriodReadings(a, dayType, r) }, async r => {
       const rows = await data.routeWithRows(a, dayType, r), context = await data.cardDirectionContext(a, rows);
       return k => cardPeriodFor(rows, k, context).schedule;
-    }, async r => (w ? standardDirections(a, dayType, r, w, minutes) : null));
+    }, async (r, together) => (w ? standardDirections(a, dayType, r, w, minutes, together) : null));
     const names = (list: readonly { route: string }[]) => list.map(r => r.route);
     const pass = res.rows.filter(r => r.result === 'pass'), fail = res.rows.filter(r => r.result === 'fail'), mainPart = res.rows.filter(r => r.result === 'mainPart');
     const spanText = `${clockTime(res.open)} to ${clockTime(res.close)}`;

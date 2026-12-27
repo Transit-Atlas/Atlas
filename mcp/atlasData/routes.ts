@@ -612,7 +612,7 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
   /** Atlas-Internal#2158: a route's schedule in a part of the day by direction, as route_frequency gives it; asked only where the filter leaves the route out. */
   scheduleOf: (r: RouteSummary) => Promise<(k: PeriodKey) => string | null> = async () => () => null,
   /** CIV-7471: a route's first and last waits in the clock span, each direction on its trips over the whole route, in words; null where the timetable can't say. */
-  eachWay: (r: RouteSummary) => Promise<{ misses: string[]; mainPart: string[] } | null> = async () => null) {
+  eachWay: (r: RouteSummary, together: readonly ('open' | 'close')[]) => Promise<{ misses: string[]; mainPart: string[] } | null> = async () => null) {
   const open = span?.start ?? Math.min(...periods.map(k => PERIOD_MINUTES[k].start));
   const close = span?.end ?? Math.max(...periods.map(k => PERIOD_MINUTES[k].end));
   const list = await routeList(agency, day);
@@ -651,11 +651,12 @@ export async function routeStandards(agency: CatalogAgency, day: DayType, period
     let mainPart: string[] = [];
     if (edgesToRead) {
       const starts = await startsOf(r);
-      const ways = span ? await eachWay(r) : null;
+      const together = standardEdgeMisses(starts ?? [], periods, every, span), atSpanEnd = (m: (typeof together)[number]) => (m.side === 'open' ? m.window.start === open : m.window.end === close);
+      const ways = span ? await eachWay(r, together.filter(atSpanEnd).map(m => m.side)) : null;
       if (ways) { why.push(...ways.misses); mainPart = ways.mainPart; }
       if (!starts?.length) edgesUnread++;
       else if (span && !ways) edgesPooled++;
-      for (const m of standardEdgeMisses(starts ?? [], periods, every, span)) if (!ways || (m.side === 'open' ? m.window.start !== open : m.window.end !== close)) why.push(N.routeStandardsEdgeMiss(m, every, periodOfWindow(m.window, span)));
+      for (const m of together) if (!ways || !atSpanEnd(m)) why.push(N.routeStandardsEdgeMiss(m, every, periodOfWindow(m.window, span)));
     }
     // CIV-5419: the covered hours of a partly covered period, each direction against the same standard.
     if (span && partial.periods.length) {

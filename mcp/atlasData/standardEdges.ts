@@ -49,7 +49,7 @@ export interface DirectionMiss { side: 'open' | 'close'; wait: number; trip: Rou
 export interface DirectionWaits { dir: number; misses: DirectionMiss[]; noWhole: boolean; mainPart: DirectionMiss[]; noLonger: number | null }
 
 /** The first and last waits of the hours that break "every `every`" for the `counted` trips of one direction (`all`: every trip of it that day, sorted). */
-function missedWaits(counted: readonly RouteDayTrip[], all: readonly RouteDayTrip[], span: { start: number; end: number }, every: number): DirectionMiss[] {
+function missedWaits(counted: readonly RouteDayTrip[], all: readonly RouteDayTrip[], span: { start: number; end: number }, every: number, forced?: 'open' | 'close'): DirectionMiss[] {
   const inHours = (x: RouteDayTrip) => x.start >= span.start && x.start < span.end;
   const own = counted.filter(inHours), first = own[0], last = own[own.length - 1];
   // A true start or end of service keeps the one 10-minute allowance (shared/edgeWaits.ts); an ordinary wait keeps the near-miss grace.
@@ -58,16 +58,18 @@ function missedWaits(counted: readonly RouteDayTrip[], all: readonly RouteDayTri
   const breaks = (wait: number, isTrue: boolean, open: boolean) => wait > every + (isTrue ? EDGE_GAP_ALLOWANCE_MINUTES : nearMissGrace(every))
     || edgeWaitBreaks(times, span.start, span.end, every, violationShareFor(every), { open, close: !open });
   const out: DirectionMiss[] = [];
-  if (breaks(first.start - span.start, trueOpen, true)) out.push({ side: 'open', wait: first.start - span.start, trip: first, others: all.filter(x => inHours(x) && x.start < first.start) });
-  if (breaks(span.end - last.start, trueClose, false)) out.push({ side: 'close', wait: span.end - last.start, trip: last, others: all.filter(x => inHours(x) && x.start > last.start) });
+  if (forced === 'open' || (!forced && breaks(first.start - span.start, trueOpen, true))) out.push({ side: 'open', wait: first.start - span.start, trip: first, others: all.filter(x => inHours(x) && x.start < first.start) });
+  if (forced === 'close' || (!forced && breaks(span.end - last.start, trueClose, false))) out.push({ side: 'close', wait: span.end - last.start, trip: last, others: all.filter(x => inHours(x) && x.start > last.start) });
   return out;
 }
 
 /**
  * CIV-7471 (Strategy, 2026-12-25 to 27): each direction's first and last waits in a clock span, on its trips over the whole route at the
- * time they leave their first stop. A direction with no trip at all in the hours is left as it was: not read here.
+ * time they leave their first stop. A direction with no trip at all in the hours is left as it was: not read here. `together`: the sides
+ * that miss with both directions read together. Neither way alone can wait less, so where no way misses there by itself (Manhattan's
+ * M102, 20 min to midnight), the way that waits longest carries the miss: this reading never turns a miss into a pass.
  */
-export function directionWaits(trips: readonly RouteDayTrip[], span: { start: number; end: number }, every: number): DirectionWaits[] {
+export function directionWaits(trips: readonly RouteDayTrip[], span: { start: number; end: number }, every: number, together: readonly ('open' | 'close')[] = []): DirectionWaits[] {
   const out: DirectionWaits[] = [];
   for (const dir of [...new Set(trips.map(x => x.dir))].sort((a, b) => a - b)) {
     const all = trips.filter(x => x.dir === dir), inHours = (x: RouteDayTrip) => x.start >= span.start && x.start < span.end;
@@ -75,6 +77,12 @@ export function directionWaits(trips: readonly RouteDayTrip[], span: { start: nu
     const { whole, longer } = wholeRouteTrips(all), noWhole = !whole.some(inHours);
     const misses = noWhole ? [] : missedWaits(whole, all, span, every), noLonger = longer && !longer.some(inHours) ? longer[0].ends : null;
     out.push({ dir, misses, noWhole, mainPart: longer && noLonger == null ? missedWaits(longer, all, span, every) : [], noLonger });
+  }
+  for (const side of new Set(together)) {
+    if (out.some(w => w.noWhole || w.misses.some(m => m.side === side))) continue;
+    const ways = out.map(w => { const all = trips.filter(x => x.dir === w.dir); return { w, m: missedWaits(wholeRouteTrips(all).whole, all, span, every, side)[0] }; });
+    const longest = ways.sort((a, b) => b.m.wait - a.m.wait)[0];
+    if (longest) longest.w.misses.push(longest.m);
   }
   return out;
 }
