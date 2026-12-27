@@ -304,11 +304,15 @@ export function buildShapeSelectionContext(
   }
 
   const shapeById = new Map((gtfs.shapes ?? []).map(s => [s.id, s.points]));
+  // CIV-7637: joining two halves at a stated stop makes no other version of the route a short turn: a joined shape counts as long as its
+  // longer half. The TTC 52's trips to Lawrence that never go to the airport would otherwise fall under the cut-off and lose their line.
+  const joinedFrom = new Map((gtfs.shapes ?? []).flatMap(s => (s.joinedFrom ? [[s.id, s.joinedFrom] as const] : [])));
   const shapeLenCache = new Map<string, number>();
   const shapeLen = (sid: string): number => {
     let len = shapeLenCache.get(sid);
     if (len === undefined) {
-      len = shapeLengthMeters(shapeById.get(sid));
+      const halves = joinedFrom.get(sid)?.filter(half => shapeById.has(half));
+      len = halves?.length ? Math.max(...halves.map(half => shapeLengthMeters(shapeById.get(half)))) : shapeLengthMeters(shapeById.get(sid));
       shapeLenCache.set(sid, len);
     }
     return len;
@@ -351,7 +355,7 @@ export function buildShapeSelectionContext(
   for (const [key, counts] of shapeCounts) {
     const byLength = [...counts.keys()]
       .filter(sid => shapeById.has(sid))
-      .sort((a, b) => shapeLen(b) - shapeLen(a))[0];
+      .sort((a, b) => shapeLen(b) - shapeLen(a) || (joinedFrom.has(b) ? 1 : 0) - (joinedFrom.has(a) ? 1 : 0))[0];
     if (byLength) routeDirToDisplayShape.set(key, byLength);
 
     const shapeEntries = [...counts.entries()]

@@ -7,7 +7,7 @@ import type { PeriodKey } from './config';
  * before trip counts. agency::route id::direction|day|part of the day, read against their timetables. Each is also in
  * scripts/audit/codeExceptions.ts. All of it goes when CIV-6453 leaves such buses out of the counts.
  */
-const COUNTS_DROP_OFF_ONLY: ReadonlySet<string> = new Set([
+export const COUNTS_DROP_OFF_ONLY: ReadonlySet<string> = new Set([
   'capmetro::990::1|Weekday|amPeak', 'cowichan::66-COW::1|Weekday|amPeak', 'cttransit::16460::1|Saturday|late',
   'mta-bus-company::BM3::0|Weekday|late', 'mta-bus-company::QM15::1|Weekday|evening', 'mta-bus-company::QM2::0|Saturday|late',
   'mta-bus-company::QM6::0|Saturday|late', 'nice::n6X::0|Weekday|evening', 'njt::149::0|Weekday|late', 'njt::27::0|Weekday|pmPeak',
