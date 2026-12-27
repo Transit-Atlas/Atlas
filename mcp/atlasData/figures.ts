@@ -14,7 +14,7 @@ import { frequencyShown } from '../../shared/frequencyDisplay';
 import type { ShapeProperties } from '../../shared/cardTypes';
 import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
-import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, serviceEndsIn, type CardDirectionContext } from './cardLines';
+import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type LastBuses, listWordsLeaving, serviceEndsIn, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { nextMorningStarts, serviceClock, serviceClockMinutes } from './serviceSpan';
 
@@ -371,10 +371,13 @@ export function scheduleWithEveryEnd(schedule: string | null, period: PeriodKey)
  * CIV-5687: a list row's figure, with its schedule line wherever scheduleInPeriod's whole part of the day would be wrong. Where service starts or ends inside the period, shown's time can be one direction's (TTC Line 1
  * Saturday Late: until 1:43 AM, while the other way runs to 1:51 AM), so the row's schedule gives every end.
  */
-export function listFigure(r: RouteRows, period: PeriodKey): PeriodFigure {
-  const f = periodFigure(r, period);
-  const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period).schedule, period)
-    : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, serviceEndsIn(r, period)) : null;
+export function listFigure(r: RouteRows, period: PeriodKey, buses?: LastBuses): PeriodFigure {
+  const read = periodFigure(r, period), words = buses && /^every /.test(read.shown) ? listWordsLeaving(read.shown, r, period, buses) : null;
+  const f = words && words.shown !== read.shown ? { ...read, shown: words.shown } : read;
+  if (words?.noTimes) return { ...f, schedule: `${f.shown[0].toUpperCase()}${f.shown.slice(1)}` };
+  // A list row has no room for the buses that leave later from other stops; the route's own answer names them.
+  const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period, undefined, undefined, buses && { ...buses, later: () => null }).schedule, period)
+    : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, serviceEndsIn(r, period, buses)) : null;
   return schedule ? { ...f, schedule } : f;
 }
 

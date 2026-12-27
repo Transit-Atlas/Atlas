@@ -8,6 +8,7 @@ import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cardPeriodFor, lastsOfDirections, scheduleOf } from './atlasData/cardLines';
 import { lastBusesOf } from './lastBuses';
+import { listFigure } from './atlasData/figures';
 import type { RouteRows } from './atlasData/routes';
 
 const rows = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/last-bus-7530.json'), 'utf8')) as Record<string, RouteRows['rows']>;
@@ -135,7 +136,7 @@ describe('the last bus people can board, and the later ones from other stops', (
     expect(await lateLine([['Far End', last - 60, last - 30], ['Short', last - 40, last, true]])).toContain('to 1 AM');
   });
   it('and so where the card\'s own words name that arrival (SeaBus: "every 30 min until 1:12 AM", its 1 AM sailing getting in)', async () => {
-    const say = (value: string, end: number) => scheduleOf([{ dirId, direction: 'Southbound', lines: [{ label: 'X', value }] }] as never, rows.cta6, 'late', { boarded: () => ({ last: end, stop }), later: () => null, say: () => '' }).text;
+    const say = (value: string, end: number) => scheduleOf([{ dirId, direction: 'Southbound', lines: [{ label: 'X', value }] }] as never, rows.cta6, 'late', { boarded: () => ({ last: end, stop }), leaving: () => null, later: () => null, say: () => '' }).text;
     expect(say('every 30 min until 1:30 AM', last - 12)).toContain('to 1:18 AM');
     expect(say('every 30 min until 1:30 AM', last)).toContain('to 1:30 AM');
     // Another time in the card's words is its own and stays.
@@ -153,5 +154,38 @@ describe('the last bus people can board, and the later ones from other stops', (
     const { index, shards } = splitTimetable(t);
     data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
     expect((await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses'))!.boarded(dirId, stop, last)).toEqual({ last: last - 10, stop: first });
+  });
+  describe('at a stop where nobody can board', () => {
+    const order = rows.cta6.find(r => Number(r.directionId ?? 0) === dirId && r.stopOrder?.includes(stop))!.stopOrder as string[];
+    /** Trips every `by` minutes that end at the row's stop, `ride` minutes after they leave the direction's `at`th stop. */
+    const ending = async (ride: number, by: number, at = 0, before = false) => {
+      const starts = Array.from({ length: 9 }, (_, i) => last - ride - i * by);
+      const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', order[at], stop], routes: [['6', '6']], headsigns: ['X'], tripDirections: starts.map(() => dirId),
+        trips: starts.map(s => [0, 0, 1, [...(before ? [0, s - 9, s - 9] : []), 1, s, s, 2, s + ride, s + ride]]) as Timetable['trips'] };
+      const { index, shards } = splitTimetable(t);
+      data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
+      return (await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses'))!;
+    };
+    it('knows when each trip leaves, from whichever of the direction\'s stops it starts at (STL 714 starts past the third)', async () => {
+      for (const [at, before] of [[0, false], [5, false], [0, true]] as const) {
+        const left = (await ending(12, 20, at, before)).leaving(dirId, stop);
+        expect(left?.trips.length, `stop ${at}`).toBe(9);
+        expect(left!.trips.every(t => t.there - t.leaves === 12 && t.from === order[at])).toBe(true);
+      }
+    });
+    it('says nothing where people can board there', async () => {
+      await lateLine([['Far End', last - 60, last - 30], ['Far End', last - 30, last]]);
+      expect((await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses'))!.leaving(dirId, stop)).toBeNull();
+    });
+    it('gives the line, the card line and the list one time, and names the stop they leave from (CIV-7718)', async () => {
+      const buses = await ending(12, 20), { cardLines, schedule } = cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, id => id, buses);
+      expect(schedule).toContain('to 1:18 AM');
+      expect(schedule).not.toContain('1:30 AM');
+      const r = { rows: rows.cta6, key: '6', name: '6', shortName: '6', longName: null, mode: 'bus' } as unknown as RouteRows;
+      const was = listFigure(r, 'late'), now = listFigure(r, 'late', buses), text = (f: typeof now) => `${f.shown} ${f.schedule ?? ''}`;
+      expect(text(was)).toContain('1:30 AM');
+      expect(text(now)).not.toContain('1:30 AM');
+      expect(cardLines.some(d => d.readAt === order[0])).toBe(true);
+    });
   });
 });

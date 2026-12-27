@@ -24,6 +24,7 @@ import { joinList } from '../../shared/overflowText';
 import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
 import { nameWords } from '../../shared/agencyNameMatch';
 import { availableAgencies, findAgency, hasWholeWords, operatorNamed, parentNamed } from './catalog';
+import type { LastBuses } from './cardLines';
 import { listFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shorterTripsOf, shownMeets, startsOrEndsPartway } from './figures';
 import { allNightService, isNightRoute, nightGradeOf, nightOnPartOfRoute, runsThroughNight } from './night';
 import { daySummaries, loaded, store, summaries } from './state';
@@ -124,12 +125,12 @@ export async function routesOn(agency: CatalogAgency, day: DayType): Promise<Rou
   return [...byKey.values()].sort((a, b) => compareRouteNumber(a.name, b.name, a.longName, b.longName));
 }
 
-export function summarize(r: RouteRows, slug: string): RouteSummary {
+export function summarize(r: RouteRows, slug: string, buses?: LastBuses): RouteSummary {
   const runs = routeRuns(r.rows as never, undefined);
   return {
     key: r.key, name: r.name, shortName: r.shortName, longName: r.longName, mode: r.mode,
     routeIds: [...new Set(r.rows.map(row => String(row.routeId)))],
-    figures: Object.fromEntries(PERIOD_KEYS.map(k => [k, listFigure(r, k)])) as Record<PeriodKey, PeriodFigure>,
+    figures: Object.fromEntries(PERIOD_KEYS.map(k => [k, listFigure(r, k, buses)])) as Record<PeriodKey, PeriodFigure>,
     span: serviceSpan(r),
     bounds: runs ? { first: runs.first ?? (runs.hours.length ? runs.hours[0] * 60 : null), last: runs.last ?? (runs.hours.length ? runs.hours[runs.hours.length - 1] * 60 + 59 : null) } : null,
 

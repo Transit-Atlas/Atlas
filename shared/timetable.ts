@@ -650,6 +650,25 @@ export function boardingsAt(index: TimetableIndex, visits: readonly number[] | u
     .map(v => ({ trip: v.trip, at: v.dep, ...(index.tripDirections ? { direction: index.tripDirections[v.trip] } : {}) }));
 }
 
+/** CIV-7530: each trip's first position people can board it at (0 unless its first stops only let people off). */
+export function firstOpenCall(index: Pick<TimetableIndex, 'noPickup'>): (trip: number) => number {
+  const closed = noPickupOf(index);
+  return trip => { const shut = closed?.get(trip); let pos = 0; while (shut?.has(pos)) pos++; return pos; };
+}
+
+/** CIV-7530: whether a trip has a stop that only lets people off. */
+export const dropsOffOnly = (index: Pick<TimetableIndex, 'noPickup'>, trip: number): boolean => noPickupOf(index)?.has(trip) ?? false;
+
+/** CIV-7530: each trip of the routes that day at a place, by its first call there, boardable or not. */
+export function firstCallsAt(index: TimetableIndex, visits: readonly number[], day: DayType, routeIds: ReadonlySet<string>): Array<{ trip: number; pos: number; arr: number; dep: number; direction?: number }> {
+  const first = new Map<number, Visit>();
+  for (const v of visitsOf(visits)) {
+    const t = index.trips[v.trip];
+    if (t && (t[2] & DAY_BIT[day]) !== 0 && routeIds.has(index.routes[t[0]]?.[0] ?? '') && !((first.get(v.trip)?.pos ?? Infinity) <= v.pos)) first.set(v.trip, v);
+  }
+  return [...first.values()].map(v => ({ trip: v.trip, pos: v.pos, arr: v.arr, dep: v.dep, ...(index.tripDirections ? { direction: index.tripDirections[v.trip] } : {}) }));
+}
+
 /**
  * CIV-4433: every arrival at the places on the day type, departuresFrom's twin for transfer_waits: each trip's first visit
  * there that has an earlier stop to come from (a trip starting here brings no one). With `routeIds`, only those routes.

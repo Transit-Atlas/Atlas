@@ -8,6 +8,8 @@ import { buildHistoryNetwork } from './historyNetwork';
 import { routeDirectionLabels } from '../shared/liveGrouping';
 import { currentStore, hasPeriodWait, labelsOf, RAIL_MODE_LABELS, rankAgencyOf, routeNameLinesOf, routesOn, summarize, waitsOf } from './atlasData';
 
+import { listLastBuses } from './lastBuses';
+
 type Files = Array<[string, unknown]>;
 
 /** One agency's files: a summary per day, each route's rows with its stop names, its stops, its route names and its comparison. */
@@ -29,7 +31,8 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   };
   for (const day of DAY_TYPES) {
     const routes = await routesOn(a, day);
-    files.push([splitPaths.summary(a.slug, day), routes.map(r => summarize(r, a.slug))]);
+    // CIV-7718: the lists' words end at the last bus people can board, as the route's own answer does.
+    files.push([splitPaths.summary(a.slug, day), await Promise.all(routes.map(async r => summarize(r, a.slug, await listLastBuses(a, r, day))))]);
     for (const r of routes) {
       const names: Record<string, string> = {};
       const parents: Record<string, string> = {};
