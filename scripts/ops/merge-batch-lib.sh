@@ -251,6 +251,19 @@ regenerate_into_merge() {
   echo "Rebuilt generated files: $(echo $changed)" >&2
   git add -- $changed && git commit --quiet --amend --no-edit
 }
+# CIV-7741: the rebuilt files that can show on the site or move a figure (canShow and canMoveFigures in askCheck.ts) and that no
+# reviewer could have seen: not as main had them, not as the branch holds them, and not the two merged. A build script changed after
+# the review would put its new content straight into the merge otherwise. $1 main before the merge, $2 the branch.
+rebuilt_unseen() {
+  [ -x scripts/ops/regenerate-generated.sh ] || return 0
+  local f now plain side seen
+  plain="$(git merge-tree --write-tree "$1" "$2" 2>/dev/null | head -1)"
+  while IFS= read -r f; do
+    now="$(git rev-parse -q --verify "HEAD:$f")"; seen=0
+    for side in "$1" "$2" "$plain"; do [ "$now" = "$(git rev-parse -q --verify "$side:$f")" ] && seen=1; done
+    [ "$seen" = 1 ] || echo "$f"
+  done < <({ generated_files; git ls-tree -r --name-only "$1" -- $(scripts/ops/regenerate-generated.sh --list); } | sort -u | grep -E '^(src|public|shared|pipeline|config)/|^index\.html$')
+}
 # CIV-5077: after the last merge of a build, lower the shrink-only baselines to what the merged code has and fold them
 # into that merge commit, naming each one lowered. Checks are one-way, so a branch that removed a finding passed without
 # editing its baseline; this locks the lower count in.
@@ -265,8 +278,9 @@ shrink_into_merge() {
 build() {
   git switch --quiet --detach "$before" || { echo "Could not detach HEAD to check the merge. main is unchanged." >&2; return 2; }
   detached=1
-  local done_=() i
+  local done_=() i onto unseen
   for i in "$@"; do
+    onto="$(git rev-parse HEAD)"
     if ! git merge --no-ff --no-edit -m "$(msg_of "$i")" "${REF[$i]:-${B[$i]}}" && ! settle_generated; then
       local conflicts; conflicts="$(git diff --name-only --diff-filter=U)"
       git merge --abort 2>/dev/null; back_to_main
@@ -290,6 +304,12 @@ build() {
     # CIV-4915 (and CIV-4424's newest-first decision logs): rebuild the generated files from the merged inputs, so the
     # merge carries current copies whichever branch last touched them.
     regenerate_into_merge || { back_to_main; return 2; }
+    unseen="$(rebuilt_unseen "$onto" "${REF[$i]:-${B[$i]}}")"
+    if [ -n "$unseen" ]; then
+      back_to_main
+      echo "Rebuilding ${B[$i]}'s generated files gives a site or figure file no reviewer has seen: $(echo $unseen). main is unchanged. On the branch: merge main in, run scripts/ops/regenerate-generated.sh, commit what it changes and have that reviewed." >&2
+      return 4
+    fi
     SHA[$i]="$(git rev-parse --short=7 HEAD)"
     done_+=("$i")
   done
