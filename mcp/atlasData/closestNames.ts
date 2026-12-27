@@ -7,12 +7,14 @@ import { closestByName } from '../../shared/agencyNameMatch';
 import { type DayType } from '../../shared/rules/days';
 import { stopsOf } from './branches';
 import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
-import { agencyNamedAsRoute, agencyOwnNameNote, findRoute, routeInOtherFileNote, routeList } from './routes';
+import { agencyNamedAsRoute, agencyOwnNameNote, routeInOtherFileNote, routeList } from './routes';
 import { stoppedRouteNote } from './stoppedRoutes';
 import { DAY_TYPES } from '../../shared/rules/days';
 import { agencyTodayIso } from '../nowClock';
 import { routeName } from '../routeName';
+import { findRouteOn, similarRouteOn } from './routeThatDay';
 import { holidayWeekRead } from './holidayWeek';
+import { noAgencyServiceThatDay, noServiceThatDay } from './noServiceDay';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 
 /** How many closest names a not-found answer lists. */
@@ -53,6 +55,12 @@ export async function daysOfRoute(agency: CatalogAgency, routeIds: readonly stri
   return new Map(lists.map(([day, rows]) => [day, rows.filter(r => keys.has(r.key)).flatMap(r => r.routeIds)] as const).filter(([, ids]) => ids.length));
 }
 
+/** CIV-7293: what a list tool says where the agency has no route at all that day (Belleville on Saturday, December 26); null where Atlas can't tell why. */
+export async function agencyNoServiceNote(agency: CatalogAgency, day: DayType): Promise<string | null> {
+  const none = await noAgencyServiceThatDay(agency, day);
+  return none && MCP_ANSWER_NOTES.agencyNoServiceThatDay(agency.name, day, none.never ? null : none.date);
+}
+
 /** The words for a route Atlas has no figures for on the day asked but has on others (`has`), or null where it has none on those either. */
 export async function otherDaysNote(agency: CatalogAgency, route: string, day: DayType, has: (day: DayType) => boolean | Promise<boolean>): Promise<string | null> {
   const days: DayType[] = [];
@@ -65,6 +73,7 @@ export async function otherDaysNote(agency: CatalogAgency, route: string, day: D
  * and never that those are the only days it runs (#2216: in a week with a public holiday, a route that runs on one weekday can be missing); one on no day of the current schedule says so with its end date, as a seasonal route (CCRTA's WHOOSH Trolley, summer only)
  * or an ended one isn't in it, rather than reading as a route that doesn't exist.
  * CIV-6292: a route out for a break says so first, with the day it's back.
+ * CIV-7293: a route the schedule shows has no trip that day says so, for good or for the date read.
  * CIV-5614: kept here, beside closestRouteNames, so routes.ts and closestNames.ts don't import each other.
  */
 export async function routeNotFoundNote(agency: CatalogAgency, route: string, day: DayType, validThrough: string | null): Promise<string> {
@@ -76,8 +85,14 @@ export async function routeNotFoundNote(agency: CatalogAgency, route: string, da
   if (ownAgency) return MCP_ANSWER_NOTES.routeIsAgency(route, agency.name, ownAgency.name);
   const ownName = await agencyOwnNameNote(agency, route);
   if (ownName) return ownName;
-  const otherDays = await otherDaysNote(agency, route, day, async d => findRoute(await routeList(agency, d), route) != null);
-  if (otherDays) return otherDays;
+  const ids: string[] = [], days: DayType[] = [];
+  for (const d of DAY_TYPES) { const r = d === day ? null : await findRouteOn(agency, route, d); if (r) { ids.push(...r.routeIds); days.push(d); } }
+  // CIV-7331: another route its name also fits that day is named as its own, never as the one asked for.
+  const similar = MCP_ANSWER_NOTES.similarRoute(route, day, await similarRouteOn(agency, route, day));
+  const none = ids.length ? await noServiceThatDay(agency, ids, day) : null;
+  if (none) return MCP_ANSWER_NOTES.routeNoServiceThatDay(route, agency.name, day, days, none.never ? null : none.date) + similar;
+  const otherDays = await otherDaysNote(agency, route, day, async d => await findRouteOn(agency, route, d) != null);
+  if (otherDays) return otherDays + similar;
   const holidayWeek = await holidayWeekRead(agency);
   // CIV-5280 (Atlas-Internal#1639): a schedule that has ended is not "current" (Simi Valley Transit, ended 2025-06-01).
   const ended = !!validThrough && /^\d{4}-\d{2}-\d{2}$/.test(validThrough) && validThrough < agencyTodayIso(agency.slug, agency.timezone);
