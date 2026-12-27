@@ -55,8 +55,8 @@ function partwayMiss(shown: string, every: number): string | null {
 /** CIV-7471: a direction's card name inside a sentence: ", eastbound", ", to Union"; nothing where it has none. */
 const wayInLine = (way: string | null): string => (way ? `, ${/^\w+bound$/.test(way) ? way.toLowerCase() : way}` : '');
 
-/** CIV-7296: what the longest wait beside a combined figure counts (CIV-4372: never before the first trip or after the last). */
-const LONGEST_WAIT = 'The longest wait is between two trips in those hours, not before the first or after the last.';
+/** CIV-7296: what the longest wait beside a combined figure counts (CIV-4372: never before the first trip, nor after the last where no bus follows). */
+const LONGEST_WAIT = 'The longest wait is between two trips, the second of which can be the first one after those hours.';
 
 export const MCP_ANSWER_NOTES = {
   // CIV-5508 (#1710): the one place a cut list says what it left out, "N of M shown; <how to get the rest>", as route_speed's

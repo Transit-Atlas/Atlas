@@ -25,10 +25,21 @@ describe('the longest real wait goes with every combined figure (CIV-7296)', () 
     const { longestWaitMinutes: _m, longestWaitBetween: _b, ...figure } = r as unknown as Record<string, unknown>;
     expect(figure).toEqual(combinedReading(together(halifax), start, end, new Map(Object.entries(halifax))));
   });
-  it('leaves out the waits before the first trip, after the last, and to the first bus of the next hours', () => {
+  it('leaves out the waits before the first trip and after the last, and to the first bus after those hours unless the words name it', () => {
     const { start, end } = PERIOD_MINUTES.amPeak;
-    expect(combinedWithLongest([start + 60, start + 70, start + 85, end], start, end)).toMatchObject({ longestWaitMinutes: 15 });
+    expect(combinedWithLongest([start + 60, start + 70, start + 85], start, end)).toMatchObject({ longestWaitMinutes: 15 });
+    expect(combinedWithLongest([start + 60, start + 70, start + 85, end], start, end)).toMatchObject({ every: 'uneven: waits up to 95 min', longestWaitMinutes: 95, longestWaitBetween: '7:25 AM and 9 AM' });
     expect(combinedWithLongest([start + 60, end], start, end)).not.toHaveProperty('longestWaitMinutes');
+  });
+  it('is never shorter than a wait the words name: TTC 8693, Saturday overnight, "waits up to 85 min" (Strategy, December 27)', () => {
+    const { start, end } = PERIOD_MINUTES.overnight;
+    // Every 30 min to 4:35, then the 6 AM bus: a wait of 85, too short for the night rule.
+    expect(read({ 165: [1565, 1625, 1685, 1800], 373: [1595, 1655, 1715] }, { start, end })).toMatchObject({ longestWaitMinutes: 85, longestWaitBetween: '4:35 AM and 6 AM' });
+    expect(combinedWithLongest([1565, 1595, 1625, 1655, 1685, 1715, 1800], start, end)).toMatchObject({ every: 'every 30–85 min', longestWaitMinutes: 85 });
+    // Over the night limit, it is named as the gap instead.
+    const night = combinedWithLongest([1565, 1595, 1625, 1655, 1685, 1800], start, end);
+    expect(night).toMatchObject({ every: 'usually every 30 min', nightBreak: MCP_ANSWER_NOTES.nightBreak('4:05 AM', '6 AM') });
+    expect(night).not.toHaveProperty('longestWaitMinutes');
   });
   it('gives times after midnight as clock times', () => {
     const { start, end } = PERIOD_MINUTES.overnight;

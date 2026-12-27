@@ -55,12 +55,15 @@ function waitWhileRunning(all: readonly number[], list: readonly number[], start
 }
 
 /**
- * CIV-7296: the waits between the trips counted in a window, in order. Never the one before the first of them, nor from the last
- * to the first bus after these hours (CIV-4372). An early bus Overnight's figure leaves out (withoutStartUpTrips) still counts: it runs.
+ * CIV-7296: the waits between the trips counted in a window, in order. Never the one before the first of them (CIV-4372). The one from the last to the
+ * first bus after these hours is among them only where the reading's own words name a wait longer than the rest, since that is the one they name
+ * (Strategy, 2026-12-27): TTC 8693 read "waits up to 85 min" beside a longest wait of 30. An early bus Overnight's figure leaves out (withoutStartUpTrips) still counts: it runs.
  */
-function waitsBetweenTrips(starts: number[], start: number, end: number): Array<{ minutes: number; from: number; to: number }> {
-  const list = keepingStartUpTrips(() => departuresInWindow(starts, start, end, false));
-  return list.slice(1).map((to, i) => ({ minutes: Math.round(to - list[i]), from: list[i], to }));
+function waitsBetweenTrips(starts: number[], start: number, end: number, words = ''): Array<{ minutes: number; from: number; to: number }> {
+  const read = (withNext: boolean) => keepingStartUpTrips(() => departuresInWindow(starts, start, end, withNext));
+  const list = read(false), last = list[list.length - 1], waits = list.slice(1).map((to, i) => ({ minutes: Math.round(to - list[i]), from: list[i], to }));
+  const named = Math.max(0, ...[...words.matchAll(/(\d+) min/g)].map(m => Number(m[1]))), next = read(true).find(t => t > last && t >= end);
+  return next != null && named > Math.max(0, ...waits.map(w => w.minutes)) ? [...waits, { minutes: Math.round(next - last), from: last, to: next }] : waits;
 }
 
 /**
@@ -113,8 +116,8 @@ export { departureMerge };
  * the reading is held to one route: Tahoe 50 and 51 read "every 30" with nothing from 8:52 to 9:38 PM.
  * One that may be the night (buses at 5:55 and 7:30 AM are a real 95-minute wait too) is named, and the next longest never given in its place.
  */
-export function longestWaitIn(starts: number[], start: number, end: number): { longestWaitMinutes?: number; longestWaitBetween?: string; nightBreak?: string } {
-  const [longest] = waitsBetweenTrips(starts, start, end).sort((a, b) => b.minutes - a.minutes);
+export function longestWaitIn(starts: number[], start: number, end: number, words = ''): { longestWaitMinutes?: number; longestWaitBetween?: string; nightBreak?: string } {
+  const [longest] = waitsBetweenTrips(starts, start, end, words).sort((a, b) => b.minutes - a.minutes);
   const clock = (t: number) => clockTime(t % MINUTES_PER_DAY);
   if (longest && isNightBreak(longest.from, longest.to)) return { nightBreak: MCP_ANSWER_NOTES.nightBreak(clock(longest.from), clock(longest.to)) };
   return longest ? { longestWaitMinutes: longest.minutes, longestWaitBetween: `${clock(longest.from)} and ${clock(longest.to)}` } : {};
@@ -123,9 +126,9 @@ export function longestWaitIn(starts: number[], start: number, end: number): { l
  * Strategy, 2026-12-25: beside a gap named as what may be the night break, the wait's words come from the other gaps only: OC Transpo 1174 read "waits
  * up to 139 min", the night itself. "Usually" where most of them are close to their middle and none is much longer, else the trips and those waits.
  */
-function besideNightBreak(starts: number[], start: number, end: number): ReturnType<typeof combinedReading> {
+function besideNightBreak(starts: number[], start: number, end: number, words: string): ReturnType<typeof combinedReading> {
   // Only the one gap named is left out: a second long one near the night (5:50 to 7:40 AM, after 1:00 to 5:50) is a wait like the others.
-  const all = waitsBetweenTrips(starts, start, end), night = Math.max(...all.map(w => w.minutes)), named = all.findIndex(w => w.minutes === night);
+  const all = waitsBetweenTrips(starts, start, end, words), night = Math.max(...all.map(w => w.minutes)), named = all.findIndex(w => w.minutes === night);
   const others = all.filter((_, i) => i !== named).map(w => w.minutes), waits = [...others].sort((a, b) => a - b);
   const { trips, departures } = departureMerge(forCrossMidnightWindow(starts, end), start, end);
   if (waits.length < 2) return { trips, departures, every: 'too few trips for a regular frequency' };
@@ -137,8 +140,8 @@ function besideNightBreak(starts: number[], start: number, end: number): ReturnT
   return { trips, departures, every: usual ? MCP_ANSWER_NOTES.usualWait(typical) : MCP_ANSWER_NOTES.waitsBesideNight(departures, waits[0], longest) };
 }
 const withLongest = (starts: number[], start: number, end: number, parts?: ReadonlyMap<string, number[]>) => {
-  const longest = longestWaitIn(starts, start, end), reading = combinedReading(starts, start, end, parts);
-  return { reading: longest.nightBreak ? besideNightBreak(starts, start, end) : reading, longest };
+  const reading = combinedReading(starts, start, end, parts), longest = longestWaitIn(starts, start, end, reading.every);
+  return { reading: longest.nightBreak ? besideNightBreak(starts, start, end, reading.every) : reading, longest };
 };
 /** Every route's trips read together, with the longest real wait and its times (CIV-7296): what combined_frequency gives. */
 export const combinedWithLongest: typeof combinedReading = (starts, start, end, parts) => {
