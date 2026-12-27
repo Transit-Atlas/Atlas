@@ -76,6 +76,18 @@ describe('each direction alone', () => {
     expect(w.mainPart).toMatchObject([{ side: 'close', trip: { start: 1081 } }]);
     expect(read([...back, ...main, ...far.slice(0, 9)])[0].mainPart).toEqual([]);
   });
+  it('passes on the main part only where most trips turn back at a stop of their own (TransLink 214, TTC 84)', () => {
+    // 214: 33 trips of 14 stops end at a stop the 27-stop trips don't serve; the five long ones all leave by 8:37 AM.
+    const short214 = every(25, 330, 1430).slice(0, 33).map((t): Trip => [0, [...run(0, 12), 90], t]), long214 = [345, 375, 405, 430, 517].map((t): Trip => [0, run(0, 26), t]);
+    expect(read([...back, ...short214, ...long214], DAYTIME, 30)[0]).toMatchObject({ misses: [], mainPart: [{ side: 'close', trip: { start: 517 } }] });
+    // 84: 107 of 153 trips run to branches of their own; the longest branch stops early.
+    const branches = every(10, 300, 1500).map((t, i): Trip => [0, [...run(0, 20), i % 2 ? 80 : 90], t]), longest = every(40, 345, 1065).map((t): Trip => [0, run(0, 40), t]);
+    expect(read([...back, ...branches, ...longest], DAYTIME, 30)[0]).toMatchObject({ misses: [], mainPart: [{ side: 'close', trip: { start: 1065 } }] });
+  });
+  it('passes plainly where shorter and longer trips run between the same two ends (King County 7: 83 of 35 stops, 31 of 55)', () => {
+    const fewer = every(12, 300, 1430).map((t): Trip => [0, run(0, 54).filter(p => p % 2 === 0 || p > 46), t]), all = every(40, 330, 1080).map((t): Trip => [0, run(0, 54), t]);
+    expect(read([...back, ...fewer, ...all], DAYTIME, 30)[0]).toMatchObject({ misses: [], mainPart: [], noLonger: null });
+  });
   it("doesn't count a night trip that only makes more stops between the same ends against the day trains (New York's A)", () => {
     const day = every(10, 300, 1400).map((t): Trip => [0, run(0, 40).filter(p => p % 2 === 0), t]), night = every(20, 0, 280).map((t): Trip => [0, run(0, 40), t]);
     expect(read([...back, ...day, ...night])[0]).toMatchObject({ misses: [], mainPart: [], noLonger: null });
@@ -92,7 +104,7 @@ describe('the words', () => {
     expect(N.standardDirectionMiss('Eastbound', 'open', 44, 'train', 'Waterfront', 464, { start: 420, end: 1440 }, null)).toBe('First wait, eastbound: 44 min from 7 AM to the first train over the whole route, which leaves Waterfront at 7:44 AM.');
     expect(N.standardDirectionMiss('Northbound', 'close', 30, 'bus', 'Virginia St & 6th Ave', 1110, DAYTIME, 1130)).toBe('Last wait, northbound: 30 min from the last bus over the whole route, which leaves Virginia St & 6th Ave at 6:30 PM, to 7 PM. Shorter trips leave until 6:50 PM.');
     expect(N.standardNoWholeTrip('Westbound', DAYTIME)).toBe('Westbound: no trip runs the whole route that way from 7 AM to 7 PM; shorter ones do.');
-    expect(N.standardMainPart('Eastbound', 'close', ['UBC Exchange', 'Boundary'], 1092, 'start')).toBe('Eastbound: the last trip from UBC Exchange leaves at 6:12 PM; later ones start further along.');
+    expect(N.standardMainPart('Eastbound', 'close', ['UBC Exchange', 'Boundary'], 1092, 'start')).toBe("Eastbound: the last trip from UBC Exchange leaves at 6:12 PM; later trips don't start there.");
   });
 });
 
@@ -121,7 +133,7 @@ describe('route_standards', () => {
     expect(counts(main)).toEqual([1, 0, 1, 0]);
     expect(main.passing).toEqual([]);
     expect(main.failing).toEqual([]);
-    expect(main.mainPartOnlyRoutes[0].mainPartOnly[0]).toMatch(/last trip from Stop 0 leaves at 5:31 PM; later ones start further along\.$/);
+    expect(main.mainPartOnlyRoutes[0].mainPartOnly[0]).toMatch(/last trip from Stop 0 leaves at 5:31 PM; later trips don't start there\.$/);
     expect(main.totalsNote).toContain('0 pass, 1 pass on their main part only (not a pass) and 0 fail');
     index = split([...back, ...every(10, 464, 1500).map((t): Trip => [0, run(0, 40), t])]);
     const miss = await ask();
