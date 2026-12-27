@@ -227,7 +227,10 @@ export async function attachAgencySections(data: GeoJSON.FeatureCollection, sect
   if (sectionsApplied.has(data)) return data;
   sectionsApplied.add(data);
   const read = await sections;
-  if (read) data.features = applyAgencySections(data.features, read);
+  if (read) {
+    try { data.features = applyAgencySections(data.features, read); }
+    catch { /* a damaged sections file: the routes stay as they came, on route-level colours */ }
+  }
   return data;
 }
 

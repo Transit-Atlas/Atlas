@@ -67,6 +67,20 @@ describe('agency sections file (CIV-321)', () => {
     expect(data.features[0].properties?.fullLine).toBeUndefined();
   });
 
+  it('leaves the routes as they are when the beta sections file is damaged', async () => {
+    flags.segmentColours = true;
+    const base = mockFetch();
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      const r = await base(input);
+      if (!String(input).includes('-sections.json')) return r;
+      const damaged = await r.json();
+      return { ok: true, json: async () => ({ ...damaged, get routeKeys() { throw new TypeError('damaged'); } }) };
+    }));
+    const data = await fetchAgencyGeo(agency);
+    expect(data.features).toHaveLength(2);
+    expect(data.features[0].properties?.fullLine).toBeUndefined();
+  });
+
   // CIV-7722: asked for after the routes, the file kept the agency card on "No routes loaded yet" for longer than it had to.
   it('is asked for with the routes, not after them', async () => {
     flags.segmentColours = true;
