@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { busiestHours, findSpikes, r2OpsIssueBody, likelyJobs, markedSpikes, opClass, spikeMarks, type DayCount } from '../ops/r2-ops-check';
+import { bucketLines, busiestHours, findSpikes, r2OpsIssueBody, likelyJobs, markedSpikes, opClass, spikeMarks } from '../ops/r2-ops-check';
+import type { DayCount } from '../ops/cloudflareBudget';
 
 const days = (n: number, end: string) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${end}T00:00:00Z`) - (n - 1 - i) * 86_400_000).toISOString().slice(0, 10));
 
@@ -55,5 +56,26 @@ describe('daily R2 operations check (CIV-6370)', () => {
     const yml = readFileSync('.github/workflows/r2-ops-check.yml', 'utf8');
     expect(yml).toContain('CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}');
     expect(yml).not.toMatch(/R2_ACCESS_KEY_ID|R2_SECRET/);
+  });
+
+  it("prints each Atlas bucket's writes, reads and size for the day, and names no other project's bucket", () => {
+    const day = '2026-12-27';
+    const rows: DayCount[] = [
+      { date: day, bucket: 'atlas-live', action: 'PutObject', requests: 2_880 },
+      { date: day, bucket: 'atlas-live', action: 'ListObjects', requests: 20 },
+      { date: day, bucket: 'atlas-live', action: 'GetObject', requests: 50_000 },
+      { date: day, bucket: 'atlas-live', action: 'DeleteObject', requests: 9_000 },
+      { date: '2026-12-26', bucket: 'atlas-live', action: 'PutObject', requests: 41_000 },
+      { date: day, bucket: 'other-project', action: 'PutObject', requests: 7 },
+    ];
+    const stored = [
+      { date: day, bucket: 'atlas-live', bytes: 53.1e9 }, { date: '2026-12-20', bucket: 'atlas-live', bytes: 41.6e9 },
+      { date: day, bucket: 'atlas-staging', bytes: 2e8 }, { date: day, bucket: 'other-project', bytes: 1e9 },
+    ];
+    expect(bucketLines(rows, stored, day)).toEqual([
+      '  atlas-live: Class A 2,900, Class B 50,000, 53.1 GB (41.6 a week before)',
+      '  atlas-staging: Class A 0, Class B 0, 0.2 GB',
+    ]);
+    expect(bucketLines(rows, [], day)).toEqual(['  atlas-live: Class A 2,900, Class B 50,000, size not given']);
   });
 });

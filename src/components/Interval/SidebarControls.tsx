@@ -33,6 +33,7 @@ import { useRecentSearches } from '../../hooks/useRecentSearches';
 import { useFadePresence } from '../../hooks/useFadePresence';
 import { bottomSheetFrameClass, BottomSheetGrip, BottomSheetHandle, bottomSheetBodyClass, cardSheetSubject, useBottomSheet, BOTTOM_SHEET_FIT_CONTENT } from '../ui/BottomSheet';
 import { chooserRouteRow } from '../../utils/chooserRoutes';
+import { useCardFocus } from '../../hooks/useCardFocus';
 import { searchGroupHeadLabel } from '../../../shared/noticeCopy';
 import { useSuggestedRoutes } from './sidebar/useSuggestedRoutes';
 import { useRouteCardData } from './sidebar/useRouteCardData';
@@ -449,6 +450,12 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
   const routeAgency = routeSlug ? agencies.find(a => a.slug === routeSlug) : undefined;
   const { routeIsStale, expDateStr } = routeCardFeedDates(routeAgency);
 
+  // CIV-7391: keyboard focus follows the card; before the return below, as a hook.
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  useCardFocus(cardRef, !panelShouldRender ? null
+    : disambigDetails && disambigDetails.length > 1 && !selectedRoute ? 'chooser'
+      : panelRoute ? selectedRoute : panelStop ? sheetSubject : null);
+
   if (!panelShouldRender) return null;
 
   const compareTop = comparePanelTop(compareActive, searchFocused, query);
@@ -460,10 +467,12 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
     <>
     <div
       data-route-card-frame="true"
+      ref={cardRef}
+      tabIndex={-1}
       inert={!hasContent}
-      className={sheetMode || promptSheet
+      className={`outline-none ${sheetMode || promptSheet
         ? bottomSheetFrameClass(panelVisible)
-        : sidebarCardFrame(panelVisible, { z: searchOverlayHidesPanel(searchFocused, query) ? Z_DROPDOWN : Z_PANEL, extra: phonePanelWidth })}
+        : sidebarCardFrame(panelVisible, { z: searchOverlayHidesPanel(searchFocused, query) ? Z_DROPDOWN : Z_PANEL, extra: phonePanelWidth })}`}
       style={sheetMode || promptSheet ? undefined : {
         ...sidebarFrameStyle(sidebarLeft, matchSearchBarWidth ? searchBarWidth : undefined, compareTop != null ? { top: compareTop } : null),
         // Compare: search results open under the search box, which stops short of the divider; so do they (CIV-844).
@@ -513,7 +522,6 @@ export const SidebarControls: React.FC<SidebarControlsProps> = ({
             setHoveredBranch={setHoveredBranch}
             setSelectedStop={setSelectedStop}
             setSelectedRoute={setSelectedRoute}
-            stopAgencyFilter={stopAgencyFilter}
             setStopAgencyFilter={setStopAgencyFilter}
             period={period}
             day={currentDay}

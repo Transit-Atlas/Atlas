@@ -14,6 +14,7 @@ import { type AppId } from '../../shared/appGate';
 import { preloadHistory } from '../utils/historyConfig';
 import { HOME_PATH } from '../../shared/rules/paths';
 import { ABOUT_PANEL_TOGGLE, PANEL_TOGGLE_ATTR } from '../utils/cardLayer';
+import { useSearchKeyboard } from './useSearchKeyboard';
 
 type PortalRef = (el: HTMLDivElement | null) => void;
 
@@ -41,6 +42,7 @@ export interface AppHeaderBarProps {
   searchPlaceholder: string;
   searchBlurTimer: React.RefObject<ReturnType<typeof setTimeout> | undefined>;
   setSearchFocused: (focused: boolean) => void;
+  searchFocused?: boolean;
   searchEnterRef: React.RefObject<(() => void) | null>;
   handleSearchClear: () => void;
   showLiveControl: boolean;
@@ -68,7 +70,7 @@ export interface AppHeaderBarProps {
 export function AppHeaderBar({
   infoOpen, headerLeftRef, phoneSearchExpanded, topBarSqueezed, inLive, inHistory, inNight, inStudio, setActiveApp, onGoHome,
   navigate, inResearch, searchBarRef, isPhone, phoneSearchCollapsed, compareActive, sidebarLeft, searchInputRef, query, setQuery,
-  searchPlaceholder, searchBlurTimer, setSearchFocused, searchEnterRef, handleSearchClear, showLiveControl, liveAgencyCount,
+  searchPlaceholder, searchBlurTimer, setSearchFocused, searchFocused = false, searchEnterRef, handleSearchClear, showLiveControl, liveAgencyCount,
   liveTabOn, liveHere, noteFor, showHistoryControl, historyExploreAgencyCount, historyHere, compareOn, showCompareControl,
   viewTabsPortalRef, appLinksRef, appLinksOpen, setAppLinksOpen, moreMenuPortalRef, headerPortalRef, settingsPortalRef, toggleInfo,
 }: AppHeaderBarProps) {
@@ -87,6 +89,7 @@ export function AppHeaderBar({
     measure();
     return () => { observer.disconnect(); publishMapOverlayVar(MAP_OVERLAY_VARS.topBarExtra, null); };
   }, []);
+  const closeSearchLater = useSearchKeyboard({ boxRef: searchBarRef, inputRef: searchInputRef, query, searchFocused, setSearchFocused, blurTimer: searchBlurTimer });
   return (
       <div ref={barRef} className={`absolute ${MAP_TOP_BAR_SLOT} ${infoOpen ? Z_MODAL_TOP : Z_HEADER} flex items-center justify-between pointer-events-none ${compareActive ? COMPARE_TAB_NAMES_BELOW : ''}`} data-map-overlay="top-bar">
       <div ref={headerLeftRef} className={`flex items-center gap-2 pointer-events-auto flex-1 ${TOP_BAR_KEEP_WIDTH} ${phoneSearchExpanded ? '' : 'max-w-[calc(100%-3rem)] mr-2'} sm:max-w-none sm:mr-0`}>
@@ -132,9 +135,7 @@ export function AppHeaderBar({
               clearTimeout(searchBlurTimer.current);
               setSearchFocused(true);
             }}
-            onBlur={() => {
-              searchBlurTimer.current = setTimeout(() => setSearchFocused(false), 150);
-            }}
+            onBlur={closeSearchLater}
             placeholder=""
             className="w-full min-w-0 bg-transparent text-[var(--text-primary)] pl-7 pr-6 py-0 text-xs font-bold focus:outline-none"
           />

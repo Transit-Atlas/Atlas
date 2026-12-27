@@ -20,8 +20,8 @@ export function byKey(lines: readonly Line[]): Map<string, string> {
   return out;
 }
 
-/** Adds one agency's two sides to the tally. A value only one side has is a change. */
-export function compareOutputs(tally: Tally, slug: string, base: readonly Line[], change: readonly Line[]): void {
+/** Adds one agency's two sides to the tally. A value only one side has is a change. `each` gets every change, past the tally's examples. */
+export function compareOutputs(tally: Tally, slug: string, base: readonly Line[], change: readonly Line[], each?: (c: Change) => void): void {
   const b = byKey(base), c = byKey(change);
   for (const id of new Set([...b.keys(), ...c.keys()])) {
     const [kind, key] = JSON.parse(id) as [Kind, string];
@@ -31,6 +31,7 @@ export function compareOutputs(tally: Tally, slug: string, base: readonly Line[]
     if (x?.startsWith('ERROR') || y?.startsWith('ERROR')) tally.errors++;
     if (x === y) continue;
     tally.changed[kind] = (tally.changed[kind] ?? 0) + 1;
+    each?.({ kind, slug, key, base: x, change: y });
     if (tally.examples.filter(e => e.kind === kind).length < EXAMPLES_PER_KIND) tally.examples.push({ kind, slug, key, base: x, change: y });
   }
 }

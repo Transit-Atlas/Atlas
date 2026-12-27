@@ -11,7 +11,7 @@ import { DAY_TYPES, type DayType } from '../../../shared/dayTypes';
 import { PERIOD_KEYS, PERIOD_LABELS, type PeriodKey, type TimePeriod } from '../../hooks/useIntervalStats';
 import { formatPeriodRange } from '../../../shared/config';
 import { NOW_PERIOD_HINT, NOW_PERIOD_LABEL, TIME_LABEL, nowPeriodChipLabel } from '../../../shared/noticeCopy';
-import { NOW_PERIOD, type NowPeriodChoice } from '../../utils/nowPeriod';
+import { NOW_PERIOD, useNowRowPeriod, type NowClock, type NowPeriodChoice } from '../../utils/nowPeriod';
 
 /**
  * The frequency, day and time pickers every filter surface uses (the Frequency / Day / Time dropdowns, the phone filter panel,
@@ -78,12 +78,18 @@ function PeriodChoice({ period }: { period: PeriodKey }) {
   );
 }
 
+/** CIV-7422: the part of the day picking Now gives, read from the clock here so no menu can pass the picked one; nothing with no clock. */
+function NowPeriodName({ clock, className }: { clock: NowClock; className: string }) {
+  const period = useNowRowPeriod(clock);
+  return period === 'all' ? null : <span className={`${className} opacity-70 whitespace-nowrap`}>{PERIOD_LABELS[period]}</span>;
+}
+
 /** CIV-4422: the Now row in a Time dropdown: "Now", with the period it is now where the other rows show their hours. */
-function NowPeriodRow({ period }: { period: TimePeriod }) {
+function NowPeriodRow({ clock }: { clock: NowClock }) {
   return (
     <span className="flex w-full items-center justify-between gap-3">
       <span className="whitespace-nowrap">{NOW_PERIOD_LABEL}</span>
-      {period !== 'all' && <span className="text-xs opacity-70 shrink-0 whitespace-nowrap">{PERIOD_LABELS[period]}</span>}
+      <NowPeriodName clock={clock} className="text-xs shrink-0" />
     </span>
   );
 }
@@ -110,12 +116,12 @@ export function NowPeriodHint({ className = '' }: { className?: string }) {
 
 /**
  * CIV-4508: the one list of choices every Time picker reads (the map's chip and phone pills, History's, both Compare maps',
- * Studio's menus, Live's Explore): Now first when the picker offers it (`nowPeriod`, the period it is now), then each period.
+ * Studio's menus, Live's Explore): Now first when the picker offers it (`nowClock`, the clock it reads), then each period.
  * Each is [key, its dropdown row (the period's hours, or Now's period), its plain name]; StudioMenu takes the list as is.
  */
-export function periodChoices(keys: readonly PeriodKey[], nowPeriod?: TimePeriod) {
+export function periodChoices(keys: readonly PeriodKey[], nowClock?: NowClock) {
   return [
-    ...(nowPeriod !== undefined ? [[NOW_PERIOD, <NowPeriodRow key={NOW_PERIOD} period={nowPeriod} />, NOW_PERIOD_LABEL] as const] : []),
+    ...(nowClock ? [[NOW_PERIOD, <NowPeriodRow key={NOW_PERIOD} clock={nowClock} />, NOW_PERIOD_LABEL] as const] : []),
     ...keys.map(k => [k, <PeriodChoice key={k} period={k} />, PERIOD_LABELS[k]] as const),
   ];
 }
@@ -139,13 +145,14 @@ export function PeriodPicker({ value, onChange, withHours = false, now }: { valu
   return (
     <>
     <div className="flex flex-wrap gap-1">
-      {periodChoices(PERIOD_KEYS, now ? value : undefined).map(([key, , name]) => {
+      {periodChoices(PERIOD_KEYS, now?.clock).map(([key, , name]) => {
         // CIV-4422: Now first, with the period it is now where the others show their hours.
         const isNow = key === NOW_PERIOD;
-        const extra = !withHours ? null : isNow ? (value !== 'all' ? PERIOD_LABELS[value] : null) : formatPeriodRange(key as PeriodKey);
+        const extra = withHours && !isNow ? formatPeriodRange(key as PeriodKey) : null;
         const pill = (
           <Pill size="segment" key={key} onClick={isNow ? now!.pick : () => onChange(key as PeriodKey)} selected={isNow ? !!now?.active : !now?.active && value === key} disabled={isNow ? !!now?.disabled : undefined} className={isNow && now?.disabled ? 'opacity-40' : ''} {...(isNow ? point : {})}>
             {name}
+            {withHours && isNow && <NowPeriodName clock={now!.clock} className="ml-1 font-normal" />}
             {extra && <span className="ml-1 font-normal opacity-70 whitespace-nowrap">{extra}</span>}
           </Pill>
         );

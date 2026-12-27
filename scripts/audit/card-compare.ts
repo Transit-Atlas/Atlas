@@ -17,11 +17,12 @@
  * --data      a folder to keep the downloads and their release in for reruns; left out, each agency's files are deleted once
  *             compared, outside tmp/ so a cloud run doesn't send them back
  * --out       the report folder (default tmp/card-compare/report; give each --shard its own)
- * A base checkout with no card-compare of its own gets a copy of this one. Exit 1 on any difference, error, agency not
- * compared, or kind with nothing compared. An agency the release doesn't list yet is named and passes (CIV-7205).
+ * A base checkout with no card-compare of its own gets a copy of this one; one with an older copy asks fewer questions, so
+ * replace it first. Exit 1 on any difference, error, agency not compared, or kind with nothing compared. An agency the release
+ * doesn't list yet is named and passes (CIV-7205).
  */
 import { spawn } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
@@ -121,6 +122,9 @@ const nowAt = readFileSync(nowFile, 'utf8').trim();
 
 const readLines = (file: string): Line[] => gunzipSync(readFileSync(file)).toString('utf8').split('\n').filter(Boolean).map(l => JSON.parse(l) as Line);
 const tally: Tally = emptyTally();
+// Every change, one per line, for counting by tool or route; the report keeps only examples.
+const changesFile = join(outDir, 'changes.jsonl');
+writeFileSync(changesFile, '');
 const noFile: string[] = [], skipped: string[] = [];
 for (let at = 0; at < slugs.length; at += batchSize) {
   const batch: string[] = [];
@@ -136,7 +140,7 @@ for (let at = 0; at < slugs.length; at += batchSize) {
     skipped.push(...batch.map(s => `${s} (a side failed)`));
     console.error(errors.filter(Boolean).join('\n'));
   } else {
-    for (const slug of batch) compareOutputs(tally, slug, readLines(join(work, 'base', `${slug}.jsonl.gz`)), readLines(join(work, 'change', `${slug}.jsonl.gz`)));
+    for (const slug of batch) compareOutputs(tally, slug, readLines(join(work, 'base', `${slug}.jsonl.gz`)), readLines(join(work, 'change', `${slug}.jsonl.gz`)), c => appendFileSync(changesFile, `${JSON.stringify(c)}\n`));
   }
   rmSync(work, { recursive: true, force: true });
   if (!kept) for (const slug of slugs.slice(at, at + batchSize)) for (const suffix of ['', '-stop-edges', '-timetable']) rmSync(join(dataDir, `${slug}${suffix}.json`), { force: true });

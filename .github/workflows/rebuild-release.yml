@@ -315,7 +315,6 @@ jobs:
         env:
           FEED_BASE: ${{ inputs.feed_base }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
         run: |
           mkdir -p tmp/feed-switch
@@ -345,7 +344,6 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
         run: |
           args=()
@@ -400,7 +398,6 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
           # CIV-3952: switched agencies read their new feed (empty when nothing switched: the archive as usual).
           ATLAS_LOCAL_ARCHIVE_DIR: ${{ steps.feeds.outputs.dir }}
@@ -877,7 +874,6 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
 
       # reprocess-derived-artifacts exits 1 when any agency is refused (expired or older-than-live
@@ -1058,7 +1054,11 @@ jobs:
         if: inputs.start_at == 'reprocess' || inputs.start_at == 'pmtiles'
         # CIV-5150: peak memory in the summary, as in refresh-feeds.yml. CIV-5544: a full rebuild peaked at 7,653 MB of
         # the 8 GB heap, so 12 GB (of the ubuntu-latest runner's 16 GB, as the refresh step uses).
-        run: scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles -- --allow-stale-data --source-prefix "$RUN_PREFIX"
+        # CIV-7610: the checks publish makes run here too, before the first upload, so they take the same reviewed holds.
+        run: |
+          allow_args=()
+          for pair in $ALLOW_INPUT; do allow_args+=(--allow "$pair"); done
+          scripts/ci/peak-memory.sh "PMTiles build" npm run build-pmtiles -- --allow-stale-data --source-prefix "$RUN_PREFIX" "${allow_args[@]}"
         env:
           NODE_OPTIONS: --max-old-space-size=12288
           # CIV-6370 phase 2: repo variable AGENCY_REUSE, a storage switch (not one of the ATLAS_* route-reading ones): unset/0 uploads every agency file; 1 uploads only changed agencies (pipeline/agencyReusePlan.ts).

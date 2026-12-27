@@ -207,19 +207,20 @@ describe('Infrequent routes show "limited" on All day and in specific periods (#
   });
 
   describe('nearby routes panel', () => {
-    it('shows "limited" for TL-42 and the number for the frequent route on All day', () => {
+    it('shows "Irregular" for TL-42 and the number for the frequent route on All day', () => {
       for (const day of ['Weekday', 'Saturday'] as const) {
         const { result } = renderHook(() => useNearbyRoutes({ lat: STOP_COORDS[1], lon: STOP_COORDS[0] }, layersFor(day), day, 'all'));
         expect(result.current.find(r => r.rKey.includes('TL-42'))).toMatchObject({ headway: null, limited: true });
         expect(result.current.find(r => r.rKey.includes('F-1'))).toMatchObject({ headway: 12, limited: false });
         const { unmount } = render(<NearbyRoutesPanel routes={result.current} setSelectedRoute={() => {}} />);
-        expect(screen.getByText('limited')).toBeTruthy();
+        expect(screen.getByText('Irregular')).toBeTruthy();
+        expect(screen.queryByText('limited')).toBeNull();
         expect(screen.getByText('every 12 min')).toBeTruthy();
         unmount();
       }
     });
 
-    it('shows "limited" for TL-42 in a specific period and keeps the frequent number', () => {
+    it('shows "Irregular" for TL-42 in a specific period and keeps the frequent number', () => {
       const { result } = renderHook(() => useNearbyRoutes({ lat: STOP_COORDS[1], lon: STOP_COORDS[0] }, layersFor('Saturday'), 'Saturday', 'midday'));
       expect(result.current.find(r => r.rKey.includes('TL-42'))).toMatchObject({ headway: null, limited: true, noRegular: true });
       expect(result.current.find(r => r.rKey.includes('F-1'))).toMatchObject({ headway: 12, limited: false });
@@ -231,12 +232,13 @@ describe('Infrequent routes show "limited" on All day and in specific periods (#
   });
 
   describe('sidebar route lists', () => {
-    it.each(['all', 'midday'] as const)('renders "limited" for TL-42 and the number for the frequent route (%s)', period => {
+    it.each(['all', 'midday'] as const)('renders "Irregular" for TL-42 and the number for the frequent route (%s)', period => {
       const tl42 = routeListDisplay([tl42Saturday], period);
       const frequent = routeListDisplay([frequentSaturday], period);
       const { container: limitedRow } = render(<>{routeRowRight('Winter Park', tl42.headway, true, tl42.limited, undefined, tl42.noRegular)}</>);
-      // CIV-1251: "limited" stays on All day; a time period reads Irregular.
-      expect(limitedRow.textContent).toContain(period === 'all' ? 'limited' : 'Irregular');
+      // CIV-7451: "Irregular" whatever the period, never "limited".
+      expect(limitedRow.textContent).toContain('Irregular');
+      expect(limitedRow.textContent).not.toContain('limited');
       expect(limitedRow.textContent).not.toContain('every');
       const { container: frequentRow } = render(<>{routeRowRight('Winter Park', frequent.headway, true, frequent.limited)}</>);
       expect(frequentRow.textContent?.replace(/\u00a0/g, ' ')).toContain('every 12 min');

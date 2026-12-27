@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { formatBranchLabel } from '../../shared/format';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -6,6 +6,7 @@ import { minutesInShownText } from '../../mcp/atlasData/figures';
 import { HOURLY_NOTE, hourlyFrequency, edgeWait, edgeBehindWait, edgeOnlyInCards, waitAboveShown, waitBelowShown, frequencyChanges, parseClock, parseDay, parsePeriod, periodsIn, publicAgencies, useStore } from '../../mcp/atlasData';
 import { agencyLabel, withAgency } from '../../mcp/tripData';
 import { diskStore } from '../../mcp/diskStore';
+import { memoryStore } from '../../shared/mcpMemoryStore';
 import { MCP_ANSWER_NOTES } from '../../mcp/answerNotes';
 import { startsInWindow, windowHas } from '../../mcp/tools';
 import { stopToStopRuns } from '../../pipeline/stopToStop';
@@ -291,7 +292,34 @@ describe('hourly figures by branch (CIV-1840)', () => {
   });
 });
 
+/**
+ * CIV-7346: the TTC's schedule for the Live tests, never the route files a checkout happens to hold: with a release in
+ * tmp/agency-pages-cache the TTC's 29 is in the schedule, so three of these tests failed on the Mac and passed in the cloud. None by default.
+ */
+const useTtcSchedule = async (...routes: string[]) => {
+  const disk = diskStore(), row = (route: string) => ({ geometry: { type: 'LineString', coordinates: [[-79.4, 43.6], [-79.3, 43.7]] as never }, properties: { routeId: route, routeShortName: route, routeType: 3, day: 'Weekday', directionId: 0, headway: 10, headsign: 'Downtown', headwayByPeriod: { midday: 10 } } });
+  useStore(memoryStore({ catalog: await disk.catalog(), meta: Object.fromEntries(await disk.meta()), files: routes.length ? { ttc: routes.map(row) } : {} }));
+};
+
 describe('Live tools (CIV-1860)', () => {
+  beforeEach(() => useTtcSchedule());
+  afterAll(() => { useStore(diskStore()); });
+  it('with the TTC\'s schedule at hand: its 29 runs but has no figures, and its recorder keeps every route, so none is listed as unranked', async () => {
+    await useTtcSchedule('29', '504');
+    const { useLiveReader, publishedLiveReader } = await import('../../mcp/liveData');
+    const { handlers } = await import('../../mcp/tools');
+    useLiveReader({
+      manifest: async slug => (slug === 'ttc' ? { agency: 'ttc', thisWeek: { from: '2026-12-04', to: '2026-12-11' }, lastWeek: null, routes: ['504'] } : null),
+      ranking: async () => ({ generatedAt: 'x', covered: ['504'], held: [], routes: [{ route: '504', titleLabel: '504 King', lateShare: 0.07, lateN: 3000, lateLastWeek: null, bunchingShare: 0.3, bunchedShare: 0.2, gappedShare: 0.1, deliveredShare: 0.98 }] }),
+      route: async () => null,
+      coverage: async () => ({ slug: 'ttc', feeds: ['vehicle positions'], routes: ['504', '7'], firstDay: '2026-10-19', lastDay: '2026-12-11', daysRecorded: 52, recordingNow: true }),
+    } as never);
+    const r29 = await handlers.route_reliability({ agency: 'TTC', route: '29' }) as Record<string, unknown>;
+    expect(r29.note).toBe(MCP_ANSWER_NOTES.noLiveRoute('29'));
+    expect(r29).not.toHaveProperty('routesWithFigures');
+    expect(await handlers.route_reliability({ agency: 'TTC' })).not.toHaveProperty('recordedNotRanked');
+    useLiveReader(publishedLiveReader);
+  });
   it('say plainly when an agency has no Live recordings, and which routes have figures', async () => {
     const { useLiveReader } = await import('../../mcp/liveData');
     const { handlers } = await import('../../mcp/tools');
@@ -394,6 +422,8 @@ describe('Live tools (CIV-1860)', () => {
 });
 
 describe('Live files in the private bucket (CIV-1860)', () => {
+  beforeEach(() => useTtcSchedule());
+  afterAll(() => { useStore(diskStore()); });
   const week = (healthy: number) => ({ days: 7, dates: ['2026-11-10', '2026-11-16'], healthyDates: Array.from({ length: healthy }, (_, i) => `2026-11-1${i}`), late: null, tripTime: null, extraWait: null, bunching: null, delivered: null });
 
   it('reads the files the builder writes, only for agencies the index lists', async () => {

@@ -104,7 +104,7 @@ export function buildAgencyIndexData(
 /**
  * CIV-5843: whether an agency summary is on the agencies index in a build that shows `where`: its `agencyPages`
  * setting shows it there, and its schedule has not been over ENDED_SCHEDULE_HIDE_DAYS days ended (CIV-4830, the
- * same cut-off shared/agencyPagesData applies). This is the one "public-filtered" list behind every agency count:
+ * same cutoff shared/agencyPagesData applies). This is the one "public-filtered" list behind every agency count:
  * the index page lists it, and the coverage totals below count it, so the pages cannot disagree (they did: the
  * index left out five long-ended agencies the coverage file still counted, 647 against 652).
  */

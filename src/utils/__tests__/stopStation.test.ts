@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sameStationStopIds, stationNameOf, stopCardSiblings } from '../stopStation';
+import { isKnownStation, lineLeavesFromTwoPlatforms, sameStationStopIds, stationNameOf, stopCardSiblings } from '../stopStation';
 
 const same = (clicked: Parameters<typeof sameStationStopIds>[0], siblings: Parameters<typeof sameStationStopIds>[1]) =>
   [...sameStationStopIds(clicked, siblings)].sort();
@@ -87,6 +87,56 @@ describe('sameStationStopIds (CIV-1305)', () => {
       { stopId: '2', stopName: 'Bay St at Bloor St West - Bay Station' },
       { stopId: '3', stopName: 'Bay Station - Westbound Platform' },
     ])).toEqual(['1', '3']);
+  });
+});
+
+describe('a station whose name looks like a street corner (CIV-7668)', () => {
+  const dublin = { stopName: 'Dublin / Pleasanton', parentStation: 'DUBL', parentStationName: 'Dublin / Pleasanton' };
+
+  it("reads its platforms together where a train stops at the agency's own station (BART Dublin / Pleasanton)", () => {
+    const west = { stopId: 'L20-1', stopName: 'West Dublin / Pleasanton', parentStation: 'WDUB', parentStationName: 'West Dublin / Pleasanton', knownStation: true };
+    expect(same({ stopId: 'L30-1', ...dublin, knownStation: true }, [{ stopId: 'L30-2', ...dublin, knownStation: true }, west])).toEqual(['L30-1', 'L30-2']);
+    // Not known as a station, it reads as a street corner, and stays apart.
+    expect(same({ stopId: 'L30-1', ...dublin }, [{ stopId: 'L30-2', ...dublin }])).toEqual(['L30-1']);
+  });
+
+  const route = (routeId: string, routeType: number, agencySlug = 'x') => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: { routeId, routeType, agencySlug } });
+  const stop = (stopId: string, parentStation: string | undefined, routeIds: string[], names: { stopName?: string; parentStationName?: string } = {}, agencySlug = 'x') =>
+    ({ type: 'Feature', geometry: { type: 'Point', coordinates: [0, 0] }, properties: { stopId, parentStation, routeIds, agencySlug, ...names } });
+  const known = (features: unknown[]) => [...new Set((features as GeoJSON.Feature[]).flatMap(f => f.properties?.parentStation ?? []))].filter(p => isKnownStation(features as GeoJSON.Feature[], 'x', p)).sort();
+
+  it('knows a station by a train at any of its stops: subway, light rail or streetcar, not a bus', () => {
+    expect(known([route('T', 1), route('S', 0), route('B', 3), route('T', 1, 'y'),
+      stop('1', 'subway', ['T']), stop('2', 'subway', ['B']), stop('3', 'tram', ['S', 'B']), stop('4', 'corner', ['B']), stop('5', undefined, ['T']), stop('6', 'other', ['T'], {}, 'y')])).toEqual(['subway', 'tram']);
+  });
+
+  it("knows a park-and-ride by its station's name, however it is spelled", () => {
+    const at = (parentStationName: string) => known([stop('1', 'p', ['B'], { stopName: 'A St & B St', parentStationName }), stop('2', 'p', ['B'], { stopName: 'A St & B St', parentStationName })]);
+    for (const name of ['Cathcart Park & Ride', 'Ash Way Park and Ride', 'Eastgate Park-n-Ride', 'Sterling P&R', '24th St/Baseline PNR', 'Broadway & Dartmouth PnR']) expect(at(name), name).toEqual(['p']);
+    for (const name of ['Park Ave & Ride Rd', 'Parkside / Ridge Rd', 'Mavis Rd At Courtneypark Dr']) expect(at(name), name).toEqual([]);
+  });
+
+  it("knows one by its stops' names only where every stop says so (RTD Denver 8th / Coffman, not Alameda / Havana)", () => {
+    expect(known([
+      stop('1', 'coffman', ['B'], { stopName: '8th & Coffman PnR Gate C', parentStationName: '8th / Coffman' }), stop('2', 'coffman', ['B'], { stopName: '8th & Coffman PnR Gate F', parentStationName: '8th / Coffman' }),
+      stop('3', 'havana', ['B'], { stopName: 'S Havana St & Alameda Ave', parentStationName: 'Alameda / Havana' }), stop('4', 'havana', ['B'], { stopName: 'Alameda & Havana PnR', parentStationName: 'Alameda / Havana' }),
+    ])).toEqual(['coffman']);
+  });
+
+  it('stays apart where a line leaves from two platforms to the same place in the same part of a day (Valley Metro A at Gilbert Rd/Main St)', () => {
+    const row = (day: string, stopOwnDepartures: object | undefined, more: object = {}) =>
+      ({ ...route('A', 0), properties: { ...route('A', 0).properties, day, directionId: 1, headsign: 'Downtown', stopHeadways: { 1: 20, 2: 20 }, stopOwnDepartures, ...more } });
+    const two = (...rows: unknown[]) => lineLeavesFromTwoPlatforms([...rows, stop('1', 'gilbert', ['A']), stop('2', 'gilbert', ['A'])] as GeoJSON.Feature[], 'x', 'gilbert');
+    expect(two(row('Weekday', { 1: { midday: 3 } }), row('Sunday', { 1: { evening: 6 }, 2: { evening: 6 } }))).toBe(true);
+    // Two rows of one line, one platform each.
+    expect(two(row('Weekday', { 1: { midday: 3 } }), row('Weekday', { 2: { midday: 3 } }))).toBe(true);
+    // Another part of the day (WMATA Blue at Rosslyn), another destination, or a platform trains only arrive at.
+    expect(two(row('Weekday', { 1: { midday: 3 }, 2: { evening: 3, midday: 0 } }))).toBe(false);
+    expect(two(row('Weekday', { 1: { midday: 3 } }), row('Weekday', { 2: { midday: 3 } }, { headsign: 'Uptown', directionId: 0 }))).toBe(false);
+    expect(two(row('Weekday', { 1: { midday: 3 }, 2: { midday: 3 } }, { arriveOnlyStops: ['2'] }))).toBe(false);
+    // A trip that runs alone counts, and with no counts nothing shows it leaves from only one.
+    expect(two(row('Weekday', { 1: { midday: 3 } }, { stopLoneDepartures: { 2: [11 * 60] } }))).toBe(true);
+    expect(two(row('Weekday', undefined))).toBe(true);
   });
 });
 
