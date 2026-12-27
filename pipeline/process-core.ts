@@ -254,6 +254,7 @@ export async function processGtfsBuffer(
 
   // CIV-1052: the periods each route visits each stop in, per day type, so the stop card can say a route
   // has no trips there in a period only where the schedule proves it.
+  const leavingBits = new Map<string, Map<string, number>>(), untimedBits = new Map<string, Map<string, number>>();
   const stopRoutePeriodBits = buildStopRoutePeriodBits({
     trips: gtfs.trips ?? [],
     stopTimesByTripId,
@@ -262,6 +263,8 @@ export async function processGtfsBuffer(
     frequencyRowsByTripId,
     firstDepartureByTripId,
     lastDepartureByTripId,
+    leavingBits,
+    untimedBits,
   });
   // CIV-5670: each stop's destinations per route and period, for a stop card row with no number.
   const stopHeadsignBits = buildStopHeadsignBits(stretchVisitsByGroup, stretchTripHeadsign, childToParent);
@@ -329,6 +332,6 @@ export async function processGtfsBuffer(
     stopDepsByHeadsignGroup, stopDepsBySharedMember, directionMidday899, nightHandoverAt, nextDaysAt, nextMorningAt, featureMetricHeadsign,
     branchIndex, firstDepartureByTripId, lastDepartureByTripId, frequencyTemplateTripIds, rowOwnLists, withheldOvernightFeatures,
     partialWeekdayFeatures, rowNightStops, rowRunsAtNight, sharedPatternKey, featureShapeId, sharedPatternsOf, childToParent, ownCoverageStopsOf,
-    shapeFilterForPhase1, week, validation, directionSplit, stopFeatures, stopsMeta, stopTimesByTripId, addOffEndTripsToDayCounts, estimatedDeps,
+    shapeFilterForPhase1, week, validation, directionSplit, stopFeatures, stopsMeta, stopTimesByTripId, addOffEndTripsToDayCounts, leavingBits, untimedBits, estimatedDeps,
   });
 }

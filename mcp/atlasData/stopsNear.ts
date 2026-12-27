@@ -582,7 +582,9 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   // route list names by its long name (Metro Transit's "METRO Gold Line", rows as 905) isn't also listed as having none.
   const named = new Set<string>();
   // CIV-6045: the periods whose words are the route card's, which count the whole route's trips (stopOwnTrips gives this stop's).
-  const noNumber: Array<{ route: string; period: PeriodKey }> = [];
+  // `own`: how many they count, where they are already this stop's (CIV-7449, from the same file as the app's card).
+  const noNumber: Array<{ route: string; period: PeriodKey; own?: number }> = [];
+  const stationIds = new Map(at.map(s => [s.id, s.parent]));
   // CIV-5426 (#1623): a row whose headsign names no place (MiWay 108's "108 N Express Financial Exp", published as none) goes
   // toward its last stop, as route_frequency's branches name it (MiWay 108 at Kipling Terminal Platform 11: Argentia Rd At
   // Creditview Rd, not null). Never this stop itself.
@@ -595,12 +597,13 @@ export async function stopFrequency(agency: CatalogAgency, place: string, day: D
   const routePeriodBitsByAgency = { [agency.slug]: stopRoutePeriodBits(at) };
   for (const period of PERIOD_KEYS) {
     const label = periodWithHours(period);
+    const leavingByAgency = { [agency.slug]: { hours: edgesFile?.leaving, stationOf: (id: string) => stationIds.get(id) } };
     // CIV-5967 (Ryan): each figure as a schedule line, with both its times. The first bus here is never called the day's first.
     const line = (text: string) => scheduleInPeriod(text, period);
-    for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, routePeriodBitsByAgency, layers, day, period })) {
+    for (const sr of buildStopRoutes({ siblingIdsByAgency: { [agency.slug]: new Set(at.map(s => s.id)) }, routesByAgency: { [agency.slug]: routeIds }, routePeriodBitsByAgency, leavingByAgency, layers, day, period })) {
       named.add(sr.shortName); if (sr.longName) named.add(sr.longName);
       const r = routes.get(sr.shortName) ?? routes.set(sr.shortName, { route: sr.shortName, name: mapRouteName(agency, sr.shortName, sr.longName), destinations: new Map(), allDestinations: {} }).get(sr.shortName)!;
-      if (sr.noNumber) { r.allDestinations[label] = sr.noNumber.text; noNumber.push({ route: sr.shortName, period }); continue; }
+      if (sr.noNumber) { r.allDestinations[label] = sr.noNumber.text; noNumber.push({ route: sr.shortName, period, ...(sr.noNumber.own ? { own: sr.noNumber.own } : {}) }); continue; }
       const together = stopRouteLineHeadway(sr.branches, period);
       if (together != null) r.allDestinations[label] = line(headwayEvery(together));
       for (const b of sr.branches) {

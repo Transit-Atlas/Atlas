@@ -1,0 +1,190 @@
+/**
+ * CIV-7449: the buses people can board on each route at each stop, by hour, for the stop card's lines with no figure (shared/leavingHours.ts).
+ * Read from the trips of the published timetable, which the MCP's answers read too, so the card and the MCP count the same buses.
+ */
+import { DAY_BIT, VISIT_FIELDS } from '../shared/timetable.js';
+import { DAY_TYPES, type DayType } from '../shared/dayTypes.js';
+import { LEFT_OUT, leavingHoursText, serviceHourOf, type LeavingHoursByStop } from '../shared/leavingHours.js';
+import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, TIME_PERIODS, periodKeyForHour, type PeriodKey } from '../shared/rules/periods.js';
+import { stopRoutePeriodBit } from '../shared/stopRoutePeriods.js';
+import { secondCallTest } from './secondCalls.js';
+import { hoursOfTwoMornings, keptAtStop, nightsJoined, timesAtStop, type DayTrip, type PlacedTrip, type ServiceDay, type TripList } from './serviceNight.js';
+import { LIST_BIT, type ListedTrips } from './timetable.js';
+
+/** The timetable's places are stations already. */
+const NO_STATIONS: ReadonlyMap<string, string> = new Map();
+const LISTS = Object.keys(LIST_BIT) as TripList[];
+/** The day type whose bits say what leaves on a list's own date. */
+const DAY_OF: Record<TripList, DayType> = { Weekday: 'Weekday', Saturday: 'Saturday', Sunday: 'Sunday', Monday: 'Weekday', Friday: 'Weekday' };
+const startOf = (period: PeriodKey) => TIME_PERIODS.find(p => p.key === period)!.startHour;
+const periodOf = (minute: number): PeriodKey | null => periodKeyForHour(serviceHourOf(minute));
+
+/** Stop id -> route id -> the periods a bus leaves the stop in, on any date of the day type (buildStopRoutePeriodBits' leavingBits). */
+export type LeavingBits = ReadonlyMap<string, ReadonlyMap<string, number>>;
+/** One feed's trips (timetableWithNights). */
+export interface FeedTrips { published: ListedTrips; nights: ListedTrips; feedDays: ReadonlySet<TripList>; incomplete?: ReadonlySet<TripList>; /** Each stop's and station's name. */ stopNames: ReadonlyMap<string, string> }
+/** One trip of a set, by its place there. */
+interface Run { set: ListedTrips; trip: number }
+
+/** What a route's trips do at its stops: stop id -> run -> the minutes it leaves at, as its own list writes them. A stop it only sets down at has an entry with no minutes. */
+type CallsByStop = Map<string, Map<Run, number[]>>;
+/** Stop id -> the periods, as stopRoutePeriodBits, a trip leaves in again with no count of its own (LEFT_OUT). */
+type LeftOutByStop = Map<string, number>;
+
+/** Reads each run's calls that take someone somewhere. A later call counts by the one second-call rule (CIV-6721): a bus looping round a block is one trip. */
+function callReader(set: ListedTrips, coords: ReadonlyMap<string, { lat: number; lon: number }>) {
+  const { timetable, closedFrom } = set;
+  const noPickup = new Set<string>();
+  const pairs = timetable.noPickup ?? [];
+  for (let i = 0; i + 1 < pairs.length; i += 2) noPickup.add(`${pairs[i]}|${pairs[i + 1]}`);
+  const bayCalls = new Map<number, Map<string, number[]>>();
+  for (const [stopId, calls] of Object.entries(timetable.childStops ?? {})) {
+    for (let i = 0; i + 1 < calls.length; i += 2) {
+      let bays = bayCalls.get(calls[i]);
+      if (!bays) { bays = new Map(); bayCalls.set(calls[i], bays); }
+      bays.set(stopId, [...(bays.get(stopId) ?? []), calls[i + 1]]);
+    }
+  }
+  return (run: Run, into: CallsByStop, leftOut: LeftOutByStop) => {
+    const { trip } = run, visits = timetable.trips[trip][3];
+    const stopTimes = Array.from({ length: visits.length / VISIT_FIELDS }, (_, i) => ({ stop_id: timetable.places[visits[i * VISIT_FIELDS]] }));
+    const atPlace = new Map<string, number[]>();
+    const leaveOut = (stopId: string, minute: number) => {
+      const period = periodOf(minute);
+      if (period) for (const list of LISTS) if (set.lists[trip] & LIST_BIT[list]) leftOut.set(stopId, (leftOut.get(stopId) ?? 0) | stopRoutePeriodBit(DAY_OF[list], period));
+    };
+    let from = 0;
+    const again: Array<[stopId: string, call: number]> = [];
+    stopTimes.forEach(({ stop_id }, i) => {
+      if (stopTimes[i - 1]?.stop_id !== stop_id) from = i;
+      const calls = atPlace.get(stop_id) ?? [];
+      // Two bays of one station in a row are one call, at the first where people can board.
+      if (calls.some(call => call >= from && !noPickup.has(`${trip}|${call}`))) { again.push([stop_id, i]); return; }
+      atPlace.set(stop_id, [...calls, i]);
+    });
+    // A bus running on only to a closed layover takes nobody anywhere: its trip ends at its last open stop (LA Metro 35 at Washington / Fairfax).
+    let lastRun = (closedFrom.get(trip) ?? stopTimes.length) - 1;
+    while (lastRun > 0 && stopTimes[lastRun - 1].stop_id === stopTimes[lastRun].stop_id) lastRun--;
+    for (const [stopId, call] of again) if (call < lastRun && !noPickup.has(`${trip}|${call}`)) leaveOut(stopId, visits[call * VISIT_FIELDS + 1]);
+    let countsAgain: ReturnType<typeof secondCallTest> | undefined;
+    const add = (stopId: string, calls: readonly number[]) => {
+      let byRun = into.get(stopId);
+      if (!byRun) { byRun = new Map(); into.set(stopId, byRun); }
+      const minutes: number[] = [];
+      let seen: { first: number; periods: Set<PeriodKey | undefined> } | undefined;
+      for (const call of calls) {
+        if (noPickup.has(`${trip}|${call}`) || call >= lastRun) continue;
+        const minute = visits[call * VISIT_FIELDS + 1], period = periodOf(minute) ?? undefined;
+        if (seen && !(countsAgain ??= secondCallTest(stopTimes, NO_STATIONS, coords))(seen, call, period)) { leaveOut(stopId, minute); continue; }
+        seen ??= { first: call, periods: new Set() };
+        seen.periods.add(period);
+        minutes.push(minute);
+      }
+      if (minutes.length) byRun.set(run, minutes);
+    };
+    for (const [place, calls] of atPlace) add(place, calls);
+    for (const [bay, calls] of bayCalls.get(trip) ?? []) add(bay, calls.sort((a, b) => a - b));
+  };
+}
+
+/** Where a run takes people: its last open stop, by name, as one terminal can have several stops. */
+function endOfRun({ set: { timetable, closedFrom }, trip }: Run, stopNames: ReadonlyMap<string, string>): string {
+  const visits = timetable.trips[trip][3], last = (closedFrom.get(trip) ?? visits.length / VISIT_FIELDS) - 1;
+  const place = timetable.places[visits[Math.max(0, last) * VISIT_FIELDS]];
+  return stopNames.get(place) || place;
+}
+
+/** A route's trips by direction, each on the day whose night or day it belongs to (serviceNight.ts). Trips of a direction alike in every stop and time are one bus (Strategy, 2026-12-25, CIV-7277). */
+function daysByDirection(runs: readonly Run[], calls: CallsByStop, feedDays: ReadonlySet<TripList>, incomplete?: ReadonlySet<TripList>): { days: Array<Record<DayType, ServiceDay>>; runOf: Run[] } {
+  const directions = new Map<number, Partial<Record<TripList, DayTrip[]>>>();
+  const seen = new Set<string>();
+  // The places are whole stations, so the bays a trip leaves from are part of what makes two alike.
+  const stopsOf = new Map<Run, string[]>();
+  for (const [stopId, byRun] of calls) for (const run of byRun.keys()) stopsOf.set(run, [...(stopsOf.get(run) ?? []), stopId]);
+  runs.forEach((run, id) => {
+    const { timetable, lists } = run.set, [, , , visits] = timetable.trips[run.trip], direction = timetable.tripDirections?.[run.trip] ?? 0;
+    const places: string[] = [];
+    for (let i = 0; i < visits.length; i += VISIT_FIELDS) places.push(timetable.places[visits[i]]);
+    const path = places.join('\n'), left = (stopsOf.get(run) ?? []).sort().join('\n'), times = visits.filter((_, i) => i % VISIT_FIELDS !== 0).join();
+    let byList = directions.get(direction);
+    if (!byList) { byList = {}; directions.set(direction, byList); }
+    for (const list of LISTS) {
+      if (!(lists[run.trip] & LIST_BIT[list])) continue;
+      const alike = `${direction}|${list}|${times}|${path}|${left}`;
+      if (seen.has(alike)) continue;
+      seen.add(alike);
+      (byList[list] ??= []).push({ id: String(id), start: visits[1], path });
+    }
+  });
+  return { days: [...directions.values()].map(trips => nightsJoined({ trips, feedDays, incomplete })), runOf: [...runs] };
+}
+
+/**
+ * `leavingBits` covers every weekday, and never misses a bus. A period it has no bus in is a zero whatever the timetable lists; a period it
+ * has one in and the timetable's one weekday doesn't (a Friday-only trip) is not known.
+ * A stop it doesn't cover is not known all day, since nothing then shows that a zero is real. Every stop a route calls at gets an entry, so a
+ * stop with none beside one that has some is a stop the route doesn't call at. `childToParent`: each stop's station. `coords`: where each
+ * stop and station is, for the second-call rule.
+ * `untimedBits`: the periods a bus may leave a stop in at a time the feed leaves blank. Those, and a trip's later calls the second-call rule doesn't
+ * count, are kept beside the hours (LEFT_OUT), so a card knows the count is short of the timetable.
+ * A bus before 6 AM counts on the day whose night it belongs to (CIV-7522): SEPTA 108 leaves the airport at 3:24 AM on Monday's list, in Sunday's night.
+ * Where the night before doesn't show it at the stop, it counts on its own day (keptAtStop), so no bus is lost; an hour that then holds two
+ * mornings' buses is not known.
+ */
+export function leavingHoursByStop({ published, nights, feedDays, incomplete, stopNames }: FeedTrips, leavingBits: LeavingBits, childToParent: ReadonlyMap<string, string>, coords: ReadonlyMap<string, { lat: number; lon: number }>, untimedBits: LeavingBits = new Map()): LeavingHoursByStop {
+  const wholeDay = PERIOD_KEYS.map(startOf);
+  const byRoute = new Map<string, Run[]>();
+  const readers = new Map([published, nights].map(set => [set, callReader(set, coords)] as const));
+  for (const set of [published, nights]) set.timetable.trips.forEach(([route], trip) => {
+    const id = set.timetable.routes[route][0];
+    (byRoute.get(id) ?? byRoute.set(id, []).get(id)!).push({ set, trip });
+  });
+  const out: LeavingHoursByStop = {};
+  for (const [routeId, runs] of byRoute) {
+    const calls: CallsByStop = new Map();
+    const leftOut: LeftOutByStop = new Map();
+    for (const run of runs) readers.get(run.set)!(run, calls, leftOut);
+    const { days, runOf } = daysByDirection(runs, calls, feedDays, incomplete);
+    for (const [stopId, byRun] of calls) {
+      const bits = leavingBits.get(stopId)?.get(routeId);
+      if (bits === undefined) { (out[routeId] ??= {})[stopId] = DAY_TYPES.map(() => leavingHoursText([], wholeDay)); continue; }
+      const leaves = (list: TripList, minute: number) => { const period = periodOf(minute); return period !== null && (bits & stopRoutePeriodBit(DAY_OF[list], period)) !== 0; };
+      const minutesOf = (p: PlacedTrip) => (byRun.get(runOf[Number(p.id)]) ?? []).filter(minute => leaves(p.from, minute));
+      const endOf = (p: PlacedTrip) => endOfRun(runOf[Number(p.id)], stopNames);
+      (out[routeId] ??= {})[stopId] = DAY_TYPES.map(day => {
+        const own = [...byRun].flatMap(([run, minutes]) => (run.set.lists[run.trip] & DAY_BIT[day] ? minutes : []));
+        const answered = new Set(own.map(periodOf));
+        const unknown: number[] = PERIOD_KEYS.filter(period => (bits & stopRoutePeriodBit(day, period)) !== 0 && !answered.has(period)).map(startOf);
+        // Where the real Friday or Monday isn't read whole, its buses in this day's early hours are not known. Any day's night buses still out
+        // after 6 AM say which of Saturday's hours those are; a typical weekday's early buses say which of Sunday night's.
+        const [noFriday, noMonday] = [day === 'Saturday' && incomplete?.has('Friday'), day === 'Sunday' && incomplete?.has('Monday')];
+        if (noFriday || noMonday) for (const [run, minutes] of byRun) for (const minute of minutes) {
+          const [runsOver, early] = [minute >= PERIOD_MINUTES.amPeak.start + MINUTES_PER_DAY, minute < PERIOD_MINUTES.amPeak.start && (run.set.lists[run.trip] & DAY_BIT.Weekday) !== 0];
+          if (noFriday ? runsOver : early) unknown.push(serviceHourOf(minute));
+        }
+        const leaving: number[] = [];
+        for (const direction of days) {
+          const buses = [...timesAtStop(direction[day], minutesOf), ...keptAtStop(direction, day, minutesOf, endOf)];
+          leaving.push(...buses);
+          unknown.push(...hoursOfTwoMornings(day, buses).map(serviceHourOf));
+        }
+        return leavingHoursText(leaving, unknown);
+      });
+      const missed = (leftOut.get(stopId) ?? 0) | (untimedBits.get(stopId)?.get(routeId) ?? 0);
+      if (missed) out[routeId][stopId][LEFT_OUT] = missed.toString(36);
+    }
+  }
+  // The timetable holds one weekday, and lists a station's bays apart only where it calls at several. A station's only bay reads as its station;
+  // any other stop a bus leaves from with no entry (a Friday-only stop) is not known then, never a zero.
+  const bays = new Map<string, number>();
+  for (const stopId of leavingBits.keys()) { const station = childToParent.get(stopId); if (station !== undefined) bays.set(station, (bays.get(station) ?? 0) + 1); }
+  for (const [stopId, routes] of leavingBits) {
+    const station = childToParent.get(stopId);
+    for (const [routeId, bits] of routes) {
+      if (out[routeId]?.[stopId]) continue;
+      const atStation = station !== undefined && bays.get(station) === 1 ? out[routeId]?.[station] : undefined;
+      (out[routeId] ??= {})[stopId] = atStation ?? DAY_TYPES.map(day => leavingHoursText([], PERIOD_KEYS.filter(period => (bits & stopRoutePeriodBit(day, period)) !== 0).map(startOf)));
+    }
+  }
+  return out;
+}

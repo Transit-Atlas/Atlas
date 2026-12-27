@@ -3,7 +3,7 @@ import { idbGet, idbSet, idbPruneStale } from './idbCache';
 import { STRETCHES_SUFFIX } from '../../shared/rules/paths';
 import { BETA_R2_PUBLIC_URL, FEATURES, getAgencyArtifactUrls, R2_PUBLIC_URL } from '../../shared/config';
 import { applyAgencySections, type AgencySections } from '../../shared/agencySections';
-import type { AgencyStopEdges } from '../../shared/stopEdges';
+import { emptyAgencyStopEdges, type AgencyStopEdges } from '../../shared/stopEdges';
 import { withVersionParam } from './versionedUrl';
 import { CACHE_BUILD } from '../../shared/cacheBuild';
 import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize';
@@ -230,8 +230,9 @@ export async function attachAgencySections(data: GeoJSON.FeatureCollection, sect
 
 /**
  * CIV-4437: an agency's per-stop edges file (shared/stopEdges.ts), fetched the first time one of its stop cards opens and
- * kept for the session. Null when it can't be read (a missing file, a failed fetch): the card then reads the rows' own times.
- * A failure is not kept, so the next card tries again.
+ * kept for the session. Null when it can't be read (a failed fetch, a server error): the card then reads the rows' own times.
+ * A failure is not kept, so the next card tries again. An agency with no file (404) is kept as an empty one, read as built before the
+ * hours, so it isn't asked for on every card (CIV-7449).
  */
 const stopEdgesCache = new Map<string, Promise<AgencyStopEdges | null>>();
 export function fetchAgencyStopEdges(agency: Pick<AgencyGeoSource, 'slug' | 'previewOnly'>): Promise<AgencyStopEdges | null> {
@@ -243,7 +244,8 @@ export function fetchAgencyStopEdges(agency: Pick<AgencyGeoSource, 'slug' | 'pre
         ? dataReleaseAgencyUrl(release, agency.slug, agency.previewOnly, '-stop-edges')
         : getAgencyArtifactUrls(agency.slug, { previewOnly: agency.previewOnly }).stopEdgesUrl;
       const r = await fetch(withVersionParam(url, release?.releaseId ?? await resolveAgencyDataVersion()), { cache: 'default', signal: agencyFetchSignal() });
-      if (!r.ok) return null;
+      if (r.status === 404) return emptyAgencyStopEdges();
+      if (!r.ok) throw new Error(`stop edges: ${r.status}`);
       const file = await r.json() as AgencyStopEdges;
       return file && file.version === 1 && file.edges ? file : null;
     })().catch(() => { stopEdgesCache.delete(agency.slug); return null; });

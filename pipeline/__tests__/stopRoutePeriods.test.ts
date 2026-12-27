@@ -100,3 +100,33 @@ describe('stop route periods (CIV-1052)', () => {
     expect(noTripsInPeriod([], 'Weekday', 'midday')).toBeNull();
   });
 });
+
+describe('the periods a bus leaves a stop in (CIV-7449)', () => {
+  const at = (stop_id: string, departure_time: string, closed = false) => ({ stop_id, departure_time, ...(closed ? { pickup_type: '1', drop_off_type: '1' } : {}) });
+  const read = (rows: Array<ReturnType<typeof at>>, parents: Record<string, string> = {}) => {
+    const leavingBits = new Map<string, Map<string, number>>();
+    const stops = { t: rows.map((r, i) => ({ ...r, stop_sequence: i + 1 })) };
+    const args = { trips: [{ trip_id: 't', route_id: 'r', service_id: 'wk' }], stopTimesByTripId: new Map(Object.entries(stops)), serviceIdToDayTypes: new Map([['wk', new Set<DayType>(['Weekday'])]]), childToParent: new Map(Object.entries(parents)), frequencyRowsByTripId: new Map(), firstDepartureByTripId: new Map([['t', 600]]), lastDepartureByTripId: new Map([['t', 640]]) };
+    return { shown: buildStopRoutePeriodBits({ ...args, leavingBits }), alone: buildStopRoutePeriodBits(args), leaves: (id: string) => leavingBits.get(id)?.get('r') };
+  };
+  const midday = stopRoutePeriodBit('Weekday', 'midday');
+  it('are a real zero at the last stop riders can use, and at a station a trip ends in', () => {
+    const { leaves } = read([at('a', '10:00:00'), at('b', '10:20:00'), at('layover', '10:40:00', true)]);
+    expect([leaves('a'), leaves('b'), leaves('layover'), leaves('elsewhere')]).toEqual([midday, 0, 0, undefined]);
+    const station = read([at('a', '10:00:00'), at('s1', '10:20:00'), at('s2', '10:22:00')], { s1: 'S', s2: 'S' });
+    expect([station.leaves('a'), station.leaves('S'), station.leaves('s1'), station.leaves('s2')]).toEqual([midday, 0, 0, 0]);
+    const back = read([at('s1', '10:00:00'), at('a', '10:20:00'), at('s2', '10:40:00')], { s1: 'S', s2: 'S' });
+    expect([back.leaves('S'), back.leaves('s1'), back.leaves('s2')]).toEqual([midday, midday, 0]);
+  });
+  it('are kept apart where the feed leaves the time blank (Corona Red at 9379), over the whole trip', () => {
+    const untimedBits = new Map<string, Map<string, number>>();
+    const rows = [at('a', '10:00:00'), at('b', ''), at('c', '10:40:00')].map((r, i) => ({ ...r, stop_sequence: i + 1 }));
+    buildStopRoutePeriodBits({ trips: [{ trip_id: 't', route_id: 'r', service_id: 'wk' }], stopTimesByTripId: new Map([['t', rows]]), serviceIdToDayTypes: new Map([['wk', new Set<DayType>(['Weekday'])]]), childToParent: new Map(), frequencyRowsByTripId: new Map(), firstDepartureByTripId: new Map([['t', 600]]), lastDepartureByTripId: new Map([['t', 640]]), leavingBits: new Map(), untimedBits });
+    expect([...untimedBits].map(([stop, routes]) => [stop, routes.get('r')])).toEqual([['b', midday]]);
+  });
+  it('legitimate: leave the periods a route is listed in as they were', () => {
+    const { shown, alone } = read([at('a', '10:00:00'), at('b', '10:20:00')]);
+    expect(shown).toEqual(alone);
+    expect(shown.get('b')!.get('r')).toBe(midday);
+  });
+});

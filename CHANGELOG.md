@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A stop card no longer lists a route when none of its buses leave that stop, or names an hour when none do**: it gave the whole route's trips, so the Bainbridge Island ferry read “1 trip from 2–3 AM” for a boat that only arrives.
 - **A stop card no longer says a line slows down when its own buses there don’t**: it took the time and the wait from the whole route, so it now gives that line’s trips and hours (LA Metro 81 on Saturday middays).
 - **The MCP finds agencies and lines by the names people use, and asks when a name fits several**: “the T” gave Oklahoma City, “VIA Rail” San Antonio's buses and Boston's “Green Line” only its B branch.
 - **Atlas Studio no longer gives a longest wait shorter than the real one on some routes**: Waukesha 9 said 41 min on weekday afternoons where one wait is 61, because some of its buses weren't counted.

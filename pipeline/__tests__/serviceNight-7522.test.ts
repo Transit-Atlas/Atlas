@@ -252,6 +252,18 @@ describe("a stop's own buses", () => {
       const got = stop([['24:12', '24:12', EAST]], [['0:10', '0:10', EAST], ['0:52', '0:52', EAST], ['1:30', '1:30', EAST]], '');
       expect(got).toEqual({ kept: ['0:52', '1:30'], waits: [] });
     });
+    it('the two are 30 minutes apart at most, 30 included (SEPTA 63 to Food Center at 28270: 5:28 and 5:58)', () => {
+      const kept = (night: string, morning: string) => stop([[night, night, EAST]], [[morning, morning, EAST]], OWLS).kept;
+      expect(kept('29:28', '5:58')).toEqual([]);
+      expect(kept('29:28', '5:59')).toEqual(['5:59']);
+      expect(kept('29:58', '5:28')).toEqual([]);
+      expect(kept('29:59', '5:28')).toEqual(['5:28']);
+      expect(kept('29:59', '2:00')).toEqual(['2:00']); // MTA S40 at Goethals Rd North
+    });
+    it('counts whole minutes', () => {
+      const days = nightsJoined({ trips: { Weekday: list('W', `${OWLS} 29:28 12:00`), Saturday: list('S', '5:58 12:00'), Sunday: list('U', '12:00') }, feedDays: new Set(ALL) });
+      expect(keptAtStop(days, 'Saturday', ({ id }) => [at(id.split(' ')[1]) + (id.startsWith('S') ? 0.9 : 0)], () => 'A')).toEqual([]);
+    });
     it('buses no other day can take are kept too, and a Sunday\'s early buses always show on Saturday', () => {
       const d = read({ Weekday: '6:30 12:00', Saturday: '0:52 2:30 12:00', Sunday: '0:52 2:30 12:00', Monday: '12:00' });
       expect(keptAtStop(d, 'Saturday', stopAt(5), () => 'A').map(clock)).toEqual(['0:57', '2:35']);
