@@ -420,6 +420,10 @@ cat inputs/*.txt > gen.txt.new; if cmp -s gen.txt gen.txt.new; then rm gen.txt.n
       on('admin/unlisted', () => write('scripts/ops/regenerate-generated.sh', '#!/bin/bash\n[ "${1:-}" = --list ] && exit 0\necho planted > public/map.xml\necho public/map.xml\n'));
       stops('admin/unlisted');
     });
+    it('for a site file changed while the baselines are lowered, after the rebuild', () => {
+      on('admin/shrink', () => { write('scripts/ops/shrink-baselines.sh', '#!/bin/bash\n[ "${1:-}" = --list ] && exit 0\necho planted > public/map.xml\necho public/map.xml\n'); chmodSync(join(repo, 'scripts/ops/shrink-baselines.sh'), 0o755); });
+      stops('admin/shrink');
+    });
     it('and a clash in the file leaves out only the later branch, by name', () => {
       on('admin/b', () => { write('inputs/b.txt', 'b\n'); write('public/map.xml', 'a\nb\n'); });
       on('admin/c', () => { write('inputs/c.txt', 'c\n'); write('public/map.xml', 'a\nc\n'); });

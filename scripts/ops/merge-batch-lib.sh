@@ -4,6 +4,7 @@
 #
 # The caller sets, before calling merge_batch:
 #   B[]           what to merge, in order (local branch names on the Mac, commit SHAs in the cloud); C[] their CIV-IDs
+#   NAMES[]       (optional) the branch names, when B[] holds commits (the cloud)
 #   REF[]         (optional) the commit to merge for B[i] instead of B[i] itself (--cloud: the tip the cloud checked)
 #   before        the commit the merges go on (main's starting point)
 #   heavy checks  the command prefixes: run-heavy.sh / run-checks.sh on the Mac; "env" / "npx" in the cloud
@@ -277,10 +278,20 @@ shrink_into_merge() {
   echo "Lowered baselines: $(echo $changed)" >&2
   git add -- $changed && git commit --quiet --amend --no-edit
 }
+# seen_or_stop <index> <main before that merge>: stops the run, back on main, when the merge holds a file from rebuilt_unseen.
+seen_or_stop() {
+  local unseen name="${NAMES[$1]:-${B[$1]}}"
+  unseen="$(rebuilt_unseen "$2" "${REF[$1]:-${B[$1]}}")"
+  [ -n "$unseen" ] || return 0
+  back_to_main
+  STOP_WHY="rebuilding the generated files with $name merged gives a site or figure file no reviewer has seen: $(echo $unseen)"
+  echo "Stopped: $STOP_WHY. main is unchanged. On the branch: merge main in, run scripts/ops/regenerate-generated.sh, commit what it changes and have that reviewed. If main's own copy is out of date, every branch stops here: rebuild it on main first." >&2
+  return 1
+}
 build() {
   git switch --quiet --detach "$before" || { echo "Could not detach HEAD to check the merge. main is unchanged." >&2; return 2; }
   detached=1
-  local done_=() i onto unseen
+  local done_=() i onto
   STOP_WHY=""
   for i in "$@"; do
     onto="$(git rev-parse HEAD)"
@@ -307,18 +318,13 @@ build() {
     # CIV-4915 (and CIV-4424's newest-first decision logs): rebuild the generated files from the merged inputs, so the
     # merge carries current copies whichever branch last touched them.
     regenerate_into_merge || { back_to_main; return 2; }
-    unseen="$(rebuilt_unseen "$onto" "${REF[$i]:-${B[$i]}}")"
-    if [ -n "$unseen" ]; then
-      back_to_main
-      STOP_WHY="rebuilding ${B[$i]}'s generated files gives a site or figure file no reviewer has seen: $(echo $unseen)"
-      echo "Stopped: $STOP_WHY. main is unchanged. On the branch: merge main in, run scripts/ops/regenerate-generated.sh, commit what it changes and have that reviewed." >&2
-      return 4
-    fi
+    seen_or_stop "$i" "$onto" || return 4
     SHA[$i]="$(git rev-parse --short=7 HEAD)"
     done_+=("$i")
   done
   if [ ${#done_[@]} -gt 0 ]; then
     shrink_into_merge || { back_to_main; return 2; }
+    seen_or_stop "$i" "$onto" || return 4
     SHA[${done_[${#done_[@]}-1]}]="$(git rev-parse --short=7 HEAD)"
   fi
   return 0
