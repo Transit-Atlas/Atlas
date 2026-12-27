@@ -11,6 +11,7 @@ import { exactRouteMatches, sameNameService } from './atlasData/routes';
 import { stopById } from './atlasData/stopsNear';
 import { liveRouteNames, liveNameOf } from './liveTools';
 import { recordingSlugsNow } from '../shared/liveAccess';
+import { isInputError } from '../shared/mcpInputError';
 import { isLiveEligibleSlug } from '../shared/livePollingConfig';
 import { isNow } from './nowClock';
 import { routeName } from './routeName';
@@ -198,7 +199,8 @@ export function withSharedNamesSettled<T extends Handlers>(handlers: T): T {
         }
         if (settled.some((s, i) => s !== typed[i])) next[arg] = Array.isArray(args[arg]) ? settled : settled[0];
       }
-      const res = await h(next);
+      // CIV-7331: a tool that finds no route by the name that day refuses, and the refusal alone would lose that several routes go by it.
+      const res = await (async () => h(next))().catch((e: unknown) => { if (noService && firsts.length && isInputError(e)) return { note: (e as Error).message }; throw e; });
       if (!(notes.length || firsts.length) || !res || typeof res !== 'object' || Array.isArray(res)) return res;
       // No service that day says why the stop has no departures; the card's own guesses at why would contradict it.
       const { servedWithoutDeparturesNote, thisRoute, ...rest } = res as Record<string, unknown>;

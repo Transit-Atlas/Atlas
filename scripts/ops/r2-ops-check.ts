@@ -155,6 +155,58 @@ async function dailyCounts(account: string, from: string, to: string): Promise<D
   return (d.viewer.accounts[0]?.r2OperationsAdaptiveGroups ?? []).map(g => ({ date: g.dimensions.date, bucket: g.dimensions.bucketName, action: g.dimensions.actionType, requests: g.sum.requests }));
 }
 
+interface Stored { date: string; bucket: string; bytes: number }
+/** The most each bucket held on each day, as Cloudflare measured it. */
+async function dailyStored(account: string, from: string, to: string): Promise<Stored[]> {
+  const q = `query($a:String!,$from:Date!,$to:Date!){viewer{accounts(filter:{accountTag:$a}){r2StorageAdaptiveGroups(limit:10000,filter:{date_geq:$from,date_leq:$to}){max{payloadSize metadataSize}dimensions{date bucketName}}}}}`;
+  type Data = { viewer: { accounts: Array<{ r2StorageAdaptiveGroups: Array<{ max: { payloadSize: number; metadataSize: number }; dimensions: { date: string; bucketName: string } }> }> } };
+  const d = await graphql<Data>(q, { a: account, from, to });
+  return (d.viewer.accounts[0]?.r2StorageAdaptiveGroups ?? []).map(g => ({ date: g.dimensions.date, bucket: g.dimensions.bucketName, bytes: g.max.payloadSize + g.max.metadataSize }));
+}
+
+/** One line per bucket for the log: the day's writes and lists, its reads, and what it holds with the size a week before.
+ * The log is public and the account holds other projects' buckets, so only Atlas's own are named. */
+export function bucketLines(rows: readonly DayCount[], stored: readonly Stored[], day: string): string[] {
+  const weekBefore = new Date(Date.parse(`${day}T00:00:00Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
+  const held = (bucket: string, date: string) => stored.find(s => s.bucket === bucket && s.date === date)?.bytes;
+  const gb = (bytes: number) => (bytes / 1e9).toFixed(1);
+  const counts = new Map<string, { A: number; B: number }>(), kinds = new Map<string, Map<string, number>>();
+  for (const s of stored) if (s.date === day) counts.set(s.bucket, { A: 0, B: 0 });
+  for (const r of rows) {
+    const cls = opClass(r.action);
+    if (r.date !== day || cls === 'free') continue;
+    const n = counts.get(r.bucket) ?? { A: 0, B: 0 };
+    n[cls] += r.requests;
+    counts.set(r.bucket, n);
+    if (cls !== 'A') continue;
+    const k = kinds.get(r.bucket) ?? kinds.set(r.bucket, new Map()).get(r.bucket)!;
+    k.set(r.action, (k.get(r.action) ?? 0) + r.requests);
+  }
+  return [...counts].filter(([bucket]) => /^atlas(-|$)/.test(bucket)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([bucket, n]) => {
+    const now = held(bucket, day), then = held(bucket, weekBefore);
+    const size = now === undefined ? 'size not given' : `${gb(now)} GB${then === undefined ? '' : ` (${gb(then)} a week before)`}`;
+    const byKind = [...(kinds.get(bucket) ?? [])].sort(([, a], [, b]) => b - a).map(([kind, k]) => `${kind} ${fmt(k)}`).join(', ');
+    return `  ${bucket}: Class A ${fmt(n.A)}${byKind ? ` (${byKind})` : ''}, Class B ${fmt(n.B)}, ${size}`;
+  });
+}
+
+/** Every bucket's writes and lists on `day`, by kind and hour of the day (UTC), for a hand run: which hour a job ran in says whose they are. */
+export function hourLines(groups: ReadonlyArray<{ bucket: string; action: string; hour: string; requests: number }>): string[] {
+  const by = new Map<string, number[]>();
+  for (const g of groups) {
+    if (opClass(g.action) !== 'A' || !/^atlas(-|$)/.test(g.bucket)) continue;
+    const key = `${g.bucket} ${g.action}`, hours = by.get(key) ?? by.set(key, Array<number>(24).fill(0)).get(key)!;
+    hours[Number(g.hour)] += g.requests;
+  }
+  return [...by].sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, hours]) => `  ${key} by hour, 00 to 23: ${hours.join(' ')}`);
+}
+
+async function hourlyKinds(account: string, day: string): Promise<Parameters<typeof hourLines>[0]> {
+  const q = `query($a:String!,$from:Time!,$to:Time!){viewer{accounts(filter:{accountTag:$a}){r2OperationsAdaptiveGroups(limit:10000,filter:{datetime_geq:$from,datetime_leq:$to}){sum{requests}dimensions{datetimeHour bucketName actionType}}}}}`;
+  const d = await graphql<Groups<{ datetimeHour: string; bucketName: string; actionType: string }>>(q, { a: account, from: `${day}T00:00:00Z`, to: `${day}T23:59:59Z` });
+  return (d.viewer.accounts[0]?.r2OperationsAdaptiveGroups ?? []).map(g => ({ bucket: g.dimensions.bucketName, action: g.dimensions.actionType, hour: g.dimensions.datetimeHour.slice(11, 13), requests: g.sum.requests }));
+}
+
 async function hourlyCounts(account: string, day: string, bucket: string, cls: 'A' | 'B'): Promise<Array<{ hour: string; requests: number }>> {
   const q = `query($a:String!,$from:Time!,$to:Time!,$b:String!){viewer{accounts(filter:{accountTag:$a}){r2OperationsAdaptiveGroups(limit:10000,filter:{datetime_geq:$from,datetime_leq:$to,bucketName:$b}){sum{requests}dimensions{datetimeHour actionType}}}}}`;
   const d = await graphql<Groups<{ datetimeHour: string; actionType: string }>>(q, { a: account, from: `${day}T00:00:00Z`, to: `${day}T23:59:59Z`, b: bucket });
@@ -197,6 +249,10 @@ async function main(): Promise<void> {
   const totals = { A: 0, B: 0 };
   for (const r of rows) { const c = opClass(r.action); if (r.date === day && c !== 'free') totals[c] += r.requests; }
   console.log(`R2 operations on ${day}: Class A ${fmt(totals.A)}, Class B ${fmt(totals.B)}; ${spikes.length} above normal.`);
+  // The sizes are only for the log, so failing to read them never stops the check.
+  const stored = await dailyStored(account, baseline, day).catch((e: unknown) => { console.log(`Sizes not read: ${e instanceof Error ? e.message : e}`); return []; });
+  for (const line of bucketLines(rows, stored, day)) console.log(line);
+  if (dryRun) for (const line of hourLines(await hourlyKinds(account, day))) console.log(line);
   const pace = budgetPace(rows, day, opClass);
   console.log(budgetLine(pace));
   const runs = spikes.length || pace.over ? await runsOn(day) : [];

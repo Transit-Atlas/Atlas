@@ -494,7 +494,7 @@
     "scripts/live/live-refresh-summary.ts": 175,
     "scripts/live/live-regression-check.ts": 67,
     "scripts/live/live-regression-snapshot.ts": 39,
-    "scripts/live/live-route-setup.ts": 73,
+    "scripts/live/live-route-setup.ts": 66,
     "scripts/live/live-segment-delay.ts": 36,
     "scripts/live/live-store-surface-gtfs.ts": 33,
     "scripts/live/live-time-loss-report.ts": 72,

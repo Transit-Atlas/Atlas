@@ -164,7 +164,8 @@
     "Report the MCP answer gate": { "hides": 1, "why": "Only files the issue: the gate itself fails the run." },
     "Smoke check the live MCP": { "hides": 1, "why": "Tries again for two minutes, then fails the step." },
     "Publish the on-demand zones' beta release": { "hides": 1, "why": "The beta zones must not stop the main deploy. The failed-deploy issue names it." },
-    "Check the hosted MCP, atlas-live-read and the site run the same commit": { "hides": 2, "why": "Shows a warning for a part on another commit; each part's own deploy step fails the run." },
+    "job what-runs": { "hides": 1, "why": "Only writes the log line for each address. Each part's own deploy step fails the run, and going red here would stop a waiting data release." },
+    "Fetch this run's list of where each address leads": { "hides": 1, "why": "Without the list, the next step says that where an address leads isn't known." },
     "Report a failed daily deploy": { "hides": 1, "why": "Only files the issue. Going red here would stop a waiting data release. The next day's run tries again, and the daily health check tests the token it files with." },
     "Rebuild and upload the live release's Atlas Studio MCP files": { "hides": 1, "why": "The next step opens an issue when it fails." },
     "Report a failed MCP files rebuild": { "hides": 1, "why": "Only files the issue. Going red here would stop a waiting data release. The next day's run tries again, and the daily health check tests the token it files with." }

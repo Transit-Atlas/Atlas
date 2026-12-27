@@ -53,8 +53,22 @@ describe('one day of recorded positions (CIV-2217)', () => {
     const prefix = `positions/${OFF}/${DAY}/`;
     const s = store({}, { [`${prefix}${DAY_START + 120}.json`]: v1(DAY_START + 120, ['b']), [`${prefix}${DAY_START + 60}.json`]: v1(DAY_START + 60, ['a']) });
     const got = await mapArchiveDay(OFF, DAY, prefix, s, snap => `${snap.ts}:${snap.vehicles.map(v => v.id).join()}`);
-    expect(got).toEqual({ results: [`${DAY_START + 60}:a`, `${DAY_START + 120}:b`], failed: 0, fromV2: 0, fromV1: 2, gets: { packs: 0, noPack: 0, packErrors: 0, singles: 0, v1: 2, lists: 0 } });
+    expect(got).toEqual({ results: [`${DAY_START + 60}:a`, `${DAY_START + 120}:b`], failed: 0, fromV2: 0, fromV1: 2, gets: { packs: 0, noPack: 0, packErrors: 0, singles: 0, v1: 2, lists: 1 } });
     expect(s.asked).toEqual([]);
+  });
+
+  // CIV-6370: a listing is billed like a write.
+  it('asks for the old recordings only when the day\'s first slot has no new one', async () => {
+    const pace = livePaceSec(ON), prefix = `positions/${ON}/${DAY}/`;
+    const day = async (slots: number[]) => {
+      const s = store(Object.fromEntries(slots.map(t => [liveSlotKey(ON, t), JSON.stringify(v2(ON, t, ['a']))])), { [`${prefix}${DAY_START + 1}.json`]: v1(DAY_START + 1, ['old']) });
+      const listed: string[] = [];
+      const got = await mapArchiveDay(ON, DAY, prefix, { ...s, listV1: p => { listed.push(p); return s.listV1(p); } }, snap => snap.vehicles[0].id);
+      return { listed: listed.length, lists: got.gets.lists, results: got.results };
+    };
+    expect(await day([DAY_START, DAY_START + pace])).toEqual({ listed: 0, lists: 0, results: ['a', 'a'] });
+    expect(await day([DAY_START + pace])).toEqual({ listed: 1, lists: 1, results: ['old', 'a'] });
+    expect(await day([])).toEqual({ listed: 1, lists: 1, results: ['old'] });
   });
 
   it('reads an agency on the recorder from v2, and v1 only before its first v2 snapshot', async () => {
@@ -71,7 +85,7 @@ describe('one day of recorded positions (CIV-2217)', () => {
     const got = await mapArchiveDay(ON, DAY, prefix, s, snap => snap.vehicles.map(v => v.id).join());
     expect(got).toMatchObject({ results: ['b', 'c', 'd'], failed: 0, fromV2: 2, fromV1: 1 });
     // CIV-6370: the store has no packs, so every slot of the day is one single-snapshot read, plus the one v1 read.
-    expect(got.gets).toEqual({ packs: 0, noPack: 0, packErrors: 0, singles: v2DayKeys(ON, DAY).length, v1: 1, lists: 0 });
+    expect(got.gets).toEqual({ packs: 0, noPack: 0, packErrors: 0, singles: v2DayKeys(ON, DAY).length, v1: 1, lists: 1 });
   });
 
   it('reads a day before the recorder started from v1 in full, and counts unreadable snapshots as failed', async () => {

@@ -279,6 +279,8 @@ export interface RouteProperties {
   sharedStopLine?: Partial<Record<PeriodKey, Pick<CardSharedRow, 'headway' | 'edgeText' | 'edgeEvery' | 'estimated' | 'unevenTop' | 'unevenLow'>>>;
   /** CIV-6520: the row's line as read at the stop its two paths share, in the parts of the day it keeps it (pipeline/splitPathWords). */
   sharedStopRow?: Partial<Record<PeriodKey, CardRowDisplay>>;
+  /** CIV-7592: the content key of the timetable file this row was built from, only on routes whose list words are written out (listsKeptAsMain.ts). */
+  timetableFile?: string;
   /** CIV-4411: the row's own period waits and trips by hour, kept by readCardAtMapStop when it swaps in its stretch's, so CIV-4280's own-wait rule still reads the row's own trips. Card-side only, never published. */
   ownHeadwayByPeriod?: HeadwayByPeriod;
   ownDeparturesByHour?: Record<number, number>;

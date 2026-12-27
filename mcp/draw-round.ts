@@ -14,6 +14,7 @@ import { drawRound } from './drawRound';
 import { defaultReportsDir } from './build-test-tally';
 import { readChats } from './testTally';
 import { releaseOf, SERVER_VERSION } from './toolDefs';
+import { hostedVersion } from './hostedVersion';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { app: { type: 'string' }, version: { type: 'string' }, seed: { type: 'string' }, ids: { type: 'string' }, reports: { type: 'string' } } });
 const [prefix, howMany] = positionals;
@@ -29,7 +30,7 @@ if (values.ids) {
   const bad = ids.filter(id => !byId.has(id) || byId.get(id)!.retired);
   if (bad.length) { console.error(`not active bank questions: ${bad.join(', ')}`); process.exit(2); }
 } else {
-  const version = values.version ?? SERVER_VERSION;
+  const version = values.version ?? (await hostedVersion())?.version ?? SERVER_VERSION;
   const { chats } = readChats(values.reports ?? defaultReportsDir());
   const mine = chats.filter(c => c.app === values.app);
   const timesAsked = new Map<string, number>();
