@@ -21,6 +21,11 @@ const numbered: Record<string, string> = {
   translink: '99 \u2014 Broadway B-Line\t099 Broadway B-Line\n4 \u2014 Powell\t4 Powell',
   hsr: '10 \u2014 B-Line Express\t10 B-LINE EXPRESS',
   'route-1': 'Route 1\tRoute 1',
+  dcta: 'A-train\tA-train',
+  nyc: 'A \u2014 8 Avenue Express\tA 8 Avenue Express\trail',
+  trinity: '5 \u2014 La Linea Rosa\t5 La Linea Rosa',
+  lametro: 'Metro K Line\tMetro K Line\trail',
+  whatcom: '29 \u2014 Cordata/Kline\t29 Cordata/Kline',
 };
 const words = (s: string) => ` ${s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\bsaint\b/g, 'st').trim()} `;
 const holding = (name: string) => Object.keys(names).filter(slug => names[slug].some(l => words(l.split('\t')[1] ?? l).includes(words(name)))).sort();
@@ -57,7 +62,7 @@ describe('a route asked by a name with a number in it (CIV-7460)', () => {
   beforeAll(() => use(numbered));
   const agencies = async (route: string) => (await ask(route)).running.map(x => x.agency);
   it('lists the lines called or numbered N, those on rails or called Line N first, and only counts the other route Ns', async () => {
-    for (const asked of ['Line 1', 'the 1 Line', 'Ligne 1']) {
+    for (const asked of ['Line 1', 'the 1 Line', 'Ligne 1', 'Line 1 subway', 'the 1 line train', 'Line #1', 'Metro Line 1']) {
       const r = await ask(asked);
       expect(r.running.map(x => x.agency)).toEqual(['ttc', 'octranspo', 'stm', 'seattle', 'torrance', 'spokane']);
       expect(r.result).toBe('6 agencies in Atlas run a weekday route that goes by "Line 1" (the closest names first, then the biggest networks). 2 other agencies have a route numbered 1, not listed here.');
@@ -76,10 +81,18 @@ describe('a route asked by a name with a number in it (CIV-7460)', () => {
     expect(none.running).toEqual([]);
     expect(none.result).toMatch(/^No agency in Atlas runs a weekday route with "99 Granville" in its name\./);
   });
+  it('asks a letter with a vehicle word both ways, and never runs a letter into the next word', async () => {
+    const a = await ask('the A train');
+    expect(a.running.map(x => x.agency)).toEqual(['dcta', 'nyc']);
+    expect(a.note).toBe(MCP_ANSWER_NOTES.routeNumberAsk);
+    expect(await agencies('K line')).toEqual(['lametro']);
+    expect(await agencies('A Line')).toEqual([]);
+  });
   it('answers "Route N" and a number alone as before', async () => {
     expect(await agencies('Route 1')).toEqual(['route-1']);
     expect(await agencies('Route 66')).toEqual([]);
-    expect(await agencies('4')).toEqual(['ttc', 'spokane', 'translink']);
+    for (const asked of ['4', 'the 4', 'the 4 bus']) expect(await agencies(asked)).toEqual(['ttc', 'spokane', 'translink']);
+    expect(await agencies('the bus')).toEqual([]);
   });
   it('marks subway and light rail lines in the built names, and no other mode', () => {
     const routes = [['1', 'Subway/Metro'], ['2', 'Light rail'], ['3', 'Streetcar'], ['4', 'Bus'], ['5', 'Commuter rail']].map(([route, mode]) => ({ route, name: null, mode }));

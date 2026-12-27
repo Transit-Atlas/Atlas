@@ -141,8 +141,10 @@ const isRouteNamed = (line: string, name: string) => bareName(rawOf(line)) === b
 /** Whether a route's name (a route-name line, or plain text) holds the one asked as whole words, however they're spaced ("Health Line" for HealthLine). A line's letter can come first or last ("the E line", Green Line E). */
 export function holdsName(line: string, name: string): boolean {
   const have = nameTokens(rawOf(line)), want = nameTokens(name);
-  const inside = (joined: string) => !!joined && have.some((_, i) => { let run = ''; for (let k = i; k < have.length && run.length < joined.length; k++) run += have[k]; return run === joined; });
-  return inside(want.join('')) || (LINE_WORD.test(name) && inside(`line${want.slice(0, -1).join('')}`));
+  // A single letter is never run into the word beside it: "A Line" isn't La Linea, and "K line" isn't Kline.
+  const letters = want.some(w => w.length === 1), row = (x: string[]) => have.some((_, i) => x.every((w, k) => have[i + k] === w));
+  const inside = (x: string[]) => x.length > 0 && (row(x) || (!letters && have.some((_, i) => { const joined = x.join(''); let run = ''; for (let k = i; k < have.length && run.length < joined.length; k++) run += have[k]; return run === joined; })));
+  return inside(want) || (LINE_WORD.test(name) && inside(['line', ...want.slice(0, -1)]));
 }
 
 const VEHICLE_WORDS = new Set(['the', 'bus', 'streetcar', 'tram', 'train', 'ferry', 'route', 'subway']);
@@ -151,8 +153,8 @@ const numberedTokens = (text: string) => nameTokens(text).map(withoutZeros);
 
 /** CIV-7460: N where a route is asked as "Line N" ("Ligne N", "N Line"), else null. */
 function lineNumberAsked(route: string): string | null {
-  const m = /^(?:the\s+)?(?:subway\s+)?(?:(?:line|ligne)\s+0*(\d{1,3})|0*(\d{1,3})\s+line)$/i.exec(route.trim());
-  return m ? m[1] ?? m[2] : null;
+  const [a, b, more] = numberedTokens(route).filter(w => !VEHICLE_WORDS.has(w) && w !== 'metro'), isLine = (w: string) => w === 'line' || w === 'ligne', isN = (w: string) => /^\d{1,3}$/.test(w);
+  return !a || !b || more ? null : isLine(a) && isN(b) ? b : isN(a) && b === 'line' ? a : null;
 }
 /** CIV-7460 (Strategy, 2026-12-27): whether a route is Line N: `first`, called Line N or numbered N on rails; `named`, N with a name that ends in line (Spokane's 1 City Line), never a street (1 State Line Ave). */
 function isLineNumber(line: string, n: string): 'first' | 'named' | null {
@@ -184,9 +186,16 @@ export async function agenciesRunningRoute(route: string): Promise<{ running: Ru
     return { running: lines.running, name: `Line ${n}`, asked: [], near: true, numbered: { n, others: plain.filter(x => !listed.has(x.agency)).length } };
   }
   if (!names) {
-    const { running } = await runningRoute(route, null);
+    // "The L" and "the 29 bus" are the L and the 29.
+    const bare = withoutVehicle(route.trim().replace(/^the\s+/i, '')), asked = await runningRoute(route, null), { running } = asked.running.length || bare === route.trim() ? asked : await runningRoute(bare, null);
     if (running.length || !/\d/.test(route) || !saysMoreThanNumber(route)) return { running, name: null, asked: [] };
     return { running: (await runningRoute(route, null, l => isNumberAndName(l, route))).running, name: withoutVehicle(route.trim().replace(/^the\s+/i, '')), asked: [route] };
+  }
+  // "The A train" is a route A as well as one called A-train: a letter with a vehicle word is asked both ways.
+  const letter = withoutVehicle(names[0]);
+  if (letter.length < 3 && letter !== names[0]) {
+    const { running } = await runningRoute(route, null, l => holdsName(l, names[0]) || lineRunsRoute(l, letter), l => holdsName(l, names[0]));
+    return { running, name: names[0], asked: [names[0]], near: running.length > 0 };
   }
   for (const [i, name] of names.entries()) {
     const { running, near, whole } = await runningRoute(route, name);
