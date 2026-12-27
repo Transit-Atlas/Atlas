@@ -74,6 +74,10 @@ const rowsToward = (card: RouteCardModel, row: CardRow) => card.groups.filter(g 
 
 const NAMED_FROM = /^from /i;
 
+/** Whether two rows are the same route's: the same ID, or the same number where a route has one ID by day and another by night (Champaign 50). */
+const sameLine = (a: CardRow, b: CardRow): boolean => a.feature.routeId === b.feature.routeId
+  || (a.feature.routeShortName != null && a.feature.routeShortName === b.feature.routeShortName);
+
 /** The card's row for the same destination, under the same name; one under another name only where no other row of this card goes there (`alone`). */
 function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | undefined {
   const d = row.feature;
@@ -82,7 +86,7 @@ function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | 
   if (starting.length === 1) return starting[0];
   // CIV-6952: only this route's own row, never another's to the same place (CTA 55A to Midway, weekday noon, read the 55N's "every 23"; the AC Transit
   // 72L's evening card read the 72's hours).
-  const alike = rowsToward(card, row).filter(r => r.label === row.label && r.feature.routeId === d.routeId);
+  const alike = rowsToward(card, row).filter(r => r.label === row.label && sameLine(r, row));
   return alike.find(r => r.feature === d) ?? alike.find(r => r.feature.headsign === d.headsign && r.feature.routeVariant === d.routeVariant)
     ?? (alike.length === 1 ? alike[0] : undefined) ?? (alone ? sameDestination(card, row) : undefined);
 }
@@ -124,7 +128,7 @@ function lineAtHour(card: RouteCardModel, shared: CardSharedRow, hovered: (row: 
 /** The card's one row to the same place where its name leads with another branch ID (NJ Transit "167Q · to New Milford", "167 · to New Milford"). */
 function sameDestination(card: RouteCardModel, row: CardRow): CardRow | undefined {
   if (row.originOnly) return undefined;
-  const there = rowsToward(card, row).filter(r => !r.originOnly && r.feature.routeId === row.feature.routeId && nameOf(r.feature) === nameOf(row.feature));
+  const there = rowsToward(card, row).filter(r => !r.originOnly && sameLine(r, row) && nameOf(r.feature) === nameOf(row.feature));
   return nameOf(row.feature) && there.length === 1 ? there[0] : undefined;
 }
 

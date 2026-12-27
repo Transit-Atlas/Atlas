@@ -59,4 +59,14 @@ describe('an hour a row has no figure for says the same on every card (CIV-6952)
     expect(Object.keys(said)).toEqual(['amPeak', 'midday', 'pmPeak', 'evening']);
     expect(new Set(Object.values(said))).toEqual(new Set(['2 trips from 7–8 PM']));
   });
+
+  it('Champaign 50 to Round Barn Road, weekday 4 PM: its AM card finds the row, though the route has another ID by then', () => {
+    expect(saidAt('mtd-champaign|GREENHOPPER|Weekday', 'to Round Barn Road - Holiday Park', 16)).toMatchObject({ amPeak: 'every 30', pmPeak: 'every 30' });
+  });
+
+  it('NJ Transit 167Q to New Milford, Saturday 4 PM: its AM card finds the row other cards call 167', () => {
+    const later = saidAt('njt|60|Saturday', '167 · to New Milford', 16), am = saidAt('njt|60|Saturday', '167Q · to New Milford', 16);
+    expect(later.pmPeak).toMatch(/^every \d+$/);
+    expect(am).toEqual({ amPeak: later.pmPeak });
+  });
 });
