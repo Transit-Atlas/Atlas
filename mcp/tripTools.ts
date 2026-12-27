@@ -227,14 +227,14 @@ const PARTWAY_SENTENCES_MAX = 3;
 export function partwayNotes(edges: ReturnType<typeof routesPartway>, win: { start: number; end: number }, stop: string): { routesPartway?: string[] } {
   if (!edges.length) return {};
   const clock = (minute: number) => clockTime(minute % MINUTES_PER_DAY), boundOf = (edge: 'first' | 'last') => clock(edge === 'last' ? win.end : win.start);
-  const own = (e: (typeof edges)[number]) => MCP_ANSWER_NOTES.routeRunsPartway({ ...e, stop, at: clock(e.at), until: e.until == null ? null : clock(e.until), bound: boundOf(e.edge) });
-  if (edges.length <= PARTWAY_SENTENCES_MAX) return { routesPartway: edges.map(own) };
+  const own = (e: (typeof edges)[number], countOthers = false) => MCP_ANSWER_NOTES.routeRunsPartway({ ...e, countOthers, stop, at: clock(e.at), until: e.until == null ? null : clock(e.until), bound: boundOf(e.edge) });
+  if (edges.length <= PARTWAY_SENTENCES_MAX) return { routesPartway: edges.map(e => own(e)) };
   // A route's number alone, unless two of them share it: "86 at 7:40 PM", its full name being in routes.
   const names = [...new Set(edges.flatMap(e => [e.route, ...e.others]))], codeOf = (name: string) => name.split(' — ')[0];
   const short = (name: string) => (names.filter(n => codeOf(n) === codeOf(name)).length > 1 ? name : codeOf(name));
   const together = <T,>(of: typeof edges, make: (e: (typeof edges)[number], routes: string[]) => T, key: (e: (typeof edges)[number]) => string) =>
     [...Map.groupBy(of, key).values()].map(same => make(same[0], same.map(e => short(e.route))));
-  const listed = (of: typeof edges, words: () => string) => (of.length > 1 ? [words()] : of.map(own));
+  const listed = (of: typeof edges, words: () => string) => (of.length > 1 ? [words()] : of.map(e => own({ ...e, route: short(e.route), others: e.others.map(short) }, true)));
   const ending = (edge: 'first' | 'last') => {
     const of = edges.filter(e => e.edge === edge && e.until == null);
     return listed(of, () => {

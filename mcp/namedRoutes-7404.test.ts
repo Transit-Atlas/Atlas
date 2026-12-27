@@ -22,7 +22,7 @@ async function ask(routes: Record<string, number[]>, args: Record<string, unknow
   const data = await import('./atlasData');
   const { memoryStore } = await import('../shared/mcpMemoryStore');
   const { index, shards } = splitTimetable(timetable);
-  const base = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: lineFeatures as never } });
+  const base = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: { fixture: lineFeatures as never } });
   const store: AtlasStore = { ...base, stops: async () => stops, timetableIndex: async () => index, timetableShard: async (_s, n) => shards[n].places };
   data.useStore(store);
   const { handlers } = await import('./tools');
@@ -48,6 +48,20 @@ describe('combined_frequency with routes (CIV-7404)', () => {
     const out = await ask(CALGARY, { routes: ['8', '105'], from_time: '6 PM', to_time: '10 PM' });
     expect(out.byWindow[0].combined.departures).toBe(13);
     expect(out.byWindow[0].routesPartway.at(-1)).toMatch(/^The last trip on 105.* between these stops passes Alpha St at 8:53 PM\. After it, only 8.* runs: 2 more departures by 10 PM, with a longest wait of 35 min\./);
+  });
+  it('one route named: the others are still said to be left out', async () => {
+    const out = await ask(HALIFAX, { routes: ['82'], from_time: '7 PM', to_time: '11 PM' });
+    expect(out.byWindow[0].combined.departures).toBe(4);
+    expect(out.otherRoutesNotCounted).toMatch(/84.*86/);
+  });
+  it('asked "now" before 6 AM, the new day\'s own trips are only those of the routes named', async () => {
+    // Monday, December 14, 2026, 4:10 AM in Toronto.
+    process.env.ATLAS_MCP_NOW_AT = String(Date.UTC(2026, 11, 14, 9, 10) / 1000);
+    try {
+      const out = await ask({ 29: [272, 282, 292, 302], 30: [275, 285, 295, 305] }, { routes: ['29'], from_time: 'now' });
+      expect(Object.keys(out.newDay.eachRoute)).toEqual(['29']);
+      expect(out.newDay.combined.departures).toBe(4);
+    } finally { delete process.env.ATLAS_MCP_NOW_AT; }
   });
   it('counts every route when none is named', async () => {
     const out = await ask(HALIFAX, { from_time: '7 PM', to_time: '11 PM' });
@@ -142,7 +156,7 @@ describe('many routes that stop or start partway (Strategy, 2026-12-27)', () => 
     const hours = { start: 480, end: 840 }, peaks = (to: number, from: number) => [...day(420, to, 15), ...day(from, 1080, 15)];
     const out = said({ '104 \u2014 Main': day(420, 1080, 30), A: peaks(540, 900), B: peaks(570, 870), C: peaks(540, 900), D: day(420, 600, 30) }, hours);
     expect(out[0]).toBe('Some routes stop and come back: A and C from 9 AM to 3 PM and B from 9:30 AM to 2:30 PM. Say this beside the combined wait.');
-    expect(out[1]).toMatch(/^The last trip on D between these stops passes Alpha St at 10 AM\. After it, only 104 .* runs: 7 more departures by 2 PM, with a longest wait of 30 min\./);
+    expect(out[1]).toMatch(/^The last trip on D between these stops passes Alpha St at 10 AM\. After it, only 104 runs: 7 more departures by 2 PM, with a longest wait of 30 min\./);
     expect(out).toHaveLength(2);
   });
   it("counts the routes still running past three, never names them (RTC: 25 routes gave 47 sentences), and tells apart two with one number", () => {
@@ -151,5 +165,16 @@ describe('many routes that stop or start partway (Strategy, 2026-12-27)', () => 
     expect(out).toHaveLength(2);
     expect(out[1]).toMatch(/ After [^,]*, the other 6 routes run: \d+ more departures by 10 PM/);
     expect(said({ ...ALWAYS, '7 \u2014 Oak': day(600, 1140), '7 \u2014 Elm': day(610, 1150), '8 \u2014 Fir': day(620, 1160), '9 \u2014 Ash': day(630, 1170) })[0]).toContain('at: 7 \u2014 Oak at 7 PM, 7 \u2014 Elm at 7:10 PM, 8 at 7:20 PM and 9 at 7:30 PM');
+  });
+  it('names three still running, and counts four, also in a list of one (OC Transpo 566 named ten)', () => {
+    const left = (n: number) => said({ ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`${i + 1}`, day(600 + i, 1400, 20)])), A: day(1110, 1230), B: day(1125, 1400), C: day(1125, 1400), D: day(1125, 1400) });
+    expect(left(1)[0]).toContain('Before 6:30 PM, only 1 runs:');
+    expect(said({ ...Object.fromEntries([1, 2, 3].map(i => [`${i}`, day(600 + i, 1400, 20)])), A: day(1110, 1230), B: day(1125, 1245) })[1]).toMatch(/After 8:45 PM, only 1, 2 and 3 run: /);
+    expect(left(1).at(-1)).toMatch(/After it, the other 4 routes run: /);
+    const one = left(4).at(-1)!;
+    expect(one).toMatch(/^The last trip on A between these stops passes Alpha St at 8:30 PM\. After it, the other 7 routes run: /);
+  });
+  it('a trip of two routes in the same minute is one departure', () => {
+    expect(routesPartway(new Map([['A', { shown: [1100], all: [1100] }], ['B', { shown: [1120, 1140], all: [1120, 1140, 1400] }], ['C', { shown: [1120], all: [1000, 1120, 1400] }]]), HOURS).find(e => e.route === 'A' && e.edge === 'last')).toMatchObject({ departures: 2, longest: 20 });
   });
 });
