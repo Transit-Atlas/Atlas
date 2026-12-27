@@ -9,6 +9,7 @@ import { totalDepartures } from './combinedService';
 import { formatPeriodRangeLong } from './config';
 import { frequencyShown, frequencyText } from './frequencyDisplay';
 import { MIN_CARD_ROW_DEPARTURES } from './rules/frequency';
+import { directionStretch } from './measuringStop';
 import { nameCase } from './nameCase';
 import { stopRunsOnlyText } from './noticeCopy';
 import { joinList } from './overflowText';
@@ -229,10 +230,13 @@ export function ownBusWords(d: ShapeProperties, direction: readonly ShapePropert
  * goes and this one doesn't (Centro 21941, weekday evening: its buses end at "Finger Lakes Mall", the row goes to "4 State Street - Fingerlakes Mall").
  */
 export function noOwnBusProven(d: ShapeProperties, direction: readonly ShapeProperties[], agencyFeatures: readonly GeoJSON.Feature[] | undefined, period: PeriodKey, passesAStop: boolean): boolean {
-  const route = direction.filter(x => x.routeId === d.routeId);
+  const route = direction.filter(x => x.routeId === d.routeId), inPart = (hour: number | string) => isHourInPeriod(Number(hour), period);
   const ends = (route.find(x => x.tripStarts?.patterns)?.tripStarts?.patterns ?? []).filter(p => Object.entries(p.n ?? {}).some(([hour, n]) => n > 0 && isHourInPeriod(Number(hour), period))).map(p => p.t);
-  // The stops' counts can miss a bus the starts hold (Spokane 633, Sunday 6-9 AM), so nothing runs only where neither has one.
-  if (ends.length === 0) return !passesAStop;
+  // Each saved count leaves some buses out: the stops' miss Spokane 633's (Sunday 6-9 AM), the starts miss a trip that runs alone on its pattern. So
+  // nothing leaves only where not one of them has a bus.
+  if (ends.length === 0) return !passesAStop && !direction.some(x => x.tripStarts?.hours?.some(inPart)
+    || [x.departuresByHour, directionStretch(x)?.departuresByHour].some(byHour => Object.entries(byHour ?? {}).some(([hour, n]) => Number(n) > 0 && inPart(hour)))
+    || Object.values(x.stopLoneDepartures ?? {}).some(minutes => minutes.some(minute => inPart(Math.floor(minute / 60)))));
   const names = new Map((agencyFeatures ?? []).flatMap(f => (f.properties?.stopId != null && f.properties.stopName ? [[String(f.properties.stopId), String(f.properties.stopName)] as const] : [])));
   const goesTo = (x: ShapeProperties, end: string) => sameName(x.headsign ?? '', end) || sameName(names.get(x.stopOrder?.at(-1) ?? '') ?? '', end);
   const own = route.filter(x => signOf(x) === signOf(d)), others = route.filter(x => signOf(x) !== signOf(d));

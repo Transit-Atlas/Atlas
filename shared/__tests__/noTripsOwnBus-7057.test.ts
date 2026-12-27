@@ -46,6 +46,14 @@ describe('CIV-7057: "No trips" needs proof', () => {
     expect(proven([line('Outbound', 'out')], false)).toBe(true);
     expect(proven([line('Outbound', 'out')], true)).toBe(false);
   });
+  it("isn't there where any one saved count has a bus, though the starts and the stops have none", () => {
+    const quiet = (over: object) => [{ ...line('Outbound', 'out'), ...over } as ShapeProperties];
+    expect(proven(quiet({ stopLoneDepartures: { elsewhere: [330] } }), false)).toBe(false);
+    expect(proven(quiet({ departuresByHour: { 5: 1 } }), false)).toBe(false);
+    expect(proven(quiet({ stretchMeta: { main: { departuresByHour: { 5: 1 } } } }), false)).toBe(false);
+    expect(proven(quiet({ tripStarts: { hours: [5] } }), false)).toBe(false);
+    expect(proven(quiet({ departuresByHour: { 9: 1 }, tripStarts: { hours: [9] } }), false)).toBe(true);
+  });
   it('is there where every bus goes where another row does', () => {
     expect(proven([line('Clark', 'state', ['Finger Lakes Mall']), line('Fingerlakes Mall', 'mall')])).toBe(true);
     expect(proven([line('Clark', 'state', ['Finger Lakes Mall', 'Garage']), line('Fingerlakes Mall', 'mall')])).toBe(false);
