@@ -222,3 +222,21 @@ export function ownBusWords(d: ShapeProperties, direction: readonly ShapePropert
   const hours = [...new Set(own.flatMap(p => p.starts.map(([hour]) => (Number(hour) < startHour ? Number(hour) + 24 : Number(hour)))))].sort((a, b) => a - b);
   return setOffWords({ feature: d, shown: d, trips, every: null, longest: null, hours }, period, noNumberWord);
 }
+
+/**
+ * CIV-7057 (Strategy, 2026-12-27): "A row says 'No trips' only where the saved data shows that no bus with its sign leaves that way in those hours."
+ * The data names each bus by its last stop, not its sign, so it shows that only where every bus then ends where another row of the direction
+ * goes and this one doesn't (Centro 21941, weekday evening: its buses end at "Finger Lakes Mall", the row goes to "4 State Street - Fingerlakes Mall").
+ */
+export function noOwnBusProven(d: ShapeProperties, direction: readonly ShapeProperties[], agencyFeatures: readonly GeoJSON.Feature[] | undefined, period: PeriodKey, passesAStop: boolean): boolean {
+  const route = direction.filter(x => x.routeId === d.routeId);
+  const ends = (route.find(x => x.tripStarts?.patterns)?.tripStarts?.patterns ?? []).filter(p => Object.entries(p.n ?? {}).some(([hour, n]) => n > 0 && isHourInPeriod(Number(hour), period))).map(p => p.t);
+  // The stops' counts can miss a bus the starts hold (Spokane 633, Sunday 6-9 AM), so nothing runs only where neither has one.
+  if (ends.length === 0) return !passesAStop;
+  const names = new Map((agencyFeatures ?? []).flatMap(f => (f.properties?.stopId != null && f.properties.stopName ? [[String(f.properties.stopId), String(f.properties.stopName)] as const] : [])));
+  const goesTo = (x: ShapeProperties, end: string) => sameName(x.headsign ?? '', end) || sameName(names.get(x.stopOrder?.at(-1) ?? '') ?? '', end);
+  const own = route.filter(x => signOf(x) === signOf(d)), others = route.filter(x => signOf(x) !== signOf(d));
+  // A row whose own last stop isn't known could be where any of them goes (Kamloops 17 to Downtown via Dallas, Saturday 6-9 AM).
+  if (!own.every(x => names.has(x.stopOrder?.at(-1) ?? ''))) return false;
+  return ends.every(end => !own.some(x => goesTo(x, end)) && others.some(x => goesTo(x, end)));
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../cardTypes';
-import { ownBusWords } from '../routeCardSetOffRows';
+import { noOwnBusProven, ownBusWords } from '../routeCardSetOffRows';
 
 const row = (over: Partial<ShapeProperties>) => ({ headsign: "Tunney's Pasture", directionId: 1, day: 'Saturday', stopOrder: ['a', 'b', 'c'], ...over }) as unknown as ShapeProperties;
 const said = (rows: ShapeProperties[], shared = false) => ownBusWords(rows[0], rows, shared, 'overnight', 'Irregular')?.replace(/\u2060/g, '').replace(/\u00a0/g, ' ') ?? null;
@@ -26,5 +26,31 @@ describe('CIV-7057: a row with a bus of its own never says "No trips"', () => {
     expect(said([row({ stopOwnDepartures: { a: { midday: 4 } } } as Partial<ShapeProperties>)])).toBeNull();
     expect(said([row({ stopOwnDepartures: { c: { overnight: 1 } } } as Partial<ShapeProperties>)])).toBeNull();
     expect(said([row({ tripStarts: { patterns: [{ t: 'Hurdman', n: { 5: 1 } }] } })])).toBeNull();
+  });
+});
+
+// Strategy, 2026-12-27: "A row says 'No trips' only where the saved data shows that no bus with its sign leaves that way in those hours."
+describe('CIV-7057: "No trips" needs proof', () => {
+  const stops = Object.entries({ mall: 'Finger Lakes Mall', state: '4 State Street', short: 'Glen Shields Av / Dufferin St', full: 'Glen Shields Avenue Loop', art: '36th Street Station', out: 'Outbound Loop' })
+    .map(([stopId, stopName]) => ({ type: 'Feature', geometry: null, properties: { stopId, stopName } })) as unknown as GeoJSON.Feature[];
+  const line = (headsign: string, last: string, ends: string[] = []) => row({ headsign, stopOrder: ['a', last], tripStarts: { patterns: ends.map(t => ({ t, n: { 5: 1 } })) } });
+  const proven = (rows: ShapeProperties[], passesAStop = true) => noOwnBusProven(rows[0], rows, stops, 'overnight', passesAStop);
+  it("isn't there where a bus ends at a stop named otherwise than the sign (Centro 21941 to Fingerlakes Mall)", () => {
+    expect(proven([line('4 State Street - Fingerlakes Mall', 'mall', ['Finger Lakes Mall']), line('4 State Street - Clark', 'state')], false)).toBe(false);
+  });
+  it("isn't there where a bus ends short of every row's last stop (YRT 5 to Glen Shields Avenue, CATS 3 to Outbound)", () => {
+    expect(proven([line('Glen Shields Avenue', 'full', ['Glen Shields Av / Dufferin St'])])).toBe(false);
+    expect(proven([line('Outbound', 'out', ['36th Street Station'])])).toBe(false);
+  });
+  it('is there where nothing leaves that way, by the stops and the starts alike', () => {
+    expect(proven([line('Outbound', 'out')], false)).toBe(true);
+    expect(proven([line('Outbound', 'out')], true)).toBe(false);
+  });
+  it('is there where every bus goes where another row does', () => {
+    expect(proven([line('Clark', 'state', ['Finger Lakes Mall']), line('Fingerlakes Mall', 'mall')])).toBe(true);
+    expect(proven([line('Clark', 'state', ['Finger Lakes Mall', 'Garage']), line('Fingerlakes Mall', 'mall')])).toBe(false);
+  });
+  it("isn't there for a row whose own last stop isn't known (Kamloops 17 to Downtown via Dallas)", () => {
+    expect(proven([line('Downtown via Dallas', 'unnamed', ['Finger Lakes Mall']), line('Fingerlakes Mall', 'mall')])).toBe(false);
   });
 });
