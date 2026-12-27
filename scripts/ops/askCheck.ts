@@ -8,7 +8,7 @@
  */
 
 import { readHisWords, ryanQuotes, WHY_OURS, type OtherQuote } from './ryanWords';
-import { readMissedWords } from './ryanWordsMissed';
+import { flat, readMissedWords } from './ryanWordsMissed';
 
 export { ryanQuotes };
 
@@ -47,7 +47,7 @@ export const sourceText = (item: AskItem): string =>
 
 const plain = (s: string) => s.toLowerCase().replace(/\\(.)/g, '$1').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
 /** Just a number or a yes: it says nothing on its own about what was accepted. */
-const BARE_PICK = /^[\W\d]*(?:yes|yeah|yep|ok|okay|sure)?[\W\d]*$/i;
+const BARE_PICK = /^[\W\d]*(?:\b(?:yes|yeah|yep|ok|okay|sure|ryan|he|picked|chose|option)\b[\W\d]*)*$/i;
 
 /** The lines we wrote for him on a record from before the second list, which could list them as asks. A newer one can't: they'd be on both lists. */
 const oldDrafts = (record: AskRecord): string[] => record.notTaken ? [] : readHisWords(record.source).others.filter(q => q.why === WHY_OURS).map(q => q.words);
@@ -127,8 +127,13 @@ export function newRecord(item: AskItem, branch: { name: string; commit: string;
     for (const { words, sentence } of read.his) if (!quotes.some(q => q.words === words)) quotes.push({ words, from, sentence, result: null, saw: '' });
     for (const o of read.others) if (all.others.some(q => q.words === o.words) && !notTaken.some(q => q.words === o.words)) notTaken.push(notTakenOf(all.others.find(q => q.words === o.words)!, from));
   }
+  // Matched by the words alone, since a passage can run over two lines. One said again further on is in the last place that has it.
+  const fromOf = (o: OtherQuote) => {
+    const has = (words: string) => dated.filter(d => flat(d.body).includes(flat(words))).map(d => d.from);
+    return has(o.words)[0] ?? has(o.sentence).at(-1) ?? 'the item';
+  };
   // Read from the whole text: "he" can stand in a comment that doesn't name him.
-  for (const o of all.others) if (!notTaken.some(q => q.words === o.words)) notTaken.push(notTakenOf(o, dated.find(d => d.body.includes(o.words))?.from ?? 'the item'));
+  for (const o of all.others) if (!notTaken.some(q => q.words === o.words)) notTaken.push(notTakenOf(o, fromOf(o)));
   if (!quotes.length) quotes.push(itemAsAsk(item.title));
   return { item: item.id, title: item.title, branch: branch.name, commit: branch.commit, patch: branch.patch, at, source, quotes, notTaken, reads: 2, steps: STEPS.map(step => ({ step, saw: '' })), differences: [], noDifferences: false };
 }

@@ -14,6 +14,8 @@ export const WHY_HE = 'it follows "he" or "his", or more of his words on the lin
 const NAME = /\b(?:Ryan|RYAN)\b|\b[Hh]is (?:exact )?words\b/g;
 /** A link reads as its own words, so an address never counts as text or as a colon. */
 const unlinked = (s: string) => s.replace(/\[([^\]\n]*)\]\(<?[^)\n]*>?\)/g, '$1');
+/** Words alone, so a line break, a mark or a link between them doesn't matter. */
+export const flat = (s: string) => unlinked(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const LIST_ITEM = /^\s*(?:>\s*)*(?:[-*]|\d+[.)])\s+/;
 /** How much of an unquoted line is kept: enough to find it on the item. */
 const LONG = 300;
@@ -27,22 +29,33 @@ const leftOpen = (line: string) => { const m = marks(line); return (m.match(/"/g
 /** Only a sentence that starts with him says what he said: "the build Ryan approved" and "unless Ryan wants" don't. */
 const SAID = new RegExp(`^[\\s*_>+#\\d.)-]*(?:Ryan|RYAN)(?:,[^,:"]{1,30},)?(?: (?:also|already|just|then|has|had))* (?:${SPOKE.slice(3, -1)}|wants|wanted|prefers|preferred|complained|decided)\\b`);
 /** A line that opens with him and leads into what he said: "Ryan, December 21, three points on the chart:", "His words:". */
-const LEADS = new RegExp(`(?:^[\\s*_>+#-]*(?:Ryan|RYAN)(?:[\\s*]*[,:]|(?: (?:also|then|just))* ${SPOKE}\\b|['’]s (?:exact |own )?(?:words|repl(?:y|ies)|requests?|asks?|notes?|comments?|feedback)\\b)|\\b[Hh]is (?:exact |own )?(?:words|reply)\\b[^:]*:[\\s*_]*$)`);
+const LEADS = new RegExp(`(?:^[\\s*_>+#-]*(?:Ryan|RYAN)(?:[\\s*]*[,:]|(?: (?:also|then|just))* ${SPOKE}\\b|['’]s (?:exact |own )?(?:words|repl(?:y|ies)|answers?|picks?|choices?|requests?|asks?|notes?|comments?|feedback)\\b)|\\b[Hh]is (?:exact |own )?(?:words|reply|answers?|picks?)\\b[^:]*:[\\s*_]*$)`);
 /** His name, a date or where he said it, and a colon: "Ryan, December 24, in the manager window: ...". */
 const HEADER = /^[\s*_>+#-]*(?:Ryan|RYAN)(?:[\s,*]|\([^)]*\)|\d{4}-\d{2}-\d{2}|[A-Z][a-z]{2,8}\.? \d{1,2}|\d{4}|through Questions|in the [\w ]{1,25}(?:window|chat))*:[\s*]*(?=[^\s*"“'‘])(.+)$/;
+/** "Ryan's answer (Questions chat, Dec 25): 1, the faded lines ship now.": how the Questions chat writes up every answer. */
+const ANSWER = /\b(?:Ryan|RYAN)['’]s (?:own |final )?(?:answers?|picks?|choices?|reply)\b(?:\([^)\n]*\)|(?!\.[\s*])[^:"“\n(]){0,120}:[\s*]*(?=[^\s*"“'‘]).+$/;
 const HE_SAID = new RegExp(`\\b(?:[Hh]e\\b(?:[^."“]{0,60} )?${SPOKE}\\b|[Hh]is (?:[\\w-]+ )?(?:follow-up|reply|answer|question|request|complaint)\\b)[^."“]{0,60}["“]`, 'g');
-const PICKED = /\b(?:Ryan|RYAN|[Hh]e)\b[^."“\n]{0,60}?\b(?:picked|chose|answered|said)(?:[\s:*]|option|pick)*?((?:\d{1,2}|[A-D])\b)(?![\d:%]|\.\d| (?:in|of|routes?|cards?|buses|min))/g;
+const PICKED = /\b(?:Ryan|RYAN|[Hh]e)\b[^."“\n]{0,60}?\b(?:picked|chose|selected|went with|answered|said)(?:[\s:*#(]|option|pick|no\.)*?((?:\d{1,2}|[A-D])\b)(?![\d:%]|\.\d| (?:routes?|cards?|buses|min))/g;
 const SINGLE = /(?<![\w'’])['‘]([^\s'‘’](?:[^'‘’]|['’](?=\w))*)['’](?!\w)/g;
 
 /** Every passage of these forms, less what readHisWords already lists. */
 export function readMissedWords(text: string): OtherQuote[] {
   const known = readHisWords(text), out = new Map<string, OtherQuote>();
-  const flat = (s: string) => unlinked(s).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const listed = [...known.his, ...known.others].map(q => flat(q.words));
   const add = (words: string, sentence: string, why: string) => {
     const w = tidy(words), f = flat(w);
     if (!f || listed.some(l => l === f || (f.includes(' ') && ` ${l} `.includes(` ${f} `))) || [...out.keys()].some(k => flat(k) === f)) return;
     out.set(w, { words: w, sentence: tidy(sentence), why, settled: false });
+  };
+  /** A pick is kept as its whole sentence, so two picks of one number stay two. The same sentence further on is another pick: the line before says which. */
+  const addPick = (i: number, sentence: string) => {
+    const again = [...out.values()].some(q => q.why === WHY_PICK && flat(q.words) === flat(tidy(sentence)));
+    if (!again) return add(sentence, sentence, WHY_PICK);
+    const above = tidy(lines.slice(0, i).findLast(l => flat(l)) ?? '');
+    const under = `said again, under "${above.slice(0, 80)}"`;
+    let n = 1, words = `${tidy(sentence)} (${under})`;
+    while ([...out.keys()].some(k => flat(k) === flat(words))) words = `${tidy(sentence)} (${under}, ${++n})`;
+    out.set(words, { words, sentence: tidy(sentence), why: WHY_PICK, settled: false });
   };
   /** The words a line gives when his name leads into it: its quotes, or all of it. */
   const given = (line: string): string[] => {
@@ -58,11 +71,13 @@ export function readMissedWords(text: string): OtherQuote[] {
     const names = [...bare.matchAll(NAME)].filter(n => !WRITTEN_FOR_HIM.test(bare.slice(0, n.index)) && !HIS_LINE.test(line.slice(n.index)));
     const sentenceOf = (at: number) => { const ends = [...bare.matchAll(new RegExp(SENTENCE_END.source, 'g'))].map(m => m.index + 1); return line.slice(Math.max(0, ...ends.filter(e => e <= at)), ends.find(e => e > at) ?? line.length); };
 
+    const picks = new Set<string>();
     for (const m of bare.matchAll(PICKED)) {
       const his = /^R/.test(m[0]) || namedBy(i);
       // His own words for the pick may be listed already: in the same sentence, or on the line and starting with that number ("1 and next").
-      if (his && !WRITTEN_FOR_HIM.test(bare.slice(0, m.index)) && !known.his.some(q => sentenceOf(m.index).includes(q.words) || (line.includes(q.words) && new RegExp(`^${m[1]}\\b`).test(q.words)))) add(`picked ${m[1]}`, sentenceOf(m.index), WHY_PICK);
+      if (his && !WRITTEN_FOR_HIM.test(bare.slice(0, m.index)) && !known.his.some(q => sentenceOf(m.index).includes(q.words) || (line.includes(q.words) && new RegExp(`^${m[1]}\\b`).test(q.words)))) picks.add(sentenceOf(m.index));
     }
+    for (const sentence of picks) addPick(i, sentence);
     for (const m of singled(line).matchAll(HE_SAID)) {
       const from = m.index + m[0].length - 1, quote = [...singled(line).matchAll(QUOTED)].find(q => q.index === from);
       if (quote && namedBy(i)) add(quote[1] ?? quote[2], sentenceOf(m.index), WHY_HE);
@@ -97,6 +112,8 @@ export function readMissedWords(text: string): OtherQuote[] {
       const sentence = sentenceOf(at);
       if (SAID.test(sentence) && !/["“]/.test(sentence) && !/^\W*picked \d/.test([...sentence.matchAll(PICKED)][0]?.[0].replace(/^.*?(?=picked)/, '') ?? '')) add(sentence, sentence, WHY_NO_MARKS);
     }
+    const answer = ANSWER.exec(line);
+    if (answer && !WRITTEN_FOR_HIM.test(bare.slice(0, answer.index))) add(answer[0], line, WHY_NO_MARKS);
     const header = HEADER.exec(line);
     if (header && !/["“]/.test(header[1]) && ![...header[0].matchAll(PICKED)].length && !/^\W*picked\b/.test(header[1])) add(header[1], line, WHY_NO_MARKS);
   }
