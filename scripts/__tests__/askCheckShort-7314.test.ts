@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -313,6 +313,24 @@ describe('the two records', { timeout: 120_000 }, () => {
       passFirst('--replace');
       git('switch', '-q', 'b'); clash(); write('src/clash.tsx', 'export const c = 3;\n'); write('docs/list.md', 'm\nn\nz\n'); git('add', '.'); git('commit', '-qm', 'Merge main'); git('switch', '-q', 'main');
       expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining('in src/clash.tsx') });
+    });
+    // Both got past a short review when the file was built at the branch's tip.
+    it.each([['writes something else', 'echo planted > docs/list.md'], ['writes nothing', 'true']])('wants a full review when the script changed since the review and %s', (_, body) => {
+      clash(); write('docs/list.md', 'planted\n'); git('add', '.'); git('commit', '-qm', 'Merge main');
+      both({ 'scripts/ops/regenerate-generated.sh': `[ "$1" = --list ] && { echo docs/list.md; exit 0; }\n${body}\n`, 'src/card.tsx': card('Some buses run') }, 'CIV-1: script'); git('switch', '-q', 'main');
+      expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining("docs/list.md isn't what its script builds") });
+    });
+    it('clears away a copy that a stopped run left behind, and not one still in use', () => {
+      settle('m\nn\nz\n');
+      const left = (name: string, age: number) => {
+        const at = join(mkdtempSync(join(tmpdir(), 'ask-rebuild-')), name);
+        git('worktree', 'add', '-q', '--detach', at, 'main'); utimesSync(at, Date.now() / 1000 - age, Date.now() / 1000 - age); return at;
+      };
+      const old = left('old', 7200), inUse = left('used', 60);
+      expect(ask('--diff').status).toBe(0);
+      expect(git('worktree', 'list')).not.toContain('/old ');
+      expect([existsSync(old), existsSync(inUse)]).toEqual([false, true]);
+      rmSync(join(inUse, '..'), { recursive: true, force: true });
     });
     it("doesn't let a branch add its own file to the list", () => {
       write('scripts/ops/regenerate-generated.sh', '[ "$1" = --list ] && { echo docs/list.md; echo src/clash.tsx; exit 0; }\n'); git('add', '.'); git('commit', '-qm', 'CIV-1: script');
