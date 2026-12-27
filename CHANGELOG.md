@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio no longer gives a longest wait shorter than the real one on some routes**: Waukesha 9 said 41 min on weekday afternoons where one wait is 61, because some of its buses weren't counted.
 - **Atlas Studio no longer answers for another route when the one asked about has no figures that day**: Galveston's 1 on a Saturday got the figures of the 1-3-4-2, a separate route.
 - **Atlas Studio says when a route has no service on a day**: asked whether Valley Transit's 11 runs on Saturdays, it said it couldn't tell, though the timetable has no Saturday trip. Where only the date Atlas reads has none, it says other Saturdays do.
 - **Atlas Studio gives the longest wait at the stop you ask about**: it said Atlas had none, or gave another stop's, for questions such as Fresno 41 at Chestnut and Dwight on a weekday afternoon (33 min).
