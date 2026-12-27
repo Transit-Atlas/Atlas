@@ -41,7 +41,7 @@ describe('orderTripStops', () => {
 
 describe('stationCallsBySign', () => {
   const parentOf = new Map([['mid-in', 'mid'], ['mid-out', 'mid'], ['end-in', 'end'], ['end-out', 'end']]);
-  const call = (stop_id: string, stop_sequence: string, stop_headsign?: string, pickup_type = '0') => ({ ...row('t', stop_id, stop_sequence), stop_headsign, pickup_type });
+  const call = (stop_id: string, stop_sequence: string, stop_headsign?: string, pickup_type = '0') => ({ ...row('t', stop_id, stop_sequence), departure_time: '08:00:00', stop_headsign, pickup_type });
   const signed = (midOut = call('mid-out', '4', 'Pink End')) => [call('end-in', '1', 'Loop'), call('mid-in', '2', 'Loop'), call('downtown', '3', 'Pink End'), midOut, call('end-out', '5', 'Pink End')];
   it("counts a station's call under the sign the train ends with, and never its arrival at the end (Pink to 54th/Cermak at California)", () =>
     expect([...stationCallsBySign(signed(), parentOf)]).toEqual([['mid', '4']]));
@@ -114,4 +114,34 @@ describe('real files that list trips out of order (CIV-7670)', () => {
       .filter(p => p.stopId == null && p.day === 'Weekday' && p.headsign === 'Midway').map(p => (p.stopPeriodHeadways as Record<string, unknown> | undefined)?.['40930']).filter(Boolean);
     expect(at).toEqual([expect.objectContaining({ amPeak: 8, midday: 8 })]);
   }, 60_000);
+});
+
+describe("a station's call by sign that is the trip's second at that platform (CIV-7670)", () => {
+  // Out to the loop by platform A, round it by B, back out by B again: the call that counts is B's second.
+  const zipOf = async () => {
+    const calls = [['x', 0, 'Loop'], ['a', 5, 'Loop'], ['b', 8, 'Loop'], ['y', 15, 'Loop'], ['b', 25, 'Out'], ['z', 35, 'Out']] as const;
+    const at = (mins: number) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}:00`;
+    const zip = new JSZip();
+    zip.file('agency.txt', 'agency_id,agency_name,agency_url,agency_timezone\n1,T,http://t.example,America/Chicago\n');
+    zip.file('routes.txt', 'route_id,agency_id,route_short_name,route_long_name,route_type\nR,1,R,,1\n');
+    zip.file('calendar.txt', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nS,1,1,1,1,1,0,0,20261001,20270101\n');
+    zip.file('stops.txt', ['stop_id,stop_name,stop_lat,stop_lon,location_type,parent_station', 'x,X,41.80,-87.60,0,', 'P,Station,41.82,-87.60,1,', 'a,Station,41.82,-87.60,0,P', 'b,Station,41.82,-87.601,0,P', 'y,Y,41.86,-87.60,0,', 'z,Z,41.78,-87.62,0,'].join('\n'));
+    const starts = Array.from({ length: 40 }, (_, i) => 360 + i * 15);
+    zip.file('trips.txt', ['route_id,service_id,trip_id,trip_headsign,direction_id', ...starts.map((_, i) => `R,S,t${i},Out,0`)].join('\n'));
+    zip.file('stop_times.txt', ['trip_id,arrival_time,departure_time,stop_id,stop_sequence,stop_headsign', ...starts.flatMap((s, i) => calls.map(([stop, m, sign], n) => `t${i},${at(s + m)},${at(s + m)},${stop},${n + 1},${sign}`))].join('\n'));
+    return zip.generateAsync({ type: 'nodebuffer' });
+  };
+
+  it('still counts every train at the station', async () => {
+    const { geojson } = await processGtfsBuffer(await zipOf(), undefined, { slug: 'x', referenceDate: '20261118' });
+    const line = (JSON.parse(geojson).features as { properties: Record<string, unknown> }[]).map(f => f.properties).find(p => p.stopId == null && p.day === 'Weekday')!;
+    expect((line.stopPeriodHeadways as Record<string, Record<string, number>>).P?.midday).toBe(15);
+  }, 60_000);
+
+  it('never picks a call with no time', () => {
+    const at = (stop_id: string, seq: string, stop_headsign: string, time: string) => ({ ...row('t', stop_id, seq), stop_headsign, departure_time: time }) as GtfsStopTime;
+    const calls = (time: string) => stationCallsBySign([at('a', '1', 'Loop', '08:00:00'), at('b', '2', 'Out', time), at('z', '3', 'Out', '08:20:00')], new Map([['a', 'P'], ['b', 'P']]));
+    expect(calls('08:10:00')).toEqual(new Map([['P', '2']]));
+    expect(calls('')).toEqual(new Map());
+  });
 });

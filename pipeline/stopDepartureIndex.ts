@@ -532,22 +532,23 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
             if (grp.inGroup) {
               addStretchVisit(gKey, st.trip_id, { stopId: st.stop_id, minutes: mins, seq: Number(st.stop_sequence), overnightOnly: night || undefined, counted: chainedEnd === undefined ? undefined : false, final: isTripFinalStop(st.trip_id, st.stop_sequence) || undefined  }, grp.headsign);
             }
-            // Propagate to parent station so it also gets headways (only count first visit to parent per trip)
-            const parentVisitKey = parentId ? `${grp.dayType}:${parentId}` : null;
-            if (parentId && parentVisitKey && countsAtStation && !visitSet.has(parentVisitKey)) {
-              visitSet.add(parentVisitKey);
-              pushAll(parentId);
-            }
+          }
+          // Propagate to parent station so it also gets headways (only count one visit to parent per trip). Outside the stop's own check: the
+          // station's call (CIV-7670) can be the trip's second at that platform.
+          const parentVisitKey = parentId ? `${grp.dayType}:${parentId}` : null;
+          if (parentId && parentVisitKey && countsAtStation && !visitSet.has(parentVisitKey)) {
+            visitSet.add(parentVisitKey);
+            pushAll(parentId);
           }
           const boardKey = `board:${visitKey}`;
           if (boardsAt(st) && !visitSet.has(boardKey)) {
             visitSet.add(boardKey);
             pushTwins(st.stop_id);
-            const parentBoardKey = parentId ? `board:${grp.dayType}:${parentId}` : null;
-            if (parentId && parentBoardKey && countsAtStation && !visitSet.has(parentBoardKey)) {
-              visitSet.add(parentBoardKey);
-              pushTwins(parentId);
-            }
+          }
+          const parentBoardKey = parentId ? `board:${grp.dayType}:${parentId}` : null;
+          if (parentId && parentBoardKey && boardsAt(st) && countsAtStation && !visitSet.has(parentBoardKey)) {
+            visitSet.add(parentBoardKey);
+            pushTwins(parentId);
           }
         }
       }
