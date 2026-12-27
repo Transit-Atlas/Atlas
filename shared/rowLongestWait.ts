@@ -1,11 +1,12 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import type { PeriodKey } from './config';
+import { wholeGap } from './headwayText';
 import { rowOwnStop } from './measuringStop';
 import type { RouteCardRowValue } from './routeCardRowValue';
 import { splitPathsHaveMore } from './splitPaths';
 
 /**
- * CIV-6869: a route card row's longest scheduled wait between two buses in a part of the day, in whole minutes, read from the same
+ * CIV-6869: a route card row's longest scheduled wait between two buses in a part of the day, in whole minutes rounded up (CIV-7643), read from the same
  * buses as the figure the row shows. The card reads a row at its map stop (readCardAtMapStop), where the gap spread pools every
  * branch on the stretch; a row that shows its own buses' wait instead (ownBusesSwap) takes its own spread. TTC 123 to Kipling via
  * East Mall, weekday 6-9 AM, read "every 14 min" with a longest wait of 8, the pooled stretch's; its own buses' longest is 15.
@@ -21,8 +22,8 @@ import { splitPathsHaveMore } from './splitPaths';
 export function rowLongestWait(d: ShapeProperties, period: TimePeriod, value: Pick<RouteCardRowValue, 'shownHeadway' | 'ownBuses' | 'rowNoRegular'> & Partial<Pick<RouteCardRowValue, 'edgeText' | 'headwayLabel'>>): number | null {
   if (period === 'all') return null;
   const key = period as PeriodKey;
-  const pooled = Math.round(d.periodGapSpread?.[key]?.high ?? 0);
-  const own = Math.round(d.ownPeriodGapSpread?.[key]?.high ?? 0);
+  const pooled = wholeGap(d.periodGapSpread?.[key]?.high ?? 0);
+  const own = wholeGap(d.ownPeriodGapSpread?.[key]?.high ?? 0);
   const plainIrregular = value.rowNoRegular && value.edgeText == null && value.headwayLabel == null;
   // CIV-6520: with buses to the same place on another path, a gap between this path's own is no wait there.
   if (plainIrregular && splitPathsHaveMore(d, period, d.ownPeriodGapSpread?.[key]?.buses ?? d.periodGapSpread?.[key]?.buses ?? 0)) return null;
