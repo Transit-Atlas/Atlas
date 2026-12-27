@@ -136,7 +136,7 @@ describe("an agency's routes in other agencies' files (#1911)", () => {
 describe('a route not found on the day asked (#2273)', () => {
   const ccrta = { slug: 'ccrta', name: 'Cape Cod Regional Transit Authority (CCRTA)' };
   const byDay: Record<string, string[]> = { Weekday: ['Sealine'], Saturday: ['Sealine', 'Flex'], Sunday: [] };
-  const st = { ...store, catalog: async () => [ccrta], available: async () => new Set(['ccrta']), summaries: async (_slug: string, day: string) => (byDay[day] ?? []).map(n => ({ shortName: n, name: n, longName: null, mode: 'Bus' })) } as unknown as AtlasStore;
+  const st = { ...store, catalog: async () => [ccrta], available: async () => new Set(['ccrta']), summaries: async (_slug: string, day: string) => (byDay[day] ?? []).map(n => ({ shortName: n, name: n, longName: null, mode: 'Bus', routeIds: [n] })) } as unknown as AtlasStore;
   const a = ccrta as unknown as Parameters<typeof data.routeNotFoundNote>[0];
 
   it('says a seasonal route is in no day of the current schedule, with its end date, not that no such route exists', async () => {

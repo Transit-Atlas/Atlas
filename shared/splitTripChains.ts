@@ -5,7 +5,8 @@
  * - the same block_id and service_id (the same vehicle on the same days),
  * - the same route and direction_id,
  * - it starts at the very stop the run so far ended at,
- * - within JOIN_SPLIT_MAX_GAP_MINUTES of its arrival there,
+ * - within JOIN_SPLIT_MAX_GAP_MINUTES of its arrival there (or the longer wait an agency's settings name for one stop,
+ *   `maxGapAt`; CIV-7637: some buses wait up to 23 minutes at Pearson Terminal 3 mid-trip),
  * - and it shares no stop but that one with the run so far, which must not end where it began (a loop's laps stay apart).
  * A frequency-based trip is never joined. Pure: no files.
  */
@@ -30,6 +31,7 @@ export function splitTripChains(
   trips: readonly SplitTripCandidate[],
   stopsOf: (tripId: string) => readonly SplitTripStop[] | undefined,
   frequencyTrips: ReadonlySet<string> = new Set(),
+  maxGapAt: (routeId: string, stopId: string) => number = () => JOIN_SPLIT_MAX_GAP_MINUTES,
 ): Map<string, string[]> {
   const startOf = (rows: readonly SplitTripStop[]) => rows[0].dep ?? rows[0].arr;
   const blocks = new Map<string, { t: SplitTripCandidate; rows: readonly SplitTripStop[] }[]>();
@@ -52,7 +54,7 @@ export function splitTripChains(
         const onlyJoint = rows.slice(1).every(r => !head!.seen.has(r.stopId));
         if (head.t.route_id === t.route_id && (head.t.direction_id ?? '') === (t.direction_id ?? '') && head.end.stopId === start.stopId
           && head.first !== head.end.stopId && onlyJoint
-          && gap != null && gap >= 0 && gap <= JOIN_SPLIT_MAX_GAP_MINUTES * 60) {
+          && gap != null && gap >= 0 && gap <= maxGapAt(t.route_id, start.stopId) * 60) {
           head.ids.push(t.trip_id);
           for (const r of rows) head.seen.add(r.stopId);
           head.end = rows[rows.length - 1];

@@ -13,7 +13,8 @@ import { withScheduleChanges } from '../../shared/historyScheduleChanges';
 import { headwayEvery } from '../../shared/headwayText';
 import { LIMITED_SERVICE_LABEL } from '../../shared/noticeCopy';
 import { frequencyShown, frequencyWithLowText } from '../../shared/frequencyDisplay';
-import { findRoute, routeList } from './routes';
+import { findRoute } from './routes';
+import { findRouteOn } from './routeThatDay';
 import { vehiclesWordForLabels } from '../../shared/modeVehicles';
 import { store } from './state';
 import type { PeriodFigure } from '../../shared/mcpStore';
@@ -227,7 +228,7 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
   const olderWay = (s: typeof snaps[number] | undefined) => !!s && snapshotReadOlderWay(s as unknown as { v2?: unknown; olderReading?: unknown });
   if (newestMonth && ((refreshed && refreshed > newestMonth) || olderWay(newest))) {
     try {
-      const today = findRoute(await routeList(agency, day), route.routeShortName);
+      const today = await findRouteOn(agency, route.routeShortName, day);
       if (today) {
         const cells = PERIOD_KEYS.flatMap(k => { const text = todayHistoryCell(today.figures[k]); return text ? [[PERIOD_LABELS[k], text]] : []; });
         const through = agency.lastFeedExpiry && !givesNoEndDate({ noFeedEnd: agency.noFeedEnd, end: agency.lastFeedExpiry }, agencyToday.replace(/-/g, '')) ? `, runs to ${agency.lastFeedExpiry.slice(0, 4)}-${agency.lastFeedExpiry.slice(4, 6)}-${agency.lastFeedExpiry.slice(6, 8)}` : '';
@@ -271,6 +272,6 @@ export async function routeHistory(agency: CatalogAgency, routeQuery: string, da
   const held = PERIOD_KEYS.filter(k => dated.some(d => d.cells[k] && !d.cells[k]!.none));
   const from = pickSchedule(asks[0], dated, todayIso, held), to = pickSchedule(asks[1], dated, todayIso, held);
   if (!from || !to) return out;
-  const mode = await routeList(agency, day).then(l => findRoute(l, route.routeShortName)?.mode ?? null).catch(() => null);
+  const mode = await findRouteOn(agency, route.routeShortName, day).then(r => r?.mode ?? null).catch(() => null);
   return { ...out, comparison: compareHistorySides(from, to, vehiclesWordForLabels(mode ? [mode] : [])) };
 }
