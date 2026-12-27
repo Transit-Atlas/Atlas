@@ -409,6 +409,10 @@ export async function fetchAgencyGeoForDay(agency: AgencyGeoSource, day: DayType
   if (whole) return whole;
   const release = await dayFilesRelease(agency);
   if (!release) return fetchAgencyGeo(agency);
+  // CIV-7546: the whole data is on its way (a link to the agency reads it whole) and holds this day too. Reading the day's files beside it
+  // downloaded those routes twice, and in a release whose sections file can't be matched to one day it drew them in their one route colour.
+  const coming = lruGet(cache, agency.slug) ?? inflight.get(agency.slug);
+  if (coming) return coming;
   const held = dayCache.get(agency.slug);
   if (held && dayOnly.get(held) === day) return held;
   const key = `${agency.slug}@${day}`;
