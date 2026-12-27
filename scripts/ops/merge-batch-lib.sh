@@ -50,7 +50,7 @@ private_refusal() {
 # result or a stopped script, or when a merge follows the branch's own check (earlier_run). A run that failed a branch is
 # never picked up, so asking again checks again.
 cloud_run_tag() {
-  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause record said made="" earlier=""
+  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause record said made="" earlier="" asked=0 got=0
   CLOUD_URL="" CLOUD_RESULT="" CLOUD_JOB_FAILED=0
   record="$(run_record "$msg")" said="$(git hash-object --stdin <<<"$msg")"
   if line="$(earlier_run "$record")"; then
@@ -68,6 +68,7 @@ cloud_run_tag() {
     echo "Pushed $name: the checks run in GitHub Actions (merge-check-tag.yml). Waiting."
   fi
   limit=$(( ${MERGE_CLOUD_WAIT_MIN:-120} * 60 ))
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-cloud.XXXXXX")"
   # CIV-5567: paced polls (gh_poll_delay), and a spent API limit waits for its reset instead of reading as "no run yet".
   while [ "$status" != completed ] && [ "$waited" -lt "$limit" ]; do
     pause=${MERGE_CLOUD_POLL_SEC:-$(gh_poll_delay "$waited")}
@@ -78,16 +79,20 @@ cloud_run_tag() {
     read -r run_id status CLOUD_URL <<<"$line"
     # CIV-7357: its result is there once its checks have ended, not when the tag's clean-up job has found a runner too.
     [ "$status" = completed ] || ! gh_checks_done "$run_id" || status=completed
+    # CIV-7655: all four checks passed: their own results will do, without waiting for plan and result to find a runner.
+    if [ "$status" != completed ] && [ "$asked" = 0 ] && gh_groups_done "$run_id"; then
+      asked=1
+      if passed_result "$run_id" "$msg" "$dir"; then got=1 status=completed; fi
+    fi
   done
   gh_asleep_note >&2
   if [ "$status" != completed ]; then
     echo "The cloud run did not finish within ${MERGE_CLOUD_WAIT_MIN:-120} minutes${CLOUD_URL:+ ($CLOUD_URL)}." >&2
     git push --quiet origin --delete "refs/tags/$name" 2>/dev/null
-    rm -f "$record"
+    rm -rf "$record" "$dir"
     return 5
   fi
-  dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-cloud.XXXXXX")"
-  if ! gh_download "$dir" result.txt "$run_id" -n merge-check-result; then
+  if [ "$got" = 0 ] && ! gh_download "$dir" result.txt "$run_id" -n merge-check-result; then
     rm -rf "$dir"
     # An earlier run that still gives no result is let go, and the checks run afresh.
     if [ -n "$earlier" ]; then rm -f "$record"; cloud_run_tag "$1" "$msg" "$tip"; return; fi
@@ -99,6 +104,25 @@ cloud_run_tag() {
   if [ -n "$earlier" ] && [ "$made" != "$said" ]; then
     grep -v '^final ' "$CLOUD_RESULT" > "$dir/kept.txt"; mv "$dir/kept.txt" "$CLOUD_RESULT"; rm -f "$dir/merged.bundle"
   fi
+}
+
+# passed_result <run id> <tag message> <dir> (CIV-7655): 0 only when all four groups passed on one tree and the merges made
+# beside them (merge-check-ready) hold that tree and pass every branch sent; <dir> then has the result.txt and
+# merged.bundle the run's last job would give. Anything missing, failed, stopped or unknown returns 1, and the caller waits
+# for the whole run.
+passed_result() {
+  local parts="$3/parts" ready="$3/parts/merge-check-ready" g tree
+  gh_poll run download "$1" -p 'merge-check-group-*' -p merge-check-ready -D "$parts" >/dev/null || return 1
+  [ -s "$ready/result.txt" ] || return 1
+  ! grep -qvE '^(pass [0-9]+|(tree|final) [0-9a-f]{40})$' "$ready/result.txt" || return 1
+  tree="$(sed -n 's/^tree //p' "$ready/result.txt")"
+  [ -n "$tree" ] && [ "$(grep -c '^pass ' "$ready/result.txt")" = "$(grep -c '^merge=' <<<"$2")" ] || return 1
+  for g in types static tests build; do
+    [ "$(grep -v '^internal ' "$parts/merge-check-group-$g/$g.txt" 2>/dev/null)" = "ok"$'\n'"tree $tree" ] || return 1
+  done
+  cp "$ready/result.txt" "$3/result.txt" || return 1
+  sed -n '/^internal /p' "$parts"/merge-check-group-*/*.txt | sort -u >> "$3/result.txt"
+  [ ! -s "$ready/merged.bundle" ] || cp "$ready/merged.bundle" "$3/merged.bundle"
 }
 
 # run_record <tag message>: the file that remembers the run for this main and these branch commits, in this order.

@@ -150,6 +150,8 @@ function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeI
   // The hours each row saying its trips gives them, and those where the hours are the trips' own, not the whole period.
   const tripHours: Array<Array<[number, number]>> = [];
   const knownTripHours: Array<Array<[number, number]>> = [];
+  // Whether a row's words name a break of its own, and whether one has a break its one span leaves out (CIV-6925).
+  let rowNamesBreak = false, rowHidesBreak = false;
   // Where a row's words name the whole period, the hours its own trips leave their last stop, which can be another stop than the line's.
   const ownTripHours: number[] = [];
   // The hours a Shared stretch line's own trips run in, and whether one gives trips whose hours aren't known.
@@ -176,6 +178,7 @@ function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeI
       if (v.headwayLabel) rowWords.push(v.headwayLabel);
       if (shown.limitedLabel) rowWords.push(shown.limitedLabel);
       if (v.tripSpan) tripSpans.push(v.tripSpan);
+      if (v.tripHours && v.tripHours.length > 1) { if (v.tripSpan) rowHidesBreak = true; else rowNamesBreak = true; }
       if (v.tripHours?.length) knownTripHours.push(v.tripHours);
       else if (v.tripSpan && row.feature && period !== 'all') {
         const own = row.feature.ownDeparturesByHour ?? row.feature.departuresByHour ?? {};
@@ -201,7 +204,7 @@ function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeI
     }
   }
   if (uncounted && !anyRowGivesHours) everyRowGivesHours = false;
-  return { rowNumbers, rowWords, rowCount, everyRowGivesHours, everyRowNumbered, shortRows, everyShortRowGivesEdge, tripSpans, tripHours, knownTripHours, ownTripHours, stretchTripHours, stretchHoursUnknown };
+  return { rowNumbers, rowWords, rowCount, everyRowGivesHours, everyRowNumbered, shortRows, everyShortRowGivesEdge, tripSpans, tripHours, knownTripHours, rowNamesBreak, rowHidesBreak, ownTripHours, stretchTripHours, stretchHoursUnknown };
 }
 
 /** CIV-5641: the hours the route runs inside the selected period, read once for the filter line, the period line and the drops. */
@@ -420,7 +423,7 @@ function dropRepeatedNotices(
   let { filter, periodNotice: periodLine } = found;
 
   // Each fact once (CIV-1202): what the rows already say, read from the rows as the card shows them.
-  const { rowNumbers, rowWords, rowCount, everyRowGivesHours, everyRowNumbered, shortRows, everyShortRowGivesEdge, tripSpans, tripHours, knownTripHours, ownTripHours, stretchTripHours, stretchHoursUnknown } = rowFacts(model, period, maxHeadway);
+  const { rowNumbers, rowWords, rowCount, everyRowGivesHours, everyRowNumbered, shortRows, everyShortRowGivesEdge, tripSpans, tripHours, knownTripHours, rowNamesBreak, rowHidesBreak, ownTripHours, stretchTripHours, stretchHoursUnknown } = rowFacts(model, period, maxHeadway);
   const words = rowWords.join(' | ');
   const rowGivesHours = hoursText.test(words);
   // The gaps the rows name: "with a 32 min gap", "longest gap 32 min", and a range's top ("every 25–30 min").
@@ -467,10 +470,17 @@ function dropRepeatedNotices(
   // CIV-6775: a line naming a break inside a trips row's one span stays: "3 trips from 3–7 PM" doesn't say no bus runs from 4–5 PM
   // (Space Coast 8, weekday PM peak: 3–4 PM and 5–7 PM). So does one naming a run of hours no trips row reaches (LANTA 218,
   // Saturday midday: 9–10 AM, with both rows from 11 AM). It goes where a row's words name the same runs.
+  const busOutside = (ranges: ReadonlyArray<readonly [number, number]>): boolean => period !== 'all' && directions.some(d => [d.departuresByHour, d.ownDeparturesByHour].some(byHour => Object.entries(byHour ?? {})
+    .some(([hour, n]) => Number(n) > 0 && isHourInPeriod(Number(hour), period) && !ranges.some(([from, to]) => Number(hour) >= from && Number(hour) < to)))
+    // One of a kind counts at every stop it leaves: the hourly counts hold only its first stop (PVTA WS, Saturday midday: 12:03 PM at Ware Walmart).
+    || Object.values((d.stopLoneDepartures ?? {}) as Record<string, number[]>).flat().some(m => isHourInPeriod(Math.floor(m / 60), period) && !ranges.some(([from, to]) => m >= from * 60 && m < to * 60)));
   const namesHiddenBreak = (ranges: ReadonlyArray<readonly [number, number]>): boolean =>
     !words.includes(joinList(ranges.map(([start, end]) => formatPeriodRangeLong(start, end))))
     // A row that names a break of its own tells the reader there is one (PVTA WS, weekday midday).
-    && !knownTripHours.some(hours => hours.length > 1)
+    && !rowNamesBreak
+    // One whose span leaves its break out doesn't, so the line says it, unless a bus is counted somewhere on the route in an hour the line
+    // leaves out (PVTA WS: 12 PM the other way).
+    && !(rowHidesBreak && busOutside(ranges))
     && (ranges.slice(1).some(([next], i) => tripSpans.some(([start, end]) => start < ranges[i][1] && end > next))
       || (ranges.length > 1 && tripSpans.length > 0 && tripHours.length === rowCount
         && ranges.some(([from, to]) => !tripHours.flat().some(([start, end]) => start < to && end > from))));

@@ -1,5 +1,6 @@
 /**
- * CIV-7417: lists closed items with work that isn't on main, or whose last comment says something is left. Reads only: it
+ * CIV-7417: lists closed items with work that isn't on main, or whose last comment says something is left, and
+ * the one-off workflows still on at GitHub after their item closed (CIV-7649; not with --as-of, --item or --json). Reads only: it
  * never opens, closes or changes an item, and it never touches a branch.
  *
  *   npx tsx scripts/ops/closed-unmerged.ts                      items closed in the last 7 days
@@ -14,7 +15,8 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { ranDirectly } from '../lib/ranDirectly';
-import { type BranchCommit, SKIPPED, isSmall, itemsNamed, lastWord, lineKey, reachedMain, readCleared, reportLines, saysLeft, sortLines, workOffMain } from './closedUnmerged';
+import { type BranchCommit, type ReportLine, SKIPPED, finishedWorkflows, isSmall, itemsNamed, lastWord, lineKey, reachedMain, readCleared, reportLines, saysLeft, sortLines, workOffMain, workflowItem } from './closedUnmerged';
+import { gh } from './findRuleFresh';
 import { LINEAR_API, keychainKey } from './findRuleLinear';
 
 /** Where finished or set-aside work sits. Check, batch and dry-run tags are copies of a branch, so they are left out. */
@@ -61,6 +63,20 @@ async function closedItems(filter: object, withHistory = false): Promise<ClosedI
   }
 }
 
+const WORKFLOWS = '.github/workflows/';
+
+/** GitHub's active workflows that main has no file for and whose item isn't open. An item Linear doesn't give counts as closed, so it is listed. */
+async function workflowsLeftOn(main: string): Promise<ReportLine[]> {
+  const active = (await gh(['api', '--paginate', 'repos/Transit-Atlas/Atlas/actions/workflows?per_page=100', '-q', '.workflows[]|select(.state=="active")|.path']))
+    .split('\n').filter(p => p.startsWith(WORKFLOWS)).map(p => p.slice(WORKFLOWS.length));
+  if (!active.length) throw new Error('GitHub gave no active workflows.');
+  const onMain = new Set(git('ls-tree', '--name-only', main, WORKFLOWS).split('\n').map(p => p.slice(WORKFLOWS.length)));
+  const numbers = [...new Set(active.filter(f => !onMain.has(f)).flatMap(f => workflowItem(f) ?? []))];
+  const items = numbers.length ? await closedItems({ team: { key: { eq: 'CIV' } }, number: { in: numbers } }) : [];
+  const open = items.filter(i => !['completed', 'canceled', 'duplicate'].includes(i.state.type)).map(i => Number(i.identifier.slice(4)));
+  return finishedWorkflows(active, onMain, new Set(open));
+}
+
 async function main(): Promise<void> {
   const flags = process.argv.slice(2);
   assertKnownFlags(flags, { '--since': 'value', '--as-of': 'value', '--item': 'value', '--json': 'flag', '--seen': 'value', '--cleared': 'value' });
@@ -102,8 +118,9 @@ async function main(): Promise<void> {
     return { id: i.identifier, title: i.title, closed: i.completedAt, state: i.state.type, off: work.get(i.identifier) ?? [], onMain: mainNames.has(i.identifier), left: newest ? saysLeft(newest.body) : null };
   }).filter(r => r.off.length || r.left);
   if (flags.includes('--json')) { console.log(JSON.stringify(rows)); return; }
+  const workflows = asOf || item ? [] : await workflowsLeftOn(main);
   if (seen) {
-    const { open, fresh } = sortLines(reportLines(rows), new Set(existsSync(seen) ? readFileSync(seen, 'utf8').split('\n') : []), cleared);
+    const { open, fresh } = sortLines([...reportLines(rows), ...workflows], new Set(existsSync(seen) ? readFileSync(seen, 'utf8').split('\n') : []), cleared);
     for (const l of fresh) console.log(`${l.key}  ${l.text}`);
     console.log(`Closed items: ${items.length} read, ${fresh.length} new lines, ${open.length} in all (npm run closed-unmerged).`);
     writeFileSync(`${seen}.new`, `${open.map(l => l.key).join('\n')}\n`);
@@ -119,6 +136,7 @@ async function main(): Promise<void> {
     if (r.off.length > 3) console.log(`  and ${r.off.length - 3} more commits`);
     if (r.left) console.log(`  last comment: ${r.left}`);
   }
+  for (const w of workflows) console.log(`\n${w.key}  ${w.text}`);
   const small = big.filter(r => !r.off.length && rows.find(x => x.id === r.id)!.off.length).map(r => r.id);
   if (small.length) console.log(`\nOnly a few lines off main, most often reworded on the way: ${small.join(', ')}`);
 }
