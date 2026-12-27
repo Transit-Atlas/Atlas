@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ShapeProperties } from '../cardTypes';
 import { readCardAtMapStop } from '../routeCardMapStop';
 import { routeCardRowValue } from '../routeCardRowValue';
-import { rowLongestWait } from '../rowLongestWait';
+import { longestWaitAtLastStop, rowLongestWait } from '../rowLongestWait';
 
 // CIV-6869: TTC 123 to Kipling via East Mall, weekday 6-9 AM: its own 13 buses come every 14 min (longest 15), on a stretch where
 // three branches together come every 6 (longest 8). The line said "every 14 min" with a longest wait of 8.
@@ -51,6 +51,22 @@ describe('a line that reads Irregular gives the longest wait between its own tri
   it('the stretch\'s, where every bus on it is the line\'s own and the line publishes no spread (STL 903 weekday AM peak: 2 of 2)', () => {
     expect(rowLongestWait(row(undefined, 33), 'amPeak', irregular)).toBe(8);
     expect(rowLongestWait(row(undefined, 32), 'amPeak', irregular)).toBeNull();
+  });
+  it('says when the wait is the one at the line\'s last stop (Ride On 5 to Twinbrook, Sunday 3-7 PM: 82 there, 40 where it is read)', () => {
+    const d = { stretchRowPeriods: ['amPeak'], ownPeriodGapSpread: spread(38, 40, 82, 5), periodGapSpread: spread(40, 40, 40, 6) } as unknown as ShapeProperties, v = { shownHeadway: 40 };
+    expect(longestWaitAtLastStop(82, d, 'amPeak', v)).toBe(true);
+    expect(longestWaitAtLastStop(40, d, 'amPeak', v)).toBe(false);
+    expect(longestWaitAtLastStop(82, d, 'amPeak', { ...v, edgeText: 'every 40 min, with one 82 min gap' })).toBe(false);
+    expect(longestWaitAtLastStop(82, { ...d, periodGapSpread: d.ownPeriodGapSpread }, 'amPeak', v)).toBe(false);
+    expect(longestWaitAtLastStop(82, { ...d, stretchRowPeriods: undefined }, 'amPeak', v)).toBe(false);
+  });
+  it('none new on a line named by where it starts, whose count can hold another start\'s buses (SEAT 4 from Railroad Ave, weekday 6-9 AM: 60 beside a real 120)', () => {
+    const d = { stretchRowPeriods: ['amPeak'], ownPeriodGapSpread: spread(60, 60, 60, 2) } as unknown as ShapeProperties, trips = { rowNoRegular: true, headwayLabel: 'every 60 min', tripCount: 2 };
+    expect(rowLongestWait(d, 'amPeak', trips, 'to Norwich')).toBe(60);
+    expect(rowLongestWait(d, 'amPeak', trips, 'from Railroad Ave')).toBeNull();
+    // One it gave already, or a line with a number, keeps its wait.
+    expect(rowLongestWait(d, 'amPeak', { rowNoRegular: true }, 'from Railroad Ave')).toBe(60);
+    expect(rowLongestWait(d, 'amPeak', { shownHeadway: 60 }, 'from Railroad Ave')).toBe(60);
   });
   it('the spread it already has, where the row was never read at a stretch', () => {
     const d = readCardAtMapStop({ periodGapSpread: spread(20, 45, 70, 4) } as unknown as ShapeProperties);

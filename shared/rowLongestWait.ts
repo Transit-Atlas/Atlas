@@ -33,14 +33,28 @@ import { splitPathsHaveMore } from './splitPaths';
  *
  * CIV-7254: a row whose figure isn't the stretch's (its period isn't in stretchRowPeriods) never takes a stretch's wait it shares:
  * MTD Champaign 1 to Lot E-14, weekday midday, is every 15 min and gave 90, the gaps of the 4 Champaign Walmart buses at its stop.
+ *
+ * `label`, the line's name on the card: a line named by where it starts ("from Railroad Ave") that shows no number gives only a wait it had before CIV-7318,
+ * since its count can hold buses from another start that has its own line (SEAT 4, weekday 6-9 AM: 60 beside a real 120).
  */
-export function rowLongestWait(d: ShapeProperties, period: TimePeriod, value: Partial<RouteCardRowValue>): number | null {
+export function rowLongestWait(d: ShapeProperties, period: TimePeriod, value: Partial<RouteCardRowValue>, label = ''): number | null {
   if (period === 'all') return null;
   const key = period as PeriodKey;
   // CIV-6520: with buses to the same place on another path, a gap between this path's own is no wait there.
   if (value.rowNoRegular && value.edgeText == null && value.headwayLabel == null && splitPathsHaveMore(d, period, d.ownPeriodGapSpread?.[key]?.buses ?? d.periodGapSpread?.[key]?.buses ?? 0)) return null;
-  const longest = longestCounted(d, key, value);
-  return longest == null ? null : Math.max(longest, waitBefore7318(d, key, value) ?? 0);
+  const longest = longestCounted(d, key, value), before = waitBefore7318(d, key, value);
+  if (before == null && value.rowNoRegular && /^from /i.test(label)) return null;
+  return longest == null ? null : Math.max(longest, before ?? 0);
+}
+
+/**
+ * Whether that wait is the one between the line's buses at its own last stop, and not at the stop its figure is read at (Strategy, 2026-12-27: Ride On 5 to
+ * Twinbrook, Sunday 3-7 PM, 82 min at its last stop and 40 where the card reads it). Said on the line, so nobody takes it for the other stop's.
+ */
+export function longestWaitAtLastStop(longest: number, d: ShapeProperties, period: TimePeriod, value: Partial<RouteCardRowValue>): boolean {
+  if (period === 'all' || !d.stretchRowPeriods || waitsNamed(value).includes(longest)) return false;
+  const at = (spread: typeof d.periodGapSpread) => wholeGap(spread?.[period as PeriodKey]?.high ?? 0);
+  return longest > Math.round(value.shownHeadway ?? 0) && at(d.ownPeriodGapSpread) === longest && at(d.periodGapSpread) !== longest;
 }
 
 function longestCounted(d: ShapeProperties, key: PeriodKey, value: Partial<RouteCardRowValue>): number | null {
