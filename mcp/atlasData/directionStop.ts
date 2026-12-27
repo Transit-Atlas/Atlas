@@ -1,0 +1,76 @@
+/**
+ * CIV-7070 (Atlas-Internal#2210): a direction's first and last are timed at one named stop, its main first stop (where most of
+ * its trips start that day), so a time is never given beside a stop its bus doesn't leave. A bus from another stop is given
+ * separately, only where it makes service earlier or later. Only departures someone can board are read (tripOrigins).
+ */
+import { MCP_ANSWER_NOTES } from '../answerNotes';
+import { MINUTES_PER_DAY } from '../../shared/rules/periods';
+import { dayFirstAfterNightTail } from '../../shared/timetable';
+import { serviceClock } from './serviceSpan';
+import type { DirectionSpan } from './cardLines';
+
+/** One trip of a direction: the place it is first boarded at, and its position and departure at each place some trip starts. */
+export interface OriginTrip { from: string; at: ReadonlyMap<string, { pos: number; dep: number }> }
+
+const NOON = MINUTES_PER_DAY / 2;
+
+const leaves = (t: OriginTrip) => t.at.get(t.from)!.dep;
+const earliest = (list: readonly OriginTrip[]) => list.reduce((a, b) => (leaves(b) < leaves(a) ? b : a));
+const latest = (list: readonly OriginTrip[]) => list.reduce((a, b) => (leaves(b) > leaves(a) ? b : a));
+
+/** The place most trips start at, where it starts at least half. */
+function mainStart(trips: readonly OriginTrip[]): string | null {
+  const most = mostStartAt(trips);
+  return trips.filter(t => t.from === most).length * 2 < trips.length ? null : most;
+}
+
+/** The place most trips start at; of a tie, the one further back along the line. */
+export function mostStartAt(trips: readonly OriginTrip[]): string {
+  const count = new Map<string, number>();
+  for (const t of trips) count.set(t.from, (count.get(t.from) ?? 0) + 1);
+  const most = Math.max(...count.values());
+  const before = (a: string, b: string) => trips.some(t => t.at.has(a) && t.at.has(b) && t.at.get(a)!.pos < t.at.get(b)!.pos);
+  return [...count].filter(([, n]) => n === most).map(([place]) => place).reduce((a, b) => (before(b, a) ? b : a));
+}
+
+/** `fullFirst`: where the span's first is its first full-route bus, the buses before it are already named (shorterTripsFirst). */
+export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], nameOf: (place: string) => string | null, fullFirst: number | null = null): DirectionSpan {
+  if (!all.length || (span.first == null && span.last == null)) return span;
+  // The night before's after-midnight trips written as 0:xx are no first of this day.
+  // A break found only later on isn't the night's: DRT 901 runs from 5:53 AM to 12:36 AM with one more bus at 5:31, and that one is no first.
+  const afterTail = dayFirstAfterNightTail(all.map(leaves)), dayFirst = afterTail != null && afterTail < NOON ? afterTail : null;
+  const floor = fullFirst != null && span.first === serviceClock(fullFirst) ? fullFirst : dayFirst;
+  const fromFloor = floor == null ? all : all.filter(t => leaves(t) >= floor);
+  const opening = fromFloor.length ? fromFloor : all;
+  const main = mainStart(all);
+  if (main == null) {
+    const starts = [...new Set(all.map(t => t.from))].flatMap(place => {
+      const own = all.filter(t => t.from === place), name = nameOf(place);
+      const firsts = opening.filter(t => t.from === place);
+      return name ? [{ from: name, first: serviceClock(leaves(earliest(firsts.length ? firsts : own))), last: serviceClock(leaves(latest(own))) }] : [];
+    });
+    return withTimes({ ...span, from: null, origins: starts.map(s => s.from), originTimes: starts }, serviceClock(leaves(earliest(opening))), serviceClock(leaves(latest(all))), span);
+  }
+  const ends = [earliest(opening).from, latest(all).from];
+  const stop = ends[0] === ends[1] ? ends[0] : main, name = nameOf(stop);
+  if (!name) return span;
+  const own = all.filter(t => t.from === stop), ownOpening = opening.filter(t => t.from === stop);
+  const first = leaves(earliest(ownOpening.length ? ownOpening : own)), last = leaves(latest(own));
+  // Its own time is earlier (or later) than the one given, and at a stop the main trips call at, than theirs there too: the Expo Line's 7:09 AM from
+  // three stops on is no earlier trip beside a first at 7:06 (Strategy, 2026-12-27).
+  const there = (place: string, list: readonly OriginTrip[]) => list.flatMap(t => t.at.get(place)?.dep ?? []);
+  const others = (list: readonly OriginTrip[]) => list.filter(t => t.from !== stop);
+  const earlier = others(opening).filter(t => { const theirs = there(t.from, ownOpening); return leaves(t) < first && leaves(t) < Math.min(...theirs, Infinity); });
+  const later = others(all).filter(t => { const theirs = there(t.from, own); return leaves(t) > last && leaves(t) > Math.max(...theirs, -Infinity); });
+  const sentence = (trip: OriginTrip, words: (stop: string, time: string) => string) => { const at = nameOf(trip.from); return at ? words(at, serviceClock(leaves(trip))) : null; };
+  const before = span.first != null && earlier.length ? sentence(earliest(earlier), MCP_ANSWER_NOTES.earlierElsewhere) : null;
+  const after = span.last != null && later.length ? sentence(latest(later), MCP_ANSWER_NOTES.laterElsewhere) : null;
+  const { origins: _origins, ...rest } = span;
+  return withTimes({ ...rest, from: name, ...(before ? { earlierElsewhere: before } : {}), ...(after ? { laterElsewhere: after } : {}) }, serviceClock(first), serviceClock(last), span);
+}
+
+/** The new times, none where none was given (TransLink N24's last on Saturday); what was said of the old first or last trip goes where that time moved. */
+function withTimes(next: DirectionSpan, first: string, last: string, was: DirectionSpan): DirectionSpan {
+  const { firstIsShort, lastAtLineStop, ...rest } = next;
+  return { ...rest, first: was.first == null ? null : first, last: was.last == null ? null : last, ...(firstIsShort && first === was.first ? { firstIsShort } : {}), ...(lastAtLineStop && last === was.last ? { lastAtLineStop } : {}) };
+}

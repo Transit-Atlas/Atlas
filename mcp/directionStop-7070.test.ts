@@ -1,0 +1,131 @@
+/**
+ * CIV-7070 (Atlas-Internal#2210): a direction's first and last are timed at one stop. Made-up trips in the shapes of the
+ * item's examples, run through the timetable the release is split from.
+ */
+import { describe, expect, it } from 'vitest';
+import { splitTimetable, type Timetable } from '../shared/timetable';
+import * as data from './atlasData';
+import type { DirectionSpan } from './atlasData/cardLines';
+import { MCP_ANSWER_NOTES } from './answerNotes';
+import { serviceClock } from './atlasData/serviceSpan';
+import { branchStartsReader, spansAtOneStop } from './tripData';
+
+const places = ['A', 'B', 'C', 'D', 'X', 'Y'];
+/** One direction's trips, each a list of [place, minutes]. */
+async function answer(trips: Array<Array<[string, number]>>, noPickup: number[] = [], given: Partial<DirectionSpan> = {}) {
+  const t: Timetable = {
+    v: 1, referenceDate: '2026-12-01', days: { Weekday: '2026-12-01', Saturday: null, Sunday: null }, places, routes: [['r', 'R']], headsigns: [], noPickup,
+    trips: trips.map(visits => [0, -1, 1, visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: trips.map(() => 0),
+  };
+  const { index, shards } = splitTimetable(t);
+  data.useStore({ timetableIndex: async () => index, timetableShard: async (_: string, n: number) => shards[n].places, stops: async () => places.map(id => ({ id, name: `Stop ${id}` })), meta: async () => new Map(), routeFeatures: async () => [] } as never);
+  const span = { direction: 'East', first: '12:00 AM', last: '11:00 PM', breaks: [], from: 'Stop B', ...given } as DirectionSpan;
+  return (await spansAtOneStop('x', ['r'], 'Weekday', [{ routeId: "r", directionId: 0 }] as never, [span], () => null, null))[0];
+}
+/** A trip from `from` through the stops after it, ten minutes apart. */
+const run = (from: string, start: number, path = 'ABCD'): Array<[string, number]> => [...path.slice(path.indexOf(from))].map((p, i) => [p, start + i * 10]);
+const usual = [run('A', 420), run('A', 480), run('A', 540)];
+
+describe('first and last timed at the main first stop', () => {
+  it('times both there, where the list named a later stop (ACE, AVTA 786)', async () => {
+    expect(await answer(usual)).toMatchObject({ from: 'Stop A', first: serviceClock(420), last: serviceClock(540) });
+  });
+
+  it('a short trip that leaves its stop after the main first bus gets there is no earlier one (Bloomington 3)', async () => {
+    const span = await answer([...usual, run('C', 448)]);
+    expect(span).toMatchObject({ from: 'Stop A', first: serviceClock(420) });
+    expect(span.earlierElsewhere).toBeUndefined();
+  });
+
+  it('one that leaves before the main first bus, and before it gets there, is given with its stop (LIRR Greenport, Votran 31, Bloomington 3 on Saturday)', async () => {
+    expect((await answer([...usual, run('C', 418), run('C', 415)])).earlierElsewhere).toBe(MCP_ANSWER_NOTES.earlierElsewhere('Stop C', serviceClock(415)));
+  });
+
+  it('one that leaves before the main first bus gets there, but after it set off, is not called earlier (Expo Line westbound, Sunday: 7:09 beside 7:06)', async () => {
+    const span = await answer([...usual, run('C', 423)]);
+    expect(span).toMatchObject({ from: 'Stop A', first: serviceClock(420) });
+    expect(span.earlierElsewhere).toBeUndefined();
+  });
+
+  it('of those that pass both, the earliest is given, not an earlier one that passes only one', async () => {
+    expect((await answer([...usual, run('C', 423), [['X', 410], ['C', 450]]])).earlierElsewhere).toBe(MCP_ANSWER_NOTES.earlierElsewhere('Stop X', serviceClock(410)));
+  });
+
+  it('a stretch of the evening from a later start keeps the main stop\'s own last (OC Transpo 19 at Hurdman, Sunday: 7:28 PM, not 10:38)', async () => {
+    const evening = [1208, 1268, 1358].map((m): Array<[string, number]> => [['X', m], ['C', m + 12], ['D', m + 20]]);
+    expect(await answer([...usual, run('A', 1168), ...evening])).toMatchObject({ from: 'Stop A', last: serviceClock(1168), laterElsewhere: MCP_ANSWER_NOTES.laterElsewhere('Stop X', serviceClock(1358)) });
+  });
+
+  it('the first is the morning\'s, though the day\'s last bus comes hours after the one before it and reads as the night\'s (DRT 901: 5:53 AM, not 5:31 AM the next day)', async () => {
+    const day = Array.from({ length: 18 }, (_, i) => run('A', 353 + i * 60));
+    expect(await answer([...day, run('A', 1771)])).toMatchObject({ from: 'Stop A', first: serviceClock(353), last: serviceClock(1771) });
+    // The night before's after-midnight buses are still no first of this day.
+    expect(await answer([run('A', 10), run('A', 60), ...day, run('A', 1430)])).toMatchObject({ first: serviceClock(353), last: serviceClock(1430) });
+  });
+
+  it('where no last is given, the first is still timed at its stop (TransLink N24, Saturday: 5:15 AM leaves another stop)', async () => {
+    const span = await answer([run('B', 315), run('A', 1501), run('A', 1557), run('A', 1653)], [], { last: null });
+    expect(span).toMatchObject({ from: 'Stop A', first: serviceClock(1501), last: null, earlierElsewhere: MCP_ANSWER_NOTES.earlierElsewhere('Stop B', serviceClock(315)) });
+    expect(span.laterElsewhere).toBeUndefined();
+  });
+
+  it('one that leaves after the main last bus has gone is given as later (Imperial Valley 2, Redwood Coast 20)', async () => {
+    expect((await answer([...usual, run('C', 565)])).laterElsewhere).toBe(MCP_ANSWER_NOTES.laterElsewhere('Stop C', serviceClock(565)));
+    expect((await answer([...usual, run('C', 555)])).laterElsewhere).toBeUndefined();
+  });
+
+  it('a stop the main buses only arrive at has no departure of theirs to compare with (Bloomington 2W: 9:20 PM from the far end, beside a last at 9:10)', async () => {
+    expect((await answer([...usual, [['D', 550], ['X', 560]]])).laterElsewhere).toBe(MCP_ANSWER_NOTES.laterElsewhere('Stop D', serviceClock(550)));
+  });
+
+  it('off the main path, the departure times are compared (Columbia Gorge)', async () => {
+    const span = await answer([...usual, [['X', 400], ['C', 430]]]);
+    expect(span.earlierElsewhere).toBe(MCP_ANSWER_NOTES.earlierElsewhere('Stop X', serviceClock(400)));
+  });
+
+  it('where the first and last bus both leave another stop, it is named (Pierce Transit 595)', async () => {
+    const early = (start: number): Array<[string, number]> => [['X', start], ...run('A', start + 5)];
+    expect(await answer([early(300), ...usual, early(600)])).toMatchObject({ from: 'Stop X', first: serviceClock(300), last: serviceClock(600) });
+  });
+
+  it('of a tie, names the stop further back (Edmonton 727)', async () => {
+    expect((await answer([run('B', 400), run('A', 420)])).from).toBe('Stop A');
+  });
+
+  it('where no stop starts half the trips, gives each its own times (GO Barrie)', async () => {
+    const span = await answer([run('A', 420), run('B', 430), run('C', 440)]);
+    expect(span.from).toBeNull();
+    expect(span.originTimes).toEqual(['A', 'B', 'C'].map((p, i) => ({ from: `Stop ${p}`, first: serviceClock(420 + i * 10), last: serviceClock(420 + i * 10) })));
+  });
+
+  it('an arrival, or a stop nobody can board at, is no departure (Broome 53)', async () => {
+    expect((await answer([...usual, [['C', 600], ['D', 610]]], [3, 0])).last).toBe(serviceClock(540));
+  });
+});
+
+describe('a branch names one stop its trips start at, and how many leave it (OC Transpo 19, Sunday: "from Hurdman D", 27 trips, 5 of them from St-Laurent)', () => {
+  const row = (trips: number) => ({ routeId: 'r', directionId: 0, headsign: 'D', stopOrder: ['A', 'B', 'C', 'D'], departuresByHour: { 7: trips } });
+  const branches = async (trips: Array<Array<[string, number]>>, counted: number) => {
+    await answer(trips);
+    return data.branchesOf({ slug: 'x', name: 'X' } as never, 'Weekday', { shortName: '19', longName: '', rows: [row(counted)] } as never, branchStartsReader('x', ['r'], 'Weekday', () => null));
+  };
+  const from = (stop: string, ...starts: number[]) => starts.map((m): Array<[string, number]> => [[stop, m], ['C', m + 12], ['D', m + 20]]);
+  it('names one stop, and says how many leave it and where the others start', async () => {
+    const [b] = await branches([...usual, ...from('X', 600)], 4);
+    expect(b).toMatchObject({ from: 'Stop A', to: 'Stop D', trips: 4, startsNote: '3 of them leave Stop A; the other starts at Stop X.' });
+    expect(b.startsAt).toBeUndefined();
+  });
+  it('where the others start at several, gives the one most of them use (OC Transpo 1)', async () => {
+    expect((await branches([...usual, ...from('X', 600, 620), ...from('Y', 640)], 6))[0].startsNote).toBe('3 of them leave Stop A; most of the others start at Stop X.');
+    expect((await branches([...usual, ...from('X', 600), ...from('Y', 640)], 5))[0].startsNote).toBe('3 of them leave Stop A; the others start at several stops, most often Stop X.');
+  });
+  it('names the stop most start at even where most trips never leave it', async () => {
+    expect((await branches([...usual, ...from('X', 600, 620), ...from('Y', 640, 660)], 7))[0]).toMatchObject({ from: 'Stop A', startsNote: expect.stringMatching(/^3 of them leave Stop A/) });
+    expect((await branches([...from('X', 600, 620, 640), ...usual.slice(1)], 5))[0]).toMatchObject({ from: 'Stop X', startsNote: '3 of them leave Stop X; the others start at Stop A.' });
+  });
+  it('adds nothing where every trip calls at the stop named, some from further back, or the timetable counts other trips', async () => {
+    expect((await branches(usual, 3))[0].startsNote).toBeUndefined();
+    expect((await branches([[['X', 400], ...run('A', 410)], ...usual], 4))[0]).toEqual(expect.not.objectContaining({ startsNote: expect.anything() }));
+    expect((await branches([...usual, ...from('X', 600)], 5))[0].startsNote).toBeUndefined();
+  });
+});

@@ -1,5 +1,9 @@
 {
   "slug": "cta",
+  "searchAliases": [
+    "The L",
+    "The El"
+  ],
   "officialName": "Chicago Transit Authority",
   "commonName": "CTA",
   "shortName": "CTA",

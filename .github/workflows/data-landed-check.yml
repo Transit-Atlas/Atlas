@@ -120,3 +120,16 @@ jobs:
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
           ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
         run: npx tsx scripts/ops/lines-back-check.ts
+
+      # CIV-7589: the route cards kept as they are by name, against the release that is live now. It keeps its own issue, and runs whatever the checks above
+      # found. This workflow runs after a refresh, never inside one, so a stale name can't stop a refresh.
+      - name: Check the route cards kept by name still match
+        if: ${{ !cancelled() }}
+        timeout-minutes: 10
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+        run: npx tsx scripts/ops/named-cards-check.ts

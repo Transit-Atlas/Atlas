@@ -263,7 +263,10 @@ export function withScheduleWarning<T extends Record<string, (args: Args) => unk
     // answers keep the UTC default until each row can carry its zone.
     const named = await namedAgency(args);
     const out = await withTemporarySchedule(scheduleEndsSoon(await withAgencyScheduleEnd(raw, args, named), agencyTodayIso(named?.slug, named?.timezone)), args, name, named);
-    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? out : withFeedCredits(out, raw && typeof raw === 'object' ? USED_AGENCIES.get(raw) : undefined);
+    // CIV-5279: an agency found by a place it serves is named as such, so its answer never reads as another agency's.
+    const place = named && out && typeof out === 'object' && !Array.isArray(out) ? await data.foundByPlace(named, String(args.agency)) : null;
+    const byPlace = named && place ? { ...(out as object), agencyReadAsPlaceNote: MCP_ANSWER_NOTES.agencyReadAsPlace(String(args.agency), named.name, place) } : out;
+    return raw && typeof raw === 'object' && UNCREDITED.has(raw) ? byPlace : withFeedCredits(byPlace, raw && typeof raw === 'object' ? USED_AGENCIES.get(raw) : undefined);
   }])) as T;
 }
 export const SOURCE = "Atlas's published schedule data for this agency.";
