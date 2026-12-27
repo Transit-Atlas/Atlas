@@ -27,7 +27,7 @@ const BELLEVILLE: City = { name: 'Belleville Transit', region: 'Ontario', routes
 // The same release: weekdays only, in every week. Its file's lines go by short name ("1"), its route ids don't ("1-DAW").
 const DAWSON: City = { name: 'BC Transit (Dawson Creek)', region: 'British Columbia', routes: [['1-DAW', '1', WEEKDAY], ['2-DAW', '2', WEEKDAY]], ordinary: { 1: [10, 0, 0], 2: [10, 0, 0] } };
 
-function use(city: City, { timetable = true, listed = city.routes, stopped = [] as string[], dates = [READ] as Dates[] | null } = {}) {
+function use(city: City, { timetable = true, listed = city.routes, stopped = [] as string[], dates = [READ] as Dates[] | null, more = {} as Record<string, unknown> } = {}) {
   const a = { slug: 'fixture', name: city.name, region: city.region };
   const bits: Record<string, number> = { Weekday: WEEKDAY, Saturday: SATURDAY, Sunday: SUNDAY };
   data.useStore({
@@ -38,6 +38,7 @@ function use(city: City, { timetable = true, listed = city.routes, stopped = [] 
     stoppedRoutes: async () => stopped.map(id => ({ routeId: id, shortName: id, longName: '', routeType: 3, backOn: '2099-01-04' })),
     ordinaryDays: async () => city.ordinary && unpackOrdinaryDays(packOrdinaryDays(ordinaryDaysOf(Object.fromEntries(Object.entries(city.ordinary).map(([line, ordinary]) => [line, { ordinary }]))))),
     timetableIndex: async () => (timetable ? { v: 1, referenceDate: '20261223', days: { Weekday: 'Wednesday', Saturday: null, Sunday: 'Sunday' }, ...(dates ? { datesRead: dates } : {}), ...(city.feeds ? { routeFeeds: city.feeds } : {}), shards: 1, headsigns: [], routes: city.routes.map(([id, name]) => [id, name]), trips: city.routes.flatMap(([, , days], i) => [[i, -1, days, 10, 420, 450, 5], [i, -1, days, 10, 480, 510, 5]]) } : null),
+    ...more,
   } as unknown as AtlasStore);
   return a as never;
 }
@@ -178,8 +179,7 @@ describe('an agency with no route at all that day (Belleville, Saturday, Decembe
     const groups = [{ routes: ['11'], scheduled: 1, implied: 1 }], other = [{ routes: ['1'], scheduled: 1, implied: 1 }];
     const vehicles = async () => ({ feed: 'f', referenceDate: '20261223', periods: { amPeak: [...groups, ...other] }, days: { Saturday: { midday: other }, Sunday: {} } });
     const ask = async (city: City, route: string) => {
-      use(city);
-      data.useStore({ ...data.currentStore(), vehicles } as unknown as AtlasStore);
+      use(city, { more: { vehicles } });
       return (await handlers.buses_needed({ agency: city.name, route, period: 'am peak', day: 'Saturday' }) as { answer: string }).answer;
     };
     expect(await ask(VALLEY, '11')).toBe(N.routeNoServiceThatDay('11', 'Valley Transit', 'Saturday', ['Weekday'], null));
