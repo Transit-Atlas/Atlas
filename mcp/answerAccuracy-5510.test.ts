@@ -1,6 +1,6 @@
 /**
  * CIV-5510 (Atlas-Internal#1712): MCP answers say only what their own figures show. F1/F2 schedule_changes steps and day type,
- * F4 all-night routes under starts_after, F5 which bunching fields keep the standard cut-offs, F6 night routes with some trips.
+ * F4 all-night routes under starts_after, F5 which bunching fields keep the standard cutoffs, F6 night routes with some trips.
  * F3 (weekdays definition with no block) was already fixed by CIV-5492, tested in liveWeekdaysDays-5492.test.ts.
  */
 import { readFileSync } from 'node:fs';
@@ -78,10 +78,10 @@ describe('routes_by_hours leaves all-night routes out of starts_after (F4)', () 
   });
 });
 
-describe('route_bunching names which fields keep the standard cut-offs (F5)', () => {
+describe('route_bunching names which fields keep the standard cutoffs (F5)', () => {
   it('the cutoffs line splits standard fields from atYourCutoffs', () => {
     const live = src('liveTools.ts');
-    expect(live).toMatch(/Only atYourCutoffs uses the cut-offs asked for\. badShare, bunchedShare and byDirection \(pattern, formsAt, worstStops\) keep the standard cut-offs/);
+    expect(live).toMatch(/Only atYourCutoffs uses the cutoffs asked for\. badShare, bunchedShare and byDirection \(pattern, formsAt, worstStops\) keep the standard cutoffs/);
   });
 });
 

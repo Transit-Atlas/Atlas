@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// CIV-7623: the one check of every settled rule's Scope: line. scripts/__tests__/ruleScope-7185.test.ts runs it in Atlas's
+// CIV-7623: the one check of every settled rule's Scope: line (and its Status: line, CIV-7396). scripts/__tests__/ruleScope-7185.test.ts runs it in Atlas's
 // merge checks, and Atlas-Internal's own rule-scope workflow runs it on each push that
 // touches a rules file, so a badly written line is caught where it was written.
 //
@@ -8,6 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { ranDirectly } from '../lib/ranDirectly.ts';
 import { ruleKey, rulesIn, scopeProblem } from './ruleScope.ts';
+import { statusProblems } from './ruleStatus.ts';
 
 const DIR = 'docs/product/decisions';
 
@@ -25,6 +26,12 @@ export function ruleScopeProblems(internalDir) {
   return { read: rules.length, problems };
 }
 
+/** CIV-7396: "<file>:<line> <what is wrong>" for each Status: line written wrongly, and each new decision or rule without one. */
+export function statusLineProblems(internalDir) {
+  const dir = join(internalDir, DIR);
+  return readdirSync(dir).filter(f => /^(rules-.+|\d{4}-\d\d)\.md$/.test(f)).flatMap(f => statusProblems(f, readFileSync(join(dir, f), 'utf8')));
+}
+
 if (ranDirectly(import.meta.url)) {
   const { read, problems } = ruleScopeProblems(resolve(process.argv[2] || '.'));
   // A folder or format change that hides the rules must not look like a pass.
@@ -33,9 +40,14 @@ if (ranDirectly(import.meta.url)) {
     const [, file, line, what] = /^(\S+\.md):(\d+) (.*)$/.exec(p) ?? [];
     console.log(file ? `::error file=${DIR}/${file},line=${line}::${file}, line ${line}: this rule ${what}` : `::error::${p}`);
   }
+  const status = statusLineProblems(resolve(process.argv[2] || '.'));
+  for (const p of status) {
+    const [, file, line, what] = /^(\S+\.md):(\d+) (.*)$/.exec(p);
+    console.log(`::error file=${DIR}/${file},line=${line}::${file}, line ${line} ${what}`);
+  }
   if (problems.length) {
     console.log('A rule needs, straight after What::  - Scope: <screens> · <agencies or routes> · <days and parts of the day> · not: <what it leaves out>');
-    process.exit(1);
   }
-  console.log(`Every new rule's Scope: line is right (${read} rules read).`);
+  if (problems.length || status.length) process.exit(1);
+  console.log(`Every new rule's Scope: and Status: lines are right (${read} rules read).`);
 }

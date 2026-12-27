@@ -319,7 +319,7 @@ export const MCP_SETUP = {
       // CIV-4998: Ryan's own steps, from his screenshots in the Admin chat (2026-12-05, Free plan, claude.ai): "in the
       // sidebar theyre called Plugins now", "It asks for permissions for each tool", and the Permissions tab's
       // "Read-only tools" menu set to Always allow ("True might be worth noting"). Labels as his screens show them.
-      who: 'Any Claude plan, Free included, on claude.ai.',
+      who: 'Works on claude.ai with any Claude plan, including Free.',
       steps: [
         { text: `Add the connection: on claude.ai, select Plugins in the sidebar, then Add, then Add custom connector. Paste your private link as the Server URL and select Continue. The name fills in as ${MCP_SERVER_TITLE} and the sign-in method as No sign-in. Select Add. Your private link looks like this:`, code: MCP_LINK },
         { text: `Let its tools run without asking each time: in Plugins, open ${MCP_SERVER_TITLE} and its Permissions tab, then set the menu beside Read-only tools to Always allow.` },
@@ -333,7 +333,7 @@ export const MCP_SETUP = {
     // ChatGPT Free), labels as their screens showed them. Neither asked before each tool. Not asked for: these words.
     {
       id: 'chatgpt-web', label: MCP_APP_LABELS.chatgptWeb, tested: true,
-      who: 'Any ChatGPT plan, Free included, on chatgpt.com.',
+      who: 'Works on chatgpt.com with any ChatGPT plan, including Free.',
       steps: [
         { text: `Add the connection: on chatgpt.com, select Plugins in the sidebar, then Add, then Add custom MCP server. Name it ${MCP_SERVER_TITLE}, paste your private link under Connection (Server URL), set Authentication to No authentication, tick I understand and want to continue, and select Create as a plugin. Then select Connect ${MCP_SERVER_TITLE}. Your private link looks like this:`, code: MCP_LINK },
         { text: `Let its tools run without asking each time: nothing to set. ChatGPT’s default, Allow low-risk tools, covers them, as all of ${MCP_SERVER_TITLE}’s tools only read.` },

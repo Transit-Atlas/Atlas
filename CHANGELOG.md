@@ -5,17 +5,38 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **The privacy policy names Cloudflare as Atlas's host, and Vercel's visit counter is gone**: the site moved to Cloudflare, where that counter doesn't work, so its code went with it.
-- **Opening a route keeps its most frequent line on top**: a grey line for a few short trips could cover it (TTC 320 overnight, every 15 minutes, drew grey for three early buses).
-- **A refresh says when a feed gains routes under an agency id Atlas leaves out**: Breckenridge's winter feed put three routes and Gold's daytime buses under two such ids, and nothing said so.
-- **Stop cards on a branch say again when its buses start or stop**: where a route's paths change partway through the day, some stops lost "until" or "from" and read as if buses ran the whole time (Lexington 1).
-- **Route cards no longer halve the wait where a route's buses split between two paths to the same end**: Citilink 41 read "every 30 min" at midday, though the buses on each path are an hour apart.
-- **A route card with only 1 to 3 buses in a part of the day says so**: it reads “3 trips from 3–7 PM” (TARTA 10 on Saturday), where it said “Irregular” or gave a wait of more than an hour.
-- **Moving over a route card's chart no longer says "No trips" for hours when buses run**: the Shared stretch line is read at one stop, so it missed buses still on their way there (NJ Transit 551 before 6 AM); it's now left out for those hours.
-- **A route card's Shared stretch line no longer names a gap over an hour**: it now reads "Irregular", as a destination does (CTtransit 278 on weekday middays said "every 35 min, with one 257 min gap").
+- **Beta's map colours each stretch of a route the same however the page is opened**: opened on one day, some stretches took their whole route's colour, so a part with fewer buses could look frequent.
+- **A long gap reads in whole minutes, rounded up**: Duke's C1 said “one 17.2 min gap” on weekday evenings because its timetable runs to the second. The MCP's longest waits round up the same way.
+- **More stations with a slash or an “&” in their names show all their platforms on one card**: one platform’s card could leave out trains leaving from the other (BART’s Dublin / Pleasanton).
+- **Station cards leave out fewer running lines**: a card could read a platform the line doesn’t use at that time (weekday morning trains to Boston at Wellesley Farms).
+- **A stop card no longer counts one bus twice**: it happened where a route has two lines to the same place (NJ Transit 34 to Newark South Street on weekday afternoons said 8 trips where 7 leave).
+- **A route list gives the wait where buses come just over an hour apart**: it read "Irregular" though every line on the card had a number (NJ Transit 501 at midday: every 62 min).
+- **A route list no longer names a time that comes only from short trips**: it could read as when the whole route starts or stops (TTC 133 on weekday middays, every 12 min throughout).
+- **The MCP's live answers name a direction after the stops they list**: TTC 29's stops end at Dufferin Gate but were headed “to Exhibition (Princes’ Gates)”, the longer branch.
+- **The browser’s text size setting now changes Atlas’s text**: it used to do nothing.
+- **Search’s X, the Settings switches and the chart’s expand button are easier to press**: each took presses on less than 24 pixels.
+- **Keyboard users keep their place when a card opens or closes**: focus used to drop to the top of the page.
+- **Screen readers now hear each route’s frequency in the “which route?” list**: it showed only as a dot colour.
+- **Screen readers now hear when something is loading or fails to load**: both showed only on screen.
+- **Screen readers can now read the route card’s hour chart**: the figures were only in the bars.
+- **The map no longer flies for people who asked for less motion**: it jumps to the picked agency, route or stop.
+- **Screen readers now hear when search results arrive or nothing matches**: the list used to change silently.
+- **Route and stop sheets open from the keyboard**: the handle only answered a finger or mouse.
+- **Escape in search closes the results**: it used to close the route card behind them.
+- **Search results can be reached from the keyboard**: Tab or the down arrow moves into them, where they used to close first.
+- **A stop card's words no longer print over a route's name**: long ones, such as “8 trips from 2–4 AM and 5–6 AM” beside 501 Queen at Humber Loop, now go on the line below.
+- **Fewer buses count as leaving early on Live when they were only pulling in to wait**: a bus parked just past its first stop was timed as it arrived, not when it set off.
 - **At Pearson Terminal 1, the TTC's 52 shows how often it leaves for Lawrence Station**: it read “Irregular” because the TTC's file cuts each trip in two at Terminal 3.
 - **The TTC's 54 at Rouge Hill GO shows its real late-night wait**: the TTC's file cuts those trips in two there, so each bus counted twice.
+- **Opening a route keeps its most frequent line on top**: a grey line for a few short trips could cover it (TTC 320 overnight, every 15 minutes, drew grey for three early buses).
+- **Stop cards on a branch say again when its buses start or stop**: where a route's paths change partway through the day, some stops lost "until" or "from" and read as if buses ran the whole time (Lexington 1).
 - **A map link with an agency open now opens where it was shared**: it jumped to the agency's centre at another zoom instead.
+- **The privacy policy names Cloudflare as Atlas's host, and Vercel's visit counter is gone**: the site moved to Cloudflare, where that counter doesn't work, so its code went with it.
+- **A refresh says when a feed gains routes under an agency id Atlas leaves out**: Breckenridge's winter feed put three routes and Gold's daytime buses under two such ids, and nothing said so.
+- **Route cards no longer halve the wait where a route's buses split between two paths to the same end**: Citilink 41 read "every 30 min" at midday, though the buses on each path are an hour apart.
+- **A route card with only 1 to 3 buses in a part of the day says so**: it reads “3 trips from 3–7 PM” (TARTA 10 on Saturday), where it said “Irregular” or gave a wait of more than an hour, and every such row on a card names its hours the same way.
+- **Moving over a route card's chart no longer says "No trips" for hours when buses run**: the Shared stretch line is read at one stop, so it missed buses still on their way there (NJ Transit 551 before 6 AM); it's now left out for those hours.
+- **A route card's Shared stretch line no longer names a gap over an hour**: it now reads "Irregular", as a destination does (CTtransit 278 on weekday middays said "every 35 min, with one 257 min gap").
 
 ### Map and route behavior
 

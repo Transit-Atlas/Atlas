@@ -204,7 +204,6 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ env.MODE == 'write' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ env.MODE == 'write' && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
           MUNI_511_API_KEY: ${{ secrets.MUNI_511_API_KEY }}
-          CATA_LANSING_API_KEY: ${{ secrets.CATA_LANSING_API_KEY }}
           GRAND_EST_API_KEY: ${{ secrets.GRAND_EST_API_KEY }}
 
       # CIV-3979 (Ryan picked "1" on CIV-3975): an agency the gate holds for the publisher (a line's calendar ends before
