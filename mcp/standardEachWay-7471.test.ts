@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { memoryStore } from '../shared/mcpMemoryStore';
-import { splitTimetable, wholeRouteTrips, routeDayTrips, type Timetable, type TimetableIndex } from '../shared/timetable';
+import { splitTimetable, wholeRouteTrips, routeDayTrips, withPlaces, type Timetable, type TimetableIndex } from '../shared/timetable';
 import { directionWaits } from './atlasData/standardEdges';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
@@ -45,6 +45,31 @@ describe('which trips run the whole route', () => {
   });
   it('counts a branch, a trip with a stop of its own', () => {
     expect(lengths([...every(30, 300, 700).map((t): Trip => [0, run(0, 20), t]), [0, [0, 1, 2, 150], 720]])).toEqual([15, null]);
+  });
+  // CIV-7698: only a trip that uses the branch's other stop at an end is let in, and only one that makes about as many stops.
+  it('never counts a trip that turns back early because an odd trip there has a stop of its own (SEPTA 22 at Willow Grove)', () => {
+    const trips = [...every(30, 300, 700).map((t): Trip => [0, run(0, 40), t]), ...every(30, 310, 700).map((t): Trip => [0, run(0, 20), t]), [0, [0, 1, 2, 150, 19, 20], 705] as Trip];
+    const { index } = splitTimetable(timetable(trips)), day = withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, id => ({ name: id, lat: 43, lon: -79 }));
+    expect([wholeRouteTrips(day).whole.length, wholeRouteTrips(day).branches.length]).toEqual([15, 1]);
+  });
+  it('never counts a trip that sets off partway round a loop, from another stop of the last one\'s name (Edmonton 722)', () => {
+    const trips = [...every(30, 300, 700).map((t): Trip => [0, [...run(0, 32), 60], t]), [0, [...run(12, 32), 60], 280] as Trip];
+    const { index } = splitTimetable(timetable(trips)), day = withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, id => ({ name: id === 'p0' || id === 'p12' ? 'Casselman Link' : id, lat: 43, lon: -79 }));
+    expect(new Set(day.map(x => x.between)).size).toBe(1);
+    expect(wholeRouteTrips(day).whole.length).toBe(14);
+  });
+  it('never counts a trip that turns back early between a branch\'s two ends, however many trips the branch has (Champaign 50, Saturday 11:24 PM)', () => {
+    const branch = [0, 1, 2, 150, 151, ...run(5, 24)], early = run(0, 24), main = every(30, 300, 700).map((t): Trip => [0, run(0, 40), t]);
+    const { index } = splitTimetable(timetable([...main, ...every(30, 310, 460).map((t): Trip => [0, branch, t]), [0, early, 705] as Trip]));
+    expect(wholeRouteTrips(withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, id => ({ name: id, lat: 43, lon: -79 }))).branches.length).toBe(6);
+  });
+  it('counts a trip to a branch\'s other stop only where most trips there are the branch (Bee-Line 6 has 2 of 10)', () => {
+    const branch = [...run(0, 19), 150], other = run(0, 20), main = every(30, 300, 700).map((t): Trip => [0, run(0, 40), t]);
+    const read = (branches: number, others: number) => {
+      const { index } = splitTimetable(timetable([...main, ...every(30, 310, 310 + 30 * (branches - 1)).map((t): Trip => [0, branch, t]), ...every(30, 320, 320 + 30 * (others - 1)).map((t): Trip => [0, other, t])]));
+      return wholeRouteTrips(withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, id => ({ name: id === 'p20' || id === 'p150' ? 'Transit Center' : id, lat: 43, lon: -79 }))).branches.length;
+    };
+    expect([read(6, 1), read(2, 8), read(3, 3)]).toEqual([7, 2, 3]);
   });
   it('takes the longer trips as the whole route once 1 in 4 run them (TTC 112)', () => {
     expect(lengths([...every(10, 300, 590).map((t): Trip => [0, run(0, 35), t]), ...every(10, 600, 690).map((t): Trip => [0, run(0, 63), t])])).toEqual([10, null]);
@@ -97,6 +122,23 @@ describe('each direction alone', () => {
     const day = every(10, 300, 1400).map((t): Trip => [0, run(0, 40).filter(p => p % 2 === 0), t]), night = every(20, 0, 280).map((t): Trip => [0, run(0, 40), t]);
     expect(read([...back, ...day, ...night])[0]).toMatchObject({ misses: [], mainPart: [], noLonger: null });
   });
+  // AC Transit 40, weekday eastbound (CIV-7698): the branch's 11:35 and 11:55 PM buses end at another stop called Eastmont Transit Center, 58 m away.
+  const LATE = { start: 420, end: 1440 };
+  const ac40 = [...back, ...every(10, 300, 1390).map((t): Trip => [0, run(0, 40), t]), ...every(20, 300, 1395).map((t): Trip => [0, [...run(0, 20), 90], t])].filter(([d, s, t]) => d === 1 || t < 1200 || s.length < 40);
+  const lastTwo: Trip[] = [[0, [...run(0, 3), ...run(8, 20), 91], 1415], [0, [...run(0, 3), ...run(8, 20), 91], 1435]], longer91: Trip = [0, [...run(0, 20), ...run(90, 96)], 600];
+  const placed = (trips: Trip[], stopOf: (id: string) => { name: string; lat: number; lon: number } | undefined, minutes = 30) => {
+    const { index } = splitTimetable(timetable(trips));
+    return directionWaits(withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, stopOf), LATE, minutes)[0].misses.map(m => [m.side, m.trip.start]);
+  };
+  const at = (names: Record<string, [string, number]>) => (id: string) => (names[id] ? { name: names[id][0], lat: 43 + names[id][1] / 111_195, lon: -79 } : { name: id, lat: 43, lon: -79 });
+  it('counts a trip to another stop of the same name as going to the same place (AC Transit 40), but not one far off or by another name (Bx27)', () => {
+    const trips = [...ac40, ...lastTwo, longer91];
+    expect(placed(trips, at({ p90: ['Eastmont Transit Center', 0], p91: ['Eastmont Transit Center', 58] }))).toEqual([]);
+    const missed = [['close', 1380]];
+    expect(placed(trips, at({ p90: ['Eastmont Transit Center', 0], p91: ['Eastmont Transit Center', 400] }))).toEqual(missed);
+    expect(placed(trips, at({ p90: ['Soundview Ferry', 0], p91: ['Cornell Av', 58] }))).toEqual(missed);
+    expect(placed(trips, () => undefined)).toEqual(missed);
+  });
   it('reads nothing from an index released before trips had their ends', () => {
     const { ends: _, tripEnds: __, ...old } = splitTimetable(timetable(back)).index;
     expect(routeDayTrips(old as TimetableIndex, ['r'], 'Weekday')).toBeNull();
@@ -125,7 +167,7 @@ describe('route_standards', () => {
   beforeAll(async () => {
     const data = await import('./atlasData');
     const store = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] }], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: rows as never } } as never);
-    data.useStore({ ...store, timetableIndex: async () => index, stops: async () => Array.from({ length: 200 }, (_, i) => ({ id: `p${i}`, name: `Stop ${i}`, lat: 43 + i / 1000, lon: -79 })) } as never);
+    data.useStore({ ...store, timetableIndex: async () => index, stops: async () => Array.from({ length: 200 }, (_, i) => ({ id: `p${i}`, name: i === 90 || i === 91 ? 'Eastmont' : `Stop ${i}`, lat: 43 + (i === 91 ? 90.5 : i) / 1000, lon: -79 })) } as never);
     handlers = (await import('./tools')).handlers as never;
   });
   const ask = () => handlers.route_standards({ agency: 'FX', every: 15, from_time: '7 AM', to_time: '7 PM', limit: 50 });
@@ -152,6 +194,17 @@ describe('route_standards', () => {
     expect(counts(miss)).toEqual([1, 0, 0, 1]);
     expect(miss.failingRoutes[0].why).toHaveLength(1);
     expect(miss.failingRoutes[0].why[0]).toMatch(/^First wait.*: 44 min from 7 AM to the first bus over the whole route, which leaves Stop 0 at 7:44 AM\.$/);
+  });
+  it('misses where a bus after the hours goes to the branch\'s other stop, so the last one inside them isn\'t the day\'s last (CIV-7698)', async () => {
+    const trips: Trip[] = [...back, ...every(10, 297, 1117).map((t): Trip => [0, run(0, 40), t]), ...every(20, 305, 1105).map((t): Trip => [0, [...run(0, 20), 90], t]), [0, [...run(0, 20), ...run(91, 97)], 600]];
+    index = split(trips);
+    expect(counts(await ask())).toEqual([1, 1, 0, 0]);
+    for (const leaves of [1140, 1160]) {
+      index = split([...trips, [0, [...run(0, 3), ...run(8, 20), 91], leaves]]);
+      const r = await ask();
+      expect(counts(r), `leaving at ${leaves}`).toEqual([1, 0, 0, 1]);
+      expect(r.failingRoutes[0].why[0]).toMatch(/^Last wait.*: 23 min /);
+    }
   });
   it('misses, and says why, where one way runs only shorter trips in the hours (SFMTA 5)', async () => {
     index = split([...back, ...[...every(10, 300, 410), ...every(10, 1150, 1500)].map((t): Trip => [0, run(0, 40), t]), ...every(10, 420, 1130).map((t): Trip => [0, run(0, 15), t])]);
