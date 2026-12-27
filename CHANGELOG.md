@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **The Night Service page draws a route only where its night buses run**: some routes were drawn at full length when part of the line has none for hours (CTA 79 past Lawndale). Their card says “Overnight service on part of the route”.
 - **Beta's map colours each stretch of a route the same however the page is opened**: opened on one day, some stretches took their whole route's colour, so a part with fewer buses could look frequent.
 - **A long gap reads in whole minutes, rounded up**: Duke's C1 said “one 17.2 min gap” on weekday evenings because its timetable runs to the second. The MCP's longest waits round up the same way.
 - **More stations with a slash or an “&” in their names show all their platforms on one card**: one platform’s card could leave out trains leaving from the other (BART’s Dublin / Pleasanton).

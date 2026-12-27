@@ -24,6 +24,7 @@ import { isRailRoute } from './routeMode.js';
 import { boardsAt } from './stopEligibility.js';
 import { isSingleTripWindow, isStretchedBlockTrip, frequencyDepartureCounts, expandTripFrequencyOffsets, dropCoincidentTemplateDepartures, windowsRepeatedByTimetable, findChainedTripEnds, firstVisitStopTimes } from './frequencyTemplates.js';
 import type { TripVisit } from './tripSets.js';
+import { NIGHT_MORNING_END_MIN } from './nightPartStops.js';
 import { routeGroupName } from './terminalReadings.js';
 import type { TripStartEntry } from './fullRouteBoardings.js';
 import { stopTimesOf, TripStopTimes } from './stopTimesView.js';
@@ -259,6 +260,16 @@ export function createStopDepIndex(ctx: StopDepIndexContext) {
   // as Monday's morning after Sunday's evening (nextDaysAt).
   const mondayMorningByGroup = new Map<string, Map<string, number[]>>();
   const mondayServiceIds = activeServiceIdsByCalendarDay.get('Monday') ?? new Set<string>();
+  // CIV-7356: the trips behind mondayMorningByGroup's night departures, so a Sunday night's part of the route reads Monday's own trips.
+  const mondayNightVisitsByGroup = new Map<string, Map<string, Array<{ stopId: string; minutes: number }>>>();
+  const addMondayNightVisit = (grp: StopTripGroup, tripKey: string, stopId: string, minutes: number) => {
+    if (grp.dayType !== 'Weekday' || minutes >= NIGHT_MORNING_END_MIN || !mondayServiceIds.has(grp.serviceId)) return;
+    const key = `${grp.shortName}::${grp.dirId}::Weekday`;
+    let trips = mondayNightVisitsByGroup.get(key);
+    if (!trips) { trips = new Map(); mondayNightVisitsByGroup.set(key, trips); }
+    const visits = trips.get(tripKey);
+    if (visits) visits.push({ stopId, minutes }); else trips.set(tripKey, [{ stopId, minutes }]);
+  };
   // Frequency focus step 3 (shadow): every trip of each route direction day that feeds
   // stopDepsByGroup, with its first visit of each stop, for the stretch selector (tripSets.ts).
   // The same membership as stopDepsByGroup (inGroup, chained ends, frequency expansion); parent
@@ -359,7 +370,7 @@ export function createStopDepIndex(ctx: StopDepIndexContext) {
   return {
     serviceIdToDayTypes, railRouteIds, metricHeadsign, featureMetricHeadsign, weekdayCounts, representativeWeekday, tripGroupByTripId,
     serviceIdMaxMinute, stopDepsByGroup, stopPatternsByKey, stopDepsByHeadsignGroup, stopDepsByShapeGroup, stopDepsByShapeRoute, departuresOf, departureTwin, leavesFromOf, markLeaves,
-    boardableStopsByShape, markBoardable, stopDepsByGroupNight, mondayMorningByGroup, mondayServiceIds, stretchVisitsByGroup, stretchTripHeadsign, addStretchVisit,
+    boardableStopsByShape, markBoardable, stopDepsByGroupNight, mondayMorningByGroup, mondayServiceIds, addMondayNightVisit, mondayNightVisitsByGroup, stretchVisitsByGroup, stretchTripHeadsign, addStretchVisit,
     stopDepsByHeadsignGroupNight, stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember,
     firstDepartureByTripId, lastDepartureByTripId, stopTimesByTripId, chainedTripEnds, isTripFinalStop, endsTripAt,
     estimatedDeps, noteEstimated,
@@ -385,7 +396,7 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
   const {
     gtfs, tripById, routesByStop, childToParent, sharedMemberKey, rushMemberKey, readOnlyMemberKey,
     tripGroupByTripId, serviceIdMaxMinute, stopDepsByGroup, stopPatternsByKey, stopDepsByHeadsignGroup, stopDepsByShapeGroup, stopDepsByShapeRoute, departureTwin, markLeaves,
-    markBoardable, stopDepsByGroupNight, mondayMorningByGroup, mondayServiceIds, addStretchVisit, stopDepsByHeadsignGroupNight,
+    markBoardable, stopDepsByGroupNight, mondayMorningByGroup, mondayServiceIds, addMondayNightVisit, addStretchVisit, stopDepsByHeadsignGroupNight,
     stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember, firstDepartureByTripId, chainedTripEnds, isTripFinalStop, endsTripAt, noteEstimated,
   } = ctx;
   // Track first visit per (trip_id, stop_id) to avoid double-counting loop routes
@@ -520,6 +531,7 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
             // Every visit shapes the pattern; a chained trip's end is not a departure the
             // direction map counts (TTC 63 runs as two trips joined at Ossington, so dropping
             // that stop from the pattern left the two halves sharing no stop).
+            if (chainedEnd === undefined) addMondayNightVisit(grp, st.trip_id, st.stop_id, mins);
             if (grp.inGroup) {
               addStretchVisit(gKey, st.trip_id, { stopId: st.stop_id, minutes: mins, seq: Number(st.stop_sequence), overnightOnly: night || undefined, counted: chainedEnd === undefined ? undefined : false, final: isTripFinalStop(st.trip_id, st.stop_sequence) || undefined  }, grp.headsign);
             }
@@ -592,7 +604,7 @@ export function runFrequencyExpansion(ctx: FrequencyExpansionContext) {
   const {
     gtfs, tripById, childToParent, sharedMemberKey, rushMemberKey, readOnlyMemberKey, addTripStart,
     tripGroupByTripId, serviceIdMaxMinute, stopDepsByGroup, stopDepsByHeadsignGroup, stopDepsByShapeGroup, stopDepsByShapeRoute, departureTwin, markLeaves, markBoardable,
-    stopDepsByGroupNight, mondayMorningByGroup, mondayServiceIds, addStretchVisit, stopDepsByHeadsignGroupNight,
+    stopDepsByGroupNight, mondayMorningByGroup, mondayServiceIds, addMondayNightVisit, addStretchVisit, stopDepsByHeadsignGroupNight,
     stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember,
     firstDepartureByTripId, lastDepartureByTripId, stopTimesByTripId, isTripFinalStop, endsTripAt,
   } = ctx;
@@ -745,6 +757,7 @@ export function runFrequencyExpansion(ctx: FrequencyExpansionContext) {
             const pickupAllowed = boardsAt(st);
             addFrequencyDeparture(grp, st.stop_id, mins, pickupAllowed, pickupAllowed && !endsTripAt(tripId, st.stop_sequence, st.stop_id, childToParent));
             if (st === visits[0]) addTripStart(grp, mins, tripId);
+            addMondayNightVisit(grp, `${tripId}@${offset}`, st.stop_id, mins);
             if (grp.inGroup) {
               const night = mins < SERVICE_DAY_CUTOFF_MIN && (serviceIdMaxMinute.get(grp.serviceId) ?? Infinity) < SERVICE_DAY_CUTOFF_MIN;
               addStretchVisit(`${grp.shortName}::${grp.dirId}::${grp.dayType}`, `${tripId}@${offset}`, { stopId: st.stop_id, minutes: mins, seq: Number(st.stop_sequence), overnightOnly: night || undefined, final: isTripFinalStop(tripId, st.stop_sequence) || undefined }, grp.headsign);

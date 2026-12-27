@@ -1,0 +1,467 @@
+route_id,service_id,trip_id,trip_headsign,direction_id,shape_id
+38,WK,12122144_M11,V. A. Hospital,0,3801
+38,WK,12122145_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122146_M11,V. A. Hospital,0,3801
+38,WK,12122147_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122148_M11,V. A. Hospital,0,3801
+38,WK,12122149_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122150_M11,V. A. Hospital,0,3801
+38,WK,12122151_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122152_M11,V. A. Hospital,0,3801
+38,WK,12122153_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122154_M11,V. A. Hospital,0,3801
+38,WK,12122155_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122156_M11,V. A. Hospital,0,3801
+38,WK,12122157_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122158_M11,V. A. Hospital,0,3801
+38,WK,12122159_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122160_M11,V. A. Hospital,0,3801
+38,WK,12122161_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122162_M11,V. A. Hospital,0,3801
+38,WK,12122163_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122164_M11,V. A. Hospital,0,3801
+38,WK,12122165_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122166_M11,V. A. Hospital,0,3801
+38,WK,12122167_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122168_M11,V. A. Hospital,0,3801
+38,WK,12122169_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122170_M11,V. A. Hospital,0,3801
+38,WK,12122171_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122172_M11,V. A. Hospital,0,3801
+38,WK,12122173_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122174_M11,V. A. Hospital,0,3801
+38,WK,12122175_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122176_M11,V. A. Hospital,0,3801
+38,WK,12122177_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122178_M11,V. A. Hospital,0,3801
+38,WK,12122179_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122180_M11,V. A. Hospital,0,3801
+38,WK,12122181_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122182_M11,V. A. Hospital,0,3801
+38,WK,12122183_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122184_M11,V. A. Hospital,0,3801
+38,WK,12122185_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122186_M11,V. A. Hospital,0,3801
+38,WK,12122187_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122188_M11,V. A. Hospital,0,3801
+38,WK,12122189_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122190_M11,V. A. Hospital,0,3801
+38,WK,12122191_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122192_M11,V. A. Hospital,0,3801
+38,WK,12122193_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122194_M11,V. A. Hospital,0,3801
+38,WK,12122195_M11,V. A. Hospital,0,3801
+38,WK,12122196_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122197_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122198_M11,V. A. Hospital,0,3801
+38,WK,12122199_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122200_M11,V. A. Hospital,0,3801
+38,WK,12122201_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122202_M11,V. A. Hospital,0,3801
+38,WK,12122203_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122204_M11,V. A. Hospital,0,3801
+38,WK,12122205_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122206_M11,V. A. Hospital,0,3801
+38,WK,12122207_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122208_M11,V. A. Hospital,0,3801
+38,WK,12122209_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122210_M11,V. A. Hospital,0,3801
+38,WK,12122211_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122212_M11,V. A. Hospital,0,3801
+38,WK,12122213_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122214_M11,V. A. Hospital,0,3801
+38,WK,12122215_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122216_M11,V. A. Hospital,0,3801
+38,WK,12122217_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122218_M11,V. A. Hospital,0,3801
+38,WK,12122219_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122220_M11,V. A. Hospital,0,3801
+38,WK,12122221_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122222_M11,V. A. Hospital,0,3801
+38,WK,12122223_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122224_M11,V. A. Hospital,0,3801
+38,WK,12122225_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122226_M11,V. A. Hospital,0,3801
+38,WK,12122227_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122228_M11,V. A. Hospital,0,3801
+38,WK,12122229_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122230_M11,V. A. Hospital,0,3801
+38,WK,12122231_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122232_M11,V. A. Hospital,0,3801
+38,WK,12122233_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122234_M11,V. A. Hospital,0,3801
+38,WK,12122235_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122236_M11,V. A. Hospital,0,3801
+38,WK,12122237_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122238_M11,V. A. Hospital,0,3801
+38,WK,12122239_M11,Balboa + 33rd Avenue,0,3803
+38,WK,12122240_M11,V. A. Hospital,0,3801
+38,WK,12122241_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122242_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122243_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122244_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122245_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122246_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122247_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122248_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122249_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122250_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122251_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122252_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122253_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122254_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122255_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122256_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122257_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122258_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122259_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122260_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122261_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122262_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122263_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122264_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122265_M11,Lands End - 48th Avenue,0,3800
+38,WK,12122266_M11,Lands End - 48th Avenue,0,3802
+38,WK,12122267_M11,Transit Center,1,3860
+38,WK,12122268_M11,Transit Center,1,3850
+38,WK,12122269_M11,Transit Center,1,3850
+38,WK,12122270_M11,Transit Center,1,3851
+38,WK,12122271_M11,Transit Center,1,3852
+38,WK,12122272_M11,Transit Center,1,3851
+38,WK,12122273_M11,Transit Center,1,3852
+38,WK,12122274_M11,Transit Center,1,3851
+38,WK,12122275_M11,Transit Center,1,3852
+38,WK,12122276_M11,Transit Center,1,3851
+38,WK,12122277_M11,Transit Center,1,3852
+38,WK,12122278_M11,Transit Center,1,3851
+38,WK,12122279_M11,Transit Center,1,3852
+38,WK,12122280_M11,Transit Center,1,3851
+38,WK,12122281_M11,Transit Center,1,3852
+38,WK,12122282_M11,Transit Center,1,3851
+38,WK,12122283_M11,Transit Center,1,3852
+38,WK,12122284_M11,Transit Center,1,3851
+38,WK,12122285_M11,Transit Center,1,3852
+38,WK,12122286_M11,Transit Center,1,3851
+38,WK,12122287_M11,Transit Center,1,3852
+38,WK,12122288_M11,Transit Center,1,3851
+38,WK,12122289_M11,Transit Center,1,3852
+38,WK,12122290_M11,Transit Center,1,3851
+38,WK,12122291_M11,Transit Center,1,3852
+38,WK,12122292_M11,Transit Center,1,3851
+38,WK,12122293_M11,Transit Center,1,3852
+38,WK,12122294_M11,Transit Center,1,3851
+38,WK,12122295_M11,Transit Center,1,3852
+38,WK,12122296_M11,Transit Center,1,3851
+38,WK,12122297_M11,Transit Center,1,3852
+38,WK,12122298_M11,Transit Center,1,3851
+38,WK,12122299_M11,Transit Center,1,3852
+38,WK,12122300_M11,Transit Center,1,3851
+38,WK,12122301_M11,Transit Center,1,3852
+38,WK,12122302_M11,Transit Center,1,3851
+38,WK,12122303_M11,Transit Center,1,3852
+38,WK,12122304_M11,Transit Center,1,3851
+38,WK,12122305_M11,Transit Center,1,3852
+38,WK,12122306_M11,Transit Center,1,3851
+38,WK,12122307_M11,Transit Center,1,3852
+38,WK,12122308_M11,Transit Center,1,3851
+38,WK,12122309_M11,Transit Center,1,3852
+38,WK,12122310_M11,Transit Center,1,3851
+38,WK,12122311_M11,Transit Center,1,3852
+38,WK,12122312_M11,Transit Center,1,3851
+38,WK,12122313_M11,Transit Center,1,3852
+38,WK,12122314_M11,Transit Center,1,3851
+38,WK,12122315_M11,Transit Center,1,3852
+38,WK,12122316_M11,Transit Center,1,3851
+38,WK,12122317_M11,Transit Center,1,3852
+38,WK,12122318_M11,Transit Center,1,3851
+38,WK,12122319_M11,Transit Center,1,3852
+38,WK,12122320_M11,Transit Center,1,3851
+38,WK,12122321_M11,Transit Center,1,3852
+38,WK,12122322_M11,Transit Center,1,3851
+38,WK,12122323_M11,Transit Center,1,3852
+38,WK,12122324_M11,Transit Center,1,3851
+38,WK,12122325_M11,Transit Center,1,3852
+38,WK,12122326_M11,Transit Center,1,3851
+38,WK,12122327_M11,Transit Center,1,3852
+38,WK,12122328_M11,Transit Center,1,3851
+38,WK,12122329_M11,Transit Center,1,3852
+38,WK,12122330_M11,Transit Center,1,3851
+38,WK,12122331_M11,Transit Center,1,3852
+38,WK,12122332_M11,Transit Center,1,3851
+38,WK,12122333_M11,Transit Center,1,3852
+38,WK,12122334_M11,Transit Center,1,3851
+38,WK,12122335_M11,Transit Center,1,3852
+38,WK,12122336_M11,Transit Center,1,3851
+38,WK,12122337_M11,Transit Center,1,3852
+38,WK,12122338_M11,Transit Center,1,3851
+38,WK,12122339_M11,Transit Center,1,3852
+38,WK,12122340_M11,Transit Center,1,3851
+38,WK,12122341_M11,Transit Center,1,3852
+38,WK,12122342_M11,Transit Center,1,3851
+38,WK,12122343_M11,Transit Center,1,3852
+38,WK,12122344_M11,Transit Center,1,3851
+38,WK,12122345_M11,Transit Center,1,3852
+38,WK,12122346_M11,Transit Center,1,3851
+38,WK,12122347_M11,Transit Center,1,3852
+38,WK,12122348_M11,Transit Center,1,3851
+38,WK,12122349_M11,Transit Center,1,3852
+38,WK,12122350_M11,Transit Center,1,3851
+38,WK,12122351_M11,Transit Center,1,3852
+38,WK,12122352_M11,Transit Center,1,3851
+38,WK,12122353_M11,Transit Center,1,3852
+38,WK,12122354_M11,Transit Center,1,3851
+38,WK,12122355_M11,Transit Center,1,3852
+38,WK,12122356_M11,Transit Center,1,3851
+38,WK,12122357_M11,Transit Center,1,3852
+38,WK,12122358_M11,Transit Center,1,3851
+38,WK,12122359_M11,Transit Center,1,3852
+38,WK,12122360_M11,Transit Center,1,3851
+38,WK,12122361_M11,Transit Center,1,3852
+38,WK,12122362_M11,Transit Center,1,3851
+38,WK,12122363_M11,Transit Center,1,3852
+38,WK,12122364_M11,Transit Center,1,3851
+38,WK,12122365_M11,Transit Center,1,3852
+38,WK,12122366_M11,Transit Center,1,3850
+38,WK,12122367_M11,Transit Center,1,3850
+38,WK,12122368_M11,Transit Center,1,3850
+38,WK,12122369_M11,Transit Center,1,3850
+38,WK,12122370_M11,Transit Center,1,3850
+38,WK,12122371_M11,Transit Center,1,3850
+38,WK,12122372_M11,Transit Center,1,3850
+38,WK,12122373_M11,Transit Center,1,3850
+38,WK,12122374_M11,Transit Center,1,3850
+38,WK,12122375_M11,Transit Center,1,3850
+38,WK,12122376_M11,Transit Center,1,3850
+38,WK,12122377_M11,Transit Center,1,3850
+38,WK,12122378_M11,Transit Center,1,3850
+38,WK,12122379_M11,Transit Center,1,3850
+38,WK,12122380_M11,Transit Center,1,3850
+38,WK,12122381_M11,Transit Center,1,3850
+38,WK,12122382_M11,Transit Center,1,3850
+38,WK,12122383_M11,Transit Center,1,3850
+38,WK,12122384_M11,Transit Center,1,3850
+38,WK,12122385_M11,Transit Center,1,3850
+38,WK,12122386_M11,Transit Center,1,3850
+38,WK,12122387_M11,Transit Center,1,3850
+38,WK,12122388_M11,Transit Center,1,3850
+38,WK,12122389_M11,Transit Center,1,3853
+38,WK,12122390_M11,Transit Center,1,3859
+38,WK,12122391_M11,Transit Center,1,3850
+44,WK,12125105_M11,Bayview District - Hudson & Newhall,0,4406
+44,WK,12125106_M11,Bayview District - Hudson & Newhall,0,4406
+44,WK,12125107_M11,Bayview District - Hudson & Newhall,0,4406
+44,WK,12125108_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125109_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125110_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125111_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125112_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125113_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125114_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125115_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125116_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125117_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125118_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125119_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125120_M11,Bayview District - Hudson & Newhall,0,4405
+44,WK,12125121_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125122_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125123_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125124_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125125_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125126_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125127_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125128_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125129_M11,Bayview District - Hudson & Newhall,0,4406
+44,WK,12125130_M11,Bayview District - Hudson & Newhall,0,4406
+44,WK,12125131_M11,Bayview District - Hudson & Newhall,0,4406
+44,WK,12125132_M11,Bayview District - Hudson & Newhall,0,4406
+44,WK,12125133_M11,Bayview District - Hudson & Newhall,0,4406
+44,WK,12125134_M11,Bayview District - Hudson & Newhall,0,4406
+44,WK,12125135_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125136_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125137_M11,Bayview District - Hudson & Newhall,0,4406
+44,WK,12125138_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125139_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125140_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125141_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125142_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125143_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125144_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125145_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125146_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125147_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125148_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125149_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125150_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125151_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125152_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125153_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125154_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125155_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125156_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125157_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125158_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125159_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125160_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125161_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125162_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125163_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125164_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125165_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125166_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125167_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125168_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125169_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125170_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125171_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125172_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125173_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125174_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125175_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125176_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125177_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125178_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125179_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125180_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125181_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125182_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125183_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125184_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125185_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125186_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125187_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125188_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125189_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125190_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125191_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125192_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125193_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125194_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125195_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125196_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125197_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125198_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125199_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125200_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125201_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125202_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125203_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125204_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125205_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125206_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125207_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125208_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125209_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125210_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125211_M11,Bayview District - Hudson & Newhall,0,4400
+44,WK,12125212_M11,Bayview District - Hudson & Newhall,0,4410
+44,WK,12125213_M11,Bayview District - Hudson & Newhall,0,4403
+44,WK,12125214_M11,Glen Park BART,1,4456
+44,WK,12125215_M11,California + 6th Ave,1,4450
+44,WK,12125216_M11,Glen Park BART,1,4456
+44,WK,12125217_M11,California + 6th Ave,1,4450
+44,WK,12125218_M11,California + 6th Ave,1,4450
+44,WK,12125219_M11,California + 6th Ave,1,4450
+44,WK,12125220_M11,California + 6th Ave,1,4450
+44,WK,12125221_M11,California + 6th Ave,1,4450
+44,WK,12125222_M11,California + 6th Ave,1,4450
+44,WK,12125223_M11,Glen Park BART,1,4456
+44,WK,12125224_M11,Glen Park BART,1,4456
+44,WK,12125225_M11,Glen Park BART,1,4456
+44,WK,12125226_M11,Glen Park BART,1,4456
+44,WK,12125227_M11,Glen Park BART,1,4456
+44,WK,12125228_M11,Glen Park BART,1,4456
+44,WK,12125229_M11,Glen Park BART,1,4456
+44,WK,12125230_M11,Glen Park BART,1,4456
+44,WK,12125231_M11,California + 6th Ave,1,4450
+44,WK,12125232_M11,California + 6th Ave,1,4450
+44,WK,12125233_M11,California + 6th Ave,1,4450
+44,WK,12125234_M11,California + 6th Ave,1,4450
+44,WK,12125235_M11,California + 6th Ave,1,4450
+44,WK,12125236_M11,California + 6th Ave,1,4450
+44,WK,12125237_M11,California + 6th Ave,1,4450
+44,WK,12125238_M11,California + 6th Ave,1,4450
+44,WK,12125239_M11,California + 6th Ave,1,4450
+44,WK,12125240_M11,California + 6th Ave,1,4450
+44,WK,12125241_M11,California + 6th Ave,1,4450
+44,WK,12125242_M11,California + 6th Ave,1,4450
+44,WK,12125243_M11,California + 6th Ave,1,4450
+44,WK,12125244_M11,California + 6th Ave,1,4450
+44,WK,12125245_M11,California + 6th Ave,1,4450
+44,WK,12125246_M11,California + 6th Ave,1,4450
+44,WK,12125247_M11,California + 6th Ave,1,4450
+44,WK,12125248_M11,California + 6th Ave,1,4450
+44,WK,12125249_M11,California + 6th Ave,1,4450
+44,WK,12125250_M11,California + 6th Ave,1,4450
+44,WK,12125251_M11,California + 6th Ave,1,4450
+44,WK,12125252_M11,California + 6th Ave,1,4450
+44,WK,12125253_M11,California + 6th Ave,1,4450
+44,WK,12125254_M11,California + 6th Ave,1,4450
+44,WK,12125255_M11,California + 6th Ave,1,4450
+44,WK,12125256_M11,California + 6th Ave,1,4450
+44,WK,12125257_M11,California + 6th Ave,1,4450
+44,WK,12125258_M11,California + 6th Ave,1,4450
+44,WK,12125259_M11,California + 6th Ave,1,4450
+44,WK,12125260_M11,California + 6th Ave,1,4450
+44,WK,12125261_M11,California + 6th Ave,1,4450
+44,WK,12125262_M11,California + 6th Ave,1,4450
+44,WK,12125263_M11,California + 6th Ave,1,4450
+44,WK,12125264_M11,California + 6th Ave,1,4450
+44,WK,12125265_M11,California + 6th Ave,1,4450
+44,WK,12125266_M11,California + 6th Ave,1,4450
+44,WK,12125267_M11,California + 6th Ave,1,4450
+44,WK,12125268_M11,California + 6th Ave,1,4450
+44,WK,12125269_M11,California + 6th Ave,1,4450
+44,WK,12125270_M11,California + 6th Ave,1,4450
+44,WK,12125271_M11,California + 6th Ave,1,4450
+44,WK,12125272_M11,California + 6th Ave,1,4450
+44,WK,12125273_M11,California + 6th Ave,1,4450
+44,WK,12125274_M11,California + 6th Ave,1,4450
+44,WK,12125275_M11,California + 6th Ave,1,4450
+44,WK,12125276_M11,California + 6th Ave,1,4450
+44,WK,12125277_M11,California + 6th Ave,1,4450
+44,WK,12125278_M11,California + 6th Ave,1,4450
+44,WK,12125279_M11,California + 6th Ave,1,4450
+44,WK,12125280_M11,California + 6th Ave,1,4450
+44,WK,12125281_M11,California + 6th Ave,1,4450
+44,WK,12125282_M11,California + 6th Ave,1,4450
+44,WK,12125283_M11,California + 6th Ave,1,4450
+44,WK,12125284_M11,California + 6th Ave,1,4450
+44,WK,12125285_M11,California + 6th Ave,1,4450
+44,WK,12125286_M11,California + 6th Ave,1,4450
+44,WK,12125287_M11,California + 6th Ave,1,4450
+44,WK,12125288_M11,California + 6th Ave,1,4450
+44,WK,12125289_M11,California + 6th Ave,1,4450
+44,WK,12125290_M11,California + 6th Ave,1,4450
+44,WK,12125291_M11,California + 6th Ave,1,4450
+44,WK,12125292_M11,California + 6th Ave,1,4450
+44,WK,12125293_M11,California + 6th Ave,1,4450
+44,WK,12125294_M11,California + 6th Ave,1,4450
+44,WK,12125295_M11,California + 6th Ave,1,4450
+44,WK,12125296_M11,California + 6th Ave,1,4450
+44,WK,12125297_M11,California + 6th Ave,1,4450
+44,WK,12125298_M11,California + 6th Ave,1,4450
+44,WK,12125299_M11,California + 6th Ave,1,4450
+44,WK,12125300_M11,California + 6th Ave,1,4450
+44,WK,12125301_M11,California + 6th Ave,1,4450
+44,WK,12125302_M11,California + 6th Ave,1,4450
+44,WK,12125303_M11,California + 6th Ave,1,4450
+44,WK,12125304_M11,California + 6th Ave,1,4450
+44,WK,12125305_M11,California + 6th Ave,1,4450
+44,WK,12125306_M11,California + 6th Ave,1,4450
+44,WK,12125307_M11,California + 6th Ave,1,4450
+44,WK,12125308_M11,California + 6th Ave,1,4450
+44,WK,12125309_M11,California + 6th Ave,1,4450
+44,WK,12125310_M11,California + 6th Ave,1,4450
+44,WK,12125311_M11,California + 6th Ave,1,4450
+44,WK,12125312_M11,California + 6th Ave,1,4450
+44,WK,12125313_M11,California + 6th Ave,1,4450
+44,WK,12125314_M11,California + 6th Ave,1,4450
+44,WK,12125315_M11,California + 6th Ave,1,4450
+44,WK,12125316_M11,California + 6th Ave,1,4450
+44,WK,12125317_M11,California + 6th Ave,1,4450
+44,WK,12125318_M11,California + 6th Ave,1,4450
+44,WK,12125319_M11,California + 6th Ave,1,4450
+44,WK,12125320_M11,California + 6th Ave,1,4450
+44,WK,12125323_M11,California + 6th Ave,1,4450
+44,WK,12125324_M11,California + 6th Ave,1,4450
