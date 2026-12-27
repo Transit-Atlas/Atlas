@@ -598,7 +598,7 @@ type Visit = { trip: number; pos: number; dep: number; arr: number };
 
 /** #1654: each trip's no-pickup positions (Timetable.noPickup), worked out once per index. */
 const noPickupMemo = new WeakMap<object, Map<number, Set<number>>>();
-function noPickupOf(index: Pick<TimetableIndex, 'noPickup'>): Map<number, Set<number>> | null {
+export function noPickupOf(index: Pick<TimetableIndex, 'noPickup'>): Map<number, Set<number>> | null {
   if (!index.noPickup?.length) return null;
   let m = noPickupMemo.get(index);
   if (!m) {

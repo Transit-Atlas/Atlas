@@ -16,7 +16,7 @@ import { headwayAmount, headwayEvery } from '../shared/headwayText';
 import { clockTime } from '../shared/timeText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
-import { DAY_BIT, visitsOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { DAY_BIT, visitsOf, noPickupOf, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -403,7 +403,7 @@ async function originsOf(slug: string, routeIds: readonly string[], day: DayType
   const store = currentStore(), index = (await store.timetableIndex?.(slug)) ?? null;
   const { tripDirections, tripFrom, fromPlaces } = index ?? {};
   if (!index || !tripDirections || !tripFrom || !fromPlaces || !store.timetableShard) return null;
-  const stops = (await store.stops(slug)) ?? [];
+  const stops = (await store.stops(slug)) ?? [], shut = noPickupOf(index);
   return {
     index,
     trips: index.trips.flatMap((t, i) => (t[2] & DAY_BIT[day] && routeIds.includes(index.routes[t[0]][0]) && tripFrom[i] >= 0 ? [{ i, dir: tripDirections[i], from: fromPlaces[tripFrom[i]] }] : [])),
@@ -411,7 +411,8 @@ async function originsOf(slug: string, routeIds: readonly string[], day: DayType
     placeName: (place: string): string | null => nameOf(place)
       ?? stops.find(s => s.id === place)?.name ?? stops.filter(s => s.parent === place).map(s => nameOf(s.id) ?? s.name)[0] ?? null,
     placeOf: (stopId: string): string => stops.find(s => s.id === stopId)?.parent ?? stopId,
-    visitsAt: async (place: string) => visitsOf(((await store.timetableShard!(slug, shardFor(index, place))) ?? {})[place]),
+    // Each trip's calls there that someone can board: its last stop, and one that only lets people off, are no departure.
+    visitsAt: async (place: string) => visitsOf(((await store.timetableShard!(slug, shardFor(index, place))) ?? {})[place]).filter(v => v.pos < index.trips[v.trip][3] - 1 && !shut?.get(v.trip)?.has(v.pos)),
   };
 }
 

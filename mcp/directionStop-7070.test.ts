@@ -61,6 +61,10 @@ describe('first and last timed at the main first stop', () => {
     expect((await answer([...usual, run('C', 555)])).laterElsewhere).toBeUndefined();
   });
 
+  it('a stop the main buses only arrive at has no departure of theirs to compare with (Bloomington 2W: 9:20 PM from the far end, beside a last at 9:10)', async () => {
+    expect((await answer([...usual, [['D', 550], ['X', 560]]])).laterElsewhere).toBe(MCP_ANSWER_NOTES.laterElsewhere('Stop D', serviceClock(550)));
+  });
+
   it('off the main path, the departure times are compared (Columbia Gorge)', async () => {
     const span = await answer([...usual, [['X', 400], ['C', 430]]]);
     expect(span.earlierElsewhere).toBe(MCP_ANSWER_NOTES.earlierElsewhere('Stop X', serviceClock(400)));
