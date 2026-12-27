@@ -75,9 +75,17 @@
   "excludeRouteShortNames": [
     "138"
   ],
+  "shownUnder": {
+    "138": "sacrt"
+  },
   "exceptionNotes": {
     "excludeRouteShortNames": {
       "reason": "Sacramento RT and Yolobus both run the 138 (Causeway Connection), so the map drew it twice. Sacramento's file has all its trips; Yolobus's has only some of them.",
+      "issue": "CIV-7517",
+      "date": "2026-12-26"
+    },
+    "shownUnder": {
+      "reason": "Sacramento RT and Yolobus both run the 138 (Causeway Connection), so the map drew it twice. Sacramento's file has all its trips; Yolobus's has only some of them. If Sacramento's file ends or loses a trip, the 138 comes back here by itself.",
       "issue": "CIV-7517",
       "date": "2026-12-26"
     }

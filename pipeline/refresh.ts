@@ -26,7 +26,7 @@ import { dirname, resolve } from 'path';
 import { canRebuildPmtilesAfterRefresh, clearDataRefreshHandoff, writeDataRefreshMarker, writeRefreshRunResult, type RefreshAgencyStatus } from './dataRefreshMarker.js';
 // loadEnv first so shared/config sees staging R2_PUBLIC_URL
 import './loadEnv.js';
-import { r2Put, r2Get } from './r2.js';
+import { r2Put, r2Get, r2GetArchiveBuffer } from './r2.js';
 import { buildAgencyIndex } from './agencyIndex.js';
 import { mergeNightServiceIndex, type NightServiceIndexFile, type NightServiceRouteEntry } from './nightServiceIndex.js';
 import { loadFareOverrides, manualBaseFareFor } from './fareOverrides.js';
@@ -46,6 +46,9 @@ import { keptCopyReport } from './refresh/heldFeedCopy.js';
 import { refreshAgency } from './refresh/refreshAgency.js';
 import { AGENCY_ID_NOTES_FILE, agencyIdLine, agencyIdReport } from './leftOutAgencyIds.js';
 import { slugsToHold } from './refreshSafetyStop.js';
+import { agencyTodayYmd } from '../shared/feedAvailability.js';
+import { shownOncePairs } from './shownOnce.js';
+import { settleShownOnce, shownOnceZips } from './refresh/settleShownOnce.js';
 
 const AGENCY_ID_NOTES_PATH = resolve(AGENCY_ID_NOTES_FILE);
 
@@ -126,6 +129,7 @@ async function main() {
     }
   }
   const refreshedHiddenRoutes = new Map<string, HiddenRouteRecord[]>();
+  for (const pair of shownOncePairs(index.agencies)) for (const slug of [pair.usual, pair.other]) shownOnceZips.set(slug, null);
   const tasks = targets.map(agency => async () => {
     let logBuffer = '';
     const logger = {
@@ -193,6 +197,38 @@ async function main() {
   }
   await runWithConcurrency(tasks, 5);
 
+  // CIV-7517: a route two agencies' files hold is shown once, read from the files this run leaves in place.
+  const settled = await settleShownOnce(index.agencies, new Set(targets.map(a => a.slug)), {
+    zipOf: async agency => shownOnceZips.get(agency.slug) ?? (agency.lastRawArchiveKey ? r2GetArchiveBuffer(`gtfs/archive/${agency.slug}/${agency.lastRawArchiveKey}.zip`) : null),
+    todayYmd: agency => agencyTodayYmd(agency),
+    rebuild: async (agency, zip) => {
+      if (onHold.has(agency.slug)) return false;
+      const night: NightServiceRouteEntry[] = [];
+      let log = '';
+      const result = await refreshAgency(agency, manualBaseFareFor(fareOverrides, agency.slug, agency.fare), { log: msg => { log += msg; } }, night, zip);
+      console.log(`  ${agency.slug.padEnd(12)} ... built again for a route shown once (CIV-7517): ${result.summary}${log}`);
+      if (!result.processed) return false;
+      allNightServiceRoutes.splice(0, allNightServiceRoutes.length, ...allNightServiceRoutes.filter(r => r.agencySlug !== agency.slug), ...night);
+      refreshedNightServiceAgencySlugs.add(agency.slug);
+      if (result.hiddenRoutes) refreshedHiddenRoutes.set(agency.slug, result.hiddenRoutes);
+      refreshStatuses[agency.slug] = 'processed';
+      uploads++;
+      writeJsonAtomically(indexPath, index);
+      writeAgencySource(agency);
+      return true;
+    },
+  });
+  for (const line of settled.toLookAt) console.warn(`::warning title=A route two agencies share needs a look (CIV-7517)::${line}`);
+  for (const { slug, text } of settled.neither) {
+    // Fails the run's release: a route on neither agency's map must never go out.
+    failures++;
+    refreshStatuses[slug] = 'failed';
+    console.error(`::error title=A route is missing from both agencies (CIV-7517)::${text}`);
+  }
+  if (process.env.GITHUB_STEP_SUMMARY && settled.toLookAt.length + settled.neither.length) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### Routes two agencies share that need a look\n\n${[...settled.neither.map(n => n.text), ...settled.toLookAt].map(l => `- ${l}`).join('\n')}\n`);
+  }
+
   const gateReport = buildGateReport(gateRunId('refresh'), 'refresh', gateChecked, gateOverrides, applyOverrides(gateFlags, gateOverrides));
   console.log(`\n${formatGateSummary(gateReport, writeGateReport(gateReport))}`);
   // CIV-2312: every hold, and how it turned out, in the committed log the refresh pull request carries.
@@ -211,7 +247,7 @@ async function main() {
   // blocks the PMTiles rebuild. refresh-release still requires `complete`.
   if (canRebuildPmtilesAfterRefresh(refreshResult)) {
     if (uploads > 0) bumpCacheBuild();
-    writeDataRefreshMarker('refresh', targets.map(agency => agency.slug));
+    writeDataRefreshMarker('refresh', [...targets.map(agency => agency.slug), ...settled.rebuilt]);
     console.log(`  ${uploads > 0 ? `cache build bumped (${uploads} agencies uploaded)` : 'no agency data changed'}`);
   }
   if (!canRebuildPmtilesAfterRefresh(refreshResult)) {

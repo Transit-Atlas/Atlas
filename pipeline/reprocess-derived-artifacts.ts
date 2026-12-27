@@ -56,6 +56,7 @@
 import { configNames } from './agencyIdentity.js';
 import { logGateRun } from './gateHoldLog.js';
 import { reprocessArchivePick } from './archivePick.js';
+import { hidesRoute, readRouteCopy, shownOncePairs, shownOnceVerdict } from './shownOnce.js';
 import { timetableUsed, type TimetableUsed } from './timetablesUsed.js';
 import { invalidNewerArchiveReason } from './invalidArchiveRefusal.js';
 import { archiveLister } from './archiveListingPin.js';
@@ -134,6 +135,8 @@ interface Agency extends AgencyProcessingOptions {
   lastFeedStart?: string | null;
   lastRawArchiveKey?: string | null;
   endDateWithoutRoutes?: string[];
+  /** CIV-7517: see pipeline/shownOnce.ts. */
+  shownUnder?: Record<string, string>;
   /** CIV-5516 (a): the processing-settings key these files were built with (processConfigKey, CIV-5468). */
   lastProcessConfigKey?: string | null;
   sameWeekDrop?: RecordedSameWeek | null;
@@ -439,6 +442,42 @@ async function gateProcessedRows(rows: ReportRow[], registry: Agency[]): Promise
   }
 }
 
+/**
+ * CIV-7517: a rebuild keeps each route shown once where the last refresh put it, and says so where the files it read give another
+ * answer. A new build that would leave a route under neither agency is refused, so its live files, which have it, stay.
+ */
+async function checkShownOnce(rows: ReportRow[], registry: Agency[]): Promise<void> {
+  const bySlug = new Map(registry.map(a => [a.slug, a]));
+  const built = new Map(rows.filter(r => r.status === 'processed').map(r => [r.slug, r]));
+  for (const pair of shownOncePairs(registry)) {
+    const sides = [bySlug.get(pair.usual), bySlug.get(pair.other)];
+    if (!sides[0] || !sides[1] || !sides.some(a => built.has(a!.slug))) continue;
+    const label = `route ${pair.route} (${pair.usual} and ${pair.other})`;
+    try {
+      const copies = await Promise.all(sides.map(async a => {
+        const key = built.get(a!.slug)?.sourceKey ?? `gtfs/archive/${a!.slug}/${a!.lastRawArchiveKey}.zip`;
+        const buf = key.startsWith('local:') ? readFileSync(key.slice('local:'.length)) : await r2GetArchiveBuffer(key);
+        if (!buf) throw new Error(`could not read ${key}`);
+        return readRouteCopy(buf, pair.route, agencyTodayYmd(a!));
+      }));
+      const shown = sides.filter((a, i) => !hidesRoute(a!, pair.route) && copies[i].trips.length > 0).map(a => a!.slug);
+      if (!shown.length && copies.some(c => c.trips.length > 0)) {
+        for (const row of sides.flatMap(a => (!hidesRoute(a!, pair.route) && built.has(a!.slug) ? [built.get(a!.slug)!] : []))) {
+          row.status = 'refused';
+          row.reason = `${label} would be under neither agency`;
+          rmSync(resolve(outputDir, row.slug), { recursive: true, force: true });
+          rmSync(resolve(studioVehiclesDir, studioVehiclesFileName(row.slug)), { force: true });
+        }
+      }
+      const { show, why } = shownOnceVerdict(copies[0], copies[1], sides.map(a => agencyTodayYmd(a!)).sort()[0]);
+      const wanted = show === 'both' ? [pair.usual, pair.other] : [pair[show]];
+      if (show === 'both' || wanted.join() !== shown.join()) console.warn(`::warning title=A route two agencies share needs a look (CIV-7517)::${label}: shown under ${shown.join(' and ') || 'neither'}, should be ${wanted.join(' and ')}; ${why}. The next refresh moves it.`);
+    } catch (error) {
+      console.warn(`::warning title=A route two agencies share needs a look (CIV-7517)::${label}: not checked (${error instanceof Error ? error.message : error})`);
+    }
+  }
+}
+
 async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): Promise<void> {
   // Same country-launch rule as process/refresh (#668); main() already skipped these.
   assertCountryMayWriteToR2({
@@ -565,6 +604,7 @@ async function main(): Promise<void> {
 
   // Fail closed: nothing reaches R2 until the whole batch has passed the gate.
   await gateProcessedRows(rows, index.agencies);
+  await checkShownOnce(rows, index.agencies);
   if (writeToR2) {
     const bySlug = new Map(index.agencies.map(agency => [agency.slug, agency]));
     try {

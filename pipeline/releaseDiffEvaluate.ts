@@ -241,7 +241,7 @@ export function evaluateAgency(input: AgencyGateInput, peers: GatePeer[], todayY
       : pinned
         ? flag(slug, 'expired', 'yellow', `service ended ${end}; this exact feed is pinned (expiredFeedPin)`)
         : usual
-          ? flag(slug, 'expired', 'yellow', `service ended ${end}; its usual week replaces the holiday or break week on show (CIV-6242)`)
+          ? flag(slug, 'expired', 'yellow', `service ended ${end}; its last ordinary week is shown (CIV-6242)`)
           : flag(slug, 'expired', 'red', `service ended ${end}, before today (${todayYmd})`));
   }
   const start = input.service?.start ?? null;

@@ -1,20 +1,126 @@
 /**
  * CIV-7517: where two agencies' files hold the same route with the same trips, Atlas shows it once, under the agency that runs it, or under the one
- * whose file has all the trips if both do. The 138 between Sacramento and Davis: Sacramento RT's file has all of it, Yolobus's only some.
+ * whose file has all the trips if both do. If that file has ended it goes under the other; if the trips differ or both have ended, both show it.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { historyFeedConfig } from '../historyFeedConfig';
+import { settleShownOnce } from '../refresh/settleShownOnce';
+import { hidesRoute, readRouteCopy, shownOncePairs, shownOnceVerdict, type ShownOnceAgency } from '../shownOnce';
 
-const agency = (slug: string) => JSON.parse(readFileSync(join(import.meta.dirname, `../../config/agencies/${slug}.json`), 'utf8')) as { excludeRouteShortNames?: string[]; historyKeepsExcludedRoutes?: boolean };
+const agency = (slug: string) => JSON.parse(readFileSync(join(import.meta.dirname, `../../config/agencies/${slug}.json`), 'utf8')) as ShownOnceAgency;
 
-describe('a route in two agencies\' files is shown under one of them (CIV-7517)', () => {
-  it('the 138 is left out of Yolobus and stays under Sacramento RT', () => {
-    expect(agency('yolobus').excludeRouteShortNames).toEqual(['138']);
-    expect(agency('sacrt').excludeRouteShortNames ?? []).not.toContain('138');
+/** A timetable with one line per trip: route, first stop's time, last stop. Every trip runs on weekdays, starting at stop A. */
+async function zip(end: string, trips: Array<[route: string, start: string, to?: string]>, start = '20261201'): Promise<Buffer> {
+  const z = new JSZip();
+  z.file('agency.txt', 'agency_id,agency_name,agency_url,agency_timezone\n1,Demo,http://example.com,America/Los_Angeles\n');
+  z.file('routes.txt', `route_id,agency_id,route_short_name,route_type\n${[...new Set(trips.map(t => t[0]))].map(r => `r${r},1,${r},3`).join('\n')}\n`);
+  z.file('calendar.txt', `service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date\nwk,1,1,1,1,1,0,0,${start},${end}\n`);
+  z.file('stops.txt', 'stop_id,stop_name,stop_lat,stop_lon\nA,A,38.5500,-121.4500\nB,B,38.5400,-121.7500\nC,C,38.6000,-121.6000\n');
+  z.file('trips.txt', `route_id,service_id,trip_id\n${trips.map((t, i) => `r${t[0]},wk,t${i}`).join('\n')}\n`);
+  z.file('stop_times.txt', `trip_id,arrival_time,departure_time,stop_id,stop_sequence\n${trips.flatMap((t, i) => [`t${i},${t[1]},${t[1]},A,1`, `t${i},23:00:00,23:00:00,${t[2] ?? 'B'},2`]).join('\n')}\n`);
+  return z.generateAsync({ type: 'nodebuffer' });
+}
+
+const ALL: Array<[string, string]> = [['138', '06:07:00'], ['138', '07:10:00'], ['138', '08:07:00']];
+const SOME = ALL.slice(0, 2);
+const verdict = async (usual: Buffer, other: Buffer, today: string, route = '138') => shownOnceVerdict(await readRouteCopy(usual, route, today), await readRouteCopy(other, route, today), today);
+
+interface Demo extends ShownOnceAgency { zip: Buffer }
+const pair = (usualZip: Buffer, otherZip: Buffer, hidden: { usual?: string[]; other?: string[] } = { other: ['138'] }): [Demo, Demo] => [
+  { slug: 'usual', zip: usualZip, ...(hidden.usual ? { excludeRouteShortNames: hidden.usual } : {}) },
+  { slug: 'other', zip: otherZip, shownUnder: { 138: 'usual' }, ...(hidden.other ? { excludeRouteShortNames: hidden.other } : {}) },
+];
+const settle = async (agencies: Demo[], today: string, opts: { refreshed?: string[]; fails?: string[] } = {}) => {
+  const steps: string[] = [];
+  const result = await settleShownOnce(agencies, new Set(opts.refreshed ?? agencies.map(a => a.slug)), {
+    zipOf: async a => a.zip, todayYmd: () => today,
+    rebuild: async a => { steps.push(`${a.slug} ${hidesRoute(a, '138') ? 'without' : 'with'}`); return !opts.fails?.includes(a.slug); },
   });
-  it('History has it once too, under Sacramento RT', () => {
-    expect(historyFeedConfig(agency('yolobus')).excludeRouteShortNames).toEqual(['138']);
+  return { ...result, steps, shows: agencies.filter(a => !hidesRoute(a, '138')).map(a => a.slug) };
+};
+
+describe('which agency a shared route shows under (CIV-7517)', () => {
+  it('both files current and the trips match: the usual agency, whose file may have more trips', async () => {
+    expect((await verdict(await zip('20270102', ALL), await zip('20270630', SOME), '20261228')).show).toBe('usual');
+  });
+  it('the 138 once Sacramento\'s file has ended on January 2: Yolobus only', async () => {
+    const [sac, yolo] = [await zip('20270102', ALL), await zip('20270630', SOME)];
+    expect((await verdict(sac, yolo, '20270102')).show).toBe('usual');
+    expect((await verdict(sac, yolo, '20270103')).show).toBe('other');
+  });
+  it('the hidden copy\'s file has ended: the usual agency', async () => {
+    expect((await verdict(await zip('20270630', ALL), await zip('20270102', SOME), '20270103')).show).toBe('usual');
+  });
+  it('one trip moved, sent elsewhere or missing in one file: both, and it says which', async () => {
+    const usual = await zip('20270630', ALL);
+    for (const trip of [['138', '07:15:00'], ['138', '07:10:00', 'C']] as Array<[string, string, string?]>) {
+      const v = await verdict(usual, await zip('20270630', [ALL[0], trip]), '20261228');
+      expect(v).toMatchObject({ show: 'both', why: expect.stringContaining(`${trip[1].slice(0, 5)} trip on 20261228`) });
+    }
+    expect((await verdict(await zip('20270630', [['1', '06:07:00']]), usual, '20261228')).show).toBe('both');
+  });
+  it('two buses at the same minute need two in the other file', async () => {
+    expect((await verdict(await zip('20270630', ALL), await zip('20270630', [ALL[0], ALL[0]]), '20261228')).show).toBe('both');
+  });
+  it('both files ended: both', async () => {
+    expect((await verdict(await zip('20270102', ALL), await zip('20270102', SOME), '20270201')).show).toBe('both');
+  });
+  it('no day in common yet: both', async () => {
+    expect((await verdict(await zip('20270630', ALL, '20270401'), await zip('20270302', SOME), '20261228')).show).toBe('both');
+  });
+});
+
+describe('moving a shared route after a refresh', () => {
+  it('changes nothing while the usual agency still has every trip', async () => {
+    const r = await settle(pair(await zip('20270102', ALL), await zip('20270630', SOME)), '20261228');
+    expect(r).toMatchObject({ steps: [], shows: ['usual'], toLookAt: [], neither: [] });
+  });
+  it('gives it to the other agency when the usual file ends, and back when a new one is in, always adding before removing', async () => {
+    const agencies = pair(await zip('20270102', ALL), await zip('20270630', SOME));
+    const gone = await settle(agencies, '20270104');
+    expect(gone).toMatchObject({ steps: ['other with', 'usual without'], shows: ['other'], toLookAt: [], neither: [] });
+    agencies[0].zip = await zip('20270630', ALL);
+    const back = await settle(agencies, '20270111');
+    expect(back).toMatchObject({ steps: ['usual with', 'other without'], shows: ['usual'], neither: [] });
+  });
+  it('checks the pair when only one of the two was refreshed', async () => {
+    for (const slug of ['usual', 'other']) {
+      const r = await settle(pair(await zip('20270102', ALL), await zip('20270630', SOME)), '20270104', { refreshed: [slug] });
+      expect(r.shows).toEqual(['other']);
+    }
+    expect((await settle(pair(await zip('20270102', ALL), await zip('20270630', SOME)), '20270104', { refreshed: ['ttc'] })).steps).toEqual([]);
+  });
+  it('shows both and names the route when a trip differs', async () => {
+    const r = await settle(pair(await zip('20270630', ALL), await zip('20270630', [['138', '09:00:00']])), '20261228');
+    expect(r).toMatchObject({ steps: ['other with'], shows: ['usual', 'other'], neither: [] });
+    expect(r.toLookAt).toEqual([expect.stringContaining('route 138 (usual and other): shown under usual and other')]);
+  });
+  it('a failed build leaves the route under both or where it was, never under neither', async () => {
+    const zips = [await zip('20270102', ALL), await zip('20270630', SOME)] as const;
+    expect(await settle(pair(...zips), '20270104', { fails: ['other'] })).toMatchObject({ shows: ['usual'], neither: [] });
+    expect(await settle(pair(...zips), '20270104', { fails: ['usual'] })).toMatchObject({ shows: ['usual', 'other'], neither: [] });
+  });
+  it('stops the release when the usual file lost the route and the other agency can\'t be built with it', async () => {
+    const r = await settle(pair(await zip('20270630', [['1', '06:07:00']]), await zip('20270630', SOME)), '20261228', { fails: ['other'] });
+    expect(r.neither).toEqual([{ slug: 'other', text: expect.stringContaining('under neither agency') }]);
+  });
+  it('leaves the pair as it was when a file can\'t be read, and says so', async () => {
+    const r = await settle(pair(Buffer.from('not a zip'), await zip('20270630', SOME)), '20261228');
+    expect(r).toMatchObject({ steps: [], shows: ['usual'] });
+    expect(r.toLookAt).toEqual([expect.stringContaining('not checked')]);
+  });
+  it('keeps the agency\'s other left-out routes', async () => {
+    const agencies = pair(await zip('20270102', ALL), await zip('20270630', SOME), { usual: ['9'], other: ['7', '138'] });
+    await settle(agencies, '20270104');
+    expect(agencies.map(a => a.excludeRouteShortNames)).toEqual([['9', '138'], ['7']]);
+  });
+});
+
+describe('the configs', () => {
+  it('names the 138 as a route Yolobus and Sacramento RT share, and at least one of them shows it', () => {
+    expect(shownOncePairs([agency('yolobus')])).toEqual([{ route: '138', usual: 'sacrt', other: 'yolobus' }]);
+    expect(['yolobus', 'sacrt'].filter(slug => !hidesRoute(agency(slug), '138')).length).toBeGreaterThan(0);
   });
 });
