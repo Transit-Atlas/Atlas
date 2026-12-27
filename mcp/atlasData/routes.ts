@@ -25,7 +25,7 @@ import { FIND_ROUTE_FAMILY_MAX } from '../../shared/rules/limits';
 import { nameWords } from '../../shared/agencyNameMatch';
 import { availableAgencies, findAgency, hasWholeWords, operatorNamed, parentNamed } from './catalog';
 import { listFigure, periodForAnswer, serviceClockMinutes, serviceSpan, shorterTripsOf, shownMeets, startsOrEndsPartway } from './figures';
-import { allNightService, isNightRoute, nightGradeOf, runsThroughNight } from './night';
+import { allNightService, isNightRoute, nightGradeOf, nightOnPartOfRoute, runsThroughNight } from './night';
 import { daySummaries, loaded, store, summaries } from './state';
 
 type Feature = McpFeature;
@@ -134,6 +134,7 @@ export function summarize(r: RouteRows, slug: string): RouteSummary {
     bounds: runs ? { first: runs.first ?? (runs.hours.length ? runs.hours[0] * 60 : null), last: runs.last ?? (runs.hours.length ? runs.hours[runs.hours.length - 1] * 60 + 59 : null) } : null,
 
     night: nightGradeOf(r.rows),
+    ...(nightOnPartOfRoute(r.rows) ? { nightPartOfRoute: true as const } : {}),
     ...(readsFullRouteFirst(slug, r.rows.map(row => String(row.routeId))) ? hourOnlyFullFirsts(r, runs) : {}),
     ...laterDirectionFirsts(r, runs),
     rowFirsts: rowFirstsOf(r, runs),

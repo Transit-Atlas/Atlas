@@ -104,6 +104,26 @@ function stretchDay(rows: RouteRows['rows'], dirId: string | number): ReturnType
 const timesIn = (line: string, from: number): number[] => (line.match(/\d{1,2}(?::\d{2})? [AP]M/g) ?? [])
   .flatMap(t => { const m = serviceClockMinutes(t); return m == null ? [] : [m < from ? m + MINUTES_PER_DAY : m]; });
 
+/** The day a direction's lines are read on: its shared stretch's own where its branches share one, else the direction's. */
+function lineDay(d: CardLinesDirection & { dirId: string | number }, rows: RouteRows['rows']) {
+  const shared = d.lines.length > 1 && isSharedStretchLabel(d.lines[0].label);
+  return { shared, day: shared ? stretchDay(rows, d.dirId) : directionDay(rows, d.dirId) };
+}
+
+/**
+ * CIV-7468: when service runs in a part of the day, over the directions the card shows then: the earliest and latest start, and the earliest
+ * and latest end, each the part's own end where a direction runs past it. Null where every direction runs the whole part, or where a
+ * direction's day isn't known.
+ */
+export function serviceEndsIn(r: Pick<RouteRows, 'rows'>, period: PeriodKey): { start: [number, number]; end: [number, number] } | null {
+  const part = PERIOD_MINUTES[period], days = cardDirectionsFor(r, period).map(d => lineDay(d, r.rows).day);
+  if (!days.length || days.some(d => d == null)) return null;
+  const starts = days.map(d => (d!.first > part.start && d!.first < part.end ? d!.first : part.start));
+  const ends = days.map(d => (d!.last > part.start && d!.last < part.end ? d!.last : part.end));
+  if (starts.every(t => t === part.start) && ends.every(t => t === part.end)) return null;
+  return { start: [Math.min(...starts), Math.max(...starts)], end: [Math.min(...ends), Math.max(...ends)] };
+}
+
 /**
  * CIV-5967 (Ryan: "The MCP could reply with Starts at X Then every X minutes from X to X"): a part of the day as one line, from
  * the card's own lines and times. Directions that run alike are said once; otherwise each is named. A direction whose branches share
@@ -114,8 +134,7 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
   const stops = new Map<string | number, string>();
   const part = PERIOD_MINUTES[period];
   const parts = dirs.flatMap(d => {
-    const shared = d.lines.length > 1 && isSharedStretchLabel(d.lines[0].label);
-    const day = shared ? stretchDay(rows, d.dirId) : directionDay(rows, d.dirId);
+    const { shared, day } = lineDay(d, rows);
     // Where the direction's day starts or ends inside this part, the line runs from or to that trip, not the part's own end. A
     // branch's own line keeps the part's ends: the direction's first trip may be another branch's.
     const whole = shared || d.lines.length === 1;

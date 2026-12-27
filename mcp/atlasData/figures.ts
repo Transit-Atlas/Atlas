@@ -12,9 +12,9 @@ import { boardingFirst, boardingLast } from '../../shared/routeReadingFields';
 import { headwayEvery, headwayScheduleLine } from '../../shared/headwayText';
 import { frequencyShown } from '../../shared/frequencyDisplay';
 import type { ShapeProperties } from '../../shared/cardTypes';
-import { MINUTES_PER_DAY, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
+import { MINUTES_PER_DAY, NIGHT_MIDPOINT_MIN, PERIOD_MINUTES, TIME_PERIODS, isHourInPeriod } from '../../shared/rules/periods';
 import type { RouteRows } from './routes';
-import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, type CardDirectionContext } from './cardLines';
+import { cardLeavesOutStretchBuses, cardLinesFor, cardPeriodFor, serviceEndsIn, type CardDirectionContext } from './cardLines';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { nextMorningStarts, serviceClock, serviceClockMinutes } from './serviceSpan';
 
@@ -31,15 +31,22 @@ export const NO_TRIPS_IN_HOUR = 'no trips';
 export function nightAndMorningTrips(rows: ReadonlyArray<{ departuresByHour?: Record<string, number> | null }>, period: PeriodKey, lastBoarding: number | undefined) {
   const only = (keep: (h: number) => boolean) => rows.map(row => ({ departuresByHour: Object.fromEntries(Object.entries(row.departuresByHour ?? {}).filter(([h]) => keep(+h))) }));
   // Atlas-Internal#2107: the 11 PM hour is the night's own (Roam 3's Late read "4 morning trips"), so morning ends where the day's first period starts.
-  const isMorning = (h: number) => h < TIME_PERIODS[0].startHour;
-  const night = departuresInPeriodClockHours(only(h => h >= 24), period, lastBoarding);
-  const morning = departuresInPeriodClockHours(only(isMorning), period, lastBoarding);
+  // CIV-7336: an hour kept as the next day's (28 for 4 AM) is the morning's too where the night's last trip left before the middle of the night.
+  const nextDay = (h: number) => h >= 24 && h * 60 >= NIGHT_MIDPOINT_MIN && lastBoarding != null && lastBoarding < NIGHT_MIDPOINT_MIN;
+  const isMorning = (h: number) => h < TIME_PERIODS[0].startHour || nextDay(h);
+  const night = departuresInPeriodClockHours(only(h => h >= 24 && !nextDay(h)), period, lastBoarding);
+  const morning = departuresInPeriodClockHours(only(h => isMorning(h) && !nextDay(h)), period, lastBoarding) + departuresInPeriodClockHours(only(nextDay), period);
   // Round 4 P5: a period with only the next morning's first trips (TTC 510 Overnight: 6 in the 5 AM hour, after the night's last
   // boarding at 1:18 AM) says so too, so "some trips" doesn't read as night service.
   if (!morning || lastBoarding == null || (!night && period !== 'overnight')) return null;
-  const hours = [...new Set(rows.flatMap(row => Object.entries(row.departuresByHour ?? {}).filter(([h, n]) => isMorning(+h) && isHourInPeriod(+h, period) && n > 0).map(([h]) => +h)))].sort((a, b) => a - b);
+  const hours = [...new Set(rows.flatMap(row => Object.entries(row.departuresByHour ?? {}).filter(([h, n]) => isMorning(+h) && isHourInPeriod(+h, period) && n > 0).map(([h]) => +h % 24)))].sort((a, b) => a - b);
   return { night, morning, firstHour: hours[0], morningHours: `${hours.length > 1 ? 'from' : 'in'} the ${clockTime(hours[0] * 60)} hour` };
 }
+
+/** How a period's meaning starts where its only trips are the next morning's first (Round 4 P5). */
+const MORNING_ONLY = 'None run through the night';
+/** CIV-7336: that case, read back from the figure, so night_service lists such a route by route_frequency's own test. */
+export const onlyMorningTrips = (f: Pick<PeriodFigure, 'waitMinutes' | 'meaning'>): boolean => f.waitMinutes == null && f.meaning?.startsWith(MORNING_ONLY) === true;
 
 /**
  * One period's figure as the map shows it. `waitMinutes` is the number the map colours and filters the route by: the
@@ -181,8 +188,9 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // (TTC 504 weekday: 4:03 AM) "in the 5 AM hour" read as a contradiction; with earlierFirst the hour is left out.
   const morningHours = earlierFirst ? '' : `, ${split?.morningHours ?? ''}`;
   const splitMeaning = !split ? null
-    : split.night ? `Of these ${split.night + split.morning}, ${split.night} are the night's last, with the last trip leaving at ${serviceClock(lastBoarding!)}, and ${split.morning} are morning trips${morningHours}${firstOfMorning}`
-    : `None run through the night: the last trip leaves at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
+    : split.night ? `Of these ${split.night + split.morning}, ${split.night} ${split.night === 1 ? 'is' : 'are'} the night's last, with the last trip leaving at ${serviceClock(lastBoarding!)}, and ${split.morning === 1 ? '1 is a morning trip' : `${split.morning} are morning trips`}${morningHours}${firstOfMorning}`
+    // A last trip at 2 AM or later is a bus of the night, so the morning's aren't the only ones (TCAT 17: 2:30 AM, which no hour counts).
+    : `${lastBoarding! < PERIOD_MINUTES.overnight.start ? `${MORNING_ONLY}: the` : 'The'} last trip leaves at ${serviceClock(lastBoarding!)}, and ${morningTrips(split.morning)}${morningHours}${firstOfMorning}`;
   // CIV-6878: a wait faster than everything shown because the card's lines leave out buses on the shared stretch says so, in place of
   // the warning that no cause is known.
   const everyBus = !edge && (waitBelowShown(shown, waitMinutes) || sameGradeBelowShown(shown, waitMinutes)) && cardLeavesOutStretchBuses(r, period, waitMinutes, context)
@@ -360,13 +368,27 @@ export function scheduleWithEveryEnd(schedule: string | null, period: PeriodKey)
 }
 
 /**
- * CIV-5687: a list row's figure. Where service starts or ends inside the period, shown's time can be one direction's (TTC Line 1
+ * CIV-5687: a list row's figure, with its schedule line wherever scheduleInPeriod's whole part of the day would be wrong. Where service starts or ends inside the period, shown's time can be one direction's (TTC Line 1
  * Saturday Late: until 1:43 AM, while the other way runs to 1:51 AM), so the row's schedule gives every end.
  */
 export function listFigure(r: RouteRows, period: PeriodKey): PeriodFigure {
   const f = periodFigure(r, period);
-  const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period).schedule, period) : null;
+  const schedule = /^every \d+ min(?: from | until )/.test(f.shown) ? scheduleWithEveryEnd(cardPeriodFor(r, period).schedule, period)
+    : /^every /.test(f.shown) && !/ [AP]M/.test(f.shown) ? scheduleToItsEnds(f.shown, serviceEndsIn(r, period)) : null;
   return schedule ? { ...f, schedule } : f;
+}
+
+/**
+ * CIV-7468: a list's words with no clock time of their own, from the first trip and to the last where service starts or ends inside the
+ * part of the day: Montréal's 361 on Saturday night read "Every 30 min from 2 AM to 6 AM", and its last buses leave at 4:29 and 4:52.
+ * The directions' own times, as route_frequency gives them; null where they fill the part of the day.
+ */
+export function scheduleToItsEnds(shown: string, ends: ReturnType<typeof serviceEndsIn>): string | null {
+  if (!ends) return null;
+  const said = ([low, high]: readonly [number, number]) => (clockTime(low) === clockTime(high) ? clockTime(low) : timeRange(low, high));
+  const from = said(ends.start), to = said(ends.end);
+  const line = headwayScheduleLine(shown, from, to);
+  return clockTime(ends.end[0]) === clockTime(ends.end[1]) ? line : line.replace(` to ${to}`, ` until ${to}`);
 }
 
 /** A wait longer than every figure shown, where the shown text says service starts or stops in the period: the wait to the period's edge counted (settled rule 3). */
