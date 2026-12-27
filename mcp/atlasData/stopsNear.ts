@@ -22,6 +22,7 @@ import { withoutOwnStationRecords } from '../../shared/ownStationRecords';
 import { withoutUndrawnTwins } from '../../shared/undrawnStopTwins';
 import { availableAgencies, caseExactOwnNameWinner, escapeRegExp, excludedCatalog, findAgency, publicAgencies, searchAliases } from './catalog';
 import { isNightRoute, runsThroughNight } from './night';
+import { type NoServiceDay, noServiceThatDay } from './noServiceDay';
 import { allNightServiceOf, findRoute, routeAskedFor, routeIdNames, routeList, routeWithRows, type SpanOf } from './routes';
 import { store } from './state';
 import { cardRows } from './cardRows';
@@ -215,6 +216,9 @@ export function stopSites<S extends { lat: number; lon: number }>(stops: readonl
 const weekdayServiceOf = async (agency: CatalogAgency, w: Awaited<ReturnType<typeof routeList>>[number], spanOf: SpanOf) =>
   runsThroughNight(w.night) ? allNightServiceOf(agency, w) : spanOf(w);
 
+/** CIV-7293: the words for a route with no hours that day: that it has no service then, where the schedule shows it. */
+const noHoursText = (none: NoServiceDay | null, day: DayType): string => (none ? MCP_ANSWER_NOTES.nearNoServiceThatDay(day, none.never ? null : none.date) : MCP_ANSWER_NOTES.nearNoHours(day));
+
 export async function routesNear(agency: CatalogAgency, place: string, metres: number, spanOf: SpanOf, day: DayType = 'Weekday') {
   const onDay = new Map((await routeList(agency, day)).map(r => [r.name, r]));
   const { stops, seeds, corner, overlap, ...found } = await placeStops(agency, place);
@@ -235,13 +239,14 @@ export async function routesNear(agency: CatalogAgency, place: string, metres: n
     }
   }
   const info = new Map([...routeNames.values()].map(v => [v.name, v]));
+  const routeIdsOf = (name: string) => [...routeNames].filter(([, v]) => v.name === name).map(([id]) => id);
   // CIV-5866: every route found is listed (there is no limit here), and the total with the shown count says so, so
   // an answer can relay completeness instead of leaving it to be guessed from the list's length.
   const routes = (await Promise.all([...byRoute.entries()].map(async ([name, at]) => {
     const w = onDay.get(name);
     const closest = [...at.entries()].sort((x, y) => x[1] - y[1]);
     // Atlas-Internal#2120: a route in the day's list with no trips on it (Roam X on weekdays) has no span to give.
-    const hours = (w ? await weekdayServiceOf(agency, w, spanOf) : null) ?? MCP_ANSWER_NOTES.nearNoHours(day);
+    const hours = (w ? await weekdayServiceOf(agency, w, spanOf) : null) ?? noHoursText(w ? null : await noServiceThatDay(agency, routeIdsOf(name), day), day);
     const dayService = day === 'Weekday' ? { weekdayService: hours } : { service: hours };
     return { route: name, name: info.get(name)?.longName ?? null, mode: info.get(name)?.mode ?? null, metresAway: closest[0][1], closestStop: closest[0][0], stops: cutList(closest, 4, x => x[1]).rows.map(([n]) => n), ...dayService, ...(w && isNightRoute(w) ? { nightRoute: true } : {}) };
   }))).sort((a, b) => compareRouteNumber(a.route, b.route, a.name, b.name));
