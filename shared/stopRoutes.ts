@@ -628,6 +628,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       dirKey: `${slug}::${p.routeId}::${dirId}`,
       patterns: 1,
       served: 1,
+      listed: 1,
     });
   }
   stampSharedEdges(routeMap, directionFeaturesByKey, headsignsAtStop, period);
