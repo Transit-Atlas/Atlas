@@ -49,11 +49,9 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   const edgesAt = (place: string) => { const dep = (list: readonly OriginTrip[]) => list.flatMap(t => t.at.get(place)?.dep ?? []), own = dep(all), open = dep(openingAt(place)); return { first: Math.min(...(open.length ? open : own)), last: Math.max(...own) }; };
   const main = mainStart(all);
   if (main == null) {
-    const starts = [...new Set(all.map(t => t.from))].flatMap(place => {
-      const name = nameOf(place), { first, last } = edgesAt(place);
-      return name ? [{ from: name, first: serviceClock(first), last: serviceClock(last) }] : [];
-    });
-    return withTimes({ ...span, from: null, origins: starts.map(s => s.from), originTimes: starts }, serviceClock(leaves(earliest(opening))), serviceClock(leaves(latest(all))), span);
+    const starts = [...new Set(all.map(t => t.from))].flatMap(place => { const name = nameOf(place); return name ? [{ from: name, ...edgesAt(place) }] : []; });
+    const first = Math.min(leaves(earliest(opening)), ...starts.map(s => s.first));
+    return withTimes({ ...pastShorter(span, first), from: null, origins: starts.map(s => s.from), originTimes: starts.map(s => ({ ...s, first: serviceClock(s.first), last: serviceClock(s.last) })) }, serviceClock(first), serviceClock(leaves(latest(all))), span);
   }
   const ends = [earliest(opening).from, latest(all).from];
   const stop = ends[0] === ends[1] ? ends[0] : main, name = nameOf(stop);
@@ -68,9 +66,14 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   const sentence = (trip: OriginTrip, words: (stop: string, time: string) => string) => { const at = nameOf(trip.from); return at ? words(at, serviceClock(leaves(trip))) : null; };
   const before = span.first != null && earlier.length ? sentence(earliest(earlier), MCP_ANSWER_NOTES.earlierElsewhere) : null;
   const after = span.last != null && later.length ? sentence(latest(later), MCP_ANSWER_NOTES.laterElsewhere) : null;
-  const { origins: _origins, shorterTripsFirst, ...kept } = span, shorter = shorterTripsFirst?.filter(t => (serviceClockMinutes(t.leaves) ?? 0) < Math.round(first));
-  const rest = { ...kept, ...(shorter?.length ? { shorterTripsFirst: shorter } : {}) };
+  const { origins: _origins, ...rest } = pastShorter(span, first);
   return withTimes({ ...rest, from: name, ...(before ? { earlierElsewhere: before } : {}), ...(after ? { laterElsewhere: after } : {}) }, serviceClock(first), serviceClock(last), span);
+}
+
+/** A shorter trip is one before the first given, never that first itself. */
+function pastShorter({ shorterTripsFirst, ...span }: DirectionSpan, first: number): DirectionSpan {
+  const shorter = shorterTripsFirst?.filter(t => (serviceClockMinutes(t.leaves) ?? 0) < Math.floor(first));
+  return shorter?.length ? { ...span, shorterTripsFirst: shorter } : span;
 }
 
 /** The new times, none where none was given (TransLink N24's last on Saturday); what was said of the old first or last trip goes where that time moved. */

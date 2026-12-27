@@ -128,6 +128,12 @@ describe('first and last timed at the main first stop', () => {
     expect(span.originTimes).toEqual([['A', 420, 420], ['B', 430, 460], ['C', 440, 480]].map(([p, f, l]) => ({ from: `Stop ${p}`, first: serviceClock(Number(f)), last: serviceClock(Number(l)) })));
   });
 
+  it('and the direction starts at the earliest of them, which is no longer listed as a shorter trip before it (SEPTA 55)', async () => {
+    const span = await answer([run('A', 460), run('B', 420), run('C', 480)], [], { first: serviceClock(460), shorterTripsFirst: [{ leaves: serviceClock(420), stops: 3 }] }, 460);
+    expect(span).toMatchObject({ first: serviceClock(420), from: null });
+    expect(span.shorterTripsFirst).toBeUndefined();
+  });
+
   it('an arrival, or a stop nobody can board at, is no departure (Broome 53)', async () => {
     expect((await answer([...usual, [['C', 600], ['D', 610]]], [3, 0])).last).toBe(serviceClock(540));
   });
