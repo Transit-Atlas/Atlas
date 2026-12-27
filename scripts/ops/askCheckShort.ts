@@ -7,7 +7,7 @@
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, normalize } from 'node:path';
 import ts from 'typescript';
@@ -297,13 +297,14 @@ function clashNotRebuilt(tree: string, clashed: readonly string[], main: string,
 }
 
 const COPY = 'ask-rebuild-';
-/** A run that was stopped part-way leaves its copy behind. One over an hour old is no one's any more. */
+/** A run that was stopped part-way leaves its copy behind. One in the temp folder over an hour old is no one's any more, unless it is locked. */
 function dropOldCopies(): void {
+  const temp = realpathSync(tmpdir());
   for (const l of git('worktree', 'list', '--porcelain').split('\n')) {
     const at = l.startsWith('worktree ') ? l.slice(9) : '';
-    if (!basename(dirname(at)).startsWith(COPY) || !existsSync(at) || Date.now() - statSync(at).mtimeMs < 3_600_000) continue;
-    spawnSync('git', ['worktree', 'remove', '--force', at]);
-    rmSync(dirname(at), { recursive: true, force: true });
+    if (dirname(dirname(at)) !== temp || !basename(dirname(at)).startsWith(COPY) || !existsSync(at) || Date.now() - statSync(at).mtimeMs < 3_600_000) continue;
+    // Git refuses a locked one: then nothing is deleted.
+    if (spawnSync('git', ['worktree', 'remove', '--force', at]).status === 0) rmSync(dirname(at), { recursive: true, force: true });
   }
 }
 

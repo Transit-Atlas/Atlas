@@ -320,17 +320,18 @@ describe('the two records', { timeout: 120_000 }, () => {
       both({ 'scripts/ops/regenerate-generated.sh': `[ "$1" = --list ] && { echo docs/list.md; exit 0; }\n${body}\n`, 'src/card.tsx': card('Some buses run') }, 'CIV-1: script'); git('switch', '-q', 'main');
       expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining("docs/list.md isn't what its script builds") });
     });
-    it('clears away a copy that a stopped run left behind, and not one still in use', () => {
+    it('clears away a copy that a stopped run left behind, and no other worktree', () => {
       settle('m\nn\nz\n');
-      const left = (name: string, age: number) => {
-        const at = join(mkdtempSync(join(tmpdir(), 'ask-rebuild-')), name);
+      const left = (name: string, age: number, where = tmpdir()) => {
+        const at = join(mkdtempSync(join(where, 'ask-rebuild-')), name);
         git('worktree', 'add', '-q', '--detach', at, 'main'); utimesSync(at, Date.now() / 1000 - age, Date.now() / 1000 - age); return at;
       };
-      const old = left('old', 7200), inUse = left('used', 60);
+      const old = left('old', 7200), inUse = left('used', 60), elsewhere = left('elsewhere', 7200, dir), locked = left('locked', 7200);
+      git('worktree', 'lock', locked);
       expect(ask('--diff').status).toBe(0);
       expect(git('worktree', 'list')).not.toContain('/old ');
-      expect([existsSync(old), existsSync(inUse)]).toEqual([false, true]);
-      rmSync(join(inUse, '..'), { recursive: true, force: true });
+      expect([old, inUse, elsewhere, locked].map(at => existsSync(at))).toEqual([false, true, true, true]);
+      for (const at of [inUse, locked]) rmSync(join(at, '..'), { recursive: true, force: true });
     });
     it("doesn't let a branch add its own file to the list", () => {
       write('scripts/ops/regenerate-generated.sh', '[ "$1" = --list ] && { echo docs/list.md; echo src/clash.tsx; exit 0; }\n'); git('add', '.'); git('commit', '-qm', 'CIV-1: script');
