@@ -59,8 +59,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
-          # CIV-5463: read-only keys, to list the recorder's newest snapshots (never written).
+          # CIV-5463: read-only keys, to list the recorder's newest snapshots (never written). CIV-7544: and to read a quiet feed's timetable.
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ARCHIVE_BUCKET_NAME: ${{ secrets.R2_ARCHIVE_BUCKET_NAME }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
           WORKER_ROUTES_FILE: ${{ runner.temp }}/worker-routes.json

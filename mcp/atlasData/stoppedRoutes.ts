@@ -10,6 +10,7 @@ import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { agencyTodayIso } from '../nowClock';
 import { routeName } from '../routeName';
 import { availableAgencies } from './catalog';
+import { holdsName } from './ranking';
 import { findRoute, routeAskedByOwnName, routesHoldingWords, type RouteRows } from './routes';
 import { store } from './state';
 
@@ -53,13 +54,13 @@ export async function stoppedRouteMatches(agency: CatalogAgency, route: string):
     .map(r => ({ route: r.shortName || r.name, name: routeName(agency, r.shortName || r.name, r.longName), mode: r.mode, status: stoppedRouteText(r.backOn) }));
 }
 
-/** Every agency with a stopped route of exactly this number or name, for a route asked with no agency. */
-export async function agenciesWithStoppedRoute(route: string): Promise<Array<{ agency: string; region: string | null } & Omit<StoppedMatch, 'route' | 'mode'>>> {
+/** Every agency with a stopped route of exactly this number or name, or with one of `names` in its own (CIV-7392), for a route asked with no agency. */
+export async function agenciesWithStoppedRoute(route: string, names: readonly string[] = []): Promise<Array<{ agency: string; region: string | null } & Omit<StoppedMatch, 'route' | 'mode'>>> {
   const q = route.trim().toLowerCase();
   const slugs = q ? await store.agenciesWithStopped?.() : null;
   if (!slugs) return [];
   const rows = await Promise.all((await availableAgencies()).filter(a => slugs.has(a.slug)).map(async a => (await stoppedNow(a))
-    .filter(r => [r.shortName, r.longName ?? ''].some(n => n.toLowerCase() === q))
+    .filter(r => [r.shortName, r.longName ?? ''].some(n => n.toLowerCase() === q) || names.some(n => holdsName(`${r.shortName} ${r.longName ?? ''}`, n)))
     .map(r => ({ agency: a.name, region: a.region ?? null, name: routeName(a, r.shortName || r.name, r.longName), status: stoppedRouteText(r.backOn) }))));
   return rows.flat();
 }
