@@ -70,8 +70,10 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     boarded: (dirId, stop, last) => { const known = boarded.get(key(dirId, stop, last)); return known === undefined ? { last, stop } : known; },
     later: (dirId, stop, after) => {
       const here = stop == null ? undefined : boardedAt.get(stop);
-      const { buses: rest, allNight } = busesAfter(here ? trips.filter(t => t.direction === Number(dirId) && !here.has(t.trip)) : [], after);
-      if (!rest.length || allNight) return null;
+      if (!here) return null;
+      const way = trips.filter(t => t.direction === Number(dirId)), { buses: rest } = busesAfter(way.filter(t => !here.has(t.trip)), after);
+      // Read from every bus that way: NYC's Bx24 runs all night, and its 4:55 AM from other stops was given as the last, with one from here at 5:36.
+      if (!rest.length || busesAfter(way, after).allNight) return null;
       return { towards: [...new Set(rest.map(t => named(t.toward ?? '')).filter(Boolean))], last: Math.max(...rest.map(t => t.at)) };
     },
     say: ways => MCP_ANSWER_NOTES.laterFromOtherStops(vehicles, ways),

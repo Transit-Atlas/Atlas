@@ -105,6 +105,12 @@ describe('the last bus people can board, and the later ones from other stops', (
   it('names no last bus from other stops where they run on past 6 AM (Bx24 read "the last leaves at 4:55 AM")', async () => {
     expect(await lateLine([['Far End', last - 30, last], ...[1, 2, 3, 4, 5].map(n => ['Garage', last + n * 60 - 1440, null] as [string, number, null])])).not.toContain('Other buses');
   });
+  it('nor where the night\'s buses from other stops lead into morning ones from here (Bx24: 4:55 AM, then 5:36 from the stop itself)', async () => {
+    const night = [1, 2, 3].map(n => ['Garage', last + n * 60 - 1440, null] as [string, number, null]);
+    const morning = [4, 5].map(n => ['Far End', last + n * 60 - 1440, last + n * 60 - 1435] as [string, number, number]);
+    expect(await lateLine([['Far End', last - 30, last], ...night])).toContain('the last leaves at 4:30 AM');
+    expect(await lateLine([['Far End', last - 30, last], ...night, ...morning])).not.toContain('Other buses');
+  });
   it('a trip that only lets people off at the stop is one of the later buses', async () => {
     expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 5, last + 20, undefined, { dropOnly: true }]])).toMatch(/toward Garage; the last leaves at 1:35 AM\.$/);
   });
