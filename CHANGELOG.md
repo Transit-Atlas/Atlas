@@ -9,6 +9,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A direction that read only “Irregular” beside one with a frequency now gives its own**: NJ Transit 133 southbound on weekday afternoons read no number.
 - **Route cards list a direction whose buses set off but never pass the stop the card counts at**: MBTA 9 to City Point had no line on weekday mornings with 20 buses. Buses that all end early are named for their own last stop.
 - **Route cards open faster on busy routes**: a card read the whole day for its chart up front, and now does it when you first point at an hour.
+- **A stop card no longer says a line slows down when its own buses there don’t**: it took the time and the wait from the whole route, so it now gives that line’s trips and hours (LA Metro 81 on Saturday middays).
+- **Atlas Studio no longer gives a longest wait shorter than the real one on some routes**: Waukesha 9 said 41 min on weekday afternoons where one wait is 61, because some of its buses weren't counted.
+- **At Pearson Terminal 1 on weekdays, the TTC's 52 shows how often it leaves for Lawrence Station**: it read “Irregular” because the TTC's file cuts each trip in two at Terminal 3.
+- **The TTC's 54 at Rouge Hill GO shows its real late-night wait**: the TTC's file cuts those trips in two there, so each bus counted twice.
 - **Atlas Studio gives the longest wait at the stop you ask about**: it said Atlas had none, or gave another stop's, for questions such as Fresno 41 at Chestnut and Dwight on a weekday afternoon (33 min).
 - **Atlas Studio no longer answers for another route when the one asked about has no figures that day**: Galveston's 1 on a Saturday got the figures of the 1-3-4-2, a separate route.
 - **Atlas Studio says when a route has no service on a day**: asked whether Valley Transit's 11 runs on Saturdays, it said it couldn't tell, though the timetable has no Saturday trip. Where only the date Atlas reads has none, it says other Saturdays do.

@@ -5,6 +5,7 @@ import { rowOwnTreatment, rowRuleWords, rowTrips } from './rowTrips';
 import { PERIOD_MINUTES, type PeriodKey } from './config';
 import { MINUTES_PER_DAY } from './rules/periods';
 import { edgeHasTimes } from './periodEdge';
+import type { StopOffPace } from './stopEdges';
 
 /** CIV-5414: the stop card's from / until words for a row at a stop (split from stopRoutes.ts, output unchanged). */
 
@@ -193,4 +194,9 @@ export function lastStopEdgeText(p: ShapeProperties, period: TimePeriod): string
   if (rowRuleWords(card) != null) return card.partPeriod === periodEdgeText(edge) ? card.partPeriod : undefined;
   const own = rowOwnTreatment(p, period);
   return own?.t === 'tail' ? periodEdgeText(own) : undefined;
+}
+
+/** CIV-7588: whether a line's words are a slowdown the stop's own buses don't run (StopEdgesByPeriod.offPace), its named long wait aside. */
+export function isOffPace(offPace: readonly StopOffPace[] | undefined, words: string | undefined): boolean {
+  return words != null && (offPace?.some(o => words.startsWith(periodEdgeText({ until: o.until, every: o.every, then: o.then }))) ?? false);
 }

@@ -8,24 +8,35 @@
  *   npm run ask-check -- CIV-123 [branch] --diff     a second, short review of only what changed since the full one passed (CIV-7314)
  *   npm run ask-check -- CIV-123 [branch] --status   what the record still lacks
  *   npm run ask-check -- --carry CIV-123 <branch>    moves the record to the branch's new commit, when its own lines didn't change
+ *   npm run ask-check -- CIV-123 --reread            reads a saved record's quotes again, keeping every answer (CIV-7687)
  *
  * Start it when the branch is ready to be looked at, and give the reviewer the brief it names, as it is.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, sourceText, stillOpen } from './askCheck';
+import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, rereadRecord, sourceText, stillOpen } from './askCheck';
 import { branchChange, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir } from './askCheckGit';
 import { readItem, openStates } from './askCheckLinear';
 import { changeSince, checkProblems, firstProblems, newShort, readShort, shortBrief, shortComment, shortFile, shortFindings, shortHasAnswers } from './askCheckShort';
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const [item, given] = args;
-if (!/^CIV-\d+$/.test(item ?? '')) { console.error('Usage: npm run ask-check -- CIV-123 [branch | --merged] [--status | --carry | --diff | --replace]'); process.exit(2); }
+if (!/^CIV-\d+$/.test(item ?? '')) { console.error('Usage: npm run ask-check -- CIV-123 [branch | --merged] [--status | --carry | --diff | --replace | --reread]'); process.exit(2); }
 const status = process.argv.includes('--status');
 const carry = process.argv.includes('--carry');
 const saved = status || carry ? readRecord(item) : null;
 const merged = process.argv.includes('--merged') || (!given && saved?.patch === MERGED);
 const branch = merged ? 'main' : given ?? execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+
+if (process.argv.includes('--reread')) {
+  const old = readRecord(item);
+  if (!old) { console.log(`${item} has no check record: run npm run ask-check -- ${item}`); process.exit(1); }
+  const again = rereadRecord(old), file = recordFile(item);
+  writeFileSync(file, `${JSON.stringify(again, null, 2)}\n`);
+  writeFileSync(file.replace(/\.json$/, '.md'), briefOf(again, file, (again.source.match(/!\[|<linear-image/g) ?? []).length));
+  console.log(`${item}: ${again.quotes.length} to judge, ${again.notTaken!.filter(q => q.his === null).length} for the reviewer to decide, ${again.notTaken!.filter(q => q.his === false).length} not his. Answers kept.`);
+  process.exit(0);
+}
 
 if (carry) {
   const moved = saved ? carriedRecord(saved, branch, new Date().toISOString()) : { refused: 'it has no check record' };
