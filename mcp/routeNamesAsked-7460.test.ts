@@ -136,7 +136,7 @@ describe('a route asked by a name with a number in it (CIV-7460)', () => {
     for (const asked of ['A-train', 'the A-train']) expect(await agencies(asked), asked).toEqual(['dcta', 'nyc']);
     expect(await agencies("the 'A'")).toEqual(await agencies('A'));
     expect(await agencies('la ligne rouge')).toEqual(['rimouski']);
-    for (const asked of ['bus 66', '#66', 'number 66 bus', 'the 66 bus']) {
+    for (const asked of ['bus 66', '#66', 'number 66 bus', 'the 66 bus', '66-bus', 'subway 66', 'bus number 66', 'bus route 66', 'route number 66']) {
       const r = await ask(asked);
       expect(r.running.map(x => x.agency), asked).toEqual(['ttc']);
       expect(r.result, asked).toBe('One agency in Atlas runs a weekday route named "66".');

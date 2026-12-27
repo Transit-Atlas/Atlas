@@ -196,7 +196,7 @@ type RunningRoute = { agency: string; region: string | null; route?: string; rou
  */
 export async function agenciesRunningRoute(asked: string): Promise<RouteAsked> {
   // Quotes around a letter and a hyphen before a vehicle word are only how it's written: "the 'L'", "L-train".
-  const route = asked.trim().replace(/["\u201c\u201d]|(?<=^|\s)['\u2018]|['\u2019](?=\s|$)/g, '').replace(/^((?:the\s+)?[a-z]{1,2})-(train|line|bus)$/i, '$1 $2').replace(/^la\s+(?=ligne\s)/i, '');
+  const route = asked.trim().replace(/["\u201c\u201d]|(?<=^|\s)['\u2018]|['\u2019](?=\s|$)/g, '').replace(/-(?=(?:train|line|bus|streetcar|subway)$)/i, ' ').replace(/^la\s+(?=ligne\s)/i, '');
   if (route.length > ROUTE_ASKED_LONGEST) return { running: [], name: asked, asked: [] };
   const found = await namedOrNumbered(route), full = route.replace(/^the\s+/i, '');
   if (found.running.length !== 1 || found.numbered || found.running[0].routes) return found;
@@ -215,7 +215,7 @@ async function namedOrNumbered(route: string): Promise<RouteAsked> {
   }
   if (!names) {
     // "The L" and "the 29 bus" are the L and the 29.
-    const bare = withoutVehicle(route.trim().replace(/^the\s+/i, '')).replace(/^(?:(?:bus|train|streetcar|tram|number|no\.?)\s+|#\s*)(?=\d)/i, ''), asked = await runningRoute(route, null), only = asked.running.length > 0 || bare === route.trim();
+    const bare = withoutVehicle(route.trim().replace(/^the\s+/i, '')).replace(/^(?:(?:bus route|bus|train|streetcar|tram|subway|route(?=\s+(?:number|no\.?\s|#)))\s+)?(?:(?:number|no\.?)\s+|#\s*)?(?=\d)/i, ''), asked = await runningRoute(route, null), only = asked.running.length > 0 || bare === route.trim();
     const { running } = only ? asked : await runningRoute(bare, null);
     if (running.length || !/\d/.test(route) || !saysMoreThanNumber(route)) return { running, name: null, asked: [], ...(only || !running.length ? {} : { number: bare }) };
     const full = withoutVehicle(route.trim().replace(/^the\s+/i, '')), noLine = full.replace(/^(?:line|ligne)\s+/i, '');
