@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1285 config exceptions across 412 agencies (281 with reason, link and date); 163 in code.
+1284 config exceptions across 412 agencies (280 with reason, link and date); 163 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Same-number routes told apart | `sameNameRoutes` | 11 | 47 | 2 | 2 | 2 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
-| Split trips joined | `joinSplitTripRoutes` | 2 | 7 | 7 | 7 | 7 |
+| Split trips joined | `joinSplitTripRoutes` | 2 | 6 | 6 | 6 | 6 |
 | Longer wait inside a joined trip | `joinSplitTripWaits` | 1 | 2 | 2 | 2 | 2 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
@@ -1267,7 +1267,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | ttc | 47 | The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halv… | CIV-4682 | 2026-12-09 |
 | ttc | 900 | The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halv… | CIV-4682 | 2026-12-09 |
 | ttc | 52 | The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halv… | CIV-4682 | 2026-12-09 |
-| ttc | 352 | The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halv… | CIV-4682 | 2026-12-09 |
 | ttc | 54 | The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halv… | CIV-4682 | 2026-12-09 |
 
 ## Longer wait inside a joined trip (`joinSplitTripWaits`)
