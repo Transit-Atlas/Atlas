@@ -10,7 +10,7 @@ import { MCP_ANSWER_NOTES } from './answerNotes';
 import { serviceClock } from './atlasData/serviceSpan';
 import { branchStartsReader, spansAtOneStop } from './tripData';
 
-const places = ['A', 'B', 'C', 'D', 'X'];
+const places = ['A', 'B', 'C', 'D', 'X', 'Y'];
 /** One direction's trips, each a list of [place, minutes]. */
 async function answer(trips: Array<Array<[string, number]>>, noPickup: number[] = []) {
   const t: Timetable = {
@@ -97,19 +97,29 @@ describe('first and last timed at the main first stop', () => {
   });
 });
 
-describe('a branch names every stop its trips start at (OC Transpo 19, Sunday: "from Hurdman D", 27 trips, 5 of them from St-Laurent)', () => {
+describe('a branch names one stop its trips start at, and how many leave it (OC Transpo 19, Sunday: "from Hurdman D", 27 trips, 5 of them from St-Laurent)', () => {
   const row = (trips: number) => ({ routeId: 'r', directionId: 0, headsign: 'D', stopOrder: ['A', 'B', 'C', 'D'], departuresByHour: { 7: trips } });
   const branches = async (trips: Array<Array<[string, number]>>, counted: number) => {
     await answer(trips);
     return data.branchesOf({ slug: 'x', name: 'X' } as never, 'Weekday', { shortName: '19', longName: '', rows: [row(counted)] } as never, branchStartsReader('x', ['r'], 'Weekday', () => null));
   };
-  const other: Array<[string, number]> = [['X', 600], ['C', 612], ['D', 620]];
-  it('adds the stop of trips that never call at the first', async () => {
-    expect((await branches([...usual, other], 4))[0]).toMatchObject({ from: 'Stop A or Stop X', startsAt: ['Stop A', 'Stop X'], to: 'Stop D', trips: 4 });
+  const from = (stop: string, ...starts: number[]) => starts.map((m): Array<[string, number]> => [[stop, m], ['C', m + 12], ['D', m + 20]]);
+  it('names one stop, and says how many leave it and where the others start', async () => {
+    const [b] = await branches([...usual, ...from('X', 600)], 4);
+    expect(b).toMatchObject({ from: 'Stop A', to: 'Stop D', trips: 4, startsNote: '3 of them leave Stop A; the other starts at Stop X.' });
+    expect(b.startsAt).toBeUndefined();
   });
-  it('leaves a branch alone where all its trips call at its first stop, or the timetable counts other trips', async () => {
-    expect((await branches(usual, 3))[0].startsAt).toBeUndefined();
-    expect((await branches([[['X', 400], ...run('A', 410)], ...usual], 4))[0].startsAt).toBeUndefined();
-    expect((await branches([...usual, other], 5))[0].startsAt).toBeUndefined();
+  it('where the others start at several, gives the one most of them use (OC Transpo 1)', async () => {
+    expect((await branches([...usual, ...from('X', 600, 620), ...from('Y', 640)], 6))[0].startsNote).toBe('3 of them leave Stop A; most of the others start at Stop X.');
+    expect((await branches([...usual, ...from('X', 600), ...from('Y', 640)], 5))[0].startsNote).toBe('3 of them leave Stop A; the others start at several stops, most often Stop X.');
+  });
+  it('names the stop most start at even where most trips never leave it', async () => {
+    expect((await branches([...usual, ...from('X', 600, 620), ...from('Y', 640, 660)], 7))[0]).toMatchObject({ from: 'Stop A', startsNote: expect.stringMatching(/^3 of them leave Stop A/) });
+    expect((await branches([...from('X', 600, 620, 640), ...usual.slice(1)], 5))[0]).toMatchObject({ from: 'Stop X', startsNote: '3 of them leave Stop X; the others start at Stop A.' });
+  });
+  it('adds nothing where every trip calls at the stop named, some from further back, or the timetable counts other trips', async () => {
+    expect((await branches(usual, 3))[0].startsNote).toBeUndefined();
+    expect((await branches([[['X', 400], ...run('A', 410)], ...usual], 4))[0]).toEqual(expect.not.objectContaining({ startsNote: expect.anything() }));
+    expect((await branches([...usual, ...from('X', 600)], 5))[0].startsNote).toBeUndefined();
   });
 });

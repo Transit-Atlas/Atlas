@@ -6,9 +6,9 @@
  */
 import type { DayType } from '../shared/rules/days';
 import type { DirectionSpan } from './atlasData/cardLines';
-import { timedAtOneStop } from './atlasData/directionStop';
+import { mostStartAt, timedAtOneStop, type OriginTrip } from './atlasData/directionStop';
 import { cardRows } from './atlasData/cardRows';
-import type { OtherStarts } from './atlasData/branches';
+import type { BranchStart } from './atlasData/branches';
 import type { RouteRows } from './atlasData/routes';
 import { STATION_KIND_WORDS, stopMatchText } from '../shared/stopNameText';
 import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/limits';
@@ -416,35 +416,44 @@ async function originsOf(slug: string, routeIds: readonly string[], day: DayType
   };
 }
 
-/** CIV-7070: route_frequency's directionSpans with first and last timed at one stop; as given where the timetable can't say. */
-export async function spansAtOneStop(slug: string, routeIds: readonly string[], day: DayType, rows: RouteRows['rows'], spans: DirectionSpan[], nameOf: (stopId: string) => string | null, fullFirsts: FullRouteFirsts | null): Promise<DirectionSpan[]> {
-  const read = spans.length ? await originsOf(slug, routeIds, day, nameOf) : null;
-  if (!read) return spans;
-  const { trips } = read, places = [...new Set(trips.map(t => t.from))];
+/** These trips, each with its call at every place one of them starts. */
+async function originTrips(read: NonNullable<Awaited<ReturnType<typeof originsOf>>>, trips: ReadonlyArray<{ i: number; dir: number; from: string }>): Promise<Array<OriginTrip & { dir: number }>> {
   const at = new Map<number, Map<string, { pos: number; dep: number }>>(trips.map(t => [t.i, new Map()]));
-  for (const [place, visits] of await Promise.all(places.map(async p => [p, await read.visitsAt(p)] as const))) for (const v of visits) {
+  for (const [place, visits] of await Promise.all([...new Set(trips.map(t => t.from))].map(async p => [p, await read.visitsAt(p)] as const))) for (const v of visits) {
     const own = at.get(v.trip), seen = own?.get(place);
     // Its own first place: the first visit there is the boarding one (tripOrigins).
     if (own && (!seen || v.pos < seen.pos)) own.set(place, { pos: v.pos, dep: v.dep });
   }
-  // directionSpansFor's own order: the card rows' directions, by id.
-  const dirs = [...new Set(cardRows(rows).map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
-  return spans.map((span, k) => timedAtOneStop(span, trips.filter(t => t.dir === dirs[k]).flatMap(t => {
-    const visits = at.get(t.i)!;
-    return visits.has(t.from) ? [{ from: t.from, at: visits }] : [];
-  }), read.placeName, fullFirsts?.byDirection.get(dirs[k]) ?? null));
+  return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ dir: t.dir, from: t.from, at: at.get(t.i)! }] : []));
 }
 
-/** CIV-7070: OtherStarts from the timetable. Only where the trips that way ending at the branch's end are as many as the branch counts, so they are its own. */
-export function branchStartsReader(slug: string, routeIds: readonly string[], day: DayType, nameOf: (stopId: string) => string | null): OtherStarts {
+/** CIV-7070: route_frequency's directionSpans with first and last timed at one stop; as given where the timetable can't say. */
+export async function spansAtOneStop(slug: string, routeIds: readonly string[], day: DayType, rows: RouteRows['rows'], spans: DirectionSpan[], nameOf: (stopId: string) => string | null, fullFirsts: FullRouteFirsts | null): Promise<DirectionSpan[]> {
+  const read = spans.length ? await originsOf(slug, routeIds, day, nameOf) : null;
+  if (!read) return spans;
+  const trips = await originTrips(read, read.trips);
+  // directionSpansFor's own order: the card rows' directions, by id.
+  const dirs = [...new Set(cardRows(rows).map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
+  return spans.map((span, k) => timedAtOneStop(span, trips.filter(t => t.dir === dirs[k]), read.placeName, fullFirsts?.byDirection.get(dirs[k]) ?? null));
+}
+
+/**
+ * CIV-7070: BranchStart from the timetable. Only where the trips that way ending at the branch's end are as many as the branch counts, so they are its own.
+ * A trip that starts further back but calls at the stop named leaves it too: people can board there.
+ */
+export function branchStartsReader(slug: string, routeIds: readonly string[], day: DayType, nameOf: (stopId: string) => string | null): BranchStart {
   let origins: ReturnType<typeof originsOf> | undefined;
-  return async (direction, from, to, count) => {
+  return async (direction, end, count, kept) => {
     const read = await (origins ??= originsOf(slug, routeIds, day, nameOf)), { ends, tripEnds } = read?.index ?? {};
-    if (!read || !ends || !tripEnds) return [];
-    const end = read.placeOf(to), own = read.trips.filter(t => t.dir === direction && ends[tripEnds[t.i]]?.[1] === end);
-    if (own.length !== count) return [];
-    const call = new Set((await read.visitsAt(read.placeOf(from))).map(v => v.trip)), elsewhere = own.filter(t => !call.has(t.i));
-    return elsewhere.length === own.length ? [] : [...new Set(elsewhere.map(t => read.placeName(t.from)).filter((n): n is string => !!n))];
+    if (!read || !ends || !tripEnds) return null;
+    const place = read.placeOf(end), own = read.trips.filter(t => t.dir === direction && ends[tripEnds[t.i]]?.[1] === place);
+    if (own.length !== count) return null;
+    const trips = await originTrips(read, own), stop = kept ? read.placeOf(kept) : mostStartAt(trips), from = read.placeName(stop);
+    if (!from) return null;
+    const placeText = (n: string | null) => n && feedPlaceName(n);
+    const call = new Set((await read.visitsAt(stop)).map(v => v.trip)), others = own.filter(t => !call.has(t.i));
+    const starts = [...new Set(others.map(t => t.from))].map(p => ({ p, n: others.filter(t => t.from === p).length })).sort((a, b) => b.n - a.n);
+    return { from, ...(others.length ? { startsNote: MCP_ANSWER_NOTES.branchStarts({ stop: feedPlaceName(from), leave: own.length - others.length, others: others.length, most: starts[0].n, at: placeText(read.placeName(starts[0].p)) }) } : {}) };
   };
 }
 

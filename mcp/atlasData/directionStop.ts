@@ -18,12 +18,17 @@ const leaves = (t: OriginTrip) => t.at.get(t.from)!.dep;
 const earliest = (list: readonly OriginTrip[]) => list.reduce((a, b) => (leaves(b) < leaves(a) ? b : a));
 const latest = (list: readonly OriginTrip[]) => list.reduce((a, b) => (leaves(b) > leaves(a) ? b : a));
 
-/** The place most trips start at, where it starts at least half; of a tie, the one further back along the line. */
+/** The place most trips start at, where it starts at least half. */
 function mainStart(trips: readonly OriginTrip[]): string | null {
+  const most = mostStartAt(trips);
+  return trips.filter(t => t.from === most).length * 2 < trips.length ? null : most;
+}
+
+/** The place most trips start at; of a tie, the one further back along the line. */
+export function mostStartAt(trips: readonly OriginTrip[]): string {
   const count = new Map<string, number>();
   for (const t of trips) count.set(t.from, (count.get(t.from) ?? 0) + 1);
   const most = Math.max(...count.values());
-  if (most * 2 < trips.length) return null;
   const before = (a: string, b: string) => trips.some(t => t.at.has(a) && t.at.has(b) && t.at.get(a)!.pos < t.at.get(b)!.pos);
   return [...count].filter(([, n]) => n === most).map(([place]) => place).reduce((a, b) => (before(b, a) ? b : a));
 }
