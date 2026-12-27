@@ -13,6 +13,124 @@ ok: true
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until April 11, 2027.",
  "routes": [
   {
+   "route": "Orange Line",
+   "trips": 50,
+   "typicalMinutes": 0,
+   "shortest": 0,
+   "longest": 0,
+   "byHour": [
+    {
+     "leaving": "8–9 AM",
+     "minutes": 0
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 0
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 0
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 0
+    }
+   ]
+  },
+  {
+   "route": "Red Line",
+   "trips": 50,
+   "typicalMinutes": 0,
+   "shortest": 0,
+   "longest": 0,
+   "byHour": [
+    {
+     "leaving": "8–9 AM",
+     "minutes": 0
+    },
+    {
+     "leaving": "9–10 AM",
+     "minutes": 0
+    },
+    {
+     "leaving": "10–11 AM",
+     "minutes": 0
+    },
+    {
+     "leaving": "11 AM–12 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "12–1 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "1–2 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "2–3 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "3–4 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "4–5 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "5–6 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "6–7 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "7–8 PM",
+     "minutes": 0
+    },
+    {
+     "leaving": "8–9 PM",
+     "minutes": 0
+    }
+   ]
+  },
+  {
    "route": "Main Line",
    "trips": 4,
    "typicalMinutes": 1,
@@ -165,6 +283,7 @@ ok: true
    ]
   }
  ],
+ "sameMinuteNote": "A time of 0 minutes means the schedule, written in whole minutes, gives both stops the same minute: say the trip takes about a minute or less, never 0 minutes.",
  "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
  "source": "Atlas's published schedule data for this agency."
 }
