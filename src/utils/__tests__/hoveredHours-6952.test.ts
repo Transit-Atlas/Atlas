@@ -54,10 +54,18 @@ describe('an hour a row has no figure for says the same on every card (CIV-6952)
     expect(new Set(Object.values(saidAt('cta|55N|Weekday', 'to Midway Orange Line Station', 12, '55N')))).toEqual(new Set(['every 23']));
   });
 
-  it('AC Transit 72L to Jack London Square, Saturday 9 PM: never the 72’s wait, since the last 72L leaves at 6:55 PM', () => {
-    const said = saidAt('actransit|72L|Saturday', 'to Jack London Square', 21, '72L');
-    expect(Object.keys(said)).toEqual(['amPeak', 'midday', 'pmPeak', 'evening']);
-    expect(new Set(Object.values(said))).toEqual(new Set(['2 trips from 7–8 PM']));
+  // Strategy, 2026-12-27: a row that names only a place counts every bus on the card that goes there; one that names its route counts only that route's.
+  it('AC Transit to Jack London Square, Saturday 9 PM: the 72 goes there, so the 72L’s row gives its wait', () => {
+    expect(saidAt('actransit|72L|Saturday', 'to Jack London Square', 21, '72L').evening).toBe('every 31');
+  });
+
+  it('SamTrans to Redwood City, Saturday 2 PM: the late card’s row gives the 296’s wait, and the row named 296O does not', () => {
+    expect(saidAt('samtrans|296O|Saturday', 'to Redwood City Transit Center', 14).late).toBe('every 15');
+    expect(saidAt('samtrans|296O|Saturday', '296O · to Redwood City Transit Center', 14)).toEqual({ evening: 'Irregular' });
+  });
+
+  it('NYC 6 to Brooklyn Bridge, weekday 7 AM: the evening card gives a wait, not the count for 6 to 9 AM', () => {
+    expect(saidAt('nyct-subway|6|Weekday', 'to Brooklyn Bridge-City Hall', 7)).toMatchObject({ pmPeak: 'every 7', evening: 'every 7', late: 'every 7' });
   });
 
   it('Champaign 5 to Round Barn Road, weekday 4 PM: its AM card finds the row, though the route has another ID by then', () => {

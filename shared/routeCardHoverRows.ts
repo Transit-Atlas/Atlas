@@ -74,6 +74,9 @@ const rowsToward = (card: RouteCardModel, row: CardRow) => card.groups.filter(g 
 
 const NAMED_FROM = /^from /i;
 
+/** Whether a row's label starts with its route ("72M · to Jack London Square"), not only its place, on a card that joins several routes. */
+const namesItsRoute = (row: CardRow): boolean => /^(?!to |from )[^·]+ · /i.test(row.label);
+
 /** Whether two rows are the same route's: the same ID, or the same number where a route has two IDs on one card (Champaign 5: GREEN and GREENHOPPER). */
 const sameLine = (a: CardRow, b: CardRow): boolean => a.feature.routeId === b.feature.routeId
   || (a.feature.routeShortName != null && a.feature.routeShortName === b.feature.routeShortName);
@@ -84,9 +87,10 @@ function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | 
   // A row named from where its buses start drops its destination under a row that names it (shortenUnderSameDestination), so its label isn't its name.
   const starting = NAMED_FROM.test(d.routeVariant ?? '') ? rowsToward(card, row).filter(r => r.feature.routeVariant === d.routeVariant && nameOf(r.feature) === nameOf(d)) : [];
   if (starting.length === 1) return starting[0];
-  // CIV-6952: only this route's own row, never another's to the same place (CTA 55A to Midway, weekday noon, read the 55N's "every 23"; the AC Transit
-  // 72L's evening card read the 72's hours).
-  const alike = rowsToward(card, row).filter(r => r.label === row.label && sameLine(r, row));
+  // CIV-6952 (Strategy, 2026-12-27): a row that names its route counts only that route's buses; one that names only a place counts every bus on the card
+  // that goes there (AC Transit to Jack London Square, 9 PM: the 72's, on the 72L's row). Beside another row to the same place, each keeps its own
+  // route's (CTA 55A to Midway, weekday noon, read the 55N's "every 23").
+  const alike = rowsToward(card, row).filter(r => r.label === row.label && ((alone && !namesItsRoute(row)) || sameLine(r, row)));
   return alike.find(r => r.feature === d) ?? alike.find(r => r.feature.headsign === d.headsign && r.feature.routeVariant === d.routeVariant)
     ?? (alike.length === 1 ? alike[0] : undefined) ?? (alone ? sameDestination(card, row) : undefined);
 }
@@ -128,7 +132,7 @@ function lineAtHour(card: RouteCardModel, shared: CardSharedRow, hovered: (row: 
 /** The card's one row to the same place where its name leads with another branch ID (NJ Transit "167Q · to New Milford", "167 · to New Milford"). */
 function sameDestination(card: RouteCardModel, row: CardRow): CardRow | undefined {
   if (row.originOnly) return undefined;
-  const there = rowsToward(card, row).filter(r => !r.originOnly && sameLine(r, row) && nameOf(r.feature) === nameOf(row.feature));
+  const there = rowsToward(card, row).filter(r => !r.originOnly && (!namesItsRoute(row) || sameLine(r, row)) && nameOf(r.feature) === nameOf(row.feature));
   return nameOf(row.feature) && there.length === 1 ? there[0] : undefined;
 }
 
