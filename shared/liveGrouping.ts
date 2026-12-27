@@ -272,7 +272,7 @@ export function orderAlongRoute<V extends Pick<LiveVehicle, 'lat' | 'lon' | 'dir
 }
 
 /** One destination row the route card draws: its key (rowDirectionKey) and its direction. */
-export interface CardRowKey { key: string; directionId: number; /** The card's one row for both directions (#1916). */ bothDirections?: boolean }
+export interface CardRowKey { key: string; directionId: number; /** The card's one line, naming no destination: it stands for both directions (#1916, CIV-7056). */ bothDirections?: boolean }
 
 /**
  * The card row a live figure belongs to: its destination (rowDirectionKey), else, for a row the agency gives no destination, the
