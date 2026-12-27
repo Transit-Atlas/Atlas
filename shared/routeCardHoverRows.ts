@@ -160,26 +160,37 @@ let writtenRanges: Map<string, readonly [number, number]> | undefined;
 const rangeWritten = (text: string) => (writtenRanges ??= new Map(Array.from({ length: 24 }, (_, start) => start).flatMap(start =>
   Array.from({ length: 24 }, (_, i) => [keepRangeTogether(formatPeriodRangeLong(start, start + i + 1)), [start, start + i + 1]] as const)))).get(text);
 
+/** The clock hours a saved list of trips by hour can't show for a day's first buses: it runs from 5 AM to 5 AM, while a stop's own count holds them all. */
+const UNLISTED_EARLY_HOURS = [2, 3, 4];
+
 /**
- * CIV-6952 (CIV-6520's rule; Strategy, 2026-12-27): whether a row's count of 1 to 3 trips names other hours and leaves out a bus in the hour pointed at
- * (AC Transit 72M to Jack London Square, weekday 5 AM: "1 trip from 2–3 AM", and one leaves at 5:37). It does where the row runs every bus on its
- * stretch and one leaves in that hour, or where more of its buses leave its stop in that part of the day than the words count (Pittsburgh 71B, 4 AM).
+ * CIV-6952 (Strategy, 2026-12-27): what a row says in place of 1 to 3 trips that name other hours and leave out a bus its stop has in that part of the
+ * day, or undefined where its words stay. Where the saved hours add up to the stop's count: all its trips and their hours (AC Transit 72M, 5 AM). Where
+ * they don't, but show none in the hour pointed at: the words stay, though short, until CIV-7277's step 4.1. Else "Irregular" (Pittsburgh 71B, 4 AM).
  * Cards can read one row at different stops, so it asks the row as each part's card has it, and every card says the same (Winnipeg 556, 3 AM).
  */
-function leavesOutTheHour(words: string | undefined, hour: number, onEachCard: () => CardRow[]): boolean {
+function wordsForTheHour(words: string | undefined, hour: number, onEachCard: () => CardRow[], noNumberWord: string): string | undefined {
   const [, count, hours] = /^(\d+) trips? from (.+)$/.exec(words ?? '') ?? [];
-  if (!hours || Number(count) >= MIN_CARD_ROW_DEPARTURES) return false;
+  if (!hours || Number(count) >= MIN_CARD_ROW_DEPARTURES) return undefined;
   const named = hours.split(/, and |, | and /).map(rangeWritten);
-  if (named.some(range => !range || (hour - range[0] + 24) % 24 < range[1] - range[0])) return false;
-  const part = periodKeyForHour(hour) as PeriodKey;
-  return onEachCard().some(row => {
-    const own = row.borrowedFeature || row.setOff ? undefined : tripsAtItsStop(row.feature, part);
-    if (!own) return false;
-    const byHour = (rowStretch(row.feature) as { departuresByHour?: Record<string, number> } | null)?.departuresByHour ?? {};
+  if (named.some(range => !range || (hour - range[0] + 24) % 24 < range[1] - range[0])) return undefined;
+  const part = periodKeyForHour(hour) as PeriodKey, samePart = named.some(range => isHourInPeriod(range![0], part));
+  const total = (byHour: Record<string, number>) => departuresInPeriodClockHours([{ departuresByHour: byHour }], part) ?? 0;
+  const read = onEachCard().flatMap(({ borrowedFeature, setOff, feature }) => {
+    const own = borrowedFeature || setOff ? undefined : tripsAtItsStop(feature, part);
+    return own ? [{ ...own, feature }] : [];
+  }).sort((a, b) => b.trips - a.trips || a.stop.localeCompare(b.stop));
+  for (const { stop, trips, feature } of read) {
+    const byHour = (rowStretch(feature) as { departuresByHour?: Record<string, number> } | null)?.departuresByHour ?? {};
     const inHour = Object.entries(byHour).some(([at, n]) => Number(n) > 0 && (Number(at) - hour) % 24 === 0);
-    return (inHour && departuresInPeriodClockHours([{ departuresByHour: byHour }], part) <= own.trips)
-      || (named.some(range => isHourInPeriod(range![0], part)) && own.trips > Number(count));
-  });
+    if (!(samePart && trips > Number(count)) && !(inHour && total(byHour) <= trips)) continue;
+    const lone = (feature.stopLoneDepartures?.[stop] ?? []).filter(m => !feature.stopLoneInOwn?.[stop]?.includes(m));
+    const all = [byHour, withLoneTrips(byHour, lone) ?? {}].find(saved => total(saved) === trips);
+    if (all) return tripsByHourWords(all, part, noNumberWord, trips);
+    const sure = !UNLISTED_EARLY_HOURS.includes(hour % 24) && (part === 'overnight' || total(byHour) > trips);
+    return sure && !inHour && !lone.some(m => (Math.floor(m / 60) - hour) % 24 === 0) ? undefined : noNumberWord;
+  }
+  return undefined;
 }
 
 /**
@@ -337,8 +348,9 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       display: hour => {
         if (hour == null) return row.display(hour);
         const shown = (read ??= readAcrossParts(row)).display(hour);
-        if (!leavesOutTheHour(shown.limitedLabel, hour, onEachCard)) return shown;
-        return { ...shown, value: { ...shown.value, isLimited: true, rowNoRegular: true, edgeText: undefined, tripCount: undefined, tripSpan: undefined, tripHours: undefined }, limitedLabel: card.noRegularLabel };
+        const said = wordsForTheHour(shown.limitedLabel, hour, onEachCard, card.noRegularLabel);
+        if (said == null) return shown;
+        return { ...shown, value: { ...shown.value, isLimited: true, rowNoRegular: said === card.noRegularLabel, edgeText: undefined, tripCount: undefined, tripSpan: undefined, tripHours: undefined }, limitedLabel: said };
       },
     };
   };

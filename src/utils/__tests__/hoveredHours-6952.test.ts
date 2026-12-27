@@ -68,15 +68,24 @@ describe('an hour a row has no figure for says the same on every card (CIV-6952)
     expect(saidAt('nyct-subway|6|Weekday', 'to Brooklyn Bridge-City Hall', 7)).toMatchObject({ pmPeak: 'every 7', evening: 'every 7', late: 'every 7' });
   });
 
-  // CIV-6520's rule (Strategy, 2026-12-27): a count of 1 to 3 trips stays only where it leaves out no bus.
-  it('AC Transit 72M, weekday 5 AM: a bus leaves at 5:37, so no card says "1 trip from 2–3 AM", which stays right at 2 AM', () => {
-    const at = (hour: number) => new Set(Object.values(saidAt('actransit|72M|Weekday', '72M · to Jack London Square', hour)));
-    expect(at(5)).toEqual(new Set(['Irregular']));
-    expect(at(26)).toEqual(new Set(['1 trip from 2–3 AM']));
+  // Strategy, 2026-12-27: where 1 to 3 trips leave out a bus the row's stop has, the saved hours decide what the hour says.
+  const everyCard = (key: keyof typeof data, label: string, hour: number) => [...new Set(Object.values(saidAt(key, label, hour)))];
+
+  it('AC Transit 72M, weekday 5 AM: the hours add up to the stop’s count, so it says the 5:37 bus, not "1 trip from 2–3 AM"', () => {
+    expect(everyCard('actransit|72M|Weekday', '72M · to Jack London Square', 5)).toEqual(['1 trip from 5–6 AM']);
   });
 
-  it('Pittsburgh 71B to downtown, weekday 4 AM: 3 leave its stop overnight, so "2 trips from 5–6 AM" leaves the 4:39 out', () => {
-    expect(new Set(Object.values(saidAt('port-authority-pa|71B|Weekday', '71B · to Inbound-Downtown', 28)))).toEqual(new Set(['Irregular']));
+  it('OC Transpo 85 to Bayshore, weekday 2 AM: every trip its stop has that night, though none leaves before 5 AM', () => {
+    expect(everyCard('octranspo|85|Weekday', 'to Bayshore', 26)).toEqual(['2 trips from 5–6 AM']);
+  });
+
+  it('Pittsburgh 71B, weekday 3 and 4 AM: its stop has 3 buses and the saved hours, which start at 5 AM, hold 2, so the third could leave in either', () => {
+    for (const hour of [27, 28]) expect(everyCard('port-authority-pa|71B|Weekday', '71B · to Inbound-Downtown', hour)).toEqual(['Irregular']);
+    expect(everyCard('port-authority-pa|71B|Weekday', '71B · to Inbound-Downtown', 5)).toEqual(['every 30']);
+  });
+
+  it('Victoria 3 to Royal Jubilee, Saturday 6 AM: none of the saved hours has a bus then, so the words stay', () => {
+    expect(everyCard('victoria|3-VIC|Saturday', 'to Royal Jubilee', 6)).toEqual(['1 trip from 8–9 AM']);
   });
 
   it('Champaign 5 to Round Barn Road, weekday 4 PM: its AM card finds the row, though the route has another ID by then', () => {
