@@ -46,6 +46,7 @@ const note = (a: never, route: string, day: 'Weekday' | 'Saturday' | 'Sunday') =
 const careful = /Atlas has no .* figures for a route matching .* Never say it doesn't run on/;
 const nearOn = async (a: never, route: string) => (await data.routesNear(a, 'Transit Center', 400, async () => null, 'Saturday')).routes.find(r => r.route === route) as { service?: unknown };
 
+const FIXTURE = { slug: 'fixture', name: 'Valley Transit', region: 'Wisconsin' } as unknown as Parameters<typeof noServiceThatDay>[0];
 describe('a route with no service on the day asked (#2299)', () => {
   it('says it doesn\'t run then where an ordinary week has none either (Valley Transit 11, Dawson Creek 1)', async () => {
     expect(await note(use(VALLEY), '11', 'Saturday')).toBe(N.routeNoServiceThatDay('11', 'Valley Transit', 'Saturday', ['Weekday'], null));
@@ -119,15 +120,26 @@ describe('a route with no service on the day asked (#2299)', () => {
     // As if Sunday's list had missed it: its trips are in the timetable all the same.
     expect(await note(use(hamilton, { listed: [routes[0]] }), '10', 'Sunday')).toMatch(careful);
     use(hamilton);
-    expect(await noServiceThatDay({ slug: 'fixture' }, ['5829'], 'Sunday')).toBeNull();
+    expect(await noServiceThatDay(FIXTURE, ['5829'], 'Sunday')).toBeNull();
   });
 
+  it('keeps them where the route runs that day under the day\'s own name, at a stop and near a place too (Votran 61X and "61X SATURDAY")', async () => {
+    const votran = { ...VALLEY, routes: [['61x', '61X', WEEKDAY], ['61xs', '61X SATURDAY', SATURDAY], ['1', '1', WEEKDAY | SATURDAY]] as Route[], ordinary: { '61X': [20, 0, 0], '61X SATURDAY': [0, 2, 0], 1: [30, 20, 0] } as Record<string, Counts> };
+    const a = use(votran);
+    expect(await noServiceThatDay(FIXTURE, ['61x'], 'Saturday')).toBeNull();
+    // A day it has no such version for is still said plainly.
+    use({ ...votran, routes: [...votran.routes, ['2', '2', SUNDAY]], ordinary: { ...votran.ordinary, 2: [0, 0, 9] } });
+    expect(await noServiceThatDay(FIXTURE, ['61x'], 'Sunday')).toEqual({ never: true });
+    use(votran);
+    expect(JSON.stringify(await nearOn(a, '61X'))).not.toMatch(/none: this route doesn't run/);
+    expect(await data.dayNamedRoute(a, ['61X'], 'Saturday')).toMatch(/^61X Saturday/);
+  });
   it('keeps them for a route out for a break, or one the timetable has no trips of', async () => {
     const out = use(VALLEY, { stopped: ['11'] });
-    expect(await noServiceThatDay({ slug: 'fixture' }, ['11'], 'Saturday')).toBeNull();
+    expect(await noServiceThatDay(FIXTURE, ['11'], 'Saturday')).toBeNull();
     expect(await note(out, '11', 'Saturday')).toMatch(/isn't running now/);
     use({ ...VALLEY, routes: [VALLEY.routes[1]] }, { listed: VALLEY.routes });
-    expect(await noServiceThatDay({ slug: 'fixture' }, ['11'], 'Saturday')).toBeNull();
+    expect(await noServiceThatDay(FIXTURE, ['11'], 'Saturday')).toBeNull();
   });
 });
 

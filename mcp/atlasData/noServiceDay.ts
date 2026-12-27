@@ -9,6 +9,7 @@ import { isoDate, weekdayDate } from '../../shared/dateText';
 import { DAY_TYPES, type DayType } from '../../shared/rules/days';
 import { dayStartsOf, type TimetableIndex } from '../../shared/timetable';
 import type { McpAgency as CatalogAgency } from '../../shared/mcpStore';
+import { dayNamedRoute } from './routeThatDay';
 import { store } from './state';
 
 /** "never": no trip on the date read or in an ordinary week. `date`: none on that date, though other weeks have some ("Sat, Dec 26"). */
@@ -40,9 +41,9 @@ function readingOf(ordinary: ReadonlyArray<readonly DayType[] | undefined>, { re
 /**
  * A route's reading, or null where Atlas can't tell: no timetable, no trips of it on any day, a trip that day after all (under any of its ids
  * or another route of the same name: Hamilton's 10 has its own id on Sundays), no ordinary week, a day not
- * known to have been read, or a route out for a break (CIV-6292).
+ * known to have been read, a route out for a break (CIV-6292), or one that runs that day under the day's own name (Votran's "61X SATURDAY").
  */
-export async function noServiceThatDay(agency: Pick<CatalogAgency, 'slug'>, routeIds: readonly string[], day: DayType): Promise<NoServiceDay | null> {
+export async function noServiceThatDay(agency: CatalogAgency, routeIds: readonly string[], day: DayType): Promise<NoServiceDay | null> {
   const index = await store.timetableIndex?.(agency.slug).catch(() => null);
   const ordinary = await store.ordinaryDays?.(agency.slug).catch(() => null);
   if (!index?.trips || !ordinary) return null;
@@ -51,6 +52,7 @@ export async function noServiceThatDay(agency: Pick<CatalogAgency, 'slug'>, rout
   const runs = (on: DayType) => dayStartsOf(index, ids, on).length > 0;
   if (runs(day) || !DAY_TYPES.some(d => d !== day && runs(d))) return null;
   if (((await store.stoppedRoutes?.(agency.slug)) ?? []).some(r => ids.includes(r.routeId) || names.has(r.shortName.trim() || r.longName.trim()))) return null;
+  if (await dayNamedRoute(agency, [...names], day)) return null;
   // A line is filed by its short name, else its route id (lineKeyOf), so each id is looked up by its name first.
   const nameOf = new Map(index.routes), feedOf = feedsOf(index);
   const feeds = [...new Set(index.routes.flatMap(([id], i) => (ids.includes(id) ? [feedOf(i)] : [])))];

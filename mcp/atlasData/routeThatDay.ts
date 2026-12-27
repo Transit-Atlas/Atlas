@@ -60,6 +60,12 @@ export async function findRouteOn(agency: CatalogAgency, query: string, day: Day
   return found;
 }
 
+/** The version of a route that Atlas lists under the day's own name ("61X SATURDAY" for the 61X), which runs that day as a route of its own. */
+export async function dayNamedRoute(agency: CatalogAgency, names: readonly string[], day: DayType): Promise<string | null> {
+  const r = (await routeList(agency, day)).find(x => names.some(n => isNamedForDay(x, n, day)));
+  return r ? routeName(agency, r.shortName, r.longName) : null;
+}
+
 /** Whether a route's number holds the one asked for: as a word of it ("1-3-4-2" for "1"), or a number with letters after it ("4D" for "4", never "10" for "1"). */
 export function holdsNumber(shortName: string, query: string): boolean {
   const words = ownWords(shortName), q = askedWords(query);
