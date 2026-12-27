@@ -9,5 +9,6 @@ mcp/testTally.test.ts
 scripts/__tests__/decisionsSplit.test.ts
 scripts/__tests__/docsIndex.test.ts
 scripts/__tests__/mcpWeeklyBank.test.ts
+scripts/__tests__/ruleScope-7185.test.ts
 shared/rules/__tests__/focusRules.test.ts
 src/content/__tests__/styleGuard.test.ts

@@ -49,8 +49,7 @@
         "hoursSource": {
           "url": "https://www.chandleraz.gov/residents/transportation/transit/chandler-flex",
           "retrievedAt": "2026-11-16"
-        },
-        "validUntil": "2027-01-03"
+        }
       },
       "Southwest Chandler, 2027 area": {
         "serviceName": "Chandler Flex",
@@ -70,7 +69,7 @@
           "url": "https://www.chandleraz.gov/residents/transportation/transit/chandler-flex",
           "retrievedAt": "2026-11-16"
         },
-        "validFrom": "2027-01-04"
+        "validFrom": "2099-01-01"
       }
     }
   },
@@ -1080,5 +1079,5 @@
       }
     }
   ],
-  "notes": "Zones from the City of Chandler's ChandlerFlexServiceArea shapefile, emailed 2026-11-16 (State Plane Arizona Central feet, reprojected to WGS84, rounded to 7 decimals), and the City's answers of 2026-12-08 (CIV-6317). 'Southwest Chandler' is the file's own 'Service Area (2024-2026)' and 'Southwest Chandler, 2027 area' its own 'Service Area (2027-)', both as sent. They switch by date with no republish: the City expects the 2027 area to start January 4, 2027; confirm just before. The City also said: Expansion Zone 1.B isn't active until that expansion (Atlas drew it as current before); the 2024 'Student Only' area became regular service in 2024 and is part of the current area; '2027 Expansion Zone 2 - (Not approved)' is unlikely soon, so it isn't drawn; and hours stay the same after June 30, 2027. Hours and pickup ('virtual bus stop' at a nearby corner) from the City page, 2026-11-16. Weekend days are set to no service because the page lists Monday to Friday only."
+  "notes": "Zones from the City of Chandler's ChandlerFlexServiceArea shapefile, emailed 2026-11-16 (State Plane Arizona Central feet, reprojected to WGS84, rounded to 7 decimals), and the City's answers of 2026-12-08 (CIV-6317). 'Southwest Chandler' is the file's own 'Service Area (2024-2026)' and 'Southwest Chandler, 2027 area' its own 'Service Area (2027-)', both as sent. The 2027 area waits until the City confirms it has started (CIV-7424): on December 8 the City expected January 4, 2027, and its page gave no date on December 25. Until then its validFrom, 2099-01-01, only keeps it hidden and is nobody's date: never remove it, since a zone with no start date is drawn at once, and never take the zone out, since the publish check then keeps the live version. When it starts, give it its real first day, and 'Southwest Chandler' the day before as its validUntil. The City also said: Expansion Zone 1.B isn't active until that expansion (Atlas drew it as current before); the 2024 'Student Only' area became regular service in 2024 and is part of the current area; '2027 Expansion Zone 2 - (Not approved)' is unlikely soon, so it isn't drawn; and hours stay the same after June 30, 2027. Hours and pickup ('virtual bus stop' at a nearby corner) from the City page, 2026-11-16. Weekend days are set to no service because the page lists Monday to Friday only."
 }

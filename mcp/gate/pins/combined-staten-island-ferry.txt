@@ -81,14 +81,29 @@ ok: true
   {
    "window": "Late (11 PM–2 AM)",
    "combined": {
-    "trips": 2,
-    "departures": 2,
+    "trips": 6,
+    "departures": 6,
     "every": "every 30 min"
    },
    "eachRoute": {
     "Staten Island Ferry": {
-     "trips": 2,
-     "departures": 2,
+     "trips": 6,
+     "departures": 6,
+     "every": "every 30 min"
+    }
+   }
+  },
+  {
+   "window": "Overnight (2–6 AM)",
+   "combined": {
+    "trips": 8,
+    "departures": 8,
+    "every": "every 30 min"
+   },
+   "eachRoute": {
+    "Staten Island Ferry": {
+     "trips": 8,
+     "departures": 8,
      "every": "every 30 min"
     }
    }

@@ -26,7 +26,7 @@ export interface StandStillOpts {
   maxGapSec: number;
 }
 
-const HOLD_DEFAULTS: StandStillOpts = { minSec: 120, stillM: 25, nearM: 60, maxPerpM: SEGMENT_DEFAULTS.maxPerpM, maxGapSec: SEGMENT_DEFAULTS.maxBracketGapSec };
+export const HOLD_DEFAULTS: StandStillOpts = { minSec: 120, stillM: 25, nearM: 60, maxPerpM: SEGMENT_DEFAULTS.maxPerpM, maxGapSec: SEGMENT_DEFAULTS.maxBracketGapSec };
 
 /**
  * Every spell a vehicle sat still (moved under `stillM` along the shape) for at least `minSec`, at a stop or between stops.

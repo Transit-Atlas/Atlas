@@ -1,0 +1,76 @@
+route_id,service_id,trip_id,trip_headsign,direction_id,shape_id
+62,wk,0,Tunney's Pasture,0,shp-62-02
+62,wk,1,Tunney's Pasture,0,shp-62-04
+62,wk,2,Tunney's Pasture,0,shp-62-05
+62,wk,3,Tunney's Pasture,0,shp-62-02
+62,wk,4,Tunney's Pasture,0,shp-62-05
+62,wk,5,Tunney's Pasture,0,shp-62-05
+62,wk,6,Stittsville,1,shp-62-07
+62,wk,7,Tunney's Pasture,0,shp-62-04
+62,wk,8,Stittsville,1,shp-62-07
+62,wk,9,Stittsville,1,shp-62-07
+62,wk,10,Stittsville,1,shp-62-07
+62,wk,11,Beaverbrook,0,shp-62-03
+62,wk,12,Tunney's Pasture,0,shp-62-04
+62,wk,13,Stittsville,1,shp-62-07
+62,wk,14,Tunney's Pasture,0,shp-62-02
+62,wk,15,Stittsville,1,shp-62-07
+62,wk,16,Stittsville,1,shp-62-62
+62,wk,17,Stittsville,1,shp-62-62
+62,wk,18,Stittsville,1,shp-62-67
+62,wk,19,Stittsville,1,shp-62-07
+62,wk,20,Stittsville,1,shp-62-07
+62,wk,21,Stittsville,1,shp-62-62
+62,wk,22,Tunney's Pasture,0,shp-62-05
+62,wk,23,Stittsville,1,shp-62-07
+62,wk,24,Tunney's Pasture,0,shp-62-02
+62,wk,25,Tunney's Pasture,0,shp-62-05
+62,wk,26,Stittsville,1,shp-62-07
+62,wk,27,Stittsville,1,shp-62-62
+62,wk,28,Stittsville,1,shp-62-62
+62,wk,29,Stittsville,1,shp-62-07
+62,wk,30,Stittsville,1,shp-62-62
+62,wk,31,Tunney's Pasture,0,shp-62-02
+62,wk,32,Stittsville,1,shp-62-62
+62,wk,33,Stittsville,1,shp-62-62
+62,wk,34,Stittsville,1,shp-62-07
+62,wk,35,Stittsville,1,shp-62-07
+62,wk,36,Stittsville,1,shp-62-07
+62,wk,37,Tunney's Pasture,0,shp-62-02
+62,wk,38,Stittsville,1,shp-62-62
+62,wk,39,Tunney's Pasture,0,shp-62-02
+62,wk,40,Tunney's Pasture,0,shp-62-05
+62,wk,41,Tunney's Pasture,0,shp-62-02
+62,wk,42,Stittsville,1,shp-62-07
+62,wk,43,Tunney's Pasture,0,shp-62-05
+62,wk,44,Tunney's Pasture,0,shp-62-02
+62,wk,45,Stittsville,1,shp-62-67
+62,wk,46,Tunney's Pasture,0,shp-62-02
+62,wk,47,Stittsville,1,shp-62-06
+62,wk,48,Stittsville,1,shp-62-07
+62,wk,49,Tunney's Pasture,0,shp-62-05
+62,wk,50,Stittsville,1,shp-62-07
+62,wk,51,Tunney's Pasture,0,shp-62-05
+62,wk,52,Tunney's Pasture,0,shp-62-02
+62,wk,53,Tunney's Pasture,0,shp-62-05
+62,wk,54,Tunney's Pasture,0,shp-62-05
+62,wk,55,Tunney's Pasture,0,shp-62-02
+62,wk,56,Stittsville,1,shp-62-07
+62,wk,57,Stittsville,1,shp-62-07
+62,wk,58,Stittsville,1,shp-62-07
+62,wk,59,Stittsville,1,shp-62-07
+62,wk,60,Tunney's Pasture,0,shp-62-02
+62,wk,61,Stittsville,1,shp-62-62
+62,wk,62,Tunney's Pasture,0,shp-62-02
+62,wk,63,Stittsville,1,shp-62-07
+62,wk,64,Tunney's Pasture,0,shp-62-05
+62,wk,65,Tunney's Pasture,0,shp-62-05
+62,wk,66,Tunney's Pasture,0,shp-62-05
+62,wk,67,Stittsville,1,shp-62-06
+62,wk,68,Tunney's Pasture,0,shp-62-04
+62,wk,69,Tunney's Pasture,0,shp-62-02
+62,wk,70,Tunney's Pasture,0,shp-62-05
+62,wk,71,Stittsville,1,shp-62-07
+62,wk,72,Stittsville,1,shp-62-07
+62,wk,73,Tunney's Pasture,0,shp-62-05
+62,wk,74,Tunney's Pasture,0,shp-62-02

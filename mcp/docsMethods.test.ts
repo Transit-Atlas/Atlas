@@ -46,7 +46,7 @@ describe('explain_method', () => {
   });
 });
 
-// CIV-5849 (#1788/#1632): explain_method's text itself gives bunched and gapped apart from the shared cut-off
+// CIV-5849 (#1788/#1632): explain_method's text itself gives bunched and gapped apart from the shared cutoff
 // definitions, and the branch rule in route_service's words (mcp/tools.ts periodsRead); other entries stay word for word.
 describe('explain_method text gives the tools definitions, from the shared sources (CIV-5849)', () => {
   it('defines bunched and gapped as separate terms in the live text, never merged', async () => {

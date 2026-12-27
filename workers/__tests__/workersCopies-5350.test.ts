@@ -10,8 +10,8 @@ import { liveRecorderFeed, type LiveRecorderFeed } from '../../shared/liveRecord
 import { RECORDER_SLUGS } from '../../shared/liveArchiveFeeds';
 import { livePackKey } from '../../shared/liveArchivePack';
 import { hourTripsKey } from '../../shared/liveTripsToday';
-import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 import { SITE_URL, MCP_ENDPOINT_PATH } from '../../shared/rules/paths';
+import { EITHER_SIDE, recordedBucket, setClock } from './recordedBucket';
 import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_KEPT, MCP_CHECK_HEADER } from '../../shared/mcpLinks';
 import { MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../shared/mcpTesters';
 
@@ -217,9 +217,9 @@ describe('the hosted MCP call log and admin reads', () => {
   const NOW = new Date('2026-11-18T12:00:00.000Z');
   const SINCE = '2026-11-17T12:00:00.000Z';
   // CIV-5878: with the link's own rows, whose Live kinds may open a Mac-only Live agency for that link alone.
-  const TESTER_SQL = 'SELECT t.name, t.kind, t.daily_cap, t.expires_at, CASE WHEN (t.kind IS NOT \'internal\' OR t.daily_cap > 0) THEN (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND COALESCE(c.internal_check, 0) = 0) ELSE 0 END AS used, (SELECT json_group_array(json_object(\'city\', r.city, \'kinds\', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL';
-  const MORE_SQL = 'SELECT t.name, t.daily_cap, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND COALESCE(c.internal_check, 0) = 0) AS used FROM testers t WHERE substr(t.token_hash, 1, ?) = ? AND t.revoked_at IS NULL';
-  const FREEING_SQL = 'SELECT at FROM calls WHERE tester = ? AND at >= ? AND COALESCE(internal_check, 0) = 0 ORDER BY at LIMIT 1 OFFSET ?';
+  const TESTER_SQL = 'SELECT t.name, t.kind, t.daily_cap, t.expires_at, CASE WHEN (t.kind IS NOT \'internal\' OR t.daily_cap > 0) THEN (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND COALESCE(c.internal_check, 0) = 0 AND c.tool <> \'request_more_use\') ELSE 0 END AS used, (SELECT json_group_array(json_object(\'city\', r.city, \'kinds\', r.kinds)) FROM link_rows r WHERE r.tester = t.name) AS link_rows FROM testers t WHERE t.token_hash = ? AND t.revoked_at IS NULL';
+  const MORE_SQL = 'SELECT t.name, t.daily_cap, (SELECT COUNT(*) FROM calls c WHERE c.tester = t.name AND c.at >= ? AND COALESCE(c.internal_check, 0) = 0 AND c.tool <> \'request_more_use\') AS used FROM testers t WHERE substr(t.token_hash, 1, ?) = ? AND t.revoked_at IS NULL';
+  const FREEING_SQL = 'SELECT at FROM calls WHERE tester = ? AND at >= ? AND COALESCE(internal_check, 0) = 0 AND tool <> \'request_more_use\' ORDER BY at LIMIT 1 OFFSET ?';
   const INSERT_TOOL = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, bad_input, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check, token_via) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
   const INSERT_REQUEST = 'INSERT INTO calls (at, tester, tool, args, question, question_id, ok, result, ms, release_id, client_name, client_version, server_version, result_chars, cold, colo, internal_check, token_via) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
   const tool = SERVER_TOOLS.map(t => t.name).find(n => !LIVE_TOOLS.includes(n))!;
@@ -423,14 +423,13 @@ describe('R2 key readers read the same bytes and text, and null for a missing ke
     expect(puts).toEqual([]);
   });
 
-  it('the Live reader serves the newest snapshot the bucket holds, and 404s when it holds none', async () => {
-    const snap = (key: string) => JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt: Number(key.split('/').at(-1)!.replace('.json', '')), sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, tripsOk: true, headways: {}, records: [], network: { onTrip: 7, noTrip: 2 } });
+  it.each(EITHER_SIDE)('the Live reader serves the newest snapshot the bucket holds, and 404s when it holds none, $side the switch to slot files', async ({ sec, folder }) => {
+    setClock(sec);
     const reads: string[] = [];
-    const LIVE_ARCHIVE = { get: async (key: string) => { reads.push(key); return key.startsWith('live/ttc/') ? { arrayBuffer: async () => copy(new TextEncoder().encode(snap(key))) } : null; } };
-    const res = await liveRead.fetch(new Request('https://x.test/live/network-count?agency=ttc'), { LIVE_ARCHIVE, MCP_LIVE: {} });
+    const res = await liveRead.fetch(new Request('https://x.test/live/network-count?agency=ttc'), { LIVE_ARCHIVE: recordedBucket({ onTrip: 7, noTrip: 2 }, reads), MCP_LIVE: {} });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ agency: 'ttc', vehicles: 7, noTrip: 2 });
-    expect(reads.every(k => k.startsWith('live/ttc/'))).toBe(true);
+    expect(reads.every(k => k.startsWith(`live/${folder}/`))).toBe(true);
     const none = await liveRead.fetch(new Request('https://x.test/live/network-count?agency=ttc'), { LIVE_ARCHIVE: { get: async () => null }, MCP_LIVE: {} });
     expect([none.status, await none.json()]).toEqual([404, { error: 'The recorder has no recent count for this agency.' }]);
   });

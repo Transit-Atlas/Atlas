@@ -6,7 +6,7 @@
  *      build its last deploy is stamped with (an unstamped or unknown build counts as changed);
  *   2. a wrangler dry run first: a bundle that fails is never uploaded;
  *   3. outside the hourly pack minutes (PACK_FIRST_MINUTE, one recording agency a minute, UTC), waiting them out;
- *   4. then each recording agency's newest snapshot is read until one lands after the deploy; none within
+ *   4. then each recording agency's newest snapshot (in slot files, CIV-7607: the newest slot file) is read until one lands after the deploy; none within
  *      SNAPSHOT_WAIT_MS rolls back to the version that was running and fails the run;
  *   5. run where `npm ci` has installed node_modules (the daily run does it first), since the bundle needs them.
  * A redeploy loses no minute: the recorder is a stateless cron Worker, and a run already going finishes on the old code.
@@ -21,6 +21,7 @@ import { existsSync } from 'node:fs';
 import { PACK_FIRST_MINUTE } from '../../shared/liveSlots';
 import { RECORDER_SLUGS } from '../../shared/liveAccess';
 import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
+import { inSlotFiles, SLOT_FILE_FOLDER } from '../../shared/liveSlotFiles';
 import { DEFAULT_LIVE_ARCHIVE_BUCKET } from '../../shared/rules/live';
 // @ts-ignore plain .mjs script, no types (an error in some configs, not others)
 import { recorderSources } from './recorder-sources.mjs';
@@ -35,9 +36,9 @@ export const SNAPSHOT_WAIT_MS = 4 * 60_000;
 
 // ---------- pure parts (unit-tested) ----------
 
-/** The UTC minutes the recorder packs the hour before: one recording agency a minute from PACK_FIRST_MINUTE. */
+/** The UTC minutes the recorder packs the hour before: one recording agency a minute from PACK_FIRST_MINUTE, then the day's list (CIV-7607). */
 export function packMinutes(agencies: number = RECORDER_SLUGS.length): { first: number; last: number } {
-  return { first: PACK_FIRST_MINUTE, last: PACK_FIRST_MINUTE + Math.max(agencies, 1) - 1 };
+  return { first: PACK_FIRST_MINUTE, last: PACK_FIRST_MINUTE + Math.max(agencies, 1) };
 }
 
 /** Milliseconds to wait from `nowMs` until the clock is past the pack minutes (0 when it already is). */
@@ -95,6 +96,14 @@ export function snapshotReads(results: readonly PromiseSettledResult<string | nu
   };
 }
 
+/**
+ * CIV-7607: the folders a recording build writes to at `nowSec`: the slot files' in a span of theirs, where an agency's own folder
+ * gets only late files, else each agency's. Only the one readers use, so a build that writes the other kind doesn't pass.
+ */
+export function snapshotFolders(nowSec: number): readonly string[] {
+  return inSlotFiles(nowSec) ? [SLOT_FILE_FOLDER] : RECORDER_SLUGS;
+}
+
 /** True when any snapshot is newer than the deploy: the new build is recording. */
 export function recordedSince(newest: readonly (string | null)[], deployedAtMs: number): boolean {
   return newest.some(t => t != null && Date.parse(t) > deployedAtMs);
@@ -120,13 +129,16 @@ async function main() {
 
   // CIV-3832: the check below must be able to read the snapshots before anything is deployed.
   const { get, account } = await cloudflareClient();
-  const readAll = async () => snapshotReads(await Promise.allSettled(RECORDER_SLUGS.map(slug =>
-    newestObject(get, account, DEFAULT_LIVE_ARCHIVE_BUCKET, `${LIVE_V2_PREFIX}/${slug}/`).then(o => o?.last_modified ?? null))), RECORDER_SLUGS);
+  const readAll = async () => {
+    const folders = snapshotFolders(Date.now() / 1000);
+    return { folders, ...snapshotReads(await Promise.allSettled(folders.map(folder =>
+      newestObject(get, account, DEFAULT_LIVE_ARCHIVE_BUCKET, `${LIVE_V2_PREFIX}/${folder}/`).then(o => o?.last_modified ?? null))), folders) };
+  };
   const before = await readAll();
-  if (before.errors.length === RECORDER_SLUGS.length) {
+  if (before.errors.length === before.folders.length) {
     throw new Error(`Can't read the Live bucket's snapshots, so a new build couldn't be checked; nothing deployed. ${before.errors[0]}`);
   }
-  console.log(`Snapshots readable for ${RECORDER_SLUGS.length - before.errors.length} of ${RECORDER_SLUGS.length} recording agencies.`);
+  console.log(`Snapshots readable in ${before.folders.length - before.errors.length} of ${before.folders.length} recording folder(s).`);
   if (checkOnly) return;
 
   // Rule 2: the bundle must build before anything is uploaded.
@@ -149,7 +161,7 @@ async function main() {
     errors = reads.errors;
     if (recordedSince(reads.newest, deployedAt)) { console.log('The new build is recording: a snapshot landed after the deploy.'); return; }
   }
-  const why = errors.length ? ` The last check couldn't read ${errors.length} agenc${errors.length === 1 ? 'y' : 'ies'}: ${errors[0]}` : '';
+  const why = errors.length ? ` The last check couldn't read ${errors.length} folder(s): ${errors[0]}` : '';
   if (!runningVersion) throw new Error(`No snapshot after the deploy, and no earlier version to roll back to.${why}`);
   run('npx', [...WRANGLER, 'rollback', runningVersion, '--name', RECORDER_WORKER, '--message', 'CIV-3671: no snapshot after the daily deploy', '--yes'], WORKER_DIR);
   throw new Error(`No snapshot within ${SNAPSHOT_WAIT_MS / 60_000} min of the deploy: rolled ${RECORDER_WORKER} back to ${runningVersion}, the version that was running.${why}`);

@@ -42,6 +42,7 @@ import { lineKeyOf } from './dropGuard.js';
 import type { StackedTimetables } from './stackedTimetables.js';
 import { MAP_WEEK } from './serviceDays.js';
 import { stampDirectionReadings } from './directionReadingStamp.js';
+import { keepSharedStopWords } from './splitPathWords.js';
 import type { FullRouteShapeRow } from './fullRouteShapes.js';
 
 /** CIV-4858: the preprocess options come from GtfsTransformOptions (preprocess/run.ts), typed and documented there once. */
@@ -446,6 +447,9 @@ export async function processAgencyFeeds(
   const stopEdges = extractStopEdges(features as Array<{ geometry?: { type?: string } | null; properties?: Record<string, unknown> | null }>);
   // CIV-6221: which stops' times Atlas worked out, for the stop card to say so.
   if (Object.keys(estimatedStops).length) stopEdges.estimated = estimatedStops;
+  // CIV-6520: before the headline is stamped, so it reads the lines this keeps.
+  const keptShared = keepSharedStopWords(features as never, agency.slug, { directionLabels: agency.directionLabels, directionHeadsigns: agency.directionHeadsigns });
+  if (keptShared.length) onProgress?.(`Shared stop's words kept (CIV-6520): ${keptShared.map(k => `${k.route} ${k.day} ${k.period} d${k.direction}${k.line === 'stretch' ? ' (Shared stretch line only)' : ''}`).join(', ')}`);
   // CIV-3885 (refactor P4-b): each direction's card headline, stamped last, on the merged rows exactly as the agency file
   // is written (supplemental feeds and on-demand changes included), so it equals what the app works out from that file.
   const { stamped, skippedRoutes } = stampDirectionReadings(features as never, agency.slug, { directionLabels: agency.directionLabels, directionHeadsigns: agency.directionHeadsigns });

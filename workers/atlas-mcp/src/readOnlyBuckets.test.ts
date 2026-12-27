@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { bucketGet } from './index';
+import { bucketGet } from '../../bucketReaders';
 import { splitPaths, splitUrl } from '../../../shared/mcpSplitStore';
 
 // CIV-3165: the hosted MCP reads the published release through its R2 binding (ATLAS_DATA), and the Live files through
@@ -8,6 +8,7 @@ import { splitPaths, splitUrl } from '../../../shared/mcpSplitStore';
 const SRC = 'workers/atlas-mcp/src';
 const FILES = [
   ...readdirSync(SRC).filter(f => f.endsWith('.ts') && !f.endsWith('.test.ts')).map(f => `${SRC}/${f}`),
+  'workers/bucketReaders.ts',
   'mcp/liveNowData.ts',
   'mcp/liveData.ts',
   'shared/mcpSplitStore.ts',

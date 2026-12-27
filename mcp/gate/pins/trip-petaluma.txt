@@ -15,6 +15,19 @@ ok: true
   {
    "route": "3 — Eastside Clockwise",
    "trips": 11,
+   "leaves": [
+    "6:30 AM",
+    "7:30 AM",
+    "8:30 AM",
+    "9:30 AM",
+    "10:30 AM",
+    "11:30 AM",
+    "12:30 PM",
+    "1:30 PM",
+    "2:30 PM",
+    "3:55 PM",
+    "5:15 PM"
+   ],
    "typicalMinutes": 25,
    "shortest": 25,
    "longest": 25,
@@ -23,12 +36,25 @@ ok: true
   {
    "route": "33 — Eastside Counter-Clock",
    "trips": 10,
+   "leaves": [
+    "8 AM",
+    "9 AM",
+    "10 AM",
+    "11 AM",
+    "12 PM",
+    "1 PM",
+    "2 PM",
+    "3:15 PM",
+    "4:35 PM",
+    "6 PM"
+   ],
    "typicalMinutes": 25,
    "shortest": 25,
    "longest": 25,
    "byHour": []
   }
  ],
+ "leavesNote": "Where only a few trips run, the time each one leaves the stop asked about is listed. Give those times, not only how many there are.",
  "note": "Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. One direction only: trips that leave from_stop and later reach to_stop. For the other way, call trip_time again with the stops swapped.",
  "source": "Atlas's published schedule data for this agency.",
  "credit": "[Data provided by 511.org](https://511.org/)",

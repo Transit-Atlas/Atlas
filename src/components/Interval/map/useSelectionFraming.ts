@@ -68,23 +68,26 @@ export function useSelectionFraming(
 
   // Fly to selected agency when chosen from lists/panels (e.g. Data list in InfoPanel). CIV-4911: once per pick; a later
   // change of the agency list or the map (a mode opening, a pan loading more agencies) never flies there again.
+  // CIV-7554: the agency a link opened keeps the link's own position, as its route does (CIV-6108). With no position the
+  // map starts at the agency, once loaded and without a flight: the map's first resize cut a flight short, and the page
+  // stayed wherever it had started. Closing the agency ends both.
+  const linkAgencyRef = useRef<string | null | undefined>(undefined);
   const flownAgencyRef = useRef<string | null>(null);
   useEffect(() => {
+    if (linkAgencyRef.current === undefined) linkAgencyRef.current = selectedAgencySlug ?? null;
+    const fromLink = !!selectedAgencySlug && linkAgencyRef.current === selectedAgencySlug;
+    if (!fromLink) linkAgencyRef.current = null;
     const map = mapRef.current;
     if (!selectedAgencySlug) { flownAgencyRef.current = null; return; }
-    if (!map || flownAgencyRef.current === selectedAgencySlug) return;
+    if (!map || !mapLoaded || flownAgencyRef.current === selectedAgencySlug || (fromLink && initialMapCenter)) return;
     const agency = agencies.find(a => a.slug === selectedAgencySlug);
     if (agency?.center) {
       flownAgencyRef.current = selectedAgencySlug;
       const [lat, lon] = agency.center;
-      moveMapView(map, 'user-pick', { fly: {
-        center: [lon, lat],
-        zoom: 12,
-        duration: MAP_MOVE_MS,
-        essential: true,
-      } });
+      const view = { center: [lon, lat] as [number, number], zoom: 12 };
+      moveMapView(map, 'user-pick', fromLink ? { jump: view } : { fly: { ...view, duration: MAP_MOVE_MS } });
     }
-  }, [selectedAgencySlug, agencies, mapLoaded, mapRef]);
+  }, [selectedAgencySlug, agencies, mapLoaded, mapRef, initialMapCenter]);
 
   // A shared `?ondemand=<slug>` link without lat/lon opens on that service's zones and stops,
   // not wherever the viewer's saved view last was.
@@ -230,8 +233,8 @@ export function useSelectionFraming(
       // Live's card (framePadding): the padding goes into the centre so the camera doesn't keep it for later fits
       // (routeFraming). The main map keeps its own fly until that change is reviewed for it.
       moveMapView(map, 'user-pick', { fly: framePadding
-        ? { center: paddedCenter(target.center, zoom, padding), zoom, duration: MAP_MOVE_MS, essential: true }
-        : { center: target.center, zoom, padding, duration: MAP_MOVE_MS, essential: true } });
+        ? { center: paddedCenter(target.center, zoom, padding), zoom, duration: MAP_MOVE_MS }
+        : { center: target.center, zoom, padding, duration: MAP_MOVE_MS } });
       fittedRouteRef.current = fitKey;
     }
   }, [selectedRoute, mapLoaded, layers, framePadding, frameCard, vehicleCardOpen, cardWait, mapRef, initialMapCenter, linkRouteKey]);
@@ -258,7 +261,6 @@ export function useSelectionFraming(
           center: [lon, lat],
           zoom: 16,
           duration: MAP_MOVE_MS,
-          essential: true,
         } });
       }
     }

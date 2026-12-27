@@ -15,6 +15,8 @@ import { HOUR_SEC } from './liveArchivePack.js';
 import type { LiveSnapshotV2 } from './liveContract.js';
 import { liveSlotKey, slotsBack } from './liveSlots.js';
 import { parseSnapshot, type LiveStore } from './liveSource.js';
+import { throughSlotFiles, type SeenSlot } from './liveSlotFiles.js';
+import { hourTripsKey } from './liveTripsKeys.js';
 import { serviceDayStartEpoch } from './liveVehicleDelay.js';
 import { SPARKLINE_HOURS } from './rules/periods.js';
 import { LIVE_MOVED_M, LIVE_TRIPS_TODAY_MIN_HOUR_SHARE, LIVE_TRIPS_TODAY_READ_HOURS, LIVE_TRIPS_TODAY_SAMPLE_SEC } from './rules/live.js';
@@ -74,16 +76,16 @@ export function sampledSlots(startSec: number, paceSec: number, toSec = startSec
   return slotsBack(Math.min(toSec, startSec + HOUR_SEC - 1), startSec, step).reverse();
 }
 
-/** Where the recorder saves an agency's counted hour. */
-export const hourTripsKey = (slug: string, hourStartSec: number): string =>
-  `hour-trips/${slug}/${new Date(hourStartSec * 1000).toISOString().slice(0, 10)}/${hourStartSec}.json`;
+export { hourTripsKey };
 
 type SavedHour = { recorded: number; last: number | null; trips: Array<[id: string, r: string, lat: number, lon: number, seenAt: number, leftAt: number | null]> };
 interface ReadHour extends HourTrips { last: number | null }
 
-export const hourTripsJson = (h: ReadHour): string => JSON.stringify({
+/** `seen` (CIV-7607): every slot recorded in the hour and its stored size, which a folder listing gave while each agency had its own files. */
+export const hourTripsJson = (h: ReadHour, seen?: readonly SeenSlot[]): string => JSON.stringify({
+  ...(seen ? { seen } : {}),
   recorded: h.recorded, last: h.last, trips: [...h.trips].map(([id, t]) => [id, t.r, t.from[0], t.from[1], t.seenAt, t.leftAt]),
-} satisfies SavedHour);
+} satisfies SavedHour & { seen?: readonly SeenSlot[] });
 
 function savedHour(text: string): ReadHour {
   const s = JSON.parse(text) as SavedHour;
@@ -126,6 +128,7 @@ async function readSaved(store: LiveStore, slug: string, startSec: number, memo:
 
 /** The agency's trips made since its service day began (the chart's first hour), read as of `nowSec`. */
 export async function readTripsToday(store: LiveStore, slug: string, nowSec: number, timeZone: string, paceSec: number, memo: HourMemo): Promise<TripsTodayBody> {
+  const snapshots = throughSlotFiles(store);
   const first = SPARKLINE_HOURS[0] * HOUR_SEC;
   let day = serviceDayStartEpoch(nowSec, timeZone) + first;
   if (day > nowSec) day = serviceDayStartEpoch(nowSec - first - 1, timeZone) + first;
@@ -136,7 +139,7 @@ export async function readTripsToday(store: LiveStore, slug: string, nowSec: num
   let left = LIVE_TRIPS_TODAY_READ_HOURS;
   for (let i = read.length - 1; i >= 0 && left > 0; i--) {
     if (read[i]) continue;
-    read[i] = await countHour(slug, day + (i - 1) * HOUR_SEC, paceSec, store, nowSec);
+    read[i] = await countHour(slug, day + (i - 1) * HOUR_SEC, paceSec, snapshots, nowSec);
     left--;
   }
   const none: ReadHour = { trips: new Map(), recorded: 0, last: null };

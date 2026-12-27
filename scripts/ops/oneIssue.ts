@@ -8,6 +8,12 @@ import { githubRepoFetch } from '../agents/lib/github.ts';
 export type OneIssueAction = 'none' | 'open' | 'update' | 'close';
 export interface OpenIssue { number: number; body: string | null }
 
+/**
+ * The hidden line each of these alarms writes in its issue. An issue with one opens and closes itself with the check, so it
+ * isn't a bug anyone traces (CIV-7185).
+ */
+export const ALARM_MARKER = /<!-- (?:uptime-down|health-problems|schedule-watch|r2-ops-check|failed-steps|lines-back-check): /;
+
 /** The open issue with this title, or null. */
 export async function findOpenIssueByTitle(title: string): Promise<OpenIssue | null> {
   const issues = (await (await githubRepoFetch('/issues?state=open&per_page=100')).json()) as { number: number; title: string; body: string | null; pull_request?: unknown }[];

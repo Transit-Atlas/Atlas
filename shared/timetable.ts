@@ -7,6 +7,7 @@
 import type { DayType } from './rules/days.js';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN, SPARKLINE_START_HOUR } from './rules/periods.js';
 import { LONE_LONG_TRIP_DAY_TRIPS, SHORT_TURN_LEN_RATIO } from './rules/limits.js';
+import { isShortTurn } from './shortTurn.js';
 import { totalDepartures } from './combinedService.js';
 
 export const TIMETABLE_VERSION = 1;
@@ -198,12 +199,11 @@ export function tripPatterns(t: Pick<Timetable, 'trips' | 'places'>, dirs: reado
     const patterns = groups.get(group) ?? groups.set(group, new Map()).get(group)!, same = patterns.get(key);
     if (same) { same.twice |= same.mask & mask; same.mask |= mask; same.trips.push(i); } else patterns.set(key, { places, mask, twice: 0, trips: [i] });
   });
-  const runsWithin = (part: number[], whole: number[]) => { let k = 0; for (const place of whole) if (place === part[k]) k++; return k === part.length; };
   const shortTurns: number[] = [], loneRuns: number[] = [], fullStarts = new Map<number, string>();
   for (const patterns of groups.values()) {
     const all = [...patterns.values()];
     for (const p of all) {
-      if (all.some(q => p.places.length < q.places.length * SHORT_TURN_LEN_RATIO && p.mask & q.mask && runsWithin(p.places, q.places))) shortTurns.push(...p.trips);
+      if (all.some(q => p.mask & q.mask && isShortTurn(p.places, q.places))) shortTurns.push(...p.trips);
       for (const trip of p.trips) if (t.trips[trip][2] & ~p.twice) loneRuns.push(trip, t.trips[trip][2] & ~p.twice);
     }
     for (const bit of Object.values(DAY_BIT)) {

@@ -120,6 +120,22 @@ describe('on-demand zone gate (CIV-50)', () => {
     expect(after.filter(f => f.slug === 'cyride' && f.severity === 'red')).toEqual([]);
   });
 
+  it('CIV-7424: the ordinary publish takes Chandler Flex\'s hold over the live January 4 switch; dropping the larger area would be held back', () => {
+    const at = new Date('2026-12-30T12:00:00Z');
+    const release = buildOnDemandRelease('beta', 't', undefined, undefined, at);
+    const only = (edit: (zones: Record<string, object>) => Record<string, object>, keep = 2): OnDemandSnapshot => {
+      const entry = release.index.services.find(s => s.slug === 'chandler-flex')!;
+      const area = entry.area as unknown as { zoneMetadata: Record<string, object> };
+      const g = release.geometries.find(x => x.slug === 'chandler-flex')!;
+      return { index: { ...release.index, services: [{ ...entry, area: { ...area, zoneMetadata: edit(area.zoneMetadata) } } as unknown as OnDemandIndexEntry] }, geometries: new Map([[g.slug, { ...g, features: g.features.slice(0, keep) }]]) };
+    };
+    const [now, later] = ['Southwest Chandler', 'Southwest Chandler, 2027 area'];
+    const live = only(z => ({ [now]: { ...z[now], validUntil: '2027-01-03' }, [later]: { ...z[later], validFrom: '2027-01-04' } }));
+    const held = (next: OnDemandSnapshot) => heldBack(evaluateOnDemandRelease(next, live, { audience: 'beta', promoted: NONE, now: at }));
+    expect(held(only(z => z))).toEqual(new Set());
+    expect(held(only(z => ({ [now]: z[now] }), 1))).toEqual(new Set(['chandler-flex']));
+  });
+
   it('blocks a zone outline that crosses itself', () => {
     const bowtie: GeoJSON.Feature<GeoJSON.Polygon> = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[-79, 43], [-78.9, 43.1], [-78.9, 43], [-79, 43.1], [-79, 43]]] } };
     expect(flags(snapshot([{}], [{ slug: 'test', features: [bowtie] }]))).toContain('red:invalid');

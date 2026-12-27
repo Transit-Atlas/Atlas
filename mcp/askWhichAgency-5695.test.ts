@@ -101,4 +101,22 @@ describe('find_route lists the agencies that run a route asked with no agency (C
     expect((await ask('King')).matches[0].agency).toBe('Fixture 11');
     expect((await ask('the Dufferin bus')).notRunningNow).toHaveLength(1);
   });
+
+  // Asked for "MAX", the answer was that only Fort Collins runs it, and Calgary's four MAX lines weren't named (hosted MCP, 2026-12-27).
+  it('names every agency whose lines begin with the name, never the one route that is only that name as the only one (MAX)', async () => {
+    const data = await import('./atlasData');
+    const { handlers } = await import('./tools');
+    const { MCP_ANSWER_NOTES } = await import('./answerNotes');
+    const agencies = [['calgary', 'Calgary Transit', 'Alberta'], ['transfort', 'Transfort (Fort Collins)', 'Colorado']].map(([slug, name, region]) => ({ slug, name, region, cities: [], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] }));
+    data.useStore({
+      ...memoryStore({ catalog: agencies, meta: {}, files: Object.fromEntries(agencies.map(a => [a.slug, []])) }),
+      rankAgencies: async () => agencies.map((a, i) => ({ slug: a.slug, name: a.name, region: a.region, country: null, partOf: null, railRoutes: 0, weekdayRoutes: 20 - i, kind: 'bus' as const })),
+      routeNameText: async () => ({ calgary: 'MG — MAX Green\tMG MAX Green North Pointe/ City Centre\nMO — MAX Orange\tMO MAX Orange Brentwood/Saddletowne\n3 — Sandstone\t3 Sandstone', transfort: 'MAX\tMAX MAX ROUTE' }),
+    } as never);
+    const r = await handlers.find_route({ route: 'MAX' }) as { result: string; note: string; matches: Array<{ agency: string; routes?: string[] }> };
+    expect(r.matches.map(m => m.agency).sort()).toEqual(['Calgary Transit', 'Transfort (Fort Collins)']);
+    expect(r.matches.find(m => m.agency === 'Calgary Transit')?.routes).toEqual(['MG — MAX Green', 'MO — MAX Orange']);
+    expect(r.note).toBe(MCP_ANSWER_NOTES.routeNumberAsk);
+    expect((await handlers.find_route({ route: 'MAX Orange' }) as typeof r).matches).toEqual([{ agency: 'Calgary Transit', region: 'Alberta', route: 'MO — MAX Orange' }]);
+  });
 });

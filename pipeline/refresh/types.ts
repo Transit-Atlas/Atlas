@@ -50,6 +50,8 @@ export interface AgencyEntry extends AgencyProcessingOptions, FeedMetaFields {
   newPeriodMatch?: (NewPeriodSource & { refreshedAt: string }) | null;
   /** CIV-5547: the week change behind a headway-shift let through as the same file read for another week, for publish. */
   calendarSwitchMatch?: (CalendarSwitchWeeks & { refreshedAt: string }) | null;
+  /** CIV-6242: the end (YYYYMMDD) of the ended timetable whose usual week replaced a holiday or break week; publish passes that end. */
+  usualWeekAfterEnd?: string;
   /** CIV-4814: the live feed read on the new output's week, where that answered a day-count drop (refresh or rebuild) (releaseDiffChecks.acceptRecordedSameWeek). */
   sameWeekDrop?: RecordedSameWeek | null;
   expiredFeedCheckCount?: number;

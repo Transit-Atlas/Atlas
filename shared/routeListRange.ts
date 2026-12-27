@@ -1,13 +1,19 @@
+import { copyAsBefore, lineItself } from './rowsAsBefore';
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { buildDirectionGroups } from './routeCardDirectionGroups';
-import { buildRouteCardModel } from './routeCardRows';
+import { buildRouteCardModel, sharedRowNumber } from './routeCardRows';
 import { frequencyShown, frequencyText } from './frequencyDisplay';
 import { namedEarlyWait, periodShapeGap, regularPart, saysStartOrStop, untilRangeShape } from './headwayText';
 import { routeCardDirectionOrder } from './routeCardRoute';
 import { rowOwnTripsEven } from './rowTrips';
 import { tierOfHeadway } from './colors';
 import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
+import { SHORT_TURN_LEN_RATIO } from './rules/limits';
+import { isShortTurn } from './shortTurn';
+import { ownDeparturesInPeriod } from './ownDepartures';
 import { readCardAtMapStop } from './routeCardMapStop';
+import { markTripsLeftOut } from './tripsLeftOut';
+import { keepRowsThatWouldGo } from './routeCardKeptRows';
 import type { RouteCardRowValue } from './routeCardRowValue';
 
 /**
@@ -46,8 +52,10 @@ export interface RouteCardRange {
    * min until 8:17 PM, then every 27–30 min" (not "every 16–30 min").
    */
   partWords?: string;
-  /** CIV-6957: `partWords` would hide a wait of over an hour among the line's early buses, so the list reads "Irregular" (RTC 82 weekday PM peak: 3:22 PM, then 5:14 PM). */
+  /** CIV-6957: the card's words for the range's fast end would hide a wait of over an hour among the line's early buses, so the list reads "Irregular" (RTC 82 weekday PM peak: 3:22 PM, then 5:14 PM). */
   partHidesWait?: true;
+  /** CIV-7034: every line on the card has a number (a span row always reads "Irregular") and none names a time or a gap. */
+  numbersOnly?: true;
   /** CIV-6940: a card row came off, took another name or reads its own buses here (borrowedRowFixes), so the numbers aren't the data's rows'. */
   mended?: true;
   /** CIV-6523: the clock minutes in `words` or `partWords` that Atlas worked out, as every card line that wrote those words marks them. */
@@ -69,7 +77,7 @@ export function routeCardRange(features: readonly ShapeProperties[], period: Tim
   const key = `${period}|${features.length}|${reading}|${forMap ?? ''}`;
   const byLast = rangeCache.get(first)?.get(features[features.length - 1]);
   if (byLast?.has(key)) return byLast.get(key) ?? undefined;
-  const range = cardRange(reading === 'mainStretch' ? features.map(readCardAtMapStop) : features, period, forMap);
+  const range = cardRange(reading === 'mainStretch' ? markTripsLeftOut(features).map(readCardAtMapStop) : features, period, forMap);
   let byFirst = rangeCache.get(first);
   if (!byFirst) { byFirst = new WeakMap(); rangeCache.set(first, byFirst); }
   let entry = byFirst.get(features[features.length - 1]);
@@ -89,16 +97,22 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod, for
   // The card's own order (buildCurrentRoute): its rows, and so its numbers, depend on it.
   const directions = routeCardDirectionOrder(features, period);
   const route = { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions };
-  const model = buildRouteCardModel({
+  const modelWith = (waitAcross: boolean) => buildRouteCardModel({
     ...route, directionGroups: buildDirectionGroups(route, period, undefined, undefined, true), agencyFeatures: undefined,
-    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, waitAcross: false, forMap,
+    period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, waitAcross, forMap,
   });
+  const model = modelWith(false);
   const mended = model.groups.some(g => g.mended);
-  const read = (bare: boolean) => {
+  // CIV-7034: every line on the card has a number and names no time or gap. The lists leave out some gaps the card names, so this reads
+  // the card's own words too; most cards fail on the lists' words first, and never build the second one.
+  const numbersOnly = everyLineIsANumber(model) && everyLineIsANumber(modelWith(true));
+  // `dropped`: the words the list leaves out. A short trip's row saying them reads its first number, its later part dropped with its time;
+  // every other row reads as `bare` says.
+  const read = (bare: boolean, dropped?: ReadonlySet<string>) => {
     const shown: number[] = [];
     let color = 0;
     // `full`: the row's own number for the period (its colour), where `h` can be the spacing its words name (#1825).
-    const worded: Array<{ g: number; h: number; full: number; words: string; gap?: number; estimated?: readonly number[] }> = [];
+    const worded: Array<{ g: number; h: number; full: number; words: string; short?: boolean; gap?: number; estimated?: readonly number[] }> = [];
     // CIV-5403: each number the list reads, with the card's words where its line runs only part of the period ("until"/"from").
     const parts: PeriodPart[] = [];
     // CIV-2909: each row number with whether its row's own trips pass rule D (3 or more, evenly spaced).
@@ -110,7 +124,7 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod, for
       const plainSeen = (h: number) => { best = best == null ? h : Math.min(best, h); };
       // #1825: a Shared stretch line that stops or starts partway reads its in-service spacing, as the card words it (VIA 24 Saturday
       // evening: "every 18 min until 9:45 PM", not its full-window 75).
-      if (typeof group.shared?.headway === 'number') {
+      if (group.shared && sharedRowNumber(group.shared) != null) {
         shown.push(group.shared.edgeEvery ?? group.shared.headway);
         parts.push({ h: group.shared.edgeEvery ?? group.shared.headway, ...(group.shared.edgeEvery != null && group.shared.edgeText && saysStartOrStop(group.shared.edgeText) ? { timed: group.shared.edgeText, estimated: group.shared.estimated } : {}) });
         if (group.shared.edgeEvery == null) plainSeen(group.shared.headway);
@@ -128,15 +142,17 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod, for
         // first part's; otherwise the faster number (#1945, CIV-3194, Ryan 2026-11-28, "1"; supersedes #1771's "always the
         // slower"). TTC 504 weekday evening: "every 8 min until 10:11 PM, then every 12 min" is coloured 10, so it reads 8.
         const slowSetsGrade = v.shownThen != null && v.shownHeadway != null && tierOfHeadway(v.colorHeadway ?? v.headway) !== tierOfHeadway(v.shownHeadway);
-        const h = v.edgeText != null && v.shownHeadway != null ? (bare && slowSetsGrade ? Math.max(v.shownHeadway, v.shownThen!) : v.shownHeadway) : v.headway;
+        const short = isShortTrip(row.feature, features, period);
+        const slower = bare && slowSetsGrade && !(short && dropped?.has(v.headwayLabel ?? ''));
+        const h = v.edgeText != null && v.shownHeadway != null ? (slower ? Math.max(v.shownHeadway, v.shownThen!) : v.shownHeadway) : v.headway;
         shown.push(h);
-        parts.push({ h, ...(v.edgeText != null && v.shownHeadway != null && h === v.shownHeadway && v.headwayLabel && saysStartOrStop(v.headwayLabel) ? { timed: v.headwayLabel, estimated: v.estimated, ...(v.shownThen != null ? { then: v.shownThen } : {}) } : {}) });
+        parts.push({ h, short, ...(v.edgeText != null && v.shownHeadway != null && h === v.shownHeadway && v.headwayLabel && saysStartOrStop(v.headwayLabel) ? { timed: v.headwayLabel, estimated: v.estimated, ...(v.shownThen != null ? { then: v.shownThen } : {}) } : {}) });
         ownNumbers.push({ h, own: shownRow.pieceNumber === true || rowOwnTripsEven(row.feature, period) });
         color = Math.max(color, h, v.colorHeadway ?? 0);
         const range = frequencyShown(v.trunkHeadway, h)?.top != null;
         if (range) { shown.push(v.trunkHeadway!); parts.push({ h: v.trunkHeadway! }); }
         else if (!v.headwayLabel) plainSeen(h);
-        else worded.push({ g: gi, h, full: v.headway, words: v.headwayLabel, estimated: v.estimated, ...(periodShapeGap(v.headwayLabel) != null ? { gap: periodShapeGap(v.headwayLabel)! } : {}) });
+        else worded.push({ g: gi, h, full: v.headway, words: v.headwayLabel, short, estimated: v.estimated, ...(periodShapeGap(v.headwayLabel) != null ? { gap: periodShapeGap(v.headwayLabel)! } : {}) });
       }
       // CIV-6940: where the row that carried the Shared stretch line's words came off (none of its own buses run then), the line says
       // them itself, so the list keeps its end or start time (Broward 7 Sunday evening "every 30 min until 9:04 PM").
@@ -170,10 +186,14 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod, for
   // only reading names the time keeps it (Halifax 1 late: one direction ends at 12:42 AM). Words naming a later change
   // ("…, then every 30 min") and gap words (#1856) stay.
   const timed = (w: string) => saysStartOrStop(w) && !/\bthen\b/.test(w);
-  const covered = atHigh.length > 0 && atHigh.every(w => timed(w.words) && worded.plainBest[w.g] != null && worded.plainBest[w.g]! <= w.h);
+  // CIV-7034: a short trip's words never name its times there, a first bus included (Valley Metro 60 Saturday evening: "At 7 PM, then
+  // every 31 min from 8:03 PM" is the 43rd Av trips, on a stretch that runs every 31 min throughout).
+  const covered = atHigh.length > 0 && atHigh.every(w => (timed(w.words) || (w.short && saysStartOrStop(w.words))) && worded.plainBest[w.g] != null && worded.plainBest[w.g]! <= w.h);
   const plainOverWords = said.size === 1 && !rangeShown.range && covered;
   const words = said.size === 1 && !rangeShown.range && !plainOverWords ? [...said][0] : undefined;
-  const bare = words ? worded : read(true);
+  // Dropped with its time goes the later part a short trip's words name (TTC 133 weekday midday: "…, then every 121 min").
+  const shortCovered = plainOverWords && atHigh.some(w => !timed(w.words));
+  const bare = words ? worded : read(true, shortCovered ? said0 : undefined);
   const { shown, color } = bare;
   const high = Math.max(...shown);
   const shownRange = words ? { range: false } : listRangeShown(bare);
@@ -181,16 +201,43 @@ function cardRange(features: readonly ShapeProperties[], period: TimePeriod, for
   const gaps = shownRange.range ? bare.worded.filter(w => w.full === high && w.gap != null).map(w => w.gap!) : [];
   // The numbers the list actually reads (the bare read where it shows a range), so the words name the range's own fast end.
   const partWords = shownRange.range ? partPeriodWords(bare.parts) : undefined;
+  // CIV-6957's hidden wait counts whether or not the words show: a short trip's words come off (CIV-7034), not its wait.
+  const partHidesWait = shownRange.range && partPeriodWords(bare.parts.map(p => ({ ...p, short: false }))) != null && hidesEarlyWait(bare.parts);
   const estimated = words ? markedByAll(atHigh.filter(w => w.words === words)) : partWords ? markedByAll(fastestParts(bare.parts)) : undefined;
   return {
-    ...(partWords ? { partWords } : {}), ...(partWords && hidesEarlyWait(bare.parts) ? { partHidesWait: true as const } : {}), ...(estimated ? { estimated } : {}), ...(mended ? { mended: true as const } : {}),
+    ...(partWords ? { partWords } : {}), ...(partHidesWait ? { partHidesWait: true as const } : {}), ...(estimated ? { estimated } : {}), ...(mended ? { mended: true as const } : {}), ...(numbersOnly ? { numbersOnly: true as const } : {}),
     low: Math.min(...shown), high, color: Math.max(color, high), ...(words ? { words } : {}), ...(words && untilRange ? { untilRange: true as const } : {}), ...(plainOverWords ? { plain: true as const } : {}), range: shownRange.range,
     ...(shownRange.wide ? { wide: true as const } : {}), ...(gaps.length ? { gap: Math.max(...gaps) } : {}),
   };
 }
 
+/**
+ * CIV-7034: whether a line is a short trip of its direction, as the timetable's short turns are told (isShortTurn): its every stop is on a
+ * longer line, in the same order. The longer line runs in the period too. A line that skips stops on the way is an express, not a short
+ * trip (NJT 192 midday).
+ */
+function isShortTrip(line: ShapeProperties, features: readonly ShapeProperties[], period: TimePeriod): boolean {
+  const own = line.stopOrder ?? [];
+  // Its own buses: a card read at the map's stop carries the shared stretch's in departuresByHour.
+  const runs = (f: ShapeProperties) => { const own = f.ownDeparturesByHour ?? f.departuresByHour; return period === 'all' || own == null || ownDeparturesInPeriod(own, period) > 0; };
+  return own.length > 1 && features.some(f => {
+    const whole = f.stopOrder ?? [];
+    if ((f.directionId ?? 0) !== (line.directionId ?? 0) || !isShortTurn(own, whole) || !runs(f)) return false;
+    return own.length >= (whole.lastIndexOf(own[own.length - 1]) - whole.indexOf(own[0]) + 1) * SHORT_TURN_LEN_RATIO;
+  });
+}
+
+/**
+ * CIV-7034: whether every line on the card is a number naming no time or gap. A direction with no rows says so on the card ("No trips from
+ * 7–11 PM", RTD DASH Sunday evening), which is a line without one.
+ */
+export function everyLineIsANumber(m: Pick<ReturnType<typeof buildRouteCardModel>, 'groups' | 'showDirectionSections'>): boolean {
+  return m.groups.every(g => (g.hasVisibleRows || !m.showDirectionSections) && g.spanRows.length === 0 && !g.shared?.edgeText
+    && g.rows.every(row => { const v = row.display(null).value; return !v.isLimited && v.headway != null && !v.headwayLabel; }));
+}
+
 /** CIV-5403: a number the list reads, with the card's words where its line runs only part of the period, and the times in them Atlas worked out. */
-interface PeriodPart { h: number; timed?: string; then?: number; estimated?: readonly number[] }
+interface PeriodPart { h: number; short?: boolean; timed?: string; then?: number; estimated?: readonly number[] }
 const fastestParts = (parts: readonly PeriodPart[]) => { const low = Math.min(...parts.map(p => p.h)); return parts.filter(p => p.h === low); };
 
 /** CIV-6523: the worked-out minutes every one of these lines marks. */
@@ -212,7 +259,7 @@ export function partPeriodWords(parts: readonly PeriodPart[]): string | undefine
   if (parts.length < 2) return undefined;
   const fast = fastestParts(parts), low = fast[0].h;
   const said = new Set(fast.map(p => p.timed));
-  if (said.size !== 1 || fast.some(p => p.timed == null)) return undefined;
+  if (said.size !== 1 || fast.some(p => p.timed == null) || fast.every(p => p.short)) return undefined;
   // CIV-6957: the fast end is the line's regular spacing, not the early bus or slow start its words can open with ("At 6:08 AM, then
   // every 16 min from 6:39 AM"); a slow start is part of the rest of the period, as a later slower part is.
   const { regular, slowStart } = regularPart(fast[0].timed!);
@@ -250,9 +297,10 @@ function listRangeShown({ shown, ownNumbers }: { shown: number[]; ownNumbers: Ar
  * CIV-2925 (Ryan, 2026-11-24, "1": hide irregular routes "(unless the user turns off irregular routes)"): the
  * lines whose route card row reads "Irregular" for the period, read from the card's own model, so the
  * map's hide-irregular setting and the card read one value. A line that isn't a card row of its own is never in it.
+ * CIV-6775: read without the card's trip words ("3 trips from 3–7 PM"), which hide or show no line on the map.
  */
 export function cardIrregularLines(features: readonly ShapeProperties[], period: TimePeriod): Set<ShapeProperties> {
-  return new Set(cardRowLines(features, period).filter(r => r.irregular).map(r => r.feature));
+  return new Set(cardRowLines(features.map(copyAsBefore), period).filter(r => r.irregular).map(r => r.feature));
 }
 
 /**
@@ -267,7 +315,36 @@ export function cardRowLines(features: readonly ShapeProperties[], period: TimeP
     ...route, directionGroups: buildDirectionGroups(route, period, undefined, undefined, true), agencyFeatures: undefined,
     period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, waitAcross: false, forMap: true,
   });
-  return model.groups.flatMap(group => group.rows.map(row => ({ feature: row.feature, irregular: row.display(null).value.rowNoRegular })));
+  return model.groups.flatMap(group => group.rows.map(row => ({ feature: lineItself(row.feature), irregular: row.display(null).value.rowNoRegular })));
+}
+
+/**
+ * CIV-6775: the trips the route card gives in place of a number, where every row of it gives them in the same words ("3 trips from
+ * 3–7 PM"). Undefined where rows differ, any has a number or says "Irregular", or a Shared stretch row has the number. The rows the card
+ * keeps from the last stop's reading count too.
+ */
+export function cardTripsText(features: readonly ShapeProperties[], period: TimePeriod): string | undefined {
+  if (period === 'all' || period === 'overnight' || features.length === 0) return undefined;
+  const cardAt = (rows: ShapeProperties[]) => {
+    const directions = routeCardDirectionOrder(rows, period);
+    const route = { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions };
+    return buildRouteCardModel({
+      ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: undefined,
+      period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    });
+  };
+  const oneWord = ({ groups }: ReturnType<typeof cardAt>) => {
+    // A span row has no number and says "Irregular" (CATS 42, weekday AM peak, to Inbound).
+    if (groups.some(group => group.shared || group.spanRows.length > 0)) return undefined;
+    const said = new Set(groups.flatMap(group => group.rows.map(row => {
+      const { value, limitedLabel } = row.display(null);
+      return value.isLimited && value.tripCount != null ? limitedLabel : undefined;
+    })));
+    return said.size === 1 ? [...said][0] : undefined;
+  };
+  const rows = markTripsLeftOut(features);
+  const atMapStop = cardAt(rows.map(readCardAtMapStop));
+  return oneWord(atMapStop) && oneWord(keepRowsThatWouldGo(atMapStop, cardAt(rows), period));
 }
 
 /**
@@ -277,7 +354,7 @@ export function cardRowLines(features: readonly ShapeProperties[], period: TimeP
  */
 export function cardRowReadings(features: readonly ShapeProperties[], period: TimePeriod, forMap?: true): Array<{ feature: ShapeProperties; value: RouteCardRowValue }> {
   if (period === 'all' || features.length === 0) return [];
-  const atMap = features.map(readCardAtMapStop);
+  const atMap = markTripsLeftOut(features).map(readCardAtMapStop);
   const line = new Map(atMap.map((p, i) => [p, features[i]]));
   const directions = routeCardDirectionOrder(atMap, period);
   const route = { routeShortName: directions[0]?.routeShortName ?? null, routeLongName: directions[0]?.routeLongName ?? null, directions };
@@ -285,5 +362,5 @@ export function cardRowReadings(features: readonly ShapeProperties[], period: Ti
     ...route, directionGroups: buildDirectionGroups(route, period, undefined, undefined, true), agencyFeatures: undefined,
     period, maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false, forMap,
   });
-  return model.groups.flatMap(group => group.rows.map(row => ({ feature: line.get(row.line ?? row.feature) ?? row.feature, value: row.display(null).value })));
+  return model.groups.flatMap(group => group.rows.map(row => ({ feature: line.get(lineItself(row.line ?? row.feature)) ?? row.feature, value: row.display(null).value })));
 }

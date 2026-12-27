@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from './index';
 import { liveCloudServes, liveCloudServesVehicles, RECORDER_SLUGS } from '../../../shared/liveAccess';
-import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../../shared/liveContract';
 import { LIVE_POLLING_ROUTES } from '../../../shared/livePollingConfig';
 import { agencyShows } from '../../../shared/agencyShows';
+import { agencyNames } from '../../../shared/agencyName';
+import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../../../shared/artifactSchema';
+import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../../shared/rules/paths';
+import { EITHER_SIDE, recordedBucket, setClock } from '../../__tests__/recordedBucket';
 import { LIVE_READ_ANALYSIS_ONLY, LIVE_READ_NOT_RECORDED } from '../../../shared/liveWording';
 
 // CIV-2914 (manager's condition, CIV-1716): the public Live reader never serves an analysis-only agency, whatever its
@@ -44,23 +47,21 @@ describe('atlas-live-read serves only agencies Live shows', () => {
   });
 });
 
+// The clock is set, never the real one: these answers change source at the switch to slot files (CIV-7607).
+afterEach(() => { vi.useRealTimers(); });
+
 describe('the per-mode count (CIV-4421)', () => {
-  it('passes the snapshot\'s per-mode split through with the count', async () => {
-    const body = (key: string) => JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt: Number(key.split('/').at(-1)!.replace('.json', '')), sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, tripsOk: true, headways: {}, records: [], network: { onTrip: 1100, noTrip: 40, byMode: { '0': 150, '3': 900 } } });
-    const env = { LIVE_ARCHIVE: { get: async (key: string) => (key.startsWith('live/ttc/') ? { arrayBuffer: async () => new TextEncoder().encode(body(key)).buffer } : null) }, MCP_LIVE: {} } as never;
-    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), env);
+  it.each(EITHER_SIDE)('passes the snapshot\'s per-mode split through with the count, $side the switch to slot files', async ({ sec }) => {
+    setClock(sec);
+    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), { LIVE_ARCHIVE: recordedBucket({ onTrip: 1100, noTrip: 40, byMode: { '0': 150, '3': 900 } }), MCP_LIVE: {} } as never);
     expect(await res.json()).toMatchObject({ vehicles: 1100, byMode: { '0': 150, '3': 900 } });
   });
 });
 
 describe('the whole-network count (CIV-2939)', () => {
-  const snap = (key: string) => {
-    const capturedAt = Number(key.split('/').at(-1)!.replace('.json', ''));
-    return JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt, sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, tripsOk: true, headways: {}, records: [], network: { onTrip: 1502, noTrip: 231 } });
-  };
-  const countEnv = { LIVE_ARCHIVE: { get: async (key: string) => (key.startsWith('live/ttc/') ? { arrayBuffer: async () => new TextEncoder().encode(snap(key)).buffer } : null) }, MCP_LIVE: {} } as never;
-  it('serves the latest snapshot\'s count for an agency Live shows, in the same answer as before', async () => {
-    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), countEnv);
+  it.each(EITHER_SIDE)('serves the latest snapshot\'s count for an agency Live shows, in the same answer as before, $side the switch to slot files', async ({ sec }) => {
+    setClock(sec);
+    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), { LIVE_ARCHIVE: recordedBucket({ onTrip: 1502, noTrip: 231 }), MCP_LIVE: {} } as never);
     expect(res.status).toBe(200);
     const body = await res.json() as Record<string, number | string>;
     expect(Object.keys(body).sort()).toEqual(['ageSec', 'agency', 'at', 'noTrip', 'vehicles']);
@@ -87,5 +88,25 @@ describe('the deploy parity check (CIV-3658)', () => {
     const workflow = readFileSync(new URL('../../../.github/workflows/vercel-daily-deploy.yml', import.meta.url), 'utf8');
     expect(workflow.match(/^\s*LIVE_READ_URL:\s*(\S+)\s*$/m)?.[1]).toBe(LIVE_CLOUD_ORIGIN);
     expect(workflow).toContain('--var "BUILD_SHA:$BUILD_SHA"');
+  });
+});
+
+describe('agency names come from the bucket (CIV-7529)', () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+  it('names the agency when our public data address refuses the Worker, and never asks there', async () => {
+    const outside = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('challenge', { status: 403 }));
+    const mcp = releaseMcpPrefix('release-a');
+    const files: Record<string, unknown> = {
+      [RELEASE_POINTER_KEY]: { releaseId: 'release-a', pmtilesKey: 'a', overviewPmtilesKey: 'b', agencyPrefix: 'c', routeArtifactSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, tileRulesVersion: TILE_RULES_VERSION },
+      [`${mcp}/manifest.json`]: { releaseId: 'release-a', builtAt: '2026-12-25T00:00:00Z', agencies: ['ttc'] },
+      [`${mcp}/catalog.json`]: [{ slug: 'ttc', name: 'Toronto Transit Commission' }],
+    };
+    const ATLAS_DATA = { get: async (key: string) => (key in files ? { body: JSON.stringify(files[key]) } : null) };
+    const none = { get: async () => null, list: async () => ({ objects: [] }) };
+    const res = await worker.fetch(new Request('https://x.test/live/dashboard?agency=ttc&route=5_5'), { LIVE_ARCHIVE: none, MCP_LIVE: none, ATLAS_DATA } as never);
+    const { name } = agencyNames('Toronto Transit Commission');
+    expect(name).not.toBe('ttc');
+    expect(await res.json()).toEqual({ status: 'unknown_route', reason: `Live has no analysis for ${name} route 5_5.` });
+    expect(outside).not.toHaveBeenCalled();
   });
 });
