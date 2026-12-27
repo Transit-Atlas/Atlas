@@ -27,7 +27,7 @@ export function onWindowClock(times: readonly number[], start: number, end: numb
  */
 export function isNightBreak(from: number, to: number): boolean {
   const { start, end } = PERIOD_MINUTES.overnight;
-  return to - from > PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN && [-MINUTES_PER_DAY, 0, MINUTES_PER_DAY].some(by => from < end + by && to > start + by);
+  return to - from > PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN && [-2 * MINUTES_PER_DAY, -MINUTES_PER_DAY, 0, MINUTES_PER_DAY].some(by => from < end + by && to > start + by);
 }
 
 /** `next` and `before`: the trip after an `until` and the one before a `from`, where service runs on that day at a slower pace (the card's test says "until" there too). */
@@ -63,5 +63,7 @@ export function withRunHours<R extends { every: string }>(reading: R, hours: Run
   if (reading.every.startsWith('too few')) return { ...reading, first, last };
   // In headwayPeriodShape's words and order; "to" would read as the hours asked about, not as service stopping.
   const edge = [from && `from ${from}`, until && `until ${until}`].filter(Boolean).join(' ');
-  return { ...reading, every: edge ? `${reading.every}${reading.every.startsWith('every') ? ' ' : ', '}${edge}` : reading.every, first, last, ...(before ? { tripBefore: before } : {}), ...(next ? { nextTrip: next } : {}) };
+  // "10 trips until 8:14 PM, with waits from 1 to 56 min": after the waits, "until" would read as part of them.
+  const every = !edge ? reading.every : /^\d+ (trips|departures), with/.test(reading.every) ? reading.every.replace(',', ` ${edge},`) : `${reading.every}${reading.every.startsWith('every') ? ' ' : ', '}${edge}`;
+  return { ...reading, every, first, last, ...(before ? { tripBefore: before } : {}), ...(next ? { nextTrip: next } : {}) };
 }
