@@ -278,7 +278,7 @@ const towardsOf = (rows: ReadonlyArray<{ headsign?: string | null }>): string | 
 };
 
 /** Each direction's name by its id, in id order: the card's heading for it, else where its trips go; empty for a route of one direction. */
-function directionNames(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined): Map<number, string | null> {
+export function directionNames(r: Pick<RouteRows, 'rows'> & Partial<RouteRows>, context: CardDirectionContext | undefined): Map<number, string | null> {
   const feats = cardRows(r.rows);
   const dirs = [...new Set(feats.map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
   if (dirs.length < 2) return new Map();

@@ -6,7 +6,7 @@
  */
 import type { DayType } from './rules/days.js';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN, SPARKLINE_START_HOUR } from './rules/periods.js';
-import { LONE_LONG_TRIP_DAY_TRIPS, SHORT_TURN_LEN_RATIO } from './rules/limits.js';
+import { LONE_LONG_TRIP_DAY_TRIPS, LONGER_TRIP_SHARE, SHORT_TURN_LEN_RATIO, WHOLE_ROUTE_TRIP_SHARE } from './rules/limits.js';
 import { isShortTurn } from './shortTurn.js';
 import { totalDepartures } from './combinedService.js';
 
@@ -101,6 +101,9 @@ export interface TimetableIndex {
   loneRuns?: number[];
   /** CIV-6970: where each direction's first full-route bus of a day type starts, as [trip, place] (tripPatterns). */
   fullStarts?: Array<[trip: number, placeId: string]>;
+  /** CIV-7471: the pairs of places trips run between (first stop, last stop), and each trip's pair, one per entry of trips. Missing from indexes released before it was added. */
+  ends?: Array<[from: string, to: string]>;
+  tripEnds?: number[];
 }
 
 /** Which shard holds a place: a stable hash, so the Worker finds it without a lookup file. */
@@ -180,7 +183,7 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
     }
   }
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections) } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}) },
     shards: out,
   };
 }
@@ -214,6 +217,48 @@ export function tripPatterns(t: Pick<Timetable, 'trips' | 'places'>, dirs: reado
     }
   }
   return { shortTurns: shortTurns.sort((a, b) => a - b), loneRuns, fullStarts: [...fullStarts] };
+}
+
+/** CIV-7471: each trip's first and last place, as the index lists them (TimetableIndex.ends, tripEnds). */
+function tripEndsOf(t: Pick<Timetable, 'trips' | 'places'>): Required<Pick<TimetableIndex, 'ends' | 'tripEnds'>> {
+  const at = new Map<string, number>(), ends: Array<[string, string]> = [];
+  const tripEnds = t.trips.map(([, , , v]) => {
+    const from = v[0], to = v[v.length - VISIT_FIELDS], key = `${from}|${to}`;
+    let k = at.get(key);
+    if (k == null) { k = ends.length; at.set(key, k); ends.push([t.places[from], t.places[to]]); }
+    return k;
+  });
+  return { ends, tripEnds };
+}
+
+/** CIV-7471: one trip of a route on a day; `short` where all its stops are on a longer trip that way (shortTurns), so a branch isn't. */
+export interface RouteDayTrip { dir: number; stops: number; start: number; ends: number; short: boolean }
+
+/** CIV-7471: the routes' trips that run that day, earliest first; null where the index can't say each trip's direction, ends or short turns. */
+export function routeDayTrips(t: TimetableIndex, routeIds: Iterable<string>, day: DayType): RouteDayTrip[] | null {
+  const { tripDirections: dirs, tripEnds: ends } = t, n = t.trips.length;
+  if (!t.shortTurns || dirs?.length !== n || ends?.length !== n) return null;
+  let short = shortTurnSets.get(t.shortTurns);
+  if (!short) shortTurnSets.set(t.shortTurns, short = new Set(t.shortTurns));
+  return tripsOf(t, routeIds, day).map(i => ({ dir: dirs[i], stops: t.trips[i][3], start: t.trips[i][4] as number, ends: ends[i], short: short.has(i) })).sort((a, b) => a.start - b.start);
+}
+const shortTurnSets = new WeakMap<object, Set<number>>();
+
+/**
+ * CIV-7471 (Strategy, 2026-12-26 and 27): which of one direction's trips on a day run the whole route, for a route standard check. The rare
+ * long trips are left out first (WHOLE_ROUTE_TRIP_SHARE); the longest trip left is the whole route. A trip runs it when it makes
+ * SHORT_TURN_LEN_RATIO of that trip's stops, or runs between the same two ends as one that does (TransLink 412), or is a branch.
+ * `longer`: where enough trips go further than that to matter (LONGER_TRIP_SHARE), the ones that run that longer route; else null.
+ */
+export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 'short'>>(trips: readonly T[]): { whole: T[]; longer: T[] | null } {
+  const lengths = [...new Set(trips.map(x => x.stops))].sort((a, b) => b - a);
+  const reachedBy = (share: number) => lengths.find(l => trips.filter(x => x.stops >= l).length / trips.length >= share) ?? 0;
+  const runs = (length: number) => {
+    const enough = (x: T) => x.stops >= length * SHORT_TURN_LEN_RATIO, ends = new Set(trips.filter(enough).map(x => x.ends));
+    return (x: T) => enough(x) || ends.has(x.ends);
+  };
+  const main = reachedBy(WHOLE_ROUTE_TRIP_SHARE), far = reachedBy(LONGER_TRIP_SHARE), isMain = runs(main);
+  return { whole: trips.filter(x => isMain(x) || !x.short), longer: far > main ? trips.filter(runs(far)) : null };
 }
 
 /** Each trip as the shard index lists it: [routeIdx, headsignIdx, dayMask, visit count, first departure] (CIV-3571). */
