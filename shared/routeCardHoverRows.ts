@@ -179,8 +179,7 @@ function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWor
   if (there !== 'none' && there !== none) return there;
   // A row labelled "from X" speaks only for the buses at its own stop; one that starts partway but is labelled by its destination alone speaks
   // for them all (STO 200 to Ottawa, weekday midday: 2).
-  if (/(^|· )from /i.test(row.label)) return none;
-  const own = ownBusWords(row.feature, direction, samePlace.length !== 1, part, noNumberWord);
+  const own = /(^|· )from /i.test(row.label) ? undefined : ownBusWords(row.feature, direction, samePlace.length !== 1, part, noNumberWord);
   // Where the data can't show that none of its buses runs, the row keeps the words it had before CIV-7057.
   return own ?? (noOwnBusProven(row.feature, direction, input.agencyFeatures, part, directionRuns(direction, part)) ? none : said);
 }

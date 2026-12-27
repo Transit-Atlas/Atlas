@@ -88,6 +88,12 @@ describe('a direction whose buses miss the card’s stop has its row (CIV-7057)'
     expect([said(5), said(7)]).toEqual(['No trips from 2–6 AM', '3 trips from 6–9 AM']);
   });
 
+  it('Houston 204 weekday never says "No trips" from Jefferson St at midday, where a bus starts at 2:50 PM', () => {
+    const said = (['amPeak', 'pmPeak', 'evening'] as const).flatMap(period => card('metrohouston|204|Weekday', period).groups.flatMap(g => g.rows))
+      .filter(row => row.label.startsWith('from Jefferson St')).map(row => row.display(12).limitedLabel?.replace(/[\u00a0\u202f]/g, ' '));
+    expect([...new Set(said)]).toEqual(['Irregular']);
+  });
+
   it('Beeline 45 Saturday 6-9 AM counts the bus that runs alone on its pattern too', () => {
     expect(lines('beeline|45|Saturday', 'amPeak', 1).join()).toContain('2 trips from 6–9 AM');
   });
