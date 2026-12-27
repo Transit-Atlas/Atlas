@@ -77,8 +77,8 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   return withTimes({ ...rest, from: name, ...(started ? { firstStartsEarlier: started } : {}), ...(before ? { earlierElsewhere: before } : {}), ...(after ? { laterElsewhere: after } : {}) }, serviceClock(first), serviceClock(last), span);
 }
 
-/** The time a direction's sentence names: "An earlier trip leaves Braintree at 5:10 AM." */
-const timeSaid = (sentence: string | undefined): string | null => (sentence && / at ([^,]*)\.$/.exec(sentence)?.[1]) || null;
+/** The time a direction's sentence names: "An earlier trip leaves Braintree at 5:10 AM." A stop's own name can hold "at" too. */
+const timeSaid = (sentence: string | undefined): string | null => (sentence && /.* at ([^,]*)\.$/.exec(sentence)?.[1]) || null;
 
 /** Every start a direction gives: its first, when that trip set off where it was further back (Beaumont 4: 6:30 AM, not 7:02), and an earlier trip from another stop (MBTA Red Line: 5:10 AM from Braintree). The line's own first is no later than any. */
 export const startsGiven = (spans: readonly DirectionSpan[]): Array<{ first: string | null }> =>

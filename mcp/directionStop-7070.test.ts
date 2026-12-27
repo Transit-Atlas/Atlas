@@ -241,6 +241,10 @@ describe("route_frequency's own first bus", () => {
     expect(latestLastGiven([{ direction: null, first: null, last: 'during the 11 PM hour' } as never])).toBeNull();
     // And no earlier than a later trip named beside it (LA Metro 81: 3:55 AM, not 3:49).
     expect(latestLastGiven([{ direction: null, first: null, last: serviceClock(1660), laterElsewhere: MCP_ANSWER_NOTES.laterElsewhere('Figueroa / Pico', serviceClock(1675)) } as never])).toBe(1675);
+    // Also where the stop's own name holds "at" (Hamilton).
+    const atBryna = 'Upper Wellington at Bryna';
+    expect(latestLastGiven([{ direction: null, first: null, last: null, laterElsewhere: MCP_ANSWER_NOTES.laterElsewhere(atBryna, serviceClock(1320)) } as never])).toBe(1320);
+    expect(startsGiven([{ direction: null, first: null, last: null, earlierElsewhere: MCP_ANSWER_NOTES.earlierElsewhere(atBryna, serviceClock(310)) } as never])[1]).toEqual({ first: serviceClock(310) });
   });
   it('nor later than an earlier trip named beside it (MBTA Red Line: 5:10 AM from Braintree, not 5:15)', () => {
     const northbound = { direction: 'Northbound', first: '5:15 AM', last: '12:30 AM (after midnight)', from: 'Ashmont', earlierElsewhere: MCP_ANSWER_NOTES.earlierElsewhere('Braintree', '5:10 AM') } as DirectionSpan;
