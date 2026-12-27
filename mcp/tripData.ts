@@ -424,7 +424,7 @@ async function originTrips(read: NonNullable<Awaited<ReturnType<typeof originsOf
     // Its own first place: the first visit there is the boarding one (tripOrigins).
     if (own && (!seen || v.pos < seen.pos)) own.set(place, { pos: v.pos, dep: v.dep });
   }
-  return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ dir: t.dir, from: t.from, at: at.get(t.i)! }] : []));
+  return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ dir: t.dir, from: t.from, stops: read.index.trips[t.i][3], at: at.get(t.i)! }] : []));
 }
 
 /** CIV-7070: route_frequency's directionSpans with first and last timed at one stop; as given where the timetable can't say. */
@@ -453,7 +453,7 @@ export function branchStartsReader(slug: string, routeIds: readonly string[], da
     const placeText = (n: string | null) => n && feedPlaceName(n);
     const call = new Set((await read.visitsAt(stop)).map(v => v.trip)), others = own.filter(t => !call.has(t.i));
     const starts = [...new Set(others.map(t => t.from))].map(p => ({ p, n: others.filter(t => t.from === p).length })).sort((a, b) => b.n - a.n);
-    return { from, ...(others.length ? { startsNote: MCP_ANSWER_NOTES.branchStarts({ stop: feedPlaceName(from), leave: own.length - others.length, others: others.length, most: starts[0].n, at: placeText(read.placeName(starts[0].p)) }) } : {}) };
+    return { from, ...(others.length ? { startsNote: MCP_ANSWER_NOTES.branchStarts({ stop: feedPlaceName(from), leave: own.length - others.length, others: others.length, most: starts[0].n, at: placeText(read.placeName(starts[0].p)), tied: starts[1]?.n === starts[0].n }) } : {}) };
   };
 }
 
