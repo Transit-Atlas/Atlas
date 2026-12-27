@@ -6,7 +6,7 @@ import { splitTimetable, type Timetable } from '../shared/timetable';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { cardPeriodFor, lastsOfDirections } from './atlasData/cardLines';
+import { cardPeriodFor, lastsOfDirections, scheduleOf } from './atlasData/cardLines';
 import { lastBusesOf } from './lastBuses';
 import type { RouteRows } from './atlasData/routes';
 
@@ -133,6 +133,13 @@ describe('the last bus people can board, and the later ones from other stops', (
   });
   it('ends at the last bus people can board there, not where the last trip arrives (Calgary 9, 1:43 AM)', async () => {
     expect(await lateLine([['Far End', last - 60, last - 30], ['Short', last - 40, last, true]])).toContain('to 1 AM');
+  });
+  it('and so where the card\'s own words name that arrival (SeaBus: "every 30 min until 1:12 AM", its 1 AM sailing getting in)', async () => {
+    const say = (value: string, end: number) => scheduleOf([{ dirId, direction: 'Southbound', lines: [{ label: 'X', value }] }] as never, rows.cta6, 'late', { boarded: () => ({ last: end, stop }), later: () => null, say: () => '' }).text;
+    expect(say('every 30 min until 1:30 AM', last - 12)).toContain('to 1:18 AM');
+    expect(say('every 30 min until 1:30 AM', last)).toContain('to 1:30 AM');
+    // Another time in the card's words is its own and stays.
+    expect(say('every 30 min until 1:25 AM', last - 12)).toContain('1:25 AM');
   });
   it('ends at the last trip\'s own start where every trip ends at the stop (Loudoun County 351), or at the part of the day\'s end where its first stop isn\'t known', async () => {
     const said = await lateLine([['Short', last - 90, last - 50, true], ['Short', last - 40, last, true]]);

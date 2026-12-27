@@ -166,7 +166,7 @@ export function serviceEndsIn(r: Pick<RouteRows, 'rows'>, period: PeriodKey): { 
  * a stretch gives that stretch's line (its branches stay in cardLines). Null where the card shows no service. `stops`: the stop each
  * direction's own first or last time in the line is read at (CIV-6947); none where its two times are read at different stops.
  */
-function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number }>, rows: RouteRows['rows'], period: PeriodKey, buses?: LastBuses): { text: string | null; stops: ReadonlyMap<string | number, string> } {
+export function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | number }>, rows: RouteRows['rows'], period: PeriodKey, buses?: LastBuses): { text: string | null; stops: ReadonlyMap<string | number, string> } {
   const later = new Map<string | number, { towards: string[]; last: number }>();
   const stops = new Map<string | number, string>();
   const part = PERIOD_MINUTES[period];
@@ -179,7 +179,10 @@ function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: string | n
     // branch's own line keeps the part's ends: the direction's first trip may be another branch's.
     const whole = shared || d.lines.length === 1;
     const within = (m: number | undefined, otherwise: number) => clockTime(whole && m != null && m > part.start && m < part.end ? m : otherwise);
-    return (shared ? cutList(d.lines, 1).rows : d.lines).map(l => {
+    // The card's words can name that arrival too: SeaBus read "every 30 min until 1:12 AM", when its 1 AM sailing gets in.
+    const arrival = read && day && day.last < read.last && Number.isFinite(read.last) ? `until ${clockTime(read.last)}` : null;
+    return (shared ? cutList(d.lines, 1).rows : d.lines).map(line => {
+      const l = arrival && whole && line.value.endsWith(arrival) ? { ...line, value: `${line.value.slice(0, -arrival.length)}until ${clockTime(day!.last)}` } : line;
       const bus = firstBusNamed(l.value);
       // The line's own times win: a first or last trip that contradicts one (Cincinnati Metro 43 Saturday Late, "until 12:09 AM"
       // beside a recorded last trip of 11:37 PM) isn't used, so a line never runs backwards.
