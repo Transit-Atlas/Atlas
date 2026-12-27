@@ -26,18 +26,24 @@ ok: true
    "combined": {
     "trips": 7,
     "departures": 5,
-    "every": "every 23 min"
+    "every": "every 23 min from 7:02 AM",
+    "first": "7:02 AM",
+    "last": "8:32 AM"
    },
    "eachRoute": {
     "Miacomet Loop": {
      "trips": 3,
      "departures": 3,
-     "every": "every 45 min"
+     "every": "every 45 min from 7:02 AM",
+     "first": "7:02 AM",
+     "last": "8:32 AM"
     },
     "Mid Island Loop": {
      "trips": 4,
      "departures": 4,
-     "every": "every 30 min"
+     "every": "every 30 min from 7:02 AM",
+     "first": "7:02 AM",
+     "last": "8:32 AM"
     }
    }
   },
@@ -46,18 +52,24 @@ ok: true
    "combined": {
     "trips": 20,
     "departures": 16,
-    "every": "every 22 min"
+    "every": "every 22 min",
+    "first": "9:02 AM",
+    "last": "2:32 PM"
    },
    "eachRoute": {
     "Miacomet Loop": {
      "trips": 8,
      "departures": 8,
-     "every": "every 45 min"
+     "every": "every 45 min",
+     "first": "9:17 AM",
+     "last": "2:32 PM"
     },
     "Mid Island Loop": {
      "trips": 12,
      "departures": 12,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "9:02 AM",
+     "last": "2:32 PM"
     }
    }
   },
@@ -66,18 +78,24 @@ ok: true
    "combined": {
     "trips": 13,
     "departures": 11,
-    "every": "every 21 min"
+    "every": "every 21 min",
+    "first": "3:02 PM",
+    "last": "6:32 PM"
    },
    "eachRoute": {
     "Miacomet Loop": {
      "trips": 5,
      "departures": 5,
-     "every": "every 45 min"
+     "every": "every 45 min",
+     "first": "3:17 PM",
+     "last": "6:17 PM"
     },
     "Mid Island Loop": {
      "trips": 8,
      "departures": 8,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "3:02 PM",
+     "last": "6:32 PM"
     }
    }
   },
@@ -86,18 +104,24 @@ ok: true
    "combined": {
     "trips": 9,
     "departures": 7,
-    "every": "every 23 min"
+    "every": "every 23 min until 9:17 PM",
+    "first": "7:02 PM",
+    "last": "9:17 PM"
    },
    "eachRoute": {
     "Miacomet Loop": {
      "trips": 4,
      "departures": 4,
-     "every": "every 45 min"
+     "every": "every 45 min until 9:17 PM",
+     "first": "7:02 PM",
+     "last": "9:17 PM"
     },
     "Mid Island Loop": {
      "trips": 5,
      "departures": 5,
-     "every": "every 30 min"
+     "every": "every 30 min until 9:02 PM",
+     "first": "7:02 PM",
+     "last": "9:02 PM"
     }
    }
   }
@@ -133,6 +157,6 @@ ok: true
   }
  ],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
- "note": "Departures from the first stop on trips that go on to the second.",
+ "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is. Where one route stops earlier than another, say so.",
  "source": "Atlas's published schedule data for this agency."
 }

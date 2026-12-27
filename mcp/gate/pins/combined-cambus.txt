@@ -28,23 +28,31 @@ ok: true
    "combined": {
     "trips": 31,
     "departures": 31,
-    "every": "uneven: waits up to 15 min"
+    "every": "uneven: waits up to 15 min",
+    "first": "6 AM",
+    "last": "8:59 AM"
    },
    "eachRoute": {
     "52 — Finkbine-Pentacrest": {
      "trips": 12,
      "departures": 12,
-     "every": "every 15 min"
+     "every": "every 15 min",
+     "first": "6 AM",
+     "last": "8:45 AM"
     },
     "42 — Hawkeye-Pentacrest": {
      "trips": 9,
      "departures": 9,
-     "every": "every 20 min"
+     "every": "every 20 min",
+     "first": "6:19 AM",
+     "last": "8:59 AM"
     },
     "31 — Red Route": {
      "trips": 10,
      "departures": 10,
-     "every": "every 15 min"
+     "every": "every 15 min from 6:28 AM until 8:43 AM",
+     "first": "6:28 AM",
+     "last": "8:43 AM"
     }
    }
   },
@@ -53,23 +61,31 @@ ok: true
    "combined": {
     "trips": 34,
     "departures": 34,
-    "every": "every 10–29 min"
+    "every": "every 10–29 min",
+    "first": "9:13 AM",
+    "last": "2:59 PM"
    },
    "eachRoute": {
     "52 — Finkbine-Pentacrest": {
      "trips": 12,
      "departures": 12,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "9:15 AM",
+     "last": "2:44 PM"
     },
     "42 — Hawkeye-Pentacrest": {
      "trips": 9,
      "departures": 9,
-     "every": "every 40 min"
+     "every": "every 40 min",
+     "first": "9:39 AM",
+     "last": "2:59 PM"
     },
     "31 — Red Route": {
      "trips": 13,
      "departures": 13,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "9:13 AM",
+     "last": "2:58 PM"
     }
    }
   },
@@ -80,23 +96,31 @@ ok: true
     "departures": 33,
     "every": "every 13–19 min",
     "heldToRoute": "52 — Finkbine-Pentacrest",
-    "note": "The longest wait here is held to route 52 — Finkbine-Pentacrest's own: read together, the routes' trips gave a longer wait than 52 — Finkbine-Pentacrest alone, and adding trips can't make anyone wait longer."
+    "note": "The longest wait here is held to route 52 — Finkbine-Pentacrest's own: read together, the routes' trips gave a longer wait than 52 — Finkbine-Pentacrest alone, and adding trips can't make anyone wait longer.",
+    "first": "3:13 PM",
+    "last": "6:44 PM"
    },
    "eachRoute": {
     "52 — Finkbine-Pentacrest": {
      "trips": 12,
      "departures": 12,
-     "every": "every 19 min"
+     "every": "every 19 min",
+     "first": "3:14 PM",
+     "last": "6:44 PM"
     },
     "42 — Hawkeye-Pentacrest": {
      "trips": 9,
      "departures": 9,
-     "every": "every 23 min"
+     "every": "every 23 min from 3:39 PM",
+     "first": "3:39 PM",
+     "last": "6:39 PM"
     },
     "31 — Red Route": {
      "trips": 13,
      "departures": 13,
-     "every": "every 18–30 min"
+     "every": "every 18–30 min",
+     "first": "3:13 PM",
+     "last": "6:43 PM"
     }
    }
   },
@@ -105,23 +129,31 @@ ok: true
    "combined": {
     "trips": 11,
     "departures": 11,
-    "every": "every 10–25 min"
+    "every": "every 10–25 min",
+    "first": "7:13 PM",
+    "last": "8:44 PM"
    },
    "eachRoute": {
     "52 — Finkbine-Pentacrest": {
      "trips": 4,
      "departures": 4,
-     "every": "every 30 min"
+     "every": "every 30 min until 8:44 PM",
+     "first": "7:14 PM",
+     "last": "8:44 PM"
     },
     "42 — Hawkeye-Pentacrest": {
      "trips": 3,
      "departures": 3,
-     "every": "every 40 min"
+     "every": "every 40 min until 8:39 PM",
+     "first": "7:19 PM",
+     "last": "8:39 PM"
     },
     "31 — Red Route": {
      "trips": 4,
      "departures": 4,
-     "every": "every 30 min"
+     "every": "every 30 min until 8:43 PM",
+     "first": "7:13 PM",
+     "last": "8:43 PM"
     }
    }
   },
@@ -130,13 +162,17 @@ ok: true
    "combined": {
     "trips": 1,
     "departures": 1,
-    "every": "too few trips for a regular frequency"
+    "every": "too few trips for a regular frequency",
+    "first": "5:45 AM",
+    "last": "5:45 AM"
    },
    "eachRoute": {
     "52 — Finkbine-Pentacrest": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "5:45 AM",
+     "last": "5:45 AM"
     }
    }
   }
@@ -151,6 +187,6 @@ ok: true
   }
  ],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
- "note": "Departures from the first stop on trips that go on to the second.",
+ "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is. Where one route stops earlier than another, say so.",
  "source": "Atlas's published schedule data for this agency."
 }

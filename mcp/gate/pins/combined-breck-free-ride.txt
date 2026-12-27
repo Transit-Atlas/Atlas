@@ -27,18 +27,24 @@ ok: true
    "combined": {
     "trips": 10,
     "departures": 5,
-    "every": "every 30 min"
+    "every": "every 30 min",
+    "first": "6:30 AM",
+    "last": "8:30 AM"
    },
    "eachRoute": {
     "Hwy 9 and Vista Verde — Green Route": {
      "trips": 5,
      "departures": 5,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "6:30 AM",
+     "last": "8:30 AM"
     },
     "Purple B — Purple Route B": {
      "trips": 5,
      "departures": 5,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "6:30 AM",
+     "last": "8:30 AM"
     }
    }
   },
@@ -47,18 +53,24 @@ ok: true
    "combined": {
     "trips": 24,
     "departures": 12,
-    "every": "every 30 min"
+    "every": "every 30 min",
+    "first": "9 AM",
+    "last": "2:30 PM"
    },
    "eachRoute": {
     "Hwy 9 and Vista Verde — Green Route": {
      "trips": 12,
      "departures": 12,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "9 AM",
+     "last": "2:30 PM"
     },
     "Purple B — Purple Route B": {
      "trips": 12,
      "departures": 12,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "9 AM",
+     "last": "2:30 PM"
     }
    }
   },
@@ -67,18 +79,24 @@ ok: true
    "combined": {
     "trips": 16,
     "departures": 8,
-    "every": "every 30 min"
+    "every": "every 30 min",
+    "first": "3 PM",
+    "last": "6:30 PM"
    },
    "eachRoute": {
     "Hwy 9 and Vista Verde — Green Route": {
      "trips": 8,
      "departures": 8,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "3 PM",
+     "last": "6:30 PM"
     },
     "Purple B — Purple Route B": {
      "trips": 8,
      "departures": 8,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "3 PM",
+     "last": "6:30 PM"
     }
    }
   },
@@ -87,18 +105,24 @@ ok: true
    "combined": {
     "trips": 16,
     "departures": 8,
-    "every": "every 30 min"
+    "every": "every 30 min",
+    "first": "7 PM",
+    "last": "10:30 PM"
    },
    "eachRoute": {
     "Hwy 9 and Vista Verde — Green Route": {
      "trips": 8,
      "departures": 8,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "7 PM",
+     "last": "10:30 PM"
     },
     "Purple B — Purple Route B": {
      "trips": 8,
      "departures": 8,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "7 PM",
+     "last": "10:30 PM"
     }
    }
   },
@@ -107,18 +131,24 @@ ok: true
    "combined": {
     "trips": 3,
     "departures": 2,
-    "every": "too few trips for a regular frequency"
+    "every": "too few trips for a regular frequency",
+    "first": "11 PM",
+    "last": "11:30 PM"
    },
    "eachRoute": {
     "Hwy 9 and Vista Verde — Green Route": {
      "trips": 2,
      "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "11 PM",
+     "last": "11:30 PM"
     },
     "Purple B — Purple Route B": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "11 PM",
+     "last": "11 PM"
     }
    }
   }
@@ -161,6 +191,6 @@ ok: true
   }
  ],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
- "note": "Departures from the first stop on trips that go on to the second.",
+ "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is. Where one route stops earlier than another, say so.",
  "source": "Atlas's published schedule data for this agency."
 }
