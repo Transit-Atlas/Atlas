@@ -67,6 +67,23 @@ describe('agency sections file (CIV-321)', () => {
     expect(data.features[0].properties?.fullLine).toBeUndefined();
   });
 
+  // CIV-7722: asked for after the routes, the file kept the agency card on "No routes loaded yet" for longer than it had to.
+  it('is asked for with the routes, not after them', async () => {
+    flags.segmentColours = true;
+    const base = mockFetch();
+    let release = () => {};
+    const held = new Promise<void>(resolve => { release = resolve; });
+    const fetchMock = vi.fn().mockImplementation(async (input: RequestInfo | URL) => {
+      if (String(input).includes('go.json')) await held;
+      return base(input);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const read = fetchAgencyGeo(agency);
+    await vi.waitFor(() => expect(sectionsCalls(fetchMock)).toHaveLength(1));
+    release();
+    expect((await read).features[0].properties?.fullLine).toEqual([[0, 0], [1, 1]]);
+  });
+
   // CIV-7546: a second reader that came while the sections were on their way got the routes without them, and the map kept those colours.
   // Browsers read the routes through the web worker; without one the page reads them itself.
   it.each(['with', 'without'])('gives no one the routes before their sections are on them, %s a web worker', async worker => {
@@ -92,6 +109,7 @@ describe('agency sections file (CIV-321)', () => {
     vi.stubGlobal('fetch', fetchMock);
     const first = fetchAgencyGeo(agency);
     await sectionsAsked;
+    await new Promise(resolve => setTimeout(resolve, 10)); // the routes are here by now, their sections aren't
     expect(getCachedAgencyGeo(agency.slug)).toBeUndefined();
     const readings: unknown[] = [];
     const second = fetchAgencyGeo(agency).then(data => { readings.push(data.features[0].properties?.fullLine); return data; });
