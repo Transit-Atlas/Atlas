@@ -269,7 +269,7 @@ function dropNumbersThatDontFit(routeMap: RouteMap, period: TimePeriod): void {
  * more of the line's trips. RTD GS at Downtown Boulder Station: 6:52 and 8:21 AM leave Gate 33700, and the lone 8:21 saved at Gate 18977 is almost
  * certainly the same bus, so the busier gate would count 3 trips. Goes with CIV-7277 step 1, which has this line as a test.
  */
-const KEEPS_FIRST_PLATFORM: ReadonlySet<string> = new Set(['rtd-denver::GS::1|Weekday|amPeak']);
+export const KEEPS_FIRST_PLATFORM: ReadonlySet<string> = new Set(['rtd-denver::GS::1|Weekday|amPeak']);
 
 /** A longest wait over an hour that is long beside the number shown (isLongWait): the number doesn't hold for the whole period. */
 const outlastsNumber = (wait: number | null | undefined, shown: number | null | undefined): boolean =>
