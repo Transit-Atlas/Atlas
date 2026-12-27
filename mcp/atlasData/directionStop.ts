@@ -64,11 +64,11 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   // three stops on is no earlier trip beside a first at 7:06 (Strategy, 2026-12-27).
   const there = (place: string, list: readonly OriginTrip[]) => list.flatMap(t => t.at.get(place)?.dep ?? []);
   const others = (list: readonly OriginTrip[]) => list.filter(t => t.from !== stop);
-  // One already listed as a shorter trip isn't said again (LA Metro 108 on Sunday: 4:33 AM).
-  const earlier = others(openingAt(stop)).filter(t => { const theirs = there(t.from, ownOpening); return !span.shorterTripsFirst?.some(isTrip(t)) && leaves(t) < first && leaves(t) < Math.min(...theirs, Infinity); });
+  const earlier = others(openingAt(stop)).filter(t => { const theirs = there(t.from, ownOpening); return leaves(t) < first && leaves(t) < Math.min(...theirs, Infinity); });
   const later = others(all).filter(t => { const theirs = there(t.from, own); return leaves(t) > last && leaves(t) > Math.max(...theirs, -Infinity); });
   const sentence = (trip: OriginTrip, words: (stop: string, time: string) => string) => { const at = nameOf(trip.from); return at ? words(at, serviceClock(leaves(trip))) : null; };
-  const before = span.first != null && earlier.length ? sentence(earliest(earlier), MCP_ANSWER_NOTES.earlierElsewhere) : null;
+  // The earliest isn't said again where it's listed as a shorter trip (LA Metro 108 on Sunday: 4:33 AM).
+  const before = span.first != null && earlier.length && !span.shorterTripsFirst?.some(isTrip(earliest(earlier))) ? sentence(earliest(earlier), MCP_ANSWER_NOTES.earlierElsewhere) : null;
   const after = span.last != null && later.length ? sentence(latest(later), MCP_ANSWER_NOTES.laterElsewhere) : null;
   // The first trip here may have set off further back (OC Transpo 35: 6:24 AM at Place d'Orléans, from another stop at 6:12). Not where one also starts here at that minute.
   const firstTrips = own.filter(t => serviceClock(t.at.get(stop)!.dep) === serviceClock(first)), origin = span.first == null || !firstTrips.length || firstTrips.some(t => t.from === stop) ? null : earliest(firstTrips);
