@@ -7,6 +7,7 @@ import type { DayType } from '../shared/rules/days';
 import { vehicleWordForLabel } from '../shared/modeVehicles';
 import * as data from './atlasData';
 import * as trips from './tripData';
+import { withPlaces } from '../shared/timetable';
 import { directionNames } from './atlasData/cardLines';
 import { directionWaits } from './atlasData/standardEdges';
 import { MCP_ANSWER_NOTES as N } from './answerNotes';
@@ -14,10 +15,16 @@ import { MCP_ANSWER_NOTES as N } from './answerNotes';
 export async function standardDirections(a: McpAgency, day: DayType, r: RouteSummary, span: { start: number; end: number }, every: number, together: readonly ('open' | 'close')[] = []): Promise<{ misses: string[]; mainPart: string[] } | null> {
   const read = await trips.routeTripsByEnds(a.slug, r.routeIds, day);
   if (!read?.trips.length) return null;
-  const ways = directionWaits(read.trips, span, every, together), out = { misses: [] as string[], mainPart: [] as string[] };
-  if (!ways.some(w => w.noWhole || w.misses.length || w.mainPart.length || w.noLonger != null)) return out;
+  const out = { misses: [] as string[], mainPart: [] as string[] };
+  const saysSomething = (ways: ReturnType<typeof directionWaits>) => ways.some(w => w.noWhole || w.misses.length || w.mainPart.length || w.noLonger != null);
+  if (!saysSomething(directionWaits(read.trips, span, every, together))) return out;
+  // CIV-7698: read again with an end as a place, not one stop. That only ever counts more trips, so a route with nothing to say needs no stops read.
+  const stops = await data.stopsOf(a).catch(() => []), stopById = new Map(stops.map(s => [s.id, s] as const));
+  for (const s of stops) if (s.parent && !stopById.has(s.parent)) stopById.set(s.parent, s);
+  const ways = directionWaits(withPlaces(read.trips, read.ends, id => stopById.get(id)), span, every, together);
+  if (!saysSomething(ways)) return out;
   const rows = await data.routeWithRows(a, day, r), names = directionNames(rows, await data.cardDirectionContext(a, rows));
-  const stops = await data.stopsOf(a).catch(() => []), nameOf = new Map(stops.flatMap(s => (s.parent ? [[s.parent, s.name] as const] : [])).reverse());
+  const nameOf = new Map(stops.flatMap(s => (s.parent ? [[s.parent, s.name] as const] : [])).reverse());
   for (const s of stops) nameOf.set(s.id, s.name);
   const place = (id: string) => nameOf.get(id) ?? id, vehicle = vehicleWordForLabel(r.mode);
   for (const w of ways) {

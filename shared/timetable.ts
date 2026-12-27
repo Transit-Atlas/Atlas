@@ -8,6 +8,8 @@ import type { DayType } from './rules/days.js';
 import { MINUTES_PER_DAY, PERIOD_MINUTES, PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN, SPARKLINE_START_HOUR } from './rules/periods.js';
 import { LONE_LONG_TRIP_DAY_TRIPS, LONGER_TRIP_SHARE, SHORT_TURN_LEN_RATIO, WHOLE_ROUTE_TRIP_SHARE } from './rules/limits.js';
 import { isShortTurn } from './shortTurn.js';
+import { AREA_SAME_PLACE_METERS } from './areaBoundaries.js';
+import { metresBetween } from './geoDistance.js';
 import { totalDepartures } from './combinedService.js';
 
 export const TIMETABLE_VERSION = 1;
@@ -231,8 +233,8 @@ function tripEndsOf(t: Pick<Timetable, 'trips' | 'places'>): Required<Pick<Timet
   return { ends, tripEnds };
 }
 
-/** CIV-7471: one trip of a route on a day; `short` where all its stops are on a longer trip that way (shortTurns), so a branch isn't. */
-export interface RouteDayTrip { dir: number; stops: number; start: number; ends: number; short: boolean }
+/** CIV-7471: one trip of a route on a day; `short` where all its stops are on a longer trip that way (shortTurns), so a branch isn't. `between`: the places it runs between, where two stops can be one place (withPlaces). */
+export interface RouteDayTrip { dir: number; stops: number; start: number; ends: number; short: boolean; between?: string }
 
 /** CIV-7471: the routes' trips that run that day, earliest first; null where the index can't say each trip's direction, ends or short turns. */
 export function routeDayTrips(t: TimetableIndex, routeIds: Iterable<string>, day: DayType): RouteDayTrip[] | null {
@@ -245,20 +247,39 @@ export function routeDayTrips(t: TimetableIndex, routeIds: Iterable<string>, day
 const shortTurnSets = new WeakMap<object, Set<number>>();
 
 /**
+ * CIV-7698 (Strategy, 2026-12-27): "an end counts as a place, not one stop". The trips with the places they run between: two of their end stops with the
+ * same name, no further apart than AREA_SAME_PLACE_METERS, are one place (AC Transit 40's last two buses end at Eastmont Transit Center's other stop, 58 m
+ * away). Stops with different names stay apart (Bx27's Soundview Ferry and Cornell Av), and so do two far-off stops that share a name.
+ */
+export function withPlaces(trips: readonly RouteDayTrip[], ends: NonNullable<TimetableIndex['ends']>, stopOf: (id: string) => { name: string; lat: number; lon: number } | undefined): RouteDayTrip[] {
+  const kept = new Map<string, Array<{ id: string; at: { lat: number; lon: number } }>>(), placeOf = new Map<string, string>();
+  for (const id of new Set(trips.flatMap(x => ends[x.ends]))) {
+    const stop = stopOf(id), name = stop?.name.trim().toLowerCase();
+    if (!stop || !name) continue;
+    const same = kept.get(name) ?? kept.set(name, []).get(name)!, near = same.find(o => metresBetween(o.at, stop) <= AREA_SAME_PLACE_METERS);
+    if (near) placeOf.set(id, near.id); else same.push({ id, at: stop });
+  }
+  return trips.map(x => ({ ...x, between: ends[x.ends].map(id => placeOf.get(id) ?? id).join('|') }));
+}
+
+/**
  * CIV-7471 (Strategy, 2026-12-26 and 27): which of one direction's trips on a day run the whole route, for a route standard check. The rare
  * long trips are left out first (WHOLE_ROUTE_TRIP_SHARE); the longest trip left is the whole route. A trip runs it when it makes
- * SHORT_TURN_LEN_RATIO of that trip's stops, or runs between the same two ends as one that does (TransLink 412), or is a branch.
+ * SHORT_TURN_LEN_RATIO of that trip's stops, or runs between the same two places as one that does (TransLink 412), or is a branch.
+ * A shorter trip between the same two places as a branch is that branch too (CIV-7698).
  * `longer`: where enough trips go further than that to matter (LONGER_TRIP_SHARE), the ones that run that longer route; else null.
  */
-export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 'short'>>(trips: readonly T[]): { whole: T[]; longer: T[] | null; branches: T[] } {
+export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 'short' | 'between'>>(trips: readonly T[]): { whole: T[]; longer: T[] | null; branches: T[] } {
+  const between = (x: T) => x.between ?? x.ends;
   const lengths = [...new Set(trips.map(x => x.stops))].sort((a, b) => b - a);
   const reachedBy = (share: number) => lengths.find(l => trips.filter(x => x.stops >= l).length / trips.length >= share) ?? 0;
   const runs = (length: number) => {
-    const enough = (x: T) => x.stops >= length * SHORT_TURN_LEN_RATIO, ends = new Set(trips.filter(enough).map(x => x.ends));
-    return (x: T) => enough(x) || ends.has(x.ends);
+    const enough = (x: T) => x.stops >= length * SHORT_TURN_LEN_RATIO, ends = new Set(trips.filter(enough).map(between));
+    return (x: T) => enough(x) || ends.has(between(x));
   };
   const main = reachedBy(WHOLE_ROUTE_TRIP_SHARE), far = reachedBy(LONGER_TRIP_SHARE), isMain = runs(main);
-  return { whole: trips.filter(x => isMain(x) || !x.short), longer: far > main ? trips.filter(runs(far)) : null, branches: trips.filter(x => !isMain(x) && !x.short) };
+  const branchEnds = new Set(trips.filter(x => !isMain(x) && !x.short).map(between)), isBranch = (x: T) => !isMain(x) && branchEnds.has(between(x));
+  return { whole: trips.filter(x => isMain(x) || isBranch(x)), longer: far > main ? trips.filter(runs(far)) : null, branches: trips.filter(isBranch) };
 }
 
 /** Each trip as the shard index lists it: [routeIdx, headsignIdx, dayMask, visit count, first departure] (CIV-3571). */

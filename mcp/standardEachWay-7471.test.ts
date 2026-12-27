@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { memoryStore } from '../shared/mcpMemoryStore';
-import { splitTimetable, wholeRouteTrips, routeDayTrips, type Timetable, type TimetableIndex } from '../shared/timetable';
+import { splitTimetable, wholeRouteTrips, routeDayTrips, withPlaces, type Timetable, type TimetableIndex } from '../shared/timetable';
 import { directionWaits } from './atlasData/standardEdges';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 
@@ -96,6 +96,23 @@ describe('each direction alone', () => {
   it("doesn't count a night trip that only makes more stops between the same ends against the day trains (New York's A)", () => {
     const day = every(10, 300, 1400).map((t): Trip => [0, run(0, 40).filter(p => p % 2 === 0), t]), night = every(20, 0, 280).map((t): Trip => [0, run(0, 40), t]);
     expect(read([...back, ...day, ...night])[0]).toMatchObject({ misses: [], mainPart: [], noLonger: null });
+  });
+  // AC Transit 40, weekday eastbound (CIV-7698): the branch's 11:35 and 11:55 PM buses end at another stop called Eastmont Transit Center, 58 m away.
+  const LATE = { start: 420, end: 1440 };
+  const ac40 = [...back, ...every(10, 300, 1390).map((t): Trip => [0, run(0, 40), t]), ...every(20, 300, 1395).map((t): Trip => [0, [...run(0, 20), 90], t])].filter(([d, s, t]) => d === 1 || t < 1200 || s.length < 40);
+  const lastTwo: Trip[] = [[0, [...run(0, 3), ...run(8, 20), 91], 1415], [0, [...run(0, 3), ...run(8, 20), 91], 1435]], longer91: Trip = [0, [...run(0, 20), ...run(90, 96)], 600];
+  const placed = (trips: Trip[], stopOf: (id: string) => { name: string; lat: number; lon: number } | undefined, minutes = 30) => {
+    const { index } = splitTimetable(timetable(trips));
+    return directionWaits(withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, stopOf), LATE, minutes)[0].misses.map(m => [m.side, m.trip.start]);
+  };
+  const at = (names: Record<string, [string, number]>) => (id: string) => (names[id] ? { name: names[id][0], lat: 43 + names[id][1] / 111_195, lon: -79 } : { name: id, lat: 43, lon: -79 });
+  it('counts a trip to another stop of the same name as going to the same place (AC Transit 40), but not one far off or by another name (Bx27)', () => {
+    const trips = [...ac40, ...lastTwo, longer91];
+    expect(placed(trips, at({ p90: ['Eastmont Transit Center', 0], p91: ['Eastmont Transit Center', 58] }))).toEqual([]);
+    const missed = [['close', 1380]];
+    expect(placed(trips, at({ p90: ['Eastmont Transit Center', 0], p91: ['Eastmont Transit Center', 400] }))).toEqual(missed);
+    expect(placed(trips, at({ p90: ['Soundview Ferry', 0], p91: ['Cornell Av', 58] }))).toEqual(missed);
+    expect(placed(trips, () => undefined)).toEqual(missed);
   });
   it('reads nothing from an index released before trips had their ends', () => {
     const { ends: _, tripEnds: __, ...old } = splitTimetable(timetable(back)).index;
