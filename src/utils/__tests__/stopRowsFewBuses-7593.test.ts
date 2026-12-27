@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties, TimePeriod } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
-import { mostBusesHere, rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, unshownBusesHere, withoutWait } from '../../../shared/stopFewBuses';
+import { mostBusesHere, rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, unshownBusesHere, untimedBusesHere, withoutWait } from '../../../shared/stopFewBuses';
 import { buildStopRoutes, stopRouteLineHeadway, stopRowHeadway, type StopBranch } from '../../../shared/stopRoutes';
 import { stopRowWords } from '../../../shared/stopRowText';
 
@@ -19,6 +19,7 @@ const SAVED: Record<string, Record<string, Record<string, number[]>>> = {
   'wmata Y|Mt Vernon Sq': { STN_C11: { late: [1390, 1417] }, STN_C15: { late: [1382] } },
   'njt 114|DUNELLEN': { 4570: { amPeak: [385], pmPeak: [942, 1023], evening: [1322, 1375] } },
   'pace-bus 552|Elgin Transportation Center - Bus Stop A': { '552s0025': { amPeak: [484, 514], evening: [1144] } },
+  'lacmta 62|Civic Center / Ibex': { 13597: { evening: [1264] } },
 };
 const saved = (byStop: Record<string, Record<string, number[]>>, destination = '') => Object.fromEntries(Object.entries(byStop).map(([stop, periods]) =>
   [stop, Object.fromEntries(Object.entries(periods).map(([period, minutes]) => [period, minutes.map(minute => ({ minute, trip: `t${minute}`, destination }))]))]));
@@ -45,6 +46,9 @@ describe('a stop card row with 1 or 2 buses gives its trips, not a wait (CIV-759
   });
   it('Pace 411 at 411v0005 keeps its number: 3 buses to the garage, which has no line, are counted here though they only let people off (CIV-7277)', () => {
     expect(row('pace-bus 411', ['411v0005'], 'Weekday', 'pmPeak', 'Village Crossing/Jewel-Osco')).toBe('every 30 min until 4:21 PM');
+  });
+  it('LA Metro 62 to Civic Center / Ibex beside stop 13597: its own words count 4 trips, so it keeps its number', () => {
+    expect(row('lacmta 62', ['40', '278', '2456', '4686', '5138', '7345', '13597', '13598', '13600', '13971', '15694', '15710', '19022', '104710', '140995'], 'Saturday', 'evening', 'Civic Center / Ibex')).toBe('every 57 min from 8:20 PM');
   });
   it('WMATA Yellow at STN_C11 and STN_C15: 1 or 2 trains to Mt Vernon Sq, not "every 10 min until 11:48 PM"', () => {
     expect(row('wmata Y', ['STN_C11'], 'Sunday', 'late', 'Mt Vernon Sq')).toBe('2 trips from 11 PM–12 AM');
@@ -163,6 +167,11 @@ describe('the buses the build saved (savedBusesHere)', () => {
     expect(savedBusesHere([p({ a: { late: [1407, 1442] } })], ['a'], 'late')).toEqual([1407, 1442, 2]);
     expect(savedBusesHere([p({ a: { late: [1407] } }), p({ a: { late: [1407] } })], ['a', 'b'], 'late')).toEqual([1407, 1407, 1]);
     expect(savedBusesHere([p({ a: { late: [1386, 1416] } }), p({ a: { late: [1396, 1426] } })], ['a'], 'late')).toEqual([1386, 1426, 4]);
+  });
+  it('an untimed bus at one of the card\'s stops counts as unknown unless it is a saved one (Glendale Beeline 3 at Harvard & Louise)', () => {
+    const rows = [{ stopFewBuses: { 269: { evening: [{ minute: 1170, trip: 'own', destination: 'A' }] } }, stopUntimedBuses: { 170: { evening: ['own', 'other'] }, 171: { evening: ['own'] } } }] as never;
+    expect([['269', '170'], ['269', '171'], ['269']].map(stops => untimedBusesHere(rows, stops, 'evening'))).toEqual([true, false, false]);
+    expect(untimedBusesHere(rows, ['269', '170'], 'late')).toBe(false);
   });
   it('none saved is null, so the row keeps its number', () => {
     expect(savedBusesHere([p({ a: { late: [1407] } })], ['a'], 'evening')).toBeNull();

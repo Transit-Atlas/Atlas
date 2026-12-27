@@ -64,6 +64,14 @@ describe('applyFewBuses', () => {
     expect(minutes(build([...at(['15:10:00']), { id: 'n', to: 'PENN', stops: [['1698', ''], ['end', '16:00:00']] }])[0])).toEqual({});
     expect(minutes(build(at(['15:10:00']), ['PENN'], { templates: ['PENN15:10:00'] })[0])).toEqual({});
   });
+  it('a stop where a bus has no time names the line\'s trips there that can fall in the same part of the day (Glendale Beeline 3 at Harvard & Louise)', () => {
+    const trips: Trip[] = [{ id: 'own', to: 'PENN', stops: [['269', '19:30:00'], ['170', ''], ['end', '21:10:00']] },
+      { id: 'other', to: 'PENN', stops: [['x', '18:40:00'], ['170', ''], ['269', '19:50:00']] }, { id: 'noon', to: 'PENN', stops: [['x', '11:40:00'], ['170', ''], ['269', '12:50:00']] }];
+    const [r] = build(trips);
+    expect([minutes(r, '269'), r.properties.stopUntimedBuses]).toEqual([{ evening: [1170] }, { 170: { evening: ['own', 'other'], pmPeak: ['other'], midday: ['noon'] } }]);
+    const file = extractStopEdges([r] as never), [back] = attachStopEdges([row('PENN')] as never[], file, ['269', '170']) as { properties: Record<string, any> }[];
+    expect([r.properties.stopUntimedBuses, back.properties.stopUntimedBuses['170'] === undefined]).toEqual([undefined, false]);
+  });
   it('a loop\'s second call counts in the part of the day it falls in, and once in each (Broward 15 at 3862: 5:50 and 6:00, then 6:55 and 8:00 AM)', () => {
     const loop = (id: string, first: string, second: string): Trip => ({ id, to: 'PENN', stops: [['1698', first], ['x', first], ['1698', second], ['end', '23:59']] });
     const two = [loop('b', '06:55:00', '07:05:00'), loop('c', '08:00:00', '08:10:00')];

@@ -24,6 +24,12 @@ export function savedBusesHere(rows: readonly ShapeProperties[], cardStops: Iter
   return times.length ? [Math.min(...times), Math.max(...times), times.length] : null;
 }
 
+/** Whether a bus of the row that isn't one of the saved ones calls at a card stop with no time, so more than those may leave (Glendale Beeline 3 at Harvard & Louise). */
+export function untimedBusesHere(rows: readonly ShapeProperties[], cardStops: Iterable<string>, period: PeriodKey): boolean {
+  const stops = [...cardStops], saved = new Set(rows.flatMap(p => stops.flatMap(id => p.stopFewBuses?.[id]?.[period] ?? [])).map(bus => bus.trip));
+  return rows.some(p => stops.some(id => p.stopUntimedBuses?.[id]?.[period]?.some(trip => !saved.has(trip))));
+}
+
 /**
  * The buses the row's published counts hold here, the second check: where they give 3 or more (another stop of the card has them, or a count
  * the saved list missed), the row keeps its number. Counted over every pattern to the row's destination (WMATA Silver to Ashburn starts at

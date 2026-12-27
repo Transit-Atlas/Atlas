@@ -25,7 +25,7 @@ import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/freque
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
 import { totalDepartures } from './combinedService';
-import { mostBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, unshownBusesHere, withoutWait } from './stopFewBuses';
+import { mostBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, unshownBusesHere, untimedBusesHere, withoutWait } from './stopFewBuses';
 import { edgeOfWords, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { isLongWait } from './oneLongWait';
 import { stopPeriodFigure, stopRowHeadway, stopRowNumber, stopRowRangeLow, stopRouteLineHeadway, type StopBranch } from './stopRowFigures';
@@ -262,7 +262,7 @@ function dropWaitsOfFewBuses(routeMap: RouteMap, c: { layers: Record<string, Geo
       const slug = entry.agencySlug;
       const rows = (c.directionFeaturesByKey.get(b.dirKey) ?? []).filter(p => (p.headsign ?? '') === (b.headsign ?? ''));
       const saved = savedBusesHere(rows, c.siblingIdsByAgency[slug], period as PeriodKey);
-      if (!saved) continue;
+      if (!saved || untimedBusesHere(rows, c.siblingIdsByAgency[slug], period as PeriodKey)) continue;
       const stops = stopsBySlug.get(slug) ?? stopsBySlug.set(slug, stopsCountedOnce(c.layers[slug].features, c.siblingIdsByAgency[slug])).get(slug)!;
       const published = mostBusesHere(rows, stops, period as PeriodKey, c.lone.get(`${b.dirKey}::${b.headsign ?? ''}`)?.minutes);
       if (!tooFewForWait(saved, published, b.periodText ? b.wordsEdge : undefined)) continue;

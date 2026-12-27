@@ -34,6 +34,9 @@ export interface LeavingBus { minute: number; trip: string; destination: string 
 /** CIV-7593: stop id -> part of the day -> the row's own buses there, only where 1 or 2 leave (pipeline/fewBuses.ts). */
 export type FewBuses = Record<string, Partial<Record<PeriodKey, LeavingBus[]>>>;
 
+/** CIV-7593: stop id -> part of the day -> the row's trips there, only at stops where one of its buses has no time (pipeline/fewBuses.ts). */
+export type UntimedBuses = Record<string, Partial<Record<PeriodKey, string[]>>>;
+
 export interface AgencyStopEdges {
   /** Bumped when the entry shape changes. */
   version: 1;
@@ -47,9 +50,9 @@ export interface AgencyStopEdges {
   /**
    * CIV-7593: each row's FewBuses, by row key: per part of the day and trip (its place in `trip`), the stops it leaves and the minute at each,
    * every minute after the first as the difference from the one before (half the size of a list by stop). Missing on files built before it,
-   * where no row loses its wait.
+   * where no row loses its wait. `untimed` is the row's UntimedBuses: the stops that have the same trips, then those trips.
    */
-  fewBuses?: { trip: string[]; rows: Record<string, { destination: string; buses: Partial<Record<PeriodKey, Record<string, [stops: string[], minutes: number[]]>>> }> };
+  fewBuses?: { trip: string[]; rows: Record<string, { destination: string; buses: Partial<Record<PeriodKey, Record<string, [stops: string[], minutes: number[]]>>>; untimed?: Partial<Record<PeriodKey, [stops: string[], trips: number[]][]>> }> };
 }
 
 type Props = Record<string, unknown>;
@@ -81,8 +84,9 @@ export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEd
     if (!p) return;
     const key = keys[i];
     if (p.stopFewBuses !== undefined) {
-      if (key) { const row = packFewBuses(p.stopFewBuses as FewBuses, place); if (row) few[key] = row; }
+      if (key) { const row = packFewBuses(p.stopFewBuses as FewBuses, p.stopUntimedBuses as UntimedBuses | undefined, place); if (row) few[key] = row; }
       delete p.stopFewBuses;
+      delete p.stopUntimedBuses;
     }
     if (p.stopPeriodEdges === undefined) return;
     if (key) {
@@ -97,7 +101,7 @@ export function extractStopEdges(features: ReadonlyArray<Feature>): AgencyStopEd
 
 type PackedFewBuses = NonNullable<AgencyStopEdges['fewBuses']>['rows'][string];
 
-function packFewBuses(few: FewBuses, place: (trip: string) => number): PackedFewBuses | null {
+function packFewBuses(few: FewBuses, untimed: UntimedBuses | undefined, place: (trip: string) => number): PackedFewBuses | null {
   const buses: PackedFewBuses['buses'] = {}, before = new Map<number[], number>();
   let destination: string | undefined;
   for (const [stopId, byPeriod] of Object.entries(few)) {
@@ -111,7 +115,24 @@ function packFewBuses(few: FewBuses, place: (trip: string) => number): PackedFew
       }
     }
   }
-  return destination === undefined ? null : { destination, buses };
+  const together: Partial<Record<PeriodKey, Record<string, [string[], number[]]>>> = {};
+  for (const [stopId, byPeriod] of Object.entries(untimed ?? {})) {
+    for (const [period, list] of Object.entries(byPeriod) as [PeriodKey, string[]][]) {
+      const trips = [...new Set(list)].map(place).sort((a, b) => a - b);
+      ((together[period] ??= {})[trips.join()] ??= [[], trips])[0].push(stopId);
+    }
+  }
+  const none = Object.entries(together).map(([period, groups]) => [period, Object.values(groups)]);
+  return destination === undefined ? null : { destination, buses, ...(none.length ? { untimed: Object.fromEntries(none) } : {}) };
+}
+
+/** One row's untimed trips at `stopIds`; undefined where it has none there. */
+function unpackUntimed({ untimed }: PackedFewBuses, trips: readonly string[], stopIds: ReadonlySet<string>): UntimedBuses | undefined {
+  let out: UntimedBuses | undefined;
+  for (const [period, groups] of Object.entries(untimed ?? {}) as [PeriodKey, [string[], number[]][]][]) {
+    for (const [stops, list] of groups) for (const id of stops) if (stopIds.has(id)) ((out ??= {})[id] ??= {})[period] = list.map(t => trips[t]);
+  }
+  return out;
 }
 
 /** One row's buses at `stopIds`, each stop's in time order; undefined where it has none there. */
@@ -148,7 +169,7 @@ export function attachStopEdges<F extends Feature>(features: readonly F[], file:
       const entry = file.edges[id]?.[key];
       if (entry) (own ??= {})[id] = entry;
     }
-    const row = few?.rows[key], buses = row && unpackFewBuses(row, few!.trip, idSet);
-    return own || buses ? { ...f, properties: { ...f.properties, ...(own ? { stopPeriodEdges: own } : {}), ...(buses ? { stopFewBuses: buses } : {}) } } : f;
+    const row = few?.rows[key], buses = row && unpackFewBuses(row, few!.trip, idSet), untimed = row && unpackUntimed(row, few!.trip, idSet);
+    return own || buses || untimed ? { ...f, properties: { ...f.properties, ...(own ? { stopPeriodEdges: own } : {}), ...(buses ? { stopFewBuses: buses } : {}), ...(untimed ? { stopUntimedBuses: untimed } : {}) } } : f;
   });
 }

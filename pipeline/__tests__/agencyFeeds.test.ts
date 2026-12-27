@@ -65,7 +65,7 @@ describe('processAgencyFeeds (main feed + supplementals)', () => {
     // sections file (the beta section colours' fields) is put back on them, apart from the card headline stamp
     // (CIV-3885), which processAgencyFeeds adds last over the merged rows.
     const busOnly = JSON.parse((await processGtfsBuffer(bus, undefined, { slug: 'fixture-metro', force: false })).geojson);
-    for (const f of busOnly.features) delete f.properties.stopFewBuses; // moved to the stop-times file (CIV-7593)
+    for (const f of busOnly.features) { delete f.properties.stopFewBuses; delete f.properties.stopUntimedBuses; } // moved to the stop-times file (CIV-7593)
     const withSections = applyAgencySections(artifact.features, JSON.parse(result.sectionsJson));
     expect(withSections.some((f: any) => f.properties.directionReading)).toBe(true);
     const unstamped = withSections.map((f: any) => { const { directionReading: _stamp, ...properties } = f.properties; return { ...f, properties }; });
