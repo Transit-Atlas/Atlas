@@ -64,9 +64,11 @@ describe('a line that reads Irregular gives the longest wait between its own tri
     const d = { stretchRowPeriods: ['amPeak'], ownPeriodGapSpread: spread(60, 60, 60, 2) } as unknown as ShapeProperties, trips = { rowNoRegular: true, headwayLabel: 'every 60 min', tripCount: 2 };
     expect(rowLongestWait(d, 'amPeak', trips, 'to Norwich')).toBe(60);
     expect(rowLongestWait(d, 'amPeak', trips, 'from Railroad Ave')).toBeNull();
-    // One it gave already, or a line with a number, keeps its wait.
+    // One it gave already keeps its wait.
     expect(rowLongestWait(d, 'amPeak', { rowNoRegular: true }, 'from Railroad Ave')).toBe(60);
-    expect(rowLongestWait(d, 'amPeak', { shownHeadway: 60 }, 'from Railroad Ave')).toBe(60);
+    // So does one that shows a number (NJ Transit 27 from Franklin St, Sunday 3-7 PM: 15 buses counted from three starts), unless it gave a wait already.
+    expect(rowLongestWait(d, 'amPeak', { shownHeadway: 60 }, 'from Railroad Ave')).toBeNull();
+    expect(rowLongestWait({ ...d, periodGapSpread: spread(60, 60, 60, 2) } as unknown as ShapeProperties, 'amPeak', { shownHeadway: 60 }, 'from Railroad Ave')).toBe(60);
   });
   it('the spread it already has, where the row was never read at a stretch', () => {
     const d = readCardAtMapStop({ periodGapSpread: spread(20, 45, 70, 4) } as unknown as ShapeProperties);

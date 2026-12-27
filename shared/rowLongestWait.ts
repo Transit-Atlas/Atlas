@@ -34,8 +34,9 @@ import { splitPathsHaveMore } from './splitPaths';
  * CIV-7254: a row whose figure isn't the stretch's (its period isn't in stretchRowPeriods) never takes a stretch's wait it shares:
  * MTD Champaign 1 to Lot E-14, weekday midday, is every 15 min and gave 90, the gaps of the 4 Champaign Walmart buses at its stop.
  *
- * `label`, the line's name on the card: a line named by where it starts ("from Railroad Ave") that shows no number gives only a wait it had before CIV-7318,
- * since its count can hold buses from another start that has its own line (SEAT 4, weekday 6-9 AM: 60 beside a real 120).
+ * `label`, the line's name on the card: a line named by where it starts ("from Railroad Ave") gives only a wait it had before CIV-7318 (Strategy, 2026-12-27),
+ * since its count can hold buses from another start: SEAT 4, weekday 6-9 AM, 60 beside a real 120, and NJ Transit 27 from Franklin St, Sunday 3-7 PM,
+ * which counts 15 buses from three starts where no start has more than 6.
  */
 export function rowLongestWait(d: ShapeProperties, period: TimePeriod, value: Partial<RouteCardRowValue>, label = ''): number | null {
   if (period === 'all') return null;
@@ -43,7 +44,7 @@ export function rowLongestWait(d: ShapeProperties, period: TimePeriod, value: Pa
   // CIV-6520: with buses to the same place on another path, a gap between this path's own is no wait there.
   if (value.rowNoRegular && value.edgeText == null && value.headwayLabel == null && splitPathsHaveMore(d, period, d.ownPeriodGapSpread?.[key]?.buses ?? d.periodGapSpread?.[key]?.buses ?? 0)) return null;
   const longest = longestCounted(d, key, value), before = waitBefore7318(d, key, value);
-  if (before == null && value.rowNoRegular && /^from /i.test(label)) return null;
+  if (before == null && /^from /i.test(label)) return null;
   return longest == null ? null : Math.max(longest, before ?? 0);
 }
 
