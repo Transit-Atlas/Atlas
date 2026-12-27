@@ -22,6 +22,7 @@ import { tallyDepartures } from '../shared/combinedService.js';
 import { parseFrequencyWindow, t2m, type FrequencyWindow } from './transit-utils.js';
 import { isRailRoute } from './routeMode.js';
 import { boardsAt } from './stopEligibility.js';
+import { stationCallsBySign } from './stationCallBySign.js';
 import { isSingleTripWindow, isStretchedBlockTrip, frequencyDepartureCounts, expandTripFrequencyOffsets, dropCoincidentTemplateDepartures, windowsRepeatedByTimetable, findChainedTripEnds, firstVisitStopTimes } from './frequencyTemplates.js';
 import type { TripVisit } from './tripSets.js';
 import { routeGroupName } from './terminalReadings.js';
@@ -386,11 +387,12 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
     gtfs, tripById, routesByStop, childToParent, sharedMemberKey, rushMemberKey, readOnlyMemberKey,
     tripGroupByTripId, serviceIdMaxMinute, stopDepsByGroup, stopPatternsByKey, stopDepsByHeadsignGroup, stopDepsByShapeGroup, stopDepsByShapeRoute, departureTwin, markLeaves,
     markBoardable, stopDepsByGroupNight, mondayMorningByGroup, mondayServiceIds, addStretchVisit, stopDepsByHeadsignGroupNight,
-    stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember, firstDepartureByTripId, chainedTripEnds, isTripFinalStop, endsTripAt, noteEstimated,
+    stopDepsBySharedMember, stopDepsByRushMember, stopDepsByReadOnlyMember, firstDepartureByTripId, chainedTripEnds, isTripFinalStop, endsTripAt, noteEstimated, stopTimesByTripId,
   } = ctx;
   // Track first visit per (trip_id, stop_id) to avoid double-counting loop routes
   // where the terminus appears at both the start and end of the same trip.
   const stopFirstVisit = new Map<string, Set<string>>();
+  const callsBySign = new Map<string, ReadonlyMap<string, string>>();
 
   // A trip with usable frequencies.txt rows is a template: GTFS reads its
   // stop_times only as offsets from each generated start, and the expansion
@@ -512,7 +514,14 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
           // at both the start and end of each trip, which would otherwise interleave
           // outbound and inbound times to produce a falsely short headway (AI-121).
           let visitSet = stopFirstVisit.get(st.trip_id);
-          if (!visitSet) { visitSet = new Set(); stopFirstVisit.set(st.trip_id, visitSet); }
+          if (!visitSet) {
+            visitSet = new Set();
+            stopFirstVisit.set(st.trip_id, visitSet);
+            callsBySign.set(st.trip_id, stationCallsBySign(stopTimesByTripId.get(st.trip_id) ?? [], childToParent));
+          }
+          // CIV-7670: a station called at twice under two signs counts the call under the sign the trip ends with.
+          const signedCall = parentId === undefined ? undefined : callsBySign.get(st.trip_id)!.get(parentId);
+          const countsAtStation = signedCall === undefined || signedCall === String(st.stop_sequence);
           const visitKey = `${grp.dayType}:${st.stop_id}`;
           if (!visitSet.has(visitKey)) {
             visitSet.add(visitKey);
@@ -525,7 +534,7 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
             }
             // Propagate to parent station so it also gets headways (only count first visit to parent per trip)
             const parentVisitKey = parentId ? `${grp.dayType}:${parentId}` : null;
-            if (parentId && parentVisitKey && !visitSet.has(parentVisitKey)) {
+            if (parentId && parentVisitKey && countsAtStation && !visitSet.has(parentVisitKey)) {
               visitSet.add(parentVisitKey);
               pushAll(parentId);
             }
@@ -535,7 +544,7 @@ export function runStopTimesPass(ctx: StopTimesPassContext) {
             visitSet.add(boardKey);
             pushTwins(st.stop_id);
             const parentBoardKey = parentId ? `board:${grp.dayType}:${parentId}` : null;
-            if (parentId && parentBoardKey && !visitSet.has(parentBoardKey)) {
+            if (parentId && parentBoardKey && countsAtStation && !visitSet.has(parentBoardKey)) {
               visitSet.add(parentBoardKey);
               pushTwins(parentId);
             }

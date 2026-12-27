@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import type { GtfsStopTime } from '../../types/gtfs';
 import { parseGtfsZip } from '../parseGtfs';
 import { processGtfsBuffer } from '../process-core';
+import { stationCallsBySign } from '../stationCallBySign';
 import { orderTripStops } from '../tripStopOrder';
 
 const row = (trip_id: string, stop_id: string, stop_sequence: string): GtfsStopTime => ({ trip_id, stop_id, stop_sequence, arrival_time: '', departure_time: '' });
@@ -34,6 +35,19 @@ describe('orderTripStops', () => {
     const rows = [row('a', 'x', '3'), row('a', 'y', ''), row('a', 'z', '1')];
     expect(orderTripStops(rows)).toBe(0);
     expect(read(rows)).toEqual(['ax3', 'ay', 'az1']);
+  });
+});
+
+describe('stationCallsBySign', () => {
+  const parentOf = new Map([['mid-in', 'mid'], ['mid-out', 'mid'], ['end-in', 'end'], ['end-out', 'end']]);
+  const call = (stop_id: string, stop_sequence: string, stop_headsign?: string, pickup_type = '0') => ({ ...row('t', stop_id, stop_sequence), stop_headsign, pickup_type });
+  const signed = (midOut = call('mid-out', '4', 'Pink End')) => [call('end-in', '1', 'Loop'), call('mid-in', '2', 'Loop'), call('downtown', '3', 'Pink End'), midOut, call('end-out', '5', 'Pink End')];
+  it("counts a station's call under the sign the train ends with, and never its arrival at the end (Pink to 54th/Cermak at California)", () =>
+    expect([...stationCallsBySign(signed(), parentOf)]).toEqual([['mid', '4']]));
+  it('keeps the first call where the second takes no riders, or the signs are blank or the same', () => {
+    expect(stationCallsBySign(signed(call('mid-out', '4', 'Pink End', '1')), parentOf).size).toBe(0);
+    expect(stationCallsBySign(signed().map(r => ({ ...r, stop_headsign: '' })), parentOf).size).toBe(0);
+    expect(stationCallsBySign(signed().map(r => ({ ...r, stop_headsign: 'Circle' })), parentOf).size).toBe(0);
   });
 });
 
