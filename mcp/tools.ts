@@ -398,8 +398,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const oneStopSpans = directionSpans.length ? await trips.spansAtOneStop(a.slug, found.routeIds, dayType, r.rows, directionSpans, stopName, fullFirsts) : [];
     // Atlas-Internal#1653 (CIV-5380): the line's first is never later than a direction's own first (GO Barrie, Saturday), as it is given below (CIV-7070: DRT 901).
     // Nor is its last earlier than one (Edmonton 002).
-    const ownSpan = allNight ? null : data.withTimetableLast(data.withDirectionFirsts(data.withDirectionFirsts(await routeServiceSpan(a.slug, found, dayType), directionSpans, fullFirsts?.line), startsGiven(oneStopSpans)), latestLastGiven(oneStopSpans));
-    const span = directionSpans.length ? data.withoutShorterTrips(ownSpan) : ownSpan;
+    const span = allNight ? null : (directionSpans.length ? data.withoutShorterTrips : <T,>(own: T) => own)(data.withTimetableLast(data.withDirectionFirsts(data.withDirectionFirsts(await routeServiceSpan(a.slug, found, dayType), directionSpans, fullFirsts?.line), startsGiven(oneStopSpans)), latestLastGiven(oneStopSpans)));
     // CIV-7012: the line's breaks from the timetable's starts, as a direction's are; CIV-4985: else from the rows now, not the release's prebuilt summary.
     const service = span && { ...span, breaks: breaksInEveryDirection(timetableBreaks([...(startsByDirection?.values() ?? [])], data.exactFirstMinutes(span)) ?? data.serviceSpan(r)?.breaks ?? [], directionSpans) };
     const firstStops = (fullFirsts?.shortBefore.find(t => t.start === firstOfAny && t.start !== serviceFirst) ?? [fullFirsts?.stuckLine].find(t => t?.start === firstOfAny))?.stops ?? null;
