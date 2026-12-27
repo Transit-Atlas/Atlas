@@ -1,6 +1,6 @@
 import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { PERIOD_KEYS, type PeriodKey } from './config';
-import { wholeGap } from './headwayText';
+import { namedEarlyWait, wholeGap } from './headwayText';
 import { rowOwnStop } from './measuringStop';
 import type { RouteCardRowValue } from './routeCardRowValue';
 import { splitPathsHaveMore } from './splitPaths';
@@ -44,13 +44,14 @@ export function rowLongestWait(d: ShapeProperties, period: TimePeriod, value: Pa
   // CIV-6520: with buses to the same place on another path, a gap between this path's own is no wait there.
   if (value.rowNoRegular && value.edgeText == null && value.headwayLabel == null && splitPathsHaveMore(d, period, d.ownPeriodGapSpread?.[key]?.buses ?? d.periodGapSpread?.[key]?.buses ?? 0)) return null;
   const longest = longestCounted(d, key, value), before = waitBefore7318(d, key, value);
-  if (before == null && /^from /i.test(label)) return null;
+  if (before == null && /(?:^|· )from /i.test(label)) return null;
   return longest == null ? null : Math.max(longest, before ?? 0);
 }
 
 /**
- * Whether that wait is the one between the line's buses at its own last stop, and not at the stop its figure is read at (Strategy, 2026-12-27: Ride On 5 to
+ * Whether that wait was read at the line's own last stop, where the stop its figure is read at doesn't give it (Strategy, 2026-12-27: Ride On 5 to
  * Twinbrook, Sunday 3-7 PM, 82 min at its last stop and 40 where the card reads it). Said on the line, so nobody takes it for the other stop's.
+ * The other stop's own longest can still be as long, where another line's buses fill the gap there (Brampton 30 to Airport Road North, Saturday 3-7 PM: 30 at both).
  */
 export function longestWaitAtLastStop(longest: number, d: ShapeProperties, period: TimePeriod, value: Partial<RouteCardRowValue>): boolean {
   if (period === 'all' || !d.stretchRowPeriods || waitsNamed(value).includes(longest)) return false;
@@ -81,12 +82,12 @@ function waitBefore7318(d: ShapeProperties, key: PeriodKey, value: Partial<Route
   return (value.ownBuses ? [own] : [pooled, own]).find(v => v > 0 && v >= shown) ?? null;
 }
 
-/** The waits a row's own words name: "with one 30 min gap", "with gaps of 48 and 60 min", "then every 60 min", "every 38 min, then every 20", "every 25–30 min". */
+/** The waits a row's own words name: "with one 30 min gap", "with gaps of 48 and 60 min", "then every 60 min", "every 38 min, then every 20", "every 25–30 min", and the early bus's in "At 3:08 PM, then every 20 min from 5:48 PM" (NJ Transit 129). */
 function waitsNamed(value: Partial<RouteCardRowValue>): number[] {
   // A row that shows its trips ("3 trips from 7–10 PM") shows no wait: the range kept behind them can run to the edge of the hours (Commerce 200, Saturday 7-11 PM: 108 beside a real 60).
   if (value.tripCount != null) return [];
-  const words = [value.edgeText, value.headwayLabel].filter(Boolean).join(' ');
-  return [...words.matchAll(/(\d+) min gap|gaps of ([\d, and]+) min|then every (?:\d+\u2013)?(\d+)|\u2013(\d+) min|every (\d+) min, then/g)].flatMap(m => (m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5]).match(/\d+/g) ?? []).map(Number);
+  const said = [value.edgeText, value.headwayLabel].filter((w): w is string => !!w), words = said.join(' '), early = Math.max(0, ...said.map(namedEarlyWait));
+  return [...(early ? [early] : []), ...[...words.matchAll(/(\d+) min gap|gaps of ([\d, and]+) min|then every (?:\d+\u2013)?(\d+)|\u2013(\d+) min|every (\d+) min, then/g)].flatMap(m => (m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5]).match(/\d+/g) ?? []).map(Number)];
 }
 
 /**
