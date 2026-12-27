@@ -164,18 +164,22 @@ const rangeWritten = (text: string) => (writtenRanges ??= new Map(Array.from({ l
  * CIV-6952 (CIV-6520's rule; Strategy, 2026-12-27): whether a row's count of 1 to 3 trips names other hours and leaves out a bus in the hour pointed at
  * (AC Transit 72M to Jack London Square, weekday 5 AM: "1 trip from 2–3 AM", and one leaves at 5:37). It does where the row runs every bus on its
  * stretch and one leaves in that hour, or where more of its buses leave its stop in that part of the day than the words count (Pittsburgh 71B, 4 AM).
+ * Cards can read one row at different stops, so it asks the row as each part's card has it, and every card says the same (Winnipeg 556, 3 AM).
  */
-function leavesOutTheHour(row: CardRow, words: string | undefined, hour: number): boolean {
+function leavesOutTheHour(words: string | undefined, hour: number, onEachCard: () => CardRow[]): boolean {
   const [, count, hours] = /^(\d+) trips? from (.+)$/.exec(words ?? '') ?? [];
-  if (!hours || Number(count) >= MIN_CARD_ROW_DEPARTURES || row.borrowedFeature || row.setOff) return false;
+  if (!hours || Number(count) >= MIN_CARD_ROW_DEPARTURES) return false;
   const named = hours.split(/, and |, | and /).map(rangeWritten);
   if (named.some(range => !range || (hour - range[0] + 24) % 24 < range[1] - range[0])) return false;
-  const part = periodKeyForHour(hour) as PeriodKey, own = tripsAtItsStop(row.feature, part);
-  if (!own) return false;
-  const byHour = (rowStretch(row.feature) as { departuresByHour?: Record<string, number> } | null)?.departuresByHour ?? {};
-  const inHour = Object.entries(byHour).some(([at, n]) => Number(n) > 0 && (Number(at) - hour) % 24 === 0);
-  return (inHour && departuresInPeriodClockHours([{ departuresByHour: byHour }], part) <= own.trips)
-    || (named.some(range => isHourInPeriod(range![0], part)) && own.trips > Number(count));
+  const part = periodKeyForHour(hour) as PeriodKey;
+  return onEachCard().some(row => {
+    const own = row.borrowedFeature || row.setOff ? undefined : tripsAtItsStop(row.feature, part);
+    if (!own) return false;
+    const byHour = (rowStretch(row.feature) as { departuresByHour?: Record<string, number> } | null)?.departuresByHour ?? {};
+    const inHour = Object.entries(byHour).some(([at, n]) => Number(n) > 0 && (Number(at) - hour) % 24 === 0);
+    return (inHour && departuresInPeriodClockHours([{ departuresByHour: byHour }], part) <= own.trips)
+      || (named.some(range => isHourInPeriod(range![0], part)) && own.trips > Number(count));
+  });
 }
 
 /**
@@ -325,13 +329,15 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
   // Reading the other parts' cards takes longer than drawing this one, so a row does it once an hour is first pointed at, not when the card opens.
   const hovered = (row: CardRow): CardRow => {
     if (row.night) return row;
-    let read: CardRow | undefined;
+    let read: CardRow | undefined, everywhere: CardRow[] | undefined;
+    const onEachCard = () => (everywhere ??= [row, ...CHART_PERIODS.filter(part => part !== period).flatMap(part =>
+      sameRow(cardIn(part), row, rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature)).length <= 1) ?? [])]);
     return {
       ...row,
       display: hour => {
         if (hour == null) return row.display(hour);
         const shown = (read ??= readAcrossParts(row)).display(hour);
-        if (!leavesOutTheHour(row, shown.limitedLabel, hour)) return shown;
+        if (!leavesOutTheHour(shown.limitedLabel, hour, onEachCard)) return shown;
         return { ...shown, value: { ...shown.value, isLimited: true, rowNoRegular: true, edgeText: undefined, tripCount: undefined, tripSpan: undefined, tripHours: undefined }, limitedLabel: card.noRegularLabel };
       },
     };
