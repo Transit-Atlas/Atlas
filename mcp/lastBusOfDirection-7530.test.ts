@@ -88,6 +88,23 @@ describe('the last bus people can board, and the later ones from other stops', (
     expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 15 - 1440, null]])).toMatch(/toward Garage; the last leaves at 1:45 AM\.$/);
     expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 95 - 1440, null]])).not.toContain('Other buses');
   });
+  it('follows a night the file writes as 0:xx: the Staten Island Ferry, 11:30 PM and then 12:00, 12:30 and 1 AM, does not end at 11:30', async () => {
+    const at = async (starts: number[]) => {
+      const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Start', stop, 'End'], routes: [['6', '6']], headsigns: ['X'], tripDirections: [...starts, 0].map(() => dirId),
+        trips: [...starts.map(s => [0, 0, 1, [0, s - 5, s - 5, 1, s, s, 2, s + 9, s + 9]]), [0, 0, 1, [0, 1500, 1500, 1, last, last]]] as Timetable['trips'] };
+      const { index, shards } = splitTimetable(t);
+      data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
+      return (await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses'))!.boarded(dirId, stop, last);
+    };
+    expect(await at([1380, 1410, 6, 36, 60])).toMatchObject({ last: 1500 });
+    expect(await at([1380, 1410, 6, 36, 60, 150, 240, 330, 390])).toMatchObject({ last: Infinity });
+    expect(await at([1380, 1410])).toEqual({ last: 1410, stop });
+    // A later bus at the stop than the rows' own last (GRTC 1A, 11:56 and 11:58 PM).
+    expect(await at([1380, 1410, last + 2])).toMatchObject({ last: last + 2 });
+  });
+  it('names no last bus from other stops where they run on past 6 AM (Bx24 read "the last leaves at 4:55 AM")', async () => {
+    expect(await lateLine([['Far End', last - 30, last], ...[1, 2, 3, 4, 5].map(n => ['Garage', last + n * 60 - 1440, null] as [string, number, null])])).not.toContain('Other buses');
+  });
   it('a trip that only lets people off at the stop is one of the later buses', async () => {
     expect(await lateLine([['Far End', last - 30, last], ['Garage', last + 5, last + 20, undefined, { dropOnly: true }]])).toMatch(/toward Garage; the last leaves at 1:35 AM\.$/);
   });

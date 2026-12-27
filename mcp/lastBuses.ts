@@ -16,22 +16,17 @@ const onClockOf = (last: number, t: number) => (last >= MINUTES_PER_DAY && t + M
 /** Up to when an early time in a file can still be the night before's, in minutes. */
 const MORNING = PERIOD_MINUTES.overnight.end - MINUTES_PER_DAY + PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN;
 
-/** The trips that start after a time of the service day, with when: one written as the next morning's (1:45 AM as 1:45) follows the same night while no wait is over 90 minutes. */
-function startingAfter<T extends { start: number }>(trips: readonly T[], after: number): Array<T & { at: number }> {
-  const same = trips.filter(t => t.start > after).map(t => ({ ...t, at: t.start }));
-  let end = Math.max(after, ...same.map(t => t.at));
-  const next = trips.filter(t => t.start <= after && t.start < MORNING && t.start + MINUTES_PER_DAY > after).map(t => ({ ...t, at: t.start + MINUTES_PER_DAY })).sort((a, b) => a.at - b.at);
-  return [...same, ...next.filter(t => { if (t.at - end > PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN || t.at >= PERIOD_MINUTES.overnight.end) return false; end = Math.max(end, t.at); return true; })];
-}
-
 /**
- * A night's real last departure after `last` (minutes past 2 AM of the service day): some files write the rest of the night as the next morning's early
- * times (TTC 352 to Sunnybrook: 28:25, then 4:44 and 4:55), so the two are read as one while no wait is over 90 minutes. Infinity where buses go on past 6 AM.
+ * The buses after a time of the service day, each with when it leaves: some files write the rest of the night as the next morning's early times (TTC 352 to
+ * Sunnybrook: 28:25, then 4:44 and 4:55; the Staten Island Ferry: 23:30, then 0:00), so those follow the same night while no wait is over 90 minutes.
+ * `allNight` where they go on past 6 AM, so none of them is a last one.
  */
-function lastOfNight(starts: readonly number[], last: number): number {
-  let at = last;
-  for (const t of starts.map(s => (s < MORNING ? s + MINUTES_PER_DAY : s)).sort((a, b) => a - b)) if (t > at) { if (t - at > PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN) break; at = t; }
-  return at >= PERIOD_MINUTES.overnight.end ? Infinity : at;
+function busesAfter<T extends { start: number }>(buses: readonly T[], after: number): { buses: Array<T & { at: number }>; allNight: boolean } {
+  const same = buses.filter(b => b.start > after).map(b => ({ ...b, at: b.start }));
+  let end = Math.max(after, ...same.map(b => b.at));
+  const next = buses.filter(b => b.start <= after && b.start < MORNING && b.start + MINUTES_PER_DAY > after).map(b => ({ ...b, at: b.start + MINUTES_PER_DAY })).sort((a, b) => a.at - b.at);
+  const following = next.filter(b => { if (b.at - end > PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN) return false; end = Math.max(end, b.at); return true; });
+  return { buses: [...same, ...following], allNight: end >= PERIOD_MINUTES.overnight.end };
 }
 
 export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick<data.RouteRows, 'rows'>, day: DayType, routeIds: Iterable<string>, vehicles: string): Promise<LastBuses | undefined> {
@@ -53,11 +48,15 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     boardedAt.set(stop, new Set(at.map(c => c.trip)));
     return at;
   };
-  const endAt = (stop: string, starts: readonly number[], latest: number) => (latest > PERIOD_MINUTES.overnight.start ? { last: lastOfNight(starts, latest), stop, night: true as const } : { last: latest, stop });
+/** The last bus to leave a stop that way, `latest` or one after it there. */
+  const endAt = (stop: string, starts: readonly number[], latest: number) => {
+    const { buses, allNight } = busesAfter(starts.map(start => ({ start })), latest), end = allNight ? Infinity : Math.max(latest, ...buses.map(b => b.at));
+    return { last: end, stop, ...(end > PERIOD_MINUTES.overnight.start ? { night: true as const } : {}) };
+  };
   const key = (dirId: string | number, stop: string, last: number) => `${dirId}|${stop}|${last}`;
   for (const { dirId, stop, last } of lastsOfDirections(r.rows)) {
     // Only a last at which a trip of the direction ends can be an arrival, and only a trip that starts after it can leave later from elsewhere, so a stop's times are read for those alone.
-    if (boarded.has(key(dirId, stop, last)) || (last <= PERIOD_MINUTES.overnight.start && !trips.some(t => t.direction === dirId && t.end != null && onClockOf(last, t.end) === last) && !startingAfter(trips.filter(t => t.direction === dirId), last).length)) continue;
+    if (boarded.has(key(dirId, stop, last)) || (last <= PERIOD_MINUTES.overnight.start && !trips.some(t => t.direction === dirId && t.end != null && onClockOf(last, t.end) === last) && !busesAfter(trips.filter(t => t.direction === dirId), last).buses.length)) continue;
     const here = await callsAt(stop);
     if (!here) continue;
     const starts = here.filter(c => c.direction === dirId).map(c => c.at), times = starts.map(t => onClockOf(last, t)).filter(t => t <= last);
@@ -71,8 +70,8 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     boarded: (dirId, stop, last) => { const known = boarded.get(key(dirId, stop, last)); return known === undefined ? { last, stop } : known; },
     later: (dirId, stop, after) => {
       const here = stop == null ? undefined : boardedAt.get(stop);
-      const rest = here ? startingAfter(trips.filter(t => t.direction === Number(dirId) && !here.has(t.trip)), after) : [];
-      if (!rest.length) return null;
+      const { buses: rest, allNight } = busesAfter(here ? trips.filter(t => t.direction === Number(dirId) && !here.has(t.trip)) : [], after);
+      if (!rest.length || allNight) return null;
       return { towards: [...new Set(rest.map(t => named(t.toward ?? '')).filter(Boolean))], last: Math.max(...rest.map(t => t.at)) };
     },
     say: ways => MCP_ANSWER_NOTES.laterFromOtherStops(vehicles, ways),
