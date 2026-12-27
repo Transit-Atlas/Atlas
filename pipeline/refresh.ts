@@ -33,7 +33,7 @@ import { loadFareOverrides, manualBaseFareFor } from './fareOverrides.js';
 import { configFromIndexEntry } from '../shared/agencyRegistryName.js';
 import { runWithConcurrency } from './utils.js';
 import { logGateRun } from './gateHoldLog.js';
-import { shouldClearStaged } from './refreshMeta.js';
+import { markFeedHeld, shouldClearStaged } from './refreshMeta.js';
 import { COUNTRY_LAUNCH_FLAG, isCountryLaunchBlocked, resolveAgencyCountry, type AgencyCountrySource } from './countryLaunchGate.js';
 import { type HiddenRouteRecord } from './hiddenRoutes.js';
 import { writeHiddenRoutes } from './hiddenRoutesWrite.js';
@@ -48,7 +48,7 @@ import { AGENCY_ID_NOTES_FILE, agencyIdLine, agencyIdReport } from './leftOutAge
 import { slugsToHold } from './refreshSafetyStop.js';
 import { agencyTodayYmd } from '../shared/feedAvailability.js';
 import { shownOncePairs } from './shownOnce.js';
-import { settleShownOnce, shownOnceZips } from './refresh/settleShownOnce.js';
+import { restoreLiveFiles, settleShownOnce, shownOnceZips } from './refresh/settleShownOnce.js';
 
 const AGENCY_ID_NOTES_PATH = resolve(AGENCY_ID_NOTES_FILE);
 
@@ -130,6 +130,8 @@ async function main() {
   }
   const refreshedHiddenRoutes = new Map<string, HiddenRouteRecord[]>();
   for (const pair of shownOncePairs(index.agencies)) for (const slug of [pair.usual, pair.other]) shownOnceZips.set(slug, null);
+  const sharedBefore = new Map(await Promise.all(index.agencies.filter(a => shownOnceZips.has(a.slug)).map(async a =>
+    [a.slug, { agency: structuredClone(a), timetable: await r2Get(`atlas/${a.slug}-timetable.json`).catch(() => null) }] as const)));
   const tasks = targets.map(agency => async () => {
     let logBuffer = '';
     const logger = {
@@ -217,10 +219,24 @@ async function main() {
       writeAgencySource(agency);
       return true;
     },
+    keepLive: async agency => {
+      const before = sharedBefore.get(agency.slug)!;
+      if (!await restoreLiveFiles(agency.slug, before.timetable, { get: r2Get, put: r2Put })) return false;
+      for (const key of Object.keys(agency)) delete (agency as unknown as Record<string, unknown>)[key];
+      Object.assign(agency, before.agency);
+      markFeedHeld(agency, agencyTodayYmd(agency));
+      allNightServiceRoutes.splice(0, allNightServiceRoutes.length, ...allNightServiceRoutes.filter(r => r.agencySlug !== agency.slug));
+      refreshedNightServiceAgencySlugs.delete(agency.slug);
+      refreshedHiddenRoutes.delete(agency.slug);
+      refreshStatuses[agency.slug] = 'refused';
+      writeJsonAtomically(indexPath, index);
+      writeAgencySource(agency);
+      return true;
+    },
   });
   for (const line of settled.toLookAt) console.warn(`::warning title=A route two agencies share needs a look (CIV-7517)::${line}`);
   for (const { slug, text } of settled.neither) {
-    // Fails the run's release: a route on neither agency's map must never go out.
+    // Only when their live files couldn't be put back: a route on neither agency's map must never go out.
     failures++;
     refreshStatuses[slug] = 'failed';
     console.error(`::error title=A route is missing from both agencies (CIV-7517)::${text}`);

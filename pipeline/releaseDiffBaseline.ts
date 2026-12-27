@@ -42,7 +42,7 @@ export async function liveBaselinePrefixesBySlug(
   return slug => (pointer ? [agencyPrefixFor(pointer, slug), 'atlas'] : ['atlas']);
 }
 
-async function liveBaselinePointer(
+export async function liveBaselinePointer(
   get: (key: string) => Promise<string | null>,
   onNoRelease: (reason: string) => void = reason => console.warn(`[release diff] ${reason}; comparing against atlas/<slug>.json.`),
 ): Promise<AgencyFilePointer | null> {

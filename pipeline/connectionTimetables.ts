@@ -66,7 +66,8 @@ export interface ConnectionFeed {
   eventsOn(date: string, stopIds: ReadonlySet<string>): StopEvent[];
 }
 
-async function readRows(zip: JSZip, name: string): Promise<Row[]> {
+/** Every line of one of a timetable's files, by column; none where it has no such file. */
+export async function readRows(zip: JSZip, name: string): Promise<Row[]> {
   const entry = zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`) && !zip.files[f].dir) ?? '');
   return entry ? parseCsv<Row>(await entry.async('text')) : [];
 }

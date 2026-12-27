@@ -1,8 +1,12 @@
 /**
  * CIV-7517: after every agency in a refresh is done, each route shown once (pipeline/shownOnce.ts) is checked on the two files
  * the release now holds, and an agency whose answer changed is built again from its own file. The agency that gains the route
- * is always built before the other loses it, so a build that fails leaves the route under both, never under neither.
+ * is always built before the other loses it, so a build that fails leaves the route under both. If one would still end up under
+ * neither (its usual file lost it and the other can't be built with it), both agencies keep their live files and the rest go out.
  */
+import { liveBaselinePointer } from '../releaseDiffBaseline.js';
+import { uploadedArtifactSuffixes } from '../runArtifacts.js';
+import { agencyFileKey } from '../../shared/agencyReuse.js';
 import { hidesRoute, readRouteCopy, setHidden, shownOncePairs, shownOnceVerdict, type RouteCopy, type ShownOnceAgency, type ShownOncePair, type ShownOnceVerdict } from '../shownOnce.js';
 
 /** CIV-7517: the agencies with a route shown once, and the file this run built each from (a run that writes nothing doesn't archive it). */
@@ -14,18 +18,22 @@ export interface SettleDeps<A extends ShownOnceAgency> {
   todayYmd: (agency: A) => string;
   /** Builds the agency again from that zip with its settings as they are now; false when its files weren't replaced. */
   rebuild: (agency: A, zip: Buffer) => Promise<boolean>;
+  /** Puts the agency's live files and settings back as they were before the run; false when it couldn't. */
+  keepLive: (agency: A) => Promise<boolean>;
   read?: (zip: Buffer, route: string, todayYmd: string) => Promise<RouteCopy>;
 }
 export interface SettleResult {
   rebuilt: string[];
   /** Routes shown under both agencies, or that couldn't be checked: Strategy looks at each. */
   toLookAt: string[];
-  /** Routes under neither agency: the release must not go out. */
+  /** Agencies put back on their live files because a route would have been under neither of two. */
+  keptLive: string[];
+  /** Routes still under neither agency because the live files couldn't be put back: the release must not go out. */
   neither: Array<{ slug: string; text: string }>;
 }
 
 export async function settleShownOnce<A extends ShownOnceAgency>(agencies: readonly A[], refreshed: ReadonlySet<string>, deps: SettleDeps<A>): Promise<SettleResult> {
-  const result: SettleResult = { rebuilt: [], toLookAt: [], neither: [] };
+  const result: SettleResult = { rebuilt: [], toLookAt: [], keptLive: [], neither: [] };
   const bySlug = new Map(agencies.map(a => [a.slug, a]));
   const read = deps.read ?? readRouteCopy;
   const name = (p: ShownOncePair) => `route ${p.route} (${p.usual} and ${p.other})`;
@@ -67,9 +75,40 @@ export async function settleShownOnce<A extends ShownOnceAgency>(agencies: reado
   for (const { pair, usual, other, verdict, trips } of checked) {
     const under = [usual, other].filter(a => !hidesRoute(a, pair.route) && trips.get(a.slug)! > 0);
     const inAFile = [...trips.values()].some(n => n > 0);
-    if (!under.length && inAFile) result.neither.push({ slug: trips.get(other.slug)! > 0 ? other.slug : usual.slug, text: `${name(pair)}: under neither agency, because the build that puts it back failed (${verdict.why})` });
+    if (!under.length && inAFile) {
+      const text = `${name(pair)}: would have been under neither agency, because the build that puts it back failed (${verdict.why})`;
+      const back = await Promise.all(linkedAgencies(usual, agencies).map(async a => ({ slug: a.slug, ok: await deps.keepLive(a).catch(() => false) })));
+      const failed = back.filter(b => !b.ok).map(b => b.slug);
+      if (failed.length) result.neither.push({ slug: failed[0], text: `${text}; the live files of ${failed.join(' and ')} couldn't be put back` });
+      else {
+        result.keptLive = [...new Set([...result.keptLive, ...back.map(b => b.slug)])];
+        result.toLookAt.push(`${text}. ${back.map(b => b.slug).join(' and ')} keep the files that were live before this run`);
+      }
+    }
     else if (under.length !== 1 || verdict.show === 'both') result.toLookAt.push(`${name(pair)}: shown under ${under.map(a => a.slug).join(' and ') || 'neither, and in neither file'}; ${verdict.why}`);
     else console.log(`  ${name(pair)}: shown under ${under[0].slug}; ${verdict.why}`);
   }
   return result;
+}
+
+/** The agencies joined to this one by routes shown once, itself included: put back together, so none is left counting on another's new files. */
+function linkedAgencies<A extends ShownOnceAgency>(agency: A, agencies: readonly A[]): A[] {
+  const slugs = new Set([agency.slug]);
+  const pairs = shownOncePairs(agencies);
+  for (let size = 0; size !== slugs.size;) {
+    size = slugs.size;
+    for (const p of pairs) if (slugs.has(p.usual) || slugs.has(p.other)) { slugs.add(p.usual); slugs.add(p.other); }
+  }
+  return agencies.filter(a => slugs.has(a.slug));
+}
+
+/** Copies an agency's files in the live release over the ones this run wrote. Nothing is written unless every file is there to copy. */
+export async function restoreLiveFiles(slug: string, savedTimetable: string | null, store: { get: (key: string) => Promise<string | null>; put: (key: string, body: string) => Promise<unknown> }): Promise<boolean> {
+  const live = await liveBaselinePointer(store.get, () => {});
+  if (!live) return false;
+  // The timetable isn't in the release's folder (mcp/releaseMcpFiles.ts reads the top-level one), so it is saved before the run.
+  const files = await Promise.all(uploadedArtifactSuffixes().map(async suffix => ({ suffix, body: suffix === '-timetable' ? savedTimetable : await store.get(agencyFileKey(live, slug, suffix)) })));
+  if (files.some(f => f.body == null)) return false;
+  await Promise.all(files.map(f => store.put(`atlas/${slug}${f.suffix}.json`, f.body!)));
+  return true;
 }

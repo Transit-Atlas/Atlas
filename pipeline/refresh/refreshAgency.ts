@@ -23,7 +23,7 @@ import { historyV2InputFor } from '../historyRefreshSidecar.js';
 import { historyOnlyExcludedConfig, withHistoryOnlyFeatures } from '../historyFeedConfig.js';
 import { agencyTodayYmd } from '../../shared/feedAvailability.js';
 import { recordFeedCheck, type FeedCheckFields } from '../feedCheckTracking.js';
-import { buildFeedCandidates } from '../feedSourceCandidates.js';
+import { buildFeedCandidates, type FeedCandidate } from '../feedSourceCandidates.js';
 import { resolveFeedUrl } from '../feedUrl.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../../shared/artifactSchema.js';
 import { peekFeedDates, zipFileDate, feedWeekdayServicesWithoutTrips } from '../feedDates.js';

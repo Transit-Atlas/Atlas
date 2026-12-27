@@ -1,11 +1,11 @@
 /**
  * CIV-7517: a route two agencies' files both hold is shown once. The agency whose copy is hidden names the other in its config
- * (`shownUnder`: { "138": "sacrt" }, the same number in both files). Every refresh checks each pair again on the two files the
+ * (`shownUnder`: route number -> agency, the same number in both files). Every refresh checks each pair again on the two files the
  * release is built from, and `excludeRouteShortNames` on either agency is the outcome:
  * both current and the trips match: under the named agency; one file ended: under the other; trips differ or both ended: both, by name.
  */
 import JSZip from 'jszip';
-import { parseCsv } from './parseGtfs.js';
+import { readRows } from './connectionTimetables.js';
 import { peekFeedDates } from './feedDates.js';
 import { feedServiceEnd, isFeedExpired } from './refreshMeta.js';
 import { SAME_PLACE_METRES } from './vehiclePatterns.js';
@@ -48,10 +48,7 @@ export function shownOncePairs(agencies: readonly ShownOnceAgency[]): ShownOnceP
 /** One agency's copy of a route, read from its GTFS zip. */
 export async function readRouteCopy(buf: Buffer, route: string, todayYmd: string): Promise<RouteCopy> {
   const zip = await JSZip.loadAsync(buf);
-  const rows = async (name: string): Promise<Row[]> => {
-    const entry = zip.file(name) ?? zip.file(Object.keys(zip.files).find(f => f.endsWith(`/${name}`) && !zip.files[f].dir) ?? '');
-    return entry ? parseCsv<Row>(await entry.async('text')) : [];
-  };
+  const rows = (name: string) => readRows(zip, name);
   const ids = new Set((await rows('routes.txt')).filter(r => r.route_short_name?.trim() === route).map(r => r.route_id));
   const trips = (await rows('trips.txt')).filter(t => ids.has(t.route_id));
   const ends = new Map<string, { first: Row; last: Row }>(trips.map(t => [t.trip_id, null as never]));

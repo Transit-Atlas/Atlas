@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { settleShownOnce } from '../refresh/settleShownOnce';
+import { restoreLiveFiles, settleShownOnce } from '../refresh/settleShownOnce';
 import { hidesRoute, readRouteCopy, shownOncePairs, shownOnceVerdict, type ShownOnceAgency } from '../shownOnce';
 
 const agency = (slug: string) => JSON.parse(readFileSync(join(import.meta.dirname, `../../config/agencies/${slug}.json`), 'utf8')) as ShownOnceAgency;
@@ -32,11 +32,13 @@ const pair = (usualZip: Buffer, otherZip: Buffer, hidden: { usual?: string[]; ot
   { slug: 'usual', zip: usualZip, ...(hidden.usual ? { excludeRouteShortNames: hidden.usual } : {}) },
   { slug: 'other', zip: otherZip, shownUnder: { 138: 'usual' }, ...(hidden.other ? { excludeRouteShortNames: hidden.other } : {}) },
 ];
-const settle = async (agencies: Demo[], today: string, opts: { refreshed?: string[]; fails?: string[] } = {}) => {
+const settle = async (agencies: Demo[], today: string, opts: { refreshed?: string[]; fails?: string[]; noLive?: boolean } = {}) => {
+  const before = structuredClone(agencies.map(({ slug, excludeRouteShortNames }) => ({ slug, excludeRouteShortNames })));
   const steps: string[] = [];
   const result = await settleShownOnce(agencies, new Set(opts.refreshed ?? agencies.map(a => a.slug)), {
     zipOf: async a => a.zip, todayYmd: () => today,
     rebuild: async a => { steps.push(`${a.slug} ${hidesRoute(a, '138') ? 'without' : 'with'}`); return !opts.fails?.includes(a.slug); },
+    keepLive: async a => { if (opts.noLive) return false; steps.push(`${a.slug} kept live`); a.excludeRouteShortNames = before.find(b => b.slug === a.slug)!.excludeRouteShortNames; return true; },
   });
   return { ...result, steps, shows: agencies.filter(a => !hidesRoute(a, '138')).map(a => a.slug) };
 };
@@ -102,9 +104,30 @@ describe('moving a shared route after a refresh', () => {
     expect(await settle(pair(...zips), '20270104', { fails: ['other'] })).toMatchObject({ shows: ['usual'], neither: [] });
     expect(await settle(pair(...zips), '20270104', { fails: ['usual'] })).toMatchObject({ shows: ['usual', 'other'], neither: [] });
   });
-  it('stops the release when the usual file lost the route and the other agency can\'t be built with it', async () => {
-    const r = await settle(pair(await zip('20270630', [['1', '06:07:00']]), await zip('20270630', SOME)), '20261228', { fails: ['other'] });
-    expect(r.neither).toEqual([{ slug: 'other', text: expect.stringContaining('under neither agency') }]);
+  it('keeps both agencies on their live files, and lets the rest go out, when the usual file lost the route and the other can\'t be built with it', async () => {
+    const other: Demo = { slug: 'elsewhere', zip: await zip('20270630', ALL) };
+    const r = await settle([...pair(await zip('20270630', [['1', '06:07:00']]), await zip('20270630', SOME)), other], '20261228', { fails: ['other'] });
+    expect(r).toMatchObject({ steps: ['other with', 'usual kept live', 'other kept live'], keptLive: ['usual', 'other'], neither: [] });
+    expect(r.toLookAt).toEqual([expect.stringContaining('would have been under neither agency')]);
+  });
+  it('puts back every agency joined to the two by another shared route', async () => {
+    const [usual, other] = pair(await zip('20270630', [['1', '06:07:00']]), await zip('20270630', SOME));
+    const third: Demo = { slug: 'third', zip: await zip('20270630', [['1', '06:07:00']]), shownUnder: { 1: 'usual' }, excludeRouteShortNames: ['1'] };
+    expect((await settle([usual, other, third], '20261228', { fails: ['other'] })).keptLive).toEqual(['usual', 'other', 'third']);
+  });
+  it('copies the live release\'s files back, all or none', async () => {
+    const { uploadedArtifactSuffixes } = await import('../runArtifacts');
+    const files = new Map<string, string>([['atlas/release.json', JSON.stringify({ releaseId: 'release-bbbbbbbb', agencyPrefix: 'atlas/releases/release-bbbbbbbb/agencies', agencyReuse: { sacrt: 'release-aaaaaaaa' } })]]);
+    for (const s of uploadedArtifactSuffixes()) { files.set(`atlas/sacrt${s}.json`, `new${s}`); if (s !== '-timetable') files.set(`atlas/releases/release-aaaaaaaa/agencies/sacrt${s}.json`, `live${s}`); }
+    const store = { get: async (k: string) => files.get(k) ?? null, put: async (k: string, body: string) => { files.set(k, body); } };
+    expect(await restoreLiveFiles('sacrt', null, store)).toBe(false);
+    expect(files.get('atlas/sacrt.json')).toBe('new');
+    expect(await restoreLiveFiles('sacrt', 'live-timetable', store)).toBe(true);
+    for (const s of uploadedArtifactSuffixes()) expect(files.get(`atlas/sacrt${s}.json`)).toBe(`live${s}`);
+  });
+  it('stops the release only when those live files can\'t be put back', async () => {
+    const r = await settle(pair(await zip('20270630', [['1', '06:07:00']]), await zip('20270630', SOME)), '20261228', { fails: ['other'], noLive: true });
+    expect(r.neither).toEqual([{ slug: 'usual', text: expect.stringContaining('under neither agency') }]);
   });
   it('leaves the pair as it was when a file can\'t be read, and says so', async () => {
     const r = await settle(pair(Buffer.from('not a zip'), await zip('20270630', SOME)), '20261228');

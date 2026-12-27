@@ -21,15 +21,16 @@ vi.mock('../refresh/state.js', async () => {
   };
 });
 const { refreshAgency } = await import('../refresh/refreshAgency.js');
+const { settleShownOnce } = await import('../refresh/settleShownOnce.js');
 
 const at = (ymd: string, time = '17:00:00') => { vi.setSystemTime(new Date(`${ymd}T${time}Z`)); vi.stubEnv('ATLAS_RUN_AT', `${ymd}T${time}Z`); };
 beforeEach(() => { r2.files.clear(); r2.zips.clear(); });
 beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
-const ROUTES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '138'];
+const ALL_ROUTES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '138'];
 /** Ten routes on streets of their own, every 30 minutes on all days; the file ends on January 2. */
-async function feed(): Promise<Buffer> {
+async function feed(ROUTES = ALL_ROUTES): Promise<Buffer> {
   const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
   const trips: string[] = [], times: string[] = [];
   for (const route of ROUTES) for (const dir of [0, 1]) for (let m = 360; m < 1320; m += 30) {
@@ -59,7 +60,7 @@ it('takes the route off an agency whose file has ended, and puts it back, from t
   const file = r2.feed = await feed();
   at('2026-12-07');
   expect((await run()).processed, log.join('')).toBe(true);
-  expect(routes()).toEqual([...ROUTES].sort());
+  expect(routes()).toEqual([...ALL_ROUTES].sort());
   const history = [...r2.files.keys()].filter(k => k.includes('history')).map(k => [k, r2.files.get(k)]);
 
   // Its download would now fail: the copy it published is used.
@@ -67,11 +68,31 @@ it('takes the route off an agency whose file has ended, and puts it back, from t
   at('2027-01-04');
   agency.excludeRouteShortNames = ['138'];
   expect((await run(file)).processed, log.join('')).toBe(true);
-  expect(routes()).toEqual(ROUTES.slice(0, 9));
+  expect(routes()).toEqual(ALL_ROUTES.slice(0, 9));
   expect(agency).toMatchObject({ lastFeedExpiry: '20270102', usualWeekAfterEnd: '20270102', feedRefreshStatus: 'stale' });
   expect(history.map(([k]) => [k, r2.files.get(k!)])).toEqual(history);
 
   delete agency.excludeRouteShortNames;
   expect((await run(file)).processed, log.join('')).toBe(true);
-  expect(routes()).toEqual([...ROUTES].sort());
+  expect(routes()).toEqual([...ALL_ROUTES].sort());
+});
+
+it('an agency that would lose too much at once keeps its copies, and the run names each route shown twice', async () => {
+  const log: string[] = [];
+  const shared = ['7', '8', '9'];
+  const agency = { slug: 'example', name: 'Example Transit', region: 'California', feedUrl: 'https://example.com/gtfs.zip', center: [42.29, -83.73], timezone: 'America/Los_Angeles', shownUnder: Object.fromEntries(shared.map(r => [r, 'usual'])) } as unknown as Parameters<typeof refreshAgency>[0];
+  const usual = { slug: 'usual' } as unknown as typeof agency;
+  const run = (again?: Buffer) => refreshAgency(agency, undefined as never, { log: (m: string) => { log.push(m); } } as never, undefined, again);
+  const file = r2.feed = await feed();
+  at('2026-12-07');
+  expect((await run()).processed, log.join('')).toBe(true);
+  const map = r2.files.get('atlas/example.json');
+  const settings = structuredClone(agency);
+
+  const result = await settleShownOnce([agency, usual], new Set(['example']), { zipOf: async () => file, todayYmd: () => '20261207', keepLive: async () => false, rebuild: async (_a, zip) => !!(await run(zip)).processed });
+  expect(log.join('')).toContain('refused: release diff gate');
+  expect(result).toMatchObject({ rebuilt: [], keptLive: [], neither: [] });
+  expect(result.toLookAt).toEqual(shared.map(r => expect.stringContaining(`route ${r} (usual and example): shown under usual and example`)));
+  expect(r2.files.get('atlas/example.json')).toBe(map);
+  expect(agency).toEqual(settings);
 });
