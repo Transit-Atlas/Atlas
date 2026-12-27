@@ -22,6 +22,11 @@ const numbered: Record<string, string> = {
   hsr: '10 \u2014 B-Line Express\t10 B-LINE EXPRESS',
   'route-1': 'Route 1\tRoute 1',
   dcta: 'A-train\tA-train',
+  redbus: '7 \u2014 Red Bus\t7 Red Bus',
+  red: '8 \u2014 Red\t8 Red',
+  redwood: '9 \u2014 Red Oak\t9 Red Oak',
+  rimouski: '11 \u2014 Ligne rouge\t11 Ligne rouge',
+  humboldt: '14 \u2014 5th St\t14 5th St',
   cta: '111 \u2014 111th/King Drive\t111 111th/King Drive',
   honolulu: 'SKYLINE\tSKYLINE',
   denver: '323 \u2014 Skyline Crosstown\t323 Skyline Crosstown',
@@ -96,6 +101,14 @@ describe('a route asked by a name with a number in it (CIV-7460)', () => {
   it('finds a name with "line" before it, with a number and "line" before it, and an ordinal', async () => {
     for (const asked of ['Line Prince Edward', 'the line Prince Edward', 'Line 66 Prince Edward']) expect(await agencies(asked)).toEqual(['ttc']);
     expect(await agencies('111th')).toEqual(['cta']);
+  });
+  it('lists the routes called only Red beside one called Red Bus, and finds a French line with a vehicle word after it', async () => {
+    expect(await agencies('the Red bus')).toEqual(['redbus', 'red']);
+    expect(await agencies('Ligne rouge bus')).toEqual(['rimouski']);
+  });
+  it('never runs digits together, nor a letter and "line"', async () => {
+    expect(await agencies('145th St')).toEqual([]);
+    expect(await agencies('Kline')).toEqual(['whatcom']);
   });
   it('joins "line" to the word before it only where the route is called that', async () => {
     expect(await agencies('Sky Line')).toEqual(['honolulu']);
