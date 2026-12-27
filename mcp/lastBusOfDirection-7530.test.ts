@@ -217,5 +217,11 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(list('every 20 min from 6:12 AM', 7)).toBe('every 20 min from 6:05 AM');
       expect(list('At 6:12 AM, then every 20 min from 6:50 AM', 7)).toBe('At 6:05 AM, then every 20 min from 6:50 AM');
     });
+    it('leaves out a list\'s start where a bus already runs that way before it (TheBus 52: 6:55 AM, with buses since 4:30; made up from CTA 21)', () => {
+      const same = { boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => null, leavingLine: () => null, later: () => null, say: () => '' };
+      const made = JSON.parse(JSON.stringify(rows.cta21Sunday), (_k, v) => (v?.span?.last != null && v.span.first == null ? { ...v, departuresByHour: { 5: 1, ...v.departuresByHour } } : v)) as RouteRows['rows'];
+      expect(listWordsLeaving('every 20 min from 6:12 AM', { rows: made }, 'amPeak', same).shown).toBe('every 20 min');
+      expect(listWordsLeaving('every 20 min from 6:12 AM', { rows: rows.cta21Sunday }, 'amPeak', same).shown).toBe('every 20 min from 6:12 AM');
+    });
   });
 });

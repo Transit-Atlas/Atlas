@@ -76,7 +76,7 @@ export function cardLinesFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, con
  * `untilMorning`: such a stretch still has buses after 2 AM, so its next ones may follow the same night (CTA 9 runs all night, its day ending at
  * 4:52 AM): the overnight part then names no last bus. Only with a bus in the hour before 6 AM: TTC 352's last to Sunnybrook leaves about 4:55 AM.
  */
-function directionDay(rows: RouteRows['rows'], dirId: string | number): { first: number; last: number; surelyFirst: boolean; firstStop?: string; lastStop?: string; untilMorning?: boolean } | null {
+function directionDay(rows: RouteRows['rows'], dirId: string | number): { first: number; last: number; surelyFirst: boolean; firstStop?: string; lastStop?: string; untilMorning?: boolean; laterFirst?: number } | null {
   const own = cardRows(rows).filter(p => dirIdNum(p.directionId as string | number | null | undefined) === dirIdNum(dirId));
   const stretches = own.flatMap(p => [directionStretch(p), ...tailStretches(p)]).filter(s => s != null);
   // Hours before the Overnight part starts are the night before's last trips, not this day's first.
@@ -95,7 +95,7 @@ function directionDay(rows: RouteRows['rows'], dirId: string | number): { first:
   const hours = dayHours([...own, ...stretches]);
   const beforeMorning = PERIOD_MINUTES.overnight.end / 60 - 1;
   const untilMorning = spans.some(s => s.first === 0 && s.last > PERIOD_MINUTES.overnight.start) && hours.some(h => h === beforeMorning || h === beforeMorning - MINUTES_PER_DAY / 60);
-  return { first, last, ...(untilMorning ? { untilMorning } : {}), surelyFirst: first > 0 && hours.every(h => h >= Math.floor(first / 60)), firstStop: first > 0 ? spans.find(s => s.first === first)?.stop : undefined, lastStop: spans.find(s => s.last === last)?.stop };
+  return { first, last, ...(untilMorning ? { untilMorning } : {}), ...(first === 0 && Number.isFinite(known) ? { laterFirst: known } : {}), surelyFirst: first > 0 && hours.every(h => h >= Math.floor(first / 60)), firstStop: first > 0 ? spans.find(s => s.first === first)?.stop : undefined, lastStop: spans.find(s => s.last === last)?.stop };
 }
 
 /**
@@ -227,6 +227,9 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
       if (l) was.forEach((t, k) => move(t, now[k - (was.length - now.length)] ?? part.start));
     });
   }
+  // A direction already running from an earlier bus doesn't start at one stretch's own first (TheBus 52: 6:55 AM, with buses since 4:30), unless another direction does.
+  const reads = cardDirectionsFor(r, period).map(d => lineDay(d, r.rows).day);
+  for (const d of reads) if (d?.laterFirst != null && d.laterFirst > part.start && d.laterFirst < part.end && !reads.some(o => o && Math.round(o.first) === Math.round(d.laterFirst!))) move(d.laterFirst, part.start);
   if (noTimes) return { shown: withoutTimes(shown), noTimes: true };
   const to = (t: string) => (moved.has(t) ? clockTime(moved.get(t)!) : t);
   // "until 12:32 AM, then every 30 min", "At 6:57 AM, then every 15 min from 7:27 AM", and two directions' ends, "until 10:04–10:17 PM".
