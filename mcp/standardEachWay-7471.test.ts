@@ -84,6 +84,11 @@ describe('each direction alone', () => {
     const branches = every(10, 300, 1500).map((t, i): Trip => [0, [...run(0, 20), i % 2 ? 80 : 90], t]), longest = every(40, 345, 1065).map((t): Trip => [0, run(0, 40), t]);
     expect(read([...back, ...branches, ...longest], DAYTIME, 30)[0]).toMatchObject({ misses: [], mainPart: [{ side: 'close', trip: { start: 1065 } }] });
   });
+  it('passes on the main part only where no trip goes the whole way until 10:12 PM (TTC 60 eastbound: 14 of 125)', () => {
+    const main = every(10, 300, 1500).map((t): Trip => [0, run(26, 56), t]), far = every(8, 1332, 1460).map((t): Trip => [0, run(0, 56), t]);
+    expect(read([...back, ...main, ...far])[0]).toMatchObject({ misses: [], noWhole: false, mainPart: [], noLonger: expect.any(Number) });
+    expect(read([...back, ...main, ...far], { start: 420, end: 1440 }, 30)[0]).toMatchObject({ misses: [], mainPart: [{ side: 'open', trip: { start: 1332 } }], noLonger: null });
+  });
   it('passes plainly where shorter and longer trips run between the same two ends (King County 7: 83 of 35 stops, 31 of 55)', () => {
     const fewer = every(12, 300, 1430).map((t): Trip => [0, run(0, 54).filter(p => p % 2 === 0 || p > 46), t]), all = every(40, 330, 1080).map((t): Trip => [0, run(0, 54), t]);
     expect(read([...back, ...fewer, ...all], DAYTIME, 30)[0]).toMatchObject({ misses: [], mainPart: [], noLonger: null });
