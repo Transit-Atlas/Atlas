@@ -89,7 +89,7 @@ async function archiveDates(slug: string): Promise<Map<string, number> | null> {
     const bucket = LIVE_ARCHIVE_BUCKET_BY_SLUG[slug] ?? DEFAULT_LIVE_ARCHIVE_BUCKET;
     return await agencyDayCounts({
       slug, onRecorder: onRecorder(slug), today, saved: usableSavedDays(last, today), dayLists,
-      store: { listV1: (prefix, after) => listKeys(bucket, prefix, after), listV2: prefix => listKeys(LIVE_V2_BUCKET, prefix), getV2: key => getText(LIVE_V2_BUCKET, key) },
+      store: { listV1: (prefix, after) => listKeys(bucket, prefix, after), listV2: (prefix, after) => listKeys(LIVE_V2_BUCKET, prefix, after), getV2: key => getText(LIVE_V2_BUCKET, key) },
     });
   } catch { return null; }
 }

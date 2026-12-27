@@ -40,12 +40,12 @@ describe('the days an agency has recordings for (CIV-6370)', () => {
     expect(a.listed).toHaveLength(8);
   });
 
-  it('gives the same days and the same coverage from the saved counts, with one listing', async () => {
+  it('gives the same days and the same coverage from the saved counts, with two listings', async () => {
     const all = await counts(null), a = archive();
     const next = await counts(daysToSave(all, TODAY), a);
     expect(inOrder(next)).toEqual(inOrder(all));
     expect(liveCoverage(SLUG, next, TODAY)).toEqual(liveCoverage(SLUG, all, TODAY));
-    expect(a.listed).toEqual([`positions/${SLUG}/`]);
+    expect(a.listed).toEqual([`live/${SLUG}/`, `positions/${SLUG}/`]);
   });
 
   it('catches up from any earlier run, days in files of their own included', async () => {
@@ -55,6 +55,13 @@ describe('the days an agency has recordings for (CIV-6370)', () => {
       expect(Object.keys(saved).length).toBeGreaterThan(0);
       expect(inOrder(await counts(saved, a))).toEqual(inOrder(all));
     }
+  });
+
+  it('counts a late answer kept in a file of its own that the day\'s list has not got, as a full listing does', async () => {
+    const late = [...own, v2Key('2026-12-28', 1395), v2Key('2026-12-30', 301)];
+    const all = await counts(null, archive(late));
+    expect([all.get('2026-12-28'), all.get('2026-12-30')]).toEqual([1391, 301]);
+    for (const ranOn of ['2026-12-28', '2026-12-29']) expect(inOrder(await counts(daysToSave(all, ranOn), archive(late)))).toEqual(inOrder(all));
   });
 
   it('keeps neither of the two latest days, which can still gain a file', async () => {

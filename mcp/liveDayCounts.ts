@@ -4,11 +4,11 @@
  * CIV-6370: a finished day's count never changes, so coverage.json keeps it and a run lists only what came after the last one
  * kept. Listing every recording an agency ever had cost a billed listing per 1,000 files, for every agency, every day.
  * A saved count that is missing or can't be read means everything is listed, as before. If the way a day is counted
- * (snapshotsPerDay) ever changes, rename `savedDays` so the old counts are not used.
+ * (snapshotsPerDay) ever changes, or old recordings are deleted by hand or put back, rename `savedDays` so every day is counted again.
  */
 import { daysAfter } from '../shared/routeMetrics';
 import { snapshotsPerDay } from '../shared/liveArchiveDay';
-import { recordedSlots, slotFileDays, type RecordedSlot } from '../shared/liveSlotFiles';
+import { recordedSlots, slotFileDays } from '../shared/liveSlotFiles';
 import { LIVE_V2_PREFIX } from '../shared/liveSlots';
 import { LIVE_RAW_DELETE_RULE_ON, LIVE_RAW_KEPT_DAYS } from '../shared/rules/live';
 
@@ -34,7 +34,7 @@ export const daysToSave = (counts: ReadonlyMap<string, number>, today: string): 
 export interface DayCountStore {
   /** Every key under a prefix, or only those after `startAfter`. Each 1,000 is a billed listing. */
   listV1(prefix: string, startAfter?: string): Promise<string[]>;
-  listV2(prefix: string): Promise<string[]>;
+  listV2(prefix: string, startAfter?: string): Promise<string[]>;
   /** A v2 object's text, or null when there is none. */
   getV2(key: string): Promise<string | null>;
 }
@@ -46,19 +46,17 @@ export async function agencyDayCounts(o: {
 }): Promise<Map<string, number>> {
   const { slug, today, saved, store } = o;
   const last = saved ? Object.keys(saved).sort().at(-1)! : null;
-  const v1Prefix = `positions/${slug}/`;
-  const slots = async (day: string, list: (prefix: string) => Promise<RecordedSlot[]>) => (await recordedSlots(slug, day, list, store.getV2, o.dayLists)).map(r => r.key);
+  // "~" sorts after every file name, so each listing starts at the first file of the day after the last one kept.
+  const newer = (prefix: string) => [prefix, last ? `${prefix}${last}/~` : undefined] as const;
   const v2 = new Set<string>();
   if (o.onRecorder) {
-    if (last) {
-      const list = async (prefix: string) => (await store.listV2(prefix)).map(key => ({ key, size: 0 }));
-      for (let day = daysAfter(last, 1); day <= today; day = daysAfter(day, 1)) for (const k of await slots(day, list)) v2.add(k);
-    } else {
-      for (const k of await store.listV2(`${LIVE_V2_PREFIX}/${slug}/`)) v2.add(k);
-      for (const day of slotFileDays(Date.parse(`${today}T23:59:59Z`) / 1000)) for (const k of await slots(day, async () => [])) v2.add(k);
+    // Its own files, on slot-file days too: one that answered late has a file there before (or without) a place in the day's list.
+    for (const k of await store.listV2(...newer(`${LIVE_V2_PREFIX}/${slug}/`))) v2.add(k);
+    for (const day of slotFileDays(Date.parse(`${today}T23:59:59Z`) / 1000)) {
+      if (last && day <= last) continue;
+      for (const r of await recordedSlots(slug, day, async () => [], store.getV2, o.dayLists)) v2.add(r.key);
     }
   }
-  // "~" sorts after every file name, so this starts at the first file of the day after.
-  const v1 = await store.listV1(v1Prefix, last ? `${v1Prefix}${last}/~` : undefined);
+  const v1 = await store.listV1(...newer(`positions/${slug}/`));
   return new Map([...Object.entries(saved ?? {}), ...snapshotsPerDay([...v2], v1)]);
 }
