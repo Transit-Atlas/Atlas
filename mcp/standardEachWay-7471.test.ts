@@ -118,6 +118,13 @@ describe('route_standards', () => {
     expect(miss.failingRoutes[0].why).toHaveLength(1);
     expect(miss.failingRoutes[0].why[0]).toMatch(/^First wait.*: 44 min from 7 AM to the first bus over the whole route, which leaves Stop 0 at 7:44 AM\.$/);
   });
+  it('misses, and says why, where one way runs only shorter trips in the hours (SFMTA 5)', async () => {
+    index = split([...back, ...[...every(10, 300, 410), ...every(10, 1150, 1500)].map((t): Trip => [0, run(0, 40), t]), ...every(10, 420, 1130).map((t): Trip => [0, run(0, 15), t])]);
+    const r = await ask();
+    expect(counts(r)).toEqual([1, 0, 0, 1]);
+    expect(r.failingRoutes[0].why).toHaveLength(1);
+    expect(r.failingRoutes[0].why[0]).toMatch(/no trip runs the whole route that way from 7 AM to 7 PM; shorter ones do\.$/i);
+  });
   it('says so where the timetable gives no direction, and still reads both ways together', async () => {
     const { ends: _, tripEnds: __, ...old } = split(back.filter(t => t[2] > 470));
     index = old as TimetableIndex;
