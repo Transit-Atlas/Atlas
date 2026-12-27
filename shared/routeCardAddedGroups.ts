@@ -21,7 +21,7 @@ export function setOffCardGroup(source: RouteCardDirectionGroup, from: SetOffRow
   if (rows.length === 0) return null;
   added.add(source.dirId);
   // The full line's destination has no bus then, so its row isn't put back (keepRowsThatWouldGo).
-  return { ...(on ?? built), source, shared: null, onlySharedPasses: false, rows, spanRows: [], hasVisibleRows: true, filledIn: true, borrowed: from.map(x => x.feature) };
+  return { ...(on ?? built), source: { ...source, wholeStretchBars: true }, shared: null, onlySharedPasses: false, rows, spanRows: [], hasVisibleRows: true, filledIn: true, borrowed: from.map(x => x.feature) };
 }
 
 /** CIV-6855: a direction read from its main stretch's start or end times, or its own trips; null where it has neither. */
@@ -43,7 +43,7 @@ export function edgeCardGroup(source: RouteCardDirectionGroup, inDirection: read
     return [places.length === 1 ? { ...row, display, edgeAdded: true } : { ...row, display, edgeAdded: true, hover: { directionId: source.dirId, headsigns: [row.feature.headsign!, ...places] } }];
   });
   if (rows.length === 0) return null;
-  return { ...built, source, shared: null, onlySharedPasses: false, spanRows: [], hasVisibleRows: true, filledIn: true, readsEdge: true,
+  return { ...built, source: { ...source, wholeStretchBars: true }, shared: null, onlySharedPasses: false, spanRows: [], hasVisibleRows: true, filledIn: true, readsEdge: true,
     // Every place is on a row, so none is put back as a row of its own (keepRowsThatWouldGo).
     borrowed: read.flatMap(r => r.places.map(headsign => ({ ...r.feature, headsign }))), rows };
 }
