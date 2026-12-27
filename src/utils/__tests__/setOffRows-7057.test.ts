@@ -72,6 +72,13 @@ describe('a direction whose buses miss the card’s stop has its row (CIV-7057)'
     expect([...said].filter(([, words]) => words.size > 1).map(([line, words]) => `${line}: ${[...words].join(' / ')}`)).toEqual([]);
   });
 
+  // Strategy, 2026-12-27: a trip belongs to the part of the day when people can first board it (this one leaves its staging area at 5:55, first boarding 6:03).
+  it('HART 36 weekday counts its first bus from 6 AM, not before', () => {
+    const row = card('hart|36|Weekday', 'midday').groups.find(g => Number(g.dirId) === 0)!.rows[0];
+    const said = (hour: number) => String(row.display(hour).limitedLabel).replace(/[\u00a0\u202f]/g, ' ').replace(/\u2060/g, '');
+    expect([said(5), said(7)]).toEqual(['No trips from 2–6 AM', '3 trips from 6–9 AM']);
+  });
+
   it('Beeline 45 Saturday 6-9 AM counts the bus that runs alone on its pattern too', () => {
     expect(lines('beeline|45|Saturday', 'amPeak', 1).join()).toContain('2 trips from 6–9 AM');
   });
