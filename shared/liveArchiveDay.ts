@@ -184,7 +184,10 @@ export async function mapArchiveDay<T>(
     });
   }
   // v1 only before the first v2 snapshot: the whole day for an agency not on the recorder, or a day before it started.
-  const v1Keys = (await store.listV1(v1Prefix)).filter(k => keySec(k) < firstV2).sort();
+  // CIV-6370: a day whose first v2 slot was recorded has none before it, so its folder isn't listed (a billed listing a day read).
+  const dayStart = Date.parse(`${day}T00:00:00Z`) / 1000;
+  const listV1 = async () => { gets.lists++; return store.listV1(v1Prefix); };
+  const v1Keys = firstV2 <= dayStart ? [] : (await listV1()).filter(k => keySec(k) < firstV2).sort();
   await inBatches(v1Keys, concurrency, async key => {
     let raw: Partial<ArchiveSnapshot>;
     gets.v1++;
