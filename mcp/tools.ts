@@ -18,7 +18,7 @@ import { breaksInEveryDirection, timetableBreaks } from './atlasData/serviceBrea
 import { routePeriods } from './routePeriods';
 import { headwayEvery, headwayEveryToSecond, headwayOrBetter } from '../shared/headwayText';
 import { AGENCIES_NEAR_DEFAULT_KM, FIND_ROUTE_SHOWN, FIND_ROUTE_NUMBER_SHOWN, NEARBY_SEARCH_METERS, RANK_AGENCIES_MAX, RANK_ROUTES_SHOWN, ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
-import { findRouteList } from './findRouteList';
+import { findRouteListRead } from './findRouteList';
 import { LIVE_TOOLS, liveHandlers } from './liveTools';
 import { routeIsRecorded } from '../shared/liveCoverage';
 import { liveArchiveSlugsNow } from '../shared/liveAccess';
@@ -210,7 +210,7 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
       const seen = new Map<string, data.RouteSummary>();
       for (const day of DAY_TYPES) for (const x of await data.routeList(a, day).catch(() => [])) if (!seen.has(x.key)) seen.set(x.key, x);
       const all = [...seen.values()];
-      return { agency: a.name, region: a.region ?? null, ...findRouteList(a, all, r, await data.stoppedRouteMatches(a, r)) };
+      return { agency: a.name, region: a.region ?? null, ...(await findRouteListRead(a, all, r, await data.stoppedRouteMatches(a, r))) };
     }));
     // CIV-4987 (#1542): nothing close is said plainly, with how to ask for a route by its name, not as an empty closest list.
     if (!found.length) return { asked: { agency: q, ...(r ? { route: r } : {}) }, result: `"${q}" matches no agency here.`, matches, note: MCP_ANSWER_NOTES.findRouteNoAgency };
