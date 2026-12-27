@@ -50,6 +50,14 @@ describe('the longest wait at a stop (CIV-7015)', () => {
     expect(read('Every 60 min from 3 PM to 7 PM', [at(16, 0), at(16, 50), at(17, 40), at(19, 0)])).toMatchObject({ longestWaits: { [PM]: '80 min, between 5:40 PM and 7 PM' } });
     expect(read('Every 20\u201360 min from 3 PM to 7 PM', [at(16, 0), at(16, 20), at(16, 50)])).not.toHaveProperty('longestWaits');
   });
+  it('gives a wait only where it fits the row\'s own trip count, where the timetable has more than one sign for it (Bettendorf 1, Saturday 3-7 PM)', () => {
+    const read = (words: string) => withStopLongestWaits({ routes: [{ route: '41', destinations: [{ towards: 'Outbound', direction: 0, periods: { [PM]: words } }] }] }, [{ trips: [...trips('41', 0, 'Outbound', [at(15, 16), at(16, 16)]), ...trips('41', 0, 'Mall', [at(17, 46)])] }], names).routes[0].destinations[0] as { longestWaits?: Record<string, string> };
+    expect(read('3 trips from 3-7 PM').longestWaits).toEqual({ [PM]: '90 min, between 4:16 PM and 5:46 PM' });
+    expect(read('2 trips from 3-5 PM').longestWaits).toEqual({ [PM]: '2 trips, 60 min apart' });
+    // Which trips a wait in minutes was read from isn't known, and the two readings differ.
+    expect(read('Every 60 min from 3 PM to 7 PM').longestWaits).toBeUndefined();
+    expect(read('4 trips from 3-7 PM').longestWaits).toBeUndefined();
+  });
   it('says nothing of a missing one where every row with a figure has it, or the row has no figure', () => {
     const card = { routes: [{ route: '41', destinations: [
       { towards: 'Harding', direction: 0, periods: { [PM]: 'Every 30 min from 3 PM to 7 PM' } },
