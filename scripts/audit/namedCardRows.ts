@@ -7,6 +7,7 @@ import { buildCurrentRoute } from '../../shared/routeCardRoute';
 import { buildRouteFacts } from '../../shared/routeFacts';
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { COUNTS_BY_ARRIVAL_ROWS, HOURS_ARE_ARRIVALS_ROUTES } from '../../shared/arrivalHourCards';
+import { CUT_TRIP_STOPS } from '../../shared/cutTripStops';
 import { COUNTS_DROP_OFF_ONLY } from '../../shared/dropOffOnlyRows';
 import { NO_STRETCH_LINE_CARDS, OTHER_ROUTES_BUSES_CARDS, UNEVEN_LINE_CARDS } from '../../shared/lastStopLines';
 import { LISTS_KEPT_AS_MAIN } from '../../shared/listsKeptAsMain';
@@ -22,8 +23,9 @@ import { MISSES_UNTIMED_BUSES } from '../../shared/untimedStopRows';
  * `list`: agency::route id|day|part of the day.
  * `day`: agency::short name::day::part of the day.
  * `card`: agency::short name[ route ids]::direction|day|part of the day, as the route's card is put together (countsOtherRoutesBuses).
+ * `stop`: agency::route id|stop id, a line on a stop card.
  */
-export type NameKind = 'line' | 'route' | 'short' | 'list' | 'day' | 'card';
+export type NameKind = 'line' | 'route' | 'short' | 'list' | 'day' | 'card' | 'stop';
 export interface NamedList { list: string; kind: NameKind; names: ReadonlySet<string>; /** Where it is, as scripts/audit/codeExceptions.ts names it. */ file: string }
 
 /** Every such list in shared/. A test fails when a new one isn't here. */
@@ -44,6 +46,7 @@ export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'LIST_READS_DIRECTION', kind: 'day', names: new Set(LIST_READS_DIRECTION.keys()), file: 'shared/routeListRange.ts' },
   { list: 'NO_STRETCH_LINE_CARDS', kind: 'card', names: NO_STRETCH_LINE_CARDS, file: 'shared/lastStopLines.ts' },
   { list: 'OTHER_ROUTES_BUSES_CARDS', kind: 'card', names: OTHER_ROUTES_BUSES_CARDS, file: 'shared/lastStopLines.ts' },
+  { list: 'CUT_TRIP_STOPS', kind: 'stop', names: CUT_TRIP_STOPS, file: 'shared/cutTripStops.ts' },
 ];
 
 type Feature = { properties: Record<string, unknown> };
@@ -74,6 +77,10 @@ export function namesMatchingNothing({ kind, names }: Pick<NamedList, 'kind'> & 
   if (kind === 'day') {
     const days = new Set(lines.map(({ properties: p }) => `${agency}::${p.routeShortName}::${p.day}`));
     return own.filter(name => !days.has(name.slice(0, name.lastIndexOf('::'))));
+  }
+  if (kind === 'stop') {
+    const serves = new Set(features.filter(f => f.properties.stopId != null).flatMap(({ properties: p }) => ((p.routeIds ?? []) as unknown[]).map(route => `${agency}::${route}|${p.stopId}`)));
+    return own.filter(name => !serves.has(name));
   }
   if (kind === 'list') {
     const days = new Set(lines.map(({ properties: p }) => `${agency}::${p.routeId}|${p.day}`));

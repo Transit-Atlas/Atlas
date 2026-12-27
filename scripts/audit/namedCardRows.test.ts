@@ -62,6 +62,12 @@ describe('the other lists of names (CIV-7589)', () => {
     expect(namesMatchingNothing(list, 'rtd-denver', [f(gs)])).toEqual([]);
     for (const change of [{ routeId: 'GS2' }, { directionId: 0 }, { day: 'Saturday' }]) expect(namesMatchingNothing(list, 'rtd-denver', [f({ ...gs, ...change })])).toEqual(['rtd-denver::GS::1|Weekday|amPeak']);
   });
+  it('a stop card line named by its route and stop is missed once the stop goes or the route no longer serves it (CIV-7449)', () => {
+    const missed = (features: Parameters<typeof namesMatchingNothing>[2]) => namesMatchingNothing({ kind: 'stop', names: ['niagara::209|3071'] }, 'niagara', features);
+    expect(missed([f({ stopId: '3071', routeIds: ['105', '209'] })])).toEqual([]);
+    expect(missed([f({ stopId: '3071', routeIds: ['105'] })])).toEqual(['niagara::209|3071']);
+    expect(missed([f({ routeId: '209', routeShortName: '209', directionId: 0, day: 'Saturday' })])).toEqual(['niagara::209|3071']);
+  });
   it('a route with no service that day is told apart from a name gone stale', () => {
     const t3 = 't3-transit::76424|Saturday|midday', weekday = { routeId: '76424', routeShortName: '23', day: 'Weekday' };
     expect(routeOffThatDay('list', t3, 't3-transit', [f(weekday)])).toBe(true);
@@ -73,7 +79,8 @@ describe('the other lists of names (CIV-7589)', () => {
     expect(routeOffThatDay('route', 'indigo::6', 'indigo', [])).toBe(false);
   });
   it('every list of cards in shared/ that names a part of the day is checked', () => {
-    const period = /'[a-z0-9-]+::[^'\n]*(?:\||::)(?:amPeak|midday|pmPeak|evening|late|overnight)'/;
+    // The part of the day can be followed by a route, direction or sign, and a name can be put together (`tri-valley::${stop}|Weekday|midday|6861`).
+    const period = /['`][a-z0-9-]+::[^'`\n]*(?:\||::)(?:amPeak|midday|pmPeak|evening|late|overnight)(?:\||::|['`])/;
     const found = readdirSync('shared').filter(n => n.endsWith('.ts')).flatMap(n => readFileSync(`shared/${n}`, 'utf8').split(/^(?=(?:export )?const )/m)
       .filter(part => period.test(part)).map(part => /const (\w+)/.exec(part)![1]));
     expect(found.length).toBeGreaterThan(5);
