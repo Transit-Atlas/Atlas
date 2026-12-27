@@ -52,8 +52,6 @@ concurrency:
 env:
   # shared/mcpTesters.ts MCP_PILOT_ORIGIN, the address every tester link is built on (a guard test keeps the two equal, CIV-4245).
   MCP_URL: https://mcp.transitatlas.fyi
-  # atlas-live-read's address, as shared/liveCloud.ts LIVE_CLOUD_ORIGIN has it (a guard test keeps the two equal, CIV-3658).
-  LIVE_READ_URL: https://atlas-live-read.rhanna-334.workers.dev
   # CIV-4335: the same MCP Worker on workers.dev (shared/rules/paths.ts MCP_WORKERS_DEV_ORIGIN, kept equal by originsGuard).
   # Cloudflare's Bot Fight Mode challenges some GitHub runner addresses on the custom domain (403), and on the Free plan no
   # rule can skip it, so the checks below fall back to this address, which the zone's bot protection doesn't cover.
@@ -264,27 +262,6 @@ jobs:
         if: ${{ always() && !inputs.check_only }}
         run: sleep 600
 
-      # After the run: the hosted MCP and atlas-live-read still answer with the site's commit (a hand deploy or a failed
-      # deploy would show here, CIV-3658). The site's own commit can't be read from here (its /api/version is behind
-      # Vercel's bot checkpoint), so the commit read straight after the hook call stands in for it.
-      - name: Check the hosted MCP, atlas-live-read and the site run the same commit
-        if: always() && steps.site.outputs.sha != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SITE_SHA: ${{ steps.site.outputs.sha }}
-        run: |
-          build_one() { curl -fsS "$1/health?check=1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).build??""))}catch{}})' || true; }
-          # The MCP falls back to its workers.dev address when Bot Fight Mode challenges the runner (CIV-4335).
-          build_of() { b=$(build_one "$1"); if [ -z "$b" ] && [ "$1" = "$MCP_URL" ]; then b=$(build_one "$MCP_WORKER_URL"); fi; printf '%s' "$b"; }
-          drift=0
-          for piece in "hosted MCP|$MCP_URL" "atlas-live-read|$LIVE_READ_URL"; do
-            name="${piece%%|*}"; built=$(build_of "${piece#*|}")
-            if [ "$built" != "$SITE_SHA" ]; then echo "::warning::The $name runs ${built:-an unknown build}, not the site's $SITE_SHA."; drift=1; fi
-          done
-          [ "$drift" = 0 ] || exit 0
-          dated=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SITE_SHA" --jq .commit.committer.date)
-          echo "The hosted MCP, atlas-live-read and the site all run $SITE_SHA (committed $dated)."
-
       # CIV-3671 (the one-week bar, CIV-3490): the Live recorder (atlas-live-recorder) deploys here when the files it bundles
       # (scripts/live/recorder-sources.mjs) changed since its stamped build, after a dry run, outside the hourly pack minutes
       # (it waits them out: this run starts at 10:05 UTC), then checks a snapshot lands and rolls back if none does. A redeploy
@@ -338,8 +315,8 @@ jobs:
   # was cancelled. Here it has its own limit, after the deploy, and a slow or failed rebuild never cancels the deploy.
 
   # CIV-6010 (the move off Vercel, CIV-6004): the Cloudflare copy of the site, built and deployed at the site's commit beside
-  # Vercel and compared with the live site, in parallel with the MCP files. Test address only (workers.dev); a failure
-  # warns and never fails the daily deploy.
+  # Vercel, in parallel with the MCP files. Test address only (workers.dev). CIV-7305: a build that fails its check is never
+  # public; cloudflare-report below files the issue. For this copy and beta the run stays green, so data releases still go out.
   cloudflare-site:
     needs: deploy
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
@@ -350,7 +327,7 @@ jobs:
     secrets: inherit
 
   # CIV-6011: the beta site's Cloudflare Worker (atlas-site-beta), built in beta mode at the site's commit, beside the
-  # atlas-beta Vercel project's Deploy Hook above. Never fails the run, as the beta hook doesn't.
+  # atlas-beta Vercel project's Deploy Hook above. Leaves the run green, as the beta hook does; cloudflare-report files the issue.
   cloudflare-beta:
     needs: deploy
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
@@ -362,8 +339,8 @@ jobs:
     secrets: inherit
 
   # CIV-6012: the live site's Cloudflare Worker (atlas-site-live), built as the public site at the site's commit. It
-  # answers only at its workers.dev address until www moves to it on Dec 26 (scripts/ops/site-switch.sh); until then a
-  # failure warns and never fails the run.
+  # answers only at its workers.dev address until www moves to it on Dec 26 (scripts/ops/site-switch.sh). CIV-7305: a build that
+  # fails its check never replaces the one serving, and fails this run, which also holds that day's waiting data release.
   cloudflare-live:
     needs: deploy
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
@@ -371,8 +348,41 @@ jobs:
     with:
       site: live
       ref: ${{ needs.deploy.outputs.sha }}
-      report_only: true
     secrets: inherit
+
+  # CIV-7305: one open issue in Atlas-Internal while a Cloudflare copy can't be updated, naming which (a comment for each further
+  # failed run), closed when all three pass. Read from what each copy says it published: the test and beta copies' jobs look
+  # passed here even when they failed.
+  cloudflare-report:
+    needs: [deploy, cloudflare-site, cloudflare-beta, cloudflare-live]
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report the Cloudflare copies that were not updated
+        env:
+          GH_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          GH_REPO: Transit-Atlas/Atlas-Internal
+          LIVE: ${{ needs.cloudflare-live.outputs.published }}
+          BETA: ${{ needs.cloudflare-beta.outputs.published }}
+          TEST: ${{ needs.cloudflare-site.outputs.published }}
+          SHA: ${{ needs.deploy.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          failed=""
+          if [ "$LIVE" != yes ]; then failed="$failed- the live site (atlas-site-live)"$'\n'; fi
+          if [ "$BETA" != yes ]; then failed="$failed- the beta site (atlas-site-beta)"$'\n'; fi
+          if [ "$TEST" != yes ]; then failed="$failed- the test copy (atlas-site-test)"$'\n'; fi
+          title="Cloudflare site not updated"
+          num=$(gh issue list --state open --search "\"$title\" in:title" --json number,title --jq "[.[] | select(.title == \"$title\") | .number][0] // empty")
+          if [ -z "$failed" ]; then
+            [ -z "$num" ] || gh issue close "$num" --comment "All three Cloudflare copies were checked and updated: $RUN_URL"
+            exit 0
+          fi
+          printf 'Not updated:\n%s' "$failed"
+          body=$(printf 'The daily deploy could not put the new build (%s) on:\n%s\nEach keeps the build it had, unless the run says putting it back failed. The run names what was wrong.\n\nRun: %s' "$SHA" "$failed" "$RUN_URL")
+          if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
   # CIV-7252: which Worker each address leads to, for the uptime check. Doesn't wait for the deploy: a failed one mustn't age the list.
   worker-routes:
     if: ${{ !inputs.check_only }}
@@ -380,6 +390,34 @@ jobs:
     with:
       report_only: true
     secrets: inherit
+  # CIV-7579: once everything is out, one log line for each address, saying only what was read there. Replaces a line that said
+  # the site ran the new commit without asking it. It warns on another commit and fails nothing: each deploy fails by itself.
+  what-runs:
+    needs: [deploy, cloudflare-live, cloudflare-beta, worker-routes]
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      # CIV-7700: this run's own commit, with no ref. The script is told the site's commit and only asks each address, and GitHub
+      # can't tell that a ref from another job is always main's, so it warns that outside code could fill the shared cache.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Without the list, the lines say that where an address leads isn't known.
+      - name: Fetch this run's list of where each address leads
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n worker-routes -D "$RUNNER_TEMP"
+      - name: Say which commit each address runs
+        env:
+          SITE_SHA: ${{ needs.deploy.outputs.sha }}
+          WORKER_ROUTES_FILE: ${{ runner.temp }}/worker-routes.json
+        run: npx tsx scripts/ops/deployed-commits.ts --sha "$SITE_SHA"
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.
@@ -410,6 +448,8 @@ jobs:
         timeout-minutes: 80
         run: nice -n 10 npx tsx mcp/releaseMcpFiles.ts --live-release
         env:
+          # CIV-6257: a second safety; the files are packed one agency at a time, which needs far less.
+          NODE_OPTIONS: --max-old-space-size=8192
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
           R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}

@@ -25,6 +25,20 @@ describe('BottomSheet (#1028 item 23)', () => {
     expect(screen.getByRole('button', { name: 'Show less' })).toBeInTheDocument();
   });
 
+  it('Enter or Space opens and shuts it, and a tap’s own click does not undo the tap (CIV-7391)', () => {
+    render(<Sheet subject="6" />);
+    const handle = screen.getByRole('button', { name: 'Show more' });
+    // A key press reaches a button as a click with detail 0.
+    fireEvent.click(handle);
+    expect(handle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(handle);
+    expect(handle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.pointerDown(handle, { clientY: 500 }); fireEvent.pointerUp(handle, { clientY: 501 });
+    fireEvent.click(handle, { detail: 1 });
+    fireEvent.click(handle);
+    expect(handle).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('a card of a few lines can be only as tall as its content, never past the short height (CIV-1413 D)', () => {
     const short = bottomSheetBodyClass(false, BOTTOM_SHEET_FIT_CONTENT);
     expect(short).toContain('h-auto');

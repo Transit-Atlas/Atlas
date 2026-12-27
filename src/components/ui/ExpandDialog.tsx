@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Maximize2 } from 'lucide-react';
-import { EXPAND_DIALOG_TABBED_HEIGHT, EXPAND_DIALOG_WIDTH, HOVER_TRANSITION, CARD_NOTICE } from '../../styles';
+import { EXPAND_DIALOG_TABBED_HEIGHT, EXPAND_DIALOG_WIDTH, HIT_AREA_24, HOVER_TRANSITION, CARD_NOTICE } from '../../styles';
 import { PanelCloseButton } from './PanelHeader';
 import { useDialogFocus } from '../../hooks/useDialogFocus';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
@@ -17,7 +17,7 @@ export function ExpandButton({ label, onClick }: { label: string; onClick: () =>
       onClick={onClick}
       aria-label={label}
       title={label}
-      className={`absolute right-0 top-[-2px] z-20 p-[4px] text-[var(--text-dim)] hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
+      className={`absolute right-0 top-[-2px] z-20 p-[4px] ${HIT_AREA_24} text-[var(--text-dim)] hover:text-[var(--accent)] ${HOVER_TRANSITION}`}
     >
       {/* Exact px, not w-3/h-3: the root font is 14px, so rem sizes shrink to 10.5px. 12px tall
           like the label's text, centred on its 16px line (2px offset + 4px padding + 6px). */}

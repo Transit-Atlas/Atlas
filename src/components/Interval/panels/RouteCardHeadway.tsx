@@ -30,7 +30,7 @@ import { CARD_NOTE, CARD_NOTICE, CARD_NOTICE_FOOTER } from '../../../styles';
 import { FEATURES, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/config';
 import CardFigureRow from '../CardFigureRow';
 import { cardChartReadings } from '../../../../shared/routeCardHoverRows';
-import { buildRouteCardModel, matchesHoveredBranch, sharedShownFigure, rowIsHovered, sharedIsHovered } from '../../../../shared/routeCardRows';
+import { buildRouteCardModel, matchesHoveredBranch, sharedShownFigure, rowIsDrawn, rowIsHovered, sharedIsHovered } from '../../../../shared/routeCardRows';
 import { routeCardNotices, type CardFooterNotice } from '../../../../shared/routeCardNotices';
 import { routeNoticeLearnMore } from './routeNoticeLearnMore';
 import { dirIdNum } from '../../../../shared/routeCardTrunk';
@@ -496,8 +496,9 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
               over the same vehicles, so it would repeat that row's figure. */}
           {group.shared && !(rowLive && soleDestinationRow([...group.rows, ...group.spanRows])) && (() => {
             // CIV-6967: while a chart hour is hovered, the line reads that hour, as the rows do.
-            const figure = sharedShownFigure(group.shared, hoveredHour);
-            return (
+            const hovered = sharedShownFigure(group.shared, hoveredHour);
+            const figure = hovered ?? sharedShownFigure(group.shared);
+            const line = (
               <CardFigureRow
                 label={group.shared.label}
                 {...figure}
@@ -511,6 +512,8 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                 holdLayout={hoveredHour != null}
               />
             );
+            // CIV-7212: an hour the line can't be read for shows no line; its space stays, so the rows under it don't move.
+            return hovered ? line : <div className="invisible" aria-hidden="true">{line}</div>;
           })()}
             {group.rows.map((row, i) => {
               const d = row.feature;
@@ -531,8 +534,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                 );
               }
               const shown = row.display(hoveredHour);
-              // CIV-6218: a filled-in direction keeps its row under the heading even with no name to add (TTC 99: "8 trips from 3–4 PM and 5–7 PM").
-              if (!row.label && !model.collapseGroups && !group.filledIn && shown.value.displayH == null) return null;
+              if (!rowIsDrawn(row, group, model.unnamedRows, shown)) return null;
               const live = liveProps(d, { headway: shown.value.headway, trunkHeadway: shown.value.trunkHeadway, headwayLabel: shown.value.headwayLabel, limited: shown.value.isLimited, limitedLabel: shown.limitedLabel });
               return (
                 <React.Fragment key={`r${i}`}>

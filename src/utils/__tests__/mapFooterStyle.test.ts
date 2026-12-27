@@ -21,8 +21,8 @@ describe('map notice slots', () => {
   });
 
   it('sit above the pills (bottom-6) and counts (bottom-16) rows on phones, and above the key', () => {
-    expect(MAP_NOTICE_SLOT).toMatch(/(^| )bottom-\[calc\(6\.5rem\+var\(--map-key-h,0px\)\)\]/);
-    expect(MAP_NOTICE_SLOT_RAISED).toMatch(/(^| )bottom-\[calc\(9rem\+var\(--map-key-h,0px\)\)\]/);
+    expect(MAP_NOTICE_SLOT).toMatch(/(^| )bottom-\[calc\(6\.5rem\+var\(--map-credit-extra,0px\)\+var\(--map-key-h,0px\)\)\]/);
+    expect(MAP_NOTICE_SLOT_RAISED).toMatch(/(^| )bottom-\[calc\(9rem\+var\(--map-credit-extra,0px\)\+var\(--map-key-h,0px\)\)\]/);
     expect(MAP_NOTICE_SLOT).not.toMatch(/(^| )bottom-6( |$)/);
   });
 });
@@ -30,7 +30,7 @@ describe('map notice slots', () => {
 // CIV-6301: Live's route list ran down over the map key on a shorter window; only Studio's panels stopped above it.
 describe('sidebar cards', () => {
   it("stop above the map key as well as the footer row, by the one height every left card takes", () => {
-    const limit = 'max-h-[calc(100vh-80px-var(--map-footer-h,2rem)-var(--map-key-h,0px))]';
+    const limit = 'max-h-[calc(100vh-80px-5*var(--text-grow,0px)-var(--map-footer-h,2rem)-var(--map-key-h,0px))]';
     expect(SIDEBAR_CARD_MAX_H.split(' ')).toContain(limit);
     expect(sidebarCardFrame(true).split(' ')).toContain(limit);
   });

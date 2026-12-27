@@ -14,6 +14,13 @@ export const WEEKS_AHEAD = 12;
 /** A weekday with less than this share of its usual trips is a holiday, never what "on weekdays" asks about (CIV-6971). */
 export const HOLIDAY_SHARE = 0.8;
 
+/**
+ * CIV-7295: days around Christmas and New Year's are never what "on weekdays" or "on Saturdays" asks about, however much runs, the day
+ * Atlas read included: they are read on the nearest ordinary week, or left out where the feed has none.
+ */
+const HOLIDAYS = new Set(['1224', '1225', '1226', '1231', '0101']);
+const isHoliday = (ymd: string) => HOLIDAYS.has(ymd.slice(4));
+
 const monday = (ymd: string) => addDays(ymd, -((weekday(ymd) + 6) % 7));
 const DAY_NUMBER: Record<string, number> = { Monday: 0, Tuesday: 1, Wednesday: 2, Thursday: 3, Friday: 4, Saturday: 5, Sunday: 6 };
 
@@ -22,15 +29,16 @@ export interface WeekMatch { monday: string; agreement: number; dates: Record<Da
 /**
  * CIV-6971: Monday to Friday of the week, with a holiday read on the nearest week's usual day of that name instead. BC Transit's
  * Fraser Valley matched the week of December 21, and Christmas Day's one trip was the answer for Fridays. The day Atlas read
- * (`keep`) stays as it is.
+ * (`keep`) stays as it is, but for the days around Christmas and New Year's.
  */
-export function usualWeekdays(start: string, keep: number, tripsOn: (ymd: string) => number): string[] {
-  return [0, 1, 2, 3, 4].map(i => {
+export function usualDays(start: string, days: readonly number[], keep: number, tripsOn: (ymd: string) => number): string[] {
+  return days.flatMap(i => {
     const weeks = Array.from({ length: WEEKS_AHEAD + 2 }, (_, k) => addDays(start, 7 * (k - 1) + i)), counts = new Map(weeks.map(d => [d, tripsOn(d)]));
     const running = [...counts.values()].filter(n => n > 0).sort((a, b) => a - b), least = HOLIDAY_SHARE * (running[running.length >> 1] ?? 0), date = addDays(start, i);
-    if (i === keep || counts.get(date)! >= least) return date;
+    if (!isHoliday(date) && (i === keep || counts.get(date)! >= least)) return [date];
     const away = (d: string) => Math.abs(weeks.indexOf(d) - 1);
-    return weeks.filter(d => counts.get(d)! >= least).sort((a, b) => away(a) - away(b))[0] ?? date;
+    const usual = weeks.filter(d => !isHoliday(d) && counts.get(d)! > 0 && counts.get(d)! >= least).sort((a, b) => away(a) - away(b))[0];
+    return usual ? [usual] : isHoliday(date) ? [] : [date];
   });
 }
 
@@ -65,8 +73,9 @@ export function matchWeek(feed: Feed, index: Pick<TimetableIndex, 'routes' | 'tr
     const score = Math.round(agreement * 100) * 100 + evenness;
     if (!best || score > bestScore) {
       bestScore = score;
-      const at = (d: DayType) => (index.days[d] == null ? [] : [addDays(start, DAY_NUMBER[index.days[d]!] ?? 0)]);
-      best = { monday: start, agreement, disagree, dates: { Weekday: index.days.Weekday == null ? [] : usualWeekdays(start, DAY_NUMBER[index.days.Weekday] ?? 0, d => tripCountOn(feed, everyTrip, d)), Saturday: at('Saturday'), Sunday: at('Sunday') } };
+      const tripsOn = (d: string) => tripCountOn(feed, everyTrip, d);
+      const read = (d: DayType, list?: readonly number[]) => { const keep = DAY_NUMBER[index.days[d] ?? ''] ?? 0; return index.days[d] == null ? [] : usualDays(start, list ?? [keep], keep, tripsOn); };
+      best = { monday: start, agreement, disagree, dates: { Weekday: read('Weekday', [0, 1, 2, 3, 4]), Saturday: read('Saturday'), Sunday: read('Sunday') } };
     }
   }
   return best;

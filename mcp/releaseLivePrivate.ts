@@ -26,8 +26,8 @@ import { LIVE_ARCHIVE_SLUGS, MAC_ONLY_ANALYSIS_SLUGS } from '../shared/liveAcces
 import { liveCoverage, liveFiguresReady } from '../shared/liveCoverage';
 import { LIVE_ARCHIVE_BUCKET_BY_SLUG, DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_MIN_DAYS_TO_SHOW } from '../shared/rules/live';
 import { analyseArchivedAgency, LiveBuildFailed } from '../scripts/live/liveArchiveAnalysis';
-import { LIVE_V2_BUCKET, onRecorder, snapshotsPerDay } from '../shared/liveArchiveDay';
-import { LIVE_V2_PREFIX } from '../shared/liveSlots';
+import { LIVE_V2_BUCKET, onRecorder } from '../shared/liveArchiveDay';
+import { agencyDayCounts, daysToSave, usableSavedDays } from './liveDayCounts';
 import { liveReliabilityFile } from '../shared/liveReliability';
 import { liveRouteKey, type LiveV3 } from '../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../pipeline/r2';
@@ -61,31 +61,36 @@ async function getText(bucket: string, key: string): Promise<string | null> {
   try { return await (await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }))).Body!.transformToString(); }
   catch (e) { if ((e as { name?: string }).name === 'NoSuchKey') return null; throw e; }
 }
-async function listKeys(bucket: string, prefix: string, delimiter?: string): Promise<{ keys: string[]; prefixes: string[] }> {
-  const keys: string[] = [], prefixes: string[] = [];
+/** Billed listings this run, 1,000 keys each. */
+let listings = 0;
+async function listKeys(bucket: string, prefix: string, startAfter?: string): Promise<string[]> {
+  const keys: string[] = [];
   let token: string | undefined;
   do {
-    const r = await s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, Delimiter: delimiter, ContinuationToken: token }));
+    const r = await s3.send(new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, StartAfter: startAfter, ContinuationToken: token }));
+    listings++;
     for (const o of r.Contents ?? []) keys.push(o.Key!);
-    for (const p of r.CommonPrefixes ?? []) prefixes.push(p.Prefix!);
     token = r.IsTruncated ? r.NextContinuationToken : undefined;
   } while (token);
-  return { keys, prefixes };
+  return keys;
 }
 
 const { run, lastError } = liveStepRunner({ work, log });
 
+const dayLists: Parameters<typeof agencyDayCounts>[0]['dayLists'] = new Map();
 /**
- * Snapshots per service date (UTC folder) the agency's archive holds; the recorder writes only snapshots that carry
+ * Minutes recorded per service date (UTC folder) the agency's archive holds; the recorder writes only snapshots that carry
  * vehicles. An agency on the cloud recorder counts its v2 snapshots and, on each day, the v1 ones before them (CIV-2217,
- * shared/liveArchiveDay.ts), as the analysis reads them.
+ * shared/liveArchiveDay.ts), as the analysis reads them. Finished days come from the last run's coverage (CIV-6370).
  */
 async function archiveDates(slug: string): Promise<Map<string, number> | null> {
   try {
+    const last = PRIVATE ? await getText(PRIVATE, liveSplitPaths.coverage(slug)).then(t => JSON.parse(t ?? 'null') as unknown).catch(() => null) : null;
     const bucket = LIVE_ARCHIVE_BUCKET_BY_SLUG[slug] ?? DEFAULT_LIVE_ARCHIVE_BUCKET;
-    const v2 = onRecorder(slug) ? (await listKeys(LIVE_V2_BUCKET, `${LIVE_V2_PREFIX}/${slug}/`)).keys : [];
-    const { keys } = await listKeys(bucket, `positions/${slug}/`);
-    return snapshotsPerDay(v2, keys);
+    return await agencyDayCounts({
+      slug, onRecorder: onRecorder(slug), today, saved: usableSavedDays(last, today), dayLists,
+      store: { listV1: (prefix, after) => listKeys(bucket, prefix, after), listV2: (prefix, after) => listKeys(LIVE_V2_BUCKET, prefix, after), getV2: key => getText(LIVE_V2_BUCKET, key) },
+    });
   } catch { return null; }
 }
 
@@ -152,12 +157,13 @@ const reasons: string[] = [];
 Object.assign(index.agencies, liveIndexWithKeptAgencies(previous, PUBLISHED_SLUGS, only));
 for (const slug of PUBLISHED_SLUGS.filter(s => !only || only.includes(s))) {
   try {
-    const coverage = liveCoverage(slug, await archiveDates(slug), today);
+    const dates = await archiveDates(slug);
+    const coverage = liveCoverage(slug, dates, today);
     if (coverage.daysRecorded == null) throw new LiveBuildFailed('archive');
     // Too few days for any route to qualify (the first may be partial): skip the analysis.
     const built = slug === 'ttc' ? await fromPublished(slug)
       : coverage.daysRecorded > LIVE_MIN_DAYS_TO_SHOW ? fromArchive(slug) : { files: new Map(), routes: [], manifest: null } as Built;
-    written.set(liveSplitPaths.coverage(slug), coverage);
+    written.set(liveSplitPaths.coverage(slug), { ...coverage, savedDays: daysToSave(dates!, today) });
     if (built.manifest) { written.set(liveSplitPaths.manifest(slug), built.manifest); for (const [k, v] of built.files) written.set(k, v); }
     index.agencies[slug] = { figures: built.routes.length > 0, routes: built.routes.length };
     reasons.push(`${slug}: ${slug !== 'ttc' && coverage.daysRecorded <= LIVE_MIN_DAYS_TO_SHOW ? `too few days (${coverage.daysRecorded} good)` : built.routes.length ? `built (${built.routes.length} routes)` : `analysed, no route with enough good days (${coverage.daysRecorded} good days recorded)`}`);
@@ -175,6 +181,8 @@ const routeFiles = Object.values(index.agencies).reduce((n, a) => n + a.routes, 
 for (const r of reasons) console.log(`  ${r}`);
 console.log(`Live MCP files: ${Object.keys(index.agencies).length} agencies, ${withFigures} with figures, ${routeFiles} route files${failed ? `, ${failed} could not be built (see the private log)` : ''}.`);
 
+console.log(`Recordings and files listed with ${listings} billed listings.`);
+
 if (dryRun) {
   const dir = join(work, 'dry-run');
   for (const [k, v] of [...written, [liveIndexPath, index] as const]) { const f = join(dir, k); mkdirSync(join(f, '..'), { recursive: true }); writeFileSync(f, JSON.stringify(v)); }
@@ -191,7 +199,7 @@ if (dryRun) {
   await put(liveIndexPath, index);
   // A route or agency that dropped out stops being served: the index no longer lists it, and its old files go.
   // Agencies a --only run left alone are protected with the failed ones: their entries stay in the index above.
-  const { keys } = await listKeys(PRIVATE, 'live/');
+  const keys = await listKeys(PRIVATE, 'live/');
   const stale = staleLiveKeys(keys, new Set(written.keys()), [...kept, ...(only?.length ? PUBLISHED_SLUGS.filter(s => !only.includes(s)) : [])]);
   for (const Key of stale) await s3.send(new DeleteObjectCommand({ Bucket: PRIVATE, Key }));
   console.log(`Uploaded ${written.size + 1} files; removed ${stale.length} old ones.`);

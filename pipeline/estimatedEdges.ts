@@ -8,7 +8,7 @@
  */
 import { PERIOD_KEYS, type PeriodKey } from '../shared/rules/periods.js';
 import { edgeClockMinutes, type PeriodEdge } from '../shared/periodEdge.js';
-import { allStretches, directionStretch, rowStretch, tailStretches } from '../shared/measuringStop.js';
+import { allStretches, directionStretch, rowOwnStop, tailStretches } from '../shared/measuringStop.js';
 import type { RouteDepartureSpan } from '../shared/routeProperties.js';
 import type { StopEdgesByPeriod } from '../shared/stopEdges.js';
 
@@ -69,7 +69,7 @@ export function annotateRowEstimated(p: Props, estimatedDeps: EstimatedDeps, gro
   // The row's own readings, over its destination's trips.
   const rowStop = (p.rowPeriodEdgeStop as string | undefined);
   for (const edge of Object.values((p.rowPeriodEdge as EdgeMap | undefined) ?? {})) markEdge(edge, rowStop ? byHeadsign?.get(rowStop) : undefined);
-  const ref = rowStretch<Stretch, Stretch>(meta as never)?.refStop;
+  const ref = rowOwnStop(meta as never);
   for (const edge of Object.values((p.rowMeasuringStopEdge as EdgeMap | undefined) ?? {})) markEdge(edge, ref ? byHeadsign?.get(ref) : undefined);
   for (const edge of Object.values((p.rowSubstituteEdge as Record<string, PeriodEdge & { stop?: string }> | undefined) ?? {})) markEdge(edge, edge.stop ? byHeadsign?.get(edge.stop) : undefined);
   for (const [stopId, entry] of Object.entries((p.stopPeriodEdges as Record<string, StopEdgesByPeriod> | undefined) ?? {})) {

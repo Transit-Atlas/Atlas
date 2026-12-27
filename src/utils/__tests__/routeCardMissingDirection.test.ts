@@ -47,9 +47,11 @@ describe('a route whose lines are all hidden both ways keeps both directions (At
     expect(shown.map(g => g.dirId).sort()).toEqual([0, 1]);
     expect(shown.flatMap(g => g.rows).filter(r => /Wilson/.test(r.label))).toHaveLength(2);
   });
-  it('a route with no destination names still shows one line for both ways', () => {
+  // CIV-7056: a route with no destinations is no longer folded into one line where each direction has a figure of its own.
+  it('a route with no destination names shows each way with a figure', () => {
     const unnamed = properties.filter(p => p.stretchRole === 'tail' && p.stretchIndex === 0).map(p => ({ ...p, headsign: undefined }) as unknown as ShapeProperties);
-    expect(groups(unnamed, 'midday')).toHaveLength(1);
+    const shown = groups(unnamed, 'midday');
+    expect(shown.map(g => g.rows.some(r => r.display(null).value.headway != null) || g.shared != null)).toEqual([true, true]);
   });
   // GO 30, Saturday (release-my07zmos): the 8:26 AM bus from Bramalea GO isn't in the direction's own hours, so its heading would read "No trips from 6–9 AM".
   it('a direction with nothing to show is not brought back to say "No trips" (GO 30 Saturday AM peak)', () => {

@@ -69,6 +69,8 @@ export interface RouteSummary {
   bounds: { first: number | null; last: number | null } | null;
   /** The Night Service page's grade for the route (shared/nightService.ts): every 30, 60 or 90 min or better from 2 to 5 AM, null when it doesn't run through the night. Absent in files built before CIV-2080. */
   night?: NightServiceFrequency | null;
+  /** CIV-7341: true where the map marks the route's night service as on part of the route (nightServicePartOfRoute). Absent on other routes and in files built before it. */
+  nightPartOfRoute?: true;
   /** CIV-6783: each direction's first full-route bus, [direction, minutes], given only where the span's first is said by the hour. Absent in files built before it. */
   fullFirsts?: Array<[direction: number, minutes: number]>;
   /** CIV-6937: each direction's own first bus, [direction, minutes], given only where the span's first is earlier than all of them. Absent in files built before it. */
@@ -109,6 +111,8 @@ export interface AtlasStore {
   stops(slug: string): Promise<McpStop[] | null>;
   /** Optional (CIV-6292): an agency's routes out for a break, or null when it has none or the release was built before the list. */
   stoppedRoutes?(slug: string): Promise<McpStoppedRoute[] | null>;
+  /** Optional (CIV-7293): the day types each of an agency's lines (by short name, else route id) runs on in its file's ordinary weeks; null in a release built before the list. */
+  ordinaryDays?(slug: string): Promise<Record<string, DayType[]> | null>;
   /** Optional: the agencies that have any, for a store that holds every agency's in one file. */
   agenciesWithStopped?(): Promise<Set<string>>;
   /** The ranking index, or null when it hasn't been built for the current data. */

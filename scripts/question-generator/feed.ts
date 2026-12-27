@@ -101,19 +101,19 @@ export function readFeed(gtfs: GtfsData, from: string, to: string): Feed {
 export interface Departure { at: number; trip: Trip; index: number }
 
 /**
- * Every trip of `trips` running in the clock window [start, end) of a date, at the visit `pick` names. A trip written at 25:30 on
+ * Every trip of `trips` running in the clock window [start, end) of a date, at the visit (or each visit) `pick` names. A trip written at 25:30 on
  * this service day and one written at 1:30 on the next are the same time of night, so both are read (rule 2: 1:30 AM belongs
  * to the night before).
  */
-export function tripsIn(feed: Feed, trips: readonly Trip[], ymd: string, start: number, end: number, pick: (t: Trip) => number | null): Departure[] {
+export function tripsIn(feed: Feed, trips: readonly Trip[], ymd: string, start: number, end: number, pick: (t: Trip) => number | null | readonly number[]): Departure[] {
   const out: Departure[] = [];
   for (const offset of [-1, 0, 1]) {
     const on = feed.servicesOn(feed.addDays(ymd, offset));
     for (const t of trips) {
       if (!on.has(t.service)) continue;
-      const i = pick(t);
-      if (i == null) continue;
-      for (const shift of t.shifts) {
+      const picked = pick(t);
+      if (picked == null) continue;
+      for (const i of typeof picked === 'number' ? [picked] : picked) for (const shift of t.shifts) {
         const at = t.visits[i].depart + shift + offset * MINUTES_PER_DAY;
         if (at >= start && at < end) out.push({ at, trip: t, index: i });
       }
@@ -147,6 +147,14 @@ export const tripCountOn = (feed: Feed, trips: readonly Trip[], ymd: string): nu
 export const firstBoarding = (stops: ReadonlySet<string>) => (t: Trip): number | null => {
   const i = t.visits.findIndex((v, k) => stops.has(v.stop) && v.board && k < t.visits.length - 1);
   return i < 0 ? null : i;
+};
+/** CIV-7294: every pass a rider can board at (Athens OWL drives its loop twice a trip); a wait at the stop itself is one pass. */
+export const everyBoarding = (stops: ReadonlySet<string>) => (t: Trip): number[] =>
+  t.visits.flatMap((v, k) => (stops.has(v.stop) && v.board && k < t.visits.length - 1 && t.visits[k + 1].stop !== v.stop ? [k] : []));
+/** The passes that start the same lap again: they go on to the same next stop as the first. A stop passed out and back is one departure. */
+export const everyLap = (stops: ReadonlySet<string>) => (t: Trip): number[] => {
+  const all = everyBoarding(stops)(t);
+  return all.filter(k => t.visits[k + 1].stop === t.visits[all[0] + 1].stop);
 };
 
 /**

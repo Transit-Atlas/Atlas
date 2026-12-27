@@ -8,9 +8,10 @@ import type { DayType } from '../shared/rules/days';
 import { STATION_KIND_WORDS, stopMatchText } from '../shared/stopNameText';
 import { STATION_STOPS_MAX_APART_M, TRIP_STOPS_SHOWN } from '../shared/rules/limits';
 import { headwayAmount, headwayEvery } from '../shared/headwayText';
+import { clockTime } from '../shared/timeText';
 import { frequencyShown, frequencyText } from '../shared/frequencyDisplay';
 import { metresBetween } from '../shared/geoDistance';
-import { DAY_BIT, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, type FullRouteFirsts, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
+import { DAY_BIT, dayFirstAfterNightTail, tripsBetween, departuresFrom, dayStartsByDirectionOf, dayStartsByHeadsignOf, firstDepartureOf, firstStartMayBeNightTail, dayFirstStartOf, dayStartsOf, serviceAmountsOf, shardFor, fullRouteFirstsOf, firstsPastLoneShortTrips, firstsPastShortTrips, readsFullRouteFirst, routeDayTrips, type FullRouteFirsts, type RouteDayTrip, type RowFirsts, type RouteServiceAmount, type TimetableIndex } from '../shared/timetable';
 import { periodWithHours } from '../shared/config';
 import { MINUTES_PER_DAY, TIME_PERIODS } from '../shared/rules/periods';
 import { PERIOD_KEYS, PERIOD_MINUTES } from '../shared/config';
@@ -18,8 +19,8 @@ import { feedPlaceName } from '../shared/nameCase';
 import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
-import { departuresInWindow } from '../pipeline/headway/windows';
-import { closePairs, departureMerge, gapFitsValue, heldToBestPart, rangeLowEnd } from '../shared/combinedService';
+import { departuresInWindow, forCrossMidnightWindow, keepingStartUpTrips } from '../pipeline/headway/windows';
+import { closePairs, departureMerge, gapFitsValue, heldToBestPart, pooledListIsEven, rangeLowEnd } from '../shared/combinedService';
 import { middleOrAverageWait } from '../shared/segmentStats';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
@@ -30,6 +31,7 @@ import { closestNamesIn, currentStore, routeLongNames, findRoute } from './atlas
 import { routeLabels } from '../shared/format';
 import { inputError } from '../shared/mcpInputError';
 import { cutList } from './toolHelpers.js';
+import { isNightBreak } from './windowEdges';
 
 export { runningTimeSummary, runsRange };
 /** How near a stop on another agency must be to the matched stops to count as the same place: a short walk. */
@@ -49,6 +51,18 @@ function waitWhileRunning(all: readonly number[], list: readonly number[], start
   const own = inside(list), merged = inside(all), first = own[0], last = own[own.length - 1];
   const longest = Math.max(0, ...merged.slice(1).map((t, i) => merged[i] >= first && t <= last ? 0 : t - merged[i]));
   return gapFitsValue(longest, wait) ? wait : null;
+}
+
+/**
+ * CIV-7296: the waits between the trips counted in a window, in order. Never the one before the first of them (CIV-4372). The one from the last to the
+ * first bus after these hours is among them only where the reading's own words name a wait longer than the rest, since that is the one they name
+ * (Strategy, 2026-12-27): TTC 8693 read "waits up to 85 min" beside a longest wait of 30. An early bus Overnight's figure leaves out (withoutStartUpTrips) still counts: it runs.
+ */
+function waitsBetweenTrips(starts: number[], start: number, end: number, words = ''): Array<{ minutes: number; from: number; to: number }> {
+  const read = (withNext: boolean) => keepingStartUpTrips(() => departuresInWindow(starts, start, end, withNext));
+  const list = read(false), last = list[list.length - 1], waits = list.slice(1).map((to, i) => ({ minutes: Math.round(to - list[i]), from: list[i], to }));
+  const named = Math.max(0, ...[...words.matchAll(/(\d+) min/g)].map(m => Number(m[1]))), next = read(true).find(t => t > last && t >= end);
+  return next != null && named > Math.max(0, ...waits.map(w => w.minutes)) ? [...waits, { minutes: Math.round(next - last), from: last, to: next }] : waits;
 }
 
 /**
@@ -96,6 +110,68 @@ export function combinedReading(starts: number[], start: number, end: number, pa
   return { trips, departures: n, every: r.value != null ? headwayEvery(Math.round(r.value)) : uneven ?? (n ? 'too few trips for a regular frequency' : 'no trips'), ...(pairs ? { note: MCP_ANSWER_NOTES.closePairs } : {}) };
 }
 export { departureMerge };
+/**
+ * CIV-7296 (Strategy, 2026-12-24): the longest real wait between two trips in a window, with the times it runs between, whether or not
+ * the reading is held to one route: Tahoe 50 and 51 read "every 30" with nothing from 8:52 to 9:38 PM.
+ * One that may be the night (buses at 5:55 and 7:30 AM are a real 95-minute wait too) is named, and the next longest never given in its place.
+ */
+export function longestWaitIn(starts: number[], start: number, end: number, words = ''): { longestWaitMinutes?: number; longestWaitBetween?: string; nightBreak?: string } {
+  const [longest] = waitsBetweenTrips(starts, start, end, words).sort((a, b) => b.minutes - a.minutes);
+  const clock = (t: number) => clockTime(t % MINUTES_PER_DAY);
+  if (longest && isNightBreak(longest.from, longest.to)) return { nightBreak: MCP_ANSWER_NOTES.nightBreak(clock(longest.from), clock(longest.to)) };
+  return longest ? { longestWaitMinutes: longest.minutes, longestWaitBetween: `${clock(longest.from)} and ${clock(longest.to)}` } : {};
+}
+/**
+ * Strategy, 2026-12-25: beside a gap named as what may be the night break, the wait's words come from the other gaps only: OC Transpo 1174 read "waits
+ * up to 139 min", the night itself. "Usually" only where they pass the settled evenness test
+ * (Strategy, 2026-12-27: LA Metro's Wilshire/Western, 7 PM to 8 AM, read "usually every 7 min" with evening trains every 20), else the trips and those waits.
+ */
+function besideNightBreak(starts: number[], start: number, end: number, words: string): ReturnType<typeof combinedReading> {
+  // Only the one gap named is left out: a second long one near the night (5:50 to 7:40 AM, after 1:00 to 5:50) is a wait like the others.
+  const all = waitsBetweenTrips(starts, start, end, words), night = Math.max(...all.map(w => w.minutes)), named = all.findIndex(w => w.minutes === night);
+  const others = all.filter((_, i) => i !== named).map(w => w.minutes), waits = [...others].sort((a, b) => a - b);
+  const { trips, departures } = departureMerge(forCrossMidnightWindow(starts, end), start, end);
+  if (waits.length < 2) return { trips, departures, every: 'too few trips for a regular frequency' };
+  // The two sides of the night joined, so the usual wait is the shared one (the middle or the average, whichever is longer): buses 1 and 14 min apart in turn aren't every 1.
+  const joined = others.reduce((times, w) => [...times, times[times.length - 1] + w], [0]);
+  const typical = middleOrAverageWait(joined)!, longest = waits[waits.length - 1];
+  const usual = pooledListIsEven(longest, waits.reduce((sum, w) => sum + w, 0) / waits.length, typical);
+  return { trips, departures, every: usual ? MCP_ANSWER_NOTES.usualWait(typical) : MCP_ANSWER_NOTES.waitsBesideNight(MCP_ANSWER_NOTES.tripsOrDepartures(trips, departures), waits[0], longest) };
+}
+const withLongest = (starts: number[], start: number, end: number, parts?: ReadonlyMap<string, number[]>) => {
+  const reading = combinedReading(starts, start, end, parts), longest = longestWaitIn(starts, start, end, reading.every);
+  if (longest.nightBreak) return { reading: besideNightBreak(starts, start, end, reading.every), longest };
+  // Two trips have one wait, which their times say already: KATS, 7 to 8 AM, gave "longest wait 5 min" with the next bus 55 minutes on.
+  if (reading.departures === 2) return { reading, longest: {} as ReturnType<typeof longestWaitIn>, apart: longest.longestWaitMinutes };
+  return { reading: rangeToLongest(reading, starts, start, end, longest.longestWaitMinutes), longest };
+};
+/**
+ * Strategy, 2026-12-27: a range ends at the longest wait (Ryan's #1667), never at a route's own where the reading is held to one: KATS 2 and 5, 9 AM to 3 PM,
+ * read "every 34–75 min" beside a longest wait of 115. Too wide a range, by the range rule, gives the trips and their waits. Nothing is held then, so no route is named.
+ */
+function rangeToLongest(reading: ReturnType<typeof combinedReading>, starts: number[], start: number, end: number, longest: number | undefined): ReturnType<typeof combinedReading> {
+  const range = 'heldToRoute' in reading ? /^every (\d+)\u2013(\d+) min$/.exec(reading.every) : null;
+  if (!range || longest == null || longest <= Number(range[2])) return reading;
+  const { trips, departures } = reading, low = Number(range[1]);
+  const shortest = Math.min(...waitsBetweenTrips(starts, start, end).map(w => w.minutes));
+  return { trips, departures, every: frequencyShown(low, longest)?.top != null ? frequencyText(low, longest) : MCP_ANSWER_NOTES.waitsFromTo(MCP_ANSWER_NOTES.tripsOrDepartures(trips, departures), shortest, longest) };
+}
+/** Every route's trips read together, with the longest real wait and its times (CIV-7296): what combined_frequency gives. */
+export const combinedWithLongest: typeof combinedReading = (starts, start, end, parts) => {
+  const { reading, longest } = withLongest(starts, start, end, parts);
+  return { ...reading, ...longest };
+};
+/** One route's own reading: as combinedReading, but a gap that may be its night break is named as that, never as its wait (OC Transpo 12, midnight to 6 AM: "waits up to 139 min"). */
+export const routeReading: typeof combinedReading = (starts, start, end) => {
+  const { reading, longest: { nightBreak } } = withLongest(starts, start, end);
+  return nightBreak ? { ...reading, nightBreak } : reading;
+};
+/** The same for a stop, whose answer lists every side and part of the day: the minutes only, as the times grew it by 8%, not 4%. */
+const stopReading: typeof combinedReading = (starts, start, end, parts) => {
+  const { reading, longest: { longestWaitMinutes, nightBreak }, apart } = withLongest(starts, start, end, parts);
+  if (apart != null && reading.every.startsWith('too few')) return { ...reading, every: MCP_ANSWER_NOTES.twoTripsApart(MCP_ANSWER_NOTES.tripsOrDepartures(reading.trips, reading.departures), apart) };
+  return { ...reading, ...(longestWaitMinutes != null ? { longestWaitMinutes } : {}), ...(nightBreak ? { nightBreak } : {}) };
+};
 /** #2026: the leaveTogether line for one window, whose counts add up: tripsListed − departuresCountedAsOne = departures. */
 export function leaveTogether(window: string, starts: number[], start: number, end: number) {
   const m = departureMerge(starts, start, end);
@@ -229,6 +305,12 @@ export async function routeTripStarts(slug: string, routeIds: readonly string[],
   return index ? dayStartsOf(index, routeIds, day).sort((a, b) => a - b) : null;
 }
 
+/** CIV-7471: a route's trips on a day with their direction, length and ends (routeDayTrips), and the places the ends stand for; null without a timetable that holds them. */
+export async function routeTripsByEnds(slug: string, routeIds: readonly string[], day: DayType): Promise<{ trips: RouteDayTrip[]; ends: NonNullable<TimetableIndex['ends']> } | null> {
+  const index = (await currentStore().timetableIndex?.(slug)) ?? null, trips = index && routeDayTrips(index, routeIds, day);
+  return trips && index.ends ? { trips, ends: index.ends } : null;
+}
+
 /**
  * CIV-3264 (#1971): every departure from the stops with this exact name, one entry per place (a side of the street, or a
  * station), from the published timetable, so both servers give stop_frequency's every-route reading. Null when the agency
@@ -351,8 +433,8 @@ export function destinationsWithoutRow(routes: readonly { destinations: readonly
 export const onPeriodClock = (start: number): number => (start < PERIOD_MINUTES[PERIOD_KEYS[0]].start ? start + MINUTES_PER_DAY : start);
 
 /** CIV-5339: a stop side's combined reading in each part of the day it has departures in, by the part's label with its hours, on the period clock (onPeriodClock). */
-const periodReadings = (starts: readonly number[], byRoute?: ReadonlyMap<string, number[]>) => TIME_PERIODS
-  .map(p => [periodWithHours(p.key), combinedReading(starts.map(onPeriodClock), PERIOD_MINUTES[p.key].start, PERIOD_MINUTES[p.key].end,
+const periodReadings = (starts: readonly number[], byRoute?: ReadonlyMap<string, number[]>, read = combinedReading) => TIME_PERIODS
+  .map(p => [periodWithHours(p.key), read(starts.map(onPeriodClock), PERIOD_MINUTES[p.key].start, PERIOD_MINUTES[p.key].end,
     byRoute ? new Map([...byRoute].map(([r, list]) => [r, list.map(onPeriodClock)])) : undefined)] as const)
   .filter(([, r]) => r.departures > 0);
 
@@ -407,10 +489,10 @@ export function allRoutesReading(stops: readonly StopDepartures[], oneRoute = fa
       ...stopSideSpan(s.starts),
       // #1686 (CIV-5404): every route together is held to the best route's own departures at this stop (never its card row,
       // which may be read at the route's measuring stop: Queen/Spadina's 501 row says 9, its departures here read 10).
-      periods: Object.fromEntries(periodReadings(s.starts, !oneRoute && s.byRoute && s.byRoute.size > 1 ? s.byRoute : undefined)),
+      periods: Object.fromEntries(periodReadings(s.starts, !oneRoute && s.byRoute && s.byRoute.size > 1 ? s.byRoute : undefined, oneRoute ? combinedReading : stopReading)),
     })),
     // #2228: with a route asked for, the reading is that route's alone, and says so.
-    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with ${MCP_ANSWER_NOTES.stopSideSpan}.`,
+    rule: `${oneRoute ? 'Only this route' : 'Every route leaving this stop together'}, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed.${oneRoute ? '' : ` ${MCP_ANSWER_NOTES.longestWait}`} One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with ${MCP_ANSWER_NOTES.stopSideSpan}.`,
   };
 }
 
