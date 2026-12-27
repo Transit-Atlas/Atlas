@@ -94,14 +94,16 @@ describe('real files that list trips out of order (CIV-7670)', () => {
     expect(await build(false)).toEqual(await build(true));
   }, 60_000);
 
-  it("keeps Yuma's 5 its one bus at stop 509 from 7 to 8 AM, where the row is measured", async () => {
+  it("keeps Yuma's 5 its one bus at stop 509 from 7 to 8 AM, and its last bus at the stops every bus serves", async () => {
     process.env.ATLAS_BRANCH_READINGS = '1';
     try {
       const { geojson } = await processGtfsBuffer(await feed('ycat-5-out-of-order'), undefined, { slug: 'ycat', referenceDate: '20261118' });
       const row = (JSON.parse(geojson).features as { properties: Record<string, unknown> }[]).map(f => f.properties).find(p => p.stopId == null && p.day === 'Weekday')!;
-      expect((row.stopPeriodEdges as Record<string, Record<string, number[]>>)['509'].amPeak).toEqual([478, 478, 1]);
-      const cards = buildStopRoutes({ siblingIdsByAgency: { ycat: new Set(['509']) }, routesByAgency: { ycat: new Set([row.routeId as string]) }, layers: { ycat: JSON.parse(geojson) }, day: 'Weekday', period: 'amPeak' } as never);
-      expect(cards.flatMap(r => r.branches).map(b => b.periodText ?? b.tripsText?.replace(/\u2060/g, '').replace(/\s/g, ' '))).toEqual(['1 trip from 7–8 AM']);
+      const words = (stop: string, period: string) => buildStopRoutes({ siblingIdsByAgency: { ycat: new Set([stop]) }, routesByAgency: { ycat: new Set([row.routeId as string]) }, layers: { ycat: JSON.parse(geojson) }, day: 'Weekday', period } as never)
+        .flatMap(r => r.branches).map(b => (b.periodText ?? b.tripsText)?.replace(/\u2060/g, '').replace(/\s/g, ' '));
+      expect(words('509', 'amPeak')).toEqual(['1 trip from 7–8 AM']);
+      expect(words('383', 'pmPeak')).toEqual(['every 60 min until 5:37 PM']);
+      expect(words('42', 'pmPeak')).toEqual(['every 60 min until 5:30 PM']);
     } finally { delete process.env.ATLAS_BRANCH_READINGS; }
   }, 60_000);
 

@@ -98,19 +98,6 @@ function ownTripsAtStop(p: ShapeProperties, stopId: string, period: PeriodKey): 
 }
 
 /**
- * CIV-7670: the tail rows' stops that keep their own trip count, by name: one bus leaves Yuma's 5 at 509 from 6 to 9 AM, and the branch's "Irregular"
- * says less. agency::route|stop id. Also in scripts/audit/codeExceptions.ts. Every tail row reading this way is an item of its own.
- */
-const TAIL_STOPS_WITH_OWN_TRIPS: ReadonlySet<string> = new Set(['ycat::5|509']);
-
-/** Whether too few buses for a number leave a stop on a row read on its own path (splitPathStop, CIV-6520), or one of the tail rows' stops named above. */
-function fewOfRowsTrips(slug: string, p: ShapeProperties, stopId: string, period: PeriodKey): boolean {
-  const here = ownTripsAtStop(p, stopId, period) ?? 0;
-  if (here >= MIN_CARD_ROW_DEPARTURES) return false;
-  return p.splitPathStop != null || (p.stretchRole === 'tail' && here > 0 && TAIL_STOPS_WITH_OWN_TRIPS.has(`${slug}::${p.routeShortName}|${stopId}`));
-}
-
-/**
  * The words of a row with no number at the card's stops, from its own trips there and its lone trips.
  * CIV-7055 (Atlas-Internal study civ-7045): on a row with lone trips there, no count of its own and a path that misses the stop, every
  * other count holds the lone trips already: its trips by hour, counted elsewhere on the route (Portland 2 at Riverside St + Hannaford,
@@ -216,7 +203,7 @@ const stopRouteHead = (slug: string, facts: ReturnType<typeof buildRouteFacts>) 
 const loneKey = (slug: string, p: ShapeProperties) => `${slug}::${p.routeId}::${(p as any).directionId ?? 0}::${p.headsign ?? ''}`;
 
 /** A stop-card row as buildStopRoutes builds it (CIV-5640: top level so each stage can be its own function). */
-type Branch = { stopId?: string; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Too few of the row's buses leave here for a number (fewOfRowsTrips). */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string };
+type Branch = { stopId?: string; rKey: string; headsign: string | null; service: ReturnType<typeof buildRouteStopMetric>; rowHeadway: number | null; directionId: number; periodText?: string; /** Read on its own path (splitPathStop, CIV-6520), with too few buses here for a number. */ fewOnOwnPath?: true; /** CIV-7587: periodText is this stop's own, on one of the row's paths. */ onePathWords?: true; estimatedMinutes?: readonly number[]; sharedEdge?: { text: string; every: number; estimated?: readonly number[] }; dirKey: string; patterns: number; served: number; overnightCard?: true; ownDestinationStop?: true; rangeLow?: number; poolsWithWords?: true; wordsAddTime?: true; ownEdge?: PeriodEdge; tripsText?: string; toward?: number; trips?: number; ownTripsAtStop?: true; endStopId?: string };
 /** buildStopRoutes' routes by name, each with its rows by destination. */
 type RouteMap = Map<string, { shortName: string; label: RouteLabel; longName: string; agencyName: string; agencySlug: string; routeType?: number; branches: Map<string, Branch> }>;
 
@@ -570,7 +557,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
           // #2109 (CIV-3852): the pooled value of the departures going to this destination at the stop (newer data only).
           ...(period !== 'all' && typeof p.stopPeriodDeparturesToward?.[matchingStopId]?.[period] === 'number' ? { toward: p.stopPeriodDeparturesToward[matchingStopId][period] as number } : {}),
           ...(tripsText !== undefined ? { tripsText } : {}),
-          ...(period !== 'all' && fewOfRowsTrips(slug, p, matchingStopId, period as PeriodKey) ? { fewOnOwnPath: true } : {}),
+          ...(p.splitPathStop != null && period !== 'all' && (ownTripsAtStop(p, matchingStopId, period as PeriodKey) ?? 0) < MIN_CARD_ROW_DEPARTURES ? { fewOnOwnPath: true } : {}),
           dirKey,
           patterns,
           served: servedPatterns,

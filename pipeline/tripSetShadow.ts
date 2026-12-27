@@ -153,6 +153,8 @@ export function stampStretchShadow(
   endSectionTrips?: ReadonlyMap<string, EndSectionTrips>,
   /** CIV-4514 (#2316): the morning after a day at a stop (the row pass's nextMorningAt), so a stretch's hour counts and span run on into the night as its rows' do. */
   nextMorningAt?: (route: string, dirId: string | number, day: string, stopId: string, own: readonly number[], headsign?: string | null) => readonly number[],
+  /** CIV-7670: whether a named stretch stands for no row, so the row that covers it reads the main stretch (stretchWithNoRow). */
+  noRowFor: (key: string, stops: readonly string[]) => boolean = () => false,
 ): ReadonlyMap<ShadowFeature, (stopId: string) => boolean> {
   /** CIV-7587: the rows that read several paths together (mergedTailOf), and whether a stop is on only some of those paths. */
   const onlySomePaths = new Map<ShadowFeature, (stopId: string) => boolean>();
@@ -212,7 +214,7 @@ export function stampStretchShadow(
     const reach = (t: { stops: readonly string[] }) => (ownOrder ? Math.max(-1, ...t.stops.map(st => ownOrder.get(st) ?? -1)) : 0);
     return stretches.tails
       .map((t, i) => ({ t, i }))
-      .filter(({ t }) => t.stops.length > 0 && t.stops.every(stop => own.has(stop)))
+      .filter(({ t }) => t.stops.length > 0 && t.stops.every(stop => own.has(stop)) && !noRowFor(key, t.stops))
       .sort((a, b) => reach(b.t) - reach(a.t) || b.t.stops.length - a.t.stops.length)
       .map(({ i }) => i);
   };
