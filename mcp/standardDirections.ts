@@ -23,11 +23,12 @@ export async function standardDirections(a: McpAgency, day: DayType, r: RouteSum
   for (const w of ways) {
     const way = names.get(w.dir) ?? null, ends = (k: number) => read.ends[k].map(place) as [string, string];
     if (w.noWhole) out.misses.push(N.standardNoWholeTrip(way, span));
-    for (const m of w.misses) out.misses.push(N.standardDirectionMiss(way, m.side, m.wait, vehicle, ends(m.trip.ends)[0], m.trip.start, span, m.others.length ? (m.side === 'open' ? m.others[0] : m.others[m.others.length - 1]).start : null));
+    for (const m of w.misses) out.misses.push(N.standardDirectionMiss(way, m.side, m.wait, vehicle, ends(m.trip.ends)[0], m.trip.start, span, m.others.length ? (m.side === 'open' ? m.others[0] : m.others[m.others.length - 1]).start : null, m.beyond != null));
     if (w.noLonger != null) out.mainPart.push(N.standardNoLongerTrip(way, ends(w.noLonger), span));
     for (const m of w.mainPart) {
-      const from = read.ends[m.trip.ends][0], alike = m.others.filter(x => read.ends[x.ends][0] === from).length;
-      out.mainPart.push(N.standardMainPart(way, m.side, ends(m.trip.ends), m.trip.start, !m.others.length ? null : alike === 0 ? 'start' : alike === m.others.length ? 'end' : 'both'));
+      const from = read.ends[m.trip.ends][0], rest = m.restOfDay, alike = rest.filter(x => read.ends[x.ends][0] === from).length;
+      out.mainPart.push(m.beyond != null ? N.standardMainPartInHours(way, m.side, ends(m.trip.ends), m.trip.start, m.beyond, span)
+        : N.standardMainPart(way, m.side, ends(m.trip.ends), m.trip.start, !rest.length ? null : alike === 0 ? 'start' : alike === rest.length ? 'end' : 'both'));
     }
   }
   return out;

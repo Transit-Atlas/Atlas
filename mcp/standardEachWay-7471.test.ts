@@ -107,9 +107,13 @@ describe('the words', () => {
   const N = MCP_ANSWER_NOTES;
   it('name the direction, the stop and the shorter trips', () => {
     expect(N.standardDirectionMiss('Eastbound', 'open', 44, 'train', 'Waterfront', 464, { start: 420, end: 1440 }, null)).toBe('First wait, eastbound: 44 min from 7 AM to the first train over the whole route, which leaves Waterfront at 7:44 AM.');
-    expect(N.standardDirectionMiss('Northbound', 'close', 30, 'bus', 'Virginia St & 6th Ave', 1110, DAYTIME, 1130)).toBe('Last wait, northbound: 30 min from the last bus over the whole route, which leaves Virginia St & 6th Ave at 6:30 PM, to 7 PM. Shorter trips leave until 6:50 PM.');
+    expect(N.standardDirectionMiss('Northbound', 'close', 30, 'bus', 'Virginia St & 6th Ave', 1110, DAYTIME, 1130)).toBe('Last wait, northbound: 30 min from the last bus over the whole route, which leaves Virginia St & 6th Ave at 6:30 PM, to 7 PM. Shorter trips leave in between, the last at 6:50 PM.');
     expect(N.standardNoWholeTrip('Westbound', DAYTIME)).toBe('Westbound: no trip runs the whole route that way from 7 AM to 7 PM; shorter ones do.');
     expect(N.standardMainPart('Eastbound', 'close', ['UBC Exchange', 'Boundary'], 1092, 'start')).toBe("Eastbound: the last trip from UBC Exchange leaves at 6:12 PM; later trips don't start there.");
+    // LA Metro 51, weekday 7-9 AM: the longest trips leave at 8:37 and then 9:02 AM.
+    expect(N.standardMainPartInHours('Northbound', 'close', ['A', 'B'], 517, 542, { start: 420, end: 540 })).toBe('Northbound: the trip from A to B at 8:37 AM is the last before 9 AM; the next that goes that far leaves at 9:02 AM.');
+    expect(N.standardMainPartInHours('Northbound', 'open', ['A', 'B'], 464, 380, DAYTIME)).toBe('Northbound: the trip from A to B at 7:44 AM is the first after 7 AM; the one before it left at 6:20 AM.');
+    expect(N.standardDirectionMiss(null, 'close', 53, 'bus', 'A', 1087, DAYTIME, null, true)).toBe('Last wait: 53 min from the last bus over the whole route before 7 PM, which leaves A at 6:07 PM, to 7 PM.');
   });
 });
 
@@ -140,6 +144,9 @@ describe('route_standards', () => {
     expect(main.failing).toEqual([]);
     expect(main.mainPartOnlyRoutes[0].mainPartOnly[0]).toMatch(/last trip from Stop 0 leaves at 5:31 PM; later trips don't start there\.$/);
     expect(main.totalsNote).toContain('0 pass, 1 pass on their main part only (not a pass) and 0 fail');
+    // LA Metro 108, Sunday: the far end's trips leave at 6:07 and then 7:01 PM, so 6:07 is the last before 7 PM and not the day's.
+    index = split([...back, ...whole, ...every(54, 331, 1000).map((t): Trip => [0, run(0, 40), t]), ...[1087, 1141, 1195].map((t): Trip => [0, run(0, 40), t])]);
+    expect((await ask()).mainPartOnlyRoutes[0].mainPartOnly.at(-1)).toMatch(/trip from Stop 0 to Stop 40 at 6:07 PM is the last before 7 PM; the next that goes that far leaves at 7:01 PM\.$/);
     index = split([...back, ...every(10, 464, 1500).map((t): Trip => [0, run(0, 40), t])]);
     const miss = await ask();
     expect(counts(miss)).toEqual([1, 0, 0, 1]);

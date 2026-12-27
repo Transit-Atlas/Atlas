@@ -43,8 +43,12 @@ export function standardEdgeMisses(times: readonly number[], tested: readonly Pe
   return out;
 }
 
-/** CIV-7471: a first or last wait that breaks the standard one way: the counted trip it runs to or from (its start and ends), and the last (or first) other trip in the gap. */
-export interface DirectionMiss { side: 'open' | 'close'; wait: number; trip: RouteDayTrip; others: RouteDayTrip[] }
+/**
+ * CIV-7471: a first or last wait that breaks the standard one way: the counted trip it runs to or from, and the other trips in the gap (`others`). `beyond`: the
+ * nearest counted trip outside the hours on that side (LA Metro 108's 7:01 PM, for hours that end at 7), so "last" is never said of a whole day it isn't true of.
+ * `restOfDay`: every other trip of the day past `trip` on that side.
+ */
+export interface DirectionMiss { side: 'open' | 'close'; wait: number; trip: RouteDayTrip; others: RouteDayTrip[]; beyond: number | null; restOfDay: RouteDayTrip[] }
 /** One direction's reading: `misses` over the whole route; `noWhole`, trips in the hours but none over the whole route; `mainPart`, the waits that miss only for the longer trips; `noLonger`, a longer trip's ends where none runs in the hours. */
 export interface DirectionWaits { dir: number; misses: DirectionMiss[]; noWhole: boolean; mainPart: DirectionMiss[]; noLonger: number | null }
 
@@ -58,8 +62,8 @@ function missedWaits(counted: readonly RouteDayTrip[], all: readonly RouteDayTri
   const breaks = (wait: number, isTrue: boolean, open: boolean) => wait > every + (isTrue ? EDGE_GAP_ALLOWANCE_MINUTES : nearMissGrace(every))
     || edgeWaitBreaks(times, span.start, span.end, every, violationShareFor(every), { open, close: !open });
   const out: DirectionMiss[] = [];
-  if (forced === 'open' || (!forced && breaks(first.start - span.start, trueOpen, true))) out.push({ side: 'open', wait: first.start - span.start, trip: first, others: all.filter(x => inHours(x) && x.start < first.start) });
-  if (forced === 'close' || (!forced && breaks(span.end - last.start, trueClose, false))) out.push({ side: 'close', wait: span.end - last.start, trip: last, others: all.filter(x => inHours(x) && x.start > last.start) });
+  if (forced === 'open' || (!forced && breaks(first.start - span.start, trueOpen, true))) out.push({ side: 'open', wait: first.start - span.start, trip: first, others: all.filter(x => inHours(x) && x.start < first.start), beyond: counted.filter(x => x.start < span.start).at(-1)?.start ?? null, restOfDay: all.filter(x => x.start < first.start) });
+  if (forced === 'close' || (!forced && breaks(span.end - last.start, trueClose, false))) out.push({ side: 'close', wait: span.end - last.start, trip: last, others: all.filter(x => inHours(x) && x.start > last.start), beyond: counted.find(x => x.start >= span.end)?.start ?? null, restOfDay: all.filter(x => x.start > last.start) });
   return out;
 }
 
