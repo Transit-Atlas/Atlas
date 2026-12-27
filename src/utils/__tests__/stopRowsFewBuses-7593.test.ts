@@ -149,10 +149,12 @@ describe('buses under a sign with no line on the card (unshownBusesHere)', () =>
   const p = (headsign: string, minutes: number[], more: object = {}) => ({ headsign, stopOwnDepartures: { a: { late: minutes.length } }, stopFewBuses: saved(minutes.length < 3 ? { a: { late: minutes } } : {}), ...more }) as unknown as ShapeProperties;
   it('each sign\'s buses are added up, two patterns to one sign once (CapMetro 7 at 553: the same place misspelt)', () => {
     expect(unshownBusesHere([], [['a']], 'late')).toBe(0);
-    expect(unshownBusesHere([p('7 Willaim Cannon SB', [1425, 1455, 1485])], [['a']], 'late')).toBe(3);
+    expect(unshownBusesHere([p('7 Willaim Cannon SB', [1425, 1455, 1485], { stopPeriodEdges: { a: { late: [1425, 1485, 3] } } })], [['a']], 'late')).toBe(3);
     expect(unshownBusesHere([p('A', [1425]), p('B', [1455])], [['a']], 'late')).toBe(2);
-    expect(unshownBusesHere([p('A', [1425]), p('A', [1425])], [['a']], 'late')).toBe(1);
+    const edge = { stopPeriodEdges: { a: { late: [1425, 1425, 1] } } };
+    expect(unshownBusesHere([p('A', [1425], edge), p('A', [1425], edge)], [['a']], 'late')).toBe(1);
   });
+  it('a row counted with no times adds none (Pace 411 to its garage)', () => expect(unshownBusesHere([p('GARAGE', [1425, 1455, 1485])], [['a']], 'late')).toBe(0));
   it('none leave in another part of the day', () => expect(unshownBusesHere([p('A', [1425])], [['a']], 'evening')).toBe(0));
 });
 

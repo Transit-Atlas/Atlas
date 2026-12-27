@@ -6,11 +6,12 @@ import { applyFewBuses } from '../fewBuses.js';
 type Trip = { id: string; to: string; stops: [string, string, string?][]; day?: string; inHeadsign?: boolean };
 const row = (headsign: string) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [] }, properties: { routeId: '34', directionId: 0, day: 'Weekday', headsign } }) as never as { properties: Record<string, any> };
 
-function build(trips: Trip[], signs = ['PENN'], more: { templates?: string[]; parents?: [string, string][]; unlisted?: string[] } = {}) {
+function build(trips: Trip[], signs = ['PENN'], more: { templates?: string[]; parents?: [string, string][]; unlisted?: string[]; lone?: Record<string, number[]> } = {}) {
   const rows = signs.map(sign => {
     const r = row(sign), stops = trips.filter(t => t.to === sign).flatMap(t => t.stops.map(([id]) => id));
     // As Brampton's build has it: a line left off a stop's card can still hold the stop's longest wait.
     r.properties[more.unlisted?.includes(sign) ? 'stopPeriodCoverageHeadways' : 'stopHeadways'] = Object.fromEntries(stops.map(id => [id, {}]));
+    if (more.lone?.[sign]) { delete r.properties.stopHeadways; r.properties.stopLoneDepartures = { 1698: more.lone[sign] }; }
     return r;
   }), slot = { shortName: '34', dirId: '0', day: 'Weekday' };
   applyFewBuses({
@@ -47,6 +48,12 @@ describe('applyFewBuses', () => {
     expect(build(trips.slice(0, 2), ['DIXIE SOUTH']).map(r => minutes(r))).toEqual([{ late: [1381] }]);
     // With its own line there, each says its own trips.
     expect(build(trips, signs).map(r => minutes(r))).toEqual([{ late: [1381] }, { late: [1399, 1430] }]);
+  });
+  it('a line with only lone buses at the stop is there just when they are (CTtransit 83 at 8315: McKee St\'s line is an evening bus)', () => {
+    const trips = [...at(['06:48:00', '19:11:00'], 'CT STATE'), ...at(['06:09:00', '07:29:00', '07:49:00', '18:39:00'], 'MCKEE')];
+    const morning = (lone: number[]) => build(trips, ['CT STATE', 'MCKEE'], { lone: { MCKEE: lone } }).map(r => minutes(r).amPeak);
+    expect(morning([1119])).toEqual([undefined, undefined]);
+    expect(morning([369, 449, 469])).toEqual([[408], undefined]);
   });
   it('a bus that ends here, only lets people off, or runs on another day is not one that leaves', () => {
     const trips: Trip[] = [...at(['15:10:00']), { id: 'e', to: 'PENN', stops: [['x', '15:00:00'], ['1698', '15:20:00']] }, { id: 'd', to: 'PENN', stops: [['1698', '15:30:00', '1'], ['end', '16:00:00']] },

@@ -18,7 +18,9 @@ type Slot = { shortName: string; dirId: string; day: string };
 const PERIODS = (Object.keys(PERIOD_MINUTES) as PeriodKey[]).filter(pk => pk !== 'overnight');
 
 /** Where a row holds a stop a card can list it at. A stop left only in stopPeriodCoverageHeadways has no line (Brampton 18 to Bramalea Terminal at 00000230). */
-const CARD_STOP_FIELDS = ['stopHeadways', 'stopPeriodHeadways', 'stopLoneDepartures'] as const;
+const CARD_STOP_FIELDS = ['stopHeadways', 'stopPeriodHeadways'] as const;
+/** Every part of the day a minute falls in: a line with only lone departures at a stop is on its card just where they are. */
+const periodsOf = (minute: number): PeriodKey[] => PERIODS.filter(pk => forCrossMidnightWindow([minute], PERIOD_MINUTES[pk].end).some(m => m >= PERIOD_MINUTES[pk].start && m < PERIOD_MINUTES[pk].end));
 
 /**
  * The buses that leave in a period, one per clock minute ("Departures in the same minute count as one", CIV-5146) and each trip once: a loop calls
@@ -37,7 +39,8 @@ function leavingIn(buses: readonly LeavingBus[], period: PeriodKey): LeavingBus[
  * Writes `stopFewBuses` on each row, by its own destination (as stopDepsByHeadsignGroup keys it). A station's platforms are read together, a
  * trip once. Nothing is written for a line's stop where a trip has no time, or where its times are only a frequencies.txt template's, nor where
  * the direction's buses to places with no line there bring it to 3: Brampton 18 at 00000230, Sunday late, has 1 bus under "DIXIE SOUTH" and 2
- * that end at Bramalea Terminal, whose own line leaves this stop off, so "1 trip" would hide two buses.
+ * that end at Bramalea Terminal, whose own line leaves this stop off, so "1 trip" would hide two buses. CTtransit 83
+ * at 8315, weekday AM peak: 1 bus via CT State and 3 via McKee St, whose line there is only an evening bus.
  */
 export function applyFewBuses(ctx: {
   slots: Iterable<[GeoJsonFeature, Slot]>;
@@ -47,14 +50,15 @@ export function applyFewBuses(ctx: {
   templateTripIds: ReadonlySet<string>;
   childToParent: ReadonlyMap<string, string>;
 }): void {
-  const rows = new Map<string, { way: string; destination: string; features: GeoJsonFeature[]; stations: Set<string> }>();
+  const rows = new Map<string, { way: string; destination: string; features: GeoJsonFeature[]; stations: Set<string>; lone: Set<string> }>();
   for (const [feature, slot] of ctx.slots) {
     const destination = ctx.destinationOf(feature);
     if (!destination) continue;
     const way = `${slot.shortName}::${slot.dirId}::${slot.day}`, key = `${way}::${destination}`;
-    const row = rows.get(key) ?? rows.set(key, { way, destination, features: [], stations: new Set() }).get(key)!;
+    const row = rows.get(key) ?? rows.set(key, { way, destination, features: [], stations: new Set(), lone: new Set() }).get(key)!;
     row.features.push(feature);
     for (const field of CARD_STOP_FIELDS) for (const id of Object.keys((feature.properties as Record<string, object | undefined>)[field] ?? {})) row.stations.add(ctx.childToParent.get(id) ?? id);
+    for (const [id, minutes] of Object.entries((feature.properties.stopLoneDepartures as Record<string, number[]> | undefined) ?? {})) for (const period of minutes.flatMap(periodsOf)) row.lone.add(`${ctx.childToParent.get(id) ?? id}|${period}`);
   }
   // line -> station (or stop) -> its buses, each at its own platform; null where one of them has no time of its own.
   const buses = new Map<string, Map<string, (LeavingBus & { stop: string })[] | null>>();
@@ -69,7 +73,7 @@ export function applyFewBuses(ctx: {
       for (const visit of visits) {
         const station = ctx.childToParent.get(visit.stop_id) ?? visit.stop_id;
         const minute = ctx.templateTripIds.has(trip) ? null : t2m(visit.departure_time || visit.arrival_time || '');
-        if (!row?.stations.has(station) && minute !== null) {
+        if (minute !== null && !row?.stations.has(station) && !periodsOf(minute).some(pk => row?.lone.has(`${station}|${pk}`))) {
           const there = unlisted.get(way) ?? unlisted.set(way, new Map()).get(way)!;
           (there.get(station) ?? there.set(station, []).get(station)!).push({ minute, trip, destination: sign });
         }
@@ -81,10 +85,10 @@ export function applyFewBuses(ctx: {
     }
   }
   for (const [key, byStation] of buses) {
-    const few: FewBuses = {}, { way, features, stations } = rows.get(key)!, noLine = unlisted.get(way);
+    const few: FewBuses = {}, { way, features, stations, lone } = rows.get(key)!, noLine = unlisted.get(way);
     for (const [station, here] of byStation) {
-      if (!stations.has(station)) continue; // no line on this stop's card
       for (const period of here ? PERIODS : []) {
+        if (!stations.has(station) && !lone.has(`${station}|${period}`)) continue; // no line on this stop's card
         const leaving = leavingIn(here!, period) as (LeavingBus & { stop: string })[];
         if (leaving.length === 0 || leaving.length >= MIN_SCHEDULE_DEPARTURES) continue;
         if (leavingIn([...leaving, ...(noLine?.get(station) ?? []).filter(b => !leaving.some(l => l.trip === b.trip))], period).length >= MIN_SCHEDULE_DEPARTURES) continue;
