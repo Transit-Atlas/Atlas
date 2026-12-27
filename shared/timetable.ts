@@ -300,6 +300,12 @@ export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 
   return { whole: trips.filter(x => isMain(x) || isBranch(x)), longer: far > main ? trips.filter(runs(far)) : null, branches: trips.filter(isBranch) };
 }
 
+/** Each trip's first position people can board it at (0 unless its first stops only let people off). */
+export function firstOpenCall(index: Pick<TimetableIndex, 'noPickup'>): (trip: number) => number {
+  const closed = noPickupOf(index);
+  return trip => { const shut = closed?.get(trip); let pos = 0; while (shut?.has(pos)) pos++; return pos; };
+}
+
 /** CIV-7070: each trip's first visit riders can board that has a later stop: a no-pickup visit and a last stop are no departure. */
 export function tripOrigins(t: Pick<Timetable, 'trips' | 'places' | 'noPickup'>): Required<Pick<TimetableIndex, 'fromPlaces' | 'tripFrom'>> {
   const open = firstOpenCall(t), at = new Map<number, number>(), fromPlaces: string[] = [];
