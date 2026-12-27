@@ -58,6 +58,14 @@ describe('which trips run the whole route', () => {
     expect(new Set(day.map(x => x.between)).size).toBe(1);
     expect(wholeRouteTrips(day).whole.length).toBe(14);
   });
+  it('counts a trip that takes a shorter path between a branch\'s two ends, where most trips there are the branch (Champaign 50)', () => {
+    const branch = [0, 1, 2, 150, 151, ...run(5, 24)], direct = [0, 1, 2, ...run(7, 24)], main = every(30, 300, 700).map((t): Trip => [0, run(0, 40), t]);
+    const read = (branches: number, directs: number) => {
+      const { index } = splitTimetable(timetable([...main, ...every(30, 310, 310 + 30 * (branches - 1)).map((t): Trip => [0, branch, t]), ...every(30, 320, 320 + 30 * (directs - 1)).map((t): Trip => [0, direct, t])]));
+      return wholeRouteTrips(withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, id => ({ name: id, lat: 43, lon: -79 }))).branches.length;
+    };
+    expect([read(6, 1), read(1, 6), read(3, 3)]).toEqual([7, 1, 3]);
+  });
   it('takes the longer trips as the whole route once 1 in 4 run them (TTC 112)', () => {
     expect(lengths([...every(10, 300, 590).map((t): Trip => [0, run(0, 35), t]), ...every(10, 600, 690).map((t): Trip => [0, run(0, 63), t])])).toEqual([10, null]);
   });
