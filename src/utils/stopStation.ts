@@ -8,20 +8,23 @@
  *    when the parent's name says it is a station, or the stop's own name isn't a street corner ("MACKENZIE KING A",
  *    parent "MACKENZIE KING"). Some feeds use parents for street corners (MiWay `place_`: "Mavis Rd At Courtneypark Dr").
  *    CIV-7668 (Strategy): a name that looks like a corner is still a station where a train stops at any of the parent's stops
- *    ("Dublin / Pleasanton"), or where the name of the parent, or of every stop in it, says park-and-ride ("Cathcart Park & Ride").
+ *    ("Dublin / Pleasanton"), or where the name of the parent, or of every stop in it, says park-and-ride ("Cathcart Park & Ride"),
+ *    unless a line leaves from two of its platforms to the same place.
  * 2. With no parent data, the name: both names begin with the same station name ("Kipling Terminal Platform 3",
  *    "Kipling Terminal Platform 12"). A street stop named after a nearby station ("Bay St at Bloor St West - Bay
  *    Station") doesn't count, since the station name isn't where its name starts.
  */
 import { effectiveMode, type EffectiveModeInput } from '../../shared/modes';
 import { RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE } from '../../shared/rules/modes';
+import { isHourInPeriod, PERIOD_KEYS } from '../../shared/rules/periods';
+import type { PeriodKey } from '../../shared/config';
 
 export interface StationStop {
   stopId: string;
   stopName?: string | null;
   parentStation?: string | null;
   parentStationName?: string | null;
-  /** This stop's parent is a station whatever its name looks like (knownStations). */
+  /** This stop's parent is a station whatever its name looks like, and its platforms read together (isKnownStation, lineLeavesFromTwoPlatforms). */
   knownStation?: boolean;
 }
 
@@ -57,27 +60,56 @@ function stationParent(stop: StationStop): string | null {
 /** The modes whose stops make a parent station a train station: subway, train, monorail, light rail and streetcar. */
 const TRAIN_MODES: ReadonlySet<number> = new Set([...RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE.TRAM]);
 
+type MapProps = EffectiveModeInput & StationStop & {
+  routeId?: string; routeIds?: unknown; day?: string; directionId?: number | string | null; headsign?: string | null; arriveOnlyStops?: string[];
+  stopHeadways?: Record<string, unknown>; stopOwnDepartures?: Record<string, Partial<Record<PeriodKey, number>>>; stopLoneDepartures?: Record<string, number[]>;
+};
+
+/** An agency's stops in one parent station, and its routes' rows, from its features on the map. */
+function stationFeatures(features: readonly GeoJSON.Feature[], slug: string, parent: string): { stops: MapProps[]; rows: MapProps[] } {
+  const own = features.map(f => (f.properties ?? {}) as MapProps).filter(p => p.agencySlug === slug);
+  return { stops: own.filter(p => p.stopId != null && p.parentStation === parent), rows: own.filter(p => p.stopId == null && !!p.routeId) };
+}
+
 /**
- * CIV-7668: an agency's parent stations that are stations whatever their names look like, from its features on the map: a train
- * stops at one stop or more, or it is a park-and-ride by the parent's name or by every stop's. An ordinary street stop in the
- * parent keeps a park-and-ride known only by its stops' names apart (RTD Denver "Alameda / Havana").
+ * CIV-7668: whether a parent station is a station whatever its name looks like: a train stops at one of its stops, or it is a
+ * park-and-ride by its own name or by every stop's. An ordinary street stop in the parent keeps a park-and-ride known only by its
+ * stops' names apart (RTD Denver "Alameda / Havana").
  */
-export function knownStations(features: readonly GeoJSON.Feature[], slug: string): Set<string> {
-  const trains = new Set<string>();
-  const stopsByParent = new Map<string, (StationStop & { routeIds?: unknown })[]>();
-  for (const f of features) {
-    const p = (f.properties ?? {}) as EffectiveModeInput & StationStop & { routeId?: string; routeIds?: unknown };
-    if (p.agencySlug !== slug) continue;
-    if (p.stopId == null) {
-      if (p.routeId && TRAIN_MODES.has(effectiveMode(p))) trains.add(p.routeId);
-    } else if (p.parentStation) {
-      const stops = stopsByParent.get(p.parentStation);
-      if (stops) stops.push(p); else stopsByParent.set(p.parentStation, [p]);
+export function isKnownStation(features: readonly GeoJSON.Feature[], slug: string, parent: string): boolean {
+  const { stops, rows } = stationFeatures(features, slug, parent);
+  if (stops.length === 0) return false;
+  const routes = new Set(stops.flatMap(s => (Array.isArray(s.routeIds) ? s.routeIds as string[] : [])));
+  const says = (name: string | null | undefined) => PARK_AND_RIDE.test(name ?? '');
+  return rows.some(p => routes.has(p.routeId!) && TRAIN_MODES.has(effectiveMode(p)))
+    || stops.some(s => says(s.parentStationName)) || stops.every(s => says(s.stopName));
+}
+
+/**
+ * CIV-7668 (Strategy, 2026-12-26): whether a line leaves from two of a station's platforms to the same place in the same part of the
+ * day, on any day. A card reads one platform for each line, so joined it would miss the other's trips (Valley Metro A at Gilbert
+ * Rd/Main St: 6 of 12); such a station stays apart until CIV-7277. A row with no counts leaves from every platform it stops at.
+ */
+export function lineLeavesFromTwoPlatforms(features: readonly GeoJSON.Feature[], slug: string, parent: string): boolean {
+  const { stops, rows } = stationFeatures(features, slug, parent);
+  const ids = [...new Set(stops.map(s => s.stopId))];
+  const platformOf = new Map<string, string>();
+  for (const p of rows) {
+    for (const id of ids) {
+      if (p.arriveOnlyStops?.includes(id)) continue;
+      const own = p.stopOwnDepartures?.[id], lone = p.stopLoneDepartures?.[id] ?? [];
+      for (const period of PERIOD_KEYS) {
+        const leaves = p.stopOwnDepartures == null ? p.stopHeadways?.[id] != null
+          : (own?.[period] ?? 0) > 0 || lone.some(m => isHourInPeriod(Math.floor(m / 60), period));
+        if (!leaves) continue;
+        const line = [p.routeId, p.day, p.directionId ?? 0, p.headsign ?? '', period].join('|');
+        const seen = platformOf.get(line);
+        if (seen != null && seen !== id) return true;
+        platformOf.set(line, id);
+      }
     }
   }
-  const says = (name: string | null | undefined) => PARK_AND_RIDE.test(name ?? '');
-  return new Set([...stopsByParent].filter(([, stops]) => stops.some(s => Array.isArray(s.routeIds) && s.routeIds.some(id => trains.has(id)))
-    || stops.some(s => says(s.parentStationName)) || stops.every(s => says(s.stopName))).map(([parent]) => parent));
+  return false;
 }
 
 /** The ids of `siblings` (the clicked stop's own agency) that are the clicked stop's station, the clicked stop included. */

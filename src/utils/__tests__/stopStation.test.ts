@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { knownStations, sameStationStopIds, stationNameOf, stopCardSiblings } from '../stopStation';
+import { isKnownStation, lineLeavesFromTwoPlatforms, sameStationStopIds, stationNameOf, stopCardSiblings } from '../stopStation';
 
 const same = (clicked: Parameters<typeof sameStationStopIds>[0], siblings: Parameters<typeof sameStationStopIds>[1]) =>
   [...sameStationStopIds(clicked, siblings)].sort();
@@ -103,7 +103,7 @@ describe('a station whose name looks like a street corner (CIV-7668)', () => {
   const route = (routeId: string, routeType: number, agencySlug = 'x') => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: { routeId, routeType, agencySlug } });
   const stop = (stopId: string, parentStation: string | undefined, routeIds: string[], names: { stopName?: string; parentStationName?: string } = {}, agencySlug = 'x') =>
     ({ type: 'Feature', geometry: { type: 'Point', coordinates: [0, 0] }, properties: { stopId, parentStation, routeIds, agencySlug, ...names } });
-  const known = (features: unknown[]) => [...knownStations(features as GeoJSON.Feature[], 'x')].sort();
+  const known = (features: unknown[]) => [...new Set((features as GeoJSON.Feature[]).flatMap(f => f.properties?.parentStation ?? []))].filter(p => isKnownStation(features as GeoJSON.Feature[], 'x', p)).sort();
 
   it('knows a station by a train at any of its stops: subway, light rail or streetcar, not a bus', () => {
     expect(known([route('T', 1), route('S', 0), route('B', 3), route('T', 1, 'y'),
@@ -121,6 +121,22 @@ describe('a station whose name looks like a street corner (CIV-7668)', () => {
       stop('1', 'coffman', ['B'], { stopName: '8th & Coffman PnR Gate C', parentStationName: '8th / Coffman' }), stop('2', 'coffman', ['B'], { stopName: '8th & Coffman PnR Gate F', parentStationName: '8th / Coffman' }),
       stop('3', 'havana', ['B'], { stopName: 'S Havana St & Alameda Ave', parentStationName: 'Alameda / Havana' }), stop('4', 'havana', ['B'], { stopName: 'Alameda & Havana PnR', parentStationName: 'Alameda / Havana' }),
     ])).toEqual(['coffman']);
+  });
+
+  it('stays apart where a line leaves from two platforms to the same place in the same part of a day (Valley Metro A at Gilbert Rd/Main St)', () => {
+    const row = (day: string, stopOwnDepartures: object | undefined, more: object = {}) =>
+      ({ ...route('A', 0), properties: { ...route('A', 0).properties, day, directionId: 1, headsign: 'Downtown', stopHeadways: { 1: 20, 2: 20 }, stopOwnDepartures, ...more } });
+    const two = (...rows: unknown[]) => lineLeavesFromTwoPlatforms([...rows, stop('1', 'gilbert', ['A']), stop('2', 'gilbert', ['A'])] as GeoJSON.Feature[], 'x', 'gilbert');
+    expect(two(row('Weekday', { 1: { midday: 3 } }), row('Sunday', { 1: { evening: 6 }, 2: { evening: 6 } }))).toBe(true);
+    // Two rows of one line, one platform each.
+    expect(two(row('Weekday', { 1: { midday: 3 } }), row('Weekday', { 2: { midday: 3 } }))).toBe(true);
+    // Another part of the day (WMATA Blue at Rosslyn), another destination, or a platform trains only arrive at.
+    expect(two(row('Weekday', { 1: { midday: 3 }, 2: { evening: 3, midday: 0 } }))).toBe(false);
+    expect(two(row('Weekday', { 1: { midday: 3 } }), row('Weekday', { 2: { midday: 3 } }, { headsign: 'Uptown', directionId: 0 }))).toBe(false);
+    expect(two(row('Weekday', { 1: { midday: 3 }, 2: { midday: 3 } }, { arriveOnlyStops: ['2'] }))).toBe(false);
+    // A trip that runs alone counts, and with no counts nothing shows it leaves from only one.
+    expect(two(row('Weekday', { 1: { midday: 3 } }, { stopLoneDepartures: { 2: [11 * 60] } }))).toBe(true);
+    expect(two(row('Weekday', undefined))).toBe(true);
   });
 });
 

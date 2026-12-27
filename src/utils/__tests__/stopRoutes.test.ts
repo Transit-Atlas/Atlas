@@ -441,14 +441,23 @@ describe('a station whose trains change platform during the day (CIV-7668)', () 
       stopOwnPeriodHeadways: { PF_C05_1: { evening: 20 }, PF_C05_2: { midday: 20 } },
     },
   };
-  const figures = (ids: string[], period: 'midday' | 'evening') => buildStopRoutes({
+  const figures = (ids: string[], period: 'midday' | 'evening', feature: unknown = blue) => buildStopRoutes({
     siblingIdsByAgency: { wmata: new Set(ids) }, routesByAgency: { wmata: new Set(['BLUE']) },
-    layers: { wmata: { type: 'FeatureCollection', features: [blue] } as unknown as GeoJSON.FeatureCollection }, day: 'Saturday', period,
+    layers: { wmata: { type: 'FeatureCollection', features: [feature] } as unknown as GeoJSON.FeatureCollection }, day: 'Saturday', period,
   }).flatMap(r => r.branches.map(b => [b.headsign, stopRowHeadway(b, period)]));
 
   it('reads the platform the trains use in the period, never the idle one', () => {
     expect(figures(['PF_C05_1', 'PF_C05_2'], 'midday')).toEqual([['Foggy Bottom-GWU', 20]]);
     expect(figures(['PF_C05_1', 'PF_C05_2'], 'evening')).toEqual([['Foggy Bottom-GWU', 20]]);
+  });
+
+  it("with equal waits, reads the platform more of the row's trains leave from (Valley Metro B at Baseline/Central Ave: 10 and 2)", () => {
+    const both = structuredClone(blue) as unknown as { properties: Record<string, unknown> };
+    both.properties.stopPeriodHeadways = { PF_C05_1: { evening: 20 }, PF_C05_2: { evening: 20 } };
+    both.properties.stopPeriodCoverageHeadways = both.properties.stopPeriodHeadways;
+    both.properties.stopOwnDepartures = { PF_C05_1: { evening: 2 }, PF_C05_2: { evening: 10 } };
+    both.properties.stopOwnPeriodHeadways = { PF_C05_2: { evening: 20 } };
+    expect(figures(['PF_C05_1', 'PF_C05_2'], 'evening', both)).toEqual([['Foggy Bottom-GWU', 20]]);
   });
 
   it('leaves the line off a platform read alone while it is idle', () => {

@@ -447,8 +447,11 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       let stopHw: number | undefined = undefined;
       let matchingStopId: string | undefined = undefined;
       // CIV-7668: a platform the row has no trips at in the period is read only where it has none at any (WMATA Blue at Rosslyn on weekends
-      // leaves one platform by day and the other in the evening; the idle one tied, won and took the row off the card).
-      const idle = (id: string) => period !== 'all' && noTripsAtStopInPeriod(p, id, period);
+      // leaves one platform by day and the other in the evening; the idle one tied, won and took the row off the card). Overnight has its own verdict.
+      const idle = (id: string) => period !== 'overnight' && noTripsAtStopInPeriod(p, id, period);
+      // With equal waits, the platform more of the row's own trips leave from (Valley Metro B at Baseline/Central Ave, Sunday evening: 10 and 2).
+      const moreOwn = (id: string, than: string | undefined) => than != null && period !== 'all' && period !== 'overnight'
+        && (ownTripsAtStop(p, id, period) ?? 0) > (ownTripsAtStop(p, than, period) ?? 0);
       const platforms = [...siblingIds].sort();
       for (const sId of [...platforms.filter(id => !idle(id)), ...platforms.filter(idle)]) {
         if (matchingStopId && idle(sId)) break;
@@ -459,7 +462,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
         const fewHere = !periodText && !keepLine && period !== 'all' && period !== 'overnight' && (p.stopOwnDepartures?.[sId]?.[period as PeriodKey] ?? 0) > 0
           && fewOwnTripsAtStop(p, period, siblingIds);
         const ownOvernight = !periodText && !keepLine && ownOvernightTripsAt(p, period, sId);
-        if (hw != null ? stopHw == null || hw < stopHw : !matchingStopId && (((periodText || keepLine || fewHere) && p.stopHeadways?.[sId] != null) || ownOvernight)) {
+        if (hw != null ? stopHw == null || hw < stopHw || (hw === stopHw && moreOwn(sId, matchingStopId)) : !matchingStopId && (((periodText || keepLine || fewHere) && p.stopHeadways?.[sId] != null) || ownOvernight)) {
           stopHw = hw ?? undefined;
           matchingStopId = sId;
         }

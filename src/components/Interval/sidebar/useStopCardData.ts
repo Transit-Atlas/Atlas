@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { knownStations, stopCardSiblings } from '../../../utils/stopStation';
+import { isKnownStation, lineLeavesFromTwoPlatforms, stopCardSiblings } from '../../../utils/stopStation';
 import type { ShapeProperties, TimePeriod, DayType } from '../../../hooks/useIntervalStats';
 import type { Agency } from '../../../App';
 import { agencyNames } from '../../../../shared/agencyName';
@@ -79,8 +79,8 @@ export function useStopCardData({ layers, selectedStop, currentDay, period, agen
     const ownSiblings = allFeatures
       .filter(f => f.geometry.type === 'Point' && (f.properties as any).agencySlug === slug && siblingIdsByAgency[slug]?.has((f.properties as any).stopId))
       .map(f => f.properties as any);
-    const stations = knownStations(allFeatures, slug);
-    const toStation = (p: any) => ({ stopId: p.stopId, stopName: p.stopName, parentStation: p.parentStation, parentStationName: p.parentStationName, knownStation: stations.has(p.parentStation), routeIds: Array.isArray(p.routeIds) ? p.routeIds : [] });
+    const parent = props.parentStation, together = !!parent && isKnownStation(allFeatures, slug, parent) && !lineLeavesFromTwoPlatforms(allFeatures, slug, parent);
+    const toStation = (p: any) => ({ stopId: p.stopId, stopName: p.stopName, parentStation: p.parentStation, parentStationName: p.parentStationName, knownStation: together && p.parentStation === parent, routeIds: Array.isArray(p.routeIds) ? p.routeIds : [] });
     const { siblingIdsByAgency: cardSiblingIdsByAgency, routesByAgency: cardRoutesByAgency } = stopCardSiblings(
       slug, toStation(props), ownSiblings.map(toStation), siblingIdsByAgency, routesByAgency,
     );
