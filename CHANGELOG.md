@@ -9,6 +9,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A direction that read only “Irregular” beside one with a frequency now gives its own**: NJ Transit 133 southbound on weekday afternoons read no number.
 - **Route cards list a direction whose buses set off but never pass the stop the card counts at**: MBTA 9 to City Point had no line on weekday mornings with 20 buses. Buses that all end early are named for their own last stop.
 - **Route cards open faster on busy routes**: a card read the whole day for its chart up front, and now does it when you first point at an hour.
+- **Atlas Studio counts every bus between two neighbouring stops**: it left out those timed at both stops in the same minute, so TransLink 618 had “too few trips” on Saturday middays where a bus runs every 30 min.
 - **The MCP finds agencies and lines by the names people use, and asks when a name fits several**: “the T” gave Oklahoma City, “VIA Rail” San Antonio's buses and Boston's “Green Line” only its B branch.
 - **A stop card no longer says a line slows down when its own buses there don’t**: it took the time and the wait from the whole route, so it now gives that line’s trips and hours (LA Metro 81 on Saturday middays).
 - **Atlas Studio no longer gives a longest wait shorter than the real one on some routes**: Waukesha 9 said 41 min on weekday afternoons where one wait is 61, because some of its buses weren't counted.

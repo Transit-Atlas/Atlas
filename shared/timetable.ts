@@ -614,7 +614,7 @@ const visitsOf = (list: readonly number[] | undefined): Visit[] => {
 
 /**
  * Every trip on the day type that stops at a `from` place and later at a `to` place: its first visit to a `from` place,
- * then its first later visit to a `to` place with a later arrival, as stopToStop reads a schedule (CIV-1650).
+ * then its first later visit to a `to` place with no earlier arrival, as stopToStop reads a schedule (CIV-1650).
  */
 export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) => readonly number[] | undefined, from: Iterable<string>, to: Iterable<string>, day: DayType, routeIds?: ReadonlySet<string>): TimetableRun[] {
   const bit = DAY_BIT[day];
@@ -634,7 +634,8 @@ export function tripsBetween(index: TimetableIndex, visitsAt: (place: string) =>
   const estimated = estimatedOf(index);
   for (const [trip, b] of firstTo) {
     const a = firstFrom.get(trip)!;
-    if (!(b.arr > a.dep)) continue;
+    // The same minute counts: whole-minute files give neighbouring stops one time (TransLink 618 lost 10 of 12 buses), and `pos` already says which comes first.
+    if (!(b.arr >= a.dep)) continue;
     const [r, h] = index.trips[trip];
     const passed = (legs.get(trip) ?? []).filter(([from, to]) => from >= a.pos && to <= b.pos);
     const measured = passed.flatMap(([, , minutes, km]) => (minutes != null && km != null ? [{ minutes, km }] : []));
