@@ -12,7 +12,7 @@
 
 export { currentStore, forget, useStore } from './atlasData/state';
 export { dayNamedRoute, findRouteOn, similarRouteOn } from './atlasData/routeThatDay';
-export { agencyNoServiceNote, CLOSEST_NAMES_SHOWN, closestNamesIn, closestRouteNames, closestStopNames, daysOfRoute, noStopAnswer, otherDaysNote, routeNoServiceNote, routeNotFoundNote } from './atlasData/closestNames';
+export { agencyNoServiceNote, CLOSEST_NAMES_SHOWN, closestNamesIn, closestRouteNames, closestStopNames, daysOfRoute, noStopAnswer, notInHolidayWeekNote, otherDaysNote, routeNoServiceNote, routeNotFoundNote } from './atlasData/closestNames';
 export { AgencyChoiceError, SERVICE_OPERATORS, agenciesMatching, agencyNotOnThisServer, availableAgencies, closestAgencies, foundByPlace, agenciesCalled, coveredAgencies, creditsFor, excludedAgencies, excludedAgencyNote, excludedCatalog, findAgency, otherNames, searchAliases, withoutAccents, hasEveryWord, hasWholeWords, hasWordsAt, heldNamed, noAgencyMatching, notOnThisServerNote, operatorNamed, parentNamed, publicAgencies, timeZoneOf, catalogNamesIn } from './atlasData/catalog';
 export { type AgencyEntry, ROUTES_IN_OTHER_FILES, type RouteRows, runsRouteNamed, allNightServiceOf, allNightRoutesByHours, daysRunningEveryHour, entryRoutesMeeting, figurePasses, failingStandardRow, hasPeriodWait, hasTripIn, findAgencyEntry, findRoute, routeAskedByOwnName, leftOutByRule, letterVariants, otherExactMatches, parseDay, parsePeriod, routeIdNames, routeInOtherFileNote, routeList, routeWithRows, routeStandards, periodsForSpan, routesByHours, routesMeeting, routesOn, runsOneDirection, sameNameRoutes, summarize } from './atlasData/routes';
 export { allNightService, isNightRoute, runsThroughNight } from './atlasData/night';

@@ -341,6 +341,10 @@ export const MCP_ANSWER_NOTES = {
   // CIV-6292: a route out for a break; `status` is the website search's own words (stoppedRouteText).
   routeStopped: (agency: string, route: string, status: string) => `${agency}'s ${route}: ${status}. The agency's own schedule file shows it running again from that day, and Atlas has no figures for it until then: say it isn't running now and the day it's back, and give no figure. The file doesn't say why it stopped, so give no reason, and never say the route has ended or doesn't exist.`,
   routeMayBeMissing: (holidayWeek: string) => ` The week Atlas reads (${holidayWeek}) has a public holiday, so a route that runs on only one weekday may be missing.`,
+  /** CIV-7723 (Strategy, 2026-12-27): a route on no day of a holiday week may be back after it (Hamilton 42 on Saturdays), so its absence proves nothing. */
+  routeNotInHolidayWeek: (route: string, agency: string, holidayWeek: string) => `No route matching "${route}" runs at ${agency} in the week Atlas reads (${holidayWeek}), which has a public holiday. It may be out for the holidays, run only on a day the holiday took out, or not be in the schedule at all: Atlas can't tell which. Say only that Atlas has no figures for it in that week, and never say the route doesn't exist or has ended.`,
+  /** After it, where find_route lists every route the agency has that week. */
+  findRouteAllThatWeek: 'The routes listed are all the ones Atlas has for that week.',
   closestNames: (names: readonly string[]) => (names.length ? ` Closest: ${names.join('; ')}. Call again with one of them if it's the one meant.` : ''),
   noStopMatchClosest: 'No stop name matches every part of that. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   // #1670 (CIV-5359): an agency left out or sent empty.
