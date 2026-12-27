@@ -5,6 +5,7 @@
  * row is named for their own last stop (YRT 5: "to Glen Shields Av / Dufferin St").
  */
 import type { ShapeProperties, TimePeriod } from './cardTypes';
+import { totalDepartures } from './combinedService';
 import { formatPeriodRangeLong } from './config';
 import { frequencyShown, frequencyText } from './frequencyDisplay';
 import { MIN_CARD_ROW_DEPARTURES } from './rules/frequency';
@@ -204,16 +205,24 @@ export function otherPlaceWords(d: ShapeProperties, renamed: boolean, directions
  * set off with no count at any stop (OC Transpo 56 to Tunney's Pasture, Saturday 2-6 AM: 1). The patterns give the trips and their hours; where they
  * hold fewer than a stop does, or `shared` with another row to the same place, the data can't say whose they are.
  */
-export function ownBusWords(d: ShapeProperties, direction: readonly ShapeProperties[], shared: boolean, period: PeriodKey, noNumberWord: string): string | null {
+export function ownBusWords(d: ShapeProperties, direction: readonly ShapeProperties[], agencyFeatures: readonly GeoJSON.Feature[] | undefined, shared: boolean, period: PeriodKey, noNumberWord: string): string | null {
   const lines = direction.filter(x => signOf(x) === signOf(d));
   const atStops = Math.max(0, ...lines.flatMap(x => (x.stopOrder ?? []).slice(0, -1).filter(stop => rowBoardsAt(x, stop)).map(stop => (x.stopOwnDepartures?.[stop]?.[period] ?? 0)
     + (x.stopLoneDepartures?.[stop] ?? []).filter(minute => !x.stopLoneInOwn?.[stop]?.includes(minute) && isHourInPeriod(Math.floor(minute / 60), period)).length)));
-  const starts = (direction.find(x => x.tripStarts?.patterns)?.tripStarts?.patterns ?? []).filter(p => sameName(p.t, d.headsign ?? ''))
-    .flatMap(p => Object.entries(p.n ?? {}).filter(([hour, n]) => n > 0 && isHourInPeriod(Number(hour), period)));
-  const trips = starts.reduce((sum, [, n]) => sum + n, 0);
+  const running = (direction.find(x => x.tripStarts?.patterns)?.tripStarts?.patterns ?? [])
+    .map(p => ({ to: p.t, starts: Object.entries(p.n ?? {}).filter(([hour, n]) => n > 0 && isHourInPeriod(Number(hour), period)) })).filter(p => p.starts.length > 0);
+  const count = (patterns: typeof running) => totalDepartures(patterns.flatMap(p => p.starts).map(([, n]) => n));
+  const own = running.filter(p => sameName(p.to, d.headsign ?? ''));
+  const trips = count(own);
   if (!trips && !atStops) return null;
+  if (!trips && running.length > 0 && count(running) >= Math.max(0, ...lines.map(x => tripsSettingOff(x, period)?.trips ?? 0))) {
+    // The buses at its stops carry its name but all end somewhere else (CATS 3 to Outbound, Sunday evening: to 36th Street Station).
+    const lastStops = new Set(lines.map(x => x.stopOrder?.at(-1)).filter(id => id != null).map(String));
+    const ends = (agencyFeatures ?? []).filter(f => f.properties?.stopId != null && f.properties.stopName && lastStops.has(String(f.properties.stopId))).map(f => String(f.properties!.stopName));
+    if (ends.length > 0 && !running.some(p => ends.some(end => sameName(end, p.to)))) return null;
+  }
   if (shared || trips < atStops) return noNumberWord;
   const { startHour } = TIME_PERIODS.find(p => p.key === period)!;
-  const hours = [...new Set(starts.map(([hour]) => (Number(hour) < startHour ? Number(hour) + 24 : Number(hour))))].sort((a, b) => a - b);
+  const hours = [...new Set(own.flatMap(p => p.starts.map(([hour]) => (Number(hour) < startHour ? Number(hour) + 24 : Number(hour)))))].sort((a, b) => a - b);
   return setOffWords({ feature: d, shown: d, trips, every: null, longest: null, hours }, period, noNumberWord);
 }

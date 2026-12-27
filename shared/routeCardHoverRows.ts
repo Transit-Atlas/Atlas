@@ -179,7 +179,7 @@ function tripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWor
   if (there !== 'none' && there !== none) return there;
   // A row labelled "from X" speaks only for the buses at its own stop; one that starts partway but is labelled by its destination alone speaks
   // for them all (STO 200 to Ottawa, weekday midday: 2).
-  return (/(^|· )from /i.test(row.label) ? null : ownBusWords(row.feature, direction, samePlace.length !== 1, part, noNumberWord)) ?? none;
+  return (/(^|· )from /i.test(row.label) ? null : ownBusWords(row.feature, direction, input.agencyFeatures, samePlace.length !== 1, part, noNumberWord)) ?? none;
 }
 
 function countedTripsWords(route: CardRoute, row: CardRow, part: PeriodKey, noNumberWord: string, samePlace: CardRow[]): string {
