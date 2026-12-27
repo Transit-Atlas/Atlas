@@ -77,6 +77,10 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   return withTimes({ ...rest, from: name, ...(started ? { firstStartsEarlier: started } : {}), ...(before ? { earlierElsewhere: before } : {}), ...(after ? { laterElsewhere: after } : {}) }, serviceClock(first), serviceClock(last), span);
 }
 
+/** Each direction's first as given, and when that trip set off where it was further back: the line's own first is no later than either (Beaumont 4: 6:30 AM, not 7:02). */
+export const firstsWithSetOff = (spans: readonly DirectionSpan[]): Array<{ first: string | null }> =>
+  spans.flatMap(s => { const off = s.firstStartsEarlier && / at ([^,]*)\.$/.exec(s.firstStartsEarlier)?.[1]; return off ? [s, { first: off }] : [s]; });
+
 /** Whether a listed shorter trip is this one. */
 const isTrip = (t: OriginTrip) => (listed: { leaves: string; stops: number }): boolean => listed.leaves === serviceClock(leaves(t)) && listed.stops === t.stops;
 

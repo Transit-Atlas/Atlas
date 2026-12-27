@@ -204,9 +204,10 @@ describe('a branch names one stop its trips start at, and how many leave it (OC 
 });
 
 describe("route_frequency's own first bus", () => {
-  it("is never later than a direction's, as it is given beside it (DRT 901: 5:47 AM southbound, not 5:53; made up as Decatur 52, read by its full-route firsts)", async () => {
+  // Made up as Decatur 52, read by its full-route firsts.
+  const ask = async (early: [from: string, start: number, path: string]) => {
     const at = (dir: number, from: string, start: number, path: string) => ({ dir, visits: run(from, start, path) });
-    const trips = [at(0, 'A', 353, 'ABCDXY'), at(0, 'A', 420, 'ABCDXY'), at(1, 'C', 347, 'CB'), at(1, 'Y', 376, 'YXDCBA'), at(1, 'C', 460, 'CBA'), at(1, 'C', 520, 'CBA')];
+    const trips = [at(0, 'A', 353, 'ABCDXY'), at(0, 'A', 420, 'ABCDXY'), at(1, ...early), at(1, 'Y', 376, 'YXDCBA'), at(1, 'C', 460, 'CBA'), at(1, 'C', 520, 'CBA')];
     const { index, shards } = splitTimetable({
       v: 1, referenceDate: '2026-12-01', days: { Weekday: '2026-12-01', Saturday: null, Sunday: null }, places, routes: [['10', 'R']], headsigns: [], noPickup: [],
       trips: trips.map(t => [0, -1, 1, t.visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: trips.map(t => t.dir),
@@ -217,8 +218,16 @@ describe("route_frequency's own first bus", () => {
       timetableIndex: async () => index, timetableShard: async (_: string, n: number) => shards[n].places,
       stops: async () => places.map(id => ({ id, name: `Stop ${id}`, lon: 0, lat: 0, routeIds: ['10'] })) as never,
     });
-    const said = await handlers.route_frequency({ agency: 'X Transit', route: 'R', day: 'Weekday' }) as { service: { first: string }; directionSpans: DirectionSpan[] };
+    return await handlers.route_frequency({ agency: 'X Transit', route: 'R', day: 'Weekday' }) as { service: { first: string }; directionSpans: DirectionSpan[] };
+  };
+  it("is never later than a direction's, as it is given beside it (DRT 901: 5:47 AM southbound, not 5:53)", async () => {
+    const said = await ask(['C', 347, 'CB']);
     expect(said.directionSpans.map(d => d.first)).toEqual([serviceClock(353), serviceClock(347)]);
     expect(said.service.first).toBe(serviceClock(347));
+  });
+  it('nor later than when that first trip set off, further back (Beaumont 4: 6:30 AM, not 7:02)', async () => {
+    const said = await ask(['D', 337, 'DCB']);
+    expect(said.directionSpans[1]).toMatchObject({ first: serviceClock(347), firstStartsEarlier: MCP_ANSWER_NOTES.firstStartsEarlier(serviceClock(347), 'Stop D', serviceClock(337)) });
+    expect(said.service.first).toBe(serviceClock(337));
   });
 });
