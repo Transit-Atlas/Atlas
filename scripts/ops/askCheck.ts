@@ -7,7 +7,7 @@
  * Records live in the git folder every worktree shares (<git common dir>/ask-checks), never in a commit.
  */
 
-import { readHisWords, ryanQuotes, WHY_UNCLEAR, type OtherQuote } from './ryanWords';
+import { readHisWords, ryanQuotes, WHY_OURS, type OtherQuote } from './ryanWords';
 
 export { ryanQuotes };
 
@@ -46,9 +46,8 @@ const plain = (s: string) => s.toLowerCase().replace(/\\(.)/g, '$1').replace(/[â
 /** Just a number or a yes: it says nothing on its own about what was accepted. */
 const BARE_PICK = /^[\W\d]*(?:yes|yeah|yep|ok|okay|sure)?[\W\d]*$/i;
 
-/** The quotes near his name that the text itself says aren't his, less any the reviewer found to be his after all. */
-const settledOthers = (record: AskRecord): string[] =>
-  readHisWords(record.source).others.filter(q => q.settled && !record.notTaken?.some(n => n.words === q.words && n.his)).map(q => q.words);
+/** The lines we wrote for him on a record from before the second list, which could list them as asks. A newer one can't: they'd be on both lists. */
+const oldDrafts = (record: AskRecord): string[] => record.notTaken ? [] : readHisWords(record.source).others.filter(q => q.why === WHY_OURS).map(q => q.words);
 /** His words on the item: those given as his, and those the reviewer found to be. An older record had no such list, so there every open one counts. */
 const hisWords = (record: AskRecord): string[] => [...ryanQuotes(record.source),
   ...(record.notTaken ? record.notTaken.filter(q => q.his).map(q => q.words) : readHisWords(record.source).others.filter(q => !q.settled).map(q => q.words))];
@@ -69,8 +68,11 @@ function notHisWords(words: string, option: string | undefined, record: AskRecor
 function notAbout(q: Judged, record: AskRecord): string | null {
   if (q.result === 'FAIL') return 'it was judged as not met here';
   if (q.about === record.item) return 'that is this item';
-  const named = readHisWords(record.source).his.find(h => h.words === q.words)?.sentence.match(/\b(?:CIV|RYN)-\d+\b/g) ?? [];
-  if (!named.includes(q.about!)) return 'the sentence it is in doesn\'t name that item';
+  // The same words can be given twice, once about that item and once about this one: every sentence has to point there, and only there.
+  const sentences = readHisWords(record.source).his.filter(h => plain(h.words) === plain(q.words)).flatMap(h => h.sentences);
+  const named = sentences.map(s => s.match(/\b(?:CIV|RYN)-\d+\b/g) ?? []);
+  if (!named.length || named.some(n => !n.includes(q.about!))) return 'a sentence that gives it as his doesn\'t name that item';
+  if (named.some(n => n.includes(record.item))) return 'a sentence that gives it as his names this item too';
   return q.saw.trim() ? null : '"saw" doesn\'t say why it asks nothing here';
 }
 
@@ -92,14 +94,14 @@ function movedOver(o: OtherQuote, was: Judged | undefined): NotTaken {
 
 /**
  * CIV-7687: a record made before the second list, read again with it. Every answer stays. A quote that was judged stays an ask,
- * unless the text says it isn't his: then what the reviewer saw goes with it to the second list. An empty one it no longer takes moves there too.
+ * unless it is a line we wrote for him: then what the reviewer saw goes with it to the second list. An empty one it no longer takes moves there too.
  */
 export function rereadRecord(record: AskRecord): AskRecord {
   const read = readHisWords(record.source);
   const kept = record.quotes.filter(q => q.from !== NO_WORDS || q.result);
   const judged = (q: Judged) => !!(q.result || q.replacedBy);
   const other = (words: string) => read.others.find(o => o.words === words);
-  const quotes = kept.filter(q => !other(q.words) || (judged(q) && !other(q.words)!.settled))
+  const quotes = kept.filter(q => !other(q.words) || (judged(q) && other(q.words)!.why !== WHY_OURS))
     .map(q => ({ ...q, sentence: q.sentence ?? read.his.find(h => h.words === q.words)?.sentence }));
   for (const h of read.his) if (!quotes.some(q => plain(q.words) === plain(h.words))) quotes.push({ words: h.words, from: 'the item, read again', sentence: h.sentence, result: null, saw: '' });
   const notTaken = read.others.map(o => record.notTaken?.find(n => n.words === o.words) ?? (quotes.some(q => q.words === o.words)
@@ -125,7 +127,7 @@ export function newRecord(item: AskItem, branch: { name: string; commit: string;
 
 /** CIV-7310: a reviewer has written in it, so starting the check again would wipe what they saw. */
 export const hasAnswers = (r: AskRecord): boolean =>
-  r.noDifferences || r.differences.length > 0 || !!r.notTaken?.some(q => q.why === WHY_UNCLEAR && (q.his !== null || q.because.trim())) || r.quotes.some(q => q.result || q.saw.trim() || q.replacedBy || q.about) || r.steps.some(s => s.saw.trim());
+  r.noDifferences || r.differences.length > 0 || !!r.notTaken?.some(q => q.his === true || (q.his === false && q.because !== q.why) || (q.his === null && q.because.trim())) || r.quotes.some(q => q.result || q.saw.trim() || q.replacedBy || q.about) || r.steps.some(s => s.saw.trim());
 
 /**
  * CIV-7687: what the second list still lacks. It is worked out again from the item, so a quote given as his can't be put there, and
@@ -140,6 +142,7 @@ function notTakenProblems(record: AskRecord, listed: (words: string) => boolean)
     const o = others.find(x => x.words === q.words);
     if (!o) out.push(`"${q.words}" is listed as not his, but the item gives it as his words`);
     else if (q.his === true) { if (!listed(q.words)) out.push(`"${q.words}" was found to be his, but isn't among the quotes`); }
+    else if (listed(q.words)) out.push(`"${q.words}" is both among the quotes and on the list of what isn't his: say which`);
     else if (o.settled) continue;
     else if (q.his !== false) out.push(`not decided whether these are his words: "${q.words}"`);
     else if (!q.because.trim()) out.push(`"${q.words}" is marked as not his without saying why`);
@@ -152,7 +155,7 @@ export function recordProblems(record: AskRecord, patch: string, isOpen: (id: st
   const out: string[] = [];
   if (record.patch !== patch) out.push(`the check is of an older version of this branch (${record.commit.slice(0, 7)}): run ask-check again`);
   // A record made before CIV-7004 can list a line we wrote for him. It isn't an ask, but the record still needs a real one.
-  const ours = settledOthers(record);
+  const ours = oldDrafts(record);
   const asks = record.quotes.filter(q => !ours.includes(q.words));
   // CIV-7314: a failed quote taken off the list, and written up as a difference with an open item, must not pass.
   if (!record.quotes.length) out.push('it lists none of his words, and no ask in their place: run ask-check again');

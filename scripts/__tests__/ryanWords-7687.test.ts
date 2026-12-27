@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { briefOf, newRecord, recordComment, recordProblems, rereadRecord, STEPS, type AskRecord } from '../ops/askCheck';
-import { readHisWords, ryanQuotes, WHY_OURS, WHY_UNCLEAR } from '../ops/ryanWords';
+import { readHisWords, ryanQuotes, WHY_MAYBE_OURS, WHY_OURS, WHY_UNCLEAR } from '../ops/ryanWords';
 
 // CIV-7687: CIV-7033's check asked the reviewer to pass or fail four phrases that aren't Ryan's, and nobody could answer them.
 const SAYS = 'The line for Ryan says "route card lines", so its number covers only lines someone can see.';
@@ -16,11 +16,18 @@ const answered = (r: AskRecord): AskRecord => ({ ...r, noDifferences: true, step
 const problems = (r: AskRecord) => recordProblems(r, 'p', () => true);
 
 describe('only words given as Ryan\'s are his (CIV-7687)', () => {
-  it('a line for him that says something, and his line with a note before the colon, are our drafts', () => {
-    for (const line of [SAYS, DRAFT, '**Ryan\'s line, replacing the earlier ones (adjust it if the 300 comes out):** "The TTC\'s file cuts some trips."']) {
+  it('a line for him that says something is our draft', () => {
+    expect(ryanQuotes(SAYS)).toEqual([]);
+    expect(readHisWords(SAYS).others.map(o => [o.why, o.settled])).toEqual([[WHY_OURS, true]]);
+  });
+  it('"Ryan\'s line, <a note>:" isn\'t taken as his, and the reviewer decides, since it can be', () => {
+    for (const line of [DRAFT, '**Ryan\'s line, replacing the earlier ones (adjust it if the 300 comes out):** "The TTC\'s file cuts some trips."', 'Ryan\'s line, on the map: "make it thicker"']) {
       expect(ryanQuotes(line), line).toEqual([]);
-      expect(readHisWords(line).others.map(o => [o.why, o.settled]), line).toEqual([[WHY_OURS, true]]);
+      expect(readHisWords(line).others.map(o => [o.why, o.settled]), line).toEqual([[WHY_MAYBE_OURS, false]]);
     }
+  });
+  it('a phrase that is settled in one sentence and doubtful in another is left to the reviewer', () => {
+    for (const text of [`${SAYS}\nRyan approved dropping "route card lines".`, `Ryan approved dropping "route card lines".\n${SAYS}`]) expect(readHisWords(text).others.map(o => o.settled), text).toEqual([false]);
   });
   it('a phrase after his name that nothing gives as his is left to the reviewer, with its sentence', () => {
     expect(ryanQuotes(APPROVED)).toEqual([]);
@@ -83,6 +90,28 @@ describe('a phrase that isn\'t taken leaves a trace, and a real quote can\'t lea
     expect(about('name both times', 'CIV-5966', 'x')[0]).toContain('doesn\'t name that item');
     expect(problems({ ...r, quotes: r.quotes.map(q => ({ ...q, result: 'FAIL', about: 'CIV-5966' })) })).toHaveLength(2);
     expect(recordComment({ ...r, quotes: [{ ...r.quotes[1], result: null, about: 'CIV-5966', saw: 'A list row there' }] })).toContain('Ryan\'s words about CIV-5966, not this item. A list row there');
+  });
+  it('words given as his twice, or in a sentence that names this item too, can\'t be set aside (Strategy2\'s read)', () => {
+    const aside = (...lines: string[]) => {
+      const r = answered(record(...lines));
+      return problems({ ...r, notTaken: r.notTaken!.map(n => ({ ...n, his: false, because: 'a label' })), quotes: r.quotes.map(q => ({ ...q, result: null, about: 'CIV-5966' })) });
+    };
+    expect(aside(PICKED)).toEqual([]);
+    expect(aside(PICKED, 'Ryan: "2 and next"')[0]).toContain('doesn\'t name that item');
+    expect(aside(PICKED, 'Ryan: "2 And Next"')[0]).toContain('doesn\'t name that item');
+    expect(aside('Ryan, on CIV-5966 and CIV-1: "name both"')[0]).toContain('names this item too');
+  });
+  it('a phrase on both lists is refused, so its FAIL can\'t be passed over (Strategy2\'s read)', () => {
+    for (const line of [SAYS, 'A chat claimed Ryan said "drop it".']) {
+      const r = answered(record(REAL, line)), { words, from } = r.notTaken![0];
+      r.quotes.push({ words, from, result: 'FAIL', saw: 'gone' });
+      expect(problems(r)).toEqual([expect.stringContaining('both among the quotes'), `not met: "${words}" (gone)`]);
+    }
+    const before = answered(record(REAL, 'A chat claimed Ryan said "drop it".'));
+    before.quotes.push({ words: 'drop it', from: 'comment', result: 'FAIL', saw: 'gone' });
+    delete before.notTaken;
+    expect(problems(before)).toEqual(['not met: "drop it" (gone)']);
+    expect(problems(rereadRecord(before))).toEqual(['not met: "drop it" (gone)']);
   });
   it('a real quote moved to the list, or a phrase taken off it, is refused', () => {
     const moved = answered(record(REAL, 'Ryan: "and the map"'));

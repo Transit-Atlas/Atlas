@@ -23,9 +23,10 @@ const HE_ANSWERS = /\b(?:who|his|said|says|picked|picks|chose|answer(?:s|ed)?|re
  * CIV-6640: "Ryan's line" ("Ryan's draft line:", "Ryan's final line is") is the line we wrote for him, unless it goes on to give his answer.
  * CIV-7300: only a draft's own words may sit in between, and the line must be what is quoted: a colon, "is" or the quote comes after it, with
  * at most a short bracket first ("(draft)"), or our own note on it ("once it's live:"). "Ryan's note on line colour: "..."" is his.
- * CIV-7687: that note is any words after a comma, up to the colon (", replacing the earlier ones (adjust it if the 300 comes out):").
  */
-const HIS_LINE = /^Ryan['’]s[\s*]+(?:(?:new|final|one|draft(?:ed)?|suggested|proposed)[\s*-]+){0,2}line(?:[\s*]*\([^()"“]{1,40}\))?(?:[\s*]*[:"“]|[\s*]+is\b|,?[\s*]+once\b[^:"“]*:|,[^:"“]*:)/i;
+const HIS_LINE = /^Ryan['’]s[\s*]+(?:(?:new|final|one|draft(?:ed)?|suggested|proposed)[\s*-]+){0,2}line(?:[\s*]*\([^()"“]{1,40}\))?(?:[\s*]*[:"“]|[\s*]+is\b|,?[\s*]+once\b[^:"“]*:)/i;
+/** CIV-7687: "Ryan's line, <a note>:" is most often our draft ("replacing the earlier ones"), but it can be his ("on the map"), so the reviewer decides. */
+const HIS_LINE_NOTED = /^Ryan['’]s[\s*]+(?:[\w-]+[\s*]+){0,2}line[\s*]*,[^:"“]*:/i;
 /** A line's text with every quote blanked to the same length, so a quoted label's full stop or words never count. */
 const unquoted = (line: string): string => line.replace(QUOTED, m => ' '.repeat(m.length));
 
@@ -56,16 +57,21 @@ const LINE_SAYS = /^[\s*]*(?:says?|said|reads?|is|was)\b/i;
 /** His answer further on in a sentence whose first quote isn't his: 'asked about a row reading "x" and picked "y"'. */
 const THEN_HE = /\b(?:he|who|and|then)\s+(?:(?:also|then|just)\s+)*(?:said|answered|replied|wrote|typed|picked|chose)[\s:,(*]*$/i;
 
-export interface HisQuote { words: string; /** The sentence it was read in. */ sentence: string; /** It came after a quote that isn't his (CIV-7687): records made before that never listed it. */ later?: boolean }
+export interface HisQuote { words: string; /** The first sentence it was read in. */ sentence: string; /** Every sentence that gives it as his. */ sentences: string[]; /** It came after a quote that isn't his (CIV-7687): records made before that never listed it. */ later?: boolean }
 export interface OtherQuote { words: string; sentence: string; why: string; /** The text itself says it isn't his, so the reviewer only has to speak up if that is wrong; otherwise the reviewer decides. */ settled: boolean }
 
 export const WHY_OURS = 'a line we wrote for Ryan';
+export const WHY_MAYBE_OURS = 'it follows "Ryan\'s line" and a note, so it is probably a line we wrote for him';
 export const WHY_SAYS_NOT = 'its sentence says it isn\'t his';
 export const WHY_UNCLEAR = 'it is near his name, but nothing says the words are his';
 
 /** Every quote beside Ryan's name: his own words, and the others with why they aren't taken as his. Words given as his anywhere are his. */
 export function readHisWords(text: string): { his: HisQuote[]; others: OtherQuote[] } {
   const his = new Map<string, HisQuote>(), others = new Map<string, OtherQuote>();
+  const giveHim = (words: string, sentence: string, later?: true) => {
+    const seen = his.get(words), sentences = [...new Set([...(seen?.sentences ?? []), sentence])];
+    his.set(words, seen && (later || !seen.later) ? { ...seen, sentences } : { words, sentence, sentences, ...(later ? { later } : {}) });
+  };
   for (const line of text.split('\n')) {
     const bare = unquoted(line);
     const quotes = [...line.matchAll(QUOTED)].map(q => ({ start: q.index, end: q.index + q[0].length, words: (q[1] ?? q[2]).replace(/\\(.)/g, '$1').trim() }));
@@ -87,15 +93,17 @@ export function readHisWords(text: string): { his: HisQuote[]; others: OtherQuot
       const forHim = WRITTEN_FOR_HIM.test(beforeName) || HIS_LINE.test(line.slice(lead.index));
       const answers = HE_ANSWERS.test(WRITTEN_FOR_HIM.test(beforeName) ? gap.replace(LINE_SAYS, '') : gap);
       const why = NOT_HIS.test(bare.slice(begins, stop)) ? WHY_SAYS_NOT : forHim && !answers ? WHY_OURS
+        : HIS_LINE_NOTED.test(line.slice(lead.index)) && !answers ? WHY_MAYBE_OURS
         : /^Ryan$/.test(lead[0]) && !givesHisWords(gap) ? WHY_UNCLEAR : null;
+      const settled = why === WHY_OURS || why === WHY_SAYS_NOT;
       let k = at;
       for (; k < after.length && (k === at || JOIN.test(line.slice(after[k - 1].end, after[k].start))); k++) {
         const { words } = after[k], sentence = line.slice(begins, Math.max(stop, after[k].end)).trim();
-        if (why) { if (!others.has(words) || why !== WHY_UNCLEAR) others.set(words, { words, sentence, why, settled: why !== WHY_UNCLEAR }); }
-        else if (!his.has(words) || his.get(words)!.later) his.set(words, { words, sentence });
+        if (why) { if (!others.has(words) || (others.get(words)!.settled && !settled)) others.set(words, { words, sentence, why, settled }); } // the doubtful reading wins
+        else giveHim(words, sentence);
       }
       if (why && why !== WHY_SAYS_NOT) for (; k < after.length && after[k].start < stop; k++) {
-        if (THEN_HE.test(bare.slice(after[k - 1].end, after[k].start)) && !his.has(after[k].words)) his.set(after[k].words, { words: after[k].words, sentence: line.slice(begins, stop).trim(), later: true });
+        if (THEN_HE.test(bare.slice(after[k - 1].end, after[k].start))) giveHim(after[k].words, line.slice(begins, stop).trim(), true);
       }
     }
   }
