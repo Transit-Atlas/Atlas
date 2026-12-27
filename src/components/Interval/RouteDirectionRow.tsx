@@ -150,9 +150,9 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
       onMouseLeave={onHoverEnd}
       {...keyboardFocusHover(onHoverStart, onHoverEnd)}
     >
-      <div className={`flex ${singleLine || listRow || wrapName ? '' : fitOrBelow ? CARD_ROW_WRAPS : 'flex-wrap'} items-start justify-between gap-2`}>
+      <div className={`flex ${singleLine || listRow || wrapName ? (listRow ? 'narrow-large-text:flex-wrap' : '') : fitOrBelow ? CARD_ROW_WRAPS : 'flex-wrap'} items-start justify-between gap-2`}>
         <span
-          className={`${labelWeight === 'regular' ? 'font-normal' : 'font-bold'} ${labelEnd && fitOrBelow ? 'flex-1 basis-0' : fitOrBelow ? 'flex-auto' : 'flex-1'} ${labelMinWidth} ${longValue ? 'basis-full' : ''} ${singleLine ? 'truncate' : 'break-words'} leading-snug ${clickable ? '' : 'text-[var(--text-primary)]'}`}
+          className={`${labelWeight === 'regular' ? 'font-normal' : 'font-bold'} ${labelEnd && fitOrBelow ? 'flex-1 basis-0' : fitOrBelow ? 'flex-auto' : 'flex-1'} ${labelMinWidth} ${longValue ? 'basis-full' : listRow ? 'narrow-large-text:basis-full' : ''} ${singleLine ? 'truncate' : 'break-words'} leading-snug ${clickable ? '' : 'text-[var(--text-primary)]'}`}
           title={singleLine ? label : undefined}
           {...{ [FLAG_LABEL_PART]: '' }}
         >
@@ -162,7 +162,7 @@ export default function RouteDirectionRow({ label, routeName, routeNameNote, lab
         {/* A row whose value sits on lines of its own keeps its chevron on the first line, after the vehicles ("3 vehicles ›"),
             never alone under the value (CIV-3158 follow-up). */}
         {chevron && valueBelow && <ChevronRight aria-hidden="true" data-testid="row-chevron" className="w-3 h-3 self-center text-[var(--text-dim)] shrink-0" />}
-        {hasValueCell && <span ref={valueRef} style={held.value} className={`inline-flex items-center justify-end gap-2 min-w-0 ${valueEnd || wrappedRight ? CARD_WRAPPED_WORDS : ''} ${valueBelow ? 'basis-full' : ''}`}>
+        {hasValueCell && <span ref={valueRef} style={held.value} className={`inline-flex items-center justify-end gap-2 min-w-0 ${valueEnd || wrappedRight ? CARD_WRAPPED_WORDS : listRow ? 'narrow-large-text:ml-auto' : ''} ${valueBelow ? 'basis-full' : ''}`}>
           {limited && <LimitedBadge label={limitedLabel} estimatedTimes={estimatedTimes} />}
           {!limited && headway != null && !showRange && (
             <HeadwayBadge headway={headway} colorHeadway={colorHeadway} dotColor={dotColor} live={live} suffix={headwaySuffix} suffixTone={headwaySuffixTone} label={headwayLabel} stacked={listRow || twoLineValue} estimatedTimes={estimatedTimes} />

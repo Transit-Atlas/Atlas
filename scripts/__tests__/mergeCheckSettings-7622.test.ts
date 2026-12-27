@@ -47,7 +47,7 @@ function check(settings: Record<string, string>) {
 describe('the checks never see the merge check\'s own settings (CIV-7622)', { timeout: 60_000 }, () => {
   it('the second branch alone, on one group: only that branch is checked, and the tests see none of the settings', () => {
     const { seen, ran, result } = check({ CHECK_ONLY: '1', CHECK_GROUPS: 'tests', MERGE_ONLY: '1', MERGE_CHECK_INSTALLED: '1', CHECK_INTERNAL_FAULTS: '1' });
-    expect(result).toBe('ok');
+    expect(result).toMatch(/^ok\ntree [0-9a-f]{40}$/);
     expect([...ran]).toEqual(['b.ts base.ts']);
     expect(seen).toBe('');
   });

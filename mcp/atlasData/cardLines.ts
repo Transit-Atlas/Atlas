@@ -12,7 +12,7 @@ import { rowLongestWait } from '../../shared/rowLongestWait';
 import { dirIdNum } from '../../shared/routeCardTrunk';
 import { isSharedStretchLabel } from '../../shared/noticeCopy';
 import { directionReadStop, directionStretch, tailStretches } from '../../shared/measuringStop';
-import { firstBusNamed, headwayScheduleLine } from '../../shared/headwayText';
+import { firstBusNamed, headwayScheduleLine, wholeGap } from '../../shared/headwayText';
 import { clockTime } from '../../shared/timeText';
 import type { TimetableStops } from './timetablePatterns';
 import { directionOrigins } from '../../shared/rowOriginLabel';
@@ -180,7 +180,7 @@ function cardDirectionsFor(r: Pick<RouteRows, 'rows'>, period: TimePeriod, conte
       // no spread of its own and gets none otherwise. Row lines follow the shared line, in the group's row order (cardGroupLines).
       // CIV-6968: a line that reads "Irregular" gives its long gap here, as an "Irregular" row does (CIV-6884).
       const rowStart = g.shared ? 1 : 0;
-      if (g.shared?.irregular?.longestWait != null) lines[0].longestWaitMinutes = Math.round(g.shared.irregular.longestWait);
+      if (g.shared?.irregular?.longestWait != null) lines[0].longestWaitMinutes = wholeGap(g.shared.irregular.longestWait);
       g.rows.forEach((row, i) => {
         const longest = row.night ? null : rowLongestWait(row.feature, period, row.display(null).value);
         if (longest != null && lines[rowStart + i]) lines[rowStart + i].longestWaitMinutes = longest;
