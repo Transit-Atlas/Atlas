@@ -278,4 +278,67 @@ describe('the two records', { timeout: 120_000 }, () => {
     commit(card('Many buses run'));
     expect(ask('--diff').status).toBe(0);
   });
+
+  // CIV-7734: a clash in the page listing agency exceptions cost CIV-7670 a second full review, and 11 outcomes with it.
+  describe('after a clash with main', () => {
+    /** A page a script builds from two source files, on main and on the branch, as docs/data/AGENCY_EXCEPTIONS.md is. */
+    const build = 'cat src/data/*.txt > docs/list.md';
+    const both = (files: Record<string, string>, message: string) => { for (const [f, text] of Object.entries(files)) write(f, text); git('add', '.'); git('commit', '-qm', message); };
+    const clash = () => { try { git('merge', '--no-edit', 'main'); throw new Error('no clash'); } catch (e) { if ((e as Error).message === 'no clash') throw e; } };
+    beforeEach(() => {
+      both({ 'scripts/ops/regenerate-generated.sh': `[ "$1" = --list ] && { echo docs/list.md; exit 0; }\n${build}\n`, 'src/data/m.txt': 'm\n', 'docs/list.md': 'm\n', 'src/clash.tsx': 'export const c = 1;\n' }, 'CIV-2: list');
+      git('switch', '-q', 'b'); git('merge', '-q', '--no-edit', 'main'); both({ 'src/data/z.txt': 'z\n', 'docs/list.md': 'm\nz\n' }, 'CIV-1: z'); git('switch', '-q', 'main');
+      passFirst('--replace');
+      both({ 'src/data/n.txt': 'n\n', 'docs/list.md': 'm\nn\n' }, 'CIV-2: n');
+      git('switch', '-q', 'b');
+    });
+    const settle = (page: string) => { clash(); write('docs/list.md', page); git('add', '.'); git('commit', '-qm', 'Merge main'); git('switch', '-q', 'main'); commit(card('Some buses run')); };
+
+    it('takes a short review when the clash is only in a file a script builds, and it holds what the script gives', () => {
+      settle('m\nn\nz\n');
+      const before = git('worktree', 'list');
+      expect(ask('--diff')).toMatchObject({ status: 0, stderr: '' });
+      expect(read<ShortRecord>(SECOND).lines).toEqual(['src/card.tsx: -  <p>Some bus run</p>', 'src/card.tsx: +  <p>Some buses run</p>']);
+      fillSecond();
+      expect(gate().status).toBe(0);
+      expect(git('worktree', 'list'), 'the copy it built in is gone').toBe(before);
+    });
+    it('wants a full review when the page was settled by hand to something else', () => {
+      settle('m\nz\n');
+      expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining("docs/list.md isn't what its script builds") });
+    });
+    it('wants a full review for a clash in a code file, with or without one in a built file', () => {
+      git('switch', '-q', 'main'); both({ 'src/clash.tsx': 'export const c = 2;\n' }, 'CIV-2: c');
+      git('switch', '-q', 'b'); both({ 'src/clash.tsx': 'export const c = 3;\n' }, 'CIV-1: c'); git('switch', '-q', 'main');
+      passFirst('--replace');
+      git('switch', '-q', 'b'); clash(); write('src/clash.tsx', 'export const c = 3;\n'); write('docs/list.md', 'm\nn\nz\n'); git('add', '.'); git('commit', '-qm', 'Merge main'); git('switch', '-q', 'main');
+      expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining('in src/clash.tsx') });
+    });
+    it("doesn't let a branch add its own file to the list", () => {
+      write('scripts/ops/regenerate-generated.sh', '[ "$1" = --list ] && { echo docs/list.md; echo src/clash.tsx; exit 0; }\n'); git('add', '.'); git('commit', '-qm', 'CIV-1: script');
+      both({ 'src/clash.tsx': 'export const c = 3;\n' }, 'CIV-1: c'); git('switch', '-q', 'main'); passFirst('--replace');
+      both({ 'src/clash.tsx': 'export const c = 2;\n' }, 'CIV-2: c');
+      git('switch', '-q', 'b'); clash(); write('src/clash.tsx', 'export const c = 3;\n'); write('docs/list.md', 'm\nn\nz\n'); git('add', '.'); git('commit', '-qm', 'Merge main');
+      expect(ask('--diff')).toMatchObject({ status: 1, stderr: expect.stringContaining('in src/clash.tsx') });
+    });
+  });
+
+  it('keeps the outcomes of a review that is started over, beside the new record and never in it (CIV-7734)', () => {
+    const settled = (what: string, outcome: AskRecord['differences'][number]['outcome']) => write(FIRST, JSON.stringify({ ...read<AskRecord>(FIRST), differences: [{ what, outcome }] }));
+    expect(ask('--replace').stdout).toContain('1 outcome kept');
+    expect(read<AskRecord>(FIRST).differences).toEqual([]);
+    settled('says bus, not buses', null);
+    const again = ask('--status').stdout;
+    expect(again).toContain('no outcome for: says bus, not buses');
+    expect(again).toContain('(same words) says bus, not buses\n  {"open":"CIV-9001"}');
+    expect(gate().status, 'an earlier outcome settles nothing by itself').toBe(1);
+    // Started over again with none filled in, then with another: the first is still there.
+    expect(ask('--replace').stdout).not.toContain('kept');
+    settled('too small', { open: 'CIV-9001' });
+    expect(ask('--replace').stdout).toContain('1 outcome kept');
+    settled('something new', null);
+    expect(ask('--status').stdout).toMatch(/- too small[^]*- says bus, not buses/);
+    settled('something new', { open: 'CIV-9001' });
+    expect(ask('--status').stdout, 'nothing left to match').not.toContain('earlier reviews');
+  });
 });

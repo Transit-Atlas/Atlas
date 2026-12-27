@@ -5,9 +5,10 @@
  *
  * The script reads the code itself and refuses whatever it can't show is one of those: a full review is always the way out.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, normalize } from 'node:path';
 import ts from 'typescript';
 import { canMoveFigures, canShow, MERGED, recordProblems, type AskRecord, type Difference } from './askCheck';
@@ -258,9 +259,52 @@ interface Since { lines: string[]; patch: string; shapes: Set<Shape>; refused: s
 function treeBefore(checked: string, tip: string): string {
   const main = git('merge-base', 'main', tip).trim();
   try { git('merge-base', '--is-ancestor', main, checked); return checked; } catch { /* main was merged in since */ }
-  try { return git('merge-tree', '--write-tree', checked, main).split('\n')[0]; } catch {
-    throw new Error('the branch settled a clash with main since the first review, so its own lines can\'t be told apart: a full review is needed');
+  // --name-only without messages: the merged tree, then each file that clashes.
+  const r = spawnSync('git', ['merge-tree', '--write-tree', '--name-only', '--no-messages', checked, main], { encoding: 'utf8', maxBuffer: 256 << 20 });
+  const [tree, ...clashed] = (r.stdout ?? '').split('\n').filter(Boolean);
+  if (r.status === 0) return tree;
+  const why = r.status === 1 && clashed.length ? clashNotRebuilt(clashed, tip) : 'git couldn\'t merge them';
+  if (why) throw new Error(`the branch settled a clash with main since the first review, so its own lines can't be told apart (${why}): a full review is needed`);
+  return withFilesOf(tree, tip, clashed);
+}
+
+/**
+ * CIV-7734: why settling these clashes counts as a change of the branch's own, or null. It doesn't when every one is a file a script
+ * builds (scripts/ops/regenerate-generated.sh) and building it at the branch's tip gives what the branch holds: nobody wrote those lines.
+ */
+function clashNotRebuilt(clashed: readonly string[], tip: string): string | null {
+  const top = git('rev-parse', '--show-toplevel').trim(), script = 'scripts/ops/regenerate-generated.sh';
+  // The list is main's, so a branch can't call its own file generated.
+  const listed = spawnSync('git', ['show', `main:${script}`], { encoding: 'utf8' });
+  const built = listed.status === 0 ? execFileSync('bash', ['-s', '--', '--list'], { cwd: top, encoding: 'utf8', input: listed.stdout }).split('\n') : [];
+  const byHand = clashed.filter(f => !built.includes(f));
+  if (byHand.length) return `in ${byHand.join(', ')}`;
+  const dir = mkdtempSync(join(tmpdir(), 'ask-rebuild-')), at = join(dir, 'tip');
+  try {
+    git('-c', 'core.hooksPath=/dev/null', 'worktree', 'add', '--quiet', '--detach', at, tip);
+    if (existsSync(join(top, 'node_modules'))) symlinkSync(join(top, 'node_modules'), join(at, 'node_modules'));
+    const run = spawnSync('bash', [script], { cwd: at, encoding: 'utf8' });
+    if (run.status !== 0) return `${clashed.join(', ')} couldn't be built again to compare`;
+    const differs = git('-C', at, 'status', '--porcelain', '--', ...clashed).split('\n').filter(Boolean).map(l => l.slice(3));
+    return differs.length ? `${differs.join(', ')} isn't what its script builds` : null;
+  } finally {
+    spawnSync('git', ['worktree', 'remove', '--force', at]);
+    rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/** The tree with these files as they are at the tip, so a clash in them is no difference. */
+function withFilesOf(tree: string, tip: string, files: readonly string[]): string {
+  const dir = mkdtempSync(join(tmpdir(), 'ask-index-'));
+  const at = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', env: { ...process.env, GIT_INDEX_FILE: join(dir, 'index') } });
+  try {
+    at('read-tree', tree);
+    for (const f of files) {
+      const [mode, , blob] = git('ls-tree', '--full-tree', tip, '--', f).split(/\s/);
+      if (blob) at('update-index', '--add', '--cacheinfo', `${mode},${blob},${f}`); else at('update-index', '--force-remove', f);
+    }
+    return at('write-tree').trim();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
 /** What git grep finds, or nothing. A pattern git can't read is an error, never "nothing". */
