@@ -3,7 +3,7 @@
   "area": {
     "serviceName": "CDTA FLEX",
     "sourceUrl": "https://cdta.org/flex",
-    "sourceLabel": "CDTA FLEX page and FLEX zone layers (Guilderland, Southern Saratoga, Saratoga Springs)",
+    "sourceLabel": "CDTA FLEX page and FLEX zone layers (Guilderland, Southern Saratoga, Saratoga Springs, Amsterdam)",
     "sourceRetrievedAt": "2026-10-11",
     "pickup": {
       "method": "fixed-stops"
@@ -92,6 +92,34 @@
         "hoursSource": {
           "url": "https://cdta.org/flex",
           "retrievedAt": "2026-10-11"
+        }
+      },
+      "Amsterdam": {
+        "serviceName": "CDTA FLEX",
+        "serviceHours": "Monday - Friday: 6AM - 9:30PM / Saturday: 9AM - 7PM / Sunday: 9AM - 6PM",
+        "availability": {
+          "Weekday": [
+            {
+              "startHour": 6,
+              "endHour": 21.5
+            }
+          ],
+          "Saturday": [
+            {
+              "startHour": 9,
+              "endHour": 19
+            }
+          ],
+          "Sunday": [
+            {
+              "startHour": 9,
+              "endHour": 18
+            }
+          ]
+        },
+        "hoursSource": {
+          "url": "https://cdta.org/flex",
+          "retrievedAt": "2026-12-25"
         }
       }
     }
@@ -1886,6 +1914,284 @@
             [
               -73.829688,
               43.090752
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/flex_amsterdam_polygon_buffered_NOV26/FeatureServer/0",
+        "sourceLabel": "CDTA FLEX Amsterdam zone layer",
+        "sourceRetrievedAt": "2026-12-25",
+        "areaName": "Amsterdam"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.215843,
+              42.950967
+            ],
+            [
+              -74.218064,
+              42.952059
+            ],
+            [
+              -74.220384,
+              42.953563
+            ],
+            [
+              -74.22393,
+              42.955091
+            ],
+            [
+              -74.215512,
+              42.961106
+            ],
+            [
+              -74.205271,
+              42.957419
+            ],
+            [
+              -74.199106,
+              42.959675
+            ],
+            [
+              -74.201161,
+              42.965108
+            ],
+            [
+              -74.204509,
+              42.972359
+            ],
+            [
+              -74.198311,
+              42.973159
+            ],
+            [
+              -74.197018,
+              42.969449
+            ],
+            [
+              -74.193538,
+              42.969425
+            ],
+            [
+              -74.193969,
+              42.972965
+            ],
+            [
+              -74.192577,
+              42.977403
+            ],
+            [
+              -74.181276,
+              42.978009
+            ],
+            [
+              -74.181474,
+              42.974736
+            ],
+            [
+              -74.173454,
+              42.973984
+            ],
+            [
+              -74.168019,
+              42.972674
+            ],
+            [
+              -74.16318,
+              42.963701
+            ],
+            [
+              -74.159236,
+              42.960839
+            ],
+            [
+              -74.164439,
+              42.957153
+            ],
+            [
+              -74.163809,
+              42.953441
+            ],
+            [
+              -74.15854,
+              42.949972
+            ],
+            [
+              -74.153436,
+              42.946431
+            ],
+            [
+              -74.15327,
+              42.942403
+            ],
+            [
+              -74.158705,
+              42.936944
+            ],
+            [
+              -74.163279,
+              42.935318
+            ],
+            [
+              -74.163544,
+              42.931145
+            ],
+            [
+              -74.164638,
+              42.929422
+            ],
+            [
+              -74.165334,
+              42.928039
+            ],
+            [
+              -74.167886,
+              42.926267
+            ],
+            [
+              -74.170073,
+              42.923136
+            ],
+            [
+              -74.180149,
+              42.926922
+            ],
+            [
+              -74.182866,
+              42.928378
+            ],
+            [
+              -74.184789,
+              42.929737
+            ],
+            [
+              -74.190025,
+              42.933159
+            ],
+            [
+              -74.192975,
+              42.934421
+            ],
+            [
+              -74.193871,
+              42.933999
+            ],
+            [
+              -74.192047,
+              42.93231
+            ],
+            [
+              -74.190788,
+              42.930708
+            ],
+            [
+              -74.183562,
+              42.926922
+            ],
+            [
+              -74.188534,
+              42.923185
+            ],
+            [
+              -74.195328,
+              42.923282
+            ],
+            [
+              -74.201526,
+              42.923258
+            ],
+            [
+              -74.20653,
+              42.925369
+            ],
+            [
+              -74.210541,
+              42.926752
+            ],
+            [
+              -74.214949,
+              42.928039
+            ],
+            [
+              -74.215943,
+              42.934129
+            ],
+            [
+              -74.211137,
+              42.935585
+            ],
+            [
+              -74.21001,
+              42.937381
+            ],
+            [
+              -74.206829,
+              42.939104
+            ],
+            [
+              -74.201261,
+              42.93971
+            ],
+            [
+              -74.198477,
+              42.938012
+            ],
+            [
+              -74.197549,
+              42.936677
+            ],
+            [
+              -74.195991,
+              42.936022
+            ],
+            [
+              -74.194533,
+              42.934639
+            ],
+            [
+              -74.193605,
+              42.9351
+            ],
+            [
+              -74.194599,
+              42.935901
+            ],
+            [
+              -74.198211,
+              42.939176
+            ],
+            [
+              -74.203945,
+              42.942646
+            ],
+            [
+              -74.209215,
+              42.945436
+            ],
+            [
+              -74.211866,
+              42.947183
+            ],
+            [
+              -74.212728,
+              42.948396
+            ],
+            [
+              -74.213822,
+              42.949487
+            ],
+            [
+              -74.215843,
+              42.950967
             ]
           ]
         ]
@@ -5972,7 +6278,1860 @@
           43.0868
         ]
       }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "E. Main St & Vrooman Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.178841,
+          42.93096
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "E. Main St & Lefferts St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.179362,
+          42.93123
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "E. Main St & Lark St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.181849,
+          42.932286
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "E. Main St & Dean St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.183966,
+          42.933214
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "E. Main St & Hamilton St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.18774,
+          42.934925
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "E. Main St & St. Mary's Church",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.188116,
+          42.935211
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Liberty St & Forbes St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.188767,
+          42.935743
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Liberty St & Forbes St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.188585,
+          42.936016
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Church St & Federal St - Riverfront Center",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.191077,
+          42.936962
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Main St & Market St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.193352,
+          42.936979
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Erie St & Lower Minaville St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.195927,
+          42.933291
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Erie Terrace & Bridge St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.196293,
+          42.9347
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Bridge St & Canalway Trail",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.197843,
+          42.93369
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Bridge St & Canalway Trail",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.197902,
+          42.933816
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Florida Ave & Collins St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.200283,
+          42.933331
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Florida Ave & Collins St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.200445,
+          42.933547
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Perkins St & DeWitt St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.199769,
+          42.932002
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Perkins St & Dewitt St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.199559,
+          42.93194
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Grieme Ave & Upper Minaville St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.19756,
+          42.931037
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Upper Minaville St & New St Ext",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.197978,
+          42.930228
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Destefano Ave & Essex St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.200546,
+          42.929873
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Destefano Ave & Essex St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.200717,
+          42.92981
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Destefano Ave & Barkley Elementary School",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.204543,
+          42.930803
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Destefano Ave & Barkley Elementary School",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.204846,
+          42.930984
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Exit 27 Park & Ride",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.199212,
+          42.924449
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Guy Park Ave & Kimball St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.192762,
+          42.939997
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Route 30 & Division St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.1939,
+          42.939537
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Division St & Route 30",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.194133,
+          42.939613
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Guy Park Ave & Wall St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.194201,
+          42.940843
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Division St & Wall St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.195286,
+          42.940559
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Guy Park Ave & Pine St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.196328,
+          42.942676
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Division St & Pine St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.197447,
+          42.942272
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Guy Park Ave & Brandt Pl",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.1988,
+          42.944466
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Division St & Guy St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.199203,
+          42.943719
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Guy Park Ave & Northampton Blvd",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.201924,
+          42.946727
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Division St & Clinton St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.202177,
+          42.945984
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Guy Park Ave & McFarlan Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.204175,
+          42.947817
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Division St & Yeoman St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.203652,
+          42.946651
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Guy Park Ave & Caroline St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.205639,
+          42.948597
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Guy Park Ave & Caroline St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.20581,
+          42.948578
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Guy Park Ave & Henrietta St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.209168,
+          42.950463
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Henrietta St & Guy Park Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.209236,
+          42.950517
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Guy Park Ave & Henrietta St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.209328,
+          42.950456
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Market St & Storrie St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.187823,
+          42.942898
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Market St & Storrie St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.187824,
+          42.9431
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Market St & Meadow St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186837,
+          42.945224
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Market St & Lincoln Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186884,
+          42.945684
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Market St & Water St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186314,
+          42.94853
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Market St & Grant Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186519,
+          42.948127
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Market St & Beacon Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186071,
+          42.95035
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Market St & Van Dyke Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186138,
+          42.950887
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Van Dyke Ave & Glen Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186812,
+          42.950814
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Van Dyke Ave & Lindburgh Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.189069,
+          42.951916
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Van Dyke Ave & Coolidge Rd",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.190295,
+          42.952665
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Market St & Valley View Rd",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.185671,
+          42.954101
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Market St & Coolidge Rd",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.185788,
+          42.954085
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "5043 Perth Rd (Autozone)",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.18553,
+          42.95706
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "5040 Perth Rd (Sunoco)",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.185724,
+          42.958036
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "St Mary's Memorial Campus",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186744,
+          42.958954
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "St Mary's Memorial Campus",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186608,
+          42.958639
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Perth Rd & Tessiero Rd(St. Mary's Memorial Campus)",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186384,
+          42.960067
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Perth Rd & Sanford Farms",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186316,
+          42.963331
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Perth Rd & Amsterdam Commons",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186706,
+          42.96473
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Perth Rd. & Miami Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.186512,
+          42.965589
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Miami Ave & Walmart",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.184398,
+          42.965828
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Maimi Ave & Home Depot",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.184567,
+          42.965917
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Amsterdam High School",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.175004,
+          42.964532
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Perth Rd & Wallins Corners Rd",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.187313,
+          42.970602
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Wallins Corners Rd & Lowe's",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.185755,
+          42.97114
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Miami Ave & Hollywood Rd",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.175062,
+          42.962487
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Miami Ave & Midline Rd",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.174296,
+          42.961985
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Locust Ave & Austin St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.176262,
+          42.958299
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Locust Ave & Austin St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.176207,
+          42.957955
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "438 Locust Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.177068,
+          42.957421
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Locust Ave & Crescent Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.176736,
+          42.957186
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "370 Locust Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.17756,
+          42.95504
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Locust Ave & Lindsay St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.177166,
+          42.954744
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Locust Ave & Brookside Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.178907,
+          42.952048
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "292 Locust Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.178542,
+          42.952098
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Locust Ave & Becker St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.179862,
+          42.950429
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "251 Locust Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.179578,
+          42.950256
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Locust Ave & Elias St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.180507,
+          42.949287
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Locust Ave & Elias St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.18038,
+          42.94899
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Locust Ave & Milton Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.185123,
+          42.942777
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Locust Ave & Milton Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.184727,
+          42.942658
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Clizbe Ave & Austin St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.173196,
+          42.957867
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Clizbe Ave & Austin St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.173066,
+          42.9577
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Hewitt St & Francis St. Ext.",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.170658,
+          42.956559
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Hewitt St & Francis St. Ext.",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.170513,
+          42.956385
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Clizbe Ave & Northern Blvd",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.172417,
+          42.953252
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Clizbe Ave & Woodrow Rd",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.171703,
+          42.949894
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Clizbe Ave & Woodrow Rd",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.171507,
+          42.949882
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Clizbe Ave & Charles Ln",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.164449,
+          42.945908
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Clizbe Ave & Regina Ln",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.164321,
+          42.945959
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Virginia Lane & Colonial Sq Apts",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.16449,
+          42.94428
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Colonial Square Apts - Virginia Lane",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.164441,
+          42.944134
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Church St & Conrad Pl",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.169523,
+          42.940672
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Church St & Conrad Pl",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.169479,
+          42.940575
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Church St & Catherine St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.171724,
+          42.939608
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Church St & Crane St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.173941,
+          42.938809
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Church St & Hawk St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.174659,
+          42.93845
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Church St & Forest Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.177677,
+          42.937307
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Church St & Forest Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.177774,
+          42.93724
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Edward St & James St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.178082,
+          42.935851
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Edward St & Pulaski St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.177642,
+          42.93543
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Edward St & Vrooman Ave(Across from 60 Edward St)",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.176197,
+          42.93454
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Edward St & Vrooman Ave",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.175646,
+          42.93399
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Vrooman Ave & Hibbard St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.176577,
+          42.932979
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "agencySlug": "cdta",
+        "serviceType": "on-demand",
+        "stopName": "Vrooman Ave & Hibbard St",
+        "areaName": "Amsterdam",
+        "sourceUrl": "https://services2.arcgis.com/A3lMfLhXIUtyxP6p/arcgis/rest/services/FLEX_Amsterdam_Points_NOV26/FeatureServer/0"
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -74.176581,
+          42.932756
+        ]
+      }
     }
   ],
-  "notes": "Zone polygons from the three FLEX_20260717 map layers embedded on cdta.org/flex (edited July 2026). Since mid-2026 FLEX picks up at designated stops (point to point in all zones); stops come from the 20260716_*_stops layers in the same CDTA ArcGIS account. Guilderland Town Hall runs only Thursdays 4:00 PM to 8:30 PM. Hours are per zone from cdta.org/flex (last updated 10/09/2026), not the page's generic Monday-Saturday line. No minimum age is stated. CDTA GTFS has no Flex. Left out \"Excelsior Courtyard (Summer Trolley Only)\": its name says it serves the summer trolley, not year-round FLEX."
+  "notes": "Zone polygons from the three FLEX_20260717 map layers embedded on cdta.org/flex (edited July 2026). Since mid-2026 FLEX picks up at designated stops (point to point in all zones); stops come from the 20260716_*_stops layers in the same CDTA ArcGIS account. Guilderland Town Hall runs only Thursdays 4:00 PM to 8:30 PM. Hours are per zone from cdta.org/flex (last updated 10/09/2026), not the page's generic Monday-Saturday line. No minimum age is stated. CDTA GTFS has no Flex. Left out \"Excelsior Courtyard (Summer Trolley Only)\": its name says it serves the summer trolley, not year-round FLEX. Amsterdam (added 2026-12-25): outline and 109 stops from the flex_amsterdam_polygon_buffered_NOV26 and FLEX_Amsterdam_Points_NOV26 layers on the same cdta.org/flex map (edited 2026-10-09). That layer calls its stops \"Point 1\" and so on, so each takes the name of the CDTA bus stop at the same spot in its GTFS (107 within 5 m, two on Perth Rd within 20 m)."
 }
