@@ -327,6 +327,14 @@ export function dayStartsByDirectionOf(t: Pick<TimetableIndex, 'routes' | 'trips
   return out;
 }
 
+/** CIV-7530: each trip of the routes that day with a direction: where it starts and ends in time, and its sign. A trip nobody can board at its first stop is left out. */
+export function boardableTripsOf(t: Pick<TimetableIndex, 'routes' | 'trips' | 'tripDirections' | 'headsigns' | 'noPickup'>, routeIds: Iterable<string>, day: DayType): Array<{ trip: number; direction: number; start: number; end: number | null; toward: string | null }> | null {
+  const dirs = t.tripDirections;
+  if (!dirs || dirs.length !== t.trips.length) return null;
+  const closed = noPickupOf(t);
+  return tripsOf(t, routeIds, day).filter(i => !closed?.get(i)?.has(0)).map(i => ({ trip: i, direction: dirs[i], start: t.trips[i][4] as number, end: t.trips[i][5] ?? null, toward: t.trips[i][1] >= 0 ? t.headsigns[t.trips[i][1]] : null }));
+}
+
 /**
  * CIV-3629: whether the routes' first start that day (firstDepartureOf) may be the night before's after-midnight tail
  * written as 0:xx rather than the day's start: before the AM peak, and within PREVIOUS_NIGHT_TAIL_MAX_GAP_MIN of the
