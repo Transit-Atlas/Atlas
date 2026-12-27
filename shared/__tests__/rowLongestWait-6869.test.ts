@@ -132,5 +132,8 @@ describe('as many buses at the last stop as at the fullest isn\'t the same buses
     expect(rowLongestWait(other, 'amPeak', { shownHeadway: 15, edgeText: 'every 15 min, with gaps of 48 and 62 min' })).toBe(62);
     // Guelph 10, weekday AM peak: 35 beside "every 38".
     expect(rowLongestWait(other, 'amPeak', { shownHeadway: 15, edgeText: 'every 38 min, then every 20 from 7:45 AM' })).toBe(38);
+    // Commerce 200, Saturday 7-11 PM: the card shows "3 trips", and the range kept behind it runs to the edge of the hours.
+    expect(rowLongestWait(other, 'amPeak', { shownHeadway: 15, headwayLabel: 'every 45–108 min' })).toBe(108);
+    expect(rowLongestWait(other, 'amPeak', { rowNoRegular: true, headwayLabel: 'every 45–108 min', tripCount: 3 })).toBeLessThan(108);
   });
 });

@@ -68,6 +68,8 @@ function waitBefore7318(d: ShapeProperties, key: PeriodKey, value: Partial<Route
 
 /** The waits a row's own words name: "with one 30 min gap", "with gaps of 48 and 60 min", "then every 60 min", "every 38 min, then every 20", "every 25–30 min". */
 function waitsNamed(value: Partial<RouteCardRowValue>): number[] {
+  // A row that shows its trips ("3 trips from 7–10 PM") shows no wait: the range kept behind them can run to the edge of the hours (Commerce 200, Saturday 7-11 PM: 108 beside a real 60).
+  if (value.tripCount != null) return [];
   const words = [value.edgeText, value.headwayLabel].filter(Boolean).join(' ');
   return [...words.matchAll(/(\d+) min gap|gaps of ([\d, and]+) min|then every (?:\d+\u2013)?(\d+)|\u2013(\d+) min|every (\d+) min, then/g)].flatMap(m => (m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5]).match(/\d+/g) ?? []).map(Number);
 }
