@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **A bus that comes back to a stop counts when it leaves, not when it returns**: a few agencies list a trip's stops out of order, so Yuma's 5 at 3rd Street and Gila read 10:17 AM for the 9:25 bus.
+- **A bus that comes back to a stop counts when it leaves, not when it returns**: a few agencies list a trip's stops out of order, so Yuma's 5 at 3rd Street and Gila read 10:17 AM for the 9:25 bus. At a station a train calls at twice, the count is of its call toward the place on its sign.
 - **A long gap reads in whole minutes, rounded up**: Duke's C1 said “one 17.2 min gap” on weekday evenings because its timetable runs to the second. The MCP's longest waits round up the same way.
 - **A route list gives the wait where buses come just over an hour apart**: it read "Irregular" though every line on the card had a number (NJ Transit 501 at midday: every 62 min).
 - **A route list no longer names a time that comes only from short trips**: it could read as when the whole route starts or stops (TTC 133 on weekday middays, every 12 min throughout).
