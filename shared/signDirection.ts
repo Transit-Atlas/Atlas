@@ -9,11 +9,16 @@ export type SignWord = 'Northbound' | 'Southbound' | 'Eastbound' | 'Westbound';
 const WORDS: Record<string, SignWord> = { n: 'Northbound', s: 'Southbound', e: 'Eastbound', w: 'Westbound' };
 export const OPPOSITE_WORD: Record<SignWord, SignWord> = { Northbound: 'Southbound', Southbound: 'Northbound', Eastbound: 'Westbound', Westbound: 'Eastbound' };
 
-export function signDirection(sign: string | null | undefined, routeShortName: string): SignWord | null {
+/** `endWord`: also a full word near the end ("2 MAIN NORTH", "99 Direct North GCS"), only to check a list somebody has read: a place's name can end that way. */
+export function signDirection(sign: string | null | undefined, routeShortName: string, endWord = false): SignWord | null {
   const text = (sign ?? '').trim();
   const number = routeShortName.replace(/[^\w]/g, '\\$&');
   const letter = (number && new RegExp(`^${number}[A-Z]?\\s*([NSEW])\\b`).exec(text)) || /\s([NSEW])B$/.exec(text);
-  return letter ? WORDS[letter[1].toLowerCase()] : leadingDirection(text);
+  if (letter) return WORDS[letter[1].toLowerCase()];
+  const word = leadingDirection(text);
+  if (word || !endWord) return word;
+  const said = [...new Set([...text.matchAll(/\b(north|south|east|west)(?:bound)?\b|\b([NSEW])B\b/gi)].map(m => (m[1] ?? m[2])[0].toLowerCase()))];
+  return said.length === 1 ? WORDS[said[0]] : null;
 }
 
 /** The direction word a sign starts with: "East - 10 ...", "Northbound to ...", "NB via ...". The stop direction tags read only this. */
@@ -23,9 +28,9 @@ export function leadingDirection(sign: string | null | undefined): SignWord | nu
 }
 
 /** A route's two directions as its signs name them: only where every sign each way gives one word, and the two are opposites. */
-export function signDirectionPair(signs: Record<0 | 1, readonly string[]>, routeShortName: string): Record<0 | 1, SignWord> | null {
+export function signDirectionPair(signs: Record<0 | 1, readonly string[]>, routeShortName: string, endWord = false): Record<0 | 1, SignWord> | null {
   const [out, back] = ([0, 1] as const).map(d => {
-    const words = new Set(signs[d].map(s => signDirection(s, routeShortName)));
+    const words = new Set(signs[d].map(s => signDirection(s, routeShortName, endWord)));
     return words.size === 1 ? [...words][0] : null;
   });
   return out && back && OPPOSITE_WORD[out] === back ? { 0: out, 1: back } : null;

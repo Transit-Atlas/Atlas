@@ -15,11 +15,11 @@ import { normalizeRouteFilterFeatures } from '../../shared/routeFilterNormalize'
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { DAY_TYPES } from '../../shared/rules/days';
 import { PERIOD_KEYS } from '../../shared/rules/periods';
-import { signDirectionPair, type SignWord } from '../../shared/signDirection';
+import { signDirection, signDirectionPair, type SignWord } from '../../shared/signDirection';
 import { ranDirectly } from '../lib/ranDirectly.ts';
 
-/** The agencies whose list comes from their signs. */
-const SIGN_LISTED = ['miway'];
+/** The agencies whose list comes from their signs. `endWord`: their signs give the direction as a full word at the end (signDirection). */
+const SIGN_LISTED: Record<string, { endWord: boolean }> = { miway: { endWord: false }, brampton: { endWord: true }, calgary: { endWord: true }, guelph: { endWord: true } };
 const DATA = `${(process.env.R2_PUBLIC_URL || DEFAULT_R2_PUBLIC_URL).replace(/\/$/, '')}/atlas`;
 
 export interface SignTimetable { routes: [string, string][]; headsigns: string[]; trips: [number, number | null, ...unknown[]][]; tripDirections?: (number | null)[] }
@@ -36,13 +36,30 @@ export function signsByRoute(t: SignTimetable): SignsByRoute {
   return Object.fromEntries(Object.entries(found).map(([r, s]) => [r, { 0: [...s[0]].sort(), 1: [...s[1]].sort() }]));
 }
 
-/** What is wrong with a list, one line a route. */
-export function signMismatches(labels: Labels, signs: SignsByRoute): string[] {
+/** The way most of a route's trips are signed, each direction, on any day; null where most signs give none. */
+export type SignedRoutes = Record<string, Record<0 | 1, SignWord | null>>;
+export function mostSigned(t: SignTimetable, endWord = false): SignedRoutes {
+  const trips: Record<string, Record<0 | 1, Map<SignWord | null, number>>> = {};
+  t.trips.forEach(([route, sign], i) => {
+    const way = t.tripDirections?.[i];
+    if (way !== 0 && way !== 1) return;
+    const name = t.routes[route][1];
+    const said = (trips[name] ??= { 0: new Map(), 1: new Map() })[way];
+    const word = signDirection(sign == null ? '' : t.headsigns[sign], name, endWord);
+    said.set(word, (said.get(word) ?? 0) + 1);
+  });
+  const most = (m: Map<SignWord | null, number>) => [...m].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  return Object.fromEntries(Object.entries(trips).map(([r, w]) => [r, { 0: most(w[0]), 1: most(w[1]) }]));
+}
+
+/** Listed routes the timetable has no signs for: said, not a fault, and they keep their names (Calgary 720; Strategy, 2026-12-27). */
+export const unsignedRoutes = (labels: Labels, signed: SignedRoutes): string[] => Object.keys(labels).filter(route => !signed[route]);
+
+/** What is wrong with a list, one line a route: read by most trips, since a few can be signed another way (Brampton 51 and 57 on Saturdays). */
+export function signMismatches(labels: Labels, signed: SignedRoutes): string[] {
   return Object.entries(labels).flatMap(([route, listed]) => {
-    if (!signs[route]) return [`${route}: listed, but the timetable has no such route`];
-    const pair = signDirectionPair(signs[route], route);
-    if (!pair) return [`${route}: its signs no longer give one direction each way (${[...signs[route][0], ...signs[route][1]].slice(0, 4).join('; ')})`];
-    return pair[0] === listed['0'] && pair[1] === listed['1'] ? [] : [`${route}: listed as ${listed['0']} and ${listed['1']}, signed ${pair[0]} and ${pair[1]}`];
+    const now = signed[route];
+    return !now || (now[0] === listed['0'] && now[1] === listed['1']) ? [] : [`${route}: listed as ${listed['0']} and ${listed['1']}, signed ${now[0] ?? 'with no direction'} and ${now[1] ?? 'with no direction'}`];
   });
 }
 
@@ -79,18 +96,21 @@ async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const slugs = args.filter(a => !a.startsWith('--'));
   let wrong = 0;
-  for (const slug of slugs.length ? slugs : SIGN_LISTED) {
+  for (const slug of slugs.length ? slugs : Object.keys(SIGN_LISTED)) {
     const path = `config/agencies/${slug}.json`;
     const config = JSON.parse(readFileSync(path, 'utf8')) as { directionLabels?: Labels };
-    const signs = signsByRoute(await read<SignTimetable>(`${slug}-timetable.json`));
+    const timetable = await read<SignTimetable>(`${slug}-timetable.json`);
     if (args.includes('--write')) {
       const file = await read<GeoJSON.FeatureCollection>(`${slug}.json`);
       const before = Object.keys(config.directionLabels ?? {}).length;
-      config.directionLabels = { ...config.directionLabels, ...routesToList(file.features, slug, signs) } as Labels;
+      config.directionLabels = { ...config.directionLabels, ...routesToList(file.features, slug, signsByRoute(timetable)) } as Labels;
       writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`);
       console.log(`${slug}: ${before} routes listed before, ${Object.keys(config.directionLabels).length} now`);
     }
-    const problems = signMismatches(config.directionLabels ?? {}, signs);
+    const signed = mostSigned(timetable, SIGN_LISTED[slug]?.endWord);
+    const problems = signMismatches(config.directionLabels ?? {}, signed);
+    const unsigned = unsignedRoutes(config.directionLabels ?? {}, signed);
+    if (unsigned.length) console.log(`${slug}: no signs in the timetable for ${unsigned.join(', ')}, so nothing to compare`);
     for (const p of problems) console.log(`${slug} ${p}`);
     console.log(`${slug}: ${Object.keys(config.directionLabels ?? {}).length} listed routes checked against their signs, ${problems.length} differ`);
     wrong += problems.length;
