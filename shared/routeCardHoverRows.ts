@@ -89,9 +89,9 @@ function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | 
   const starting = NAMED_FROM.test(d.routeVariant ?? '') ? rowsToward(card, row).filter(r => r.feature.routeVariant === d.routeVariant && nameOf(r.feature) === nameOf(d)) : [];
   if (starting.length === 1) return starting[0];
   // CIV-6952 (Strategy, 2026-12-27): a row that names its route counts only that route's buses; one that names only a place counts every bus on the card
-  // that goes there (AC Transit to Jack London Square, 9 PM: the 72's, on the 72L's row). Beside another row to the same place, each keeps its own
-  // route's (CTA 55A to Midway, weekday noon, read the 55N's "every 23").
-  const alike = rowsToward(card, row).filter(r => r.label === row.label && ((alone && !namesItsRoute(row)) || sameLine(r, row)));
+  // that goes there (AC Transit to Jack London Square, 9 PM: the 72's, on the 72L's row). One label is one or the other, so the route is asked only beside
+  // another row to the same place, where each keeps its own (CTA 55A to Midway, weekday noon, read the 55N's "every 23").
+  const alike = rowsToward(card, row).filter(r => r.label === row.label && (alone || sameLine(r, row)));
   return alike.find(r => r.feature === d) ?? alike.find(r => r.feature.headsign === d.headsign && r.feature.routeVariant === d.routeVariant)
     ?? (alike.length === 1 ? alike[0] : undefined) ?? (alone ? sameDestination(card, row) : undefined);
 }
