@@ -6,7 +6,7 @@
 import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { MINUTES_PER_DAY } from '../../shared/rules/periods';
 import { dayFirstAfterNightTail } from '../../shared/timetable';
-import { serviceClock } from './serviceSpan';
+import { serviceClock, serviceClockMinutes } from './serviceSpan';
 import type { DirectionSpan } from './cardLines';
 
 /** One trip of a direction: the place it is first boarded at, and its position and departure at each place some trip starts. */
@@ -41,7 +41,7 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   const afterTail = dayFirstAfterNightTail(all.map(leaves)), dayFirst = afterTail != null && afterTail < NOON ? afterTail : null;
   const floor = fullFirst != null && span.first === serviceClock(fullFirst) ? fullFirst : dayFirst;
   const fromFloor = floor == null ? all : all.filter(t => leaves(t) >= floor);
-  const opening = fromFloor.length ? fromFloor : all;
+  let opening = fromFloor.length ? fromFloor : all;
   const main = mainStart(all);
   if (main == null) {
     const starts = [...new Set(all.map(t => t.from))].flatMap(place => {
@@ -54,8 +54,11 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   const ends = [earliest(opening).from, latest(all).from];
   const stop = ends[0] === ends[1] ? ends[0] : main, name = nameOf(stop);
   if (!name) return span;
-  const own = all.filter(t => t.from === stop), ownOpening = opening.filter(t => t.from === stop);
-  const first = leaves(earliest(ownOpening.length ? ownOpening : own)), last = leaves(latest(own));
+  // A first full-route bus that sets off from another stop says nothing of this stop's own first (Pierce Transit 212 on Saturday: 9:11 AM, not 11:11).
+  if (floor === fullFirst && fullFirst != null && !all.some(t => t.from === stop && serviceClock(leaves(t)) === serviceClock(fullFirst))) opening = dayFirst == null ? all : all.filter(t => leaves(t) >= dayFirst);
+  // Every bus people can board there counts, one that set off further back too (OC Transpo 35: 6:24 AM at Place d'Orléans, not 9:29).
+  const calls = (list: readonly OriginTrip[]) => list.filter(t => t.at.has(stop)), own = calls(all), ownOpening = calls(opening), dep = (t: OriginTrip) => t.at.get(stop)!.dep;
+  const first = Math.min(...(ownOpening.length ? ownOpening : own).map(dep)), last = Math.max(...own.map(dep));
   // Its own time is earlier (or later) than the one given, and at a stop the main trips call at, than theirs there too: the Expo Line's 7:09 AM from
   // three stops on is no earlier trip beside a first at 7:06 (Strategy, 2026-12-27).
   const there = (place: string, list: readonly OriginTrip[]) => list.flatMap(t => t.at.get(place)?.dep ?? []);
@@ -65,12 +68,13 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   const sentence = (trip: OriginTrip, words: (stop: string, time: string) => string) => { const at = nameOf(trip.from); return at ? words(at, serviceClock(leaves(trip))) : null; };
   const before = span.first != null && earlier.length ? sentence(earliest(earlier), MCP_ANSWER_NOTES.earlierElsewhere) : null;
   const after = span.last != null && later.length ? sentence(latest(later), MCP_ANSWER_NOTES.laterElsewhere) : null;
-  const { origins: _origins, ...rest } = span;
+  const { origins: _origins, shorterTripsFirst, ...kept } = span, shorter = shorterTripsFirst?.filter(t => (serviceClockMinutes(t.leaves) ?? 0) < Math.round(first));
+  const rest = { ...kept, ...(shorter?.length ? { shorterTripsFirst: shorter } : {}) };
   return withTimes({ ...rest, from: name, ...(before ? { earlierElsewhere: before } : {}), ...(after ? { laterElsewhere: after } : {}) }, serviceClock(first), serviceClock(last), span);
 }
 
 /** The new times, none where none was given (TransLink N24's last on Saturday); what was said of the old first or last trip goes where that time moved. */
 function withTimes(next: DirectionSpan, first: string, last: string, was: DirectionSpan): DirectionSpan {
   const { firstIsShort, lastAtLineStop, ...rest } = next;
-  return { ...rest, first: was.first == null ? null : first, last: was.last == null ? null : last, ...(firstIsShort && first === was.first ? { firstIsShort } : {}), ...(lastAtLineStop && last === was.last ? { lastAtLineStop } : {}) };
+  return { ...rest, first: was.first == null ? null : first, last: was.last == null ? null : last, ...(firstIsShort && first === was.first ? { firstIsShort } : {}), ...(lastAtLineStop && (was.last == null || last === was.last) ? { lastAtLineStop } : {}) };
 }
