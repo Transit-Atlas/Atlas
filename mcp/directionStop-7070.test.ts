@@ -239,6 +239,8 @@ describe("route_frequency's own first bus", () => {
     expect(said.directionSpans[1].last).toBe(serviceClock(550));
     expect(said.service.last).toBe(serviceClock(550));
     expect(latestLastGiven([{ direction: null, first: null, last: 'during the 11 PM hour' } as never])).toBeNull();
+    // And no earlier than a later trip named beside it (LA Metro 81: 3:55 AM, not 3:49).
+    expect(latestLastGiven([{ direction: null, first: null, last: serviceClock(1660), laterElsewhere: MCP_ANSWER_NOTES.laterElsewhere('Figueroa / Pico', serviceClock(1675)) } as never])).toBe(1675);
   });
   it('nor later than an earlier trip named beside it (MBTA Red Line: 5:10 AM from Braintree, not 5:15)', () => {
     const northbound = { direction: 'Northbound', first: '5:15 AM', last: '12:30 AM (after midnight)', from: 'Ashmont', earlierElsewhere: MCP_ANSWER_NOTES.earlierElsewhere('Braintree', '5:10 AM') } as DirectionSpan;
