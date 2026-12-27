@@ -38,8 +38,11 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   if (!all.length || (span.first == null && span.last == null)) return span;
   // The night before's after-midnight trips written as 0:xx are no first of this day.
   // A break found only later on isn't the night's: DRT 901 runs from 5:53 AM to 12:36 AM with one more bus at 5:31, and that one is no first.
-  const afterTail = dayFirstAfterNightTail(all.map(leaves)), dayFirst = afterTail != null && afterTail < NOON ? afterTail : null;
-  const floor = fullFirst != null && span.first === serviceClock(fullFirst) ? fullFirst : dayFirst;
+  // Nor is a morning gap where the first already given comes before it: NJ Transit 501 runs at 4:30, 5:25 and 6:30 AM, then from 9:30.
+  const afterTail = dayFirstAfterNightTail(all.map(leaves)), given = span.first == null ? null : serviceClockMinutes(span.first);
+  const dayFirst = afterTail != null && afterTail < NOON && (given == null || given >= Math.floor(afterTail)) ? afterTail : null;
+  // Only where the buses before it are named: TTC 44's 5:16 AM from another stop, and Gary R3's 6 AM, were on no list.
+  const floor = fullFirst != null && span.first === serviceClock(fullFirst) && (span.shorterTripsFirst?.length || span.firstIsShort) ? fullFirst : dayFirst;
   const fromFloor = floor == null ? all : all.filter(t => leaves(t) >= floor);
   const opening = fromFloor.length ? fromFloor : all;
   // A first full-route bus that sets off from another stop says nothing of a stop's own first (Pierce Transit 212 on Saturday: 9:11 AM, not 11:11). Of two at that minute it is the longer (TransLink 250: 6:05 AM from Horseshoe Bay).

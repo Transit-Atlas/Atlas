@@ -62,7 +62,18 @@ describe('first and last timed at the main first stop', () => {
     const day = Array.from({ length: 18 }, (_, i) => run('A', 353 + i * 60));
     expect(await answer([...day, run('A', 1771)])).toMatchObject({ from: 'Stop A', first: serviceClock(353), last: serviceClock(1771) });
     // The night before's after-midnight buses are still no first of this day.
-    expect(await answer([run('A', 10), run('A', 60), ...day, run('A', 1430)])).toMatchObject({ first: serviceClock(353), last: serviceClock(1430) });
+    expect(await answer([run('A', 10), run('A', 60), ...day, run('A', 1430)], [], { first: serviceClock(353) })).toMatchObject({ first: serviceClock(353), last: serviceClock(1430) });
+  });
+
+  it('keeps early buses before a morning gap where the first given is one of them (NJ Transit 501: 4:30, 5:25 and 6:30 AM, then from 9:30)', async () => {
+    const trips = [270, 325, 390, 570, 630, 690, 750, 810, 870, 930, 990, 1050, 1110, 1170, 1230, 1290, 1350, 1410, 1470, 1530, 1590, 1655].map(m => run('A', m));
+    expect(await answer(trips, [], { first: serviceClock(270) })).toMatchObject({ first: serviceClock(270) });
+    expect(await answer(trips, [], { first: serviceClock(570) })).toMatchObject({ first: serviceClock(570) });
+  });
+
+  it('a bus before the first full-route one that no list names is given (TTC 44: 5:16 AM from another stop; Gary R3: 6 AM)', async () => {
+    expect((await answer([run('B', 400), ...usual], [], { first: serviceClock(420) }, 420)).earlierElsewhere).toBe(MCP_ANSWER_NOTES.earlierElsewhere('Stop B', serviceClock(400)));
+    expect(await answer([run('A', 360), ...usual], [], { first: serviceClock(420) }, 420)).toMatchObject({ first: serviceClock(360) });
   });
 
   it('where no last is given, the first is still timed at its stop (TransLink N24, Saturday: 5:15 AM leaves another stop)', async () => {
