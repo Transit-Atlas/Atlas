@@ -4,12 +4,15 @@
  * separately, only where it makes service earlier or later. Only departures someone can board are read (tripOrigins).
  */
 import { MCP_ANSWER_NOTES } from '../answerNotes';
+import { MINUTES_PER_DAY } from '../../shared/rules/periods';
 import { dayFirstAfterNightTail } from '../../shared/timetable';
 import { serviceClock } from './serviceSpan';
 import type { DirectionSpan } from './cardLines';
 
 /** One trip of a direction: the place it is first boarded at, and its position and departure at each place some trip starts. */
 export interface OriginTrip { from: string; at: ReadonlyMap<string, { pos: number; dep: number }> }
+
+const NOON = MINUTES_PER_DAY / 2;
 
 const leaves = (t: OriginTrip) => t.at.get(t.from)!.dep;
 const earliest = (list: readonly OriginTrip[]) => list.reduce((a, b) => (leaves(b) < leaves(a) ? b : a));
@@ -29,7 +32,8 @@ function mainStart(trips: readonly OriginTrip[]): string | null {
 export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], nameOf: (place: string) => string | null, fullFirst: number | null = null): DirectionSpan {
   if (!all.length || span.first == null || span.last == null) return span;
   // The night before's after-midnight trips written as 0:xx are no first of this day.
-  const dayFirst = dayFirstAfterNightTail(all.map(leaves));
+  // A break found only later on isn't the night's: DRT 901 runs from 5:53 AM to 12:36 AM with one more bus at 5:31, and that one is no first.
+  const afterTail = dayFirstAfterNightTail(all.map(leaves)), dayFirst = afterTail != null && afterTail < NOON ? afterTail : null;
   const floor = fullFirst != null && span.first === serviceClock(fullFirst) ? fullFirst : dayFirst;
   const fromFloor = floor == null ? all : all.filter(t => leaves(t) >= floor);
   const opening = fromFloor.length ? fromFloor : all;

@@ -56,6 +56,13 @@ describe('first and last timed at the main first stop', () => {
     expect(await answer([...usual, run('A', 1168), ...evening])).toMatchObject({ from: 'Stop A', last: serviceClock(1168), laterElsewhere: MCP_ANSWER_NOTES.laterElsewhere('Stop X', serviceClock(1358)) });
   });
 
+  it('the first is the morning\'s, though the day\'s last bus comes hours after the one before it and reads as the night\'s (DRT 901: 5:53 AM, not 5:31 AM the next day)', async () => {
+    const day = Array.from({ length: 18 }, (_, i) => run('A', 353 + i * 60));
+    expect(await answer([...day, run('A', 1771)])).toMatchObject({ from: 'Stop A', first: serviceClock(353), last: serviceClock(1771) });
+    // The night before's after-midnight buses are still no first of this day.
+    expect(await answer([run('A', 10), run('A', 60), ...day, run('A', 1430)])).toMatchObject({ first: serviceClock(353), last: serviceClock(1430) });
+  });
+
   it('one that leaves after the main last bus has gone is given as later (Imperial Valley 2, Redwood Coast 20)', async () => {
     expect((await answer([...usual, run('C', 565)])).laterElsewhere).toBe(MCP_ANSWER_NOTES.laterElsewhere('Stop C', serviceClock(565)));
     expect((await answer([...usual, run('C', 555)])).laterElsewhere).toBeUndefined();
