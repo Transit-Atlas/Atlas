@@ -204,7 +204,7 @@ export async function agenciesRunningRoute(route: string): Promise<{ running: Ru
   // "The A train" and "the A line" are a route A as well as one called A-train or A Line: a letter is asked both ways.
   const letter = withoutVehicle(names[0]).replace(LINE_WORD, '');
   if (letter.length < 3 && letter !== names[0]) {
-    const called = (l: string) => names.some(name => holdsName(l, name)), { running } = await runningRoute(route, null, l => called(l) || lineRunsRoute(l, letter), called);
+    const called = (l: string) => [...names, `${letter} line`].some(name => holdsName(l, name)), { running } = await runningRoute(route, null, l => called(l) || lineRunsRoute(l, letter), called);
     return { running, name: names[0], asked: [names[0]], near: running.length > 0 };
   }
   for (const [i, name] of names.entries()) {
