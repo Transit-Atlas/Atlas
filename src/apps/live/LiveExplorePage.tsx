@@ -25,7 +25,7 @@ import { useLiveExploreData } from './useLiveExploreData';
 const Group = PillGroup;
 
 export default function LiveExplorePage() {
-  const { agency, route, agencyName, state, gaps, dir, setDir, day, setDay, bandSetting, setBand, band, picked, setPicked, openTopic, setOpenTopic, jumpTo, routeTitle } = useLiveExploreData();
+  const { agency, route, agencyName, state, gaps, dir, setDir, day, setDay, bandSetting, setBand, band, timezone, picked, setPicked, openTopic, setOpenTopic, jumpTo, routeTitle } = useLiveExploreData();
   if (!FEATURES.liveReports) return <LiveOffNotice report />;
   const title = `${agencyName} ${route}`;
   const back = FEATURES.live ? <ArrowLink href={LIVE_PATH}>{OPEN_LIVE_LABEL}</ArrowLink> : null;
@@ -97,7 +97,7 @@ export default function LiveExplorePage() {
       <div className={`mt-6 ${PILL_ROW}`} role="group" aria-label={FILTERS_LABEL}>
         <Group label={DIRECTION_LABEL} value={dir == null ? 'both' : String(dir)} onChange={v => setDir(v === 'both' ? null : Number(v))}
           options={[['both', BOTH_DIRECTIONS_LABEL], ...dirsOf(v3, null).map(d => [String(d), v3.directionLabels[String(d)]] as const)]} />
-        <Group label={TIME_OF_DAY_LABEL} value={bandSetting} onChange={v => setBand(v as LiveBandSetting)} options={periodChoices(livePeriodChoices(busiestDayTrips([v3.periodTrips]), band), band).map(([key, , name]) => [key, name] as [string, string])} />
+        <Group label={TIME_OF_DAY_LABEL} value={bandSetting} onChange={v => setBand(v as LiveBandSetting)} options={periodChoices(livePeriodChoices(busiestDayTrips([v3.periodTrips]), band), { timezone }).map(([key, , name]) => [key, name] as [string, string])} />
       </div>
 
       <ReportTopicTabs topics={topics} open={openTopic} setOpen={setOpenTopic} label={routeTitle || title} />

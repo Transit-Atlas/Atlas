@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { COMPARED_HEADERS, HTTP_PATH, MISSING_ASSET, PREVIEW_BOT, differences, expected, expectationMisses, httpMiss, probes, realAsset } from '../ops/site-compare';
+import { COMPARED_HEADERS, HTTP_PATH, MISSING_ASSET, PREVIEW_BOT, differences, expected, expectationMisses, httpMiss, noindexMiss, probes, realAsset } from '../ops/site-compare';
+import { SITE_LIVE_WORKER_ORIGIN, SITE_URL } from '../../shared/rules/paths';
 
 // CIV-6008: the Cloudflare copy is checked against the live site at every address vercel.json names.
 describe('the live-vs-Cloudflare site compare (CIV-6008)', () => {
@@ -16,7 +17,7 @@ describe('the live-vs-Cloudflare site compare (CIV-6008)', () => {
     expect(list.find(p => p.userAgent === PREVIEW_BOT)?.path).toMatch(/^\/\?lat=/);
   });
 
-  it("compares status, redirect target, content type and vercel.json's headers, not the test copy's noindex", () => {
+  it("compares status, redirect target, content type and vercel.json's headers", () => {
     expect(COMPARED_HEADERS).toEqual(expect.arrayContaining(['location', 'content-type', 'cache-control', 'x-frame-options']));
     expect(COMPARED_HEADERS).not.toContain('x-robots-tag');
     const same = { status: 200, headers: { 'content-type': 'text/html' } };
@@ -50,6 +51,13 @@ describe('the live-vs-Cloudflare site compare (CIV-6008)', () => {
     expect(expectationMisses(fn, { status: 404, headers: { ...fn.headers, 'cache-control': YEAR } })).toHaveLength(1);
     expect(expectationMisses(fn, { status: 200, headers: fn.headers })).toEqual([]);
     expect(realAsset(['about', 'index-AbCdEf12.css', 'index-AbCdEf12.js'])).toEqual([{ path: '/assets/index-AbCdEf12.js' }]);
+  });
+
+  it('fails noindex on the public address, and any other copy without it (CIV-7304)', () => {
+    expect(noindexMiss(SITE_URL, null)).toBeNull();
+    expect(noindexMiss(SITE_URL, 'noindex, nofollow')).toMatch(/expected \(none\)/);
+    expect(noindexMiss(SITE_LIVE_WORKER_ORIGIN, 'noindex, nofollow')).toBeNull();
+    expect(noindexMiss(SITE_LIVE_WORKER_ORIGIN, null)).toMatch(/\(none\), expected noindex, nofollow/);
   });
 
   it('fails a copy that answers http without sending it to https, as beta did (CIV-7223)', () => {

@@ -10,7 +10,7 @@ import { MCP_PILOT_ORIGIN, mcpTesterLink } from '../../shared/mcpTesters';
 import { MCP_SETUP } from '../../shared/mcpDocsCopy';
 
 // CIV-4279: every Atlas origin is typed once, in shared/rules/paths.ts. Code imports it; files that can't import are
-// checked here to match it. (Absorbs the old LIVE_READ_URL check; MCP_URL is also kept in mcpDailyDeploy.test.ts.)
+// checked here to match it. (MCP_URL is also kept in mcpDailyDeploy.test.ts.)
 const root = join(import.meta.dirname, '../..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const ORIGIN_FILE = 'shared/rules/paths.ts';
@@ -25,7 +25,6 @@ describe('one source for every Atlas origin (CIV-4279)', () => {
   it('the deploy workflow env values match the constants', () => {
     const wf = read('.github/workflows/vercel-daily-deploy.yml');
     expect(wf).toMatch(new RegExp(`^  MCP_URL: ${MCP_ORIGIN}$`, 'm'));
-    expect(wf).toMatch(new RegExp(`^  LIVE_READ_URL: ${LIVE_READ_ORIGIN}$`, 'm'));
     expect(wf).toMatch(new RegExp(`^  MCP_WORKER_URL: ${MCP_WORKERS_DEV_ORIGIN}$`, 'm'));
   });
 

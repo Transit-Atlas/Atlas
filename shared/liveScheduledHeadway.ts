@@ -12,7 +12,7 @@ import { routeRuns } from './routeRuns';
 import { clockTime } from './timeText';
 import { ownDeparturesInPeriod } from './ownDepartures';
 import { liveNotRunningText, noServiceInPeriodText } from './noticeCopy';
-import { buildRouteCardModel, cardGroupLines, type RouteCardModel } from './routeCardRows';
+import { buildRouteCardModel, cardGroupLines, sharedRowNumber, type RouteCardModel } from './routeCardRows';
 import { rowDirectionKey, type CardRowKey } from './liveGrouping';
 import { directionBranchFallback } from './headsignDisplay';
 import { lineCoords } from './directionLabel';
@@ -97,7 +97,7 @@ export function liveScheduledRows(
   const rest = lines.filter(l => !l.shared);
   // The card's lines come shared first, then one per row in order, then span rows.
   return [
-    ...shared.map(l => ({ key: 'shared', label: l.label, value: l.value, headsign: null, headwayMin: group.shared?.headway ?? null, coordinates: null, cardDirId: group.dirId })),
+    ...shared.map(l => ({ key: 'shared', label: l.label, value: l.value, headsign: null, headwayMin: sharedRowNumber(group.shared), coordinates: null, cardDirId: group.dirId })),
     ...rest.map((l, i) => {
       const row = group.rows[i];
       const v = row && !row.night ? row.display(null).value : null;
@@ -133,7 +133,7 @@ export function liveScheduledHeadway(
       .map(row => row.display(null).value)
       .filter(value => !value.isLimited && value.headway != null)
       .map(value => value.headway as number);
-    const value = group.shared?.headway ?? (rowValues.length > 0 ? Math.min(...rowValues) : null);
+    const value = sharedRowNumber(group.shared) ?? (rowValues.length > 0 ? Math.min(...rowValues) : null);
     if (value != null && (best == null || value < best)) best = value;
   }
   return best;

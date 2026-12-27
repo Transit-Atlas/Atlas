@@ -317,8 +317,8 @@ export function piecesByTripsEnabled(envValue: string | undefined): boolean {
 }
 
 /**
- * CIV-6370 phase 2: the storage switch ATLAS_AGENCY_REUSE=1, exactly (build-pmtiles reads the env; the publish job takes it
- * from the repo variable). On, a release uploads only the agencies whose files changed and names the release holding each
+ * CIV-6370 phase 2: the storage switch ATLAS_AGENCY_REUSE=1, exactly (build-pmtiles reads the env; the rebuild and refresh jobs
+ * take it from the repo variable). On, a release uploads only the agencies whose files changed and names the release holding each
  * other one in its manifest's agencyReuse (pipeline/agencyReusePlan.ts). Off (unset), every agency file is uploaded as
  * before. Nothing anyone sees changes either way; a dry run measures the plan with it off.
  */

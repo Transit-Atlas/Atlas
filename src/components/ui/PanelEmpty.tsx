@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { PANEL_EMPTY, PANEL_EMPTY_TEXT } from '../../styles';
+import Announcement from './Announcement';
 import Spinner from './Spinner';
 
 interface PanelEmptyProps {
@@ -17,10 +18,13 @@ interface PanelEmptyProps {
 /** The one "nothing here / loading / could not load" line inside a panel. Left aligned, muted, bold. */
 export default function PanelEmpty({ kind = 'empty', action, detail, inline = false, children }: PanelEmptyProps) {
   const row = kind === 'loading' || action;
+  // CIV-7391: a screen reader hears a failure as it appears, and a load's words from a status that starts empty.
+  const spoken = kind === 'loading' && typeof children === 'string' ? children : null;
   const line = (
-    <div className={`${inline ? PANEL_EMPTY_TEXT : PANEL_EMPTY}${row ? ' flex items-center gap-2' : ''}${action ? ' justify-between gap-3' : ''}`} role={kind === 'loading' ? 'status' : undefined}>
+    <div className={`${inline ? PANEL_EMPTY_TEXT : PANEL_EMPTY}${row ? ' flex items-center gap-2' : ''}${action ? ' justify-between gap-3' : ''}`} role={kind === 'error' ? 'alert' : kind === 'loading' && !spoken ? 'status' : undefined}>
       {kind === 'loading' && <Spinner />}
-      <span className="min-w-0">{children}</span>
+      <span className="min-w-0" aria-hidden={spoken ? true : undefined}>{children}</span>
+      {spoken && <Announcement text={spoken} />}
       {action}
     </div>
   );

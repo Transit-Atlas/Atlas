@@ -10,7 +10,8 @@
  * The beta release reads and writes the staging bucket (ATLAS_ENV defaults to staging), and the
  * public release needs --promote and the production bucket. A red gate flag holds back only that
  * service: its live version, if any, is carried into the new release, and everything else
- * publishes. Accept a reviewed flag with --allow <slug>:<flag>. Versioned files are written before
+ * publishes. Accept a reviewed flag with --allow <slug>:<flag>. With --stop-if-held (the hand-started
+ * workflow, CIV-7509) anything still held stops the run before a write. Versioned files are written before
  * manifest.json, so the pointer never names files that aren't there; rolling back is re-pointing
  * manifest.json at an earlier version.
  */
@@ -25,13 +26,12 @@ function fail(message: string): never {
 
 const audience = (flagValue('--audience') ?? 'beta') as 'beta' | 'public';
 if (audience !== 'beta' && audience !== 'public') fail('--audience must be beta or public');
-assertKnownFlags(process.argv.slice(2), { '--promote': 'flag', '--write': 'flag', '--audience': 'value', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
+assertKnownFlags(process.argv.slice(2), { '--promote': 'flag', '--write': 'flag', '--stop-if-held': 'flag', '--audience': 'value', '--allow': 'value' }); // CIV-3017: a mistyped flag must not turn into a real write
 if (audience === 'public' && !process.argv.includes('--promote')) {
   fail('The public release needs --promote: it puts promoted services on the public site.');
 }
 // A beta dry run must compare against the live beta release, which is in the staging bucket. Without a
-// .env.staging (a worktree) a dry run checks the release on its own; loadEnv refuses a staging run with no
-// file, so --write still stops (#1129).
+// .env.staging (a worktree) it stops below, naming what is missing; loadEnv refuses a --write (#1129).
 const stagingFileMissing = !fs.existsSync(path.resolve('.env.staging'));
 const writeRequested = process.argv.includes('--write');
 if (audience === 'beta' && !process.env.ATLAS_ENV && !process.env.ATLAS_ENV_FILE && !(stagingFileMissing && !writeRequested)) process.env.ATLAS_ENV = 'staging';
@@ -40,7 +40,7 @@ async function main() {
   // Imported after ATLAS_ENV is settled: loading the env picks the bucket.
   const { isProductionPublicR2Bucket, LOADED_ENV_FILE } = await import('./loadEnv.js');
   const { r2Get, r2Put } = await import('./r2.js');
-  const { evaluateOnDemandRelease, heldBack } = await import('./onDemandGate.js');
+  const { evaluateOnDemandRelease, heldBack, zoneChangeLines } = await import('./onDemandGate.js');
   const { gateLevelLabel } = await import('./releaseDiffRules.js');
   const { ON_DEMAND_PREFIX } = await import('../shared/onDemandData.js');
   const { buildOnDemandRelease, releaseFiles, releaseWithHeldServices } = await import('../shared/onDemand/onDemandExport.js');
@@ -49,6 +49,7 @@ async function main() {
   type Geometry = import('../shared/onDemandData.js').OnDemandGeometry;
 
   const write = process.argv.includes('--write');
+  const stopIfHeld = process.argv.includes('--stop-if-held');
   const allow = new Set(process.argv.flatMap((a, i) => (a === '--allow' ? [process.argv[i + 1]] : [])));
   const production = isProductionPublicR2Bucket();
   const wrongBucket = (audience === 'beta' && production) || (audience === 'public' && !production);
@@ -86,9 +87,10 @@ async function main() {
     }
     live = await readLive();
   } catch (err) {
-    if (write) throw err;
-    console.warn(`Could not read the live release (${(err as Error).message}); checking this release on its own.`);
+    // CIV-7509: a check with nothing to compare against reports no lost zones, which reads as a pass.
+    throw new Error(`Couldn't read the live release, so nothing was compared, checked or published: ${(err as Error).message}`);
   }
+  if (!live && stopIfHeld) throw new Error('There is no live release to compare with, so nothing was published.');
 
   const candidateGeometries = new Map(candidate.geometries.map(g => [g.slug, g]));
   const findings = evaluateOnDemandRelease(
@@ -98,6 +100,7 @@ async function main() {
   );
   for (const f of findings) console.log(`  ${gateLevelLabel(f.severity)} ${f.slug} ${f.flag}: ${f.detail}`);
   const held = heldBack(findings, allow);
+  if (!write || stopIfHeld) for (const line of zoneChangeLines({ index: candidate.index, geometries: candidateGeometries }, live)) console.log(line);
 
   // Held services keep their live version; services the gate passed take the new one.
   const release = releaseWithHeldServices(candidate, live, held);
@@ -113,6 +116,7 @@ async function main() {
   console.log(`On-demand ${audience} release ${release.manifest.version}: ${release.index.services.length} services → ${outDir}`);
   if (held.size > 0) {
     console.warn(`Held back by the gate (live version kept where there is one): ${[...held].join(', ')}. Accept a reviewed flag with --allow <slug>:<flag>.`);
+    if (stopIfHeld) throw new Error('Stopped because something is held. Nothing was published.');
   }
   if (live?.index.version === release.manifest.version) {
     console.log('Live release is already this version. Nothing to publish.');

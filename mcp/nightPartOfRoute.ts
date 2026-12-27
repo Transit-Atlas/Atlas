@@ -1,8 +1,8 @@
 /**
  * CIV-7341: routes that run through the night on only part of the line. The map marks most itself (RouteSummary.nightPartOfRoute). These
  * are graded as whole routes, because the pipeline's night rule leaves out a tail with no night buses, and their agencies' own
- * timetables (read 2026-12-25) show stops on the main line waiting hours at night. Named one by one: the same sign in the data is wrong for
- * San Francisco's 38, New York's Q50, Cleveland's 51 and Baltimore's CityLink Gold, whose main lines are served all night.
+ * timetables (read 2026-12-25) show stops on the main line waiting hours at night. Named one by one until the
+ * pipeline marks every such route (CIV-7356), San Francisco's 38 and about 70 more among them.
  * nightPartOfRoute-7341.test.ts fails once the pipeline marks such a route itself; the list goes then.
  */
 import type { RouteSummary } from '../shared/mcpStore';

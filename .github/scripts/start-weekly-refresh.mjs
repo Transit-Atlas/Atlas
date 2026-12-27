@@ -20,10 +20,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { publisherOf, readPublishes, utc } from './check-data-landed.mjs';
 
 export const REFRESH_FILE = 'refresh-feeds.yml';
-/** The other runs that make a release live: a held refresh's pending release, or a full rebuild. */
-export const PUBLISH_FILES = ['publish-pending-release.yml', 'rebuild-release.yml'];
 /** refresh-feeds.yml's run-name for a run that refreshes every agency and publishes; GitHub's run list carries no inputs. */
 export const FULL_REFRESH_TITLE = 'Feeds: full refresh';
 const HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -44,27 +43,25 @@ export function weeklySlot(cron, now) {
 /** Whether a run of refresh-feeds.yml is the full refresh: by its title, or by GitHub's own timer (before CIV-6237). */
 export const isFullRefresh = run => run.title === FULL_REFRESH_TITLE || run.event === 'schedule';
 
-const utc = iso => `${new Date(iso).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
-
 /**
  * CIV-6348: what is true now about this week's refresh `mine`: whether its data (or newer) is live, from the live pointer
- * `live` ({ releaseId, generatedAt }, or null when it couldn't be read) and the successful publishing runs `publishers`
- * ({ url, createdAt, updatedAt }), newest first. A release built after the refresh started is its data or newer.
+ * `live` ({ releaseId, generatedAt }, or null when it couldn't be read) and the publishes since it was built (readPublishes:
+ * { url, publishedAt }, or null). CIV-7431: only a run whose publish step ran is named, by the data check's own rule. A release built after the refresh started is its data or newer.
  */
-export function weekState(mine, live = null, publishers = []) {
+export function weekState(mine, live = null, publishes = []) {
   if (mine.status !== 'completed') return `This week's refresh is under way (${mine.status}): ${mine.url}`;
   const ran = `This week's refresh already ran (${mine.conclusion}): ${mine.url}`;
   if (!live?.generatedAt) return `${ran}. The live release couldn't be read, so whether its data went live is unknown.`;
   if (Date.parse(live.generatedAt) < Date.parse(mine.createdAt)) return `${ran}. Nothing from it is live: the live release ${live.releaseId} was built ${utc(live.generatedAt)}, before this refresh.`;
-  const by = publishers.find(p => Date.parse(p.createdAt) >= Date.parse(mine.createdAt)) ?? (mine.conclusion === 'success' ? { url: mine.url, updatedAt: mine.updatedAt } : null);
-  const who = by ? `, published by ${by.url}${by.updatedAt ? ` at ${utc(by.updatedAt)}` : ''}` : '';
+  const by = publishes && publisherOf(live, publishes);
+  const who = by ? `, published by ${by.url} at ${utc(by.publishedAt)}` : '; the run that published it was not found';
   return `${ran}. Its data is live${mine.conclusion === 'success' ? '' : ' (published later)'}: release ${live.releaseId}, built ${utc(live.generatedAt)}${who}.`;
 }
 
 /** @param runs {{ id, title, event, createdAt, updatedAt?, status, conclusion, url, neverStarted? }[]} Whether to start it, and why. */
-export function decide(runs, slot, now, live = null, publishers = []) {
+export function decide(runs, slot, now, live = null, publishes = []) {
   const mine = runs.find(r => isFullRefresh(r) && Date.parse(r.createdAt) >= slot - WEEK_LEAD_MS && !r.neverStarted);
-  if (mine) return { start: false, why: weekState(mine, live, publishers) };
+  if (mine) return { start: false, why: weekState(mine, live, publishes) };
   if (now >= slot + START_WINDOW_MS) return { start: false, why: `Not the time to start one: that is from ${new Date(slot).toISOString().slice(0, 16)} UTC for 24 hours. No refresh was found for this week.` };
   return { start: true, why: "This week's refresh hasn't run." };
 }
@@ -82,13 +79,6 @@ function readRuns(since) {
     if (r.conclusion === 'cancelled' && isFullRefresh(run)) run.neverStarted = JSON.parse(gh('api', `repos/${repo}/actions/runs/${r.id}/jobs`)).jobs.every(j => !j.steps?.length);
     return run;
   });
-}
-
-/** CIV-6348: successful publish-pending and rebuild runs on main since `since`, newest first. */
-function readPublishers(since) {
-  return PUBLISH_FILES.flatMap(file => JSON.parse(gh('api', '--paginate', '--slurp', `repos/${repo}/actions/workflows/${file}/runs?branch=main&status=success&created=>=${new Date(since).toISOString()}&per_page=100`)).flatMap(p => p.workflow_runs))
-    .map(r => ({ url: r.html_url, createdAt: r.created_at, updatedAt: r.updated_at }))
-    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
 /** The live pointer, read through the R2 API into RELEASE_POINTER_FILE by refresh-monday.yml (runners get 403 from the public URL). */
@@ -113,7 +103,10 @@ async function main() {
   const look = () => decide(readRuns(slot - WEEK_LEAD_MS), slot, Date.now());
   let decision = look();
   // Only a skip reports the week, so only then are the pointer and the publishing runs read.
-  if (!decision.start) decision = decide(readRuns(slot - WEEK_LEAD_MS), slot, Date.now(), readLive(), readPublishers(slot - WEEK_LEAD_MS));
+  if (!decision.start) {
+    const live = readLive();
+    decision = decide(readRuns(slot - WEEK_LEAD_MS), slot, Date.now(), live, readPublishes(repo, live));
+  }
   console.log(decision.why);
   if (!decision.start) return;
   if (dryRun) { console.log(`Dry run: would start the refresh. Waiting in its queue now: ${waitingForRelease().length}.`); return; }

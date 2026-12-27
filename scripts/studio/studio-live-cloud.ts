@@ -32,7 +32,8 @@ import { basename, join, resolve } from 'path';
 import { DeleteObjectCommand, GetObjectCommand, ListObjectsV2Command, PutObjectCommand } from '@aws-sdk/client-s3';
 import { LIVE_ARCHIVE_SLUGS, isRecordingNow, MAC_ONLY_ANALYSIS_SLUGS, RECORDER_SLUGS } from '../../shared/liveAccess';
 import { LIVE_V2_BUCKET } from '../../shared/liveArchiveDay';
-import { LIVE_V2_PREFIX } from '../../shared/liveSlots';
+import { recordedSlots } from '../../shared/liveSlotFiles';
+import { s3ArchiveDayStore } from '../live/liveArchiveStore';
 import { healthKey, healthRows, lastServiceDay, matchRateCollapsed, matchSharesOf, serviceDayMinutes, staleAgencies, thinRecorderDays, watchFolders, watchNamesKey, watchReport, type WatchNames, type HealthRow } from '../studioLiveWatch';
 import { loadLiveAgencyConfig } from '../live/live-agency-config';
 import { localDate } from '../../shared/liveAgencyConfig';
@@ -297,11 +298,12 @@ if (partway.size) console.log(`#1789: ${partwayTotal.runs} runs started partway,
   const lastDays = new Map<string, string>();
   const healthBySlug = new Map<string, HealthRow[]>();
   const listFailed: string[] = [];
+  const dayLists: Parameters<typeof recordedSlots>[4] = new Map();
   for (const slug of recorders) {
     try {
       const { timeZone, serviceDayEndHour } = loadLiveAgencyConfig(slug);
       const lastDay = lastServiceDay(now, timeZone, serviceDayEndHour);
-      const keys = (await Promise.all(watchFolders(lastDay).map(d => listKeys(`${LIVE_V2_PREFIX}/${slug}/${d}/`, LIVE_V2_BUCKET)))).flat();
+      const keys = (await Promise.all(watchFolders(lastDay).map(d => recordedSlots(slug, d, async prefix => (await listKeys(prefix, LIVE_V2_BUCKET)).map(key => ({ key, size: 0 })), s3ArchiveDayStore(s3, PRIVATE).getV2, dayLists)))).flat().map(o => o.key);
       minutesBySlug.set(slug, serviceDayMinutes(keys, timeZone, serviceDayEndHour, lastDay));
       lastDays.set(slug, lastDay);
       const matchFile = matchReportFile(work, slug);

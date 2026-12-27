@@ -9,6 +9,7 @@
     "attribution": "required",
     "name": "Fairfax Connector Terms and Conditions of License Agreement to Use Transportation Data",
     "credit": "Visit fairfaxconnector.com for more information",
+    "creditLink": { "text": "fairfaxconnector.com", "href": "https://www.fairfaxcounty.gov/connector/" },
     "checkedOn": "2026-11-26"
   },
   "region": "Virginia",

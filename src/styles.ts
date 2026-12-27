@@ -46,7 +46,7 @@ export const PANEL_ENTER_LEFT = `animate-in fade-in slide-in-from-left-2 ${TRANS
 export const PANEL_ENTER_TOP = `animate-in fade-in zoom-in-95 slide-in-from-top-1 origin-top-right ${TRANSITION_FAST}`;
 
 /** Right-anchored dropdown card — Settings, Info, etc. */
-export const DROPDOWN_PANEL = `absolute top-[4.5rem] left-3 right-3 sm:left-auto sm:right-6 sm:w-[360px] h-[calc(100vh-5.5rem)] flex flex-col ${SURFACE} rounded-2xl overflow-hidden`;
+export const DROPDOWN_PANEL = `absolute top-[calc(4.5rem+var(--map-top-bar-extra,0px))] left-3 right-3 sm:left-auto sm:right-6 sm:w-[360px] h-[calc(100vh-5.5rem-var(--map-top-bar-extra,0px))] flex flex-col ${SURFACE} rounded-2xl overflow-hidden`;
 
 /** Scale + opacity entrance animation for dropdown panels */
 export const dropdownAnim = (visible: boolean) =>
@@ -74,7 +74,7 @@ export const COMPARE_GROUP = `flex items-center gap-2 rounded-full border ${TOP_
 /** Each compare map's group: the same outline on the map's glass, wrapping to a second line inside it when the half is narrow. */
 export const COMPARE_SIDE_GROUP = `flex items-center gap-x-2 gap-y-0.5 rounded-2xl border ${TOP_BAR_OUTLINE} bg-[var(--bg-panel)] backdrop-blur-md p-0.5`;
 /** Shared responsive width used by the top search bar */
-export const SEARCH_BAR_WIDTH = 'w-full sm:w-72 xl:w-80';
+export const SEARCH_BAR_WIDTH = 'w-full sm:w-[min(18rem,45vw)] xl:w-80';
 
 /** A chart's wide view (ExpandDialog): its widest size. The route card's full-day view, two charts side by side, takes the
  *  wider one so every clock label fits, the last column's "5 AM" included (CIV-3754). */
@@ -133,6 +133,10 @@ export const MAP_PILL_HEIGHT = 'h-8 max-sm:h-[32px]';
 // the global rule (styles/index.css); anything else clickable takes CURSOR_POINTER, and a label or a disabled control that must show
 // the arrow takes CURSOR_ARROW. Guard: pillCursor.test fails on a cursor class anywhere else.
 export const CURSOR_POINTER = 'cursor-pointer';
+
+// CIV-7391: a small control's press area, at least 24px each way (in px: the root size shrinks rem). Invisible; the control
+// keeps its drawn size. The control must be positioned (relative or absolute).
+export const HIT_AREA_24 = 'before:absolute before:left-1/2 before:top-1/2 before:h-[24px] before:w-full before:min-w-[24px] before:-translate-x-1/2 before:-translate-y-1/2';
 export const CURSOR_ARROW = 'cursor-default';
 export const CURSOR_ARROW_WHEN_DISABLED = 'disabled:cursor-default';
 /** The arrow over a pill's own pointer (a disabled mode pill). */
@@ -264,8 +268,8 @@ export {
 } from './mapOverlayLayout';
 import { SIDEBAR_CARD_BOTTOM_LIMIT, SIDEBAR_CARD_TOP_BELOW_CONSENT, SIDEBAR_CARD_MAX_H_BELOW_CONSENT } from './mapOverlayLayout';
 
-export const SIDEBAR_CARD_TOP_DESKTOP = 'sm:top-[56px]';
-export const SIDEBAR_CARD_TOP = `top-[58px] ${SIDEBAR_CARD_TOP_DESKTOP}`;
+export const SIDEBAR_CARD_TOP_DESKTOP = 'sm:top-[calc(56px+3.5*var(--text-grow,0px))]';
+export const SIDEBAR_CARD_TOP = `top-[calc(58px+2*var(--text-grow,0px))] ${SIDEBAR_CARD_TOP_DESKTOP}`;
 /** Every sidebar card's placement: SIDEBAR_CARD_TOP plus its left edge. */
 export const SIDEBAR_CARD_SLOT = `absolute ${SIDEBAR_CARD_TOP} ${SIDEBAR_CARD_TOP_BELOW_CONSENT} left-6 ${SIDEBAR_LEFT_EDGE}`;
 export const SIDEBAR_CARD = `${SIDEBAR_CARD_SLOT} ${Z_PANEL}`;
@@ -278,7 +282,7 @@ export const MAP_APP_PAGE = `fixed inset-0 ${Z_PANEL_RAISED} overflow-y-auto bg-
 export const MAP_APP_PAGE_COLUMN = 'mx-auto flex w-full max-w-3xl flex-col px-4 pt-20 sm:pt-[calc(5rem+var(--map-top-bar-extra,0px))] pb-10 sm:px-6';
 /** Every sidebar card's tallest size: it stops above the bottom pills, on sm and up however far the footer row wraps,
  *  and its list scrolls inside. */
-export const SIDEBAR_CARD_MAX_H = `${SIDEBAR_CARD_BOTTOM_LIMIT} max-sm:max-h-[calc(100dvh-118px)] ${SIDEBAR_CARD_MAX_H_BELOW_CONSENT}`;
+export const SIDEBAR_CARD_MAX_H = `${SIDEBAR_CARD_BOTTOM_LIMIT} max-sm:max-h-[calc(100dvh-118px-3.5*var(--text-grow,0px)-var(--map-credit-extra,0px))] ${SIDEBAR_CARD_MAX_H_BELOW_CONSENT}`;
 
 /**
  * The one sidebar card frame (the map's route card, Compare's second card, History's route card; CIV-1117 row 15): the
@@ -293,8 +297,8 @@ export const SIDEBAR_LEFT_FALLBACK = 182;
 
 /** Compare: map B's card under its filter pill, which starts lower where the top bar's buttons wrap (CIV-6286), and the height left. */
 export const compareCardPlace = (top: number) => ({
-  top: `calc(${top}px + var(--map-top-bar-extra, 0px))`,
-  maxHeight: `calc(100vh - ${top + 64}px - var(--map-top-bar-extra, 0px))`,
+  top: `calc(${top}px + 3.5 * var(--text-grow, 0px) + var(--map-top-bar-extra, 0px))`,
+  maxHeight: `calc(100vh - ${top + 64}px - 5 * var(--text-grow, 0px) - var(--map-top-bar-extra, 0px))`,
 });
 
 /**
@@ -310,13 +314,13 @@ export function sidebarFrameStyle(sidebarLeft?: number | null, searchBarWidth?: 
     ...(searchBarWidth ? { width: `${searchBarWidth}px`, maxWidth: 'none', minWidth: SIDEBAR_CARD_MIN_WIDTH } : {}),
     // Compare (CIV-844, #1792): every card opens below map A's filter pill, still at the search bar's left edge, so the
     // pill never sits over the card's top (the zone card used to keep the search bar's slot under the pill).
-    ...(compare ? { top: `${compare.top}px`, maxHeight: `calc(100vh - ${compare.top + 64}px)` } : {}),
+    ...(compare ? { top: `calc(${compare.top}px + 3.5 * var(--text-grow, 0px))`, maxHeight: `calc(100vh - ${compare.top + 64}px - 5 * var(--text-grow, 0px))` } : {}),
   } as CSSProperties;
 }
 
 /** #1917: the narrowest the search bar and every left card get on sm and up: one number, so a busy top bar can't squeeze
- *  the bar narrower than the cards under it; the pills to its right wrap instead. */
-export const SEARCH_BAR_MIN_WIDTH = '18rem';
+ *  the bar narrower than the cards under it; the pills to its right wrap instead. At larger text it stops at under half the window, or it ran off a tablet (CIV-7578). */
+export const SEARCH_BAR_MIN_WIDTH = 'min(18rem, 45vw)';
 /** #1187: a sidebar card's narrowest width on sm and up: the search bar's own minimum, kept 1.5rem inside the window. */
 export const SIDEBAR_CARD_MIN_WIDTH = `min(${SEARCH_BAR_MIN_WIDTH}, calc(100vw - var(--sidebar-left) - 1.5rem))`;
 /** #1917: a top-bar box on the search bar's side keeps its content's width on sm and up, so the bar keeps its minimum. */
