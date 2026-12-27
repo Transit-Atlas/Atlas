@@ -507,6 +507,24 @@ describe('a station whose trains change platform during the day (CIV-7668)', () 
     expect(rows).toEqual([['Linden', null, 'Irregular']]);
   });
 
+  it('counts 2 trips for RTD GS at Downtown Boulder Station, weekday AM peak, as before (6:52 and 8:21 AM; the 8:21 is saved at two gates)', () => {
+    const gs = {
+      type: 'Feature', geometry: null, properties: {
+        routeId: 'GS', routeShortName: 'GS', routeLongName: '', routeType: 3, agencySlug: 'rtd-denver', day: 'Weekday', directionId: 1, headsign: 'Federal Center Station',
+        stopOrder: ['33700', '26100', '99999'], headway: 315, headwayByPeriod: {}, departuresByHour: { 8: 1, 9: 1, 17: 1, 18: 1 }, stopHeadways: { 26100: 315, 33700: 315 },
+        stopOwnDepartures: { 26100: { amPeak: 1, pmPeak: 2 }, 33700: { amPeak: 2, pmPeak: 2 } }, stopLoneDepartures: { 18977: [501] },
+        stopPeriodCoverageHeadways: { 26100: { amPeak: 128, pmPeak: 98 }, 33700: { amPeak: 89, pmPeak: 98 } },
+      },
+    };
+    const gates = ['10097', '18977', '26100', '33700'];
+    const words = buildStopRoutes({
+      siblingIdsByAgency: { 'rtd-denver': new Set(gates) }, routesByAgency: { 'rtd-denver': new Set(['GS']) },
+      layers: { 'rtd-denver': { type: 'FeatureCollection', features: [gs] } as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period: 'amPeak',
+    }).flatMap(r => r.branches.map(b => b.tripsText));
+    expect(words).toHaveLength(1);
+    expect(words[0]).toMatch(/^2 trips /);
+  });
+
   it('leaves the line off a platform read alone while it is idle', () => {
     expect(figures(['PF_C05_1'], 'midday')).toEqual([]);
   });

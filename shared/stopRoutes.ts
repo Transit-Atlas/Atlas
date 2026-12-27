@@ -243,6 +243,13 @@ function addOwnTimes(routeMap: RouteMap, period: TimePeriod): void {
   }
 }
 
+/**
+ * CIV-7668 (Strategy, 2026-12-26): stop lines, by name (agency::route id::direction|day|part of the day), that keep their words where another platform has
+ * more of the line's trips. RTD GS at Downtown Boulder Station: 6:52 and 8:21 AM leave Gate 33700, and the lone 8:21 saved at Gate 18977 is almost
+ * certainly the same bus, so the busier gate would count 3 trips. Goes with CIV-7277 step 1, which has this line as a test.
+ */
+const KEEPS_FIRST_PLATFORM: ReadonlySet<string> = new Set(['rtd-denver::GS::1|Weekday|amPeak']);
+
 /** A longest wait over an hour that is long beside the number shown (isLongWait): the number doesn't hold for the whole period. */
 const outlastsNumber = (wait: number | null | undefined, shown: number | null | undefined): boolean =>
   wait != null && shown != null && wait > 60 && isLongWait(wait, shown);
@@ -474,6 +481,7 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const idle = (id: string) => period !== 'overnight' && noTripsAtStopInPeriod(p, id, period);
       // With equal waits, the platform more of the row's own trips leave from (Valley Metro B at Baseline/Central Ave, Sunday evening: 10 and 2).
       const moreOwn = (id: string, than: string | undefined) => than != null && period !== 'all' && period !== 'overnight'
+        && !KEEPS_FIRST_PLATFORM.has(`${slug}::${p.routeId}::${p.directionId ?? 0}|${day}|${period}`)
         && (ownTripsAtStop(p, id, period) ?? 0) > (ownTripsAtStop(p, than, period) ?? 0)
         // Never for a number its trips there don't keep up: the card keeps the words it had (Walla Walla 300, weekday evening: "3 trips from 7–9 PM").
         && !outlastsNumber(p.stopPeriodCoverageHeadways?.[id]?.[period], stopHw);
