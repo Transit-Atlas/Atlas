@@ -99,9 +99,10 @@ describe('real files that list trips out of order (CIV-7670)', () => {
     try {
       const { geojson } = await processGtfsBuffer(await feed('ycat-5-out-of-order'), undefined, { slug: 'ycat', referenceDate: '20261118' });
       const row = (JSON.parse(geojson).features as { properties: Record<string, unknown> }[]).map(f => f.properties).find(p => p.stopId == null && p.day === 'Weekday')!;
-      const words = (stop: string, period: string) => buildStopRoutes({ siblingIdsByAgency: { ycat: new Set([stop]) }, routesByAgency: { ycat: new Set([row.routeId as string]) }, layers: { ycat: JSON.parse(geojson) }, day: 'Weekday', period } as never)
+      const words = (stop: string, period: string, day = 'Weekday') => buildStopRoutes({ siblingIdsByAgency: { ycat: new Set([stop]) }, routesByAgency: { ycat: new Set([row.routeId as string]) }, layers: { ycat: JSON.parse(geojson) }, day, period } as never)
         .flatMap(r => r.branches).map(b => (b.periodText ?? b.tripsText)?.replace(/\u2060/g, '').replace(/\s/g, ' '));
       expect(words('509', 'amPeak')).toEqual(['1 trip from 7–8 AM']);
+      expect(words('509', 'pmPeak', 'Saturday')).toEqual(['1 trip from 3–4 PM']);
       expect(words('383', 'pmPeak')).toEqual(['every 60 min until 5:37 PM']);
       expect(words('42', 'pmPeak')).toEqual(['every 60 min until 5:30 PM']);
     } finally { delete process.env.ATLAS_BRANCH_READINGS; }
