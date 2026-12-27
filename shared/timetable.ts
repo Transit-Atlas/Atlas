@@ -265,20 +265,21 @@ export function withPlaces(trips: readonly RouteDayTrip[], ends: NonNullable<Tim
 /**
  * CIV-7471 (Strategy, 2026-12-26 and 27): which of one direction's trips on a day run the whole route, for a route standard check. The rare
  * long trips are left out first (WHOLE_ROUTE_TRIP_SHARE); the longest trip left is the whole route. A trip runs it when it makes
- * SHORT_TURN_LEN_RATIO of that trip's stops, or runs between the same two places as one that does (TransLink 412), or is a branch.
- * A shorter trip between the same two places as a branch is that branch too (CIV-7698).
+ * SHORT_TURN_LEN_RATIO of that trip's stops, or runs between the same two ends as one that does (TransLink 412), or is a branch.
+ * CIV-7698: a trip that uses another stop at the same two places (withPlaces) as one of those counts with it, where it makes about as many stops: a trip
+ * that sets off partway round a loop, from a stop named as the last one (Edmonton 722), or turns back early (SEPTA 22 at Willow Grove), still doesn't.
  * `longer`: where enough trips go further than that to matter (LONGER_TRIP_SHARE), the ones that run that longer route; else null.
  */
 export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 'short' | 'between'>>(trips: readonly T[]): { whole: T[]; longer: T[] | null; branches: T[] } {
-  const between = (x: T) => x.between ?? x.ends;
   const lengths = [...new Set(trips.map(x => x.stops))].sort((a, b) => b - a);
   const reachedBy = (share: number) => lengths.find(l => trips.filter(x => x.stops >= l).length / trips.length >= share) ?? 0;
+  const atSamePlaces = (group: readonly T[]) => (x: T) => x.between != null && group.some(y => y.between === x.between && y.ends !== x.ends && x.stops >= y.stops * SHORT_TURN_LEN_RATIO);
   const runs = (length: number) => {
-    const enough = (x: T) => x.stops >= length * SHORT_TURN_LEN_RATIO, ends = new Set(trips.filter(enough).map(between));
-    return (x: T) => enough(x) || ends.has(between(x));
+    const enough = (x: T) => x.stops >= length * SHORT_TURN_LEN_RATIO, full = trips.filter(enough), ends = new Set(full.map(x => x.ends)), beside = atSamePlaces(full);
+    return (x: T) => enough(x) || ends.has(x.ends) || beside(x);
   };
   const main = reachedBy(WHOLE_ROUTE_TRIP_SHARE), far = reachedBy(LONGER_TRIP_SHARE), isMain = runs(main);
-  const branchEnds = new Set(trips.filter(x => !isMain(x) && !x.short).map(between)), isBranch = (x: T) => !isMain(x) && branchEnds.has(between(x));
+  const besideBranch = atSamePlaces(trips.filter(x => !isMain(x) && !x.short)), isBranch = (x: T) => !isMain(x) && (!x.short || besideBranch(x));
   return { whole: trips.filter(x => isMain(x) || isBranch(x)), longer: far > main ? trips.filter(runs(far)) : null, branches: trips.filter(isBranch) };
 }
 

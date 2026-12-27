@@ -46,6 +46,18 @@ describe('which trips run the whole route', () => {
   it('counts a branch, a trip with a stop of its own', () => {
     expect(lengths([...every(30, 300, 700).map((t): Trip => [0, run(0, 20), t]), [0, [0, 1, 2, 150], 720]])).toEqual([15, null]);
   });
+  // CIV-7698: only a trip that uses the branch's other stop at an end is let in, and only one that makes about as many stops.
+  it('never counts a trip that turns back early because an odd trip there has a stop of its own (SEPTA 22 at Willow Grove)', () => {
+    const trips = [...every(30, 300, 700).map((t): Trip => [0, run(0, 40), t]), ...every(30, 310, 700).map((t): Trip => [0, run(0, 20), t]), [0, [0, 1, 2, 150, 19, 20], 705] as Trip];
+    const { index } = splitTimetable(timetable(trips)), day = withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, id => ({ name: id, lat: 43, lon: -79 }));
+    expect([wholeRouteTrips(day).whole.length, wholeRouteTrips(day).branches.length]).toEqual([15, 1]);
+  });
+  it('never counts a trip that sets off partway round a loop, from another stop of the last one\'s name (Edmonton 722)', () => {
+    const trips = [...every(30, 300, 700).map((t): Trip => [0, [...run(0, 32), 60], t]), [0, [...run(12, 32), 60], 280] as Trip];
+    const { index } = splitTimetable(timetable(trips)), day = withPlaces(routeDayTrips(index, ['r'], 'Weekday')!, index.ends!, id => ({ name: id === 'p0' || id === 'p12' ? 'Casselman Link' : id, lat: 43, lon: -79 }));
+    expect(new Set(day.map(x => x.between)).size).toBe(1);
+    expect(wholeRouteTrips(day).whole.length).toBe(14);
+  });
   it('takes the longer trips as the whole route once 1 in 4 run them (TTC 112)', () => {
     expect(lengths([...every(10, 300, 590).map((t): Trip => [0, run(0, 35), t]), ...every(10, 600, 690).map((t): Trip => [0, run(0, 63), t])])).toEqual([10, null]);
   });
@@ -142,7 +154,7 @@ describe('route_standards', () => {
   beforeAll(async () => {
     const data = await import('./atlasData');
     const store = memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', cities: ['Toronto'], lastFeedExpiry: '20271231', center: [43.7, -79.4] }], meta: { fixture: { shortName: 'FX', parentAgency: null } }, files: { fixture: rows as never } } as never);
-    data.useStore({ ...store, timetableIndex: async () => index, stops: async () => Array.from({ length: 200 }, (_, i) => ({ id: `p${i}`, name: `Stop ${i}`, lat: 43 + i / 1000, lon: -79 })) } as never);
+    data.useStore({ ...store, timetableIndex: async () => index, stops: async () => Array.from({ length: 200 }, (_, i) => ({ id: `p${i}`, name: i === 90 || i === 91 ? 'Eastmont' : `Stop ${i}`, lat: 43 + (i === 91 ? 90.5 : i) / 1000, lon: -79 })) } as never);
     handlers = (await import('./tools')).handlers as never;
   });
   const ask = () => handlers.route_standards({ agency: 'FX', every: 15, from_time: '7 AM', to_time: '7 PM', limit: 50 });
@@ -169,6 +181,15 @@ describe('route_standards', () => {
     expect(counts(miss)).toEqual([1, 0, 0, 1]);
     expect(miss.failingRoutes[0].why).toHaveLength(1);
     expect(miss.failingRoutes[0].why[0]).toMatch(/^First wait.*: 44 min from 7 AM to the first bus over the whole route, which leaves Stop 0 at 7:44 AM\.$/);
+  });
+  it('misses where a bus after the hours goes to the branch\'s other stop, so the last one inside them isn\'t the day\'s last (CIV-7698)', async () => {
+    const trips: Trip[] = [...back, ...every(10, 297, 1117).map((t): Trip => [0, run(0, 40), t]), ...every(20, 305, 1105).map((t): Trip => [0, [...run(0, 20), 90], t]), [0, [...run(0, 20), ...run(91, 97)], 600]];
+    index = split(trips);
+    expect(counts(await ask())).toEqual([1, 1, 0, 0]);
+    index = split([...trips, [0, [...run(0, 3), ...run(8, 20), 91], 1160]]);
+    const r = await ask();
+    expect(counts(r)).toEqual([1, 0, 0, 1]);
+    expect(r.failingRoutes[0].why[0]).toMatch(/^Last wait.*: 23 min /);
   });
   it('misses, and says why, where one way runs only shorter trips in the hours (SFMTA 5)', async () => {
     index = split([...back, ...[...every(10, 300, 410), ...every(10, 1150, 1500)].map((t): Trip => [0, run(0, 40), t]), ...every(10, 420, 1130).map((t): Trip => [0, run(0, 15), t])]);
