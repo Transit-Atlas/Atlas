@@ -36,7 +36,7 @@ describe('every id a card joins', () => {
     data.useStore({ ...memoryStore({ catalog: catalog as never, meta: { mtd: { shortName: '', parentAgency: null, timezone: 'America/Chicago' } }, files: { mtd: [row] } as never, index: [], stopped: {} }), timetableIndex: async () => ({ v: 1, shards: 0, headsigns: [], ...(champaign as object) }) as never, timetableShard: async () => ({}) });
     const a = (await data.publicAgencies())[0], files = new Map(await agencyFiles(a));
     expect((files.get(splitPaths.summary('mtd', 'Weekday')) as RouteSummary[])[0].routeIds).toEqual(['TEAL EVENING', 'TEAL LATE NIGHT']);
-    expect(files.get(splitPaths.routeNames('mtd'))).toContainEqual(['TEAL LATE NIGHT', '120 — Teal', 'Teal', 'Bus']);
+    expect(files.get(splitPaths.routeNames('mtd'))).toContainEqual(['TEAL LATE NIGHT', '120', 'Teal', 'Bus']);
     expect((await data.routeList(a, 'Weekday'))[0].routeIds).toEqual(['TEAL EVENING', 'TEAL LATE NIGHT']);
   });
 });
