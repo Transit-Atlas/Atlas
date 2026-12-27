@@ -7,7 +7,7 @@ import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormali
 import data from '../../../shared/__tests__/fixtures/hovered-hours-6952.json';
 
 /** What a destination's row says at an hour, from each part of the day's card, from the published route file (December 26, 2026). */
-function saidAt(key: keyof typeof data, label: string, hour: number): Record<string, string> {
+function saidAt(key: keyof typeof data, label: string, hour: number, short?: string): Record<string, string> {
   const [slug, routeId, day] = key.split('|');
   const said: Record<string, string> = {};
   for (const period of ['amPeak', 'midday', 'pmPeak', 'evening', 'late'] as TimePeriod[]) {
@@ -19,7 +19,7 @@ function saidAt(key: keyof typeof data, label: string, hour: number): Record<str
       ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: layer.features, period,
       maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
     } as never;
-    const row = withHoveredParts(route as never, input, shownRouteCard(route as never, input)).groups.flatMap(g => g.rows).find(r => r.label === label);
+    const row = withHoveredParts(route as never, input, shownRouteCard(route as never, input)).groups.flatMap(g => g.rows).find(r => r.label === label && (!short || r.feature.routeShortName === short));
     if (!row) continue;
     const { value, limitedLabel } = row.display(hour);
     const words = limitedLabel ?? value.headwayLabel ?? value.edgeText ?? (value.headway == null ? 'blank' : `every ${value.headway}`);
@@ -47,5 +47,10 @@ describe('an hour a row has no figure for says the same on every card (CIV-6952)
     const said = saidAt('mbta|455|Weekday', 'to Salem Depot via Central Square', 24);
     expect(Object.keys(said)).toHaveLength(5);
     expect(new Set(Object.values(said))).toEqual(new Set(['every 40 min until 12:56 AM']));
+  });
+
+  it('CTA 55A to Midway, weekday noon: never the wait of the 55N beside it, which has the same destination', () => {
+    expect(new Set(Object.values(saidAt('cta|55N|Weekday', 'to Midway Orange Line Station', 12, '55A')))).toEqual(new Set(['1 trip from 9–10 AM']));
+    expect(new Set(Object.values(saidAt('cta|55N|Weekday', 'to Midway Orange Line Station', 12, '55N')))).toEqual(new Set(['every 23']));
   });
 });

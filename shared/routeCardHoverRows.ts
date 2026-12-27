@@ -80,7 +80,8 @@ function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | 
   // A row named from where its buses start drops its destination under a row that names it (shortenUnderSameDestination), so its label isn't its name.
   const starting = NAMED_FROM.test(d.routeVariant ?? '') ? rowsToward(card, row).filter(r => r.feature.routeVariant === d.routeVariant && nameOf(r.feature) === nameOf(d)) : [];
   if (starting.length === 1) return starting[0];
-  const alike = rowsToward(card, row).filter(r => r.label === row.label);
+  // CIV-6952: beside another row with the same destination, only this route's own (CTA 55A to Midway, weekday noon, read the 55N's "every 23").
+  const alike = rowsToward(card, row).filter(r => r.label === row.label && (alone || r.feature.routeShortName === d.routeShortName));
   return alike.find(r => r.feature === d) ?? alike.find(r => r.feature.headsign === d.headsign && r.feature.routeVariant === d.routeVariant)
     ?? (alike.length === 1 ? alike[0] : undefined) ?? (alone ? sameDestination(card, row) : undefined);
 }
