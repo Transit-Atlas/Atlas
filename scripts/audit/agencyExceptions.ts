@@ -54,6 +54,7 @@ export const EXCEPTION_KINDS: Readonly<Record<string, string>> = {
   firstStopPeriods: 'Part of the day counted by first-stop departure',
   branchLinesUnderNoNumberTrunk: 'Branch lines under a no-number trunk',
   sharedLineNamesBranches: 'Shared stretch names its branches',
+  directionsFromSigns: "Directions named from the buses' signs",
   unratedTieMoreTrips: 'Unrated tie goes to more trips',
   unratedPatternStopRoutes: 'Stops of patterns with too few trips to rate kept on the row',
   convergingOriginRows: 'Converging origins read together',

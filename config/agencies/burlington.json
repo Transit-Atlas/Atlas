@@ -70,5 +70,13 @@
   "lastTimetableKey": "862be1c5a4c9ee34",
   "timetableChangedAt": "20261116",
   "heldFeedStart": "20270110",
-  "lastProcessConfigKey": "38f0eb5e2bb4c352"
+  "lastProcessConfigKey": "38f0eb5e2bb4c352",
+  "directionsFromSigns": true,
+  "exceptionNotes": {
+    "directionsFromSigns": {
+      "reason": "This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs where every sign each way gives one compass word and the two are opposites; elsewhere the shape still decides. Set per agency, because some agencies' signs start with a place's name (MARTA's West End).",
+      "issue": "https://linear.app/civic-minds/issue/CIV-7708",
+      "date": "2026-12-27"
+    }
+  }
 }

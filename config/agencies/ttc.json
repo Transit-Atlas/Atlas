@@ -367,6 +367,11 @@
       "reason": "The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63's card rows and branches stopped there. The 47 Lansdowne is split the same way at Lansdowne Station both ways (920 halves on the 2026-12-21 feed, same block, same stop, within 5 minutes; CIV-5111, 2026-12-11). The 900 Airport Express's southbound runs are split at Pearson Terminal 3 (Terminal 1 to Terminal 3, then Terminal 3 to Kipling, same headsign: 356 halves, within 5 minutes; CIV-5112, 2026-12-11).",
       "issue": "CIV-4682",
       "date": "2026-12-09"
+    },
+    "directionsFromSigns": {
+      "reason": "This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs where every sign each way gives one compass word and the two are opposites; elsewhere the shape still decides. Set per agency, because some agencies' signs start with a place's name (MARTA's West End).",
+      "issue": "https://linear.app/civic-minds/issue/CIV-7708",
+      "date": "2026-12-27"
     }
   },
   "joinSplitTripRoutes": [
@@ -376,5 +381,6 @@
   ],
   "lastProcessConfigKey": "97b6602cf7acbff0",
   "lastServiceStart": "20261220",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "directionsFromSigns": true
 }

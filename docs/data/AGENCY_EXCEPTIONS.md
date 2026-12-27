@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1312 config exceptions across 413 agencies (308 with reason, link and date); 177 in code.
+1319 config exceptions across 416 agencies (315 with reason, link and date); 177 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -46,6 +46,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Side stretch left out of the route figure | `quietTails` | 1 | 1 | 1 | 1 | 1 |
 | Part of the day counted by first-stop departure | `firstStopPeriods` | 1 | 1 | 1 | 1 | 1 |
 | Branch lines under a no-number trunk | `branchLinesUnderNoNumberTrunk` | 2 | 6 | 6 | 6 | 6 |
+| Directions named from the buses' signs | `directionsFromSigns` | 7 | 7 | 7 | 7 | 7 |
 | Unrated tie goes to more trips | `unratedTieMoreTrips` | 4 | 4 | 4 | 4 | 4 |
 | Stops of patterns with too few trips to rate kept on the row | `unratedPatternStopRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Converging origins read together | `convergingOriginRows` | 1 | 1 | 1 | 1 | 0 |
@@ -1598,6 +1599,18 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | brampton | 50 | Route 1A buses run up Coventry Rd about every 32 min, but the route 1 card never listed them because the shared stretch reads Irregular. With the setting, each… | CIV-3777 | 2026-12-05 |
 | brampton | 511 | Route 1A buses run up Coventry Rd about every 32 min, but the route 1 card never listed them because the shared stretch reads Irregular. With the setting, each… | CIV-3777 | 2026-12-05 |
 | translink | 314 | Route 314 weekday AM: the shared stretch has no number, so the card showed no branch rows; with the setting, the buses starting at River Rd @ Centre St get the… | CIV-4956 | 2026-12-10 |
+
+## Directions named from the buses' signs (`directionsFromSigns`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| burlington | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| capmetro | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| foothill | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| mtd-champaign | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| riverside | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| ttc | — | This agency's own signs give each bus's direction, and the line's shape names the wrong pair on some routes. Its route cards take the direction from the signs … | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
 
 ## Unrated tie goes to more trips (`unratedTieMoreTrips`)
 
