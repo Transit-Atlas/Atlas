@@ -80,8 +80,9 @@ function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | 
   // A row named from where its buses start drops its destination under a row that names it (shortenUnderSameDestination), so its label isn't its name.
   const starting = NAMED_FROM.test(d.routeVariant ?? '') ? rowsToward(card, row).filter(r => r.feature.routeVariant === d.routeVariant && nameOf(r.feature) === nameOf(d)) : [];
   if (starting.length === 1) return starting[0];
-  // CIV-6952: beside another row with the same destination, only this route's own (CTA 55A to Midway, weekday noon, read the 55N's "every 23").
-  const alike = rowsToward(card, row).filter(r => r.label === row.label && (alone || r.feature.routeShortName === d.routeShortName));
+  // CIV-6952: only this route's own row, never another's to the same place (CTA 55A to Midway, weekday noon, read the 55N's "every 23"; the AC Transit
+  // 72L's evening card read the 72's hours).
+  const alike = rowsToward(card, row).filter(r => r.label === row.label && r.feature.routeId === d.routeId);
   return alike.find(r => r.feature === d) ?? alike.find(r => r.feature.headsign === d.headsign && r.feature.routeVariant === d.routeVariant)
     ?? (alike.length === 1 ? alike[0] : undefined) ?? (alone ? sameDestination(card, row) : undefined);
 }
@@ -123,7 +124,7 @@ function lineAtHour(card: RouteCardModel, shared: CardSharedRow, hovered: (row: 
 /** The card's one row to the same place where its name leads with another branch ID (NJ Transit "167Q · to New Milford", "167 · to New Milford"). */
 function sameDestination(card: RouteCardModel, row: CardRow): CardRow | undefined {
   if (row.originOnly) return undefined;
-  const there = rowsToward(card, row).filter(r => !r.originOnly && nameOf(r.feature) === nameOf(row.feature));
+  const there = rowsToward(card, row).filter(r => !r.originOnly && r.feature.routeId === row.feature.routeId && nameOf(r.feature) === nameOf(row.feature));
   return nameOf(row.feature) && there.length === 1 ? there[0] : undefined;
 }
 

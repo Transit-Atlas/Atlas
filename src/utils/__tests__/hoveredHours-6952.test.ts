@@ -53,4 +53,10 @@ describe('an hour a row has no figure for says the same on every card (CIV-6952)
     expect(new Set(Object.values(saidAt('cta|55N|Weekday', 'to Midway Orange Line Station', 12, '55A')))).toEqual(new Set(['1 trip from 9–10 AM']));
     expect(new Set(Object.values(saidAt('cta|55N|Weekday', 'to Midway Orange Line Station', 12, '55N')))).toEqual(new Set(['every 23']));
   });
+
+  it('AC Transit 72L to Jack London Square, Saturday 9 PM: never the 72’s wait, since the last 72L leaves at 6:55 PM', () => {
+    const said = saidAt('actransit|72L|Saturday', 'to Jack London Square', 21, '72L');
+    expect(Object.keys(said)).toEqual(['amPeak', 'midday', 'pmPeak', 'evening']);
+    expect(new Set(Object.values(said))).toEqual(new Set(['2 trips from 7–8 PM']));
+  });
 });
