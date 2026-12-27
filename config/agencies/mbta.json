@@ -1,5 +1,8 @@
 {
   "slug": "mbta",
+  "searchAliases": [
+    "The T"
+  ],
   "officialName": "Massachusetts Bay Transportation Authority",
   "shortName": "MBTA",
   "displayArea": "Greater Boston",
