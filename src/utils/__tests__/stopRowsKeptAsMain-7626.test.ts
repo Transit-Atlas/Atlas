@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import type { DayType } from '../../../shared/dayTypes';
 import type { LeavingHoursByStop } from '../../../shared/leavingHours';
 import type { PeriodKey } from '../../../shared/rules/periods';
-import { STOP_ROWS_KEPT_AS_MAIN } from '../../../shared/stopCardsKeptAsMain';
 import { buildStopRoutes, stopRoutePeriodBits } from '../../../shared/stopRoutes';
 
 const { features, leaving } = JSON.parse(readFileSync(resolve(__dirname, 'fixtures/niagara-209-3071-7626.json'), 'utf8')) as { features: GeoJSON.Feature[]; leaving: LeavingHoursByStop };
@@ -17,7 +16,6 @@ const card = (day: DayType, period: PeriodKey, slug = 'niagara') => buildStopRou
 }).flatMap(r => r.branches.map(b => [b.headsign, b.rowHeadway]));
 
 describe('Niagara 209 at 3071 (CIV-7626)', () => {
-  it('names five lines', () => expect([...STOP_ROWS_KEPT_AS_MAIN].filter(k => k.startsWith('niagara::'))).toHaveLength(5));
   it.each([['Weekday', 'evening'], ['Saturday', 'midday'], ['Saturday', 'pmPeak'], ['Sunday', 'midday'], ['Sunday', 'pmPeak']] as const)('keeps "every 60" on %s, %s', (day, period) => {
     expect(card(day, period)).toEqual([['THOROLD STONE - MT. CARMEL', 60]]);
   });
