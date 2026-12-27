@@ -148,6 +148,11 @@ export const combinedWithLongest: typeof combinedReading = (starts, start, end, 
   const { reading, longest } = withLongest(starts, start, end, parts);
   return { ...reading, ...longest };
 };
+/** One route's own reading: as combinedReading, but a gap that may be its night break is named as that, never as its wait (OC Transpo 12, midnight to 6 AM: "waits up to 139 min"). */
+export const routeReading: typeof combinedReading = (starts, start, end) => {
+  const { reading, longest: { nightBreak } } = withLongest(starts, start, end);
+  return nightBreak ? { ...reading, nightBreak } : reading;
+};
 /** The same for a stop, whose answer lists every side and part of the day: the minutes only, as the times grew it by 8%, not 4%. */
 const stopReading: typeof combinedReading = (starts, start, end, parts) => {
   const { reading, longest: { longestWaitMinutes, nightBreak } } = withLongest(starts, start, end, parts);
