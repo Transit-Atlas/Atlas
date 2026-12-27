@@ -24,6 +24,8 @@ ok: true
     "trips": 11,
     "departures": 11,
     "every": "every 16 min",
+    "longestWaitMinutes": 20,
+    "longestWaitBetween": "6 AM and 6:20 AM",
     "first": "6 AM",
     "last": "8:45 AM"
    },
@@ -43,6 +45,8 @@ ok: true
     "trips": 12,
     "departures": 12,
     "every": "every 30 min",
+    "longestWaitMinutes": 30,
+    "longestWaitBetween": "9 AM and 9:30 AM",
     "first": "9 AM",
     "last": "2:30 PM"
    },
@@ -62,6 +66,8 @@ ok: true
     "trips": 13,
     "departures": 13,
     "every": "every 20 min",
+    "longestWaitMinutes": 30,
+    "longestWaitBetween": "3 PM and 3:30 PM",
     "first": "3 PM",
     "last": "6:45 PM"
    },
@@ -81,6 +87,8 @@ ok: true
     "trips": 8,
     "departures": 8,
     "every": "every 30 min",
+    "longestWaitMinutes": 30,
+    "longestWaitBetween": "7 PM and 7:30 PM",
     "first": "7 PM",
     "last": "10:30 PM"
    },
@@ -100,6 +108,8 @@ ok: true
     "trips": 6,
     "departures": 6,
     "every": "every 30 min",
+    "longestWaitMinutes": 30,
+    "longestWaitBetween": "11 PM and 11:30 PM",
     "first": "11 PM",
     "last": "1:30 AM"
    },
@@ -119,6 +129,8 @@ ok: true
     "trips": 8,
     "departures": 8,
     "every": "every 30 min",
+    "longestWaitMinutes": 30,
+    "longestWaitBetween": "2 AM and 2:30 AM",
     "first": "2 AM",
     "last": "5:30 AM"
    },
@@ -135,7 +147,7 @@ ok: true
  ],
  "leaveTogether": [],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
- "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a next trip or a trip before is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is, as the last or first in those hours: others can run outside them. Where one route stops earlier than another, say so; where several share the same time, say it once.",
+ "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a next trip or a trip before is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is, as the last or first in those hours: others can run outside them. Where one route stops earlier than another, say so; where several share the same time, say it once. The longest wait is between two trips, the second of which can be the first one after those hours.",
  "source": "Atlas's published schedule data for this agency.",
  "credit": "[This application may contain and/or utilize information which was originally compiled by the New York City Department of Transportation (NYC DOT) for governmental purposes; the information may subsequently been modified by entity/entities other than NYC DOT. NYC DOT and the City of New York make no representation as to the accuracy or usefulness of the information provided by this application or the information's suitability for any purpose and disclaim any liability for omissions or errors that may be contained therein. The public is advised to observe posted signage for compliance with applicable laws and regulations.](https://www.nyc.gov/html/dot/html/about/datafeeds.shtml)",
  "creditNote": "Give this credit word for word at the end of the answer, keeping its markdown link exactly as given (the linked words are the licence's name; show no bare address): the data's licence requires it."

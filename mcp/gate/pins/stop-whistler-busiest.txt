@@ -312,34 +312,40 @@ ok: true
      "AM peak (6–9 AM)": {
       "trips": 47,
       "departures": 42,
-      "every": "every 4 min"
+      "every": "every 4 min",
+      "longestWaitMinutes": 9
      },
      "Midday (9 AM–3 PM)": {
       "trips": 99,
       "departures": 84,
       "every": "every 8 min",
       "heldToRoute": "4",
-      "note": "The longest wait here is held to route 4's own: read together, the routes' trips gave a longer wait than 4 alone, and adding trips can't make anyone wait longer."
+      "note": "The usual wait is held to route 4, because the routes read together came out slower than 4 alone. The longest wait is the real one between two trips here: give both, and never say adding routes can't lengthen a wait.",
+      "longestWaitMinutes": 13
      },
      "PM peak (3–7 PM)": {
       "trips": 73,
       "departures": 59,
-      "every": "usually every 4 min, with waits up to 12 min"
+      "every": "usually every 4 min, with waits up to 12 min",
+      "longestWaitMinutes": 12
      },
      "Evening (7–11 PM)": {
       "trips": 42,
       "departures": 36,
-      "every": "uneven: waits up to 15 min"
+      "every": "uneven: waits up to 15 min",
+      "longestWaitMinutes": 15
      },
      "Late (11 PM–2 AM)": {
       "trips": 22,
       "departures": 22,
-      "every": "every 8–16 min"
+      "every": "every 8–16 min",
+      "longestWaitMinutes": 16
      },
      "Overnight (2–6 AM)": {
       "trips": 7,
       "departures": 7,
-      "every": "uneven: waits up to 152 min"
+      "every": "7 trips, with waits from 4 to 26 min apart from that gap",
+      "nightBreak": "No trips between 3:16 AM and 5:48 AM. That may be the night break, so Atlas gives no longest wait: say there are no trips between those times, and don't call it the usual wait."
      }
     }
    },
@@ -356,32 +362,38 @@ ok: true
      "AM peak (6–9 AM)": {
       "trips": 30,
       "departures": 27,
-      "every": "uneven: waits up to 27 min"
+      "every": "uneven: waits up to 27 min",
+      "longestWaitMinutes": 27
      },
      "Midday (9 AM–3 PM)": {
       "trips": 59,
       "departures": 57,
-      "every": "every 11–20 min"
+      "every": "every 11–20 min",
+      "longestWaitMinutes": 20
      },
      "PM peak (3–7 PM)": {
       "trips": 43,
       "departures": 39,
-      "every": "every 6–19 min"
+      "every": "every 6–19 min",
+      "longestWaitMinutes": 19
      },
      "Evening (7–11 PM)": {
       "trips": 31,
       "departures": 25,
-      "every": "every 10–19 min"
+      "every": "every 10–19 min",
+      "longestWaitMinutes": 19
      },
      "Late (11 PM–2 AM)": {
       "trips": 22,
       "departures": 21,
-      "every": "every 10–18 min"
+      "every": "every 10–18 min",
+      "longestWaitMinutes": 18
      },
      "Overnight (2–6 AM)": {
       "trips": 8,
       "departures": 7,
-      "every": "uneven: waits up to 150 min"
+      "every": "7 trips, with waits from 1 to 26 min apart from that gap",
+      "nightBreak": "No trips between 3:09 AM and 5:39 AM. That may be the night break, so Atlas gives no longest wait: say there are no trips between those times, and don't call it the usual wait."
      }
     }
    },
@@ -396,27 +408,31 @@ ok: true
      "AM peak (6–9 AM)": {
       "trips": 7,
       "departures": 7,
-      "every": "every 25 min"
+      "every": "every 25 min",
+      "longestWaitMinutes": 26
      },
      "Midday (9 AM–3 PM)": {
       "trips": 14,
       "departures": 14,
-      "every": "every 26 min"
+      "every": "every 26 min",
+      "longestWaitMinutes": 29
      },
      "PM peak (3–7 PM)": {
       "trips": 10,
       "departures": 10,
-      "every": "every 23 min"
+      "every": "every 23 min",
+      "longestWaitMinutes": 28
      },
      "Evening (7–11 PM)": {
       "trips": 9,
       "departures": 9,
-      "every": "every 28 min"
+      "every": "every 28 min",
+      "longestWaitMinutes": 44
      }
     }
    }
   ],
-  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. The longest wait is between two trips, the second of which can be the first one after those hours. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
  },
  "mapLink": "https://www.transitatlas.fyi/?agencies=whistler&day=Weekday",
  "scheduleValidThrough": "2027-04-17",
