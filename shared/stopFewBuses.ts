@@ -88,13 +88,13 @@ export function mostBusesHere(rows: readonly ShapeProperties[], stops: readonly 
 }
 
 /**
- * The buses of rows that have no line on the card, each sign's counted as mostBusesHere counts a row's. A row counted here with no time for any of its
- * buses isn't one a rider can board (Pace 411 to Niles Maintenance Garage at 411v0005, weekday PM peak), so it adds none.
+ * The buses of rows that have no line on the card, each sign's counted as mostBusesHere counts a row's. The published counts don't say whether a rider
+ * can board, so a few lines keep their number for buses that only let people off (Pace 411 to its garage at 411v0005, weekday PM peak).
  */
 export function unshownBusesHere(rows: readonly ShapeProperties[], stops: readonly (readonly string[])[], period: PeriodKey): number {
   const bySign = new Map<string, ShapeProperties[]>();
-  const ids = stops.flat(), boards = (p: ShapeProperties) => ids.some(id => p.stopPeriodEdges?.[id]?.[period]?.[2] || p.stopFewBuses?.[id]?.[period]?.length || p.stopLoneDepartures?.[id]?.length);
-  for (const p of rows.filter(boards)) (bySign.get(p.headsign ?? '') ?? bySign.set(p.headsign ?? '', []).get(p.headsign ?? '')!).push(p);
+  const ids = stops.flat();
+  for (const p of rows) (bySign.get(p.headsign ?? '') ?? bySign.set(p.headsign ?? '', []).get(p.headsign ?? '')!).push(p);
   return totalDepartures([...bySign.values()].map(own => {
     const lone = new Set(own.flatMap(p => ids.flatMap(id => p.stopLoneDepartures?.[id] ?? [])));
     return Math.max(mostBusesHere(own, stops, period, lone) ?? 0, savedBusesHere(own, ids, period)?.[2] ?? 0);

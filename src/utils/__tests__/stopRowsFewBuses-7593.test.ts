@@ -43,8 +43,8 @@ describe('a stop card row with 1 or 2 buses gives its trips, not a wait (CIV-759
   it('The Rapid 33 at 8441: its branch said "every 30 min until 4:42 PM", and its 2 buses leave after 5', () => {
     expect(row('the-rapid 33', ['8441'], 'Weekday', 'pmPeak', 'Central Station')).toBe('2 trips from 5–7 PM');
   });
-  it('Pace 411 at 411v0005: another stop said "every 30 min until 4:21 PM", and 1 bus leaves at 3:02', () => {
-    expect(row('pace-bus 411', ['411v0005'], 'Weekday', 'pmPeak', 'Village Crossing/Jewel-Osco')).toBe('1 trip from 3–4 PM');
+  it('Pace 411 at 411v0005 keeps its number: 3 buses to the garage, which has no line, are counted here though they only let people off (CIV-7277)', () => {
+    expect(row('pace-bus 411', ['411v0005'], 'Weekday', 'pmPeak', 'Village Crossing/Jewel-Osco')).toBe('every 30 min until 4:21 PM');
   });
   it('WMATA Yellow at STN_C11 and STN_C15: 1 or 2 trains to Mt Vernon Sq, not "every 10 min until 11:48 PM"', () => {
     expect(row('wmata Y', ['STN_C11'], 'Sunday', 'late', 'Mt Vernon Sq')).toBe('2 trips from 11 PM–12 AM');
@@ -149,12 +149,11 @@ describe('buses under a sign with no line on the card (unshownBusesHere)', () =>
   const p = (headsign: string, minutes: number[], more: object = {}) => ({ headsign, stopOwnDepartures: { a: { late: minutes.length } }, stopFewBuses: saved(minutes.length < 3 ? { a: { late: minutes } } : {}), ...more }) as unknown as ShapeProperties;
   it('each sign\'s buses are added up, two patterns to one sign once (CapMetro 7 at 553: the same place misspelt)', () => {
     expect(unshownBusesHere([], [['a']], 'late')).toBe(0);
-    expect(unshownBusesHere([p('7 Willaim Cannon SB', [1425, 1455, 1485], { stopPeriodEdges: { a: { late: [1425, 1485, 3] } } })], [['a']], 'late')).toBe(3);
+    expect(unshownBusesHere([p('7 Willaim Cannon SB', [1425, 1455, 1485])], [['a']], 'late')).toBe(3);
     expect(unshownBusesHere([p('A', [1425]), p('B', [1455])], [['a']], 'late')).toBe(2);
     const edge = { stopPeriodEdges: { a: { late: [1425, 1425, 1] } } };
     expect(unshownBusesHere([p('A', [1425], edge), p('A', [1425], edge)], [['a']], 'late')).toBe(1);
   });
-  it('a row counted with no times adds none (Pace 411 to its garage)', () => expect(unshownBusesHere([p('GARAGE', [1425, 1455, 1485])], [['a']], 'late')).toBe(0));
   it('none leave in another part of the day', () => expect(unshownBusesHere([p('A', [1425])], [['a']], 'evening')).toBe(0));
 });
 
