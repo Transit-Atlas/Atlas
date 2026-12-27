@@ -110,7 +110,7 @@ describe('a line on one of two paths gives no trip count that leaves out the oth
     const irregular = { shownHeadway: undefined, ownBuses: undefined, rowNoRegular: true } as never;
     expect([rowLongestWait(d, 'late', irregular), rowLongestWait({ ...d, splitPathStop: undefined }, 'late', irregular)]).toEqual([null, 70]);
     // A row read at its last stop has none on either path where that reading misses buses (CIV-7318).
-    expect(rowLongestWait({ ...d, splitPathStop: undefined, stretchRowPeriods: true, ownPeriodGapSpread: d.periodGapSpread }, 'late', irregular)).toBeNull();
+    expect(rowLongestWait({ ...d, splitPathStop: undefined, stretchRowPeriods: ['late'], ownPeriodGapSpread: d.periodGapSpread }, 'late', irregular)).toBeNull();
   });
 
   it('the hour hover\'s words follow the same rule', () => {
