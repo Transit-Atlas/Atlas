@@ -11,6 +11,7 @@ import * as data from './atlasData';
 import { cardPeriodFor } from './atlasData/cardLines';
 import * as trips from './tripData';
 import { partialPeriodReadings } from './partialReadings';
+import { standardDirections } from './standardDirections';
 import { needAgency, needPublicAgency, needPeriod, mapLink, validThrough, SOURCE, window, type Args, FIGURE_LABELS, gradeFigure, pageOf, cutList } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { historyJumps, HISTORY_JUMP_RATIO } from './historyJumps';
@@ -99,9 +100,9 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
     const res = await data.routeStandards(a, dayType, periods, minutes, w, r => routeServiceSpan(a.slug, r, dayType), r => trips.routeTripStarts(a.slug, r.routeIds, dayType), { periods: split?.edge ?? [], readingsOf: r => partialPeriodReadings(a, dayType, r) }, async r => {
       const rows = await data.routeWithRows(a, dayType, r), context = await data.cardDirectionContext(a, rows);
       return k => cardPeriodFor(rows, k, context).schedule;
-    });
+    }, async (r, together) => (w ? standardDirections(a, dayType, r, w, minutes, together) : null));
     const names = (list: readonly { route: string }[]) => list.map(r => r.route);
-    const pass = res.rows.filter(r => r.result === 'pass'), fail = res.rows.filter(r => r.result === 'fail');
+    const pass = res.rows.filter(r => r.result === 'pass'), fail = res.rows.filter(r => r.result === 'fail'), mainPart = res.rows.filter(r => r.result === 'mainPart');
     const spanText = `${clockTime(res.open)} to ${clockTime(res.close)}`;
     // #1511: the answer is totals and notes first, the failing routes a page at a time, passing routes by name.
     const { from, size } = pageOf(args);
@@ -115,13 +116,14 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
       agency: a.name, day: dayType, every: minutes, span: spanText, periodsTested: periods.map(periodWithHours),
       ...(split?.edge.length ? { periodsPartlyInSpan: split.edge.map(periodWithHours) } : {}),
       figureNote: MCP_ANSWER_NOTES.standardsFigures(FIGURE_LABELS.typical),
-      tested: res.rows.length, pass: pass.length, fail: fail.length, routesOnDay: res.routesOnDay, notRunningInSpan: res.notRunning.length,
+      tested: res.rows.length, pass: pass.length, ...(w ? { passesOnMainPartOnly: mainPart.length } : {}), fail: fail.length, routesOnDay: res.routesOnDay, notRunningInSpan: res.notRunning.length,
       // CIV-4902 (round 5 AG6): each tested part of the day's missing routes, counted here, so "6 of 8 miss the evening" is read, not
       // counted from the failing rows (HSR: the answer said 6 and left out the 52). Span-edge misses (first and last trips) aren't a part of the day's.
       missesByPartOfDay: Object.fromEntries(periods.map(k => { const label = PERIOD_LABELS[k]; const miss = fail.filter(r => r.periods.some(t => t.period === label && !t.meets)).map(r => r.route); return [label, { count: miss.length, routes: miss }]; })),
       chosenNote: MCP_ANSWER_NOTES.routeStandardsChosen, ownCountNote: MCP_ANSWER_NOTES.ownCountRows,
-      totalsNote: MCP_ANSWER_NOTES.routeStandardsTotals(res.rows.length, pass.length, fail.length, res.notRunning.length, res.routesOnDay, closestToStandard(fail, periods.length), periods.length),
+      totalsNote: MCP_ANSWER_NOTES.routeStandardsTotals(res.rows.length, pass.length, fail.length, res.notRunning.length, res.routesOnDay, closestToStandard(fail, periods.length), periods.length, mainPart.length),
       periodsNote: MCP_ANSWER_NOTES.routeStandardsPeriods(minutes, periods.map(periodWithHours).join(', '), w ? `the clock span ${w.label}` : 'the span of the periods asked for', res.edgesRead),
+      ...(w ? { eachWayNote: MCP_ANSWER_NOTES.standardEachWay(mainPart.length) } : {}), ...(res.edgesPooled ? { bothWaysTogetherNote: MCP_ANSWER_NOTES.standardWaitsPooled(res.edgesPooled) } : {}),
       ...(res.edgesUnread ? { edgeWaitsNote: MCP_ANSWER_NOTES.routeStandardsEdgeWaitsUnchecked(res.edgesUnread) } : {}),
       ...(res.partialUnread.length /* CIV-5419: never a silent skip */ ? { partlyCoveredNotGraded: res.partialUnread, partlyCoveredNotGradedNote: MCP_ANSWER_NOTES.routeStandardsPartUnread(res.partialUnread.length) } : {}),
       ...(split?.edge.length ? { partlyCoveredPeriodsNote: MCP_ANSWER_NOTES.routeStandardsPartPeriods(split.edge.map(periodWithHours)) } : {}),
@@ -132,7 +134,7 @@ export const routeSpanHandlers: Record<string, (args: Args) => unknown | Promise
       compactNote: passingPage ? MCP_ANSWER_NOTES.routeStandardsCompactPassing(shown, pass.length, fail.length) : MCP_ANSWER_NOTES.routeStandardsCompact(shown, fail.length, pass.length),
       ...(passingPage ? { passingRoutes: page.map(data.failingStandardRow) } : { failingRoutes: page.map(data.failingStandardRow) }), shown,
       ...(pageCut.truncated ? { more: (passingPage ? MCP_ANSWER_NOTES.routeStandardsMorePassing : MCP_ANSWER_NOTES.routeStandardsMore)(from + size, Math.min(size, paged.length - from - size)) } : {}),
-      passing: names(pass),
+      passing: names(pass), ...(mainPart.length ? { mainPartOnlyRoutes: mainPart.map(data.failingStandardRow) } : {}),
       failing: names(fail), startsAfterSpanOpens: names(res.rows.filter(r => 'startsAfterSpanOpens' in r)), endsBeforeSpanCloses: names(res.rows.filter(r => 'endsBeforeSpanCloses' in r)),
       ...(res.notRunning.length ? { notRunningRoutes: res.notRunning } : {}),
       ...(res.someTripsOnly.length ? { someTripsOnlyRoutes: res.someTripsOnly } : {}),
