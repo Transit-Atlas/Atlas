@@ -215,7 +215,8 @@ function lineLeaving(d: CardLinesDirection & { dirId: string | number; lineStops
 export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, period: PeriodKey, buses: LastBuses): { shown: string; noTimes?: true } {
   const moved = new Map<string, number>(), part = PERIOD_MINUTES[period];
   let noTimes = false;
-  const move = (from: number, to: number) => { if (clockTime(from) !== clockTime(to)) moved.set(clockTime(from), Math.max(to, moved.get(clockTime(from)) ?? to)); };
+  // A first bus that leaves before the part of the day starts: the line runs from its start, which no list says.
+  const move = (from: number, time: number) => { const to = Math.max(time, part.start); if (clockTime(from) !== clockTime(to)) moved.set(clockTime(from), Math.max(to, moved.get(clockTime(from)) ?? to)); };
   for (const d of cardDirectionsFor(r, period)) {
     const { shared, day: read } = lineDay(d, r.rows), day = boardedDay(d.dirId, read, buses), whole = shared || d.lines.length === 1;
     if (read && day) for (const [was, now] of [[read.last, day.last], [read.first, day.first]]) if (was > 0 && now > 0 && Number.isFinite(was) && Number.isFinite(now)) move(was, now);
@@ -223,17 +224,18 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
       const l = lineLeaving(d, i, read, day, whole, period, buses);
       if (l?.noTimes) { noTimes = true; return; }
       const was = timesIn(line.value, part.start), now = l ? timesIn(l.value, 0) : [];
-      if (l) was.slice(was.length - now.length).forEach((t, k) => move(t, now[k]));
+      if (l) was.forEach((t, k) => move(t, now[k - (was.length - now.length)] ?? part.start));
     });
   }
   if (noTimes) return { shown: withoutTimes(shown), noTimes: true };
   const to = (t: string) => (moved.has(t) ? clockTime(moved.get(t)!) : t);
   // "until 12:32 AM, then every 30 min", "At 6:57 AM, then every 15 min from 7:27 AM", and two directions' ends, "until 10:04–10:17 PM".
-  return { shown: shown.replace(/(?:(\d{1,2}(?::\d{2})?)( [AP]M)?–)?(\d{1,2}(?::\d{2})?)( [AP]M)/g, (all, first: string | undefined, half: string | undefined, last: string, end: string) => {
+  const said = shown.replace(/(?:(\d{1,2}(?::\d{2})?)( [AP]M)?–)?(\d{1,2}(?::\d{2})?)( [AP]M)/g, (all, first: string | undefined, half: string | undefined, last: string, end: string) => {
     if (first == null) return to(all);
     const [a, b] = [timesIn(to(`${first}${half ?? end}`), part.start)[0], timesIn(to(`${last}${end}`), part.start)[0]];
     return Math.round(a) === Math.round(b) ? clockTime(a) : timeRange(Math.min(a, b), Math.max(a, b));
-  }) };
+  });
+  return { shown: [...moved.values()].includes(part.start) ? said.replace(new RegExp(` from ${clockTime(part.start)}(?![:\\d])`), '') : said };
 }
 
 /**
@@ -280,7 +282,10 @@ export function scheduleOf(dirs: ReadonlyArray<CardLinesDirection & { dirId: str
       if (left) { own.moved = true; own.values.set(i, left.value); own.stops.push(...left.stops); }
       const line = left ? { ...given, value: left.value } : given;
       if (left?.noTimes) return { where: whereOf(d, line), alone: d.lines.length === 1 ? '' : shared ? `${line.label}: ` : null, text: `${left.value[0].toUpperCase()}${left.value.slice(1)}` };
-      const l = arrival && whole && line.value.endsWith(arrival) ? { ...line, value: `${line.value.slice(0, -arrival.length)}until ${clockTime(day!.last)}` } : line;
+      const ended = arrival && whole && line.value.endsWith(arrival) ? { ...line, value: `${line.value.slice(0, -arrival.length)}until ${clockTime(day!.last)}` } : line;
+      // A slower end whose only buses can't be boarded there isn't said (Barrie 8A, Saturday evening: "every 35 min until 8:42 PM, then every 60", when 8:42 is the last).
+      const slower = arrival && whole ? / until (\d{1,2}(?::\d{2})? [AP]M), then every (?:\d+–)?(\d+) min$/.exec(ended.value) : null, wait = Number(slower?.[2]);
+      const l = slower && day!.last - timesIn(slower[1], part.start)[0] < wait - nearMissGrace(wait) ? { ...ended, value: `${ended.value.slice(0, slower.index)} until ${clockTime(day!.last)}` } : ended;
       if (l !== line) own.values.set(i, l.value);
       const bus = firstBusNamed(l.value);
       // The line's own times win: a first or last trip that contradicts one (Cincinnati Metro 43 Saturday Late, "until 12:09 AM"

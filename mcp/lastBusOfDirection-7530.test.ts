@@ -139,6 +139,9 @@ describe('the last bus people can board, and the later ones from other stops', (
     const say = (value: string, end: number) => scheduleOf([{ dirId, direction: 'Southbound', lines: [{ label: 'X', value }] }] as never, rows.cta6, 'late', { boarded: () => ({ last: end, stop }), leaving: () => null, leavingLine: () => null, later: () => null, say: () => '' }).text;
     expect(say('every 30 min until 1:30 AM', last - 12)).toContain('to 1:18 AM');
     expect(say('every 30 min until 1:30 AM', last)).toContain('to 1:30 AM');
+    // A slower end after its last bus has no buses, so it isn't said (Barrie 8A, Saturday evening); one with buses is.
+    expect(say('every 30 min until 1:17 AM, then every 60 min', last - 12)).toMatch(/every 30 min from 11 PM (?:to|until) 1:18 AM$/i);
+    expect(say('every 30 min until 12:17 AM, then every 60 min', last - 12)).toContain('then every 60 min to 1:18 AM');
     // Another time in the card's words is its own and stays.
     expect(say('every 30 min until 1:25 AM', last - 12)).toContain('1:25 AM');
   });
@@ -206,6 +209,13 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(list('Every 16 min from 11 PM until 1:12–1:30 AM')).toBe('Every 16 min from 11 PM until 1:12–1:18 AM');
       expect(list('every 16 min until 1:30 AM, then every 30 min')).toBe('every 16 min until 1:18 AM, then every 30 min');
       expect(list('3 trips from 11 PM–2 AM')).toBe('3 trips from 11 PM–2 AM');
+    });
+    it('moves a list\'s start, and leaves it out where that bus leaves before the part of the day (Huntsville 5: 6:55 AM is an arrival)', () => {
+      const early = (ride: number) => ({ boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => ({ trips: [{ there: 372, leaves: 372 - ride, from: 'A' }] }), leavingLine: () => null, later: () => null, say: () => '' });
+      const list = (shown: string, ride: number) => listWordsLeaving(shown, { rows: rows.cta21Sunday }, 'amPeak', early(ride)).shown;
+      expect(list('every 20 min from 6:12 AM', 20)).toBe('every 20 min');
+      expect(list('every 20 min from 6:12 AM', 7)).toBe('every 20 min from 6:05 AM');
+      expect(list('At 6:12 AM, then every 20 min from 6:50 AM', 7)).toBe('At 6:05 AM, then every 20 min from 6:50 AM');
     });
   });
 });

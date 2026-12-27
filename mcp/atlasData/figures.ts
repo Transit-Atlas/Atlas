@@ -372,7 +372,7 @@ export function scheduleWithEveryEnd(schedule: string | null, period: PeriodKey)
  * Saturday Late: until 1:43 AM, while the other way runs to 1:51 AM), so the row's schedule gives every end.
  */
 export function listFigure(r: RouteRows, period: PeriodKey, buses?: LastBuses): PeriodFigure {
-  const read = periodFigure(r, period), words = buses && /^every /.test(read.shown) ? listWordsLeaving(read.shown, r, period, buses) : null;
+  const read = periodFigure(r, period), words = buses && /^(?:every|At) /.test(read.shown) ? listWordsLeaving(read.shown, r, period, buses) : null;
   const f = words && words.shown !== read.shown ? { ...read, shown: words.shown } : read;
   if (words?.noTimes) return { ...f, schedule: `${f.shown[0].toUpperCase()}${f.shown.slice(1)}` };
   // A list row has no room for the buses that leave later from other stops; the route's own answer names them.
