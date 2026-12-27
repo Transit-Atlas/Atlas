@@ -125,10 +125,11 @@ describe('the hours that trip words name (CIV-7449)', () => {
 
 describe('a count that leaves out a departure (CIV-7449)', () => {
   const saved = (day: 'Weekday' | 'Sunday', period: 'late' | 'midday') => ({ r: { s: ['', '', '', stopRoutePeriodBit(day, period).toString(36)] } });
-  it('is one in that period, or after midnight on either morning', () => {
+  it('is one on that day, in that period', () => {
     expect(countLeavesOneOut(saved('Weekday', 'midday'), ['r'], ['s'], 'Weekday', 'midday')).toBe(true);
     expect(countLeavesOneOut(saved('Weekday', 'midday'), ['r'], ['s'], 'Sunday', 'midday')).toBe(false);
-    expect(countLeavesOneOut(saved('Sunday', 'late'), ['r'], ['s'], 'Saturday', 'late')).toBe(true);
+    expect(countLeavesOneOut(saved('Sunday', 'late'), ['r'], ['s'], 'Sunday', 'late')).toBe(true);
+    expect(countLeavesOneOut(saved('Sunday', 'late'), ['r'], ['s'], 'Saturday', 'late')).toBe(false);
     expect(countLeavesOneOut({ r: { s: ['', '', ''] } }, ['r'], ['s'], 'Weekday', 'midday')).toBe(false);
   });
 });

@@ -53,7 +53,8 @@ export function leavingHoursIn(text: string | null | undefined, period: PeriodKe
 /**
  * Route id -> stop id -> the day's text for each of DAY_TYPES. A station's own entry counts each bus once, whichever of its bays it calls at.
  * A fourth text (LEFT_OUT), only where there is any: the days and periods, as stopRoutePeriodBits in base 36, in which the timetable has a departure
- * here the hours leave out. That is a trip's second call (secondCalls.ts), or a stop time the agency left blank.
+ * here the hours leave out: a trip's second call (secondCalls.ts), or a stop time the agency left blank. After midnight, also those where a day's hours
+ * are neither of its two mornings' buses.
  */
 export type LeavingHoursByStop = Record<string, Record<string, string[]>>;
 /** Each agency's (its stop-edges file), with each stop's station. `hours`: missing while the file isn't read, and in a file built before them. */
@@ -113,12 +114,12 @@ export function oneCountHoldsAll(
 /** Where a stop's texts keep the periods its hours leave a departure out in, after its days'. */
 export const LEFT_OUT = DAY_TYPES.length;
 
-/** Whether the hours leave out a departure the timetable has for one of these routes at these stops in the period, so their count is too low to give. After midnight either morning's counts. */
+/** Whether the hours leave out a departure the timetable has for one of these routes at these stops in the period, so their count is too low to give. The pipeline has read both mornings after midnight. */
 export function countLeavesOneOut(saved: LeavingHoursByStop | null | undefined, routeIds: Iterable<string>, stopIds: Iterable<string>, day: DayType, period: PeriodKey): boolean {
-  const ids = [...stopIds], days = periodCrossesMidnight(period) ? [NIGHT_BEFORE[day], day, NIGHT_AFTER[day]] : [day];
+  const ids = [...stopIds];
   return [...routeIds].some(routeId => ids.some(id => {
     const bits = saved?.[routeId]?.[id]?.[LEFT_OUT];
-    return bits !== undefined && days.some(d => noTripsInPeriod([parseInt(bits, 36)], d, period) === false);
+    return bits !== undefined && noTripsInPeriod([parseInt(bits, 36)], day, period) === false;
   }));
 }
 

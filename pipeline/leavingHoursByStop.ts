@@ -6,6 +6,7 @@ import { DAY_BIT, VISIT_FIELDS } from '../shared/timetable.js';
 import { DAY_TYPES, type DayType } from '../shared/dayTypes.js';
 import { LEFT_OUT, leavingHoursText, serviceHourOf, type LeavingHoursByStop } from '../shared/leavingHours.js';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, TIME_PERIODS, periodKeyForHour, type PeriodKey } from '../shared/rules/periods.js';
+import { NIGHT_AFTER, NIGHT_BEFORE } from '../shared/rules/days.js';
 import { stopRoutePeriodBit } from '../shared/stopRoutePeriods.js';
 import { secondCallTest } from './secondCalls.js';
 import { hoursOfTwoMornings, keptAtStop, nightsJoined, timesAtStop, type DayTrip, type PlacedTrip, type ServiceDay, type TripList } from './serviceNight.js';
@@ -119,6 +120,36 @@ function daysByDirection(runs: readonly Run[], calls: CallsByStop, feedDays: Rea
   return { days: [...directions.values()].map(trips => nightsJoined({ trips, feedDays, incomplete })), runOf: [...runs] };
 }
 
+/** A departure left out after midnight is missing from the days on both sides of that night too. */
+const onEitherMorning = (bits: number): number => DAY_TYPES.reduce((all, day) => AFTER_MIDNIGHT.reduce((sum, period) =>
+  [NIGHT_BEFORE[day], NIGHT_AFTER[day]].some(near => (bits & stopRoutePeriodBit(near, period)) !== 0) ? sum | stopRoutePeriodBit(day, period) : sum, all), bits);
+
+/** The lists a day's two mornings are written on: the night before's, its own, and the night after's. */
+const NIGHTS_BEFORE: Record<DayType, readonly TripList[]> = { Weekday: ['Weekday'], Saturday: ['Friday', 'Weekday'], Sunday: ['Saturday'] };
+const NIGHTS_AFTER: Record<DayType, readonly TripList[]> = { Weekday: ['Weekday'], Saturday: ['Sunday'], Sunday: ['Monday', 'Weekday'] };
+const AFTER_MIDNIGHT = TIME_PERIODS.filter(p => p.endHour * 60 > MINUTES_PER_DAY).map(p => p.key as PeriodKey);
+
+/**
+ * The periods after midnight in which a day's hours at a stop are neither of its two mornings' buses: a Saturday's can hold its own 5 AM buses beside
+ * its night's 2 AM ones (MiWay 48 at 0057: 3, with 2 on Sunday morning). No card gives a number for those (Strategy, 2026-12-27).
+ * `counted`: minutes on the day's clock. Trips alike in direction, stops and minute are one bus, as in the count.
+ */
+function neitherMorning(day: DayType, counted: readonly number[], byRun: ReadonlyMap<Run, readonly number[]>): PeriodKey[] {
+  const hoursIn = (minutes: readonly number[], period: PeriodKey) => minutes.map(serviceHourOf).filter(hour => periodKeyForHour(hour) === period).sort().join();
+  const busesOn = (lists: readonly TripList[], keep: (minute: number) => boolean, shift: number) => [...byRun].flatMap(([run, minutes]) => {
+    if (!lists.some(list => run.set.lists[run.trip] & LIST_BIT[list])) return [];
+    const { timetable } = run.set, [, , , visits] = timetable.trips[run.trip];
+    const path = `${timetable.tripDirections?.[run.trip] ?? 0}|${visits.filter((_, i) => i % VISIT_FIELDS === 0).join()}`;
+    return minutes.filter(keep).map(minute => [`${path}|${minute + shift}`, minute + shift] as const);
+  });
+  const morning = (before: TripList, after: TripList) => [...new Map([
+    ...busesOn([before], minute => minute >= MINUTES_PER_DAY, 0), ...busesOn([after], minute => minute < PERIOD_MINUTES.amPeak.start, MINUTES_PER_DAY),
+    ...busesOn([day], minute => minute >= PERIOD_MINUTES.amPeak.start && minute < MINUTES_PER_DAY, 0),
+  ]).values()];
+  const mornings = [...NIGHTS_BEFORE[day].map(before => morning(before, day)), ...NIGHTS_AFTER[day].map(after => morning(day, after))];
+  return AFTER_MIDNIGHT.filter(period => { const own = hoursIn(counted, period); return own !== '' && !mornings.some(buses => hoursIn(buses, period) === own); });
+}
+
 /**
  * `leavingBits` covers every weekday, and never misses a bus. A period it has no bus in is a zero whatever the timetable lists; a period it
  * has one in and the timetable's one weekday doesn't (a Friday-only trip) is not known.
@@ -126,7 +157,7 @@ function daysByDirection(runs: readonly Run[], calls: CallsByStop, feedDays: Rea
  * stop with none beside one that has some is a stop the route doesn't call at. `childToParent`: each stop's station. `coords`: where each
  * stop and station is, for the second-call rule.
  * `untimedBits`: the periods a bus may leave a stop in at a time the feed leaves blank. Those, and a trip's later calls the second-call rule doesn't
- * count, are kept beside the hours (LEFT_OUT), so a card knows the count is short of the timetable.
+ * count, are kept beside the hours (LEFT_OUT), so a card knows the count is short of the timetable. So are those neitherMorning gives.
  * A bus before 6 AM counts on the day whose night it belongs to (CIV-7522): SEPTA 108 leaves the airport at 3:24 AM on Monday's list, in Sunday's night.
  * Where the night before doesn't show it at the stop, it counts on its own day (keptAtStop), so no bus is lost; an hour that then holds two
  * mornings' buses is not known.
@@ -151,6 +182,7 @@ export function leavingHoursByStop({ published, nights, feedDays, incomplete, st
       const leaves = (list: TripList, minute: number) => { const period = periodOf(minute); return period !== null && (bits & stopRoutePeriodBit(DAY_OF[list], period)) !== 0; };
       const minutesOf = (p: PlacedTrip) => (byRun.get(runOf[Number(p.id)]) ?? []).filter(minute => leaves(p.from, minute));
       const endOf = (p: PlacedTrip) => endOfRun(runOf[Number(p.id)], stopNames);
+      let mixed = 0;
       (out[routeId] ??= {})[stopId] = DAY_TYPES.map(day => {
         const own = [...byRun].flatMap(([run, minutes]) => (run.set.lists[run.trip] & DAY_BIT[day] ? minutes : []));
         const answered = new Set(own.map(periodOf));
@@ -168,9 +200,10 @@ export function leavingHoursByStop({ published, nights, feedDays, incomplete, st
           leaving.push(...buses);
           unknown.push(...hoursOfTwoMornings(day, buses).map(serviceHourOf));
         }
+        for (const period of neitherMorning(day, leaving, byRun)) mixed |= stopRoutePeriodBit(day, period);
         return leavingHoursText(leaving, unknown);
       });
-      const missed = (leftOut.get(stopId) ?? 0) | (untimedBits.get(stopId)?.get(routeId) ?? 0);
+      const missed = onEitherMorning((leftOut.get(stopId) ?? 0) | (untimedBits.get(stopId)?.get(routeId) ?? 0)) | mixed;
       if (missed) out[routeId][stopId][LEFT_OUT] = missed.toString(36);
     }
   }

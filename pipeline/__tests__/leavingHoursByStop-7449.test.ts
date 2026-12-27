@@ -137,6 +137,27 @@ describe('leavingHoursByStop (CIV-7449)', () => {
     expect(overnight(2, [...saturday, ...evening(0), ...sunday(0)])).toEqual({}); // Sunday's early buses are Saturday's night
     expect(overnight(0, [1200, 1500, 1580, 1640, 300, 339].map(s => [s, 1, 0]))).not.toBeNull();
   });
+  it('says a second call after midnight on the days either side of that night too', () => {
+    const own: Timetable = { ...timetable({ childStops: undefined }), places: ['a', 'st', 'b', 'end'], trips: [[0, -1, 4, [0, 280, 280, 1, 290, 290, 2, 292, 292, 1, 295, 295, 3, 310, 310]]], tripDirections: [0] };
+    const night = stopRoutePeriodBit('Sunday', 'overnight');
+    const st = byStop({ published: listed(own), nights: listed({ ...own, trips: [] }), feedDays: new Set<TripList>(['Weekday', 'Saturday', 'Sunday', 'Monday', 'Friday']), stopNames }, new Map([['st', new Map([['r', night]])]]), new Map(), coords).r.st;
+    expect(parseInt(st[LEFT_OUT], 36) & night).toBe(night);
+    expect(parseInt(st[LEFT_OUT], 36) & stopRoutePeriodBit('Saturday', 'overnight')).not.toBe(0);
+  });
+  // MiWay 48 at 0057 on Saturday: 3, its night's 2:03 beside two of its own 5 AM buses, when Sunday morning has 2.
+  it('says where a day\'s hours after midnight are neither of its mornings\' buses, on that day only', () => {
+    const marks = (runs: Array<[start: number, mask: number, direction: number]>) => {
+      const own: Timetable = { ...timetable({ childStops: undefined }), trips: runs.map(([s, mask]) => [0, -1, mask, [0, s, s, 1, s + 1, s + 1, 2, s + 20, s + 20]]), tripDirections: runs.map(r => r[2]) };
+      const all = DAY_TYPES.reduce((b, d) => b | stopRoutePeriodBit(d, 'overnight') | stopRoutePeriodBit(d, 'late') | stopRoutePeriodBit(d, 'evening'), 0);
+      return byStop({ published: listed(own), nights: listed({ ...own, trips: [] }), feedDays: new Set<TripList>(['Weekday', 'Saturday', 'Sunday', 'Monday', 'Friday']), stopNames },
+        new Map([['st', new Map([['r', all]])]]), new Map(), coords).r.st;
+    };
+    const mixed = marks([[1200, 2, 0], [1500, 2, 0], [1562, 2, 0], [310, 2, 1], [339, 2, 1]]);
+    expect(leavingHoursIn(mixed[1], 'overnight')).toEqual({ 26: 1, 29: 2 });
+    expect(mixed[LEFT_OUT]).toBe(stopRoutePeriodBit('Saturday', 'overnight').toString(36));
+    expect(marks([[1200, 2, 0], [1500, 2, 0], [1562, 2, 0]])[LEFT_OUT]).toBeUndefined();
+    expect(marks([[1200, 1, 0], [1500, 1, 0], [1562, 1, 0], [310, 1, 1], [339, 1, 1]])[LEFT_OUT]).toBeUndefined();
+  });
   it('counts trips alike in every stop and time once, and two directions at one minute as two buses', () => {
     const way = (direction: number) => (direction ? [2, 420, 420, 1, 430, 430, 0, 440, 440] : [0, 420, 420, 1, 430, 430, 2, 440, 440]);
     const at = (directions: number[]) => leavingHoursByStop({ ...timetable({ childStops: undefined }), trips: directions.map(d => [0, -1, 1, way(d)]), tripDirections: directions }, bits({ x: undefined, y: undefined }), new Map(), coords).r;
