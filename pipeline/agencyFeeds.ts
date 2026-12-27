@@ -43,6 +43,7 @@ import type { StackedTimetables } from './stackedTimetables.js';
 import { MAP_WEEK } from './serviceDays.js';
 import { stampDirectionReadings } from './directionReadingStamp.js';
 import { keepSharedStopWords } from './splitPathWords.js';
+import { stampTimetableFile } from '../shared/listsKeptAsMain.js';
 import type { FullRouteShapeRow } from './fullRouteShapes.js';
 
 /** CIV-4858: the preprocess options come from GtfsTransformOptions (preprocess/run.ts), typed and documented there once. */
@@ -447,6 +448,9 @@ export async function processAgencyFeeds(
   const stopEdges = extractStopEdges(features as Array<{ geometry?: { type?: string } | null; properties?: Record<string, unknown> | null }>);
   // CIV-6221: which stops' times Atlas worked out, for the stop card to say so.
   if (Object.keys(estimatedStops).length) stopEdges.estimated = estimatedStops;
+  // CIV-7592: before anything is worded from the rows.
+  const builtFeed = builtFeedOf(primaryBuf, supplementalFeeds.map(f => f.buf));
+  stampTimetableFile(features as never, agency.slug, builtFeed.feed);
   // CIV-6520: before the headline is stamped, so it reads the lines this keeps.
   const keptShared = keepSharedStopWords(features as never, agency.slug, { directionLabels: agency.directionLabels, directionHeadsigns: agency.directionHeadsigns });
   if (keptShared.length) onProgress?.(`Shared stop's words kept (CIV-6520): ${keptShared.map(k => `${k.route} ${k.day} ${k.period} d${k.direction}${k.line === 'stretch' ? ' (Shared stretch line only)' : ''}`).join(', ')}`);
@@ -465,7 +469,7 @@ export async function processAgencyFeeds(
   // CIV-5206: every stored file goes through storedJson, so minute values keep 2 decimals and no float noise.
   return {
     ...primary,
-    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(process.env, gitHead, builtFeedOf(primaryBuf, supplementalFeeds.map(f => f.buf))), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.size ? { anchorWeekRoutes: [...anchorWeekRoutes].sort() } : {}), ...(primaryCollection.ordinaryService ? { ordinaryService } : {}), ...(stoppedRoutes.length ? { stoppedRoutes } : {}), ...(stacked.length ? { stackedTimetables: stacked } : {}), ...(primary.unusualWeek ? { unusualWeek: primary.unusualWeek } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}), ...(letterBranches.length ? { letterBranches } : {}) }),
+    geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(process.env, gitHead, builtFeed), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.size ? { anchorWeekRoutes: [...anchorWeekRoutes].sort() } : {}), ...(primaryCollection.ordinaryService ? { ordinaryService } : {}), ...(stoppedRoutes.length ? { stoppedRoutes } : {}), ...(stacked.length ? { stackedTimetables: stacked } : {}), ...(primary.unusualWeek ? { unusualWeek: primary.unusualWeek } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}), ...(letterBranches.length ? { letterBranches } : {}) }),
     corridorsGeojson: storedJson({ type: 'FeatureCollection', features: corridorFeatures }),
     stopsJson: storedJson(stopsIndex),
     tripsJson: storedJson(tripsIndex),
