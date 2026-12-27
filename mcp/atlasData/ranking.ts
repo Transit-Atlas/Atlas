@@ -113,29 +113,29 @@ export function lineRunsRoute(line: string, route: string): boolean {
   return want !== '' && (got === want || got.startsWith(`${want} `));
 }
 
-/** A name as it's compared: no accents or capitals, and a hyphen, slash or period is only a space ("St. Clair", "Cote-des-Neiges"). */
-const nameTokens = (text: string) => withoutAccents(text).toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean);
+/** A name as it's compared: no accents or capitals, a hyphen, slash or period is only a space ("Cote-des-Neiges"), and Saint is St ("St. Clair"). */
+const nameTokens = (text: string) => withoutAccents(text).toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).map(w => (w === 'saint' ? 'st' : w === 'sainte' ? 'ste' : w));
+const LINE_WORD = /\s+line$/i;
 
 /**
  * CIV-7392: the names to look for when a route is asked by name, the fullest first: "the KC Streetcar" is KC Streetcar before it is KC, and "the
- * Dufferin bus" is Dufferin. Null for a number or a short code ("29", "E"), which only a route's short name answers.
+ * Dufferin bus" is Dufferin. Null for a number, a short code ("29", "E") or no name at all ("the bus"), which only a route's short name answers.
  */
 function routeNamesAsked(route: string): string[] | null {
-  const full = route.trim().replace(/^the(\s+|$)/i, ''), short = full.replace(/(^|\s+)(bus|streetcar|tram|train|ferry|route|subway|subway line)$/i, '').trim();
-  if (/\d/.test(full) || full.length < 3 || !short) return null;
+  const full = route.trim().replace(/^the(\s+|$)/i, ''), short = full.replace(/\s+(bus|streetcar|tram|train|ferry|route|subway|subway line)$/i, '').trim();
+  if (/\d/.test(full) || full.length < 3 || /^(bus|route|train|subway|line)$/i.test(full)) return null;
   // Cut to one or two letters ("KC", "E"), a name is only looked for whole.
-  return [...new Set([full, ...[short, short.replace(/\s+line$/i, '')].filter(x => x.length > 2)])];
+  return [...new Set([full, ...[short, short.replace(LINE_WORD, '')].filter(x => x.length > 2)])];
 }
 
 /** A route's name on its own, to tell the name asked from a longer one that holds it: without its number, "the" or the word line ("Hudson Line" is Metro-North's Hudson). */
-const bareName = (text: string) => nameTokens(text.replace(/^\S*\d\S*\s+/, '').replace(/^the\s+/i, '').replace(/\s+line$/i, '')).join(' ');
+const bareName = (text: string) => nameTokens(text.replace(/^\S*\d\S*\s+/, '').replace(/^the\s+/i, '').replace(LINE_WORD, '')).join(' ');
 const isRouteNamed = (line: string, name: string) => bareName(rawOf(line)) === bareName(name);
-/** Whether a route's name holds the one asked: `whole`, its words as asked, however they're spaced ("Health Line" for HealthLine); `near`, all but the word line ("the Yonge line" is the 97 Yonge or the Yonge-University Line). */
-function holdsName(line: string, name: string): 'whole' | 'near' | null {
-  const have = nameTokens(rawOf(line)), want = nameTokens(name), joined = want.join('');
-  if (!joined) return null;
-  for (let i = 0; i < have.length; i++) for (let j = i, run = ''; j < have.length && run.length < joined.length; j++) if ((run += have[j]) === joined) return 'whole';
-  return isRouteNamed(line, name) || (/\s+line$/i.test(name) && want.every(w => have.includes(w))) ? 'near' : null;
+/** Whether a route's name (a route-name line, or plain text) holds the one asked as whole words, however they're spaced ("Health Line" for HealthLine). A line's letter can come first or last ("the E line", Green Line E). */
+export function holdsName(line: string, name: string): boolean {
+  const have = nameTokens(rawOf(line)), want = nameTokens(name);
+  const inside = (joined: string) => !!joined && have.some((_, i) => { let run = ''; for (let k = i; k < have.length && run.length < joined.length; k++) run += have[k]; return run === joined; });
+  return inside(want.join('')) || (LINE_WORD.test(name) && inside(`line${want.slice(0, -1).join('')}`));
 }
 
 type RunningRoute = { agency: string; region: string | null; route?: string; routes?: string[]; routesMore?: string };
@@ -143,21 +143,21 @@ type RunningRoute = { agency: string; region: string | null; route?: string; rou
  * CIV-5764: every agency this server has schedules for that runs a weekday route with exactly this short name, biggest
  * network first, each with the route as the map names it; for a route number asked with no agency (CIV-5695: ask which).
  * CIV-7392: asked by name, the agencies whose routes hold the name too (TTC 29 Dufferin), with up to six of those routes; the ones with a route of just that
- * name come first, so ten big networks' King George or King Street never hide a small one's King. `name` is what the matches hold, null for a number; `asked`, the names to look for among routes on a break.
+ * name come first, so ten big networks' King George or King Street never hide a small one's King. `name` is what the matches hold, null for a number; `asked`, the names to look for among routes on a break; `near`, some are called only the name without the word line (MARTA's Red for "Red line").
  */
-export async function agenciesRunningRoute(route: string): Promise<{ running: RunningRoute[]; name: string | null; asked: string[] }> {
+export async function agenciesRunningRoute(route: string): Promise<{ running: RunningRoute[]; name: string | null; asked: string[]; near?: boolean }> {
   const names = routeNamesAsked(route);
   if (!names) return { running: (await runningRoute(route, null)).running, name: null, asked: [] };
-  for (const name of names) {
-    const { running, near } = await runningRoute(route, name);
-    // "The Yonge line" also finds the 97 Yonge, so the name they all hold is Yonge.
-    if (running.length) return { running, name: near ? name.replace(/\s+line$/i, '') : name, asked: [name] };
+  for (const [i, name] of names.entries()) {
+    const { running, near, whole } = await runningRoute(route, name);
+    // No route is called "Yonge line", only Yonge: then every route that holds Yonge is meant, not just the ones that are that and nothing more.
+    if (running.length && (whole || i === names.length - 1)) return { running, name, asked: [name], near };
   }
   return { running: [], name: names[names.length - 1], asked: names };
 }
-async function runningRoute(route: string, named: string | null): Promise<{ running: RunningRoute[]; near: boolean }> {
-  const exact = new Set<string>(); let near = false;
-  const inOrder = (all: RunningRoute[]) => ({ running: [...all.filter(x => exact.has(x.agency)), ...all.filter(x => !exact.has(x.agency))], near });
+async function runningRoute(route: string, named: string | null): Promise<{ running: RunningRoute[]; near: boolean; whole: boolean }> {
+  const exact = new Set<string>(); let near = false, whole = false;
+  const inOrder = (all: RunningRoute[]) => ({ running: [...all.filter(x => exact.has(x.agency)), ...all.filter(x => !exact.has(x.agency))], near, whole });
   const have = new Set((await availableAgencies()).map(a => a.slug));
   const pick = (a: { name: string; region: string | null }, lines: readonly string[]) => {
     if (!named) {
@@ -165,7 +165,7 @@ async function runningRoute(route: string, named: string | null): Promise<{ runn
       return line ? [{ agency: a.name, region: a.region, route: lineLabel(line) }] : [];
     }
     // Every match, never only the first that begins with the words: "King Shuttle" would hide 504 King.
-    const { routes, routesMore } = routesNamed(lines, l => { const held = holdsName(l, named); if (held === 'near') near = true; return held != null; });
+    const { routes, routesMore } = routesNamed(lines, l => { if (holdsName(l, named)) return (whole = true); return isRouteNamed(l, named) && (near = true); });
     if (!routes.length) return [];
     if (lines.some(l => l && isRouteNamed(l, named))) exact.add(a.name);
     return [{ agency: a.name, region: a.region, ...(routes.length === 1 ? { route: routes[0] } : { routes }), ...(routesMore ? { routesMore } : {}) }];

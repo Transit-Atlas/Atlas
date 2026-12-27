@@ -115,8 +115,8 @@ export const MCP_ANSWER_NOTES = {
   // find_route
   findRoute: 'Call the other tools with the agency and route exactly as listed here. When more than one could be meant, ask which.',
   // CIV-5764: a route asked with no agency.
-  routeNumberAgencies: (route: string, n: number, byName = false, onBreak = false) => {
-    const named = byName ? `with "${route}" in its name` : `named "${route}"`;
+  routeNumberAgencies: (route: string, n: number, byName = false, onBreak = false, near = false) => {
+    const named = near ? `that goes by "${route}"` : byName ? `with "${route}" in its name` : `named "${route}"`;
     return n === 0 ? `No agency in Atlas runs a weekday route ${named}.${byName && !onBreak ? ' The timetable may use another name or only a number for it, so ask which agency or city is meant, and never say there\'s no such route.' : ''}` : n === 1 ? `One agency in Atlas runs a weekday route ${named}.` : `${n} agencies in Atlas run a weekday route ${named} (${byName ? 'the closest names first, then the biggest networks' : 'the biggest networks first'}).`;
   },
   routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. In the same reply, say what Atlas can\'t do whichever agency they mean: a late cutoff goes to ' + CUTOFF_LIMITS.lateAfterMin.max + ' minutes at most and in steps of ' + CUTOFF_LIMITS.lateAfterMin.step + ', so a longer or finer one can\'t be used (offer the nearest it takes, never round silently); and Atlas can\'t tell which vehicle is the person\'s own. Say only the one the question touches. If the conversation already named a city or agency, call find_route again with it.',

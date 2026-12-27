@@ -112,7 +112,7 @@ describe('find_route lists the agencies that run a route asked with no agency (C
     data.useStore({
       ...memoryStore({ catalog: agencies, meta: {}, files: Object.fromEntries(agencies.map(a => [a.slug, []])) }),
       rankAgencies: async () => agencies.map((a, i) => ({ slug: a.slug, name: a.name, region: a.region, country: null, partOf: null, railRoutes: 0, weekdayRoutes: 3 - i, kind: 'bus' as const })),
-      routeNameText: async () => ({ 'fixture-a': lines('HL HealthLine', '1 St. Clair', 'STCR KC Streetcar'), 'fixture-b': lines('121 UConn Health', '512 St Clair', '165 C\u00f4te-des-Neiges', '97 Yonge', '1 Yonge-University Line'), 'fixture-c': lines('20 KC Airport', 'E Line') }),
+      routeNameText: async () => ({ 'fixture-a': lines('HL HealthLine', '1 St. Clair', 'STCR KC Streetcar', 'Red Line', 'Bay Ferry', 'Metro A Line'), 'fixture-b': lines('121 UConn Health', '512 St Clair', '165 C\u00f4te-des-Neiges', '97 Yonge', '1 Yonge-University Line', 'Green Line A', 'A Telephone Line'), 'fixture-c': lines('20 KC Airport', 'E Line', 'RED', '8A RVH/Yonge') }),
       agenciesWithStopped: async () => new Set(['fixture-c']),
       stoppedRoutes: async (slug: string) => (slug === 'fixture-c' ? ["O'Leary - Lago Lindo", "O'Leary - Klarvatten"].map((longName, i) => ({ routeId: `x${i}`, shortName: `61${i}`, longName, routeType: 3, backOn: '2099-01-04' })) : []),
     } as never);
@@ -123,7 +123,13 @@ describe('find_route lists the agencies that run a route asked with no agency (C
     for (const asked of ['St Clair', 'St. Clair']) expect((await names(asked)).sort()).toEqual(['1 St. Clair', '512 St Clair']);
     expect(await names('Cote des Neiges')).toEqual(['165 C\u00f4te-des-Neiges']);
     expect(await names('KC Streetcar')).toEqual(['STCR KC Streetcar']);
-    expect(await names('the Yonge line')).toEqual(['97 Yonge', '1 Yonge-University Line']);
+    expect((await names('the Yonge line')).sort()).toEqual(['1 Yonge-University Line', '8A RVH/Yonge', '97 Yonge']);
+    expect(await names('the Red line')).toEqual(['Red Line', 'RED']);
+    expect((await ask('the Red line')).result).toContain('2 agencies in Atlas run a weekday route that goes by "Red line"');
+    expect(await names('A Line')).toEqual(['Metro A Line', 'Green Line A']);
+    expect(await names('the Ferry')).toEqual(['Bay Ferry']);
+    for (const asked of ['Saint Clair', 'St Clair']) expect(await names(asked)).toHaveLength(2);
+    expect((await ask('OLeary')).notRunningNow).toHaveLength(2);
     expect((await ask('the Yonge line')).result).toContain('with "Yonge" in its name');
     expect(await names('the E line')).toEqual(['E Line']);
     for (const asked of ['the bus', 'bus', '(']) expect(await names(asked)).toEqual([]);

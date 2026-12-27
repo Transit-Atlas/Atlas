@@ -10,6 +10,7 @@ import { MCP_ANSWER_NOTES } from '../answerNotes';
 import { agencyTodayIso } from '../nowClock';
 import { routeName } from '../routeName';
 import { availableAgencies } from './catalog';
+import { holdsName } from './ranking';
 import { findRoute, routeAskedByOwnName, routesHoldingWords, type RouteRows } from './routes';
 import { store } from './state';
 
@@ -59,7 +60,7 @@ export async function agenciesWithStoppedRoute(route: string, names: readonly st
   const slugs = q ? await store.agenciesWithStopped?.() : null;
   if (!slugs) return [];
   const rows = await Promise.all((await availableAgencies()).filter(a => slugs.has(a.slug)).map(async a => (await stoppedNow(a))
-    .filter((r, _, all) => [r.shortName, r.longName ?? ''].some(n => n.toLowerCase() === q) || names.some(n => routesHoldingWords(all, n).includes(r)))
+    .filter(r => [r.shortName, r.longName ?? ''].some(n => n.toLowerCase() === q) || names.some(n => holdsName(`${r.shortName} ${r.longName ?? ''}`, n)))
     .map(r => ({ agency: a.name, region: a.region ?? null, name: routeName(a, r.shortName || r.name, r.longName), status: stoppedRouteText(r.backOn) }))));
   return rows.flat();
 }
