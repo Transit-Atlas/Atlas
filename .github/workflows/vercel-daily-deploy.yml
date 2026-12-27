@@ -399,9 +399,9 @@ jobs:
     timeout-minutes: 10
     continue-on-error: true
     steps:
+      # CIV-7700: this run's own commit, with no ref. The script is told the site's commit and only asks each address, and GitHub
+      # can't tell that a ref from another job is always main's, so it warns that outside code could fill the shared cache.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          ref: ${{ needs.deploy.outputs.sha }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'

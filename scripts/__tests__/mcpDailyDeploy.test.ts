@@ -51,6 +51,9 @@ describe('the hosted MCP deploys with the site (CIV-3258)', () => {
     expect(job).toContain('if: ${{ !cancelled() &&');
     expect(job).toContain('run: npx tsx scripts/ops/deployed-commits.ts --sha "$SITE_SHA"');
     expect(job).toMatch(/^ {4}continue-on-error: true$/m);
+    // CIV-7700: no commit handed over from another job, which GitHub reads as outside code with the shared cache in reach.
+    expect(job).toContain('uses: actions/checkout@');
+    expect(job).not.toMatch(/^\s+ref:/m);
   });
 
   it('the failure reporter judges the beta hook by its own outcome, without failing the deploy', () => {
