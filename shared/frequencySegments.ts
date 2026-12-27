@@ -137,9 +137,10 @@ function stopHeadwayAt(p: ShapeProperties, period: TimePeriod, stopId: string): 
 }
 
 /**
- * CIV-7670, until CIV-7715: CTA's Pink Line is written as one trip out and back, so both platforms of a station sit at one place on it. On
+ * CIV-7670: CTA's Pink Line is written as one trip out and back, so both platforms of a station sit at one place on it. On
  * weekday evenings 12 toward the Loop and 10 toward 54th/Cermak drew the 10-minute filter's line as dashes. Here the slower one is read for both,
  * as the slower direction is for a route of two, and the line is drawn as it was.
+ * By name for good (CIV-7715): elsewhere two stops at one place are mostly a platform and its own station, where the slower one hides good service.
  */
 const SLOWER_PLATFORM_READ: ReadonlySet<string> = new Set(['cta::Pink']);
 
