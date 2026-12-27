@@ -66,8 +66,8 @@ export interface StopDataPublishContext {
   /** #2109 (CIV-3852): the departures that go to this row's destination, per stop and period (stopDeparturesToward.ts). */
   stopDeparturesToward: (stopIds: readonly string[], published: PeriodHw) => PeriodHw | null;
   readStop: (stopId: string) => ReturnType<typeof stopReading>;
-  /** CIV-3943: adds stop values at the stops only the row's absorbed patterns serve; takes the drawn stations. */
-  absorbedStopValues: (drawnStations: ReadonlySet<string>) => void;
+  /** CIV-3943: adds stop values at the stops only the row's absorbed patterns serve; takes the drawn stations, returns its buses leaving each. */
+  absorbedStopValues: (drawnStations: ReadonlySet<string>) => ReadonlyMap<string, ReadonlyArray<readonly number[]>>;
   /** Receives the drawn stops' every-gap grades (CIV-152) once built. */
   setPublishedStopTiers: (stopTiers: Record<string, string>) => void;
 }
@@ -93,6 +93,12 @@ export function loneInOwnTimes(lone: Record<string, number[]> | undefined, stopI
     if (held.length > 0) out[stopId] = held;
   }
   return Object.keys(out).length > 0 ? out : null;
+}
+
+/** CIV-7626: the buses in each part of the day, each from the list with the most in it; a part with none is left out. */
+function mostByPeriod(lists: ReadonlyArray<readonly number[]>): Partial<Record<PeriodKey, number>> {
+  const counts = lists.map(list => departuresByPeriod([...new Set(list)], PERIOD_KEYS));
+  return Object.fromEntries(PERIOD_KEYS.map(pk => [pk, Math.max(0, ...counts.map(c => c[pk] ?? 0))] as const).filter(([, n]) => n > 0));
 }
 
 export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoint[]; stopHeadways: Record<string, number> } | null {
@@ -185,7 +191,8 @@ export function publishStopData(ctx: StopDataPublishContext): { onShape: StopPoi
     feature.properties.stopPeriodHeadways = lonePublished.periodHw;
   }
   if (Object.keys(lonePublished.rangeLows).length > 0) feature.properties.stopPeriodRangeLows = lonePublished.rangeLows;
-  absorbedStopValues(new Set(onShape.map(p => childToParent.get(p.stopId) ?? p.stopId)));
+  const branchStops = absorbedStopValues(new Set(onShape.map(p => childToParent.get(p.stopId) ?? p.stopId)));
+  if (branchStops.size > 0) feature.properties.stopBranchDepartures = Object.fromEntries([...branchStops].map(([stopId, lists]) => [stopId, mostByPeriod(lists)]));
   // #2109 (CIV-3852): the stop card's sole destination row reads the departures that go to its destination.
   const towardStops = ctx.stopDeparturesToward(onShape.map(p => p.stopId), stopPeriodHeadways);
   if (towardStops) feature.properties.stopPeriodDeparturesToward = towardStops;
