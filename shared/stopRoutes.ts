@@ -98,13 +98,13 @@ function ownTripsAtStop(p: ShapeProperties, stopId: string, period: PeriodKey): 
 }
 
 /**
- * Whether too few buses for a number leave a stop on a row read on its own path (splitPathStop, CIV-6520), or on a tail row with more buses than leave
- * this stop (CIV-7670: Yuma's 5 at 509 has 1 of the row's 2 buses from 6 to 9 AM). The branch's own "Irregular" is about the others too.
+ * Whether too few buses for a number leave a stop on a row read on its own path (splitPathStop, CIV-6520), or the stop a tail row is measured at
+ * (CIV-7670: one bus leaves Yuma's 5 at 509 from 6 to 9 AM). Its own count says more there than the branch's "Irregular".
  */
 function fewOfRowsTrips(p: ShapeProperties, stopId: string, period: PeriodKey): boolean {
   const here = ownTripsAtStop(p, stopId, period) ?? 0;
   if (here >= MIN_CARD_ROW_DEPARTURES) return false;
-  return p.splitPathStop != null || (p.stretchRole === 'tail' && here > 0 && here < ownDeparturesInPeriod((p.departuresByHour as Record<string, number> | undefined) ?? {}, period));
+  return p.splitPathStop != null || (p.stretchRole === 'tail' && here > 0 && rowOwnStop(p) === stopId);
 }
 
 /**

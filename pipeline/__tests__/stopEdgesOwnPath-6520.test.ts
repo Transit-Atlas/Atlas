@@ -37,14 +37,14 @@ describe('a stop on a row read on its own path keeps its own times (CIV-6520)', 
 
 describe('a stop\'s right trip count never becomes "Irregular" (CIV-6520)', () => {
   // The Bus P76 to Addison Road at 3000851, weekday evening: one bus leaves, at 7:08 PM. Its branch has too few buses for a number.
-  const card = (splitPathStop: string | undefined, ownCount = 1, rowCount = ownCount) => {
+  const card = (splitPathStop: string | undefined, ownCount = 1, refStop = 'x') => {
     const properties = {
       routeId: 'P76', routeShortName: 'P76', agencySlug: 'pgc', day: 'Weekday', directionId: 0, headsign: 'ADDISON RD STATION', stretchRole: 'tail', stretchIndex: 0,
       stopOrder: ['s', 'x', 'end'], stopHeadways: { s: 50, x: 50, end: 50 }, stopPeriodHeadways: { s: { midday: 50, ...(ownCount > 2 ? { evening: 70 } : {}) } }, stopPeriodCoverageHeadways: { s: { evening: 50 } },
-      departuresByHour: { 19: rowCount }, ...(ownCount > 2 ? { headwayByPeriod: { evening: 70 } } : {}), stopOwnDepartures: { s: { evening: ownCount } }, stopOwnPeriodHeadways: { s: {} },
+      departuresByHour: { 19: ownCount }, ...(ownCount > 2 ? { headwayByPeriod: { evening: 70 } } : {}), stopOwnDepartures: { s: { evening: ownCount } }, stopOwnPeriodHeadways: { s: {} },
       stopPeriodEdges: { s: { evening: ownCount ? [1148, 1148, ownCount] : [0, 0, 0] } }, ...(splitPathStop ? { splitPathStop } : {}),
-      stretchMeta: { tails: [{ refStop: 'x', stops: ['s', 'x'], periods: {} }] },
-      pieceReadings: { pieces: [{ kind: 'branch', index: 0, stopCount: 2, refStop: 'x', periods: { evening: { t: 'limited' } }, stops: ['s', 'x'] }] },
+      stretchMeta: { tails: [{ refStop, stops: ['s', 'x'], periods: {} }] },
+      pieceReadings: { pieces: [{ kind: 'branch', index: 0, stopCount: 2, refStop, periods: { evening: { t: 'limited' } }, stops: ['s', 'x'] }] },
     };
     return buildStopRoutes({ siblingIdsByAgency: { pgc: new Set(['s']) }, routesByAgency: { pgc: new Set(['P76']) },
       layers: { pgc: { type: 'FeatureCollection', features: [{ type: 'Feature', geometry: null, properties }] } }, day: 'Weekday', period: 'evening', branchReadings: true } as never).flatMap(r => r.branches);
@@ -62,10 +62,10 @@ describe('a stop\'s right trip count never becomes "Irregular" (CIV-6520)', () =
     expect(card('32065', 4)[0].periodText).toBe(noNumberRowLabel({ nightView: false }));
   });
 
-  it("a tail row reads this stop's bus where more of its buses leave other stops (CIV-7670, Yuma 5 at 509)", () => {
-    const [row] = card(undefined, 1, 2);
+  it("a tail row keeps the trips at the stop it is measured at (CIV-7670, Yuma 5 at 509)", () => {
+    const [row] = card(undefined, 1, 's');
     expect([row.periodText, row.tripsText?.replace(/\u2060/g, '').replace(/\s/g, ' ')]).toEqual([undefined, '1 trip from 7–8 PM']);
-    expect(card(undefined, 4, 8)[0].periodText).toBe(noNumberRowLabel({ nightView: false }));
+    expect(card(undefined, 4, 's')[0].periodText).toBe(noNumberRowLabel({ nightView: false }));
   });
 
   it('a row with no second path reads its branch as before', () => {
