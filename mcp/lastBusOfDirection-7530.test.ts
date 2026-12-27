@@ -198,6 +198,22 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(await say(last + 8)).toContain('to 1:38 AM');
       expect(await say(last + 25)).not.toMatch(/to 1:\d\d AM/);
     });
+    it('for a list, knows an arrival also where people can board other trips at the stop (San Francisco Bay Ferry to Vallejo: 11:25 AM)', async () => {
+      // One trip ends at the stop at `last`; another goes on from it 40 minutes before; one ends there from a place the rows don't list.
+      const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', order[0], stop], routes: [['6', '6']], headsigns: ['X'], tripDirections: [dirId, dirId, dirId],
+        trips: [[0, 0, 1, [1, last - 12, last - 12, 2, last, last]], [0, 0, 1, [1, last - 52, last - 52, 2, last - 40, last - 40, 0, last - 30, last - 30]], [0, 0, 1, [0, last - 80, last - 80, 2, last - 70, last - 70]]] as Timetable['trips'] };
+      const { index, shards } = splitTimetable(t);
+      data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
+      const of = async (forList: boolean) => (await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', [String(rows.cta6[0].routeId), '6'], 'buses', forList))!.arrival!;
+      const arrival = await of(true);
+      expect(arrival(last, dirId)).toBe(last - 12);
+      expect(arrival(last)).toBe(last - 12);
+      expect(arrival(last - 40, dirId)).toBeNull();
+      expect(arrival(last - 70, dirId)).toBe('unknown');
+      expect(arrival(last - 5, dirId)).toBeNull();
+      // The route's own answer keeps its own reading.
+      expect((await of(false))(last, dirId)).toBeNull();
+    });
     it('keeps a time that is a departure at another of the direction\'s reading stops (CTA 151: 12:14 AM on Lake Shore, an arrival at Union Station)', async () => {
       const buses = await ending(12, 20, 0, false, { edgeStop: order[0] });
       expect(buses.leavingLine(dirId, [stop], [last - 12])).toBeNull();
@@ -216,6 +232,16 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(list('every 20 min from 6:12 AM', 20)).toBe('every 20 min');
       expect(list('every 20 min from 6:12 AM', 7)).toBe('every 20 min from 6:05 AM');
       expect(list('At 6:12 AM, then every 20 min from 6:50 AM', 7)).toBe('At 6:05 AM, then every 20 min from 6:50 AM');
+    });
+    it('a time no line names is still an arrival: given as when that bus leaves, or not at all (NJ Transit 551: 11:34 AM; Duluth 404: 7:25)', () => {
+      const none = { boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => null, leavingLine: () => null, later: () => null, say: () => '' };
+      const list = (shown: string, arrival: (time: number) => number | 'unknown' | null) => listWordsLeaving(shown, { rows: rows.cta21Sunday }, 'amPeak', { ...none, arrival });
+      const pace = 'every 31 min until 7:34 AM, then every 60 min';
+      expect(list(pace, () => null)).toEqual({ shown: pace });
+      expect(list(pace, t => (t === 454 ? 420 : null))).toEqual({ shown: 'every 31 min until 7 AM, then every 60 min' });
+      // It leaves before the part of the day, or nothing says where it starts.
+      expect(list('every 30 min from 6:25 AM', () => 350)).toEqual({ shown: 'every 30 min' });
+      expect(list('every 30 min from 7:25 AM', () => 'unknown')).toEqual({ shown: 'every 30 min', noTimes: true });
     });
     it('leaves out a list\'s start where a bus already runs that way before it (TheBus 52: 6:55 AM, with buses since 4:30; made up from CTA 21)', () => {
       const same = { boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leaving: () => null, leavingLine: () => null, later: () => null, say: () => '' };

@@ -30,7 +30,7 @@ function busesAfter<T extends { start: number }>(buses: readonly T[], after: num
   return { buses: [...same, ...following], allNight: end >= PERIOD_MINUTES.overnight.end };
 }
 
-export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick<data.RouteRows, 'rows'>, day: DayType, routeIds: Iterable<string>, vehicles: string): Promise<LastBuses | undefined> {
+export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick<data.RouteRows, 'rows'>, day: DayType, routeIds: Iterable<string>, vehicles: string, forList = false): Promise<LastBuses | undefined> {
   const store = data.currentStore(), ids = new Set(routeIds);
   const index = (await store.timetableIndex?.(a.slug)) ?? null;
   const trips = index && boardableTripsOf(index, ids, day);
@@ -58,7 +58,12 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   const leavingFrom = async (dirId: number, stop: string): Promise<Leaving | null> => {
     const visits = await visitsAt(stop);
     if (!visits || boardingsAt(index, visits, day, ids).some(c => c.direction === dirId)) return null;
-    const there = firstCallsAt(index, visits, day, ids).filter(c => c.direction === dirId && opens(c.trip) < c.pos);
+    return startsOf(dirId, stop, visits);
+  };
+  /** The trips of a direction that nobody can board at a stop, each with its start. */
+  const startsOf = async (dirId: number, stop: string, visits: readonly number[]): Promise<Leaving | null> => {
+    const open = new Set(boardingsAt(index, visits, day, ids).map(c => c.trip));
+    const there = firstCallsAt(index, visits, day, ids).filter(c => c.direction === dirId && !open.has(c.trip) && opens(c.trip) < c.pos);
     if (!there.length) return null;
     const from = new Map<number, { leaves: number; from: string; pos: number }>();
     // A trip's start is one of the first stops of the direction's rows, nearly always the very first. One that starts elsewhere (STM 777's garage trips) counts from the first of them it calls at.
@@ -88,6 +93,15 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   await Promise.all(readStops.filter(({ dirId, stop }) => !leaving.get(`${dirId}|${stop}`) && readStops.some(o => o.dirId === dirId && leaving.get(`${dirId}|${o.stop}`))).map(async ({ dirId, stop }) => {
     boards.set(`${dirId}|${stop}`, ((await callsAt(stop)) ?? []).filter(c => c.direction === dirId).map(c => c.at));
   }));
+  // CIV-7718: a list's words can be read at any of these stops, and don't say which; a time there can be an arrival also where people can board other trips
+  // (San Francisco Bay Ferry to Vallejo: 11:25 AM is the 10:25 getting in, though evening boats go on from there).
+  const listed = !forList ? [] : (await Promise.all(readStops.map(async ({ dirId, stop }) => {
+    const visits = await visitsAt(stop);
+    if (!visits) return [];
+    const open = boardingsAt(index, visits, day, ids), can = new Set(open.map(c => c.trip));
+    const gets = firstCallsAt(index, visits, day, ids).filter(c => c.direction === dirId && !can.has(c.trip) && opens(c.trip) < c.pos).map(c => c.arr);
+    return [{ dirId, open: open.map(c => c.at), gets, ends: await startsOf(dirId, stop, visits) }];
+  }))).flat();
   for (const { dirId, stop, last } of lastsOfDirections(r.rows)) {
     // Every trip that way ends at the stop, or only lets people off there: the last of them to leave its own first stop.
     const left = leaving.get(`${dirId}|${stop}`);
@@ -115,6 +129,14 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
       const found = all.map(at).find(l => l != null && times.every(t => leavingFor(l, t) != null));
       return found ?? (stops.length && stops.every(at) ? 'unknown' : null);
     },
+    arrival: (time, dirId) => {
+      const own = listed.filter(s => dirId == null || s.dirId === Number(dirId));
+      if (own.some(s => s.open.some(t => sameMinute(t, time)))) return null;
+      const from = own.flatMap(s => (s.ends && leavingFor(s.ends, time)) ?? []);
+      if (from.length) return Math.max(...from.map(f => f.at));
+      // It gets in then, but the rows don't say where it starts (Duluth 404).
+      return own.some(s => s.gets.some(t => sameMinute(t, time))) ? 'unknown' : null;
+    },
     later: (dirId, stop, after) => {
       const here = stop == null ? undefined : boardedAt.get(stop);
       if (!here) return null;
@@ -129,4 +151,4 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
 
 /** CIV-7718: the last buses a list row's words need, for the ready-made summaries. */
 export const listLastBuses = (a: Parameters<typeof data.stopsOf>[0], r: Pick<data.RouteRows, 'rows' | 'mode'>, day: DayType): Promise<LastBuses | undefined> =>
-  lastBusesOf(a, r, day, r.rows.map(row => String(row.routeId)), '').catch(() => undefined);
+  lastBusesOf(a, r, day, r.rows.map(row => String(row.routeId)), '', true).catch(() => undefined);

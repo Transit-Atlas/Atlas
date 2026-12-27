@@ -134,6 +134,8 @@ export interface LastBuses {
    * 'unknown' where the line is only read where nobody can board and a time is no trip's.
    */
   leavingLine: (dirId: string | number, stops: readonly string[], times: readonly number[]) => Leaving | 'unknown' | null;
+  /** For a list, whose words name no stop: when the trip behind a time leaves, where nobody can board any of the route's buses at that minute at the stops it is read at. Null where people can, or where no trip gets in then; 'unknown' where that trip's start isn't found. */
+  arrival?: (time: number, dirId?: string | number) => number | 'unknown' | null;
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
   later: (dirId: string | number, stop: string | undefined, after: number) => { towards: string[]; last: number } | null;
   /** Those, for every direction whose line ended, as one sentence. */
@@ -177,7 +179,10 @@ function boardedDay<D extends { first: number; last: number; firstStop?: string;
   const boarded = read && buses && read.lastStop != null && Number.isFinite(read.last) ? buses.boarded(dirId, read.lastStop, read.last) : undefined;
   const leaving = read && read.first > 0 ? buses?.leaving(dirId, read.firstStop) : null, first = leaving ? leavingFor(leaving, read!.first) : null;
   const day = read && leaving ? { ...read, first: first?.at ?? 0, firstStop: first?.stop } : read;
-  return day && boarded !== undefined ? { ...day, last: boarded?.last ?? Infinity, lastStop: boarded?.stop, untilMorning: day.untilMorning && !boarded?.night } : day;
+  const ended = day && boarded !== undefined ? { ...day, last: boarded?.last ?? Infinity, lastStop: boarded?.stop, untilMorning: day.untilMorning && !boarded?.night } : day;
+  // A list's: also where people can board other trips at that stop.
+  const [from, to] = [ended?.first, ended?.last].map(t => (t != null && t > 0 && Number.isFinite(t) ? buses?.arrival?.(t, dirId) : null));
+  return ended && { ...ended, ...(typeof from === 'number' ? { first: from } : {}), ...(typeof to === 'number' ? { last: to } : {}) };
 }
 
 /**
@@ -231,6 +236,18 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
   const reads = cardDirectionsFor(r, period).map(d => lineDay(d, r.rows).day);
   for (const d of reads) if (d?.laterFirst != null && d.laterFirst > part.start && d.laterFirst < part.end && !reads.some(o => o && Math.round(o.first) === Math.round(d.laterFirst!))) move(d.laterFirst, part.start);
   if (noTimes) return { shown: withoutTimes(shown), noTimes: true };
+  // A time none of those lines names is still an arrival (Washington State Ferries to Clinton: "until 8:50 PM" is the 8:30 getting in). Where the bus leaves before the part of the day, or its start isn't known, no time is given.
+  let outside = false, unknown = false;
+  for (const time of new Set(timesIn(shown, part.start))) {
+    if (moved.has(clockTime(time)) || [...moved.values()].some(t => clockTime(t) === clockTime(time)) || time <= part.start || time >= part.end) continue;
+    const leaves = buses.arrival?.(time);
+    if (leaves == null) continue;
+    if (leaves === 'unknown') unknown = true;
+    else if (leaves <= part.start) outside = true;
+    else moved.set(clockTime(time), leaves);
+  }
+  if (unknown) return { shown: withoutTimes(shown), noTimes: true };
+  if (outside) return { shown: withoutTimes(shown) };
   const to = (t: string) => (moved.has(t) ? clockTime(moved.get(t)!) : t);
   // "until 12:32 AM, then every 30 min", "At 6:57 AM, then every 15 min from 7:27 AM", and two directions' ends, "until 10:04–10:17 PM".
   const said = shown.replace(/(?:(\d{1,2}(?::\d{2})?)( [AP]M)?–)?(\d{1,2}(?::\d{2})?)( [AP]M)/g, (all, first: string | undefined, half: string | undefined, last: string, end: string) => {
