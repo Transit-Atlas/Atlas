@@ -392,7 +392,7 @@ ok: true
      "Overnight (2–6 AM)": {
       "trips": 8,
       "departures": 7,
-      "every": "7 trips, with waits from 1 to 26 min apart from that gap",
+      "every": "7 departures, with waits from 1 to 26 min apart from that gap",
       "nightBreak": "No trips between 3:09 AM and 5:39 AM. That may be the night break, so Atlas gives no longest wait: say there are no trips between those times, and don't call it the usual wait."
      }
     }
