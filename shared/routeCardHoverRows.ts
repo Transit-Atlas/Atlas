@@ -286,8 +286,13 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
   const { directions } = route.inFeedOrder ?? route;
   const setsOffIn = (row: CardRow, part: PeriodKey) => !row.night && setOffRowsOf(Number(row.dirId ?? 0), directions, input.agencyFeatures, part, input.routeShortName).some(r => nameOf(r.feature) === nameOf(row.feature))
     && !!sameRow(cardIn(part), row, rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature)).length === 1)?.setOff;
+  // Reading the other parts' cards takes longer than drawing this one, so a row does it once an hour is first pointed at, not when the card opens.
   const hovered = (row: CardRow): CardRow => {
     if (row.night) return row;
+    let read: CardRow | undefined;
+    return { ...row, display: hour => (hour == null ? row : (read ??= readAcrossParts(row))).display(hour) };
+  };
+  const readAcrossParts = (row: CardRow): CardRow => {
     // A borrowed feature's hours are the main line's, never this row's.
     const own = (part: PeriodKey) => !row.borrowedFeature && !runsPartOfItsStretch(row.feature, part);
     // Some rows hold the chosen part's words or number at every hour: one the card keeps (keptRow), one read from its own piece.

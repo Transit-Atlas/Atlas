@@ -8,6 +8,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A route card’s note on when a route runs no longer contradicts the card**: it could say there are no trips after midnight above a row running until 12:14 AM, or leave out hours when buses set off.
 - **A direction that read only “Irregular” beside one with a frequency now gives its own**: NJ Transit 133 southbound on weekday afternoons read no number.
 - **Route cards list a direction whose buses set off but never pass the stop the card counts at**: MBTA 9 to City Point had no line on weekday mornings with 20 buses. Buses that all end early are named for their own last stop.
+- **Route cards open faster on busy routes**: a card read the whole day for its chart up front, and now does it when you first point at an hour.
 - **Beta's map colours each stretch of a route the same however the page is opened**: opened on one day, some stretches took their whole route's colour, so a part with fewer buses could look frequent.
 - **A long gap reads in whole minutes, rounded up**: Duke's C1 said “one 17.2 min gap” on weekday evenings because its timetable runs to the second. The MCP's longest waits round up the same way.
 - **More stations with a slash or an “&” in their names show all their platforms on one card**: one platform’s card could leave out trains leaving from the other (BART’s Dublin / Pleasanton).
