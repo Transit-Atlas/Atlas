@@ -24,7 +24,8 @@ import { rowOwnStop } from './measuringStop';
 import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
-import { mostBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, withoutWait } from './stopFewBuses';
+import { totalDepartures } from './combinedService';
+import { mostBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, unshownBusesHere, withoutWait } from './stopFewBuses';
 import { edgeOfWords, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { isLongWait } from './oneLongWait';
 import { stopPeriodFigure, stopRowHeadway, stopRowNumber, stopRowRangeLow, stopRouteLineHeadway, type StopBranch } from './stopRowFigures';
@@ -255,6 +256,7 @@ function dropWaitsOfFewBuses(routeMap: RouteMap, c: { layers: Record<string, Geo
   if (period === 'all' || period === 'overnight') return;
   const stopsBySlug = new Map<string, string[][]>();
   for (const entry of routeMap.values()) {
+    const shown = new Set([...entry.branches.values()].map(b => `${b.dirKey}::${b.headsign ?? ''}`));
     for (const [key, b] of entry.branches) {
       if (b.periodText === noNumberWord || (!b.periodText && stopRowHeadway(b, period) == null)) continue;
       const slug = entry.agencySlug;
@@ -264,6 +266,10 @@ function dropWaitsOfFewBuses(routeMap: RouteMap, c: { layers: Record<string, Geo
       const stops = stopsBySlug.get(slug) ?? stopsBySlug.set(slug, stopsCountedOnce(c.layers[slug].features, c.siblingIdsByAgency[slug])).get(slug)!;
       const published = mostBusesHere(rows, stops, period as PeriodKey, c.lone.get(`${b.dirKey}::${b.headsign ?? ''}`)?.minutes);
       if (!tooFewForWait(saved, published, b.periodText ? b.wordsEdge : undefined)) continue;
+      // Buses under a sign that has no line on this card count with the ones that do, as the build counts a place with no line at the stop (CapMetro 7
+      // at stop 553, weekday late: 1 bus says "William Cannon SB" and 3 the same place misspelt, so "1 trip" would hide three).
+      const unshown = (c.directionFeaturesByKey.get(b.dirKey) ?? []).filter(p => !shown.has(`${b.dirKey}::${p.headsign ?? ''}`));
+      if (totalDepartures([saved[2], unshownBusesHere(unshown, stops, period as PeriodKey)]) >= MIN_SCHEDULE_DEPARTURES) continue;
       // The words the row had count the same buses, or a lone trip more; where they hold fewer, they missed one.
       const row = withoutWait(b, saved[2] >= (published ?? 0) ? keptRowWords(rows[0], period, noNumberWord, saved) : undefined);
       // Words that count 3 or more trips say the number has its buses (LA Metro 62 to Civic Center / Ibex beside stop 13597: 4 trips).

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties, TimePeriod } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
-import { mostBusesHere, rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, withoutWait } from '../../../shared/stopFewBuses';
+import { mostBusesHere, rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, unshownBusesHere, withoutWait } from '../../../shared/stopFewBuses';
 import { buildStopRoutes, stopRouteLineHeadway, stopRowHeadway, type StopBranch } from '../../../shared/stopRoutes';
 import { stopRowWords } from '../../../shared/stopRowText';
 
@@ -143,6 +143,17 @@ describe('one bus at several stops of a card (mostBusesHere; the kind of Milton 
     expect(most(p({ a: 2 }, few, { stopPeriodHeadways: { b: { evening: 60 } } }), [['a'], ['b']])).toBe(3);
     expect(most(p({ a: 2 }, few, { stopPeriodHeadways: { b: { late: 60 } } }), [['a'], ['b']])).toBe(2);
   });
+});
+
+describe('buses under a sign with no line on the card (unshownBusesHere)', () => {
+  const p = (headsign: string, minutes: number[], more: object = {}) => ({ headsign, stopOwnDepartures: { a: { late: minutes.length } }, stopFewBuses: saved(minutes.length < 3 ? { a: { late: minutes } } : {}), ...more }) as unknown as ShapeProperties;
+  it('each sign\'s buses are added up, two patterns to one sign once (CapMetro 7 at 553: the same place misspelt)', () => {
+    expect(unshownBusesHere([], [['a']], 'late')).toBe(0);
+    expect(unshownBusesHere([p('7 Willaim Cannon SB', [1425, 1455, 1485])], [['a']], 'late')).toBe(3);
+    expect(unshownBusesHere([p('A', [1425]), p('B', [1455])], [['a']], 'late')).toBe(2);
+    expect(unshownBusesHere([p('A', [1425]), p('A', [1425])], [['a']], 'late')).toBe(1);
+  });
+  it('none leave in another part of the day', () => expect(unshownBusesHere([p('A', [1425])], [['a']], 'evening')).toBe(0));
 });
 
 describe('the buses the build saved (savedBusesHere)', () => {

@@ -87,6 +87,16 @@ export function mostBusesHere(rows: readonly ShapeProperties[], stops: readonly 
   return most == null ? null : Math.max(most, notSaved > 0 ? totalDepartures([savedBusesHere(rows, stops.flat(), period)?.[2] ?? 0, notSaved]) : 0);
 }
 
+/** The buses of rows that have no line on the card, each sign's counted as mostBusesHere counts a row's. */
+export function unshownBusesHere(rows: readonly ShapeProperties[], stops: readonly (readonly string[])[], period: PeriodKey): number {
+  const bySign = new Map<string, ShapeProperties[]>();
+  for (const p of rows) (bySign.get(p.headsign ?? '') ?? bySign.set(p.headsign ?? '', []).get(p.headsign ?? '')!).push(p);
+  return totalDepartures([...bySign.values()].map(own => {
+    const lone = new Set(own.flatMap(p => stops.flat().flatMap(id => p.stopLoneDepartures?.[id] ?? [])));
+    return Math.max(mostBusesHere(own, stops, period, lone) ?? 0, savedBusesHere(own, stops.flat(), period)?.[2] ?? 0);
+  }));
+}
+
 /** "every N min from X" or "until X", with no other wait named. */
 const isPlainEdge = (edge: PeriodEdge | undefined): edge is PeriodEdge => edgeHasTimes(edge) && edge.before == null && edge.then == null;
 
