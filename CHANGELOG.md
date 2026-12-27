@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **A stop card no longer says a line slows down when its own buses there don’t**: it took the time and the wait from the whole route, so it now gives that line’s trips and hours (LA Metro 81 on Saturday middays).
+- **Atlas Studio no longer gives a longest wait shorter than the real one on some routes**: Waukesha 9 said 41 min on weekday afternoons where one wait is 61, because some of its buses weren't counted.
 - **Atlas Studio no longer answers for another route when the one asked about has no figures that day**: Galveston's 1 on a Saturday got the figures of the 1-3-4-2, a separate route.
 - **Atlas Studio says when a route has no service on a day**: asked whether Valley Transit's 11 runs on Saturdays, it said it couldn't tell, though the timetable has no Saturday trip. Where only the date Atlas reads has none, it says other Saturdays do.
 - **Atlas Studio gives the longest wait at the stop you ask about**: it said Atlas had none, or gave another stop's, for questions such as Fresno 41 at Chestnut and Dwight on a weekday afternoon (33 min).
@@ -17,15 +19,19 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Atlas Studio finds a route by its name alone**: asked how often the Dufferin runs, it said no agency has one, since it only looked for route numbers.
 - **Atlas Studio says when service between two stops starts or stops partway through the hours you ask about**: CTA's X9 read every 12 minutes from 6 PM to midnight, though its last bus is at 8:14 PM.
 - **The MCP’s route standard check counts the first and last waits each way**: a train the other way used to be enough to pass, so TransLink’s Expo Line met “every 15 from 7 AM” on Sundays though its first eastbound train leaves Waterfront at 7:44. A route that meets it only on its main part is now listed apart.
+- **At Pearson Terminal 1 on weekdays, the TTC's 52 shows how often it leaves for Lawrence Station**: it read “Irregular” because the TTC's file cuts each trip in two at Terminal 3.
+- **The TTC's 54 at Rouge Hill GO shows its real late-night wait**: the TTC's file cuts those trips in two there, so each bus counted twice.
+- **A stop card no longer counts one bus twice**: it happened where a route has two lines to the same place (NJ Transit 34 to Newark South Street on weekday afternoons said 8 trips where 7 leave).
 - **Beta's map colours each stretch of a route the same however the page is opened**: opened on one day, some stretches took their whole route's colour, so a part with fewer buses could look frequent.
 - **A long gap reads in whole minutes, rounded up**: Duke's C1 said “one 17.2 min gap” on weekday evenings because its timetable runs to the second. The MCP's longest waits round up the same way.
 - **More stations with a slash or an “&” in their names show all their platforms on one card**: one platform’s card could leave out trains leaving from the other (BART’s Dublin / Pleasanton).
 - **Station cards leave out fewer running lines**: a card could read a platform the line doesn’t use at that time (weekday morning trains to Boston at Wellesley Farms).
-- **A stop card no longer counts one bus twice**: it happened where a route has two lines to the same place (NJ Transit 34 to Newark South Street on weekday afternoons said 8 trips where 7 leave).
+- **The browser’s text size setting now changes Atlas’s text**: it used to do nothing.
+- **A stop card's words no longer print over a route's name**: long ones, such as “8 trips from 2–4 AM and 5–6 AM” beside 501 Queen at Humber Loop, now go on the line below.
+- **Fewer buses count as leaving early on Live when they were only pulling in to wait**: a bus parked just past its first stop was timed as it arrived, not when it set off.
 - **A route list gives the wait where buses come just over an hour apart**: it read "Irregular" though every line on the card had a number (NJ Transit 501 at midday: every 62 min).
 - **A route list no longer names a time that comes only from short trips**: it could read as when the whole route starts or stops (TTC 133 on weekday middays, every 12 min throughout).
 - **The MCP's live answers name a direction after the stops they list**: TTC 29's stops end at Dufferin Gate but were headed “to Exhibition (Princes’ Gates)”, the longer branch.
-- **The browser’s text size setting now changes Atlas’s text**: it used to do nothing.
 - **Search’s X, the Settings switches and the chart’s expand button are easier to press**: each took presses on less than 24 pixels.
 - **Keyboard users keep their place when a card opens or closes**: focus used to drop to the top of the page.
 - **Screen readers now hear each route’s frequency in the “which route?” list**: it showed only as a dot colour.
@@ -36,8 +42,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **Route and stop sheets open from the keyboard**: the handle only answered a finger or mouse.
 - **Escape in search closes the results**: it used to close the route card behind them.
 - **Search results can be reached from the keyboard**: Tab or the down arrow moves into them, where they used to close first.
-- **A stop card's words no longer print over a route's name**: long ones, such as “8 trips from 2–4 AM and 5–6 AM” beside 501 Queen at Humber Loop, now go on the line below.
-- **Fewer buses count as leaving early on Live when they were only pulling in to wait**: a bus parked just past its first stop was timed as it arrived, not when it set off.
 - **Opening a route keeps its most frequent line on top**: a grey line for a few short trips could cover it (TTC 320 overnight, every 15 minutes, drew grey for three early buses).
 - **Stop cards on a branch say again when its buses start or stop**: where a route's paths change partway through the day, some stops lost "until" or "from" and read as if buses ran the whole time (Lexington 1).
 - **A map link with an agency open now opens where it was shared**: it jumped to the agency's centre at another zoom instead.

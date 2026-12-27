@@ -106,9 +106,17 @@ describe('a line on one of two paths gives no trip count that leaves out the oth
   });
 
   it('no longest wait from one path\'s buses where more go there on another', () => {
-    const d = { stopOrder: ['a', 'z'], stopOwnDepartures: { s: { late: 5 } }, splitPathStop: 's', stretchRowPeriods: true, ownPeriodGapSpread: { late: { low: 60, typical: 60, high: 70, buses: 2 } } } as unknown as ShapeProperties;
+    const d = { stopOrder: ['a', 'z'], stopOwnDepartures: { s: { late: 5 } }, splitPathStop: 's', periodGapSpread: { late: { low: 60, typical: 60, high: 70, buses: 2 } } } as unknown as ShapeProperties;
     const irregular = { shownHeadway: undefined, ownBuses: undefined, rowNoRegular: true } as never;
     expect([rowLongestWait(d, 'late', irregular), rowLongestWait({ ...d, splitPathStop: undefined }, 'late', irregular)]).toEqual([null, 70]);
+    // Without the second path, a row read at its stretch still has none where its last-stop count is two or more buses short and the stretch's count can't stand in (CIV-7318).
+    expect(rowLongestWait({ ...d, splitPathStop: undefined, stretchRowPeriods: ['late'], ownPeriodGapSpread: d.periodGapSpread }, 'late', irregular)).toBeNull();
+    // The two-path rule holds for a row read at its stretch too (LA Metro 236 to Balboa / Moorpark, weekday 6-9 AM).
+    const stretch = {
+      ...d, stretchRole: 'main', stretchMeta: { main: { refStop: 's' }, tails: [] }, stretchRowPeriods: ['late'],
+      periodGapSpread: { late: { low: 60, typical: 60, high: 61, buses: 5 } }, ownPeriodGapSpread: d.periodGapSpread,
+    } as unknown as ShapeProperties;
+    expect([rowLongestWait(stretch, 'late', irregular), rowLongestWait({ ...stretch, splitPathStop: undefined }, 'late', irregular)]).toEqual([null, 70]);
   });
 
   it('the hour hover\'s words follow the same rule', () => {
