@@ -9,8 +9,11 @@ import { describe, expect, it } from 'vitest';
 import type { GtfsStopTime } from '../../types/gtfs';
 import { parseGtfsZip } from '../parseGtfs';
 import { processGtfsBuffer } from '../process-core';
-import { buildStopRoutes } from '../../shared/stopRoutes';
+import { buildStopRoutes, stopOwnEdgeText } from '../../shared/stopRoutes';
+import { readsOwnLateStart } from '../lateStartStops';
 import { stationCallsBySign } from '../stationCallBySign';
+import { stopPeriodEdges } from '../stopDeparturesToward';
+import { ownEdgesAtStop } from '../stretchPeriods';
 import { orderTripStops } from '../tripStopOrder';
 
 const row = (trip_id: string, stop_id: string, stop_sequence: string): GtfsStopTime => ({ trip_id, stop_id, stop_sequence, arrival_time: '', departure_time: '' });
@@ -144,4 +147,14 @@ describe("a station's call by sign that is the trip's second at that platform (C
     expect(calls('08:10:00')).toEqual(new Map([['P', '2']]));
     expect(calls('')).toEqual(new Map());
   });
+});
+
+it("gives Yuma's 4 at stop 79 its own start, 4:32 PM, and no other period or stop a new time (CIV-7670)", () => {
+  const hourly = (first: number) => Array.from({ length: 12 }, (_, i) => first + i * 60);
+  const at412 = hourly(445), at79 = hourly(452).filter(m => m !== 752 && m !== 932), at207 = hourly(449);
+  const read = (named: boolean) => stopPeriodEdges(new Map([['412', at412], ['79', at79], ['207', at207]]), '412', ownEdgesAtStop(at412), ['412', '79', '207'], false, stop => named && readsOwnLateStart('ycat', '4', 0, 'Weekday', stop));
+  const words = (named: boolean, stop: string) => (['amPeak', 'midday', 'pmPeak', 'evening'] as const).map(k => stopOwnEdgeText({ stopPeriodEdges: read(named) ?? undefined } as never, stop, k));
+  expect(words(true, '79')).toEqual([undefined, undefined, 'every 60 min from 4:32 PM', undefined]);
+  expect(words(false, '79')).toEqual([undefined, undefined, undefined, undefined]);
+  expect(words(true, '207')).toEqual([undefined, undefined, undefined, undefined]);
 });

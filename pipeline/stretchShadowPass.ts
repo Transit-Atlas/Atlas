@@ -17,6 +17,7 @@ import { OVERSTATED_HEADLINE_MARGIN } from './routeGrading.js';
 import { applyBranchReadCorrections, correctionsFor } from './branchReadCorrections.js';
 import { endTailKeys } from './endTailRows.js';
 import { stretchWithNoRow } from './stretchWithNoRow.js';
+import { readsOwnLateStart } from './lateStartStops.js';
 import { withQuietTails } from './quietTails.js';
 import { mainStretchRuleFor } from './mainStretchByVisits.js';
 import { endSectionKeys, endSectionTrips } from './endSectionRows.js';
@@ -197,7 +198,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
         p.rowMeasuringStopEdge = measuringEdges;
         // CIV-4437 (#2272): the same own departures at the row's other stops, where the stop card's words there would differ.
         const rowTripsIn = (pk: PeriodKey) => ownDeparturesInPeriod((p.departuresByHour as Record<string, number> | undefined) ?? {}, pk);
-        const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}), p.splitPathStop != null, onlySomePaths.get(feature), p.stretchRole === 'tail' ? rowTripsIn : undefined);
+        const edges = stopPeriodEdges(ownByStop, refStop, measuringEdges, Object.keys((p.stopHeadways as Record<string, unknown> | undefined) ?? {}), p.splitPathStop != null, stopId => onlySomePaths.get(feature)?.(stopId) === true || readsOwnLateStart(options?.slug, slot.shortName, slot.dirId, slot.day, stopId), p.stretchRole === 'tail' ? rowTripsIn : undefined);
         if (edges) p.stopPeriodEdges = edges;
         // CIV-5405: periods with no trips at the measuring stop read their from / until at the stop with most of the row's trips (words only).
         const substitute = substituteMeasuringEdges(ownByStop, refStop, (p.stopOrder as string[] | undefined) ?? [], rowTripsIn);
