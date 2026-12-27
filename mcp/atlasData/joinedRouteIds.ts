@@ -8,7 +8,7 @@ import { DAY_BIT, type TimetableIndex } from '../../shared/timetable';
 
 /**
  * The day's routes, each with every id its card joins: an id with trips that day and no card of its own, whose number is that of exactly one card,
- * and with a trip that starts and ends where that card's own trips do that way. A number alone isn't enough: Fort McMurray files another school's
+ * and most of whose trips start and end where that card's own trips do that way. A number alone isn't enough: Fort McMurray files another school's
  * bus as a second 401AM.
  */
 export function withJoinedRouteIds(list: RouteSummary[], t: Pick<TimetableIndex, 'routes' | 'trips' | 'ends' | 'tripEnds' | 'tripDirections'> | null | undefined, day: DayType): RouteSummary[] {
@@ -28,7 +28,8 @@ export function withJoinedRouteIds(list: RouteSummary[], t: Pick<TimetableIndex,
     const cards = list.filter(r => key(r.shortName) === e.number);
     if (cards.length !== 1) continue;
     const mine = cards[0].routeIds.flatMap(x => byId.get(x) ?? []);
-    if (e.pairs.some(([from, to]) => mine.some(m => m.from.has(from)) && mine.some(m => m.to.has(to)))) extra.set(cards[0], [...(extra.get(cards[0]) ?? []), id]);
+    const alike = e.pairs.filter(([from, to]) => mine.some(m => m.from.has(from)) && mine.some(m => m.to.has(to)));
+    if (alike.length * 2 > e.pairs.length) extra.set(cards[0], [...(extra.get(cards[0]) ?? []), id]);
   }
   return extra.size ? list.map(r => { const more = extra.get(r); return more ? { ...r, routeIds: [...r.routeIds, ...more.sort()] } : r; }) : list;
 }
