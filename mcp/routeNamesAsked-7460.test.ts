@@ -26,6 +26,12 @@ const numbered: Record<string, string> = {
   red: '8 \u2014 Red\t8 Red',
   redwood: '9 \u2014 Red Oak\t9 Red Oak',
   rimouski: '11 \u2014 Ligne rouge\t11 Ligne rouge',
+  johnson: 'GO \u2014 Gold\tGO Gold',
+  phoenix: 'SKYT \u2014 PHX Sky Train\tSKYT PHX Sky Train',
+  waterloo: '26 \u2014 Trillium\t26 Trillium',
+  kcata: 'STCR \u2014 KC Streetcar\tSTCR KC Streetcar',
+  busb: 'Z \u2014 Broad St\tZ Broad St',
+  nycb: 'Z \u2014 6 Avenue Express\tZ 6 Avenue Express\trail',
   hrt: 'Elizabeth River Ferry\tElizabeth River Ferry',
   humboldt: '14 \u2014 5th St\t14 5th St',
   cta: '111 \u2014 111th/King Drive\t111 111th/King Drive',
@@ -117,6 +123,34 @@ describe('a route asked by a name with a number in it (CIV-7460)', () => {
   it('joins "line" to the word before it only where the route is called that', async () => {
     expect(await agencies('Sky Line')).toEqual(['honolulu']);
     expect(await agencies('Health Line')).toEqual(['gcrta']);
+  });
+  it('asks, and never answers, where one agency is found only by a name that comes close', async () => {
+    for (const asked of ['GO bus', 'the GO', 'SkyTrain', 'Trillium Line']) {
+      const r = await ask(asked);
+      expect(r.running, asked).toHaveLength(1);
+      expect(r.note, asked).toBe(MCP_ANSWER_NOTES.routeNameUnsure);
+    }
+    for (const asked of ['GO', 'KC Streetcar', 'the KC Streetcar', 'Health Line', 'the Trillium', 'Metro K Line']) expect((await ask(asked)).note, asked).toBe(MCP_ANSWER_NOTES.routeNumberOne);
+  });
+  it('reads a letter with a hyphen or in quotes, "la ligne", and a number with words around it', async () => {
+    for (const asked of ['A-train', 'the A-train']) expect(await agencies(asked), asked).toEqual(['dcta', 'nyc']);
+    expect(await agencies("the 'A'")).toEqual(await agencies('A'));
+    expect(await agencies('la ligne rouge')).toEqual(['rimouski']);
+    for (const asked of ['bus 66', '#66', 'number 66 bus', 'the 66 bus']) {
+      const r = await ask(asked);
+      expect(r.running.map(x => x.agency), asked).toEqual(['ttc']);
+      expect(r.result, asked).toBe('One agency in Atlas runs a weekday route named "66".');
+    }
+    for (const asked of ['Line1', 'line one', 'la ligne 1', 'the number 1 line']) expect((await ask(asked)).result, asked).toContain('goes by "Line 1"');
+  });
+  it('lists a rail line of the letter first when a train is asked', async () => {
+    expect(await agencies('Z train')).toEqual(['nycb', 'busb']);
+    expect(await agencies('Z bus')).toEqual(['busb', 'nycb']);
+  });
+  it('answers a very long text at once', async () => {
+    const start = performance.now();
+    expect(await agencies('x '.repeat(20000) + 'line')).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(500);
   });
   it('answers "Route N" and a number alone as before', async () => {
     expect(await agencies('Route 1')).toEqual(['route-1']);

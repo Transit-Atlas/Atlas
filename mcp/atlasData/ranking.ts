@@ -162,9 +162,11 @@ const VEHICLE_WORDS = new Set(['the', 'bus', 'streetcar', 'tram', 'train', 'ferr
 const withoutZeros = (word: string) => (/^0+\d/.test(word) ? word.replace(/^0+/, '') : word);
 const numberedTokens = (text: string) => nameTokens(text).map(withoutZeros);
 
-/** CIV-7460: N where a route is asked as "Line N" ("Ligne N", "N Line"), else null. */
+const NUMBER_WORDS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+/** CIV-7460: N where a route is asked as "Line N" ("Ligne N", "N Line", "Line1", "Line One"), else null. */
 function lineNumberAsked(route: string): string | null {
-  const [a, b, more] = numberedTokens(route).filter(w => !VEHICLE_WORDS.has(w) && w !== 'metro'), isLine = (w: string) => w === 'line' || w === 'ligne', isN = (w: string) => /^\d{1,3}$/.test(w);
+  const [a, b, more] = numberedTokens(route.replace(/\b(line|ligne)(\d)/i, '$1 $2')).filter(w => !VEHICLE_WORDS.has(w) && !['metro', 'number', 'la'].includes(w)).map(w => (NUMBER_WORDS.includes(w) ? String(NUMBER_WORDS.indexOf(w) + 1) : w));
+  const isLine = (w: string) => w === 'line' || w === 'ligne', isN = (w: string) => /^\d{1,3}$/.test(w);
   return !a || !b || more ? null : isLine(a) && isN(b) ? b : isN(a) && b === 'line' ? a : null;
 }
 /** CIV-7460 (Strategy, 2026-12-27): whether a route is Line N: `first`, called Line N or numbered N on rails; `named`, N with a name that ends in line (Spokane's 1 City Line), never a street (1 State Line Ave). */
@@ -181,6 +183,10 @@ function isNumberAndName(line: string, asked: string): boolean {
 /** Whether a name with a number in it says more than the number ("99 B-Line", "Line 4 Sheppard", "111th"; not "Route 66"). */
 const saysMoreThanNumber = (route: string) => nameTokens(route).some(w => !/^\d+$/.test(w) && !VEHICLE_WORDS.has(w));
 
+/** The longest route name looked for; a longer text is no route's name. */
+const ROUTE_ASKED_LONGEST = 120;
+/** `number`: the number or letter the answer is about, without the words around it ("7" for "the 7 train"). `unsure`: the one agency found has a route that only comes close to the name asked. */
+type RouteAsked = { running: RunningRoute[]; name: string | null; asked: string[]; near?: boolean; number?: string; unsure?: true; numbered?: { n: string; others: number } };
 type RunningRoute = { agency: string; region: string | null; route?: string; routes?: string[]; routesMore?: string };
 /**
  * CIV-5764: every agency this server has schedules for that runs a weekday route with exactly this short name, biggest
@@ -188,7 +194,18 @@ type RunningRoute = { agency: string; region: string | null; route?: string; rou
  * CIV-7392: asked by name, the agencies whose routes hold the name too (TTC 29 Dufferin), with up to six of those routes; the ones with a route of just that
  * name come first, so ten big networks' King George or King Street never hide a small one's King. `name` is what the matches hold, null for a number; `asked`, the names to look for among routes on a break; `near`, some are called only the name without the word line (MARTA's Red for "Red line").
  */
-export async function agenciesRunningRoute(route: string): Promise<{ running: RunningRoute[]; name: string | null; asked: string[]; near?: boolean; numbered?: { n: string; others: number } }> {
+export async function agenciesRunningRoute(asked: string): Promise<RouteAsked> {
+  // Quotes around a letter and a hyphen before a vehicle word are only how it's written: "the 'L'", "L-train".
+  const route = asked.trim().replace(/["\u201c\u201d]|(?<=^|\s)['\u2018]|['\u2019](?=\s|$)/g, '').replace(/^((?:the\s+)?[a-z]{1,2})-(train|line|bus)$/i, '$1 $2').replace(/^la\s+(?=ligne\s)/i, '');
+  if (route.length > ROUTE_ASKED_LONGEST) return { running: [], name: asked, asked: [] };
+  const found = await namedOrNumbered(route), full = route.replace(/^the\s+/i, '');
+  if (found.running.length !== 1 || found.numbered || found.running[0].routes) return found;
+  // One agency, but its route isn't called what was asked ("GO bus" and Johnson City's GO, "SkyTrain" and Phoenix's PHX Sky Train): it's asked about, not answered for.
+  const have = nameTokens(found.running[0].route ?? ''), want = nameTokens(withoutVehicle(full)), holds = (words: string[]) => have.some((_, i) => words.every((w, k) => have[i + k] === w)), row = holds(want);
+  const letters = /^[a-z]{1,2}$/i.test(withoutVehicle(full)) && withoutVehicle(full) !== asked.trim() && (withoutVehicle(full) === full || !holds(nameTokens(full)));
+  return !/\d/.test(route) && (letters || (!row && !(LINE_WORD.test(full) && have.includes(want.join(''))))) ? { ...found, unsure: true } : found;
+}
+async function namedOrNumbered(route: string): Promise<RouteAsked> {
   const names = routeNamesAsked(route), n = lineNumberAsked(route);
   if (n) {
     const lines = await runningRoute(route, null, l => isLineNumber(l, n), l => isLineNumber(l, n) === 'first'), { running: plain } = await runningRoute(n, null);
@@ -198,8 +215,9 @@ export async function agenciesRunningRoute(route: string): Promise<{ running: Ru
   }
   if (!names) {
     // "The L" and "the 29 bus" are the L and the 29.
-    const bare = withoutVehicle(route.trim().replace(/^the\s+/i, '')), asked = await runningRoute(route, null), { running } = asked.running.length || bare === route.trim() ? asked : await runningRoute(bare, null);
-    if (running.length || !/\d/.test(route) || !saysMoreThanNumber(route)) return { running, name: null, asked: [] };
+    const bare = withoutVehicle(route.trim().replace(/^the\s+/i, '')).replace(/^(?:(?:bus|train|streetcar|tram|number|no\.?)\s+|#\s*)(?=\d)/i, ''), asked = await runningRoute(route, null), only = asked.running.length > 0 || bare === route.trim();
+    const { running } = only ? asked : await runningRoute(bare, null);
+    if (running.length || !/\d/.test(route) || !saysMoreThanNumber(route)) return { running, name: null, asked: [], ...(only || !running.length ? {} : { number: bare }) };
     const full = withoutVehicle(route.trim().replace(/^the\s+/i, '')), noLine = full.replace(/^(?:line|ligne)\s+/i, '');
     for (const name of new Set([full, noLine])) {
       const { running } = await runningRoute(route, null, l => isNumberAndName(l, name));
@@ -210,7 +228,9 @@ export async function agenciesRunningRoute(route: string): Promise<{ running: Ru
   // "The A train" and "the A line" are a route A as well as one called A-train or A Line: a letter is asked both ways.
   const letter = lineLast(withoutVehicle(names[0])).replace(LINE_WORD, '');
   if (letter && letter.length < 3 && letter !== names[0]) {
-    const called = (l: string) => [...names, `${letter} line`].some(name => holdsName(l, name)), { running } = await runningRoute(route, null, l => called(l) || lineRunsRoute(l, letter), called);
+    const called = (l: string) => [...names, `${letter} line`].some(name => holdsName(l, name)), onRails = /\s(train|subway)$/i.test(route);
+    // A train is a rail line before it's a bus route of that letter: New York's A before the A Line buses.
+    const { running } = await runningRoute(route, null, l => called(l) || lineRunsRoute(l, letter), l => (onRails ? holdsName(l, names[0]) || l.split('\t')[2] === RAIL_MARK : called(l)));
     return { running, name: names[0], asked: [names[0]], near: running.length > 0 };
   }
   for (const [i, name] of names.entries()) {

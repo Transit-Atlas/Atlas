@@ -128,6 +128,8 @@ export const MCP_ANSWER_NOTES = {
   /** CIV-7392 (Strategy, 2026-12-25): one agency, several routes with the name (TTC 29 Dufferin and 929 Dufferin Express). */
   routeNameSeveral: 'Only one agency has routes with this name, and it has more than one. Ask which one is meant, or name the agency and answer for each route listed; never answer for one as if it were the only one. If the conversation named a different city or agency, call find_route again with it.',
   routeNumberOne: 'Only this agency runs a route of this name, so answer for it without asking which is meant: call the other tools with the agency and route exactly as listed here, and name the agency in the answer. If the conversation named a different city or agency, call find_route again with it.',
+  // CIV-7460: "GO bus" is one agency's route GO, and more likely GO Transit; "SkyTrain" is only Phoenix's by name.
+  routeNameUnsure: 'Only this agency has a route with a name like this, and it isn\'t quite what was asked: another city\'s service, or an agency\'s own name, may be meant. Name the route and agency listed, and ask which agency or city is meant before giving any figure. If the conversation already named one, call find_route again with it.',
   // CIV-4987 (#1542): a route's name given as the agency ("E Line") matches no agency's name at all.
   findRouteNoAgency: 'No agency has a name like this. If it is a route\'s name, call find_route again with the agency that runs it (its city works too) as agency and this name as route; if the agency isn\'t known, ask which city or agency is meant.',
 
