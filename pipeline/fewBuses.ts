@@ -20,13 +20,17 @@ const PERIODS = (Object.keys(PERIOD_MINUTES) as PeriodKey[]).filter(pk => pk !==
 /** Where a row holds a stop a card can list it at. A stop left only in stopPeriodCoverageHeadways has no line (Brampton 18 to Bramalea Terminal at 00000230). */
 const CARD_STOP_FIELDS = ['stopHeadways', 'stopPeriodHeadways', 'stopLoneDepartures'] as const;
 
-/** The buses that leave in a period, one per clock minute ("Departures in the same minute count as one", CIV-5146). */
+/**
+ * The buses that leave in a period, one per clock minute ("Departures in the same minute count as one", CIV-5146) and each trip once: a loop calls
+ * twice, and its second call can be the only one in the period (Broward 15 at 3862 leaves at 5:50 and 6:00 AM, so 3 leave from 6 to 9 AM, not 2).
+ */
 function leavingIn(buses: readonly LeavingBus[], period: PeriodKey): LeavingBus[] {
-  const { start, end } = PERIOD_MINUTES[period], seen = new Set<number>();
+  const { start, end } = PERIOD_MINUTES[period], seen = new Set<number>(), trips = new Set<string>();
   return buses
     .flatMap(bus => forCrossMidnightWindow([Math.floor(bus.minute)], end).map(minute => ({ ...bus, minute })))
-    .filter(({ minute }) => minute >= start && minute < end && !seen.has(minute) && !!seen.add(minute))
-    .sort((a, b) => a.minute - b.minute);
+    .filter(({ minute }) => minute >= start && minute < end)
+    .sort((a, b) => a.minute - b.minute)
+    .filter(({ minute, trip }) => !trips.has(trip) && !!trips.add(trip) && !seen.has(minute) && !!seen.add(minute));
 }
 
 /**
@@ -61,11 +65,9 @@ export function applyFewBuses(ctx: {
     if (!lines.length) continue;
     const visits = [...(ctx.stopTimesByTripId.get(trip) ?? [])].sort((a, b) => Number(a.stop_sequence) - Number(b.stop_sequence)).slice(0, -1).filter(boardsAt);
     for (const { way, key, sign } of lines) {
-      const row = rows.get(key), seen = new Set<string>();
+      const row = rows.get(key);
       for (const visit of visits) {
         const station = ctx.childToParent.get(visit.stop_id) ?? visit.stop_id;
-        if (seen.has(station)) continue; // a loop's second visit is the same bus
-        seen.add(station);
         const minute = ctx.templateTripIds.has(trip) ? null : t2m(visit.departure_time || visit.arrival_time || '');
         if (!row?.stations.has(station) && minute !== null) {
           const there = unlisted.get(way) ?? unlisted.set(way, new Map()).get(way)!;

@@ -265,7 +265,10 @@ function dropWaitsOfFewBuses(routeMap: RouteMap, c: { layers: Record<string, Geo
       const published = mostBusesHere(rows, stops, period as PeriodKey, c.lone.get(`${b.dirKey}::${b.headsign ?? ''}`)?.minutes);
       if (!tooFewForWait(saved, published, b.periodText ? b.wordsEdge : undefined)) continue;
       // The words the row had count the same buses, or a lone trip more; where they hold fewer, they missed one.
-      entry.branches.set(key, withoutWait(b, saved[2] >= (published ?? 0) ? keptRowWords(rows[0], period, noNumberWord, saved) : undefined));
+      const row = withoutWait(b, saved[2] >= (published ?? 0) ? keptRowWords(rows[0], period, noNumberWord, saved) : undefined);
+      // Words that count 3 or more trips say the number has its buses (LA Metro 62 to Civic Center / Ibex beside stop 13597: 4 trips).
+      if (parseInt(row.tripsText ?? '', 10) >= MIN_SCHEDULE_DEPARTURES) continue;
+      entry.branches.set(key, row);
     }
   }
 }

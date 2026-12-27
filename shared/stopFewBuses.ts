@@ -69,6 +69,8 @@ export function rowBusesHere(rows: readonly ShapeProperties[], stopIds: readonly
  * The most buses of the row the published counts show leaving here for certain, each one once: one bus can call at several of the card's stops, and a
  * count doesn't say which buses it holds (Strategy, 2026-12-27; Milton 6 beside stop 00194: 5 counted for 2). So it is the most counted at any one
  * stop, or the saved buses with the counts of the stops where none were saved, whose buses can't be told apart from them: there the row keeps its number.
+ * A stop with a wait of its own in the period but no count and no saved buses has 3 or more, or some that aren't known, so the row keeps its number
+ * (Beloit-Janesville Express beside stop 787357: 6:46, 7:46 and 8:46 AM at the next stop, where only 7:11 and 8:11 were saved).
  * @param stops the card's stops as stopsCountedOnce groups them
  */
 export function mostBusesHere(rows: readonly ShapeProperties[], stops: readonly (readonly string[])[], period: PeriodKey, loneMinutes?: ReadonlySet<number>): number | null {
@@ -76,6 +78,8 @@ export function mostBusesHere(rows: readonly ShapeProperties[], stops: readonly 
   for (const group of stops) {
     const lone = new Set(rows.flatMap(p => group.flatMap(id => p.stopLoneDepartures?.[id] ?? [])).filter(m => loneMinutes?.has(m)));
     const count = rowBusesHere(rows, group.slice(0, 1), period, lone, group);
+    const unknown = count == null && !savedBusesHere(rows, group, period) && rows.some(p => group.some(id => typeof p.stopPeriodHeadways?.[id]?.[period] === 'number'));
+    if (unknown) return MIN_SCHEDULE_DEPARTURES;
     if (count == null) continue;
     most = Math.max(most ?? 0, count);
     if (!savedBusesHere(rows, group, period)) notSaved = totalDepartures([notSaved, count]);

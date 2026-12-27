@@ -138,6 +138,11 @@ describe('one bus at several stops of a card (mostBusesHere; the kind of Milton 
     expect(most(p({ a: 2, b: 3 }, { a: [bus('t1', 1150), bus('t2', 1180)] }), [['a'], ['b']])).toBe(5);
     expect(most(p({ a: 2, b: 2 }, { a: [bus('t1', 1150), bus('t2', 1180)] }), [['a'], ['b']])).toBe(4);
   });
+  it('a stop with a wait of its own but no count and no saved buses keeps the number (Beloit-Janesville Express beside 787357)', () => {
+    const few = { a: [bus('t1', 1150), bus('t2', 1180)] };
+    expect(most(p({ a: 2 }, few, { stopPeriodHeadways: { b: { evening: 60 } } }), [['a'], ['b']])).toBe(3);
+    expect(most(p({ a: 2 }, few, { stopPeriodHeadways: { b: { late: 60 } } }), [['a'], ['b']])).toBe(2);
+  });
 });
 
 describe('the buses the build saved (savedBusesHere)', () => {

@@ -57,6 +57,12 @@ describe('applyFewBuses', () => {
     expect(minutes(build([...at(['15:10:00']), { id: 'n', to: 'PENN', stops: [['1698', ''], ['end', '16:00:00']] }])[0])).toEqual({});
     expect(minutes(build(at(['15:10:00']), ['PENN'], { templates: ['PENN15:10:00'] })[0])).toEqual({});
   });
+  it('a loop\'s second call counts in the part of the day it falls in, and once in each (Broward 15 at 3862: 5:50 and 6:00, then 6:55 and 8:00 AM)', () => {
+    const loop = (id: string, first: string, second: string): Trip => ({ id, to: 'PENN', stops: [['1698', first], ['x', first], ['1698', second], ['end', '23:59']] });
+    const two = [loop('b', '06:55:00', '07:05:00'), loop('c', '08:00:00', '08:10:00')];
+    expect(minutes(build(two)[0])).toEqual({ amPeak: [415, 480] });
+    expect(minutes(build([loop('a', '05:50:00', '06:00:00'), ...two])[0]).amPeak).toBeUndefined();
+  });
   it('a station\'s platforms are counted together: 2 at one and 1 at the other is 3', () => {
     const parents: [string, string][] = [['p1', 'S'], ['p2', 'S']];
     const two = [...at(['15:10:00', '15:40:00'], 'PENN', 'p1')], [r] = build(two, ['PENN'], { parents });
