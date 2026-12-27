@@ -1,6 +1,7 @@
 /** CIV-7335 (Transit-Atlas/Atlas-Internal#2307): a wait between two stops is given only for the hours it holds, with the first and last trip. */
 import { describe, expect, it } from 'vitest';
-import { runHours, withRunHours } from './windowEdges';
+import { combinedReading } from './tripData';
+import { isNightBreak, runHours, withRunHours } from './windowEdges';
 
 const NIGHT = { start: 18 * 60, end: 24 * 60 };
 const from = (first: number, every: number, count: number) => Array.from({ length: count }, (_, i) => first + every * i);
@@ -39,7 +40,17 @@ describe('the hours a combined wait holds (#2307)', () => {
     expect(read([20, ...from(500, 10, 60)], { start: 360, end: 1080 })).toMatchObject({ from: '8:20 AM' });
     expect(read([20, ...from(500, 10, 60)], { start: 360, end: 1080 })).not.toHaveProperty('before');
   });
+  it('a night break is both longer than the limit and in the night: either alone still gives the next trip', () => {
+    // Every 10 min to 11 AM, then nothing until 1:30 PM: long, but by day.
+    expect(read([...from(480, 10, 19), 810, 840, 870], { start: 480, end: 720 })).toMatchObject({ until: '11 AM', next: '1:30 PM' });
+    // To 1:20 AM, then 2:30: in the night, but 70 minutes.
+    expect(read([...from(1380, 10, 15), 1590], { start: 1380, end: 1560 })).toMatchObject({ until: '1:20 AM', next: '2:30 AM' });
+    expect([isNightBreak(660, 810), isNightBreak(1520, 1590), isNightBreak(1520, 1620)]).toEqual([false, false, true]);
+  });
   it('names no edge where there are too few trips for a wait', () => {
+    // The words are the reading's own, so a rewording there can't slip past.
+    const two = [1187, 1247], few = combinedReading(two, 1140, 1305);
+    expect(withRunHours(few, { first: '7:47 PM', last: '8:47 PM', from: '7:47 PM', until: '8:47 PM', next: '9:47 PM' })).toEqual({ ...few, first: '7:47 PM', last: '8:47 PM' });
     expect(withRunHours({ every: 'too few trips for a regular frequency' }, { first: '5:28 AM', last: '5:55 AM', from: '5:28 AM' })).toEqual({ every: 'too few trips for a regular frequency', first: '5:28 AM', last: '5:55 AM' });
   });
   it('Overnight takes in the buses from 5 AM, written as 5:00 and not 29:00', () => {
