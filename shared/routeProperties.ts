@@ -57,6 +57,11 @@ export interface RouteProperties {
   headwayByPeriodSustained?: HeadwayByPeriodSustained;
   /** Partial-weekday routes (#710): periods with service on the weekdays the route runs. */
   partialWeekdayServiceByPeriod?: HeadwayByPeriodSustained;
+  /**
+   * CIV-6822: periods where that flag is false but a trip still leaves stops: one that started earlier, or one on a path no row
+   * shows. For the card's "no trips" only: the map and the lists read the flag.
+   */
+  partialWeekdayLeavesInPeriods?: PeriodKey[];
   /** #710: the weekdays this route direction runs on, Weekday rows only and only below five; absent on older releases and full-week routes. The card, agency page and MCP name them (weekdayOnlyLabel). Agency JSON only: tiles would only stringify it. */
   weekdayDays?: DayName[];
   /** CIV-6757: beside weekdayDays, the Saturday and Sunday the route runs on, so the label names every day it runs (routeRunDays). */

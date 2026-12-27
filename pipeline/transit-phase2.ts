@@ -9,7 +9,8 @@ import {
 } from '../types/gtfs';
 import { computePeriodHeadways, TIER_RANK } from './headway-utils';
 import { DEFAULT_CRITERIA } from './defaults';
-import { TIME_PERIODS } from '../shared/config.js';
+import { PERIOD_KEYS, TIME_PERIODS } from '../shared/config.js';
+import { isPartWeekDirection } from './tripsLeavingPeriods.js';
 import { publicTierOf, MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
 import { isRailLikeRoute } from '../shared/modes.js';
 import { totalDepartures } from '../shared/combinedService.js';
@@ -17,7 +18,7 @@ import { forCrossMidnightWindow } from './headway-utils';
 import { determineTierWithEdgeGapAllowance, determineTierWithEdgeGapAllowanceDetail, type TierDeterminer } from '../shared/tierDeterminer';
 import { ALL_DAY_MIN_COVERAGE, BURST_MAX_SPAN_MINUTES, BURST_SIBLING_WINDOW_MINUTES, MIN_PEAK_BLOCK_DEPARTURES, peakBlockHoldsTier } from './scheduleShapeRules';
 import { computeHeadwayStats, computeResourceStats } from './headwayStats';
-import { representativeRollupEntry, representativeWeekdayIndex } from './representativeWeekday';
+import { representativeRollupEntry, representativeWeekdayIndex, sameTripHours } from './representativeWeekday';
 import type { PartWeekRunDays } from './weekdayRunDays.js';
 import { previousNightTailDays } from './previousNightTail';
 
@@ -302,6 +303,7 @@ export function applyAnalysisCriteria(
             modeName: raw.modeName,
             railLike: isRail,
             serviceIds: raw.serviceIds,
+            leavesInPeriods: raw.leavesInPeriods,
             warnings: isOvernightFallback
                 ? [...(raw.warnings ?? []), 'Overnight-only service (outside daytime analysis window)']
                 : raw.warnings,
@@ -445,7 +447,7 @@ export function applyAnalysisCriteria(
         // service its own shape, so every single pattern runs on one weekday although the route
         // runs on all five. A pattern of a full-week route keeps the typical served-day rollup.
         const partialWeekday = dayType === 'Weekday'
-            && routeDirWeekdays(entries[0].result.route, entries[0].result.dir) < 3;
+            && isPartWeekDirection(routeDirWeekdays(entries[0].result.route, entries[0].result.dir));
         // The weekdays themselves, for the card, agency page and MCP to name (#710): the route
         // direction's set above, published below five weekdays (a 3-4 day route keeps its tier
         // and still says which days). Only where the set agrees with the count the partial
@@ -478,10 +480,12 @@ export function applyAnalysisCriteria(
         const rollupStatsBase = rep.times;
         const stats = computeHeadwayStats(rollupStatsBase);
         const rollupTimes = noTimetable ? [] : rollupStatsBase;
-        // CIV-4820: a partial-weekday row keeps no timetable, but a row whose one trip is its whole service (Codiac 81 weekday
-        // toward 1110 Main, one 9:30 PM trip on two weekdays) counts it, so its trip count and trip words agree with its
-        // first and last trip. Rows with two or more trips keep the no-timetable reading.
-        const ownTripTimes = partialWeekday && !previousNightTailOnly && rollupStatsBase.length === 1 ? rollupStatsBase : undefined;
+        // CIV-4820: a partial-weekday row keeps no timetable, so no headway, but its trips are counted, so its trip count and
+        // hours agree with its first and last trip. With two or more trips they are counted only where every weekday it runs
+        // has trips in the same hours (Comox Valley 14): the count is one day's, and a route that runs Monday mornings and
+        // Tuesday afternoons would name Monday's hours for both.
+        const ownTripTimes = partialWeekday && !previousNightTailOnly
+            && (rollupStatsBase.length === 1 || sameTripHours(ownServiceEntries.map(e => e.result.times))) ? rollupStatsBase : undefined;
         const avgTrips = Math.round(totalDepartures(entries.map(e => e.result.tripCount)) / entries.length);
         const allStarts = entries.map(e => e.result.serviceSpan?.start ?? 0);
         const allEnds = entries.map(e => e.result.serviceSpan?.end ?? 0);
@@ -519,6 +523,7 @@ export function applyAnalysisCriteria(
                 ? TIME_PERIODS.filter(p => ownServiceEntries.some(e =>
                     forCrossMidnightWindow(e.rawTimes, p.endHour * 60).some(t => t >= p.startHour * 60 && t < p.endHour * 60))).map(p => p.key)
                 : undefined,
+            leavesInPeriods: partialWeekday ? PERIOD_KEYS.filter(k => ownServiceEntries.some(e => e.result.leavesInPeriods?.includes(k))) : undefined,
             weekdayDays: publishedWeekdayDays,
             weekendDays: runDays?.weekendDays,
             previousNightTailOnly: previousNightTailOnly || undefined,

@@ -29,6 +29,7 @@ import { PERIOD_COVERAGE_MAX_HEADWAY } from './periodEligibility';
 import { HEADWAY_NO_SERVICE_FROM } from './rules/limits';
 import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
+import { partWeekRowsLeavingIn } from './partWeekRows';
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keptRow } from './routeCardKeptRows';
 import { saysFewTrips } from './routeCardTripRows';
@@ -45,7 +46,7 @@ import { countsOtherRoutesBuses, hasNoStretchLine, hasUnevenLine, hidesQuietEdge
 import { keepNamedRows, rowReadsWithoutLine } from './rowsKeptAsMain';
 import { keepLastWordsTogether, type CardRow, type CardRowDisplay, type CardSpanRow, type CardSharedRow, type StretchTripHours, type CardGroup, type RouteCardModelInput, type RouteCardModel } from './routeCardRowTypes';
 import { rowBranchCode, withBranchCode, rowHover, cardGroupLines, shortenUnderSameDestination } from './routeCardRowHelpers';
-import { directionHeadlineWork, stampedHeadline, sharedStretchEdge, noTripsInPeriodGroups } from './routeCardDirectionReadings';
+import { directionHeadlineWork, stampedHeadline, sharedStretchEdge, noTripsInPeriodGroups, partWeekRowsWorded } from './routeCardDirectionReadings';
 
 /**
  * CIV-3965 (Ryan, 2026-12-05, picked 1: "1 but look into 2?"): the agencies whose cards show the Shared stretch line only in a
@@ -107,12 +108,21 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
   // A direction whose rows are all hidden for the period (#1115) is judged by its lines' names, or none left reads as none named
   // (#2060). `foldHidden` folds it as before, where a direction would come back with nothing to show (the end of this function).
   const noRowNamed = directionGroups.every(g => g.realTier.every(d => !d.headsign));
-  const allLackHeadsigns = noRowNamed && (foldHidden || directionGroups.every(g => g.realTier.length > 0 || (g.directionFeatures ?? []).every(d => !d.headsign)));
+  const lackHeadsigns = noRowNamed && (foldHidden || directionGroups.every(g => g.realTier.length > 0 || (g.directionFeatures ?? []).every(d => !d.headsign)));
   const groupHeadway = (g: RouteCardDirectionGroup) => g.realTier[0]
     ? buildRouteServiceSummary(g.realTier[0]).branch.value
     : null;
   const sameHeadway = directionGroups.length > 1 && directionGroups.every(g => groupHeadway(g) === groupHeadway(directionGroups[0]));
-  const collapseGroups = allLackHeadsigns && sameHeadway;
+  const wouldCollapse = lackHeadsigns && sameHeadway;
+  // CIV-6773: directions with no row at a regular frequency pass that test with destinations of their own, and folding them left one
+  // direction's trips on no row (Comox Valley 14 weekday midday: Union Bay's 10:44 AM trip). Each that runs in the period is listed.
+  // CIV-6822: so is one whose only trip set off earlier and still leaves stops then (OC Transpo 302 toward Cumberland, 3-7 PM): the
+  // card had fallen to the other direction's name, with nothing under it.
+  const leavingRows = (g: RouteCardDirectionGroup) => (period === 'all' ? [] : partWeekRowsLeavingIn(g.span, period as PeriodKey));
+  const runningGroups = wouldCollapse ? directionGroups.map(g => { const rows = runningRowsOf(g, directions, period); return { g, rows: rows.length > 0 ? rows : leavingRows(g) }; }).filter(x => x.rows.length > 0) : [];
+  const listedGroups = runningGroups.some(x => x.rows.some(d => d.headsign?.trim())) ? runningGroups.map(x => x.g) : null;
+  const collapseGroups = wouldCollapse && !listedGroups;
+  const allLackHeadsigns = lackHeadsigns && !listedGroups;
   // The filter has no value and the route does not run in this period: no rows, no numbers, no "limited" (the map draws nothing).
   // #1277: a period the route only runs part of (TTC 110 Sunday AM, from 7:52 AM) still runs where a row reads its start or
   // end ("every 30 min from 7:53 AM", rowReadsPeriodEdge): the card shows those rows, and only those (no "limited" beside
@@ -136,7 +146,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     .map(group => [group.dirId, group] as const) : []);
   const partPeriodGroups = directionGroups.flatMap(group => tripsOnly.get(group.dirId) ?? wordedGroups.filter(w => w.dirId === group.dirId));
   const doesNotRun = noFilterValue && partPeriodGroups.length === 0;
-  const displayGroups = doesNotRun ? [] : partPeriodGroups.length > 0 ? partPeriodGroups : collapseGroups ? [directionGroups[0]] : directionGroups;
+  const displayGroups = doesNotRun ? [] : partPeriodGroups.length > 0 ? partPeriodGroups : collapseGroups ? [directionGroups[0]] : listedGroups ?? directionGroups;
   const needsNumbered = allLackHeadsigns && !collapseGroups && directionGroups.length > 1;
   const showDirectionSections = shouldShowDirectionSections(displayGroups);
   // A destination's name under its direction, the same in the rows and the issue report.
@@ -604,7 +614,8 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     const read = buildGroup({ ...group, directionFeatures: group.idleStretchFeatures }, gi, false);
     return read.hasVisibleRows ? { ...read, source: group } : built;
   });
-  const shownGroups = hasPeriodService ? noTripsInPeriodGroups(builtGroups, period) : builtGroups;
+  const { groups: wordedRows, worded } = partWeekRowsWorded(builtGroups, period, limitedWord);
+  const shownGroups = hasPeriodService || worded ? noTripsInPeriodGroups(wordedRows, period) : wordedRows;
   // CIV-5144 (Ryan, 2026-12-11, picked 1, "1"): a row with no trips of its own in the period, which would show an empty figure, is
   // hidden (Yakima 2 "to City Hall", a short trip from 6:00 to 6:45 AM on weekdays, at midday and PM peak). A direction left with
   // nothing to show reads as any direction with no rows in the period does.
@@ -661,7 +672,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
     // A row whose trips all miss the map's stop in the period has none to count; it stays only where no other row has any.
     const counted = kept.filter(row => row.display(null).limitedLabel !== noRegularLabel);
     return kept.length === 0 ? g : withOwnTrips(filled(counted.length > 0 ? counted : kept.slice(0, 1)));
-  }).map((g): CardGroup => (noRowNamed && !allLackHeadsigns && sameHeadway && partPeriodGroups.length === 0 && g.dirId !== directionGroups[0].dirId ? { ...g, broughtBack: true } : g));
+  }).map((g): CardGroup => (noRowNamed && !lackHeadsigns && sameHeadway && partPeriodGroups.length === 0 && g.dirId !== directionGroups[0].dirId ? { ...g, broughtBack: true } : g));
   // CIV-6855: a card with no figure and no row but "Irregular" names, where the list gives a figure, keeps a row for each direction it is read from.
   // The map's marks read the card without them (CIV-7064 draws those lines), and so does the stop card's
   // line for a route with no number at the stop (stretchValues: TTC 320 late, "4 trips from 1-2 AM").
@@ -691,7 +702,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, foldHidden = fal
   });
   const readsEdge = edgeGroups.some(g => g.readsEdge);
   // #2060: a direction comes back only beside one that also shows something, so none reads "No trips" where its buses may run.
-  if (noRowNamed && !allLackHeadsigns && (readsEdge ? edgeGroups : filledGroups).some(g => !g.hasVisibleRows)) return buildRouteCardModel(input, true);
+  if (noRowNamed && !lackHeadsigns && (readsEdge ? edgeGroups : filledGroups).some(g => !g.hasVisibleRows)) return buildRouteCardModel(input, true);
 
   // The words for a stretch's 1 to 3 trips, counted at the stop all its buses leave from (stretchTripCount); "Irregular" where that stop has 4 or more.
   const stretchTripsWord = (group: CardGroup, byHour: Record<string, number>, at: PeriodKey, atMapStop: number): { word: string; trips?: StretchTripHours } | null => {
