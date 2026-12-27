@@ -13,6 +13,10 @@ describe('the usual wait is one most waits are close to (CIV-7043)', () => {
     expect(r.every).toBe('9 trips, with waits from 4 to 44 min');
     expect(r).not.toHaveProperty('heldToRoute');
   });
+  it('counts two buses in the same minute as one departure, and adds no field other answers lack', () => {
+    const r = read({ 27: [982, 1013, 1042, 1071, 1099], 35: [938, 1008, 1038, 1093, 1099] });
+    expect(r).toEqual({ trips: 10, departures: 9, every: '9 departures, with waits from 4 to 44 min' });
+  });
   // The first bus after the part of the day is in the list the usual wait is read from, but its wait is not one of the trips counted: at Metro Transit's
   // Cedar & 5th it was the shortest, and at STM's Gare Pine Beach the longest. Made-up times on the hours to 6 AM; 5 AM trips written 5:xx are CIV-7437's.
   const O = PERIOD_MINUTES.overnight;

@@ -101,7 +101,7 @@ export function combinedReading(starts: number[], start: number, end: number, pa
       if (waits.filter(w => !isRiderMeaningfulGap(Math.max(w, typical), Math.min(w, typical))).length * 2 > waits.length) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(typical, r.worstWait) };
       // Overnight's trips counted as its waits read them: a 5:10 AM bus is among them.
       const counted = departureMerge(forCrossMidnightWindow(starts, end), start, end), between = waitsBetweenTrips(starts, start, end).map(w => w.minutes);
-      return { ...counted, every: MCP_ANSWER_NOTES.waitsFromTo(MCP_ANSWER_NOTES.tripsOrDepartures(counted.trips, counted.departures), Math.min(...between), Math.max(...between)) };
+      return { trips: counted.trips, departures: counted.departures, every: MCP_ANSWER_NOTES.waitsFromTo(MCP_ANSWER_NOTES.tripsOrDepartures(counted.trips, counted.departures), Math.min(...between), Math.max(...between)) };
     }
     // CIV-6918 (Strategy, 2026-12-23): where the new low end shows no range, the line reads from the usual wait, never the held one alone:
     // TTC McCowan at Milner, weekday PM peak, comes every 4 min, and the held route alone every 8.
