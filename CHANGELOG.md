@@ -7,6 +7,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Atlas Studio no longer answers for another route when the one asked about has no figures that day**: Galveston's 1 on a Saturday got the figures of the 1-3-4-2, a separate route.
 - **Atlas Studio says when a route has no service on a day**: asked whether Valley Transit's 11 runs on Saturdays, it said it couldn't tell, though the timetable has no Saturday trip. Where only the date Atlas reads has none, it says other Saturdays do.
+- **Atlas Studio gives the longest wait at the stop you ask about**: it said Atlas had none, or gave another stop's, for questions such as Fresno 41 at Chestnut and Dwight on a weekday afternoon (33 min).
 - **Atlas Studio always gives the longest wait when it combines routes**: Tahoe's 50 and 51 read “every 30” on Saturday evenings, with no word of the 46 minutes between one route's last bus and the other's first.
 - **Route cards show both directions where some showed only one**: MiWay 109 read every 10 min on weekday afternoons though eastbound buses come every 15, and some cards said “no trips” for a direction with buses.
 - **Atlas Studio's route lists say when service stops partway through a part of the day**: Montréal's 361 read as every 30 minutes from 2 to 6 AM, though its last buses leave before 5.
