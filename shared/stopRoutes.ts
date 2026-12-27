@@ -23,7 +23,7 @@ import { rowStretch } from './measuringStop';
 import { MIN_CARD_ROW_DEPARTURES, MIN_SCHEDULE_DEPARTURES } from './rules/frequency';
 import { fewOwnTripsAtStop, keptByOwnTripsAtStop, noRowBusesLeave, variantOwnTripsRow } from './stopOwnTripsRows';
 import { edgeHasTimes } from './periodEdge';
-import { rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, withoutWait } from './stopFewBuses';
+import { mostBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, withoutWait } from './stopFewBuses';
 import { edgeOfWords, keepsLineWithoutWords, lastStopEdgeText, measuringStopEdges, rowOwnEdgeAtStop, rowOwnWordsAtStop, rowOwnEdgeText, stopOnOnePathEdge, stopOwnEdgeText, stopPeriodEdge, substituteEdgeText, withLoneEdges } from './stopEdgeWords';
 import { stopPeriodFigure, stopRowHeadway, stopRowRangeLow, stopRouteLineHeadway, type StopBranch } from './stopRowFigures';
 
@@ -251,7 +251,7 @@ function addOwnTimes(routeMap: RouteMap, period: TimePeriod): void {
 function dropWaitsOfFewBuses(routeMap: RouteMap, c: { layers: Record<string, GeoJSON.FeatureCollection>; siblingIdsByAgency: Record<string, Set<string>>; directionFeaturesByKey: Map<string, ShapeProperties[]>; lone: Map<string, { minutes: Set<number> }>; period: TimePeriod }): void {
   const { period } = c, noNumberWord = noNumberRowLabel({ nightView: false });
   if (period === 'all' || period === 'overnight') return;
-  const stopsBySlug = new Map<string, string[]>();
+  const stopsBySlug = new Map<string, string[][]>();
   for (const entry of routeMap.values()) {
     for (const [key, b] of entry.branches) {
       if (b.periodText === noNumberWord || (!b.periodText && stopRowHeadway(b, period) == null)) continue;
@@ -260,7 +260,7 @@ function dropWaitsOfFewBuses(routeMap: RouteMap, c: { layers: Record<string, Geo
       const saved = savedBusesHere(rows, c.siblingIdsByAgency[slug], period as PeriodKey);
       if (!saved) continue;
       const stops = stopsBySlug.get(slug) ?? stopsBySlug.set(slug, stopsCountedOnce(c.layers[slug].features, c.siblingIdsByAgency[slug])).get(slug)!;
-      const published = rowBusesHere(rows, stops, period as PeriodKey, c.lone.get(`${b.dirKey}::${b.headsign ?? ''}`)?.minutes, c.siblingIdsByAgency[slug]);
+      const published = mostBusesHere(rows, stops, period as PeriodKey, c.lone.get(`${b.dirKey}::${b.headsign ?? ''}`)?.minutes);
       if (!tooFewForWait(saved, published, b.periodText ? b.wordsEdge : undefined)) continue;
       // The words the row had count the same buses, or a lone trip more; where they hold fewer, they missed one.
       entry.branches.set(key, withoutWait(b, saved[2] >= (published ?? 0) ? keptRowWords(rows[0], period, noNumberWord, saved) : undefined));

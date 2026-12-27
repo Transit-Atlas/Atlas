@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { ShapeProperties, TimePeriod } from '../../../shared/cardTypes';
 import type { PeriodKey } from '../../../shared/config';
-import { rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, withoutWait } from '../../../shared/stopFewBuses';
+import { mostBusesHere, rowBusesHere, savedBusesHere, stopsCountedOnce, tooFewForWait, withoutWait } from '../../../shared/stopFewBuses';
 import { buildStopRoutes, stopRouteLineHeadway, stopRowHeadway, type StopBranch } from '../../../shared/stopRoutes';
 import { stopRowWords } from '../../../shared/stopRowText';
 
@@ -103,12 +103,40 @@ describe('counting the row\'s buses (rowBusesHere)', () => {
   });
   it('a station\'s card counts all its platforms, each train once', () => {
     const point = (stopId: string, parentStation?: string) => ({ type: 'Feature', geometry: null, properties: { stopId, parentStation } }) as unknown as GeoJSON.Feature;
-    expect(stopsCountedOnce([point('S'), point('1', 'S'), point('2', 'S')], new Set(['S', '1', '2']))).toEqual(['S']);
-    expect(stopsCountedOnce([point('1', 'S'), point('2', 'S')], new Set(['1', '2']))).toEqual(['1', '2']);
+    expect(stopsCountedOnce([point('S'), point('1', 'S'), point('2', 'S')], new Set(['S', '1', '2']))).toEqual([['S', '1', '2']]);
+    expect(stopsCountedOnce([point('1', 'S'), point('2', 'S')], new Set(['1', '2']))).toEqual([['1'], ['2']]);
     expect(count([p({}, { 1: 2, 2: 2 })], ['1', '2'])).toBe(4);
     // Its one late train is a lone trip, listed at the platform and already in the station's count (WMATA Silver to Largo).
     const largo = p({ S: [1200, 1200, 1] }, { S: 1 }, { stopLoneInOwn: { 1: [1200] } });
     expect(rowBusesHere([largo], ['S'], 'evening' as PeriodKey, new Set([1200]), ['S', '1'])).toBe(1);
+  });
+});
+
+describe('one bus at several stops of a card (mostBusesHere; the kind of Milton 6 beside stop 00194, 5:22 and 5:52 AM)', () => {
+  const bus = (trip: string, minute: number) => ({ trip, minute, destination: 'X' });
+  const p = (own: Record<string, number>, few: Record<string, object[]>, more: object = {}) => ({
+    stopOwnDepartures: Object.fromEntries(Object.entries(own).map(([s, n]) => [s, { evening: n }])),
+    stopFewBuses: Object.fromEntries(Object.entries(few).map(([s, b]) => [s, { evening: b }])), ...more,
+  }) as unknown as ShapeProperties;
+  const most = (row: ShapeProperties, stops: string[][], lone: number[] = []) => mostBusesHere([row], stops, 'evening' as PeriodKey, new Set(lone));
+  const both = p({ a: 2, b: 2 }, { a: [bus('t1', 1150), bus('t2', 1180)], b: [bus('t1', 1152), bus('t2', 1182)] });
+  it('two buses that call at both stops are two, and too few for a wait', () => {
+    expect(most(both, [['a'], ['b']])).toBe(2);
+    expect(savedBusesHere([both], ['a', 'b'], 'evening')).toEqual([1150, 1180, 2]);
+    expect(tooFewForWait(savedBusesHere([both], ['a', 'b'], 'evening'), most(both, [['a'], ['b']]), undefined)).toBe(true);
+  });
+  it('a lone trip saved at both stops is one bus', () => {
+    const lone = p({ a: 1, b: 1 }, { a: [bus('t1', 1150), bus('t2', 1180)], b: [bus('t1', 1152), bus('t2', 1182)] }, { stopLoneDepartures: { a: [1180], b: [1182] } });
+    expect(most(lone, [['a'], ['b']], [1180, 1182])).toBe(2);
+  });
+  it('different buses at each stop are all counted, and the number stays', () => {
+    const apart = p({ a: 2, b: 2 }, { a: [bus('t1', 1150), bus('t2', 1180)], b: [bus('t3', 1165), bus('t4', 1195)] });
+    expect(savedBusesHere([apart], ['a', 'b'], 'evening')).toEqual([1150, 1195, 4]);
+    expect(tooFewForWait(savedBusesHere([apart], ['a', 'b'], 'evening'), most(apart, [['a'], ['b']]), undefined)).toBe(false);
+  });
+  it('a stop with three of its own, or with buses the list couldn\'t save, keeps the number', () => {
+    expect(most(p({ a: 2, b: 3 }, { a: [bus('t1', 1150), bus('t2', 1180)] }), [['a'], ['b']])).toBe(5);
+    expect(most(p({ a: 2, b: 2 }, { a: [bus('t1', 1150), bus('t2', 1180)] }), [['a'], ['b']])).toBe(4);
   });
 });
 

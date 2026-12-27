@@ -65,6 +65,24 @@ export function rowBusesHere(rows: readonly ShapeProperties[], stopIds: readonly
   return known ? count : null;
 }
 
+/**
+ * The most buses of the row the published counts show leaving here for certain, each one once: one bus can call at several of the card's stops, and a
+ * count doesn't say which buses it holds (Strategy, 2026-12-27; Milton 6 beside stop 00194: 5 counted for 2). So it is the most counted at any one
+ * stop, or the saved buses with the counts of the stops where none were saved, whose buses can't be told apart from them: there the row keeps its number.
+ * @param stops the card's stops as stopsCountedOnce groups them
+ */
+export function mostBusesHere(rows: readonly ShapeProperties[], stops: readonly (readonly string[])[], period: PeriodKey, loneMinutes?: ReadonlySet<number>): number | null {
+  let most: number | null = null, notSaved = 0;
+  for (const group of stops) {
+    const lone = new Set(rows.flatMap(p => group.flatMap(id => p.stopLoneDepartures?.[id] ?? [])).filter(m => loneMinutes?.has(m)));
+    const count = rowBusesHere(rows, group.slice(0, 1), period, lone, group);
+    if (count == null) continue;
+    most = Math.max(most ?? 0, count);
+    if (!savedBusesHere(rows, group, period)) notSaved = totalDepartures([notSaved, count]);
+  }
+  return most == null ? null : Math.max(most, notSaved > 0 ? totalDepartures([savedBusesHere(rows, stops.flat(), period)?.[2] ?? 0, notSaved]) : 0);
+}
+
 /** "every N min from X" or "until X", with no other wait named. */
 const isPlainEdge = (edge: PeriodEdge | undefined): edge is PeriodEdge => edgeHasTimes(edge) && edge.before == null && edge.then == null;
 
@@ -83,13 +101,12 @@ export function withoutWait<B extends StopBranch>(row: B, trips?: string): B {
   return { ...rest, rowHeadway: null, ownTripsAtStop: true, lineRow: row, ...(trips ? { tripsText: trips } : {}) } as unknown as B;
 }
 
-/** The card's stops to count buses at: a platform is left out where its station is one of them. */
-export function stopsCountedOnce(features: readonly GeoJSON.Feature[], stopIds: ReadonlySet<string>): string[] {
-  if (stopIds.size < 2) return [...stopIds];
-  const inStation = new Set<string>();
-  for (const f of features) {
+/** The card's stops to count buses at, a station first and then its platforms on the card: its count holds theirs. */
+export function stopsCountedOnce(features: readonly GeoJSON.Feature[], stopIds: ReadonlySet<string>): string[][] {
+  const stationOf = new Map<string, string>();
+  if (stopIds.size > 1) for (const f of features) {
     const p = f.properties as { stopId?: string; parentStation?: string } | null;
-    if (p?.stopId != null && p.parentStation && p.parentStation !== p.stopId && stopIds.has(p.stopId) && stopIds.has(p.parentStation)) inStation.add(p.stopId);
+    if (p?.stopId != null && p.parentStation && p.parentStation !== p.stopId && stopIds.has(p.stopId) && stopIds.has(p.parentStation)) stationOf.set(p.stopId, p.parentStation);
   }
-  return [...stopIds].filter(id => !inStation.has(id));
+  return [...stopIds].filter(id => !stationOf.has(id)).map(id => [id, ...[...stopIds].filter(other => stationOf.get(other) === id)]);
 }
