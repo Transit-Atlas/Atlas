@@ -30,7 +30,7 @@
  * the log says the redirect wasn't read.
  *
  * CIV-7680: Cloudflare's bot check answers GitHub's machines at the data's public address too, so there the release pointer is
- * read from the bucket through the site's Worker, one small file a run. The files it names aren't asked for then.
+ * read from the bucket through the site's Worker, and the three files it names are asked for there: four storage reads a run.
  */
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
@@ -191,7 +191,7 @@ async function ask(url: string, method: 'GET' | 'HEAD', userAgent = 'Atlas uptim
  * `reason` is why it is down, or null. `botCheck`: one answered, so the address itself wasn't read. `shown`: Cloudflare's
  * answered, and the Worker's own address and the saved list show the site is up. `ofScript`: the page was read, and the bot
  * check answered for its script. `ofRedirect`: `shown`, but where the address sends visitors wasn't read.
- * `ofBucket`: the pointer was read from the bucket, the files it names weren't asked for.
+ * `ofBucket`: the pointer and its files were read from the bucket, not at their public address.
  */
 export interface UptimeResult { reason: string | null; botCheck?: BotCheck; shown?: true; ofScript?: true; ofRedirect?: true; ofBucket?: true; }
 
@@ -234,6 +234,20 @@ async function checkRedirect(url: string): Promise<UptimeResult> {
   return botCheck ? { reason: null, botCheck } : { reason: reason ?? "it answers with a page of its own instead of sending visitors to www" };
 }
 
+/** The pointer names a release and its files, and each file is there, asked where the pointer was read. */
+async function checkPointer(url: string, body: string): Promise<UptimeResult> {
+  const files = uptimePointerFiles(body);
+  if ('reason' in files) return files;
+  let hidden: BotCheck | undefined;
+  for (const key of files.keys) {
+    const file = await ask(url.replace(RELEASE_POINTER_KEY, key), 'HEAD');
+    const missing = file.reason ?? (file.length === '0' ? 'empty' : null);
+    if (missing) return { reason: `the release's file ${key}: ${missing}` };
+    hidden ??= file.botCheck;
+  }
+  return { reason: null, botCheck: hidden };
+}
+
 async function checkAddress(target: UptimeTarget): Promise<UptimeResult> {
   if (target.kind === 'redirect') return checkRedirect(target.url);
   if (target.kind === 'share') return checkShare(target.url);
@@ -244,16 +258,7 @@ async function checkAddress(target: UptimeTarget): Promise<UptimeResult> {
     return wrong ? { reason: wrong } : checkScript(target.url, body);
   }
   if (target.kind === 'health') return { reason: healthReason(body) };
-  const files = uptimePointerFiles(body);
-  if ('reason' in files) return files;
-  let hidden: BotCheck | undefined;
-  for (const key of files.keys) {
-    const file = await ask(withInternalFlag(new URL(`/${key}`, target.url).toString()), 'HEAD');
-    const missing = file.reason ?? (file.length === '0' ? 'empty' : null);
-    if (missing) return { reason: `the release's file ${key}: ${missing}` };
-    hidden ??= file.botCheck;
-  }
-  return { reason: null, botCheck: hidden };
+  return checkPointer(target.url, body);
 }
 
 type SavedRoutes = WorkerRoutes | { reason: string };
@@ -273,11 +278,12 @@ async function behindBotCheck(target: UptimeTarget, workerOrigin: string, routes
   return { reason: `a bot check answered, and ${host} leads to ${found ? `the Worker ${found}` : 'no Worker'}, not ${wanted} (read ${routes.readAt})` };
 }
 
-/** CIV-7680: the release pointer as the bucket has it, where the bot check hides its public address. */
+/** CIV-7680: the release pointer and the files it names as the bucket has them, where the bot check hides their public address. */
 async function pointerInBucket(url: string): Promise<UptimeResult> {
   const { reason, botCheck, body } = await ask(url, 'GET');
-  const files = body === null ? { reason: reason ?? 'a bot check too' } : uptimePointerFiles(body);
-  return 'reason' in files ? { reason: `a bot check answered, and the bucket, read through the site's Worker, says: ${files.reason}` } : { reason: null, botCheck: 'cloudflare', ofBucket: true };
+  const found = body === null ? { reason, botCheck } : await checkPointer(url, body);
+  const wrong = found.reason ?? (found.botCheck ? 'a bot check too' : null);
+  return wrong ? { reason: `a bot check answered, and the bucket, read through the site's Worker, says: ${wrong}` } : { reason: null, botCheck: 'cloudflare', ofBucket: true };
 }
 
 export async function check(target: UptimeTarget, routes: SavedRoutes = savedWorkerRoutes(process.env.WORKER_ROUTES_FILE, Date.now())): Promise<UptimeResult> {
@@ -298,7 +304,7 @@ export function uptimeLine(name: string, { reason, botCheck, shown, ofScript, of
   if (reason) return `DOWN ${name}: ${reason}`;
   if (unread) return `not read: ${name} (${unread})`;
   if (ofRedirect) return `not read: ${name}'s redirect (a bot check answered; the address leads to its Worker, which gives the real page at its own address)`;
-  if (ofBucket) return `up   ${name} (a bot check answered; the pointer was read from the bucket, not the files it names)`;
+  if (ofBucket) return `up   ${name} (a bot check answered; the bucket itself has the pointer and the files it names)`;
   if (shown) return `up   ${name} (a bot check answered; its Worker gives the real ${ofScript ? "page, its script not read," : 'answer,'} and the address leads to it)`;
   if (ofScript) return `not read: ${name}'s main script (a bot check answered; the page was read)`;
   return botCheck ? `not read: ${name} (a bot check answered)` : `up   ${name}`;

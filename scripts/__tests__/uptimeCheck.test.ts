@@ -87,14 +87,23 @@ describe('what a good answer holds', () => {
   it("reads the pointer from the bucket through the site's Worker where the bot check hides it, and is down when that is broken", async () => {
     const t = target('pointer'), asked: string[] = [];
     const challenge = () => new Response('challenge', { status: 403, headers: { 'cf-mitigated': 'challenge', server: 'cloudflare' } });
-    const inBucket = async (own: () => Response) => {
+    const inBucket = async (own: () => Response, file: (key: string) => Response = () => new Response(null)) => {
       asked.length = 0;
-      vi.stubGlobal('fetch', async (url: string) => { asked.push(url); return new URL(url).host === new URL(t.url).host ? challenge() : own(); });
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        asked.push(url);
+        if (new URL(url).host === new URL(t.url).host) return challenge();
+        return init?.method === 'HEAD' ? file(new URL(url).pathname) : own();
+      });
       return uptimeLine('Pointer', await check(t));
     };
-    expect(await inBucket(() => new Response(pointer))).toBe('up   Pointer (a bot check answered; the pointer was read from the bucket, not the files it names)');
-    expect(asked).toEqual([t.url, t.bucketUrl]); // One small paid read a run.
-    expect(new URL(t.bucketUrl!).pathname).toBe(`/atlas-data${new URL(t.url).pathname}`);
+    const { keys } = uptimePointerFiles(pointer) as { keys: string[] };
+    expect(await inBucket(() => new Response(pointer))).toBe('up   Pointer (a bot check answered; the bucket itself has the pointer and the files it names)');
+    expect(asked.map(u => new URL(u).pathname)).toEqual([new URL(t.url).pathname, `/atlas-data${new URL(t.url).pathname}`, ...keys.map(k => `/atlas-data/${k}`)]); // Four storage reads a run.
+    for (const key of keys) {
+      const missing = await inBucket(() => new Response(pointer), path => new Response(null, { status: path.endsWith(key) ? 404 : 200 }));
+      expect(missing).toBe(`DOWN Pointer: a bot check answered, and the bucket, read through the site's Worker, says: the release's file ${key}: HTTP 404`);
+    }
+    expect(await inBucket(() => new Response(pointer), challenge)).toMatch(/^DOWN Pointer: .*a bot check too$/);
     expect(await inBucket(() => new Response('{"releaseId": '))).toMatch(/^DOWN Pointer: .*not valid JSON$/);
     expect(await inBucket(() => new Response('{"releaseId":"release-a"}'))).toMatch(/^DOWN Pointer: .*does not name a release and its files$/);
     expect(await inBucket(() => new Response('', { status: 404 }))).toMatch(/^DOWN Pointer: .*HTTP 404$/);
