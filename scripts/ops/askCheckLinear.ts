@@ -14,8 +14,10 @@ async function query<T>(text: string, variables: Record<string, unknown>): Promi
   return json.data;
 }
 
-/** The item with every comment. */
+/** The item with every comment. Tests name a file instead. */
 export async function readItem(id: string): Promise<AskItem> {
+  const file = process.env.ASK_CHECK_ITEM_FILE;
+  if (file) return JSON.parse(readFileSync(file, 'utf8')) as AskItem;
   const comments: AskItem['comments'] = [];
   for (let after: string | null = null; ;) {
     const { issue } = await query<{ issue: { title: string; description: string | null; comments: { nodes: AskItem['comments']; pageInfo: { hasNextPage: boolean; endCursor: string | null } } } }>(
@@ -27,7 +29,7 @@ export async function readItem(id: string): Promise<AskItem> {
 }
 
 /** For the items the records' differences point to: open, closed, or null when it can't be read. Tests name a file instead. */
-export async function openStates(records: readonly AskRecord[]): Promise<(id: string) => boolean | null> {
+export async function openStates(records: ReadonlyArray<Pick<AskRecord, 'differences'>>): Promise<(id: string) => boolean | null> {
   const ids = [...new Set(records.flatMap(r => r.differences.flatMap(d => d.outcome && 'open' in d.outcome ? [d.outcome.open] : [])))];
   const file = process.env.ASK_CHECK_STATES_FILE;
   if (file) { const known = JSON.parse(readFileSync(file, 'utf8')) as Record<string, boolean>; return id => known[id] ?? null; }

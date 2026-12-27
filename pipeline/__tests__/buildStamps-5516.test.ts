@@ -22,7 +22,9 @@ describe('build stamps (CIV-5516)', () => {
     expect(buildStamp({ GITHUB_SHA: 'abc' }, () => null, feeds)).toEqual({ builtFrom: { commit: 'abc', ...feeds } });
   });
   it('the agency file carries the stamp', () => {
-    expect(readFileSync('pipeline/agencyFeeds.ts', 'utf8')).toMatch(/atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, \.\.\.buildStamp\(process\.env, gitHead, builtFeedOf\(/);
+    const src = readFileSync('pipeline/agencyFeeds.ts', 'utf8');
+    expect(src).toMatch(/const builtFeed = builtFeedOf\(primaryBuf, /);
+    expect(src).toMatch(/atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, \.\.\.buildStamp\(process\.env, gitHead, builtFeed\)/);
   });
   it('the full rebuild records the settings key it built with, in the meta and the agency config', () => {
     const src = readFileSync('pipeline/reprocess-derived-artifacts.ts', 'utf8');

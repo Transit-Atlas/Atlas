@@ -377,22 +377,24 @@ const dayCache = new Map<string, GeoJSON.FeatureCollection>();
 export const agencyGeoDayOnly = (data: GeoJSON.FeatureCollection): DayType | null => dayOnly.get(data) ?? null;
 
 /**
- * Asks the worker for some of an agency's day files; resolves with what it read, normalized, with the beta's section
- * colours put back on its routes (as fetchAgencyGeo does for the whole file).
+ * Asks the worker for some of an agency's day files; resolves with what it read, normalized.
  */
 function fetchDayParts(agency: AgencyGeoSource, key: string, parts: Array<[string, string]>, release: DataRelease): Promise<GeoJSON.FeatureCollection> | null {
   const w = getWorker();
   if (!w) return null;
   const dataVer = release.releaseId;
-  const read = new Promise<GeoJSON.FeatureCollection>((resolve, reject) => {
+  return new Promise<GeoJSON.FeatureCollection>((resolve, reject) => {
     registerPendingRequest(key, data => {
       if (!normalizedByWorker.has(data)) normalizeAgencyFeatures(data);
       resolve(data);
     }, reject);
     w.postMessage({ type: 'geo-days', slug: agency.slug, key, name: agency.name, weekVer: dataVer, parts });
   });
-  return FEATURES.segmentColours ? read.then(data => attachAgencySections(data, dataReleaseAgencyUrl(release, agency.slug, false, '-sections'), dataVer)) : read;
 }
+
+/** The beta's section colours put back on routes read from day files, as fetchAgencyGeo does for the whole file (CIV-7673). */
+const withDaySections = (data: GeoJSON.FeatureCollection, agency: AgencyGeoSource, release: DataRelease) =>
+  FEATURES.segmentColours ? attachAgencySections(data, dataReleaseAgencyUrl(release, agency.slug, false, '-sections'), release.releaseId) : data;
 
 /** The release to read an agency's day files from, or null when it has none (or the agency is read another way). */
 async function dayFilesRelease(agency: AgencyGeoSource) {
@@ -422,7 +424,7 @@ export async function fetchAgencyGeoForDay(agency: AgencyGeoSource, day: DayType
       [dataReleaseAgencyDayUrl(release, agency.slug, day), day.toLowerCase()],
     ], release);
     if (!read) return fetchAgencyGeo(agency);
-    pending = read.then(data => {
+    pending = read.then(data => withDaySections(data, agency, release)).then(data => {
       dayOnly.set(data, day);
       dayCache.set(agency.slug, data);
       return data;
@@ -451,7 +453,8 @@ export async function fetchAgencyGeoOtherDays(agency: AgencyGeoSource): Promise<
     if (!read) return fetchAgencyGeo(agency);
     pending = read.then(rest => {
       const { shared, days } = splitAgencyDays(held as unknown as Parameters<typeof splitAgencyDays>[0]);
-      const data = joinAgencyDays(shared, [days[day], rest as never]) as unknown as GeoJSON.FeatureCollection;
+      return withDaySections(joinAgencyDays(shared, [days[day], rest as never]) as unknown as GeoJSON.FeatureCollection, agency, release);
+    }).then(data => {
       lruSet(cache, agency.slug, data);
       dayCache.delete(agency.slug);
       return data;

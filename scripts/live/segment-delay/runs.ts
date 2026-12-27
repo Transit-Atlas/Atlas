@@ -1,11 +1,12 @@
 // Part of scripts/live/live-segment-delay.ts (CIV-4098): runs. Runs when the entry imports it; code moved verbatim.
 import type { SwapOutcome } from '../../../shared/routeMetrics.js';
-import { arrivedAt, speedStretches, speedTraversals, type SpeedStretch, type SpeedTraversal } from '../../../shared/liveSpeed.js';
+import { speedStretches, speedTraversals, type SpeedStretch, type SpeedTraversal } from '../../../shared/liveSpeed.js';
 import { readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { haversineM } from '../../../shared/shapeProjection.js';
-import { SEGMENT_DEFAULTS, standingStillExcess, detectHolds, median, projectRun, segmentObservations, stopPassages, type HoldEvent, type TripPing, type PositionSample, type SegmentObservation } from '../../../shared/segmentDelay.js';
+import { SEGMENT_DEFAULTS, standingStillExcess, median, projectRun, segmentObservations, type HoldEvent, type TripPing, type PositionSample, type SegmentObservation } from '../../../shared/segmentDelay.js';
 import { DEPARTURE_OFFSET_M, dueAt, firstDepartures, stopDepartureDelays, type RunDelays, type RunStopDelay } from '../../../shared/stopDelay.js';
+import { arrivedAt, runStopTimes } from '../../../shared/stopTimes.js';
 import { feedGaps } from '../../../shared/feedOutages.js';
 import { feedForDate, prefixedId } from '../live-gtfs-feeds.js';
 import { loadTrafficSignals } from '../live-agency-config.js';
@@ -204,7 +205,8 @@ for (const [key, samples] of runs) {
     }
     tripOffRoute.set(tripId, off);
     const times = timesByTrip.get(tripId) ?? [];
-    const standing = detectHolds(projected, pattern);
+    const stopTimes = runStopTimes(projected, pattern);
+    const standing = stopTimes.stands;
     for (const h of standing) {
       if (!times.length) continue;
       const stop = stopsById.get(h.stopId);
@@ -219,7 +221,7 @@ for (const [key, samples] of runs) {
       });
       if (excess != null) holds.push({ ...h, end: h.start + excess, directionId: pattern.directionId });
     }
-    const legs = stopPassages(projected, pattern);
+    const legs = stopTimes.arrivals;
     if (SPEED_OUT || SPEED_SUMMARY_OUT || STUCK_SPOTS_OUT) {
       let stretches = speedStretchesByPattern.get(pattern.id);
       if (!stretches) { stretches = speedStretches(pattern, DEPARTURE_OFFSET_M); speedStretchesByPattern.set(pattern.id, stretches); }
@@ -229,7 +231,7 @@ for (const [key, samples] of runs) {
     }
     // v3: delay at each stop = when the car LEFT it (25 m past) minus the timetable's departure for this trip there.
     // Terminal "passes" are layover arrivals, so the arrival moment would fake early cars.
-    const deps = stopPassages(projected, pattern, SEGMENT_DEFAULTS, DEPARTURE_OFFSET_M).flat();
+    const deps = stopTimes.departures.flat();
     const firstDeparture = deps[0];
     if (firstDeparture && times.length) {
       const svcDate = runDate;
@@ -299,11 +301,11 @@ for (const [key, samples] of runs) {
       if (rows.length) {
         const tt = timesByTrip.get(assigned) ?? [];
         const firstSt = pattern.stops[0], lastSt = pattern.stops[pattern.stops.length - 1];
-        const dep0 = deps.find(p => p.stopId === firstSt?.stopId);
-        const arrN = legs.flat().find(p => p.stopId === lastSt?.stopId);
-        if (dep0 && arrN && tt.length > 1 && tt[0].stopId === firstSt.stopId && tt[tt.length - 1].stopId === lastSt.stopId) {
+        const dep0 = stopTimes.at(firstSt?.stopId).leave;
+        const arrN = stopTimes.at(lastSt?.stopId).arrive;
+        if (dep0 != null && arrN != null && tt.length > 1 && tt[0].stopId === firstSt.stopId && tt[tt.length - 1].stopId === lastSt.stopId) {
           const schedSec = tt[tt.length - 1].arr - tt[0].dep;
-          const actualSec = arrivedAt(standing, lastSt.stopId, dep0.t, arrN.t) - dep0.t;
+          const actualSec = arrivedAt(standing, lastSt.stopId, dep0, arrN) - dep0;
           if (schedSec > 0 && actualSec > 0 && Math.abs(actualSec - schedSec) <= 3600) { const rt = { date: svcDate, directionId: pattern.directionId, startHour: Math.floor(tt[0].dep / 3600), schedSec, actualSec, tripId: assigned, patternId: pattern.id }; runTimes.push(rt); otherDayRun?.added.add(rt); }
         }
         const dep = new Map<string, number>(), arr = new Map<string, number>(), sched = new Map<string, { dep: number; arr: number }>();

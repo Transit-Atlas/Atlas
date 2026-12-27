@@ -50,7 +50,7 @@ private_refusal() {
 # result or a stopped script, or when a merge follows the branch's own check (earlier_run). A run that failed a branch is
 # never picked up, so asking again checks again.
 cloud_run_tag() {
-  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause record said made="" earlier=""
+  local name="$1" msg="$2" tip="$3" line run_id="" status="" waited=0 limit dir pause record said made="" earlier="" asked=0 got=0
   CLOUD_URL="" CLOUD_RESULT="" CLOUD_JOB_FAILED=0
   record="$(run_record "$msg")" said="$(git hash-object --stdin <<<"$msg")"
   if line="$(earlier_run "$record")"; then
@@ -68,6 +68,7 @@ cloud_run_tag() {
     echo "Pushed $name: the checks run in GitHub Actions (merge-check-tag.yml). Waiting."
   fi
   limit=$(( ${MERGE_CLOUD_WAIT_MIN:-120} * 60 ))
+  dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-cloud.XXXXXX")"
   # CIV-5567: paced polls (gh_poll_delay), and a spent API limit waits for its reset instead of reading as "no run yet".
   while [ "$status" != completed ] && [ "$waited" -lt "$limit" ]; do
     pause=${MERGE_CLOUD_POLL_SEC:-$(gh_poll_delay "$waited")}
@@ -78,16 +79,20 @@ cloud_run_tag() {
     read -r run_id status CLOUD_URL <<<"$line"
     # CIV-7357: its result is there once its checks have ended, not when the tag's clean-up job has found a runner too.
     [ "$status" = completed ] || ! gh_checks_done "$run_id" || status=completed
+    # CIV-7655: all four checks passed: their own results will do, without waiting for plan and result to find a runner.
+    if [ "$status" != completed ] && [ "$asked" = 0 ] && gh_groups_done "$run_id"; then
+      asked=1
+      if passed_result "$run_id" "$msg" "$dir"; then got=1 status=completed; fi
+    fi
   done
   gh_asleep_note >&2
   if [ "$status" != completed ]; then
     echo "The cloud run did not finish within ${MERGE_CLOUD_WAIT_MIN:-120} minutes${CLOUD_URL:+ ($CLOUD_URL)}." >&2
     git push --quiet origin --delete "refs/tags/$name" 2>/dev/null
-    rm -f "$record"
+    rm -rf "$record" "$dir"
     return 5
   fi
-  dir="$(mktemp -d "${TMPDIR:-/tmp}/merge-cloud.XXXXXX")"
-  if ! gh_download "$dir" result.txt "$run_id" -n merge-check-result; then
+  if [ "$got" = 0 ] && ! gh_download "$dir" result.txt "$run_id" -n merge-check-result; then
     rm -rf "$dir"
     # An earlier run that still gives no result is let go, and the checks run afresh.
     if [ -n "$earlier" ]; then rm -f "$record"; cloud_run_tag "$1" "$msg" "$tip"; return; fi
@@ -99,6 +104,25 @@ cloud_run_tag() {
   if [ -n "$earlier" ] && [ "$made" != "$said" ]; then
     grep -v '^final ' "$CLOUD_RESULT" > "$dir/kept.txt"; mv "$dir/kept.txt" "$CLOUD_RESULT"; rm -f "$dir/merged.bundle"
   fi
+}
+
+# passed_result <run id> <tag message> <dir> (CIV-7655): 0 only when all four groups passed on one tree and the merges made
+# beside them (merge-check-ready) hold that tree and pass every branch sent; <dir> then has the result.txt and
+# merged.bundle the run's last job would give. Anything missing, failed, stopped or unknown returns 1, and the caller waits
+# for the whole run.
+passed_result() {
+  local parts="$3/parts" ready="$3/parts/merge-check-ready" g tree
+  gh_poll run download "$1" -p 'merge-check-group-*' -p merge-check-ready -D "$parts" >/dev/null || return 1
+  [ -s "$ready/result.txt" ] || return 1
+  ! grep -qvE '^(pass [0-9]+|(tree|final) [0-9a-f]{40})$' "$ready/result.txt" || return 1
+  tree="$(sed -n 's/^tree //p' "$ready/result.txt")"
+  [ -n "$tree" ] && [ "$(grep -c '^pass ' "$ready/result.txt")" = "$(grep -c '^merge=' <<<"$2")" ] || return 1
+  for g in types static tests build; do
+    [ "$(grep -v '^internal ' "$parts/merge-check-group-$g/$g.txt" 2>/dev/null)" = "ok"$'\n'"tree $tree" ] || return 1
+  done
+  cp "$ready/result.txt" "$3/result.txt" || return 1
+  sed -n '/^internal /p' "$parts"/merge-check-group-*/*.txt | sort -u >> "$3/result.txt"
+  [ ! -s "$ready/merged.bundle" ] || cp "$ready/merged.bundle" "$3/merged.bundle"
 }
 
 # run_record <tag message>: the file that remembers the run for this main and these branch commits, in this order.
@@ -276,6 +300,105 @@ build() {
   return 0
 }
 
+# timed_out_files <log>: the test files to run once more (CIV-7390), one a line, when every failed test in a vitest log
+# ran out of time. Prints nothing and returns 1 when anything else failed, or the log doesn't name every failed test
+# (run-checks.sh's short output stops at 80 lines). Reads vitest's own output and that short summary.
+timed_out_files() {
+  LC_ALL=C awk '
+    { gsub(/\033\[[0-9;]*m/, ""); sub(/[ \t\r]+$/, "") }
+    /^$/ { next }
+    /Failed Suites [0-9]+|Unhandled (Error|Rejection)|^ *Errors +[0-9]+ / { other = 1 }
+    /^ *Tests +[0-9]+ failed/ { for (i = 1; i < NF; i++) if ($i == "Tests") { failed += $(i + 1); break } }
+    /^ *FAIL / {
+      pending = 1
+      if (!match($0, /[^ ]+\.(test|spec)\.[cm]?[jt]sx?/)) other = 1
+      else if (!($0 in named)) { named[$0] = 1; names++; file = substr($0, RSTART, RLENGTH); if (!(file in seen)) { seen[file] = 1; files[++n] = file } }
+      next
+    }
+    # The first line after one or more FAIL lines is the error they share.
+    pending { pending = 0; if ($0 !~ /^ *(TestTimeout)?Error: (Test|Hook) timed out in [0-9]+ms/) other = 1 }
+    END {
+      if (other || pending || !failed || names != failed) exit 1
+      for (i = 1; i <= n; i++) print files[i]
+    }' "$1"
+}
+
+# rerun_timeouts <runner> <log> (CIV-7390): after a failed vitest run whose every failure is a timeout (a busy machine),
+# runs those files once more and says so. Returns 0 only when that run passes, and leaves its output in <log>. Any other
+# failure returns 1 with nothing run.
+rerun_timeouts() {
+  local files=() f rc
+  while IFS= read -r f; do files+=("$f"); done < <(timed_out_files "$2")
+  [ ${#files[@]} -gt 0 ] || return 1
+  echo; echo "== Every failed test ran out of time: running ${#files[@]} file(s) once more: ${files[*]}"
+  "$1" vitest run "${files[@]}" 2>&1 | tee "$2"
+  rc=${PIPESTATUS[0]}
+  if [ "$rc" = 0 ]; then echo "== They passed the second time: going on."; else echo "== They failed again."; fi
+  [ "$rc" = 0 ]
+}
+
+# failed_blocks <log> (CIV-7623): vitest's own output as one line per failure, "<file> [<file>...]<TAB><error>", sorted. The
+# error is every line from FAIL to the stack trace, so two runs' failures can be compared. Returns 1 when something other
+# than a test failed, or the log doesn't show every failed test.
+failed_blocks() {
+  local out
+  out="$(LC_ALL=C awk '
+    function done() { if (files != "") print files "\t" text; files = text = "" }
+    { gsub(/\033\[[0-9;]*m/, ""); sub(/[ \t\r]+$/, "") }
+    /Failed Suites [0-9]+|Unhandled (Error|Rejection)|^ *Errors +[0-9]+ / { other = 1 }
+    /^ *Tests +[0-9]+ failed/ { for (i = 1; i < NF; i++) if ($i == "Tests") { failed += $(i + 1); break } }
+    /^ *FAIL / {
+      if (!heading) done()
+      heading = 1; names++
+      if (!match($0, /[^ ]+\.(test|spec)\.[cm]?[jt]sx?/)) other = 1
+      else files = files (files == "" ? "" : " ") substr($0, RSTART, RLENGTH)
+      text = text $0 "\037"; next
+    }
+    { heading = 0 }
+    /^ *❯ / || /^⎯/ { done(); next }
+    files != "" && NF { text = text $0 "\037" }
+    END { done(); if (other || !failed || names != failed) exit 1 }' "$1")" || return 1
+  printf '%s\n' "$out" | LC_ALL=C sort
+}
+
+# internal_fault <runner> <log> (CIV-7623): one badly written line in Atlas-Internal turned back five good branches. After
+# a failed vitest run in the cloud, returns 0 when no failure is the batch's: every failed test reads Atlas-Internal
+# (scripts/ci/internal-repo-tests.txt, main's copy), the batch doesn't change that test, and main without the batch fails
+# it with the same error. INTERNAL_FAULTS then says what is wrong there. Only the cloud's checkout is switched to look.
+INTERNAL_FAULTS=""
+internal_fault() {
+  [ "${CHECK_INTERNAL_FAULTS:-0}" = 1 ] || return 1
+  local mine theirs f head log rc files=()
+  mine="$(failed_blocks "$2")" || return 1
+  while IFS= read -r f; do files+=("$f"); done < <(printf '%s\n' "$mine" | cut -f1 | tr ' ' '\n' | LC_ALL=C sort -u)
+  for f in "${files[@]}"; do
+    git show "$before:scripts/ci/internal-repo-tests.txt" 2>/dev/null | grep -qxF "$f" || return 1
+    git diff --quiet "$before" HEAD -- "$f" || return 1
+  done
+  echo; echo "== Only tests that read Atlas-Internal failed: running them on main without these branches: ${files[*]}"
+  head="$(git rev-parse HEAD)"
+  git switch --quiet --detach "$before" || return 1
+  log="$(mktemp "${TMPDIR:-/tmp}/merge-internal.XXXXXX")"
+  "$1" vitest run "${files[@]}" 2>&1 | tee "$log"
+  theirs="$(failed_blocks "$log")"; rc=$?
+  rm -f "$log"
+  # The cloud's checkout is thrown away after the run, so nothing of anyone's is lost by --discard-changes.
+  git switch --quiet --detach --discard-changes "$head" || { echo "Could not go back to the merged files." >&2; exit 2; }
+  if [ "$rc" != 0 ] || [ "$mine" != "$theirs" ]; then echo "== Main doesn't fail the same way: this is the batch's own."; return 1; fi
+  echo "== Main fails the same way without them: the fault is in Atlas-Internal, not in these branches. Going on."
+  while IFS= read -r f; do
+    # What the test found (its "+" lines, else its error), on one line.
+    f="$(printf '%s\n' "${f#*$'\t'}" | tr '\037' '\n' | awk '
+      /^ *FAIL / { sub(/^ *FAIL +/, ""); name = name (name == "" ? "" : "; ") $0; next }
+      /^\+ / && !/^\+ (Received|[][{}]+,?)$/ { sub(/^\+ +/, ""); got = got " " $0; next }
+      err == "" { err = $0 }
+      END { print name ":" (got == "" ? " " err : got) }' | cut -c1-600)"
+    printf '%s\n' "$INTERNAL_FAULTS" | grep -qxF -- "$f" || INTERNAL_FAULTS+="$f"$'\n'
+  done <<< "$mine"
+}
+# internal_lines: the faults found, one "internal <what>" each, for the result file.
+internal_lines() { [ -z "$INTERNAL_FAULTS" ] || printf '%s' "$INTERNAL_FAULTS" | sed 's/^/internal /'; }
+
 # check_head: every check on HEAD's changes since main's starting point. Returns 1 at the first failure (named in FAILED).
 # FAILED_LOG then holds the lines that say why (failure_lines).
 FAILED="" FAILED_LOG=""
@@ -285,6 +408,8 @@ run() {
   log="$(mktemp "${TMPDIR:-/tmp}/merge-check-log.XXXXXX")"
   "$@" 2>&1 | tee "$log"
   rc=${PIPESTATUS[0]}
+  if [ "$rc" != 0 ] && [ "$2" = vitest ] && rerun_timeouts "$1" "$log"; then rc=0; fi
+  if [ "$rc" != 0 ] && [ "$2" = vitest ] && internal_fault "$1" "$log"; then rc=0; fi
   [ "$rc" = 0 ] || { FAILED="$*"; FAILED_LOG="$(failure_lines < "$log")"; }
   rm -f "$log"
   [ "$rc" = 0 ]
@@ -335,6 +460,8 @@ check_head() {
   if [ "$rc" != 0 ] && grep -qiE "found no test files|no test files found" "$out" && ! grep -qE "^ *Test Files " "$out"; then
     echo "No tests cover the merged code files: nothing related to run."; rc=0
   fi
+  if [ "$rc" != 0 ] && rerun_timeouts "$checks" "$out"; then rc=0; fi
+  if [ "$rc" != 0 ] && internal_fault "$checks" "$out"; then rc=0; fi
   [ "$rc" = 0 ] || { FAILED="the related tests"; FAILED_LOG="$(failure_lines < "$out")"; }
   rm -f "$out"
   [ "$rc" = 0 ]

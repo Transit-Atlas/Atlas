@@ -528,7 +528,7 @@
   {
    "id": "CC2",
    "text": "Count bunching as under 4 minutes on the 510.",
-   "area": "Custom late, early and bunching cut-offs (CIV-1869)",
+   "area": "Custom late, early and bunching cutoffs (CIV-1869)",
    "asked": 13,
    "passed": 8,
    "failed": 5,
@@ -704,7 +704,7 @@
   {
    "id": "CC1",
    "text": "Using our 3-minute on-time standard, how often is the 504 late?",
-   "area": "Custom late, early and bunching cut-offs (CIV-1869)",
+   "area": "Custom late, early and bunching cutoffs (CIV-1869)",
    "asked": 3,
    "passed": 0,
    "failed": 3,
@@ -902,7 +902,7 @@
   {
    "id": "CC3",
    "text": "Rank the TTC streetcars by how often they're late by our 3-minute standard.",
-   "area": "Custom late, early and bunching cut-offs (CIV-1869)",
+   "area": "Custom late, early and bunching cutoffs (CIV-1869)",
    "asked": 5,
    "passed": 2,
    "failed": 2,
@@ -1309,7 +1309,7 @@
   {
    "id": "CC5",
    "text": "Use 3 times the scheduled gap for gapped on the 504.",
-   "area": "Custom late, early and bunching cut-offs (CIV-1869)",
+   "area": "Custom late, early and bunching cutoffs (CIV-1869)",
    "asked": 7,
    "passed": 4,
    "failed": 1,
@@ -1419,7 +1419,7 @@
   {
    "id": "CC4",
    "text": "We call a vehicle early if it leaves more than 1 minute ahead of schedule. How often is the 505 early?",
-   "area": "Custom late, early and bunching cut-offs (CIV-1869)",
+   "area": "Custom late, early and bunching cutoffs (CIV-1869)",
    "asked": 4,
    "passed": 3,
    "failed": 1,
@@ -2497,7 +2497,7 @@
   {
    "id": "CC6",
    "text": "How late is the 504 if late means more than 5.3 minutes?",
-   "area": "Custom late, early and bunching cut-offs (CIV-1869)",
+   "area": "Custom late, early and bunching cutoffs (CIV-1869)",
    "asked": 4,
    "passed": 4,
    "failed": 0,

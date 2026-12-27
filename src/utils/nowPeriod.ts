@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNowSec } from '../hooks/useNowSec';
-import { getNowDayForTimezone, getNowPeriodForTimezone, NOW_PERIOD, NOW_PERIOD_CHECK_MS, periodWithin, type PeriodSetting } from '../../shared/nowPeriod';
+import { getNowDayForTimezone, getNowPeriodForTimezone, NOW_PERIOD, NOW_PERIOD_CHECK_MS, periodWithin, type NowClock, type PeriodSetting } from '../../shared/nowPeriod';
 import type { DayType } from '../../shared/dayTypes';
 import { metresBetween, type LatLon } from '../../shared/geoDistance';
 import type { TimePeriod } from '../../shared/cardTypes';
@@ -90,4 +90,11 @@ export function nowTimezone(agencies: ReadonlyArray<NowClockAgency>, { openSlug 
  */
 export function nowPeriodOrAll(setting: PeriodSetting, timezone: string | null | undefined, clockPeriod: TimePeriod): TimePeriod {
   return setting === NOW_PERIOD && !timezone ? 'all' : clockPeriod;
+}
+
+/** CIV-7422: the period picking Now gives on this clock, kept current. A menu's Now row reads it, whatever is picked. */
+export function useNowRowPeriod({ timezone, needsZone, within }: NowClock): TimePeriod {
+  const clock = useNowPeriod(NOW_PERIOD, timezone);
+  const period = needsZone ? nowPeriodOrAll(NOW_PERIOD, timezone, clock) : clock;
+  return within ? periodWithin(period, within.keys, within.fallback) : period;
 }

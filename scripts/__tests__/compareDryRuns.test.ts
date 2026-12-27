@@ -193,6 +193,9 @@ describe('compare-dry-runs (CIV-3951)', () => {
     expect(readSide(dir).report).toEqual({ agencies: [{ slug: 'ripta', status: 'processed' }] });
   });
 
+  it('names the base and the other items the change carries first (CIV-7099)', () => {
+    expect(renderSummary([], { compared: 1, header: 'Base `abc`. Other items: CIV-2.' }).split('\n').slice(0, 3)).toEqual(['## Change against its base on main', '', '**Base `abc`. Other items: CIV-2.**']);
+  });
   it('warns first when no agency was compared (report artifacts only)', () => {
     const md = renderSummary([], { compared: 0 });
     expect(md.split('\n')[2]).toBe(`> **${EMPTY_WARNING}**`);

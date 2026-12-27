@@ -11,6 +11,7 @@ import { useMissingLinkCard } from '../../hooks/useMissingLinkCard';
 import { AGENCY_NOT_FOUND, ON_DEMAND_NOT_FOUND, noServiceOnDayNotice, ROUTE_NOT_FOUND, STOP_NOT_FOUND, stoppedRouteText } from '../../../shared/noticeCopy';
 import type { MissingRoute } from '../../utils/routeSelection';
 import type { IntervalProps } from './intervalProps';
+import { useCardFocus } from '../../hooks/useCardFocus';
 
 export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService, sidebarLeft, searchBarWidth, onInfoOpen, onAgencyCardClose, searchFocused, query, selectedRoute, setSelectedRoute, selectedStop, selectedAgencySlug, setSelectedAgencySlug, disambiguationRoutes, selectedOnDemandSlug, selectedOnDemandZoneId, setOnDemandStopAgencySlug, handleOnDemandZoneClick, agencyCardRef, closeAgencyCard, clearMapSelection, missingRoute, setMissingRoute, missingLinkCard, dismissMissingLinkCard, failedSlugs, unpublishedSlugs, mapErrorsShown, mapErrorsPanelRef, listedMapErrors, nearYouShown, nearbyPanelRef, nearbyRoutes, isLoading, openNearYouRoute, userLocation }: {
   showUi: boolean;
@@ -55,6 +56,10 @@ export function SelectionCards({ showUi, showSelectionUi, agencies, layers, day,
   // CIV-2083: props a component gets the same way in two places, passed once.
   // The agency card's, in its on-demand and agency views.
   const agencyCardProps = { layers, day, period, maxHeadway, selectedModes, hideSpan, hideLimitedService, sidebarLeft, searchBarWidth, onInfoOpen, onClose: closeAgencyCard };
+  // CIV-7391: keyboard focus follows the agency card, on the same conditions as the two that draw it below.
+  const cardSlug = (showUi || showSelectionUi) && !selectedRoute && !selectedStop && !disambiguationRoutes?.length && !searchOverlayHidesPanel(searchFocused, query)
+    ? selectedOnDemandSlug || selectedAgencySlug : null;
+  useCardFocus(agencyCardRef, cardSlug && agencies.some(a => a.slug === cardSlug) ? cardSlug : null);
   return (
     <>
       {(showUi || showSelectionUi) && selectedOnDemandSlug && !selectedRoute && !selectedStop && !disambiguationRoutes?.length && !searchOverlayHidesPanel(searchFocused, query) && (() => {

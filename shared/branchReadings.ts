@@ -101,7 +101,7 @@ export function stopBranchReading(
   if (period === 'all' || period === 'overnight' || !directionFeatures) return null;
   const piece = pieceAtStop(directionFeatures.map(f => f.pieceReadings), stopId);
   if (!piece || piece.kind !== 'branch') return null;
-  const t = piece.periods[period as PeriodKey];
+  const own = piece.ownPath?.[period as PeriodKey], t = own === undefined ? piece.periods[period as PeriodKey] : own;
   if (!t) return null;
   if (t.t === 'limited') return { periodText: noNumberRowLabel({}) };
   if (t.t === 'tail') return { periodText: tailText(t) };

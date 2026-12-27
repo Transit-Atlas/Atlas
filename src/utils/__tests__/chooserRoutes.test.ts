@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { chooserRouteRow } from '../chooserRoutes';
+import { routeReading } from '../../../shared/routeReading';
 import { buildRouteKey } from '../../../shared/routeKey';
 import { headwayToTierColor } from '../../../shared/colors';
+import { IRREGULAR_PERIOD_SHORT_LABEL } from '../../../shared/noticeCopy';
 
 const line = (props: Record<string, unknown>): GeoJSON.Feature => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: props });
 const layers = {
@@ -55,10 +57,27 @@ describe('route chooser dot colour (#1246)', () => {
     const runsNoValue = line({ routeId: '804', routeShortName: 'E Line', routeType: 0, day: 'Weekday', tier: '30', routeFilterHeadwayByPeriod: { midday: null }, routeRunsByPeriod: { midday: true }, headwayByPeriod: { midday: 40 } });
     const fc = { lacmta: { type: 'FeatureCollection', features: [runsNoValue] } } as any;
     expect(chooserRouteRow('lacmta::804', fc, agencies, 'default', 'Weekday', 'midday').color).toBe(headwayToTierColor(null));
+    expect(chooserRouteRow('lacmta::804', fc, agencies, 'default', 'Weekday', 'midday').frequency).toBe(IRREGULAR_PERIOD_SHORT_LABEL);
   });
 
   it('has no dot on a day the route has no feature, never another day\'s value', () => {
     const saturdayOnly = { lacmta: { type: 'FeatureCollection', features: [eLine('Saturday', 14, 14)] } } as any;
     expect(chooserRouteRow('lacmta::804', saturdayOnly, agencies, 'default', 'Weekday', 'all').color).toBeUndefined();
+  });
+});
+
+// CIV-7391: the chooser showed frequency by dot colour alone.
+describe('route chooser spoken frequency', () => {
+  const route = (midday: number | null) => ({ x: { type: 'FeatureCollection', features: [line({
+    routeId: '1', routeShortName: '1', day: 'Weekday', headwayByPeriod: { midday }, routeFilterHeadwayByPeriod: { midday }, routeRunsByPeriod: { midday: midday != null },
+  })] } }) as any;
+  const row = (midday: number | null) => chooserRouteRow('x::1', route(midday), [], 'default', 'Weekday', 'midday');
+
+  it('carries the route lists’ words where there is a dot, and none where there is no dot', () => {
+    const shown = route(10).x.features.map((f: any) => f.properties);
+    expect(row(10).frequency).toBe(routeReading(shown, 'midday').text());
+    expect(row(10).frequency).toBeTruthy();
+    expect(row(null).color).toBeUndefined();
+    expect(row(null).frequency).toBeUndefined();
   });
 });
