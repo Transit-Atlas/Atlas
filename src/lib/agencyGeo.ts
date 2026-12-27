@@ -196,7 +196,7 @@ function registerPendingRequest(
   pendingRequests.set(key, {
     resolve: (data) => { clearTimeout(timeoutId); resolve(data); },
     reject: (err) => { clearTimeout(timeoutId); reject(err); },
-    // A slow connection's download is not a hung worker: given up on at 20 seconds, the TTC's file was downloaded twice.
+    // A slow connection's download is not a hung worker: given up on at 20 seconds, the TTC's routes were asked for again and could fail for good.
     reading: () => { clearTimeout(timeoutId); timeoutId = setTimeout(giveUp, WORKER_READING_TIMEOUT_MS); },
   });
 }
