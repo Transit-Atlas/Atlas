@@ -333,7 +333,7 @@ export const MCP_SETUP = {
     // ChatGPT Free), labels as their screens showed them. Neither asked before each tool. Not asked for: these words.
     {
       id: 'chatgpt-web', label: MCP_APP_LABELS.chatgptWeb, tested: true,
-      who: 'Any ChatGPT plan, Free included, on chatgpt.com.',
+      who: 'Works on chatgpt.com with any ChatGPT plan, including Free.',
       steps: [
         { text: `Add the connection: on chatgpt.com, select Plugins in the sidebar, then Add, then Add custom MCP server. Name it ${MCP_SERVER_TITLE}, paste your private link under Connection (Server URL), set Authentication to No authentication, tick I understand and want to continue, and select Create as a plugin. Then select Connect ${MCP_SERVER_TITLE}. Your private link looks like this:`, code: MCP_LINK },
         { text: `Let its tools run without asking each time: nothing to set. ChatGPT’s default, Allow low-risk tools, covers them, as all of ${MCP_SERVER_TITLE}’s tools only read.` },

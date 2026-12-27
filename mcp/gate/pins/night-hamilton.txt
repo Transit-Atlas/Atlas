@@ -13,142 +13,172 @@ ok: true
  "routesNotMeetingGrade": 27,
  "routesWithSomeTripsNoRegularFrequency": [
   {
+   "route": "51",
+   "name": "51 — University",
+   "overnight": "some trips (7), but no regular frequency",
+   "meaning": "Of these 7, 3 are the night's last, with the last trip leaving at 2:26 AM (after midnight), and 4 are morning trips, in the 5 AM hour"
+  }
+ ],
+ "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: a route with some trips between 2 and 6 AM but no regular frequency, so it does not meet the grade. Name it; never say the agency has no night service while they are listed.",
+ "routesWithOnlyMorningTrips": [
+  {
    "route": "01",
    "name": "1 — King",
-   "overnight": "some trips (6), but no regular frequency"
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:42 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
   },
   {
    "route": "02",
    "name": "2 — Barton",
-   "overnight": "some trips (9), but no regular frequency"
+   "overnight": "some trips (9), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:33 AM (after midnight), and these 9 are morning trips, in the 5 AM hour"
   },
   {
    "route": "04",
    "name": "4 — Bayfront",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "05",
    "name": "5 — Delaware",
-   "overnight": "some trips (6), but no regular frequency"
+   "overnight": "some trips (6), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:57 AM (after midnight), and these 6 are morning trips, in the 5 AM hour"
   },
   {
    "route": "06",
    "name": "6 — Aberdeen",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:29 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "07",
    "name": "7 — Locke",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:18 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "08",
    "name": "8 — York",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:52 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "11",
    "name": "11 — Parkdale",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:10 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "16",
    "name": "16 — Ancaster",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:02 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "18",
    "name": "18 — Waterdown Mountaineer",
-   "overnight": "some trips (5), but no regular frequency"
+   "overnight": "some trips (5), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:15 AM (after midnight), and these 5 are morning trips, in the 5 AM hour"
   },
   {
    "route": "20",
    "name": "20 — A-Line Express",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:08 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "21",
    "name": "21 — Upper Kenilworth",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "22",
    "name": "22 — Upper Ottawa",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
   },
   {
    "route": "23",
    "name": "23 — Upper Gage",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
   },
   {
    "route": "24",
    "name": "24 — Upper Sherman",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "25",
    "name": "25 — Upper Wentworth",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
   },
   {
    "route": "26",
    "name": "26 — Upper Wellington",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:37 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
   },
   {
    "route": "27",
    "name": "27 — Upper James",
-   "overnight": "some trips (10), but no regular frequency"
+   "overnight": "some trips (10), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 10 are morning trips, in the 5 AM hour"
   },
   {
    "route": "33",
    "name": "33 — Sanatorium",
-   "overnight": "some trips (4), but no regular frequency"
+   "overnight": "some trips (4), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 4 are morning trips, in the 5 AM hour"
   },
   {
    "route": "34",
    "name": "34 — Upper Paradise",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 12:30 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "35",
    "name": "35 — College",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "41",
    "name": "41 — Mohawk",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:14 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "43",
    "name": "43 — Stone Church",
-   "overnight": "some trips (2), but no regular frequency"
+   "overnight": "some trips (2), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:19 AM (after midnight), and these 2 are morning trips, in the 5 AM hour"
   },
   {
    "route": "44",
    "name": "44 — Rymal",
-   "overnight": "some trips (3), but no regular frequency"
-  },
-  {
-   "route": "51",
-   "name": "51 — University",
-   "overnight": "some trips (7), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:55 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "52",
    "name": "52 — Dundas Local",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:18 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   },
   {
    "route": "55",
    "name": "55 — Stoney Creek Central",
-   "overnight": "some trips (3), but no regular frequency"
+   "overnight": "some trips (3), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 1:20 AM (after midnight), and these 3 are morning trips, in the 5 AM hour"
   }
  ],
- "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 27 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesWithOnlyMorningTripsNote": "Between 2 and 6 AM, these 26 routes run only the first trips of the morning. None of them runs through the night: never list them as night service, or count them among the routes that run at night.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 4 routes have no Overnight service.",
  "note": "No Hamilton Street Railway route runs every 60 min or better from 2–5 AM on a weekday, and none runs every 90 min or better then either, the loosest grade Atlas's night rule has: give that one. Say this is Atlas's night rule, not a claim that nothing runs late in the evening or early in the morning: routes_by_hours gives each route's first and last trips.",
  "scheduleValidThrough": "2026-12-26",

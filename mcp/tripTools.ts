@@ -13,6 +13,7 @@ import { distinctAgencyNames } from '../shared/agencyName';
 import { HEADLINE_MIN_DEPARTURES } from '../pipeline/headway/windows';
 import { serviceClock } from './atlasData/serviceSpan';
 import { TRIP_TIME_ONE_WAY } from './tripTimeText';
+import { runHours, withRunHours } from './windowEdges';
 import { cutList, needAgency, window, withAlso, windowOrNow, nowBlock, windowNote, windowHas, startsInWindow, dayStartHas, validThrough, SOURCE, estimatedTimesField, usingAgencies, type Args } from './toolHelpers';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { cardSharedStretches } from './atlasData/branchShared';
@@ -262,10 +263,12 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const ranges = new Map<string, Map<string, string>>();
     // CIV-5368: a windowed call reads the card stretch too, where the window sits in one part of the day, so its range shows as it does with no window.
     const cardDiffers = await routeCardDiffers(a, dayType, c, w ? cardPartOfWindow(w.start, w.end).map(key => ({ name: w.label, start: w.start, end: w.end, key })) : windows.map((win, i) => ({ ...win, key: PERIOD_KEYS[i] })), reading, inWin, ranges);
+    // CIV-7335: each wait only for the hours it holds, with the first and last trip.
+    const hoursOf = (starts: number[], win: { start: number; end: number }) => runHours(inWin(starts, win), starts, win.start, win.end);
     const byWindow = windows.map(win => ({
       window: win.name,
-      combined: trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))),
-      eachRoute: Object.fromEntries([...c.byRoute.entries()].map(([route, runs]) => [route, withStretchRange(reading(runs, win), ranges.get(win.name)?.get(route))]).filter(([, r]) => (r as { departures: number }).departures > 0)),
+      combined: withRunHours(trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))), hoursOf(all, win)),
+      eachRoute: Object.fromEntries([...c.byRoute.entries()].map(([route, runs]) => [route, withRunHours(withStretchRange(reading(runs, win), ranges.get(win.name)?.get(route)), hoursOf(runs.map(x => x.start), win))]).filter(([, r]) => (r as { departures: number }).departures > 0)),
       ...(cardDiffers.get(win.name)?.length ? { routeCardDiffers: cardDiffers.get(win.name) } : {}),
     })).filter(x => x.combined.departures > 0);
     // CIV-5509 (#1711 E2): a window with no trip says so, and where the nearest trip is, instead of an empty list.
@@ -276,12 +279,12 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       const day = now.newDay!, start = w.start - MINUTES_PER_DAY, end = w.end - MINUTES_PER_DAY;
       const nd = await trips.tripTimes(ags, String(args.from_stop ?? ''), String(args.to_stop ?? ''), day, []);
       const runs = [...nd.byRoute].filter(([route]) => !asked || (modes.has(route) && modeMatches(modes.get(route)!, asked)))
-        .map(([route, rs]) => [route, rs.map(x => x.start).filter(t => dayStartHas(t, { start, end }))] as const);
-      const starts = runs.flatMap(([, s]) => s);
+        .map(([route, rs]) => [route, rs.map(x => x.start).filter(t => dayStartHas(t, { start, end })), rs.map(x => x.start)] as const);
+      const starts = runs.flatMap(([, s]) => s), allStarts = runs.flatMap(([, , s]) => s);
       return starts.length ? { newDay: {
         day, window: timeRange(start, end),
-        combined: trips.combinedReading(starts, start, end, new Map(runs)),
-        eachRoute: Object.fromEntries(runs.filter(([, s]) => s.length).map(([route, s]) => [route, trips.combinedReading(s, start, end)])),
+        combined: withRunHours(trips.combinedReading(starts, start, end, new Map(runs.map(([route, s]) => [route, s]))), runHours(starts, allStarts, start, end)),
+        eachRoute: Object.fromEntries(runs.filter(([, s]) => s.length).map(([route, s, dayStarts]) => [route, withRunHours(trips.combinedReading(s, start, end), runHours(s, dayStarts, start, end))])),
         note: MCP_ANSWER_NOTES.newDay(day, 'newDay'),
       } } : {};
     })() : {};
@@ -301,7 +304,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       ...estimatedTimesField(byWindow.length > 0 && [...c.byRoute.values()].flat().some(x => x.estimated && (!w || inWin([x.start], windows[0]).length > 0))),
       leaveTogether: windows.map(win => trips.leaveTogether(win.name, inWin(all, win), win.start, win.end)).filter(x => x.departuresCountedAsOne > 0),
       leaveTogetherNote: trips.LEAVE_TOGETHER_NOTE,
-      note: MCP_ANSWER_NOTES.tripDepartures, source: SOURCE,
+      note: MCP_ANSWER_NOTES.combinedDepartures, source: SOURCE,
     }, trips.agenciesGiven(c, ags));
   },
 };

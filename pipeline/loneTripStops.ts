@@ -73,6 +73,23 @@ export function loneStopDepartures<F extends Feature>(
   return out;
 }
 
+/**
+ * CIV-7656: the lone departures a row's own times are checked against (loneInOwnTimes): those of every row of its route, direction,
+ * day and destination, as the stop card adds them together (stopRoutes' loneKey). A lone trip sits on one row only, so where a route
+ * has two rows to a destination the other's own count held it unmarked, and the card counted it twice (NJ Transit 34 to Newark South
+ * Street at 40945, weekday 3-7 PM: "8 trips" where 7 leave).
+ */
+export function loneByDestination<F extends Feature>(loneByRow: ReadonlyMap<F, Record<string, number[]>>): (row: F) => Record<string, number[]> | undefined {
+  const keyOf = ({ properties: p }: F) => JSON.stringify([p.routeId, p.directionId ?? 0, p.day, p.headsign ?? '']);
+  const byKey = new Map<string, Record<string, number[]>>();
+  for (const [row, byStop] of loneByRow) {
+    const all = byKey.get(keyOf(row)) ?? {};
+    for (const [stopId, mins] of Object.entries(byStop)) all[stopId] = [...new Set([...(all[stopId] ?? []), ...mins])].sort((a, b) => a - b);
+    byKey.set(keyOf(row), all);
+  }
+  return row => byKey.get(keyOf(row));
+}
+
 /** Writes each row's map as RouteProperties.stopLoneDepartures (what the lone-only stop row and the first/last trip read). */
 export function applyLoneTripStops<F extends Feature>(
   slots: Iterable<[F, Slot]>,

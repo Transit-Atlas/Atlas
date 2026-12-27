@@ -11,49 +11,57 @@ ok: true
  "routesOnDay": 16,
  "routes": [],
  "routesNotMeetingGrade": 8,
- "routesWithSomeTripsNoRegularFrequency": [
+ "routesWithOnlyMorningTrips": [
   {
    "route": "11",
    "name": "11 — Martin Luther King Drive - Meadowlark",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 6:42 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "12",
    "name": "12 — Airport - Walmart East",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 6:45 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "21",
    "name": "21 — Monroe - Aldi's - Walmart North",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 6:44 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "22",
    "name": "22 — St. Mary's Circulator",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 6:59 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "31",
    "name": "31 — W. Grand - Ravina Park",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 6:57 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "61",
    "name": "61 — Water - Hickory Point Mall",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 6:48 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "63",
    "name": "63 — Decatur - Fairview Plaza",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 6:58 PM, and this 1 is a morning trip, in the 5 AM hour"
   },
   {
    "route": "71",
    "name": "71 — Lost Bridge - Walmart East",
-   "overnight": "some trips (1), but no regular frequency"
+   "overnight": "some trips (1), but no regular frequency",
+   "meaning": "None run through the night: the last trip leaves at 6:14 PM, and this 1 is a morning trip, in the 5 AM hour"
   }
  ],
- "routesWithSomeTripsNoRegularFrequencyNote": "routesWithSomeTripsNoRegularFrequency: 8 routes with some trips between 2 and 6 AM but no regular frequency, so they do not meet the grade. Name them; never say the agency has no night service while they are listed.",
+ "routesWithOnlyMorningTripsNote": "No route at this agency runs through the night on this day. The trips listed are the first of the morning.",
  "routesNotMeetingGradeNote": "routesNotMeetingGrade: how many routes with service between 2 and 6 AM that don't run every 60 min or better from 2–5 AM; call again with not_meeting true to name them, never from memory. The agency's other 8 routes have no Overnight service.",
  "note": "No Decatur Public Transit System route runs every 60 min or better from 2–5 AM on a weekday, and none runs every 90 min or better then either, the loosest grade Atlas's night rule has: give that one. Say this is Atlas's night rule, not a claim that nothing runs late in the evening or early in the morning: routes_by_hours gives each route's first and last trips.",
  "scheduleValidThrough": "2026-12-31",

@@ -38,7 +38,9 @@ describe('night_service lists (CIV-5363, CIV-5364)', () => {
 
   it('names the routes with Overnight service that miss the grade, and counts the rest', async () => {
     const r = await ask(30, true);
-    expect(r.routesNotMeetingGrade.map((x: { route: string }) => x.route)).toEqual(['7', '45', '61']);
+    // CIV-7341: the 45 runs every 90, so it's named at that looser grade and in no other list.
+    expect(r.routesNotMeetingGrade.map((x: { route: string }) => x.route)).toEqual(['7', '61']);
+    expect(r.routesAtLooserGrade.map((x: { route: string }) => x.route)).toEqual(['45']);
     expect(r.routesNotMeetingGrade.find((x: { route: string }) => x.route === '7').overnight).toMatch(/some trips/);
     expect(r.routesNotMeetingGradeNote).toMatch(/other route has no Overnight service/);
     // Left out, only their count, with the way to name them.
