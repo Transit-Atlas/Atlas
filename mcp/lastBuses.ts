@@ -9,7 +9,7 @@ import * as data from './atlasData';
 import { towardsOfDeparture } from './tripData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { lastsOfDirections, readStopsOfDirections, type LastBuses } from './atlasData/cardLines';
-import type { Leaving } from './atlasData/departureTimes';
+import { leavingFor, sameMinute, type Leaving } from './atlasData/departureTimes';
 
 /** A time on the clock of a last that may be past midnight: some files write 1:43 AM as 25:43, others as 1:43. */
 const onClockOf = (last: number, t: number) => (last >= MINUTES_PER_DAY && t + MINUTES_PER_DAY <= last ? t + MINUTES_PER_DAY : t);
@@ -83,13 +83,19 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     if (!dropOff && times.length && !times.some(time => trips.some(t => t.direction === dirId && t.end != null && onClockOf(time, t.end) === time))) return;
     leaving.set(`${dirId}|${stop}`, await leavingFrom(dirId, stop));
   }));
+  // Where a direction is read at such a stop, when people can board at its other reading stops.
+  const boards = new Map<string, readonly number[]>(), readStops = readStopsOfDirections(r.rows);
+  await Promise.all(readStops.filter(({ dirId, stop }) => !leaving.get(`${dirId}|${stop}`) && readStops.some(o => o.dirId === dirId && leaving.get(`${dirId}|${o.stop}`))).map(async ({ dirId, stop }) => {
+    boards.set(`${dirId}|${stop}`, ((await callsAt(stop)) ?? []).filter(c => c.direction === dirId).map(c => c.at));
+  }));
   for (const { dirId, stop, last } of lastsOfDirections(r.rows)) {
     // Every trip that way ends at the stop, or only lets people off there: the last of them to leave its own first stop.
     const left = leaving.get(`${dirId}|${stop}`);
     if (left) {
       const own = left.trips.filter(t => onClockOf(last, t.there) <= last).map(t => ({ ...t, at: onClockOf(last, t.leaves) })), latest = own.reduce<(typeof own)[number] | null>((x, y) => (x && x.at >= y.at ? x : y), null);
-      if (latest) await callsAt(latest.from);
-      boarded.set(key(dirId, stop, last), latest ? endAt(latest.from, own.filter(t => t.from === latest.from).map(t => t.leaves), latest.at) : null);
+      // Every bus that leaves there that way, also one that turns back before the stop (Eastern Sierra's Purple Line: 4:45 PM, then 5:15).
+      const starts = latest && (await callsAt(latest.from))?.filter(c => c.direction === dirId).map(c => c.at);
+      boarded.set(key(dirId, stop, last), latest ? endAt(latest.from, starts ?? [], latest.at) : null);
       continue;
     }
     // Only a last at which a trip of the direction ends can be an arrival, and only a trip that starts after it can leave later from elsewhere, so a stop's times are read for those alone.
@@ -102,6 +108,13 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   return {
     boarded: (dirId, stop, last) => { const known = boarded.get(key(dirId, stop, last)); return known === undefined ? { last, stop } : known; },
     leaving: (dirId, stop) => (stop == null ? null : leaving.get(`${dirId}|${stop}`) ?? null),
+    leavingLine: (dirId, stops, times) => {
+      const all = [...new Set([...stops, ...readStops.filter(o => o.dirId === Number(dirId)).map(o => o.stop)])], at = (stop: string) => leaving.get(`${dirId}|${stop}`) ?? null;
+      const onTime = (t: number) => all.some(stop => boards.get(`${dirId}|${stop}`)?.some(b => sameMinute(b, t)));
+      if (!all.some(at) || times.every(onTime)) return null;
+      const found = all.map(at).find(l => l != null && times.every(t => leavingFor(l, t) != null));
+      return found ?? (stops.length && stops.every(at) ? 'unknown' : null);
+    },
     later: (dirId, stop, after) => {
       const here = stop == null ? undefined : boardedAt.get(stop);
       if (!here) return null;

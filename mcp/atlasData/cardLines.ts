@@ -13,11 +13,12 @@ import { dirIdNum } from '../../shared/routeCardTrunk';
 import { isSharedStretchLabel } from '../../shared/noticeCopy';
 import { directionReadStop, directionStretch, tailStretches } from '../../shared/measuringStop';
 import { firstBusNamed, headwayScheduleLine, wholeGap } from '../../shared/headwayText';
-import { clockTime } from '../../shared/timeText';
+import { clockTime, timeRange } from '../../shared/timeText';
 import type { TimetableStops } from './timetablePatterns';
 import { directionOrigins } from '../../shared/rowOriginLabel';
 import { resolveDisplayHeadsign } from '../../shared/headsignDisplay';
 import { MINUTES_PER_DAY, PERIOD_KEYS, PERIOD_MINUTES, isHourInPeriod } from '../../shared/config';
+import { nearMissGrace } from '../../shared/rules/frequency';
 import type { FullRouteFirsts } from '../../shared/timetable';
 import type { ShorterTrip } from '../../shared/mcpStore';
 import { exactFirstMinutes, nextMorningStarts, serviceClock, serviceClockMinutes, serviceSpan, shorterTrips, spanFrom, withFullRouteFirst, withTimetableFirst, withTimetableLast } from './serviceSpan';
@@ -127,6 +128,12 @@ export interface LastBuses {
   boarded: (dirId: string | number, stop: string, last: number) => { last: number; stop: string; night?: true } | null;
   /** Where nobody can board that way at a stop: the trips that call there, each with when it leaves the first stop people can board it at. Null where people can, or where the timetable doesn't say. */
   leaving: (dirId: string | number, stop: string | undefined) => Leaving | null;
+  /**
+   * The stop a line's times are read at, where nobody can board there: the first of the direction's reading stops (`stops` first) with a trip at every
+   * time, unless people can board at each time at one of the others (CTA 151's 12:14 AM is a departure on Lake Shore, and an arrival at Union Station).
+   * 'unknown' where the line is only read where nobody can board and a time is no trip's.
+   */
+  leavingLine: (dirId: string | number, stops: readonly string[], times: readonly number[]) => Leaving | 'unknown' | null;
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
   later: (dirId: string | number, stop: string | undefined, after: number) => { towards: string[]; last: number } | null;
   /** Those, for every direction whose line ended, as one sentence. */
@@ -180,17 +187,25 @@ function boardedDay<D extends { first: number; last: number; firstStop?: string;
 function lineLeaving(d: CardLinesDirection & { dirId: string | number; lineStops?: ReadonlyArray<ReadonlyArray<string>> }, i: number, read: ReturnType<typeof directionDay> | undefined, day: ReturnType<typeof directionDay> | undefined, whole: boolean, period: PeriodKey, buses?: LastBuses): { value: string; stops: string[]; noTimes?: true } | null {
   const { value } = d.lines[i], part = PERIOD_MINUTES[period];
   if (!buses || !/every \d/.test(value)) return null;
-  const named = timesIn(value, part.start), own = d.lineStops?.[i] ?? [], at = own.find(stop => { const l = buses.leaving(d.dirId, stop); return l != null && named.every(t => leavingFor(l, t) != null); });
+  const named = timesIn(value, part.start), found = named.length ? buses.leavingLine(d.dirId, d.lineStops?.[i] ?? [], named) : null;
   // With no time of its own, the line's hours are the direction's day, read at its own stops.
-  const leaving = named.length ? (at != null ? buses.leaving(d.dirId, at) : null) : whole ? buses.leaving(d.dirId, read?.lastStop) ?? buses.leaving(d.dirId, read?.firstStop) : null;
-  // Read only where nobody can board, with a time no trip's start is found for: it is still an arrival.
-  if (!leaving && named.length && own.length && own.every(stop => buses.leaving(d.dirId, stop) != null)) return { value: withoutTimes(value), stops: [], noTimes: true };
+  const leaving = named.length ? found : whole ? buses.leaving(d.dirId, read?.lastStop) ?? buses.leaving(d.dirId, read?.firstStop) : null;
+  // A time no trip's start is found for is still an arrival.
+  if (leaving === 'unknown') return { value: withoutTimes(value), stops: [], noTimes: true };
   if (!leaving) return null;
   const inside = (m: number | undefined, otherwise: number) => (whole && m != null && m > part.start && m < part.end ? m : otherwise);
   const hours = (of: typeof read): [number, number] => [inside(of?.first, part.start), inside(of?.last, part.end)];
   // An end the timetable follows past this last trip (busesAfter) has its waits read to that trip alone.
   const said = leavingWords(value, part, leaving, { there: hours(read), leaves: hours(day) });
-  return said ?? { value: withoutTimes(value), stops: [], noTimes: true };
+  const none = { value: withoutTimes(value), stops: [], noTimes: true as const };
+  if (!said) return none;
+  // The line's own end is the last bus to reach the stop; one that turns back before it can leave later (Eastern Sierra's Purple Line: 4:45 PM, then 5:15).
+  const until = / until (\d{1,2}(?::\d{2})? [AP]M)$/.exec(said.value), arrives = read && Number.isFinite(read.last) ? read.last : null;
+  const end = !whole || arrives == null || !day ? null : until ? (value.endsWith(clockTime(arrives)) ? timesIn(until[1], part.start)[0] : null) : said.value.includes(' until ') ? null : leavingFor(leaving, arrives)?.at;
+  if (end == null || !day || end < part.start || end >= part.end || day.last < end + 1) return said;
+  const pace = Math.max(...[...said.value.matchAll(/every (?:\d+–)?(\d+)/g)].map(m => Number(m[1])));
+  if (Math.min(day.last, part.end) - end > pace + nearMissGrace(pace)) return none;
+  return until ? { ...said, value: day.last < part.end ? said.value.replace(until[0], ` until ${clockTime(day.last)}`) : said.value.slice(0, -until[0].length) } : said;
 }
 
 /**
@@ -212,7 +227,13 @@ export function listWordsLeaving(shown: string, r: Pick<RouteRows, 'rows'>, peri
     });
   }
   if (noTimes) return { shown: withoutTimes(shown), noTimes: true };
-  return { shown: shown.replace(/\b(from|until) (\d{1,2}(?::\d{2})? [AP]M)$/, (all, word: string, t: string) => (moved.has(t) ? `${word} ${clockTime(moved.get(t)!)}` : all)) };
+  const to = (t: string) => (moved.has(t) ? clockTime(moved.get(t)!) : t);
+  // "until 12:32 AM, then every 30 min", "At 6:57 AM, then every 15 min from 7:27 AM", and two directions' ends, "until 10:04–10:17 PM".
+  return { shown: shown.replace(/(?:(\d{1,2}(?::\d{2})?)( [AP]M)?–)?(\d{1,2}(?::\d{2})?)( [AP]M)/g, (all, first: string | undefined, half: string | undefined, last: string, end: string) => {
+    if (first == null) return to(all);
+    const [a, b] = [timesIn(to(`${first}${half ?? end}`), part.start)[0], timesIn(to(`${last}${end}`), part.start)[0]];
+    return Math.round(a) === Math.round(b) ? clockTime(a) : timeRange(Math.min(a, b), Math.max(a, b));
+  }) };
 }
 
 /**

@@ -14,9 +14,13 @@ export interface Leaving { trips: ReadonlyArray<{ there: number; leaves: number;
 const CLOCK = String.raw`\d{1,2}(?::\d{2})?[ \u00a0][AP]M`;
 const TIMES = new RegExp(CLOCK, 'g');
 
+/** Whether two times are one minute on the clock, whichever day of the file they are written in. */
+export const sameMinute = (a: number, b: number): boolean => { const apart = Math.abs(a - b) % MINUTES_PER_DAY; return Math.min(apart, MINUTES_PER_DAY - apart) < 1; };
+
 /** The trip behind a time a line gives at that stop, with when it leaves, on that time's own clock. The last to leave where several get there together. */
 export function leavingFor(leaving: Leaving, time: number): { at: number; stop: string } | null {
-  const same = leaving.trips.filter(t => (((time - t.there) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY < 1);
+  // Some files give half minutes, and a line gives whole ones.
+  const same = leaving.trips.filter(t => sameMinute(time, t.there));
   if (!same.length) return null;
   const trip = same.reduce((a, b) => (b.there - b.leaves < a.there - a.leaves ? b : a));
   return { at: time - (trip.there - trip.leaves), stop: trip.from };
@@ -70,7 +74,8 @@ export function leavingWords(value: string, part: { start: number; end: number }
   const fits = now.every((s, i) => {
     const before = typicalWait(there, was[i].from, was[i].until, named), after = typicalWait(leaves, s.from, s.until, named);
     if (after == null) return before == null;
-    return after <= Math.max(s.high + nearMissGrace(s.high), before ?? 0) && after >= Math.min(s.low - nearMissGrace(s.low), before ?? Infinity);
+    const near = before == null ? [Infinity, 0] : [before - nearMissGrace(before), before + nearMissGrace(before)];
+    return after >= Math.min(s.low - nearMissGrace(s.low), near[0]) && after <= Math.max(s.high + nearMissGrace(s.high), near[1]);
   });
   return fits ? { value: said, stops } : null;
 }

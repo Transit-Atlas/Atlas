@@ -6,7 +6,7 @@ import { splitTimetable, type Timetable } from '../shared/timetable';
 import { memoryStore } from '../shared/mcpMemoryStore';
 import * as data from './atlasData';
 import { MCP_ANSWER_NOTES } from './answerNotes';
-import { cardPeriodFor, lastsOfDirections, scheduleOf } from './atlasData/cardLines';
+import { cardPeriodFor, lastsOfDirections, listWordsLeaving, scheduleOf } from './atlasData/cardLines';
 import { lastBusesOf } from './lastBuses';
 import { listFigure } from './atlasData/figures';
 import type { RouteRows } from './atlasData/routes';
@@ -136,7 +136,7 @@ describe('the last bus people can board, and the later ones from other stops', (
     expect(await lateLine([['Far End', last - 60, last - 30], ['Short', last - 40, last, true]])).toContain('to 1 AM');
   });
   it('and so where the card\'s own words name that arrival (SeaBus: "every 30 min until 1:12 AM", its 1 AM sailing getting in)', async () => {
-    const say = (value: string, end: number) => scheduleOf([{ dirId, direction: 'Southbound', lines: [{ label: 'X', value }] }] as never, rows.cta6, 'late', { boarded: () => ({ last: end, stop }), leaving: () => null, later: () => null, say: () => '' }).text;
+    const say = (value: string, end: number) => scheduleOf([{ dirId, direction: 'Southbound', lines: [{ label: 'X', value }] }] as never, rows.cta6, 'late', { boarded: () => ({ last: end, stop }), leaving: () => null, leavingLine: () => null, later: () => null, say: () => '' }).text;
     expect(say('every 30 min until 1:30 AM', last - 12)).toContain('to 1:18 AM');
     expect(say('every 30 min until 1:30 AM', last)).toContain('to 1:30 AM');
     // Another time in the card's words is its own and stays.
@@ -158,13 +158,15 @@ describe('the last bus people can board, and the later ones from other stops', (
   describe('at a stop where nobody can board', () => {
     const order = rows.cta6.find(r => Number(r.directionId ?? 0) === dirId && r.stopOrder?.includes(stop))!.stopOrder as string[];
     /** Trips every `by` minutes that end at the row's stop, `ride` minutes after they leave the direction's `at`th stop. */
-    const ending = async (ride: number, by: number, at = 0, before = false) => {
+    const ending = async (ride: number, by: number, at = 0, before = false, more: { turnsBack?: number; edgeStop?: string } = {}) => {
       const starts = Array.from({ length: 9 }, (_, i) => last - ride - i * by);
-      const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', order[at], stop], routes: [['6', '6']], headsigns: ['X'], tripDirections: starts.map(() => dirId),
-        trips: starts.map(s => [0, 0, 1, [...(before ? [0, s - 9, s - 9] : []), 1, s, s, 2, s + ride, s + ride]]) as Timetable['trips'] };
+      const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', order[at], stop], routes: [['6', '6']], headsigns: ['X'], tripDirections: [...starts, 0].map(() => dirId),
+        trips: [...starts.map(s => [0, 0, 1, [...(before ? [0, s - 9, s - 9] : []), 1, s, s, 2, s + ride, s + ride]]), ...(more.turnsBack ? [[0, 0, 1, [1, more.turnsBack, more.turnsBack, 0, more.turnsBack + 5, more.turnsBack + 5]]] : [])] as Timetable['trips'] };
+      if (!more.turnsBack) t.tripDirections!.pop();
+      const read = more.edgeStop ? rows.cta6.map(row => (Number(row.directionId ?? 0) === dirId ? { ...row, rowPeriodEdgeStop: more.edgeStop } : row)) as RouteRows['rows'] : rows.cta6;
       const { index, shards } = splitTimetable(t);
       data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
-      return (await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses'))!;
+      return (await lastBusesOf({ slug: 'x' } as never, { rows: read }, 'Weekday', ['6'], 'buses'))!;
     };
     it('knows when each trip leaves, from whichever of the direction\'s stops it starts at (STL 714 starts past the third)', async () => {
       for (const [at, before] of [[0, false], [5, false], [0, true]] as const) {
@@ -186,6 +188,24 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(text(was)).toContain('1:30 AM');
       expect(text(now)).not.toContain('1:30 AM');
       expect(cardLines.some(d => d.readAt === order[0])).toBe(true);
+    });
+    it('runs to a later bus that turns back before the stop (Eastern Sierra\'s Purple Line: 4:45 PM, then 5:15), and gives no times where that wait doesn\'t fit', async () => {
+      const say = async (turnsBack?: number) => cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, id => id, await ending(12, 20, 0, false, { turnsBack })).schedule;
+      expect(await say()).toContain('to 1:18 AM');
+      expect(await say(last + 8)).toContain('to 1:38 AM');
+      expect(await say(last + 25)).not.toMatch(/to 1:\d\d AM/);
+    });
+    it('keeps a time that is a departure at another of the direction\'s reading stops (CTA 151: 12:14 AM on Lake Shore, an arrival at Union Station)', async () => {
+      const buses = await ending(12, 20, 0, false, { edgeStop: order[0] });
+      expect(buses.leavingLine(dirId, [stop], [last - 12])).toBeNull();
+      expect(buses.leavingLine(dirId, [stop], [last])).toMatchObject({ trips: expect.any(Array) });
+      expect(buses.leavingLine(dirId, [stop], [last - 7])).toBe('unknown');
+    });
+    it('moves each end of a list\'s range, and a time before a change of pace', async () => {
+      const buses = await ending(12, 20), list = (shown: string) => listWordsLeaving(shown, { rows: rows.cta6 }, 'late', buses).shown;
+      expect(list('Every 16 min from 11 PM until 1:12–1:30 AM')).toBe('Every 16 min from 11 PM until 1:12–1:18 AM');
+      expect(list('every 16 min until 1:30 AM, then every 30 min')).toBe('every 16 min until 1:18 AM, then every 30 min');
+      expect(list('3 trips from 11 PM–2 AM')).toBe('3 trips from 11 PM–2 AM');
     });
   });
 });
