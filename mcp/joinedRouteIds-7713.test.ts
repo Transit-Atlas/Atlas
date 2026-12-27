@@ -11,7 +11,10 @@ import { memoryStore } from '../shared/mcpMemoryStore';
 import type { RouteSummary } from '../shared/mcpStore';
 
 const route = (shortName: string, ...routeIds: string[]) => ({ shortName, name: shortName, routeIds }) as RouteSummary;
-const table = (routes: Array<[string, string | null]>, trips: Array<[number, number]>) => ({ routes, trips: trips.map(([r, days]) => [r, -1, days, 5, 600, 640, null]) }) as never;
+/** Trips as [route, days, first stop, last stop]. */
+const table = (routes: Array<[string, string | null]>, trips: Array<[number, number, string?, string?]>) => ({
+  routes, trips: trips.map(([r, days]) => [r, -1, days, 5, 600, 640, null]), tripDirections: trips.map(() => 0), ends: trips.map(([, , from = 'A', to = 'B']) => [from, to]), tripEnds: trips.map((_, i) => i),
+}) as never;
 const ids = (list: RouteSummary[]) => list.map(r => r.routeIds);
 
 describe('every id a card joins', () => {
@@ -25,6 +28,12 @@ describe('every id a card joins', () => {
     const two = [route('120', 'TEAL EVENING'), route('120', 'OTHER')];
     expect(withJoinedRouteIds(two, champaign, 'Weekday')).toEqual(two);
     expect(ids(withJoinedRouteIds([route('9', 'X')], table([['X', '9'], ['Y', '10'], ['Z', null]], [[1, 1], [2, 1]]), 'Weekday'))).toEqual([['X']]);
+  });
+  it('takes a shorter run between the card\'s own ends (Champaign\'s GOLDHOPPER), never another bus filed under the same number (Fort McMurray 401AM: another start)', () => {
+    const at = (from: string, to: string) => ids(withJoinedRouteIds([route('10', 'GOLD')], table([['GOLD', '10'], ['OTHER', '10']], [[0, 1, 'Lot', 'East'], [0, 1, 'West', 'Square'], [1, 1, from, to]]), 'Weekday'))[0];
+    expect(at('Lot', 'Square')).toEqual(['GOLD', 'OTHER']);
+    expect(at('Elsewhere', 'Square')).toEqual(['GOLD']);
+    expect(at('Lot', 'Elsewhere')).toEqual(['GOLD']);
   });
   it('leaves the list alone with no timetable', () => {
     const list = [route('120', 'TEAL EVENING')];
