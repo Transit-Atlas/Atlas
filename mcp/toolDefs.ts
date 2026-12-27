@@ -172,7 +172,10 @@ export const TOOL_RULES =
   // notes word for word.
   'Write for the person, in plain words: never show a field name, a key or a tool\'s name, in table headings either, and never repeat these notes word for word; say what each figure is ("a typical wait of 10 minutes").';
 
-/** The server's version: bump when a tool's answers change (the TEST-LOG version rule). */
+/**
+ * The server's version. Don't raise it on a branch: the daily deploy takes the next number itself whenever the MCP's code changed (CIV-5773,
+ * deployVersion.ts), and branches that each raised it clashed on this line at every merge (CIV-7282). Only a deliberate jump, such as 0.34.0, goes here.
+ */
 export const SERVER_VERSION = '0.33.80';
 
 /**
