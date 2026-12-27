@@ -130,7 +130,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     tripsJson: JSON.stringify(tripsLookup),
     stopsMetaJson: JSON.stringify(stopsMeta),
     // Read on processing's own week, so an expired feed's timetable is read on the week its map shows.
-    timetableJson: JSON.stringify(buildTimetable(gtfs, { referenceDate: refDate, byDay: activeServiceIdsByCalendarDay }, watchedSpeedLegs(gtfs, options?.slug))),
+    timetableJson: JSON.stringify(buildTimetable(gtfs, { referenceDate: refDate, byDay: activeServiceIdsByCalendarDay, dates: riderWeek?.week.dates }, watchedSpeedLegs(gtfs, options?.slug))),
     ...(estimatedStops ? { estimatedStops } : {}),
     featureCount: mainFeatures.length,
     center,
