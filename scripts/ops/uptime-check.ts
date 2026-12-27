@@ -28,11 +28,14 @@
  * CIV-7421: the bare address (no www) must send visitors to the same page on www, which only an answer read without
  * following it shows. Where a bot check hides that answer, the address's DNS record and the saved list are what is left, and
  * the log says the redirect wasn't read.
+ *
+ * CIV-7680: Cloudflare's bot check answers GitHub's machines at the data's public address too, so there the release pointer is
+ * read from the bucket through the site's Worker, one small file a run. The files it names aren't asked for then.
  */
 import { LIVE_CLOUD_ORIGIN } from '../../shared/liveCloud.ts';
 import { MCP_PILOT_ORIGIN } from '../../shared/mcpTesters.ts';
 import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse.ts';
-import { APEX_SITE_URL, BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, MCP_WORKERS_DEV_ORIGIN, RELEASE_POINTER_KEY, SITE_BETA_WORKER_ORIGIN, SITE_LIVE_WORKER_ORIGIN, SITE_URL } from '../../shared/rules/paths.ts';
+import { APEX_SITE_URL, BETA_SITE_URL, DEFAULT_R2_PUBLIC_URL, MCP_WORKERS_DEV_ORIGIN, RELEASE_POINTER_KEY, SITE_BETA_WORKER_ORIGIN, SITE_LIVE_WORKER_ORIGIN, SITE_TEST_DATA_PATH, SITE_URL } from '../../shared/rules/paths.ts';
 import { INTERNAL_TEST_PARAM } from '../../shared/internalTest.ts';
 import { ranDirectly } from '../lib/ranDirectly.ts';
 import { PREVIEW_BOT } from './site-compare.ts';
@@ -47,6 +50,8 @@ export interface UptimeTarget {
   name: string; url: string; kind: UptimeKind;
   /** The workers.dev address of the Worker this address leads to, read when Cloudflare's bot check hides the page. */
   workerOrigin?: string;
+  /** The same file through the site's Worker, which reads the bucket itself, asked when Cloudflare's bot check hides the address. */
+  bucketUrl?: string;
 }
 
 /**
@@ -72,7 +77,7 @@ export const UPTIME_TARGETS: readonly UptimeTarget[] = [
   { name: 'Bare address', url: `${APEX_SITE_URL}/about`, kind: 'redirect', workerOrigin: SITE_LIVE_WORKER_ORIGIN },
   { name: 'Shared link preview', url: `${SITE_URL}${SHARED_SPOT}`, kind: 'share', workerOrigin: SITE_LIVE_WORKER_ORIGIN },
   { name: 'Shared link preview (Cloudflare Worker)', url: `${SITE_LIVE_WORKER_ORIGIN}${SHARED_SPOT}`, kind: 'share' },
-  { name: 'Data (release pointer)', url: `${DEFAULT_R2_PUBLIC_URL}/${RELEASE_POINTER_KEY}`, kind: 'pointer' },
+  { name: 'Data (release pointer)', url: `${DEFAULT_R2_PUBLIC_URL}/${RELEASE_POINTER_KEY}`, kind: 'pointer', bucketUrl: withInternalFlag(`${SITE_LIVE_WORKER_ORIGIN}${SITE_TEST_DATA_PATH}/${RELEASE_POINTER_KEY}`) },
   { name: 'Hosted MCP', url: `${MCP_PILOT_ORIGIN}/health`, kind: 'health', workerOrigin: MCP_WORKERS_DEV_ORIGIN },
   { name: 'Live read server (atlas-live-read)', url: `${LIVE_CLOUD_ORIGIN}/health`, kind: 'health' },
 ].map(t => ({ ...t, url: withInternalFlag(t.url) }));
@@ -186,8 +191,9 @@ async function ask(url: string, method: 'GET' | 'HEAD', userAgent = 'Atlas uptim
  * `reason` is why it is down, or null. `botCheck`: one answered, so the address itself wasn't read. `shown`: Cloudflare's
  * answered, and the Worker's own address and the saved list show the site is up. `ofScript`: the page was read, and the bot
  * check answered for its script. `ofRedirect`: `shown`, but where the address sends visitors wasn't read.
+ * `ofBucket`: the pointer was read from the bucket, the files it names weren't asked for.
  */
-export interface UptimeResult { reason: string | null; botCheck?: BotCheck; shown?: true; ofScript?: true; ofRedirect?: true; }
+export interface UptimeResult { reason: string | null; botCheck?: BotCheck; shown?: true; ofScript?: true; ofRedirect?: true; ofBucket?: true; }
 
 /** The picture is asked at the address under check, not the public one the preview names. */
 async function checkShare(url: string): Promise<UptimeResult> {
@@ -267,24 +273,32 @@ async function behindBotCheck(target: UptimeTarget, workerOrigin: string, routes
   return { reason: `a bot check answered, and ${host} leads to ${found ? `the Worker ${found}` : 'no Worker'}, not ${wanted} (read ${routes.readAt})` };
 }
 
+/** CIV-7680: the release pointer as the bucket has it, where the bot check hides its public address. */
+async function pointerInBucket(url: string): Promise<UptimeResult> {
+  const { reason, botCheck, body } = await ask(url, 'GET');
+  const files = body === null ? { reason: reason ?? 'a bot check too' } : uptimePointerFiles(body);
+  return 'reason' in files ? { reason: `a bot check answered, and the bucket, read through the site's Worker, says: ${files.reason}` } : { reason: null, botCheck: 'cloudflare', ofBucket: true };
+}
+
 export async function check(target: UptimeTarget, routes: SavedRoutes = savedWorkerRoutes(process.env.WORKER_ROUTES_FILE, Date.now())): Promise<UptimeResult> {
   try {
     const result = await checkAddress(target);
     // The rules below are for a hidden page; one that was read, its script alone hidden, needs none of them.
     if (result.reason || result.botCheck !== 'cloudflare' || result.ofScript) return result;
     if (target.workerOrigin) return await behindBotCheck(target, target.workerOrigin, routes);
-    // #2170: the data bucket has no Worker, and Cloudflare challenges GitHub's machines there on some days. Never an alarm.
-    return target.kind === 'pointer' ? result : { reason: 'a bot check answered where there should be none' };
+    // #2170: the challenge itself is never an alarm there; what the bucket holds can be.
+    return target.bucketUrl ? await pointerInBucket(target.bucketUrl) : { reason: 'a bot check answered where there should be none' };
   } catch (error) {
     return { reason: error instanceof Error ? error.message : String(error) };
   }
 }
 
 /** The log line of one address: every run says which answers were read, so a bot check isn't mistaken for a good page. */
-export function uptimeLine(name: string, { reason, botCheck, shown, ofScript, ofRedirect }: UptimeResult, unread?: string): string {
+export function uptimeLine(name: string, { reason, botCheck, shown, ofScript, ofRedirect, ofBucket }: UptimeResult, unread?: string): string {
   if (reason) return `DOWN ${name}: ${reason}`;
   if (unread) return `not read: ${name} (${unread})`;
   if (ofRedirect) return `not read: ${name}'s redirect (a bot check answered; the address leads to its Worker, which gives the real page at its own address)`;
+  if (ofBucket) return `up   ${name} (a bot check answered; the pointer was read from the bucket, not the files it names)`;
   if (shown) return `up   ${name} (a bot check answered; its Worker gives the real ${ofScript ? "page, its script not read," : 'answer,'} and the address leads to it)`;
   if (ofScript) return `not read: ${name}'s main script (a bot check answered; the page was read)`;
   return botCheck ? `not read: ${name} (a bot check answered)` : `up   ${name}`;

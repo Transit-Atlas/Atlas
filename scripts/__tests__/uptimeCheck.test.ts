@@ -82,8 +82,23 @@ describe('what a good answer holds', () => {
     expect(await check(target('pointer'))).toEqual({ reason: null });
     answer(() => new Response('<title>Security Checkpoint</title>', { status: 429, headers: { 'x-vercel-mitigated': 'challenge' } }));
     expect(uptimeLine('Site', await check(target('page')))).toBe('not read: Site (a bot check answered)');
-    answer(() => new Response('challenge', { status: 403, headers: { 'cf-mitigated': 'challenge', server: 'cloudflare' } }));
-    expect(await check(target('pointer'))).toEqual({ reason: null, botCheck: 'cloudflare' }); // #2170: never an alarm
+  });
+  // CIV-7680: from December 24 GitHub's machines met the bot check there on every run, so a broken pointer went unnoticed.
+  it("reads the pointer from the bucket through the site's Worker where the bot check hides it, and is down when that is broken", async () => {
+    const t = target('pointer'), asked: string[] = [];
+    const challenge = () => new Response('challenge', { status: 403, headers: { 'cf-mitigated': 'challenge', server: 'cloudflare' } });
+    const inBucket = async (own: () => Response) => {
+      asked.length = 0;
+      vi.stubGlobal('fetch', async (url: string) => { asked.push(url); return new URL(url).host === new URL(t.url).host ? challenge() : own(); });
+      return uptimeLine('Pointer', await check(t));
+    };
+    expect(await inBucket(() => new Response(pointer))).toBe('up   Pointer (a bot check answered; the pointer was read from the bucket, not the files it names)');
+    expect(asked).toEqual([t.url, t.bucketUrl]); // One small paid read a run.
+    expect(new URL(t.bucketUrl!).pathname).toBe(`/atlas-data${new URL(t.url).pathname}`);
+    expect(await inBucket(() => new Response('{"releaseId": '))).toMatch(/^DOWN Pointer: .*not valid JSON$/);
+    expect(await inBucket(() => new Response('{"releaseId":"release-a"}'))).toMatch(/^DOWN Pointer: .*does not name a release and its files$/);
+    expect(await inBucket(() => new Response('', { status: 404 }))).toMatch(/^DOWN Pointer: .*HTTP 404$/);
+    expect(await inBucket(challenge)).toMatch(/^DOWN Pointer: .*a bot check too$/);
   });
   // CIV-7195: a page whose script doesn't load shows blank, with its tag in place.
   describe("the page's main script", () => {
