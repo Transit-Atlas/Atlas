@@ -232,7 +232,7 @@ const READS_MAP_WEEK = new Set(['route_frequency', 'stop_frequency', 'combined_f
 /**
  * CIV-6870 (#2101): the route card's and agency card's own sentence (N148) where the week read is a holiday or break week, beside the
  * schedule's end date: Kingston 12's answer gave May 2, 2027 and never said its trips were the Christmas break's. A route named in
- * the question reads its own rows for the day answered; with no route named, the agency's own note, which is about weekdays.
+ * the question reads its own rows for the day answered; with no route named, the agency's own note for that day (CIV-7694: Saturday and Sunday have their own).
  */
 export async function withTemporarySchedule(result: unknown, args: Args, tool: string, a: Awaited<ReturnType<typeof namedAgency>>): Promise<unknown> {
   if (!a || !READS_MAP_WEEK.has(tool) || !result || typeof result !== 'object' || Array.isArray(result) || 'scheduleEnded' in result || 'figuresHidden' in result) return result;
@@ -240,7 +240,7 @@ export async function withTemporarySchedule(result: unknown, args: Args, tool: s
   const route = typeof args.route === 'string' && args.route.trim() ? args.route : null;
   const found = route && await data.findRouteOn(a, route, day);
   const until = found ? (await data.routeWithRows(a, day, found)).rows.map(row => temporaryScheduleUntil(row, a)).find(d => d != null)
-    : !route && day === 'Weekday' ? temporaryScheduleUntil(a, a) : null;
+    : route ? null : temporaryScheduleUntil(day === 'Weekday' ? a : { temporaryService: true, temporaryUntil: a.temporaryWeekend?.[day] }, a);
   return until ? { ...result, temporarySchedule: temporaryScheduleNotice(found ? 'route' : 'agency', until), temporaryScheduleNote: MCP_ANSWER_NOTES.temporarySchedule } : result;
 }
 
