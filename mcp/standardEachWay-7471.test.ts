@@ -107,7 +107,7 @@ describe('the words', () => {
   const N = MCP_ANSWER_NOTES;
   it('name the direction, the stop and the shorter trips', () => {
     expect(N.standardDirectionMiss('Eastbound', 'open', 44, 'train', 'Waterfront', 464, { start: 420, end: 1440 }, null)).toBe('First wait, eastbound: 44 min from 7 AM to the first train over the whole route, which leaves Waterfront at 7:44 AM.');
-    expect(N.standardDirectionMiss('Northbound', 'close', 30, 'bus', 'Virginia St & 6th Ave', 1110, DAYTIME, 1130)).toBe('Last wait, northbound: 30 min from the last bus over the whole route, which leaves Virginia St & 6th Ave at 6:30 PM, to 7 PM. Shorter trips leave in between, the last at 6:50 PM.');
+    expect(N.standardDirectionMiss('Northbound', 'close', 30, 'bus', 'Virginia St & 6th Ave', 1110, DAYTIME, 1130)).toBe('Last wait, northbound: 30 min from the last bus over the whole route, which leaves Virginia St & 6th Ave at 6:30 PM, to 7 PM. Trips over only part of the route leave in between, the last at 6:50 PM.');
     expect(N.standardNoWholeTrip('Westbound', DAYTIME)).toBe('Westbound: no trip runs the whole route that way from 7 AM to 7 PM; shorter ones do.');
     expect(N.standardMainPart('Eastbound', 'close', ['UBC Exchange', 'Boundary'], 1092, 'start')).toBe("Eastbound: the last trip from UBC Exchange leaves at 6:12 PM; later trips don't start there.");
     // LA Metro 51, weekday 7-9 AM: the longest trips leave at 8:37 and then 9:02 AM.
@@ -159,6 +159,12 @@ describe('route_standards', () => {
     expect(counts(r)).toEqual([1, 0, 0, 1]);
     expect(r.failingRoutes[0].why).toHaveLength(1);
     expect(r.failingRoutes[0].why[0]).toMatch(/no trip runs the whole route that way from 7 AM to 7 PM; shorter ones do\.$/i);
+  });
+  it('calls a branch a branch, and never calls a cut-short trip with more stops than it shorter (Baltimore light rail)', async () => {
+    index = split([...back, ...every(10, 300, 1090).map((t): Trip => [0, run(0, 40), t]), ...every(30, 314, 1094).map((t): Trip => [0, run(50, 58), t]), ...every(10, 1100, 1400).map((t): Trip => [0, run(0, 20), t])]);
+    const r = await ask();
+    expect(counts(r)).toEqual([1, 0, 0, 1]);
+    expect(r.failingRoutes[0].why[0]).toMatch(/46 min from the last bus over the whole route or a whole branch, which leaves Stop 50 at 6:14 PM, to 7 PM\. Trips over only part of the route leave in between, the last at 6:50 PM\.$/);
   });
   it('says so where the timetable gives no direction, and still reads both ways together', async () => {
     const { ends: _, tripEnds: __, ...old } = split(back.filter(t => t[2] > 470));

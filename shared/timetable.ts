@@ -250,7 +250,7 @@ const shortTurnSets = new WeakMap<object, Set<number>>();
  * SHORT_TURN_LEN_RATIO of that trip's stops, or runs between the same two ends as one that does (TransLink 412), or is a branch.
  * `longer`: where enough trips go further than that to matter (LONGER_TRIP_SHARE), the ones that run that longer route; else null.
  */
-export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 'short'>>(trips: readonly T[]): { whole: T[]; longer: T[] | null } {
+export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 'short'>>(trips: readonly T[]): { whole: T[]; longer: T[] | null; branches: T[] } {
   const lengths = [...new Set(trips.map(x => x.stops))].sort((a, b) => b - a);
   const reachedBy = (share: number) => lengths.find(l => trips.filter(x => x.stops >= l).length / trips.length >= share) ?? 0;
   const runs = (length: number) => {
@@ -258,7 +258,7 @@ export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 
     return (x: T) => enough(x) || ends.has(x.ends);
   };
   const main = reachedBy(WHOLE_ROUTE_TRIP_SHARE), far = reachedBy(LONGER_TRIP_SHARE), isMain = runs(main);
-  return { whole: trips.filter(x => isMain(x) || !x.short), longer: far > main ? trips.filter(runs(far)) : null };
+  return { whole: trips.filter(x => isMain(x) || !x.short), longer: far > main ? trips.filter(runs(far)) : null, branches: trips.filter(x => !isMain(x) && !x.short) };
 }
 
 /** Each trip as the shard index lists it: [routeIdx, headsignIdx, dayMask, visit count, first departure] (CIV-3571). */

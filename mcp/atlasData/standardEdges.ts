@@ -46,9 +46,9 @@ export function standardEdgeMisses(times: readonly number[], tested: readonly Pe
 /**
  * CIV-7471: a first or last wait that breaks the standard one way: the counted trip it runs to or from, and the other trips in the gap (`others`). `beyond`: the
  * nearest counted trip outside the hours on that side (LA Metro 108's 7:01 PM, for hours that end at 7), so "last" is never said of a whole day it isn't true of.
- * `restOfDay`: every other trip of the day past `trip` on that side.
+ * `restOfDay`: every other trip of the day past `trip` on that side. `branch`: `trip` runs a branch, not the main route (Baltimore light rail's Penn-Camden shuttle).
  */
-export interface DirectionMiss { side: 'open' | 'close'; wait: number; trip: RouteDayTrip; others: RouteDayTrip[]; beyond: number | null; restOfDay: RouteDayTrip[] }
+export interface DirectionMiss { side: 'open' | 'close'; wait: number; trip: RouteDayTrip; others: RouteDayTrip[]; beyond: number | null; restOfDay: RouteDayTrip[]; branch?: boolean }
 /** One direction's reading: `misses` over the whole route; `noWhole`, trips in the hours but none over the whole route; `mainPart`, the waits that miss only for the longer trips; `noLonger`, a longer trip's ends where none runs in the hours. */
 export interface DirectionWaits { dir: number; misses: DirectionMiss[]; noWhole: boolean; mainPart: DirectionMiss[]; noLonger: number | null }
 
@@ -78,13 +78,13 @@ export function directionWaits(trips: readonly RouteDayTrip[], span: { start: nu
   for (const dir of [...new Set(trips.map(x => x.dir))].sort((a, b) => a - b)) {
     const all = trips.filter(x => x.dir === dir), inHours = (x: RouteDayTrip) => x.start >= span.start && x.start < span.end;
     if (!all.some(inHours)) continue;
-    const { whole, longer } = wholeRouteTrips(all), noWhole = !whole.some(inHours);
-    const misses = noWhole ? [] : missedWaits(whole, all, span, every), noLonger = longer && !longer.some(inHours) ? longer[0].ends : null;
+    const { whole, longer, branches } = wholeRouteTrips(all), noWhole = !whole.some(inHours);
+    const misses = noWhole ? [] : missedWaits(whole, all, span, every).map(m => ({ ...m, branch: branches.includes(m.trip) })), noLonger = longer && !longer.some(inHours) ? longer[0].ends : null;
     out.push({ dir, misses, noWhole, mainPart: longer && noLonger == null ? missedWaits(longer, all, span, every) : [], noLonger });
   }
   for (const side of new Set(together)) {
     if (out.some(w => w.noWhole || w.misses.some(m => m.side === side))) continue;
-    const ways = out.map(w => { const all = trips.filter(x => x.dir === w.dir); return { w, m: missedWaits(wholeRouteTrips(all).whole, all, span, every, side)[0] }; });
+    const ways = out.map(w => { const all = trips.filter(x => x.dir === w.dir), { whole, branches } = wholeRouteTrips(all), m = missedWaits(whole, all, span, every, side)[0]; return { w, m: { ...m, branch: branches.includes(m.trip) } }; });
     const longest = ways.sort((a, b) => b.m.wait - a.m.wait)[0];
     if (longest) longest.w.misses.push(longest.m);
   }
