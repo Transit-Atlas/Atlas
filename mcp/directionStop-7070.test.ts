@@ -11,7 +11,7 @@ import { serviceClock } from './atlasData/serviceSpan';
 import { branchStartsReader, spansAtOneStop } from './tripData';
 import { handlers } from './tools';
 import { memoryStore } from '../shared/mcpMemoryStore';
-import { startsGiven } from './atlasData/directionStop';
+import { latestLastGiven, startsGiven } from './atlasData/directionStop';
 
 const places = ['A', 'B', 'C', 'D', 'X', 'Y'];
 /** One direction's trips, each a list of [place, minutes]. */
@@ -123,6 +123,8 @@ describe('first and last timed at the main first stop', () => {
     const span = await answer(trips, [], listed);
     expect(span.shorterTripsFirst).toEqual(listed.shorterTripsFirst);
     expect(span.earlierElsewhere).toBeUndefined();
+    // The next one is, on no list of its own (4:50 AM from another stop).
+    expect((await answer([...trips, [['X', 405], ['Y', 415]]], [], listed)).earlierElsewhere).toBe(MCP_ANSWER_NOTES.earlierElsewhere('Stop X', serviceClock(405)));
     // Another bus at another minute still is.
     expect((await answer([...trips, [['X', 390], ['Y', 395]]], [], listed)).earlierElsewhere).toBe(MCP_ANSWER_NOTES.earlierElsewhere('Stop X', serviceClock(390)));
   });
@@ -219,7 +221,7 @@ describe("route_frequency's own first bus", () => {
       timetableIndex: async () => index, timetableShard: async (_: string, n: number) => shards[n].places,
       stops: async () => places.map(id => ({ id, name: `Stop ${id}`, lon: 0, lat: 0, routeIds: ['10'] })) as never,
     });
-    return await handlers.route_frequency({ agency: 'X Transit', route: 'R', day: 'Weekday' }) as { service: { first: string }; directionSpans: DirectionSpan[] };
+    return await handlers.route_frequency({ agency: 'X Transit', route: 'R', day: 'Weekday' }) as { service: { first: string; last: string }; directionSpans: DirectionSpan[] };
   };
   it("is never later than a direction's, as it is given beside it (DRT 901: 5:47 AM southbound, not 5:53)", async () => {
     const said = await ask(['C', 347, 'CB']);
@@ -230,6 +232,13 @@ describe("route_frequency's own first bus", () => {
     const said = await ask(['D', 337, 'DCB']);
     expect(said.directionSpans[1]).toMatchObject({ first: serviceClock(347), firstStartsEarlier: MCP_ANSWER_NOTES.firstStartsEarlier(serviceClock(347), 'Stop D', serviceClock(337)) });
     expect(said.service.first).toBe(serviceClock(337));
+  });
+  it("and its last is never earlier than a direction's (Edmonton 002: 2:53 AM westbound, not 2:34)", async () => {
+    // Its last bus sets off from D at 540 and leaves C, the stop named, at 550.
+    const said = await ask(['D', 540, 'DCB']);
+    expect(said.directionSpans[1].last).toBe(serviceClock(550));
+    expect(said.service.last).toBe(serviceClock(550));
+    expect(latestLastGiven([{ direction: null, first: null, last: 'during the 11 PM hour' } as never])).toBeNull();
   });
   it('nor later than an earlier trip named beside it (MBTA Red Line: 5:10 AM from Braintree, not 5:15)', () => {
     const northbound = { direction: 'Northbound', first: '5:15 AM', last: '12:30 AM (after midnight)', from: 'Ashmont', earlierElsewhere: MCP_ANSWER_NOTES.earlierElsewhere('Braintree', '5:10 AM') } as DirectionSpan;
