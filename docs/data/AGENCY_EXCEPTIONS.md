@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1316 config exceptions across 413 agencies (312 with reason, link and date); 174 in code.
+1316 config exceptions across 413 agencies (312 with reason, link and date); 175 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -196,6 +196,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | t3-transit | `shared/listsKeptAsMain.ts` | route 23 on Saturdays from 9 AM to 7 PM keeps the route list line it had before its two paths were read apart | the new number hides a two-hour wait at many of its stops | CIV-6520 | 2026-12-25 |
 | trimet | `shared/listsKeptAsMain.ts` | routes 6 and 35 on weekdays from 7 to 11 PM keep the route list line they had before their two paths were read apart | the new number leaves out their more frequent buses before 9 and 10 PM | CIV-6520 | 2026-12-25 |
 | rtd-denver | `shared/stopRoutes.ts` | route GS to Federal Center at Downtown Boulder Station on weekdays from 6 to 9 AM keeps the 2 trips its stop card line had before platforms in use were read first | its 8:21 AM bus is saved at two gates, so the busier gate would count it twice; goes with CIV-7277 step 1 | CIV-7668 | 2026-12-26 |
+| niagara | `shared/cutTripStops.ts` | routes 209 at stops 3071 and 3427 and 216 at stop 3305 keep the route card's words on a stop card | Niagara's cleanup takes out the short trips that leave there, so the count finds no bus; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7449 | 2026-12-27 |
 | octranspo | `shared/endOnlyStationLines.ts` | routes 302 at St-Laurent (weekdays from 9 AM to 3 PM) and 406 at Limebank (weekdays from 3 to 7 PM) are left off the cards of the station's other platforms | they aren't in the published timetable, so nothing shows a bus leaves there; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7668 | 2026-12-26 |
 | ttc | `shared/endOnlyStationLines.ts` | routes 87 and 506 at Main Street overnight on Sundays are left off the cards of the station's other platforms | nobody can board one there from 2 to 3 AM, the hour the route card's words name; goes when CIV-7277 step 3.1 counts these stops' own trips | CIV-7668 | 2026-12-26 |
 | bangor | `shared/untimedStopRows.ts` | route V to Old Town on weekdays from 6 to 9 AM never says how many trips it runs | its count leaves out a trip with no time at the stop it is read at; goes when the pipeline marks the stops it has no time for | CIV-6775 | 2026-12-25 |

@@ -8,6 +8,7 @@
 import type { TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
 import type { PeriodKey } from './config';
+import { tripsCutAtStop } from './cutTripStops';
 import type { DayType } from './dayTypes';
 import { hoursNamedIn, tripsByHourWords } from './keptRowWords';
 import { bothMorningsEmpty, countLeavesOneOut, namesAnEmptyHour, oneCountHoldsAll, routeLeavesIn, type LeavingByAgency } from './leavingHours';
@@ -54,7 +55,7 @@ export function correctNoNumberLines(lines: Map<string, StopRoute>, idsOf: Reado
   for (const [shortName, { slug, routeIds }] of idsOf) {
     const line = lines.get(shortName), saved = leavingByAgency[slug], stops = stopsOf(slug);
     const leaving = saved?.hours && routeLeavesIn(saved.hours, routeIds, stops, saved.stationOf, day, period);
-    if (!line?.noNumber || !leaving || !saved.hours) continue;
+    if (!line?.noNumber || !leaving || !saved.hours || tripsCutAtStop(slug, routeIds, stops)) continue;
     if (Object.keys(leaving).length === 0) {
       if (routeIds.every(id => neitherMorning(slug, id)) && !anotherLeaves(slug, shortName, routeIds)) lines.delete(shortName);
       continue;
