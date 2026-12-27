@@ -471,7 +471,10 @@ export function rowEndStop(row: ShapeProperties): string | null {
  * are one row (TTC 29 northbound runs to Wilson Station from either of two loops), their trips counted once where they carry
  * the same departures (a shared trunk) and added where they differ; a "via" pattern that reads differently is its own row.
  */
-export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRows) {
+/** CIV-7070: the names of the stops a branch's other trips start at, where some of its trips never leave the stop it is said to run from; empty where none do, or it can't be told. */
+export type OtherStarts = (direction: number, from: string, to: string, trips: number) => Promise<string[]>;
+
+export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRows, otherStarts?: OtherStarts) {
   const name = await stopNamesFor(agency, day, r);
   // CIV-4954: where the agency skips layover stops (CIV-4022), a branch starts and ends at stops riders can use by name.
   const skipLayovers = (await store.meta()).get(agency.slug)?.lastOpenStopNames === true;
@@ -498,12 +501,14 @@ export async function branchesOf(agency: CatalogAgency, day: DayType, r: RouteRo
     const g = groups.get(key) ?? groups.set(key, { rows: [], branch: { direction, towards, ...(order.length ? { from: name.get(startOf(order)!) ?? null, to, ...(row.endStopId ? {} : { stops: stopCount(order, parentOf) }) } : {}), trips: 0 }, hours: new Map(), from: [], headsigns: new Set() }).get(key)!;
     g.rows.push(row);
     g.hours.set(sig, trips); // the same departures count once
-    const from = order.length ? name.get(startOf(order)!) : null;
+    const start = order.length ? startOf(order)! : null, from = start && name.get(start);
     if (from && !g.from.includes(from)) g.from.push(from);
+    // CIV-7070: OC Transpo 19, Sunday: "from Hurdman D, 27 trips", where 5 of them start at St-Laurent and never call there.
+    if (from && end) for (const other of await otherStarts?.(Number(direction), start, end, trips) ?? []) if (!g.from.includes(other)) g.from.push(other);
     if (row.headsign) g.headsigns.add(String(row.headsign));
   }
   const list = [...groups.values()].map(g => {
-    const merged = g.rows.length > 1 && g.from.length > 1;
+    const merged = g.from.length > 1;
     const b = {
       ...g.branch,
       trips: totalDepartures([...g.hours.values()]),

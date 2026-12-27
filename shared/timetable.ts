@@ -114,6 +114,9 @@ export interface TimetableIndex {
   /** CIV-7471: the pairs of places trips run between (first stop, last stop), and each trip's pair, one per entry of trips. Missing from indexes released before it was added. */
   ends?: Array<[from: string, to: string]>;
   tripEnds?: number[];
+  /** CIV-7070: the places trips are first boarded at, and each trip's as a position in that list (-1 none), one per entry of trips. */
+  fromPlaces?: string[];
+  tripFrom?: number[];
 }
 
 /** Which shard holds a place: a stable hash, so the Worker finds it without a lookup file. */
@@ -193,7 +196,7 @@ export function splitTimetable(t: Timetable, coordOf?: (place: string) => { lat:
     }
   }
   return {
-    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}) },
+    index: { v: t.v, referenceDate: t.referenceDate, days: t.days, ...(t.datesRead ? { datesRead: t.datesRead } : {}), shards, ...(placeShards ? { placeShards } : {}), routes: t.routes, ...(t.routeFeeds ? { routeFeeds: t.routeFeeds } : {}), headsigns: t.headsigns, trips: timetableTripStarts(t), ...(t.kmMeasured ? { kmMeasured: true as const } : {}), ...(t.flagged?.length ? { flagged: t.flagged } : {}), ...(t.noPickup?.length ? { noPickup: t.noPickup } : {}), ...(t.estimated?.length ? { estimated: t.estimated } : {}), ...(t.tripDirections ? { tripDirections: t.tripDirections, ...tripPatterns(t, t.tripDirections), ...tripEndsOf(t) } : {}), ...tripOrigins(t) },
     shards: out,
   };
 }
@@ -295,6 +298,18 @@ export function wholeRouteTrips<T extends Pick<RouteDayTrip, 'stops' | 'ends' | 
   const main = reachedBy(WHOLE_ROUTE_TRIP_SHARE), far = reachedBy(LONGER_TRIP_SHARE), isMain = runs(main);
   const besideBranch = atSamePlaces(trips.filter(x => !isMain(x) && !x.short)), isBranch = (x: T) => !isMain(x) && (!x.short || besideBranch(x));
   return { whole: trips.filter(x => isMain(x) || isBranch(x)), longer: far > main ? trips.filter(runs(far)) : null, branches: trips.filter(isBranch) };
+}
+
+/** CIV-7070: each trip's first visit riders can board that has a later stop: a no-pickup visit and a last stop are no departure. */
+export function tripOrigins(t: Pick<Timetable, 'trips' | 'places' | 'noPickup'>): Required<Pick<TimetableIndex, 'fromPlaces' | 'tripFrom'>> {
+  const open = firstOpenCall(t), at = new Map<number, number>(), fromPlaces: string[] = [];
+  const tripFrom = t.trips.map(([, , , v], trip) => {
+    const pos = open(trip);
+    if (pos >= v.length / VISIT_FIELDS - 1) return -1;
+    const place = v[pos * VISIT_FIELDS];
+    return at.get(place) ?? at.set(place, fromPlaces.push(t.places[place]) - 1).get(place)!;
+  });
+  return { fromPlaces, tripFrom };
 }
 
 /** Each trip as the shard index lists it: [routeIdx, headsignIdx, dayMask, visit count, first departure] (CIV-3571). */
@@ -606,7 +621,7 @@ function estimatedOf(index: Pick<TimetableIndex, 'estimated'>): Map<number, Set<
   return m;
 }
 const visitEstimated = (est: Map<number, Set<number>> | null, v: Visit) => !!est?.get(v.trip)?.has(v.pos);
-const visitsOf = (list: readonly number[] | undefined): Visit[] => {
+export const visitsOf = (list: readonly number[] | undefined): Visit[] => {
   const out: Visit[] = [];
   for (let i = 0; list && i < list.length; i += 4) out.push({ trip: list[i], pos: list[i + 1], dep: list[i + 2], arr: list[i + 3] });
   return out;
