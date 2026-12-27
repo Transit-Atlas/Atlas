@@ -1,14 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from './index';
 import { liveCloudServes, liveCloudServesVehicles, RECORDER_SLUGS } from '../../../shared/liveAccess';
-import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../../shared/liveContract';
 import { LIVE_POLLING_ROUTES } from '../../../shared/livePollingConfig';
 import { agencyShows } from '../../../shared/agencyShows';
 import { agencyNames } from '../../../shared/agencyName';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION, TILE_RULES_VERSION } from '../../../shared/artifactSchema';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../../../shared/rules/paths';
-import { LIVE_SLOT_FILE_SPANS, SLOT_FILE_FOLDER, slotFile } from '../../../shared/liveSlotFiles';
-import { LIVE_V2_PREFIX } from '../../../shared/liveSlots';
+import { EITHER_SIDE, recordedBucket, setClock } from '../../__tests__/recordedBucket';
 import { LIVE_READ_ANALYSIS_ONLY, LIVE_READ_NOT_RECORDED } from '../../../shared/liveWording';
 
 // CIV-2914 (manager's condition, CIV-1716): the public Live reader never serves an analysis-only agency, whatever its
@@ -49,34 +47,21 @@ describe('atlas-live-read serves only agencies Live shows', () => {
   });
 });
 
-/** A recorder's bucket holding TTC's snapshots: one file per agency before the switch to slot files (CIV-7607), one per slot after it. */
-const recorded = (network: object) => {
-  const bytes = (key: string) => {
-    const [folder, , file] = key.replace(`${LIVE_V2_PREFIX}/`, '').split('/'), capturedAt = parseInt(file, 10);
-    const snap = new TextEncoder().encode(JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt, sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, tripsOk: true, headways: {}, records: [], network }));
-    const inSlots = capturedAt >= LIVE_SLOT_FILE_SPANS[0].from;
-    if (folder === SLOT_FILE_FOLDER && inSlots) return slotFile(capturedAt, new Map([['ttc', snap]]), []);
-    return folder === 'ttc' && !inSlots ? snap : null;
-  };
-  return { LIVE_ARCHIVE: { get: async (key: string) => { const b = bytes(key); return b && { arrayBuffer: async () => b.slice().buffer }; } }, MCP_LIVE: {} } as never;
-};
-// The clock is set, never the real one: these answers change source at the switch.
-const CLOCKS = [['before', LIVE_SLOT_FILE_SPANS[0].from - 3600], ['after', LIVE_SLOT_FILE_SPANS[0].from + 3600]] as const;
-const setClock = (sec: number) => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(sec * 1000); };
+// The clock is set, never the real one: these answers change source at the switch to slot files (CIV-7607).
 afterEach(() => { vi.useRealTimers(); });
 
 describe('the per-mode count (CIV-4421)', () => {
-  it.each(CLOCKS)('passes the snapshot\'s per-mode split through with the count, %s the switch to slot files', async (_, sec) => {
+  it.each(EITHER_SIDE)('passes the snapshot\'s per-mode split through with the count, $side the switch to slot files', async ({ sec }) => {
     setClock(sec);
-    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), recorded({ onTrip: 1100, noTrip: 40, byMode: { '0': 150, '3': 900 } }));
+    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), { LIVE_ARCHIVE: recordedBucket({ onTrip: 1100, noTrip: 40, byMode: { '0': 150, '3': 900 } }), MCP_LIVE: {} } as never);
     expect(await res.json()).toMatchObject({ vehicles: 1100, byMode: { '0': 150, '3': 900 } });
   });
 });
 
 describe('the whole-network count (CIV-2939)', () => {
-  it.each(CLOCKS)('serves the latest snapshot\'s count for an agency Live shows, in the same answer as before, %s the switch to slot files', async (_, sec) => {
+  it.each(EITHER_SIDE)('serves the latest snapshot\'s count for an agency Live shows, in the same answer as before, $side the switch to slot files', async ({ sec }) => {
     setClock(sec);
-    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), recorded({ onTrip: 1502, noTrip: 231 }));
+    const res = await worker.fetch(new Request('https://x.test/live/network-count?agency=ttc'), { LIVE_ARCHIVE: recordedBucket({ onTrip: 1502, noTrip: 231 }), MCP_LIVE: {} } as never);
     expect(res.status).toBe(200);
     const body = await res.json() as Record<string, number | string>;
     expect(Object.keys(body).sort()).toEqual(['ageSec', 'agency', 'at', 'noTrip', 'vehicles']);
