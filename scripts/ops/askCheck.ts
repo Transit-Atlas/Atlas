@@ -8,6 +8,7 @@
  */
 
 import { readHisWords, ryanQuotes, WHY_OURS, type OtherQuote } from './ryanWords';
+import { readMissedWords } from './ryanWordsMissed';
 
 export { ryanQuotes };
 
@@ -25,6 +26,8 @@ export interface AskRecord {
   quotes: Judged[]; /** Absent on a record made before CIV-7687: every quote on that one has to be judged. */ notTaken?: NotTaken[]; steps: Step[]; differences: Difference[];
   /** The reviewer says so when there are none, so an empty list is never a forgotten one. */
   noDifferences: boolean;
+  /** CIV-7709: 2 when the second list also holds words in the forms readMissedWords finds. A record made before that isn't held to them. */
+  reads?: 2;
   /** Each time the record was moved to a new commit without a new look (ask-check --carry). */
   carried?: Array<{ from: string; to: string; at: string }>;
 }
@@ -78,6 +81,9 @@ function notAbout(q: Judged, record: AskRecord): string | null {
 
 // ---------- The record ----------
 
+/** What belongs on the record's second list: with the forms of CIV-7709 on a record made since. */
+const othersOf = (source: string, reads: AskRecord['reads']): OtherQuote[] => [...readHisWords(source).others, ...(reads === 2 ? readMissedWords(source) : [])];
+
 /** A merged item's record has no branch of its own to go stale against; this stands in for its patch. */
 export const MERGED = 'merged';
 
@@ -97,7 +103,7 @@ function movedOver(o: OtherQuote, was: Judged | undefined): NotTaken {
  * unless it is a line we wrote for him: then what the reviewer saw goes with it to the second list. An empty one it no longer takes moves there too.
  */
 export function rereadRecord(record: AskRecord): AskRecord {
-  const read = readHisWords(record.source);
+  const read = { his: readHisWords(record.source).his, others: othersOf(record.source, 2) };
   const kept = record.quotes.filter(q => q.from !== NO_WORDS || q.result);
   const judged = (q: Judged) => !!(q.result || q.replacedBy);
   const other = (words: string) => read.others.find(o => o.words === words);
@@ -108,21 +114,23 @@ export function rereadRecord(record: AskRecord): AskRecord {
     ? { ...notTakenOf(o, 'the item'), his: true, because: 'the reviewer judged it as his before this list existed' }
     : movedOver(o, record.quotes.find(q => q.words === o.words))));
   if (!quotes.length) quotes.push(itemAsAsk(record.title));
-  return { ...record, quotes, notTaken };
+  return { ...record, quotes, notTaken, reads: 2 };
 }
 
 export function newRecord(item: AskItem, branch: { name: string; commit: string; patch: string }, at: string): AskRecord {
   const source = sourceText(item);
   const dated = [{ body: `${item.title}\n${item.description}`, from: 'the item' }, ...[...item.comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(c => ({ body: c.body, from: `comment of ${c.createdAt.slice(0, 10)}` }))];
   const quotes: Judged[] = [], notTaken: NotTaken[] = [];
-  const all = readHisWords(source);
+  const all = { others: othersOf(source, 2) };
   for (const { body, from } of dated) {
     const read = readHisWords(body);
     for (const { words, sentence } of read.his) if (!quotes.some(q => q.words === words)) quotes.push({ words, from, sentence, result: null, saw: '' });
     for (const o of read.others) if (all.others.some(q => q.words === o.words) && !notTaken.some(q => q.words === o.words)) notTaken.push(notTakenOf(all.others.find(q => q.words === o.words)!, from));
   }
+  // Read from the whole text: "he" can stand in a comment that doesn't name him.
+  for (const o of all.others) if (!notTaken.some(q => q.words === o.words)) notTaken.push(notTakenOf(o, dated.find(d => d.body.includes(o.words))?.from ?? 'the item'));
   if (!quotes.length) quotes.push(itemAsAsk(item.title));
-  return { item: item.id, title: item.title, branch: branch.name, commit: branch.commit, patch: branch.patch, at, source, quotes, notTaken, steps: STEPS.map(step => ({ step, saw: '' })), differences: [], noDifferences: false };
+  return { item: item.id, title: item.title, branch: branch.name, commit: branch.commit, patch: branch.patch, at, source, quotes, notTaken, reads: 2, steps: STEPS.map(step => ({ step, saw: '' })), differences: [], noDifferences: false };
 }
 
 /** CIV-7310: a reviewer has written in it, so starting the check again would wipe what they saw. */
@@ -134,7 +142,7 @@ export const hasAnswers = (r: AskRecord): boolean =>
  * one that belongs there can't be taken off without a word.
  */
 function notTakenProblems(record: AskRecord, listed: (words: string) => boolean): string[] {
-  const out: string[] = [], { others } = readHisWords(record.source);
+  const out: string[] = [], others = othersOf(record.source, record.reads);
   // A record from before the list judged every one of these, so one that is missing was taken off (or the whole list was).
   if (!record.notTaken) return others.filter(o => !o.settled && !listed(o.words)).map(o => `"${o.words}" is near his name on the item, and the check doesn't say whether it is his: run ask-check with --reread`);
   for (const o of others) if (!record.notTaken.some(q => q.words === o.words)) out.push(`"${o.words}" is near his name on the item, and the check no longer says why it wasn't taken as his`);

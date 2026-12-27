@@ -6,7 +6,7 @@
  *   npm run ask-check -- CIV-123 --merged            an item that is already on main
  *   npm run ask-check -- CIV-123 [branch] --replace  starts over, wiping a record that is already filled in
  *   npm run ask-check -- CIV-123 [branch] --diff     a second, short review of only what changed since the full one passed (CIV-7314)
- *   npm run ask-check -- CIV-123 [branch] --status   what the record still lacks
+ *   npm run ask-check -- CIV-123 [branch] --status   what the record still lacks (branch: the record's own)
  *   npm run ask-check -- --carry CIV-123 <branch>    moves the record to the branch's new commit, when its own lines didn't change
  *   npm run ask-check -- CIV-123 --reread            reads a saved record's quotes again, keeping every answer (CIV-7687)
  *
@@ -15,7 +15,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, rereadRecord, sourceText, stillOpen } from './askCheck';
-import { branchChange, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir } from './askCheckGit';
+import { branchChange, branchExists, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir } from './askCheckGit';
 import { readItem, openStates } from './askCheckLinear';
 import { changeSince, checkProblems, firstProblems, newShort, readShort, shortBrief, shortComment, shortFile, shortFindings, shortHasAnswers } from './askCheckShort';
 
@@ -26,7 +26,8 @@ const status = process.argv.includes('--status');
 const carry = process.argv.includes('--carry');
 const saved = status || carry ? readRecord(item) : null;
 const merged = process.argv.includes('--merged') || (!given && saved?.patch === MERGED);
-const branch = merged ? 'main' : given ?? execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+// CIV-7709: with no branch named, a saved record says which one it is of. The one checked out here made a finished check read as an old one.
+const branch = merged ? 'main' : given ?? (status ? saved?.branch : undefined) ?? execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
 
 if (process.argv.includes('--reread')) {
   const old = readRecord(item);
@@ -44,6 +45,11 @@ if (carry) {
   writeFileSync(recordFile(item), `${JSON.stringify(moved.record, null, 2)}\n`);
   console.log(`${item}: carried from ${saved!.commit.slice(0, 7)} to ${moved.record.commit.slice(0, 7)}, not re-checked.`);
   process.exit(0);
+}
+
+if (status && !merged && !branchExists(branch)) {
+  console.log(`${item}: its check is of ${branch}, which isn't here any more. Name the branch to compare it with, or add --merged if it is on main.`);
+  process.exit(1);
 }
 
 const change = merged ? { ...mergedChange(item), commits: [] } : branchChange(branch, item);
