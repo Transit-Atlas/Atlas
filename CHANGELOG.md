@@ -35,6 +35,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A route card with only 1 to 3 buses in a part of the day says so**: it reads “3 trips from 3–7 PM” (TARTA 10 on Saturday), where it said “Irregular” or gave a wait of more than an hour, and every such row on a card names its hours the same way.
 - **Moving over a route card's chart no longer says "No trips" for hours when buses run**: the Shared stretch line is read at one stop, so it missed buses still on their way there (NJ Transit 551 before 6 AM); it's now left out for those hours.
 - **A route card's Shared stretch line no longer names a gap over an hour**: it now reads "Irregular", as a destination does (CTtransit 278 on weekday middays said "every 35 min, with one 257 min gap").
+- **Atlas Studio finds “Line 1” and “the 99 B-Line” without being told the city**: a name with a number in it was looked for only as a route number.
 - **Atlas Studio finds a route by its name alone**: asked how often the Dufferin runs, it said no agency has one, since it only looked for route numbers.
 
 ### Map and route behavior

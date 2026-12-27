@@ -119,6 +119,8 @@ export const MCP_ANSWER_NOTES = {
     const named = near ? `that goes by "${route}"` : byName ? `with "${route}" in its name` : `named "${route}"`;
     return n === 0 ? `No agency in Atlas runs a weekday route ${named}.${byName && !onBreak ? ' The timetable may use another name or only a number for it, so ask which agency or city is meant, and never say there\'s no such route.' : ''}` : n === 1 ? `One agency in Atlas runs a weekday route ${named}.` : `${n} agencies in Atlas run a weekday route ${named} (${byName ? 'the closest names first, then the biggest networks' : 'the biggest networks first'}).`;
   },
+  /** CIV-7460: beside the lines called Line N, how many other agencies have a route N, never listed. */
+  routeNumberOthers: (n: string, count: number) => ` ${count} other ${count === 1 ? 'agency has' : 'agencies have'} a route numbered ${n}, not listed here.`,
   routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. In the same reply, say what Atlas can\'t do whichever agency they mean: a late cutoff goes to ' + CUTOFF_LIMITS.lateAfterMin.max + ' minutes at most and in steps of ' + CUTOFF_LIMITS.lateAfterMin.step + ', so a longer or finer one can\'t be used (offer the nearest it takes, never round silently); and Atlas can\'t tell which vehicle is the person\'s own. Say only the one the question touches. If the conversation already named a city or agency, call find_route again with it.',
   // CIV-6292: routes out for a break, listed beside the running ones.
   notRunningNow: 'A route with a status isn\'t running now: say so, with the day it\'s back. Atlas has no figures for it until then.',

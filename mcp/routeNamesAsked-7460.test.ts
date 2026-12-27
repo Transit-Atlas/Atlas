@@ -1,0 +1,89 @@
+import { beforeAll, describe, expect, it } from 'vitest';
+import { memoryStore } from '../shared/mcpMemoryStore';
+import { MCP_ANSWER_NOTES } from './answerNotes';
+import { routeNameLinesOf } from './atlasData/ranking';
+import text from './__fixtures__/route-names-7392.json';
+
+/**
+ * CIV-7392, CIV-7460: names asked with no agency, against a plain search of real route names (every one that holds a name below, live release
+ * release-my307ee9), so a later change can't leave out an agency or name one that doesn't run it.
+ */
+const names = text as Record<string, string[]>;
+const numbered: Record<string, string> = {
+  ttc: '1 \u2014 Yonge-University Line\t1 Yonge-University Line\trail\n4 \u2014 Sheppard Line\t4 Sheppard Line\trail\n66 \u2014 Prince Edward\t66 Prince Edward',
+  octranspo: "1 \u2014 Blair\t1 Blair <> Tunney's Pasture\trail\n99 \u2014 Greenboro\t99 Greenboro",
+  stm: 'Ligne 1 \u2014 Verte\t1 Ligne 1 - Verte\trail',
+  seattle: '1 Line \u2014 Lynnwood\t1 Line Lynnwood - Federal Way\trail',
+  spokane: '1 \u2014 City Line\t1 City Line\n4 \u2014 Monroe\t4 Monroe',
+  texarkana: '1 \u2014 State Line Ave\t1 State Line Ave',
+  torrance: 'Line 1\tLine 1',
+  plain: '1 \u2014 Main\t1 Main\n12 \u2014 Elm\t12 Elm',
+  translink: '99 \u2014 Broadway B-Line\t099 Broadway B-Line\n4 \u2014 Powell\t4 Powell',
+  hsr: '10 \u2014 B-Line Express\t10 B-LINE EXPRESS',
+  'route-1': 'Route 1\tRoute 1',
+};
+const words = (s: string) => ` ${s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\bsaint\b/g, 'st').trim()} `;
+const holding = (name: string) => Object.keys(names).filter(slug => names[slug].some(l => words(l.split('\t')[1] ?? l).includes(words(name)))).sort();
+
+let ask: (route: string) => Promise<{ running: Array<{ agency: string; route?: string; routes?: string[] }>; result: string; note: string }>;
+const use = async (texts: Record<string, string>) => {
+  const data = await import('./atlasData'), { handlers } = await import('./tools');
+  const agencies = Object.keys(texts).map(slug => ({ slug, name: slug, region: 'Ohio', cities: [], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] }));
+  data.useStore({
+    ...memoryStore({ catalog: agencies, meta: {}, files: Object.fromEntries(agencies.map(a => [a.slug, []])) }),
+    rankAgencies: async () => agencies.map(a => ({ slug: a.slug, name: a.name, region: a.region, country: null, partOf: null, railRoutes: 0, weekdayRoutes: 1, kind: 'bus' as const })),
+    routeNameText: async () => texts,
+  } as never);
+  ask = async route => { const r = await handlers.find_route({ route }) as { result: string; note: string }; return { running: (await data.agenciesRunningRoute(route)).running, result: r.result, note: r.note }; };
+};
+
+describe('a route asked by name lists every agency that runs one, and no other (CIV-7392)', () => {
+  beforeAll(() => use(Object.fromEntries(Object.entries(names).map(([slug, lines]) => [slug, lines.join('\n')]))));
+  it.each([
+    ['the Ontario line', 'Ontario'], ['Harlem Line', 'Harlem'], ['the Hudson Line', 'Hudson'], ['the Yonge line', 'Yonge'], ['the Dufferin', 'Dufferin'], ['Dufferin line', 'Dufferin'],
+    ['the Streetcar', 'Streetcar'], ['Saint Clair', 'St Clair'], ['St. Clair', 'St Clair'], ['St Michel', 'St Michel'], ['Cote-des-Neiges', 'Cote des Neiges'], ['Health Line', 'HealthLine'],
+    ['HealthLine', 'HealthLine'], ['MAX', 'MAX'], ['Spadina', 'Spadina'], ['the Expo Line', 'Expo Line'], ['Canada Line', 'Canada Line'], ['Queen', 'Queen'], ['Airport line', 'Airport Line'],
+  ])('%s', async (asked, name) => {
+    const want = holding(name);
+    expect(want.length).toBeGreaterThan(0);
+    expect((await ask(asked)).running.map(x => x.agency).sort()).toEqual(want);
+  });
+  it('leaves out none for a letter or a colour, and adds only near names', async () => {
+    for (const asked of ['A Line', 'E line', 'Red Line']) expect((await ask(asked)).running.map(x => x.agency)).toEqual(expect.arrayContaining(holding(asked)));
+  });
+});
+
+describe('a route asked by a name with a number in it (CIV-7460)', () => {
+  beforeAll(() => use(numbered));
+  const agencies = async (route: string) => (await ask(route)).running.map(x => x.agency);
+  it('lists the lines called or numbered N, those on rails or called Line N first, and only counts the other route Ns', async () => {
+    for (const asked of ['Line 1', 'the 1 Line', 'Ligne 1']) {
+      const r = await ask(asked);
+      expect(r.running.map(x => x.agency)).toEqual(['ttc', 'octranspo', 'stm', 'seattle', 'torrance', 'spokane']);
+      expect(r.result).toBe('6 agencies in Atlas run a weekday route that goes by "Line 1" (the closest names first, then the biggest networks). 2 other agencies have a route numbered 1, not listed here.');
+      expect(r.note).toBe(MCP_ANSWER_NOTES.routeNumberAsk);
+    }
+  });
+  it('uses the plain route numbers where no line has that one', async () => {
+    expect(await agencies('Line 12')).toEqual(['plain']);
+    expect((await ask('Line 12')).result).toContain('named "12"');
+  });
+  it('finds a number with a name, and never falls back to every route of that number', async () => {
+    expect(await agencies('Line 4 Sheppard')).toEqual(['ttc']);
+    expect(await agencies('99 B-Line')).toEqual(['translink']);
+    expect(await agencies('66 Prince Edward bus')).toEqual(['ttc']);
+    const none = await ask('99 Granville');
+    expect(none.running).toEqual([]);
+    expect(none.result).toMatch(/^No agency in Atlas runs a weekday route with "99 Granville" in its name\./);
+  });
+  it('answers "Route N" and a number alone as before', async () => {
+    expect(await agencies('Route 1')).toEqual(['route-1']);
+    expect(await agencies('Route 66')).toEqual([]);
+    expect(await agencies('4')).toEqual(['ttc', 'spokane', 'translink']);
+  });
+  it('marks subway and light rail lines in the built names, and no other mode', () => {
+    const routes = [['1', 'Subway/Metro'], ['2', 'Light rail'], ['3', 'Streetcar'], ['4', 'Bus'], ['5', 'Commuter rail']].map(([route, mode]) => ({ route, name: null, mode }));
+    const built = routeNameLinesOf({ slug: 'x', name: 'X' }, routes as never);
+    expect(built.map(l => l.split('\t')[2] ?? null)).toEqual(['rail', 'rail', null, null, null]);
+  });
+});

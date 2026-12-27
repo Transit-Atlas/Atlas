@@ -165,15 +165,15 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     // CIV-5764 (after CIV-5695: never answer for a guessed agency): a route asked with no agency lists every agency that
     // runs a weekday route of exactly that name, biggest first, so the person can say which one they meant.
     if (!q) {
-      const { running, name, asked, near } = await data.agenciesRunningRoute(r), stopped = await data.agenciesWithStoppedRoute(r, asked); const cut = cutList(running, FIND_ROUTE_NUMBER_SHOWN);
+      const { running, name, asked, near, numbered } = await data.agenciesRunningRoute(r), stopped = await data.agenciesWithStoppedRoute(r, asked); const cut = cutList(running, FIND_ROUTE_NUMBER_SHOWN);
       // One agency can have several routes of the name, running or on a break: then the question is which route, never which agency.
       const agencies = new Set([...running, ...stopped].map(x => x.agency)).size, several = running.length + stopped.length > 1 || !!running[0]?.routes;
       return withoutCredit({
-        asked: { route: r }, result: MCP_ANSWER_NOTES.routeNumberAgencies(name ?? r, running.length, name != null, stopped.length > 0, near),
+        asked: { route: r }, result: MCP_ANSWER_NOTES.routeNumberAgencies(name ?? (running.length ? numbered?.n : null) ?? r, running.length, name != null, stopped.length > 0, near) + (numbered?.others ? MCP_ANSWER_NOTES.routeNumberOthers(numbered.n, numbered.others) : ''),
         matches: cut.rows,
         ...(cut.truncated ? { more: cut.leftOut } : {}),
         ...(stopped.length ? { notRunningNow: stopped, notRunningNote: MCP_ANSWER_NOTES.notRunningNow } : {}),
-        note: agencies > 1 ? MCP_ANSWER_NOTES.routeNumberAsk : !agencies ? MCP_ANSWER_NOTES.findRouteNoAgency : name != null && several ? MCP_ANSWER_NOTES.routeNameSeveral : several ? MCP_ANSWER_NOTES.routeNumberAsk : MCP_ANSWER_NOTES.routeNumberOne,
+        note: agencies > 1 || numbered?.others ? MCP_ANSWER_NOTES.routeNumberAsk : !agencies ? MCP_ANSWER_NOTES.findRouteNoAgency : name != null && several ? MCP_ANSWER_NOTES.routeNameSeveral : several ? MCP_ANSWER_NOTES.routeNumberAsk : MCP_ANSWER_NOTES.routeNumberOne,
       });
     }
     let found: Awaited<ReturnType<typeof data.closestAgencies>>, how: string;
