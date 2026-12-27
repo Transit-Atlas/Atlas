@@ -74,7 +74,7 @@ const rowsToward = (card: RouteCardModel, row: CardRow) => card.groups.filter(g 
 
 const NAMED_FROM = /^from /i;
 
-/** Whether two rows are the same route's: the same ID, or the same number where a route has one ID by day and another by night (Champaign 50). */
+/** Whether two rows are the same route's: the same ID, or the same number where a route has two IDs on one card (Champaign 5: GREEN and GREENHOPPER). */
 const sameLine = (a: CardRow, b: CardRow): boolean => a.feature.routeId === b.feature.routeId
   || (a.feature.routeShortName != null && a.feature.routeShortName === b.feature.routeShortName);
 
