@@ -29,7 +29,7 @@ import { featurePassesHeadwayFilter } from './routeHeadwayFilter';
 import { noNumberRowLabel, SHARED_STRETCH_LABEL, sharedStretchLabel } from './noticeCopy';
 import { runningRowsOf, stretchReadRowOf, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keptRow } from './routeCardKeptRows';
-import { edgeCardGroup, markEdgeAdded, setOffCardGroup } from './routeCardAddedGroups';
+import { edgeCardGroup, setOffCardGroup } from './routeCardAddedGroups';
 import { setOffRowsOf, startsLate, type SetOffRow } from './routeCardSetOffRows';
 import { saysFewTrips } from './routeCardTripRows';
 import { withoutSplitPathCounts, withSharedStopLine, withSharedStopRows } from './splitPaths';
@@ -680,7 +680,7 @@ export function buildRouteCardModel(input: RouteCardModelInput, oneKept = false)
   const oneDirection = cardItself && !nightView && !input.forMap && stretchValues && !emptyCard;
   const withEdgeRows = !oneDirection ? filledGroups : filledGroups.map(f => {
     const gi = !setOffDirs.has(f.dirId) && (f.shared != null || f.rows.length > 0) ? -1 : directionGroups.findIndex(g => g.dirId === f.dirId);
-    return (gi >= 0 && !startsLate(directions.filter(d => dirIdNum(d.directionId) === dirIdNum(f.dirId)), period) && markEdgeAdded(edgeRowsOf(directionGroups[gi], gi))) || f;
+    return (gi >= 0 && !startsLate(directions.filter(d => dirIdNum(d.directionId) === dirIdNum(f.dirId)), period) && edgeRowsOf(directionGroups[gi], gi)) || f;
   });
   const readsEdge = edgeGroups.some(g => g.readsEdge);
   // The words for a stretch's 1 to 3 trips, counted at the stop all its buses leave from (stretchTripCount); "Irregular" where that stop has 4 or more.

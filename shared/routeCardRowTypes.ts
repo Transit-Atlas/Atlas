@@ -37,7 +37,7 @@ export interface CardRow {
   borrowedFeature?: true;
   /** CIV-7057: the row counts the buses that set off, none of which passes the card's stop, so its words aren't read again from that stop. */
   setOff?: true | 'uncounted';
-  /** CIV-7057: a direction's start or end put in place of "Irregular"; its data may hold no figure for any hour, so a hovered one reads that hour's part of the day. */
+  /** CIV-7057: a direction's start or end, on a card or direction with no other line (edgeCardGroup); its data may hold no figure for any hour, so a hovered one reads that hour's part of the day. */
   edgeAdded?: true;
   /** The daytime row's number, words, colour and layout, for the chart hour under the pointer (null: none). */
   display: (hoveredHour: number | null) => CardRowDisplay;

@@ -299,7 +299,9 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     // changes an hour's words (Strategy, 2026-12-26; MiWay 103 eastbound, Saturday 1 PM: "every 24" from midday, "every 25" from late).
     // CIV-7057: so does a row for buses that only set off, whose own words are for the chosen part alone (Metro 1 to MI, weekday 3 PM: "every 15"
     // from midday, "every 20 min until 5:55 PM, then every 30 min" from late).
-    const followsParts = !row.label || !!row.setOff || !!row.edgeAdded;
+    // So does a row that another part's card reads from the direction's start or end (Tahoe 51 to Kingsbury, Saturday evening: every hour was blank).
+    const besideEdge = () => (Object.keys(row.feature.stretchPeriodEdge ?? {}) as PeriodKey[]).some(part => part !== period && CHART_PERIODS.includes(part) && sameRow(cardIn(part), row, true)?.edgeAdded);
+    const followsParts = !row.label || !!row.setOff || !!row.edgeAdded || besideEdge();
     // The same from the other side: in a part of the day whose card counts this row's buses as they set off, the hour says that count (Santa Cruz 2 to
     // Watsonville, Sunday 8 AM: "3 trips from 8-9 AM", not "every 20").
     const setOffParts = followsParts ? [] : CHART_PERIODS.filter(part => part !== period && setsOffIn(row, part));
@@ -316,7 +318,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     // CIV-7057: a part of the day with no such row is counted from the row as another part's card has it, so both give the same count (Riverside 15,
     // Sunday 8 PM: "1 trip from 8-9 PM").
     const usual = !row.setOff && !row.edgeAdded ? undefined : [...sames].find(([, same]) => !same.setOff && !same.edgeAdded);
-    const counted = usual ? { row: usual[1], samePlace: rowsToward(cardIn(usual[0]), row).filter(r => nameOf(r.feature) === nameOf(row.feature)) } : { row, samePlace };
+    const counted = usual ? { row: { ...usual[1], label: row.label }, samePlace: rowsToward(cardIn(usual[0]), row).filter(r => nameOf(r.feature) === nameOf(row.feature)) } : { row, samePlace };
     const readings = new Map<PeriodKey, CardRowDisplay>(parts.map(part => {
       if (part === period) return [part, atRest];
       const same = sames.get(part) ?? sameRow(cardIn(part), row, samePlace.length === 1);

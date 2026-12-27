@@ -40,13 +40,10 @@ export function edgeCardGroup(source: RouteCardDirectionGroup, inDirection: read
       const { shownHeadway } = shown.value;
       return shown.value.headway != null || shown.value.isLimited || shownHeadway == null ? shown : { ...shown, value: { ...shown.value, displayH: shownHeadway, headway: shownHeadway } };
     };
-    return [places.length === 1 ? { ...row, display } : { ...row, display, hover: { directionId: source.dirId, headsigns: [row.feature.headsign!, ...places] } }];
+    return [places.length === 1 ? { ...row, display, edgeAdded: true } : { ...row, display, edgeAdded: true, hover: { directionId: source.dirId, headsigns: [row.feature.headsign!, ...places] } }];
   });
   if (rows.length === 0) return null;
   return { ...built, source, shared: null, onlySharedPasses: false, spanRows: [], hasVisibleRows: true, filledIn: true, readsEdge: true,
     // Every place is on a row, so none is put back as a row of its own (keepRowsThatWouldGo).
     borrowed: read.flatMap(r => r.places.map(headsign => ({ ...r.feature, headsign }))), rows };
 }
-
-/** The group with its rows marked as put in place of "Irregular" (CardRow.edgeAdded). */
-export const markEdgeAdded = (group: CardGroup | null): CardGroup | null => group && { ...group, rows: group.rows.map((row): CardRow => ({ ...row, edgeAdded: true })) };
