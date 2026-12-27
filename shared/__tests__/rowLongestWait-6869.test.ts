@@ -130,5 +130,7 @@ describe('as many buses at the last stop as at the fullest isn\'t the same buses
     expect(rowLongestWait(other, 'amPeak', { shownHeadway: 15, edgeText: 'every 15 min, with one 30 min gap' })).toBe(30);
     expect(rowLongestWait(other, 'amPeak', { shownHeadway: 15, edgeText: 'every 15 min until 8 AM, then every 60 min' })).toBe(60);
     expect(rowLongestWait(other, 'amPeak', { shownHeadway: 15, edgeText: 'every 15 min, with gaps of 48 and 62 min' })).toBe(62);
+    // Guelph 10, weekday AM peak: 35 beside "every 38".
+    expect(rowLongestWait(other, 'amPeak', { shownHeadway: 15, edgeText: 'every 38 min, then every 20 from 7:45 AM' })).toBe(38);
   });
 });
