@@ -24,3 +24,35 @@ describe('the compare builds the stop card\'s route list (CIV-6400)', () => {
     expect(found.diffs).toContainEqual(expect.objectContaining({ where: `11 Saturday to ${ROUTE_LIST_ROW}, amPeak`, base: 'Irregular', change: 'no row' }));
   });
 });
+
+// CIV-7675: a stop the route has no value at and that is on none of its rows' stop lists. The card still lists the route there from the
+// stop's own point, but the compare never went to the stop, so it missed what the line said.
+describe('the compare reads every stop the card lists a route at (CIV-7675)', () => {
+  type Feature = { geometry: { type: string }; properties: Record<string, unknown> };
+  const PER_STOP = ['stopHeadways', 'stopPeriodHeadways', 'stopPeriodCoverageHeadways'] as const;
+  /** Route 11's file with stop 1587 off every row, its point kept as it is. */
+  const offRows = (): Feature[] => (structuredClone(fixture.agency.features) as Feature[]).map(f => {
+    const p = f.properties;
+    if (Array.isArray(p.stopOrder)) p.stopOrder = p.stopOrder.filter(s => s !== '1587');
+    for (const field of PER_STOP) if (p[field]) p[field] = Object.fromEntries(Object.entries(p[field] as object).filter(([s]) => s !== '1587'));
+    return f;
+  });
+  /** The same with the point's note of when 11 runs cleared, so the card lists nothing. */
+  const unlisted = () => offRows().map(f => (f.geometry.type === 'Point' ? { ...f, properties: { ...f.properties, routePeriodBits: (f.properties.routeIds as string[]).map(() => 0) } } : f));
+  const key = `11 Saturday to ${ROUTE_LIST_ROW}, amPeak`;
+  const compare = async (before: Feature[], after: Feature[]) => {
+    const code = await loadStopCardCode();
+    const rows = (features: Feature[]) => stopCardRows(code, 'abqride', features as never, fixture.stopEdges);
+    return diffStopCards('abqride', rows(before), rows(after)).diffs;
+  };
+
+  it('finds a change at a stop with no value on either side', async () => {
+    expect(await compare(offRows(), unlisted())).toContainEqual(expect.objectContaining({ where: key, base: 'Irregular', change: 'no row' }));
+  });
+
+  it('reads a line that only lost its place on the rows as still there, not gone, and the other way round as not new', async () => {
+    const at = (diffs: Awaited<ReturnType<typeof compare>>) => diffs.filter(d => d.where === key);
+    expect(at(await compare(fixture.agency.features, offRows()))).toEqual([]);
+    expect(at(await compare(offRows(), fixture.agency.features))).toEqual([]);
+  });
+});

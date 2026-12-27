@@ -98,6 +98,9 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
     if (!id || !f.properties.day || !(DAY_TYPES as readonly string[]).includes(f.properties.day)) continue;
     (byRoute.get(id) ?? byRoute.set(id, []).get(id)!).push(f);
   }
+  // CIV-7675: the stops whose own point lists each route: the card lists it there ("Irregular") with no value and on no row's stop list.
+  const listedAt = new Map<string, string[]>();
+  for (const [id, stopPoints] of points) for (const p of stopPoints) for (const route of (p.properties.routeIds as string[] | undefined) ?? []) (listedAt.get(route) ?? listedAt.set(route, []).get(route)!).push(id);
   for (const [routeId, routeFeatures] of byRoute) {
     for (const day of DAY_TYPES) {
       const dayFeatures = routeFeatures.filter(f => f.properties.day === day);
@@ -105,6 +108,7 @@ export function stopCardRows(code: StopCardCode, slug: string, features: readonl
       const stops = new Set<string>();
       // CIV-7634: a stop only a joined branch serves has values and is on no row's stop list, so a change there read as none.
       for (const { properties: p } of dayFeatures) for (const s of [...(p.stopOrder ?? []), ...Object.keys(p.stopHeadways ?? {}), ...Object.keys(p.stopPeriodCoverageHeadways ?? {})]) stops.add(s);
+      for (const s of listedAt.get(routeId) ?? []) stops.add(s);
       for (const stop of stops) {
         const withEdges = code.attachEdges && edges ? code.attachEdges(dayFeatures, edges, [stop]) : dayFeatures;
         const layer = { type: 'FeatureCollection', features: withEdges } as GeoJSON.FeatureCollection;
