@@ -47,6 +47,32 @@ describe('geo worker (CIV-4935)', () => {
   });
 });
 
+describe('what the worker says when it starts on a file', () => {
+  async function said(message: Record<string, unknown>, stored?: unknown) {
+    const posted: Array<Record<string, unknown>> = [];
+    let listener!: (e: { data: unknown }) => Promise<void>;
+    vi.stubGlobal('self', { addEventListener: (_: string, fn: typeof listener) => { listener = fn; }, postMessage: (m: Record<string, unknown>) => posted.push(m) });
+    stubFetch(collection(1));
+    const { idbGet } = await import('../idbCache.js');
+    vi.mocked(idbGet).mockImplementation(async () => stored as never);
+    await import('../geoWorker');
+    await listener({ data: message });
+    vi.mocked(idbGet).mockImplementation(async () => undefined);
+    return posted.filter(m => m.reading);
+  }
+  const days = { type: 'geo-days', slug: 'ttc', key: 'ttc|sat', name: 'TTC', weekVer: 'v1', parts: [['https://example.com/a.json', 'saturday'], ['https://example.com/b.json', 'sunday']] };
+
+  it('says it for each day file it downloads, under the request it belongs to', async () => {
+    expect(await said(days)).toEqual([{ slug: 'ttc', key: 'ttc|sat', reading: true }, { slug: 'ttc', key: 'ttc|sat', reading: true }]);
+  });
+
+  it('says nothing for a stored copy, so a browser store that hangs is still given up on after 20 seconds', async () => {
+    expect(await said(days, collection(1))).toEqual([]);
+    vi.resetModules();
+    expect(await said({ type: 'geo', slug: 'ttc', url: 'https://example.com/ttc.json', name: 'TTC', weekVer: 'v1' }, collection(1))).toEqual([]);
+  });
+});
+
 describe('fetchAgencyGeo with the worker (CIV-4935)', () => {
   it('puts the parts back together in order and resolves once, after the last part', async () => {
     const parts = [collection(3).features.slice(0, 2), collection(3).features.slice(2)];
