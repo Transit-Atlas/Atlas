@@ -41,9 +41,9 @@ describe('combined frequency is never worse than one of its routes (#1686)', () 
 });
 
 describe('stop_frequency\'s every-route reading is held the same way (#1686, #1647)', () => {
-  it('holds to the best route\'s own departures at the stop', () => {
+  it('and its range ends at the longest wait there, never at that route\'s own (CIV-7296)', () => {
     const [stop] = allRoutesReading([{ towards: ['East'], starts: merged, byRoute: new Map([['29', r29], ['3', r3]]) }]).stops;
-    expect(stop.periods[periodWithHours('amPeak')]).toMatchObject({ every: 'every 9–15 min', heldToRoute: '29' });
+    expect(stop.periods[periodWithHours('amPeak')]).toMatchObject({ every: 'every 9–19 min', longestWaitMinutes: 19 });
   });
   // CIV-5288 case 3 (#1647): Queen/Spadina's 501 row reads 9 (from its measuring stop) but its departures here read 10, so
   // every route together reads 10 and is not held to the row's 9: only departures at this stop count.

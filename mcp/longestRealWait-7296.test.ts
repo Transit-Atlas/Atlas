@@ -15,15 +15,15 @@ describe('the longest real wait goes with every combined figure (CIV-7296)', () 
   });
   it('Squamish 1, 2 and 4, weekday 6-9 AM: 50 min, from 6:26 to 7:16 AM', () => {
     expect(read({ 1: [386, 436, 463, 504, 574], 2: [381, 450, 477, 502, 522, 590], 4: [458, 498, 535] }, PERIOD_MINUTES.amPeak))
-      .toMatchObject({ every: 'every 14–39 min', heldToRoute: '4', longestWaitMinutes: 50, longestWaitBetween: '6:26 AM and 7:16 AM' });
+      .toMatchObject({ every: 'every 14–50 min', longestWaitMinutes: 50, longestWaitBetween: '6:26 AM and 7:16 AM' });
   });
   const halifax = { 29: [360, 375, 390, 409, 420, 435, 450, 465, 480, 495, 510, 525], 3: [367, 382, 427, 442, 457, 472, 502, 532] };
-  it('Halifax 29 keeps its every 15, with the real 19 min beside it', () => {
+  it('a range ends at the longest wait, never at the held route\'s: Halifax 29 and 3, 19 min, not 29\'s own 15 (Strategy, December 27)', () => {
     const { start, end } = PERIOD_MINUTES.amPeak, r = read(halifax, PERIOD_MINUTES.amPeak);
-    expect(r).toMatchObject({ every: 'every 9–15 min', heldToRoute: '29', longestWaitMinutes: 19, longestWaitBetween: '6:30 AM and 6:49 AM' });
-    // The figure itself is the one it was without the longest wait.
-    const { longestWaitMinutes: _m, longestWaitBetween: _b, ...figure } = r as unknown as Record<string, unknown>;
-    expect(figure).toEqual(combinedReading(together(halifax), start, end, new Map(Object.entries(halifax))));
+    expect(r).toMatchObject({ every: 'every 9–19 min', longestWaitMinutes: 19, longestWaitBetween: '6:30 AM and 6:49 AM' });
+    expect(combinedReading(together(halifax), start, end, new Map(Object.entries(halifax))).every).toBe('every 9–15 min');
+    // Nothing is held then, so the note about route 29 goes too.
+    for (const gone of ['heldToRoute', 'note']) expect(r).not.toHaveProperty(gone);
   });
   it('leaves out the waits before the first trip and after the last, and to the first bus after those hours unless the words name it', () => {
     const { start, end } = PERIOD_MINUTES.amPeak;
@@ -40,6 +40,30 @@ describe('the longest real wait goes with every combined figure (CIV-7296)', () 
     const night = combinedWithLongest([1565, 1595, 1625, 1655, 1685, 1800], start, end);
     expect(night).toMatchObject({ every: 'usually every 30 min', nightBreak: MCP_ANSWER_NOTES.nightBreak('4:05 AM', '6 AM') });
     expect(night).not.toHaveProperty('longestWaitMinutes');
+  });
+  // Published timetable, December 27, 2026.
+  it('KATS 2 and 5, weekday: a range to its 115 min wait by day, and no longest wait for two trips (Strategy, December 27)', () => {
+    const kats = { 5: [453, 513, 573, 633, 693, 813, 873, 933, 993], 2: [458, 518, 578, 638, 698, 818, 878, 938, 998] };
+    expect(read(kats, PERIOD_MINUTES.midday)).toMatchObject({ every: 'every 34–115 min', longestWaitMinutes: 115, longestWaitBetween: '11:38 AM and 1:33 PM' });
+    const two = read(kats, { start: 420, end: 480 });
+    expect(two).toMatchObject({ departures: 2, every: 'too few trips for a regular frequency' });
+    expect(two).not.toHaveProperty('longestWaitMinutes');
+    const stop = allRoutesReading([{ towards: ['Transit Office'], starts: [453, 458], byRoute: new Map([['5', [453]], ['2', [458]]]) }]).stops[0].periods[periodWithHours('amPeak')];
+    expect(stop).toEqual({ trips: 2, departures: 2, every: '2 trips, 5 min apart' });
+  });
+  it('Banning 1 and 5, weekday 3-7 PM: every 31–60, the 60 from 5:41 PM', () => {
+    expect(read({ 1: [948, 1008, 1061, 1121], 5: [934, 971, 1031] }, PERIOD_MINUTES.pmPeak)).toMatchObject({ every: 'every 31–60 min', longestWaitMinutes: 60, longestWaitBetween: '5:41 PM and 6:41 PM' });
+  });
+  it('gives the trips and their waits where a range to the longest one would be too wide to show', () => {
+    // Held to route 1's 22 this read "every 7–22"; 7 to 30 is past the range rule's limit of four times.
+    const r = read({ 1: [540, 563, 584, 607, 628, 649, 670, 691], 2: [540, 605, 606, 611, 613, 624, 635, 641, 644, 660, 661, 663, 669, 674, 679, 684, 685, 721, 723] }, { start: 540, end: 780 });
+    expect(r).toMatchObject({ every: '26 trips, with waits from 1 to 30 min', longestWaitMinutes: 30 });
+    expect(r).not.toHaveProperty('heldToRoute');
+  });
+  it('LA Metro 720 and 20 at Wilshire/Western, weekday 7 PM to 8 AM: never "usually every 7" with evening buses every 20 (Strategy, December 27)', () => {
+    const r = read({ 720: [332, 344, 355, 364, 374, 384, 394, 404, 414, 422, 432, 442, 452, 462, 472, 1151, 1171, 1191, 1211, 1232], 20: [360, 377, 387, 399, 409, 419, 429, 439, 449, 459, 469, 479, 1155] }, { start: 1140, end: 1920 });
+    expect(r.every).toBe('33 trips, with waits from 3 to 21 min apart from that gap');
+    expect(r).toMatchObject({ nightBreak: MCP_ANSWER_NOTES.nightBreak('8:32 PM', '5:32 AM') });
   });
   it('gives times after midnight as clock times', () => {
     const { start, end } = PERIOD_MINUTES.overnight;
@@ -64,9 +88,9 @@ describe('the longest real wait goes with every combined figure (CIV-7296)', () 
     expect(steady).not.toHaveProperty('longestWaitMinutes');
     // A long wait of the evening's own is not hidden behind the usual one.
     expect(read({ 1: [1380, 1390, 1400, 1450, 1460, 1470, 1740] }, late).every).toBe('7 trips, with waits from 10 to 50 min apart from that gap');
-    // Pairs a minute apart every 15 min are not every 1.
+    // Pairs a minute apart every 15 min are not every 1, nor, with waits of 14, every 7.
     const pairs = Array.from({ length: 6 }, (_, i) => 1440 + i * 15);
-    expect(read({ 1: [...pairs, 1740], 2: pairs.map(t => t + 1) }, { start: 1440, end: 1800 }).every).toBe('usually every 7 min');
+    expect(read({ 1: [...pairs, 1740], 2: pairs.map(t => t + 1) }, { start: 1440, end: 1800 }).every).toBe('13 trips, with waits from 1 to 14 min apart from that gap');
     // Midnight to noon: the 110 min from 5:50 to 7:40 AM is a wait too, not a second night.
     const noon = read({ 1: [0, 10, 20, 30, 40, 50, 60, 350, 460, 470, 480, 490, 500, 510, 520, 530, 540] }, { start: 0, end: 720 });
     expect(noon).toMatchObject({ every: '17 trips, with waits from 10 to 110 min apart from that gap', nightBreak: MCP_ANSWER_NOTES.nightBreak('1 AM', '5:50 AM') });
