@@ -136,7 +136,7 @@ function besideNightBreak(starts: number[], start: number, end: number, words: s
   const joined = others.reduce((times, w) => [...times, times[times.length - 1] + w], [0]);
   const typical = middleOrAverageWait(joined)!, longest = waits[waits.length - 1];
   const usual = pooledListIsEven(longest, waits.reduce((sum, w) => sum + w, 0) / waits.length, typical);
-  return { trips, departures, every: usual ? MCP_ANSWER_NOTES.usualWait(typical) : MCP_ANSWER_NOTES.waitsBesideNight(departures, waits[0], longest) };
+  return { trips, departures, every: usual ? MCP_ANSWER_NOTES.usualWait(typical) : MCP_ANSWER_NOTES.waitsBesideNight(MCP_ANSWER_NOTES.tripsOrDepartures(trips, departures), waits[0], longest) };
 }
 const withLongest = (starts: number[], start: number, end: number, parts?: ReadonlyMap<string, number[]>) => {
   const reading = combinedReading(starts, start, end, parts), longest = longestWaitIn(starts, start, end, reading.every);
@@ -154,7 +154,7 @@ function rangeToLongest(reading: ReturnType<typeof combinedReading>, starts: num
   if (!range || longest == null || longest <= Number(range[2])) return reading;
   const { trips, departures } = reading, low = Number(range[1]);
   const shortest = Math.min(...waitsBetweenTrips(starts, start, end).map(w => w.minutes));
-  return { trips, departures, every: frequencyShown(low, longest)?.top != null ? frequencyText(low, longest) : MCP_ANSWER_NOTES.waitsFromTo(departures, shortest, longest) };
+  return { trips, departures, every: frequencyShown(low, longest)?.top != null ? frequencyText(low, longest) : MCP_ANSWER_NOTES.waitsFromTo(MCP_ANSWER_NOTES.tripsOrDepartures(trips, departures), shortest, longest) };
 }
 /** Every route's trips read together, with the longest real wait and its times (CIV-7296): what combined_frequency gives. */
 export const combinedWithLongest: typeof combinedReading = (starts, start, end, parts) => {
@@ -169,7 +169,7 @@ export const routeReading: typeof combinedReading = (starts, start, end) => {
 /** The same for a stop, whose answer lists every side and part of the day: the minutes only, as the times grew it by 8%, not 4%. */
 const stopReading: typeof combinedReading = (starts, start, end, parts) => {
   const { reading, longest: { longestWaitMinutes, nightBreak }, apart } = withLongest(starts, start, end, parts);
-  if (apart != null && reading.every.startsWith('too few')) return { ...reading, every: MCP_ANSWER_NOTES.twoTripsApart(apart) };
+  if (apart != null && reading.every.startsWith('too few')) return { ...reading, every: MCP_ANSWER_NOTES.twoTripsApart(MCP_ANSWER_NOTES.tripsOrDepartures(reading.trips, reading.departures), apart) };
   return { ...reading, ...(longestWaitMinutes != null ? { longestWaitMinutes } : {}), ...(nightBreak ? { nightBreak } : {}) };
 };
 /** #2026: the leaveTogether line for one window, whose counts add up: tripsListed − departuresCountedAsOne = departures. */

@@ -85,11 +85,13 @@ export const MCP_ANSWER_NOTES = {
   /** CIV-7296: the usual wait beside a gap named as what may be the night break. */
   usualWait: (usual: number) => `usually ${headwayEvery(usual)}`,
   /** CIV-7296 (Strategy, 2026-12-25): the waits beside that gap where no one wait is usual; the gap is named with them, so they say they leave it out. */
-  waitsBesideNight: (trips: number, shortest: number, longest: number) => `${trips} trips, with waits from ${shortest} to ${headwayAmount(longest)} apart from that gap`,
+  waitsBesideNight: (trips: string, shortest: number, longest: number) => `${trips}, with waits from ${shortest} to ${headwayAmount(longest)} apart from that gap`,
   /** CIV-7296 (Strategy, 2026-12-27): where a range to the longest wait would be too wide to show (KATS's limit is the range rule's own). */
-  waitsFromTo: (trips: number, shortest: number, longest: number) => `${trips} trips, with waits from ${shortest} to ${headwayAmount(longest)}`,
+  waitsFromTo: (trips: string, shortest: number, longest: number) => `${trips}, with waits from ${shortest} to ${headwayAmount(longest)}`,
   /** CIV-7296 (Strategy, 2026-12-27): a stop's part of the day with two trips: "longest wait 5 min" sounded like good service. */
-  twoTripsApart: (minutes: number) => `2 trips, ${headwayAmount(minutes)} apart`,
+  twoTripsApart: (trips: string, minutes: number) => `${trips}, ${headwayAmount(minutes)} apart`,
+  /** "10 trips", or "2 departures" where trips leaving together count as one: KATS's Transit Office said "2 trips" beside a count of 10. */
+  tripsOrDepartures: (trips: number, departures: number) => `${departures} ${trips === departures ? 'trips' : 'departures'}`,
   /** CIV-7296 (Strategy, 2026-12-24): only the usual wait is held; the longest is real, and can fall outside that route's hours. Never "the route's own": Brockton 1 and 12, Sunday 7-11 PM, read 41 beside route 12's own 45. */
   combinedHeldToRoute: (route: string) => `The usual wait is held to route ${route}, because the routes read together came out slower than ${route} alone. The longest wait is the real one between two trips here: give both, and never say adding routes can't lengthen a wait.`,
   // #1656 (CIV-5383): "Express" listed only agencies named for it, so "which agencies run Express routes" was under-answered.

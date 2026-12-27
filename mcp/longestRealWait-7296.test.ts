@@ -50,6 +50,9 @@ describe('the longest real wait goes with every combined figure (CIV-7296)', () 
     expect(two).not.toHaveProperty('longestWaitMinutes');
     const stop = allRoutesReading([{ towards: ['Transit Office'], starts: [453, 458], byRoute: new Map([['5', [453]], ['2', [458]]]) }]).stops[0].periods[periodWithHours('amPeak')];
     expect(stop).toEqual({ trips: 2, departures: 2, every: '2 trips, 5 min apart' });
+    // Ten trips at two times are not two trips.
+    const five = [450, 510], hub = allRoutesReading([{ towards: ['x'], starts: [...five, ...five, ...five, ...five, ...five].sort(), byRoute: new Map([1, 2, 3, 4, 5].map(r => [String(r), five])) }]).stops[0].periods[periodWithHours('amPeak')];
+    expect(hub).toEqual({ trips: 10, departures: 2, every: '2 departures, 60 min apart' });
   });
   it('Banning 1 and 5, weekday 3-7 PM: every 31–60, the 60 from 5:41 PM', () => {
     expect(read({ 1: [948, 1008, 1061, 1121], 5: [934, 971, 1031] }, PERIOD_MINUTES.pmPeak)).toMatchObject({ every: 'every 31–60 min', longestWaitMinutes: 60, longestWaitBetween: '5:41 PM and 6:41 PM' });
@@ -57,7 +60,7 @@ describe('the longest real wait goes with every combined figure (CIV-7296)', () 
   it('gives the trips and their waits where a range to the longest one would be too wide to show', () => {
     // Held to route 1's 22 this read "every 7–22"; 7 to 30 is past the range rule's limit of four times.
     const r = read({ 1: [540, 563, 584, 607, 628, 649, 670, 691], 2: [540, 605, 606, 611, 613, 624, 635, 641, 644, 660, 661, 663, 669, 674, 679, 684, 685, 721, 723] }, { start: 540, end: 780 });
-    expect(r).toMatchObject({ every: '26 trips, with waits from 1 to 30 min', longestWaitMinutes: 30 });
+    expect(r).toMatchObject({ every: '26 departures, with waits from 1 to 30 min', longestWaitMinutes: 30 });
     expect(r).not.toHaveProperty('heldToRoute');
   });
   it('LA Metro 720 and 20 at Wilshire/Western, weekday 7 PM to 8 AM: never "usually every 7" with evening buses every 20 (Strategy, December 27)', () => {
