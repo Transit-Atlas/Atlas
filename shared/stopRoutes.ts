@@ -512,8 +512,8 @@ export function buildStopRoutes({ siblingIdsByAgency, routesByAgency, routePerio
       const served = !noOwnTripsHere(p, period, siblingIds)
         && (periodText || (keepLine && namesTrips) || (period === 'overnight' && p.directionFilterHeadwayByPeriod !== undefined) || !noTripsAtStopInPeriod(p, matchingStopId, period)) ? 1 : 0;
 
-      const isClicked = clicked?.slug === slug && clicked.stopId === matchingStopId;
-      const brought = !isClicked && (repicked || (clicked?.slug === slug && !clicked.ownIds.has(matchingStopId)));
+      // A line the fixes above moved to the clicked platform is new to its card too (CTA Purple at 30386: "Irregular" before CIV-7668).
+      const brought = repicked || (clicked?.slug === slug && clicked.stopId !== matchingStopId && !clicked.ownIds.has(matchingStopId));
       const broughtWait = brought && period !== 'all' && period !== 'overnight' ? p.stopPeriodCoverageHeadways?.[matchingStopId]?.[period] : undefined;
 
       const dirId = (p as any).directionId ?? 0;

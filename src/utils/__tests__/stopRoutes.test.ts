@@ -488,6 +488,25 @@ describe('a station whose trains change platform during the day (CIV-7668)', () 
     expect(read('PF_C05_2', ['PF_C05_2'], blue)).toEqual([[20, undefined]]);
   });
 
+  it("reads \"Irregular\" on the clicked platform too, where its line is there only since the idle platform isn't read (CTA Purple at Wilson 30386, weekday evening)", () => {
+    // Published values: the last of the trains here leaves at 7:43 PM, and none stop at 30385 in the evening.
+    const purple = {
+      type: 'Feature', geometry: null, properties: {
+        routeId: 'P', routeShortName: '', routeLongName: 'Purple Line', routeType: 1, agencySlug: 'cta', day: 'Weekday', directionId: 1, headsign: 'Linden',
+        stopOrder: ['30385', '30386', '30203'], headway: 10, headwayByPeriod: { evening: 10 }, stopHeadways: { 30385: 10, 30386: 10 },
+        stopPeriodHeadways: { 30385: { amPeak: 8, midday: 10, pmPeak: 10 }, 30386: { amPeak: 9, midday: 10, pmPeak: 10, evening: 12 } },
+        stopPeriodCoverageHeadways: { 30385: { evening: null }, 30386: { evening: 197 } },
+      },
+    };
+    const platforms = ['30105', '30106', '30385', '30386'];
+    const rows = buildStopRoutes({
+      siblingIdsByAgency: { cta: new Set(platforms) }, routesByAgency: { cta: new Set(['P']) },
+      layers: { cta: { type: 'FeatureCollection', features: [purple] } as unknown as GeoJSON.FeatureCollection }, day: 'Weekday', period: 'evening',
+      clicked: { slug: 'cta', stopId: '30386', ownIds: new Set(platforms) },
+    }).flatMap(r => r.branches.map(b => [b.headsign, stopRowHeadway(b, 'evening'), b.periodText]));
+    expect(rows).toEqual([['Linden', null, 'Irregular']]);
+  });
+
   it('leaves the line off a platform read alone while it is idle', () => {
     expect(figures(['PF_C05_1'], 'midday')).toEqual([]);
   });
