@@ -116,4 +116,12 @@ describe('the last bus people can board, and the later ones from other stops', (
     expect(said).toMatch(/to (12:50|2) AM/);
     expect(said).not.toContain('1:30 AM');
   });
+  it('there, counts each bus as it leaves the direction\'s first stop, not as its trip starts elsewhere (STM 777, 1:20 AM not 1:17)', async () => {
+    const first = (rows.cta6.find(r => Number(r.directionId ?? 0) === dirId && r.stopOrder?.includes(stop))!.stopOrder as string[])[0];
+    const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Depot', first, stop], routes: [['6', '6']], headsigns: ['X'], tripDirections: [dirId, dirId],
+      trips: [[0, 0, 1, [1, last - 13, last - 13, 2, last - 4, last - 4]], [0, 0, 1, [0, last - 14, last - 14, 1, last - 10, last - 10, 2, last, last]]] as Timetable['trips'] };
+    const { index, shards } = splitTimetable(t);
+    data.useStore({ ...memoryStore({ catalog: [], meta: {}, files: {} }), stops: async () => [], timetableIndex: async () => index, timetableShard: async (_slug, n) => shards[n].places });
+    expect((await lastBusesOf({ slug: 'x' } as never, { rows: rows.cta6 }, 'Weekday', ['6'], 'buses'))!.boarded(dirId, stop, last)).toEqual({ last: last - 10, stop: first });
+  });
 });

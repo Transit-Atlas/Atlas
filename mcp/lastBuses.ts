@@ -43,26 +43,29 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
   const named = (toward: string) => towardsOfDeparture(toward, r.rows[0]?.routeShortName ?? null, r.rows[0]?.routeLongName ?? null);
   const boardedAt = new Map<string, Set<number>>();
   const boarded = new Map<string, ReturnType<LastBuses['boarded']>>();
+  /** Every time people can board the routes' trips at a stop, and which trips, so none of them is said to leave from other stops; null where its times can't be read. */
+  const callsAt = async (stop: string) => {
+    const place = (await data.stopsOf(a)).find(s => s.id === stop)?.parent ?? stop;
+    const visits = await store.timetableShard?.(a.slug, shardFor(index, place)).catch(() => null);
+    const calls = visits?.[stop] ?? visits?.[place];
+    if (!calls) return null;
+    const at = boardingsAt(index, calls, day, ids);
+    boardedAt.set(stop, new Set(at.map(c => c.trip)));
+    return at;
+  };
+  const endAt = (stop: string, starts: readonly number[], latest: number) => (latest > PERIOD_MINUTES.overnight.start ? { last: lastOfNight(starts, latest), stop, night: true as const } : { last: latest, stop });
   const key = (dirId: string | number, stop: string, last: number) => `${dirId}|${stop}|${last}`;
   for (const { dirId, stop, last } of lastsOfDirections(r.rows)) {
     // Only a last at which a trip of the direction ends can be an arrival, and only a trip that starts after it can leave later from elsewhere, so a stop's times are read for those alone.
     if (boarded.has(key(dirId, stop, last)) || (last <= PERIOD_MINUTES.overnight.start && !trips.some(t => t.direction === dirId && t.end != null && onClockOf(last, t.end) === last) && !startingAfter(trips.filter(t => t.direction === dirId), last).length)) continue;
-    const place = (await data.stopsOf(a)).find(s => s.id === stop)?.parent ?? stop;
-    const visits = await store.timetableShard?.(a.slug, shardFor(index, place)).catch(() => null);
-    const at = visits?.[stop] ? stop : place;
-    if (!visits?.[at]) continue;
-    const calls = boardingsAt(index, visits[at], day, ids);
-    // Every trip people can board there, so none of them is said to leave from other stops.
-    if (!boardedAt.has(stop)) boardedAt.set(stop, new Set(calls.map(c => c.trip)));
-    const starts = calls.filter(c => c.direction === dirId).map(c => c.at), times = starts.map(t => onClockOf(last, t)).filter(t => t <= last);
-    if (times.length) {
-      const latest = Math.max(...times);
-      boarded.set(key(dirId, stop, last), latest > PERIOD_MINUTES.overnight.start ? { last: lastOfNight(starts, latest), stop, night: true } : { last: latest, stop });
-      continue;
-    }
+    const here = await callsAt(stop);
+    if (!here) continue;
+    const starts = here.filter(c => c.direction === dirId).map(c => c.at), times = starts.map(t => onClockOf(last, t)).filter(t => t <= last);
+    if (times.length) { boarded.set(key(dirId, stop, last), endAt(stop, starts, Math.max(...times))); continue; }
+    // Every trip that way ends at the stop: the direction's first stop, with every bus that leaves it that way.
     const from = r.rows.filter(p => Number(p.directionId ?? 0) === dirId).map(p => p.stopOrder as string[] | undefined).find(order => order?.includes(stop))?.[0];
-    const own = trips.filter(t => t.direction === dirId).map(t => onClockOf(last, t.start)).filter(t => t < last);
-    boarded.set(key(dirId, stop, last), from != null && from !== stop && own.length ? { last: Math.max(...own), stop: from } : null);
+    const own = from != null && from !== stop ? (await callsAt(from))?.filter(c => c.direction === dirId).map(c => c.at) ?? [] : [];
+    boarded.set(key(dirId, stop, last), own.length ? endAt(from!, own, Math.max(...own)) : null);
   }
   return {
     boarded: (dirId, stop, last) => { const known = boarded.get(key(dirId, stop, last)); return known === undefined ? { last, stop } : known; },
