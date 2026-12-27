@@ -3,13 +3,14 @@
  * names; split from tools.ts (CIV-5283, line-count limit).
  */
 import { closestByName } from '../shared/agencyNameMatch';
+import { routeByNickname } from '../shared/routeNicknames';
 import { FIND_ROUTE_FAMILY_MAX, FIND_ROUTE_SHOWN } from '../shared/rules/limits';
 import { compareRouteNumber } from '../shared/sortCompare';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import * as data from './atlasData';
 import { routesHoldingWords } from './atlasData/routes';
 import { routeName } from './routeName';
-import { cutList } from './toolHelpers.js';
+import { cutList, validThrough } from './toolHelpers.js';
 
 type FoundRoute = { route: string; name: string; mode: string; status?: string };
 
@@ -18,12 +19,23 @@ type FoundRoute = { route: string; name: string; mode: string; status?: string }
  * before the rest, as the website's search lists them.
  */
 export function findRouteList(a: { slug: string; name: string }, all: data.RouteSummary[], r: string, stopped: readonly data.StoppedMatch[] = []): ReturnType<typeof runningRouteList> {
+  // CIV-5279: a line's everyday name ("Confederation Line") lists the route it means.
+  const number = routeByNickname(a.slug, r);
+  if (number) return { routes: cutList(runningRouteList(a, all, number).routes, 1).rows, routesNote: MCP_ANSWER_NOTES.routeNickname(r, a.name, number) };
   if (!stopped.length) return runningRouteList(a, all, r);
   const best = data.findRoute(all, r), own = best && data.routeAskedByOwnName(best, r) ? best.shortName || best.name : null;
   const { routes, routesNote, routesMore } = runningRouteList(a, all, r);
   // With a stopped route found, "no route has that name" beside a list of every route would be wrong.
   const close = best || routesHoldingWords(all, r).length || closestByName(all, x => [x.shortName, x.longName ?? ''], x => x.shortName, r, 1).length;
   return { routes: [...routes.filter(x => x.route === own), ...stopped, ...(close ? routes.filter(x => x.route !== own) : [])], routesNote: [MCP_ANSWER_NOTES.notRunningNow, ...(close && routesNote ? [routesNote] : [])].join(' '), ...(routesMore ? { routesMore } : {}) };
+}
+
+/** The same, where a name none of the routes matches may only be missing from the holiday week Atlas reads (CIV-7723). */
+export async function findRouteListRead(a: Awaited<ReturnType<typeof data.publicAgencies>>[number], all: data.RouteSummary[], r: string, stopped: readonly data.StoppedMatch[] = []): Promise<ReturnType<typeof runningRouteList>> {
+  const list = findRouteList(a, all, r, stopped), every = list.routesNote === MCP_ANSWER_NOTES.findRouteNoneMatch(r, a.name);
+  if (!every && list.routesNote !== MCP_ANSWER_NOTES.findRouteNoneClose(r, a.name, all.length)) return list;
+  const missing = await data.notInHolidayWeekNote(a, r, validThrough(a));
+  return missing ? { ...list, routesNote: every ? `${missing} ${MCP_ANSWER_NOTES.findRouteAllThatWeek}` : missing } : list;
 }
 
 function runningRouteList(a: { slug: string; name: string }, all: data.RouteSummary[], r: string): { routes: FoundRoute[]; routesNote?: string; routesMore?: string } {

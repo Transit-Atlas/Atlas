@@ -4,7 +4,7 @@
  * dropped without a trace: a draft of ours is settled by the text itself, and the rest the reviewer decides.
  */
 
-const QUOTED = /"((?:\\.|[^"\\])+)"|“([^”]+)”/g;
+export const QUOTED = /"((?:\\.|[^"\\])+)"|“([^”]+)”/g;
 /** Where a line starts speaking of his words. */
 const ATTRIBUTED = /\bRyan\b|\b[Hh]is (?:exact )?words|\bQuote:/g;
 /** How far past that his words may start, when no colon leads into them. */
@@ -12,11 +12,11 @@ const NEAR = 160;
 /** What may sit between two of his quotes in a row: `"a" and "b"`, `"a" / "b"`, `"a". Then: "b"`, `"1", confirmed as "b"`. */
 const JOIN = /^[\s.,;:/*]*(?:(?:and|then|also|confirmed as)[\s.,;:/*]*)*$/i;
 /** CIV-6640: a sentence end. His name never reaches across one to a quote (CIV-6453: "...an answer from Ryan for item 2. The one chat line saying "x"..."). */
-const SENTENCE_END = /(?<!\b(?:St|Ste|Dr|Mt|Ave|Rd|Blvd|No|Jr|Sr|Mr|Ms|Mrs|vs|e\.g|i\.e))[.!?][)\]*]*\s+(?=[A-Z*\[(])/;
+export const SENTENCE_END = /(?<!\b(?:St|Ste|Dr|Mt|Ave|Rd|Blvd|No|Jr|Sr|Mr|Ms|Mrs|vs|e\.g|i\.e))[.!?][)\]*]*\s+(?=[A-Z*\[(])/;
 /** CIV-6640: words that say a quote in the same sentence isn't his. */
-const NOT_HIS = /\b(?:claim(?:s|ed)?|chat line|not his|isn't his|no words of his|not Ryan's|isn't Ryan's)\b/i;
+export const NOT_HIS = /\b(?:claim(?:s|ed)?|chat line|not his|isn't his|no words of his|not Ryan's|isn't Ryan's)\b/i;
 /** CIV-7004: his name as the one a line is written for ("For Ryan, one line when it ships: ..."), so what it quotes is our draft. */
-const WRITTEN_FOR_HIM = /(?<!\baccording )\b(?:for|to|tell(?:s|ing)?|told|ask(?:s|ed|ing)?)[\s*]+$/i;
+export const WRITTEN_FOR_HIM = /(?<!\baccording )\b(?:for|to|tell(?:s|ing)?|told|ask(?:s|ed|ing)?)[\s*]+$/i;
 /** CIV-7004: ...unless it goes on to give his answer ("Asked Ryan, who picked "1"") or his own rule ("No question for Ryan: his Dec 7 rule ("...")"). */
 const HE_ANSWERS = /\b(?:who|his|said|says|picked|picks|chose|answer(?:s|ed)?|repl(?:y|ies|ied)|wrote|typed|confirmed)\b/i;
 /**
@@ -24,14 +24,14 @@ const HE_ANSWERS = /\b(?:who|his|said|says|picked|picks|chose|answer(?:s|ed)?|re
  * CIV-7300: only a draft's own words may sit in between, and the line must be what is quoted: a colon, "is" or the quote comes after it, with
  * at most a short bracket first ("(draft)"), or our own note on it ("once it's live:"). "Ryan's note on line colour: "..."" is his.
  */
-const HIS_LINE = /^Ryan['’]s[\s*]+(?:(?:new|final|one|draft(?:ed)?|suggested|proposed)[\s*-]+){0,2}line(?:[\s*]*\([^()"“]{1,40}\))?(?:[\s*]*[:"“]|[\s*]+is\b|,?[\s*]+once\b[^:"“]*:)/i;
+export const HIS_LINE = /^Ryan['’]s[\s*]+(?:(?:new|final|one|draft(?:ed)?|suggested|proposed)[\s*-]+){0,2}line(?:[\s*]*\([^()"“]{1,40}\))?(?:[\s*]*[:"“]|[\s*]+is\b|,?[\s*]+once\b[^:"“]*:)/i;
 /** CIV-7687: "Ryan's line, <a note>:" is most often our draft ("replacing the earlier ones"), but it can be his ("on the map"), so the reviewer decides. */
 const HIS_LINE_NOTED = /^Ryan['’]s[\s*]+(?:[\w-]+[\s*]+){0,2}line[\s*]*,[^:"“]*:/i;
 /** A line's text with every quote blanked to the same length, so a quoted label's full stop or words never count. */
-const unquoted = (line: string): string => line.replace(QUOTED, m => ' '.repeat(m.length));
+export const unquoted = (line: string): string => line.replace(QUOTED, m => ' '.repeat(m.length));
 
 /** What he does with the words that follow: "Ryan said "x"", "he picked "x"". */
-const SPOKE = '(?:said|says|answered|replied|wrote|typed|asked|called|picked|chose|confirmed|approved)';
+export const SPOKE = '(?:said|says|answered|replied|wrote|typed|asked|called|picked|chose|confirmed|approved)';
 /** What holds his words: "his Dec 7 rule ("x")", "Ryan's complaint was "x"". */
 const HOLDS = '(?:words|answers?|reply|replies|rules?|picks?|notes?|complaint|message|comments?|quote|correction|request|feedback|decision)';
 /** CIV-7687: the words between his name and the quote that make the quote his; anything else ("approved dropping the sentence "x"") leaves it open. */

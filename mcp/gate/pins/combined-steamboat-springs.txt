@@ -14,27 +14,31 @@ ok: true
  "routes": [
   "Main Line",
   "Purple Line",
+  "Orange Line",
+  "Red Line",
   "Blue Line",
   "Night Line"
  ],
  "modes": {
   "Main Line": "Bus",
   "Purple Line": "Bus",
+  "Orange Line": "Bus",
+  "Red Line": "Bus",
   "Blue Line": "Bus",
   "Night Line": "Bus"
  },
- "pairsNote": "The combined figure pairs Main Line (Bus), Purple Line (Bus), Blue Line (Bus) and Night Line (Bus).",
+ "pairsNote": "The combined figure pairs Main Line (Bus), Purple Line (Bus), Orange Line (Bus), Red Line (Bus), Blue Line (Bus) and Night Line (Bus).",
  "byWindow": [
   {
    "window": "AM peak (6–9 AM)",
    "combined": {
-    "trips": 11,
-    "departures": 11,
-    "every": "every 15–30 min",
+    "trips": 20,
+    "departures": 16,
+    "every": "every 10–30 min",
     "longestWaitMinutes": 30,
     "longestWaitBetween": "6:17 AM and 6:47 AM",
     "first": "6:17 AM",
-    "last": "8:48 AM"
+    "last": "8:58 AM"
    },
    "eachRoute": {
     "Main Line": {
@@ -51,6 +55,20 @@ ok: true
      "first": "7:40 AM",
      "last": "8:40 AM"
     },
+    "Orange Line": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 15 min from 7:58 AM",
+     "first": "7:58 AM",
+     "last": "8:58 AM"
+    },
+    "Red Line": {
+     "trips": 4,
+     "departures": 4,
+     "every": "every 15 min from 8:13 AM",
+     "first": "8:13 AM",
+     "last": "8:58 AM"
+    },
     "Blue Line": {
      "trips": 3,
      "departures": 3,
@@ -63,13 +81,13 @@ ok: true
   {
    "window": "Midday (9 AM–3 PM)",
    "combined": {
-    "trips": 42,
-    "departures": 42,
-    "every": "every 9–15 min",
-    "longestWaitMinutes": 15,
-    "longestWaitBetween": "9:03 AM and 9:18 AM",
+    "trips": 90,
+    "departures": 66,
+    "every": "every 5 min",
+    "longestWaitMinutes": 10,
+    "longestWaitBetween": "9:03 AM and 9:13 AM",
     "first": "9 AM",
-    "last": "2:48 PM"
+    "last": "2:58 PM"
    },
    "eachRoute": {
     "Purple Line": {
@@ -78,6 +96,20 @@ ok: true
      "every": "every 20 min",
      "first": "9 AM",
      "last": "2:40 PM"
+    },
+    "Orange Line": {
+     "trips": 24,
+     "departures": 24,
+     "every": "every 15 min",
+     "first": "9:13 AM",
+     "last": "2:58 PM"
+    },
+    "Red Line": {
+     "trips": 24,
+     "departures": 24,
+     "every": "every 15 min",
+     "first": "9:13 AM",
+     "last": "2:58 PM"
     },
     "Blue Line": {
      "trips": 24,
@@ -91,13 +123,14 @@ ok: true
   {
    "window": "PM peak (3–7 PM)",
    "combined": {
-    "trips": 28,
-    "departures": 28,
-    "every": "every 8–15 min",
-    "longestWaitMinutes": 15,
-    "longestWaitBetween": "3:03 PM and 3:18 PM",
+    "trips": 60,
+    "departures": 44,
+    "every": "every 6 min",
+    "note": "Some trips here leave in pairs 2 minutes or less apart, so dividing the hours by the departures gives a shorter wait than the wait at the stop.",
+    "longestWaitMinutes": 10,
+    "longestWaitBetween": "3:03 PM and 3:13 PM",
     "first": "3 PM",
-    "last": "6:48 PM"
+    "last": "6:58 PM"
    },
    "eachRoute": {
     "Purple Line": {
@@ -106,6 +139,20 @@ ok: true
      "every": "every 20 min",
      "first": "3 PM",
      "last": "6:40 PM"
+    },
+    "Orange Line": {
+     "trips": 16,
+     "departures": 16,
+     "every": "every 15 min",
+     "first": "3:13 PM",
+     "last": "6:58 PM"
+    },
+    "Red Line": {
+     "trips": 16,
+     "departures": 16,
+     "every": "every 15 min",
+     "first": "3:13 PM",
+     "last": "6:58 PM"
     },
     "Blue Line": {
      "trips": 16,
@@ -119,15 +166,29 @@ ok: true
   {
    "window": "Evening (7–11 PM)",
    "combined": {
-    "trips": 12,
-    "departures": 12,
-    "every": "every 20 min",
+    "trips": 23,
+    "departures": 18,
+    "every": "every 13–30 min",
     "longestWaitMinutes": 30,
     "longestWaitBetween": "8:47 PM and 9:17 PM",
     "first": "7:03 PM",
     "last": "10:47 PM"
    },
    "eachRoute": {
+    "Orange Line": {
+     "trips": 5,
+     "departures": 5,
+     "every": "every 15 min until 8:13 PM",
+     "first": "7:13 PM",
+     "last": "8:13 PM"
+    },
+    "Red Line": {
+     "trips": 6,
+     "departures": 6,
+     "every": "every 15 min until 8:28 PM",
+     "first": "7:13 PM",
+     "last": "8:28 PM"
+    },
     "Blue Line": {
      "trips": 7,
      "departures": 7,
@@ -166,7 +227,36 @@ ok: true
    }
   }
  ],
- "leaveTogether": [],
+ "leaveTogether": [
+  {
+   "window": "AM peak (6–9 AM)",
+   "tripsListed": 20,
+   "sameMinute": 4,
+   "departuresCountedAsOne": 4,
+   "departures": 16
+  },
+  {
+   "window": "Midday (9 AM–3 PM)",
+   "tripsListed": 90,
+   "sameMinute": 24,
+   "departuresCountedAsOne": 24,
+   "departures": 66
+  },
+  {
+   "window": "PM peak (3–7 PM)",
+   "tripsListed": 60,
+   "sameMinute": 16,
+   "departuresCountedAsOne": 16,
+   "departures": 44
+  },
+  {
+   "window": "Evening (7–11 PM)",
+   "tripsListed": 23,
+   "sameMinute": 5,
+   "departuresCountedAsOne": 5,
+   "departures": 18
+  }
+ ],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
  "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a next trip or a trip before is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is, as the last or first in those hours: others can run outside them. Where one route stops earlier than another, say so; where several share the same time, say it once. The longest wait is between two trips, the second of which can be the first one after those hours.",
  "source": "Atlas's published schedule data for this agency."
