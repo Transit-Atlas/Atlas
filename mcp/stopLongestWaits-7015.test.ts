@@ -66,6 +66,26 @@ describe('the longest wait at a stop (CIV-7015)', () => {
     const read = withStopLongestWaits(card, [{ trips: [...trips('41', 0, 'Harding', [at(16, 0), at(16, 30)]), ...trips('41', 0, 'Shaw', [at(17, 0)])] }], names);
     expect(read).not.toHaveProperty('noLongestWaitNote');
   });
+  // TTC 334 at stop 2246, Sunday 6-9 AM: 6:08 and 7:21 are signed Kennedy, 6:31, 6:51 and 7:11 "Kennedy via Mount Dennis".
+  const AM = 'AM peak (6–9 AM)';
+  const kennedy = (periods: Record<string, string>) => withStopLongestWaits({ routes: [{ route: '76', destinations: [{ towards: 'Kennedy', direction: 0, periods }, { towards: 'Morningside', direction: 0, periods: {} }] }] },
+    [{ trips: [...trips('76', 0, 'Kennedy', [at(6, 8), at(7, 21), at(7, 41), at(8, 1)]), ...trips('76', 0, 'Kennedy via Mount Dennis', [at(6, 31), at(6, 51), at(7, 11), at(7, 31), at(7, 51)]), ...trips('76', 0, 'Morningside', [at(6, 18)])] }], names);
+  it('gives none where buses to the same place by another path would shorten it (TTC 334 to Kennedy)', () => {
+    const read = kennedy({ [AM]: 'Every 20 min from 6 AM to 9 AM' });
+    expect(read.routes[0].destinations[0]).not.toHaveProperty('longestWaits');
+    expect(read.noLongestWaitNote).toBe(MCP_ANSWER_NOTES.stopNoLongestWait);
+    expect(kennedy({ [AM]: '4 trips' }).routes[0].destinations[0]).toMatchObject({ longestWaits: { [AM]: '73 min, between 6:08 AM and 7:21 AM' } });
+  });
+  it('says so where the figure for all destinations has no longest wait, though each destination has one', () => {
+    const both = (direction: number) => withStopLongestWaits({ routes: [{ route: '76', destinations: [{ towards: 'A', direction: 0, periods: { [AM]: 'Every 30 min' } }, { towards: 'B', direction, periods: { [AM]: 'Every 30 min' } }], allDestinations: { [AM]: 'Every 15 min' } }] },
+      [{ trips: [...trips('76', 0, 'A', [at(6, 0), at(6, 30), at(7, 0), at(7, 30)]), ...trips('76', direction, 'B', [at(6, 15), at(6, 45), at(7, 15), at(7, 45)])] }], names);
+    expect(both(1).noLongestWaitNote).toBe(MCP_ANSWER_NOTES.stopNoLongestWait);
+    expect(both(0)).not.toHaveProperty('noLongestWaitNote');
+  });
+  it('never calls two trips as far apart as the wait to the next bus after them', () => {
+    const read = withStopLongestWaits({ routes: [{ route: '76', destinations: [{ towards: 'A', direction: 0, periods: { [AM]: 'Every 60 min' } }] }] }, [{ trips: trips('76', 0, 'A', [at(6, 0), at(6, 40), at(9, 0)]) }], names);
+    expect(read.routes[0].destinations[0]).toMatchObject({ longestWaits: { [AM]: '140 min, between 6:40 AM and 9 AM' } });
+  });
   it('gives no all-destinations one where the route has one destination there', () => {
     const periods = { [PM]: 'Every 30 min from 3 PM to 7 PM' };
     const card = { routes: [{ route: '41', destinations: [{ towards: 'Harding', direction: 0, periods }], allDestinations: periods }] };

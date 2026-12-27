@@ -27,6 +27,9 @@ const tripsIn = (words: string | undefined): number | undefined => {
   return found ? Number(found[1]) : undefined;
 };
 
+/** A sign's place without its path ("Kennedy via Mount Dennis" is Kennedy). */
+const placeOf = (text: string): string => text.split(/\s+via\s+/i)[0];
+
 /** The wait in one part of the day, in words, where all the trips leave from one side of the street or platform: two sides are two places to wait. */
 function waitIn(sides: readonly (readonly DirectionTrip[])[], key: (typeof PERIOD_KEYS)[number], figure: string | undefined): string | undefined {
   const leaving = sides.filter(s => s.length), { start, end } = PERIOD_MINUTES[key];
@@ -38,7 +41,9 @@ function waitIn(sides: readonly (readonly DirectionTrip[])[], key: (typeof PERIO
   if (nightBreak) return nightBreak;
   if (!longestWaitMinutes || longestWaitMinutes < (figureIn(figure) ?? 0)) return undefined;
   // Two trips have one wait, never called the longest (CIV-7296; Strategy, 2026-12-27).
-  return departures === 2 ? MCP_ANSWER_NOTES.twoTripsApart(MCP_ANSWER_NOTES.tripsOrDepartures(trips, departures), longestWaitMinutes) : MCP_ANSWER_NOTES.stopLongestWait(longestWaitMinutes, longestWaitBetween!);
+  // Where the longest is the wait to the first bus after these hours, the two are not that far apart.
+  const inside = starts.filter(t => t >= start && t < end), apart = Math.round(Math.max(...inside) - Math.min(...inside));
+  return departures === 2 && apart === longestWaitMinutes ? MCP_ANSWER_NOTES.twoTripsApart(MCP_ANSWER_NOTES.tripsOrDepartures(trips, departures), longestWaitMinutes) : MCP_ANSWER_NOTES.stopLongestWait(longestWaitMinutes, longestWaitBetween!);
 }
 /**
  * The longest wait in each of these parts of the day. `readings`: the trips that could be the row's, each as the stop's sides. Where the timetable's
@@ -59,13 +64,13 @@ function waitsOf(readings: ReadonlyArray<readonly (readonly DirectionTrip[])[]>,
   return out;
 }
 
-/** Whether a row with a figure is left with no longest wait: a destination's, or every destination together's where no row has that part of the day. */
+/** Whether a row with a figure is left with no longest wait: a destination's, or every destination together's (one row alone in a part of the day says it for both). */
 function lacksWait(routes: readonly StopRoute[]): boolean {
   const lacks = (words: Record<string, string> | undefined, waits: Record<string, string> | undefined) =>
     Object.entries(words ?? {}).some(([label, text]) => figureIn(text) != null && waits?.[label] == null);
   return routes.some(r => {
     const rows = r.destinations as ReadonlyArray<Destination & { longestWaits?: Record<string, string> }>;
-    const together = Object.fromEntries(Object.entries(r.allDestinations ?? {}).filter(([label]) => !rows.some(row => row.periods?.[label] != null)));
+    const together = Object.fromEntries(Object.entries(r.allDestinations ?? {}).filter(([label]) => rows.filter(row => row.periods?.[label] != null).length !== 1));
     return rows.some(row => lacks(row.periods, row.longestWaits)) || lacks(together, (r as { allDestinationsLongestWaits?: Record<string, string> }).allDestinationsLongestWaits);
   });
 }
@@ -84,9 +89,11 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
       const mine = sides.map(s => s.filter(t => t.direction === row.direction)), text = stopMatchText(row.towards ?? '');
       const onlyRow = rows.filter(x => x.direction === row.direction).length === 1, alone = onlyRow && new Set(mine.flat().map(t => stopMatchText(t.towards)).filter(Boolean)).size <= 1;
       const signed = mine.map(s => s.filter(t => text && stopMatchText(t.towards) === text));
+      // Buses to the same place by another path can be the row's or not (TTC 334 to Kennedy, Sunday 6-9 AM: 73 min, with three signed "Kennedy via Mount Dennis" in it).
+      const samePlace = mine.map(s => s.filter(t => text && placeOf(stopMatchText(t.towards)) === placeOf(text)));
       // A trip whose sign names no place could be any row's: where there are several, none gets a wait that may have skipped it (PVPTA's Silver, 4:52 PM).
       if (!alone && mine.flat().some(t => !stopMatchText(t.towards))) return row;
-      return { ...row, ...add(waitsOf(alone ? [mine] : onlyRow ? [signed, mine] : [signed], Object.keys(row.periods ?? {}), row.periods)) };
+      return { ...row, ...add(waitsOf(alone ? [mine] : onlyRow ? [signed, mine] : [signed, samePlace], Object.keys(row.periods ?? {}), row.periods)) };
     });
     // Every destination together, where the card says the route's own line or two rows run (River Valley 76: 120 and 180 apart by destination, a bus
     // every 60 together), and only where they all go one way.
