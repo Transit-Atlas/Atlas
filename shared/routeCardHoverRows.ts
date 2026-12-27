@@ -5,7 +5,7 @@ import { countOf } from './overflowText';
 import { directionHourTrips, stackBranches } from './hourChartModel';
 import { tripsByHourWords, withLoneTrips } from './keptRowWords';
 import { mainStretchData, rowOwnStop, rowStretch } from './measuringStop';
-import { noServiceInPeriodText } from './noticeCopy';
+import { keepRangeTogether, noServiceInPeriodText } from './noticeCopy';
 import { rowBoardsAt } from './ownDepartures';
 import { buildDirectionGroups, type RouteCardDirectionGroup } from './routeCardDirectionGroups';
 import { keepRowsThatWouldGo, keptRow } from './routeCardKeptRows';
@@ -21,6 +21,7 @@ import { branchDisplayHourHeadway } from './routeFacts';
 import { dirIdNum, mainStretchHour } from './routeCardTrunk';
 import { departuresInPeriodClockHours, ownTripsInPeriod } from './routeRuns';
 import { splitPathsHaveMore } from './splitPaths';
+import { MIN_CARD_ROW_DEPARTURES } from './rules/frequency';
 import { rowStretchTripShare } from './stretchCard';
 
 export type CardRoute = {
@@ -152,6 +153,29 @@ function tripsAtItsStop(d: ShapeProperties, part: PeriodKey): { stop: string; tr
   const all = piece?.departuresByHour && departuresInPeriodClockHours([{ departuresByHour: piece.departuresByHour }], part);
   if (!counts?.[part] && all !== alone.length) return undefined;
   return { stop, trips, byHour: counts ? piece?.departuresByHour ?? {} : withLoneTrips({}, alone) ?? {} };
+}
+
+/** Every run of whole hours as the card writes it, to read the hours back from a row's words ("2 trips from 7–9 PM"). */
+let writtenRanges: Map<string, readonly [number, number]> | undefined;
+const rangeWritten = (text: string) => (writtenRanges ??= new Map(Array.from({ length: 24 }, (_, start) => start).flatMap(start =>
+  Array.from({ length: 24 }, (_, i) => [keepRangeTogether(formatPeriodRangeLong(start, start + i + 1)), [start, start + i + 1]] as const)))).get(text);
+
+/**
+ * CIV-6952 (CIV-6520's rule; Strategy, 2026-12-27): whether a row's count of 1 to 3 trips names other hours and leaves out a bus in the hour pointed at
+ * (AC Transit 72M to Jack London Square, weekday 5 AM: "1 trip from 2–3 AM", and one leaves at 5:37). It does where the row runs every bus on its
+ * stretch and one leaves in that hour, or where more of its buses leave its stop in that part of the day than the words count (Pittsburgh 71B, 4 AM).
+ */
+function leavesOutTheHour(row: CardRow, words: string | undefined, hour: number): boolean {
+  const [, count, hours] = /^(\d+) trips? from (.+)$/.exec(words ?? '') ?? [];
+  if (!hours || Number(count) >= MIN_CARD_ROW_DEPARTURES || row.borrowedFeature || row.setOff) return false;
+  const named = hours.split(/, and |, | and /).map(rangeWritten);
+  if (named.some(range => !range || (hour - range[0] + 24) % 24 < range[1] - range[0])) return false;
+  const part = periodKeyForHour(hour) as PeriodKey, own = tripsAtItsStop(row.feature, part);
+  if (!own) return false;
+  const byHour = (rowStretch(row.feature) as { departuresByHour?: Record<string, number> } | null)?.departuresByHour ?? {};
+  const inHour = Object.entries(byHour).some(([at, n]) => Number(n) > 0 && (Number(at) - hour) % 24 === 0);
+  return (inHour && departuresInPeriodClockHours([{ departuresByHour: byHour }], part) <= own.trips)
+    || (named.some(range => isHourInPeriod(range![0], part)) && own.trips > Number(count));
 }
 
 /**
@@ -302,7 +326,15 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
   const hovered = (row: CardRow): CardRow => {
     if (row.night) return row;
     let read: CardRow | undefined;
-    return { ...row, display: hour => (hour == null ? row : (read ??= readAcrossParts(row))).display(hour) };
+    return {
+      ...row,
+      display: hour => {
+        if (hour == null) return row.display(hour);
+        const shown = (read ??= readAcrossParts(row)).display(hour);
+        if (!leavesOutTheHour(row, shown.limitedLabel, hour)) return shown;
+        return { ...shown, value: { ...shown.value, isLimited: true, rowNoRegular: true, edgeText: undefined, tripCount: undefined, tripSpan: undefined, tripHours: undefined }, limitedLabel: card.noRegularLabel };
+      },
+    };
   };
   const readAcrossParts = (row: CardRow): CardRow => {
     // A borrowed feature's hours are the main line's, never this row's.
