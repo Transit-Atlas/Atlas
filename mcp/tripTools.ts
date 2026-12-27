@@ -220,9 +220,35 @@ export function tripHeader(ags: ReadonlyArray<{ label: string; scheduleEnds?: st
 export const leavesOf = (runs: ReadonlyArray<{ start: number }>, hourHasFigure: boolean): { leaves?: string[] } =>
   runs.length > 0 && (runs.length <= HEADLINE_MIN_DEPARTURES || !hourHasFigure) ? { leaves: [...runs].sort((a, b) => a.start - b.start).map(x => serviceClock(x.start)) } : {};
 
+/** How many routes are each given a sentence of their own; more are listed together (Strategy, 2026-12-27). */
+const PARTWAY_SENTENCES_MAX = 3;
+
 /** Each route that stops or starts partway through the hours asked about, in words, timed at the first stop. */
-const partwayNotes = (edges: ReturnType<typeof routesPartway>, win: { start: number; end: number }, stop: string) => (edges.length
-  ? { routesPartway: edges.map(e => MCP_ANSWER_NOTES.routeRunsPartway({ ...e, stop, at: clockTime(e.at % MINUTES_PER_DAY), until: e.until == null ? null : clockTime(e.until % MINUTES_PER_DAY), bound: clockTime((e.edge === 'last' ? win.end : win.start) % MINUTES_PER_DAY) })) } : {});
+export function partwayNotes(edges: ReturnType<typeof routesPartway>, win: { start: number; end: number }, stop: string): { routesPartway?: string[] } {
+  if (!edges.length) return {};
+  const clock = (minute: number) => clockTime(minute % MINUTES_PER_DAY), boundOf = (edge: 'first' | 'last') => clock(edge === 'last' ? win.end : win.start);
+  const own = (e: (typeof edges)[number]) => MCP_ANSWER_NOTES.routeRunsPartway({ ...e, stop, at: clock(e.at), until: e.until == null ? null : clock(e.until), bound: boundOf(e.edge) });
+  if (edges.length <= PARTWAY_SENTENCES_MAX) return { routesPartway: edges.map(own) };
+  // A route's number alone, unless two of them share it: "86 at 7:40 PM", its full name being in routes.
+  const names = [...new Set(edges.flatMap(e => [e.route, ...e.others]))], codeOf = (name: string) => name.split(' — ')[0];
+  const short = (name: string) => (names.filter(n => codeOf(n) === codeOf(name)).length > 1 ? name : codeOf(name));
+  const together = <T,>(of: typeof edges, make: (e: (typeof edges)[number], routes: string[]) => T, key: (e: (typeof edges)[number]) => string) =>
+    [...Map.groupBy(of, key).values()].map(same => make(same[0], same.map(e => short(e.route))));
+  const listed = (of: typeof edges, words: () => string) => (of.length > 1 ? [words()] : of.map(own));
+  const ending = (edge: 'first' | 'last') => {
+    const of = edges.filter(e => e.edge === edge && e.until == null);
+    return listed(of, () => {
+      const past = edge === 'last' ? of[of.length - 1] : of[0];
+      return MCP_ANSWER_NOTES.routesRunPartway({ edge, stop, bound: boundOf(edge), times: together(of, (e, routes) => ({ routes, at: clock(e.at) }), e => clock(e.at)), left: { ...past, at: clock(past.at), others: past.others.map(short) } });
+    });
+  };
+  const breaks = edges.filter(e => e.until != null);
+  return { routesPartway: [
+    ...ending('first'),
+    ...listed(breaks, () => MCP_ANSWER_NOTES.routesStopAndComeBack(together(breaks, (e, routes) => ({ routes, at: clock(e.at), until: clock(e.until!) }), e => `${clock(e.at)} ${clock(e.until!)}`))),
+    ...ending('last'),
+  ] };
+}
 
 export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unknown>> = {
   trip_time: async (args) => {

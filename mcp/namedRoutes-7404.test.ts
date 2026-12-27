@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { splitTimetable, type Timetable } from '../shared/timetable';
 import type { AtlasStore } from '../shared/mcpStore';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { partwayNotes } from './tripTools';
 import { routesPartway } from './windowEdges';
 
 const FIXTURE = JSON.parse(readFileSync(join(import.meta.dirname, '../src/utils/__tests__/fixtures/ttc-29-weekday.json'), 'utf8')) as { features: Array<{ geometry: unknown; properties: Record<string, unknown> }> };
@@ -54,7 +55,7 @@ describe('combined_frequency with routes (CIV-7404)', () => {
     expect(out.otherRoutesNotCounted).toBeUndefined();
   });
   it('says a route stops partway with no routes named, and only when hours are given', async () => {
-    expect((await ask(CALGARY, { from_time: '6 PM', to_time: '10 PM' })).byWindow[0].routesPartway.join(' ')).toMatch(/The last trip on 105/);
+    expect((await ask(CALGARY, { from_time: '6 PM', to_time: '10 PM' })).byWindow[0].routesPartway.join(' ')).toMatch(/last trips between these stops pass Alpha St at: 105 at 8:53 PM and 82 at 9:20 PM\. After 9:20 PM, only 8 runs: 1 more departure by 10 PM/);
     expect((await ask(CALGARY, {})).byWindow.some((x: object) => 'routesPartway' in x)).toBe(false);
   });
   it('names a route asked for that has no trip between the stops, alone or beside one that does', async () => {
@@ -113,5 +114,42 @@ describe('routes that stop or start partway', () => {
     expect(say(['8'], 1)).toBe('The last trip on 105 between these stops passes Alpha St at 8:53 PM. After it, only 8 runs: 1 more departure by 10 PM, with a longest wait of 35 min. Say this beside the combined wait.');
     expect(say(['8', '82'], 2)).toContain('only 8 and 82 run: 2 more departures by 10 PM');
     expect(MCP_ANSWER_NOTES.otherRoutesNotCounted(['82', '86'])).toContain('82 and 86 also go between these stops and are left out');
+  });
+});
+
+describe('many routes that stop or start partway (Strategy, 2026-12-27)', () => {
+  const HOURS = { start: 1080, end: 1320 }; // 6 to 10 PM
+  const day = (from: number, to: number, by = 60) => Array.from({ length: Math.floor((to - from) / by) + 1 }, (_, i) => from + i * by);
+  const said = (o: Record<string, number[]>, hours = HOURS) => partwayNotes(routesPartway(new Map(Object.entries(o).map(([k, all]) => [k, { shown: all.filter(t => t >= hours.start && t < hours.end), all }])), hours), hours, 'Alpha St').routesPartway ?? [];
+  const ALWAYS = { '104 \u2014 Main': day(600, 1400, 20) };
+  it('three keep a sentence each', () => {
+    const out = said({ ...ALWAYS, '86 \u2014 Oak': day(600, 1180), '105 \u2014 Elm': day(613, 1253), '112 \u2014 Ash': day(610, 1310) });
+    expect(out).toHaveLength(3);
+    expect(out.every(s => /^The last trip on .* between these stops passes Alpha St at /.test(s))).toBe(true);
+  });
+  it('four are listed together in time order, those at the same time named together, with what is left after the last', () => {
+    const out = said({ ...ALWAYS, '112 \u2014 Ash': day(610, 1270), '86 \u2014 Oak': day(600, 1140), '105 \u2014 Elm': day(613, 1213), '120 \u2014 Fir': day(610, 1270) });
+    expect(out).toEqual(['Some routes stop before 10 PM. Their last trips between these stops pass Alpha St at: 86 at 7 PM, 105 at 8:13 PM and 112 and 120 at 9:10 PM. After 9:10 PM, only 104 runs: 2 more departures by 10 PM, with a longest wait of 20 min. Say this beside the combined wait.']);
+  });
+  it('a route with both a first and a last trip counts twice, and is in both lists', () => {
+    const out = said({ ...ALWAYS, A: day(1110, 1230), B: day(1125, 1245) });
+    expect(out).toEqual([
+      'Some routes start after 6 PM. Their first trips between these stops pass Alpha St at: A at 6:30 PM and B at 6:45 PM. Before 6:30 PM, only 104 runs: 2 departures from 6 PM, with a longest wait of 20 min. Say this beside the combined wait.',
+      'Some routes stop before 10 PM. Their last trips between these stops pass Alpha St at: A at 8:30 PM and B at 8:45 PM. After 8:45 PM, only 104 runs: 3 more departures by 10 PM, with a longest wait of 20 min. Say this beside the combined wait.',
+    ]);
+  });
+  it('routes that stop and come back get their own list, and a list of one keeps its own sentence', () => {
+    const hours = { start: 480, end: 840 }, peaks = (to: number, from: number) => [...day(420, to, 15), ...day(from, 1080, 15)];
+    const out = said({ '104 \u2014 Main': day(420, 1080, 30), A: peaks(540, 900), B: peaks(570, 870), C: peaks(540, 900), D: day(420, 600, 30) }, hours);
+    expect(out[0]).toBe('Some routes stop and come back: A and C from 9 AM to 3 PM and B from 9:30 AM to 2:30 PM. Say this beside the combined wait.');
+    expect(out[1]).toMatch(/^The last trip on D between these stops passes Alpha St at 10 AM\. After it, only 104 .* runs: 7 more departures by 2 PM, with a longest wait of 30 min\./);
+    expect(out).toHaveLength(2);
+  });
+  it("counts the routes still running past three, never names them (RTC: 25 routes gave 47 sentences), and tells apart two with one number", () => {
+    const many = Object.fromEntries(Array.from({ length: 19 }, (_, i) => [`${i + 1} \u2014 Line ${i + 1}`, day(1100 + i, 1240 + i, 20)])), always = Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`${i + 30} \u2014 Line`, day(600 + i, 1400, 20)]));
+    const out = said({ ...many, ...always });
+    expect(out).toHaveLength(2);
+    expect(out[1]).toMatch(/ After [^,]*, the other 6 routes run: \d+ more departures by 10 PM/);
+    expect(said({ ...ALWAYS, '7 \u2014 Oak': day(600, 1140), '7 \u2014 Elm': day(610, 1150), '8 \u2014 Fir': day(620, 1160), '9 \u2014 Ash': day(630, 1170) })[0]).toContain('at: 7 \u2014 Oak at 7 PM, 7 \u2014 Elm at 7:10 PM, 8 at 7:20 PM and 9 at 7:30 PM');
   });
 });

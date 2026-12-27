@@ -685,6 +685,14 @@ export const MCP_ANSWER_NOTES = {
     return e.until ? `The ${e.at} trip on ${e.route} is its last at ${e.stop} until ${e.until}. From ${e.at} to ${e.bound}, ${only}${departures}${longest}`
       : `The ${e.edge} trip on ${e.route} between these stops passes ${e.stop} at ${e.at}. ${e.edge === 'last' ? 'After' : 'Before'} it, ${only}${e.edge === 'last' ? 'more ' : ''}${departures} ${e.edge === 'last' ? 'by' : 'from'} ${e.bound}${longest}`;
   },
+  /** The same in one line each for the routes that start, stop, or stop and come back, where one sentence a route would be more than three (Strategy, 2026-12-27: RTC's 25 routes gave 47). `left`: the hours past the last of them. */
+  routesRunPartway: (e: { edge: 'first' | 'last'; stop: string; bound: string; times: ReadonlyArray<{ routes: readonly string[]; at: string }>; left: { at: string; others: readonly string[]; departures: number; longest: number | null } }) => {
+    const last = e.edge === 'last', { others, departures, longest } = e.left;
+    const runs = others.length > 3 ? `the other ${others.length} routes run` : `only ${joinList([...others])} ${others.length === 1 ? 'runs' : 'run'}`;
+    return `Some routes ${last ? 'stop before' : 'start after'} ${e.bound}. Their ${e.edge} trips between these stops pass ${e.stop} at: ${joinList(e.times.map(t => `${joinList([...t.routes])} at ${t.at}`))}. `
+      + `${last ? 'After' : 'Before'} ${e.left.at}, ${runs}: ${departures} ${last ? 'more ' : ''}${departures === 1 ? 'departure' : 'departures'} ${last ? 'by' : 'from'} ${e.bound}${longest != null ? `, with a longest wait of ${longest} min` : ''}. Say this beside the combined wait.`;
+  },
+  routesStopAndComeBack: (breaks: ReadonlyArray<{ routes: readonly string[]; at: string; until: string }>) => `Some routes stop and come back: ${joinList(breaks.map(b => `${joinList([...b.routes])} from ${b.at} to ${b.until}`))}. Say this beside the combined wait.`,
   combinedNoTripsInWindow: (window: string, routes: readonly string[], nearest: { word: 'next' | 'last'; at: string }) => `No trips leave between these stops in ${window}; ${joinList([...routes])} ${routes.length === 1 ? 'goes' : 'go'} there at other times, and the ${nearest.word} one leaves at ${nearest.at}.`,
   serviceAmountsNoTrips: (route: string, day: string) => `Route ${route} is on the map on ${day} but has no trips in Atlas's timetable, so Atlas has no amounts for it.`,
   // CIV-7335 (#2307): CTA's X9 read "every 12 min" for 6 PM to midnight, with its last bus at 8:14 PM.
