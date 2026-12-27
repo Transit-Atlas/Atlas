@@ -158,6 +158,27 @@ describe('split trips joined back into one run (CIV-4682)', () => {
     expect(sign('54')).toEqual(['via Scarborough Centre Stn']);
   });
 
+  it('joins a route on weekdays only where its settings say so, and leaves its weekend trips as the feed has them (CIV-7642, TTC 133)', () => {
+    const joined = (flags: Record<string, string>, weekdaysOnly: boolean, route = '133', leaves = '07:50:00') => {
+      const data = feed([
+        { id: 'a', route, stops: [['KENNEDY', '07:00:00'], ['FINCH', '07:40:00']] },
+        { id: 'b', route, stops: [['FINCH', leaves], ['LOOP', '08:00:00']] },
+      ]);
+      const none = { monday: '0', tuesday: '0', wednesday: '0', thursday: '0', friday: '0', saturday: '0', sunday: '0' };
+      data.calendar = [{ service_id: data.trips[0].service_id, ...none, ...flags, start_date: '20261220', end_date: '20270102' }];
+      const r = joinSplitTrips(data, new Set(['133', '54']), [{ routes: ['133'], stopId: 'FINCH', minutes: 30, ...(weekdaysOnly ? { weekdaysOnly: true as const } : {}) }, { routes: ['54'], stopId: 'FINCH', minutes: 30 }]);
+      return [r.joined, r.leftAtStop];
+    };
+    expect(joined({ monday: '1', friday: '1' }, true)).toEqual([1, {}]);
+    for (const day of ['saturday', 'sunday']) {
+      expect(joined({ [day]: '1' }, true)).toEqual([0, {}]);
+      expect(joined({ [day]: '1' }, true, '133', '07:42:00')).toEqual([0, {}]);
+      expect(joined({ [day]: '1' }, false)).toEqual([1, {}]);
+      expect(joined({ [day]: '1' }, true, '54')).toEqual([1, {}]);
+      expect(joined({ monday: '1', [day]: '1' }, true)).toEqual([0, {}]);
+    }
+  });
+
   it('a trip that simply ends at that stop is not reported as left apart (CIV-7642)', () => {
     const ends = joinSplitTrips(feed([toT3('52')]), both, ttcWaits);
     const roundAgain = joinSplitTrips(feed([toT3('52'), { id: 'back', route: '52', dir: '0', stops: [['T3', '08:40:00'], ['T1', '08:44:00']] }, onward('52', '10:30:00')]), both, ttcWaits);

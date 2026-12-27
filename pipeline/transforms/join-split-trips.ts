@@ -1,4 +1,5 @@
 import type { GtfsData } from '../../types/gtfs.js';
+import { WEEKDAY_CALENDAR_FIELDS } from '../../shared/rules/days.js';
 import { JOIN_SPLIT_MAX_GAP_MINUTES, splitTripChains } from '../../shared/splitTripChains.js';
 
 /**
@@ -32,6 +33,11 @@ export interface JoinSplitTripWait {
   headsign?: 'first';
   /** These routes are joined at this stop and nowhere else, not even within the usual limit (TTC 354: at its eastern loop only). */
   onlyHere?: true;
+  /**
+   * CIV-7642: these routes are joined on weekdays only; their weekend trips stay as the feed has them (TTC 133: on weekends the buses that
+   * start at the stop would lose their line). A service that runs on any Saturday or Sunday in calendar.txt, or on no weekday, isn't joined.
+   */
+  weekdaysOnly?: true;
 }
 
 export interface JoinSplitTripsResult {
@@ -54,9 +60,11 @@ const secondsOf = (time: string | undefined): number | null => {
 export function joinSplitTrips(gtfs: GtfsData, routeIds?: ReadonlySet<string>, waits: readonly JoinSplitTripWait[] = []): JoinSplitTripsResult {
   const waitAt = (routeId: string, stopId: string) => waits.find(w => w.stopId === stopId && w.routes.includes(routeId));
   const joinedElsewhere = (routeId: string) => !waits.some(w => w.onlyHere && w.routes.includes(routeId));
+  const weekdayServices = new Set((gtfs.calendar ?? []).filter(c => WEEKDAY_CALENDAR_FIELDS.some(d => c[d] === '1') && c.saturday !== '1' && c.sunday !== '1').map(c => c.service_id));
+  const joinedThatDay = (t: GtfsData['trips'][number]) => weekdayServices.has(t.service_id) || !waits.some(w => w.weekdaysOnly && w.routes.includes(t.route_id));
   const frequencyTrips = new Set((gtfs.frequencies ?? []).map(f => f.trip_id));
   const candidates = new Map(gtfs.trips
-    .filter(t => t.block_id && !frequencyTrips.has(t.trip_id) && (!routeIds || routeIds.has(t.route_id)))
+    .filter(t => t.block_id && !frequencyTrips.has(t.trip_id) && (!routeIds || routeIds.has(t.route_id)) && joinedThatDay(t))
     .map(t => [t.trip_id, t]));
   if (!candidates.size) return { gtfs, joined: 0, byRoute: {}, leftAtStop: {} };
 

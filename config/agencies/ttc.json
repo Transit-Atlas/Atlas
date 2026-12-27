@@ -369,7 +369,7 @@
       "date": "2026-12-09"
     },
     "joinSplitTripWaits": {
-      "reason": "Eastbound from Pearson Terminal 1, the 52 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and destination, so the usual 5 minutes left most trips in two and the 52 at Terminal 1 read \"Irregular\". 30 minutes at that stop only. The same at Rouge Hill GO (54 westbound at stop 13068), the 354's eastern loop (6530, eastbound only) and Finch and Morningside (133 northbound, 14444), where waits run to 21 minutes (CIV-7642). The 133 keeps its first half's sign: only that one names Centenary Hospital, where those buses stop. Left as the feed has them for now: the 300, whose road at Kipling Station would turn grey after 2 AM while its buses still run there, the 952, whose stops would lose \"from 6:46 AM\" (until CIV-7598), and the 354 westbound, whose stops with one to three buses would read \"Irregular\" (until CIV-7449).",
+      "reason": "Eastbound from Pearson Terminal 1, the 52 and 352 wait up to 23 minutes at Terminal 3 (stop 14278) before going on, with the same block, direction and destination, so the usual 5 minutes left most trips in two and the 52 at Terminal 1 read \"Irregular\". 30 minutes at that stop only. The same at Rouge Hill GO (54 westbound at stop 13068), the 354's eastern loop (6530, eastbound only) and Finch and Morningside (133 northbound, 14444, weekdays only), where waits run to 21 minutes (CIV-7642). On weekends the 133 stays as the feed has it: joined, the buses that start there (seven on Sunday from 6:33 AM) would have no line at that stop (until CIV-7277). On weekdays the 133 keeps its first half's sign: only that one names Centenary Hospital, where those buses stop. Left as the feed has them for now: the 300, whose road at Kipling Station would turn grey after 2 AM while its buses still run there, the 952, whose stops would lose \"from 6:46 AM\" (until CIV-7598), and the 354 westbound, whose stops with one to three buses would read \"Irregular\" (until CIV-7449).",
       "issue": "CIV-7637",
       "date": "2026-12-26"
     }
@@ -383,15 +383,6 @@
     "54",
     "354",
     "133"
-  ],
-  "convergingOriginRows": [
-    {
-      "routeShortName": "133",
-      "directionId": 1,
-      "issue": "CIV-7642",
-      "reason": "Seven Sunday buses (6:33 to 8:03 AM) and four early Saturday ones start at Finch and Morningside, a short part of the line. Once the other morning buses are joined there (joinSplitTripWaits), that short line was dropped as a short turn on weekends, so no card showed those buses. TTC feed of 2026-12-20, read 2026-12-26.",
-      "date": "2026-12-26"
-    }
   ],
   "joinSplitTripWaits": [
     {
@@ -414,7 +405,8 @@
       "routes": ["133"],
       "stopId": "14444",
       "minutes": 30,
-      "headsign": "first"
+      "headsign": "first",
+      "weekdaysOnly": true
     }
   ],
   "lastProcessConfigKey": "97b6602cf7acbff0",

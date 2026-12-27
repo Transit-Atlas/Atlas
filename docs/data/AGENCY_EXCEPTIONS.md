@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1290 config exceptions across 412 agencies (286 with reason, link and date); 163 in code.
+1289 config exceptions across 412 agencies (285 with reason, link and date); 163 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -48,7 +48,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Branch lines under a no-number trunk | `branchLinesUnderNoNumberTrunk` | 2 | 6 | 6 | 6 | 6 |
 | Unrated tie goes to more trips | `unratedTieMoreTrips` | 4 | 4 | 4 | 4 | 4 |
 | Stops of patterns with too few trips to rate kept on the row | `unratedPatternStopRoutes` | 1 | 1 | 1 | 1 | 1 |
-| Converging origins read together | `convergingOriginRows` | 2 | 2 | 2 | 2 | 1 |
+| Converging origins read together | `convergingOriginRows` | 1 | 1 | 1 | 1 | 0 |
 | Full-route version under the short-turn cut-off read | `fullRouteShapes` | 1 | 2 | 2 | 2 | 2 |
 | Origin read from its own trips | `originOwnTripRows` | 1 | 1 | 1 | 1 | 1 |
 | Stop card shows its own destination's wait | `stopValuesOwnDestination` | 1 | 1 | 1 | 1 | 1 |
@@ -1582,7 +1582,6 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | ripta | routeShortName 20, directionId 0 | Job Lot and TF Green Airport trips both run inbound to Kennedy Plaza via Elmwood Ave; the Job Lot line is 27 of the Airport's 50 stops, so only the Airport pat… | CIV-3808 | — |
-| ttc | routeShortName 133, directionId 1 | Seven Sunday buses (6:33 to 8:03 AM) and four early Saturday ones start at Finch and Morningside, a short part of the line. Once the other morning buses are jo… | CIV-7642 | 2026-12-26 |
 
 ## Full-route version under the short-turn cut-off read (`fullRouteShapes`)
 
