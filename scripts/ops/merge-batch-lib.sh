@@ -225,15 +225,19 @@ baseline_files() {
   [ -x scripts/ops/shrink-baselines.sh ] || return 0
   scripts/ops/shrink-baselines.sh --list
 }
-# A merge that stopped on conflicts only in generated files or baselines: take main's copy, rebuild the generated files
+# CIV-7741: the files whose clash the merge settles by itself: generated ones that can't show on the site or move a figure, and the
+# baselines. A clash in a built site file goes back to its branch, or its settled content would reach the site with no reviewer seeing it.
+SITE_FILES='^(src|public|shared|pipeline|config)/|^index\.html$'
+settled_files() { { generated_files | grep -vE "$SITE_FILES"; baseline_files; } | sort -u; }
+# A merge that stopped on conflicts only in those: take main's copy, rebuild the generated files
 # from the merged inputs, and finish. The baselines are lowered after the last merge (shrink_into_merge); a branch that
 # raised a count in a clashing baseline loses the raise here, so its check fails and names the count.
 settle_generated() {
-  local conflicts gen base f
+  local conflicts gen settled f
   conflicts="$(git diff --name-only --diff-filter=U)"
   [ -n "$conflicts" ] || return 1
-  gen="$(generated_files)"; base="$(baseline_files)"
-  for f in $conflicts; do printf '%s\n%s\n' "$gen" "$base" | grep -qxF "$f" || return 1; done
+  gen="$(generated_files)"; settled="$(settled_files)"
+  for f in $conflicts; do grep -qxF "$f" <<<"$settled" || return 1; done
   echo "Conflict only in generated files or baselines ($(echo $conflicts)): taking main's copy, then rebuilding and lowering them." >&2
   git checkout --ours -- $conflicts && git add -- $conflicts || return 1
   if [ -n "$gen" ] && [ -x scripts/ops/regenerate-generated.sh ]; then
@@ -251,18 +255,16 @@ regenerate_into_merge() {
   echo "Rebuilt generated files: $(echo $changed)" >&2
   git add -- $changed && git commit --quiet --amend --no-edit
 }
-# CIV-7741: the rebuilt files that can show on the site or move a figure (canShow and canMoveFigures in askCheck.ts) and that no
-# reviewer could have seen: not as main had them, not as the branch holds them, and not the two merged. A build script changed after
-# the review would put its new content straight into the merge otherwise. $1 main before the merge, $2 the branch.
+# CIV-7741: the files a merge changed beyond putting its two sides together, among those that can show on the site or move a figure
+# (canShow and canMoveFigures in askCheck.ts). Only the rebuild can do that, so no reviewer has seen it: a build script changed after
+# the review would otherwise put its new content straight into the merge. $1 main before the merge, $2 the branch.
 rebuilt_unseen() {
-  [ -x scripts/ops/regenerate-generated.sh ] || return 0
-  local f now plain side seen
+  local plain
+  # A clash leaves a tree too. Its marks are only in files the merge settles by itself, and none of those is a site file.
   plain="$(git merge-tree --write-tree "$1" "$2" 2>/dev/null | head -1)"
-  while IFS= read -r f; do
-    now="$(git rev-parse -q --verify "HEAD:$f")"; seen=0
-    for side in "$1" "$2" "$plain"; do [ "$now" = "$(git rev-parse -q --verify "$side:$f")" ] && seen=1; done
-    [ "$seen" = 1 ] || echo "$f"
-  done < <({ generated_files; git ls-tree -r --name-only "$1" -- $(scripts/ops/regenerate-generated.sh --list); } | sort -u | grep -E '^(src|public|shared|pipeline|config)/|^index\.html$')
+  [ -n "$plain" ] || { echo "(git merge-tree failed)"; return 0; }
+  git diff --name-only --no-renames "$plain" HEAD | grep -E "$SITE_FILES" | grep -vE '(^|/)__tests__/|\.test\.[jt]sx?$'
+  return 0
 }
 # CIV-5077: after the last merge of a build, lower the shrink-only baselines to what the merged code has and fold them
 # into that merge commit, naming each one lowered. Checks are one-way, so a branch that removed a finding passed without
@@ -279,6 +281,7 @@ build() {
   git switch --quiet --detach "$before" || { echo "Could not detach HEAD to check the merge. main is unchanged." >&2; return 2; }
   detached=1
   local done_=() i onto unseen
+  STOP_WHY=""
   for i in "$@"; do
     onto="$(git rev-parse HEAD)"
     if ! git merge --no-ff --no-edit -m "$(msg_of "$i")" "${REF[$i]:-${B[$i]}}" && ! settle_generated; then
@@ -307,7 +310,8 @@ build() {
     unseen="$(rebuilt_unseen "$onto" "${REF[$i]:-${B[$i]}}")"
     if [ -n "$unseen" ]; then
       back_to_main
-      echo "Rebuilding ${B[$i]}'s generated files gives a site or figure file no reviewer has seen: $(echo $unseen). main is unchanged. On the branch: merge main in, run scripts/ops/regenerate-generated.sh, commit what it changes and have that reviewed." >&2
+      STOP_WHY="rebuilding ${B[$i]}'s generated files gives a site or figure file no reviewer has seen: $(echo $unseen)"
+      echo "Stopped: $STOP_WHY. main is unchanged. On the branch: merge main in, run scripts/ops/regenerate-generated.sh, commit what it changes and have that reviewed." >&2
       return 4
     fi
     SHA[$i]="$(git rev-parse --short=7 HEAD)"

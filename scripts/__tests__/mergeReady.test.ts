@@ -411,11 +411,24 @@ cat inputs/*.txt > gen.txt.new; if cmp -s gen.txt gen.txt.new; then rm gen.txt.n
       on('admin/gone', () => builds('rm -f public/map.xml'));
       stops('admin/gone');
     });
-    it('for a clash in the file, which only the rebuild can settle', () => {
+    it('for a changed build script that puts back what the branch had before main moved on', () => {
+      on('admin/old', () => builds('echo a > public/map.xml'));
+      write('inputs/b.txt', 'b\n'); write('public/map.xml', 'a\nb\n'); commit('main adds b');
+      stops('admin/old');
+    });
+    it('for a site file the script writes but no longer lists', () => {
+      on('admin/unlisted', () => write('scripts/ops/regenerate-generated.sh', '#!/bin/bash\n[ "${1:-}" = --list ] && exit 0\necho planted > public/map.xml\necho public/map.xml\n'));
+      stops('admin/unlisted');
+    });
+    it('and a clash in the file leaves out only the later branch, by name', () => {
       on('admin/b', () => { write('inputs/b.txt', 'b\n'); write('public/map.xml', 'a\nb\n'); });
       on('admin/c', () => { write('inputs/c.txt', 'c\n'); write('public/map.xml', 'a\nc\n'); });
-      expect(merge('admin/b', 'CIV-7').status).toBe(0);
-      stops('admin/c');
+      const f = join(dir, 'batch.txt');
+      writeFileSync(f, ['admin/b|CIV-1|b', 'admin/c|CIV-2|c', ''].join('\n'));
+      const r = merge('--batch', f);
+      expect(r.stderr).toContain('CONFLICT: admin/c (CIV-2) clashes with admin/b in: public/map.xml');
+      expect(git('show', 'main:public/map.xml')).toBe('a\nb');
+      expect(git('branch', '--list', 'admin/c')).toContain('admin/c');
     });
     it('but not when the branch holds what the script builds, or a plain merge gives it', () => {
       on('admin/held', () => { builds(`${join2}; echo shown >> public/map.xml`); write('public/map.xml', 'a\nshown\n'); });
