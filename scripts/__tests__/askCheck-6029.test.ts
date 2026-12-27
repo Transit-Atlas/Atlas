@@ -112,7 +112,7 @@ describe('lines we write for Ryan (CIV-7004)', () => {
       expect(ryanQuotes(line), line).toEqual(['fold them']);
   });
   it('lets a failed draft on an older record go, but not a record with nothing else on it', () => {
-    const r = passed(item(`For Ryan, one line: "${DRAFT}"`, 'Ryan: "fold them"'), []);
+    const r = { ...passed(item(`For Ryan, one line: "${DRAFT}"`, 'Ryan: "fold them"'), []), notTaken: undefined }; // older: from before the second list (CIV-7687)
     const failed = { words: DRAFT, from: 'comment of 2026-12-20', result: 'FAIL' as const, saw: 'one row left' };
     expect(recordProblems({ ...r, quotes: [failed, ...r.quotes] }, 'p1', open)).toEqual([]);
     expect(recordProblems({ ...r, quotes: [failed] }, 'p1', open)).toEqual([expect.stringContaining('missing from the check: "fold them"'), expect.stringContaining('not his words')]);
