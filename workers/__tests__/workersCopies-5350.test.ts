@@ -10,8 +10,8 @@ import { liveRecorderFeed, type LiveRecorderFeed } from '../../shared/liveRecord
 import { RECORDER_SLUGS } from '../../shared/liveArchiveFeeds';
 import { livePackKey } from '../../shared/liveArchivePack';
 import { hourTripsKey } from '../../shared/liveTripsToday';
-import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION } from '../../shared/liveContract';
 import { SITE_URL, MCP_ENDPOINT_PATH } from '../../shared/rules/paths';
+import { EITHER_SIDE, recordedBucket, setClock } from './recordedBucket';
 import { MCP_AGENCY_CALLS_SHOWN, MCP_LINK_KIND_AGENCY, MCP_LINK_KIND_KEPT, MCP_CHECK_HEADER } from '../../shared/mcpLinks';
 import { MCP_USAGE_LOG_LIMIT, mcpTesterLink } from '../../shared/mcpTesters';
 
@@ -423,14 +423,13 @@ describe('R2 key readers read the same bytes and text, and null for a missing ke
     expect(puts).toEqual([]);
   });
 
-  it('the Live reader serves the newest snapshot the bucket holds, and 404s when it holds none', async () => {
-    const snap = (key: string) => JSON.stringify({ schemaVersion: LIVE_SNAPSHOT_V2_SCHEMA_VERSION, agency: 'ttc', capturedAt: Number(key.split('/').at(-1)!.replace('.json', '')), sourceTimestamp: null, tripsTimestamp: null, paceSec: 30, tripsOk: true, headways: {}, records: [], network: { onTrip: 7, noTrip: 2 } });
+  it.each(EITHER_SIDE)('the Live reader serves the newest snapshot the bucket holds, and 404s when it holds none, $side the switch to slot files', async ({ sec, folder }) => {
+    setClock(sec);
     const reads: string[] = [];
-    const LIVE_ARCHIVE = { get: async (key: string) => { reads.push(key); return key.startsWith('live/ttc/') ? { arrayBuffer: async () => copy(new TextEncoder().encode(snap(key))) } : null; } };
-    const res = await liveRead.fetch(new Request('https://x.test/live/network-count?agency=ttc'), { LIVE_ARCHIVE, MCP_LIVE: {} });
+    const res = await liveRead.fetch(new Request('https://x.test/live/network-count?agency=ttc'), { LIVE_ARCHIVE: recordedBucket({ onTrip: 7, noTrip: 2 }, reads), MCP_LIVE: {} });
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ agency: 'ttc', vehicles: 7, noTrip: 2 });
-    expect(reads.every(k => k.startsWith('live/ttc/'))).toBe(true);
+    expect(reads.every(k => k.startsWith(`live/${folder}/`))).toBe(true);
     const none = await liveRead.fetch(new Request('https://x.test/live/network-count?agency=ttc'), { LIVE_ARCHIVE: { get: async () => null }, MCP_LIVE: {} });
     expect([none.status, await none.json()]).toEqual([404, { error: 'The recorder has no recent count for this agency.' }]);
   });

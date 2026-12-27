@@ -48,3 +48,12 @@ describe('RouteListRow hover', () => {
     expect(onHoverChange).not.toHaveBeenCalled();
   });
 });
+
+// CIV-7578: at 32px text on a phone, Live's figures squeezed the route names to nothing.
+describe('RouteListRow at very large text', () => {
+  it('keeps room for the name and lets the figure drop under it', () => {
+    render(<RouteListRow shortName="7" name="Bathurst" right={<span>4–13 min apart</span>} />);
+    expect(screen.getByRole('button').className).toContain('narrow-large-text:flex-wrap');
+    expect(screen.getByText('Bathurst').closest('div')!.className).toContain('narrow-large-text:basis-28');
+  });
+});

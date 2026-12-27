@@ -168,6 +168,7 @@ scripts/__tests__/checkNoDrafts-5082.test.ts
 scripts/__tests__/ciSupersededRuns-6187.test.ts
 scripts/__tests__/clearStaleAutomationBranch-5176.test.ts
 scripts/__tests__/cliArg-5655.test.ts
+scripts/__tests__/cloudCount-7308.test.ts
 scripts/__tests__/cloudJob-6880.test.ts
 scripts/__tests__/configKeysClassified-5468.test.ts
 scripts/__tests__/csvQuotedComma-5673.test.ts
@@ -606,5 +607,6 @@ scripts/__tests__/liveTimetableChange-2275.test.ts
 pipeline/__tests__/rebuildWeekdayCheck-7290.test.ts
 scripts/__tests__/testsReading-7198.test.ts
 scripts/__tests__/dryRunFiles-7328.test.ts
+src/styles/__tests__/largerText-7578.test.ts
 scripts/__tests__/releaseCopy-7613.test.ts
 scripts/__tests__/workersReadBucket-7529.test.ts

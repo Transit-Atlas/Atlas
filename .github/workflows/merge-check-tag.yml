@@ -17,6 +17,11 @@ name: "Merge checks (cloud)"
 # are then checked together on all four groups (CIV-7390: a branch left out can be what another needed, in a group that
 # had passed), bisecting only if they still fail. When all pass, the result job only merges for the tree line.
 #
+# CIV-7655: when all pass, nothing waits for plan and result to find a runner. The static job also makes what result
+# would (merge-check-ready), and cloud_run_tag (merge-batch-lib.sh) takes it once all four groups' own files say ok on
+# that same tree. In any other case it waits for plan, alone and result as before. Those jobs still run every time:
+# ready-to-merge and a run picked up again read merge-check-result.
+#
 # Nothing here pushes a branch, deploys or reads a secret: a tag is not a branch, so Vercel builds nothing
 # (scripts/vercel-ignore-build.sh also skips every ref but main), and ci.yml / batch-check.yml run on branches only.
 on:
@@ -83,6 +88,29 @@ jobs:
         with:
           name: merge-check-group-${{ matrix.group }}
           path: ${{ runner.temp }}/out/${{ matrix.group }}.txt
+          retention-days: 1
+      # CIV-7655: the merges main gets if every group passes, made in the shortest group's job. No verdict on its own.
+      - name: Make the merges ready
+        id: ready
+        if: matrix.group == 'static'
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          CHECK_GROUPS: none
+          MERGE_CHECK_INSTALLED: '1'
+        run: |
+          set -euo pipefail
+          if ! grep -q '^ok' "$RUNNER_TEMP/out/static.txt"; then echo "static did not pass: nothing to make."; exit 0; fi
+          git checkout --quiet --force --detach "$GITHUB_SHA"
+          git clean -fdq -e node_modules -e _atlas-internal -e public/data
+          mkdir -p "$RUNNER_TEMP/ready"
+          bash scripts/ops/merge-check-cloud.sh "$RUNNER_TEMP/tag-message.txt" "$RUNNER_TEMP/ready/result.txt"
+          echo "made=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.ready.outputs.made == '1'
+        with:
+          name: merge-check-ready
+          path: ${{ runner.temp }}/ready/
           retention-days: 1
 
   # Which groups failed on the whole batch, and the batch's branch indexes for the per-branch jobs.

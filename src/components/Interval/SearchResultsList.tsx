@@ -212,7 +212,7 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
           <ListRow
             variant="spaced"
             selected={selectedStop === s.key}
-            className="items-start gap-3"
+            className="items-start gap-3 narrow-large-text:flex-wrap narrow-large-text:gap-y-1"
             onClick={() => {
               saveRecentSearch(query);
               setQuery('');
@@ -220,11 +220,11 @@ export const SearchResultsList: React.FC<SearchResultsListProps> = ({
               setSelectedStop(s.key);
             }}
           >
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-1 narrow-large-text:basis-full">
               <p className={`${LIST_ROW_PRIMARY} line-clamp-2 leading-snug ${selectedStop === s.key ? SELECTION_ACTIVE_TEXT : ''} break-words`} title={name}>{name}</p>
               {s.stopCode && <p className={`${LIST_ROW_DIM} truncate mt-0.5`}>Stop {s.stopCode}</p>}
             </div>
-            <div className="flex flex-col items-end text-right ml-2 shrink-0 min-w-0 max-w-[34%]">
+            <div className="flex flex-col items-end text-right ml-2 shrink-0 min-w-0 max-w-[34%] narrow-large-text:ml-0 narrow-large-text:max-w-full narrow-large-text:items-start narrow-large-text:text-left">
               {s.routes.length > 0 && (
                 // The routes and agency in the route rows' right-hand style (CIV-971).
                 <span className={`${LIST_ROW_DIM} truncate max-w-full`}>
