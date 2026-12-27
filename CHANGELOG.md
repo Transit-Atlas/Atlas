@@ -9,6 +9,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A direction that read only “Irregular” beside one with a frequency now gives its own**: NJ Transit 133 southbound on weekday afternoons read no number.
 - **Route cards list a direction whose buses set off but never pass the stop the card counts at**: MBTA 9 to City Point had no line on weekday mornings with 20 buses. Buses that all end early are named for their own last stop.
 - **Route cards open faster on busy routes**: a card read the whole day for its chart up front, and now does it when you first point at an hour.
+- **Atlas Studio gives the longest wait at the stop you ask about**: it said Atlas had none, or gave another stop's, for questions such as Fresno 41 at Chestnut and Dwight on a weekday afternoon (33 min).
 - **Atlas Studio no longer answers for another route when the one asked about has no figures that day**: Galveston's 1 on a Saturday got the figures of the 1-3-4-2, a separate route.
 - **Atlas Studio says when a route has no service on a day**: asked whether Valley Transit's 11 runs on Saturdays, it said it couldn't tell, though the timetable has no Saturday trip. Where only the date Atlas reads has none, it says other Saturdays do.
 - **Atlas Studio always gives the longest wait when it combines routes**: Tahoe's 50 and 51 read “every 30” on Saturday evenings, with no word of the 46 minutes between one route's last bus and the other's first.

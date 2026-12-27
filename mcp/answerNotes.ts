@@ -90,6 +90,11 @@ export const MCP_ANSWER_NOTES = {
   /** CIV-7296 (Strategy, 2026-12-27): where a range to the longest wait would be too wide to show (KATS's limit is the range rule's own). */
   waitsFromTo: (trips: string, shortest: number, longest: number) => `${trips}, with waits from ${shortest} to ${headwayAmount(longest)}`,
   /** CIV-7296 (Strategy, 2026-12-27): a stop's part of the day with two trips: "longest wait 5 min" sounded like good service. */
+  /** CIV-7015: the longest wait at the stop asked about, beside each destination's figures. */
+  stopLongestWait: (minutes: number, between: string) => `${headwayAmount(minutes)}, between ${between}`,
+  stopLongestWaits: `Each destination's longest wait is for its own trips at this stop in that part of the day. ${LONGEST_WAIT} Give it when asked how long a wait can be, and never another stop's or the route's. Where no destination is named, give the one for all destinations together if there is one, or else each destination's.`,
+  /** CIV-7015 (Strategy, 2026-12-25): once for the whole answer, where a row with a figure has no longest wait. */
+  stopNoLongestWait: "Where a row here has a figure and no longest wait, Atlas gives no longest wait for this stop then. Don't use another stop's instead.",
   twoTripsApart: (trips: string, minutes: number) => `${trips}, ${headwayAmount(minutes)} apart`,
   /** "10 trips", or "2 departures" where trips leaving together count as one: KATS's Transit Office said "2 trips" beside a count of 10. */
   tripsOrDepartures: (trips: number, departures: number) => `${departures} ${trips === departures ? 'trips' : 'departures'}`,
