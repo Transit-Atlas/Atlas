@@ -4,6 +4,7 @@
 // midday, has 7, where the row's published counts hold only one lone trip. 3 or more are never written: nothing to take off there.
 import { PERIOD_MINUTES, type PeriodKey } from '../shared/config.js';
 import { MIN_SCHEDULE_DEPARTURES } from '../shared/rules/frequency.js';
+import { MINUTES_PER_DAY } from '../shared/rules/periods.js';
 import type { FewBuses, LeavingBus, UntimedBuses } from '../shared/stopEdges.js';
 import type { GeoJsonFeature } from './geojson-types.js';
 import { forCrossMidnightWindow } from './headway/windows.js';
@@ -38,7 +39,7 @@ function leavingIn(buses: readonly LeavingBus[], period: PeriodKey): LeavingBus[
 /** Whether a call between two minutes can fall in a period, its minutes written either side of midnight. */
 function fallsIn(from: number, to: number, period: PeriodKey): boolean {
   const { start, end } = PERIOD_MINUTES[period];
-  return [0, 1440, -1440].some(day => from + day < end && to + day >= start);
+  return [0, MINUTES_PER_DAY, -MINUTES_PER_DAY].some(day => from + day < end && to + day >= start);
 }
 
 /**
