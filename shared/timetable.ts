@@ -700,12 +700,6 @@ export function boardingsAt(index: TimetableIndex, visits: readonly number[] | u
     .map(v => ({ trip: v.trip, at: v.dep, ...(index.tripDirections ? { direction: index.tripDirections[v.trip] } : {}) }));
 }
 
-/** CIV-7530: each trip's first position people can board it at (0 unless its first stops only let people off). */
-export function firstOpenCall(index: Pick<TimetableIndex, 'noPickup'>): (trip: number) => number {
-  const closed = noPickupOf(index);
-  return trip => { const shut = closed?.get(trip); let pos = 0; while (shut?.has(pos)) pos++; return pos; };
-}
-
 /** CIV-7530: whether a trip has a stop that only lets people off. */
 export const dropsOffOnly = (index: Pick<TimetableIndex, 'noPickup'>, trip: number): boolean => noPickupOf(index)?.has(trip) ?? false;
 
