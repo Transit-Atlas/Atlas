@@ -207,6 +207,7 @@ ok: true
    ]
   }
  ],
+ "noLongestWaitNote": "Where a row here has a figure and no longest wait, Atlas gives no longest wait for this stop then. Don't use another stop's instead.",
  "allRoutes": {
   "stops": [
    {
@@ -222,34 +223,37 @@ ok: true
      "AM peak (6–9 AM)": {
       "trips": 29,
       "departures": 24,
-      "every": "every 7–20 min",
-      "heldToRoute": "Purple Line",
-      "note": "The longest wait here is held to route Purple Line's own: read together, the routes' trips gave a longer wait than Purple Line alone, and adding trips can't make anyone wait longer."
+      "every": "every 7–27 min",
+      "longestWaitMinutes": 27
      },
      "Midday (9 AM–3 PM)": {
       "trips": 115,
       "departures": 85,
-      "every": "every 4 min"
+      "every": "every 4 min",
+      "longestWaitMinutes": 8
      },
      "PM peak (3–7 PM)": {
       "trips": 78,
       "departures": 58,
-      "every": "every 4 min"
+      "every": "every 4 min",
+      "longestWaitMinutes": 8
      },
      "Evening (7–11 PM)": {
       "trips": 34,
       "departures": 29,
-      "every": "every 8–27 min"
+      "every": "every 8–27 min",
+      "longestWaitMinutes": 27
      },
      "Late (11 PM–2 AM)": {
       "trips": 5,
       "departures": 5,
-      "every": "every 15–27 min"
+      "every": "every 15–27 min",
+      "longestWaitMinutes": 27
      }
     }
    }
   ],
-  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. The longest wait is between two trips, the second of which can be the first one after those hours. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
  },
  "mapLink": "https://www.transitatlas.fyi/?agencies=steamboat-springs&day=Weekday",
  "scheduleValidThrough": "2027-04-11",

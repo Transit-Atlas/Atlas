@@ -9,6 +9,7 @@ import { totalDepartures } from './combinedService';
 import { formatPeriodRangeLong } from './config';
 import { frequencyShown, frequencyText } from './frequencyDisplay';
 import { MIN_CARD_ROW_DEPARTURES } from './rules/frequency';
+import { directionStretch } from './measuringStop';
 import { nameCase } from './nameCase';
 import { stopRunsOnlyText } from './noticeCopy';
 import { joinList } from './overflowText';
@@ -74,7 +75,7 @@ export const NO_BUS_ROWS: NamedRows = new Set([
   'njt::163S::Weekday::late::0', 'santa-cruz-metro::2N::Sunday::amPeak::0', 'victoria::70X::Saturday::amPeak::1', 'victoria::70X::Sunday::amPeak::1',
 ]);
 /** Directions whose wait names a start later than their first bus (Strategy, December 25, 2026), so they keep "Irregular"; CIV-7477 deletes these. NJ Transit 133's one row is two branches, and MWRTA RT302's leaves at 3:20, 4:45, 5:30 and 6:20. */
-const LATE_START_ROWS: NamedRows = new Set(['njt::133::Weekday::pmPeak::1', 'mwrta::RT302::Weekday::pmPeak::0']);
+export const LATE_START_ROWS: NamedRows = new Set(['njt::133::Weekday::pmPeak::1', 'mwrta::RT302::Weekday::pmPeak::0']);
 const isNamedRow = (rows: NamedRows, d: ShapeProperties, period: TimePeriod): boolean => {
   const key = `${d.agencySlug}::${d.routeShortName ?? ''}::${d.day}::${period}::${Number(d.directionId ?? 0)}`;
   return rows.has(key) || rows.has(`${key}::${signOf(d)}`);
@@ -203,9 +204,10 @@ export function otherPlaceWords(d: ShapeProperties, renamed: boolean, directions
  * CIV-7057 (Strategy, 2026-12-26: no row says "No trips from ..." while one of its own buses leaves in that part of the day): what a row says there
  * instead, or null where none leaves. A bus counts by a stop's own count or lone trips, or by a pattern that ends where the row goes, since some
  * set off with no count at any stop (OC Transpo 56 to Tunney's Pasture, Saturday 2-6 AM: 1). The patterns give the trips and their hours; where they
- * hold fewer than a stop does, or `shared` with another row to the same place, the data can't say whose they are.
+ * hold fewer than a stop does, or `shared` with another row to the same place, the data can't say whose they are. Buses with the row's own sign that
+ * end short of its last stop count too (CATS 3 to Outbound, Sunday evening: to 36th Street Station).
  */
-export function ownBusWords(d: ShapeProperties, direction: readonly ShapeProperties[], agencyFeatures: readonly GeoJSON.Feature[] | undefined, shared: boolean, period: PeriodKey, noNumberWord: string): string | null {
+export function ownBusWords(d: ShapeProperties, direction: readonly ShapeProperties[], shared: boolean, period: PeriodKey, noNumberWord: string): string | null {
   // Its own route's only: a card can hold another route's line to the same place (YRT 107 runs late to Pioneer Village Terminal, 107B doesn't).
   const route = direction.filter(x => x.routeId === d.routeId), lines = route.filter(x => signOf(x) === signOf(d));
   const atStops = Math.max(0, ...lines.flatMap(x => (x.stopOrder ?? []).slice(0, -1).filter(stop => rowBoardsAt(x, stop)).map(stop => (x.stopOwnDepartures?.[stop]?.[period] ?? 0)
@@ -216,14 +218,31 @@ export function ownBusWords(d: ShapeProperties, direction: readonly ShapePropert
   const own = running.filter(p => sameName(p.to, d.headsign ?? ''));
   const trips = count(own);
   if (!trips && !atStops) return null;
-  if (!trips && running.length > 0 && count(running) >= Math.max(0, ...lines.map(x => tripsSettingOff(x, period)?.trips ?? 0))) {
-    // The buses at its stops carry its name but all end somewhere else (CATS 3 to Outbound, Sunday evening: to 36th Street Station).
-    const lastStops = new Set(lines.map(x => x.stopOrder?.at(-1)).filter(id => id != null).map(String));
-    const ends = (agencyFeatures ?? []).filter(f => f.properties?.stopId != null && f.properties.stopName && lastStops.has(String(f.properties.stopId))).map(f => String(f.properties!.stopName));
-    if (ends.length > 0 && !running.some(p => ends.some(end => sameName(end, p.to)))) return null;
-  }
   if (shared || trips < atStops) return noNumberWord;
   const { startHour } = TIME_PERIODS.find(p => p.key === period)!;
   const hours = [...new Set(own.flatMap(p => p.starts.map(([hour]) => (Number(hour) < startHour ? Number(hour) + 24 : Number(hour)))))].sort((a, b) => a - b);
   return setOffWords({ feature: d, shown: d, trips, every: null, longest: null, hours }, period, noNumberWord);
+}
+
+/**
+ * CIV-7057 (Strategy, 2026-12-27): "A row says 'No trips' only where the saved data shows that no bus with its sign leaves that way in those hours."
+ * The data names each bus by its last stop, not its sign, so it shows that only where every bus then ends where another row of the direction
+ * goes and this one doesn't (Centro 21941, weekday evening: its buses end at "Finger Lakes Mall", the row goes to "4 State Street - Fingerlakes Mall").
+ */
+export function noOwnBusProven(d: ShapeProperties, direction: readonly ShapeProperties[], agencyFeatures: readonly GeoJSON.Feature[] | undefined, period: PeriodKey, passesAStop: boolean): boolean {
+  const route = direction.filter(x => x.routeId === d.routeId), inPart = (hour: number | string) => isHourInPeriod(Number(hour), period);
+  const ends = (route.find(x => x.tripStarts?.patterns)?.tripStarts?.patterns ?? []).filter(p => Object.entries(p.n ?? {}).some(([hour, n]) => n > 0 && isHourInPeriod(Number(hour), period))).map(p => p.t);
+  // Each saved count leaves some buses out: the stops' miss Spokane 633's (Sunday 6-9 AM), the starts miss a trip that runs alone on its pattern. So
+  // nothing leaves only where not one of them has a bus.
+  if (ends.length === 0) return !passesAStop && !direction.some(x => x.tripStarts?.hours?.some(inPart)
+    // The day's first and last start, where people can board there (HART 36's 5:55 AM bus takes nobody before 6:03).
+    || ((x.stopOrder?.[0] == null || rowBoardsAt(x, x.stopOrder[0])) && [x.tripStartFirst, x.tripStartLast].some(minute => minute != null && inPart(Math.floor(minute / 60))))
+    || [x.departuresByHour, directionStretch(x)?.departuresByHour].some(byHour => Object.entries(byHour ?? {}).some(([hour, n]) => Number(n) > 0 && inPart(hour)))
+    || Object.values(x.stopLoneDepartures ?? {}).some(minutes => minutes.some(minute => inPart(Math.floor(minute / 60)))));
+  const names = new Map((agencyFeatures ?? []).flatMap(f => (f.properties?.stopId != null && f.properties.stopName ? [[String(f.properties.stopId), String(f.properties.stopName)] as const] : [])));
+  const goesTo = (x: ShapeProperties, end: string) => sameName(x.headsign ?? '', end) || sameName(names.get(x.stopOrder?.at(-1) ?? '') ?? '', end);
+  const own = route.filter(x => signOf(x) === signOf(d)), others = route.filter(x => signOf(x) !== signOf(d));
+  // A row whose own last stop isn't known could be where any of them goes (Kamloops 17 to Downtown via Dallas, Saturday 6-9 AM).
+  if (!own.every(x => names.has(x.stopOrder?.at(-1) ?? ''))) return false;
+  return ends.every(end => !own.some(x => goesTo(x, end)) && others.some(x => goesTo(x, end)));
 }

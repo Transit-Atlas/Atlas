@@ -54,7 +54,8 @@ describe('section fields on one day of routes', () => {
   });
 });
 
-async function openWith(files: { routes: { features: F[] }; sections: AgencySections }) {
+async function openWith(files: { routes: { features: F[] }; sections: AgencySections }, sectionsCome: Promise<void> = Promise.resolve()) {
+  const asked: string[] = [];
   vi.doMock('../dataRelease', async importOriginal => ({
     ...(await importOriginal<typeof import('../dataRelease')>()),
     resolveDataRelease: vi.fn(async () => ({ releaseId: 'release-x', pmtilesKey: 'a', overviewPmtilesKey: 'b', agencyPrefix: 'atlas/releases/release-x/agencies', routeArtifactSchemaVersion: 2, agencyDayFiles: 1 })),
@@ -63,6 +64,7 @@ async function openWith(files: { routes: { features: F[] }; sections: AgencySect
   vi.stubGlobal('Worker', class {
     onmessage: ((e: { data: unknown }) => void) | null = null;
     postMessage(msg: { slug: string; key?: string; type: string; parts?: Array<[string, string]> }) {
+      asked.push(msg.type);
       const of = (part: string) => days[DAY_TYPES.find(d => d.toLowerCase() === part)!];
       const parts = (msg.parts ?? []).map(([, part]) => part);
       const data = msg.type !== 'geo-days' ? files.routes
@@ -70,9 +72,9 @@ async function openWith(files: { routes: { features: F[] }; sections: AgencySect
       setTimeout(() => this.onmessage?.({ data: { slug: msg.slug, key: msg.key, success: true, normalized: true, data: copy(data) } }), 0);
     }
   });
-  const reads = vi.fn(async (url: unknown) => ({ ok: String(url).includes('-sections.json'), status: 200, json: async () => copy(files.sections) }));
+  const reads = vi.fn(async (url: unknown) => sectionsCome.then(() => ({ ok: String(url).includes('-sections.json'), status: 200, json: async () => copy(files.sections) })));
   vi.stubGlobal('fetch', reads);
-  return { geo: await import('../agencyGeo'), reads };
+  return { geo: await import('../agencyGeo'), reads, asked };
 }
 const ttc = { slug: 'ttc', name: 'TTC', url: 'https://example.com/ttc.json' };
 const routesOf = (fc: { features: unknown[] }) => copy(fc.features as F[]).filter(f => f.properties.stopId == null);
@@ -94,5 +96,21 @@ describe('beta reads the same stretches however the page is opened', () => {
     const { geo } = await openWith(release(false));
     await geo.fetchAgencyGeoForDay(ttc, 'Saturday');
     expect(routesOf(await geo.fetchAgencyGeoOtherDays(ttc))).toEqual(routesOf(full()));
+  });
+
+  // CIV-7546: a link to an agency reads it whole. Changing the day before its sections came read Saturday's own files beside it: the routes twice,
+  // and, in a release made before the day fingerprints, lines that kept their one route colour (Nashville, Saturday 3-7 PM).
+  it('a day asked for while the whole agency is still coming waits for it, and reads nothing more', async () => {
+    let come = () => {};
+    const { geo, reads, asked } = await openWith(release(false), new Promise<void>(resolve => { come = resolve; }));
+    const whole = geo.fetchAgencyGeo(ttc);
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledTimes(1));
+    const saturday = geo.fetchAgencyGeoForDay(ttc, 'Saturday');
+    await new Promise(resolve => setTimeout(resolve, 5));
+    come();
+    expect(await saturday).toBe(await whole);
+    expect(routesOf(await saturday)).toEqual(routesOf(full()));
+    expect(asked).toEqual(['geo']);
+    expect(reads).toHaveBeenCalledTimes(1);
   });
 });

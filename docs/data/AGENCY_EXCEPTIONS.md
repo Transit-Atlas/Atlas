@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1280 config exceptions across 412 agencies (276 with reason, link and date); 198 in code.
+1316 config exceptions across 413 agencies (312 with reason, link and date); 203 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -18,7 +18,8 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Same-number routes told apart | `sameNameRoutes` | 11 | 47 | 2 | 2 | 2 |
 | Route split into lines | `routeSplits` | 1 | 1 | 0 | 0 | 0 |
 | Trip split | `tripSplits` | 1 | 1 | 0 | 0 | 0 |
-| Split trips joined | `joinSplitTripRoutes` | 2 | 4 | 4 | 4 | 4 |
+| Split trips joined | `joinSplitTripRoutes` | 2 | 6 | 6 | 6 | 6 |
+| Longer wait inside a joined trip | `joinSplitTripWaits` | 1 | 2 | 2 | 2 | 2 |
 | Routes left out | `excludeRouteShortNames` | 8 | 25 | 0 | 0 | 0 |
 | End date read without a route | `endDateWithoutRoutes` | 1 | 1 | 1 | 1 | 1 |
 | Routes read as on-demand | `onDemandRoutes` | 1 | 1 | 0 | 0 | 0 |
@@ -26,6 +27,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Feed preprocessing fix | `preprocess` | 18 | 19 | 4 | 4 | 4 |
 | Stop time corrected | `stopTimeFixes` | 3 | 8 | 0 | 0 | 0 |
 | Calendar row renamed | `calendarServiceRenames` | 1 | 1 | 1 | 1 | 1 |
+| Entries left out on Saturday | `saturdayEntriesLeftOut` | 1 | 1 | 1 | 1 | 1 |
 | Stop position corrected | `stopCoordinateFixes` | 1 | 1 | 0 | 0 | 0 |
 | Stop ids from stop codes | `stopIdsFromCodes` | 1 | 1 | 0 | 0 | 0 |
 | Time zone corrected | `timezoneOverride` | 6 | 6 | 1 | 1 | 1 |
@@ -36,7 +38,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Unnamed trips take the name of trips over the same stops | `headsignFromSameStops` | 1 | 1 | 1 | 1 | 1 |
 | Destination skips a closed layover stop | `lastOpenStopNames` | 3 | 3 | 3 | 3 | 3 |
 | Direction headsign set | `directionHeadsigns` | 1 | 1 | 0 | 0 | 0 |
-| Direction labels set | `directionLabels` | 5 | 37 | 35 | 35 | 35 |
+| Direction labels set | `directionLabels` | 6 | 68 | 66 | 66 | 66 |
 | Direction route pairs | `directionRoutePairs` | 1 | 1 | 0 | 0 | 0 |
 | Branch end set | `branchEnds` | 1 | 1 | 0 | 0 | 0 |
 | Branch reading corrected | `branchReadCorrections` | 4 | 5 | 5 | 5 | 0 |
@@ -81,6 +83,11 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | File | What | Reason | Link | Date |
 |---|---|---|---|---|---|
+| kingcountymetro | `mcp/nightPartOfRoute.ts` | says King County Metro 4 runs at night on part of the route | no bus from about 1:19 to 5:05 AM at a middle stop, and the map grades the whole route | CIV-7341 | 2026-12-25 |
+| cta | `mcp/nightPartOfRoute.ts` | says CTA 79 runs at night on part of the route | the night grade holds at 58 of 87 main stops one way, 58 of 85 the other, and the map grades the whole route | CIV-7341 | 2026-12-25 |
+| octranspo | `mcp/nightPartOfRoute.ts` | says OC Transpo 39 runs at night on part of the route | no night buses on the outer part of the line, and the map grades the whole route | CIV-7341 | 2026-12-25 |
+| lacmta | `mcp/nightPartOfRoute.ts` | says LA Metro 51 and 111 runs at night on part of the route | the 51 holds at 31 of 61 main stops, the 111 at 21 of 85, and the map grades the whole route | CIV-7341 | 2026-12-25 |
+| gcrta | `mcp/nightPartOfRoute.ts` | says Cleveland RTA 19-19A-19B runs at night on part of the route | the Southgate and Fargo ends have no night buses, and the map grades the whole route | CIV-7341 | 2026-12-25 |
 | tricounty-link | `mcp/rankCounts.ts` | sizes TriCounty Link by all its weekday routes when the MCP finds agencies of similar size | most of its routes are rural or commuter lines with a few trips morning and late afternoon; regular routes alone leave 2 of 14 | CIV-5241 | 2026-12-24 |
 | bustang | `mcp/rankCounts.ts` | sizes Bustang by all its weekday routes when the MCP finds agencies of similar size | it runs intercity coaches; regular routes alone leave 3 of 11 | CIV-5241 | 2026-12-24 |
 | duke | `mcp/rankCounts.ts` | sizes Duke by all its weekday routes when the MCP finds agencies of similar size | it runs campus and hospital shuttles; regular routes alone leave 2 of 10 | CIV-5241 | 2026-12-24 |
@@ -1297,9 +1304,18 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | niagara | 115 | The feed publishes route 115's runs toward the bus terminal as two trips split at Victoria Av + Queen St: Morrison-Dorchester Hub to Victoria/Queen (headsign "… | CIV-5114 | 2026-12-12 |
-| ttc | 63 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
-| ttc | 47 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
-| ttc | 900 | The feed publishes each 63 Ossington run as two trips split at Ossington Station both ways (1,070 halves, same block, same stop, 0-3 minutes apart), so the 63'… | CIV-4682 | 2026-12-09 |
+| ttc | 63 | The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halv… | CIV-4682 | 2026-12-09 |
+| ttc | 47 | The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halv… | CIV-4682 | 2026-12-09 |
+| ttc | 900 | The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halv… | CIV-4682 | 2026-12-09 |
+| ttc | 52 | The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halv… | CIV-4682 | 2026-12-09 |
+| ttc | 54 | The feed cuts one run of each of these routes into two trips at a stop partway along. Each 63 Ossington run is split at Ossington Station both ways (1,070 halv… | CIV-4682 | 2026-12-09 |
+
+## Longer wait inside a joined trip (`joinSplitTripWaits`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| ttc | stopId 14278 | Buses of these routes wait longer than the usual 5 minutes at this stop in the middle of a run the feed cuts in two there; 30 minutes at that stop only, with t… | CIV-7637 | 2026-12-26 |
+| ttc | stopId 13068 | Buses of these routes wait longer than the usual 5 minutes at this stop in the middle of a run the feed cuts in two there; 30 minutes at that stop only, with t… | CIV-7637 | 2026-12-26 |
 
 ## Routes left out (`excludeRouteShortNames`)
 
@@ -1400,6 +1416,12 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | Agency | Entry | Reason | Link | Date |
 |---|---|---|---|---|
 | tangipahoa-parish | from WD, to mtwtf | Every trip runs on service mtwtf, but the feed's only calendar row (Monday to Friday, Dec 1 2025 to Feb 1 2027) is listed as WD and serves no trips, so the fee… | CIV-6175 | 2026-12-20 |
+
+## Entries left out on Saturday (`saturdayEntriesLeftOut`)
+
+| Agency | Entry | Reason | Link | Date |
+|---|---|---|---|---|
+| duke | route TL-3 | C1's Tuesday to Saturday service also ran its daytime buses on Saturday, on top of Saturday's own, so Saturday read 292 trips where Duke lists 102. Those dayti… | CIV-5430 | 2026-12-25 |
 
 ## Stop position corrected (`stopCoordinateFixes`)
 
@@ -1521,6 +1543,37 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 | go | 47 | GO Lakeshore West (LW) runs west to West Harbour, Aldershot and Niagara Falls (direction 0) and east to Union (1), GO's own Westbound and Eastbound. The shape-… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1623 | 2026-12-14 |
 | go | LW | GO Lakeshore West (LW) runs west to West Harbour, Aldershot and Niagara Falls (direction 0) and east to Union (1), GO's own Westbound and Eastbound. The shape-… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1623 | 2026-12-14 |
 | guelph | 99 | Guelph 99's direction groups end further apart east-west than north-south, so the shape-made labels read Westbound and Eastbound; its own headsigns are Mainlin… | https://github.com/Transit-Atlas/Atlas-Internal/issues/1599 | 2026-12-12 |
+| miway | 2 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 5 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 6 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 8 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 10 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 11 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 13 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 15 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 17 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 28 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 29 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 31 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 36 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 38 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 42 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 43 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 44 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 45 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 46 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 48 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 51 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 53 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 61 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 66 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 68 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 73 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 74 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 90 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 103 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 108 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
+| miway | 109 | Mississauga's streets run at an angle, so the shape-made labels name the wrong pair of directions on these routes (the 10 read Westbound/Eastbound; its signs s… | https://linear.app/civic-minds/issue/CIV-7708 | 2026-12-27 |
 | rfta | BG | — | — | — |
 | rfta | HC | — | — | — |
 

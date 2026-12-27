@@ -52,8 +52,6 @@ concurrency:
 env:
   # shared/mcpTesters.ts MCP_PILOT_ORIGIN, the address every tester link is built on (a guard test keeps the two equal, CIV-4245).
   MCP_URL: https://mcp.transitatlas.fyi
-  # atlas-live-read's address, as shared/liveCloud.ts LIVE_CLOUD_ORIGIN has it (a guard test keeps the two equal, CIV-3658).
-  LIVE_READ_URL: https://atlas-live-read.rhanna-334.workers.dev
   # CIV-4335: the same MCP Worker on workers.dev (shared/rules/paths.ts MCP_WORKERS_DEV_ORIGIN, kept equal by originsGuard).
   # Cloudflare's Bot Fight Mode challenges some GitHub runner addresses on the custom domain (403), and on the Free plan no
   # rule can skip it, so the checks below fall back to this address, which the zone's bot protection doesn't cover.
@@ -264,27 +262,6 @@ jobs:
         if: ${{ always() && !inputs.check_only }}
         run: sleep 600
 
-      # After the run: the hosted MCP and atlas-live-read still answer with the site's commit (a hand deploy or a failed
-      # deploy would show here, CIV-3658). The site's own commit can't be read from here (its /api/version is behind
-      # Vercel's bot checkpoint), so the commit read straight after the hook call stands in for it.
-      - name: Check the hosted MCP, atlas-live-read and the site run the same commit
-        if: always() && steps.site.outputs.sha != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SITE_SHA: ${{ steps.site.outputs.sha }}
-        run: |
-          build_one() { curl -fsS "$1/health?check=1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).build??""))}catch{}})' || true; }
-          # The MCP falls back to its workers.dev address when Bot Fight Mode challenges the runner (CIV-4335).
-          build_of() { b=$(build_one "$1"); if [ -z "$b" ] && [ "$1" = "$MCP_URL" ]; then b=$(build_one "$MCP_WORKER_URL"); fi; printf '%s' "$b"; }
-          drift=0
-          for piece in "hosted MCP|$MCP_URL" "atlas-live-read|$LIVE_READ_URL"; do
-            name="${piece%%|*}"; built=$(build_of "${piece#*|}")
-            if [ "$built" != "$SITE_SHA" ]; then echo "::warning::The $name runs ${built:-an unknown build}, not the site's $SITE_SHA."; drift=1; fi
-          done
-          [ "$drift" = 0 ] || exit 0
-          dated=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SITE_SHA" --jq .commit.committer.date)
-          echo "The hosted MCP, atlas-live-read and the site all run $SITE_SHA (committed $dated)."
-
       # CIV-3671 (the one-week bar, CIV-3490): the Live recorder (atlas-live-recorder) deploys here when the files it bundles
       # (scripts/live/recorder-sources.mjs) changed since its stamped build, after a dry run, outside the hourly pack minutes
       # (it waits them out: this run starts at 10:05 UTC), then checks a snapshot lands and rolls back if none does. A redeploy
@@ -413,6 +390,34 @@ jobs:
     with:
       report_only: true
     secrets: inherit
+  # CIV-7579: once everything is out, one log line for each address, saying only what was read there. Replaces a line that said
+  # the site ran the new commit without asking it. It warns on another commit and fails nothing: each deploy fails by itself.
+  what-runs:
+    needs: [deploy, cloudflare-live, cloudflare-beta, worker-routes]
+    if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      # CIV-7700: this run's own commit, with no ref. The script is told the site's commit and only asks each address, and GitHub
+      # can't tell that a ref from another job is always main's, so it warns that outside code could fill the shared cache.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Without the list, the lines say that where an address leads isn't known.
+      - name: Fetch this run's list of where each address leads
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n worker-routes -D "$RUNNER_TEMP"
+      - name: Say which commit each address runs
+        env:
+          SITE_SHA: ${{ needs.deploy.outputs.sha }}
+          WORKER_ROUTES_FILE: ${{ runner.temp }}/worker-routes.json
+        run: npx tsx scripts/ops/deployed-commits.ts --sha "$SITE_SHA"
   mcp-files:
     needs: deploy
     # CIV-3199: not after a failed MCP answer gate, whose code would otherwise rebuild the live release's files.

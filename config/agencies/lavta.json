@@ -1,5 +1,8 @@
 {
   "slug": "lavta",
+  "searchAliases": [
+    "Wheels"
+  ],
   "officialName": "Livermore Amador Valley Transit Authority",
   "displayArea": "Tri-Valley",
   "center": [

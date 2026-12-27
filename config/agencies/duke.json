@@ -64,7 +64,21 @@
   "noFeedEnd": true,
   "lastTimetableKey": "ea275f1b4f6df131",
   "timetableChangedAt": "20261215",
+  "saturdayEntriesLeftOut": [
+    {
+      "route": "TL-3",
+      "service": "TL-31",
+      "besideService": "TL-32",
+      "startsFrom": "06:00:00",
+      "besideFrom": "07:00:00"
+    }
+  ],
   "exceptionNotes": {
+    "saturdayEntriesLeftOut": {
+      "reason": "C1's Tuesday to Saturday service also ran its daytime buses on Saturday, on top of Saturday's own, so Saturday read 292 trips where Duke lists 102. Those daytime entries are left out on Saturday; other days and the buses just after midnight stay.",
+      "issue": "CIV-5430",
+      "date": "2026-12-25"
+    },
     "noFeedEnd": {
       "reason": "Set by the weekly refresh: the feed gives no real end date (isPlaceholderFeedEnd, CIV-3115); the recorded end is a placeholder.",
       "issue": "CIV-3115",

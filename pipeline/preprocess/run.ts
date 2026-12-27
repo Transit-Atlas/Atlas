@@ -23,10 +23,11 @@ import { pairDirectionRoutes, type DirectionRoutePairs } from '../transforms/dir
 import { fixMountainLineFrequencyWindow } from '../transforms/mountain-line-frequency-fix.js';
 import { addSantaFePickUpWeekendFrequency } from '../transforms/santafe-pickup-schedule.js';
 import { splitTrips, type TripSplit } from '../transforms/trip-splits.js';
-import { joinSplitTrips } from '../transforms/join-split-trips.js';
+import { joinSplitTrips, type JoinSplitTripWait } from '../transforms/join-split-trips.js';
 import { fixSiskiyouRoute5PmTrip } from '../transforms/siskiyou-route5-pm-trip.js';
 import { fixStopTimes, type StopTimeFix } from '../transforms/stop-time-fixes.js';
 import { renameCalendarServices, type CalendarServiceRename } from '../transforms/calendar-service-renames.js';
+import { leaveOutSaturdayEntries, type SaturdayEntriesLeftOut } from '../transforms/saturday-entries-left-out.js';
 import { fixStopCoordinates, type StopCoordinateFix } from '../transforms/stop-coordinate-fixes.js';
 import { fillPartlyTimedStops, interpolateUntimedStops } from '../transforms/interpolate-untimed-stops.js';
 import { dropMnrExpressBusPairs } from '../transforms/mnr-bus-pairs.js';
@@ -85,6 +86,8 @@ export interface GtfsTransformOptions {
   stopTimeFixes?: StopTimeFix[];
   /** CIV-6175: the agency's hand-checked calendar row renames (transforms/calendar-service-renames.ts). */
   calendarServiceRenames?: CalendarServiceRename[];
+  /** CIV-5430: the agency's hand-checked entries that don't belong on Saturday (transforms/saturday-entries-left-out.ts). */
+  saturdayEntriesLeftOut?: SaturdayEntriesLeftOut[];
   /** CIV-3660: the agency's hand-checked stop position fixes (transforms/stop-coordinate-fixes.ts). */
   stopCoordinateFixes?: StopCoordinateFix[];
   /** CIV-3124: the agency's hand-checked trip headsign renames (transforms/headsign-renames.ts). */
@@ -95,6 +98,8 @@ export interface GtfsTransformOptions {
   tripSplits?: TripSplit[];
   /** CIV-4682: routes (route_id) whose runs the feed publishes as two trips at a timing point; joined back into one (transforms/join-split-trips.ts). */
   joinSplitTripRoutes?: string[];
+  /** CIV-7637: stops where a joined route's bus waits longer mid-trip than the usual limit, with that stop's own limit. */
+  joinSplitTripWaits?: JoinSplitTripWait[];
   /** CIV-3788: route_id suffix pairs that are one route's two directions (STL; transforms/direction-route-pairs.ts). */
   directionRoutePairs?: DirectionRoutePairs;
   /** Headsigns to drop beyond the every-agency "not in service" / "out of service" rule (CIV-4946); whole text, any case. */
@@ -161,6 +166,13 @@ export function normalizeGtfs(
     onStatus?.(`Calendar renames: ${result.renamed} of ${options.calendarServiceRenames.length} applied (CIV-6175)`);
     if (result.stale.length) onStatus?.(`Calendar renames: ${result.stale.length} no longer match the feed, left as published: ${result.stale.map(r => `${r.from} -> ${r.to}`).join(', ')}`);
   }
+  if (options?.saturdayEntriesLeftOut?.length) {
+    // CIV-5430: with the renames, before anything reads which days a trip runs.
+    const result = leaveOutSaturdayEntries(gtfs, options.saturdayEntriesLeftOut);
+    gtfs = result.gtfs;
+    onStatus?.(`Saturday entries left out: ${result.trips.length} trips (CIV-5430)`);
+    if (result.stale.length) onStatus?.(`Saturday entries left out: ${result.stale.length} no longer match the feed, left as published: ${result.stale.map(e => `${e.route} ${e.service}`).join(', ')}`);
+  }
   if (options?.tripSplits?.length) {
     // CIV-3549: first of all, so every later step (and every map keyed by trip_id) sees one trip per trip_id.
     const result = splitTrips(gtfs, options.tripSplits);
@@ -169,11 +181,13 @@ export function normalizeGtfs(
     if (result.stale.length) onStatus?.(`Trip splits: ${result.stale.length} no longer match the feed, left as published: ${result.stale.map(t => t.tripId).join(', ')}`);
   }
   if (options?.joinSplitTripRoutes?.length) {
-    const result = joinSplitTrips(gtfs, new Set(options.joinSplitTripRoutes));
+    const result = joinSplitTrips(gtfs, new Set(options.joinSplitTripRoutes), options.joinSplitTripWaits);
     gtfs = result.gtfs;
     onStatus?.(`Split trips joined: ${result.joined} second halves folded into the trip before them (${Object.entries(result.byRoute).map(([r, n]) => `${r}: ${n}`).join(', ') || 'none'}) (CIV-4682)`);
     const stale = options.joinSplitTripRoutes.filter(r => !result.byRoute[r]);
     if (stale.length) onStatus?.(`Split trips joined: no split trips on ${stale.join(', ')}; the entry can go (CIV-4682)`);
+    const left = Object.entries(result.leftAtStop);
+    if (left.length) onStatus?.(`WARNING: split trips left apart at a stop with its own wait limit (${left.map(([r, n]) => `${r}: ${n}`).join(', ')}); check joinSplitTripWaits against the new schedule (CIV-7637)`);
   }
   if (options?.stopIdsFromCodes) {
     // CIV-3976: before every step keyed by stop_id, so the agency's per-stop settings and all output use the code.

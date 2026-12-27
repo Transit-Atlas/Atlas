@@ -56,7 +56,7 @@ describe('hourly packs of recorded snapshots (#1815)', () => {
     expect(fromSingles.results.length).toBe(Object.keys(singles).length);
     expect(counts).toEqual({ v2: 0, pack: 24 });
     // CIV-6370: the day's R2 reads, counted: 24 packs instead of every slot.
-    expect(packGets).toEqual({ packs: 24, noPack: 0, packErrors: 0, singles: 0, v1: 0, lists: 0 });
+    expect(packGets).toEqual({ packs: 24, noPack: 0, packErrors: 0, singles: 0, v1: 0, lists: 1 });
     expect(singleGets).toMatchObject({ packs: 0, singles: v2DayKeys(ON, DAY).length });
   });
   it('reads an hour with no pack, or a broken one, from its single snapshots', async () => {
@@ -69,7 +69,7 @@ describe('hourly packs of recorded snapshots (#1815)', () => {
     expect(got).toEqual(want);
     expect(counts.v2).toBe(13 * hourSlotKeys(ON, DAY_START, PACE).length);
     // CIV-6370: 24 pack reads: 11 good, 12 hours without one and 1 broken (counted as an error), each read as single snapshots.
-    expect(gets).toEqual({ packs: 24, noPack: 12, packErrors: 1, singles: counts.v2, v1: 0, lists: 0 });
+    expect(gets).toEqual({ packs: 24, noPack: 12, packErrors: 1, singles: counts.v2, v1: 0, lists: 1 });
   });
   it('an hour with no pack reads only the slots the day folder lists, and the day is the same (CIV-6370)', async () => {
     const packs: Record<string, Uint8Array> = {};
@@ -84,7 +84,7 @@ describe('hourly packs of recorded snapshots (#1815)', () => {
     // The 12 hours without a pack read their recorded slots only: the missing every-7th slots are never asked for.
     const recorded = dayHours(DAY).slice(12).flatMap(h => hourSlotKeys(ON, h, PACE)).filter(k => singles[k]).length;
     expect(counts.v2).toBe(recorded);
-    expect(gets).toEqual({ packs: 24, noPack: 12, packErrors: 0, singles: recorded, v1: 0, lists: 1 });
+    expect(gets).toEqual({ packs: 24, noPack: 12, packErrors: 0, singles: recorded, v1: 0, lists: 2 });
   });
   it('a day folder that cannot be listed reads every slot as before', async () => {
     const counts = { v2: 0, pack: 0 };

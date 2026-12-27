@@ -9,6 +9,7 @@
  */
 import { basename, join } from 'node:path';
 import { existsSync } from 'node:fs';
+import { CALENDAR_DAY_FIELDS_SUNDAY_FIRST } from '../../shared/rules/days.js';
 
 export interface FeedCoverage {
   /** Short id used to prefix this feed's ids when several feeds are loaded: its feed_version, else its folder name. */
@@ -47,6 +48,19 @@ export function feedForDate(feeds: readonly FeedCoverage[], date: string): FeedC
     if (!best || f.start > best.start || (f.start === best.start && f.end > best.end)) best = f;
   }
   return best;
+}
+
+/** The services that run on a date (YYYY-MM-DD or YYYYMMDD): calendar.txt's rows, then calendar_dates.txt's exceptions. */
+export function servicesOn(calendar: readonly Record<string, string>[], calendarDates: readonly Record<string, string>[], date: string): Set<string> {
+  const d = ymd(date);
+  const field = CALENDAR_DAY_FIELDS_SUNDAY_FIRST[new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}T12:00:00Z`).getUTCDay()];
+  const on = new Set(calendar.filter(c => c.start_date <= d && d <= c.end_date && c[field] === '1').map(c => c.service_id));
+  for (const c of calendarDates) {
+    if (c.date !== d) continue;
+    if (c.exception_type === '1') on.add(c.service_id);
+    if (c.exception_type === '2') on.delete(c.service_id);
+  }
+  return on;
 }
 
 /** The dates no feed covers. */
