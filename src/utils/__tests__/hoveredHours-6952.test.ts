@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import type { TimePeriod } from '../../../shared/cardTypes';
+import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
+import { shownRouteCard, withHoveredParts } from '../../../shared/routeCardHoverRows';
+import { buildCurrentRoute } from '../../../shared/routeCardRoute';
+import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
+import data from '../../../shared/__tests__/fixtures/hovered-hours-6952.json';
+
+/** What a destination's row says at an hour, from each part of the day's card, from the published route file (December 26, 2026). */
+function saidAt(key: keyof typeof data, label: string, hour: number): Record<string, string> {
+  const [slug, routeId, day] = key.split('|');
+  const said: Record<string, string> = {};
+  for (const period of ['amPeak', 'midday', 'pmPeak', 'evening', 'late'] as TimePeriod[]) {
+    const layer = structuredClone(data[key]) as never as GeoJSON.FeatureCollection;
+    normalizeRouteFilterFeatures(layer.features as never);
+    const route = buildCurrentRoute(`${slug}::${routeId}`, { [slug]: layer } as never, day as never, period);
+    if (!route) continue;
+    const input = {
+      ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: layer.features, period,
+      maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
+    } as never;
+    const row = withHoveredParts(route as never, input, shownRouteCard(route as never, input)).groups.flatMap(g => g.rows).find(r => r.label === label);
+    if (!row) continue;
+    const { value, limitedLabel } = row.display(hour);
+    const words = limitedLabel ?? value.headwayLabel ?? value.edgeText ?? (value.headway == null ? 'blank' : `every ${value.headway}`);
+    said[period] = words.replace(/[\u00a0\u202f]/g, ' ').replace(/\u2060/g, '');
+  }
+  return said;
+}
+
+// CIV-6952: a line with no figure for an hour reads it from the card for that hour's own part of the day (Strategy, 2026-12-27).
+describe('an hour a row has no figure for says the same on every card (CIV-6952)', () => {
+  it('Mountain Metro 37 to Airport, Sunday 8 PM: no bus runs then', () => {
+    const said = saidAt('mountainmetro|3613|Sunday', 'to Airport', 20);
+    expect(Object.keys(said)).toEqual(['amPeak', 'midday', 'pmPeak']);
+    expect(new Set(Object.values(said))).toEqual(new Set(['No trips from 7–11 PM']));
+  });
+
+  it('Brantford 20 to Blackburn Dr, weekday 12 AM: never blank', () => {
+    const said = saidAt('brantford|3076|Weekday', 'to Blackburn Dr via Downtown', 24);
+    expect(Object.keys(said)).toHaveLength(5);
+    expect(new Set(Object.values(said)).size).toBe(1);
+    expect(Object.values(said)).not.toContain('blank');
+  });
+
+  it('MBTA 455 to Salem Depot, weekday 12 AM: the late card’s wait, not the open part’s', () => {
+    const said = saidAt('mbta|455|Weekday', 'to Salem Depot via Central Square', 24);
+    expect(Object.keys(said)).toHaveLength(5);
+    expect(new Set(Object.values(said))).toEqual(new Set(['every 40 min until 12:56 AM']));
+  });
+});

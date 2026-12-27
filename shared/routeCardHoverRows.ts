@@ -310,13 +310,21 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
     // The same from the other side: in a part of the day whose card counts this row's buses as they set off, the hour says that count (Santa Cruz 2 to
     // Watsonville, Sunday 8 AM: "3 trips from 8-9 AM", not "every 20").
     const setOffParts = followsParts ? [] : CHART_PERIODS.filter(part => part !== period && setsOffIn(row, part));
-    if (!followsParts && !setOffParts.length && !held.length && CHART_PERIODS.every(own)) return row;
     const atRest = row.display(null);
-    const reads = (hour: number) => !setOffParts.includes(periodKeyForHour(hour) as PeriodKey) && own(periodKeyForHour(hour) as PeriodKey) && hourFigure(row.feature, hour) != null && !held.includes(hour);
+    // CIV-6952: an hour the row has no figure for keeps the chosen part's words or shows nothing, so the card for that hour's own part says it (Mountain
+    // Metro 37 to Airport, Sunday 8 PM: "every 40" from the 3-7 PM card, and no bus runs then).
+    const noFigure = SPARKLINE_HOURS.filter(hour => {
+      if (hourFigure(row.feature, hour) != null) return false;
+      // An hour that counts its own trips ("1 trip") has its answer; "Irregular" is none.
+      const shown = row.display(hour);
+      return !shown.value.isLimited || shown.limitedLabel === atRest.limitedLabel || shown.limitedLabel === card.noRegularLabel;
+    });
+    if (!followsParts && !setOffParts.length && !held.length && !noFigure.length && CHART_PERIODS.every(own)) return row;
+    const reads = (hour: number) => !setOffParts.includes(periodKeyForHour(hour) as PeriodKey) && own(periodKeyForHour(hour) as PeriodKey) && !noFigure.includes(hour) && !held.includes(hour);
     const onCard = rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature));
     const samePlace = onCard.length ? onCard : [row]; // a line that stands for its row
     const parts = CHART_PERIODS.filter(part => SPARKLINE_HOURS.some(hour => isHourInPeriod(hour, part) && (followsParts || !reads(hour))));
-    const sames = new Map<PeriodKey, CardRow>(!followsParts ? [] : parts.filter(part => part !== period).flatMap(part => {
+    const sames = new Map<PeriodKey, CardRow>(parts.filter(part => part !== period && (followsParts || noFigure.some(hour => isHourInPeriod(hour, part)))).flatMap(part => {
       const same = sameRow(cardIn(part), row, samePlace.length === 1);
       return same ? [[part, same] as const] : [];
     }));
@@ -337,6 +345,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       display: hour => {
         if (hour == null) return atRest;
         // An hour before 6 AM is in no card's part of the day: the first card that gives it a figure says it (MiWay 109 eastbound, weekday 5 AM).
+        if (!followsParts && reads(hour)) return row.display(hour);
         const part = periodKeyForHour(hour) as PeriodKey, there = sames.get(part) ?? (row.setOff && part === period ? undefined : [...sames.values()].find(same => readsHour(same, hour)));
         if (there ? readsHour(there, hour) : reads(hour)) return (there ?? row).display(hour);
         return readings.get(part) ?? atRest;
