@@ -267,7 +267,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
     const hoursOf = (starts: number[], win: { start: number; end: number }) => runHours(inWin(starts, win), starts, win.start, win.end);
     const byWindow = windows.map(win => ({
       window: win.name,
-      combined: withRunHours(trips.combinedReading(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))), hoursOf(all, win)),
+      combined: withRunHours(trips.combinedWithLongest(inWin(all, win), win.start, win.end, new Map([...c.byRoute].map(([route, runs]) => [route, inWin(runs.map(x => x.start), win)]))), hoursOf(all, win)),
       eachRoute: Object.fromEntries([...c.byRoute.entries()].map(([route, runs]) => [route, withRunHours(withStretchRange(reading(runs, win), ranges.get(win.name)?.get(route)), hoursOf(runs.map(x => x.start), win))]).filter(([, r]) => (r as { departures: number }).departures > 0)),
       ...(cardDiffers.get(win.name)?.length ? { routeCardDiffers: cardDiffers.get(win.name) } : {}),
     })).filter(x => x.combined.departures > 0);
@@ -283,7 +283,7 @@ export const tripHandlers: Record<string, (args: Args) => unknown | Promise<unkn
       const starts = runs.flatMap(([, s]) => s), allStarts = runs.flatMap(([, , s]) => s);
       return starts.length ? { newDay: {
         day, window: timeRange(start, end),
-        combined: withRunHours(trips.combinedReading(starts, start, end, new Map(runs.map(([route, s]) => [route, s]))), runHours(starts, allStarts, start, end)),
+        combined: withRunHours(trips.combinedWithLongest(starts, start, end, new Map(runs.map(([route, s]) => [route, s]))), runHours(starts, allStarts, start, end)),
         eachRoute: Object.fromEntries(runs.filter(([, s]) => s.length).map(([route, s, dayStarts]) => [route, withRunHours(trips.combinedReading(s, start, end), runHours(s, dayStarts, start, end))])),
         note: MCP_ANSWER_NOTES.newDay(day, 'newDay'),
       } } : {};

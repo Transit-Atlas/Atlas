@@ -55,6 +55,9 @@ function partwayMiss(shown: string, every: number): string | null {
 /** CIV-7471: a direction's card name inside a sentence: ", eastbound", ", to Union"; nothing where it has none. */
 const wayInLine = (way: string | null): string => (way ? `, ${/^\w+bound$/.test(way) ? way.toLowerCase() : way}` : '');
 
+/** CIV-7296: what the longest wait beside a combined figure counts (CIV-4372: never before the first trip or after the last). */
+const LONGEST_WAIT = 'The longest wait is between two trips in those hours, not before the first or after the last.';
+
 export const MCP_ANSWER_NOTES = {
   // CIV-5508 (#1710): the one place a cut list says what it left out, "N of M shown; <how to get the rest>", as route_speed's
   // `more` line does. Every capped or filtered list builds its note here; mcp/cutNotes-5508.test.ts keeps the wording in one place.
@@ -79,7 +82,12 @@ export const MCP_ANSWER_NOTES = {
   // #1686 (CIV-5404): the merged trips read more unevenly than one route alone; the combined figure is that route's own.
   /** CIV-6859: a combined wait's usual figure beside its real longest one. */
   usualAndLongest: (usual: number, longest: number) => `usually ${headwayEvery(usual)}, with waits up to ${headwayAmount(longest)}`,
-  combinedHeldToRoute: (route: string) => `The longest wait here is held to route ${route}'s own: read together, the routes' trips gave a longer wait than ${route} alone, and adding trips can't make anyone wait longer.`,
+  /** CIV-7296: the usual wait beside a gap named as what may be the night break. */
+  usualWait: (usual: number) => `usually ${headwayEvery(usual)}`,
+  /** CIV-7296 (Strategy, 2026-12-25): the waits beside that gap where no one wait is usual; the gap is named with them, so they say they leave it out. */
+  waitsBesideNight: (trips: number, shortest: number, longest: number) => `${trips} trips, with waits from ${shortest} to ${headwayAmount(longest)} apart from that gap`,
+  /** CIV-7296 (Strategy, 2026-12-24): only the usual wait is held; the longest is real, and can fall outside that route's hours. Never "the route's own": Brockton 1 and 12, Sunday 7-11 PM, read 41 beside route 12's own 45. */
+  combinedHeldToRoute: (route: string) => `The usual wait is held to route ${route}, because the routes read together came out slower than ${route} alone. The longest wait is the real one between two trips here: give both, and never say adding routes can't lengthen a wait.`,
   // #1656 (CIV-5383): "Express" listed only agencies named for it, so "which agencies run Express routes" was under-answered.
   alsoInRouteNames: (query: unknown, count: number, shown: number) => `${count === 1 ? 'One other agency has' : `These ${count} other agencies have`} "${query}" in route names${count > shown ? ` (the first ${shown} shown)` : ''}; give them when the question is about routes or services, not agency names.`,
   // Atlas-Internal#1806: "RFTA BRT" is the agency RFTA and its route BRT.
@@ -621,7 +629,10 @@ export const MCP_ANSWER_NOTES = {
   combinedNoTripsInWindow: (window: string, routes: readonly string[], nearest: { word: 'next' | 'last'; at: string }) => `No trips leave between these stops in ${window}; ${joinList([...routes])} ${routes.length === 1 ? 'goes' : 'go'} there at other times, and the ${nearest.word} one leaves at ${nearest.at}.`,
   serviceAmountsNoTrips: (route: string, day: string) => `Route ${route} is on the map on ${day} but has no trips in Atlas's timetable, so Atlas has no amounts for it.`,
   // CIV-7335 (#2307): CTA's X9 read "every 12 min" for 6 PM to midnight, with its last bus at 8:14 PM.
-  combinedDepartures: 'Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is. Where one route stops earlier than another, say so.',
+  combinedDepartures: `Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is. Where one route stops earlier than another, say so. ${LONGEST_WAIT}`,
+  longestWait: LONGEST_WAIT,
+  /** CIV-7296 (Strategy, 2026-12-25): in place of a longest wait that may be the hours with no service at night. */
+  nightBreak: (from: string, to: string) => `No trips between ${from} and ${to}. That may be the night break, so Atlas gives no longest wait: say there are no trips between those times, and don't call it the usual wait.`,
 
   // list_agencies and find_route (#1192): an on-demand-only service, with zones but no fixed routes
   // Atlas-Internal#1836 (round b3 OD2, OD4): asked who can ride or whether a child may ride alone, answers looked for a rule

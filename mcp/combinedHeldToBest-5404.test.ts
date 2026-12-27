@@ -18,7 +18,7 @@ describe('combined frequency is never worse than one of its routes (#1686)', () 
     expect(combinedReading(r29, 360, 540).every).toBe('every 15 min');
     expect(r.every).toBe('every 9–15 min');
     expect(r).toMatchObject({ heldToRoute: '29', departures: 20 });
-    expect(r.note).toMatch(/held to route 29's own/);
+    expect(r.note).toMatch(/usual wait is held to route 29/);
   });
   it('a combined reading already as good as its best route is unchanged', () => {
     const even = [360, 368, 375, 383, 390, 398, 405, 413, 420, 428, 435, 443, 450, 458, 465, 473, 480, 488, 495, 503, 510, 518, 525, 533];
