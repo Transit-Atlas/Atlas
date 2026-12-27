@@ -230,4 +230,9 @@ describe("route_frequency's own first bus", () => {
     expect(said.directionSpans[1]).toMatchObject({ first: serviceClock(347), firstStartsEarlier: MCP_ANSWER_NOTES.firstStartsEarlier(serviceClock(347), 'Stop D', serviceClock(337)) });
     expect(said.service.first).toBe(serviceClock(337));
   });
+  it('nor later than an earlier trip named beside it (MBTA Red Line: 5:10 AM from Braintree, not 5:15)', async () => {
+    const said = await ask(['X', 330, 'XYDBA']);
+    expect(said.directionSpans[1].earlierElsewhere).toBe(MCP_ANSWER_NOTES.earlierElsewhere('Stop X', serviceClock(330)));
+    expect(said.service.first).toBe(serviceClock(330));
+  });
 });
