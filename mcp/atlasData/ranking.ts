@@ -123,6 +123,8 @@ export function lineRunsRoute(line: string, route: string): boolean {
 const nameTokens = (text: string) => withoutAccents(text).toLowerCase().replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean).map(w => (w === 'saint' ? 'st' : w === 'sainte' ? 'ste' : w));
 const withoutVehicle = (name: string) => name.replace(/\s+(bus|streetcar|tram|train|ferry|route|subway|subway line)$/i, '').trim();
 const LINE_WORD = /\s+line$/i;
+/** "Line Dufferin" is asked as "Dufferin line"; "Line 1" stays, for lineNumberAsked. */
+const lineLast = (route: string) => route.trim().replace(/^(?:the\s+)?(?:line|ligne)\s+(\D+)$/i, (_, name: string) => (LINE_WORD.test(name) ? name : `${name} line`));
 
 /**
  * CIV-7392: the names to look for when a route is asked by name, the fullest first: "the KC Streetcar" is KC Streetcar before it is KC, and "the
@@ -143,7 +145,9 @@ export function holdsName(line: string, name: string): boolean {
   const have = nameTokens(rawOf(line)), want = nameTokens(name);
   // A single letter is never run into the word beside it: "A Line" isn't La Linea, and "K line" isn't Kline.
   const letters = want.some(w => w.length === 1), row = (x: string[]) => have.some((_, i) => x.every((w, k) => have[i + k] === w));
-  const inside = (x: string[]) => x.length > 0 && (row(x) || (!letters && have.some((_, i) => { const joined = x.join(''); let run = ''; for (let k = i; k < have.length && run.length < joined.length; k++) run += have[k]; return run === joined; })));
+  // "Health Line" is HealthLine and "Brown Line" a route called only Brownline, but "Sky Line" isn't Skyline Drive.
+  const intoLine = want.length > 1 && want[want.length - 1] === 'line' && !/[a-z]Line\b/.test(rawOf(line)) && bareName(rawOf(line)) !== want.join('');
+  const inside = (x: string[]) => x.length > 0 && (row(x) || (!letters && have.some((_, i) => { const joined = x.join(''); let run = '', k = i; for (; k < have.length && run.length < joined.length; k++) run += have[k]; return run === joined && !(intoLine && k === i + 1); })));
   return inside(want) || (LINE_WORD.test(name) && inside(['line', ...want.slice(0, -1)]));
 }
 
@@ -167,8 +171,8 @@ function isNumberAndName(line: string, asked: string): boolean {
   const want = numberedTokens(asked).filter(w => !VEHICLE_WORDS.has(w)), have = numberedTokens(rawOf(line));
   return want.includes(have[0]) && /\d/.test(have[0]) ? want.every(w => have.includes(w)) : holdsName(line, want.join(' '));
 }
-/** Whether a name with a number in it says more than the number ("99 B-Line", "Line 4 Sheppard"; not "Route 66"). */
-const saysMoreThanNumber = (route: string) => nameTokens(route).some(w => !/\d/.test(w) && w.length > 0 && !VEHICLE_WORDS.has(w));
+/** Whether a name with a number in it says more than the number ("99 B-Line", "Line 4 Sheppard", "111th"; not "Route 66"). */
+const saysMoreThanNumber = (route: string) => nameTokens(route).some(w => !/^\d+$/.test(w) && !VEHICLE_WORDS.has(w));
 
 type RunningRoute = { agency: string; region: string | null; route?: string; routes?: string[]; routesMore?: string };
 /**
@@ -178,6 +182,7 @@ type RunningRoute = { agency: string; region: string | null; route?: string; rou
  * name come first, so ten big networks' King George or King Street never hide a small one's King. `name` is what the matches hold, null for a number; `asked`, the names to look for among routes on a break; `near`, some are called only the name without the word line (MARTA's Red for "Red line").
  */
 export async function agenciesRunningRoute(route: string): Promise<{ running: RunningRoute[]; name: string | null; asked: string[]; near?: boolean; numbered?: { n: string; others: number } }> {
+  route = lineLast(route);
   const names = routeNamesAsked(route), n = lineNumberAsked(route);
   if (n) {
     const lines = await runningRoute(route, null, l => isLineNumber(l, n), l => isLineNumber(l, n) === 'first'), { running: plain } = await runningRoute(n, null);
@@ -189,18 +194,26 @@ export async function agenciesRunningRoute(route: string): Promise<{ running: Ru
     // "The L" and "the 29 bus" are the L and the 29.
     const bare = withoutVehicle(route.trim().replace(/^the\s+/i, '')), asked = await runningRoute(route, null), { running } = asked.running.length || bare === route.trim() ? asked : await runningRoute(bare, null);
     if (running.length || !/\d/.test(route) || !saysMoreThanNumber(route)) return { running, name: null, asked: [] };
-    return { running: (await runningRoute(route, null, l => isNumberAndName(l, route))).running, name: withoutVehicle(route.trim().replace(/^the\s+/i, '')), asked: [route] };
+    const full = withoutVehicle(route.trim().replace(/^the\s+/i, '')), noLine = full.replace(/^(?:line|ligne)\s+/i, '');
+    for (const name of new Set([full, noLine])) {
+      const { running } = await runningRoute(route, null, l => isNumberAndName(l, name));
+      if (running.length) return { running, name, asked: [route] };
+    }
+    return { running: [], name: full, asked: [route] };
   }
-  // "The A train" is a route A as well as one called A-train: a letter with a vehicle word is asked both ways.
-  const letter = withoutVehicle(names[0]);
+  // "The A train" and "the A line" are a route A as well as one called A-train or A Line: a letter is asked both ways.
+  const letter = withoutVehicle(names[0]).replace(LINE_WORD, '');
   if (letter.length < 3 && letter !== names[0]) {
-    const { running } = await runningRoute(route, null, l => holdsName(l, names[0]) || lineRunsRoute(l, letter), l => holdsName(l, names[0]));
+    const called = (l: string) => names.some(name => holdsName(l, name)), { running } = await runningRoute(route, null, l => called(l) || lineRunsRoute(l, letter), called);
     return { running, name: names[0], asked: [names[0]], near: running.length > 0 };
   }
   for (const [i, name] of names.entries()) {
     const { running, near, whole } = await runningRoute(route, name);
     // No route is called "Yonge line", only Yonge: then every route that holds Yonge is meant, not just the ones that are that and nothing more.
-    if (running.length && (whole || i === names.length - 1)) return { running, name, asked: [name], near };
+    if (!running.length || (!whole && i < names.length - 1)) continue;
+    // Called that at one agency, it's that one. At several the question is which, so the agencies whose route only holds the name without its last word come after.
+    const others = running.length > 1 && i < names.length - 1 ? (await runningRoute(route, names[names.length - 1])).running.filter(x => !running.some(r => r.agency === x.agency)) : [];
+    return { running: [...running, ...others], name, asked: [name], near: near || others.length > 0 };
   }
   return { running: [], name: names[names.length - 1], asked: names };
 }

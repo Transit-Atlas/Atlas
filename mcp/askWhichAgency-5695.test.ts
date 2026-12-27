@@ -126,7 +126,8 @@ describe('find_route lists the agencies that run a route asked with no agency (C
     expect((await names('the Yonge line')).sort()).toEqual(['1 Yonge-University Line', '8A RVH/Yonge', '97 Yonge']);
     expect(await names('the Red line')).toEqual(['Red Line', 'RED']);
     expect((await ask('the Red line')).result).toContain('2 agencies in Atlas run a weekday route that goes by "Red line"');
-    expect(await names('A Line')).toEqual(['Metro A Line', 'Green Line A']);
+    // CIV-7460: a route A comes after the ones called A Line.
+    expect(await names('A Line')).toEqual(['Metro A Line', 'Green Line A', 'A Telephone Line']);
     expect(await names('the Ferry')).toEqual(['Bay Ferry']);
     for (const asked of ['Saint Clair', 'St Clair']) expect(await names(asked)).toHaveLength(2);
     expect((await ask('OLeary')).notRunningNow).toHaveLength(2);

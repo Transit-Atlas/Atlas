@@ -22,6 +22,10 @@ const numbered: Record<string, string> = {
   hsr: '10 \u2014 B-Line Express\t10 B-LINE EXPRESS',
   'route-1': 'Route 1\tRoute 1',
   dcta: 'A-train\tA-train',
+  cta: '111 \u2014 111th/King Drive\t111 111th/King Drive',
+  honolulu: 'SKYLINE\tSKYLINE',
+  denver: '323 \u2014 Skyline Crosstown\t323 Skyline Crosstown',
+  gcrta: 'HL \u2014 HealthLine\tHL HealthLine',
   nyc: 'A \u2014 8 Avenue Express\tA 8 Avenue Express\trail',
   trinity: '5 \u2014 La Linea Rosa\t5 La Linea Rosa',
   lametro: 'Metro K Line\tMetro K Line\trail',
@@ -86,7 +90,16 @@ describe('a route asked by a name with a number in it (CIV-7460)', () => {
     expect(a.running.map(x => x.agency)).toEqual(['dcta', 'nyc']);
     expect(a.note).toBe(MCP_ANSWER_NOTES.routeNumberAsk);
     expect(await agencies('K line')).toEqual(['lametro']);
-    expect(await agencies('A Line')).toEqual([]);
+    expect(await agencies('A Line')).toEqual(['nyc']);
+    for (const asked of ['the K line', 'Line K', 'K train']) expect(await agencies(asked)).toContain('lametro');
+  });
+  it('finds a name with "line" before it, with a number and "line" before it, and an ordinal', async () => {
+    for (const asked of ['Line Prince Edward', 'the line Prince Edward', 'Line 66 Prince Edward']) expect(await agencies(asked)).toEqual(['ttc']);
+    expect(await agencies('111th')).toEqual(['cta']);
+  });
+  it('joins "line" to the word before it only where the route is called that', async () => {
+    expect(await agencies('Sky Line')).toEqual(['honolulu']);
+    expect(await agencies('Health Line')).toEqual(['gcrta']);
   });
   it('answers "Route N" and a number alone as before', async () => {
     expect(await agencies('Route 1')).toEqual(['route-1']);
