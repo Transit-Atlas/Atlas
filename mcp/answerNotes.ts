@@ -145,6 +145,8 @@ export const MCP_ANSWER_NOTES = {
   /** CIV-7460: beside the lines called Line N, how many other agencies have a route N, never listed. */
   routeNumberOthers: (n: string, count: number) => ` ${count} other ${count === 1 ? 'agency has' : 'agencies have'} a route numbered ${n}, not listed here.`,
   routeNumberAsk: 'Ask the person which agency or city they meant, naming the ones listed (and how many more there are); give no figure for any of them until they say. In the same reply, say what Atlas can\'t do whichever agency they mean: a late cutoff goes to ' + CUTOFF_LIMITS.lateAfterMin.max + ' minutes at most and in steps of ' + CUTOFF_LIMITS.lateAfterMin.step + ', so a longer or finer one can\'t be used (offer the nearest it takes, never round silently); and Atlas can\'t tell which vehicle is the person\'s own. Say only the one the question touches. If the conversation already named a city or agency, call find_route again with it.',
+  routeNameIsAgency: (route: string, n: number) => `No weekday route in Atlas is named "${route}", but ${n === 1 ? 'an agency is: call again with it as the agency.' : 'these agencies are: ask which is meant.'}`,
+  agencyReadAsPlace: (asked: string, agency: string, place: string) => `Atlas has no agency named "${asked}". This answer is for ${agency}, which serves ${place}: say so.`,
   // CIV-6292: routes out for a break, listed beside the running ones.
   notRunningNow: 'A route with a status isn\'t running now: say so, with the day it\'s back. Atlas has no figures for it until then.',
   // #1889: one agency runs it, so there is nothing to ask.
@@ -172,6 +174,10 @@ export const MCP_ANSWER_NOTES = {
   branchSharedOneStop: "Where a branchShared entry has oneStopOnly, the branches meet only at the readAt stop and share no stretch: combined is the card's figure read at that one stop, where it can count buses that end there, and combinedAtStop is how often the route's buses leave it, all branches together (absent where none leaves). Asked how often someone can catch a bus there, answer with combinedAtStop, never combined, which can be more frequent than the buses that leave. Say it is one stop and never call it a shared stretch, even where the card's line does.",
   // CIV-5481 (#1698): a name shared by several routes gets no figures until one is picked.
   routeNameTie: (asked: unknown) => `"${asked}" is the name of each route in matches. Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or its askWith where it has one. askWith is only for calling again: never read it out as the route's name.`,
+  /** CIV-5279: a name several routes' names begin with, and none is exactly ("Green Line" at the MBTA). */
+  routeNameBegins: (asked: unknown) => `The name of each route in matches begins with "${asked}". Atlas gives no figure until one is picked: ask which is meant (name each with its mode, where it goes and its hours that day), or call again with its route number, or with the name to ask with where one is given. That name is only for calling again: never read it out as the route's name.`,
+  /** CIV-5279: a line's everyday name that isn't in the agency's schedule (shared/routeNicknames.ts). */
+  routeNickname: (asked: string, agency: string, route: string) => `"${asked}" is route ${route} at ${agency}; its schedule doesn't use that name.`,
   /** CIV-7103: a shared name where only one of its routes runs on the day asked. */
   sharedNameNotToday: (others: readonly string[], day: string) => `${joinList(others)} ${others.length === 1 ? 'has' : 'have'} the same name, but Atlas has no ${dayInSentence(day as DayType)} figures for ${others.length === 1 ? 'it' : 'them'}: say so in a few words, never that ${others.length === 1 ? "it doesn't" : "they don't"} run.`,
   /** CIV-7103: a shared name where Atlas has the tool's figures for only one of its routes. */
@@ -335,6 +341,10 @@ export const MCP_ANSWER_NOTES = {
   // CIV-6292: a route out for a break; `status` is the website search's own words (stoppedRouteText).
   routeStopped: (agency: string, route: string, status: string) => `${agency}'s ${route}: ${status}. The agency's own schedule file shows it running again from that day, and Atlas has no figures for it until then: say it isn't running now and the day it's back, and give no figure. The file doesn't say why it stopped, so give no reason, and never say the route has ended or doesn't exist.`,
   routeMayBeMissing: (holidayWeek: string) => ` The week Atlas reads (${holidayWeek}) has a public holiday, so a route that runs on only one weekday may be missing.`,
+  /** CIV-7723 (Strategy, 2026-12-27): a route on no day of a holiday week may be back after it (Hamilton 42 on Saturdays), so its absence proves nothing. */
+  routeNotInHolidayWeek: (route: string, agency: string, holidayWeek: string) => `No route matching "${route}" runs at ${agency} in the week Atlas reads (${holidayWeek}), which has a public holiday. It may be out for the holidays, run only on a day the holiday took out, or not be in the schedule at all: Atlas can't tell which. Say only that Atlas has no figures for it in that week, and never say the route doesn't exist or has ended.`,
+  /** After it, where find_route lists every route the agency has that week. */
+  findRouteAllThatWeek: 'The routes listed are all the ones Atlas has for that week.',
   closestNames: (names: readonly string[]) => (names.length ? ` Closest: ${names.join('; ')}. Call again with one of them if it's the one meant.` : ''),
   noStopMatchClosest: 'No stop name matches every part of that. The closest stop names are in closest: ask which one is meant, or call again with one of them.',
   // #1670 (CIV-5359): an agency left out or sent empty.
@@ -662,6 +672,8 @@ export const MCP_ANSWER_NOTES = {
   tripsOutsidePeriods: (times: readonly string[], from: string, to: string) =>
     `Includes ${times.length} ${times.length === 1 ? 'trip' : 'trips'} leaving outside Atlas's periods (${from} to ${to} the next morning), at ${joinList([...times])}; stop and route figures read the periods only, so they count ${times.length} fewer.`,
   tripLeaves: 'Where only a few trips run, the time each one leaves the stop asked about is listed. Give those times, not only how many there are.',
+  /** CIV-7717: a time of 0 minutes is one minute written at both stops, mostly neighbours, but also at stops 2.7 km apart (CAMBUS), not a trip that takes no time. */
+  tripSameMinute: 'A time of 0 minutes means the schedule gives both stops the same minute, so it doesn\'t say how long that trip takes: say that, and never say 0 minutes or work out a time.',
   tripTime: (TRIP_TIME_ONE_WAY: string) => `Scheduled minutes from leaving the first stop to arriving at the second; an hour with fewer than two trips has no figure and is left out of byHour, so a missing hour can still have a trip. ${TRIP_TIME_ONE_WAY}`,
   // CIV-5509 (#1711 E1, E2, E3): an empty trip_time, combined_frequency or service_amounts answer names the filter that emptied it.
   tripTimeNoRoute: (asked: readonly string[], serving: readonly string[], near: readonly string[]) => `No route ${joinList([...asked])} serves both stops; ${serving.length === 1 ? 'this one does' : 'these do'}: ${serving.join('; ')}.${near.length ? ` Atlas has no route named ${joinList([...asked])} here.${MCP_ANSWER_NOTES.closestNames(near)}` : ''}`,

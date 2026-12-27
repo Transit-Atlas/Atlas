@@ -1,11 +1,13 @@
-import type { ShapeProperties } from './cardTypes';
+import type { ShapeProperties, TimePeriod } from './cardTypes';
 import { totalDepartures } from './combinedService';
 import type { PeriodKey } from './config';
+import { keptRowWords } from './keptRowWords';
+import { noNumberRowLabel } from './noticeCopy';
 import { edgeHasTimes, type PeriodEdge } from './periodEdge';
 import { MIN_SCHEDULE_DEPARTURES, TWO_BUS_WAIT_TOLERANCE_MIN } from './rules/frequency';
 import { loneEdgeRange } from './stopEdgeWords';
 import type { StopPeriodEdge } from './stopEdges';
-import type { StopBranch } from './stopRowFigures';
+import { stopRowHeadway, type StopBranch } from './stopRowFigures';
 
 /**
  * CIV-7593 (CIV-4832 B, Ryan, 2026-12-09, picked 1: "Stop card rows read their own buses at that stop, with a number only when 3 or more
@@ -133,4 +135,36 @@ export function stopsCountedOnce(features: readonly GeoJSON.Feature[], stopIds: 
     if (p?.stopId != null && p.parentStation && p.parentStation !== p.stopId && stopIds.has(p.stopId) && stopIds.has(p.parentStation)) stationOf.set(p.stopId, p.parentStation);
   }
   return [...stopIds].filter(id => !stationOf.has(id)).map(id => [id, ...[...stopIds].filter(other => stationOf.get(other) === id)]);
+}
+
+/**
+ * CIV-7593: last of all, whatever gave a row its words: where only 1 or 2 of its buses leave here in the period it gives its trips and hours,
+ * no wait. Never overnight, whose number is the route's Night Service one (CIV-1764).
+ */
+export function dropWaitsOfFewBuses<B extends StopBranch & { dirKey: string; headsign: string | null; wordsEdge?: PeriodEdge }>(routeMap: ReadonlyMap<string, { agencySlug: string; branches: Map<string, B> }>, c: { layers: Record<string, GeoJSON.FeatureCollection>; siblingIdsByAgency: Record<string, Set<string>>; directionFeaturesByKey: Map<string, ShapeProperties[]>; lone: Map<string, { minutes: Set<number> }>; period: TimePeriod }): void {
+  const { period } = c, noNumberWord = noNumberRowLabel({ nightView: false });
+  if (period === 'all' || period === 'overnight') return;
+  const stopsBySlug = new Map<string, string[][]>();
+  for (const entry of routeMap.values()) {
+    const shown = new Set([...entry.branches.values()].map(b => `${b.dirKey}::${b.headsign ?? ''}`));
+    for (const [key, b] of entry.branches) {
+      if (b.periodText === noNumberWord || (!b.periodText && stopRowHeadway(b, period) == null)) continue;
+      const slug = entry.agencySlug;
+      const rows = (c.directionFeaturesByKey.get(b.dirKey) ?? []).filter(p => (p.headsign ?? '') === (b.headsign ?? ''));
+      const saved = savedBusesHere(rows, c.siblingIdsByAgency[slug], period as PeriodKey);
+      if (!saved || untimedBusesHere(rows, c.siblingIdsByAgency[slug], period as PeriodKey)) continue;
+      const stops = stopsBySlug.get(slug) ?? stopsBySlug.set(slug, stopsCountedOnce(c.layers[slug].features, c.siblingIdsByAgency[slug])).get(slug)!;
+      const published = mostBusesHere(rows, stops, period as PeriodKey, c.lone.get(`${b.dirKey}::${b.headsign ?? ''}`)?.minutes);
+      if (!tooFewForWait(saved, published, b.periodText ? b.wordsEdge : undefined)) continue;
+      // Buses under a sign that has no line on this card count with the ones that do, as the build counts a place with no line at the stop (CapMetro 7
+      // at stop 553, weekday late: 1 bus says "William Cannon SB" and 3 the same place misspelt, so "1 trip" would hide three).
+      const unshown = (c.directionFeaturesByKey.get(b.dirKey) ?? []).filter(p => !shown.has(`${b.dirKey}::${p.headsign ?? ''}`));
+      if (totalDepartures([saved[2], unshownBusesHere(unshown, stops, period as PeriodKey)]) >= MIN_SCHEDULE_DEPARTURES) continue;
+      // The words the row had count the same buses, or a lone trip more; where they hold fewer, they missed one.
+      const row = withoutWait(b, saved[2] >= (published ?? 0) ? keptRowWords(rows[0], period, noNumberWord, saved) : undefined);
+      // Words that count 3 or more trips say the number has its buses (LA Metro 62 to Civic Center / Ibex beside stop 13597: 4 trips).
+      if (parseInt(row.tripsText ?? '', 10) >= MIN_SCHEDULE_DEPARTURES) continue;
+      entry.branches.set(key, row);
+    }
+  }
 }

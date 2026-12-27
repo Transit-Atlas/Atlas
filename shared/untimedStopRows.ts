@@ -7,7 +7,7 @@ import type { PeriodKey } from './config';
  * "Irregular". agency::route id::direction|day|part of the day. Each is also in scripts/audit/codeExceptions.ts. They go when the pipeline
  * marks the stops it has no time for.
  */
-const MISSES_UNTIMED_BUSES: ReadonlySet<string> = new Set([
+export const MISSES_UNTIMED_BUSES: ReadonlySet<string> = new Set([
   'bangor::6123::0|Weekday|amPeak', 'brownsville::TL-62::0|Saturday|amPeak', 'chemung-county::RTE_03::0|Weekday|amPeak',
   'frederick::6164::1|Weekday|amPeak', 'frederick::6164::1|Weekday|midday', 'frederick::6164::1|Weekday|pmPeak',
   'huntsville::4_University Drive_MidCity, Walmart, Target, Cummins Research Park, Bridge Street Town Center_FF378423::0|Saturday|amPeak',

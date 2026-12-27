@@ -7,18 +7,27 @@
  * Records live in the git folder every worktree shares (<git common dir>/ask-checks), never in a commit.
  */
 
+import { readHisWords, ryanQuotes, WHY_OURS, type OtherQuote } from './ryanWords';
+import { flat, readMissedWords } from './ryanWordsMissed';
+
+export { ryanQuotes };
+
 /** A difference is settled only by one of these. `option` goes with a bare pick ("1"): the words of what he picked. */
 export type Outcome = { ryan: string; option?: string } | { open: string };
-export interface Judged { words: string; from: string; result: 'PASS' | 'FAIL' | null; saw: string; /** His later words that replace this ask. */ replacedBy?: string; /** With a bare pick as those words: the words of what he picked (CIV-6907). */ replacedByOption?: string }
+export interface Judged { words: string; from: string; /** The sentence that gives them as his (CIV-7687). */ sentence?: string; result: 'PASS' | 'FAIL' | null; saw: string; /** His later words that replace this ask. */ replacedBy?: string; /** With a bare pick as those words: the words of what he picked (CIV-6907). */ replacedByOption?: string; /** Another item his words are about, when the sentence they're in names it (CIV-7687). */ about?: string }
+/** CIV-7687: a quote near Ryan's name that the script didn't take as his. `his` is the reviewer's answer where the text doesn't settle it. */
+export interface NotTaken { words: string; from: string; sentence: string; why: string; his: boolean | null; because: string }
 export interface Step { step: string; saw: string }
 export interface Difference { what: string; outcome: Outcome | null }
 export interface AskRecord {
   item: string; title: string; branch: string; commit: string; /** patchOf the visible change that was checked. */ patch: string; at: string;
   /** The item and its comments as read from Linear when the check started: where his words are looked up. */
   source: string;
-  quotes: Judged[]; steps: Step[]; differences: Difference[];
+  quotes: Judged[]; /** Absent on a record made before CIV-7687: every quote on that one has to be judged. */ notTaken?: NotTaken[]; steps: Step[]; differences: Difference[];
   /** The reviewer says so when there are none, so an empty list is never a forgotten one. */
   noDifferences: boolean;
+  /** CIV-7709: 2 when the second list also holds words in the forms readMissedWords finds. A record made before that isn't held to them. */
+  reads?: 2;
   /** Each time the record was moved to a new commit without a new look (ask-check --carry). */
   carried?: Array<{ from: string; to: string; at: string }>;
 }
@@ -33,76 +42,24 @@ export const STEPS = [
   'Open each page the item names once as a first-time visitor (a fresh browser profile).',
 ] as const;
 
-// ---------- Ryan's words ----------
-
-const QUOTED = /"((?:\\.|[^"\\])+)"|“([^”]+)”/g;
-/** Where a line starts speaking of his words. */
-const ATTRIBUTED = /\bRyan\b|\b[Hh]is (?:exact )?words|\bQuote:/g;
-/** How far past that his words may start, when no colon leads into them. */
-const NEAR = 160;
-/** What may sit between two of his quotes in a row: `"a" and "b"`, `"a" / "b"`, `"a". Then: "b"`, `"1", confirmed as "b"`. */
-const JOIN = /^[\s.,;:/*]*(?:(?:and|then|also|confirmed as)[\s.,;:/*]*)*$/i;
-/** CIV-6640: a sentence end. His name never reaches across one to a quote (CIV-6453: "...an answer from Ryan for item 2. The one chat line saying "x"..."). */
-const SENTENCE_END = /(?<!\b(?:St|Ste|Dr|Mt|Ave|Rd|Blvd|No|Jr|Sr|Mr|Ms|Mrs|vs|e\.g|i\.e))[.!?][)\]*]*\s+(?=[A-Z*\[(])/;
-/** CIV-6640: words that say a quote in the same sentence isn't his. */
-const NOT_HIS = /\b(?:claim(?:s|ed)?|chat line|not his|isn't his|no words of his|not Ryan's|isn't Ryan's)\b/i;
-/** CIV-7004: his name as the one a line is written for ("For Ryan, one line when it ships: ..."), so what it quotes is our draft. */
-const WRITTEN_FOR_HIM = /(?<!\baccording )\b(?:for|to|tell(?:s|ing)?|told|ask(?:s|ed|ing)?)[\s*]+$/i;
-/** CIV-7004: ...unless it goes on to give his answer ("Asked Ryan, who picked "1"") or his own rule ("No question for Ryan: his Dec 7 rule ("...")"). */
-const HE_ANSWERS = /\b(?:who|his|said|says|picked|picks|chose|answer(?:s|ed)?|repl(?:y|ies|ied)|wrote|typed|confirmed)\b/i;
-/**
- * CIV-6640: "Ryan's line" ("Ryan's draft line:", "Ryan's final line is") is the line we wrote for him, unless it goes on to give his answer.
- * CIV-7300: only a draft's own words may sit in between, and the line must be what is quoted: a colon, "is" or the quote comes after it, with
- * at most a short bracket first ("(draft)"), or our own note on when it goes to him ("once it's live:"). "Ryan's note on line colour: "..."" is his.
- */
-const HIS_LINE = /^Ryan['’]s[\s*]+(?:(?:new|final|one|draft(?:ed)?|suggested|proposed)[\s*-]+){0,2}line(?:[\s*]*\([^()"“]{1,40}\))?(?:[\s*]*[:"“]|[\s*]+is\b|,?[\s*]+once\b[^:"“]*:)/i;
-/** A line's text with every quote blanked to the same length, so a quoted label's full stop or words never count. */
-const unquoted = (line: string): string => line.replace(QUOTED, m => ' '.repeat(m.length));
-
-/**
- * Every quote attributed to Ryan in the text, in order, without repeats. A line can quote a label before it gets to him
- * ('Ryan, when told the "All routes" card is an agency card: "lmfao ..."'), so the first quote after a colon wins.
- */
-export const ryanQuotes = (text: string): string[] => quotesNearHim(text).his;
-
-/** The quotes beside Ryan's name: his own words, and the lines we wrote for him (never his, whatever a check made of them). */
-function quotesNearHim(text: string): { his: string[]; ours: string[] } {
-  const his: string[] = [], ours: string[] = [];
-  for (const line of text.split('\n')) {
-    const bare = unquoted(line);
-    const quotes = [...line.matchAll(QUOTED)].map(q => ({ start: q.index, end: q.index + q[0].length, words: (q[1] ?? q[2]).replace(/\\(.)/g, '$1').trim() }));
-    for (const lead of line.matchAll(ATTRIBUTED)) {
-      const from = lead.index + lead[0].length;
-      if (quotes.some(q => q.start < lead.index && q.end > lead.index)) continue; // his name inside a quote
-      // Only quotes in the lead's own sentence, and none in a sentence that says they aren't his.
-      const ends = bare.slice(from).search(SENTENCE_END);
-      const stop = ends < 0 ? line.length : from + ends + 1;
-      const begins = Math.max(0, ...[...bare.slice(0, lead.index).matchAll(new RegExp(SENTENCE_END.source, 'g'))].map(m => m.index + 1));
-      if (NOT_HIS.test(bare.slice(begins, stop))) continue;
-      const forHim = WRITTEN_FOR_HIM.test(bare.slice(begins, lead.index)) || HIS_LINE.test(line.slice(lead.index));
-      const draft = (start: number) => forHim && !HE_ANSWERS.test(bare.slice(from, start));
-      // The first quote must sit in that sentence; JOIN may then carry on past it ("x". Then: "y").
-      const after = quotes.filter(q => q.start >= from);
-      let at = after.findIndex(q => q.start < stop && /:[\s*]*$/.test(line.slice(from - 1, q.start)));
-      if (at < 0) at = after.length && after[0].start < stop && after[0].start - from <= NEAR ? 0 : after.length;
-      for (let k = at; k < after.length && (k === at || JOIN.test(line.slice(after[k - 1].end, after[k].start))); k++) (draft(after[at].start) ? ours : his).push(after[k].words);
-    }
-  }
-  return { his: [...new Set(his)], ours: [...new Set(ours)].filter(q => !his.includes(q)) };
-}
-
 export const sourceText = (item: AskItem): string =>
   [item.title, item.description, ...[...item.comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(c => c.body)].join('\n\n');
 
 const plain = (s: string) => s.toLowerCase().replace(/\\(.)/g, '$1').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
 /** Just a number or a yes: it says nothing on its own about what was accepted. */
-const BARE_PICK = /^[\W\d]*(?:yes|yeah|yep|ok|okay|sure)?[\W\d]*$/i;
+const BARE_PICK = /^[\W\d]*(?:\b(?:yes|yeah|yep|ok|okay|sure|ryan|he|picked|chose|option)\b[\W\d]*)*$/i;
+
+/** The lines we wrote for him on a record from before the second list, which could list them as asks. A newer one can't: they'd be on both lists. */
+const oldDrafts = (record: AskRecord): string[] => record.notTaken ? [] : readHisWords(record.source).others.filter(q => q.why === WHY_OURS).map(q => q.words);
+/** His words on the item: those given as his, and those the reviewer found to be. An older record had no such list, so there every open one counts. */
+const hisWords = (record: AskRecord): string[] => [...ryanQuotes(record.source),
+  ...(record.notTaken ? record.notTaken.filter(q => q.his).map(q => q.words) : readHisWords(record.source).others.filter(q => !q.settled).map(q => q.words))];
 
 /** Why these aren't his words on the item, or null. */
 function notHisWords(words: string, option: string | undefined, record: AskRecord, field = 'option'): string | null {
   const w = plain(words);
   if (!w) return 'gives no words of his';
-  if (!ryanQuotes(record.source).some(q => plain(q).includes(w))) return `quotes "${words}", which isn't in his words on ${record.item}`;
+  if (!hisWords(record).some(q => plain(q).includes(w))) return `quotes "${words}", which isn't in his words on ${record.item}`;
   if (BARE_PICK.test(words)) {
     if (!option) return `rests on "${words}" alone: add "${field}", the words of what he picked`;
     if (!plain(record.source).includes(plain(option))) return `says he picked "${option}", which isn't on ${record.item}`;
@@ -110,41 +67,123 @@ function notHisWords(words: string, option: string | undefined, record: AskRecor
   return null;
 }
 
+/** CIV-7687: why his words can't be set aside as being about another item, or null. Only the item's own text can point there. */
+function notAbout(q: Judged, record: AskRecord): string | null {
+  if (q.result === 'FAIL') return 'it was judged as not met here';
+  if (q.about === record.item) return 'that is this item';
+  // The same words can be given twice, once about that item and once about this one: every sentence has to point there, and only there.
+  const sentences = readHisWords(record.source).his.filter(h => plain(h.words) === plain(q.words)).flatMap(h => h.sentences);
+  const named = sentences.map(s => s.match(/\b(?:CIV|RYN)-\d+\b/g) ?? []);
+  if (!named.length || named.some(n => !n.includes(q.about!))) return 'a sentence that gives it as his doesn\'t name that item';
+  if (named.some(n => n.includes(record.item))) return 'a sentence that gives it as his names this item too';
+  return q.saw.trim() ? null : '"saw" doesn\'t say why it asks nothing here';
+}
+
 // ---------- The record ----------
+
+/** What belongs on the record's second list: with the forms of CIV-7709 on a record made since. */
+const othersOf = (source: string, reads: AskRecord['reads']): OtherQuote[] => [...readHisWords(source).others, ...(reads === 2 ? readMissedWords(source) : [])];
 
 /** A merged item's record has no branch of its own to go stale against; this stands in for its patch. */
 export const MERGED = 'merged';
 
+const notTakenOf = (o: OtherQuote, from: string): NotTaken => ({ words: o.words, from, sentence: o.sentence, why: o.why, his: o.settled ? false : null, because: o.settled ? o.why : '' });
+/** With no quote on the item, the item itself is the ask. */
+const itemAsAsk = (title: string): Judged => ({ words: title, from: NO_WORDS, result: null, saw: '' });
+const NO_WORDS = 'the item (no words of his on it)';
+
+/** A quote that leaves the asks takes its answer along, so a FAIL never vanishes with it. */
+function movedOver(o: OtherQuote, was: Judged | undefined): NotTaken {
+  const moved = notTakenOf(o, was?.from ?? 'the item');
+  return was?.result || was?.saw.trim() ? { ...moved, because: `${o.why}; it was judged ${was.result ?? 'without a result'} before (${was.saw.trim() || 'nothing noted'})` } : moved;
+}
+
+/**
+ * CIV-7687: a record made before the second list, read again with it. Every answer stays. A quote that was judged stays an ask,
+ * unless it is a line we wrote for him: then what the reviewer saw goes with it to the second list. An empty one it no longer takes moves there too.
+ */
+export function rereadRecord(record: AskRecord): AskRecord {
+  const read = { his: readHisWords(record.source).his, others: othersOf(record.source, 2) };
+  const kept = record.quotes.filter(q => q.from !== NO_WORDS || q.result);
+  const judged = (q: Judged) => !!(q.result || q.replacedBy);
+  const other = (words: string) => read.others.find(o => o.words === words);
+  const quotes = kept.filter(q => !other(q.words) || (judged(q) && other(q.words)!.why !== WHY_OURS))
+    .map(q => ({ ...q, sentence: q.sentence ?? read.his.find(h => h.words === q.words)?.sentence }));
+  for (const h of read.his) if (!quotes.some(q => plain(q.words) === plain(h.words))) quotes.push({ words: h.words, from: 'the item, read again', sentence: h.sentence, result: null, saw: '' });
+  const notTaken = read.others.map(o => record.notTaken?.find(n => n.words === o.words) ?? (quotes.some(q => q.words === o.words)
+    ? { ...notTakenOf(o, 'the item'), his: true, because: 'the reviewer judged it as his before this list existed' }
+    : movedOver(o, record.quotes.find(q => q.words === o.words))));
+  if (!quotes.length) quotes.push(itemAsAsk(record.title));
+  return { ...record, quotes, notTaken, reads: 2 };
+}
+
 export function newRecord(item: AskItem, branch: { name: string; commit: string; patch: string }, at: string): AskRecord {
   const source = sourceText(item);
   const dated = [{ body: `${item.title}\n${item.description}`, from: 'the item' }, ...[...item.comments].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map(c => ({ body: c.body, from: `comment of ${c.createdAt.slice(0, 10)}` }))];
-  const quotes: Judged[] = [];
-  for (const { body, from } of dated) for (const words of ryanQuotes(body)) if (!quotes.some(q => q.words === words)) quotes.push({ words, from, result: null, saw: '' });
-  // With no quote on the item, the item itself is the ask.
-  if (!quotes.length) quotes.push({ words: item.title, from: 'the item (no words of his on it)', result: null, saw: '' });
-  return { item: item.id, title: item.title, branch: branch.name, commit: branch.commit, patch: branch.patch, at, source, quotes, steps: STEPS.map(step => ({ step, saw: '' })), differences: [], noDifferences: false };
+  const quotes: Judged[] = [], notTaken: NotTaken[] = [];
+  const all = { others: othersOf(source, 2) };
+  for (const { body, from } of dated) {
+    const read = readHisWords(body);
+    for (const { words, sentence } of read.his) if (!quotes.some(q => q.words === words)) quotes.push({ words, from, sentence, result: null, saw: '' });
+    for (const o of read.others) if (all.others.some(q => q.words === o.words) && !notTaken.some(q => q.words === o.words)) notTaken.push(notTakenOf(all.others.find(q => q.words === o.words)!, from));
+  }
+  // Matched by the words alone, since a passage can run over two lines. One said again further on is in the last place that has it.
+  const fromOf = (o: OtherQuote) => {
+    const has = (words: string) => dated.filter(d => flat(d.body).includes(flat(words))).map(d => d.from);
+    return has(o.words)[0] ?? has(o.sentence).at(-1) ?? 'the item';
+  };
+  // Read from the whole text: "he" can stand in a comment that doesn't name him.
+  for (const o of all.others) if (!notTaken.some(q => q.words === o.words)) notTaken.push(notTakenOf(o, fromOf(o)));
+  if (!quotes.length) quotes.push(itemAsAsk(item.title));
+  return { item: item.id, title: item.title, branch: branch.name, commit: branch.commit, patch: branch.patch, at, source, quotes, notTaken, reads: 2, steps: STEPS.map(step => ({ step, saw: '' })), differences: [], noDifferences: false };
 }
 
 /** CIV-7310: a reviewer has written in it, so starting the check again would wipe what they saw. */
 export const hasAnswers = (r: AskRecord): boolean =>
-  r.noDifferences || r.differences.length > 0 || r.quotes.some(q => q.result || q.saw.trim() || q.replacedBy) || r.steps.some(s => s.saw.trim());
+  r.noDifferences || r.differences.length > 0 || !!r.notTaken?.some(q => q.his === true || (q.his === false && q.because !== q.why) || (q.his === null && q.because.trim())) || r.quotes.some(q => q.result || q.saw.trim() || q.replacedBy || q.about) || r.steps.some(s => s.saw.trim());
+
+/**
+ * CIV-7687: what the second list still lacks. It is worked out again from the item, so a quote given as his can't be put there, and
+ * one that belongs there can't be taken off without a word.
+ */
+function notTakenProblems(record: AskRecord, listed: (words: string) => boolean): string[] {
+  const out: string[] = [], others = othersOf(record.source, record.reads);
+  // A record from before the list judged every one of these, so one that is missing was taken off (or the whole list was).
+  if (!record.notTaken) return others.filter(o => !o.settled && !listed(o.words)).map(o => `"${o.words}" is near his name on the item, and the check doesn't say whether it is his: run ask-check with --reread`);
+  for (const o of others) if (!record.notTaken.some(q => q.words === o.words)) out.push(`"${o.words}" is near his name on the item, and the check no longer says why it wasn't taken as his`);
+  for (const q of record.notTaken) {
+    const o = others.find(x => x.words === q.words);
+    if (!o) out.push(`"${q.words}" is listed as not his, but the item gives it as his words`);
+    else if (q.his === true) { if (!listed(q.words)) out.push(`"${q.words}" was found to be his, but isn't among the quotes`); }
+    else if (listed(q.words)) out.push(`"${q.words}" is both among the quotes and on the list of what isn't his: say which`);
+    else if (o.settled) continue;
+    else if (q.his !== false) out.push(`not decided whether these are his words: "${q.words}"`);
+    else if (!q.because.trim()) out.push(`"${q.words}" is marked as not his without saying why`);
+  }
+  return out;
+}
 
 /** Everything the record still lacks, in words; empty when it is complete. `patch` is the branch's visible change now. */
 export function recordProblems(record: AskRecord, patch: string, isOpen: (id: string) => boolean | null): string[] {
   const out: string[] = [];
   if (record.patch !== patch) out.push(`the check is of an older version of this branch (${record.commit.slice(0, 7)}): run ask-check again`);
   // A record made before CIV-7004 can list a line we wrote for him. It isn't an ask, but the record still needs a real one.
-  const { ours } = quotesNearHim(record.source);
+  const ours = oldDrafts(record);
   const asks = record.quotes.filter(q => !ours.includes(q.words));
   // CIV-7314: a failed quote taken off the list, and written up as a difference with an open item, must not pass.
   if (!record.quotes.length) out.push('it lists none of his words, and no ask in their place: run ask-check again');
-  for (const words of ryanQuotes(record.source)) if (!record.quotes.some(q => plain(q.words) === plain(words))) out.push(`his words are missing from the check: "${words}"`);
+  const listed = (words: string) => record.quotes.some(q => plain(q.words) === plain(words));
+  for (const { words, later } of readHisWords(record.source).his) if (!listed(words) && !(later && !record.notTaken)) out.push(`his words are missing from the check: "${words}"`);
+  out.push(...notTakenProblems(record, listed));
   if (record.quotes.length && !asks.length) out.push('its only quote is a line we wrote for Ryan, not his words: run ask-check again');
   for (const q of asks) {
     const his = `"${q.words}"`;
     if (q.replacedBy) {
       const why = notHisWords(q.replacedBy, q.replacedByOption, record, 'replacedByOption');
       if (why) out.push(`${his} is marked as replaced, but that ${why}`);
+    } else if (q.about) {
+      const why = notAbout(q, record);
+      if (why) out.push(`${his} is marked as about ${q.about}, but ${why}`);
     } else if (q.result === 'FAIL') out.push(`not met: ${his}${q.saw ? ` (${q.saw})` : ''}`);
     else if (q.result !== 'PASS') out.push(`not judged: ${his}`);
     else if (!q.saw.trim()) out.push(`passed without saying what was seen: ${his}`);
@@ -174,11 +213,18 @@ export function recordComment(record: AskRecord): string {
   const outcome = (o: Outcome | null) => !o ? 'no outcome' : 'open' in o ? `still open, ${o.open}` : `Ryan: "${o.ryan}"${o.option ? ` (${o.option})` : ''}`;
   return [
     `Check of ${record.branch} at ${(record.carried?.[0]?.from ?? record.commit).slice(0, 7)}.${record.carried?.length ? ` Carried to ${record.commit.slice(0, 7)}, not re-checked: the branch's own lines are the same.` : ''}`,
-    ...record.quotes.map(q => `- "${q.words}": ${q.replacedBy ? `replaced by "${q.replacedBy}"${q.replacedByOption ? ` (${q.replacedByOption})` : ''}` : q.result}. ${q.saw}`.trim()),
+    ...record.quotes.map(q => `- "${q.words}": ${q.replacedBy ? `replaced by "${q.replacedBy}"${q.replacedByOption ? ` (${q.replacedByOption})` : ''}` : q.about ? `Ryan's words about ${q.about}, not this item` : q.result}. ${q.saw}`.trim()),
+    ...(record.notTaken ?? []).filter(q => !q.his).map(q => `- Not taken as Ryan's words: "${q.words}" (${q.from}). ${q.because || q.why}.`.replace(/\.\.$/, '.')),
     ...record.steps.map(s => `- ${s.step.split('. ')[0].replace(/\.$/, '')}: ${s.saw}`),
     ...(record.differences.length ? record.differences.map(d => `- Difference: ${d.what}. ${outcome(d.outcome)}.`) : ['- No differences found.']),
   ].join('\n');
 }
+
+const notTakenBrief = (list: readonly NotTaken[]): string => !list.length ? '' : `
+## Near his name, but not taken as his words
+
+${list.map(q => `- "${q.words}" (${q.from}): ${q.why}${q.his === null ? '. **You decide.**' : ''}\n   Read in: ${q.sentence}`).join('\n')}
+`;
 
 /** The reviewer's brief. Written from the item, never by the builder. */
 export function briefOf(record: AskRecord, file: string, images: number): string {
@@ -192,8 +238,8 @@ ${record.patch === MERGED ? 'Already merged. Look at main' : `Branch: ${record.b
 ${images ? `Pictures on the item: ${images}. Open them first (Linear get_issue and list_comments, then extract_images); they show what he meant.\n` : ''}
 ## His words
 
-${record.quotes.map((q, i) => `${i + 1}. "${q.words}" (${q.from})`).join('\n')}
-
+${record.quotes.map((q, i) => `${i + 1}. "${q.words}" (${q.from})${q.sentence ? `\n   Read in: ${q.sentence}` : ''}`).join('\n')}
+${notTakenBrief(record.notTaken ?? [])}
 The script can miss words of his, so read the whole item below. Add any it missed to "quotes".
 
 ## Do all of this
@@ -204,9 +250,9 @@ Open every hover or hint box too, and check it can be read in full inside its ca
 
 ## Fill in ${file}
 
-- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy" (for a bare pick like "1", add "replacedByOption": the words of what he picked).
+- Each quote: "result" is "PASS" or "FAIL", and "saw" is what you saw. If he later changed his mind, put his later words in "replacedBy" (for a bare pick like "1", add "replacedByOption": the words of what he picked). If the sentence it was read in names another item and his words ask nothing of this one, put that item in "about" and say why in "saw", with no result. If you can't tell, judge it.
 - Each step: "saw" is what you did and saw.
-- "differences": every difference you found, and anything you couldn't check, as { "what": "...", "outcome": null }. If there are none at all, set "noDifferences" to true.
+${record.notTaken?.length ? '- "notTaken": where "his" is null, read its sentence and the item. If the words are Ryan\'s, set "his" to true and add them to "quotes" as well. If not, set it to false and say whose they are in "because". If you can\'t tell, treat them as his. If one marked false is his after all, set it to true and add it to "quotes".\n' : ''}- "differences": every difference you found, and anything you couldn't check, as { "what": "...", "outcome": null }. If there are none at all, set "noDifferences" to true.
 - Leave an outcome null unless he has already accepted that difference in his own words on the item: { "ryan": "his words" } (for a bare pick like "1", add "option": the words of what he picked). "It differs by context" is not an outcome. The manager settles the rest: { "open": "CIV-123" } for an item that is still open.
 
 Change nothing else in the file. Then reply once, in 10 lines or fewer: each FAIL and each difference, in plain words.

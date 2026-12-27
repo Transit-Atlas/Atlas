@@ -32,7 +32,7 @@ export interface ShortRecord {
 
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 256 << 20, stdio: ['ignore', 'pipe', 'pipe'] });
 const hash = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
-const hashOf = (record: AskRecord): string => hash(JSON.stringify(record));
+export const hashOf = (record: AskRecord): string => hash(JSON.stringify(record));
 export const shortFile = (item: string): string => join(recordsDir(), `${item}.diff.json`);
 export function readShort(item: string): ShortRecord | null {
   const file = shortFile(item);
@@ -353,6 +353,13 @@ export function pairProblems(first: AskRecord, short: ShortRecord, since: Since,
   // The second review's differences need outcomes just as the first's do.
   if (short.differences.length || !short.noDifferences) out.push(...recordProblems({ ...first, differences: short.differences, noDifferences: short.noDifferences }, first.patch, isOpen).filter(p => !out.includes(`the first review didn't pass: ${p}`)));
   return out;
+}
+
+/** CIV-7709: what a finished item's records lack when its branch is gone: each is set against itself, as nothing is left to compare with. */
+export function aloneProblems(first: AskRecord, short: ShortRecord | null, isOpen: (id: string) => boolean | null): { problems: string[]; short: ShortRecord | null } {
+  if (!short || short.first.commit !== first.commit || short.first.at !== first.at) return { problems: recordProblems(first, first.patch, isOpen), short: null };
+  const since = { patch: short.patch, lines: short.lines, refused: [], reaches: short.reaches.map(r => r.file), shapes: new Set([short.kind]) } as unknown as Since;
+  return { problems: pairProblems(first, short, since, isOpen), short };
 }
 
 /**
