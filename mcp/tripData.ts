@@ -424,7 +424,7 @@ async function originTrips(read: NonNullable<Awaited<ReturnType<typeof originsOf
     // Its own first place: the first visit there is the boarding one (tripOrigins).
     if (own && (!seen || v.pos < seen.pos)) own.set(place, { pos: v.pos, dep: v.dep });
   }
-  return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ dir: t.dir, from: t.from, at: at.get(t.i)! }] : []));
+  return trips.flatMap(t => (at.get(t.i)!.has(t.from) ? [{ dir: t.dir, from: t.from, stops: read.index.trips[t.i][3], at: at.get(t.i)! }] : []));
 }
 
 /** CIV-7070: route_frequency's directionSpans with first and last timed at one stop; as given where the timetable can't say. */

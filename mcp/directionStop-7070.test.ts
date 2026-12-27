@@ -9,6 +9,8 @@ import type { DirectionSpan } from './atlasData/cardLines';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { serviceClock } from './atlasData/serviceSpan';
 import { branchStartsReader, spansAtOneStop } from './tripData';
+import { handlers } from './tools';
+import { memoryStore } from '../shared/mcpMemoryStore';
 
 const places = ['A', 'B', 'C', 'D', 'X', 'Y'];
 /** One direction's trips, each a list of [place, minutes]. */
@@ -83,6 +85,11 @@ describe('first and last timed at the main first stop', () => {
     expect(span.shorterTripsFirst).toBeUndefined();
   });
 
+  it('the first full-route bus is the longer of two at its minute (TransLink 250: 6:05 AM from Horseshoe Bay and from Marine Drive)', async () => {
+    const far: Array<[string, number]> = [['X', 420], ['Y', 430], ...run('A', 450)];
+    expect(await answer([run('A', 400), ...usual, far], [], { first: serviceClock(420) }, 420)).toMatchObject({ from: 'Stop A', first: serviceClock(400) });
+  });
+
   it('a later bus whose own time isn\'t after the last given is not called later, though it leaves its stop after the main last bus did', async () => {
     expect((await answer([...usual, [['X', 535], ['C', 600]], [['X', 300], ...run('A', 350)]])).laterElsewhere).toBeUndefined();
   });
@@ -116,6 +123,11 @@ describe('first and last timed at the main first stop', () => {
     expect(span.originTimes).toEqual(['A', 'B', 'C'].map((p, i) => ({ from: `Stop ${p}`, first: serviceClock(420 + i * 10), last: serviceClock(420 + i * 10) })));
   });
 
+  it('each of several stops counts every bus people can board there (SEPTA 55: Willow Grove from 5:40 AM, not 7:44)', async () => {
+    const span = await answer([run('A', 420), run('B', 460), run('C', 480)]);
+    expect(span.originTimes).toEqual([['A', 420, 420], ['B', 430, 460], ['C', 440, 480]].map(([p, f, l]) => ({ from: `Stop ${p}`, first: serviceClock(Number(f)), last: serviceClock(Number(l)) })));
+  });
+
   it('an arrival, or a stop nobody can board at, is no departure (Broome 53)', async () => {
     expect((await answer([...usual, [['C', 600], ['D', 610]]], [3, 0])).last).toBe(serviceClock(540));
   });
@@ -145,5 +157,25 @@ describe('a branch names one stop its trips start at, and how many leave it (OC 
     expect((await branches(usual, 3))[0].startsNote).toBeUndefined();
     expect((await branches([[['X', 400], ...run('A', 410)], ...usual], 4))[0]).toEqual(expect.not.objectContaining({ startsNote: expect.anything() }));
     expect((await branches([...usual, ...from('X', 600)], 5))[0].startsNote).toBeUndefined();
+  });
+});
+
+describe("route_frequency's own first bus", () => {
+  it("is never later than a direction's, as it is given beside it (DRT 901: 5:47 AM southbound, not 5:53; made up as Decatur 52, read by its full-route firsts)", async () => {
+    const at = (dir: number, from: string, start: number, path: string) => ({ dir, visits: run(from, start, path) });
+    const trips = [at(0, 'A', 353, 'ABCDXY'), at(0, 'A', 420, 'ABCDXY'), at(1, 'C', 347, 'CB'), at(1, 'Y', 376, 'YXDCBA'), at(1, 'C', 460, 'CBA'), at(1, 'C', 520, 'CBA')];
+    const { index, shards } = splitTimetable({
+      v: 1, referenceDate: '2026-12-01', days: { Weekday: '2026-12-01', Saturday: null, Sunday: null }, places, routes: [['10', 'R']], headsigns: [], noPickup: [],
+      trips: trips.map(t => [0, -1, 1, t.visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: trips.map(t => t.dir),
+    } as Timetable);
+    const row = (directionId: number, first: number, stopOrder: string[]) => ({ geometry: { type: 'LineString' }, properties: { routeId: '10', routeShortName: 'R', routeLongName: 'Main', routeType: 3, day: 'Weekday', directionId, headway: 60, headsign: `Way ${directionId}`, headwayByPeriod: { midday: 60 }, stopOrder, tripStartFirst: first, tripStartLast: 520, fullTripFirst: first, fullTripLast: 520, departuresByHour: { 6: 1, 7: 1, 8: 1 } } });
+    data.useStore({
+      ...memoryStore({ catalog: [{ slug: 'decatur', name: 'X Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { decatur: { shortName: '', parentAgency: null, timezone: 'America/Toronto' } } as never, files: { decatur: [row(0, 353, [...'ABCDXY']), row(1, 376, [...'YXDCBA'])] } as never, index: [], stopped: {} }),
+      timetableIndex: async () => index, timetableShard: async (_: string, n: number) => shards[n].places,
+      stops: async () => places.map(id => ({ id, name: `Stop ${id}`, lon: 0, lat: 0, routeIds: ['10'] })) as never,
+    });
+    const said = await handlers.route_frequency({ agency: 'X Transit', route: 'R', day: 'Weekday' }) as { service: { first: string }; directionSpans: DirectionSpan[] };
+    expect(said.directionSpans.map(d => d.first)).toEqual([serviceClock(353), serviceClock(347)]);
+    expect(said.service.first).toBe(serviceClock(347));
   });
 });

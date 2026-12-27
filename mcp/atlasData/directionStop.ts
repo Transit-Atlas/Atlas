@@ -9,8 +9,8 @@ import { dayFirstAfterNightTail } from '../../shared/timetable';
 import { serviceClock, serviceClockMinutes } from './serviceSpan';
 import type { DirectionSpan } from './cardLines';
 
-/** One trip of a direction: the place it is first boarded at, and its position and departure at each place some trip starts. */
-export interface OriginTrip { from: string; at: ReadonlyMap<string, { pos: number; dep: number }> }
+/** One trip of a direction: the place it is first boarded at, how many stops it makes, and its position and departure at each place some trip starts. */
+export interface OriginTrip { from: string; stops: number; at: ReadonlyMap<string, { pos: number; dep: number }> }
 
 const NOON = MINUTES_PER_DAY / 2;
 
@@ -41,29 +41,29 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   const afterTail = dayFirstAfterNightTail(all.map(leaves)), dayFirst = afterTail != null && afterTail < NOON ? afterTail : null;
   const floor = fullFirst != null && span.first === serviceClock(fullFirst) ? fullFirst : dayFirst;
   const fromFloor = floor == null ? all : all.filter(t => leaves(t) >= floor);
-  let opening = fromFloor.length ? fromFloor : all;
+  const opening = fromFloor.length ? fromFloor : all;
+  // A first full-route bus that sets off from another stop says nothing of a stop's own first (Pierce Transit 212 on Saturday: 9:11 AM, not 11:11). Of two at that minute it is the longer (TransLink 250: 6:05 AM from Horseshoe Bay).
+  const fullTrip = floor != null && floor === fullFirst ? all.filter(t => serviceClock(leaves(t)) === serviceClock(floor)).reduce<OriginTrip | null>((a, b) => (a && a.stops >= b.stops ? a : b), null) : null;
+  const openingAt = (place: string) => (floor !== fullFirst || floor == null || fullTrip?.from === place ? opening : dayFirst == null ? all : all.filter(t => leaves(t) >= dayFirst));
+  // Every bus people can board at a stop counts, one that set off further back too (OC Transpo 35: 6:24 AM at Place d'Orléans, not 9:29).
+  const edgesAt = (place: string) => { const dep = (list: readonly OriginTrip[]) => list.flatMap(t => t.at.get(place)?.dep ?? []), own = dep(all), open = dep(openingAt(place)); return { first: Math.min(...(open.length ? open : own)), last: Math.max(...own) }; };
   const main = mainStart(all);
   if (main == null) {
     const starts = [...new Set(all.map(t => t.from))].flatMap(place => {
-      const own = all.filter(t => t.from === place), name = nameOf(place);
-      const firsts = opening.filter(t => t.from === place);
-      return name ? [{ from: name, first: serviceClock(leaves(earliest(firsts.length ? firsts : own))), last: serviceClock(leaves(latest(own))) }] : [];
+      const name = nameOf(place), { first, last } = edgesAt(place);
+      return name ? [{ from: name, first: serviceClock(first), last: serviceClock(last) }] : [];
     });
     return withTimes({ ...span, from: null, origins: starts.map(s => s.from), originTimes: starts }, serviceClock(leaves(earliest(opening))), serviceClock(leaves(latest(all))), span);
   }
   const ends = [earliest(opening).from, latest(all).from];
   const stop = ends[0] === ends[1] ? ends[0] : main, name = nameOf(stop);
   if (!name) return span;
-  // A first full-route bus that sets off from another stop says nothing of this stop's own first (Pierce Transit 212 on Saturday: 9:11 AM, not 11:11).
-  if (floor === fullFirst && fullFirst != null && !all.some(t => t.from === stop && serviceClock(leaves(t)) === serviceClock(fullFirst))) opening = dayFirst == null ? all : all.filter(t => leaves(t) >= dayFirst);
-  // Every bus people can board there counts, one that set off further back too (OC Transpo 35: 6:24 AM at Place d'Orléans, not 9:29).
-  const calls = (list: readonly OriginTrip[]) => list.filter(t => t.at.has(stop)), own = calls(all), ownOpening = calls(opening), dep = (t: OriginTrip) => t.at.get(stop)!.dep;
-  const first = Math.min(...(ownOpening.length ? ownOpening : own).map(dep)), last = Math.max(...own.map(dep));
+  const { first, last } = edgesAt(stop), own = all.filter(t => t.at.has(stop)), ownOpening = openingAt(stop).filter(t => t.at.has(stop));
   // Its own time is earlier (or later) than the one given, and at a stop the main trips call at, than theirs there too: the Expo Line's 7:09 AM from
   // three stops on is no earlier trip beside a first at 7:06 (Strategy, 2026-12-27).
   const there = (place: string, list: readonly OriginTrip[]) => list.flatMap(t => t.at.get(place)?.dep ?? []);
   const others = (list: readonly OriginTrip[]) => list.filter(t => t.from !== stop);
-  const earlier = others(opening).filter(t => { const theirs = there(t.from, ownOpening); return leaves(t) < first && leaves(t) < Math.min(...theirs, Infinity); });
+  const earlier = others(openingAt(stop)).filter(t => { const theirs = there(t.from, ownOpening); return leaves(t) < first && leaves(t) < Math.min(...theirs, Infinity); });
   const later = others(all).filter(t => { const theirs = there(t.from, own); return leaves(t) > last && leaves(t) > Math.max(...theirs, -Infinity); });
   const sentence = (trip: OriginTrip, words: (stop: string, time: string) => string) => { const at = nameOf(trip.from); return at ? words(at, serviceClock(leaves(trip))) : null; };
   const before = span.first != null && earlier.length ? sentence(earliest(earlier), MCP_ANSWER_NOTES.earlierElsewhere) : null;
