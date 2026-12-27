@@ -11,6 +11,7 @@ import { serviceClock } from './atlasData/serviceSpan';
 import { branchStartsReader, spansAtOneStop } from './tripData';
 import { handlers } from './tools';
 import { memoryStore } from '../shared/mcpMemoryStore';
+import { startsGiven } from './atlasData/directionStop';
 
 const places = ['A', 'B', 'C', 'D', 'X', 'Y'];
 /** One direction's trips, each a list of [place, minutes]. */
@@ -230,9 +231,10 @@ describe("route_frequency's own first bus", () => {
     expect(said.directionSpans[1]).toMatchObject({ first: serviceClock(347), firstStartsEarlier: MCP_ANSWER_NOTES.firstStartsEarlier(serviceClock(347), 'Stop D', serviceClock(337)) });
     expect(said.service.first).toBe(serviceClock(337));
   });
-  it('nor later than an earlier trip named beside it (MBTA Red Line: 5:10 AM from Braintree, not 5:15)', async () => {
-    const said = await ask(['X', 330, 'XYDBA']);
-    expect(said.directionSpans[1].earlierElsewhere).toBe(MCP_ANSWER_NOTES.earlierElsewhere('Stop X', serviceClock(330)));
-    expect(said.service.first).toBe(serviceClock(330));
+  it('nor later than an earlier trip named beside it (MBTA Red Line: 5:10 AM from Braintree, not 5:15)', () => {
+    const northbound = { direction: 'Northbound', first: '5:15 AM', last: '12:30 AM (after midnight)', from: 'Ashmont', earlierElsewhere: MCP_ANSWER_NOTES.earlierElsewhere('Braintree', '5:10 AM') } as DirectionSpan;
+    expect(data.withDirectionFirsts({ first: '5:15 AM' }, startsGiven([northbound]))).toEqual({ first: '5:10 AM' });
+    // One listed as a shorter trip is no start of the line's (CIV-6937).
+    expect(data.withDirectionFirsts({ first: '5:15 AM' }, startsGiven([{ ...northbound, earlierElsewhere: undefined, shorterTripsFirst: [{ leaves: '5:09 AM', stops: 9 }] } as DirectionSpan]))).toEqual({ first: '5:15 AM' });
   });
 });
