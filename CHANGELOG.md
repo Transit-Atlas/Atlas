@@ -5,9 +5,13 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **Atlas Studio says when service between two stops starts or stops partway through the hours you ask about**: CTA's X9 read every 12 minutes from 6 PM to midnight, though its last bus is at 8:14 PM.
+- **Atlas Studio always gives the longest wait when it combines routes**: Tahoe's 50 and 51 read “every 30” on Saturday evenings, with no word of the 46 minutes between one route's last bus and the other's first.
+- **Atlas Studio's route lists say when service stops partway through a part of the day**: Montréal's 361 read as every 30 minutes from 2 to 6 AM, though its last buses leave before 5.
+- **The MCP no longer counts the first buses of the morning as night service**: Calgary's weekday answer listed 110 routes with "some trips" at night whose only ones were the morning's first; they're now listed apart, saying so.
+- **The MCP says when a route runs at night on only part of its line, and names each route in one list only**: Seattle 4 read as every 59 min all night, though most of its stops have no bus for hours, and Seattle 44 was both "every 90 min" and "no regular frequency".
 - **Atlas Studio finds “Line 1” and “the 99 B-Line” without being told the city**: a name with a number in it was looked for only as a route number.
 - **Atlas Studio finds a route by its name alone**: asked how often the Dufferin runs, it said no agency has one, since it only looked for route numbers.
+- **Atlas Studio says when service between two stops starts or stops partway through the hours you ask about**: CTA's X9 read every 12 minutes from 6 PM to midnight, though its last bus is at 8:14 PM.
 - **The MCP’s route standard check counts the first and last waits each way**: a train the other way used to be enough to pass, so TransLink’s Expo Line met “every 15 from 7 AM” on Sundays though its first eastbound train leaves Waterfront at 7:44. A route that meets it only on its main part is now listed apart.
 - **Beta's map colours each stretch of a route the same however the page is opened**: opened on one day, some stretches took their whole route's colour, so a part with fewer buses could look frequent.
 - **A long gap reads in whole minutes, rounded up**: Duke's C1 said “one 17.2 min gap” on weekday evenings because its timetable runs to the second. The MCP's longest waits round up the same way.
@@ -39,9 +43,6 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 - **A route card with only 1 to 3 buses in a part of the day says so**: it reads “3 trips from 3–7 PM” (TARTA 10 on Saturday), where it said “Irregular” or gave a wait of more than an hour, and every such row on a card names its hours the same way.
 - **Moving over a route card's chart no longer says "No trips" for hours when buses run**: the Shared stretch line is read at one stop, so it missed buses still on their way there (NJ Transit 551 before 6 AM); it's now left out for those hours.
 - **A route card's Shared stretch line no longer names a gap over an hour**: it now reads "Irregular", as a destination does (CTtransit 278 on weekday middays said "every 35 min, with one 257 min gap").
-- **Atlas Studio's route lists say when service stops partway through a part of the day**: Montréal's 361 read as every 30 minutes from 2 to 6 AM, though its last buses leave before 5.
-- **The MCP no longer counts the first buses of the morning as night service**: Calgary's weekday answer listed 110 routes with "some trips" at night whose only ones were the morning's first; they're now listed apart, saying so.
-- **The MCP says when a route runs at night on only part of its line, and names each route in one list only**: Seattle 4 read as every 59 min all night, though most of its stops have no bus for hours, and Seattle 44 was both "every 90 min" and "no regular frequency".
 
 ### Map and route behavior
 

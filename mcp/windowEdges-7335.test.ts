@@ -45,6 +45,9 @@ describe('the hours a combined wait holds (#2307)', () => {
     expect(read([...from(480, 10, 19), 810, 840, 870], { start: 480, end: 720 })).toMatchObject({ until: '11 AM', next: '1:30 PM' });
     // To 1:20 AM, then 2:30: in the night, but 70 minutes.
     expect(read([...from(1380, 10, 15), 1590], { start: 1380, end: 1560 })).toMatchObject({ until: '1:20 AM', next: '2:30 AM' });
+    // OC Transpo 105, midnight to 6 AM, 1:47 to 4:38: the trip before is yesterday's own 4:38, a whole day back.
+    expect(read([107, 136, 165, 194, 223, 252, 278], { start: 0, end: 360 })).not.toHaveProperty('before');
+    expect(withRunHours({ every: '10 trips, with waits from 1 to 56 min' }, { first: '7 PM', last: '8:14 PM', until: '8:14 PM' }).every).toBe('10 trips until 8:14 PM, with waits from 1 to 56 min');
     expect([isNightBreak(660, 810), isNightBreak(1520, 1590), isNightBreak(1520, 1620)]).toEqual([false, false, true]);
   });
   it('names no edge where there are too few trips for a wait', () => {

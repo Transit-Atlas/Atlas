@@ -145,11 +145,11 @@ describe('a stop\'s readings by part of the day, and a period\'s minutes', () =>
     const full = allRoutesReading(sides);
     expect(full.stops.map(s => s.towards)).toEqual([['Union'], ['Empty']]);
     expect(full.stops[0].periods).toEqual({
-      'AM peak (6–9 AM)': { trips: 2, departures: 2, every: 'too few trips for a regular frequency' },
-      'Midday (9 AM–3 PM)': { trips: 2, departures: 2, every: 'too few trips for a regular frequency' },
+      'AM peak (6–9 AM)': { trips: 2, departures: 2, every: '2 trips, 1 min apart' },
+      'Midday (9 AM–3 PM)': { trips: 2, departures: 2, every: '2 trips, 10 min apart' },
       'PM peak (3–7 PM)': { trips: 1, departures: 1, every: 'too few trips for a regular frequency' },
       'Late (11 PM–2 AM)': { trips: 1, departures: 1, every: 'too few trips for a regular frequency' },
-      'Overnight (2–6 AM)': { trips: 4, departures: 3, every: 'uneven: waits up to 180 min' },
+      'Overnight (2–6 AM)': { trips: 4, departures: 3, every: 'too few trips for a regular frequency', nightBreak: expect.stringContaining('No trips between 2 AM and 5 AM.') },
     });
     expect(full.stops[1].periods).toEqual({});
     const counts = allRoutesReading(sides, true, true);
