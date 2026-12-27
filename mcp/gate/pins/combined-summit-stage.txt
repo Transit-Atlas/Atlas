@@ -23,13 +23,17 @@ ok: true
    "combined": {
     "trips": 5,
     "departures": 5,
-    "every": "every 30 min"
+    "every": "every 30 min from 6:45 AM",
+    "first": "6:45 AM",
+    "last": "8:45 AM"
    },
    "eachRoute": {
     "Frisco - Breckenridge": {
      "trips": 5,
      "departures": 5,
-     "every": "every 30 min"
+     "every": "every 30 min from 6:45 AM",
+     "first": "6:45 AM",
+     "last": "8:45 AM"
     }
    }
   },
@@ -38,13 +42,17 @@ ok: true
    "combined": {
     "trips": 12,
     "departures": 12,
-    "every": "every 30 min"
+    "every": "every 30 min",
+    "first": "9:15 AM",
+    "last": "2:45 PM"
    },
    "eachRoute": {
     "Frisco - Breckenridge": {
      "trips": 12,
      "departures": 12,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "9:15 AM",
+     "last": "2:45 PM"
     }
    }
   },
@@ -53,13 +61,17 @@ ok: true
    "combined": {
     "trips": 7,
     "departures": 7,
-    "every": "every 30–60 min"
+    "every": "every 30–60 min",
+    "first": "3:15 PM",
+    "last": "6:45 PM"
    },
    "eachRoute": {
     "Frisco - Breckenridge": {
      "trips": 7,
      "departures": 7,
-     "every": "every 30–60 min"
+     "every": "every 30–60 min",
+     "first": "3:15 PM",
+     "last": "6:45 PM"
     }
    }
   },
@@ -68,13 +80,17 @@ ok: true
    "combined": {
     "trips": 4,
     "departures": 4,
-    "every": "every 60 min"
+    "every": "every 60 min",
+    "first": "7:45 PM",
+    "last": "10:45 PM"
    },
    "eachRoute": {
     "Frisco - Breckenridge": {
      "trips": 4,
      "departures": 4,
-     "every": "every 60 min"
+     "every": "every 60 min",
+     "first": "7:45 PM",
+     "last": "10:45 PM"
     }
    }
   },
@@ -83,19 +99,23 @@ ok: true
    "combined": {
     "trips": 2,
     "departures": 2,
-    "every": "too few trips for a regular frequency"
+    "every": "too few trips for a regular frequency",
+    "first": "11:45 PM",
+    "last": "12:35 AM"
    },
    "eachRoute": {
     "Frisco - Breckenridge": {
      "trips": 2,
      "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "11:45 PM",
+     "last": "12:35 AM"
     }
    }
   }
  ],
  "leaveTogether": [],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
- "note": "Departures from the first stop on trips that go on to the second.",
+ "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a next trip or a trip before is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is, as the last or first in those hours: others can run outside them. Where one route stops earlier than another, say so; where several share the same time, say it once.",
  "source": "Atlas's published schedule data for this agency."
 }

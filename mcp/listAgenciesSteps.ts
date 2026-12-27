@@ -16,6 +16,9 @@ import { redistributionExclusion } from '../shared/rules/redistribution';
 /** #2135, CIV-5440: agencies a list found but leaves out by their data terms, each with its reason; one wording for the name and the near search. */
 export const heldNote = (held: ReadonlyArray<{ slug: string; name: string }>, lead: string): { leftOutAgencies?: string } => { const cut = cutList(held, 8); return cut.shown ? { leftOutAgencies: `${lead}, but left out by their data terms, though the Atlas map shows them: ${cut.rows.map(a => `${a.name} (${redistributionExclusion(a.slug)?.reason ?? ''})`).join('; ')}.` } : {}; };
 
+/** How many agencies with a name in their route names are listed beside the agencies found. */
+const ROUTE_NAME_AGENCIES_SHOWN = 8;
+
 type ListedAgency = Awaited<ReturnType<typeof data.availableAgencies>>[number];
 type ListedGroup = AgencyGroup<ListedAgency>;
 
@@ -69,7 +72,9 @@ export async function noHitAnswer(c: NoHitContext) {
   }
   if (q) {
     const excluded = await data.excludedAgencyNote(q, false, x => inRegionAndCountry(x.region, reg, ctry));
-    if (excluded) return { matches: 0, note: excluded };
+    // CIV-7460: a left-out agency's name can be other agencies' line too (MAX Transit in Birmingham, and Calgary's MAX lines).
+    const inRoutes = excluded && !reg && !ctry ? await data.agenciesWithRouteName(q) : [], shown = cutList(inRoutes, ROUTE_NAME_AGENCIES_SHOWN);
+    if (excluded) return { matches: 0, note: excluded, ...(inRoutes.length ? { alsoInRouteNames: shown.rows, alsoInRouteNamesNote: MCP_ANSWER_NOTES.alsoInRouteNames(query, inRoutes.length, ROUTE_NAME_AGENCIES_SHOWN) } : {}) };
   }
   {
     // #1687: agencies Atlas has that this server carries no schedules for (the hosted pilot): say so instead of nothing.
@@ -131,7 +136,6 @@ export async function listNotes(c: { q: string; reg: string; ctry: string; query
   const { endedNote, endedRecentlyNote } = endedNotes(hits);
   const onDemandNote = onDemand.length ? { onDemandOnly: onDemandRows, onDemandOnlyNote: MCP_ANSWER_NOTES.onDemandOnly } : {};
   const totals = !q && (reg || ctry) ? await networkTotals(reg, ctry) : null;
-  const ROUTE_NAME_AGENCIES_SHOWN = 8;
   // #1656 (CIV-5383): a name search also says which other agencies have it in route names ("Express": TTC's 900s, MiWay's 101).
   const inRouteNames = q && hits.length && !reg && !ctry ? (await data.agenciesWithRouteName(q).catch(() => [])).filter(x => !hits.some(h => h.name === x.agency)) : [];
   const inRouteNamesCut = inRouteNames.length ? cutList(inRouteNames, ROUTE_NAME_AGENCIES_SHOWN) : null;
