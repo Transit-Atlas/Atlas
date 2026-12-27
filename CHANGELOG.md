@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
+- **Atlas Studio says when service between two stops starts or stops partway through the hours you ask about**: CTA's X9 read every 12 minutes from 6 PM to midnight, though its last bus is at 8:14 PM.
 - **Atlas Studio finds “Line 1” and “the 99 B-Line” without being told the city**: a name with a number in it was looked for only as a route number.
 - **Atlas Studio finds a route by its name alone**: asked how often the Dufferin runs, it said no agency has one, since it only looked for route numbers.
 - **The MCP’s route standard check counts the first and last waits each way**: a train the other way used to be enough to pass, so TransLink’s Expo Line met “every 15 from 7 AM” on Sundays though its first eastbound train leaves Waterfront at 7:44. A route that meets it only on its main part is now listed apart.

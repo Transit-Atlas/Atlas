@@ -28,13 +28,17 @@ ok: true
    "combined": {
     "trips": 13,
     "departures": 12,
-    "every": "every 15 min"
+    "every": "every 15 min",
+    "first": "6:05 AM",
+    "last": "8:50 AM"
    },
    "eachRoute": {
     "WVE — West Vail Express": {
      "trips": 13,
      "departures": 12,
-     "every": "every 15 min"
+     "every": "every 15 min",
+     "first": "6:05 AM",
+     "last": "8:50 AM"
     }
    }
   },
@@ -43,13 +47,17 @@ ok: true
    "combined": {
     "trips": 24,
     "departures": 24,
-    "every": "every 15 min"
+    "every": "every 15 min",
+    "first": "9:05 AM",
+    "last": "2:50 PM"
    },
    "eachRoute": {
     "WVE — West Vail Express": {
      "trips": 24,
      "departures": 24,
-     "every": "every 15 min"
+     "every": "every 15 min",
+     "first": "9:05 AM",
+     "last": "2:50 PM"
     }
    }
   },
@@ -58,13 +66,17 @@ ok: true
    "combined": {
     "trips": 16,
     "departures": 16,
-    "every": "every 15 min"
+    "every": "every 15 min",
+    "first": "3:05 PM",
+    "last": "6:50 PM"
    },
    "eachRoute": {
     "WVE — West Vail Express": {
      "trips": 16,
      "departures": 16,
-     "every": "every 15 min"
+     "every": "every 15 min",
+     "first": "3:05 PM",
+     "last": "6:50 PM"
     }
    }
   },
@@ -75,23 +87,31 @@ ok: true
     "departures": 14,
     "every": "every 15 min",
     "heldToRoute": "WVE — West Vail Express",
-    "note": "The longest wait here is held to route WVE — West Vail Express's own: read together, the routes' trips gave a longer wait than WVE — West Vail Express alone, and adding trips can't make anyone wait longer."
+    "note": "The longest wait here is held to route WVE — West Vail Express's own: read together, the routes' trips gave a longer wait than WVE — West Vail Express alone, and adding trips can't make anyone wait longer.",
+    "first": "7:05 PM",
+    "last": "10:40 PM"
    },
    "eachRoute": {
     "WVE — West Vail Express": {
      "trips": 5,
      "departures": 5,
-     "every": "every 15 min"
+     "every": "every 15 min until 8:05 PM",
+     "first": "7:05 PM",
+     "last": "8:05 PM"
     },
     "WVG — West Vail Green": {
      "trips": 5,
      "departures": 5,
-     "every": "every 40 min"
+     "every": "every 40 min from 8:10 PM",
+     "first": "8:10 PM",
+     "last": "10:40 PM"
     },
     "WVR — West Vail Red": {
      "trips": 4,
      "departures": 4,
-     "every": "every 40 min"
+     "every": "every 40 min from 8:20 PM",
+     "first": "8:20 PM",
+     "last": "10:20 PM"
     }
    }
   },
@@ -100,18 +120,24 @@ ok: true
    "combined": {
     "trips": 7,
     "departures": 7,
-    "every": "every 26 min"
+    "every": "every 26 min",
+    "first": "11 PM",
+    "last": "1:20 AM"
    },
    "eachRoute": {
     "WVG — West Vail Green": {
      "trips": 3,
      "departures": 3,
-     "every": "every 40 min"
+     "every": "every 40 min until 12:40 AM",
+     "first": "11:20 PM",
+     "last": "12:40 AM"
     },
     "WVR — West Vail Red": {
      "trips": 4,
      "departures": 4,
-     "every": "every 45 min"
+     "every": "every 45 min",
+     "first": "11 PM",
+     "last": "1:20 AM"
     }
    }
   },
@@ -120,13 +146,17 @@ ok: true
    "combined": {
     "trips": 1,
     "departures": 1,
-    "every": "too few trips for a regular frequency"
+    "every": "too few trips for a regular frequency",
+    "first": "2 AM",
+    "last": "2 AM"
    },
    "eachRoute": {
     "WVR — West Vail Red": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "2 AM",
+     "last": "2 AM"
     }
    }
   }
@@ -141,6 +171,6 @@ ok: true
   }
  ],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
- "note": "Departures from the first stop on trips that go on to the second.",
+ "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a next trip or a trip before is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is, as the last or first in those hours: others can run outside them. Where one route stops earlier than another, say so; where several share the same time, say it once.",
  "source": "Atlas's published schedule data for this agency."
 }

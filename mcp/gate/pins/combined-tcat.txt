@@ -42,53 +42,73 @@ ok: true
    "combined": {
     "trips": 20,
     "departures": 19,
-    "every": "every 8–30 min"
+    "every": "every 8–30 min",
+    "first": "6:21 AM",
+    "last": "8:52 AM"
    },
    "eachRoute": {
     "11": {
      "trips": 2,
      "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "7:43 AM",
+     "last": "8:43 AM"
     },
     "30": {
      "trips": 7,
      "departures": 7,
-     "every": "every 30 min"
+     "every": "every 30 min",
+     "first": "6:21 AM",
+     "last": "8:52 AM"
     },
     "32": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "7:45 AM",
+     "last": "7:45 AM"
     },
     "37": {
      "trips": 2,
      "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "8:03 AM",
+     "last": "8:46 AM"
     },
     "40": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "8:03 AM",
+     "last": "8:03 AM"
     },
     "43": {
      "trips": 2,
      "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "7:38 AM",
+     "last": "8:39 AM"
     },
     "51": {
      "trips": 2,
      "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "7:18 AM",
+     "last": "8:27 AM"
     },
     "52": {
      "trips": 2,
      "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "7:39 AM",
+     "last": "8:45 AM"
     },
     "65": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "8 AM",
+     "last": "8 AM"
     }
    }
   },
@@ -97,43 +117,60 @@ ok: true
    "combined": {
     "trips": 44,
     "departures": 44,
-    "every": "usually every 9 min, with waits up to 15 min"
+    "every": "usually every 9 min, with waits up to 15 min",
+    "first": "9:02 AM",
+    "last": "2:56 PM"
    },
    "eachRoute": {
     "11": {
      "trips": 6,
      "departures": 6,
-     "every": "every 61 min"
+     "every": "every 61 min",
+     "first": "9:43 AM",
+     "last": "2:46 PM"
     },
     "30": {
      "trips": 29,
      "departures": 29,
-     "every": "every 13 min"
+     "every": "every 13 min",
+     "first": "9:02 AM",
+     "last": "2:56 PM"
     },
     "37": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "12:53 PM",
+     "last": "12:53 PM"
     },
     "43": {
      "trips": 2,
      "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "9:29 AM",
+     "last": "12:02 PM"
     },
     "51": {
      "trips": 4,
      "departures": 4,
-     "every": "every 70 min"
+     "every": "every 70 min from 10:38 AM",
+     "first": "10:38 AM",
+     "last": "2:07 PM",
+     "tripBefore": "8:27 AM"
     },
     "52": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "2:02 PM",
+     "last": "2:02 PM"
     },
     "65": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "2:51 PM",
+     "last": "2:51 PM"
     }
    }
   },
@@ -142,43 +179,59 @@ ok: true
    "combined": {
     "trips": 32,
     "departures": 32,
-    "every": "every 8–14 min"
+    "every": "every 8–14 min",
+    "first": "3:11 PM",
+    "last": "6:46 PM"
    },
    "eachRoute": {
     "11": {
      "trips": 4,
      "departures": 4,
-     "every": "every 60 min"
+     "every": "every 60 min",
+     "first": "3:46 PM",
+     "last": "6:46 PM"
     },
     "30": {
      "trips": 20,
      "departures": 20,
-     "every": "every 11–23 min"
+     "every": "every 11–23 min",
+     "first": "3:11 PM",
+     "last": "6:40 PM"
     },
     "37": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "3:27 PM",
+     "last": "3:27 PM"
     },
     "43": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "4:15 PM",
+     "last": "4:15 PM"
     },
     "51": {
      "trips": 4,
      "departures": 4,
-     "every": "every 66 min"
+     "every": "every 66 min",
+     "first": "3:17 PM",
+     "last": "6:08 PM"
     },
     "52": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "5:36 PM",
+     "last": "5:36 PM"
     },
     "65": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "5:32 PM",
+     "last": "5:32 PM"
     }
    }
   },
@@ -187,33 +240,45 @@ ok: true
    "combined": {
     "trips": 29,
     "departures": 29,
-    "every": "every 8–18 min"
+    "every": "every 8–18 min",
+    "first": "7 PM",
+    "last": "10:53 PM"
    },
    "eachRoute": {
     "11": {
      "trips": 5,
      "departures": 5,
-     "every": "every 46 min"
+     "every": "every 46 min",
+     "first": "7:46 PM",
+     "last": "10:50 PM"
     },
     "30": {
      "trips": 11,
      "departures": 11,
-     "every": "every 24 min"
+     "every": "every 24 min",
+     "first": "7 PM",
+     "last": "10:36 PM"
     },
     "32": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "10:01 PM",
+     "last": "10:01 PM"
     },
     "51": {
      "trips": 4,
      "departures": 4,
-     "every": "every 67 min"
+     "every": "every 67 min",
+     "first": "7:17 PM",
+     "last": "10:38 PM"
     },
     "90": {
      "trips": 8,
      "departures": 8,
-     "every": "every 30 min"
+     "every": "every 30 min from 7:43 PM",
+     "first": "7:43 PM",
+     "last": "10:53 PM"
     }
    }
   },
@@ -224,28 +289,38 @@ ok: true
     "departures": 15,
     "every": "every 12–21 min",
     "heldToRoute": "90",
-    "note": "The longest wait here is held to route 90's own: read together, the routes' trips gave a longer wait than 90 alone, and adding trips can't make anyone wait longer."
+    "note": "The longest wait here is held to route 90's own: read together, the routes' trips gave a longer wait than 90 alone, and adding trips can't make anyone wait longer.",
+    "first": "11:06 PM",
+    "last": "1:48 AM"
    },
    "eachRoute": {
     "11": {
      "trips": 4,
      "departures": 4,
-     "every": "every 45 min"
+     "every": "every 45 min",
+     "first": "11:35 PM",
+     "last": "1:48 AM"
     },
     "30": {
      "trips": 2,
      "departures": 2,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "11:06 PM",
+     "last": "11:31 PM"
     },
     "51": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "11:53 PM",
+     "last": "11:53 PM"
     },
     "90": {
      "trips": 8,
      "departures": 8,
-     "every": "every 21 min"
+     "every": "every 21 min",
+     "first": "11:18 PM",
+     "last": "1:43 AM"
     }
    }
   }
@@ -260,6 +335,6 @@ ok: true
   }
  ],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
- "note": "Departures from the first stop on trips that go on to the second.",
+ "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a next trip or a trip before is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is, as the last or first in those hours: others can run outside them. Where one route stops earlier than another, say so; where several share the same time, say it once.",
  "source": "Atlas's published schedule data for this agency."
 }

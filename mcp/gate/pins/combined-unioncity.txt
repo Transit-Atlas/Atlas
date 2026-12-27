@@ -23,13 +23,17 @@ ok: true
    "combined": {
     "trips": 3,
     "departures": 3,
-    "every": "every 60 min"
+    "every": "every 60 min",
+    "first": "6:58 AM",
+    "last": "8:58 AM"
    },
    "eachRoute": {
     "3 — Almaden": {
      "trips": 3,
      "departures": 3,
-     "every": "every 60 min"
+     "every": "every 60 min",
+     "first": "6:58 AM",
+     "last": "8:58 AM"
     }
    }
   },
@@ -38,13 +42,17 @@ ok: true
    "combined": {
     "trips": 6,
     "departures": 6,
-    "every": "every 60 min"
+    "every": "every 60 min",
+    "first": "9:58 AM",
+    "last": "2:58 PM"
    },
    "eachRoute": {
     "3 — Almaden": {
      "trips": 6,
      "departures": 6,
-     "every": "every 60 min"
+     "every": "every 60 min",
+     "first": "9:58 AM",
+     "last": "2:58 PM"
     }
    }
   },
@@ -53,13 +61,17 @@ ok: true
    "combined": {
     "trips": 4,
     "departures": 4,
-    "every": "every 60 min"
+    "every": "every 60 min",
+    "first": "3:58 PM",
+    "last": "6:58 PM"
    },
    "eachRoute": {
     "3 — Almaden": {
      "trips": 4,
      "departures": 4,
-     "every": "every 60 min"
+     "every": "every 60 min",
+     "first": "3:58 PM",
+     "last": "6:58 PM"
     }
    }
   },
@@ -68,19 +80,23 @@ ok: true
    "combined": {
     "trips": 1,
     "departures": 1,
-    "every": "too few trips for a regular frequency"
+    "every": "too few trips for a regular frequency",
+    "first": "5:58 AM",
+    "last": "5:58 AM"
    },
    "eachRoute": {
     "3 — Almaden": {
      "trips": 1,
      "departures": 1,
-     "every": "too few trips for a regular frequency"
+     "every": "too few trips for a regular frequency",
+     "first": "5:58 AM",
+     "last": "5:58 AM"
     }
    }
   }
  ],
  "leaveTogether": [],
  "leaveTogetherNote": "tripsListed is every route's trips added up. Trips leaving the same minute (sameMinute) count as one departure; every other trip counts. That leaves departures, the combined count the wait is read from: tripsListed − departuresCountedAsOne = departures. So the combined wait can read longer than the trips listed.",
- "note": "Departures from the first stop on trips that go on to the second.",
+ "note": "Departures from the first stop on trips that go on to the second. Each wait comes with the first and last trip in those hours. A wait that says from or until holds only from or until that time: give the time with it, and never say it lasts to the end of the hours asked about. Where a next trip or a trip before is given, buses or trains also run outside those times, but not at that wait: say when that trip is, and never say service stops or starts there. Where a wait names no such time but its last trip is well before the end of those hours, or its first is well after the start, say when that trip is, as the last or first in those hours: others can run outside them. Where one route stops earlier than another, say so; where several share the same time, say it once.",
  "source": "Atlas's published schedule data for this agency."
 }
