@@ -53,7 +53,7 @@ export function leavingHoursIn(text: string | null | undefined, period: PeriodKe
 /**
  * Route id -> stop id -> the day's text for each of DAY_TYPES. A station's own entry counts each bus once, whichever of its bays it calls at.
  * A fourth text (LEFT_OUT), only where there is any: the days and periods, as stopRoutePeriodBits in base 36, in which the timetable has a departure
- * here the hours leave out: a trip's second call (secondCalls.ts), or a stop time the agency left blank. After midnight, also those where a day's hours
+ * here the hours leave out: a trip's second call (secondCalls.ts), a stop time the agency left blank, or a later time of a trip written as a window. After midnight, also those where a day's hours
  * are neither of its two mornings' buses.
  */
 export type LeavingHoursByStop = Record<string, Record<string, string[]>>;

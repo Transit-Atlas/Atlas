@@ -156,13 +156,13 @@ function neitherMorning(day: DayType, counted: readonly number[], byRun: Readonl
  * A stop it doesn't cover is not known all day, since nothing then shows that a zero is real. Every stop a route calls at gets an entry, so a
  * stop with none beside one that has some is a stop the route doesn't call at. `childToParent`: each stop's station. `coords`: where each
  * stop and station is, for the second-call rule.
- * `untimedBits`: the periods a bus may leave a stop in at a time the feed leaves blank. Those, and a trip's later calls the second-call rule doesn't
+ * `uncountedBits`: the periods a bus may leave a stop in that the timetable doesn't list: a time the feed leaves blank, or a frequencies.txt row read as one trip. Those, and a trip's later calls the second-call rule doesn't
  * count, are kept beside the hours (LEFT_OUT), so a card knows the count is short of the timetable. So are those neitherMorning gives.
  * A bus before 6 AM counts on the day whose night it belongs to (CIV-7522): SEPTA 108 leaves the airport at 3:24 AM on Monday's list, in Sunday's night.
  * Where the night before doesn't show it at the stop, it counts on its own day (keptAtStop), so no bus is lost; an hour that then holds two
  * mornings' buses is not known.
  */
-export function leavingHoursByStop({ published, nights, feedDays, incomplete, stopNames }: FeedTrips, leavingBits: LeavingBits, childToParent: ReadonlyMap<string, string>, coords: ReadonlyMap<string, { lat: number; lon: number }>, untimedBits: LeavingBits = new Map()): LeavingHoursByStop {
+export function leavingHoursByStop({ published, nights, feedDays, incomplete, stopNames }: FeedTrips, leavingBits: LeavingBits, childToParent: ReadonlyMap<string, string>, coords: ReadonlyMap<string, { lat: number; lon: number }>, uncountedBits: LeavingBits = new Map()): LeavingHoursByStop {
   const wholeDay = PERIOD_KEYS.map(startOf);
   const byRoute = new Map<string, Run[]>();
   const readers = new Map([published, nights].map(set => [set, callReader(set, coords)] as const));
@@ -203,7 +203,7 @@ export function leavingHoursByStop({ published, nights, feedDays, incomplete, st
         for (const period of neitherMorning(day, leaving, byRun)) mixed |= stopRoutePeriodBit(day, period);
         return leavingHoursText(leaving, unknown);
       });
-      const missed = onEitherMorning((leftOut.get(stopId) ?? 0) | (untimedBits.get(stopId)?.get(routeId) ?? 0)) | mixed;
+      const missed = onEitherMorning((leftOut.get(stopId) ?? 0) | (uncountedBits.get(stopId)?.get(routeId) ?? 0)) | mixed;
       if (missed) out[routeId][stopId][LEFT_OUT] = missed.toString(36);
     }
   }

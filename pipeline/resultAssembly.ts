@@ -45,7 +45,7 @@ export interface ResultAssemblyContext extends Omit<StretchShadowContext, 'headl
   /** CIV-7449: the periods a bus leaves each stop in (buildStopRoutePeriodBits). */
   leavingBits: ReadonlyMap<string, ReadonlyMap<string, number>>;
   /** The periods one may leave in at a time the feed leaves blank (the same). */
-  untimedBits: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  uncountedBits: ReadonlyMap<string, ReadonlyMap<string, number>>;
 }
 
 export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
@@ -139,7 +139,7 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
     stopsMetaJson: JSON.stringify(stopsMeta),
     timetableJson: JSON.stringify(timetable.published.timetable),
     ...(estimatedStops ? { estimatedStops } : {}),
-    leaving: leavingHoursByStop(timetable, ctx.leavingBits, ctx.childToParent, stopsById, ctx.untimedBits),
+    leaving: leavingHoursByStop(timetable, ctx.leavingBits, ctx.childToParent, stopsById, ctx.uncountedBits),
     featureCount: mainFeatures.length,
     center,
     timezone,
