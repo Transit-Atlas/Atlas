@@ -102,6 +102,37 @@ describe('find_route lists the agencies that run a route asked with no agency (C
     expect((await ask('the Dufferin bus')).notRunningNow).toHaveLength(1);
   });
 
+  // Each of these named the wrong routes, or none, in the first build (review, 2026-12-27).
+  it('reads a name however it is spaced or punctuated, and the full name before a shorter one', async () => {
+    const data = await import('./atlasData');
+    const { handlers } = await import('./tools');
+    const { MCP_ANSWER_NOTES } = await import('./answerNotes');
+    const agencies = ['a', 'b', 'c'].map(slug => ({ slug: `fixture-${slug}`, name: `Fixture ${slug}`, region: 'Ohio', cities: [], lastFeedExpiry: '20271231', center: [43.7, -79.4] as [number, number] }));
+    const lines = (...x: string[]) => x.map(l => `${l}\t${l}`).join('\n');
+    data.useStore({
+      ...memoryStore({ catalog: agencies, meta: {}, files: Object.fromEntries(agencies.map(a => [a.slug, []])) }),
+      rankAgencies: async () => agencies.map((a, i) => ({ slug: a.slug, name: a.name, region: a.region, country: null, partOf: null, railRoutes: 0, weekdayRoutes: 3 - i, kind: 'bus' as const })),
+      routeNameText: async () => ({ 'fixture-a': lines('HL HealthLine', '1 St. Clair', 'STCR KC Streetcar'), 'fixture-b': lines('121 UConn Health', '512 St Clair', '165 C\u00f4te-des-Neiges', '97 Yonge', '1 Yonge-University Line'), 'fixture-c': lines('20 KC Airport', 'E Line') }),
+      agenciesWithStopped: async () => new Set(['fixture-c']),
+      stoppedRoutes: async (slug: string) => (slug === 'fixture-c' ? ["O'Leary - Lago Lindo", "O'Leary - Klarvatten"].map((longName, i) => ({ routeId: `x${i}`, shortName: `61${i}`, longName, routeType: 3, backOn: '2099-01-04' })) : []),
+    } as never);
+    const ask = async (route: string) => handlers.find_route({ route }) as Promise<{ result: string; note: string; matches: Array<{ agency: string; route?: string; routes?: string[] }>; notRunningNow?: unknown[] }>;
+    const names = async (route: string) => (await ask(route)).matches.flatMap(m => m.routes ?? [m.route]);
+    expect(await names('Health Line')).toEqual(['HL HealthLine']);
+    expect((await ask('the Health Line')).result).toBe('One agency in Atlas runs a weekday route with "Health Line" in its name.');
+    for (const asked of ['St Clair', 'St. Clair']) expect((await names(asked)).sort()).toEqual(['1 St. Clair', '512 St Clair']);
+    expect(await names('Cote des Neiges')).toEqual(['165 C\u00f4te-des-Neiges']);
+    expect(await names('KC Streetcar')).toEqual(['STCR KC Streetcar']);
+    expect(await names('the Yonge line')).toEqual(['97 Yonge', '1 Yonge-University Line']);
+    expect((await ask('the Yonge line')).result).toContain('with "Yonge" in its name');
+    expect(await names('the E line')).toEqual(['E Line']);
+    for (const asked of ['the bus', 'bus', '(']) expect(await names(asked)).toEqual([]);
+    const onBreak = await ask("O'Leary");
+    expect(onBreak.notRunningNow).toHaveLength(2);
+    expect(onBreak.result).toBe('No agency in Atlas runs a weekday route with "O\'Leary" in its name.');
+    expect(onBreak.note).toBe(MCP_ANSWER_NOTES.routeNameSeveral);
+  });
+
   // Asked for "MAX", the answer was that only Fort Collins runs it, and Calgary's four MAX lines weren't named (hosted MCP, 2026-12-27).
   it('names every agency whose lines begin with the name, never the one route that is only that name as the only one (MAX)', async () => {
     const data = await import('./atlasData');
