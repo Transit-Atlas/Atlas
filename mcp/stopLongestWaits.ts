@@ -103,7 +103,8 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
       const places = new Set(sides.flat().filter(t => { const at = onPeriodClock(t.start); return at >= PERIOD_MINUTES[k].start && at < PERIOD_MINUTES[k].end; }).map(t => stopMatchText(t.towards)));
       return own > 1 || (r.allDestinations?.[label] != null && !(own === 1 && places.size === 1)) ? [label] : [];
     });
-    const oneWay = new Set(sides.flat().map(t => t.direction)).size === 1;
+    // A timetable that doesn't say which way its trips go can't show they go one way (the saved answers' timetables of December 11).
+    const ways = [...new Set(sides.flat().map(t => t.direction))], oneWay = ways.length === 1 && ways[0] != null;
     const together = oneWay ? waitsOf([sides], shared, r.allDestinations) : {};
     if (Object.keys(together).length) any = true;
     return { ...r, destinations, ...(Object.keys(together).length ? { allDestinationsLongestWaits: together } : {}) };

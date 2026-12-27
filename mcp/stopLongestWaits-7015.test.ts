@@ -94,6 +94,12 @@ describe('the longest wait at a stop (CIV-7015)', () => {
     expect(read.routes[0]).not.toHaveProperty('allDestinationsLongestWaits');
     expect(read).not.toHaveProperty('noLongestWaitNote');
   });
+  it('gives no all-destinations one where the timetable doesn\'t say which way its trips go: they could be both ways together', () => {
+    const card = { routes: [{ route: '41', destinations: [{ towards: 'Harding', direction: 0, periods: { [MIDDAY]: 'Every 60 min from 9 AM to 3 PM' } }, { towards: 'Clovis', direction: 0, periods: { [MIDDAY]: 'Every 60 min from 9 AM to 3 PM' } }] }] };
+    const starts = [...trips('41', 0, 'Harding', [at(9, 0), at(10, 0), at(11, 0)]), ...trips('41', 0, 'Clovis', [at(9, 30), at(10, 30), at(11, 30)])];
+    expect(withStopLongestWaits(card, [{ trips: starts }], names).routes[0]).toHaveProperty('allDestinationsLongestWaits');
+    expect(withStopLongestWaits(card, [{ trips: starts.map(({ direction: _, ...t }) => t) }], names).routes[0]).not.toHaveProperty('allDestinationsLongestWaits');
+  });
   it('names the night break overnight, and gives a route that runs all night its wait: TTC 168, 2:09 and 5:56 AM', () => {
     const night = (starts: number[]) => withStopLongestWaits({ routes: [{ route: '168', destinations: [{ towards: 'Mount Dennis', direction: 0, periods: { [NIGHT]: 'Every 30 min from 2 AM to 6 AM' } }] }] }, [{ trips: trips('168', 0, 'Mount Dennis', starts) }], names).routes[0].destinations[0];
     expect(night([at(26, 9), at(5, 56)])).toMatchObject({ longestWaits: { [NIGHT]: MCP_ANSWER_NOTES.nightBreak('2:09 AM', '5:56 AM') } });
