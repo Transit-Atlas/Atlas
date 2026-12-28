@@ -1,4 +1,5 @@
 import { PERIOD_MINUTES as PERIODS, type PeriodKey } from '../shared/config.js';
+import type { DayType } from '../shared/dayTypes.js';
 import type { StopEdgesByPeriod } from '../shared/stopEdges.js';
 import type { PeriodEdge } from '../shared/periodEdge.js';
 import { boardsAt } from './stopEligibility.js';
@@ -13,7 +14,7 @@ import { t2m } from './transit-utils.js';
 export interface BareEndTimeRow {
   /** The route's short name, or its route id where it has none. */
   route: string;
-  day: 'Weekday' | 'Saturday' | 'Sunday';
+  day: DayType;
   period: PeriodKey;
   stopIds: string[];
   reason: string;
