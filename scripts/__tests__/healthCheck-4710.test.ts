@@ -177,7 +177,9 @@ describe('the workflow (guard)', () => {
   it('is read-only: reads the repo and the run lists, writes nothing here (the issue goes through the issues token)', () => {
     expect(wf).toMatch(/permissions:\s*\n\s*contents: read\s*\n\s*actions: read\s*\n/);
     expect(wf).not.toMatch(/: write/);
-    expect(wf).not.toMatch(/R2_(RO_|LIVE_RO_)?SECRET_ACCESS_KEY/); // key ids only, never the secret halves
+    // CIV-7839: one step reads storage, with the pair that can only read. The check itself gets key ids only, never the secret halves.
+    expect(wf.match(/secrets\.R2_\w*SECRET_ACCESS_KEY/g)).toEqual(['secrets.R2_RO_SECRET_ACCESS_KEY']);
+    expect(wf.slice(wf.indexOf('- name: Check errors and tokens'))).not.toMatch(/SECRET_ACCESS_KEY/);
   });
   it('only alarms when a scheduled start is missed: it reads run lists and dispatches nothing', () => {
     expect(wf).toContain('GITHUB_TOKEN: ${{ github.token }}');

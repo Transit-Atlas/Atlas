@@ -314,11 +314,45 @@ jobs:
   # the refresh runs' MCP files step), so inside the deploy job it hit that job's 45-minute limit three nights running and
   # was cancelled. Here it has its own limit, after the deploy, and a slow or failed rebuild never cancels the deploy.
 
+  # CIV-7839: the list of agencies with History, fetched here with keys that can only read and handed to the three builds below as a
+  # file, because the public address refuses GitHub's machines and a build gets no keys. A failure leaves the run green: the builds
+  # then use the saved list, and the daily health check says so when that list is out of date.
+  history-list:
+    if: ${{ !inputs.check_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      # A step that runs out of time fails, which continue-on-error lets by; the job's own limit is never reached.
+      - run: npm ci
+        timeout-minutes: 5
+      - name: Make the list from the published History file
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        timeout-minutes: 3
+        run: npx tsx scripts/ops/history-list.ts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: history-agencies
+          path: shared/data/history-agencies.json
+          if-no-files-found: error
+          retention-days: 7
+
   # CIV-6010 (the move off Vercel, CIV-6004): the Cloudflare copy of the site, built and deployed at the site's commit beside
   # Vercel, in parallel with the MCP files. Test address only (workers.dev). CIV-7305: a build that fails its check is never
   # public; cloudflare-report below files the issue. For this copy and beta the run stays green, so data releases still go out.
   cloudflare-site:
-    needs: deploy
+    needs: [deploy, history-list]
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
     uses: ./.github/workflows/cloudflare-site-test.yml
     with:
@@ -329,7 +363,7 @@ jobs:
   # CIV-6011: the beta site's Cloudflare Worker (atlas-site-beta), built in beta mode at the site's commit, beside the
   # atlas-beta Vercel project's Deploy Hook above. Leaves the run green, as the beta hook does; cloudflare-report files the issue.
   cloudflare-beta:
-    needs: deploy
+    needs: [deploy, history-list]
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
     uses: ./.github/workflows/cloudflare-site-test.yml
     with:
@@ -342,7 +376,7 @@ jobs:
   # answers only at its workers.dev address until www moves to it on Dec 26 (scripts/ops/site-switch.sh). CIV-7305: a build that
   # fails its check never replaces the one serving, and fails this run, which also holds that day's waiting data release.
   cloudflare-live:
-    needs: deploy
+    needs: [deploy, history-list]
     if: ${{ !cancelled() && !inputs.check_only && needs.deploy.outputs.sha != '' }}
     uses: ./.github/workflows/cloudflare-site-test.yml
     with:
