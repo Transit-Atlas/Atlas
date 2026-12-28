@@ -28,8 +28,8 @@ export function builtStampOf(head: string): BuiltStamp | null {
 
 /**
  * Agencies whose release file was built from a feed the config doesn't record (`wrong`), and those it can't tell for
- * (`unrecorded`). CIV-7787: a rebuild names the feed in every file but records nothing in the config, so an agency no refresh
- * has recorded since (73 on December 28) has no key in any commit. No key means the config is older only when main's does
+ * (`unrecorded`). CIV-7787: until CIV-7788 a rebuild named the feed in every file but recorded nothing in the config, so an
+ * agency no refresh or rebuild has recorded since (73 on December 28) has no key in any commit. No key means the config is older only when main's does
  * record the file's feed.
  */
 export function configMismatches(
