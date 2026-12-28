@@ -20,6 +20,8 @@ export interface NearbyRuleEntry {
   /** Runs in the period but with no regular number (the list's "limited" or "irregular" words). */
   limited?: boolean;
   noRegular?: boolean;
+  /** "Irregular" only because it has a trip or two in the period (CIV-7749): listed last, so it takes no other route's place. */
+  tripsOnly?: true;
   distanceMeters: number;
 }
 
@@ -50,19 +52,21 @@ export function nearbyReading<T extends { noRegular?: boolean; tripsOnly?: true 
 ): T {
   if (!reading.tripsOnly || period === 'all') return reading;
   const leaves = stops.some(s => s.distanceMeters <= NEARBY_ROUTES_METERS && rows.some(row => rowLeavesInPeriod(row, s.stopId, period)));
-  return leaves ? reading : { ...reading, noRegular: false };
+  return leaves ? reading : { ...reading, noRegular: false, tripsOnly: undefined };
 }
 
 /**
  * The rule: within NEARBY_ROUTES_METERS, running in the period, most frequent first. Rows rank by the map's grade (the row's
  * number, the filter's reading). Where two grades tie, a row showing a range ranks by its faster end, so "every 5–10 min"
- * sits above "every 10 min" (CIV-3338: TTC 504 below 114 read wrong); then route number, as every route list. The first
+ * sits above "every 10 min" (CIV-3338: TTC 504 below 114 read wrong); then route number, as every route list. A route with only
+ * a trip or two comes after them all (CIV-7749). The first
  * NEARBY_ROUTES_MAX are kept.
  */
 export function applyNearbyRoutesRule<T extends NearbyRuleEntry>(entries: readonly T[]): T[] {
   return entries
     .filter(e => e.distanceMeters <= NEARBY_ROUTES_METERS && runsInPeriod(e))
-    .sort((a, b) => compareNullableAscending(a.headway, b.headway)
+    .sort((a, b) => Number(a.tripsOnly ?? false) - Number(b.tripsOnly ?? false)
+      || compareNullableAscending(a.headway, b.headway)
       || compareNullableAscending(a.sharedHeadway ?? a.headway, b.sharedHeadway ?? b.headway)
       || compareHeadwayThenNumber(
         { headway: a.headway, shortName: a.routeShortName, longName: a.routeLongName },

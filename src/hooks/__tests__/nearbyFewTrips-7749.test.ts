@@ -1,7 +1,8 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { NEARBY_ROUTES_MAX } from '../../../shared/connections';
-import { nearbyReading } from '../../utils/nearbyRoutesRule';
+import { mergeNearbyRouteReading } from '../../utils/nearbyRouteMerge';
+import { applyNearbyRoutesRule, nearbyReading } from '../../utils/nearbyRoutesRule';
 import { useNearbyRoutes } from '../useNearbyRoutes';
 
 // CIV-7749 (Strategy, December 28, 2026): Near you lists a route that has only a trip or two in the period, after every route with a
@@ -28,6 +29,18 @@ describe('Near you and a route with a trip or two (CIV-7749)', () => {
   it('never pushes out a route with a wait', () => {
     const waits = Array.from({ length: NEARBY_ROUTES_MAX }, (_, i) => `${20 + i}`);
     expect(nearYou([point('HERE', ['1', ...waits]), row('1', oneTrip()), ...waits.map(id => row(id, everyTen))])).toEqual(waits);
+  });
+  it('takes no place from a route that was "Irregular" before (Bee-Line 38 and 39 on Central Park Ave)', () => {
+    const entry = (routeShortName: string, over: Props = {}) => ({ routeShortName, routeLongName: '', headway: null, noRegular: true, distanceMeters: 50, ...over });
+    const listed = applyNearbyRoutesRule([entry('38', { tripsOnly: true }), entry('39'), ...['1', '2', '3', '4'].map(n => entry(n, { headway: 10 }))]);
+    expect(listed.map(r => r.routeShortName)).toEqual(['1', '2', '3', '4', '39']);
+  });
+  it('keeps that place when a route\'s rows are folded together', () => {
+    const line = (over: Props) => ({ headway: null, limited: false, noRegular: true, distanceMeters: 50, nearestStopName: 'S', ...over }) as never;
+    const at = { stopName: 'S', distanceMeters: 50 };
+    expect(mergeNearbyRouteReading(line({ tripsOnly: true }), line({}), at).tripsOnly).toBeUndefined();
+    expect(mergeNearbyRouteReading(line({ tripsOnly: true }), line({ noRegular: false }), at).tripsOnly).toBe(true);
+    expect(mergeNearbyRouteReading(line({ tripsOnly: true }), line({ noRegular: false, headway: 10 }), at).tripsOnly).toBeUndefined();
   });
   it('leaves it out where its trips only end', () => {
     expect(nearYou([point('HERE', ['1']), row('1', oneTrip({ stopOrder: ['START', 'HERE'], stopOwnDepartures: { START: { midday: 1 }, HERE: { midday: 1 } }, arriveOnlyStops: ['HERE'] }))])).toEqual([]);
