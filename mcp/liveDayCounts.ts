@@ -6,12 +6,13 @@
  * A saved count that is missing or can't be read means everything is listed, as before. If the way a day is counted
  * (snapshotsPerDay) ever changes, or old recordings are put back, rename `savedDays` so every day is counted again.
  *
- * CIV-7845: a day whose recordings were made into one file is counted from that day's record, so the count stays right when the
+ * CIV-7845: a day whose recordings were made into one file is counted from that day's record (which can hold a few the recorder's own
+ * list missed), so the count stays right when the
  * recordings themselves are deleted (CIV-7193). `positions/` files are still listed: no day's file holds those.
  */
 import { daysAfter } from '../shared/routeMetrics';
 import { keySec, snapshotsPerDay } from '../shared/liveArchiveDay';
-import { DAY_RECORD_PREFIX, recordedDay, type DayRecord } from '../shared/liveDayRecord';
+import { DAY_RECORD_PREFIX, dayRecordKeys, type DayRecord } from '../shared/liveDayRecord';
 import { recordedSlots, slotFileDays } from '../shared/liveSlotFiles';
 import { LIVE_V2_PREFIX } from '../shared/liveSlots';
 import { LIVE_RAW_DELETE_RULE_ON, LIVE_RAW_KEPT_DAYS } from '../shared/rules/live';
@@ -21,13 +22,16 @@ export type SavedDays = Record<string, number>;
 /** The last day whose count is kept: the two latest days are always read again, in case a late file or the day's list came after the run. */
 const lastSettledDay = (today: string) => daysAfter(today, -2);
 
+/** Whether the delete rule, if it is on, has left a day's recordings. */
+const stillKept = (day: string, today: string, deleteRuleOn: boolean = LIVE_RAW_DELETE_RULE_ON): boolean => !deleteRuleOn || day > daysAfter(today, -LIVE_RAW_KEPT_DAYS);
+
 /** The counts an earlier run kept, without the days the delete rule has reached; null when there are none to go on from. */
 export function usableSavedDays(coverage: unknown, today: string, deleteRuleOn: boolean = LIVE_RAW_DELETE_RULE_ON): SavedDays | null {
   const saved = (coverage as { savedDays?: unknown } | null)?.savedDays;
   if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return null;
   const all = Object.entries(saved);
   if (!all.length || all.some(([d, n]) => !/^\d{4}-\d{2}-\d{2}$/.test(d) || !Number.isInteger(n) || n <= 0 || d > lastSettledDay(today))) return null;
-  const kept = all.filter(([d]) => !deleteRuleOn || d > daysAfter(today, -LIVE_RAW_KEPT_DAYS));
+  const kept = all.filter(([d]) => stillKept(d, today, deleteRuleOn));
   return kept.length ? Object.fromEntries(kept) : null;
 }
 
@@ -45,12 +49,16 @@ export interface DayCountStore {
 
 /** The day records read so far in a run: one listing, and one read a day, for every agency together. */
 export interface DayRecords { list: Promise<string[]> | null; days: Map<string, Promise<DayRecord | null>> }
-/** Each finished day's record after the last day kept. */
-async function recordsAfter(last: string | null, store: DayCountStore, read: DayRecords): Promise<Array<[string, DayRecord]>> {
-  const days = (await (read.list ??= store.listV2(DAY_RECORD_PREFIX))).map(recordedDay).filter(d => d !== null).filter(d => !last || d > last);
-  const got = await Promise.all(days.map(async day => {
+/** Each day's record after the last day kept. A read that failed is forgotten, so it fails one agency's count and not the rest of the run's. */
+async function recordsAfter(last: string | null, today: string, store: DayCountStore, read: DayRecords): Promise<Array<[string, DayRecord]>> {
+  if (!read.list) { const list = store.listV2(DAY_RECORD_PREFIX); read.list = list; list.catch(() => { if (read.list === list) read.list = null; }); }
+  const keys = [...dayRecordKeys(await read.list)].filter(([d]) => (!last || d > last) && stillKept(d, today));
+  const got = await Promise.all(keys.map(async ([day, key]) => {
     let record = read.days.get(day);
-    if (!record) read.days.set(day, record = store.getV2(`${DAY_RECORD_PREFIX}${day}.json`).then(t => JSON.parse(t ?? 'null') as DayRecord | null));
+    if (!record) {
+      read.days.set(day, record = store.getV2(key).then(t => JSON.parse(t ?? 'null') as DayRecord | null));
+      record.catch(() => read.days.delete(day));
+    }
     return [day, await record] as const;
   }));
   return got.flatMap(([day, record]): Array<[string, DayRecord]> => (record ? [[day, record]] : []));
@@ -75,7 +83,7 @@ export async function agencyDayCounts(o: {
       if (last && day <= last) continue;
       for (const r of await recordedSlots(slug, day, async () => [], store.getV2, o.dayLists)) v2.add(r.key);
     }
-    for (const [day, record] of await recordsAfter(last, store, o.dayRecords ?? { list: null, days: new Map() })) {
+    for (const [day, record] of await recordsAfter(last, today, store, o.dayRecords ?? { list: null, days: new Map() })) {
       const { minutes, first } = record.files[slug] ?? {};
       if (minutes && first) fromRecord.set(day, { minutes, first });
     }

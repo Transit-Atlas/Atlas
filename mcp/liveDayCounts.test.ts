@@ -88,6 +88,23 @@ describe('the days an agency has recordings for (CIV-6370)', () => {
     expect(inOrder(await counts(null, withRecords(own, none)))).toEqual(inOrder(await counts(null)));
   });
 
+  it('counts from the record of a day another agency failed on, until the finished one is there', async () => {
+    const all = await counts(null), { [dayRecordKey('2026-12-24', true)]: day24, ...rest } = records;
+    expect(inOrder(await counts(null, withRecords([], { ...rest, [dayRecordKey('2026-12-24', false)]: day24 })))).toEqual(inOrder(all));
+    const both = withRecords([], { ...records, [dayRecordKey('2026-12-24', false)]: 'not read' });
+    expect(inOrder(await counts(null, both))).toEqual(inOrder(all));
+  });
+
+  it('a record that can\'t be read fails that agency\'s count, never a short one, and not the next agency\'s', async () => {
+    const a = withRecords([]), dayRecords = { list: null, days: new Map() };
+    let broken = true;
+    const store = { ...a.store, getV2: async (key: string) => { if (broken && key in records) throw new Error('500'); return a.store.getV2(key); } };
+    const count = () => agencyDayCounts({ slug: SLUG, onRecorder: true, today: TODAY, saved: null, store, dayRecords });
+    await expect(count()).rejects.toThrow('500');
+    broken = false;
+    expect(inOrder(await count())).toEqual(inOrder(await counts(null)));
+  });
+
   it('reads each day\'s record once for every agency together, and only those after the last saved day', async () => {
     const a = withRecords(own), dayRecords = { list: null, days: new Map() };
     for (const slug of [SLUG, 'hamilton', SLUG]) await agencyDayCounts({ slug, onRecorder: true, today: TODAY, saved: { '2026-12-23': 200 }, store: a.store, dayRecords });

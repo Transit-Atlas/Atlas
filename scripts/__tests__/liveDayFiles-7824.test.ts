@@ -193,6 +193,10 @@ describe('one file for a finished day of Live recordings (CIV-7824)', () => {
       expect(await makeDay(day, [SLUG], memory(files), WRITE)).toMatchObject({ files: 1, failed: 1 });
       expect(openDayFile(files.get(liveDayKey(SLUG, day))!, SLUG, day).snapshots).toBe(2);
       expect(files.has(dayRecordKey(day, true))).toBe(false);
+      // The unfinished day's record still says what the checked file holds, the damaged slot's recording from the pack included (CIV-7845).
+      const { files: checked } = JSON.parse(new TextDecoder().decode(files.get(dayRecordKey(day, false)))) as DayRecord;
+      expect(Object.keys(checked)).toEqual([SLUG]);
+      expect(checked[SLUG]).toMatchObject({ first: at[0], minutes: snapshotsPerDay(at.map(t => liveSlotKey(SLUG, t)), []).get(day) });
     });
 
     it('is made though nothing in it was packed', async () => {
