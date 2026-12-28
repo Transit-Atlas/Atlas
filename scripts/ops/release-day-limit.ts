@@ -7,7 +7,7 @@
  *   npm run release-day-limit -- --weekly-refresh      Monday's refresh of every agency, as refresh-monday.yml starts it
  *   npm run release-day-limit -- --full-run          a rebuild, or a refresh of every agency: also waits for a broken upload that can be finished
  *   npm run release-day-limit -- --unfinished-rebuild  a refresh: also waits for a rebuild that isn't live yet (CIV-7793)
- *   npm run release-day-limit -- --report              exits 0 either way and writes `held` (true or false) to GITHUB_OUTPUT
+ *   npm run release-day-limit -- --report              exits 0 either way and writes `held` (true or false) and what a rebuild holds (tell-rebuild-wait.ts) to GITHUB_OUTPUT
  */
 import { appendFileSync } from 'node:fs';
 import '../../pipeline/loadEnv';
@@ -71,13 +71,16 @@ async function saved(since: Date, workflows: readonly string[]): Promise<SavedRe
 
 let reason = dayLimitReason({ releaseIds, now: new Date(), weeklyRefresh, wrongService });
 const fullRun = args.includes('--full-run');
+/** Why a rebuild holds this, empty when none does, null when it wasn't looked for. One line: it goes to GITHUB_OUTPUT. */
+let rebuildWait: string | null = null;
 if (!reason && !weeklyRefresh && !wrongService && (keepRebuild || fullRun)) {
   const liveId = (JSON.parse((await r2Get('atlas/release.json')) ?? '{}') as { releaseId?: string }).releaseId ?? '';
   if (keepRebuild) {
     // A refresh's agency files are at top-level already, so a newer release loses nothing of it; a rebuild's would be lost.
     const isRebuild = async (id: string) => !!(JSON.parse((await r2Get(`atlas/releases/${id}/manifest.json`)) ?? '{}') as { sourcePrefix?: string }).sourcePrefix;
     const rebuild = await unfinishedRebuild({ releaseIds, liveId, now: new Date(), isRebuild, saved: since => saved(since, ['rebuild-release.yml']) });
-    if (rebuild) reason = rebuildWaitsReason(rebuild);
+    rebuildWait = rebuild ? rebuildWaitsReason(rebuild) : '';
+    if (rebuild) reason = rebuildWait;
   }
   if (!reason && fullRun) {
     const unfinished = await unfinishedRelease({ releaseIds, liveId, now: new Date(), complete, saved: since => saved(since, ['refresh-feeds.yml', 'rebuild-release.yml']) });
@@ -86,7 +89,7 @@ if (!reason && !weeklyRefresh && !wrongService && (keepRebuild || fullRun)) {
 }
 if (args.includes('--report')) {
   console.log(reason ? `::warning::${reason}` : 'A release may start today.');
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `held=${reason != null}\n`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `held=${reason != null}\nrebuild_checked=${rebuildWait != null}\nrebuild_wait=${rebuildWait ?? ''}\n`);
 } else if (reason) {
   console.error(process.env.GITHUB_ACTIONS ? `::error::${reason}` : reason);
   process.exit(1);

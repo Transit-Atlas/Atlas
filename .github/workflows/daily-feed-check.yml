@@ -110,7 +110,6 @@ jobs:
       # CIV-7793: so do they while a rebuild is built but not live, 3 days at most: a refresh going live first would lose it.
       - name: Check no release went out today
         id: limit
-        if: steps.peek.outputs.slugs != '' || steps.resume.outputs.slugs != ''
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
@@ -139,6 +138,16 @@ jobs:
           # A dispatched refresh defaults to no-write (CIV-4139), so the daily check names write mode: without it, from
           # 2026-12-05 its refreshes published nothing (MARTA's new timetable sat unpublished on its start date).
           gh workflow run refresh-feeds.yml -f agencies="$SLUGS" -f mode=write
+
+      # CIV-7793: up to 3 days without these refreshes is right only if somebody hears about it, on the first day.
+      - name: Say when a rebuild holds these refreshes
+        if: ${{ !cancelled() && steps.limit.outcome == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.dry_run) }}
+        env:
+          ISSUES_TOKEN: ${{ secrets.ATLAS_INTERNAL_ISSUES_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REBUILD_WAIT: ${{ steps.limit.outputs.rebuild_wait }}
+          REBUILD_CHECKED: ${{ steps.limit.outputs.rebuild_checked }}
+        run: npx tsx scripts/ops/tell-rebuild-wait.ts
 
       # CIV-7708: MiWay's listed direction names must stay the same as its buses' signs. A new timetable changes the signs without
       # any code changing, so no test would run. Reads only; a difference fails this step, and the last step files it.
