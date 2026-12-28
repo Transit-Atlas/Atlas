@@ -55,6 +55,11 @@ describe('first and last timed at the main first stop', () => {
       expect((await answer([run('A', 25), ...day], [], { first: '5 AM', last: serviceClock(1435) }, null, 'Saturday')).last).toBe(serviceClock(1435));
       expect((await answer([run('A', 25), ...day], [], { first: '5 AM', last: late }, null, 'Saturday')).last).toBe(late);
     });
+    it('on a Saturday or Sunday is never later than the last given (NJ Transit 139: 12:41 AM, not 2:07)', async () => {
+      const trips = [run('A', 127), ...day, run('A', 1481)], given = { first: '5 AM', last: serviceClock(1481) };
+      expect((await answer(trips, [], given, null, 'Saturday')).last).toBe(serviceClock(1481));
+      expect((await answer(trips, [], given)).last).toBe(serviceClock(1567));
+    });
     it('written as 24:25 it reads the same, on any day', async () => {
       for (const d of ['Weekday', 'Saturday'] as const) expect(await answer([...day, run('A', 1465)], [], { first: '5 AM', last: late }, null, d)).toMatchObject({ first: serviceClock(300), last: late });
     });
