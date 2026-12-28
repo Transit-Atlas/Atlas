@@ -36,9 +36,11 @@ export const SNAPSHOT_WAIT_MS = 4 * 60_000;
 
 // ---------- pure parts (unit-tested) ----------
 
-/** The UTC minutes the recorder packs the hour before: one recording agency a minute from PACK_FIRST_MINUTE, then the day's list (CIV-7607). */
+/** The UTC minutes the recorder packs the hour before: one recording agency a minute from PACK_FIRST_MINUTE, then the day's list (CIV-7607).
+ * CIV-7762: a new build packs several a minute (packGroups), but the one it replaces, or is rolled back to, may still take the whole window.
+ * It opens two minutes early: a build that went live between two packing runs would leave the first one's agencies unpacked. */
 export function packMinutes(agencies: number = RECORDER_SLUGS.length): { first: number; last: number } {
-  return { first: PACK_FIRST_MINUTE, last: PACK_FIRST_MINUTE + Math.max(agencies, 1) };
+  return { first: PACK_FIRST_MINUTE - 2, last: PACK_FIRST_MINUTE + Math.max(agencies, 1) };
 }
 
 /** Milliseconds to wait from `nowMs` until the clock is past the pack minutes (0 when it already is). */

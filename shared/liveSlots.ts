@@ -33,5 +33,16 @@ export function slotsBack(toSec: number, fromSec: number, paceSec: number): numb
   return out;
 }
 
-/** #1815: the minute past each UTC hour the recorder writes the first agency's pack of the hour before; the next agency's a minute later (CIV-5415: here so the daily deploy script reads it without the worker's types). */
+/** #1815: the minute past each UTC hour the recorder packs the first agencies' hour before; the next ones' a minute later (CIV-5415: here so the daily deploy script reads it without the worker's types). */
 export const PACK_FIRST_MINUTE = 3;
+/** CIV-7762: the most agencies packed in one run, from one read of each slot file. */
+export const PACK_AGENCIES_A_RUN = 7;
+/** Agencies packed in a run of their own: a rush hour of the TTC's recordings is most of what every agency records, and takes about two thirds of a Worker's memory to pack. */
+const PACKED_ALONE: readonly string[] = ['ttc'];
+/** The agencies each of an hour's packing runs takes, a minute apart. */
+export function packGroups<T extends { slug: string }>(feeds: readonly T[]): T[][] {
+  const alone = feeds.filter(f => PACKED_ALONE.includes(f.slug)), rest = feeds.filter(f => !PACKED_ALONE.includes(f.slug));
+  return [...alone.map(f => [f]), ...Array.from({ length: Math.ceil(rest.length / PACK_AGENCIES_A_RUN) }, (_, i) => rest.slice(i * PACK_AGENCIES_A_RUN, (i + 1) * PACK_AGENCIES_A_RUN))];
+}
+/** The run that writes the day's list: two minutes clear of the last packing run, whose saved hours it reads. */
+export const dayListRunAt = (packingRuns: number): number => packingRuns + 2;
