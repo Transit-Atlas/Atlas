@@ -1,4 +1,5 @@
-import { nearMissGrace } from '../../shared/rules/frequency';
+import { GRACE_MINUTES, GRACE_PERCENT, violationShareFor } from '../../shared/rules/frequency';
+import { determineTier } from '../../shared/tierDeterminer';
 import { PERIOD_KEYS, PERIOD_LABELS, PERIOD_MINUTES } from '../../shared/rules/periods';
 import type { PeriodFigure } from '../../shared/mcpStore';
 import { shownMeets } from './figures';
@@ -6,16 +7,13 @@ import { shownMeets } from './figures';
 /** A number needs three buses, so two waits. */
 const FEWEST_BUSES = 3;
 
-/**
- * The most buses in one stretch that comes within `every`: no wait over it by more than a list allows, and as many buses as that takes, as the grades ask
- * (determineTier), so waits of 15 min are never "every 10" by the allowance alone.
- */
+/** The most buses in one stretch that is itself within `every`, by the grades' own test (determineTier): its few near misses, and as many buses as the limit takes, so every 12 min is never "every 10". */
 function longestRun(at: readonly number[], every: number): number {
-  let best = 0, from = 0;
-  at.forEach((t, i) => {
-    if (i > 0 && t - at[i - 1] > every + nearMissGrace(every)) from = i;
-    if (i - from + 1 >= Math.ceil((t - at[from]) / every)) best = Math.max(best, i - from + 1);
-  });
+  let best = 0;
+  for (let from = 0; at.length - from > best; from++) for (let to = at.length; to - from > best; to--) {
+    const run = at.filter((_, i) => i >= from && i < to), waits = run.flatMap((t, i) => (i ? [t - run[i - 1]] : []));
+    if (run.length < FEWEST_BUSES || determineTier(waits, run.length, run.at(-1)! - run[0], [every], GRACE_MINUTES, 0, GRACE_PERCENT, violationShareFor(every)) === String(every)) best = run.length;
+  }
   return best;
 }
 

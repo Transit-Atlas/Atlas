@@ -48,6 +48,13 @@ describe('a list tests the waits between buses, whether a line gives a wait or t
     const f = figure('amPeak', 59, 'to Centre Rideau: every 13 min from 6 AM to 9 AM, with one 23 min gap; to Pob Allum: 4 trips from 6:15 AM to 8:44 AM', at('6:20 6:26 6:36 6:53 7:07 7:21 7:31 7:43 7:53 8:01 8:16 8:44 8:54'), at('6:15 7:11 7:40 8:44'));
     for (const n of [15, 20, 30]) expect(groupsOf('amPeak', f, n)).toEqual({ ...none, slower: 1 });
   });
+  it('near misses all along are no stretch: DART 883W every 12 min for 10, Clemson\'s Gold Route in pairs every 20 for 15, Riverside 10 with waits of 68 and 69 for 60', () => {
+    const joins = (period: PeriodKey, minutes: number, ...ways: number[][]) => groupsOf(period, figure(period, 90, 'trips', ...ways), minutes).part;
+    expect(joins('amPeak', 10, every(429, 540, [12]), every(424, 540, [12]))).toBe(0);
+    expect(joins('amPeak', 15, every(429, 540, [12]), every(424, 540, [12]))).toBe(1);
+    expect(joins('pmPeak', 15, every(905, 1030, [1, 19]))).toBe(0);
+    expect(joins('amPeak', 60, at('6:28 7:36 8:07'), at('6:32 7:41 8:28'))).toBe(0);
+  });
   it('a way with no buses in that part of the day is not counted', () => {
     expect(groupsOf('amPeak', figure('amPeak', 53, '4 trips from 6:12 AM to 7:15 AM', at('6:12 6:23 6:44 7:15'), []), 60)).toEqual({ ...none, part: 1 });
   });
