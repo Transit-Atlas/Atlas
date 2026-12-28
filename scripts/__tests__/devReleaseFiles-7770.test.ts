@@ -1,7 +1,7 @@
 // CIV-7770: the dev server's kept release files. What must hold: the live pointer and anything not named by a release always
 // come from storage, bytes that aren't storage's are never served, and whatever fails here falls through to the proxy.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createServer, request, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -157,15 +157,52 @@ describe("the dev server's kept release files (CIV-7770)", () => {
     expect((await get(none)).status).toBe(200);
   });
 
-  it('keeps two releases, and drops the older ones', async () => {
-    const { get, files, root } = await dev();
-    for (const id of ['a1', 'b2', 'c3']) {
+  /** Opens the Map's route file of each release in turn, and says which releases are kept. */
+  const opened = async (ids: string[], pointer: string) => {
+    const { get, files, root, asked } = await dev();
+    files['atlas/release.json'] = pointer;
+    for (const id of ids) {
       const key = ROUTE.replace('a1', id);
       files[key] = id;
       await get(key);
       await settled();
     }
-    expect(readdirSync(join(root, 'atlas/releases')).sort()).toEqual(['release-b2', 'release-c3']);
+    return { kept: readdirSync(join(root, 'atlas/releases')).sort().map(name => name.slice(8)), get, asked, root };
+  };
+
+  it('keeps the live release and the newest other one, whichever was opened last (CIV-7776)', async () => {
+    expect((await opened(['a1', 'b2', 'c3'], '{"releaseId":"release-c3"}')).kept).toEqual(['b2', 'c3']);
+    expect((await opened(['c3', 'a1', 'b2'], '{"releaseId":"release-c3"}')).kept).toEqual(['b2', 'c3']);
+  });
+
+  it("keeps every release the live pointer names, so opening the Map again reads nothing twice (CIV-7776)", async () => {
+    const ids = ['a1', 'b2', 'c3', 'd4', 'e5'], live = JSON.stringify({ releaseId: 'release-e5', agencyReuse: { ttc: 'release-a1', stm: 'release-b2', go: 'release-c3' } });
+    const { kept, get, asked } = await opened(ids, live);
+    expect(kept).toEqual(ids);
+    const before = asked.length;
+    for (const id of ids) expect(await (await get(ROUTE.replace('a1', id))).text()).toBe(id);
+    expect(asked).toHaveLength(before);
+  });
+
+  it("drops an older release's tile files, and keeps the agency files the live one uses (CIV-7776)", async () => {
+    const root = mkdtempSync(join(tmpdir(), 'dev-files-')), { get, files } = await dev({ root });
+    files['atlas/release.json'] = JSON.stringify({ releaseId: 'release-c3', agencyReuse: { ttc: 'release-a1' } });
+    await get(ROUTE);
+    await get(TILES, { headers: { range: 'bytes=0-3' } });
+    await settled();
+    expect(existsSync(join(root, TILES))).toBe(true);
+    for (const id of ['b2', 'c3']) { files[ROUTE.replace('a1', id)] = id; await get(ROUTE.replace('a1', id)); await settled(); }
+    expect([existsSync(join(root, TILES)), existsSync(join(root, ROUTE))]).toEqual([false, true]);
+  });
+
+  it('keeps the newest release the pointer does not name beside the ones it does (CIV-7776)', async () => {
+    const live = JSON.stringify({ releaseId: 'release-d4', agencyReuse: { ttc: 'release-c3' } });
+    expect((await opened(['a1', 'b2', 'c3', 'd4'], live)).kept).toEqual(['b2', 'c3', 'd4']);
+    expect((await opened(['a1', 'b2', 'd4', 'c3'], live)).kept).toEqual(['b2', 'c3', 'd4']);
+  });
+
+  it('drops nothing when the live pointer cannot be read (CIV-7776)', async () => {
+    for (const pointer of ['', '{}']) expect((await opened(['a1', 'b2', 'c3'], pointer)).kept).toEqual(['a1', 'b2', 'c3']);
   });
 
   it('waits for another dev server that is fetching the tile file, but not for one that has ended', async () => {
@@ -173,10 +210,50 @@ describe("the dev server's kept release files (CIV-7770)", () => {
     for (const [pid, asks] of [[String(process.ppid), []], ['999999999', [TILES]], ['', [TILES]]] as const) {
       const one = await dev();
       writeFileSync(claim(one.root), pid);
+      if (pid) { mkdirSync(join(one.root, R), { recursive: true }); writeFileSync(join(one.root, `${TILES}.${pid}.part`), 'half'); }
       await one.get(TILES, part);
       await settled();
-      expect(one.asked, pid).toEqual(asks);
+      expect(one.asked.filter(key => key === TILES), pid).toEqual(asks);
+      if (pid) expect(existsSync(join(one.root, `${TILES}.${pid}.part`)), pid).toBe(!asks.length);
     }
+  });
+
+  it('goes on from what an ended dev server had of the tile file, and only when it is still the same file (CIV-7776)', async () => {
+    const all = '0123456789';
+    const storage = (etag: string, ranges: unknown[]) => (async (_url: string, init?: { headers?: Record<string, string> }) => {
+      const { range, 'if-range': of } = init?.headers ?? {}, from = Number(/^bytes=(\d+)-$/.exec(range ?? '')?.[1] ?? 0);
+      ranges.push(range);
+      const rest = range && of === etag;
+      return new Response(rest ? all.slice(from) : all, { status: rest ? 206 : 200, headers: { etag, 'content-length': String(rest ? all.length - from : all.length), ...(rest && { 'content-range': `bytes ${from}-9/10` }) } });
+    }) as unknown as typeof fetch;
+    // The same file; another one, whose start differs from what is here; and one with nothing to tell which it was.
+    for (const [had, before, ranges] of [['0123', '"abc-2"', ['bytes=4-']], ['xxxx', '"old-2"', ['bytes=4-']], ['xxxx', '', [undefined]]] as const) {
+      const root = mkdtempSync(join(tmpdir(), 'dev-files-')), asked: unknown[] = [];
+      mkdirSync(join(root, R), { recursive: true });
+      writeFileSync(join(root, `${TILES}.999999999.part`), had);
+      writeFileSync(join(root, `${TILES}.etag`), before);
+      writeFileSync(join(root, `${TILES.replaceAll('/', '_')}.claim`), '999999999');
+      const store = releaseFileStore({ root, target: 'http://storage', fetchFile: storage('"abc-2"', asked), room: () => 1e12 });
+      expect(store.tiles(TILES, 'release-a1')).toBeNull();
+      await settled();
+      const kept = store.tiles(TILES, 'release-a1');
+      expect(kept && readFileSync(kept.file, 'utf8'), had).toBe(all);
+      expect(asked).toEqual(ranges);
+      expect(readdirSync(join(root, R)).sort()).toEqual(['atlas.pmtiles', 'atlas.pmtiles.meta']);
+    }
+  });
+
+  it('adds nothing to a half tile file when the part storage sent starts elsewhere (CIV-7776)', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'dev-files-'));
+    mkdirSync(join(root, R), { recursive: true });
+    writeFileSync(join(root, `${TILES}.999999999.part`), '0123');
+    writeFileSync(join(root, `${TILES}.etag`), '"abc-2"');
+    writeFileSync(join(root, `${TILES.replaceAll('/', '_')}.claim`), '999999999');
+    const fetchFile = (async () => new Response('234567', { status: 206, headers: { etag: '"abc-2"', 'content-range': 'bytes 2-7/10' } })) as unknown as typeof fetch;
+    const store = releaseFileStore({ root, target: 'http://storage', fetchFile, room: () => 1e12 });
+    store.tiles(TILES, 'release-a1');
+    await settled();
+    expect(store.kept(TILES)).toBeNull();
   });
 
   it('fetches a tile file again when the one here was cut short, though its ETag is no checksum', async () => {
