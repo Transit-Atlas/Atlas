@@ -77,7 +77,9 @@ export function withBoardableTrips<S extends Span>(span: S, list: readonly Board
   const wrongNight = last != null && tonight != null && (tonight > last ? nextDay !== list && tonight >= MINUTES_PER_DAY : tonight < last && last >= MINUTES_PER_DAY && known && !friday.some(start => said(start) === last));
   const ends = wrongNight ? tonight : underWay ? Math.max(...day.map(t => said(t.start)), ...early.filter(t => t.start < night || said(t.start) + MINUTES_PER_DAY <= last!).map(t => said(t.start) + MINUTES_PER_DAY)) : last;
   const { shorterTripsFirst, firstIsShort, lastIsShort: _last, ...rest } = span;
-  const shorter = opens == null ? shorterTripsFirst : shorterTripsFirst?.filter(t => (serviceClockMinutes(t.leaves) ?? 0) < opens);
+  // Nor is a short bus of the night before this day's (LIRR's Montauk Branch: 12:40 AM, before a first of 4:10).
+  const lastNights = (minutes: number) => tail.some(from(minutes)) && !day.some(from(minutes));
+  const shorter = shorterTripsFirst?.filter(t => { const at = serviceClockMinutes(t.leaves) ?? 0; return (opens == null || at < opens) && !lastNights(at); });
   // A sentence the rows gave can be the other direction's (London 10 on weekends: 20 stops at 6:43 AM, though a full-length bus leaves at 6:34).
   const opening = opens == null ? [] : day.filter(from(opens));
   const short = opening.some(t => t.whole) ? null : (opens == null ? null : partOnly(opening, day.filter(t => t.whole && said(t.start) > opens), 'first')) ?? (opens === first ? firstIsShort : null);

@@ -143,6 +143,10 @@ describe('a first or last that runs only part of the route says so', () => {
     const listed = { ...span(345, 1200), shorterTripsFirst: [{ leaves: '5:10 AM', stops: 10 }, { leaves: '6 AM', stops: 10 }] };
     expect(withBoardableTrips(listed, list, runs(list)).shorterTripsFirst).toEqual([{ leaves: '5:10 AM', stops: 10 }]);
   });
+  it('a short bus of the night before is none of them (LIRR Montauk on weekdays: 12:40 AM, before a first of 4:10; CIV-7752)', () => {
+    const list = [trip(40, { part: true }), trip(250), trip(1300), trip(1373)], listed = { ...span(250, 1373), shorterTripsFirst: [{ leaves: '12:40 AM', stops: 10 }] };
+    expect(withBoardableTrips(listed, list, runs(list), list, [], new Map([[0, [1300, 1373]]])).shorterTripsFirst).toBeUndefined();
+  });
 });
 
 const places = ['A', 'B', 'C', 'D', 'E', 'X'];
