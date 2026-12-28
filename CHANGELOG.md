@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
-- **Pointing at an hour in a route card’s chart gives one answer whichever part of the day is open**: a line with no figure for that hour kept the open part’s wait, so Mountain Metro 37 read “every 40 min” on Sunday at 8 PM, when no bus runs.
+- **Pointing at an hour in a route card’s chart far more often gives one answer whichever part of the day is open**: a line with no figure for that hour kept the open part’s wait, so Mountain Metro 37 read “every 40 min” on Sunday at 8 PM, when no bus runs.
 - **Atlas Studio says “usually every X” only where most waits are close to X**: a stop with waits from 4 to 44 minutes read “usually every 24”. It now gives the number of trips and the shortest and longest wait.
 - **Atlas Studio no longer says a route isn't in the schedule when it may only be off for the holidays**: Hamilton 42, a Saturday route, read as gone “on any day” in the week its December 26 trips were cancelled.
 - **Atlas Studio counts every bus between two neighbouring stops**: it left out those timed at both stops in the same minute, so TransLink 618 had “too few trips” on Saturday middays where a bus runs every 30 min.
