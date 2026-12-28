@@ -37,13 +37,15 @@ export function mostStartAt(trips: readonly OriginTrip[]): string {
 }
 
 /** `fullFirst`: where the span's first is its first full-route bus, the buses before it are already named (shorterTripsFirst). `ownNight`: this day's own file holds the buses after its midnight. */
-export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], nameOf: (place: string) => string | null, fullFirst: number | null = null, ownNight = false): DirectionSpan {
-  if (!all.length || (span.first == null && span.last == null)) return span;
+export function timedAtOneStop(asGiven: DirectionSpan, all: readonly OriginTrip[], nameOf: (place: string) => string | null, fullFirst: number | null = null, ownNight = false): DirectionSpan {
+  if (!all.length || (asGiven.first == null && asGiven.last == null)) return asGiven;
   // The night before's after-midnight trips written as 0:xx are no first of this day.
   // A break found only later on isn't the night's: DRT 901 runs from 5:53 AM to 12:36 AM with one more bus at 5:31, and that one is no first.
   // Nor is a morning gap where the first already given comes before it: NJ Transit 501 runs at 4:30, 5:25 and 6:30 AM, then from 9:30.
-  const afterTail = dayFirstAfterNightTail(all.map(leaves)), given = span.first == null ? null : serviceClockMinutes(span.first);
+  const afterTail = dayFirstAfterNightTail(all.map(leaves)), given = asGiven.first == null ? null : serviceClockMinutes(asGiven.first);
   const dayFirst = afterTail != null && afterTail < NOON && (given == null || given >= Math.floor(afterTail)) ? afterTail : null;
+  // A bus of the night before is no shorter trip ahead of this day's first (LIRR West Hempstead: 12:22 AM beside a last at 12:22 AM).
+  const span = dayFirst == null ? asGiven : withoutShorterBefore(asGiven, dayFirst);
   // Those trips are this day's last buses: the file writes CTA 28's 12:25 AM as 0:25, and without it the last read 11:55 PM. On a weekday they always are
   // (`ownNight`; CTA 67: 2:16 AM). A Saturday's or Sunday's are the night before's, so only where the last given is after midnight already (CIV-7752 has that night).
   const givenLast = span.last == null ? null : serviceClockMinutes(span.last);
@@ -72,7 +74,8 @@ export function timedAtOneStop(span: DirectionSpan, all: readonly OriginTrip[], 
   const there = (place: string, list: readonly OriginTrip[]) => list.flatMap(t => t.at.get(place)?.dep ?? []);
   const others = (list: readonly OriginTrip[]) => list.filter(t => t.from !== stop);
   // One already listed as a shorter trip isn't said again; the next is, so no full bus goes unsaid (LA Metro 108 on Sunday: 4:33 AM listed, 4:50 AM from another stop).
-  const earlier = others(openingAt(stop)).filter(t => { const theirs = there(t.from, ownOpening); return !span.shorterTripsFirst?.some(isTrip(t)) && leaves(t) < first && leaves(t) < Math.min(...theirs, Infinity); });
+  // One that gets here after the first bus counts, and isn't set against itself (TransLink 320 on Sunday: 5:59 AM from another stop, here at 6:37, after the 6:13).
+  const earlier = others(openingAt(stop)).filter(t => t.at.get(stop)?.dep !== first).filter(t => { const theirs = there(t.from, ownOpening.filter(o => o !== t)); return !span.shorterTripsFirst?.some(isTrip(t)) && leaves(t) < first && leaves(t) < Math.min(...theirs, Infinity); });
   const later = others(ending).filter(t => { const theirs = there(t.from, ending.filter(o => o.at.has(stop))); return leaves(t) > last && leaves(t) > Math.max(...theirs, -Infinity); });
   const sentence = (trip: OriginTrip, words: (stop: string, time: string) => string) => { const at = nameOf(trip.from); return at ? words(at, serviceClock(leaves(trip))) : null; };
   const before = span.first != null && earlier.length ? sentence(earliest(earlier), MCP_ANSWER_NOTES.earlierElsewhere) : null;
@@ -102,6 +105,12 @@ export const latestLastGiven = (spans: readonly DirectionSpan[]): number | null 
 
 /** Whether a listed shorter trip is this one. */
 const isTrip = (t: OriginTrip) => (listed: { leaves: string; stops: number }): boolean => listed.leaves === serviceClock(leaves(t)) && listed.stops === t.stops;
+
+/** The span without the shorter trips that leave before this minute. */
+function withoutShorterBefore({ shorterTripsFirst, ...span }: DirectionSpan, from: number): DirectionSpan {
+  const kept = shorterTripsFirst?.filter(t => (serviceClockMinutes(t.leaves) ?? 0) >= Math.floor(from));
+  return kept?.length ? { ...span, shorterTripsFirst: kept } : span;
+}
 
 /** A shorter trip is one before the first given, never that first itself (`firstTrip`, where it set off further back: TransLink 250's 5:30 AM is its 5:34 at Marine Drive). */
 function pastShorter({ shorterTripsFirst, ...span }: DirectionSpan, first: number, firstTrip: OriginTrip | null = null): DirectionSpan {
