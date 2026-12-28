@@ -396,6 +396,8 @@ export async function processAgencyFeeds(
   const stopsMeta = JSON.parse(primary.stopsMetaJson) as StopsMeta;
   let timetable = JSON.parse(primary.timetableJson) as Timetable;
   const estimatedStops = { ...(primary.estimatedStops ?? {}) };
+  // CIV-7449: every feed's, by route; the feeds' route ids never clash (above).
+  const leaving = { ...(primary.leaving ?? {}) };
   const shapeAnomalies = [...(primary.shapeAnomalies ?? [])];
   const supplementalFeatureCounts: AgencyFeedResult['supplementalFeatureCounts'] = [];
   let featureCount = primary.featureCount;
@@ -439,6 +441,7 @@ export async function processAgencyFeeds(
     stopsMeta.stops.push(...(JSON.parse(supp.stopsMetaJson) as StopsMeta).stops);
     timetable = mergeTimetables(timetable, JSON.parse(supp.timetableJson) as Timetable);
     Object.assign(estimatedStops, supp.estimatedStops ?? {});
+    Object.assign(leaving, supp.leaving ?? {});
     shapeAnomalies.push(...(supp.shapeAnomalies ?? []));
     featureCount += supp.featureCount;
     supplementalFeatureCounts.push({ url, featureCount: supp.featureCount, referenceDate: supp.referenceDate, serviceWeekStart: supp.serviceWeekStart });
@@ -458,6 +461,9 @@ export async function processAgencyFeeds(
   const stopEdges = extractStopEdges(features as Array<{ geometry?: { type?: string } | null; properties?: Record<string, unknown> | null }>);
   // CIV-6221: which stops' times Atlas worked out, for the stop card to say so.
   if (Object.keys(estimatedStops).length) stopEdges.estimated = estimatedStops;
+  // CIV-7449: the buses leaving each stop by hour, for the stop card's lines with no figure. A booked route's timetable is a placeholder, so it has none.
+  for (const f of features as Array<{ properties?: Record<string, unknown> | null }>) if (f.properties?.routeNoFigureReason === 'onDemand') delete leaving[String(f.properties.routeId)];
+  stopEdges.leaving = leaving;
   // CIV-7592: before anything is worded from the rows.
   const builtFeed = builtFeedOf(primaryBuf, supplementalFeeds.map(f => f.buf));
   stampTimetableFile(features as never, agency.slug, builtFeed.feed);
@@ -480,6 +486,7 @@ export async function processAgencyFeeds(
   // CIV-5206: every stored file goes through storedJson, so minute values keep 2 decimals and no float noise.
   return {
     ...primary,
+    leaving: undefined,
     geojson: storedJson({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, ...buildStamp(process.env, gitHead, builtFeed), features, runningTimes, ...(Object.keys(runningTimePatterns).length ? { runningTimePatterns } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.size ? { anchorWeekRoutes: [...anchorWeekRoutes].sort() } : {}), ...(primaryCollection.ordinaryService ? { ordinaryService } : {}), ...(stoppedRoutes.length ? { stoppedRoutes } : {}), ...(stacked.length ? { stackedTimetables: stacked } : {}), ...(primary.unusualWeek ? { unusualWeek: primary.unusualWeek } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(directionSplits.length ? { directionSplits } : {}), ...(letterBranches.length ? { letterBranches } : {}) }),
     corridorsGeojson: storedJson({ type: 'FeatureCollection', features: corridorFeatures }),
     stopsJson: storedJson(stopsIndex),

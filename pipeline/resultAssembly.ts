@@ -15,7 +15,8 @@ import { buildCorridorFeatures, buildTripsLookup, feedEndDates, markBookedRoutes
 import { buildStopsIndex, type buildStopFeatures } from './stopFeatures.js';
 import { simplifyLine } from './geometry.js';
 import { computeRunningTimes, runningTimePatternsJson, runningTimesJson, type RunningTimePatterns } from './runningTime.js';
-import { buildTimetable } from './timetable.js';
+import { timetableWithNights } from './timetable.js';
+import { leavingHoursByStop } from './leavingHoursByStop.js';
 import { watchedSpeedLegs } from './watchedTripFlags.js';
 import { directionSplitsOf, type mergeDirectionSplitRoutes } from './directionSplitRoutes.js';
 import { ROUTE_ARTIFACT_SCHEMA_VERSION } from '../shared/artifactSchema.js';
@@ -41,6 +42,10 @@ export interface ResultAssemblyContext extends Omit<StretchShadowContext, 'headl
   stopsMeta: ReturnType<typeof buildStopsMeta>;
   stopTimesByTripId: StopDepIndex['stopTimesByTripId'];
   addOffEndTripsToDayCounts: () => void;
+  /** CIV-7449: the periods a bus leaves each stop in (buildStopRoutePeriodBits). */
+  leavingBits: ReadonlyMap<string, ReadonlyMap<string, number>>;
+  /** The periods one may leave in at a time the feed leaves blank (the same). */
+  uncountedBits: ReadonlyMap<string, ReadonlyMap<string, number>>;
 }
 
 export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
@@ -123,15 +128,18 @@ export function assembleResult(ctx: ResultAssemblyContext): ProcessResult {
   const tripsLookup = buildTripsLookup(gtfs, stopTimesByTripId);
   const estimatedStops = estimatedStopCounts(gtfs);
 
+  // Read on processing's own week, so an expired feed's timetable is read on the week its map shows.
+  const timetable = timetableWithNights(gtfs, { referenceDate: refDate, byDay: activeServiceIdsByCalendarDay, dates: riderWeek?.week.dates }, watchedSpeedLegs(gtfs, options?.slug));
+
   return {
     geojson: JSON.stringify({ type: 'FeatureCollection', atlasSchemaVersion: ROUTE_ARTIFACT_SCHEMA_VERSION, features: mainFeatures, runningTimes: runningTimesJson(runningTimes), ...(runningTimePatterns.size ? { runningTimePatterns: runningTimePatternsJson(runningTimePatterns) } : {}), ...(Object.keys(resumingRoutes).length ? { resumingRoutes } : {}), ...(Object.keys(endedRoutes).length ? { endedRoutes } : {}), ...(anchorWeekRoutes.length ? { anchorWeekRoutes } : {}), ...(ordinaryService ? { ordinaryService } : {}), ...(stopped.length ? { stoppedRoutes: stopped } : {}), ...(stacked.length ? { stackedTimetables: stacked } : {}), ...(Object.keys(routeLastDates).length ? { routeLastDates } : {}), ...(gtfs.letterBranchMerges?.length ? { letterBranches: gtfs.letterBranchMerges } : {}) }),
     corridorsGeojson: JSON.stringify({ type: 'FeatureCollection', features: corridorFeatures }),
     stopsJson: JSON.stringify(stopsIndex),
     tripsJson: JSON.stringify(tripsLookup),
     stopsMetaJson: JSON.stringify(stopsMeta),
-    // Read on processing's own week, so an expired feed's timetable is read on the week its map shows.
-    timetableJson: JSON.stringify(buildTimetable(gtfs, { referenceDate: refDate, byDay: activeServiceIdsByCalendarDay, dates: riderWeek?.week.dates }, watchedSpeedLegs(gtfs, options?.slug))),
+    timetableJson: JSON.stringify(timetable.published.timetable),
     ...(estimatedStops ? { estimatedStops } : {}),
+    leaving: leavingHoursByStop(timetable, ctx.leavingBits, ctx.childToParent, stopsById, ctx.uncountedBits),
     featureCount: mainFeatures.length,
     center,
     timezone,

@@ -7,6 +7,7 @@ import { buildCurrentRoute } from '../../shared/routeCardRoute';
 import { buildRouteFacts } from '../../shared/routeFacts';
 import type { ShapeProperties, TimePeriod } from '../../shared/cardTypes';
 import { COUNTS_BY_ARRIVAL_ROWS, HOURS_ARE_ARRIVALS_ROUTES } from '../../shared/arrivalHourCards';
+import { KEPT_STOP_LINES } from '../../shared/cutTripStops';
 import { COUNTS_DROP_OFF_ONLY } from '../../shared/dropOffOnlyRows';
 import { NO_STRETCH_LINE_CARDS, OTHER_ROUTES_BUSES_CARDS, UNEVEN_LINE_CARDS } from '../../shared/lastStopLines';
 import { LISTS_KEPT_AS_MAIN } from '../../shared/listsKeptAsMain';
@@ -21,11 +22,12 @@ import { MISSES_UNTIMED_BUSES } from '../../shared/untimedStopRows';
 /**
  * How a list names its cards. `line`: agency::route id::direction[|destination]|day|part of the day. `route`: agency::route id. `short`: agency::short name.
  * `list`: agency::route id|day|part of the day.
+ * `stop`: agency::route id|stop id|day|part of the day.
  * `day`: agency::short name::day::part of the day.
  * `way`: agency::short name::day::part of the day::direction[::sign], as routeCardSetOffRows names a row.
  * `card`: agency::short name[ route ids]::direction|day|part of the day, as the route's card is put together (countsOtherRoutesBuses).
  */
-export type NameKind = 'line' | 'route' | 'short' | 'list' | 'day' | 'way' | 'card';
+export type NameKind = 'line' | 'route' | 'short' | 'list' | 'stop' | 'day' | 'way' | 'card';
 export interface NamedList { list: string; kind: NameKind; names: ReadonlySet<string>; /** Where it is, as scripts/audit/codeExceptions.ts names it. */ file: string }
 
 /** Every such list in shared/. A test fails when a new one isn't here. */
@@ -40,6 +42,7 @@ export const NAMED_LISTS: readonly NamedList[] = [
   { list: 'HOURS_ARE_ARRIVALS_ROUTES', kind: 'route', names: HOURS_ARE_ARRIVALS_ROUTES, file: 'shared/arrivalHourCards.ts' },
   { list: 'OWN_BUSES_RANGE_ROUTES', kind: 'short', names: OWN_BUSES_RANGE_ROUTES, file: 'shared/routeCardRowValue.ts' },
   { list: 'LISTS_KEPT_AS_MAIN', kind: 'list', names: new Set(LISTS_KEPT_AS_MAIN.keys()), file: 'shared/listsKeptAsMain.ts' },
+  { list: 'KEPT_STOP_LINES', kind: 'stop', names: KEPT_STOP_LINES, file: 'shared/cutTripStops.ts' },
   { list: 'OWN_TRIPS_CARDS', kind: 'day', names: OWN_TRIPS_CARDS, file: 'shared/routeCardEmptyCard.ts' },
   { list: 'UNTRUE_FIGURE_CARDS', kind: 'day', names: UNTRUE_FIGURE_CARDS, file: 'shared/routeCardEmptyCard.ts' },
   { list: 'NO_BUS_CARDS', kind: 'day', names: NO_BUS_CARDS, file: 'shared/routeCardEmptyCard.ts' },
@@ -90,6 +93,11 @@ export function namesMatchingNothing({ kind, names }: Pick<NamedList, 'kind'> & 
   if (kind === 'list') {
     const days = new Set(lines.map(({ properties: p }) => `${agency}::${p.routeId}|${p.day}`));
     return own.filter(name => !days.has(place(name)));
+  }
+  if (kind === 'stop') {
+    const days = new Set(lines.map(({ properties: p }) => `${p.routeId}|${p.day}`));
+    const calls = new Set(features.flatMap(({ properties: p }) => (p.stopId == null ? [] : ((p.routeIds ?? []) as string[]).map(id => `${id}|${p.stopId}`))));
+    return own.filter(name => { const [route, stop, day] = name.split('::')[1].split('|'); return !days.has(`${route}|${day}`) || !calls.has(`${route}|${stop}`); });
   }
   if (kind === 'line') {
     const held = new Set(lines.flatMap(({ properties: p }) => {
