@@ -31,6 +31,7 @@ import { assertKnownFlags } from './cliFlags.js';
 import type { Feature, FeatureCollection } from './pmtilesFeatures.js';
 import { pickOverviewRouteProperties } from '../shared/pmtilesProps.js';
 import { fetchJsonWithRetry } from './fetchJsonRetry.js';
+import { stopTileFeatures } from './stopTileFeatures.js';
 
 console.log(`env: ${LOADED_ENV_FILE} (bucket=${process.env.R2_BUCKET_NAME ?? '?'})`);
 
@@ -213,26 +214,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
       : await fetchJson(stopsUrl);
     if (data) {
       fs.writeFileSync(path.join(releaseAgencyDir, `${slug}-stops.json`), JSON.stringify(data));
-      let stopFeatures: any[] = [];
-      if (data.features) {
-        // Old GeoJSON format
-        stopFeatures = data.features;
-      } else if (typeof data === 'object') {
-        // New compact index format: Record<stopId, {name, lat, lon}>
-        stopFeatures = Object.entries(data).map(([stopId, s]: [string, any]) => ({
-          type: 'Feature',
-          properties: { stopId, name: s.name || '', agencySlug: slug },
-          geometry: { type: 'Point', coordinates: [parseFloat(s.lon), parseFloat(s.lat)] }
-        }));
-      }
-      stopFeatures.forEach(f => {
-        f.properties = f.properties || {};
-        f.properties.agencySlug = slug;
-        if (Array.isArray(f.properties.routes)) {
-          f.properties.routes = f.properties.routes.join(',');
-        }
-        stopsByAgency[agencyIndex].push(f);
-      });
+      stopsByAgency[agencyIndex].push(...stopTileFeatures(slug, data));
     } else {
       missingStaged(stopsUrl);
     }
