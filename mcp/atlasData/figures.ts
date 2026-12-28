@@ -178,7 +178,9 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   const nightLast = lastBoarding == null ? undefined : lastGiven ?? lastBoarding;
   const sorted = shown == null && counted > 0 ? nightAndMorningTrips(nightHoursTo(lastGiven, r.rows as Array<{ departuresByHour?: Record<string, number> | null }>), period, nightLast) : null;
   // CIV-7752: hours are read along the line, so a bus from before 2 AM can be in them; a later last trip adds none to the night's (SEPTA 109: one, 2:22 AM).
-  const split = sorted && lastGiven != null ? { ...sorted, night: Math.min(sorted.night, Math.max(0, counted - sorted.morning)) } : sorted;
+  // Where the last trip leaves before midnight, every one counted is the morning's (MBTA 441/442 on weekdays: 5:30 and 5:45 AM, the second passing its stop after 6).
+  const split = !sorted || lastGiven == null ? sorted : lastGiven < MINUTES_PER_DAY ? { ...sorted, night: 0, morning: Math.max(sorted.morning, counted) }
+    : { ...sorted, night: Math.min(sorted.night, Math.max(0, counted - sorted.morning)) };
   // CIV-7752: "some trips (N)" gives the number its sentence sorts into night and morning (LIRR 10 on weekdays: 4, not 3; SEPTA T4: 4, not 5, its last at 1:31 AM).
   const trips = !split ? counted : lastGiven != null ? split.night + split.morning : Math.max(counted, split.night + split.morning);
   // CIV-3752: the range shown's words hold, read from the list's own figures (the same ones its words came from, through the

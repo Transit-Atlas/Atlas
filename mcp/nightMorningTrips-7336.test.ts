@@ -87,7 +87,7 @@ describe('night_service and the first buses of the morning (CIV-7336)', () => {
     expect(at({ 3: 1, 5: 2, 12: 2, 24: 1 }, 1440 + 5, 1440 + 188)).toBe("Of these 3, 1 is the night's last, with the last trip leaving at 3:08 AM (after midnight), and 2 are morning trips, in the 5 AM hour");
     expect(at({ 5: 3, 12: 2, 25: 1 }, 1440 + 82, null)).toContain('the last trip leaves at 1:22 AM');
     // A route whose last trip is a morning one has no night's last (MBTA 441/442 on weekdays: 5:45 AM).
-    expect(at({ 5: 1, 6: 1 }, 345, 345)).toBe('None run through the night: the last trip leaves at 5:45 AM, and this 1 is a morning trip, in the 5 AM hour');
+    expect(at({ 5: 1, 6: 1 }, 345, 345)).toBe('None run through the night: the last trip leaves at 5:45 AM, and these 2 are morning trips, in the 5 AM hour');
     // The count beside it is the sentence's own (LIRR 10 on weekdays: 3 beside 4), and a later last trip adds none to the night's (SEPTA 109).
     const f = periodFigure({ rows: [{ ...base[0], departuresByHour: { 5: 2, 12: 2, 26: 1, 27: 1, 28: 2 }, departureSpan: { first: 300, last: 1464 }, tripStartLast: 1464, fullTripLast: 1464 }] } as never, 'overnight', null, undefined, null, null, 1440 + 189);
     expect(f.meaning).toBe('The last trip leaves at 3:09 AM (after midnight), and these 4 are morning trips, from the 4 AM hour');
