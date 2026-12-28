@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Timetable } from '../../shared/timetable';
-import { timetableKey, timetableProblems, timetableTimeProblems, type RouteFile } from './addTimetables';
+import { readBack, readLive, timetableKey, timetableProblems, timetableTimeProblems, type RouteFile } from './addTimetables';
 
 // CIV-7521: a timetable goes up only beside the live route file it matches.
 const row = (over: Record<string, unknown> = {}) => ({ properties: { routeId: '10', directionId: 0, day: 'Weekday', headsign: 'Mall', stopOrder: ['a', 'b'], departuresByHour: { 7: 1, 8: 2 }, ...over } });
@@ -69,5 +69,56 @@ describe('add-timetables (CIV-7521)', () => {
   it('writes only an agency timetable', () => {
     expect(timetableKey('high-valley')).toBe('atlas/high-valley-timetable.json');
     expect(() => timetableKey('../release')).toThrow();
+  });
+});
+
+const storage = vi.hoisted(() => ({ send: vi.fn() }));
+vi.mock('@aws-sdk/client-s3', async original => ({ ...await original<object>(), S3Client: class { send = storage.send; } }));
+
+describe('reading a live file (CIV-7521, CIV-7817)', () => {
+  const saved = (text: string) => ({ Body: { transformToString: async () => text } });
+  const fails = (name: string, status?: number) => Object.assign(new Error(name), { name, $metadata: { httpStatusCode: status } });
+  const web = vi.fn();
+
+  beforeEach(() => {
+    for (const key of ['R2_ACCOUNT_ID', 'R2_BUCKET_NAME', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY']) vi.stubEnv(key, 'made-up');
+    vi.stubEnv('ATLAS_KEPT_RELEASE', '');
+    vi.stubGlobal('fetch', web);
+    storage.send.mockReset();
+    web.mockReset();
+  });
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+
+  it('reads storage, not the public address, where the keys are set', async () => {
+    storage.send.mockResolvedValue(saved('{"a":1}'));
+    expect(await readLive('atlas/x.json')).toBe('{"a":1}');
+    expect(web).not.toHaveBeenCalled();
+  });
+
+  it('gives null only for a missing file', async () => {
+    storage.send.mockRejectedValue(fails('NoSuchKey', 404));
+    expect(await readLive('atlas/x.json')).toBeNull();
+  });
+
+  it.each([['AccessDenied', 403], ['InvalidAccessKeyId', 403], ['SignatureDoesNotMatch', 403], ['NoSuchBucket', 404], ['Error', undefined]])('throws on %s, never reads it as missing', async (name, status) => {
+    storage.send.mockRejectedValue(fails(name, status));
+    await expect(readLive('atlas/x.json')).rejects.toThrow(name);
+    expect(web).not.toHaveBeenCalled();
+  });
+
+  it('uses the public address without keys: null for a 404 only', async () => {
+    vi.stubEnv('R2_ACCESS_KEY_ID', '');
+    web.mockResolvedValueOnce(new Response('', { status: 404 })).mockResolvedValueOnce(new Response('', { status: 403 }));
+    expect(await readLive('atlas/x.json')).toBeNull();
+    await expect(readLive('atlas/x.json')).rejects.toThrow('403');
+    expect(storage.send).not.toHaveBeenCalled();
+  });
+
+  it('reads a written file back: the same, different, or not there', async () => {
+    storage.send.mockResolvedValueOnce(saved('{"a":1}')).mockResolvedValueOnce(saved('{"a":2}')).mockRejectedValueOnce(fails('NoSuchKey', 404));
+    const source = Buffer.from('{"a":1}');
+    expect((await readBack('x', source)).ok).toBe(true);
+    expect((await readBack('x', source)).line).toContain('not the source file (got ');
+    expect((await readBack('x', source)).line).toContain('there is none');
   });
 });
