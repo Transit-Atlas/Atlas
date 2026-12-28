@@ -256,8 +256,8 @@ export function useSelectionFraming(
       );
       if (stopFeature && stopFeature.geometry.type === 'Point') {
         const [lon, lat] = stopFeature.geometry.coordinates;
-        if (!stopPlace({ lat, lon })) return; // CIV-7785: a stop with no location has nowhere to fly to
         flownStopRef.current = selectedStop;
+        if (!stopPlace({ lat, lon })) return; // CIV-7785: a stop with no location has nowhere to fly to
         if (stopFromVehicleCard === selectedStop && map.getBounds().contains([lon, lat])) return;
         moveMapView(map, 'user-pick', { fly: {
           center: [lon, lat],

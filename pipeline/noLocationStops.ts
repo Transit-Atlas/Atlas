@@ -17,6 +17,8 @@
  * 00:40 for 12:40, and read unfixed its 12:30 window never looked like one trip, so it ran as four extra buses.
  */
 import { NO_LOCATION_COORD } from '../shared/rules/limits.js';
+import { stopPlace } from '../shared/stopPlace.js';
+import { readStopTimes } from './stopTimesView.js';
 import { isSingleTripFrequencyWindow, parseFrequencyWindow, t2m } from './transit-utils.js';
 import type { GtfsData } from '../types/gtfs';
 
@@ -24,6 +26,30 @@ import type { GtfsData } from '../types/gtfs';
 export function isNoLocationStop(stop: { stop_lat?: string | number | null; stop_lon?: string | number | null }): boolean {
   if (stop.stop_lat == null || stop.stop_lon == null || String(stop.stop_lat).trim() === '' || String(stop.stop_lon).trim() === '') return false;
   return Number(stop.stop_lat) === NO_LOCATION_COORD.lat && Number(stop.stop_lon) === NO_LOCATION_COORD.lon;
+}
+
+/**
+ * CIV-7785: GTFS lets a boarding area or generic node have no location, and a trip can name it. Such a stop takes its parent's
+ * (parent_station, required for both), so every reader has a real place for it; only stops a trip names are changed. One with
+ * no placed parent stays as it is, and the map leaves it out (stopTileFeatures.ts).
+ */
+export function placeStopsAtParent<G extends Pick<GtfsData, 'stops' | 'stopTimes'>>(gtfs: G): { gtfs: G; placed: string[] } {
+  const placeOf = (s: GtfsData['stops'][number] | undefined) => stopPlace(s && { lat: s.stop_lat, lon: s.stop_lon });
+  const without = new Set((gtfs.stops ?? []).filter(s => !placeOf(s)).map(s => s.stop_id));
+  if (!without.size) return { gtfs, placed: [] };
+  const named = new Set<string>();
+  for (const st of readStopTimes(gtfs)) if (without.has(st.stop_id)) named.add(st.stop_id);
+  if (!named.size) return { gtfs, placed: [] };
+  const byId = new Map(gtfs.stops.map(s => [s.stop_id, s]));
+  const placed: string[] = [];
+  const stops = gtfs.stops.map(s => {
+    // A boarding area's parent is a platform, which always has a location.
+    const parent = named.has(s.stop_id) ? byId.get(s.parent_station?.trim() ?? '') : undefined;
+    if (!placeOf(parent)) return s;
+    placed.push(s.stop_id);
+    return { ...s, stop_lat: parent!.stop_lat, stop_lon: parent!.stop_lon };
+  });
+  return { gtfs: placed.length ? { ...gtfs, stops } : gtfs, placed };
 }
 
 type Feed = Pick<GtfsData, 'stops' | 'stopTimes'> & Partial<Pick<GtfsData, 'frequencies'>>;

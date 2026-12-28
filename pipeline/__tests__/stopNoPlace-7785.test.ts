@@ -12,20 +12,31 @@ import { resolve } from 'node:path';
 import { zipDir } from './fixtureZip';
 
 describe('a stop with no location', () => {
-  it('reaches the stops file when a trip names a boarding area, passes the feed check, and is left off the map', async () => {
+  /** The TTC 305 fixture with stop 1759 turned into a boarding area with no location, under `parent`. */
+  async function stopsWithParent(parent: string) {
     const zip = await JSZip.loadAsync(await zipDir(resolve(__dirname, 'fixtures/ttc-305-absorbed-stops')));
     const [head, ...rows] = (await zip.file('stops.txt')!.async('string')).trim().split(/\r?\n/);
     const cols = head.split(','), at = (c: string) => cols.indexOf(c);
     const out = rows.map(l => {
       const c = l.split(',');
-      if (c[at('stop_id')] !== '1759') return `${l}${at('location_type') < 0 ? ',' : ''}`;
-      c[at('stop_lat')] = ''; c[at('stop_lon')] = '';
-      if (at('location_type') < 0) c.push('4'); else c[at('location_type')] = '4';
+      if (c[at('stop_id')] !== '1759') return l;
+      c[at('stop_lat')] = ''; c[at('stop_lon')] = ''; c[at('location_type')] = '4'; c[at('parent_station')] = parent;
       return c.join(',');
     });
-    zip.file('stops.txt', [at('location_type') < 0 ? `${head},location_type` : head, ...out].join('\n'));
-    const result = await processGtfsBuffer(await zip.generateAsync({ type: 'nodebuffer' }), undefined, { slug: 'ttc' });
-    const stops = JSON.parse(result.stopsJson);
+    zip.file('stops.txt', [head, ...out].join('\n'));
+    const said: string[] = [];
+    const result = await processGtfsBuffer(await zip.generateAsync({ type: 'nodebuffer' }), m => said.push(m), { slug: 'ttc' });
+    return { stops: JSON.parse(result.stopsJson), said };
+  }
+
+  it('takes its parent stop\'s place when a trip names a boarding area', async () => {
+    const { stops, said } = await stopsWithParent('986');
+    expect(stops['1759']).toMatchObject({ lat: 43.651921, lon: -79.447458 });
+    expect(said).toContainEqual(expect.stringContaining('1 stop(s) with no location placed at their parent stop: 1759'));
+  });
+
+  it('with no parent in the feed, passes the feed check and is left off the map', async () => {
+    const { stops } = await stopsWithParent('not-there');
     expect(stops['1759']).toMatchObject({ lat: null, lon: null });
 
     const said: string[] = [];
