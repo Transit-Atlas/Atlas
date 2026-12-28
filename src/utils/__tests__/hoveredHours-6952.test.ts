@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { TimePeriod } from '../../../shared/cardTypes';
+import type { CardRow } from '../../../shared/routeCardRowTypes';
 import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { shownRouteCard, withHoveredParts } from '../../../shared/routeCardHoverRows';
 import { buildCurrentRoute } from '../../../shared/routeCardRoute';
 import { normalizeRouteFilterFeatures } from '../../../shared/routeFilterNormalize';
 import data from '../../../shared/__tests__/fixtures/hovered-hours-6952.json';
 
-/** What a destination's row says at an hour, from each part of the day's card, from the published route file (December 26, 2026). */
-function saidAt(key: keyof typeof data, label: string, hour: number, short?: string): Record<string, string> {
+/** Each saved route's rows on its five cards, built once: a card on a long shared stretch reads every stop there (NJ Transit 167, 5 s when built twice). */
+const cardsOf = new Map<keyof typeof data, { period: TimePeriod; rows: CardRow[] }[]>();
+function cards(key: keyof typeof data) {
+  const built = cardsOf.get(key);
+  if (built) return built;
   const [slug, routeId, day] = key.split('|');
-  const said: Record<string, string> = {};
+  const read: { period: TimePeriod; rows: CardRow[] }[] = [];
   for (const period of ['amPeak', 'midday', 'pmPeak', 'evening', 'late'] as TimePeriod[]) {
     const layer = structuredClone(data[key]) as never as GeoJSON.FeatureCollection;
     normalizeRouteFilterFeatures(layer.features as never);
@@ -19,7 +23,17 @@ function saidAt(key: keyof typeof data, label: string, hour: number, short?: str
       ...route, directionGroups: buildDirectionGroups(route, period), agencyFeatures: layer.features, period,
       maxHeadway: Infinity, nightView: false, stableColors: false, hideSpan: false,
     } as never;
-    const row = withHoveredParts(route as never, input, shownRouteCard(route as never, input)).groups.flatMap(g => g.rows).find(r => r.label === label && (!short || r.feature.routeShortName === short));
+    read.push({ period, rows: withHoveredParts(route as never, input, shownRouteCard(route as never, input)).groups.flatMap(g => g.rows) });
+  }
+  cardsOf.set(key, read);
+  return read;
+}
+
+/** What a destination's row says at an hour, from each part of the day's card, from the published route file (December 26, 2026). */
+function saidAt(key: keyof typeof data, label: string, hour: number, short?: string): Record<string, string> {
+  const said: Record<string, string> = {};
+  for (const { period, rows } of cards(key)) {
+    const row = rows.find(r => r.label === label && (!short || r.feature.routeShortName === short));
     if (!row) continue;
     const { value, limitedLabel } = row.display(hour);
     const words = limitedLabel ?? value.headwayLabel ?? value.edgeText ?? (value.headway == null ? 'blank' : `every ${value.headway}`);
