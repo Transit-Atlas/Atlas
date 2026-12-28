@@ -62,6 +62,15 @@ describe('the deploy bumps the version for new MCP code (CIV-5773)', () => {
     expect(why).toEqual(['mcp.transitatlas.fyi: HTTP 403', expect.stringMatching(/workers\.dev: HTTP 429$/)]);
     expect(src('../../mcp/deploy-version.ts')).toMatch(/could not be read \(\$\{unreachable\.join/);
   });
+  it("a deploy that couldn't read the live number fails at its end, before the step that reports a failed deploy", () => {
+    expect(src('../../mcp/deploy-version.ts')).toMatch(/if \(!hosted\) \{[^}]*\}[^}]*appendFileSync\(process\.env\.GITHUB_OUTPUT, 'version_unread=true\\n'\)/);
+    const yml = src('../../.github/workflows/vercel-daily-deploy.yml');
+    expect(yml).toMatch(/- name: Deploy the MCP Worker\n {8}id: mcpdeploy\n/);
+    const fails = yml.indexOf("steps.mcpdeploy.outputs.version_unread == 'true' }}");
+    expect(yml.slice(fails, fails + 400)).toContain('exit 1');
+    expect(fails).toBeGreaterThan(yml.indexOf('- name: Deploy the Live recorder when its files changed'));
+    expect(fails).toBeLessThan(yml.indexOf('- name: Report a failed daily deploy'));
+  });
   it('the Worker reports the deployed number, and the daily deploy passes it', () => {
     expect(stampedVersion('eca491f00', null, '0.33.9')).toBe('0.33.9+eca491f');
     expect(stampedVersion('eca491f00')).toBe(`${SERVER_VERSION}+eca491f`);

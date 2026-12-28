@@ -162,6 +162,7 @@ jobs:
         working-directory: workers/atlas-mcp
         run: npx --yes wrangler@4.164.0 d1 migrations apply atlas-studio-mcp --remote -c wrangler.jsonc
       - name: Deploy the MCP Worker
+        id: mcpdeploy
         if: ${{ !inputs.check_only }}
         working-directory: workers/atlas-mcp
         env:
@@ -271,6 +272,14 @@ jobs:
         env:
           CHECK_ARG: ${{ inputs.check_only && '--check' || '' }}
         run: npx tsx scripts/live/recorder-daily-deploy.ts $CHECK_ARG
+
+      # CIV-7862: with the live number unread, changed MCP code went out under the repo's number, and 45 passing deploys only warned.
+      # The Worker still deploys (a broken one must be replaceable), and the run then fails here, so the step below reports it.
+      - name: Fail when the live MCP's version couldn't be read
+        if: ${{ !cancelled() && steps.mcpdeploy.outputs.version_unread == 'true' }}
+        run: |
+          echo "::error::The MCP deployed under the repo's version number, because the live one couldn't be read. If its code changed, two builds share a number."
+          exit 1
 
       # Ryan, 2026-12-11 ("then do it with no ai note"): any failed step in this deploy opens one issue in Atlas-Internal
       # naming the steps that failed, so a failed deploy is noticed without anyone watching; closed when a deploy passes.
