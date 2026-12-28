@@ -28,14 +28,31 @@ describe("a station line nobody can board, which the leaving hours can't settle 
   ])('leaves off %s', (_name, slug, route, stops, when) => {
     for (const stopId of stops.split(' ')) for (const at of when) {
       const [day, period] = at.split('|');
-      expect(endsOnlyAtStation({ slug, stopId }, slug, route, day, period)).toBe(true);
+      expect(endsOnlyAtStation({ slug, stopId }, slug, route, day, period, true)).toBe(true);
+    }
+  });
+  it.each([
+    ['BART Green at Berryessa', 'bart', '6', 'S50-2', ['Weekday|evening', 'Saturday|evening', 'Sunday|evening']],
+    ['Community Transit 901 at Cathcart', 'communitytransit', '901', '3446 3449 3469', ['Weekday|midday', 'Weekday|pmPeak', 'Weekday|evening']],
+    ['Community Transit 166 at Cathcart', 'communitytransit', '166', '3446 3447 3469', ['Weekday|late']],
+    ['Community Transit 904 at Marysville', 'communitytransit', '904', '2883', ['Weekday|pmPeak', 'Weekday|evening']],
+    ['Community Transit 907 at Stanwood I-5', 'communitytransit', '907', '531', ['Weekday|pmPeak']],
+    ['Community Transit 908 at Snohomish', 'communitytransit', '908', '1349', ['Weekday|pmPeak', 'Weekday|evening']],
+    ['Valley Metro SME at 24th St/Baseline', 'valleymetro', 'SME', '183 306 9560 9561', ['Weekday|pmPeak']],
+    ['Valley Metro 70 at 24th St/Baseline', 'valleymetro', '70', '183 9137 9560 9561', ['Saturday|late', 'Sunday|late']],
+    ['Valley Metro 30 at 24th St/Baseline', 'valleymetro', '30', '183 306 9560 9561', ['Sunday|late']],
+  ])('leaves off %s only while the file has no leaving hours', (_name, slug, route, stops, when) => {
+    for (const stopId of stops.split(' ')) for (const at of when) {
+      const [day, period] = at.split('|');
+      expect(endsOnlyAtStation({ slug, stopId }, slug, route, day, period, false)).toBe(true);
+      expect(endsOnlyAtStation({ slug, stopId }, slug, route, day, period, true)).toBe(false);
     }
   });
   it('is only the named route, platform, day and part of the day', () => {
     const at = { slug: 'octranspo', stopId: 'EB990' };
-    expect(endsOnlyAtStation(at, 'octranspo', '302', 'Weekday', 'midday')).toBe(true);
-    expect(endsOnlyAtStation(at, 'octranspo', '302', 'Weekday', 'amPeak')).toBe(false);
-    expect(endsOnlyAtStation(at, 'octranspo', '406', 'Weekday', 'midday')).toBe(false);
-    expect(endsOnlyAtStation(undefined, 'octranspo', '302', 'Weekday', 'midday')).toBe(false);
+    expect(endsOnlyAtStation(at, 'octranspo', '302', 'Weekday', 'midday', true)).toBe(true);
+    expect(endsOnlyAtStation(at, 'octranspo', '302', 'Weekday', 'amPeak', true)).toBe(false);
+    expect(endsOnlyAtStation(at, 'octranspo', '406', 'Weekday', 'midday', true)).toBe(false);
+    expect(endsOnlyAtStation(undefined, 'octranspo', '302', 'Weekday', 'midday', true)).toBe(false);
   });
 });
