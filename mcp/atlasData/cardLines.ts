@@ -143,6 +143,8 @@ export interface LastBuses {
   trips?: (dirId: string | number, stops: readonly string[] | null, part: { start: number; end: number }) => { value: string; stops: string[] } | null;
   /** The direction's trips that start after that time and that nobody can board at that stop: where they go, and the last one's start. Null where there are none. */
   later: (dirId: string | number, stop: string | undefined, after: number) => { towards: string[]; last: number } | null;
+  /** The last bus people can board that way at a stop, following from a time with no wait longer than `most`. Null where the stop's times aren't read. */
+  goesOn?: (dirId: string | number, stop: string | undefined, from: number, most: number) => number | null;
   /** A stop's name, also one the route's rows don't list (LADOT 423's 6 AM trip starts at one). */
   nameOf?: (stop: string) => string | null;
   /** Those, for every direction whose line ended, as one sentence. */
@@ -190,7 +192,7 @@ function boardedDay<D extends { first: number; last: number; firstStop?: string;
   // A list's: also where people can board other trips at that stop.
   const [from, to] = [ended?.first, ended?.last].map(t => (t != null && t > 0 && Number.isFinite(t) ? buses?.arrival?.(t, dirId) : null));
   // Times whose bus can't be found leaving: the line then gives its trips.
-  const unknown = [...(from === 'unknown' ? [ended!.first] : []), ...(to === 'unknown' ? [ended!.last] : [])];
+  const unknown = [...(leaving && !first ? [read!.first] : []), ...(from === 'unknown' ? [ended!.first] : []), ...(to === 'unknown' ? [ended!.last] : [])];
   return ended && { ...ended, ...(unknown.length ? { unknown } : {}), ...(boarded === null ? { noLast: read!.last } : {}), ...(from != null ? { first: from === 'unknown' ? -Infinity : from } : {}), ...(to != null ? { last: to === 'unknown' ? Infinity : to } : {}) };
 }
 
@@ -229,8 +231,12 @@ function lineLeaving(d: CardLinesDirection & { dirId: string | number; lineStops
   // The line's own end is the last bus to reach the stop; one that turns back before it can leave later (Eastern Sierra's Purple Line: 4:45 PM, then 5:15).
   const until = / until (\d{1,2}(?::\d{2})? [AP]M)$/.exec(said.value), arrives = lastIn(read, period) ?? null;
   const end = !whole || arrives == null || !day ? null : until ? (value.endsWith(clockTime(arrives)) ? timesIn(until[1], part.start)[0] : null) : said.value.includes(' until ') ? null : leavingFor(leaving, arrives)?.at;
-  if (end == null || !day || end < part.start || end >= part.end || day.last < end + 1) return said;
   const pace = Math.max(...[...said.value.matchAll(/every (?:\d+–)?(\d+)/g)].map(m => Number(m[1])));
+  if (end == null || !day || end < part.start || end >= part.end || day.last < end + 1) {
+    // Nor does a line that slows or stops before the day's last bus end while buses still leave there at its pace, though they turn back before the stop (Kamloops 3 on Saturday: 8:55 PM, then 9:55).
+    const ends = whole && until ? timesIn(until[1], part.start)[0] : null, on = ends == null ? null : buses.goesOn?.(d.dirId, said.stops.at(-1), ends, pace + nearMissGrace(pace)) ?? null;
+    return on == null || on < ends! + 1 ? said : { ...said, value: on < part.end ? said.value.replace(until![0], ` until ${clockTime(on)}`) : said.value.slice(0, -until![0].length) };
+  }
   if (Math.min(day.last, part.end) - end > pace + nearMissGrace(pace)) return asTrips();
   return until ? { ...said, value: day.last < part.end ? said.value.replace(until[0], ` until ${clockTime(day.last)}`) : said.value.slice(0, -until[0].length) } : said;
 }

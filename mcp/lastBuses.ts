@@ -111,6 +111,12 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
     if (!dropOff && times.length && !times.some(time => trips.some(t => t.direction === dirId && t.end != null && onClockOf(time, t.end) === time))) return;
     leaving.set(`${dirId}|${stop}`, await leavingFrom(dirId, stop));
   }));
+  // Every time people can board that way at the stops those trips leave from.
+  const leavesAt = new Map<string, readonly number[]>();
+  await Promise.all([...new Set([...leaving].flatMap(([k, l]) => (l?.trips ?? []).map(t => `${k.split('|')[0]}|${t.from}`)))].map(async k => {
+    const dirId = parseInt(k, 10), stop = k.slice(k.indexOf('|') + 1);
+    leavesAt.set(k, boardingsAt(index, await visitsAt(stop) ?? [], day, ids).filter(c => c.direction === dirId).flatMap(c => [c.at, c.at + MINUTES_PER_DAY]).sort((x, y) => x - y));
+  }));
   // Where a direction is read at such a stop, when people can board at its other reading stops.
   const boards = new Map<string, readonly number[]>(), readStops = readStopsOfDirections(r.rows);
   await Promise.all(readStops.filter(({ dirId, stop }) => !leaving.get(`${dirId}|${stop}`) && readStops.some(o => o.dirId === dirId && leaving.get(`${dirId}|${o.stop}`))).map(async ({ dirId, stop }) => {
@@ -207,6 +213,7 @@ export async function lastBusesOf(a: Parameters<typeof data.stopsOf>[0], r: Pick
       if (!rest.length || busesAfter(way, after).allNight) return null;
       return { towards: [...new Set(rest.map(t => named(t.toward ?? '')).filter(Boolean))], last: Math.max(...rest.map(t => t.at)) };
     },
+    goesOn: (dirId, stop, from, most) => leavesAt.get(`${dirId}|${stop}`)?.reduce((at, t) => (t > at && t - at <= most ? t : at), from) ?? null,
     nameOf: stop => stopNames.get(stop) ?? null,
     say: ways => MCP_ANSWER_NOTES.laterFromOtherStops(vehicles, ways),
   };

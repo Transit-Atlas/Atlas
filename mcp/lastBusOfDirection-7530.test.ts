@@ -208,6 +208,22 @@ describe('the last bus people can board, and the later ones from other stops', (
       expect(await say(last + 8)).toContain('to 1:38 AM');
       expect(await say(last + 25)).toMatch(/\b8 trips from \d\d:\d\d PM to 1:55 AM/);
     });
+    it('ends no line while buses still leave its first stop at its pace, though they turn back before the stop (Kamloops 3 on Saturday: 8:55 PM, then 9:55)', async () => {
+      const buses = await ending(12, 20), say = (value: string, own = buses) => scheduleOf([{ dirId, direction: 'Southbound', lineStops: [[stop]], lines: [{ label: 'X', value }] }] as never, rows.cta6, 'late', own).text;
+      expect(buses.goesOn!(dirId, order[0], last - 52, 20)).toBe(last - 12);
+      expect(buses.goesOn!(dirId, order[0], last - 52, 19)).toBe(last - 52);
+      expect(buses.goesOn!(dirId, 'elsewhere', last - 52, 20)).toBeNull();
+      expect(say('every 20 min until 12:50 AM')).toContain('to 1:18 AM');
+      expect(say('every 20 min until 12:50 AM', { ...buses, goesOn: () => last - 52 })).toContain('to 12:38 AM');
+      expect(say('every 20 min until 12:50 AM', { ...buses, goesOn: () => 1570, boarded: (_d, at) => ({ last: Infinity, stop: at }) })).toContain('to 2 AM');
+    });
+    it('gives the trips where the first bus\'s own start isn\'t known, never "from 6 AM" (CTtransit 906 on weekdays: 6:23 AM)', () => {
+      const lost = { trips: [{ there: 999, leaves: 990, from: 'x' }] }, base = { boarded: (_d: unknown, at: string, l: number) => ({ last: l, stop: at }), leavingLine: () => null, later: () => null, say: () => '' };
+      const say = (leaving: typeof lost | null) => cardPeriodFor({ rows: rows.cta21Sunday }, 'amPeak', undefined, id => id, { ...base, leaving: () => leaving, trips: () => ({ value: '3 trips from 6:23 AM to 8:23 AM', stops: ['x'] }) }).schedule;
+      expect(say(null)).toContain('from 6:12 AM');
+      expect(say(lost)).toContain('3 trips from 6:23 AM to 8:23 AM');
+      expect(say(lost)).not.toMatch(/from 6 AM|6:12/);
+    });
     it('gives the trips and where they leave from where the wait doesn\'t fit when they leave, never the wait alone (Strategy, 2026-12-27; Staten Island\'s SIM26)', async () => {
       const buses = await ending(12, 20), off = { ...buses, leaving: (d: string | number) => (Number(d) === dirId ? { trips: Array.from({ length: 9 }, (_, i) => ({ there: last - i * 20, leaves: last - 12 - i * 3, from: order[0] })) } : null) };
       const said = cardPeriodFor({ rows: rows.cta6 }, 'late', undefined, id => id, off); const line = said.cardLines.find(d => d.lines[0].value.includes('trips'))!;
