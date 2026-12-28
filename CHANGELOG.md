@@ -6,6 +6,7 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 
 ## [Unreleased]
 - **Pointing at an hour in a route card’s chart far more often gives one answer whichever part of the day is open**: a line with no figure for that hour kept the open part’s wait, so Mountain Metro 37 read “every 40 min” on Sunday at 8 PM, when no bus runs.
+- **A route card keeps one height while you point at its chart**: an hour with longer words made the card grow, then shrink again at the next hour.
 - **On a slow connection, a big agency's routes no longer count as failed while they are still downloading**: the page gave up on them after 20 seconds, tried once more, then stopped.
 - **Every page downloads far less before it opens**: each one also fetched the full list of agencies and their routes, which no page needs, so slower phones and connections waited longest.
 - **AI answers time a direction's first and last trip at one stop its buses leave**: a time from one stop could be given beside another's name (ACE trains "leave Tracy" at Stockton's times).
