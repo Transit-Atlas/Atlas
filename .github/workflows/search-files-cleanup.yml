@@ -1,0 +1,95 @@
+name: "Data: clean up unused search files"
+
+# CIV-7193: search files (atlas/search/) that no release still in storage names (pipeline/searchPrune.ts). Two runs, so somebody reads the
+# list before anything goes:
+#
+#   gh workflow run search-files-cleanup.yml                                          lists them, with sizes; read-only keys, deletes nothing
+#   gh workflow run search-files-cleanup.yml -f mode=delete -f list_run=<that run>    main only; deletes only files on that run's list that
+#                                                                                     still have no use
+#
+# delete runs in the data releases' own queue, because a build skips a search file that is already there; it stops first if a release is
+# waiting there, whose place it would take (CIV-6173). The files' names are hashes: no agency is named.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'list deletes nothing (read-only keys). delete needs list_run, and Ryan has to have said yes to it (CIV-7193).'
+        required: true
+        default: list
+        type: choice
+        options:
+          - list
+          - delete
+      list_run:
+        description: 'For delete: the ID of the list run whose list was read.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read # to read the list run's list
+
+jobs:
+  queue:
+    name: Nothing else is waiting
+    if: inputs.mode == 'delete'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+      - uses: ./.github/actions/data-release-queue-free
+        with:
+          token: ${{ github.token }}
+
+  clean:
+    needs: queue
+    if: ${{ !cancelled() && (needs.queue.result == 'success' || needs.queue.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: ${{ inputs.mode == 'delete' && 'atlas-data-release' || format('search-files-list-{0}', github.run_id) }}
+      cancel-in-progress: false
+    env:
+      DELETE: ${{ inputs.mode == 'delete' && github.ref == 'refs/heads/main' && '1' || '0' }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+      R2_PUBLIC_URL: ${{ secrets.R2_PUBLIC_URL }}
+      # The write keys reach this job only for a delete run from main.
+      R2_ACCESS_KEY_ID: ${{ inputs.mode == 'delete' && github.ref == 'refs/heads/main' && secrets.R2_ACCESS_KEY_ID || secrets.R2_RO_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ inputs.mode == 'delete' && github.ref == 'refs/heads/main' && secrets.R2_SECRET_ACCESS_KEY || secrets.R2_RO_SECRET_ACCESS_KEY }}
+    steps:
+      - name: Check the run was asked for properly
+        env:
+          MODE: ${{ inputs.mode }}
+          LIST_RUN: ${{ inputs.list_run }}
+        run: |
+          [ "$MODE" = list ] && exit 0
+          [ "$DELETE" = 1 ] || { echo "::error::delete runs from main only."; exit 1; }
+          [[ "$LIST_RUN" =~ ^[0-9]+$ ]] || { echo "::error::delete needs list_run, the run whose list was read."; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Fetch the list that was read
+        if: ${{ inputs.mode == 'delete' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LIST_RUN: ${{ inputs.list_run }}
+        run: gh run download "$LIST_RUN" --name unused-search-files --dir "$RUNNER_TEMP/read"
+      - name: Go through the search files
+        run: |
+          if [ "$DELETE" = 1 ]; then npx tsx pipeline/prune-search-index.ts --list unused-search-files.tsv --apply --only "$RUNNER_TEMP/read/unused-search-files.tsv"
+          else npx tsx pipeline/prune-search-index.ts --list unused-search-files.tsv; fi
+      - name: Keep the list
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ inputs.mode == 'delete' && 'deleted-search-files' || 'unused-search-files' }}
+          path: unused-search-files.tsv
+          retention-days: 30

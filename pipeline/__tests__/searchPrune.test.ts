@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { planSearchIndex, uploadSearchIndex, type SearchAgencyInput } from '../searchIndex';
 import { planSearchPrune, pruneSearchIndex, type SearchObject } from '../searchPrune';
@@ -20,6 +21,10 @@ function bucket() {
     listObjects: async (prefix: string): Promise<SearchObject[]> => [...files.entries()]
       .filter(([k]) => k.startsWith(prefix))
       .map(([key, f]) => ({ key, lastModified: new Date(f.at), size: f.body.length })),
+    listLevel: async (prefix: string) => {
+      const under = [...files.keys()].filter(k => k.startsWith(prefix)).map(k => k.slice(prefix.length));
+      return { folders: [...new Set(under.filter(k => k.includes('/')).map(k => k.split('/')[0]))], objects: under.filter(k => !k.includes('/')) };
+    },
     deleteKeys: async (keys: string[]) => { for (const k of keys) files.delete(k); return keys.length; },
     now: () => NOW,
     log: () => {},
@@ -98,6 +103,29 @@ describe('search prune (CIV-1056)', () => {
     expect(plan.delete).toEqual([]);
   });
 
+  it('deletes only what is on the list that was read (CIV-7193)', async () => {
+    const b = bucket(), old = NOW - 9 * DAY;
+    await b.publish('release-a', [agency('ttc', { 1: 'Union Station' })], NOW - 8 * DAY);
+    const [read, later] = ['0123456789abcdef', 'fedcba9876543210'].map(h => `atlas/search/stops/${h}.json`), named = [...b.files.keys()].find(k => k.startsWith('atlas/search/stops/'))!;
+    for (const k of [read, later]) b.files.set(k, { body: '{}', at: old });
+    const run = await pruneSearchIndex({ dryRun: false, only: new Set([read, named]) }, b.io);
+    expect(run.delete).toEqual([read]);
+    expect([read, later, named].map(k => b.files.has(k))).toEqual([false, true, true]);
+  });
+
+  it('refuses while another release has map files and no index, or a file a release names is gone; a release with only MCP files is passed over', async () => {
+    const b = bucket();
+    await b.publish('release-a', [agency('ttc', { 1: 'Union Station' })], NOW - 9 * DAY);
+    await b.publish('release-b', [agency('ttc', { 1: 'Bathurst' })], NOW - 8 * DAY);
+    b.files.delete('atlas/releases/release-a/search/index.json');
+    await expect(pruneSearchIndex({ dryRun: false }, b.io)).rejects.toThrow(/release-a has map files but no search index/);
+    b.dropRelease('release-a');
+    b.files.set('atlas/releases/release-a/mcp/agencies/x/rows-1.pack', { body: '', at: NOW - 9 * DAY });
+    expect((await pruneSearchIndex({ dryRun: true }, b.io)).delete.length).toBeGreaterThan(0);
+    b.files.delete([...b.files.keys()].filter(k => k.startsWith('atlas/search/stops/')).find(k => (b.files.get(k)!.at === NOW - 8 * DAY))!);
+    await expect(pruneSearchIndex({ dryRun: false }, b.io)).rejects.toThrow(/not in storage/);
+  });
+
   it('refuses when the live release has no search index or a page it names is missing', async () => {
     const b = bucket();
     await b.publish('release-a', [agency('ttc', { 1: 'Union Station' })]);
@@ -125,5 +153,15 @@ describe('search prune (CIV-1056)', () => {
     });
     expect(plan.delete).toEqual(['atlas/search/stops/0123456789abcdef.json']);
     expect(plan.foreign).toEqual(['atlas/search/README.txt', 'atlas/search/stops/kept0123456789ab.json']);
+  });
+});
+
+describe('the clean-up workflow (CIV-7193)', () => {
+  it('gets write keys, and deletes, only in a delete run from main that names the list somebody read', () => {
+    const yml = readFileSync('.github/workflows/search-files-cleanup.yml', 'utf8');
+    expect(yml.match(/secrets\.R2_ACCESS_KEY_ID|secrets\.R2_SECRET_ACCESS_KEY/g)).toHaveLength(2);
+    expect(yml.match(/inputs\.mode == 'delete' && github\.ref == 'refs\/heads\/main' && (secrets\.R2_(SECRET_)?ACCESS_KEY|'1')/g)).toHaveLength(3);
+    expect(yml.match(/--apply/g)).toHaveLength(1);
+    expect(yml).toContain('--apply --only "$RUNNER_TEMP/read/unused-search-files.tsv"');
   });
 });
