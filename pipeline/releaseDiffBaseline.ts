@@ -4,7 +4,7 @@ import { keptOnDisk } from './releaseReadsOnDisk.js';
 import { carriedServiceOf, withCarriedService } from './carriedService.js';
 import { type ArtifactSummary, summarizeArtifact } from './releaseDiffSummary.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../shared/rules/paths.js';
-import { agencyPrefixFor, type AgencyFilePointer } from '../shared/agencyReuse.js';
+import { agencyPrefixFor } from '../shared/agencyReuse.js';
 import { agencyReuseError } from './releaseGuard.js';
 
 /** Cache a summary reader so each live artifact is fetched and parsed once per run. */
