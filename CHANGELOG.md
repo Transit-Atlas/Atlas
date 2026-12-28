@@ -7,6 +7,10 @@ See [CHANGELOG_ARCHIVE.md](CHANGELOG_ARCHIVE.md) for earlier history.
 ## [Unreleased]
 - **Stop cards say when a route's last bus leaves, or its first one does, at stops that left it out**: Oakville 11 at Devon and Adair read every 60 minutes until 11 PM, though its last bus is at 9:23 PM.
 - **A stop card no longer lists a route when none of its buses leave that stop, or names an hour when none do**: it gave the whole route's trips, so the Bainbridge Island ferry read “1 trip from 2–3 AM” for a boat that only arrives.
+- **Atlas Studio counts all of a route's trips where the agency's file splits it in two**: Champaign's 130 on Saturdays read 66 trips and has 127, because the evening ones are filed under another name.
+- **Big agencies' routes are ready sooner**: Atlas counted the same buses again for every question a card asked, which slowed large agencies such as the TTC.
+- **Atlas Studio can count only the routes you name between two stops, and says when one of them stops or starts partway through the hours**: asked about Calgary 8 and 105 on a Sunday evening, it counted the 82 too and never said the 105's last bus is at 8:53 PM.
+- **Asked about buses "right now" on a holiday, Atlas Studio says what the agency's timetable runs that day**: it gave the ordinary weekday, so Kingston and Ann Arbor, with no buses on December 25, read as running as usual.
 - **A bus that comes back to a stop counts when it leaves, not when it returns**: a few agencies list a trip's stops out of order, so Yuma's 5 at 3rd Street and Gila read 10:17 AM for the 9:25 bus. At a station a train calls at twice, the count is of its call toward the place on its sign.
 - **Pointing at an hour in a route card’s chart far more often gives one answer whichever part of the day is open**: a line with no figure for that hour kept the open part’s wait, so Mountain Metro 37 read “every 40 min” on Sunday at 8 PM, when no bus runs.
 - **A route card keeps one height while you point at its chart**: an hour with longer words made the card grow, then shrink again at the next hour.

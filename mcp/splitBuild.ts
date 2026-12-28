@@ -9,6 +9,7 @@ import type { ShapeProperties } from '../shared/cardTypes';
 import { branchNamesPlace } from '../shared/format';
 import { routeDirectionLabels } from '../shared/liveGrouping';
 import { lineEndOf, rowEndStopId } from '../shared/rowEndStop';
+import { withJoinedRouteIds } from './atlasData/joinedRouteIds';
 import { currentStore, hasPeriodWait, labelsOf, RAIL_MODE_LABELS, rankAgencyOf, routeNameLinesOf, routesOn, summarize, waitsOf } from './atlasData';
 import { listFigure } from './atlasData/figures';
 import { serviceClockMinutes } from './atlasData/serviceSpan';
@@ -43,10 +44,13 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
     const id = rowEndStopId(row, end, points, (features ?? []).map(f => f.properties as unknown as ShapeProperties));
     return id !== row.stopOrder?.[row.stopOrder.length - 1] ? id : undefined;
   };
+  const tt = await store.timetableIndex?.(a.slug);
   for (const day of DAY_TYPES) {
     const routes = await routesOn(a, day);
-    files.push([splitPaths.summary(a.slug, day), await Promise.all(routes.map(async r => {
-      const s = summarize(r, a.slug), given = hoursOf((await lineHours(a, r, s, day, { nameOf: id => stopName.get(id) ?? null })).span), last = serviceClockMinutes(given.hours?.last ?? '');
+    // CIV-7713: with the ids its card joins, before its hours are read, so they count every id's buses.
+    const list = withJoinedRouteIds(routes.map(r => summarize(r, a.slug)), tt, day);
+    files.push([splitPaths.summary(a.slug, day), await Promise.all(routes.map(async (r, i) => {
+      const s = list[i], given = hoursOf((await lineHours(a, r, s, day, { nameOf: id => stopName.get(id) ?? null })).span), last = serviceClockMinutes(given.hours?.last ?? '');
       // CIV-7752: the Overnight words name the last trip the row's own hours end at.
       return { ...s, ...given, ...(last == null ? {} : { figures: { ...s.figures, overnight: listFigure(r, 'overnight', last) } }) };
     }))]);
@@ -57,6 +61,7 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
       files.push([splitPaths.rows(a.slug, day, r.key), { rows: r.rows.map(row => { const l = mapLabelOf(row), e = lineEndStop(row); return { ...row, ...(l ? { mapDirectionLabel: l } : {}), ...(e ? { lineEndStopId: e } : {}) }; }), names, ...(Object.keys(parents).length ? { parents } : {}) } satisfies SplitRows]);
       for (const row of r.rows) routeNames.set(String(row.routeId), [String(row.routeId), r.name, r.longName, r.mode]);
     }
+    for (const r of list) for (const id of r.routeIds) if (!routeNames.has(id)) routeNames.set(id, [id, r.name, r.longName, r.mode]);
   }
   files.push([splitPaths.routeNames(a.slug), [...routeNames.values()]]);
   files.push([splitPaths.stops(a.slug), stops.map((s): SplitStop => s.routePeriodBits ? [s.id, s.name, s.lon, s.lat, s.routeIds, s.parent ?? null, s.routePeriodBits] : s.parent ? [s.id, s.name, s.lon, s.lat, s.routeIds, s.parent] : [s.id, s.name, s.lon, s.lat, s.routeIds])]);
@@ -71,7 +76,6 @@ export async function agencyFiles(a: McpAgency): Promise<Files> {
   // CIV-7449: a file whose hours are empty is still written, so it never reads as one built before them.
   if (edges && (Object.keys(edges.edges).length > 0 || edges.leaving)) files.push([splitPaths.stopEdges(a.slug), { version: edges.version, edges: edges.edges, ...(edges.estimated ? { estimated: edges.estimated } : {}), ...(edges.leaving ? { leaving: edges.leaving } : {}) }]);
   // CIV-3205: the timetable's index and its shards by place, for trip_time and combined_frequency.
-  const tt = await store.timetableIndex?.(a.slug);
   if (tt) {
     files.push([splitPaths.timetableIndex(a.slug), tt]);
     for (let n = 0; n < tt.shards; n++) files.push([splitPaths.timetableShard(a.slug, n), { places: (await store.timetableShard!(a.slug, n)) ?? {} }]);

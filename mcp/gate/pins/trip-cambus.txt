@@ -11,6 +11,7 @@ ok: true
  "scheduleRead": "Monday",
  "scheduleValidThrough": "2027-03-01",
  "scheduleValidThroughNote": "Give the schedule's end date with the figures, in the same answer: the schedule runs until March 1, 2027.",
+ "today": "Atlas has not read which service CAMBUS (University of Iowa) runs on Wednesday, December 9, so Atlas can't tell what runs today. These are its ordinary weekday's figures.",
  "routes": [
   {
    "route": "42 — Hawkeye-Pentacrest",
