@@ -15,15 +15,15 @@ import { latestLastGiven, startsGiven } from './atlasData/directionStop';
 
 const places = ['A', 'B', 'C', 'D', 'X', 'Y'];
 /** One direction's trips, each a list of [place, minutes]. */
-async function answer(trips: Array<Array<[string, number]>>, noPickup: number[] = [], given: Partial<DirectionSpan> = {}, fullFirst: number | null = null) {
+async function answer(trips: Array<Array<[string, number]>>, noPickup: number[] = [], given: Partial<DirectionSpan> = {}, fullFirst: number | null = null, day: 'Weekday' | 'Saturday' = 'Weekday') {
   const t: Timetable = {
     v: 1, referenceDate: '2026-12-01', days: { Weekday: '2026-12-01', Saturday: null, Sunday: null }, places, routes: [['r', 'R']], headsigns: [], noPickup,
-    trips: trips.map(visits => [0, -1, 1, visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: trips.map(() => 0),
+    trips: trips.map(visits => [0, -1, day === 'Weekday' ? 1 : 2, visits.flatMap(([p, m]) => [places.indexOf(p), m, m])]), tripDirections: trips.map(() => 0),
   };
   const { index, shards } = splitTimetable(t);
   data.useStore({ timetableIndex: async () => index, timetableShard: async (_: string, n: number) => shards[n].places, stops: async () => places.map(id => ({ id, name: `Stop ${id}` })), meta: async () => new Map(), routeFeatures: async () => [] } as never);
   const span = { direction: 'East', first: '12:00 AM', last: '11:00 PM', breaks: [], from: 'Stop B', ...given } as DirectionSpan;
-  return (await spansAtOneStop('x', ['r'], 'Weekday', [{ routeId: "r", directionId: 0 }] as never, [span], () => null, fullFirst == null ? null : { byDirection: new Map([[0, fullFirst]]) } as never))[0];
+  return (await spansAtOneStop('x', ['r'], day, [{ routeId: "r", directionId: 0 }] as never, [span], () => null, fullFirst == null ? null : { byDirection: new Map([[0, fullFirst]]) } as never))[0];
 }
 /** A trip from `from` through the stops after it, ten minutes apart. */
 const run = (from: string, start: number, path = 'ABCD'): Array<[string, number]> => [...path.slice(path.indexOf(from))].map((p, i) => [p, start + i * 10]);
@@ -32,6 +32,28 @@ const usual = [run('A', 420), run('A', 480), run('A', 540)];
 describe('first and last timed at the main first stop', () => {
   it('times both there, where the list named a later stop (ACE, AVTA 786)', async () => {
     expect(await answer(usual)).toMatchObject({ from: 'Stop A', first: serviceClock(420), last: serviceClock(540) });
+  });
+
+  describe('a bus after midnight that the file writes as 0:25', () => {
+    const day = [...Array.from({ length: 19 }, (_, i) => run('A', 300 + i * 60)), run('A', 1435)];
+    const late = '12:25 AM (after midnight)';
+    it('is the last, never the first (CTA 28, CTA 6)', async () => {
+      expect(await answer([run('A', 25), ...day], [], { first: '5 AM', last: late })).toMatchObject({ from: 'Stop A', first: serviceClock(300), last: late });
+    });
+    it('from another stop, it is given with that stop', async () => {
+      const span = await answer([run('C', 25), ...day], [], { first: '5 AM', last: late });
+      expect(span).toMatchObject({ from: 'Stop A', last: serviceClock(1435), laterElsewhere: MCP_ANSWER_NOTES.laterElsewhere('Stop C', late) });
+    });
+    it('is a weekday\'s last even where the last given is before midnight (CTA 67)', async () => {
+      expect((await answer([run('A', 25), ...day], [], { first: '5 AM', last: serviceClock(1435) })).last).toBe(late);
+    });
+    it('is the night before\'s on a Saturday, so the last stays before midnight unless it was given after it', async () => {
+      expect((await answer([run('A', 25), ...day], [], { first: '5 AM', last: serviceClock(1435) }, null, 'Saturday')).last).toBe(serviceClock(1435));
+      expect((await answer([run('A', 25), ...day], [], { first: '5 AM', last: late }, null, 'Saturday')).last).toBe(late);
+    });
+    it('written as 24:25 it reads the same, on any day', async () => {
+      for (const d of ['Weekday', 'Saturday'] as const) expect(await answer([...day, run('A', 1465)], [], { first: '5 AM', last: late }, null, d)).toMatchObject({ first: serviceClock(300), last: late });
+    });
   });
 
   it('a short trip that leaves its stop after the main first bus gets there is no earlier one (Bloomington 3)', async () => {
@@ -62,8 +84,8 @@ describe('first and last timed at the main first stop', () => {
   it('the first is the morning\'s, though the day\'s last bus comes hours after the one before it and reads as the night\'s (DRT 901: 5:53 AM, not 5:31 AM the next day)', async () => {
     const day = Array.from({ length: 18 }, (_, i) => run('A', 353 + i * 60));
     expect(await answer([...day, run('A', 1771)])).toMatchObject({ from: 'Stop A', first: serviceClock(353), last: serviceClock(1771) });
-    // The night before's after-midnight buses are still no first of this day.
-    expect(await answer([run('A', 10), run('A', 60), ...day, run('A', 1430)], [], { first: serviceClock(353) })).toMatchObject({ first: serviceClock(353), last: serviceClock(1430) });
+    // After-midnight buses the file writes as 0:10 and 1:00 are still no first of this day; they are its last.
+    expect(await answer([run('A', 10), run('A', 60), ...day, run('A', 1430)], [], { first: serviceClock(353) })).toMatchObject({ first: serviceClock(353), last: serviceClock(1500) });
   });
 
   it('keeps early buses before a morning gap where the first given is one of them (NJ Transit 501: 4:30, 5:25 and 6:30 AM, then from 9:30)', async () => {

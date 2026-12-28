@@ -450,7 +450,7 @@ export async function spansAtOneStop(slug: string, routeIds: readonly string[], 
   const trips = await originTrips(read, read.trips);
   // directionSpansFor's own order: the card rows' directions, by id.
   const dirs = [...new Set(cardRows(rows).map(p => Number(p.directionId ?? 0)))].sort((a, b) => a - b);
-  return spans.map((span, k) => timedAtOneStop(span, trips.filter(t => t.dir === dirs[k]), read.placeName, fullFirsts?.byDirection.get(dirs[k]) ?? null));
+  return spans.map((span, k) => timedAtOneStop(span, trips.filter(t => t.dir === dirs[k]), read.placeName, fullFirsts?.byDirection.get(dirs[k]) ?? null, day === 'Weekday'));
 }
 
 /**
