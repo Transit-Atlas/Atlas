@@ -6,7 +6,7 @@ Every fix Atlas applies to one agency or route, in one place (CIV-4176). Interna
 in config, on the entry (`reason`, `issue`, `date`) or once for the whole setting in the agency's `exceptionNotes` (`{ "stopRenames": { "reason", "issue", "date" } }`);
 in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 without them are a baseline that can only shrink.
 
-1315 config exceptions across 412 agencies (311 with reason, link and date); 177 in code.
+1315 config exceptions across 412 agencies (311 with reason, link and date); 178 in code.
 
 | Kind | Setting | Agencies | Entries | Reason | Link | Date |
 |---|---|---|---|---|---|---|
@@ -83,6 +83,7 @@ in code, in `scripts/audit/codeExceptions.ts`. Entries from before 2026-12-05 wi
 
 | Agency | File | What | Reason | Link | Date |
 |---|---|---|---|---|---|
+| wsf | `mcp/listingEnd.ts` | Studio doesn't say Washington State Ferries' service for most routes ends | its ferries run on, and the state's own file has them all to February 14; goes when CIV-7806 brings that file | CIV-7090 | 2026-12-28 |
 | kingcountymetro | `mcp/nightPartOfRoute.ts` | says King County Metro 4 runs at night on part of the route | no bus from about 1:19 to 5:05 AM at a middle stop, and the map grades the whole route | CIV-7341 | 2026-12-25 |
 | cta | `mcp/nightPartOfRoute.ts` | says CTA 79 runs at night on part of the route | the night grade holds at 58 of 87 main stops one way, 58 of 85 the other, and the map grades the whole route | CIV-7341 | 2026-12-25 |
 | octranspo | `mcp/nightPartOfRoute.ts` | says OC Transpo 39 runs at night on part of the route | no night buses on the outer part of the line, and the map grades the whole route | CIV-7341 | 2026-12-25 |

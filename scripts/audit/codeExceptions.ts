@@ -10,6 +10,7 @@ export interface CodeException { file: string; agency: string; what: string; rea
 export const WORD_SLUGS: ReadonlySet<string> = new Set(['path', 'get', 'start', 'gap', 'via', 'part']);
 
 export const CODE_EXCEPTIONS: readonly CodeException[] = [
+  { file: "mcp/listingEnd.ts", agency: "wsf", what: "Studio doesn't say Washington State Ferries' service for most routes ends", reason: "its ferries run on, and the state's own file has them all to February 14; goes when CIV-7806 brings that file", link: "CIV-7090", date: "2026-12-28" },
   { file: "mcp/nightPartOfRoute.ts", agency: "kingcountymetro", what: "says King County Metro 4 runs at night on part of the route", reason: "no bus from about 1:19 to 5:05 AM at a middle stop, and the map grades the whole route", link: "CIV-7341", date: "2026-12-25" },
   { file: "mcp/nightPartOfRoute.ts", agency: "cta", what: "says CTA 79 runs at night on part of the route", reason: "the night grade holds at 58 of 87 main stops one way, 58 of 85 the other, and the map grades the whole route", link: "CIV-7341", date: "2026-12-25" },
   { file: "mcp/nightPartOfRoute.ts", agency: "octranspo", what: "says OC Transpo 39 runs at night on part of the route", reason: "no night buses on the outer part of the line, and the map grades the whole route", link: "CIV-7341", date: "2026-12-25" },
