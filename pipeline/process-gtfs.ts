@@ -262,7 +262,7 @@ async function main() {
     return;
   }
 
-  // CIV-5043: the one upload list, shared with refreshAgency (CIV-3205, CIV-5095: the timetable unless ATLAS_TIMETABLE_UPLOAD=0).
+  // CIV-5043: the one upload list, shared with refreshAgency (CIV-3205).
   const uploads = agencyUploadList(slug, {
     '': await withCarriedFromLive(releaseBaselineReader(r2Get), slug, geojson, stopsJson), '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,

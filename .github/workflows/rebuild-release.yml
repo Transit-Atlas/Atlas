@@ -84,11 +84,6 @@ on:
         description: 'Dry run only (CIV-3176). Space-separated agency slugs whose Studio buses-needed build in the reprocess is made to fail, to check the map files still go ahead. Empty: none.'
         required: false
         type: string
-      timetables:
-        description: 'Publish only (CIV-3205, CIV-5095). Upload each agency''s timetable file (about 0.9 GB in all), for the hosted MCP''s trip tools. On by default (Ryan, 2026-12-11); off skips it for this run.'
-        required: false
-        default: true
-        type: boolean
       resume_run_id:
         description: 'Publish only. The run id of the earlier run to resume (its saved stamps, agency files and release manifest are used). Required for every start_at after reprocess.'
         required: false
@@ -794,8 +789,6 @@ jobs:
       # The release is built from there, and the top-level files change only in the promote step,
       # after the release is public. A resumed run keeps the run id that reprocessed.
       RUN_PREFIX: atlas/runs/${{ inputs.resume_run_id || github.run_id }}
-      # CIV-3205, CIV-5095: the timetable files go up unless the run sets timetables off (pipeline/runArtifacts.ts timetableUploadOn).
-      ATLAS_TIMETABLE_UPLOAD: ${{ inputs.timetables == false && '0' || '1' }}
     steps:
       - name: Check the inputs
         env:
@@ -1249,12 +1242,10 @@ jobs:
       - name: Build the Atlas Studio MCP files
         if: inputs.start_at != 'promote'
         timeout-minutes: 40
-        # CIV-3205: the timetables are this run's own: still on this machine (--held-files), or for start_at=publish under its folder in R2.
+        # CIV-7775: the timetables are the release's own, beside its route files.
         run: |
           df -h . # the build's tiles and agency files are still on the disk
-          held=(--held-files)
-          [ "$START_AT" != publish ] || held=()
-          nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only --timetable-prefix "$RUN_PREFIX" ${held[@]+"${held[@]}"}
+          nice -n 10 npx tsx mcp/releaseMcpFiles.ts --build-only
         env:
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}

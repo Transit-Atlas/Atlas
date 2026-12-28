@@ -464,7 +464,7 @@ export async function refreshAgency(
   } catch { /* first audit run for this agency */ }
   if (previousStops) writeLog(`  ${formatStopAuditLog(agency.slug, compareStopSnapshots(previousStops, currentStops))}\n`);
 
-  // CIV-5043: the one upload list, shared with process-gtfs (CIV-3205, CIV-5095: the timetable unless ATLAS_TIMETABLE_UPLOAD=0).
+  // CIV-5043: the one upload list, shared with process-gtfs (CIV-3205).
   const uploads = agencyUploadList(agency.slug, {
     // CIV-6050: with the lines out for a holiday or a break, so a later file without them is held.
     '': withCarriedService(geojson, carriedServiceOf(await readRefreshLive(agency.slug), next, service)), '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,

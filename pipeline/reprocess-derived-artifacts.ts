@@ -72,7 +72,7 @@ import { feedPeriodStart, rawArchiveKeyDigest, recordedFeedExpiry, stampReproces
 import { timetableContentKey } from './feedPeek.js';
 import { bumpPublicDataVersion } from './dataVersion.js';
 import { runWithConcurrency } from './utils.js';
-import { uploadedArtifactSuffixes, parseRunPrefixArg } from './runArtifacts.js';
+import { AGENCY_ARTIFACT_SUFFIXES, parseRunPrefixArg } from './runArtifacts.js';
 import { parseMergeShardsArg, parseShardArg, readShardResults, shardResultPath, shardTargets, type ShardResult } from './reprocessShards.js';
 import { feedDateRefusal, matchesExpiredFeedPin, type ExpiredFeedPin, liveExpiryToCompare } from './archiveSelection.js';
 import { peekFeedDates, zipFileDate, feedWeekdayServicesWithoutTrips } from './feedDates.js';
@@ -454,7 +454,7 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
     action: 'reprocess-derived-artifacts --write',
   });
   const agencyDir = resolve(outputDir, row.slug);
-  if (!holdUploads) await Promise.all(uploadedArtifactSuffixes().map(suffix => {
+  if (!holdUploads) await Promise.all(AGENCY_ARTIFACT_SUFFIXES.map(suffix => {
     const name = `${row.slug}${suffix}.json`;
     return putStoredJson(`${runPrefix ?? 'atlas'}/${name}`, readFileSync(resolve(agencyDir, name), 'utf8'));
   }));
@@ -575,7 +575,7 @@ async function main(): Promise<void> {
     try {
       const written = rows.filter(row => row.status === 'processed');
       await runWithConcurrency(written.map(row => () => publishRow(row, bySlug.get(row.slug)!, index.agencies)), concurrency);
-      if (holdUploads) await holdRun({ prefix: runPrefix!, slugs: written.map(row => row.slug), suffixes: [...uploadedArtifactSuffixes()] }, r2Put, outputDir);
+      if (holdUploads) await holdRun({ prefix: runPrefix!, slugs: written.map(row => row.slug), suffixes: [...AGENCY_ARTIFACT_SUFFIXES] }, r2Put, outputDir);
     } finally {
       // Also after a failed upload: the agencies published before it already serve the new feed.
       if (qualityUpdates) console.log(`\nRecorded a fresh quality rating for ${qualityUpdates} agencies (commit config/agencies).`);
