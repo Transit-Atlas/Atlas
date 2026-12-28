@@ -8,15 +8,15 @@
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import { SITE_URL } from '../../../shared/rules/paths';
 import { joinLiveFeed } from '../../../shared/liveJoin';
-import { liveSlotKey, PACK_FIRST_MINUTE, slotsInRun } from '../../../shared/liveSlots';
+import { dayListRunAt, liveSlotKey, PACK_FIRST_MINUTE, packGroups, slotsInRun } from '../../../shared/liveSlots';
 import { LIVE_SNAPSHOT_V2_SCHEMA_VERSION, type LiveSnapshotV2 } from '../../../shared/liveContract';
 import { liveRouteIdNames } from '../../../shared/livePollingConfig';
 import type { LiveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { fetchFeed as fetchWithRetry, type FetchLimiter } from './fetchFeed';
 import { FEED_DECODE_OPTIONS, withFeedKey, type FeedKeyOptions } from '../../../shared/rtFeed';
 import { bucketBytes } from '../../bucketReaders';
-import { buildHourPack, HOUR_SEC, livePackKey } from '../../../shared/liveArchivePack';
-import { countHour, hourTripsJson, hourTripsKey, sampledSlots } from '../../../shared/liveTripsToday';
+import { buildHourPack, HOUR_SEC, hourSlotKeys, livePackKey } from '../../../shared/liveArchivePack';
+import { countHour, hourTripsJson, hourTripsKey } from '../../../shared/liveTripsToday';
 import { dayListJson, dayListKey, inSlotFiles, LIVE_SLOT_FILE_WAIT_MS, type SeenSlot, seenInHour, slotFile, slotFileKey, throughSlotFiles, writesSlotFile } from '../../../shared/liveSlotFiles';
 import { networkVehicleCounts } from '../../../shared/liveNetworkCount';
 import { routeModeOf } from './routeModes';
@@ -204,38 +204,66 @@ function slotWriter(env: V2Env, slot: number, waitMs: number, out: RecorderLog):
 export { PACK_FIRST_MINUTE };
 
 /**
- * #1815: packs the hour before for one agency a run, from minute PACK_FIRST_MINUTE (so at most one hour of GETs, up to
- * 120, per run). The single snapshots stay. A read that fails leaves the hour unpacked; readers then read its single
- * snapshots, so a pack is always whole.
+ * The hour's recordings of these agencies, each under its own key. CIV-7762: every slot file is read once for all of them (it was
+ * once for each); an agency the file names as late still has its own file read. A read is tried twice; one that still fails is
+ * given for each agency it was for, so its hour isn't packed.
+ */
+async function hourBodies(feeds: readonly LiveRecorderFeed[], hour: number, env: V2Env): Promise<Map<string, Map<string, Uint8Array> | Error>> {
+  const bucket = bucketBytes(env.BUCKET);
+  const out = new Map<string, Map<string, Uint8Array> | Error>(feeds.map(f => [f.slug, new Map()]));
+  const keys = feeds.map(f => ({ slug: f.slug, keys: new Set(hourSlotKeys(f.slug, hour, f.paceSec)) }));
+  for (const slot of [...new Set(keys.flatMap(k => [...k.keys].map(keySec)))].sort((a, b) => a - b)) {
+    // Kept for this slot only, so one slot's file is in memory at a time.
+    const file = slotFileKey(slot);
+    let whole: ReturnType<typeof bucket> | undefined;
+    const get = throughSlotFiles(key => (key === file ? whole ??= bucket(key).catch(() => bucket(key)) : bucket(key).catch(() => bucket(key))));
+    for (const { slug, keys: own } of keys) {
+      const key = liveSlotKey(slug, slot), bodies = out.get(slug);
+      if (!own.has(key) || !(bodies instanceof Map)) continue;
+      try {
+        const body = await get(key) as Uint8Array | null;
+        if (body) bodies.set(key, body);
+      } catch (e) { out.set(slug, e instanceof Error ? e : new Error(String(e))); }
+    }
+  }
+  return out;
+}
+
+/**
+ * #1815: packs the hour before, one of packGroups' groups a run from minute PACK_FIRST_MINUTE. The single snapshots stay. A
+ * read that fails leaves the hour unpacked; readers then read its single snapshots, so a pack is always whole.
  */
 export async function packRun(feeds: readonly LiveRecorderFeed[], env: V2Env, runStartMs: number): Promise<PromiseSettledResult<string>[]> {
-  const minute = new Date(runStartMs).getUTCMinutes();
-  const feed = feeds[minute - PACK_FIRST_MINUTE];
-  if (minute === PACK_FIRST_MINUTE + feeds.length) return dayListRun(feeds, env, runStartMs);
-  if (!feed) return [];
+  const run = new Date(runStartMs).getUTCMinutes() - PACK_FIRST_MINUTE;
+  const groups = packGroups(feeds), now = groups[run];
+  if (run === dayListRunAt(groups.length)) return dayListRun(feeds, env, runStartMs);
+  if (!now) return [];
   const hour = Math.floor(runStartMs / 1000 / HOUR_SEC) * HOUR_SEC - HOUR_SEC;
-  const get = throughSlotFiles(bucketBytes(env.BUCKET)) as (key: string) => Promise<Uint8Array | null>;
-  const seen: SeenSlot[] = [];
-  return Promise.allSettled([(async () => {
-    try {
-      // CIV-5473: the bodies the hour's trip count reads, kept from the pack's own GETs, so it adds no reads.
-      const sampled = new Map<string, Uint8Array | null>(sampledSlots(hour, feed.paceSec).map(slot => [liveSlotKey(feed.slug, slot), null]));
-      const { pack, snapshots } = await buildHourPack(feed.slug, hour, feed.paceSec, async k => {
-        const body = await get(k);
-        if (body) seen.push([keySec(k), body.length]);
-        if (sampled.has(k)) sampled.set(k, body);
-        return body;
-      });
-      if (snapshots === 0) return `${feed.slug} pack ${hour}: no snapshots`;
-      const key = livePackKey(feed.slug, hour);
-      await env.BUCKET.put(key, pack, { httpMetadata: { contentType: 'application/octet-stream' } });
-      // After the pack, and never failing it: a missing count is worked out by the reader (shared/liveTripsToday.ts).
-      const counted = await countHour(feed.slug, hour, feed.paceSec, async k => sampled.get(k) ?? null)
-        .then(h => env.BUCKET.put(hourTripsKey(feed.slug, hour), hourTripsJson(h, inSlotFiles(hour) ? seen : undefined), { httpMetadata: { contentType: 'application/json' } }))
-        .then(() => 'trips counted', e => `trips not counted: ${e instanceof Error ? e.message : String(e)}`);
-      return `${key}: ${snapshots} snapshots (${pack.byteLength} B), ${counted}`;
-    } catch (e) { throw new Error(`${feed.slug} pack ${hour}: ${e instanceof Error ? e.message : String(e)}`); }
-  })()]);
+  const recorded = await hourBodies(now, hour, env);
+  const results: PromiseSettledResult<string>[] = [];
+  // One agency after another, each let go once it's packed; one that fails stops no other.
+  for (const feed of now) {
+    results.push(...await Promise.allSettled([packAgency(feed, hour, recorded.get(feed.slug)!, env)]));
+    recorded.delete(feed.slug);
+  }
+  return results;
+}
+
+async function packAgency(feed: LiveRecorderFeed, hour: number, bodies: Map<string, Uint8Array> | Error, env: V2Env): Promise<string> {
+  try {
+    if (bodies instanceof Error) throw bodies;
+    const get = async (k: string) => bodies.get(k) ?? null;
+    const { pack, snapshots } = await buildHourPack(feed.slug, hour, feed.paceSec, get);
+    if (snapshots === 0) return `${feed.slug} pack ${hour}: no snapshots`;
+    const key = livePackKey(feed.slug, hour), seen = [...bodies].map(([k, b]): SeenSlot => [keySec(k), b.length]);
+    await env.BUCKET.put(key, pack, { httpMetadata: { contentType: 'application/octet-stream' } });
+    // CIV-5473: the hour's trips, counted from the same recordings, so it adds no reads. After the pack, and never failing it: a
+    // missing count is worked out by the reader (shared/liveTripsToday.ts).
+    const counted = await countHour(feed.slug, hour, feed.paceSec, get)
+      .then(h => env.BUCKET.put(hourTripsKey(feed.slug, hour), hourTripsJson(h, inSlotFiles(hour) ? seen : undefined), { httpMetadata: { contentType: 'application/json' } }))
+      .then(() => 'trips counted', e => `trips not counted: ${e instanceof Error ? e.message : String(e)}`);
+    return `${key}: ${snapshots} snapshots (${pack.byteLength} B), ${counted}`;
+  } catch (e) { throw new Error(`${feed.slug} pack ${hour}: ${e instanceof Error ? e.message : String(e)}`); }
 }
 
 /** CIV-7607: just after the UTC day's last hour is packed, the day's list of what was recorded for every agency, from its saved hours. */

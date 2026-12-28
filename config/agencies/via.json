@@ -17,10 +17,10 @@
   ],
   "feedUrl": "https://files.mobilitydatabase.org/tld-217/latest.zip",
   "lastFeedExpiry": "20270110",
-  "lastFeedVersion": "August 2026_20261219",
+  "lastFeedVersion": null,
   "region": "Texas",
   "ntdId": "60011",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "San Antonio, Texas",
     "Leon Valley, Texas",
@@ -38,7 +38,7 @@
     "Hollywood Park, Texas",
     "Live Oak, Texas"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270110",
@@ -59,7 +59,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
@@ -69,13 +69,13 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "c192d309b12b9c8a",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20260824",
-  "lastRawArchiveKey": "20270110-2bb1e2f8e9648995",
-  "lastFeedContentKey": "6b0336141168ee33",
-  "lastTimetableKey": "327dbddbb8656c18",
-  "timetableChangedAt": "20261221",
+  "lastServiceWeek": "c8d79e8ef5188ad7",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20260504",
+  "lastRawArchiveKey": "20270110-5fc4c3f9cf004d01",
+  "lastFeedContentKey": "9950954988640a89",
+  "lastTimetableKey": "a5e00447c1fbb0aa",
+  "timetableChangedAt": "20261228",
   "bareEndTimes": [
     {
       "route": "25",
@@ -123,5 +123,6 @@
     }
   ],
   "lastProcessConfigKey": "2b5732b92be67ebe",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20260504"
 }

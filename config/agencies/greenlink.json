@@ -17,8 +17,8 @@
   "feedUrl": "https://files.mobilitydatabase.org/tld-490/latest.zip",
   "region": "South Carolina",
   "ntdId": "40053",
-  "lastRefreshedAt": "2026-12-21",
-  "lastFeedExpiry": "20271215",
+  "lastRefreshedAt": "2026-12-28",
+  "lastFeedExpiry": "20271222",
   "lastFeedVersion": null,
   "cities": [
     "Greenville, South Carolina",
@@ -36,10 +36,10 @@
     "Judson, South Carolina",
     "Travelers Rest, South Carolina"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271215",
+  "expiredFeedCheckExpiry": "20271222",
   "feedQuality": {
     "status": "healthy",
     "score": 100,
@@ -50,14 +50,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 52,
-      "feedExpiry": "20271215",
+      "feedExpiry": "20271222",
       "routeCount": 13,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/New_York",
   "feedRefreshStatus": "current",
@@ -66,14 +66,15 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-490/latest.zip",
-  "lastPeekedExpiry": "20271215",
+  "lastPeekedExpiry": "20271222",
   "lastServiceWeek": "7961b1df726cdbe3",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261220",
-  "lastRawArchiveKey": "20271215-aa93df375d21ffb2",
-  "lastFeedContentKey": "9fc9d80d32adf98c",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261227",
+  "lastRawArchiveKey": "20271222-a8ed3a5595173a6e",
+  "lastFeedContentKey": "f46004bdbc240729",
   "lastTimetableKey": "66c6fdbef5abe6d3",
   "timetableChangedAt": "20261130",
   "lastProcessConfigKey": "294b41db5af39c21",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261227"
 }

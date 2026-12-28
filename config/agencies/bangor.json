@@ -11,7 +11,7 @@
   "headsignFromLongName": true,
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "region": "Maine",
   "ntdId": "10096",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-7824/latest.zip",
@@ -21,7 +21,7 @@
     44.94,
     -68.63
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -39,7 +39,7 @@
       "validationErrors": 0,
       "validationWarnings": 1,
       "shapeAnomalies": 0,
-      "routeHeadwayMismatches": 1,
+      "routeHeadwayMismatches": 0,
       "featureCount": 21,
       "feedExpiry": "20271231",
       "routeCount": 10,
@@ -48,17 +48,17 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
   "lastServiceWeek": "88703e5e06ed39e6",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261219",
-  "lastRawArchiveKey": "20270119-3156ef7c69d162f4",
-  "lastFeedContentKey": "e629559b31ca88c8",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261226",
+  "lastRawArchiveKey": "20270126-b3be316363755ef6",
+  "lastFeedContentKey": "da58a00166903b9f",
   "lastTimetableKey": "b6c91a13bef25bda",
   "timetableChangedAt": "20261221",
   "preprocess": "fill-partly-timed-stops",
@@ -89,7 +89,7 @@
   },
   "noFeedEndRolling": true,
   "noFeedEnd": true,
-  "lastProcessConfigKey": "7c9a59aab8fbd776",
+  "lastProcessConfigKey": "57ae64ff766fca71",
   "cities": [
     "Bangor, Maine",
     "Orono, Maine",
@@ -98,5 +98,6 @@
     "Old Town, Maine"
   ],
   "nextResumeDate": "20270119",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20250101"
 }

@@ -34,7 +34,7 @@
     "Kittery, Maine",
     "Haverhill, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -62,9 +62,9 @@
       "resumesOn": null
     },
     "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "scoredAt": "2026-12-28"
   },
-  "refusedFeedSha256": "8e3bd459ecffa0fd1dd80959ae8229570fd0d2d3fe580e3d15e5dea741fb2bc0",
+  "refusedFeedSha256": "53cf0360e2ca24441cf65454cf3f52564a417d69dd0851ce51b0ca8a95c2ffcf",
   "lastFeedStart": "20261017",
   "lastTimetableKey": "4f592e17f1dd3383",
   "timetableChangedAt": "20261128",
