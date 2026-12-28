@@ -10,7 +10,7 @@
  *   npx tsx scripts/ops/cloud-job-data.ts <port> [folder]
  */
 import { execFile } from 'node:child_process';
-import { createReadStream, createWriteStream, mkdirSync, mkdtempSync, rmSync, statfsSync } from 'node:fs';
+import { createReadStream, createWriteStream, mkdirSync, mkdtempSync, readFileSync, rmSync, statfsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -36,25 +36,33 @@ const failed: Array<[key: string, why: string]> = [];
 /** The longest one step of fetching an earlier job's files may take; reads don't wait for it (releaseCopy's WAIT_MS). */
 const LOAD_MS = 5 * 60_000;
 
-/** Earlier jobs' files: this repo's own job runs only, never a fork's. */
-async function parts(): Promise<Part[]> {
-  const repo = process.env.GITHUB_REPOSITORY;
-  if (!repo || !process.env.GH_TOKEN) return [];
-  interface Artifact { name: string; size_in_bytes: number; expired: boolean; created_at: string; workflow_run: { id: number; head_branch: string; repository_id: number; head_repository_id: number } }
-  const { stdout } = await run('gh', ['api', `repos/${repo}/actions/artifacts?name=${SHARED_FILES}&per_page=100`], { maxBuffer: 1e8, timeout: 60_000 });
+interface Artifact { name: string; size_in_bytes: number; expired: boolean; created_at: string; workflow_run: { id: number; head_branch: string; repository_id: number; head_repository_id: number } }
+const repo = process.env.GH_TOKEN ? process.env.GITHUB_REPOSITORY : undefined;
+/** What earlier jobs left under a name, newest first: this repo's own job runs only, never a fork's. */
+async function leftBefore(name: string, timeout: number): Promise<Artifact[]> {
+  if (!repo) return [];
+  const { stdout } = await run('gh', ['api', `repos/${repo}/actions/artifacts?name=${name}&per_page=100`], { maxBuffer: 1e8, timeout });
   return (JSON.parse(stdout) as { artifacts: Artifact[] }).artifacts
-    .filter(a => a.name === SHARED_FILES && !a.expired && a.workflow_run.head_repository_id === a.workflow_run.repository_id && a.workflow_run.head_branch?.startsWith('wcheck/job-'))
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .map(a => ({
-      size: a.size_in_bytes,
-      async load(into) {
-        const got = mkdtempSync(join(tmpdir(), 'release-part-'));
-        try {
-          await run('gh', ['run', 'download', String(a.workflow_run.id), '-R', repo, '-n', SHARED_FILES, '-D', got], { timeout: LOAD_MS });
-          await run('tar', ['-xf', join(got, 'release-files.tar.zst'), '-C', into], { timeout: LOAD_MS });
-        } finally { rmSync(got, { recursive: true, force: true }); }
-      },
-    }));
+    .filter(a => a.name === name && !a.expired && a.workflow_run.head_repository_id === a.workflow_run.repository_id && a.workflow_run.head_branch?.startsWith('wcheck/job-'))
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+/** Downloads one of them and gives its folder to `use`. */
+async function withLeft<T>(a: Artifact, timeout: number, use: (folder: string) => T | Promise<T>): Promise<T> {
+  const got = mkdtempSync(join(tmpdir(), 'release-part-'));
+  try {
+    await run('gh', ['run', 'download', String(a.workflow_run.id), '-R', repo!, '-n', a.name, '-D', got], { timeout });
+    return await use(got);
+  } finally { rmSync(got, { recursive: true, force: true }); }
+}
+const parts = async (): Promise<Part[]> => (await leftBefore(SHARED_FILES, 60_000)).map(a => ({
+  size: a.size_in_bytes,
+  load: into => withLeft(a, LOAD_MS, async got => { await run('tar', ['-xf', join(got, 'release-files.tar.zst'), '-C', into], { timeout: LOAD_MS }); }),
+}));
+/** The longest each step of fetching a kept list may take: past it, asking R2 for the list is quicker. */
+const LIST_MS = 10_000;
+async function kept(name: string): Promise<string | null> {
+  const [newest] = await leftBefore(name, LIST_MS);
+  return newest ? withLeft(newest, LIST_MS, got => readFileSync(join(got, `${name}.json`), 'utf8')) : null;
 }
 
 const dir = process.argv[3] ?? mkdtempSync(join(tmpdir(), 'cloud-job-files-'));
@@ -62,6 +70,7 @@ mkdirSync(dir, { recursive: true });
 const copy = releaseCopy({
   dir,
   parts,
+  kept,
   async live() { return releaseMcpPrefix((JSON.parse(await ((await get(RELEASE_POINTER_KEY)).Body as { transformToString(): Promise<string> }).transformToString()) as { releaseId: string }).releaseId); },
   room() { const { bavail, bsize } = statfsSync(dir); return bavail * bsize; },
   async list(folder) {

@@ -17,6 +17,7 @@
  * list), ISSUES_TOKEN. No token value is printed.
  */
 import { CODE_REPO } from '../../shared/codeRepo.ts';
+import { releaseMcpPrefix } from '../../shared/rules/paths.ts';
 import { budgetLine, budgetMarks, budgetPace, billingMonth, type BudgetPace, type DayCount, type OpClass } from './cloudflareBudget.ts';
 import { applyIssueAction, findOpenIssueByTitle, oneIssueAction } from './oneIssue.ts';
 
@@ -207,6 +208,48 @@ async function hourlyKinds(account: string, day: string): Promise<Parameters<typ
   return (d.viewer.accounts[0]?.r2OperationsAdaptiveGroups ?? []).map(g => ({ bucket: g.dimensions.bucketName, action: g.dimensions.actionType, hour: g.dimensions.datetimeHour.slice(11, 13), requests: g.sum.requests }));
 }
 
+/**
+ * CIV-7609: the main bucket's files by kind, as name patterns (% is any text). `releases` covers `tiles` and `mcp` too, and is
+ * shown without them; no other file is in two. Cloudflare doesn't say who made a
+ * read, but the kind says whose it can be: only map views read the tiles, only the MCP and our cloud jobs a release's MCP files.
+ */
+export const MAIN_BUCKET = 'atlas';
+export const READ_KINDS = {
+  tiles: ['map tiles', 'atlas/releases/%.pmtiles'],
+  mcp: ["releases' MCP files", `${releaseMcpPrefix('%')}/%`],
+  releases: ["releases' other files (agency files mostly)", 'atlas/releases/%'],
+  runs: ["runs' own copies", 'atlas/runs/%'],
+  live: ['Live files', 'atlas/live/%'],
+} as const;
+type ReadKind = keyof typeof READ_KINDS;
+export interface HourOf { action: string; hour: string; requests: number }
+
+/** The main bucket's reads on a day by kind of file and hour (UTC), most first, and what no kind covers. */
+export function readKindLines(all: readonly HourOf[], kinds: Readonly<Record<ReadKind, readonly HourOf[]>>): string[] {
+  const hours = (rows: readonly HourOf[]) => {
+    const out = Array<number>(24).fill(0);
+    for (const r of rows) if (opClass(r.action) === 'B') out[Number(r.hour)] += r.requests;
+    return out;
+  };
+  const sum = (xs: readonly number[]) => xs.reduce((n, x) => n + x, 0);
+  const tiles = hours(kinds.tiles), mcp = hours(kinds.mcp);
+  const named = (Object.keys(READ_KINDS) as ReadKind[]).map(k => ({ name: READ_KINDS[k][0] as string, hours: hours(kinds[k]).map((n, h) => (k === 'releases' ? n - tiles[h] - mcp[h] : n)) })).sort((a, b) => sum(b.hours) - sum(a.hours));
+  const rest = hours(all).map((n, h) => n - sum(named.map(k => k.hours[h])));
+  return [...named, { name: 'everything else', hours: rest }].map(k => `  ${MAIN_BUCKET} reads, ${k.name}: ${fmt(sum(k.hours))}; by hour, 00 to 23: ${k.hours.join(' ')}`);
+}
+
+async function readsByKind(account: string, day: string): Promise<Parameters<typeof readKindLines>> {
+  const at = (name: string, more = '') => `${name}:r2OperationsAdaptiveGroups(limit:10000,filter:{datetime_geq:$from,datetime_leq:$to,bucketName:$b${more}}){sum{requests}dimensions{datetimeHour actionType}}`;
+  const kinds = Object.keys(READ_KINDS) as ReadKind[];
+  const q = `query($a:String!,$from:Time!,$to:Time!,$b:String!){viewer{accounts(filter:{accountTag:$a}){${[at('all'), ...kinds.map(k => at(k, `,objectName_like:${JSON.stringify(READ_KINDS[k][1])}`))].join(' ')}}}}`;
+  type Rows = Array<{ sum: { requests: number }; dimensions: { datetimeHour: string; actionType: string } }>;
+  const d = await graphql<{ viewer: { accounts: Array<Record<ReadKind | 'all', Rows>> } }>(q, { a: account, from: `${day}T00:00:00Z`, to: `${day}T23:59:59Z`, b: MAIN_BUCKET });
+  const got = d.viewer.accounts[0];
+  if (!got) throw new Error('no figures for the account');
+  const rows = (r: Rows): HourOf[] => r.map(g => ({ action: g.dimensions.actionType, hour: g.dimensions.datetimeHour.slice(11, 13), requests: g.sum.requests }));
+  return [rows(got.all), Object.fromEntries(kinds.map(k => [k, rows(got[k])])) as unknown as Record<ReadKind, HourOf[]>];
+}
+
 async function hourlyCounts(account: string, day: string, bucket: string, cls: 'A' | 'B'): Promise<Array<{ hour: string; requests: number }>> {
   const q = `query($a:String!,$from:Time!,$to:Time!,$b:String!){viewer{accounts(filter:{accountTag:$a}){r2OperationsAdaptiveGroups(limit:10000,filter:{datetime_geq:$from,datetime_leq:$to,bucketName:$b}){sum{requests}dimensions{datetimeHour actionType}}}}}`;
   const d = await graphql<Groups<{ datetimeHour: string; actionType: string }>>(q, { a: account, from: `${day}T00:00:00Z`, to: `${day}T23:59:59Z`, b: bucket });
@@ -253,6 +296,8 @@ async function main(): Promise<void> {
   const stored = await dailyStored(account, baseline, day).catch((e: unknown) => { console.log(`Sizes not read: ${e instanceof Error ? e.message : e}`); return []; });
   for (const line of bucketLines(rows, stored, day)) console.log(line);
   if (dryRun) for (const line of hourLines(await hourlyKinds(account, day))) console.log(line);
+  // Only for the log too.
+  if (dryRun) console.log(await readsByKind(account, day).then(got => readKindLines(...got).join('\n'), (e: unknown) => `Reads by kind of file not split: ${e instanceof Error ? e.message : e}`));
   const pace = budgetPace(rows, day, opClass);
   console.log(budgetLine(pace));
   const runs = spikes.length || pace.over ? await runsOn(day) : [];
