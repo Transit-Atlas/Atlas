@@ -18,7 +18,7 @@ describe('the places of every agency (CIV-7818)', () => {
     const data = await import('./atlasData');
     const { store, stops } = paidStore(30);
     data.useStore(store);
-    await expect(data.agenciesNear('Made Up 0')).rejects.toThrow(/no agencyPlaces/);
+    await expect(data.agenciesNear('Made Up 0')).rejects.toThrow("can't give each agency's places");
     expect(stops).not.toHaveBeenCalled();
   });
 

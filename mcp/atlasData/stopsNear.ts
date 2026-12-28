@@ -686,7 +686,7 @@ const PLACES_FROM_FILES_MAX = 25;
 async function agencyPlaces(slugs: string[]): Promise<Record<string, Array<[number, number]>>> {
   if (store.agencyPlaces) return (await store.agencyPlaces()) ?? {};
   // CIV-7818: a script's own copy of the release reader without agencyPlaces opened every agency's files, 651 paid reads a run.
-  if (slugs.length > PLACES_FROM_FILES_MAX && !store.freeReads) throw new Error(`This store has no agencyPlaces, so it would open the stops of all ${slugs.length} agencies. Pass agencyPlaces through from the release's store (shared/mcpSplitStore.ts).`);
+  if (slugs.length > PLACES_FROM_FILES_MAX && !store.freeReads) throw new Error(`This store can't give each agency's places, so it would open the stops of all ${slugs.length} agencies, a paid read each. Pass the places reader through from the release's own store.`);
   const out: Record<string, Array<[number, number]>> = {};
   for (const slug of slugs) {
     const points = await agencyPlacesOf(slug);
