@@ -64,6 +64,18 @@ export function parseRunPrefixArg(argv: readonly string[], flag: string): string
   return prefix;
 }
 
+/** CIV-7610: written last, once every agency file of the run is up (RunFilesMark). */
+export const runFilesCompleteKey = (prefix: string): string => `${prefix}/complete`;
+
+export interface RunFilesMark {
+  files: number;
+  /** When the reprocess made them. They can go up days later, so their own dates don't say whether a refresh has written since. */
+  madeAt: string;
+}
+
+/** Written by a rebuild as soon as its files are made, still unsent: a refresh leaves out only stored files newer than this (unchangedUploads.ts). */
+export const REBUILD_MADE_KEY = 'atlas/rebuild-made.json';
+
 /** The agencies a run staged: those whose route file is under the prefix (keys from one listing). */
 export function stagedAgencySlugs(keys: readonly string[], prefix: string, slugs: readonly string[]): Set<string> {
   const present = new Set(keys);
@@ -77,8 +89,13 @@ export function promotedKey(stagedKey: string, prefix: string): string | null {
   return name && !name.includes('/') && name.endsWith('.json') ? `atlas/${name}` : null;
 }
 
+interface StoredFile { key: string; lastModified: Date | null }
+
 export interface PromoteStore {
-  list(prefix: string): Promise<string[]>;
+  /** The files under the run's prefix, with when each was written. */
+  list(prefix: string): Promise<StoredFile[]>;
+  /** The top-level agency files (atlas/<name>.json), with when each was written. */
+  listTopLevel(): Promise<StoredFile[]>;
   get(key: string): Promise<string | null>;
   put(key: string, body: string): Promise<void>;
 }
@@ -87,18 +104,31 @@ export interface PromoteStore {
  * Copy every file the run staged to its top-level key. Run only after the release is public: the
  * files are then what users already see. Safe to repeat, and a promote that stops halfway leaves
  * top-level files that are each either the last or the new published copy.
+ *
+ * CIV-7610: a top-level file written after the run made its own stays. A refresh wrote it since, and as the feed is then unchanged, no later
+ * refresh would put it back. On a second try the files the first one copied stay for the same reason.
  */
 export async function promoteRunArtifacts(
   prefix: string,
   store: PromoteStore,
   runAll: (tasks: Array<() => Promise<void>>) => Promise<void>,
-): Promise<{ promoted: number; skipped: string[] }> {
-  const keys = await store.list(`${prefix}/`);
+): Promise<{ promoted: number; skipped: string[]; newer: string[] }> {
+  const listed = await store.list(`${prefix}/`);
+  // Without the mark some files never went up, and the missing ones would keep last time's copy without a word (CIV-7610).
+  const mark = await store.get(runFilesCompleteKey(prefix));
+  if (mark == null) throw new Error(`The agency files under ${prefix}/ never all went up; nothing was copied.`);
+  const madeAt = new Date((JSON.parse(mark) as RunFilesMark).madeAt);
+  if (Number.isNaN(madeAt.getTime())) throw new Error(`${runFilesCompleteKey(prefix)} doesn't say when the files were made; nothing was copied.`);
+  const staged = listed.filter(f => f.key !== runFilesCompleteKey(prefix));
+  const writtenAt = new Map((await store.listTopLevel()).map(f => [f.key, f.lastModified]));
+  const newer: string[] = [];
   const skipped: string[] = [];
   const tasks: Array<() => Promise<void>> = [];
-  for (const key of keys) {
+  for (const { key } of staged) {
     const target = promotedKey(key, prefix);
     if (!target) { skipped.push(key); continue; }
+    const topLevel = writtenAt.get(target);
+    if (topLevel && topLevel > madeAt) { newer.push(target); continue; }
     tasks.push(async () => {
       const body = await store.get(key);
       if (body == null) throw new Error(`Staged file vanished before promote: ${key}`);
@@ -106,5 +136,5 @@ export async function promoteRunArtifacts(
     });
   }
   await runAll(tasks);
-  return { promoted: tasks.length, skipped };
+  return { promoted: tasks.length, skipped, newer };
 }

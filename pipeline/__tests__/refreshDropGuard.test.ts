@@ -126,12 +126,6 @@ describe('refresh drop guard', () => {
       expect(wrong({ ...real, build: last(real.build, PREFLIGHT) })).toEqual(['build']);
     });
   });
-
-  it('refresh-release forwards gate overrides to publish and never reads them as slugs', () => {
-    const releaseSource = readFileSync(resolve('pipeline/refresh-release.ts'), 'utf8');
-    expect(releaseSource).toMatch(/requestedSlugs = overrides\.rest\.filter/);
-    expect(releaseSource).toMatch(/run\('publish-data-release', overrideArgs\(overrides\)\)/);
-  });
 });
 
 describe('refresh gate reads the expiry refresh records (#1304)', () => {

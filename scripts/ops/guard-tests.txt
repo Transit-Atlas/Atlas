@@ -100,6 +100,7 @@ pipeline/__tests__/feedCheckHoliday-7359.test.ts
 pipeline/__tests__/feedServiceEnd-5982.test.ts
 pipeline/__tests__/gateReportWords.test.ts
 pipeline/__tests__/heldAgencyAlerts-5460.test.ts
+pipeline/__tests__/heldRunFiles-7610.test.ts
 pipeline/__tests__/heldStatus-5462.test.ts
 pipeline/__tests__/historyBackfillFeedSha-2356.test.ts
 pipeline/__tests__/historyBackfillKeys.test.ts
@@ -259,6 +260,7 @@ scripts/__tests__/rebuildResumeCheck.test.ts
 scripts/__tests__/rebuildWorkflowFailures.test.ts
 scripts/__tests__/refreshWeekState-6348.test.ts
 scripts/__tests__/refreshFillsCities-6414.test.ts
+scripts/__tests__/releaseUploadOrder-7610.test.ts
 scripts/__tests__/repoFunctionTwins.test.ts
 scripts/__tests__/reviewIndexPath.test.ts
 scripts/__tests__/reviewPictureScale-6367.test.ts

@@ -376,6 +376,22 @@ export async function r2ListObjects(prefix: string): Promise<R2ObjectInfo[]> {
   return r2ListAllObjects(publicBucketName(), prefix);
 }
 
+/**
+ * What sits directly under a prefix of the public bucket, without listing what is inside its folders: "atlas/releases/" gives the
+ * release ids as folders, and "atlas/" the top-level agency files as objects.
+ */
+export async function r2ListOneLevel(prefix: string): Promise<{ folders: string[]; objects: R2ObjectInfo[] }> {
+  const folders: string[] = [], objects: R2ObjectInfo[] = [];
+  let token: string | undefined;
+  do {
+    const page = await withR2Retries(() => getR2Client().send(new ListObjectsV2Command({ Bucket: publicBucketName(), Prefix: prefix, Delimiter: '/', ContinuationToken: token })));
+    for (const { Prefix } of page.CommonPrefixes ?? []) if (Prefix) folders.push(Prefix.slice(prefix.length, -1));
+    for (const { Key, LastModified, Size, ETag } of page.Contents ?? []) if (Key) objects.push({ key: Key, lastModified: LastModified ?? null, size: Size ?? null, etag: ETag?.replace(/"/g, '') ?? null });
+    token = page.IsTruncated ? page.NextContinuationToken : undefined;
+  } while (token);
+  return { folders, objects };
+}
+
 /** Delete keys from the public bucket in batches of 1000. Callers own the safety checks. */
 export async function r2DeleteKeys(keys: string[]): Promise<number> {
   const bucket = publicBucketName();

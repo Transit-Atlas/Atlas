@@ -1,7 +1,7 @@
 /** Refresh of one agency: fetch, gate, write artifacts and metadata (CIV-4131, split out of refresh.ts). */
 import { pipelineRunDateYmd } from '../pipelineTimeZone.js';
 import '../loadEnv.js';
-import { r2Put, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, r2GetArchiveBuffer, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
+import { r2Put, r2ListOneLevel, r2Get, r2PutArchive, r2PutArchiveJson, r2GetArchive, r2GetArchiveBuffer, rawFeedArchiveKey, rawFeedDigest } from '../r2.js';
 import { GtfsValidationError } from '../process-core.js';
 import { validationErrorLines } from '../validation.js';
 import { loadSupplementalFeeds, processAgencyFeeds, processConfigKey, supplementalArchiveStem, type SupplementalFeed } from '../agencyFeeds.js';
@@ -33,6 +33,7 @@ import { futureFeedHoldUntil, heldFeedSummary } from '../futureFeedHold.js';
 import { resolveAgencyTimezone } from '../../shared/agencyTimezone.js';
 import { acceptCalendarSwitch, carriedServiceOf, withCarriedService, type CalendarSwitchWeeks, type ServiceWindow, acceptNewPeriod, acceptSameSeason, applyOverrides, blockReason, evaluateRun, hasRedHeadwayShift, isSameFeedCalendarSwitch, summarizeArtifact, type NewPeriodSource, type SameSeasonSource } from '../releaseDiff.js';
 import { agencyUploadList } from '../runArtifacts.js';
+import { unchangedSkipper } from '../unchangedUploads.js';
 import { endedLiveCopy, rehearsesFailedDownload, restoresUsualWeek } from '../usualWeekAfterEnd.js';
 import { agencyIdNotes, forceRefresh, gateChecked, gateFlags, gateOverrides, gateRegistry, gateRunPeers, readRefreshLive, refreshLiveListed } from './state.js';
 import type { AgencyEntry, GeoJsonFc, RefreshAgencyResult } from './types.js';
@@ -44,6 +45,12 @@ import { writeHistorySnapshot } from './historySnapshot.js';
 import { sameWeekLiveCounts } from './sameWeekDrop.js';
 import { acceptSameWeekDrop, dropIsDayCountsOnly, type SameWeekLive } from '../releaseDiffChecks.js';
 import { STRETCHES_SUFFIX } from '../../shared/rules/paths.js';
+
+/** CIV-7610: this run's agency files, sent as each agency finishes unless the stored one already has the same bytes. */
+export const agencyFileUploads = unchangedSkipper({
+  listTopLevel: async () => (await r2ListOneLevel('atlas/')).objects,
+  put: (key, body) => r2Put(key, body),
+});
 
 export async function refreshAgency(
   agency: AgencyEntry,
@@ -462,7 +469,7 @@ export async function refreshAgency(
     '': withCarriedService(geojson, carriedServiceOf(await readRefreshLive(agency.slug), next, service)), '-stops': stopsJson, '-corridors': corridorsGeojson, '-trips': tripsJson, '-stops-meta': stopsMetaJson,
     '-sections': sectionsJson, '-stop-edges': stopEdgesJson, '-timetable': timetableJson,
     [STRETCHES_SUFFIX]: stretchesJson,
-  }).map(([key, body]) => r2Put(key, body));
+  }).map(([key, body]) => agencyFileUploads.put(key, body));
   // We no longer store the full artifact URLs in index.json (they are derived from slug + R2_PUBLIC_URL).
   // The uploads still happen so the files exist on R2.
   await Promise.all(uploads);
