@@ -20,8 +20,9 @@ import { branchPlaceName, branchRepeatsRouteName } from '../shared/format';
 import type { McpStop } from '../shared/mcpStore';
 import { pooledReadingInWindow } from '../pipeline/stopPools';
 import { departuresInWindow, forCrossMidnightWindow, keepingStartUpTrips } from '../pipeline/headway/windows';
-import { closePairs, departureMerge, gapFitsValue, heldToBestPart, pooledListIsEven, rangeLowEnd } from '../shared/combinedService';
+import { closePairs, collapseBunched, departureMerge, gapFitsValue, heldToBestPart, pooledListIsEven, rangeLowEnd } from '../shared/combinedService';
 import { middleOrAverageWait } from '../shared/segmentStats';
+import { isRiderMeaningfulGap } from '../shared/unevenGap';
 import { runningTimeSummary, runsRange } from '../pipeline/runningTime';
 import { agencyNames } from '../shared/agencyName';
 import { MCP_ANSWER_NOTES } from './answerNotes';
@@ -93,7 +94,15 @@ export function combinedReading(starts: number[], start: number, end: number, pa
     // CIV-6859 (Strategy, 2026-12-23): where that leaves a real wait too long for the usual one unsaid, give both, neither held: Vail's Golden Peak,
     // weekday evening, read "every 18 min" with nothing boarding from 8:52 to 10:42 PM. CIV-6918: also where a range's held end hides one
     // (CTA Halsted & Madison, weekday late: "every 12–18" with a 29 min wait).
-    if (usual != null && usual <= best && r.worstWait != null && (!fits(best) || (!fits(usual) && !(ranged(low) && ranged(usual))))) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(middleOrAverageWait(departuresInWindow(starts, start, end, true)) ?? usual, r.worstWait) };
+    if (usual != null && usual <= best && r.worstWait != null && (!fits(best) || (!fits(usual) && !(ranged(low) && ranged(usual))))) {
+      // CIV-7043 (Strategy, 2026-12-24): "usually" only where most waits are close to that one, by the shared uneven-gap test read either way: STO's
+      // de la Cité-des-Jeunes / du Quartz, weekday 3 to 7 PM, waits 44, 26, 5, 25, 4, 29, 22 and 6 min and read "usually every 24".
+      const typical = middleOrAverageWait(list) ?? usual, kept = collapseBunched(list), waits = kept.slice(1).map((t, i) => t - kept[i]);
+      if (waits.filter(w => !isRiderMeaningfulGap(Math.max(w, typical), Math.min(w, typical))).length * 2 > waits.length) return { trips, departures, every: MCP_ANSWER_NOTES.usualAndLongest(typical, r.worstWait) };
+      // Overnight's trips counted as its waits read them: a 5:10 AM bus is among them.
+      const counted = departureMerge(forCrossMidnightWindow(starts, end), start, end), between = waitsBetweenTrips(starts, start, end).map(w => w.minutes);
+      return { trips: counted.trips, departures: counted.departures, every: MCP_ANSWER_NOTES.waitsFromTo(MCP_ANSWER_NOTES.tripsOrDepartures(counted.trips, counted.departures), Math.min(...between), Math.max(...between)) };
+    }
     // CIV-6918 (Strategy, 2026-12-23): where the new low end shows no range, the line reads from the usual wait, never the held one alone:
     // TTC McCowan at Milner, weekday PM peak, comes every 4 min, and the held route alone every 8.
     const every = ranged(low) ? frequencyText(low, best) : usual != null && usual < best ? frequencyText(usual, best) : headwayEvery(best);

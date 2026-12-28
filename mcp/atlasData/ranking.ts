@@ -1,13 +1,14 @@
-import type { IndexedAgency, RankAgency, RankWait, RouteLabel } from '../../shared/mcpStore';
+import type { IndexedAgency, RankWait, RouteLabel } from '../../shared/mcpStore';
 import { PERIOD_KEYS } from '../../shared/config';
 import { type DayType } from '../../shared/rules/days';
 import { readingPassesHeadwayFilter, type RouteFilterReading } from '../../shared/routeHeadwayFilter';
 import { modeLabel } from '../../shared/modes';
-import { MODE_DEFINITIONS, PEOPLE_MOVER_MODE, RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE, VIRTUAL_LRT_MODE } from '../../shared/rules/modes';
-import { mayRedistribute } from '../../shared/rules/redistribution';
+import { ROUTE_TYPE, VIRTUAL_LRT_MODE } from '../../shared/rules/modes';
+import { routeByNickname } from '../../shared/routeNicknames';
 import { availableAgencies, hasWholeWords, withoutAccents } from './catalog';
 import { hasPeriodWait } from './routes';
-import { index, setIndex, store } from './state';
+import { agencyIndex, rankAgencies } from './agencyModes';
+import { store } from './state';
 import { routeName as mapRouteName } from '../routeName';
 import { cutList } from '../listCut.js';
 import { MCP_ANSWER_NOTES } from '../answerNotes';
@@ -26,52 +27,12 @@ export const rankWaitRuns = (w: RankWait | undefined): boolean => hasPeriodWait(
 // ---- Agency index for peers and rankings (CIV-1650 round 2) ----
 
 
-/** Mode labels that are rail, from the shared mode list (shared/rules/modes.ts) by the rail-like ids and streetcar. */
-export const RAIL_MODE_LABELS = new Set([...RAIL_LIKE_ROUTE_TYPES, ROUTE_TYPE.TRAM, PEOPLE_MOVER_MODE].map(id => modeLabel(id)));
+export { RAIL_MODE_LABELS, agencyIndex, kindOfAgency, modesMaybeRun, rankAgencies, rankAgencyOf } from './agencyModes';
 
-/** The index, or null when it hasn't been built for the current data (mcp/buildIndex.ts). */
-export async function agencyIndex(): Promise<IndexedAgency[] | null> {
-  if (index == null) setIndex((await store.index())?.filter(a => mayRedistribute(a.slug)) ?? null);
-  return index;
-}
-
-const FERRY = modeLabel(ROUTE_TYPE.FERRY);
-/**
- * What an agency runs, for the bus, rail and ferry filters: rail when every weekday route is rail, ferry when every weekday
- * route is a ferry, else bus. CIV-2025: one train route no longer files an agency under rail (rail is read as ferry is).
- */
-export function kindOfAgency(a: Pick<IndexedAgency, 'railRoutes' | 'days'>): 'bus' | 'rail' | 'ferry' {
-  const weekday = a.days.Weekday ?? [];
-  if (weekday.length === 0) return 'bus';
-  return weekday.every(r => r.mode != null && RAIL_MODE_LABELS.has(r.mode)) ? 'rail' : weekday.every(r => r.mode === FERRY) ? 'ferry' : 'bus';
-}
-/** The ranking list's row for an indexed agency. */
-export const rankAgencyOf = (a: IndexedAgency): RankAgency => {
-  const occasional = (a.days.Weekday ?? []).flatMap((r, i) => (r.occasional ? [i] : []));
-  return { slug: a.slug, name: a.name, region: a.region, country: a.country, partOf: a.partOf, railRoutes: a.railRoutes, weekdayRoutes: a.days.Weekday?.length ?? 0, kind: kindOfAgency(a), ...(occasional.length ? { occasional } : {}) };
-};
 /** Each route's wait in each part of the day, in the shared PERIOD_KEYS order. */
 export const waitsOf = (routes: NonNullable<IndexedAgency['days'][DayType]>): Array<Array<RankWait>> => routes.map(r => PERIOD_KEYS.map(k => { const w = r.wait[k] ?? null; const b = r.breaks?.[k]; return w != null && b ? [w, b] : w; }));
 export const labelsOf = (routes: NonNullable<IndexedAgency['days'][DayType]>): RouteLabel[] => routes.map(r => [r.route, r.name]);
 
-/**
- * CIV-4523: the mode labels an agency may run, from its ranking row alone (one read on every server). The row tells rail
- * from bus routes, and a ferry-only agency, so those are ruled in or out; every other mode can't be ruled out from it.
- */
-export function modesMaybeRun(a: RankAgency): Set<string> {
-  const bus = a.weekdayRoutes > a.railRoutes && a.kind !== 'ferry';
-  return new Set(MODE_DEFINITIONS.map(m => m.label as string).filter(l =>
-    RAIL_MODE_LABELS.has(l) ? a.railRoutes > 0
-      : l === modeLabel(ROUTE_TYPE.BUS) || l === modeLabel(ROUTE_TYPE.TROLLEYBUS) ? bus
-      : l === modeLabel(ROUTE_TYPE.FERRY) ? a.kind !== 'rail'
-      : true));
-}
-
-/** The agencies ranking reads, or null when the index hasn't been built. A hosted store gives them ready-made, without any agency's routes. */
-export async function rankAgencies(): Promise<RankAgency[] | null> {
-  if (store.rankAgencies) return (await store.rankAgencies())?.filter(a => mayRedistribute(a.slug)) ?? null;
-  return (await agencyIndex())?.map(rankAgencyOf) ?? null;
-}
 /** Each agency's route waits on a day. */
 export async function rankWaits(day: DayType): Promise<Record<string, Array<Array<RankWait>>>> {
   if (store.rankWaits) return (await store.rankWaits(day)) ?? {};
@@ -186,7 +147,7 @@ const saysMoreThanNumber = (route: string) => nameTokens(route).some(w => !/^\d+
 /** The longest route name looked for; a longer text is no route's name. */
 const ROUTE_ASKED_LONGEST = 120;
 /** `number`: the number or letter the answer is about, without the words around it ("7" for "the 7 train"). `unsure`: the one agency found has a route that only comes close to the name asked. */
-type RouteAsked = { running: RunningRoute[]; name: string | null; asked: string[]; near?: boolean; number?: string; unsure?: true; numbered?: { n: string; others: number } };
+type RouteAsked = { running: RunningRoute[]; name: string | null; asked: string[]; near?: boolean; number?: string; unsure?: true; numbered?: { n: string; others: number }; nickname?: { agency: string; number: string } };
 type RunningRoute = { agency: string; region: string | null; route?: string; routes?: string[]; routesMore?: string };
 /**
  * CIV-5764: every agency this server has schedules for that runs a weekday route with exactly this short name, biggest
@@ -198,12 +159,22 @@ export async function agenciesRunningRoute(asked: string): Promise<RouteAsked> {
   // Quotes around a letter and a hyphen before a vehicle word are only how it's written: "the 'L'", "L-train".
   const route = asked.trim().replace(/["\u201c\u201d]|(?<=^|\s)['\u2018]|['\u2019](?=\s|$)/g, '').replace(/-(?=(?:train|line|bus|streetcar|subway)$)/i, ' ').replace(/^la\s+(?=ligne\s)/i, '');
   if (route.length > ROUTE_ASKED_LONGEST) return { running: [], name: asked, asked: [] };
-  const found = await namedOrNumbered(route), full = route.replace(/^the\s+/i, '');
-  if (found.running.length !== 1 || found.numbered || found.running[0].routes) return found;
+  const found = (await nicknamed(route)) ?? (await namedOrNumbered(route)), full = route.replace(/^the\s+/i, '');
+  if (found.running.length !== 1 || found.nickname || found.numbered || found.running[0].routes) return found;
   // One agency, but its route isn't called what was asked ("GO bus" and Johnson City's GO, "SkyTrain" and Phoenix's PHX Sky Train): it's asked about, not answered for.
   const have = nameTokens(found.running[0].route ?? ''), want = nameTokens(withoutVehicle(full)), holds = (words: string[]) => have.some((_, i) => words.every((w, k) => have[i + k] === w)), row = holds(want);
   const letters = /^[a-z]{1,2}$/i.test(withoutVehicle(full)) && withoutVehicle(full) !== asked.trim() && (withoutVehicle(full) === full || !holds(nameTokens(full)));
   return !/\d/.test(route) && (letters || (!row && !(LINE_WORD.test(full) && have.includes(want.join(''))))) ? { ...found, unsure: true } : found;
+}
+/** CIV-5279: a line's everyday name, which no schedule has (shared/routeNicknames.ts), is that agency's route of its number. */
+async function nicknamed(route: string): Promise<RouteAsked | null> {
+  for (const a of await availableAgencies()) {
+    const number = routeByNickname(a.slug, route);
+    if (!number) continue;
+    const running = (await runningRoute(number, null)).running.filter(x => x.agency === a.name);
+    if (running.length) return { running, name: null, asked: [], nickname: { agency: a.name, number } };
+  }
+  return null;
 }
 async function namedOrNumbered(route: string): Promise<RouteAsked> {
   const names = routeNamesAsked(route), n = lineNumberAsked(route);
@@ -281,13 +252,17 @@ export async function agenciesWithRouteName(text: string): Promise<Array<{ agenc
   const q = text.trim().toLowerCase();
   // #1687: only agencies this server has schedules for, so a pointer never leads to "no data here".
   const have = new Set((await availableAgencies()).map(a => a.slug));
+  // CIV-5279: those with a route whose name begins with the words come first ("Green Line" lines before a longer name).
+  const want = nameTokens(q), begins = (line: string) => [nameTokens(rawOf(line)), nameTokens(rawOf(line)).slice(1)].some(have => want.length > 0 && want.every((w, i) => have[i] === w));
+  const first = new Set<string>(), inOrder = <T extends { agency: string }>(all: T[]) => [...all.filter(x => first.has(x.agency)), ...all.filter(x => !first.has(x.agency))];
   const found = (agency: string, lines: readonly string[]) => {
     const named = routesNamed(lines, l => lineMatches(l, q) || isRouteNamed(l, q));
+    if (named.routes.length && lines.some(l => l && begins(l))) first.add(agency);
     return named.routes.length ? [{ agency, ...named }] : [];
   };
   if (store.routeNameText) {
     const [agencies, texts] = await Promise.all([rankAgencies(), store.routeNameText()]);
-    return (agencies ?? []).filter(a => have.has(a.slug)).flatMap(a => found(a.name, (texts?.[a.slug] ?? '').split('\n')));
+    return inOrder((agencies ?? []).filter(a => have.has(a.slug)).flatMap(a => found(a.name, (texts?.[a.slug] ?? '').split('\n'))));
   }
-  return ((await agencyIndex()) ?? []).filter(a => have.has(a.slug)).flatMap(a => found(a.name, (a.days.Weekday ?? []).map(r => routeNameLine(a, [r.route, r.name ?? null]))));
+  return inOrder(((await agencyIndex()) ?? []).filter(a => have.has(a.slug)).flatMap(a => found(a.name, (a.days.Weekday ?? []).map(r => routeNameLine(a, [r.route, r.name ?? null])))));
 }
