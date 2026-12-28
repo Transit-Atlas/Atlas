@@ -27,6 +27,8 @@ export interface RouteCardDirectionGroup {
   idleStretchFeatures?: ShapeProperties[];
   /** #1185: the one row of a main stretch several patterns to one destination share, and the pooled value it reads. */
   pooledMain?: { feature: ShapeProperties; headway: number };
+  /** CIV-7057: a direction on a card read from start and end times, whose one row can leave out buses that share its stretch: its hour bars count them too. */
+  wholeStretchBars?: true;
   /** CIV-6844: read for the route lists or the hide setting, which pick a row's destination without the card's own-number rule. */
   forList?: true;
 }

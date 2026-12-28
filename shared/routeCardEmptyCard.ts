@@ -1,5 +1,5 @@
 /**
- * CIV-6855 (Strategy, on #1857's rule): the rows of a card that would have none in a part of the day while the route's list gives a
+ * CIV-6855 (Strategy, on #1857's rule): the rows of a card, or of one direction of it (CIV-7057), that would have none in a part of the day while the route's list gives a
  * figure (TTC 354 weekday 6-9 AM: its list read "every 10 min until 6:26 AM" and its card had no row). The list's figure is the
  * direction's main-stretch start or end (stretchPeriodEdge), which no row carried, so each direction with one keeps one row read from it.
  */
@@ -81,7 +81,9 @@ export function emptyCardRows(direction: readonly ShapeProperties[], period: Tim
   if (departuresInPeriodClockHours([{ departuresByHour: main.departuresByHour as Record<string, number> | undefined }], period) < MIN_SCHEDULE_DEPARTURES) return [];
   // With no line counted in the period (its buses pass this stop later than their own), any whose buses have started by its end.
   const lines = running.length > 0 ? running : direction.filter(d => signOf(d) && firstOwnHour(d) * 60 < PERIOD_MINUTES[period].end);
-  const places = [...new Set(lines.map(signOf))];
+  // One place signed with and without its way there is one place (Riverside 15: "Riverside Vine St Hub" and "... via La Sierra Metrol").
+  const signs = [...new Set(lines.map(signOf))];
+  const places = signs.filter(sign => !signs.some(other => sign.toLowerCase().startsWith(`${other.toLowerCase()} via `)));
   if (places.length === 0 || places.length > 2) return [];
   const named = places.length === 1 ? lines.find(d => read.includes(d)) ?? from : from;
   const feature = readCardAtMapStop({

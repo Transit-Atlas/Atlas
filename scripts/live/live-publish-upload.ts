@@ -22,7 +22,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
-import { mergeTrend, type LiveTrendWeek } from '../../shared/liveDashboard';
+import { mergeTrend, publishedTrend } from '../../shared/liveDashboard';
 
 export interface ReportManifest { schema: number; agency: string; generatedAt?: string; thisWeek: { from: string; to: string } | null; lastWeek: { from: string; to: string } | null; routes: string[] }
 
@@ -75,15 +75,15 @@ export function wouldGoBackwards(publishedManifest: string | null, next: ReportM
 }
 
 /**
- * CIV-7821: the files whose published trend has weeks the new file lacks, other than the oldest ones past the most a trend
- * keeps. Weeks are compared by their last day, not counted: a run always adds new ones, which would hide the lost ones.
+ * CIV-7821: the files whose published trend has calendar weeks the new file lacks, other than the oldest ones past the most a trend
+ * keeps. Weeks are compared by their Monday, not counted: a run can add a new one, which would hide a lost one. Entries that aren't a
+ * whole calendar week are dropped on purpose (mergeTrend, CIV-6241), so they never count as lost.
  */
 export function lostTrendWeeks(published: ReadonlyMap<string, string>, next: ReadonlyMap<string, string>): string[] {
-  const trend = (text: string | undefined) => (text ? (JSON.parse(text) as { v3?: { trend?: LiveTrendWeek[] } }).v3?.trend : undefined) ?? [];
-  const end = (w: LiveTrendWeek) => w.dates.at(-1);
+  const trend = (text: string | undefined) => (text ? publishedTrend(JSON.parse(text)) : undefined) ?? [];
   return [...next].filter(([name, text]) => {
-    const now = trend(text), kept = new Set(now.map(end));
-    return (mergeTrend(trend(published.get(name)), now) ?? []).some(w => !kept.has(end(w)));
+    const now = trend(text), kept = new Set(now.map(w => w.week));
+    return (mergeTrend(trend(published.get(name)), now) ?? []).some(w => !kept.has(w.week));
   }).map(([name]) => name);
 }
 

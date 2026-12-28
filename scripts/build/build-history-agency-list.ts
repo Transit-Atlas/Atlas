@@ -12,6 +12,7 @@
  *   npm run build:history-agencies            # reads R2's atlas/history-config.json
  *   npm run build:history-agencies -- <file>  # reads a local history-config JSON
  */
+import '../../shared/count-reads.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/config.js';
