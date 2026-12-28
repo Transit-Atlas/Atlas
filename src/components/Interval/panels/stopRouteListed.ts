@@ -3,12 +3,15 @@ import { pickInForce } from '../../../utils/pickInForce';
 import type { StopBranch, StopRoute } from '../../../../shared/stopRoutes';
 
 /**
- * A destination row's label at this stop (resolveBranchLabel); '' when it names no place it goes, which leaves the row out.
+ * A destination row's label at this stop (resolveBranchLabel): where its sign says it goes, or the stop it ends at where the sign names no
+ * place (CIV-7795). '' only where neither is known, which leaves the row out.
  * CIV-5456: the card's route count reads the same labels (stopRouteListed), so it counts only routes the card lists.
  */
 export function stopBranchLabel(branch: StopBranch, route: { shortName: string; longName: string; stopName?: string }, multipleDirections: boolean): string {
   return resolveBranchLabel({
-    headsign: branch.headsign ?? branch.endStopName ?? null,
+    headsign: branch.headsign,
+    endStopName: branch.endStopName,
+    loopsHere: branch.loopsHere,
     shortName: route.shortName,
     longName: route.longName,
     directionId: branch.directionId,

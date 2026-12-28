@@ -137,6 +137,7 @@ export function computeRunningTimes(
     .map(t => [t.trip_id, t]));
   const parentOf = new Map((gtfs.stops ?? []).filter(s => s.parent_station).map(s => [s.stop_id, s.parent_station!]));
   const place = (stopId: string) => parentOf.get(stopId) ?? stopId;
+  const joinedFrom = new Map((gtfs.shapes ?? []).flatMap(shape => (shape.joinedFrom ? [[shape.id, shape.joinedFrom] as const] : [])));
 
   // One pass over stop_times: first departure, last arrival, stop count and stop-set signature.
   const first = new Map<string, { seq: number; stop: string; time: number | null }>();
@@ -225,27 +226,45 @@ export function computeRunningTimes(
       const real = pool.filter(notShuttle);
       return real.length > 0 ? real.filter(run => run.stops >= typicalStops(real) / 2) : [];
     };
-    let candidates = pick(onShapes);
-    if (candidates.length === 0) candidates = pick(list);
-    // Between the pattern's own two terminals, on one stop pattern: short turns, partial trips and
-    // express runs between the same terminals drop out instead of blending into the median.
-    const pair = dominant(candidates, run => `${run.from}>${run.to}`);
-    if (!pair) continue;
-    const onPair = candidates.filter(run => `${run.from}>${run.to}` === pair);
-    const pattern = dominant(onPair, run => run.pattern);
-    // Every trip of the direction on that terminal pair and stop pattern counts, whatever its
-    // shape_id: TTC gives the same full Finch to Vaughan run a shape per time band (#852), so
-    // the busiest shape alone covered one band and the other hours read blank.
-    const full = list.filter(run => `${run.from}>${run.to}` === pair && run.pattern === pattern);
+    // CIV-7637: a joined trip runs on the analysis shapes when one of its halves does.
+    const joinedOnShapes = (run: TripRun) => !!run.shapeId && !shapes?.has(run.shapeId) && !!joinedFrom.get(run.shapeId)?.some(half => shapes?.has(half));
+    // The main pattern among some of the direction's trips, and every trip of the direction on it.
+    const onMainPattern = (pool: readonly TripRun[], ofJoined = false): TripRun[] => {
+      const inPool = new Set(pool);
+      let candidates = pick((ofJoined ? [...onShapes, ...list.filter(joinedOnShapes)] : onShapes).filter(run => inPool.has(run)));
+      if (candidates.length === 0) candidates = pick([...pool]);
+      // Between the pattern's own two terminals, on one stop pattern: short turns, partial trips and
+      // express runs between the same terminals drop out instead of blending into the median.
+      const pair = dominant(candidates, run => `${run.from}>${run.to}`);
+      if (!pair) return [];
+      const onPair = candidates.filter(run => `${run.from}>${run.to}` === pair);
+      const pattern = dominant(onPair, run => run.pattern);
+      // Every trip of the direction on that terminal pair and stop pattern counts, whatever its
+      // shape_id: TTC gives the same full Finch to Vaughan run a shape per time band (#852), so
+      // the busiest shape alone covered one band and the other hours read blank.
+      return list.filter(run => `${run.from}>${run.to}` === pair && run.pattern === pattern);
+    };
+    const full = onMainPattern(list);
     if (full.length === 0) continue;
     const loop = full[0].from === full[0].to;
 
     const servicesOn = (day: DayName) => activeServiceIdsByCalendarDay.get(day) ?? new Set<string>();
-    const runsOn = (day: DayName) => full.filter(run => servicesOn(day).has(run.serviceId));
+    const runsOn = (day: DayName, of: readonly TripRun[] = full) => of.filter(run => servicesOn(day).has(run.serviceId));
     // Weekday: the same representative weekday rule the Weekday stop data uses.
-    const weekdayRuns = WEEKDAYS.map(runsOn);
+    let weekdayRuns = WEEKDAYS.map(day => runsOn(day));
     const routeWeekdays = WEEKDAYS.filter(day => list.some(run => servicesOn(day).has(run.serviceId))).length;
-    const weekdayIndex = pickRepresentativeWeekday(weekdayRuns.map(r => r.length), routeWeekdays >= ROUTE_FULL_WEEK_MIN_WEEKDAYS);
+    const usualWeekday = (counts: number[]) => pickRepresentativeWeekday(counts, routeWeekdays >= ROUTE_FULL_WEEK_MIN_WEEKDAYS);
+    let weekdayIndex = usualWeekday(weekdayRuns.map(r => r.length));
+    // CIV-7637: trips joined on some days only (the TTC 52 on weekdays) start at another stop than the days left as published, so the
+    // main pattern may hold no usual weekday at all: the weekday is then the direction's own usual one, on that day's main pattern.
+    if (list.some(run => run.shapeId && joinedFrom.has(run.shapeId))) {
+      const all = WEEKDAYS.map(day => runsOn(day, list));
+      weekdayIndex = usualWeekday(all.map(r => r.length));
+      if (weekdayIndex !== null) {
+        const onUsual = onMainPattern(all[weekdayIndex], true);
+        weekdayRuns = WEEKDAYS.map(day => runsOn(day, onUsual));
+      }
+    }
     const days: [RunningTimeDayType, TripRun[]][] = [
       ['Saturday', runsOn('Saturday')],
       ['Sunday', runsOn('Sunday')],

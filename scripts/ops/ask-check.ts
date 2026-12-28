@@ -4,28 +4,41 @@
  *
  *   npm run ask-check -- CIV-123 [branch]            (branch: the one checked out here)
  *   npm run ask-check -- CIV-123 --merged            an item that is already on main
- *   npm run ask-check -- CIV-123 [branch] --replace  starts over, wiping a record that is already filled in
+ *   npm run ask-check -- CIV-123 [branch] --replace  starts over, wiping a record that is already filled in; its outcomes are kept beside the new one (CIV-7734)
  *   npm run ask-check -- CIV-123 [branch] --diff     a second, short review of only what changed since the full one passed (CIV-7314)
- *   npm run ask-check -- CIV-123 [branch] --status   what the record still lacks
+ *   npm run ask-check -- CIV-123 [branch] --status   what the record still lacks (branch: the record's own)
  *   npm run ask-check -- --carry CIV-123 <branch>    moves the record to the branch's new commit, when its own lines didn't change
+ *   npm run ask-check -- CIV-123 --reread            reads a saved record's quotes again, keeping every answer (CIV-7687)
  *
  * Start it when the branch is ready to be looked at, and give the reviewer the brief it names, as it is.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, sourceText, stillOpen } from './askCheck';
-import { branchChange, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir } from './askCheckGit';
+import { briefOf, hasAnswers, MERGED, newRecord, recordComment, recordProblems, rereadRecord, sourceText, stillOpen } from './askCheck';
+import { branchChange, branchExists, carriedRecord, itemOfBranch, mergedChange, readRecord, recordFile, recordsDir } from './askCheckGit';
+import { earlierOutcomes, keepOutcomes } from './askCheckEarlier';
 import { readItem, openStates } from './askCheckLinear';
-import { changeSince, checkProblems, firstProblems, newShort, readShort, shortBrief, shortComment, shortFile, shortFindings, shortHasAnswers } from './askCheckShort';
+import { aloneProblems, changeSince, checkProblems, firstProblems, newShort, readShort, shortBrief, shortComment, shortFile, shortFindings, shortHasAnswers } from './askCheckShort';
 
 const args = process.argv.slice(2).filter(a => !a.startsWith('--'));
 const [item, given] = args;
-if (!/^CIV-\d+$/.test(item ?? '')) { console.error('Usage: npm run ask-check -- CIV-123 [branch | --merged] [--status | --carry | --diff | --replace]'); process.exit(2); }
+if (!/^CIV-\d+$/.test(item ?? '')) { console.error('Usage: npm run ask-check -- CIV-123 [branch | --merged] [--status | --carry | --diff | --replace | --reread]'); process.exit(2); }
 const status = process.argv.includes('--status');
 const carry = process.argv.includes('--carry');
 const saved = status || carry ? readRecord(item) : null;
 const merged = process.argv.includes('--merged') || (!given && saved?.patch === MERGED);
-const branch = merged ? 'main' : given ?? execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+// CIV-7709: with no branch named, a saved record says which one it is of. The one checked out here made a finished check read as an old one.
+const branch = merged ? 'main' : given ?? (status ? saved?.branch : undefined) ?? execFileSync('git', ['symbolic-ref', '--quiet', '--short', 'HEAD'], { encoding: 'utf8' }).trim();
+
+if (process.argv.includes('--reread')) {
+  const old = readRecord(item);
+  if (!old) { console.log(`${item} has no check record: run npm run ask-check -- ${item}`); process.exit(1); }
+  const again = rereadRecord(old), file = recordFile(item);
+  writeFileSync(file, `${JSON.stringify(again, null, 2)}\n`);
+  writeFileSync(file.replace(/\.json$/, '.md'), briefOf(again, file, (again.source.match(/!\[|<linear-image/g) ?? []).length));
+  console.log(`${item}: ${again.quotes.length} to judge, ${again.notTaken!.filter(q => q.his === null).length} for the reviewer to decide, ${again.notTaken!.filter(q => q.his === false).length} not his. Answers kept.`);
+  process.exit(0);
+}
 
 if (carry) {
   const moved = saved ? carriedRecord(saved, branch, new Date().toISOString()) : { refused: 'it has no check record' };
@@ -35,16 +48,23 @@ if (carry) {
   process.exit(0);
 }
 
-const change = merged ? { ...mergedChange(item), commits: [] } : branchChange(branch, item);
+// CIV-7709: a finished item's branch is gone, and main has moved on, so its record is only set against itself.
+const alone = status && saved && saved.patch !== MERGED && (merged || !branchExists(branch));
+if (alone && given && !merged && given !== saved.branch) { console.log(`${item}: there is no branch ${given} here. Its check is of ${saved.branch}.`); process.exit(1); }
+
+const change = alone ? { commit: saved.commit, patch: saved.patch, commits: [] } : merged ? { ...mergedChange(item), commits: [] } : branchChange(branch, item);
 
 if (status) {
   const record = saved;
   if (!record) { console.log(`${item} has no check record: run npm run ask-check -- ${item}`); process.exit(1); }
   const isOpen = await openStates([record, readShort(item)].filter(r => !!r));
-  const { problems, short } = merged ? { problems: recordProblems(record, change.patch, isOpen), short: null } : checkProblems(branch, item, itemOfBranch(branch), record, change, isOpen);
-  const open = [...stillOpen(record), ...(short ? stillOpen(short) : [])];
+  const { problems, short } = alone ? aloneProblems(record, readShort(item), id => isOpen(id) === false || isOpen(id)) : merged ? { problems: recordProblems(record, change.patch, isOpen), short: null } : checkProblems(branch, item, itemOfBranch(branch), record, change, isOpen);
+  // What a finished item left open may have been done since.
+  const left = (r: Parameters<typeof stillOpen>[0]) => stillOpen({ differences: alone ? r.differences.filter(d => !d.outcome || !('open' in d.outcome) || isOpen(d.outcome.open) !== false) : r.differences });
+  const open = [...left(record), ...(short ? left(short) : [])];
+  if (alone) console.log(`${item}: its check is of ${saved.branch} at ${saved.commit.slice(0, 7)}. ${branchExists(saved.branch) ? 'This reads the record as it was saved' : "That branch isn't here any more"}, so whether anything changed after it can't be told.\n`);
   const verdict = open.length ? `the check is complete, still open: ${open.join('; ')}. Keep it In Progress.` : 'the check is complete.';
-  console.log(problems.length ? `${item} isn't ready:\n${problems.map(p => `- ${p}`).join('\n')}` : `${item}: ${verdict}\n\n${recordComment(record)}${short ? `\n${shortComment(short)}` : ''}`);
+  console.log(problems.length ? `${item} isn't ready:\n${problems.map(p => `- ${p}`).join('\n')}${earlierOutcomes(item, [...record.differences, ...(short?.differences ?? [])])}` : `${item}: ${verdict}\n\n${recordComment(record)}${short ? `\n${shortComment(short)}` : ''}`);
   process.exit(problems.length ? 1 : 0);
 }
 
@@ -90,9 +110,10 @@ const source = await readItem(item);
 const record = newRecord(source, { name: branch, commit: change.commit, patch: change.patch }, new Date().toISOString());
 mkdirSync(recordsDir(), { recursive: true });
 const file = recordFile(item), brief = file.replace(/\.json$/, '.md');
+const kept = before ? keepOutcomes(item, before, readShort(item)) : 0;
 writeFileSync(file, `${JSON.stringify(record, null, 2)}\n`);
 // CIV-7314: what a second review found is told to the next full one, or a pass here would let it be wiped unseen.
 const found = shortFindings(readShort(item));
 writeFileSync(brief, briefOf(record, file, (record.source.match(/!\[|<linear-image/g) ?? []).length)
   + (found.length ? `\n## Look at these again\n\nAn earlier short review found them. Write each one that is still there under "differences".\n\n${found.map(f => `- ${f}`).join('\n')}\n` : ''));
-console.log(`${item}: ${record.quotes.length} quote${record.quotes.length === 1 ? '' : 's'} to check.\nBrief for the reviewer: ${brief}\nRecord it fills in: ${file}`);
+console.log(`${item}: ${record.quotes.length} quote${record.quotes.length === 1 ? '' : 's'} to check.\nBrief for the reviewer: ${brief}\nRecord it fills in: ${file}${kept ? `\n${kept} outcome${kept === 1 ? '' : 's'} kept from the old review: --status lists them once the new differences are in. None is applied.` : ''}`);

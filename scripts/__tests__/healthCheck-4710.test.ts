@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   credentialProblem, dailyDueAt, daysLeft, errorSpike, EXPIRY_WARN_DAYS, isoDay, loadCredentials, markerProblems,
-  missedLine, missedStartProblem, parseMetrics, problemMarker, RECORD_GRACE_MS, recordLine, REFRESH_START_GRACE_MS,
+  liveNotListed, missedLine, missedStartProblem, parseMetrics, problemMarker, RECORD_GRACE_MS, recordLine, REFRESH_START_GRACE_MS,
   releasesWithoutRecord, reportBody, SPIKE_MIN_ERRORS, START_GRACE_MS, weeklyDueAt, type CredentialResult,
 } from '../ops/health-check';
 import { oneIssueAction } from '../ops/oneIssue';
@@ -81,6 +81,12 @@ describe('release change records (CIV-6026)', () => {
   it('gives a release that was just published time to have its record written', () => {
     const fresh = { releaseId: 'r5', generatedAt: new Date(NOW - RECORD_GRACE_MS + 1).toISOString() };
     expect(releasesWithoutRecord([...history, fresh], ['r4.json'], NOW)).toEqual([]);
+  });
+  it('flags a live release the public list does not name (CIV-7815)', () => {
+    expect(liveNotListed('r5', history)).toContain("doesn't name the live release r5");
+    expect(liveNotListed('r4', history)).toBeNull();
+    expect(liveNotListed('r4', { releases: [] })).toContain('unless the file is damaged');
+    expect(liveNotListed(undefined, history)).toBeNull();
   });
   it('says so in the report, and flags the records token when it is not set', () => {
     expect(recordLine(['r4'])).toBe('Release change records: none for r4.');
@@ -171,7 +177,9 @@ describe('the workflow (guard)', () => {
   it('is read-only: reads the repo and the run lists, writes nothing here (the issue goes through the issues token)', () => {
     expect(wf).toMatch(/permissions:\s*\n\s*contents: read\s*\n\s*actions: read\s*\n/);
     expect(wf).not.toMatch(/: write/);
-    expect(wf).not.toMatch(/R2_(RO_|LIVE_RO_)?SECRET_ACCESS_KEY/); // key ids only, never the secret halves
+    // CIV-7839: one step reads storage, with the pair that can only read. The check itself gets key ids only, never the secret halves.
+    expect(wf.match(/secrets\.R2_\w*SECRET_ACCESS_KEY/g)).toEqual(['secrets.R2_RO_SECRET_ACCESS_KEY']);
+    expect(wf.slice(wf.indexOf('- name: Check errors and tokens'))).not.toMatch(/SECRET_ACCESS_KEY/);
   });
   it('only alarms when a scheduled start is missed: it reads run lists and dispatches nothing', () => {
     expect(wf).toContain('GITHUB_TOKEN: ${{ github.token }}');

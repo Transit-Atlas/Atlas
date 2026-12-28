@@ -12,6 +12,7 @@
  * Pins change only through --update or --roll; a commit that changes a pin says why on an "MCP-pins:" line
  * (.githooks/commit-msg), and the reviewer reads `git diff main -- mcp/gate/pins` (one file per answer, CIV-5200).
  */
+import '../../shared/count-reads.mjs';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -19,7 +20,8 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { assertKnownFlags } from '../../pipeline/cliFlags';
 import { DEFAULT_R2_PUBLIC_URL } from '../../shared/rules/paths';
 import { mayRedistribute } from '../../shared/rules/redistribution';
-import { agencyFileKey, type AgencyFilePointer } from '../../shared/agencyReuse';
+import { agencyFileKey } from '../../shared/agencyReuse';
+import { readReleaseTimetable, sharedTimetableLine, type TimetablePointer } from '../../shared/releaseTimetable';
 import { mcpAnswerLines } from '../../shared/mcpAnswerLines';
 import { inProcessTools } from '../inProcessTools';
 import { GATE_DATA_CAP_BYTES, PINS_DIR, formatPin, gateDiff, pinIds, readPins, type GateCall, type GatePin, type GateSnapshot } from './gateFiles';
@@ -59,7 +61,7 @@ async function getText(url: string): Promise<string | null> {
 /** --roll: the snapshot agencies' route files (and timetables where listed), their catalog rows and History entries. */
 async function takeSnapshot(which: string): Promise<void> {
   const base = DEFAULT_R2_PUBLIC_URL;
-  const pointer = JSON.parse((await getText(`${base}/atlas/release.json`))!) as AgencyFilePointer;
+  const pointer = JSON.parse((await getText(`${base}/atlas/release.json`))!) as TimetablePointer;
   if (which !== 'live' && which !== pointer.releaseId) throw new Error(`Only the live release (${pointer.releaseId}) can be rolled to: older releases are pruned.`);
   rmSync(DATA, { recursive: true, force: true });
   mkdirSync(DATA, { recursive: true });
@@ -69,7 +71,7 @@ async function takeSnapshot(which: string): Promise<void> {
     if (route == null) throw new Error(`${a.slug}: no route file in ${pointer.releaseId}.`);
     gz(`${a.slug}.json`, route);
     if (a.timetable) {
-      const tt = await getText(`${base}/atlas/${a.slug}-timetable.json`);
+      const tt = await readReleaseTimetable(pointer, a.slug, key => getText(`${base}/${key}`), slug => console.log(sharedTimetableLine(pointer.releaseId, [slug])));
       if (tt == null) throw new Error(`${a.slug}: no timetable.`);
       gz(`${a.slug}-timetable.json`, tt);
     }

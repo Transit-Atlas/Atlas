@@ -98,7 +98,7 @@ async function liveNames(a: Parameters<typeof data.routeList>[0], route: { name:
   const features = await data.currentStore().routeFeatures(a.slug);
   if (features) return liveDirectionNamesFromFeatures(features as unknown as GeoJSON.Feature[], short);
   const rows = (await Promise.all(DAY_TYPES.map(async day => {
-    const r = data.findRoute(await data.routeList(a, day), short);
+    const r = await data.findRouteOn(a, short, day);
     return r ? (await data.routeWithRows(a, day, r)).rows as unknown as NowRouteRow[] : [];
   }))).flat();
   return liveDirectionNamesFromRows(rows);
@@ -261,7 +261,7 @@ export const routeHasVehicleOut = (newest: { vehicles: ReadonlyArray<{ r: string
 
 /** A route's rows on another day type (the day whose service has begun, before 6 AM); none where it doesn't run then. */
 async function rowsOfDay(a: Parameters<typeof data.routeList>[0], day: DayType, name: string): Promise<object[]> {
-  const same = data.findRoute(await data.routeList(a, day), name);
+  const same = await data.findRouteOn(a, name, day);
   return same ? (await data.routeWithRows(a, day, same)).rows as object[] : [];
 }
 
@@ -452,7 +452,7 @@ export const liveNowHandlers: Record<string, (args: Args) => unknown | Promise<u
     // #1690: the same service day as the schedule tools' "now": after midnight, the previous day's late period.
     const { day } = serviceDayOf(clock.dow, clock.hour);
     const period = periodKeyForHour(clock.hour);
-    const s = data.findRoute(await data.routeList(a, day), String(route ?? ''));
+    const s = await data.findRouteOn(a, String(route ?? ''), day);
     if (!s) throw inputError(await data.routeInOtherFileNote(a, String(route ?? ''), day) ?? `No route matches "${route}" at ${a.name} on a ${day.toLowerCase()}.${MCP_ANSWER_NOTES.closestNames(await data.closestRouteNames(a, String(route ?? ''), day))}`);
     // Atlas-Internal#1783 (CIV-5353 b3): a name matched loosely is said to match no route exactly, with the route answered for named.
     const noExactName = noExactRouteNameNote(s, route, routeName(a, s.name, s.longName));

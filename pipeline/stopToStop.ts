@@ -59,7 +59,7 @@ export function stopToStopRuns(gtfs: GtfsData, from: ReadonlySet<string>, to: Re
     const a = list.find(v => from.has(v.place));
     if (!a || a.dep == null) continue;
     const b = list.find(v => v.seq > a.seq && to.has(v.place));
-    if (!b || b.arr == null || !(b.arr > a.dep)) continue;
+    if (!b || b.arr == null || !(b.arr >= a.dep)) continue;
     const trip = trips.get(tripId)!;
     const minutes = b.arr - a.dep;
     const w = frequencyTrips.get(tripId);

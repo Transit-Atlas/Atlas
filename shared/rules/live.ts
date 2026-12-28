@@ -270,6 +270,12 @@ export const LIVE_FEED_PACE_SEC: Readonly<Record<string, number>> = {
  */
 export const LIVE_RECORDER_DEFAULT_PACE_SEC = 30;
 /**
+ * CIV-7762: agencies whose hour the recorder packs in a run of its own (shared/liveSlots.ts packGroups). A rush hour of the TTC's
+ * recordings is most of what every agency records, and takes about two thirds of a Worker's memory to pack.
+ */
+export const LIVE_PACKED_ALONE_SLUGS: readonly string[] = ['ttc'];
+
+/**
  * Agencies the recorder reads vehicle positions only for, no trip updates (CIV-2073, Ryan said "1" twice, knowing their
  * cards then show no delay, destination or next stop): SF, to stay inside 511's ~60 requests an hour at 90 s. Revisit
  * when 511 raises the limit (CIV-2074).
@@ -336,12 +342,12 @@ export const LIVE_TRIP_RECORD_IN_REPORT_REFRESH: readonly string[] = ['ttc'];
  */
 export const LIVE_TRIP_RECORD_ON_HOLD: readonly string[] = ['kingston', 'edmonton'];
 /**
- * The switch for the trip record's R2 writes. On from Ryan's go-ahead (CIV-5823, 2026-12-21); PAUSED since 2026-12-25 (CIV-7262):
- * a saved day is never replaced, and trip starts are still timed as the bus pulls in. CIV-7262's fix turns it back on in the
- * same merge. OFF: the job counts and sizes the files it would make, and saves nothing. The write step uses the write-capable R2 keys (secrets R2_ACCESS_KEY_ID and
+ * The switch for the trip record's R2 writes. On since Ryan's go-ahead (CIV-5823, 2026-12-21), but for a pause from 2026-12-25
+ * until CIV-7262 timed trip starts right, because a saved day is never replaced. OFF: the job counts and sizes the files it
+ * would make, and saves nothing. The write step uses the write-capable R2 keys (secrets R2_ACCESS_KEY_ID and
  * R2_SECRET_ACCESS_KEY, bucket atlas-live) only when this is true.
  */
-export const LIVE_TRIP_RECORD_WRITES = false;
+export const LIVE_TRIP_RECORD_WRITES = true;
 /**
  * The raw recorder prefixes in atlas-live, the only ones the delete rule may name: the v2 snapshots, the hour packs, the
  * counted hours, the v1 positions, and (scripts/ops/live-lifecycle.ts adds them) each trip-update feed's own `<slug>/`.

@@ -1,7 +1,7 @@
 import { agencyNames } from '../agencyName';
 import { agencyPossessiveSentenceStart } from '../agencyArticle';
 import { countOf, plural } from '../overflowText';
-import { delayAmount, headwayAbout, headwayOrBetter } from '../headwayText';
+import { headwayAbout, headwayOrBetter, longGapAmount } from '../headwayText';
 import { monthDay, shortDate } from '../dateText';
 
 // N2 timetable-ended, N3 manual-timetable-ended
@@ -96,7 +96,7 @@ export function stopRunsOnlyText(activeRange: string, trips?: number | null): st
 
 // N10 uneven-gaps (Ryan's wording, CIV-1202)
 export function unevenServiceNotice(longestGap: number): string {
-  return `Gaps between trips can be up to ${delayAmount(longestGap)}.`;
+  return `Gaps between trips can be up to ${longGapAmount(longestGap)}.`;
 }
 
 // N7 no-route-line. CIV-2896: the full sentence is E6's lead; the card shows it too until Ryan picks its short line.

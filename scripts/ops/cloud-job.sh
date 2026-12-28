@@ -16,6 +16,8 @@
 #                           tmp/also/<name> here)
 #   serve=5460 [path]      (start the dev server on that port before the job, from this checkout or an also= path)
 #   browser=1              (the workflow installs a headless Chromium; not read here)
+#   count=<16 hex>        (names this job's inputs: a count that saves as it goes, countEach.ts, carries on from tmp/cloud-count/<it>/)
+#   minutes=5             (a shorter time limit than 45)
 #   dir=/tmp/civ-1234      (a scratch folder the job uses; what the snapshot carries for it is under _cloud-job/tmp/)
 #
 # _cloud-job/_tools/ in the snapshot is files of the Mac's shared _tools folder, placed at tools=<its path> so their own paths work.
@@ -30,6 +32,7 @@ mkdir -p "$out" tmp
 PUBLIC_DATA=https://data.transitatlas.fyi
 [ -z "${ATLAS_CLOUD_DATA:-}" ] || export ATLAS_PUBLIC_DATA="$PUBLIC_DATA" NODE_OPTIONS="${NODE_OPTIONS:-} --import=$PWD/scripts/ops/cloud-job-fetch.mjs"
 TMP_ROOT="${CLOUD_JOB_TMP:-/tmp}"   # tests only: a stand-in for /tmp
+. "$(dirname "$0")/cloud-count.sh"   # CIV-7308
 refuse() { echo "::error::$1"; echo "cloud job refused: $1" > "$out/output.txt"; echo 2 > "$out/exit-code.txt"; exit 2; }
 
 also() {   # also <commit> <path>: a second checkout, with the same node_modules and its own agency files
@@ -54,7 +57,7 @@ link_modules() {   # link_modules <…/node_modules path on the Mac>: another wo
   [ -e "$1" ] || { sudo mkdir -p "$(dirname "$1")" && sudo ln -s "$PWD/node_modules" "$1"; }
 }
 
-tool="" args=() envs=() dirs=() root="" tools="" ports=() folders=() servers=()
+count="" minutes="${CLOUD_JOB_MINUTES:-45}" tool="" args=() envs=() dirs=() root="" tools="" ports=() folders=() servers=()
 while IFS= read -r line || [ -n "$line" ]; do
   case "$line" in
     tool=*) tool="${line#tool=}" ;;
@@ -84,6 +87,12 @@ while IFS= read -r line || [ -n "$line" ]; do
       dir="${line#dir=/tmp/}"
       [[ "$dir" =~ ^[A-Za-z0-9_-][A-Za-z0-9._-]*$ ]] || refuse "not a folder directly under /tmp: ${line#dir=}"
       dirs+=("$dir"); mkdir -p "$TMP_ROOT/$dir" ;;
+    count=*)
+      count="${line#count=}"
+      [[ "$count" =~ ^[0-9a-f]{16}$ ]] || refuse "not a count's name: $count" ;;
+    minutes=*)
+      minutes="${line#minutes=}"
+      [[ "$minutes" =~ ^[1-9][0-9]?$ && "$minutes" -le 45 ]] || refuse "a time limit is 1 to 45 minutes, not $minutes" ;;
     feed=*|dry-run=*|browser=*|'') ;;
     *) refuse "unknown line in the tag message: $line" ;;
   esac
@@ -120,13 +129,17 @@ for i in ${ports[@]+"${!ports[@]}"}; do
   [ -n "$up" ] || { tail -20 "$out/server-$port.txt"; refuse "the dev server on port $port did not start: $(tail -3 "$out/server-$port.txt" | tr '\n' ' ')"; }
 done
 
+# CIV-7308: the guard (_tools/cloud-data-guard.sh) notes each read of the public address here. At the job's end it says so itself; stopped
+# at the limit it can't, and the note still tells whether the data was missing.
+if [ -n "$count" ]; then guard="$(mktemp -d)"; count_begin "$count"; envs+=("ATLAS_COUNT_DIR=$COUNT_DIR" "CLOUD_GUARD_DIR=$guard"); fi
 marker="$(mktemp)"; sleep 1   # so a file written at once is newer than the marker on any file system
 limit=()
-command -v timeout >/dev/null 2>&1 && limit=(timeout -k 10 "${CLOUD_JOB_MINUTES:-45}m")
+command -v timeout >/dev/null 2>&1 && limit=(timeout -k 10 "${minutes}m")
 began=$(date +%s)
 env ${envs[@]+"${envs[@]}"} ${limit[@]+"${limit[@]}"} "${cmd[@]}" "${args[@]}" > "$out/output.txt" 2>&1
 code=$?
-[ "$code" = 124 ] && echo "cloud job: stopped after ${CLOUD_JOB_MINUTES:-45} minutes" >> "$out/output.txt"
+[ "$code" = 137 ] && [ $(( $(date +%s) - began )) -ge $(( ${minutes%.*} * 60 )) ] && code=124   # timeout had to kill it, not the machine
+[ "$code" = 124 ] && echo "cloud job: stopped after $minutes minutes" >> "$out/output.txt"
 echo "$(( $(date +%s) - began ))" > "$out/seconds.txt"
 # CIV-7613: how much the job read from R2. A job whose release was rewritten under it has failed, whatever it made of that.
 if [ -n "${ATLAS_CLOUD_DATA:-}" ] && line=$(curl -sf --max-time 10 "$ATLAS_CLOUD_DATA/"); then
@@ -134,18 +147,26 @@ if [ -n "${ATLAS_CLOUD_DATA:-}" ] && line=$(curl -sf --max-time 10 "$ATLAS_CLOUD
   case "$line" in *STOPPED:*) code=3 ;; esac
 fi
 
+if [ -n "$count" ]; then
+  why=""
+  [ "$code" != 3 ] || why="the job's data was rewritten while it ran, or its script ended with exit 3"
+  { [ ! -s "$guard/tries" ] && ! grep -q '^cloud job FAILED: it tried ' "$out/output.txt"; } || why="the job tried to read the public address itself, so its data was missing"
+  count_end "$count" "$out" "$why"
+  [ "$COUNT_LEFT" = 0 ] || [ "$code" != 0 ] || code=75
+fi
+
 # CIV-7571: the street background needs CARTO's key, which a cloud job doesn't have, so nobody reads its absence as a fault in the map.
 [ ${#ports[@]} -eq 0 ] || echo "cloud job: map pictures from this job have no street background (CIV-7571)" >> "$out/output.txt"
 
 # What the job changed. A job that can't hand its files back failed, whatever its own exit code says.
-{ git add -A . && git diff --cached --binary HEAD -- . ':(exclude)_cloud-job' > "$out/changes.patch"; } \
+{ git add -A . && git diff --cached --binary HEAD -- . ':(exclude)_cloud-job' ':(exclude)tmp/cloud-count' > "$out/changes.patch"; } \
   || { echo "cloud job: could not collect the changed files" >> "$out/output.txt"; [ "$code" = 0 ] && code=2; }
 collect() {   # collect <from folder> <to folder> <find's start...>
   local from="$1" to="$2" f; shift 2
   while IFS= read -r -d '' f; do
     mkdir -p "$to/$(dirname "$f")" && cp "$from/$f" "$to/$f" \
       || { echo "cloud job: could not collect $f" >> "$out/output.txt"; [ "$code" = 0 ] && code=2; }
-  done < <(cd "$from" && find "$@" -type f -newer "$marker" ! -path 'tmp/feeds/*' ! -path 'tmp/dry-run/*' ! -path 'tmp/also/*' ! -name '*.zip' -print0)
+  done < <(cd "$from" && find "$@" -type f -newer "$marker" ! -path 'tmp/feeds/*' ! -path 'tmp/dry-run/*' ! -path 'tmp/also/*' ! -path 'tmp/cloud-count/*' ! -name '*.zip' -print0)
 }
 collect . "$out" tmp
 [ ${#dirs[@]} -gt 0 ] && collect "$TMP_ROOT" "$out/scratch" "${dirs[@]}"

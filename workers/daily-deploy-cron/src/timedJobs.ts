@@ -30,6 +30,8 @@ const REAL = { dry_run: 'false' };
 export const TIMED_JOBS: readonly TimedJob[] = [
   // Daily
   { workflow: 'r2-ops-check.yml', inputs: REAL, minute: 50, hours: [6] },
+  // CIV-7824: before the Live jobs below, which read yesterday's recordings from the file this makes.
+  { workflow: 'live-day-files.yml', inputs: { mode: 'write', scheduled: 'true' }, minute: 35, hours: [8] },
   { workflow: 'live-report-refresh.yml', inputs: { mode: 'publish', scheduled: 'true' }, minute: 20, hours: [11, 14, 19] },
   { workflow: 'health-check.yml', inputs: REAL, minute: 20, hours: [11] },
   // `scheduled`: the 14:xx and 19:xx runs are backups that skip once the day's refresh succeeded (CIV-2177), and Studio's

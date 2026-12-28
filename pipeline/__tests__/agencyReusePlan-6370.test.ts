@@ -73,12 +73,13 @@ describe('CIV-6370 phase 2: agency reuse plan', () => {
 describe('CIV-6370 phase 2: the switch reaches every job that uploads a release', () => {
   type Step = { run?: string; env?: Record<string, string> };
   const SWITCH = '${{ vars.AGENCY_REUSE }}';
+  // CIV-7610: the build decides what an upload sends, and --upload-built only sends that.
   /** The workflows that build a release to upload, once per step, and those whose step doesn't take the switch. `run` may be one line or a block. */
   const uploads = (workflows: Record<string, string>) => {
     const found = Object.entries(workflows).flatMap(([file, text]) =>
       Object.values((load(text) as { jobs?: Record<string, { steps?: Step[] }> }).jobs ?? {}).flatMap(job => job.steps ?? [])
         .filter(step => (step.run ?? '').replace(/\\\n\s*/g, ' ').split('\n')
-          .some(line => !/^\s*#/.test(line) && /npm run build-pmtiles\b|pipeline\/build-pmtiles\.ts\b/.test(line) && !line.includes('--dry-run')))
+          .some(line => !/^\s*#/.test(line) && /npm run build-pmtiles\b|pipeline\/build-pmtiles\.ts\b/.test(line) && !/--dry-run|--upload-built/.test(line)))
         .map(step => ({ file, takesIt: step.env?.ATLAS_AGENCY_REUSE === SWITCH })));
     return { files: found.map(f => f.file).sort(), without: found.filter(f => !f.takesIt).map(f => f.file).sort() };
   };

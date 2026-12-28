@@ -5,7 +5,10 @@ import { buildDirectionGroups } from '../../../shared/routeCardDirectionGroups';
 import { buildRouteCardModel, reportRowValueText } from '../../../shared/routeCardRows';
 import { directionPieceTreatments, stopBranchReading } from '../../../shared/branchReadings';
 import { buildStopRoutes } from '../../../shared/stopRoutes';
+import { stopRouteLineHeadway, stopRowHeadway } from '../../../shared/stopRowFigures';
+import { stopRowWords } from '../../../shared/stopRowText';
 import { HEADWAY_TIERS } from '../../../shared/config';
+import routeLine from './fixtures/route-line-7588.json';
 
 // CIV-1959 B3 (#1620, #1086): the route card's trunk line and branch lines, and the stop card's branch words. Every fixture is
 // hand-set from the shape the pipeline writes (pipeline/__tests__/branchReadings.test.ts builds the same pieces from trips).
@@ -215,5 +218,43 @@ describe('stop card branch words (CIV-1959 B3)', () => {
     const on = buildStopRoutes(args(f, true)).flatMap(r => r.branches).find(b => b.headsign === 'Pearson Airport');
     expect(on?.periodText).toBe('Irregular');
     expect(on?.rowHeadway).toBeNull();
+  });
+  it('a slowdown the line\'s own buses don\'t run gives way to their trips and hours, never "Irregular" (CIV-7588, CIV-3966)', () => {
+    const slowdown = { until: 700, every: 17, then: 33 };
+    const f = readingsWithStops({ t: 'tail', v: 33, ...slowdown });
+    let leftOut: number | undefined;
+    const card = (offPace: object | undefined, offPaceWaits?: [number, number]) => {
+      const dirs = f.map(d => (d.headsign === 'Pearson Airport'
+        ? { ...d, stopHeadways: { x3: { midday: 30 } }, ...(offPaceWaits ? { stopOwnPeriodHeadways: { x3: { midday: 30 } } } : {}), stopPeriodEdges: { x3: { midday: [560, 860, 8], ...(offPace ? { offPace: { midday: [offPace] } } : {}), ...(offPaceWaits ? { offPaceWaits: { midday: offPaceWaits } } : {}) } }, stopOwnDepartures: { x3: { midday: 8 } } } : d)) as unknown as ShapeProperties[];
+      const layers = { ttc: { type: 'FeatureCollection', features: dirs.map(d => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[0, 0], [1, 1]] }, properties: d })) } };
+      const b = buildStopRoutes({ siblingIdsByAgency: { ttc: new Set(['x3']) }, routesByAgency: { ttc: new Set(['52']) }, layers, day: 'Weekday', period: 'midday', branchReadings: true } as unknown as Parameters<typeof buildStopRoutes>[0])
+        .flatMap(r => r.branches).find(x => x.headsign === 'Pearson Airport');
+      leftOut = b?.numberLeftOut;
+      const hw = b ? stopRowHeadway(b, 'midday') : undefined;
+      // A row with a plain number has no label: the card prints the number.
+      return stopRowWords({ hw, periodText: b?.periodText, tripsText: b?.tripsText }, 'midday').label ?? (hw != null ? `every ${hw}` : undefined);
+    };
+    expect(card(undefined)).toBe('every 17 min until 11:40 AM, then every 33 min');
+    expect(card(slowdown)?.replace(/[\u2060\u00a0]/g, ' ').replace(/ +/g, ' ')).toMatch(/^8 trips from 9 AM/);
+    // The number that takes its place shows only where the row's own longest wait fits it.
+    const every30 = { ...slowdown, instead: { t: 'reading', v: 30 } };
+    expect(card(every30, [31, 31])).toMatch(/^every 30/);
+    expect(leftOut).toBeUndefined();
+    expect(card(every30, [60, 31])?.replace(/[\u2060\u00a0]/g, ' ').replace(/ +/g, ' ')).toMatch(/^8 trips from 9 AM/);
+    // Its words here were the slowdown, so the route's own line had no number of its to be compared with, and gets none now.
+    expect(leftOut).toBeUndefined();
+  });
+  it('the route\'s own line comes back only where the row lost a number the card showed (CIV-7588)', () => {
+    const line = (slug: 'lacmta' | 'dart', stop: string, period: 'midday' | 'amPeak') => {
+      const features = routeLine[slug].map(properties => ({ type: 'Feature', geometry: null, properties }));
+      const args = { siblingIdsByAgency: { [slug]: new Set([stop]) }, routesByAgency: { [slug]: new Set(routeLine[slug].map(p => p.routeId)) }, layers: { [slug]: { type: 'FeatureCollection', features } }, day: 'Weekday', period, branchReadings: true };
+      const [route] = buildStopRoutes(args as unknown as Parameters<typeof buildStopRoutes>[0]);
+      expect(route.branches[0].paceLeftOut).toBeDefined();
+      return stopRouteLineHeadway(route.branches, period);
+    };
+    // LA Metro 81 at 4983, Saturday midday: the card said every 33 for Colorado / Eagledale, and every 17 for the direction.
+    expect(line('lacmta', '4983', 'midday')).toBe(17);
+    // DART 018 at 13746, weekday 6-9 AM: the row said "every 22 min until 7:16 AM, then every 42 min", and there was no line for the direction.
+    expect(line('dart', '13746', 'amPeak')).toBeNull();
   });
 });

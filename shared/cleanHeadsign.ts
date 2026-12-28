@@ -27,6 +27,9 @@ const DIRECTION_WORD = String.raw`(?:North|South|East|West)[- ]?bound|(?:NB|EB|W
 const DIRECTION_AT_END = new RegExp(String.raw`(?:\s*\(\s*(?:${DIRECTION_WORD})\s*\)|\s+(?:-\s+)?(?:${DIRECTION_WORD}))$`, 'i');
 /** #1836: one starting a headsign ("Eastbound Antioch BART", Hudson Link "EB Tarrytown"). */
 const DIRECTION_AT_START = new RegExp(String.raw`^(?:\(\s*)?(?:${DIRECTION_WORD})(?:\s*\))?\s+(?:-\s+)?`, 'i');
+/** CIV-7795: a stop's name as a place a bus goes to: without the side of the street it is on ("Clair at Gosling westbound", "NB LEVA AV @ LANTERN ST"). */
+export const withoutDirectionWord = (name: string): string => name.replace(DIRECTION_AT_END, '').replace(DIRECTION_AT_START, '').trim() || name.trim();
+
 /** #2172: a direction and a colon starting a headsign, spaced or not (Foothill Transit "East:Silver Streak Montclair", "West: El Monte Station"). */
 const DIRECTION_COLON_AT_START = new RegExp(String.raw`^(?:North|South|East|West|${DIRECTION_WORD})\s*:\s*(?=\S)`, 'i');
 

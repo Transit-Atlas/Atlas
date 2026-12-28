@@ -1,4 +1,5 @@
 /** Release diff gate: reading what is live, to compare against (CIV-4129, split out of releaseDiff.ts). */
+import { keptOnDisk } from './releaseReadsOnDisk.js';
 import { carriedServiceOf, withCarriedService } from './carriedService.js';
 import { type ArtifactSummary, summarizeArtifact } from './releaseDiffSummary.js';
 import { RELEASE_POINTER_KEY, releaseMcpPrefix } from '../shared/rules/paths.js';
@@ -126,10 +127,10 @@ export async function readLiveSummary(
   return null;
 }
 
-/** GET a key from the public bucket; null on 404. */
+/** GET a key from the public bucket; null on 404. A map update keeps a release's agency files it has read (keptOnDisk, CIV-7818). */
 export function publicBucketGetter(baseUrl: string, retries = 4): (key: string) => Promise<string | null> {
   const base = baseUrl.replace(/\/$/, '');
-  return async key => {
+  return keptOnDisk(async key => {
     for (let attempt = 0; ; attempt++) {
       try {
         const response = await fetch(`${base}/${key}`, { cache: 'no-store' });
@@ -141,7 +142,7 @@ export function publicBucketGetter(baseUrl: string, retries = 4): (key: string) 
       }
       await new Promise(r => setTimeout(r, 1000 * 2 ** attempt));
     }
-  };
+  });
 }
 
 /**

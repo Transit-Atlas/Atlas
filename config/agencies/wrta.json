@@ -16,10 +16,10 @@
     -71.802
   ],
   "feedUrl": "https://gtfs.wrta.cadavl.com/WRTA/GTFS/GTFS_WRTA.zip",
-  "lastFeedExpiry": "20270321",
+  "lastFeedExpiry": "20270327",
   "lastFeedVersion": null,
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-432/latest.zip",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Worcester, Massachusetts",
     "Southbridge Town, Massachusetts",
@@ -29,10 +29,10 @@
     "Spencer, Massachusetts",
     "Brookfield, Massachusetts"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20270321",
+  "expiredFeedCheckExpiry": "20270327",
   "timezone": "America/New_York",
   "feedQuality": {
     "status": "review",
@@ -46,14 +46,14 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 2,
       "featureCount": 129,
-      "feedExpiry": "20270321",
+      "feedExpiry": "20270327",
       "routeCount": 24,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -61,14 +61,15 @@
   "feedRefreshRetryCount": 0,
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://gtfs.wrta.cadavl.com/WRTA/GTFS/GTFS_WRTA.zip",
-  "lastPeekedExpiry": "20270321",
+  "lastPeekedExpiry": "20270327",
   "lastServiceWeek": "3af48e9b80633a26",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261221",
-  "lastRawArchiveKey": "20270321-9f6500f81fde9f83",
-  "lastFeedContentKey": "13d7ba0847d1b70a",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261227",
+  "lastRawArchiveKey": "20270327-22c341f2db064187",
+  "lastFeedContentKey": "f03282bab4a8fb8b",
   "lastTimetableKey": "7a83c609a39a688b",
   "timetableChangedAt": "20261130",
   "lastProcessConfigKey": "42305fbfab1c9c27",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261227"
 }

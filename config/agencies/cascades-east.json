@@ -20,7 +20,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-170/latest.zip",
   "lastFeedExpiry": "20271231",
   "lastFeedVersion": "20260917",
-  "lastRefreshedAt": "2026-12-25",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Bend, Oregon",
     "Warm Springs, Oregon",
@@ -32,7 +32,7 @@
     "Culver, Oregon",
     "Metolius, Oregon"
   ],
-  "lastFeedCheckAt": "20261225",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -60,17 +60,17 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-25"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "ccbcab325d9ee91f",
-  "feedObtainedAt": "20261225",
-  "lastFeedStart": "20261224",
-  "lastRawArchiveKey": "20270124-5e1a80c2d4854ad7",
-  "lastFeedContentKey": "8e4770f48b1a9a52",
+  "lastServiceWeek": "c9901bbcfed5c554",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261226",
+  "lastRawArchiveKey": "20270126-a2c44f9f1a7d1020",
+  "lastFeedContentKey": "6baa6b9a033240cf",
   "lastTimetableKey": "b94456243d7189ea",
   "timetableChangedAt": "20261225",
   "dataLicense": {

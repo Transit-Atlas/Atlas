@@ -62,6 +62,7 @@ ok: true
    ]
   }
  ],
+ "noLongestWaitNote": "Where a row here has a figure and no longest wait, Atlas gives no longest wait for this stop then. Don't use another stop's instead.",
  "servedWithoutDepartures": [
   "Shell/Pow Sat",
   "Shell/Pow Sun"
@@ -81,22 +82,26 @@ ok: true
      "AM peak (6–9 AM)": {
       "trips": 24,
       "departures": 12,
-      "every": "every 15 min"
+      "every": "every 15 min",
+      "longestWaitMinutes": 15
      },
      "Midday (9 AM–3 PM)": {
       "trips": 50,
       "departures": 26,
-      "every": "every 15 min"
+      "every": "every 15 min",
+      "longestWaitMinutes": 15
      },
      "PM peak (3–7 PM)": {
       "trips": 34,
       "departures": 18,
-      "every": "every 15 min"
+      "every": "every 15 min",
+      "longestWaitMinutes": 15
      },
      "Evening (7–11 PM)": {
       "trips": 23,
       "departures": 14,
-      "every": "every 15 min"
+      "every": "every 15 min",
+      "longestWaitMinutes": 15
      },
      "Overnight (2–6 AM)": {
       "trips": 1,
@@ -106,7 +111,7 @@ ok: true
     }
    }
   ],
-  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. The longest wait is between two trips, the second of which can be the first one after those hours. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
  },
  "mapLink": "https://www.transitatlas.fyi/?agencies=emerygoround&day=Weekday",
  "scheduleValidThrough": "2027-11-27",
