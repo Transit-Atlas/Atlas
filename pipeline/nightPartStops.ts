@@ -24,8 +24,8 @@ export function nightStopServed(d: DirectionStretches, gap: number, stop: string
   if (!at) return null;
   const here = at(stop);
   // A stop only the next morning's buses call at is one the night buses pass by (YRT 77 on Centre Street, whose first Sunday-night bus is at
-  // 4:13 AM), not a stop nothing says anything about, such as a station's own id.
-  if (here.tripCount === 0) return d.nextDaysAt?.(stop).some(next => next !== 'own' && next.times.length > 0) ? false : null;
+  // 4:13 AM). A station's own id has calls of the day itself, but no trip counted under it, so nothing is said of it.
+  if (here.tripCount === 0) return d.calledThatDay?.(stop) === false && d.nextDaysAt?.(stop).some(next => next !== 'own' && next.times.length > 0) ? false : null;
   if (directionNightVerdict(d, gap) === 'fail') return false;
   const alone: Stretch = { kind: 'main', stops: [stop], refStop: stop, lengthKm: 0, ...here, handover: d.handoverAt?.(stop), nextDays: d.nextDaysAt?.(stop) };
   if (stretchNight(alone, gap) === true) return true;

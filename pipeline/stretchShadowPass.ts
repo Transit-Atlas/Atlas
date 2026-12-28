@@ -143,6 +143,7 @@ export function runStretchShadowPass(ctx: StretchShadowContext): void {
       // CIV-1332: whether other service picks riders up soon after a night-only route's last bus, at each stretch's stop.
       stretches.handoverAt = stopId => nightHandoverAt(day, stopId, groupRoute);
       stretches.nextDaysAt = stopId => nextDaysAt(groupRoute, groupDir, day, stopId);
+      stretches.calledThatDay = stopId => (stopDepsByGroup.get(gKey)?.get(stopId)?.length ?? 0) > 0;
       for (const st of [stretches.main, ...stretches.tails, stretches.night?.main, ...(stretches.night?.tails ?? [])]) {
         if (st) {
           (st as { handover?: NightHandover }).handover = nightHandoverAt(day, st.refStop, groupRoute);

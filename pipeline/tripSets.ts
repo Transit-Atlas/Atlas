@@ -148,6 +148,8 @@ export interface DirectionStretches {
   handoverAt?: (stopId: string) => NightHandover | undefined;
   /** CIV-1384: the mornings after this day's evening at a stop (Stretch.nextDays), set by the caller. */
   nextDaysAt?: (stopId: string) => ReadonlyArray<NextMorning>;
+  /** CIV-7356: whether any trip of the direction calls at a stop that day, a station's own id included; set by the caller. */
+  calledThatDay?: (stopId: string) => boolean;
   /**
    * CIV-321 S1: departures at any stop of the direction, every trip that serves it (the same read
    * a stretch's reference stop gets). Not serialized.

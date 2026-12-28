@@ -70,9 +70,11 @@ describe('CIV-7356: the stops a route\'s night buses serve', () => {
   it('leaves out stops only the next morning\'s day buses call at, and still says nothing of a stop with no bus on either day', () => {
     // YRT 77 on a Sunday: no trip of the day calls on Centre Street, and Monday's first bus there is at 4:13 AM.
     const d = direction([...DAY, ...NIGHT].map(t => trip(t)));
-    d.nextDaysAt = stop => [{ times: stop === 'centre' ? [253, 268, 283] : [] }];
+    d.nextDaysAt = stop => [{ times: stop === 'nothing' ? [] : [253, 268, 283] }];
+    d.calledThatDay = stop => stop === 'station';
     expect(nightStopServed(d, 90, 'centre', own)).toBe(false);
-    expect(nightStopServed(d, 90, 'station', own)).toBeNull();
+    expect(nightStopServed(d, 90, 'station', own)).toBeNull(); // TTC 320 at a station: its id has the day's calls, but no trip is counted under it
+    expect(nightStopServed(d, 90, 'nothing', own)).toBeNull();
   });
 
   it('saves the stops but not the words when the part left out still passes every 60', () => {
