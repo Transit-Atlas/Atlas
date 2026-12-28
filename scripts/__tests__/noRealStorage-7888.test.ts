@@ -1,0 +1,68 @@
+/** CIV-7888: the shared guard that keeps every test away from real storage. Nothing here leaves this machine: each connection is refused first. */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import https from 'node:https';
+import net from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { config } from 'dotenv';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { STORAGE_KEYS, takeRefused } from '../../src/test/noRealStorage';
+
+const HOST = 'made-up.r2.cloudflarestorage.com';
+const made = { R2_ACCOUNT_ID: 'made-up', R2_ACCESS_KEY_ID: 'made-up', R2_SECRET_ACCESS_KEY: 'made-up', R2_BUCKET_NAME: 'made-up' };
+const dirs: string[] = [];
+const settings = (keys: readonly string[]) => { const dir = mkdtempSync(join(tmpdir(), 'no-storage-')); dirs.push(dir); const file = join(dir, 'env'); writeFileSync(file, keys.map(k => `${k}=from-the-file\n`).join('')); return file; };
+afterEach(() => { vi.unstubAllEnvs(); vi.resetModules(); for (const d of dirs.splice(0)) rmSync(d, { recursive: true }); });
+
+describe('no test reaches real storage (CIV-7888)', () => {
+  it('keeps every key blank when a settings file is loaded partway through, in the test and in a program it starts', () => {
+    const file = settings(STORAGE_KEYS);
+    config({ path: file, quiet: true });
+    process.loadEnvFile(file);
+    expect(STORAGE_KEYS.filter(k => process.env[k] !== '')).toEqual([]);
+    const child = execFileSync(process.execPath, ['-e', `process.loadEnvFile(${JSON.stringify(file)}); console.log(${JSON.stringify(STORAGE_KEYS)}.filter(k => process.env[k]).length)`], { encoding: 'utf8' });
+    expect(child.trim()).toBe('0');
+  });
+
+  it('stops a write the test forgot to mock, before it connects', async () => {
+    const { r2PutBytes } = await import('../../pipeline/r2');
+    await expect(r2PutBytes('atlas/example.json', Buffer.from('{}'), 'application/json')).rejects.toThrow(/Missing env var/);
+    expect(takeRefused()).toEqual([]);
+  });
+
+  it('refuses the connection where a test puts keys back, and remembers it so the test fails', async () => {
+    const client = new S3Client({ region: 'auto', endpoint: `https://${HOST}`, credentials: { accessKeyId: 'made-up', secretAccessKey: 'made-up' }, maxAttempts: 1 });
+    await expect(client.send(new PutObjectCommand({ Bucket: 'made-up', Key: 'atlas/example.json', Body: '{}' }))).rejects.toThrow(/tried to reach real storage/);
+    expect(takeRefused().every(h => h.endsWith(HOST))).toBe(true);
+    for (const [k, v] of Object.entries(made)) vi.stubEnv(k, v);
+    const { getR2Client } = await import('../../pipeline/r2');
+    await expect(getR2Client().send(new PutObjectCommand({ Bucket: 'made-up', Key: 'atlas/example.json', Body: '{}' }), { abortSignal: AbortSignal.timeout(4_000) })).rejects.toThrow();
+    expect(takeRefused().length).toBeGreaterThan(0);
+  });
+
+  it('refuses fetch, https and a plain socket alike, and leaves a server on this machine alone', async () => {
+    await expect(fetch(`https://${HOST}/x`)).rejects.toThrow();
+    await expect(new Promise((_, no) => https.get(`https://${HOST}/x`).on('error', no))).rejects.toThrow(/real storage/);
+    await expect(new Promise((_, no) => net.connect(443, HOST).on('error', no))).rejects.toThrow(/real storage/);
+    expect(takeRefused()).toEqual([HOST, HOST, HOST]);
+    const server = net.createServer(s => s.end('ok')); await new Promise<void>(done => server.listen(0, '127.0.0.1', done));
+    const said = await new Promise<string>((yes, no) => net.connect((server.address() as net.AddressInfo).port, '127.0.0.1').on('data', d => yes(String(d))).on('error', no));
+    server.close();
+    expect(said).toBe('ok'); expect(takeRefused()).toEqual([]);
+  });
+
+  it('blanks every storage key the code names', () => {
+    const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => e.name === 'node_modules' || e.name === '__tests__' ? [] : e.isDirectory() ? files(join(dir, e.name)) : /\.(ts|mjs|mts)$/.test(e.name) && !/\.test\./.test(e.name) ? [join(dir, e.name)] : []);
+    const named = new Set(['pipeline', 'scripts', 'mcp', 'shared', 'local-api', 'workers', 'api'].flatMap(files).flatMap(f => readFileSync(f, 'utf8').match(/\b(?:[A-Z]+_)*R2_(?:[A-Z]+_)*(?:KEY_ID|ACCOUNT_ID|SECRET(?:_ACCESS_KEY)?)\b/g) ?? []));
+    expect([...named].filter(k => !(STORAGE_KEYS as readonly string[]).includes(k))).toEqual([]);
+    expect(named.size).toBeGreaterThan(8);
+  });
+
+  it('runs first in every group of tests', () => {
+    const lists = readFileSync('vitest.config.ts', 'utf8').match(/setupFiles: \[[^\]]*\]/g) ?? [];
+    expect(lists.length).toBe(4);
+    expect(lists.filter(l => !/^setupFiles: \[(resolve\(import\.meta\.dirname, )?'(\.\/)?src\/test\/noRealStorage\.ts'/.test(l))).toEqual([]);
+  });
+});
