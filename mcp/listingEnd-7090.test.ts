@@ -61,12 +61,27 @@ describe('an agency whose file lists most routes only to a date', () => {
     expect((await ask({ agency: 'YARTS', from_route: 'Merced', to_route: 'Sonora' }, 'transfer_waits')).scheduleValidThrough).toBe('2026-09-30');
     expect((await ask({ agency: 'YARTS', from_route: 'Merced', to_route: 'Sonora', to_agency: 'Kingston Transit' }, 'transfer_waits')).scheduleValidThrough).toBe('2027-05-28');
   });
-  it('keeps a running route\'s trips when it is compared with ended ones', async () => {
-    const both = await ask({ agency: 'YARTS', routes: ['Merced', 'Fresno', 'Sonora'] }, 'trip_time');
-    expect(both).toMatchObject({ everyMinutes: 60, scheduleValidThrough: '2027-05-28', routesPastLastDay: ['Fresno | 2026-09-26 | too long ago: give no figures for it', 'Sonora | 2026-09-30'] });
-    expect(both.figuresFrom).toContain('The figures for Merced are from the last full week');
-    expect(both).not.toHaveProperty('routeEnded');
+  it('keeps each route\'s own end where several are compared', async () => {
+    const rows = (...names: string[]) => ({ routes: names.map(route => ({ route, trips: 2 })) });
+    const compare = async (...names: string[]) => await ask({ agency: 'YARTS', routes: ['Merced', 'Fresno', 'Sonora'] }, 'trip_time', rows(...names)) as { routes: Array<Record<string, unknown>> } & Record<string, unknown>;
+    const all = await compare('Merced', 'Fresno', 'Sonora');
+    expect(all.scheduleValidThrough).toBe('2027-05-28');
+    expect(all.figuresFrom).toContain('The figures for Merced are from the last full week');
+    expect(all.routes[0]).toEqual({ route: 'Merced', trips: 2 });
+    expect(all.routes[1]).toMatchObject({ route: 'Fresno', figuresHidden: true });
+    expect(all.routes[1]).not.toHaveProperty('trips');
+    expect(all.routes[2]).toMatchObject({ trips: 2, routeEnded: expect.stringContaining('September 30, 2026') });
+    // Only an ended route serves the two stops: no later date, and nothing said of the figures of a route that isn't there.
+    const ended = await compare('Sonora');
+    expect(ended).toMatchObject({ scheduleValidThrough: '2026-09-30', routes: [{ trips: 2 }] });
+    expect(ended).not.toHaveProperty('figuresFrom');
+    expect(JSON.stringify(ended)).not.toContain('2027');
     expect(await ask({ agency: 'YARTS', routes: ['Fresno'] }, 'trip_time')).toHaveProperty('figuresHidden', true);
+  });
+  it('marks an ended route\'s own row in an answer about a stop, found by id too', async () => {
+    const { routes } = await ask({ agency: 'YARTS' }, 'stop_frequency', { routes: [{ route: 'f', name: 'f — Fresno', trips: 1 }, { route: 'm', trips: 3 }] }) as { routes: object[] };
+    expect(routes[0]).toEqual({ route: 'f', name: 'f — Fresno', figuresHidden: true, routeEnded: expect.stringContaining("Fresno's last day") });
+    expect(routes[1]).toEqual({ route: 'm', trips: 3 });
   });
   it('gives a ranking row the agency\'s own end-date sentence', async () => {
     const row = { scheduleValidThrough: '2027-05-28', scheduleValidThroughNote: 'the schedule runs until May 28, 2027.' };

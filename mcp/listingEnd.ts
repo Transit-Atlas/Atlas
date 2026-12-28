@@ -9,6 +9,8 @@ import { DAY_TYPES } from '../shared/rules/days';
 import { isoDate, longDate, shortDate } from '../shared/dateText';
 import { endedScheduleHidden } from '../shared/feedAvailability';
 import type { McpAgency } from '../shared/mcpStore';
+import { routeShortLabel } from '../shared/format';
+import { ENDED_SCHEDULE_HIDE_DAYS } from '../shared/rules/limits';
 import { MCP_ANSWER_NOTES } from './answerNotes';
 import { agencyTodayIso } from './nowClock';
 
@@ -24,47 +26,61 @@ const sentenceOf = (a: Ended): string => listingEndedNotice(shortDate(a.listingE
 
 /** What an answer about one of these agencies' schedules is changed by, before its end date is worded. */
 export interface ListingEnd {
-  /** The route's own last day (YYYY-MM-DD), where the question names a route. */
+  /** The route the question is about, with its own last day (YYYY-MM-DD). */
+  own: RouteEnd | null;
+  /** The last day of what the answer is about: that route's, or the latest of the routes compared. Null for the whole agency. */
   lastDay: string | null;
-  /** The route asked about, as the answer names it. */
-  route: string | null;
-  /** Several routes compared side by side (trip_time's `routes`), some still running: each says its own last day, and none hides the others' figures. */
-  each?: true;
   fields: Record<string, unknown>;
 }
 
 /** The question's own arguments that name routes, as every tool takes them. */
 export interface AskedRoutes { route?: unknown; routes?: unknown; from_route?: unknown; to_route?: unknown; to_agency?: unknown; also_agencies?: unknown; day?: unknown }
 
-/** The routes a question names at the agency asked: one that may be another agency's (to_agency, also_agencies) isn't looked for here. */
-const routesAsked = (args: AskedRoutes): string[] =>
-  [args.route, args.from_route, args.to_agency ? null : args.to_route, ...(Array.isArray(args.routes) && !args.also_agencies ? args.routes : [])]
-    .filter(r => typeof r === 'string' || typeof r === 'number').map(r => String(r).trim()).filter(Boolean);
+const asText = (r: unknown): string => (typeof r === 'string' || typeof r === 'number' ? String(r).trim() : '');
+/** Several routes a question compares side by side (trip_time's `routes`), where each keeps its own end. */
+const compared = (args: AskedRoutes): string[] => (Array.isArray(args.routes) && args.routes.length > 1 && !args.also_agencies ? args.routes.map(asText).filter(Boolean) : []);
+/** The one route a question is about, or the two of a change between routes, which needs both; one that may be another agency's (to_agency, also_agencies) isn't looked for here. */
+const askedAlone = (args: AskedRoutes): string[] =>
+  [args.route, args.from_route, args.to_agency ? null : args.to_route, Array.isArray(args.routes) && args.routes.length === 1 && !args.also_agencies ? args.routes[0] : null].map(asText).filter(Boolean);
 
-/** The routes a question names with their last days in the agency's file, over all their route ids, earliest first; none where it names none or no last day is known. */
-const lastDaysAsked = async (a: McpAgency, args: AskedRoutes): Promise<Array<{ route: string; lastDay: string }>> =>
-  (await Promise.all(routesAsked(args).map(r => routeLastDay(a, r, args.day)))).filter(r => r !== null).sort((x, y) => x.lastDay.localeCompare(y.lastDay));
-async function routeLastDay(a: McpAgency, asked: string, day: unknown): Promise<{ route: string; lastDay: string } | null> {
+interface RouteEnd { route: string; lastDay: string }
+const byLastDay = (x: RouteEnd, y: RouteEnd) => x.lastDay.localeCompare(y.lastDay);
+
+/** A route asked for and its last day in the agency's file, over all its route ids; null where no last day is known. */
+async function routeLastDay(a: McpAgency, asked: string, day: unknown): Promise<RouteEnd | null> {
   const last = await data.currentStore().routeLastDays?.(a.slug);
   if (!last) return null;
   const first = data.parseDay(day);
   for (const d of [first, ...DAY_TYPES.filter(x => x !== first)]) {
     const found = await data.findRouteOn(a, asked, d);
     const days = (found?.routeIds ?? []).flatMap(id => last[id] ?? []).sort();
-    if (found && days.length) return { route: found.name, lastDay: isoDate(days.at(-1))! };
+    if (found && days.length) return { route: nameInSentence(found.name), lastDay: isoDate(days.at(-1))! };
   }
   return null;
 }
+/** A route in a sentence: "Sonora HWY 120", but "Route 2" where the name is only its number or letters. */
+const nameInSentence = (name: string): string => (/^[A-Za-z0-9-]{1,4}$/.test(name) ? routeShortLabel(name) : name);
 
-const pastRow = (name: string, lastDay: string, today: string): string => `${name} | ${isoDate(lastDay)}${endedScheduleHidden(lastDay, today) ? ` | ${MCP_ANSWER_NOTES.noFiguresForRoute}` : ''}`;
+const pastRow = ({ route, lastDay }: RouteEnd, today: string): string => `${route} | ${lastDay}${endedLong(lastDay, today) ? ` | ${MCP_ANSWER_NOTES.noFiguresForRoute}` : ''}`;
+const endedLong = (lastDay: string, today: string): boolean => endedScheduleHidden(lastDay.replace(/-/g, ''), today.replace(/-/g, ''));
 
-/** The agency's routes whose last day has passed, for an answer about more than one route: "Sonora HWY 120 | 2026-09-30", saying which passed too long ago to give figures for. */
-async function routesPastTheirLastDay(a: McpAgency): Promise<string[]> {
-  const last = await data.currentStore().routeLastDays?.(a.slug), names = new Map<string, string>(), today = todayOf(a);
-  if (!last) return [];
-  for (const [id, { name }] of await data.routeIdNames(a)) if (last[id] && last[id] > (names.get(name) ?? '')) names.set(name, last[id]);
-  return [...names].filter(([, d]) => d < today).map(([name, d]) => pastRow(name, d, today));
+/** Every route of the agency with its last day, by the names and ids an answer's rows give it. */
+async function endsByName(a: McpAgency): Promise<{ all: RouteEnd[]; of: (row: { route?: unknown; name?: unknown }) => RouteEnd | null }> {
+  const last = await data.currentStore().routeLastDays?.(a.slug), named = new Map<string, RouteEnd>(), keys = new Map<string, string>();
+  for (const [id, { name, longName }] of last ? await data.routeIdNames(a) : []) {
+    const lastDay = isoDate(last![id]);
+    if (!lastDay) continue;
+    if (lastDay > (named.get(name)?.lastDay ?? '')) named.set(name, { route: nameInSentence(name), lastDay });
+    for (const k of [id, name, longName ?? '']) if (k && !keys.has(k)) keys.set(k, name);
+  }
+  return { all: [...named.values()], of: row => named.get(keys.get(asText(row.route)) ?? keys.get(asText(row.name)) ?? '') ?? null };
 }
+
+/** A route past its last day, said in its own sentence: with its figures as the ones it had then, or none once the day is long past. */
+export const routeEndedWords = ({ route, lastDay }: RouteEnd, today: string): { words: string; hidden: boolean } => {
+  const hidden = endedLong(lastDay, today), day = longDate(lastDay)!;
+  return { hidden, words: hidden ? MCP_ANSWER_NOTES.routePastLastDayHidden(route, day, ENDED_SCHEDULE_HIDE_DAYS) : MCP_ANSWER_NOTES.routePastLastDay(route, day) };
+};
 
 /** An answer's rows about these agencies (rank_agencies), each with the end-date sentence an answer about it alone would give. */
 const withOwnEndNotes = (answer: object, ended: ReadonlyMap<string, Ended>): Record<string, unknown> => Object.fromEntries(Object.entries(answer).filter(([, v]) => Array.isArray(v)).map(([k, rows]) => [k, (rows as unknown[]).map(row => {
@@ -85,21 +101,36 @@ export async function listingEndsNamed(answer: object, names: readonly string[])
 export const endDateWithListingEnd = (a: McpAgency | null | undefined, end: string): string | null =>
   hasEnd(a) && longDate(end) && end.replace(/-/g, '') > a.listingEndedOn ? listingEndedPageLine(shortDate(end)!, shortDate(a.listingEndedOn)!, listingEndHasPassed(a.listingEndedOn, todayOf(a))) : null;
 
-/** What one agency's answer says of its listing end; null for an agency without one. */
-export async function listingEndOf(a: McpAgency | null | undefined, args: AskedRoutes, readsMapWeek: boolean): Promise<ListingEnd | null> {
+/** What one agency's answer says of its listing end; null for an agency without one. `ownFigures`: the tool's figures are the map week's, not another date's. */
+export async function listingEndOf(a: McpAgency | null | undefined, args: AskedRoutes, answer: object, ownFigures: boolean): Promise<ListingEnd | null> {
   if (!hasEnd(a)) return null;
-  const asked = await lastDaysAsked(a, args), today = todayOf(a), ran = (r: { lastDay: string }) => r.lastDay.replace(/-/g, '') < today;
-  // A change between two routes needs both, so it ends with the first (from_route, to_route); routes compared side by side don't.
-  const own = asked[0] ?? null, latest = asked.at(-1), each = Array.isArray(args.routes) && !!own && ran(own) && !!latest && !ran(latest), passed = listingEndHasPassed(a.listingEndedOn, today);
-  if (each) return { lastDay: latest!.lastDay, route: latest!.route, each, fields: { mostRoutesEnd: sentenceOf(a), mostRoutesEndNote: MCP_ANSWER_NOTES.mostRoutesEnd, routesPastLastDay: asked.filter(ran).map(r => pastRow(r.route, r.lastDay.replace(/-/g, ''), today)), routesPastLastDayNote: MCP_ANSWER_NOTES.routesPastLastDay,
-    ...(readsMapWeek && passed && latest!.lastDay.replace(/-/g, '') > a.listingEndedOn ? { figuresFrom: MCP_ANSWER_NOTES.namedRouteRunsOn(asked.filter(r => !ran(r)).map(r => r.route), longDate(a.listingEndedOn)!) } : {}) } };
-  const past = own ? [] : await routesPastTheirLastDay(a);
-  const runsOn = readsMapWeek && own && passed && own.lastDay.replace(/-/g, '') >= today && own.lastDay.replace(/-/g, '') > a.listingEndedOn;
+  const today = agencyTodayIso(a.slug, a.timezone), passed = listingEndHasPassed(a.listingEndedOn, todayOf(a)), stopDay = isoDate(a.listingEndedOn)!;
+  const said = { mostRoutesEnd: sentenceOf(a), mostRoutesEndNote: MCP_ANSWER_NOTES.mostRoutesEnd };
+  const runsOn = (r: RouteEnd) => ownFigures && passed && r.lastDay >= today && r.lastDay > stopDay;
+  const own = (await Promise.all(askedAlone(args).map(r => routeLastDay(a, r, args.day)))).filter(r => r !== null).sort(byLastDay)[0];
+  if (own) return { own, lastDay: own.lastDay, fields: { ...said, ...(runsOn(own) ? { figuresFrom: MCP_ANSWER_NOTES.routeRunsOn(longDate(stopDay)!) } : {}) } };
+
+  // An answer about several routes: each row past its last day says so itself, and one long past gives no figures.
+  const ends = await endsByName(a), shown: RouteEnd[] = [], rows: Record<string, unknown> = {};
+  for (const [key, list] of Object.entries(answer)) {
+    if (!Array.isArray(list) || !list.some(x => typeof x?.route === 'string')) continue;
+    rows[key] = list.map(row => {
+      const end = typeof row?.route === 'string' ? ends.of(row) : null;
+      if (end) shown.push(end);
+      if (!end || end.lastDay >= today) return row;
+      if (!ownFigures) return { ...row, routeEnded: MCP_ANSWER_NOTES.routeLastDay(end.route, longDate(end.lastDay)!) };
+      const { words, hidden } = routeEndedWords(end, today);
+      return hidden ? { route: row.route, ...(row.name ? { name: row.name } : {}), routeEnded: words, figuresHidden: true } : { ...row, routeEnded: words };
+    });
+  }
+  const names = compared(args), asked = (await Promise.all(names.map(r => routeLastDay(a, r, args.day)))).filter(r => r !== null);
+  const about = names.length ? (shown.length ? shown : asked) : [], still = about.filter(runsOn);
+  const past = [...new Set((names.length ? [...asked, ...shown] : ends.all).filter(r => r.lastDay < today).sort(byLastDay).map(r => pastRow(r, today)))];
   return {
-    lastDay: own?.lastDay ?? null, route: own?.route ?? null,
+    own: null, lastDay: [...about].sort(byLastDay).at(-1)?.lastDay ?? null,
     fields: {
-      mostRoutesEnd: sentenceOf(a), mostRoutesEndNote: MCP_ANSWER_NOTES.mostRoutesEnd,
-      ...(runsOn ? { figuresFrom: MCP_ANSWER_NOTES.routeRunsOn(longDate(a.listingEndedOn)!) } : {}),
+      ...rows, ...said,
+      ...(still.length ? { figuresFrom: MCP_ANSWER_NOTES.namedRouteRunsOn([...new Set(still.map(r => r.route))], longDate(stopDay)!) } : {}),
       ...(past.length ? { routesPastLastDay: past, routesPastLastDayNote: MCP_ANSWER_NOTES.routesPastLastDay } : {}),
     },
   };

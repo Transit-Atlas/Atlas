@@ -14,7 +14,7 @@ import { MAP_URL } from '../shared/urlSchema';
 import { AGENCIES_PARAM } from '../shared/shareUrlState';
 import { buildRouteKey } from '../shared/routeKey';
 import { isoDate, longDate } from '../shared/dateText';
-import { endDateWithListingEnd, listingEndOf, listingEndsNamed } from './listingEnd';
+import { endDateWithListingEnd, listingEndOf, listingEndsNamed, routeEndedWords } from './listingEnd';
 import { noEndDateValidThrough } from '../shared/agencyPages';
 import { NO_END_DATE_SHORT, ROLLING_END_SHORT } from '../shared/agencyPages/dates';
 import { FEED_EXPIRING_DAYS, ENDED_SCHEDULE_HIDE_DAYS, LIST_PAGE_DEFAULT, LIST_PAGE_MAX } from '../shared/rules/limits';
@@ -104,7 +104,7 @@ export const scheduleEndedNote = (end: string): string =>
 /** What an answer says in place of figures for an agency whose schedule has been over ENDED_SCHEDULE_HIDE_DAYS days ended. */
 export const figuresHiddenNote = (end: string): string =>
   `This schedule ended on ${end}, over ${ENDED_SCHEDULE_HIDE_DAYS} days ago. Atlas no longer shows its figures until the agency publishes a new schedule; say so, and give no frequency or headway for this agency.`;
-const KEPT_WHEN_HIDDEN = ['agency', 'route', 'place', 'stop', 'day', 'period', 'scheduleValidThrough', 'source', 'noExactRouteNameNote'];
+const KEPT_WHEN_HIDDEN = ['agency', 'route', 'place', 'stop', 'day', 'period', 'scheduleValidThrough', 'source'];
 /** An answer for an ended-long agency without its figures: only what it was asked about, the end date and the note. */
 function withoutFigures(answer: object, end: string, note = figuresHiddenNote(end)): object {
   const kept = Object.fromEntries(Object.entries(answer).filter(([k]) => KEPT_WHEN_HIDDEN.includes(k)));
@@ -249,17 +249,20 @@ export async function withTemporarySchedule(result: unknown, args: Args, tool: s
 async function withListingEnd(result: unknown, args: Args, tool: string, named: Awaited<ReturnType<typeof namedAgency>>, today: string, used: readonly string[] = []): Promise<unknown> {
   if (!result || typeof result !== 'object' || Array.isArray(result)) return scheduleEndsSoon(result, today);
   const answered = (result as { agency?: unknown }).agency;
-  const a = named ?? (typeof answered === 'string' ? (await data.publicAgencies()).find(x => x.name === answered) : null), mapWeek = READS_MAP_WEEK.has(tool), listing = await listingEndOf(a, args, mapWeek);
+  const a = named ?? (typeof answered === 'string' ? (await data.publicAgencies()).find(x => x.name === answered) : null);
+  const ownFigures = READS_MAP_WEEK.has(tool) || tool === 'routes_near', listing = await listingEndOf(a, args, result, ownFigures);
   if (!listing || endedLongIso((result as { scheduleValidThrough?: unknown }).scheduleValidThrough, today)) {
     const out = scheduleEndsSoon(result, today);
     return { ...(out as object), ...(listing ? {} : await listingEndsNamed(out as object, [...agencyNamesIn(out), ...used])) };
   }
-  const { lastDay, route, fields } = listing, dated = lastDay ? { ...result, scheduleValidThrough: lastDay } : result;
-  if (lastDay && route && lastDay < today) {
-    const day = longDate(lastDay)!;
-    if (!mapWeek) return { ...dated, routeEnded: MCP_ANSWER_NOTES.routeLastDay(route, day), ...fields };
-    return endedLongIso(lastDay, today) ? { ...withoutFigures(dated, lastDay, MCP_ANSWER_NOTES.routePastLastDayHidden(route, day, ENDED_SCHEDULE_HIDE_DAYS)), ...fields } : { ...dated, routeEnded: MCP_ANSWER_NOTES.routePastLastDay(route, day), ...fields };
+  const { own, lastDay, fields } = listing, dated = lastDay ? { ...result, scheduleValidThrough: lastDay } : result;
+  if (own && own.lastDay < today) {
+    if (!ownFigures) return { ...dated, routeEnded: MCP_ANSWER_NOTES.routeLastDay(own.route, longDate(own.lastDay)!), ...fields };
+    const { words, hidden } = routeEndedWords(own, today);
+    return { ...(hidden ? withoutFigures(dated, own.lastDay, words) : { ...dated, routeEnded: words }), ...fields };
   }
+  // Every route compared has ended: each row says so, and the date is the last of theirs, already past.
+  if (lastDay && lastDay < today) return { ...dated, ...fields };
   const out = scheduleEndsSoon(dated, today) as Record<string, unknown>, end = out.scheduleValidThrough;
   const whole = !lastDay && 'scheduleValidThroughNote' in out && typeof end === 'string' ? endDateWithListingEnd(a, end) : null;
   return { ...out, ...(whole ? { scheduleValidThroughNote: MCP_ANSWER_NOTES.giveEndDateLine(whole) } : {}), ...fields };
