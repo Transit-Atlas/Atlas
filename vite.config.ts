@@ -14,6 +14,7 @@ import { BUILD_STATS_DEV_URL } from './shared/buildStats.ts';
 import { featuresForEnv, pickSwitches, type FlagsFile } from './scripts/featureFlags.ts';
 import { writeAgencyIndexAndCatalogs } from './scripts/agencyIndexGeneration.ts';
 import { devOnlyData } from './scripts/devOnlyData.ts';
+import { devReleaseFiles } from './scripts/devReleaseFiles.ts';
 import { editorialDrafts } from './scripts/editorialDrafts.ts';
 import { REVIEW_CONTENT_TYPES, reviewBlockedPage, reviewFilePath, reviewIndexAction } from './scripts/reviewIndexPath.ts';
 
@@ -443,6 +444,8 @@ export default defineConfig(({ mode, command, isPreview }) => {
       buildStats,
       contextLayerFixture,
       ...(useLocalPreviews ? [localPmtilesPreview, localAgencyDataPreview] : []),
+      // CIV-7770: after the previews, which stand in for the release's own files.
+      devReleaseFiles(r2Target, DEFAULT_R2_PUBLIC_URL),
     ],
     // MapLibre spawns its worker as `type: 'module'` (see src/lib/mapStyle.ts).
     worker: {
