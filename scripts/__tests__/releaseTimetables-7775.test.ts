@@ -103,8 +103,10 @@ describe('the build', () => {
 /** Every file that names a timetable file, and why it can't pair a release with the shared one. */
 const KNOWN: Record<string, string> = {
   'mcp/diskStore.ts': 'reads a local folder',
+  'mcp/macAgencies.ts': 'readReleaseTimetable; the rest is its own work folder',
   'mcp/gate/gate.ts': 'readReleaseTimetable; the rest is its own snapshot folder',
   'mcp/releaseMcpFiles.ts': 'readReleaseTimetable; the rest is its own work folder',
+  'pipeline/build-pmtiles.ts': 'copies the shared one into the release',
   'pipeline/process-gtfs.ts': 'writes it',
   'pipeline/refresh/refreshAgency.ts': 'writes it',
   'pipeline/reprocess-derived-artifacts.ts': 'writes it',
@@ -115,8 +117,11 @@ const KNOWN: Record<string, string> = {
   'scripts/ops/add-timetables.ts': 'writes it, beside the shared route file',
   'scripts/ops/addTimetables.ts': 'the address add-timetables.ts writes',
   'shared/agencyReuse.ts': 'the suffix',
+  'shared/mcpSplitStore.ts': 'the names in a local folder',
+  'shared/releaseTimetable.ts': 'the one function',
 };
-const NAMES_ONE = /["'`}]-timetable(?:\.json)?["'`]/;
+/** The file's name, or a list or constant that holds it: a loop over those reaches a timetable without naming one. */
+const NAMES_ONE = /["'`}]-timetable(?:\.json)?["'`]|\b(?:TIMETABLE_SUFFIX|AGENCY_ARTIFACT_SUFFIXES|MCP_ROUTE_SIDECARS|AGENCY_FILE_SUFFIXES)\b/;
 /** A shared timetable's address, however the slug and the suffix are written. */
 const SHARED = /atlas\/\$\{[^}]+\}(?:-timetable\.json|\$\{TIMETABLE_SUFFIX\})/;
 
@@ -142,6 +147,8 @@ describe('every reader', () => {
     const bad = 'const p = agencyFileKey(release, slug); const t = get(`atlas/${slug}-timetable.json`);';
     expect(unlisted({ 'scripts/new.ts': bad })).toEqual(['scripts/new.ts']);
     expect(pairsShared({ 'scripts/new.ts': bad, 'scripts/audit/card-compare.ts': bad })).toHaveLength(2);
+    for (const loop of ['TIMETABLE_SUFFIX', 'AGENCY_ARTIFACT_SUFFIXES', 'MCP_ROUTE_SIDECARS'])
+      expect(unlisted({ 'scripts/new.ts': `for (const s of ${loop}) get(\`atlas/\${slug}\${s}.json\`)` })).toEqual(['scripts/new.ts']);
     expect(callsSharedKey({ 'scripts/new.ts': 'get(sharedTimetableKey(slug))' })).toEqual(['scripts/new.ts']);
   });
 

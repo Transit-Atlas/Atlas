@@ -313,7 +313,7 @@ async function readAgencyFiles(agency: any, agencyIndex: number, ctx: AgencyRead
     }
   }
 
-  // 7. Timetable (CIV-7775): copied as it is. A staged run made with the timetable upload off (ATLAS_TIMETABLE_UPLOAD=0) has none
+  // 7. Timetable (CIV-7775): copied as it is. A staged run from before CIV-7775 may have none
   // under its prefix: the shared one stands in, said in the log. A held run's is always on this machine, so one missing stops the build. An agency with no timetable at all has no file.
   {
     const name = `${slug}${TIMETABLE_SUFFIX}.json`;

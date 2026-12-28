@@ -81,9 +81,11 @@ export async function macSplitFolder(releaseId: string, stamp: string, slugs: st
       else if (part === '') log(`no route file for ${slug} in ${releaseId} (${res?.status ?? 'unreachable'})`);
     }
     const timetable = await readReleaseTimetable(pointer, slug, async key => {
-      const res = await fetch(`${R2_PUBLIC_URL}/${key}`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) }).catch(() => null);
-      return res?.ok ? res.text() : null;
-    }, s => log(sharedTimetableLine(releaseId, [s])));
+      const res = await fetch(`${R2_PUBLIC_URL}/${key}`, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
+      if (res.status === 404) return null;
+      if (!res.ok) throw new Error(`HTTP ${res.status}`); // never another week's timetable because one read failed
+      return res.text();
+    }, s => log(sharedTimetableLine(releaseId, [s]))).catch(e => { log(`the timetable of ${slug} couldn't be read, so its trips are left out (${e instanceof Error ? e.message : e})`); return null; });
     if (timetable != null) writeFileSync(join(routes, `${slug}${TIMETABLE_SUFFIX}.json`), timetable);
     if (existsSync(join(routes, `${slug}.json`))) got.push(slug);
   }
