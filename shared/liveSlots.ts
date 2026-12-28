@@ -3,6 +3,7 @@
  * and each boundary is also its snapshot's key time, so the recorder keeps no state between runs and a reader can work
  * out every key from the clock alone (no R2 LIST, which is a Class A operation).
  */
+import { LIVE_PACKED_ALONE_SLUGS } from './rules/live.js';
 
 /** The live v2 snapshot prefix: one object per agency per pace slot. */
 export const LIVE_V2_PREFIX = 'live';
@@ -37,11 +38,9 @@ export function slotsBack(toSec: number, fromSec: number, paceSec: number): numb
 export const PACK_FIRST_MINUTE = 3;
 /** CIV-7762: the most agencies packed in one run, from one read of each slot file. */
 export const PACK_AGENCIES_A_RUN = 7;
-/** Agencies packed in a run of their own: a rush hour of the TTC's recordings is most of what every agency records, and takes about two thirds of a Worker's memory to pack. */
-const PACKED_ALONE: readonly string[] = ['ttc'];
 /** The agencies each of an hour's packing runs takes, a minute apart. */
 export function packGroups<T extends { slug: string }>(feeds: readonly T[]): T[][] {
-  const alone = feeds.filter(f => PACKED_ALONE.includes(f.slug)), rest = feeds.filter(f => !PACKED_ALONE.includes(f.slug));
+  const alone = feeds.filter(f => LIVE_PACKED_ALONE_SLUGS.includes(f.slug)), rest = feeds.filter(f => !LIVE_PACKED_ALONE_SLUGS.includes(f.slug));
   return [...alone.map(f => [f]), ...Array.from({ length: Math.ceil(rest.length / PACK_AGENCIES_A_RUN) }, (_, i) => rest.slice(i * PACK_AGENCIES_A_RUN, (i + 1) * PACK_AGENCIES_A_RUN))];
 }
 /** The run that writes the day's list: two minutes clear of the last packing run, whose saved hours it reads. */
