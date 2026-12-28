@@ -191,23 +191,18 @@ if (stillBlocked.length) {
 // Counted once the release's agencies are settled, each from the folder it is served from. Imported here, as pruneRuns below, for an
 // older commit's tree without the module. A failure leaves the count out and never blocks the publish.
 try {
-  const { fetchHead } = await import('../shared/fetchHead.js');
-  const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine, readsPastStamp, STAMP_BYTES } = await import('./releaseCodeVersions.js');
+  const { keptOnDisk } = await import('./releaseReadsOnDisk.js');
+  const { agenciesByCode, builtCommitOf, codeVersionLines, noFileLine, readsPastStamp } = await import('./releaseCodeVersions.js');
+  // CIV-7838: the release check just above read each of these files, and a run that keeps its reads (ATLAS_RELEASE_READS) finds them on
+  // disk. Any other is read from storage, where a refused read stops the count instead of passing for a missing file.
+  const readFile = keptOnDisk(r2Get);
   const noFile: string[] = [];
   const commits = (await runWithConcurrency(includedSlugs.map(slug => async () => {
-    const url = `${base}/${agencyFileKey(manifest, slug, '')}?${bust}`;
-    for (const bytes of STAMP_BYTES) {
-      const read = () => fetchHead(url, bytes, { signal: AbortSignal.timeout(20_000) });
-      // One busy, broken or stalled answer among hundreds of reads is asked again, so it doesn't leave the whole count out.
-      let response = await read().catch(() => null);
-      if (!response || response.status === 429 || response.status >= 500) response = await read();
-      if (response.status === 404) { noFile.push(slug); return []; }
-      if (!response.ok) throw new Error(`${slug}: HTTP ${response.status}`);
-      const head = (await response.text()).slice(0, bytes);
-      if (readsPastStamp(head)) return [builtCommitOf(head)];
-    }
-    throw new Error(`${slug}: no build stamp or routes in the first ${STAMP_BYTES[1]} bytes`);
-  }), 12)).flat();
+    const text = await readFile(agencyFileKey(manifest, slug, ''));
+    if (text === null) { noFile.push(slug); return []; }
+    if (!readsPastStamp(text)) throw new Error(`${slug}: no build stamp or routes in its file`);
+    return [builtCommitOf(text)];
+  }), 6)).flat();
   // A minute for the dates in all: the commits after that are listed with no date.
   const datesBy = Date.now() + 60_000;
   manifest.agenciesByCode = agenciesByCode(commits, commit => {
