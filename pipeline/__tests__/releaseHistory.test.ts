@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendReleaseHistory, parseReleaseHistory, releaseHistoryFromText } from '../../shared/releaseHistory';
+import { appendReleaseHistory, markWentBackPast, parseReleaseHistory, releaseHistoryFromText } from '../../shared/releaseHistory';
 
 const a = { releaseId: 'release-a', generatedAt: '2026-10-01T00:00:00.000Z' };
 const b = { releaseId: 'release-b', generatedAt: '2026-10-12T00:00:00.000Z' };
@@ -18,6 +18,15 @@ describe('release history', () => {
     expect(releaseHistoryFromText(null)).toEqual([]);
     expect(releaseHistoryFromText(JSON.stringify([a, b]))).toEqual([a, b]);
     for (const text of ['', 'not json', '{}', JSON.stringify([a, { releaseId: 'c' }])]) expect(() => releaseHistoryFromText(text)).toThrow();
+  });
+
+  it('marks the releases newer than the one being replaced, and keeps the mark (CIV-7822)', () => {
+    const c = { releaseId: 'release-c', generatedAt: '2026-10-20T00:00:00.000Z' }, d = { releaseId: 'release-d', generatedAt: '2026-10-21T00:00:00.000Z' };
+    const marked = markWentBackPast([a, b, c], 'release-a', 'release-c');
+    expect(marked).toEqual([a, { ...b, wentBackPast: true }, c]);
+    expect(markWentBackPast(appendReleaseHistory(marked, d), 'release-c', 'release-d')).toEqual([a, { ...b, wentBackPast: true }, c, d]);
+    expect(markWentBackPast(marked, 'release-c', 'release-b')).toEqual([a, b, c]); // published again
+    expect(markWentBackPast([a, b], undefined, 'release-b')).toEqual([a, b]);
   });
 
   it('ignores malformed entries and non-array files', () => {

@@ -339,6 +339,27 @@ describe('publish-data-release', () => {
       expect(fs.existsSync(summary) ? fs.readFileSync(summary, 'utf8') : '').not.toContain('needs a look');
     });
 
+    // CIV-7822: 4 was bad, so Atlas went back to 2; the clean-up counted by date alone, kept 3 and 4 and deleted 2.
+    it('keeps the good release Atlas went back to, at this publish and the next', async () => {
+      pastReleases([1, 2, 3, 4]);
+      bucket.set('atlas/release.json', bucket.get('atlas/releases/release-aaa2/manifest.json')!);
+      for (const k of past('aaa1')) bucket.delete(k); // only three are ever kept
+      await runScript();
+      expect(['aaa2', 'aaa3', 'aaa4'].map(id => past(id).length)).toEqual([2, 0, 2]);
+      expect((JSON.parse(bucket.get(HISTORY)!) as Array<{ releaseId: string; wentBackPast?: true }>).filter(r => r.wentBackPast).map(r => r.releaseId)).toEqual(['release-aaa3', 'release-aaa4']);
+
+      const next = { ...manifest, releaseId: 'release-new2', generatedAt: '2026-10-15T12:00:00.000Z' };
+      const again = JSON.parse(JSON.stringify(next).replaceAll(`${prefix}/`, 'atlas/releases/release-new2/')) as typeof manifest;
+      for (const [key, body] of [...bucket]) if (key.startsWith(`${prefix}/`)) bucket.set(key.replace(RELEASE, 'release-new2'), body.replaceAll(RELEASE, 'release-new2'));
+      bucket.set('atlas/releases/release-new2/manifest.json', JSON.stringify(again));
+      pmtilesNames.set(again.pmtilesKey, 'release-new2');
+      pmtilesNames.set(again.overviewPmtilesKey, 'release-new2');
+      fs.writeFileSync(writtenManifest, JSON.stringify(again));
+      await runScript();
+      expect(JSON.parse(bucket.get('atlas/release.json')!).releaseId).toBe('release-new2');
+      expect(['aaa2', 'aaa4', 'new1'].map(id => past(id).length > 0)).toEqual([true, false, true]);
+    });
+
     const nothingDeleted = async (why: string) => {
       await runScript();
       expect(JSON.parse(bucket.get('atlas/release.json')!).releaseId).toBe(RELEASE);

@@ -4,6 +4,8 @@ export const RELEASE_HISTORY_KEY = 'atlas/release-history.json';
 export interface ReleaseHistoryEntry {
   releaseId: string;
   generatedAt: string;
+  /** Set once Atlas went back past this release and then published another: the clean-up counts it as a way back only when nothing better is left (CIV-7822). */
+  wentBackPast?: true;
 }
 
 /** Keeps only well-formed entries; anything else (including a non-array file) yields []. */
@@ -14,7 +16,7 @@ export function parseReleaseHistory(value: unknown): ReleaseHistoryEntry[] {
     const entry = item as Partial<ReleaseHistoryEntry> | null;
     if (!entry || typeof entry.releaseId !== 'string' || !entry.releaseId) continue;
     if (typeof entry.generatedAt !== 'string' || Number.isNaN(Date.parse(entry.generatedAt))) continue;
-    out.push({ releaseId: entry.releaseId, generatedAt: entry.generatedAt });
+    out.push({ releaseId: entry.releaseId, generatedAt: entry.generatedAt, ...(entry.wentBackPast === true && { wentBackPast: true as const }) });
   }
   return out;
 }
@@ -39,4 +41,11 @@ export function appendReleaseHistory(existing: unknown, ...added: Array<Partial<
     if (!byId.has(entry.releaseId)) byId.set(entry.releaseId, entry);
   }
   return [...byId.values()].sort((a, b) => Date.parse(a.generatedAt) - Date.parse(b.generatedAt));
+}
+
+/** CIV-7822: a release on the list that is newer than the one being replaced was live and then gone back from. `published` itself never is. */
+export function markWentBackPast(history: readonly ReleaseHistoryEntry[], replacedId: string | undefined, publishedId: string): ReleaseHistoryEntry[] {
+  const replaced = history.find(e => e.releaseId === replacedId);
+  return history.map(({ wentBackPast, ...entry }) => entry.releaseId !== publishedId && (wentBackPast || (replaced && Date.parse(entry.generatedAt) > Date.parse(replaced.generatedAt)))
+    ? { ...entry, wentBackPast: true } : entry);
 }

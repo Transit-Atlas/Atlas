@@ -33,6 +33,7 @@ export interface PrunePlan {
 
 /**
  * Keeps the live release plus the (keepCount - 1) releases published just before it, by history order.
+ * CIV-7822: one Atlas went back past comes after the others, so the good release it went back to is kept.
  * Anything older than the oldest of those is deletable. CIV-7815: a release in between that history doesn't name is left
  * alone, since a list with a gap is how a way back was deleted. Throws (so nothing is deleted) when the live id has no
  * prefix, history doesn't name the live release, or it cannot name enough previous releases that still exist.
@@ -55,7 +56,7 @@ export function planReleasePrune(args: {
   const liveTime = Date.parse(liveEntry.generatedAt);
   const previous = [...args.history]
     .filter(h => h.releaseId !== liveId && existing.has(h.releaseId) && Date.parse(h.generatedAt) <= liveTime)
-    .sort((a, b) => Date.parse(a.generatedAt) - Date.parse(b.generatedAt))
+    .sort((a, b) => Number(!!b.wentBackPast) - Number(!!a.wentBackPast) || Date.parse(a.generatedAt) - Date.parse(b.generatedAt))
     .map(h => h.releaseId)
     .slice(-(keepCount - 1));
   if (previous.length < keepCount - 1) {
