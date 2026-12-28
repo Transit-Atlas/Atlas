@@ -8,7 +8,11 @@
  */
 import { stopMatchText } from '../shared/stopNameText';
 import { PERIOD_KEYS, PERIOD_MINUTES, periodWithHours } from '../shared/config';
+import { clockTime } from '../shared/timeText';
+import { EDGE_GAP_ALLOWANCE_MINUTES } from '../shared/rules/frequency';
+import { MINUTES_PER_DAY } from '../shared/rules/periods';
 import { MCP_ANSWER_NOTES } from './answerNotes';
+import { serviceClockMinutes } from './atlasData/serviceSpan';
 import { departureMerge, longestWaitIn, onPeriodClock, type DirectionTrip } from './tripData';
 
 interface Destination { towards?: string | null; direction?: number; periods?: Record<string, string> }
@@ -64,6 +68,39 @@ function waitsOf(readings: ReadonlyArray<readonly (readonly DirectionTrip[])[]>,
   return out;
 }
 
+/**
+ * CIV-7811: a row's words from its own first bus at the stop, or to its last, where its day starts or ends there inside the part of the day
+ * and the words run to the part's own end: TTC 373 at 8693 on Saturday read "Every 30 min from 2 AM to 6 AM", and its last bus leaves at
+ * 4:35. CIV-7468's rule for a route's line, read at the stop. Words stay where the next bus still comes within the wait and the settled
+ * allowance (a route that runs all night), and where the readings give different times.
+ */
+function wordsToOwnEnds(readings: ReadonlyArray<readonly (readonly DirectionTrip[])[]>, words: Record<string, string>): Record<string, string> {
+  const days = readings.map(sides => nightOf(sides.flat().map(t => onPeriodClock(t.start)))).filter(d => d != null), [day] = days;
+  if (!day || days.some(d => d!.first !== day.first || d!.last !== day.last)) return words;
+  const { first, last, gap } = day, out = { ...words };
+  for (const key of PERIOD_KEYS) {
+    const label = periodWithHours(key), said = words[label], every = figureIn(said), { start, end } = PERIOD_MINUTES[key];
+    const starts = first > start && first < end, stops = last > start && last < end;
+    // Both inside one part of the day: buses run at each end of it, with the night between.
+    if (every == null || said.includes(';') || gap <= every + EDGE_GAP_ALLOWANCE_MINUTES || (starts && stops && last < first)) continue;
+    const from = ` from ${clockTime(start)} `, to = ` to ${clockTime(end)}`;
+    const opened = starts ? said.replace(from, ` from ${clockTime(first)} `) : said;
+    out[label] = opened;
+    if (!stops || !opened.endsWith(to)) continue;
+    // The words' own start can be another bus's (GO 33, "every 38 min from 5:40 PM" with this row's last at 5:35): an end less than one wait after it stays the part's.
+    const named = serviceClockMinutes(/ from (\d{1,2}(?::\d{2})? [AP]M) to /.exec(opened)?.[1] ?? ''), begins = named == null ? null : named < start - 1 ? named + MINUTES_PER_DAY : named;
+    if (begins != null && last - begins >= every) out[label] = `${opened.slice(0, -to.length)} to ${clockTime(last)}`;
+  }
+  return out;
+}
+
+/** The longest gap round the clock in these times: the bus before it is the day's last and the one after it the first (TTC 506's first is at 5:29 AM, before the 6 AM the parts of the day start at). */
+function nightOf(at: readonly number[]): { first: number; last: number; gap: number } | null {
+  const times = [...new Set(at)].sort((x, y) => x - y);
+  if (times.length < 2) return null;
+  return times.map((last, i) => { const first = times[(i + 1) % times.length]; return { first, last, gap: first - last + (i + 1 === times.length ? MINUTES_PER_DAY : 0) }; }).reduce((x, y) => (y.gap > x.gap ? y : x));
+}
+
 /** Whether a row with a figure is left with no longest wait: a destination's, or every destination together's (one row alone in a part of the day says it for both). */
 function lacksWait(routes: readonly StopRoute[]): boolean {
   const lacks = (words: Record<string, string> | undefined, waits: Record<string, string> | undefined) =>
@@ -93,7 +130,8 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
       const samePlace = mine.map(s => s.filter(t => text && placeOf(stopMatchText(t.towards)) === placeOf(text)));
       // A trip whose sign names no place could be any row's: where there are several, none gets a wait that may have skipped it (PVPTA's Silver, 4:52 PM).
       if (!alone && mine.flat().some(t => !stopMatchText(t.towards))) return row;
-      return { ...row, ...add(waitsOf(alone ? [mine] : onlyRow ? [signed, mine] : [signed, samePlace], Object.keys(row.periods ?? {}), row.periods)) };
+      const readings = alone ? [mine] : onlyRow ? [signed, mine] : [signed, samePlace];
+      return { ...row, ...(row.periods ? { periods: wordsToOwnEnds(readings, row.periods) } : {}), ...add(waitsOf(readings, Object.keys(row.periods ?? {}), row.periods)) };
     });
     // Every destination together, where the card says the route's own line or two rows run (River Valley 76: 120 and 180 apart by destination, a bus
     // every 60 together), and only where they all go one way.
@@ -107,7 +145,8 @@ export function withStopLongestWaits<T extends { routes?: StopRoute[] }>(card: T
     const ways = [...new Set(sides.flat().map(t => t.direction))], oneWay = ways.length === 1 && ways[0] != null;
     const together = oneWay ? waitsOf([sides], shared, r.allDestinations) : {};
     if (Object.keys(together).length) any = true;
-    return { ...r, destinations, ...(Object.keys(together).length ? { allDestinationsLongestWaits: together } : {}) };
+    const allDestinations = r.allDestinations && oneWay ? wordsToOwnEnds([sides], r.allDestinations) : r.allDestinations;
+    return { ...r, destinations, ...(allDestinations ? { allDestinations } : {}), ...(Object.keys(together).length ? { allDestinationsLongestWaits: together } : {}) };
   });
   return {
     ...card, routes,
