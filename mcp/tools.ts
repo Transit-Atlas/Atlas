@@ -390,19 +390,20 @@ export const handlers: Record<string, (args: Args) => unknown | Promise<unknown>
     const ownStops = await timetableStopsFor(a.slug, found.routeIds, dayType, r.rows).catch(() => null); // CIV-7322
     const lastBuses = await lastBusesOf(a, r, dayType, found.routeIds, vehiclesWordForLabels([found.mode])).catch(() => undefined);
     // CIV-7740: the line's first and last, and its directions', from the one function the lists' hours are made with.
-    const { span: hours, directionSpans, oneStopSpans, fullFirsts, startsByDirection } = await lineHours(a, r, found, dayType, { nameOf: stopName, context: cardContext, ownStops, lastBuses });
+    const { span: hours, directionSpans, oneStopSpans, fullFirsts, startsByDirection, dayStarts } = await lineHours(a, r, found, dayType, { nameOf: stopName, context: cardContext, ownStops, lastBuses });
     // The exact first trip service gives below (not "during the 5 AM hour"), for the Overnight words (Atlas-Internal#1581).
     const serviceFirst = allNight ? null : data.exactFirstMinutes(await readServiceSpan(a.slug, found, dayType)), tripStarts = await trips.routeTripStarts(a.slug, found.routeIds, dayType).catch(() => null);
     // CIV-6937: the Overnight words count every bus, so a shorter one before the first full-route bus is still the morning's first (Fresno 26's 5:55 AM).
     // CIV-7752: none before the first service gives, which is the night before's (NJ Transit 139 on Sunday: 2:07 AM, and the day's first at 3:39).
-    const firstOfAny = serviceFirst == null ? null : Math.min(...data.startsOfDay([serviceFirst, ...(fullFirsts?.shortBefore ?? []).map(t => t.start)], hours), data.exactFirstMinutes(hours) ?? Infinity);
+    const own = dayStarts && [...dayStarts.values()].flat(), at = new Set(own?.map(Math.floor)), lastNights = (t: number) => own != null && !at.has(Math.floor(t)) && !!tripStarts?.some(s => Math.floor(s) === Math.floor(t));
+    const firstOfAny = serviceFirst == null ? null : Math.min(...data.startsOfDay([serviceFirst, ...(fullFirsts?.shortBefore ?? []).map(t => t.start)].filter(t => !lastNights(t)), hours), data.exactFirstMinutes(hours) ?? Infinity);
     // The directions list the shorter trips before their firsts; the line says only where its own first or last is one.
     const span = hours && directionSpans.length ? data.withoutListedTrips(hours, oneStopSpans) : hours;
     const later = lastLater(oneStopSpans, hours?.last);
     // CIV-7012: the line's breaks from the timetable's starts, as a direction's are; CIV-4985: else from the rows now, not the release's prebuilt summary.
     const service = span && { ...span, breaks: breaksInEveryDirection(timetableBreaks([...(startsByDirection?.values() ?? [])], data.exactFirstMinutes(span)) ?? data.serviceSpan(r)?.breaks ?? [], directionSpans) };
     const firstStops = (fullFirsts?.shortBefore.find(t => t.start === firstOfAny && t.start !== serviceFirst) ?? [fullFirsts?.stuckLine].find(t => t?.start === firstOfAny))?.stops ?? null;
-    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst: firstOfAny, serviceLast: data.serviceClockMinutes(hours?.last ?? ''), firstStops, tripStarts: tripStarts && data.startsOfDay(tripStarts, hours), cardContext, stopName, branchSource, directionTrips: directionTripsIn(r, cardContext, startsByDirection), lastBuses });
+    const { periods, linesByPeriod } = await routePeriods(r, { serviceFirst: firstOfAny, serviceLast: data.serviceClockMinutes(hours?.last ?? ''), firstStops, tripStarts: own ?? (tripStarts && data.startsOfDay(tripStarts, hours)), cardContext, stopName, branchSource, directionTrips: directionTripsIn(r, cardContext, dayStarts), lastBuses });
     return {
       // CIV-3508: name is the route as the map labels it ("Viva Blue", not the feed's "VIVA BLUE"); route stays the code other tools take.
       agency: a.name, route: r.name, name: mapLabel(a, r.name, r.longName), mode: r.mode, day: dayType, scheduleNote: MCP_ANSWER_NOTES.scheduleFirst,

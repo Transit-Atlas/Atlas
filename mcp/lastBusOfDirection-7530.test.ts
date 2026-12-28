@@ -103,6 +103,13 @@ describe('the last bus people can board, and the later ones from other stops', (
     // One that people can board here as well isn't from another stop.
     expect(await lateLine([...line, ['Garage', last + 14 - 1440, last + 20 - 1440, undefined, { days: 4 }]], 'Saturday')).not.toContain('Other buses');
   });
+  it('ends a weekend line at this night\'s last bus, never the night before\'s (LIRR 10 on Sunday: 1:51 AM, not Saturday night\'s 1:54)', async () => {
+    const evening: Array<['Far End', number, number, undefined, { days: number }]> = [['Far End', 1200, 1210, undefined, { days: 6 }], ['Far End', last - 30, last, undefined, { days: 2 }]];
+    const before: ['Far End', number, number, undefined, { days: number }] = ['Far End', last - 1440 - 10, last - 1440 + 14, undefined, { days: 2 }];
+    expect(await lateLine([...evening, before], 'Saturday')).toMatch(/to 1:30 AM/);
+    // The next day's file holds a later one that is this night's.
+    expect(await lateLine([...evening, before, ['Far End', last - 1440 - 5, last - 1440 + 9, undefined, { days: 4 }], ['Far End', 600, 610, undefined, { days: 4 }]], 'Saturday')).toMatch(/to 1:39 AM/);
+  });
   it('follows a night the file writes as 0:xx: the Staten Island Ferry, 11:30 PM and then 12:00, 12:30 and 1 AM, does not end at 11:30', async () => {
     const at = async (starts: number[]) => {
       const t: Timetable = { v: 1, referenceDate: '20261202', days: { Weekday: '20261202', Saturday: null, Sunday: null }, places: ['Start', stop, 'End'], routes: [['6', '6']], headsigns: ['X'], tripDirections: [...starts, 0].map(() => dirId),
