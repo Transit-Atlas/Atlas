@@ -64,8 +64,14 @@ describe('an hour a row has no figure for says the same on every card (CIV-6952)
     expect(saidAt('samtrans|296O|Saturday', '296O · to Redwood City Transit Center', 14)).toEqual({ evening: 'Irregular' });
   });
 
-  it('NYC 6 to Brooklyn Bridge, weekday 7 AM: the evening card gives a wait, not the count for 6 to 9 AM', () => {
-    expect(saidAt('nyct-subway|6|Weekday', 'to Brooklyn Bridge-City Hall', 7)).toMatchObject({ pmPeak: 'every 7', evening: 'every 7', late: 'every 7' });
+  it('NYC 6 to Brooklyn Bridge, weekday: the 9 AM to 3 PM card, which has the 6X’s row too, reads the one row each other card has', () => {
+    const at = (hour: number) => new Set(['6', '6X'].flatMap(short => Object.values(saidAt('nyct-subway|6|Weekday', 'to Brooklyn Bridge-City Hall', hour, short))));
+    expect(at(7)).toEqual(new Set(['every 7']));
+    expect(at(18)).toEqual(new Set(['every 8']));
+  });
+
+  it('Winnipeg 444 to Kildonan Place Hub, weekday 8 AM: its AM card keeps every 36, not the every 18 another card has', () => {
+    expect(saidAt('winnipeg|444|Weekday', 'to Kildonan Place Hub', 8).amPeak).toBe('every 36');
   });
 
   // Strategy, 2026-12-27: where 1 to 3 trips leave out a bus the row's stop has, the saved hours decide what the hour says.

@@ -88,10 +88,14 @@ function sameRow(card: RouteCardModel, row: CardRow, alone: boolean): CardRow | 
   // A row named from where its buses start drops its destination under a row that names it (shortenUnderSameDestination), so its label isn't its name.
   const starting = NAMED_FROM.test(d.routeVariant ?? '') ? rowsToward(card, row).filter(r => r.feature.routeVariant === d.routeVariant && nameOf(r.feature) === nameOf(d)) : [];
   if (starting.length === 1) return starting[0];
-  // CIV-6952 (Strategy, 2026-12-27): a row that names its route counts only that route's buses; one that names only a place counts every bus on the card
-  // that goes there (AC Transit to Jack London Square, 9 PM: the 72's, on the 72L's row). One label is one or the other, so the route is asked only beside
-  // another row to the same place, where each keeps its own (CTA 55A to Midway, weekday noon, read the 55N's "every 23").
-  const alike = rowsToward(card, row).filter(r => r.label === row.label && (alone || sameLine(r, row)));
+  // CIV-6952 (Strategy, 2026-12-27): a row that names only a place is the card's one row to that place, whichever route it came from (NYC 6 to Brooklyn
+  // Bridge at 6 PM, from the 9 AM-3 PM card, which has the 6X's too). A row that names its route keeps to it, and so does every row where the card has
+  // two to the place (CTA 55A to Midway read the 55N's "every 23").
+  const going = nameOf(d) && !row.originOnly && !isFromRow(row) && !namesItsRoute(row)
+    ? rowsToward(card, row).filter(r => !r.originOnly && !isFromRow(r) && nameOf(r.feature) === nameOf(d)) : [];
+  if (going.length === 1) return going[0];
+  const named = rowsToward(card, row).filter(r => r.label === row.label);
+  const alike = named.filter(r => sameLine(r, row) || (alone && (namesItsRoute(row) || named.length === 1)));
   return alike.find(r => r.feature === d) ?? alike.find(r => r.feature.headsign === d.headsign && r.feature.routeVariant === d.routeVariant)
     ?? (alike.length === 1 ? alike[0] : undefined) ?? (alone ? sameDestination(card, row) : undefined);
 }
@@ -341,8 +345,8 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
   const hovered = (row: CardRow): CardRow => {
     if (row.night) return row;
     let read: CardRow | undefined, everywhere: CardRow[] | undefined;
-    const onEachCard = () => (everywhere ??= [row, ...CHART_PERIODS.filter(part => part !== period).flatMap(part =>
-      sameRow(cardIn(part), row, rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature)).length <= 1) ?? [])]);
+    const alone = rowsToward(card, row).filter(r => nameOf(r.feature) === nameOf(row.feature)).length <= 1;
+    const onEachCard = () => (everywhere ??= [row, ...CHART_PERIODS.filter(part => part !== period).flatMap(part => sameRow(cardIn(part), row, alone) ?? []).filter(r => alone || sameLine(r, row))]);
     return {
       ...row,
       display: hour => {
@@ -406,9 +410,10 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       ...row,
       display: hour => {
         if (hour == null) return atRest;
+        // CIV-6952: in the chosen part itself a row that shows a wait keeps it, never another card's (Winnipeg 444, weekday 8 AM: every 36, not 18).
         // An hour before 6 AM is in no card's part of the day: the first card that gives it a figure says it (MiWay 109 eastbound, weekday 5 AM).
         if (!followsParts && reads(hour)) return row.display(hour);
-        const part = periodKeyForHour(hour) as PeriodKey, there = sames.get(part) ?? (row.setOff && part === period ? undefined : [...sames.values()].find(same => readsHour(same, hour)));
+        const part = periodKeyForHour(hour) as PeriodKey, there = sames.get(part) ?? (part === period && (row.setOff || (!followsParts && !atRest.value.isLimited)) ? undefined : [...sames.values()].find(same => (samePlace.length === 1 || sameLine(same, row)) && readsHour(same, hour)));
         if (there ? readsHour(there, hour) : reads(hour)) return (there ?? row).display(hour);
         return readings.get(part) ?? atRest;
       },
