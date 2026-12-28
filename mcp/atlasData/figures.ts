@@ -176,8 +176,10 @@ export function periodFigure(r: RouteRows, period: PeriodKey, firstStart: number
   // which is which, so its count doesn't read as service after the last trip (TTC 504 Saturday: 18 in the 2 AM hour, all
   // boarded by 2:19 AM, and 6 in the 5 AM hour).
   const nightLast = lastBoarding == null ? undefined : lastGiven ?? lastBoarding;
-  const split = shown == null && counted > 0 ? nightAndMorningTrips(nightHoursTo(lastGiven, r.rows as Array<{ departuresByHour?: Record<string, number> | null }>), period, nightLast) : null;
-  // CIV-7752: "some trips (N)" gives the number its sentence sorts into night and morning (LIRR 10 on weekdays: 8, not 3).
+  const sorted = shown == null && counted > 0 ? nightAndMorningTrips(nightHoursTo(lastGiven, r.rows as Array<{ departuresByHour?: Record<string, number> | null }>), period, nightLast) : null;
+  // CIV-7752: hours are read along the line, so a bus from before 2 AM can be in them; a later last trip adds none to the night's (SEPTA 109: one, 2:22 AM).
+  const split = sorted && lastGiven != null ? { ...sorted, night: Math.max(0, counted - sorted.morning) } : sorted;
+  // CIV-7752: "some trips (N)" gives the number its sentence sorts into night and morning (LIRR 10 on weekdays: 4, not 3).
   const trips = split ? split.night + split.morning : counted;
   // CIV-3752: the range shown's words hold, read from the list's own figures (the same ones its words came from, through the
   // one range decision), not parsed back out of the text.
