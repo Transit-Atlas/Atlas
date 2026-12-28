@@ -138,7 +138,9 @@ export async function refreshAgency(
   // CIV-7321: agency ids the config leaves out or doesn't name are reported when they appear or gain routes. Report only.
   // A copy Atlas kept is an older file, so it isn't compared.
   if (selectedCandidate.kind !== 'kept-copy') {
-    for (const change of await noteAgencyIds(agency, buf)) agencyIdNotes.push({ slug: agency.slug, ...change });
+    // CIV-7788: in place of its earlier ones: a step that starts again (mapHasOtherFeed) finds the same changes twice.
+    const changes = (await noteAgencyIds(agency, buf)).map(change => ({ slug: agency.slug, ...change }));
+    if (changes.length) agencyIdNotes.splice(0, Infinity, ...agencyIdNotes.filter(note => note.slug !== agency.slug), ...changes);
   }
 
   // #1144: a timetable that hasn't started waits while the current one still runs. The zip is

@@ -467,7 +467,7 @@ async function publishRow(row: ReportRow, agency: Agency, registry: Agency[]): P
   // CIV-5516 (a): the settings these files were built with, so the refresh's settings-key check (CIV-5468) has a baseline
   // for agencies no refresh has processed since (TTC was last processed by the 12-12 full rebuild).
   // CIV-7788: and the feed they were built from.
-  const from = { feedQuality: dates.feedQuality, configKey: processConfigKey(agency), contentKey: dates.contentKey, feedVersion: dates.feedVersion, fileDate: dates.fileDate };
+  const from = { feedQuality: dates.feedQuality, configKey: processConfigKey(agency), contentKey: dates.contentKey, mapFeed: gateInputs.get(row.slug)?.live?.builtFeed ?? null, feedVersion: dates.feedVersion, fileDate: dates.fileDate };
   stampRebuiltFrom(agency, from);
   // CIV-4814: the same-week reading that let this output through, for publish-data-release's gate (acceptRecordedSameWeek).
   const input = gateInputs.get(row.slug);

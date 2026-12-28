@@ -41,17 +41,19 @@ export function noteFeedChange(agency: NoteFields, expiry: string | null, versio
   return cleared;
 }
 
-export interface RebuiltFrom<Q> { feedQuality: Q; configKey: string; contentKey: string | null; feedVersion: string | null; fileDate: string | null }
+/** `mapFeed` is the feed the map on show was built from, for an agency with none on record. */
+export interface RebuiltFrom<Q> { feedQuality: Q; configKey: string; contentKey: string | null; mapFeed: string | null; feedVersion: string | null; fileDate: string | null }
 
 /**
  * What a rebuild records once its files are written: their settings, and the feed it read. When that is another file than the last one
- * recorded, its own date and notes come with it, since the next refresh finds nothing new in it. When it is an older saved file, the next
+ * recorded or on show, its own date and notes come with it, since the next refresh finds nothing new in it. When it is an older saved file, the next
  * refresh processes the newer download. A refused feed's own record (refusedFeedSha256) stays.
  */
 export function stampRebuiltFrom<Q>(agency: NoteFields & FeedRecord & { feedQuality?: Q; lastProcessConfigKey?: string | null; feedObtainedAt?: string | null }, from: RebuiltFrom<Q>): void {
   agency.feedQuality = from.feedQuality;
   agency.lastProcessConfigKey = from.configKey;
-  if (agency.lastFeedContentKey && from.contentKey && agency.lastFeedContentKey !== from.contentKey) {
+  const last = agency.lastFeedContentKey ?? from.mapFeed;
+  if (last && from.contentKey && last !== from.contentKey) {
     noteFeedChange(agency, null, from.feedVersion, true);
     if (from.fileDate) agency.feedObtainedAt = from.fileDate;
   }

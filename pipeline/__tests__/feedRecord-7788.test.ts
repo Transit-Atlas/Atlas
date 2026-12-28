@@ -2,7 +2,7 @@
 import JSZip from 'jszip';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const r2 = vi.hoisted(() => ({ files: new Map<string, string>(), feed: null as Buffer | null }));
+const r2 = vi.hoisted(() => ({ files: new Map<string, string>(), feed: null as Buffer | null, notes: [] as Array<{ slug: string; id: string }> }));
 vi.mock('../r2.js', async original => {
   const put = async (key: string, body: string | Buffer) => { r2.files.set(key, String(body)); return key; };
   return {
@@ -15,7 +15,7 @@ vi.mock('../feedPeek.js', async original => ({ ...(await original<object>()), do
 vi.mock('../refresh/state.js', async () => {
   const { summarizeArtifact } = await import('../releaseDiffSummary.js');
   return {
-    forceRefresh: false, gateChecked: [], gateFlags: [], gateOverrides: { allow: [], allowDrop: false }, gateRegistry: [], gateRunPeers: [],
+    forceRefresh: false, gateChecked: [], gateFlags: [], gateOverrides: { allow: [], allowDrop: false }, gateRegistry: [], gateRunPeers: [], agencyIdNotes: r2.notes,
     readRefreshLive: async (slug: string) => { const map = r2.files.get(`atlas/${slug}.json`); return map ? summarizeArtifact(map, r2.files.get(`atlas/${slug}-stops.json`) ?? null, slug) : null; },
     refreshLiveListed: async () => new Set(r2.files.has('atlas/example.json') ? ['example'] : []),
   };
@@ -29,7 +29,7 @@ const newAgency = () => ({ slug: 'example', name: 'Example Transit', region: 'Mi
 const refresh = (agency: Agency) => refreshAgency(agency, undefined as never, { log: () => {} } as never);
 
 /** Route 1 both ways every 30 minutes. `lat` and `type` change only the stops' places or the mode: same dates, version and week of trips, so nothing but the contents tells the files apart. */
-async function feed({ lat = 42.30, type = 3 } = {}): Promise<Buffer> {
+async function feed({ lat = 42.30, type = 3, second = false } = {}): Promise<Buffer> {
   const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
   const trips: string[] = [], times: string[] = [];
   for (const dir of [0, 1]) for (let m = 360; m < 1320; m += 30) {
@@ -38,9 +38,9 @@ async function feed({ lat = 42.30, type = 3 } = {}): Promise<Buffer> {
   }
   const zip = new JSZip();
   const file = (name: string, head: string, rows: string[]) => zip.file(`${name}.txt`, [head, ...rows].join('\n'), { date: new Date('2026-09-01T00:00:00Z') });
-  file('agency', 'agency_id,agency_name,agency_url,agency_timezone', ['x,Example Transit,https://example.com,America/Detroit']);
+  file('agency', 'agency_id,agency_name,agency_url,agency_timezone', ['x,Example Transit,https://example.com,America/Detroit', ...(second ? ['y,Other Transit,https://example.com,America/Detroit'] : [])]);
   file('feed_info', 'feed_publisher_name,feed_publisher_url,feed_lang,feed_start_date,feed_end_date,feed_version', ['Example,https://example.com,en,20260901,20270630,fall']);
-  file('routes', 'route_id,agency_id,route_short_name,route_long_name,route_type', [`r1,x,1,Main,${type}`]);
+  file('routes', 'route_id,agency_id,route_short_name,route_long_name,route_type', [`r1,x,1,Main,${type}`, ...(second ? ['r2,y,2,Other,3'] : [])]);
   file('stops', 'stop_id,stop_name,stop_lat,stop_lon', ['a,A,42.28,-83.74', 'b,B,42.29,-83.73', `c,C,${lat},-83.72`]);
   file('calendar', 'service_id,monday,tuesday,wednesday,thursday,friday,saturday,sunday,start_date,end_date', ['all,1,1,1,1,1,1,1,20260901,20270630']);
   file('trips', 'route_id,service_id,trip_id,direction_id,shape_id,trip_headsign', trips);
@@ -52,12 +52,12 @@ async function feed({ lat = 42.30, type = 3 } = {}): Promise<Buffer> {
 
 const MOVED_STOP = { lat: 42.301 }, REFUSED = { type: 4 };
 
-beforeEach(() => { r2.files.clear(); vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-07T17:00:00Z')); vi.stubEnv('ATLAS_RUN_AT', '2026-10-07T17:00:00Z'); });
+beforeEach(() => { r2.files.clear(); r2.notes.length = 0; vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-07T17:00:00Z')); vi.stubEnv('ATLAS_RUN_AT', '2026-10-07T17:00:00Z'); });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllEnvs(); });
 
 /** An agency whose map is `built`, with no feed on record: neither its contents nor its archived zip, as the 73 were. */
-async function onShow(built: Buffer): Promise<Agency> {
-  const agency = newAgency();
+async function onShow(built: Buffer, settings = {}): Promise<Agency> {
+  const agency = Object.assign(newAgency(), settings);
   r2.feed = built;
   expect(await refresh(agency)).toMatchObject({ processed: true });
   delete agency.lastFeedContentKey;
@@ -94,6 +94,13 @@ describe('an agency with no feed on record', () => {
     expect(r2.files.get('atlas/example.json')).toBe(files);
   });
 
+  it('reports an agency id its settings leave out once, though the step starts again', async () => {
+    const agency = await onShow(await feed(), { agencyId: 'x' });
+    r2.feed = await feed({ ...MOVED_STOP, second: true });
+    await refresh(agency);
+    expect(r2.notes.filter(note => note.id === 'y')).toHaveLength(1);
+  });
+
   it('is processed too when the record is of a rebuild that never went live', async () => {
     const agency = await onShow(await feed()), unpublished = await feed(MOVED_STOP);
     agency.lastFeedContentKey = zipContentKey(unpublished)!;
@@ -111,7 +118,7 @@ describe('an agency with no feed on record', () => {
 });
 
 describe('a rebuild', () => {
-  const settings = (agency: Agency) => ({ feedQuality: undefined, configKey: agency.lastProcessConfigKey!, feedVersion: 'fall', fileDate: '20260915' });
+  const settings = (agency: Agency) => ({ feedQuality: undefined, configKey: agency.lastProcessConfigKey!, mapFeed: null as string | null, feedVersion: 'fall', fileDate: '20260915' });
 
   it('from an older saved file records that file, so the next refresh processes the newer one', async () => {
     const older = await feed(), newer = await feed(MOVED_STOP), agency = await onShow(older);
@@ -123,10 +130,10 @@ describe('a rebuild', () => {
     expect(agency.lastFeedContentKey).toBe(zipContentKey(newer));
   });
 
-  it('from a newer saved file brings its own date and drops the note about the old one', async () => {
-    const agency = await onShow(await feed()), newer = await feed(MOVED_STOP);
-    Object.assign(agency, { lastFeedContentKey: zipContentKey(await feed()), feedObtainedAt: '20260901', overrideNote: 'About the old file' });
-    stampRebuiltFrom(agency, { ...settings(agency), contentKey: zipContentKey(newer) });
+  it.each(['recorded', 'only on show'])('from a newer saved file than the one %s brings its own date and drops the note about the old one', async where => {
+    const old = await feed(), agency = await onShow(old), newer = await feed(MOVED_STOP), oldKey = zipContentKey(old)!;
+    Object.assign(agency, { ...(where === 'recorded' ? { lastFeedContentKey: oldKey } : {}), feedObtainedAt: '20260901', overrideNote: 'About the old file' });
+    stampRebuiltFrom(agency, { ...settings(agency), mapFeed: where === 'recorded' ? null : oldKey, contentKey: zipContentKey(newer) });
     expect(agency).toMatchObject({ lastFeedContentKey: zipContentKey(newer), feedObtainedAt: '20260915' });
     expect(agency.overrideNote).toBeUndefined();
   });
