@@ -9,6 +9,7 @@ import { lastOrdinaryWeek, serviceWeekRead } from '../serviceWeekKey.js';
 import { watchKeyForSlug } from '../watchedTripFlags.js';
 import { extractNightServiceRoutes, type NightServiceRouteEntry } from '../nightServiceIndex.js';
 import { noteAgencyIds } from '../leftOutAgencyIds.js';
+import { skippedFeedDiffers } from '../feedRecord.js';
 import { downloadFeed, feedSetSha256, peekAgencyNames, peekFeedInfo, timetableContentKey, zipContentKey } from '../feedPeek.js';
 import { refusalSettingsKey } from '../feedExpiryCheck.js';
 import { todayUtcIsoDate } from '../utils.js';
@@ -270,8 +271,8 @@ export async function refreshAgency(
       if (!artifact) {
         artifactNeedsReprocess = true;
       } else {
-        const parsed = JSON.parse(artifact) as { atlasSchemaVersion?: number };
-        artifactNeedsReprocess = parsed.atlasSchemaVersion !== ROUTE_ARTIFACT_SCHEMA_VERSION;
+        const parsed = JSON.parse(artifact) as { atlasSchemaVersion?: number; builtFrom?: unknown };
+        artifactNeedsReprocess = parsed.atlasSchemaVersion !== ROUTE_ARTIFACT_SCHEMA_VERSION || skippedFeedDiffers(agency, parsed, feedContentKey, writeLog);
       }
     } catch {
       artifactNeedsReprocess = true;
@@ -290,7 +291,7 @@ export async function refreshAgency(
       stampTimetableChange(agency, timetableKey, runDate, feedObtainedAt);
       return { summary: skipDecision.reason };
     }
-    writeLog(`\n  ${agency.slug.padEnd(12)} ... reprocessing (current feed, legacy or missing route artifact)\n`);
+    writeLog(`\n  ${agency.slug.padEnd(12)} ... reprocessing (current feed; its route artifact is legacy, missing or built from another file)\n`);
   }
 
   // A drop-guard refusal must leave the agency's metadata exactly as it was.
