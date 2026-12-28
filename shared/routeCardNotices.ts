@@ -200,7 +200,7 @@ function rowFacts(model: RouteCardNoticeInput['model'], period: RouteCardNoticeI
       rowNumbers.push(v.headway);
     }
     // CIV-6822: a part-week branch that says its trips gives its hours, as a row does.
-    for (const { trips } of group.spanRows) {
+    for (const { trips } of group.spanRows ?? []) {
       if (!trips) continue;
       rowWords.push(trips.words);
       if (trips.span) tripSpans.push(trips.span);
