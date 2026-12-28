@@ -13,15 +13,16 @@ import { withBoardableTrips } from './atlasData/boardableSpan';
 import type { RouteRows } from './atlasData/routes';
 import { readServiceSpan } from './routeSpanTools';
 import * as trips from './tripData';
+import { ownDayStarts } from '../shared/nightStarts';
 import type { timetableStopsFor } from './timetableStops';
 
 type Span = NonNullable<RouteSummary['span']>;
-export interface LineHours { span: Span | null; directionSpans: DirectionSpan[]; oneStopSpans: DirectionSpan[]; fullFirsts: FullRouteFirsts | null; startsByDirection: Map<number, number[]> | null }
+export interface LineHours { span: Span | null; directionSpans: DirectionSpan[]; oneStopSpans: DirectionSpan[]; fullFirsts: FullRouteFirsts | null; startsByDirection: Map<number, number[]> | null; /** CIV-7752: those with the night before's left out and this night's in (ownDayStarts). */ dayStarts: Map<number, number[]> | null }
 
 export async function lineHours(agency: { slug: string }, r: RouteRows, found: RouteSummary, day: DayType, by: { nameOf: (stopId: string) => string | null; context?: CardDirectionContext; ownStops?: Awaited<ReturnType<typeof timetableStopsFor>> }): Promise<LineHours> {
   const { slug } = agency, ids = found.routeIds, allNight = data.runsThroughNight(found.night);
   const startsByDirection = await trips.routeStartsByDirection(slug, ids, day).catch(() => null);
-  if (allNight) return { span: null, directionSpans: [], oneStopSpans: [], fullFirsts: null, startsByDirection };
+  if (allNight) return { span: null, directionSpans: [], oneStopSpans: [], fullFirsts: null, startsByDirection, dayStarts: startsByDirection };
   const fullFirsts = await trips.routeFullFirsts(slug, ids, day, rowFullFirsts(r.rows as never)).then(full => full ?? trips.routeFirstsPastShortTrips(slug, found, day)).catch(() => null);
   const directionSpans = directionSpansFor(r, by.context, by.nameOf, await trips.routeStartsByHeadsign(slug, ids, day).catch(() => null), startsByDirection, fullFirsts, by.ownStops);
   const oneStopSpans = directionSpans.length ? await trips.spansAtOneStop(slug, ids, day, r.rows, directionSpans, by.nameOf, fullFirsts) : [];
@@ -36,7 +37,10 @@ export async function lineHours(agency: { slug: string }, r: RouteRows, found: R
   const last = data.serviceClockMinutes(given?.last ?? ''), early = last == null ? null : last - MINUTES_PER_DAY;
   const saturday = day === 'Weekday' && early != null && early >= 0 && !boardable?.runs.some(([start, end]) => Math.floor(start) <= early && early <= Math.ceil(end)) ? (await trips.boardableTrips(slug, ids, 'Saturday').catch(() => null))?.boardable : undefined;
   const before = await trips.startsDayBefore(slug, ids, day).catch(() => null);
-  return { span: given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay, saturday, before) : given, directionSpans, oneStopSpans, fullFirsts, startsByDirection };
+  const line = given && boardable ? withBoardableTrips(given, boardable.boardable, boardable.runs, nextDay, saturday, before) : given;
+  const nextStarts = await trips.routeStartsByDirection(slug, ids, next).catch(() => null);
+  const dayStarts = startsByDirection && before && nextStarts ? new Map([...startsByDirection].map(([dir, own]) => [dir, ownDayStarts(own, before.get(dir) ?? [], nextStarts.get(dir) ?? [], data.exactFirstMinutes(line))])) : startsByDirection;
+  return { span: line, directionSpans, oneStopSpans, fullFirsts, startsByDirection, dayStarts };
 }
 
 /** The directions that give a last, or a later trip from another stop, after the line's own last trip has set off; null where none does. */
