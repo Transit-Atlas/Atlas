@@ -29,7 +29,7 @@ import { liveCoverage, liveFiguresReady } from '../shared/liveCoverage';
 import { LIVE_ARCHIVE_BUCKET_BY_SLUG, DEFAULT_LIVE_ARCHIVE_BUCKET, LIVE_MIN_DAYS_TO_SHOW } from '../shared/rules/live';
 import { analyseArchivedAgency, LiveBuildFailed } from '../scripts/live/liveArchiveAnalysis';
 import { LIVE_V2_BUCKET, onRecorder } from '../shared/liveArchiveDay';
-import { agencyDayCounts, daysToSave, usableSavedDays } from './liveDayCounts';
+import { agencyDayCounts, daysToSave, usableSavedDays, type DayRecords } from './liveDayCounts';
 import { liveReliabilityFile } from '../shared/liveReliability';
 import { liveRouteKey, type LiveV3 } from '../shared/liveDashboard';
 import { getR2Client, privateLiveBucketName, requireEnv } from '../pipeline/r2';
@@ -79,7 +79,7 @@ async function listKeys(bucket: string, prefix: string, startAfter?: string): Pr
 
 const { run, lastError } = liveStepRunner({ work, log });
 
-const dayLists: Parameters<typeof agencyDayCounts>[0]['dayLists'] = new Map();
+const dayLists: Parameters<typeof agencyDayCounts>[0]['dayLists'] = new Map(), dayRecords: DayRecords = { list: null, days: new Map() };
 /**
  * Minutes recorded per service date (UTC folder) the agency's archive holds; the recorder writes only snapshots that carry
  * vehicles. An agency on the cloud recorder counts its v2 snapshots and, on each day, the v1 ones before them (CIV-2217,
@@ -90,7 +90,7 @@ async function archiveDates(slug: string): Promise<Map<string, number> | null> {
     const last = PRIVATE ? await getText(PRIVATE, liveSplitPaths.coverage(slug)).then(t => JSON.parse(t ?? 'null') as unknown).catch(() => null) : null;
     const bucket = LIVE_ARCHIVE_BUCKET_BY_SLUG[slug] ?? DEFAULT_LIVE_ARCHIVE_BUCKET;
     return await agencyDayCounts({
-      slug, onRecorder: onRecorder(slug), today, saved: usableSavedDays(last, today), dayLists,
+      slug, onRecorder: onRecorder(slug), today, saved: usableSavedDays(last, today), dayLists, dayRecords,
       store: { listV1: (prefix, after) => listKeys(bucket, prefix, after), listV2: (prefix, after) => listKeys(LIVE_V2_BUCKET, prefix, after), getV2: key => getText(LIVE_V2_BUCKET, key) },
     });
   } catch { return null; }
