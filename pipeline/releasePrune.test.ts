@@ -31,6 +31,17 @@ describe('planReleasePrune', () => {
     expect(plan.delete).toEqual([]);
   });
 
+  it('refuses when the list does not name the live release (CIV-7815)', () => {
+    expect(() => planReleasePrune({ existingIds: ['release-a1', 'release-a2', 'release-a3', 'release-a4'], liveId: 'release-a4', history: history.slice(0, 3) })).toThrow(/doesn't name the live release/);
+  });
+
+  it('leaves alone a release the list skips between the kept ones, and still deletes older ones (CIV-7815)', () => {
+    const plan = planReleasePrune({ existingIds: ['release-a0', 'release-a1', 'release-a2', 'release-a3', 'release-a4', 'release-a5'], liveId: 'release-a5', history: [...history.filter(e => e.releaseId !== 'release-a3'), h('release-a5', '2026-10-05T00:00:00Z')] });
+    expect(plan.keep).toEqual(['release-a2', 'release-a4', 'release-a5']);
+    expect(plan.unlisted).toEqual(['release-a3']);
+    expect(plan.delete).toEqual(['release-a0', 'release-a1']);
+  });
+
   it('skips history entries whose prefix is gone when picking the previous releases', () => {
     const plan = planReleasePrune({ existingIds: ['release-a1', 'release-a3', 'release-a4'], liveId: 'release-a4', history });
     expect(plan.keep).toEqual(['release-a1', 'release-a3', 'release-a4']);
@@ -44,7 +55,7 @@ describe('planReleasePrune', () => {
 });
 
 describe('assertDeletableKeys', () => {
-  const plan = { keep: ['release-a3'], delete: ['release-a1'], skippedNewer: [] };
+  const plan = { keep: ['release-a3'], delete: ['release-a1'], skippedNewer: [], unlisted: [] };
   it('accepts keys inside a planned release prefix only', () => {
     expect(releaseIdOfKey('atlas/releases/release-a1/agencies/x.json')).toBe('release-a1');
     expect(() => assertDeletableKeys(['atlas/releases/release-a1/atlas.pmtiles'], plan)).not.toThrow();
