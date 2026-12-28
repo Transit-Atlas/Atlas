@@ -14,7 +14,7 @@
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4298/latest.zip",
   "lastFeedExpiry": "20261231",
   "lastFeedVersion": "20260918",
-  "lastRefreshedAt": "2026-11-02",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Harrisburg, Pennsylvania",
     "Progress, Pennsylvania",
@@ -51,7 +51,7 @@
     "Lenkerville, Pennsylvania",
     "New Kingstown, Pennsylvania"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20261231",
@@ -76,8 +76,7 @@
       "mismatchRoutes": 1,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
@@ -86,10 +85,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://cat.rideralerts.com/InfoPoint/gtfs-zip.ashx",
   "lastPeekedExpiry": "20261231",
-  "lastServiceWeek": "ee50a252d30df314",
+  "lastServiceWeek": "be445394870cd3d5",
   "feedObtainedAt": "20260918",
   "lastFeedStart": "20260921",
   "lastTimetableKey": "559355825bd0c11b",
   "timetableChangedAt": "20260918",
-  "lastProcessConfigKey": "c11a083ac81a0292"
+  "lastProcessConfigKey": "c11a083ac81a0292",
+  "lastRawArchiveKey": "20261231-51a0cc4e83dcb789",
+  "lastFeedContentKey": "8aa4022a70a65826",
+  "lastServiceStart": "20260921",
+  "historyWaiting": "holiday"
 }

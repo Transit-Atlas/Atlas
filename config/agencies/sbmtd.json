@@ -13,7 +13,7 @@
   "lastFeedVersion": "S1000264",
   "region": "California",
   "ntdId": "90020",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Santa Barbara, California",
     "Goleta, California",
@@ -25,7 +25,7 @@
     "Isla Vista, California",
     "Summerland, California"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270228",
@@ -38,15 +38,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 108,
+      "featureCount": 109,
       "feedExpiry": "20270228",
-      "routeCount": 19,
+      "routeCount": 20,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Los_Angeles",
   "lastOpenStopNames": true,
@@ -57,7 +57,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "94b4a7959d78f9dd",
+  "lastServiceWeek": "8f609416ca2f9b95",
   "feedObtainedAt": "20261130",
   "lastFeedStart": "20261130",
   "lastTimetableKey": "26fb60e54586cf30",
@@ -77,8 +77,9 @@
     "checkedOn": "2026-12-09"
   },
   "lastProcessConfigKey": "c89f4ffd3354da86",
-  "nextResumeDate": "20270103",
+  "nextResumeDate": "20270104",
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261130",
   "temporaryService": true,
-  "temporaryUntil": "2027-01-05",
-  "historyWaiting": "holiday"
+  "temporaryUntil": "2027-01-05"
 }

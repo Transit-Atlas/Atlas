@@ -8,9 +8,9 @@
     -99.95
   ],
   "feedUrl": "https://files.mobilitydatabase.org/tld-4820/latest.zip",
-  "lastFeedExpiry": "20261227",
-  "lastFeedVersion": "2026 11 02 - 2026 12 27",
-  "lastRefreshedAt": "2026-12-15",
+  "lastFeedExpiry": "20270502",
+  "lastFeedVersion": "2026 12  28 - 2027 05 02",
+  "lastRefreshedAt": "2026-12-28",
   "region": "Manitoba",
   "mdbFeedUrl": "https://files.mobilitydatabase.org/tld-4820/latest.zip",
   "bbox": [
@@ -19,7 +19,7 @@
     49.89,
     -99.85
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270502",
@@ -34,30 +34,30 @@
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
       "featureCount": 31,
-      "feedExpiry": "20261227",
+      "feedExpiry": "20270502",
       "routeCount": 13,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21",
-    "scoredAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastPeekedExpiry": "20261227",
+  "lastPeekedExpiry": "20270502",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/tld-4820/latest.zip",
-  "lastServiceWeek": "71a838148445b35e",
-  "feedObtainedAt": "20261102",
-  "lastFeedStart": "20261102",
-  "lastRawArchiveKey": "20261227-a872dfcd53e86943",
+  "lastServiceWeek": "f8e7774f789a0b9d",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261228",
+  "lastRawArchiveKey": "20270502-937f3c468b7495ac",
   "lastProcessConfigKey": "39851ab03a07e869",
   "cities": [
     "Brandon, Manitoba"
   ],
-  "heldFeedStart": "20261228"
+  "lastServiceStart": "20261228",
+  "historyWaiting": "holiday"
 }

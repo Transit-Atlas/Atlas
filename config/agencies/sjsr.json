@@ -17,12 +17,12 @@
   "feedUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=saint-jean-sur-richelieu",
   "lastFeedExpiry": "20270103",
   "lastFeedVersion": "1797608677821",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Saint-Jean-sur-Richelieu, Quebec",
     "Brossard, Quebec"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270103",
@@ -43,7 +43,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Toronto",
   "feedRefreshStatus": "current",
@@ -53,13 +53,14 @@
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://zenbus.net/gtfs/static/download.zip?dataset=saint-jean-sur-richelieu",
   "lastPeekedExpiry": "20270103",
-  "lastServiceWeek": "00a267d1ae9f1e8a",
+  "lastServiceWeek": "ce0fd5b5ae928041",
   "feedObtainedAt": "20261221",
   "lastFeedStart": "20261219",
-  "lastRawArchiveKey": "20270103-7f9717667a144486",
+  "lastRawArchiveKey": "20270103-36a19933be0d6290",
   "lastFeedContentKey": "40fb4541a6cd7935",
   "lastTimetableKey": "a6648f54328cdc00",
   "timetableChangedAt": "20261221",
   "lastProcessConfigKey": "d9b4efeddb077a34",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261219"
 }

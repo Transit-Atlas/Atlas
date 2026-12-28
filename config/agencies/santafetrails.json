@@ -20,7 +20,7 @@
   ],
   "timezone": "America/Denver",
   "lastRawArchiveKey": "20270120-044e06f2a7134100",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271231",
@@ -41,9 +41,10 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-21",
+    "scoredAt": "2026-12-28"
   },
-  "feedRefreshStatus": "current",
+  "feedRefreshStatus": "held",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
@@ -71,5 +72,8 @@
     }
   },
   "lastProcessConfigKey": "4dc208a34f586daf",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "refusedFeedSha256": "f40eed013f7789eac43592c49145ca546d8bd666762bde0ee6d841c571ae5d5b",
+  "refusedSince": "20261227",
+  "refusedConfigKey": "26bbd246d9a154ad"
 }

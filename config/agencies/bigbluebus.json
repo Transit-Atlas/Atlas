@@ -13,7 +13,7 @@
   "lastFeedVersion": "2026-12(Dec)_20261130",
   "region": "California",
   "ntdId": "90008",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Los Angeles, California",
     "Santa Monica, California",
@@ -24,7 +24,7 @@
     "Koreatown, California"
   ],
   "mdbFeedUrl": "https://files.mobilitydatabase.org/mdb-37/latest.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20270403",
@@ -37,15 +37,15 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 78,
+      "featureCount": 76,
       "feedExpiry": "20270403",
-      "routeCount": 17,
+      "routeCount": 16,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "timezone": "America/Los_Angeles",
   "lastFeedSourceKind": "configured",
@@ -55,7 +55,7 @@
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "414aadf048a54f49",
+  "lastServiceWeek": "1b0afd9cc5e0cf03",
   "feedObtainedAt": "20261221",
   "lastFeedStart": "20261213",
   "dataLicense": {
@@ -69,5 +69,7 @@
   "lastRawArchiveKey": "20270403-8c8af4fb8fca132f",
   "lastFeedContentKey": "36eb891439305292",
   "lastProcessConfigKey": "d728482d4154ca5d",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261213",
+  "nextResumeDate": "20270104"
 }

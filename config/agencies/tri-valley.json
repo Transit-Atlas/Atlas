@@ -19,7 +19,7 @@
   "timezone": "America/New_York",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://data.trilliumtransit.com/gtfs/trivalleytransit-vt-us/trivalleytransit-vt-us.zip",
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
   "expiredFeedCheckExpiry": "20271130",
@@ -34,7 +34,7 @@
       "validationWarnings": 1,
       "shapeAnomalies": 1,
       "routeHeadwayMismatches": 0,
-      "featureCount": 86,
+      "featureCount": 89,
       "feedExpiry": "20271130",
       "routeCount": 29,
       "problemShapes": 0,
@@ -42,7 +42,7 @@
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "lastRawArchiveKey": "20271130-a38ab8b29afcc362",
   "lastFeedContentKey": "77fe34b9949487ba",
@@ -50,12 +50,12 @@
   "lastPeekedExpiry": "20271130",
   "lastFeedStart": "20261215",
   "lastFeedVersion": "UTC: 15-Dec-2026 20:24",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastServiceWeek": "f4d2578ee619fd54",
+  "lastServiceWeek": "52aaf5de1e88f404",
   "feedObtainedAt": "20261221",
   "lastTimetableKey": "029846633f5913a2",
   "timetableChangedAt": "20261221",
@@ -87,5 +87,6 @@
     "Rochester, Vermont",
     "Rutland, Vermont"
   ],
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20250819"
 }

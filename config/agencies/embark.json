@@ -9,11 +9,11 @@
     -97.52
   ],
   "feedUrl": "https://files.mobilitydatabase.org/mdb-2062/latest.zip",
-  "lastFeedExpiry": "20271220",
-  "lastFeedVersion": "19/12/2026-22:30",
+  "lastFeedExpiry": "20271227",
+  "lastFeedVersion": "26/12/2026-22:30",
   "region": "Oklahoma",
   "ntdId": "60017",
-  "lastRefreshedAt": "2026-12-21",
+  "lastRefreshedAt": "2026-12-28",
   "cities": [
     "Oklahoma City, Oklahoma",
     "Norman, Oklahoma",
@@ -29,10 +29,10 @@
     "The Village, Oklahoma",
     "Nicoma Park, Oklahoma"
   ],
-  "lastFeedCheckAt": "20261221",
+  "lastFeedCheckAt": "20261228",
   "expiredFeedCheckCount": 0,
   "expiredFeedCheckSince": null,
-  "expiredFeedCheckExpiry": "20271220",
+  "expiredFeedCheckExpiry": "20271227",
   "timezone": "America/Chicago",
   "lastFeedSourceKind": "configured",
   "lastFeedSourceUrl": "https://files.mobilitydatabase.org/mdb-2062/latest.zip",
@@ -45,26 +45,26 @@
       "validationWarnings": 0,
       "shapeAnomalies": 0,
       "routeHeadwayMismatches": 0,
-      "featureCount": 165,
-      "feedExpiry": "20271220",
+      "featureCount": 167,
+      "feedExpiry": "20271227",
       "routeCount": 43,
       "problemShapes": 0,
       "problemShapeRoutes": 0,
       "mismatchRoutes": 0,
       "resumesOn": null
     },
-    "checkedAt": "2026-12-21"
+    "checkedAt": "2026-12-28"
   },
   "feedRefreshStatus": "current",
   "feedRefreshError": null,
   "feedRefreshErrorAt": null,
   "feedRefreshRetryCount": 0,
-  "lastPeekedExpiry": "20271220",
-  "lastServiceWeek": "d2eb4a084a6b031d",
-  "feedObtainedAt": "20261221",
-  "lastFeedStart": "20261021",
-  "lastRawArchiveKey": "20271220-81217f06238747f6",
-  "lastFeedContentKey": "ad6582efd687b188",
+  "lastPeekedExpiry": "20271227",
+  "lastServiceWeek": "148248467483e1ad",
+  "feedObtainedAt": "20261228",
+  "lastFeedStart": "20261028",
+  "lastRawArchiveKey": "20271227-b831719f74f3d58a",
+  "lastFeedContentKey": "6714ebf5d42f943d",
   "shows": {
     "default": "public",
     "mcp": "nowhere"
@@ -76,8 +76,8 @@
       "date": "2026-12-22"
     }
   },
-  "lastTimetableKey": "092db88a396b9f54",
-  "timetableChangedAt": "20261214",
+  "lastTimetableKey": "ee20e64b86029de8",
+  "timetableChangedAt": "20261228",
   "dataLicense": {
     "url": "https://www.embarkok.com/terms-of-use",
     "attribution": "none",
@@ -86,5 +86,6 @@
   },
   "lastProcessConfigKey": "fb7bac8994efaab7",
   "nextResumeDate": "20270402",
-  "historyWaiting": "holiday"
+  "historyWaiting": "holiday",
+  "lastServiceStart": "20261028"
 }

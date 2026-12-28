@@ -132,19 +132,21 @@ async function recordedOnly(listV2: (prefix: string) => Promise<string[]>, keys:
 /**
  * Reads one UTC day of an agency's snapshots and maps each, in time order, through `mapSnapshot` (a snapshot is dropped once
  * mapped, so a whole TTC day never sits in memory). `v1Prefix` is the agency's v1 day prefix (shared/liveAgencyConfig.ts
- * positionsPrefix).
+ * positionsPrefix). Nothing is read from `opts.before` (unix seconds) on, nor from after now: a slot still to come was a billed
+ * read that found nothing, up to 1,560 of them an agency a day.
  */
 export async function mapArchiveDay<T>(
   slug: string, day: string, v1Prefix: string, store: ArchiveDayStore,
-  mapSnapshot: (snap: ArchiveSnapshot) => T, opts: { concurrency?: number; tries?: number } = {},
+  mapSnapshot: (snap: ArchiveSnapshot) => T, opts: { concurrency?: number; tries?: number; before?: number } = {},
 ): Promise<ArchiveDayResult<T>> {
   const concurrency = opts.concurrency ?? 12, tries = opts.tries ?? 3;
+  const before = Math.min(opts.before ?? Infinity, Math.floor(Date.now() / 1000) + 1);
   const read: { at: number; value: T }[] = [];
   let failed = 0, fromV2 = 0, fromV1 = 0;
   const gets = noArchiveGets();
   let firstV2 = Infinity;
   const take = (snap: LiveSnapshotV2 | null) => {
-    if (!snap) return;
+    if (!snap || snap.capturedAt >= before) return;
     firstV2 = Math.min(firstV2, snap.capturedAt);
     fromV2++;
     read.push({ at: snap.capturedAt, value: mapSnapshot(archiveSnapshotFromV2(snap)) });
@@ -154,7 +156,7 @@ export async function mapArchiveDay<T>(
     // read the same way. An hour with no pack, or one that can't be read, reads its single snapshots as before.
     const paceSec = livePaceSec(slug);
     const singles: string[] = [];
-    await inBatches(dayHours(day), concurrency, async hour => {
+    await inBatches(dayHours(day).filter(hour => hour < before), concurrency, async hour => {
       let bodies: Uint8Array[] | null = null;
       if (store.getPack) {
         try {
@@ -163,7 +165,7 @@ export async function mapArchiveDay<T>(
           if (pack) bodies = unpackFrames(pack); else gets.noPack++;
         } catch { bodies = null; gets.packErrors++; }
       }
-      if (!bodies) { singles.push(...hourSlotKeys(slug, hour, paceSec)); return; }
+      if (!bodies) { singles.push(...hourSlotKeys(slug, hour, paceSec).filter(k => keySec(k) < before)); return; }
       for (const body of bodies) {
         let snap: LiveSnapshotV2 | null;
         try { snap = await parseSnapshot(body); } catch { failed++; continue; }
@@ -187,7 +189,7 @@ export async function mapArchiveDay<T>(
   // CIV-6370: a day whose first v2 slot was recorded has none before it, so its folder isn't listed (a billed listing a day read).
   const dayStart = Date.parse(`${day}T00:00:00Z`) / 1000;
   const listV1 = async () => { gets.lists++; return store.listV1(v1Prefix); };
-  const v1Keys = firstV2 <= dayStart ? [] : (await listV1()).filter(k => keySec(k) < firstV2).sort();
+  const v1Keys = firstV2 <= dayStart ? [] : (await listV1()).filter(k => keySec(k) < Math.min(firstV2, before)).sort();
   await inBatches(v1Keys, concurrency, async key => {
     let raw: Partial<ArchiveSnapshot>;
     gets.v1++;
