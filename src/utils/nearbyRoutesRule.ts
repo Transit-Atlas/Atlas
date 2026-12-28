@@ -32,17 +32,31 @@ export function runsInPeriod(entry: Pick<NearbyRuleEntry, 'headway' | 'limited' 
   return entry.headway != null || entry.limited === true || entry.noRegular === true;
 }
 
+/** Whether a row's own count at the stop, or its trips that run alone, show one leaving there in the period. */
+function countShowsLeaving(row: ShapeProperties, stopId: string, period: PeriodKey): boolean {
+  return row.stopLoneDepartures?.[stopId]?.some(m => isHourInPeriod(Math.floor(m / 60), period)) === true
+    || (!noRowBusesLeave(row, stopId) && !endsAt(row, stopId) && (row.stopOwnDepartures?.[stopId]?.[period] ?? 0) > 0);
+}
+
+/** Whether a row's trips end at the stop. */
+function endsAt(row: ShapeProperties, stopId: string): boolean {
+  return row.arriveOnlyStops?.includes(stopId) === true || (row.stopOrder?.at(-1) === stopId && row.stopOrder[0] !== stopId);
+}
+
 /**
- * Whether one of a row's trips can be boarded at a stop in the period, by the row's own count there and its trips that run alone. A row
- * with no counts by stop (Burlington 48) has only those trips to go by: they list every stop but the one each trip ends at.
+ * Whether one of the route's trips can be boarded at a stop in the period. The stop's own mark, made from the timetable, settles it: with no
+ * trip marked, none comes (Akron 61 at W. Market & Miller, weekday 3-7 PM: only the other direction runs then). A trip that only ends there
+ * is marked too, so where one of the rows ends there, a count has to show another leaving. A count of nothing never hides a marked stop by
+ * itself (CIV-7863: some saved counts miss trips). With no mark (older data), the rows answer: one with no counts by stop has only its
+ * trips that run alone to go by (Burlington 48).
  */
-function rowLeavesInPeriod(row: ShapeProperties, stopId: string, period: PeriodKey): boolean {
-  if (row.stopLoneDepartures?.[stopId]?.some(m => isHourInPeriod(Math.floor(m / 60), period))) return true;
-  if (noRowBusesLeave(row, stopId)) return false;
-  if (row.stopOwnDepartures == null && row.stopLoneDepartures != null) return false;
-  if (row.stopOrder?.at(-1) === stopId && row.stopOrder[0] !== stopId) return false;
-  const own = row.stopOwnDepartures?.[stopId];
-  return own ? (own[period] ?? 0) > 0 : hasTripInPeriod([row], period);
+function leavesFrom(stop: NearStop, rows: readonly ShapeProperties[], day: DayType, period: PeriodKey): boolean {
+  const none = noTripsInPeriod([stop.periodBits], day, period);
+  if (none === true) return false;
+  if (rows.some(row => countShowsLeaving(row, stop.stopId, period))) return true;
+  if (none === false) return !rows.some(row => endsAt(row, stop.stopId));
+  return rows.some(row => !endsAt(row, stop.stopId) && !noRowBusesLeave(row, stop.stopId) && row.stopOwnDepartures?.[stop.stopId] == null
+    && (row.stopOwnDepartures != null || row.stopLoneDepartures == null) && hasTripInPeriod([row], period));
 }
 
 /** One of a route's stops near the person. `periodBits` is the stop point's own mark for that route (shared/stopRoutePeriods.ts), when it has one. */
@@ -56,16 +70,13 @@ export function periodBitsFor(point: { routeIds?: readonly string[]; routePeriod
 
 /**
  * CIV-7749 (Strategy, December 28, 2026): a route listed only because it has a trip or two in the period is nearby where one of them leaves,
- * not where they only end, nor where they never come (Akron 61 at W. Market & Miller, weekday 3-7 PM: only the other direction runs then).
- * The stop's own mark, made from the timetable, settles that; the rows' counts answer for the rest. `stops` are the route's stops near the
- * person; those past NEARBY_ROUTES_METERS don't count.
+ * not where they only end or never come. `stops` are the route's stops near the person; those past NEARBY_ROUTES_METERS don't count.
  */
 export function nearbyReading<T extends { noRegular?: boolean; tripsOnly?: true }>(
   reading: T, rows: readonly ShapeProperties[], stops: readonly NearStop[], day: DayType, period: TimePeriod,
 ): T {
   if (!reading.tripsOnly || period === 'all') return reading;
-  const leaves = stops.some(s => s.distanceMeters <= NEARBY_ROUTES_METERS && noTripsInPeriod([s.periodBits], day, period) !== true
-    && rows.some(row => row.routeId === s.routeId && rowLeavesInPeriod(row, s.stopId, period)));
+  const leaves = stops.some(s => s.distanceMeters <= NEARBY_ROUTES_METERS && leavesFrom(s, rows.filter(row => row.routeId === s.routeId), day, period));
   return leaves ? reading : { ...reading, noRegular: false, tripsOnly: undefined };
 }
 

@@ -77,6 +77,15 @@ describe('Near you and a route with a trip or two (CIV-7749)', () => {
     expect(nearYou([point('HERE', ['1'], HERE.lat, marked('amPeak', 'midday')), ...elsewhere])).toEqual(['1']);
     expect(nearYou([point('HERE', ['1']), ...elsewhere])).toEqual(['1']);
   });
+  it('leaves it out where the marked trip only ends, whatever a pattern never counted there has (Akron 8, Sunday evening)', () => {
+    const ends = row('1', oneTrip({ directionId: 1, stopOrder: ['START', 'HERE'], stopOwnDepartures: { START: { midday: 1 }, HERE: { midday: 1 } }, arriveOnlyStops: ['HERE'] }));
+    const uncounted = row('1', oneTrip({ stopOrder: ['X', 'Y'], stopOwnDepartures: { X: { midday: 1 } } }));
+    expect(nearYou([point('HERE', ['1'], HERE.lat, marked('midday')), ends, uncounted])).toEqual([]);
+  });
+  it('is not hidden at a marked stop by a saved count of nothing (CIV-7863)', () => {
+    const zero = row('1', oneTrip({ stopOwnDepartures: { HERE: { midday: 0 } } }));
+    expect(nearYou([point('HERE', ['1'], HERE.lat, marked('midday')), zero])).toEqual(['1']);
+  });
   it('names the nearest stop one of its trips leaves from', () => {
     const near = [point('HERE', ['1'], HERE.lat, marked('amPeak')), point('NEXT', ['1'], HERE.lat + 0.0003, marked('midday'))];
     const layers = { t: { type: 'FeatureCollection' as const, features: [...near, row('1', oneTrip({ stopOrder: ['NEXT', 'END'], stopOwnDepartures: { NEXT: { midday: 1 } } }))] } };
