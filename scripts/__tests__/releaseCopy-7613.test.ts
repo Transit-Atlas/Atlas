@@ -10,7 +10,7 @@ import { MCP_FILE_CACHE_SECONDS } from '../../mcp/uploadCheck';
 import { splitPaths } from '../../shared/mcpSplitStore';
 import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/paths';
 import { jobReadsText } from '../ops/cloudJobData';
-import { KEEP_FREE, LIST_AFTER, type Part, RETRY_MS, releaseCopy, releaseFolderOf, TRIES } from '../ops/releaseCopy';
+import { KEEP_FREE, LIST_AFTER, listName, type Part, RETRY_MS, releaseCopy, releaseFolderOf, TRIES } from '../ops/releaseCopy';
 
 const MCP = releaseMcpPrefix('r1'), MANIFEST = `${MCP}/${splitPaths.manifest}`;
 const md5 = (text: string) => createHash('md5').update(text).digest('hex');
@@ -399,13 +399,22 @@ describe('cloud jobs share one copy of a release (CIV-7613)', () => {
       await first.all();
       const text = readFileSync(join(first.dir, 'lists', keptBy(first.dir)[0]), 'utf8');
       const other = JSON.stringify({ ...JSON.parse(text) as object, folder: releaseMcpPrefix('r2') }), older = JSON.stringify({ ...JSON.parse(text) as object, stamp: '1' });
-      for (const kept of [async () => older, async () => { throw new Error('no answer'); }, async () => text.slice(0, 500), async () => other, async () => '{}']) {
+      const all = JSON.parse(text) as { etags: Array<[string, string]> }, bare = JSON.stringify({ ...all, etags: all.etags.filter(([name]) => name !== splitPaths.manifest) });
+      for (const kept of [async () => older, async () => { throw new Error('no answer'); }, async () => bare, async () => text.slice(0, 500), async () => other, async () => '{}']) {
         const second = job(b, [left(first.dir)], { kept });
         let got: string[] = [];
         expect(await listed(b, async () => { got = await second.all(); })).toBe(1);
         expect(got).toEqual(right(b));
         expect(second.copy.counts().problems.join()).toContain("an earlier job's list not read");
       }
+    });
+
+    it('keeps no list when R2 gives no time for the manifest, and shares none between jobs whose code differs', async () => {
+      const b = bucket(), one = job(b, [], { written: async () => 'undefined' });
+      await one.all();
+      expect(keptBy(one.dir)).toEqual([]);
+      expect(listName(MCP, '1')).toBe(listName(MCP, '1'));
+      expect(new Set([listName(MCP, '1'), listName(MCP, '2'), listName(releaseMcpPrefix('r2'), '1'), listName(MCP, '1', 'other code')]).size).toBe(4);
     });
 
     it("still refuses a copy's wrong bytes, and reads the file from R2", async () => {

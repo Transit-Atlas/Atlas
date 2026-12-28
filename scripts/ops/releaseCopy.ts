@@ -20,8 +20,10 @@ import { releaseAgenciesPrefix, releaseMcpPrefix } from '../../shared/rules/path
 import type { StoredObject } from './cloudJobData.js';
 
 export const SHARED_FILES = 'cloud-job-release-files';
-/** The name a folder's kept list goes by: the folder, and when its manifest was written. The 1 is the list's own format. */
-export const listName = (folder: string, stamp: string): string => `cloud-job-release-list-1-${createHash('md5').update(`${folder}\n${stamp}`).digest('hex')}`;
+/** This code: a job runs its own branch's, and a list is believed as it stands, so only jobs with the same code share one. */
+const CODE = ['releaseCopy.ts', 'cloud-job-data.ts'].map(name => readFileSync(join(import.meta.dirname, name), 'utf8')).join('\n');
+/** The name a folder's kept list goes by: the folder, when its manifest was written, and the code that made the list. */
+export const listName = (folder: string, stamp: string, code = CODE): string => `cloud-job-release-list-${createHash('md5').update([folder, stamp, code].join('\n')).digest('hex')}`;
 /** Reads of one folder before its listing and the shared files are fetched: a job after a few files costs less without them. */
 export const LIST_AFTER = 25;
 /** The most earlier jobs' files one job fetches. */
@@ -180,11 +182,12 @@ export function releaseCopy({ dir, list, written, kept: keptText = async () => n
 
   /**
    * Finds what the folder holds: from the list an earlier job kept of this build, else (`fresh`, or none kept) from R2. Stops the
-   * job unless that is one whole build, and every file it was given is part of it.
+   * job unless that is one whole build, and every file it was given is part of it. A kept list is of a whole build, but doesn't
+   * show that a newer one is under way: the job then works from the last whole one, and stops at the first newer file it meets.
    */
   async function relist(folder: string, f: Folder, fresh: boolean): Promise<void> {
-    const stamp = await written(`${folder}/${splitPaths.manifest}`), dated = stamp !== null && /^\d+$/.test(stamp);
-    const same = dated && !fresh ? await keptList(folder, stamp) : null;
+    const stamp = await written(`${folder}/${splitPaths.manifest}`);
+    const same = stamp !== null && !fresh ? await keptList(folder, stamp) : null;
     if (same) {
       f.now = same;
       f.stamp = stamp;
@@ -201,7 +204,7 @@ export function releaseCopy({ dir, list, written, kept: keptText = async () => n
     const whole = manifest !== undefined && ![...files.values()].some(file => file.written > manifest);
     if (manifest !== undefined && !whole && folder === await live()) stopped ??= UNFINISHED;
     // Kept only as the list of the build its manifest finished: R2 gives one file's time in whole seconds, a list's in thousandths.
-    if (dated && whole && Math.floor(manifest / 1000) === Math.floor(Number(stamp) / 1000)) keepList(folder, stamp, etags);
+    if (stamp !== null && whole && Math.floor(manifest / 1000) === Math.floor(Number(stamp) / 1000)) keepList(folder, stamp, etags);
     // Last, so a check that couldn't be finished is made again. A file given out meanwhile is held against the new listing in `saw`.
     f.now = etags;
     f.stamp = stamp;
