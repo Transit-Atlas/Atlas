@@ -21,8 +21,9 @@ import {
 import { liveRecorderFeed, type LiveRecorderFeed } from '../../../shared/liveRecorderFeeds';
 import { withFeedKey } from '../../../shared/rtFeed';
 import { packRun, recordRun } from './v2';
+import { withStorageCounts, type StorageCountsEnv } from '../../storageCounts';
 
-interface Env {
+interface Env extends StorageCountsEnv {
   BUCKET: R2Bucket;
   ARCHIVE_SHARD: string;
   STM_API_KEY?: string;
@@ -513,7 +514,7 @@ export default {
     }
     // #1959: one fetch limiter for this run alone; a run never waits on a connection another run holds.
     const runEnv: Env = { ...env, fetchLimit: createFetchLimiter() };
-    const results = (await Promise.all(shards.map(shard => runShard(shard, runEnv, event.scheduledTime)))).flat();
+    const results = (await withStorageCounts(runEnv, 'atlas-live-recorder', own => Promise.all(shards.map(shard => runShard(shard, own, event.scheduledTime))))).flat();
     for (const result of results) {
       if (result.status === 'fulfilled') console.log(result.value);
       else console.error(result.reason);

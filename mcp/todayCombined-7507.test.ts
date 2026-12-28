@@ -21,7 +21,7 @@ const use = (table: ServiceDateTable) => {
   data.useStore({ ...memoryStore({ catalog: [{ slug: 'fixture', name: 'Fixture Transit', region: 'Ontario', lastFeedExpiry: '20271231' }] as never, meta: { fixture: { shortName: 'FX', parentAgency: null, timezone: 'America/Toronto' } }, files: files as never, index: [], serviceDates: table }),
     routeNames: async () => [['1', '1', 'Route 1', 'Bus'], ['2', '2', 'Route 2', 'Bus']] as Array<[string, string, string | null, string]>, timetableIndex: async () => index, timetableShard: async (_s, n) => shards[n]?.places ?? null });
 };
-const ask = async () => await tripHandlers.combined_frequency({ agency: 'FX', from_stop: 'First Street', to_stop: 'Last Street', from_time: 'now' }) as Record<string, unknown> & { routes: string[] };
+const ask = async (more = {}) => await tripHandlers.combined_frequency({ agency: 'FX', from_stop: 'First Street', to_stop: 'Last Street', from_time: 'now', ...more }) as Record<string, unknown> & { routes: string[] };
 
 const had = process.env.ATLAS_MCP_NOW_AT;
 beforeEach(() => { process.env.ATLAS_MCP_NOW_AT = String(Date.parse('2026-12-17T15:00:00Z') / 1000); });
@@ -35,6 +35,16 @@ describe('combined_frequency "now"', () => {
     const a = await ask();
     expect(a.routes).toEqual(['1']);
     expect(a.today).toContain('No trips that date: 2.');
+  });
+  it('asked for one route, names the other as left out only on a date it runs (CIV-7404)', async () => {
+    use(dates(false));
+    const ordinary = await ask({ routes: ['1'] });
+    expect(ordinary.routes).toEqual(['1']);
+    expect(ordinary.otherRoutesNotCounted).toMatch(/2.* also goes between these stops and is left out/);
+    use(dates(true));
+    const a = await ask({ routes: ['1'] });
+    expect(a.routes).toEqual(['1']);
+    expect(a).not.toHaveProperty('otherRoutesNotCounted');
   });
 });
 

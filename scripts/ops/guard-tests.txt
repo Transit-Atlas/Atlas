@@ -288,6 +288,7 @@ scripts/__tests__/shrinkBaselines-6660.test.ts
 scripts/__tests__/siteCompare-6008.test.ts
 scripts/__tests__/siteOrigins-4864.test.ts
 scripts/__tests__/stopTimesByRoute-6291.test.ts
+scripts/__tests__/storageCounts-7876.test.ts
 scripts/__tests__/studioDrift.test.ts
 scripts/__tests__/studioLiveKeptCounts-5681.test.ts
 scripts/__tests__/studioLiveRun.test.ts
@@ -297,6 +298,7 @@ scripts/__tests__/studioLiveTtcAllRoutes-6170.test.ts
 scripts/__tests__/sumR2Reads-6370.test.ts
 scripts/__tests__/siteWorkerLogs-7255.test.ts
 scripts/__tests__/tagDeleteIfUnchanged.test.ts
+scripts/__tests__/testsOwnSettings-7887.test.ts
 scripts/__tests__/uptimeCheck.test.ts
 scripts/__tests__/weeklyRebuildTest-6047.test.ts
 scripts/__tests__/workerCheckWorkflow.test.ts

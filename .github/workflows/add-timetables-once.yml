@@ -7,6 +7,7 @@
 # The files are not in this public repo: they come from the private Atlas-Internal, as handoff/civ-7521/files.tar.gz, and are checked
 # against the SHA-256 values below before anything reads them. scripts/ops/add-timetables.ts refuses an agency that already has a
 # timetable (never --replace here) and writes nothing unless all three match their live route file. No artifact is kept.
+# Live files are read from storage with the read-only keys, as Cloudflare refuses GitHub's machines at the public address (CIV-7817).
 # A write runs in the data releases' own queue, and stops first if a release is waiting there, whose place it would take (CIV-6173).
 name: "Data: add three missing timetable files, once (CIV-7521)"
 
@@ -89,6 +90,11 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Check against the live files (writes nothing)
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
         run: npx tsx scripts/ops/add-timetables.ts --dir "$FILES" mountainmetro leetran carson-circuit
       - name: Write the three timetable files
         if: inputs.confirm == 'write' && github.ref == 'refs/heads/main'
@@ -99,17 +105,11 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
         run: npx tsx scripts/ops/add-timetables.ts --dir "$FILES" mountainmetro leetran carson-circuit --write
-      - name: Read the three back from their public addresses
+      - name: Read the three back from storage
         if: inputs.confirm == 'write' && github.ref == 'refs/heads/main'
-        run: |
-          failed=0
-          for slug in mountainmetro leetran carson-circuit; do
-            want="$(sha256sum "$FILES/$slug/$slug-timetable.json" | cut -d' ' -f1)"
-            got=none
-            if curl --silent --show-error --fail --compressed --retry 3 -o "$RUNNER_TEMP/back.json" "https://data.transitatlas.fyi/atlas/$slug-timetable.json?readback=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"; then
-              got="$(sha256sum "$RUNNER_TEMP/back.json" | cut -d' ' -f1)"
-            fi
-            if [ "$got" = "$want" ]; then echo "$slug: the public file is the source file."
-            else echo "::error::$slug: the public file is not the source file (got ${got:0:16}, want ${want:0:16})."; failed=1; fi
-          done
-          exit "$failed"
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_RO_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_RO_SECRET_ACCESS_KEY }}
+        run: npx tsx scripts/ops/add-timetables.ts --dir "$FILES" mountainmetro leetran carson-circuit --read-back
