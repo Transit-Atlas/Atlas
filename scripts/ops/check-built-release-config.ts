@@ -50,9 +50,9 @@ export function noFeedLine(stamps: ReadonlyMap<string, BuiltStamp | null>): stri
 
 /**
  * Agencies whose release file was built from a feed the config doesn't record (`wrong`), and those it can't tell for
- * (`unrecorded`). CIV-7787: a rebuild names the feed in every file but records nothing in the config, so an agency no refresh
- * has recorded since (73 on December 28) has no key in any commit. No key means the config is older only when a newer
- * one (main's, or the refresh's pull request not merged yet, CIV-7783) does record the file's feed.
+ * (`unrecorded`). CIV-7787: until CIV-7788 a rebuild named the feed in every file but recorded nothing in the config, so an
+ * agency no refresh or rebuild has recorded since (73 on December 28) has no key in any commit. No key means the config is older only when a
+ * newer one (main's, or the refresh's pull request not merged yet, CIV-7783) does record the file's feed.
  */
 export function configMismatches(
   stamps: ReadonlyMap<string, BuiltStamp | null>, contentKeyOf: (slug: string) => string | null, newerKeysOf: (slug: string) => ReadonlyArray<string | null>,

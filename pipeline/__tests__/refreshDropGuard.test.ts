@@ -170,8 +170,8 @@ describe('refresh reads "changed" from the feed contents for its bookkeeping (#1
   it('passes one contentsChanged answer to the obtained date, the review flag and the override note', () => {
     expect(refreshSource).toMatch(/const contentsChanged = feedContentsChanged\(\{\s*contentKey: feedContentKey, lastFeedContentKey: agency\.lastFeedContentKey,\s*zipDigest: feedDigest, lastRawArchiveKey: agency\.lastRawArchiveKey,\s*\}\)\?\.changed \?\? null;/);
     expect(refreshSource).toMatch(/const newFile = isNewFeedFile\(agency, peekedExpiry, peekedVersion, contentsChanged\);/);
-    expect(refreshSource).toMatch(/clearOverrideUserFacingOnFeedChange\(agency, peekedExpiry, peekedVersion, contentsChanged\)/);
-    expect(refreshSource).toMatch(/const feedChanged = upstreamFeedChanged\(agency, peekedExpiry, peekedVersion, contentsChanged\);/);
+    // CIV-7788: the review flag and the override note are set together, in feedRecord.ts, which the rebuild uses too.
+    expect(refreshSource).toMatch(/noteFeedChange\(agency, peekedExpiry, peekedVersion, contentsChanged\)/);
     // The feed's own end date or version alone no longer decides when the contents are recorded.
     expect(refreshSource).not.toMatch(/const newFile = \(peekedVersion/);
   });
