@@ -67,6 +67,14 @@ describe('CIV-7356: the stops a route\'s night buses serve', () => {
     expect(read).toEqual([true, true, true, true, true, true, true, false, false, false]);
   });
 
+  it('leaves out stops only the next morning\'s day buses call at, and still says nothing of a stop with no bus on either day', () => {
+    // YRT 77 on a Sunday: no trip of the day calls on Centre Street, and Monday's first bus there is at 4:13 AM.
+    const d = direction([...DAY, ...NIGHT].map(t => trip(t)));
+    d.nextDaysAt = stop => [{ times: stop === 'centre' ? [253, 268, 283] : [] }];
+    expect(nightStopServed(d, 90, 'centre', own)).toBe(false);
+    expect(nightStopServed(d, 90, 'station', own)).toBeNull();
+  });
+
   it('saves the stops but not the words when the part left out still passes every 60', () => {
     const d = direction([...DAY.map(t => trip(t)), ...NIGHT.map((t, i) => trip(t, 0, i % 2 ? 6 : 9)), trip(29 * 60)]);
     const lit = { type: 'Feature', geometry: { type: 'LineString', coordinates: [] }, properties: { stopOrder: STOPS, nightService30: true, nightService60: true, nightService90: true } } as unknown as GeoJsonFeature;

@@ -16,8 +16,11 @@ export const BILLING_DAY = 18;
 export const FIXED_COSTS = 6.78;
 /** R2's price per million and its free operations a month; Cloudflare bills whole millions, rounded up. */
 export const R2_PRICE = { A: { perMillion: 4.5, free: 1_000_000 }, B: { perMillion: 0.36, free: 10_000_000 } } as const;
-/** The days whose average is taken for the rest of the month. */
-export const PACE_DAYS = 7;
+/**
+ * The days whose average is taken for the rest of the month. Three, not seven: a week's average keeps days from before a saving
+ * for a week after it, and on December 27, 2026 the line said $32.34 where the new rate pointed to about $20 (CIV-6370).
+ */
+export const PACE_DAYS = 3;
 
 export type OpClass = 'A' | 'B' | 'free';
 export interface DayCount { date: string; bucket: string; action: string; requests: number }
@@ -82,7 +85,7 @@ const opsText = (p: BudgetPace, cls: 'A' | 'B') =>
 
 /** The one line the log prints every day. */
 export const budgetLine = (p: BudgetPace) =>
-  `Cloudflare bill, month from ${p.from}, day ${p.day} of ${p.days}: ${usd(p.billSoFar)} so far, on pace for ${usd(p.bill)} before tax. ${opsText(p, 'A')}; ${opsText(p, 'B')}.`;
+  `Cloudflare bill, month from ${p.from}, day ${p.day} of ${p.days}: ${usd(p.billSoFar)} so far, and ${usd(p.bill)} before tax if the days left run like the last ${PACE_DAYS}. ${opsText(p, 'A')}; ${opsText(p, 'B')}.`;
 
 /** What the issue's marker says of the budget: it changes with the month, the class over its limit and each further $10, not every day. */
 export const budgetMarks = (p: BudgetPace): string[] => (p.over ? [`budget ${p.from} ${p.overIn.join('+')} over ${usd(Math.floor(p.bill / 10) * 10)}`] : []);

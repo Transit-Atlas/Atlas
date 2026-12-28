@@ -262,6 +262,7 @@ ok: true
    ]
   }
  ],
+ "noLongestWaitNote": "Where a row here has a figure and no longest wait, Atlas gives no longest wait for this stop then. Don't use another stop's instead.",
  "servedWithoutDepartures": [
   "31",
   "115",
@@ -283,41 +284,42 @@ ok: true
      "AM peak (6–9 AM)": {
       "trips": 35,
       "departures": 33,
-      "every": "uneven: waits up to 28 min"
+      "every": "uneven: waits up to 28 min",
+      "longestWaitMinutes": 28
      },
      "Midday (9 AM–3 PM)": {
       "trips": 75,
       "departures": 70,
-      "every": "every 5–13 min",
-      "heldToRoute": "30",
-      "note": "The longest wait here is held to route 30's own: read together, the routes' trips gave a longer wait than 30 alone, and adding trips can't make anyone wait longer."
+      "every": "every 5–15 min",
+      "longestWaitMinutes": 15
      },
      "PM peak (3–7 PM)": {
       "trips": 55,
       "departures": 55,
-      "every": "uneven: waits up to 12 min"
+      "every": "uneven: waits up to 12 min",
+      "longestWaitMinutes": 12
      },
      "Evening (7–11 PM)": {
       "trips": 41,
       "departures": 40,
-      "every": "every 11–18 min"
+      "every": "every 11–18 min",
+      "longestWaitMinutes": 18
      },
      "Late (11 PM–2 AM)": {
       "trips": 16,
       "departures": 16,
-      "every": "every 11–21 min",
-      "heldToRoute": "90",
-      "note": "The longest wait here is held to route 90's own: read together, the routes' trips gave a longer wait than 90 alone, and adding trips can't make anyone wait longer."
+      "every": "every 11–28 min",
+      "longestWaitMinutes": 28
      },
      "Overnight (2–6 AM)": {
       "trips": 2,
       "departures": 2,
-      "every": "too few trips for a regular frequency"
+      "every": "2 trips, 17 min apart"
      }
     }
    }
   ],
-  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
+  "rule": "Every route leaving this stop together, the way combined_frequency counts them: departures in the same minute count as one, so the combined wait can read longer than the trips listed. The longest wait is between two trips, the second of which can be the first one after those hours. One entry per side of the street or platform (towards: its most common destinations), since each is its own place to board, with its first and last departure from this stop on this day (firstDeparture, lastDeparture). These are departures leaving this stop only: a route whose trips end here for part of the day leaves from it only in the other part, so they are not the route's own hours (route_frequency gives those)."
  },
  "mapLink": "https://www.transitatlas.fyi/?agencies=tcat&day=Weekday",
  "scheduleValidThrough": "2026-12-19",

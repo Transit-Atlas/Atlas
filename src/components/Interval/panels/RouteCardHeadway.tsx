@@ -30,7 +30,7 @@ import { CARD_NOTE, CARD_NOTICE, CARD_NOTICE_FOOTER } from '../../../styles';
 import { FEATURES, SPARKLINE_HOURS, TIME_PERIODS } from '../../../../shared/config';
 import CardFigureRow from '../CardFigureRow';
 import { cardChartReadings } from '../../../../shared/routeCardHoverRows';
-import { buildRouteCardModel, matchesHoveredBranch, sharedShownFigure, rowIsHovered, sharedIsHovered } from '../../../../shared/routeCardRows';
+import { buildRouteCardModel, matchesHoveredBranch, sharedShownFigure, rowIsDrawn, rowIsHovered, sharedIsHovered } from '../../../../shared/routeCardRows';
 import { routeCardNotices, type CardFooterNotice } from '../../../../shared/routeCardNotices';
 import { routeNoticeLearnMore } from './routeNoticeLearnMore';
 import { dirIdNum } from '../../../../shared/routeCardTrunk';
@@ -534,9 +534,7 @@ export function RouteCardRows({ model, directionNotices = [], hoveredBranch = nu
                 );
               }
               const shown = row.display(hoveredHour);
-              // CIV-6218: a filled-in direction keeps its row under the heading even with no name to add (TTC 99: "8 trips from 3–4 PM and 5–7 PM").
-              // CIV-6775: so does a row that says its few trips, or its heading would stand over nothing.
-              if (!row.label && !model.collapseGroups && !group.filledIn && shown.value.displayH == null && shown.value.tripCount == null) return null;
+              if (!rowIsDrawn(row, group, model.unnamedRows, shown)) return null;
               const live = liveProps(d, { headway: shown.value.headway, trunkHeadway: shown.value.trunkHeadway, headwayLabel: shown.value.headwayLabel, limited: shown.value.isLimited, limitedLabel: shown.limitedLabel });
               return (
                 <React.Fragment key={`r${i}`}>

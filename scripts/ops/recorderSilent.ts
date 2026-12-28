@@ -14,7 +14,8 @@
  * its pattern (CIV-7397): a dead feed's own silence is never read as "no service". An hour with none of those counts as service. A frozen feed that keeps returning the same vehicles still looks alive here.
  *
  * Overnight gaps never count: only the in-service part of a gap is measured, so a gap that straddles the start of
- * service is judged on the minutes after the start.
+ * service is judged on the minutes after the start. Nor do minutes when the agency's timetable has no trip running
+ * (CIV-7544, recorderTimetable.ts): a day with no buses isn't a silent feed.
  */
 import { localDate, localHour } from '../../shared/liveAgencyConfig.ts';
 import { daysAfter } from '../../shared/routeMetrics.ts';
@@ -40,7 +41,7 @@ export const SERVICE_HOURS_MIN_DAYS = 2;
 /** #1936: an hour-day counts toward service when at least this share of that hour's snapshots have vehicles. */
 export const SERVICE_HOUR_MIN_SHARE = 0.5;
 /** How far back a gap is measured (a feed silent longer is simply silent: 24 h of minutes is plenty to pass the bar). */
-const MEASURE_BACK_SEC = 24 * 3600;
+export const MEASURE_BACK_SEC = 24 * 3600;
 
 /** The local hours (0-23) the feed was recording in, from listed snapshots (with vehicles only) covering its last SERVICE_HOURS_DAYS local days before `nowSec`'s local day. */
 export function serviceHoursFromKeys(listed: readonly ListedSnapshot[], timeZone: string, nowSec: number): boolean[] {
@@ -72,27 +73,31 @@ export function serviceHoursFromKeys(listed: readonly ListedSnapshot[], timeZone
   });
 }
 
-/** Seconds of the gap from `newestSec` (null: nothing found) to `nowSec` that fall in service hours, to the minute. */
-export function inServiceGapSec(newestSec: number | null, nowSec: number, timeZone: string, serviceHours: readonly boolean[]): number {
+/** Seconds of the gap from `newestSec` (null: nothing found) to `nowSec` that fall in service hours, to the minute; with `runs`, only those when a trip runs. */
+export function inServiceGapSec(newestSec: number | null, nowSec: number, timeZone: string, serviceHours: readonly boolean[], runs: (sec: number) => boolean = () => true): number {
   const start = Math.max(newestSec ?? 0, nowSec - MEASURE_BACK_SEC);
   let total = 0;
   for (let t = Math.floor(start / 60) * 60; t < nowSec; t += 60) {
     const from = Math.max(t, start), to = Math.min(t + 60, nowSec);
-    if (serviceHours[localHour((t + 30) * 1000, timeZone)]) total += to - from;
+    if (serviceHours[localHour((t + 30) * 1000, timeZone)] && runs(t + 30)) total += to - from;
   }
   return total;
 }
 
-export interface RecorderFeedState { slug: string; newestSec: number | null; timeZone: string; serviceHours: readonly boolean[] }
+export interface RecorderFeedState { slug: string; newestSec: number | null; timeZone: string; serviceHours: readonly boolean[]; /** Whether the timetable has a trip running then; left out until it's read. */ runs?: (sec: number) => boolean }
 
 /** The slugs silent for RECORDER_SILENT_SEC or more inside service hours. */
 export function silentFeeds(feeds: readonly RecorderFeedState[], nowSec: number): string[] {
-  return feeds.filter(f => inServiceGapSec(f.newestSec, nowSec, f.timeZone, f.serviceHours) >= RECORDER_SILENT_SEC).map(f => f.slug);
+  return feeds.filter(f => inServiceGapSec(f.newestSec, nowSec, f.timeZone, f.serviceHours, f.runs) >= RECORDER_SILENT_SEC).map(f => f.slug);
 }
 
 /** The log line (a count only, never a slug or agency name, #1811: the public repo's logs). */
 export const silentReason = (count: number): string =>
   `${count} Live recorder feed${count === 1 ? ' has' : 's have'} recorded nothing for 2 hours in service hours`;
+
+/** The log line for quiet feeds whose timetable has no trips then (CIV-7544): a count only, as silentReason. */
+export const noServiceLine = (count: number): string =>
+  `${count} Live recorder feed${count === 1 ? ' is' : 's are'} quiet with no service in the timetable, so not reported`;
 
 /** Ryan's clock for the issue's times (Toronto time). */
 const ISSUE_TIME_ZONE = 'America/Toronto';

@@ -10,6 +10,11 @@ export interface CodeException { file: string; agency: string; what: string; rea
 export const WORD_SLUGS: ReadonlySet<string> = new Set(['path', 'get', 'start', 'gap', 'via', 'part']);
 
 export const CODE_EXCEPTIONS: readonly CodeException[] = [
+  { file: "mcp/nightPartOfRoute.ts", agency: "kingcountymetro", what: "says King County Metro 4 runs at night on part of the route", reason: "no bus from about 1:19 to 5:05 AM at a middle stop, and the map grades the whole route", link: "CIV-7341", date: "2026-12-25" },
+  { file: "mcp/nightPartOfRoute.ts", agency: "cta", what: "says CTA 79 runs at night on part of the route", reason: "the night grade holds at 58 of 87 main stops one way, 58 of 85 the other, and the map grades the whole route", link: "CIV-7341", date: "2026-12-25" },
+  { file: "mcp/nightPartOfRoute.ts", agency: "octranspo", what: "says OC Transpo 39 runs at night on part of the route", reason: "no night buses on the outer part of the line, and the map grades the whole route", link: "CIV-7341", date: "2026-12-25" },
+  { file: "mcp/nightPartOfRoute.ts", agency: "lacmta", what: "says LA Metro 51 and 111 runs at night on part of the route", reason: "the 51 holds at 31 of 61 main stops, the 111 at 21 of 85, and the map grades the whole route", link: "CIV-7341", date: "2026-12-25" },
+  { file: "mcp/nightPartOfRoute.ts", agency: "gcrta", what: "says Cleveland RTA 19-19A-19B runs at night on part of the route", reason: "the Southgate and Fargo ends have no night buses, and the map grades the whole route", link: "CIV-7341", date: "2026-12-25" },
   { file: "mcp/rankCounts.ts", agency: "tricounty-link", what: "sizes TriCounty Link by all its weekday routes when the MCP finds agencies of similar size", reason: "most of its routes are rural or commuter lines with a few trips morning and late afternoon; regular routes alone leave 2 of 14", link: "CIV-5241", date: "2026-12-24" },
   { file: "mcp/rankCounts.ts", agency: "bustang", what: "sizes Bustang by all its weekday routes when the MCP finds agencies of similar size", reason: "it runs intercity coaches; regular routes alone leave 3 of 11", link: "CIV-5241", date: "2026-12-24" },
   { file: "mcp/rankCounts.ts", agency: "duke", what: "sizes Duke by all its weekday routes when the MCP finds agencies of similar size", reason: "it runs campus and hospital shuttles; regular routes alone leave 2 of 10", link: "CIV-5241", date: "2026-12-24" },
@@ -155,7 +160,10 @@ export const CODE_EXCEPTIONS: readonly CodeException[] = [
   { file: "shared/untimedStopRows.ts", agency: "yakima", what: "a row with no stop recorded in the data never says how many trips it runs", reason: "the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for", link: "CIV-6775", date: "2026-12-25" },
   { file: "shared/untimedStopRows.ts", agency: "yarts", what: "a row with no stop recorded in the data never says how many trips it runs", reason: "the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for", link: "CIV-6775", date: "2026-12-25" },
   { file: "shared/untimedStopRows.ts", agency: "yuba-sutter", what: "a row with no stop recorded in the data never says how many trips it runs", reason: "the agency leaves stops untimed, so the count can't be checked; goes when the pipeline marks the stops it has no time for", link: "CIV-6775", date: "2026-12-25" },
-  { file: "shared/routeCardModel.ts", agency: "octranspo", what: "shows the Shared stretch line only in a route card direction that splits", reason: "a one-destination direction's line repeated its only row (Ryan's CIV-3965 pick 1: OC Transpo only; every agency is CIV-4206)", link: "CIV-3965", date: "2026-12-05" },
+  { file: "shared/routeCardEmptyCard.ts", agency: "ontario-northland", what: "North Bay - Timmins keeps one direction on weekdays and Saturdays from 6 to 9 AM", reason: "its one bus to Cochrane leaves its last stop before 6 AM and arrives at 6:20, and the data counts that arrival; the only added direction of 599 with this fault", link: "CIV-7056", date: "2026-12-24" },
+  { file: "shared/routeCardEmptyCard.ts", agency: "go", what: "route 30 keeps its hours and gets no row on Saturdays and Sundays from 6 to 9 AM", reason: "the row would give 1 trip where 3 buses leave (6:40, 8:30 and 8:35), and the card's \"runs only from 6–7 AM and 8–9 AM\" is right", link: "CIV-7056", date: "2026-12-24" },
+  { file: "shared/routeListRange.ts", agency: "miway", what: "route 107's list takes one direction's words on Sundays from 9 AM to 3 PM", reason: "both directions name long gaps in different words, so the list would name none and overstate the service, until CIV-7135 ships", link: "CIV-7056", date: "2026-12-24" },
+  { file: "shared/routeCardSharedLine.ts", agency: "octranspo", what: "shows the Shared stretch line only in a route card direction that splits", reason: "a one-destination direction's line repeated its only row (Ryan's CIV-3965 pick 1: OC Transpo only; every agency is CIV-4206)", link: "CIV-3965", date: "2026-12-05" },
   { file: "shared/routeBranch.ts", agency: "rideon", what: "derives Orange/Blue branch for Ride On route FLASH from the headsign", reason: "Ride On publishes Flash Orange and Flash Blue under one GTFS route record", link: null, date: null },
   { file: "shared/routeVariants.ts", agency: "barrie", what: "excludes Barrie 8A and 8B from branch-variant folding", reason: "Barrie 8A and 8B are separate routes sharing only two end stops", link: "CIV-115", date: null },
   { file: "shared/routeVariants.ts", agency: "goraleigh", what: "excludes GoRaleigh 11 and 11L from branch-variant folding", reason: "GoRaleigh 11 and 11L are separate routes", link: "https://github.com/Transit-Atlas/Atlas/issues/303", date: null },
@@ -237,6 +245,7 @@ export const AGENCY_LIST_FILES: ReadonlySet<string> = new Set([
   "scripts/audit/audit-frequency.ts",
   "scripts/audit/audit-route-labels.ts",
   "scripts/audit/check-a11y.mjs",
+  "scripts/audit/check-sign-directions.ts",
   "scripts/audit/detect-route-branches.ts",
   "scripts/audit/peek-expired-websites.ts",
   "scripts/audit/validate-headsign-split.ts",
