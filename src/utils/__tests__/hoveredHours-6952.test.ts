@@ -70,10 +70,19 @@ describe('an hour a row has no figure for says the same on every card (CIV-6952)
     expect(at(18)).toEqual(new Set(['every 8']));
   });
 
-  it('TTC 12D to U of T Scarborough, weekday 8 AM: its AM card starts at 6:47 AM, and the hour says the same there as on every other card', () => {
-    const said = saidAt('ttc|12|Weekday', '12D · to U of T Scarborough', 8);
-    expect(Object.keys(said)).toEqual(expect.arrayContaining(['amPeak', 'midday', 'pmPeak']));
-    expect(new Set(Object.values(said))).toEqual(new Set(['every 24']));
+  it('TTC 12D to U of T Scarborough, weekday: its first bus leaves at 6:47 AM, so its AM card names that at 6 AM and reads 8 AM as every other card does', () => {
+    const at = (hour: number) => saidAt('ttc|12|Weekday', '12D · to U of T Scarborough', hour);
+    expect(Object.keys(at(8))).toEqual(expect.arrayContaining(['amPeak', 'midday', 'pmPeak']));
+    expect(new Set(Object.values(at(8)))).toEqual(new Set(['every 24']));
+    expect(at(6).amPeak).toBe('every 24 min from 6:47 AM');
+  });
+
+  it('Sonoma County to South, weekday 7 AM: two rows of the AM card cover the hour, so the midday card’s row keeps to its own route', () => {
+    expect(saidAt('sonoma-county|6951|Weekday', 'to South', 7).midday).toBe('every 38 min from 7:32 AM');
+  });
+
+  it('NJ Transit 34 to Bloomfield, weekday 6 AM: no bus leaves from 5:39 to 6:42 AM, so its AM card keeps the start time', () => {
+    expect(saidAt('njt|101|Weekday', '34B · to Bloomfield', 6).amPeak).toBe('every 17 min from 6:42 AM');
   });
 
   it('NYC 6 to Brooklyn Bridge, weekday 9 AM: of the midday card’s two rows, the 6X’s runs then and the 6’s starts at 12:19 PM', () => {

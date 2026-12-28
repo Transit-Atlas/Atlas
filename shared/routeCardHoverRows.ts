@@ -172,15 +172,31 @@ const rangeWritten = (text: string) => (writtenRanges ??= new Map(Array.from({ l
 const hoursNamed = (words: string | undefined) => /^\d+ trips? from (.+)$/.exec(words ?? '')?.[1].split(/, and |, | and /).map(rangeWritten);
 const holdsHour = (range: readonly [number, number], hour: number) => (hour - range[0] + 24) % 24 < range[1] - range[0];
 
+/** The start or end time in a row's resting words, in minutes from the start of the hour, and whether buses also run beyond it; undefined for no such time. */
+function edgeFromHour(row: CardRow, hour: number): { from?: number; until?: number; runsBefore: boolean; runsAfter: boolean } | undefined {
+  const { value } = row.display(null), part = periodKeyForHour(hour) as PeriodKey;
+  const edge = value.headwayLabel != null || value.edgeText != null ? routeCardPeriodShapeEdge(row.feature, part) : undefined;
+  if (!edge) return undefined;
+  const { start } = PERIOD_MINUTES[part], inPart = (minute: number) => (minute < start ? minute + MINUTES_PER_DAY : minute), at = inPart((hour % 24) * 60);
+  return {
+    ...(edge.from != null ? { from: inPart(edge.from) - at } : {}), ...(edge.until != null ? { until: inPart(edge.until) - at } : {}),
+    runsBefore: edge.before != null || !!edge.early, runsAfter: edge.then != null,
+  };
+}
+
 /** Whether a row's own words, with no hour pointed at, say something of the hour: a wait it doesn't start after or end before, or trips that name it. */
 function coversHour(row: CardRow, hour: number): boolean {
-  const { value, limitedLabel } = row.display(null), part = periodKeyForHour(hour) as PeriodKey;
-  if (value.isLimited || limitedLabel) return !!hoursNamed(limitedLabel)?.some(range => range && holdsHour(range, hour));
-  const edge = value.headwayLabel != null || value.edgeText != null ? routeCardPeriodShapeEdge(row.feature, part) : undefined;
-  const { start } = PERIOD_MINUTES[part], inPart = (minute: number) => (minute < start ? minute + MINUTES_PER_DAY : minute), from = inPart((hour % 24) * 60);
-  if (edge?.from != null && edge.before == null && !edge.early && from + 60 <= inPart(edge.from)) return false;
-  if (edge?.until != null && edge.then == null && from >= inPart(edge.until)) return false;
-  return value.headway != null;
+  const { value, limitedLabel } = row.display(null), edge = edgeFromHour(row, hour);
+  if (!edge && (value.isLimited || limitedLabel)) return !!hoursNamed(limitedLabel)?.some(range => range && holdsHour(range, hour));
+  if ((edge?.from ?? 0) >= 60 && !edge!.runsBefore) return false;
+  if ((edge?.until ?? 60) <= 0 && !edge!.runsAfter) return false;
+  return value.headway != null || !!edge;
+}
+
+/** Whether the hour holds the start or end time in the row's resting words, or is outside them, so buses don't run at that wait all the way through it. */
+function partOfTheHour(row: CardRow, hour: number): boolean {
+  const { from = 0, until = 60, runsBefore, runsAfter } = edgeFromHour(row, hour) ?? { runsBefore: false, runsAfter: false };
+  return (from > 0 && (from < 60 || !runsBefore)) || (until < 60 && (until > 0 || !runsAfter));
 }
 
 /** The clock hours a saved list of trips by hour can't show for a day's first buses: it runs from 5 AM to 5 AM, while a stop's own count holds them all. */
@@ -429,7 +445,8 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
       display: hour => {
         if (hour == null) return atRest;
         // CIV-6952: in the chosen part itself a row that shows a plain wait keeps it, never another card's (Winnipeg 444, weekday 8 AM: every 36, not 18).
-        // One with a start or end time still reads the hour from another card (TTC 12D to U of T Scarborough, weekday 8 AM: "every 24", as on every card).
+        // One with a start or end time reads the hour from another card only where its buses run all the way through it (TTC 12D to U of T Scarborough,
+        // weekday 8 AM: "every 24", as on every card), not in the hour that holds the time (NJ Transit 34 to Bloomfield, 6 AM: "from 6:42 AM").
         // An hour before 6 AM is in no card's part of the day: the first card that gives it a figure says it (MiWay 109 eastbound, weekday 5 AM).
         if (!followsParts && reads(hour)) return row.display(hour);
         const part = periodKeyForHour(hour) as PeriodKey;
@@ -438,7 +455,7 @@ export function withHoveredParts(route: CardRoute, input: RouteCardModelInput, c
         const several = part !== period && samePlace.length === 1 ? rowsToThePlace(cardIn(part), row) : [];
         const covering = several.length > 1 ? several.filter(r => coversHour(r, hour)) : [];
         if (covering.length === 1) return covering[0].display(readsHour(covering[0], hour) ? hour : null);
-        const there = sames.get(part) ?? (part === period && (row.setOff || (!followsParts && plainAtRest)) ? undefined : [...sames.values()].find(same => (samePlace.length === 1 || sameLine(same, row)) && readsHour(same, hour)));
+        const there = sames.get(part) ?? (part === period && (row.setOff || (!followsParts && (plainAtRest || partOfTheHour(row, hour)))) ? undefined : [...sames.values()].find(same => (samePlace.length === 1 || sameLine(same, row)) && readsHour(same, hour)));
         if (there ? readsHour(there, hour) : reads(hour)) return (there ?? row).display(hour);
         return readings.get(part) ?? atRest;
       },
