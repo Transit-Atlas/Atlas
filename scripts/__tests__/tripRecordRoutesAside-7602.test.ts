@@ -3,14 +3,16 @@
  * record, good days included. That route is set aside and named in the day's file; a wrong timetable must still stop the day.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FeedCoverage } from '../live/live-gtfs-feeds';
 import { dayMatch, failLastingMisses, serviceDateTripRoutes, setRoutesAside } from '../live/live-gtfs-for-window';
+import { build } from '../live/live-trip-record';
 import { tripRecordFailure } from '../live/tripRecordFailure';
 import { torontoServiceStart } from '../live/live-fetch-archive';
+import { noteBody, noteLines, postNote } from '../ops/tell-private-note';
 import { failedInBody, quietFailuresBody, withReasons } from '../ops/tell-quiet-failures';
 import { buildTripRecords, setAsideByDate, setAsideWithoutTrips, type ObsFile } from '../../shared/liveTripRecord';
 
@@ -80,11 +82,12 @@ it("the day's file keeps the trips and names the route; other days' files don't 
 
 it('a day whose set-aside trips are missing is caught before it is saved', () => {
   const run = (date: string, route: string) => ({ schema: 2 as const, agency: 'x', route, runs: [], unmatched: [{ date, tripId: 'a', vehicleId: 'v', firstT: 1, lastT: 2 }] });
-  const aside = setAsideByDate({ days: [{ date: '2026-12-24' }, { date: '2026-12-25', routesSetAside: [{ route: '301' }] }] });
-  expect([...aside]).toEqual([['2026-12-25', ['301']]]);
-  const lost = buildTripRecords([run('2026-12-25', '7'), run('2026-12-26', '7')], undefined, undefined, aside).get('2026-12-25')!;
+  const aside = setAsideByDate({ days: [{ date: '2026-12-24' }, { date: '2026-12-25', routesSetAside: [{ route: '301', matched: 0, total: 52 }] }] });
+  expect([...aside]).toEqual([['2026-12-25', [{ route: '301', matched: 0, total: 52 }]]]);
+  const names = new Map([...aside].map(([date, routes]) => [date, routes.map(r => r.route)]));
+  const lost = buildTripRecords([run('2026-12-25', '7'), run('2026-12-26', '7')], undefined, undefined, names).get('2026-12-25')!;
   expect(setAsideWithoutTrips(lost)).toEqual(['301']);
-  const kept = buildTripRecords([run('2026-12-25', '301'), run('2026-12-26', '7')], undefined, undefined, aside).get('2026-12-25')!;
+  const kept = buildTripRecords([run('2026-12-25', '301'), run('2026-12-26', '7')], undefined, undefined, names).get('2026-12-25')!;
   expect(setAsideWithoutTrips(kept)).toEqual([]);
 });
 
@@ -99,8 +102,53 @@ describe('a route that fits its timetable on no day', () => {
     expect(a.problem).toBeNull();
     expect(b).toMatchObject({ problem: null, routesSetAside: [{ route: '301' }] });
   });
+  it('a holiday that is the only day read fails, and passes on the next run, beside an ordinary day', () => {
+    expect(rows([holiday])[0].problem).toMatch(/fits the timetable on no day/);
+    expect(rows([holiday, normal]).map(r => r.problem)).toEqual([null, null]);
+  });
   it('fails every day when a second timetable never joined', () => {
     for (const r of rows([holiday, holiday])) { expect(r.problem).toMatch(/301 fits the timetable on no day/); expect(r).not.toHaveProperty('routesSetAside'); }
+  });
+});
+
+describe('a day built with a route set aside', () => {
+  const aside = new Map([['2026-11-25', [{ route: '301', matched: 1, total: 52 }]]]);
+  const analysed = (route: string) => {
+    const dir = mkdtempSync(join(tmpdir(), 'trip-aside-'));
+    mkdirSync(join(dir, 'out'));
+    const unmatched = ['2026-11-25', '2026-11-26'].map(date => ({ date, tripId: 'a', vehicleId: 'v', firstT: 1, lastT: 2 }));
+    writeFileSync(join(dir, 'out', `grt-${route}-obs.json`), JSON.stringify({ schema: 2, agency: 'grt', route, runs: [], unmatched }));
+    return dir;
+  };
+  const run = (dir: string, saved: boolean) => build('grt', join(dir, 'out'), join(dir, 'trips-out'), undefined, { exists: async () => saved }, undefined, aside);
+  it('is noted once, when it is built: not on a later run that finds it saved', async () => {
+    const dir = analysed('301');
+    expect((await run(dir, false)).notes).toEqual(['grt, 2026-11-25: route 301 saved without lateness; 51 of its 52 trips are not in the timetable']);
+    expect(await run(dir, true)).toMatchObject({ made: 0, notes: [] });
+  });
+  it('builds nothing while the trips are missing, and the same day on the next run that has them', async () => {
+    await expect(run(analysed('7'), false)).rejects.toThrow(/no day built/);
+    expect(await run(analysed('301'), false)).toMatchObject({ made: 1 });
+  });
+});
+
+describe('the private note', () => {
+  const calls = async (open: number | null) => {
+    const sent: { path: string; body: string }[] = [];
+    await postNote('T', ['x, 2026-12-25: route 1'], 'https://x/1', {
+      find: async () => (open === null ? null : { number: open, body: '' }),
+      send: async (path, body) => { sent.push({ path, body: JSON.stringify(body) }); },
+    });
+    return sent;
+  };
+  it('opens one issue, or adds to the one still open, and carries no hidden alarm line', async () => {
+    expect((await calls(null)).map(c => c.path)).toEqual(['/issues']);
+    expect((await calls(7)).map(c => c.path)).toEqual(['/issues/7/comments']);
+    expect(noteBody(['a'], 'u')).not.toContain('<!--');
+  });
+  it('reads one note a line and none from an empty file', () => {
+    expect(noteLines('a\n\n b \na\n')).toEqual(['a', 'b']);
+    expect(noteLines('')).toEqual([]);
   });
 });
 

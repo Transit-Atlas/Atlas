@@ -31,11 +31,12 @@ export interface TripRecordDay {
 }
 
 /** What the trip record reads of the timetable check's report (live-gtfs-for-window.ts --report). */
-export interface SetAsideReport { days: { date: string; routesSetAside?: { route: string }[] }[] }
+export interface RouteSetAside { route: string; matched: number; total: number }
+export interface SetAsideReport { days: { date: string; routesSetAside?: RouteSetAside[] }[] }
 
 /** Each date's routes the timetable check set aside (CIV-7602); a date with none isn't in it. */
-export function setAsideByDate(report: SetAsideReport): Map<string, string[]> {
-  return new Map(report.days.filter(d => d.routesSetAside?.length).map(d => [d.date, d.routesSetAside!.map(r => r.route)] as const));
+export function setAsideByDate(report: SetAsideReport): Map<string, RouteSetAside[]> {
+  return new Map(report.days.filter(d => d.routesSetAside?.length).map(d => [d.date, d.routesSetAside!] as const));
 }
 
 /** The routes a day says it set aside while holding none of their trips. Such a day is never saved: it could not be corrected. */

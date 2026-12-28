@@ -39,7 +39,7 @@ if (STRINGS_DIR) {
 if (OBS_OUT) {
   // CIV-7602: a window date is one the route has a rated run on. A day its trips were set aside may have none, so it is added by name.
   const report = process.env.LIVE_SET_ASIDE_REPORT;
-  const asideOn = report ? [...setAsideByDate(JSON.parse(readFileSync(report, 'utf8')) as SetAsideReport)].filter(([, routes]) => routes.includes(ROUTE)).map(([date]) => date) : [];
+  const asideOn = report ? [...setAsideByDate(JSON.parse(readFileSync(report, 'utf8')) as SetAsideReport)].filter(([, routes]) => routes.some(r => r.route === ROUTE)).map(([date]) => date) : [];
   const inWin = new Set([...windowDates, ...asideOn]);
   writeFileSync(OBS_OUT, JSON.stringify({
     schema: 2, agency: AGENCY, route: ROUTE,

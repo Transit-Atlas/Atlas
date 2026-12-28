@@ -8,7 +8,8 @@
 # archive folders from the window's first date to the day after THROUGH are fetched (v1 positions/ for days before the recorder),
 # and every date up to THROUGH is recorded.
 # Each step's output goes to a file under $LIVE_DATA/review/, and this prints one line per step and no names: the public run log
-# shows counts only (#1811), and the files are never uploaded. A failed step's agency and reason go to $TRIP_RECORD_REASONS, for the private alert (CIV-7602).
+# shows counts only (#1811), and the files are never uploaded. A failed step's agency and reason go to $TRIP_RECORD_REASONS, for the private alert,
+# and a saved day with a route set aside to $TRIP_RECORD_NOTES, for a private note (CIV-7602).
 set -u
 cd "$(dirname "$0")/../.."
 AGENCY="${1:?usage: live-trip-record.sh <agency>}"
@@ -44,8 +45,10 @@ else
 fi
 rm -f "$DATA"/out/"$AGENCY"-*-obs.json
 LIVE_SET_ASIDE_REPORT="$REVIEW/timetable-match.json" LIVE_TRIP_RECORD=1 LIVE_ANALYZE_JOBS="${LIVE_ANALYZE_JOBS:-$([ "$AGENCY" = ttc ] && echo 3 || echo 1)}" step analyse bash scripts/live/live-analyze.sh all --agency "$AGENCY" --days "$ANALYSE_DAYS" || exit 1
-step build npx tsx scripts/live/live-trip-record.ts build --slug "$AGENCY" --obs "$DATA/out" --out "$DATA/trips-out" --fetch "$REVIEW/fetch.json" --failed "$REVIEW/analyze-failed.txt" --match "$REVIEW/timetable-match.json" "${BUILD_EXTRA[@]}" || exit 1
+step build npx tsx scripts/live/live-trip-record.ts build --slug "$AGENCY" --obs "$DATA/out" --out "$DATA/trips-out" --fetch "$REVIEW/fetch.json" --failed "$REVIEW/analyze-failed.txt" --match "$REVIEW/timetable-match.json" --notes "$REVIEW/set-aside-notes.txt" "${BUILD_EXTRA[@]}" || exit 1
 # The counts and sizes are the only output of build that is safe to print (no agency name).
 tail -n 1 "$REVIEW/build.log" | sed -E 's/^trip record [a-z0-9-]+:/trip record:/'
 step upload npx tsx scripts/live/live-trip-record.ts upload --slug "$AGENCY" --from "$DATA/trips-out" || exit 1
+# Only now are the days saved, for good: the private note says which had a route set aside.
+[ -z "${TRIP_RECORD_NOTES:-}" ] || cat "$REVIEW/set-aside-notes.txt" >> "$TRIP_RECORD_NOTES"
 tail -n 1 "$REVIEW/upload.log" | sed -E 's/^trip record [a-z0-9-]+:/trip record:/'

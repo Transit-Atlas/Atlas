@@ -34,6 +34,7 @@ import { basename, join, resolve } from 'node:path';
 import { readCsv } from './live-agency-summary.js';
 import { torontoDate, torontoServiceStart } from './live-fetch-archive.js';
 import { LIVE_ARCHIVE_KEPT_DAYS } from '../../shared/rules/live.js';
+import type { RouteSetAside } from '../../shared/liveTripRecord.js';
 import { localDate, localServiceStart } from '../../shared/liveAgencyConfig.js';
 import { daysAfter } from '../../shared/routeMetrics.js';
 import { loadLiveAgencyConfig } from './live-agency-config.js';
@@ -101,8 +102,6 @@ export interface WindowDayMatch {
   /** CIV-7602: the routes left out of the match (setRoutesAside); absent when none were. */
   routesSetAside?: RouteSetAside[];
 }
-
-export interface RouteSetAside { route: string; matched: number; total: number }
 
 /**
  * CIV-7602: the routes to leave out of a day's match, or null when leaving routes out doesn't explain the miss. A route is left
